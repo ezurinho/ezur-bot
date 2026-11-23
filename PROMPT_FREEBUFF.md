@@ -55,7 +55,7 @@ antes de citar cualquiera de los dos números.
   pip install numpy pandas
   ```
   Versiones probadas: numpy 2.5.5, pandas 3.1.1, Python 3.14. Semilla 7 en las simulaciones.
-- `runner/` y `app/server.py` son **stdlib puro**: funcionan sin instalar nada.
+- `runner/` **no** es stdlib: `runner/test_runner.py` importa pandas en la línea 19, así que los tests tampoco corren sin dependencias. Solo `app/server.py` es stdlib puro. En esta máquina hay un `.venv` ya creado con numpy 2.5.5 y pandas 3.1.1.
 - `fapi.binance.com` devuelve **HTTP 451** desde este entorno: no hay datos en vivo. Todo sale de
   `data.binance.vision` y de los cachés de `research/cache/`.
 - `research/cache/` pesa 602 MB y está ignorado en git (`*.pkl`, `*.parquet`). Sí están versionados
@@ -126,6 +126,6 @@ aprobación explícita. El plan prohíbe abrir frentes para “mejorar el númer
 ## 10. Primer paso que te pido
 
 1. Abre el repo y lee `PROMPT_V4.md` §0, §6 y §10.
-2. Crea el venv e instala numpy y pandas.
+2. Usa el `.venv` del proyecto (numpy 2.5.5, pandas 3.1.1); si falta, créalo e instala.
 3. Corre `python runner/verify_all.py` **completo** y pega la salida.
 4. Dime el estado real antes de proponer una sola línea de código.
