@@ -18,7 +18,7 @@ momento hace falta ejecución real, eso es un proyecto aparte y se decide explí
 | Qué | Dónde |
 |---|---|
 | Código (copia original de DeepAI Code) | `C:\Users\Administrator\.deepai-code\scratch\2026-11-22-motor-ia-para-estrategias-btc-a2100b36` |
-| Repo privado | `github.com/olaesteban9-wq/motor-ia-estrategias-btc` |
+| Repo privado | `github.com/ezurinho/motor-ia-estrategias-btc` |
 | Documentos de diseño previos | `C:\Users\Administrator\Downloads\bot\` (`BOT_TRADING_PROMPT_BASE.md`, `ARQUITECTURA.md`, prompt V3) |
 
 ## 3. Estado verificado — cítalo, no lo re-derives
