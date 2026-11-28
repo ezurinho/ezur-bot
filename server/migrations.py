@@ -10,7 +10,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timezone
 
-CURRENT_VERSION = 5
+CURRENT_VERSION = 6
 
 MIGRATIONS: dict[int, list[str]] = {
     1: [
@@ -180,6 +180,20 @@ MIGRATIONS[5] = [
     "CREATE INDEX IF NOT EXISTS idx_equity_marks_ts ON equity_marks(ts)",
 ]
 
+# v6: una marca por minuto. El backfill profundo recalcula los mismos minutos
+# tras cada reinicio y los insertaba de nuevo, así que el gráfico acumulaba
+# puntos repetidos y la retención expulsaba historia por duplicados. El índice
+# único convierte el insert en un reemplazo; la deduplicación va antes porque el
+# índice no se puede crear sobre una tabla con timestamps repetidos.
+MIGRATIONS[6] = [
+    """
+    DELETE FROM equity_marks
+     WHERE id NOT IN (SELECT MAX(id) FROM equity_marks GROUP BY ts)
+    """,
+    "DROP INDEX IF EXISTS idx_equity_marks_ts",
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_equity_marks_ts ON equity_marks(ts)",
+]
+
 DUPLICATE_QUERY = """
     SELECT COUNT(*) FROM trades
      WHERE id NOT IN (
@@ -197,6 +211,11 @@ DUPLICATE_SIGNAL_QUERY = """
          WHERE signal_key <> ''
          GROUP BY mode, signal_key
      )
+"""
+
+DUPLICATE_MARK_QUERY = """
+    SELECT COUNT(*) FROM equity_marks
+     WHERE id NOT IN (SELECT MAX(id) FROM equity_marks GROUP BY ts)
 """
 
 
@@ -229,6 +248,8 @@ def apply_migrations(conn: sqlite3.Connection) -> int:
             removed = int(conn.execute(DUPLICATE_QUERY).fetchone()[0] or 0)
         elif version == 3:
             removed = int(conn.execute(DUPLICATE_SIGNAL_QUERY).fetchone()[0] or 0)
+        elif version == 6:
+            removed = int(conn.execute(DUPLICATE_MARK_QUERY).fetchone()[0] or 0)
         # SAVEPOINT y no BEGIN: funciona igual si el llamante ya tenía una
         # transacción abierta, y en este driver el DDL sólo entra en la transacción
         # cuando se abre una de forma explícita.
@@ -244,7 +265,11 @@ def apply_migrations(conn: sqlite3.Connection) -> int:
                         datetime.now(timezone.utc).isoformat(),
                         "warn",
                         "maintenance",
-                        f"{removed} operación(es) duplicada(s) eliminadas al crear el índice único",
+                        (
+                            f"{removed} marca(s) de equity duplicada(s) eliminadas al crear el índice único"
+                            if version == 6
+                            else f"{removed} operación(es) duplicada(s) eliminadas al crear el índice único"
+                        ),
                         "{}",
                     ),
                 )
