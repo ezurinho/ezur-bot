@@ -9,7 +9,7 @@ from pydantic import BaseModel
 
 from server.engine import TradingEngine
 from server.models import Bar, Position, RiskDecision, Tick, TradeRecord
-from server.strategy.base import MarketData, StrategyOutput, Warmup
+from server.strategy.base import MarketData, Phase, StrategyOutput, Warmup
 from server.strategy.null_strategy import NullParams, NullStrategy
 
 DAY_ONE = datetime(2026, 1, 15, 15, 0, tzinfo=timezone.utc)
@@ -156,6 +156,50 @@ def test_strategy_evaluated_when_running(settings, store):
     engine._process(_tick(DAY_ONE))
     assert spy.calls == 1
     assert engine.snapshot()["data"]["strategy"]["state"] == "running"
+
+
+class PhaseStrategy(SpyStrategy):
+    id = "phase"
+    name = "Phase"
+    version = "0.0.1"
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.status = "pending"
+
+    def evaluate(self, md: MarketData) -> StrategyOutput:
+        self.calls += 1
+        self.status = "active" if self.calls >= 2 else "pending"
+        return StrategyOutput(
+            state="running",
+            state_label="Evaluando",
+            phases=[Phase(key="trigger", label="Disparo", status=self.status)],
+        )
+
+
+def test_phase_age_and_history_reach_the_snapshot(settings, store):
+    settings.strategy.timeframe = "1m"
+    settings.strategy.timeframe_signal = None
+    strategy = PhaseStrategy()
+    engine = TradingEngine(settings, store, feed=None, strategy=strategy)
+    engine.start()
+
+    engine._process(_tick(DAY_ONE))
+    first = engine.snapshot()["data"]["strategy"]["phases"][0]
+    assert first["age_bars"] == 0
+    assert first["changes"] == 0
+    assert [event["status"] for event in first["history"]] == ["pending"]
+
+    engine._process(_tick(DAY_ONE + timedelta(minutes=1)))
+    changed = engine.snapshot()["data"]["strategy"]["phases"][0]
+    assert changed["age_bars"] == 0
+    assert changed["changes"] == 1
+    assert [event["status"] for event in changed["history"]] == ["pending", "active"]
+
+    engine._process(_tick(DAY_ONE + timedelta(minutes=2)))
+    aged = engine.snapshot()["data"]["strategy"]["phases"][0]
+    assert aged["age_bars"] == 1
+    assert aged["changes"] == 1
 
 
 def test_streak_block_expires_when_the_cooldown_ends(settings, store):
