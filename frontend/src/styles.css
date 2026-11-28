@@ -1676,6 +1676,23 @@ a {
   color: var(--text-dim);
 }
 
+.strategy-status-missing {
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+  color: var(--text-dim);
+  font-size: 0.68rem;
+  line-height: 1.45;
+}
+
+.strategy-status-missing b {
+  color: var(--warn);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .strategy-status-step.is-waiting .strategy-status-step-title {
   color: var(--text-dim);
 }
