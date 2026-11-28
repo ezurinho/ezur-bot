@@ -35,7 +35,7 @@ worse than not offering it.
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-from typing import Any, Literal
+from typing import Any, Iterable, Literal
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -624,6 +624,25 @@ class ExecutionEngine:
 
     def restore(self, position: Position | None) -> None:
         self.position = position
+
+    def restore_state(
+        self, orders: list[Order], seen_signals: Iterable[str] = ()
+    ) -> None:
+        """Devuelve al motor las órdenes y las señales que ya se armaron.
+
+        Sin esto, un reinicio entre la señal y la vela siguiente descartaba la
+        orden pendiente en silencio y el mismo cruce podía volver a armarse,
+        porque ``_seen_signals`` vive en memoria.
+        """
+        self.orders = list(orders)[-MAX_ORDERS:]
+        self._seen_signals = set(seen_signals)
+        for order in self.orders:
+            if order.signal_key:
+                self._seen_signals.add(order.signal_key)
+            self._armed_at[order.id] = order.created_ts
+
+    def seen_signal_keys(self) -> list[str]:
+        return sorted(self._seen_signals)
 
     def pending_orders(self) -> list[Order]:
         return [order for order in self.orders if order.status == "pending"]
