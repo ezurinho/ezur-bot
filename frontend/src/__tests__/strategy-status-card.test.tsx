@@ -29,6 +29,7 @@ describe("StrategyStatusCard", () => {
             status: "pending",
             ts: "2026-11-28T15:00:00Z",
             detail: "sin cruce",
+            missing: "cruce SMA9/SMA21",
             since: "2026-11-28T15:00:00Z",
             age_bars: 34,
             changes: 2,
@@ -69,6 +70,10 @@ describe("StrategyStatusCard", () => {
 
     const metric = card.querySelector('[data-metric="spread"] b');
     expect(metric?.className).toContain("tone-bad");
+
+    const missing = card.querySelector("[data-strategy-missing]");
+    expect(missing?.textContent).toContain("Falta: cruce SMA9/SMA21");
+    expect(card.querySelectorAll("[data-strategy-missing]")).toHaveLength(1);
 
     const age = card.querySelector("[data-strategy-age]");
     expect(age?.textContent).toContain("34 velas en espera");
