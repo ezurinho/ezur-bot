@@ -11,6 +11,12 @@ const api = vi.hoisted(() => ({
 
 vi.mock("../api", () => ({ api }));
 
+vi.mock("../components/EquityChart", () => ({
+  EquityChart: ({ points }: { points: { ts: string; equity: number }[] }) => (
+    <div data-review-equity-chart data-points={points.length} />
+  ),
+}));
+
 import { Review2025Card } from "../components/Review2025Card";
 
 const review = {
@@ -21,6 +27,14 @@ const review = {
   note: "solo cerradas",
   capital_source: "25.000 $",
   benchmark: { method: "apertura a cierre", daily_closes: 365 },
+  equity: {
+    points: [
+      { ts: "2025-01-01T00:00:00+00:00", equity: 25_000 },
+      { ts: "2025-12-31T23:59:59+00:00", equity: 25_107.61 },
+    ],
+    note: "solo cerradas",
+    source: "data/research/promotion/profile-15m-2025-spot-gates-equity.json",
+  },
 } as unknown as Review2025;
 
 const result = {
@@ -82,6 +96,10 @@ describe("backtest 2025 desde el panel", () => {
     await waitFor(() => {
       expect(container.querySelector('[data-review="ready"]')).not.toBeNull();
     });
+    expect(container.querySelector("[data-review-equity-chart]")).toHaveAttribute(
+      "data-points",
+      "2",
+    );
     fireEvent.click(screen.getByRole("button", { name: "Reejecutar 2025" }));
 
     await waitFor(() => {
