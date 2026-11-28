@@ -9,7 +9,6 @@ import { TradeRange } from "../components/TradeRange";
 import { Onboarding } from "../components/Onboarding";
 import { PromotionCard } from "../components/PromotionCard";
 import { PositionRiskLine } from "../components/PositionRiskLine";
-import { StrategyStatusCard } from "../components/StrategyStatusCard";
 import { dominantRejection, plainReason, unblockHint } from "../reasons";
 import type { Candle } from "../types";
 import { useUiMode } from "../mode";
@@ -424,8 +423,6 @@ export function SimpleDashboard() {
           )}
         </article>
       </div>
-
-      <StrategyStatusCard snapshot={snapshot} />
 
       <PromotionCard promotion={snapshot.promotion ?? null} compact />
 
