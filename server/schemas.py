@@ -50,12 +50,23 @@ class InstrumentModel(_Model):
     decimals: int = 2
 
 
+class PhaseEventModel(_Model):
+    status: PhaseStatus
+    ts: datetime | None = None
+
+
 class PhaseModel(_Model):
     key: str
     label: str
     status: PhaseStatus = "pending"
     ts: datetime | None = None
     detail: str | None = None
+    # Inicio del estado actual y edad en velas de señal, medidos por el motor.
+    # `ts` sigue siendo la hora de la última vela, no la del cambio de estado.
+    since: datetime | None = None
+    age_bars: int | None = None
+    changes: int = 0
+    history: list[PhaseEventModel] = Field(default_factory=list)
 
 
 class KvEntryModel(_Model):
