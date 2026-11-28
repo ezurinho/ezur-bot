@@ -26,6 +26,7 @@ from .models import (
     Bar,
     DayStats,
     EngineState,
+    Order,
     PortfolioState,
     Position,
     SessionInfo,
@@ -55,6 +56,9 @@ SNAPSHOT_MIN_INTERVAL_S = 0.1
 RESTART_PAUSE_S = 0.5
 
 MAX_BARS = 500
+# Las claves de señal vistas se guardan acotadas: la lista crece una por vela
+# armada y solo interesa el tramo reciente para no rearmar un cruce.
+SEEN_SIGNAL_LIMIT = 500
 # El chart puede mirar más atrás que la estrategia: 500 velas de 30m
 # necesitan 15.000 velas de 1m. Este buffer no viaja en el snapshot.
 CHART_MAX_BARS = 16_000
@@ -1226,6 +1230,31 @@ class TradingEngine:
                         self.last_exit_ts = datetime.fromisoformat(str(closed))
                     except ValueError:
                         pass
+        self._restore_orders()
+
+    def _restore_orders(self) -> None:
+        """Recupera órdenes y claves de señal que sobrevivieron al proceso.
+
+        Un reinicio entre la señal y la vela siguiente descartaba la orden
+        pendiente y el panel perdía el historial; además, el mismo cruce podía
+        volver a armarse porque las claves vistas solo vivían en memoria.
+        """
+        raw_orders = self.store.kv_get("orders")
+        orders: list[Order] = []
+        if isinstance(raw_orders, list):
+            for raw in raw_orders:
+                try:
+                    orders.append(Order.model_validate(raw))
+                except ValueError:
+                    logger.warning("discarded unreadable order state")
+        raw_seen = self.store.kv_get("seen_signals")
+        seen = (
+            [key for key in raw_seen if isinstance(key, str)]
+            if isinstance(raw_seen, list)
+            else []
+        )
+        self.execution.restore_state(orders, seen)
+        self.state.orders = list(self.execution.orders)
 
     def _persist(self) -> None:
         self.store.kv_set("emergency", self.state.emergency)
@@ -1237,6 +1266,14 @@ class TradingEngine:
         if self.last_exit_ts is not None:
             self.store.kv_set("last_exit_ts", self.last_exit_ts.isoformat())
         self.store.kv_set("day_stats", self.state.day_stats.model_dump(mode="json"))
+        self.store.kv_set(
+            "orders",
+            [order.model_dump(mode="json") for order in self.execution.orders],
+        )
+        self.store.kv_set(
+            "seen_signals",
+            self.execution.seen_signal_keys()[-SEEN_SIGNAL_LIMIT:],
+        )
         if self.execution.position is not None:
             self.store.kv_set(
                 "position", self.execution.position.model_dump(mode="json")
