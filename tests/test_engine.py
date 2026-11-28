@@ -229,6 +229,33 @@ def test_restart_restores_position_and_bracket(settings, store):
     assert engine.state.position.target_price == 102.25
 
 
+def test_restart_restores_pending_orders_and_seen_signals(settings, store):
+    from server.strategy.base import Signal
+
+    engine = TradingEngine(settings, store, feed=None, strategy=NullStrategy())
+    signal = Signal(
+        key="k-pending",
+        side="long",
+        reason="test",
+        ts=DAY_ONE,
+        stop_price=99.5,
+        target_price=102.25,
+    )
+    decision = RiskDecision(
+        approved=True, code="approved", units=2, risk_per_unit=0.5, risk_budget=1.0
+    )
+    order = engine.execution.arm(decision, signal, "PRIMARY", 100.0, DAY_ONE)
+    assert order is not None
+
+    engine._persist()
+
+    restarted = TradingEngine(settings, store, feed=None, strategy=NullStrategy())
+    assert [item.id for item in restarted.execution.pending_orders()] == [order.id]
+    assert restarted.execution.seen_signal("k-pending") is True
+    assert restarted.state.orders
+    assert restarted.state.orders[0].id == order.id
+
+
 def test_live_requires_three_conditions(settings, store):
     try:
         TradingEngine(settings, store, feed=None, strategy=NullStrategy(), mode="live")
