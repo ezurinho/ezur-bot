@@ -43,7 +43,7 @@ export function equityFoot(closures: number, hasPosition: boolean): string {
 }
 
 /**
- * La línea de histórico del KPI «Operaciones hoy».
+ * La línea de histórico del KPI «Operaciones cerradas hoy».
  *
  * El PF y la esperanza son de todo el historial. Un cierre sin medición no es
  * un cero: si falta el dato se dice «—», y un PF sin pérdidas se dice infinito
@@ -122,13 +122,13 @@ export function DashboardPage() {
       info: "Dinero que perderías si el stop de la operación abierta salta ahora mismo, antes de comisiones.",
     },
     {
-      label: "Operaciones hoy",
+      label: "Operaciones cerradas hoy",
       raw: risk.daily_trades,
       format: (value) => String(Math.round(value)),
       // El PF y la esperanza son de todo el historial, no del día: decirlo
       // aquí evita leerlos como si describieran las operaciones de hoy.
       foot: historyFoot(closed),
-      info: "PF es ganancias divididas por pérdidas; la esperanza es lo que ganas de media por operación, en múltiplos de R.",
+      info: "Solo operaciones cerradas de la sesión. La posición abierta se muestra aparte y no cambia esta cifra hasta cerrar.",
     },
   ];
 
