@@ -35,13 +35,13 @@ worse than not offering it.
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
-from typing import Any, Iterable, Literal
+from typing import Any, Iterable, Literal, Mapping
 from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from .config import ExecutionConfig, InstrumentConfig
-from .models import Bar, Order, Position, RiskDecision, TradeRecord
+from .models import Bar, Order, Position, Quote, RiskDecision, TradeRecord
 from .strategy.base import Signal
 
 ExitReason = Literal["stop", "target", "manual", "session_close", "cancel"]
@@ -79,10 +79,22 @@ class ExecutionEngine:
         self._seen_signals: set[str] = set()
         self._armed_at: dict[str, datetime] = {}
         self._entry_bar_index: dict[str, int] = {}  # symbol -> bar index when armed
+        # Última quote real del feed. Sin quote se usa `half_spread_bps`.
+        self._quotes: dict[str, Quote] = {}
 
     # --- helpers ----------------------------------------------------------
     def _instrument(self, symbol: str) -> InstrumentConfig:
         return self.instruments[symbol]
+
+    def set_quotes(self, quotes: Mapping[str, Quote] | None) -> None:
+        """Fija el bid/ask vigente; el feed la renueva antes de cada vela."""
+        self._quotes = dict(quotes or {})
+
+    def _half_spread_bps(self, symbol: str) -> float:
+        quote = self._quotes.get(symbol)
+        if quote is None:
+            return self.config.half_spread_bps
+        return quote.spread_bps / 2
 
     def _pnl(self, symbol: str, side: str, entry: float, exit_price: float, units: int) -> float:
         spec = self._instrument(symbol)
@@ -150,19 +162,23 @@ class ExecutionEngine:
         The exchange fee is charged once. An explicit commission (percentage of
         the notional, or per unit) replaces the bps fee; the bps fee only applies
         when there is no explicit commission. The half spread and the impact are
-        always added: they are not the exchange fee.
+        always added: they are not the exchange fee. The half spread is measured
+        from the live bid/ask when the feed provides one, and falls back to the
+        configured `half_spread_bps` otherwise.
         """
         cfg = self.config
         spec = self._instrument(symbol)
         contract = spec.tick_value / spec.tick_size if spec.tick_size else 0.0
         notional = units * contract * price
 
+        half_spread = self._half_spread_bps(symbol)
+
         if cfg.commission_pct_side > 0:
             commission = notional * cfg.commission_pct_side
-            extra_bps = cfg.half_spread_bps
+            extra_bps = half_spread
         elif cfg.commission_per_unit_side > 0:
             commission = cfg.commission_per_unit_side * units
-            extra_bps = cfg.half_spread_bps
+            extra_bps = half_spread
         else:
             if cfg.assumed_fill == "maker":
                 fee_bps = cfg.fee_maker_bps
@@ -171,7 +187,7 @@ class ExecutionEngine:
             else:  # mixed
                 fee_bps = (cfg.fee_maker_bps + cfg.fee_taker_bps) / 2
             commission = 0.0
-            extra_bps = fee_bps + cfg.half_spread_bps
+            extra_bps = fee_bps + half_spread
 
         impact_bps = self._impact_bps(symbol, notional, units, "long")
         return commission + notional * (extra_bps + impact_bps) * 1e-4
@@ -340,6 +356,10 @@ class ExecutionEngine:
                 )
                 continue
             fill, reason, fill_diagnostics = plan
+            fill_diagnostics["half_spread_bps"] = self._half_spread_bps(order.symbol)
+            fill_diagnostics["spread_source"] = (
+                "feed" if order.symbol in self._quotes else "config"
+            )
             units = self._risk_capped_units(order, fill)
             if units < 1:
                 order.status = "rejected"
@@ -416,6 +436,12 @@ class ExecutionEngine:
                 hit = self._bracket_hit(self.position, bar)
                 if hit is not None:
                     diagnostics = dict(hit.diagnostics)
+                    diagnostics["half_spread_bps"] = self._half_spread_bps(
+                        self.position.symbol
+                    )
+                    diagnostics["spread_source"] = (
+                        "feed" if self.position.symbol in self._quotes else "config"
+                    )
                     if bar.t == self.position.opened_ts:
                         diagnostics["same_bar_exit"] = True
                     price = hit.price
@@ -555,9 +581,13 @@ class ExecutionEngine:
             exit_price, slip = self._exit_slippage(position, exit_price)
             close_diagnostics["exit_slippage"] = slip
         pnl_gross = self._pnl(position.symbol, position.side, position.entry_price, exit_price, position.units)
-        fees = self._fees(
+        # La entrada ya pagó el spread vigente al entrar; se conserva para no
+        # reescribir su coste con el spread de la salida. Las posiciones
+        # restauradas viejas sin `entry_fees` se recalculan como antes.
+        entry_fees = position.entry_fees or self._fees(
             position.symbol, position.units, position.entry_price
-        ) + self._fees(position.symbol, position.units, exit_price)
+        )
+        fees = entry_fees + self._fees(position.symbol, position.units, exit_price)
         risk = self._risk_per_unit(position)
         pnl_net = pnl_gross - fees + funding
         trade = TradeRecord(
