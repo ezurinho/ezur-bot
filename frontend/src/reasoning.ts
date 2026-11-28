@@ -47,6 +47,8 @@ const STRATEGY_STATES: Record<string, StepStatus> = {
   warmup: "warn",
   scanning: "pass",
   armed: "pass",
+  in_position: "pass",
+  starting: "warn",
 };
 
 function band(value: number | null): Conviction | null {
