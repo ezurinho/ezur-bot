@@ -275,6 +275,28 @@ def test_pending_order_with_brackets_validates(settings):
     Snapshot.model_validate(snapshot)
 
 
+def test_phase_snapshot_carries_optional_missing(settings):
+    builder = SnapshotBuilder(settings)
+    output = StrategyOutput(
+        state="running",
+        state_label="Estado",
+        phases=[
+            Phase(
+                key="trigger",
+                label="Disparo",
+                status="pending",
+                missing="cruce SMA9/SMA21",
+            ),
+            Phase(key="bias", label="Sesgo", status="done"),
+        ],
+    )
+    snapshot = builder.build(_state(), output)
+    phases = snapshot["data"]["strategy"]["phases"]
+    assert phases[0]["missing"] == "cruce SMA9/SMA21"
+    assert phases[1]["missing"] is None
+    Snapshot.model_validate(snapshot)
+
+
 def test_phase_snapshot_carries_age_and_history(settings):
     builder = SnapshotBuilder(settings)
     output = StrategyOutput(
