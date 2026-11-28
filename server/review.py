@@ -18,6 +18,7 @@ from typing import Any
 
 PROFILE_ARTIFACT = "data/research/promotion/profile-15m-2025-spot-gates.json"
 COST2X_ARTIFACT = "data/research/promotion/profile-15m-2025-spot-cost2x.json"
+EQUITY_ARTIFACT = "data/research/promotion/profile-15m-2025-spot-gates-equity.json"
 REVIEW_INITIAL_CAPITAL = 25_000.0
 CAPITAL_SOURCE = "capital inicial del perfil en la review (25.000 $)"
 
@@ -44,6 +45,62 @@ def _read_json(root: Path, relative: str) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise ReviewUnavailable(f"{relative} no contiene un objeto JSON")
     return payload
+
+
+def _equity(
+    root: Path, window: dict[str, Any], initial_capital: float
+) -> dict[str, Any]:
+    """Curva de operaciones cerradas, si el artefacto lateral existe.
+
+    La curva es opcional: la tabla de la review ya tiene una fuente propia. Si
+    falta, la tarjeta muestra la tabla sin inventar puntos. Si está, tiene que
+    declarar la misma ventana y el mismo capital que la review.
+    """
+    path = root / EQUITY_ARTIFACT
+    if not path.is_file():
+        return {
+            "points": [],
+            "note": "sin curva guardada para esta review",
+            "source": EQUITY_ARTIFACT,
+        }
+
+    payload = _read_json(root, EQUITY_ARTIFACT)
+    if payload.get("window") != window:
+        raise ReviewUnavailable(
+            "la curva de equity no cubre la misma ventana que la review"
+        )
+    declared = _number(payload, "initial_capital")
+    if declared is None or abs(declared - initial_capital) > 1e-6:
+        raise ReviewUnavailable(
+            "la curva de equity no usa el mismo capital inicial que la review"
+        )
+
+    raw = payload.get("points")
+    if not isinstance(raw, list) or not raw:
+        raise ReviewUnavailable("la curva de equity no tiene puntos")
+
+    points: list[dict[str, Any]] = []
+    for index, item in enumerate(raw):
+        if not isinstance(item, dict):
+            raise ReviewUnavailable(f"punto de equity inválido en la posición {index}")
+        ts = item.get("ts")
+        value = _number(item, "equity")
+        if not isinstance(ts, str) or not ts or value is None:
+            raise ReviewUnavailable(f"punto de equity inválido en la posición {index}")
+        try:
+            datetime.fromisoformat(ts.replace("Z", "+00:00"))
+        except ValueError as error:
+            raise ReviewUnavailable(
+                f"timestamp inválido en la curva de equity: {ts!r}"
+            ) from error
+        points.append({"ts": ts, "equity": round(value, 2)})
+
+    note = payload.get("note")
+    return {
+        "points": points,
+        "note": note if isinstance(note, str) else "",
+        "source": EQUITY_ARTIFACT,
+    }
 
 
 def _utc_day(value: Any, field: str) -> datetime:
@@ -257,6 +314,7 @@ def review_2025(
         raise ReviewUnavailable("perfil y coste ×2 no usan el mismo dataset")
 
     benchmark, benchmark_row = _benchmark(root, profile, window)
+    equity = _equity(root, window, float(initial_capital))
     rows = [
         _strategy_row(
             profile,
@@ -282,6 +340,7 @@ def review_2025(
         "initial_capital": float(initial_capital),
         "capital_source": CAPITAL_SOURCE,
         "benchmark": benchmark,
+        "equity": equity,
         "note": (
             "El P&L y el DD del perfil y de coste ×2 solo incluyen operaciones cerradas; "
             "la posición abierta no está marcada a mercado."
