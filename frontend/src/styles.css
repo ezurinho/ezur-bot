@@ -768,6 +768,21 @@ a {
   white-space: nowrap;
 }
 
+.review-equity {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.review-equity .viz-chart-label {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.review-equity .chart-canvas {
+  min-height: 0;
+}
+
 .review-run {
   display: block;
   font-weight: 600;
