@@ -76,6 +76,63 @@ export function PromotionCard({
   const factor =
     typeof promotion.size_factor === "number" ? percent(promotion.size_factor * 100) : null;
 
+  const statusText = promotion.passed
+    ? "La puerta está aprobada: el bot puede usar el riesgo completo."
+    : reduced
+      ? `La puerta no está aprobada: el tamaño queda reducido al ${factor ?? "—"} del riesgo configurado.`
+      : "La puerta no está aprobada: el bot no arranca con este ciclo.";
+
+  // La vista básica conserva la puerta y el motivo, no el desglose técnico:
+  // PBO, DSR, WFA y el ciclo completo viven en la vista avanzada.
+  if (compact) {
+    return (
+      <section
+        id="promotion"
+        className="card promotion-card compact"
+        data-promotion={promotion.passed ? "passed" : "blocked"}
+        data-promotion-compact="true"
+      >
+        <header className="card-header">
+          <div>
+            <h3>Promoción</h3>
+            <span className="muted small">
+              {promotion.candidate ? `Candidato ${promotion.candidate} · ` : ""}
+              Puerta de riesgo del ciclo
+            </span>
+          </div>
+          <span className={badgeClass}>{status}</span>
+        </header>
+
+        <p className={promotion.passed ? "tone-good small" : "tone-warn small"}>
+          {statusText}
+        </p>
+
+        {failed.length > 0 && blocking ? (
+          <p className="promotion-gate-detail" data-promotion-blocking>
+            <span className="muted small">Bloquea:</span>{" "}
+            <b>{gateLabel(blocking.name)}</b>{" "}
+            <span className="mono">{checkValue(blocking.value)}</span>
+            {blocking.threshold ? (
+              <span className="muted small"> {blocking.threshold}</span>
+            ) : null}
+          </p>
+        ) : null}
+
+        <div className="promotion-size">
+          <span className="muted small">Riesgo configurado</span>
+          <strong className="mono">{percent(promotion.configured_risk_pct)}</strong>
+          <span className="muted small">→ efectivo</span>
+          <strong className={`mono ${reduced ? "tone-bad" : "tone-good"}`}>
+            {percent(promotion.effective_risk_pct)}
+          </strong>
+          {factor ? <span className="muted small">· factor {factor}</span> : null}
+        </div>
+
+        <span className="muted small">El desglose completo está en la vista avanzada.</span>
+      </section>
+    );
+  }
+
   return (
     <section
       id="promotion"
@@ -94,11 +151,7 @@ export function PromotionCard({
       </header>
 
       <p className={promotion.passed ? "tone-good small" : "tone-warn small"}>
-        {promotion.passed
-          ? "La puerta está aprobada: el bot puede usar el riesgo completo."
-          : reduced
-            ? `La puerta no está aprobada: el tamaño queda reducido al ${factor ?? "—"} del riesgo configurado.`
-            : "La puerta no está aprobada: el bot no arranca con este ciclo."}
+        {statusText}
       </p>
 
       <div className="promotion-metrics">
