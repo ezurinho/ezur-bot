@@ -1,6 +1,7 @@
 import { useStore } from "../store";
 import { DispatchButton } from "../components/Controls";
 import { DynamicTable, type Column } from "../components/DynamicTable";
+import { PositionRiskLine } from "../components/PositionRiskLine";
 import { formatDateTime, formatValue, sideLabel, toFinite } from "../utils";
 
 type Row = Record<string, unknown>;
@@ -141,7 +142,15 @@ export function OperationsPage() {
           </div>
           <div className="kv-row">
             <dt>Riesgo abierto</dt>
-            <dd>{formatValue(snapshot.risk.open_risk, "price")}</dd>
+            <dd>
+              <div>{formatValue(snapshot.risk.open_risk, "price")}</div>
+              <PositionRiskLine
+                openRisk={snapshot.risk.open_risk}
+                equity={snapshot.risk.equity}
+                configuredPct={snapshot.risk.limits.risk_per_trade_pct}
+                className="muted small"
+              />
+            </dd>
           </div>
           {typeof lossLimit === "number" && marginLeft !== null ? (
             <>
