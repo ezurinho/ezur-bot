@@ -118,6 +118,7 @@ class SnapshotBuilder:
             status=phase.status,
             ts=phase.ts,
             detail=phase.detail,
+            missing=phase.missing,
             since=seen.since if seen else None,
             age_bars=seen.age_bars if seen else None,
             changes=seen.changes if seen else 0,
