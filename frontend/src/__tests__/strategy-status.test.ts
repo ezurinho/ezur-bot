@@ -93,6 +93,15 @@ describe("buildStrategyStatus", () => {
     expect(reference.validation).toBeNull();
   });
 
+  it("con una posición abierta el badge dice En posición y no En espera", () => {
+    const result = buildStrategyStatus(
+      snap({ state: "in_position", state_label: "En posición", phases: [] }),
+    );
+
+    expect(result.badge).toBe("En posición");
+    expect(result.badgeTone).toBe("good");
+  });
+
   it("expone el faltante que publica la estrategia, sin inventarlo", () => {
     const result = buildStrategyStatus(
       snap({
