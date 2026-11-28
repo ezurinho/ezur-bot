@@ -1,7 +1,10 @@
 """La curva auditada no lleva marcas intradía; la deriva sí se detecta."""
 
+import sqlite3
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
+
+import pytest
 
 from server import equity
 from server.config import Settings
@@ -54,6 +57,67 @@ def test_stats_api_separa_la_curva_auditada_de_las_marcas(client):
     assert [point["equity"] for point in payload["equity"]] == [25_010.0]
     assert [point["equity"] for point in payload["equity_marks"]] == [24_990.0]
     assert payload["equity"][0]["ts"] != payload["equity_marks"][0]["ts"]
+
+
+def test_append_equity_mark_reemplaza_el_mismo_minuto(tmp_path):
+    store = Store(tmp_path / "terminal.db")
+    try:
+        store.append_equity_mark(24_990.0, STAMP)
+        store.append_equity_mark(24_995.0, STAMP)
+
+        assert store.equity_marks() == [
+            {"ts": STAMP.isoformat(), "equity": 24_995.0}
+        ]
+    finally:
+        store.close()
+
+
+def test_la_migracion_6_deduplica_marcas_y_protege_el_minuto(tmp_path):
+    from server.migrations import MIGRATIONS, apply_migrations
+
+    path = tmp_path / "old.db"
+    conn = sqlite3.connect(path)
+    try:
+        conn.execute(
+            """
+            CREATE TABLE schema_migrations (
+                version INTEGER PRIMARY KEY,
+                applied_ts TEXT NOT NULL DEFAULT (datetime('now'))
+            )
+            """
+        )
+        for version in range(1, 6):
+            for statement in MIGRATIONS[version]:
+                conn.execute(statement)
+            conn.execute(
+                "INSERT INTO schema_migrations (version) VALUES (?)", (version,)
+            )
+        conn.executemany(
+            "INSERT INTO equity_marks (ts, equity) VALUES (?, ?)",
+            [
+                (STAMP.isoformat(), 1.0),
+                (STAMP.isoformat(), 2.0),
+                ((STAMP + timedelta(minutes=1)).isoformat(), 3.0),
+            ],
+        )
+        conn.commit()
+
+        apply_migrations(conn)
+
+        rows = conn.execute(
+            "SELECT ts, equity FROM equity_marks ORDER BY id"
+        ).fetchall()
+        assert rows == [
+            (STAMP.isoformat(), 2.0),
+            ((STAMP + timedelta(minutes=1)).isoformat(), 3.0),
+        ]
+        with pytest.raises(sqlite3.IntegrityError):
+            conn.execute(
+                "INSERT INTO equity_marks (ts, equity) VALUES (?, ?)",
+                (STAMP.isoformat(), 4.0),
+            )
+    finally:
+        conn.close()
 
 
 def test_la_retencion_conserva_solo_las_ultimas_marcas(tmp_path):
