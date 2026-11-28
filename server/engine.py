@@ -29,6 +29,7 @@ from .models import (
     Order,
     PortfolioState,
     Position,
+    Quote,
     SessionInfo,
     Tick,
     TradeRecord,
@@ -124,6 +125,8 @@ class TradingEngine:
         self._bars: dict[str, list[Bar]] = {
                     symbol: [] for symbol in settings.instruments.symbols
         }
+        # Última quote por instrumento; vacía en replay/simulador.
+        self._quotes: dict[str, Quote] = {}
         self._chart_bars: list[Bar] = []
         self._chart_symbol: str | None = None
         self._aggregated = self._aggregators_for(settings)
@@ -581,6 +584,11 @@ class TradingEngine:
             sig_aggregator = self._signal_aggregated.get(symbol)
             if sig_aggregator is not None:
                 sig_aggregator.add(bar)
+
+        # El spread medido se fija antes de ejecutar: la misma vela que dispara
+        # una orden usa el bid/ask de ese tick, no el de la vela anterior.
+        self._quotes = dict(tick.quotes)
+        self.execution.set_quotes(tick.quotes)
 
         self.state.session = session
         self.state.last_bar_ts = tick.ts
@@ -1303,14 +1311,17 @@ class TradingEngine:
                 continue
             last = bars[-1]
             first = bars[0]
-            change = last.c - first.o
+            quote = self._quotes.get(symbol)
+            price = (quote.last or quote.mid) if quote else last.c
+            change = price - first.o
             payload[symbol] = {
-                "last": last.c,
-                "bid": last.c,
-                "ask": last.c,
+                "last": price,
+                "bid": quote.bid if quote else last.c,
+                "ask": quote.ask if quote else last.c,
                 "change": change,
                 "change_pct": (change / first.o * 100) if first.o else 0.0,
-                "ts": last.t,
+                "spread_bps": quote.spread_bps if quote else None,
+                "ts": (quote.ts or last.t) if quote else last.t,
             }
         return payload
 
