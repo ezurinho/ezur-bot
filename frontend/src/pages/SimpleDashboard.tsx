@@ -9,6 +9,7 @@ import { TradeRange } from "../components/TradeRange";
 import { Onboarding } from "../components/Onboarding";
 import { PromotionCard } from "../components/PromotionCard";
 import { Review2025Card } from "../components/Review2025Card";
+import { PositionRiskLine } from "../components/PositionRiskLine";
 import { dominantRejection, plainReason, unblockHint } from "../reasons";
 import type { Candle } from "../types";
 import { useUiMode } from "../mode";
@@ -405,6 +406,12 @@ export function SimpleDashboard() {
                 stop={position.stop_price}
                 target={position.target_price}
                 price={price}
+              />
+              <PositionRiskLine
+                openRisk={risk.open_risk}
+                equity={risk.equity}
+                configuredPct={risk.limits.risk_per_trade_pct}
+                className="simple-hint"
               />
               <span className="simple-hint">{positionOutlook(risk.open_risk, rewardRatio)}</span>
             </>
