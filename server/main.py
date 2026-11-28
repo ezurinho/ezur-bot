@@ -24,6 +24,7 @@ from .env import env
 from .instance_lock import InstanceAlreadyRunning, InstanceLock
 from .market.feed import CSVFeed, LiveFeed, MarketFeed, SimulatedFeed
 from .market.okx import OKXFeed
+from .resample import timeframe_minutes
 from .strategy.registry import resolve_strategy
 from .timeutil import session_open_utc
 
@@ -107,6 +108,21 @@ def default_session_date(settings) -> str:
     return date.today().isoformat()
 
 
+def _backfill_bars(settings) -> int:
+    """Velas de 1m que hay que pedir para que el calentamiento quepa entero.
+
+    El motor agrega 1m hasta el timeframe de la estrategia. Si el backfill es
+    más corto que ``warmup * minutos``, cada reinicio deja la estrategia en
+    ``warmup`` y no evalúa señales hasta que el reloj completa la ventana.
+    """
+    strategy = resolve_strategy(settings.strategy.id, settings.strategy.params)
+    warmup = max(strategy.warmup_requirements().bars.values(), default=0)
+    if warmup <= 0:
+        return settings.feed.backfill_bars
+    minutes = max(1, timeframe_minutes(settings.strategy.timeframe))
+    return max(settings.feed.backfill_bars, warmup * minutes + 30)
+
+
 def build_feed(settings) -> MarketFeed:
     symbols = settings.instruments.symbols
     provider = settings.feed.provider
@@ -120,7 +136,7 @@ def build_feed(settings) -> MarketFeed:
                 item.symbol: item.venue_symbol or item.symbol
                 for item in settings.instruments.enabled
             },
-            bars=settings.feed.backfill_bars,
+            bars=_backfill_bars(settings),
             poll_interval_s=settings.feed.poll_interval_s,
         )
     seed = settings.feed.start_date or default_session_date(settings)
