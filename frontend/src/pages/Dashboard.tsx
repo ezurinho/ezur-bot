@@ -1,5 +1,5 @@
 import { SymbolsTable } from "../components/SymbolsTable";
-import { StrategyPanel } from "../components/StrategyPanel";
+import { StrategyStatusCard } from "../components/StrategyStatusCard";
 import { DispatchButton } from "../components/Controls";
 import { Gauge } from "../components/Gauge";
 import { BlockedBanner } from "../components/BlockedBanner";
@@ -82,7 +82,7 @@ export function DashboardPage() {
   const { snapshot } = useStore();
   if (!snapshot) return <DashboardSkeleton />;
 
-  const { risk, strategy, instruments, quotes, position, session } = snapshot;
+  const { risk, instruments, quotes, position, session } = snapshot;
   const stats = snapshot.stats as {
     equity?: { equity: number }[];
     closed?: Record<string, number>;
@@ -183,54 +183,6 @@ export function DashboardPage() {
         ))}
       </div>
 
-      <PromotionCard promotion={snapshot.promotion ?? null} />
-
-      <div className="grid-two">
-        <StrategyPanel strategy={strategy} />
-        <section className="card">
-          <header className="card-header">
-            <h3>Sesión</h3>
-            <span className={session.is_open ? "badge badge-running" : "badge badge-stopped"}>
-              {phaseLabel(session.phase)}
-            </span>
-          </header>
-          <dl className="kv-panel">
-            <div className="kv-row">
-              <dt>Horario</dt>
-              <dd>
-                {(() => {
-                  const window = sessionWindow(session.open_ts, session.close_ts);
-                  return window ? `${window.utc} UTC · ${window.local} tu hora` : "sin horario";
-                })()}
-              </dd>
-            </div>
-            <div className="kv-row">
-              <dt>Modo</dt>
-              <dd>{snapshot.mode}</dd>
-            </div>
-            <div className="kv-row">
-              <dt>Proveedor</dt>
-              <dd>{snapshot.data.provider}</dd>
-            </div>
-            <div className="kv-row">
-              <dt>Calidad</dt>
-              <dd className={snapshot.data.quality === "ok" ? "tone-good" : "tone-warn"}>
-                {qualityLabel(snapshot.data.quality)} · último dato {ageLabel(snapshot.data.staleness_ms)}
-              </dd>
-            </div>
-            <div className="kv-row">
-              <dt>Velas</dt>
-              <dd>{snapshot.data.bars_available}</dd>
-            </div>
-            <div className="kv-row">
-              <dt>Última vela</dt>
-              <dd>{formatDateTime(snapshot.data.last_bar_ts)}</dd>
-            </div>
-          </dl>
-          <SymbolsTable instruments={instruments} quotes={quotes} />
-        </section>
-      </div>
-
       <div className="grid-two">
         <section className="card">
           <header className="card-header">
@@ -324,6 +276,54 @@ export function DashboardPage() {
           </dl>
         </section>
       </div>
+
+      <div className="grid-two">
+        <StrategyStatusCard snapshot={snapshot} showMetrics />
+        <section className="card">
+          <header className="card-header">
+            <h3>Sesión</h3>
+            <span className={session.is_open ? "badge badge-running" : "badge badge-stopped"}>
+              {phaseLabel(session.phase)}
+            </span>
+          </header>
+          <dl className="kv-panel">
+            <div className="kv-row">
+              <dt>Horario</dt>
+              <dd>
+                {(() => {
+                  const window = sessionWindow(session.open_ts, session.close_ts);
+                  return window ? `${window.utc} UTC · ${window.local} tu hora` : "sin horario";
+                })()}
+              </dd>
+            </div>
+            <div className="kv-row">
+              <dt>Modo</dt>
+              <dd>{snapshot.mode}</dd>
+            </div>
+            <div className="kv-row">
+              <dt>Proveedor</dt>
+              <dd>{snapshot.data.provider}</dd>
+            </div>
+            <div className="kv-row">
+              <dt>Calidad</dt>
+              <dd className={snapshot.data.quality === "ok" ? "tone-good" : "tone-warn"}>
+                {qualityLabel(snapshot.data.quality)} · último dato {ageLabel(snapshot.data.staleness_ms)}
+              </dd>
+            </div>
+            <div className="kv-row">
+              <dt>Velas</dt>
+              <dd>{snapshot.data.bars_available}</dd>
+            </div>
+            <div className="kv-row">
+              <dt>Última vela</dt>
+              <dd>{formatDateTime(snapshot.data.last_bar_ts)}</dd>
+            </div>
+          </dl>
+          <SymbolsTable instruments={instruments} quotes={quotes} />
+        </section>
+      </div>
+
+      <PromotionCard promotion={snapshot.promotion ?? null} />
     </div>
   );
 }
