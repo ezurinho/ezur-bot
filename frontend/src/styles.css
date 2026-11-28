@@ -2599,6 +2599,24 @@ label {
   font-size: 0.95rem;
 }
 
+.simple-list-open {
+  margin-bottom: 2px;
+}
+
+.simple-list-open li {
+  border-top: 0;
+  border-bottom: 1px solid #ffffff0a;
+}
+
+.simple-history-label {
+  margin: 12px 0 2px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
 .simple-recap {
   margin: 4px 0 12px;
   color: var(--text-dim);
