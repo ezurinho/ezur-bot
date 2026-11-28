@@ -33,6 +33,7 @@ class QuoteModel(_Model):
     last: float | None = None
     bid: float | None = None
     ask: float | None = None
+    spread_bps: float | None = None
     change: float | None = None
     change_pct: float | None = None
     ts: datetime | None = None
