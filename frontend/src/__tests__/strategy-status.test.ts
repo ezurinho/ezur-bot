@@ -93,6 +93,22 @@ describe("buildStrategyStatus", () => {
     expect(reference.validation).toBeNull();
   });
 
+  it("expone el faltante que publica la estrategia, sin inventarlo", () => {
+    const result = buildStrategyStatus(
+      snap({
+        phases: [
+          phase("trigger", "Disparo", "sin cruce", "pending", {
+            missing: "cruce SMA9/SMA21",
+          }),
+          phase("bias", "Sesgo", "flat", "done"),
+        ],
+      }),
+    );
+
+    expect(result.steps[0].missing).toBe("cruce SMA9/SMA21");
+    expect(result.steps[1].missing).toBeNull();
+  });
+
   it("toma la hora de la fase más reciente", () => {
     const result = buildStrategyStatus(
       snap({
