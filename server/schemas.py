@@ -61,6 +61,8 @@ class PhaseModel(_Model):
     status: PhaseStatus = "pending"
     ts: datetime | None = None
     detail: str | None = None
+    # Condición que falta para avanzar, publicada por la estrategia.
+    missing: str | None = None
     # Inicio del estado actual y edad en velas de señal, medidos por el motor.
     # `ts` sigue siendo la hora de la última vela, no la del cambio de estado.
     since: datetime | None = None
