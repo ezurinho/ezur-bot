@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 from datetime import timedelta
 
-from server.models import EngineState, SessionInfo
+from server.models import EngineState, Position, SessionInfo
 from server.schemas import Snapshot, SnapshotData
 from server.snapshot import SnapshotBuilder
 from server.strategy.base import Metric, Phase, StrategyOutput, Zone
@@ -21,6 +21,18 @@ def _state() -> EngineState:
     )
 
 
+def _position() -> Position:
+    return Position(
+        symbol="PRIMARY",
+        side="long",
+        units=2,
+        entry_price=100.0,
+        stop_price=99.0,
+        target_price=101.0,
+        opened_ts=NOW,
+    )
+
+
 def test_snapshot_validates_against_schema(settings):
     snapshot = SnapshotBuilder(settings).build(_state(), None)
     Snapshot.model_validate(snapshot)
@@ -35,6 +47,49 @@ def test_stopped_engine_keeps_the_configured_strategy_label(settings):
     strategy = snapshot["data"]["strategy"]
     assert strategy["state"] == "idle"
     assert strategy["state_label"] == "Motor detenido"
+
+
+def test_running_engine_with_a_position_is_not_stopped(settings):
+    settings.strategy.id = "reference"
+    state = _state()
+    state.status = "running"
+    state.position = _position()
+
+    snapshot = SnapshotBuilder(settings).build(state, None)
+    strategy = snapshot["data"]["strategy"]
+
+    assert strategy["state"] == "in_position"
+    assert strategy["state_label"] == "En posición"
+
+
+def test_open_position_outranks_the_strategy_evaluation_label(settings):
+    settings.strategy.id = "reference"
+    state = _state()
+    state.status = "running"
+    state.position = _position()
+    output = StrategyOutput(
+        state="warmup",
+        state_label="Calentando",
+        phases=[Phase(key="warmup", label="Calentamiento", status="active")],
+    )
+
+    strategy = SnapshotBuilder(settings).build(state, output)["data"]["strategy"]
+
+    assert strategy["state"] == "in_position"
+    assert strategy["state_label"] == "En posición"
+    # Las fases siguen siendo las de la estrategia; no se inventa una fase.
+    assert strategy["phases"][0]["key"] == "warmup"
+
+
+def test_running_engine_without_output_or_position_is_starting(settings):
+    settings.strategy.id = "reference"
+    state = _state()
+    state.status = "running"
+
+    strategy = SnapshotBuilder(settings).build(state, None)["data"]["strategy"]
+
+    assert strategy["state"] == "starting"
+    assert strategy["state_label"] == "Iniciando"
 
 
 def test_data_payload_also_validates(settings):
