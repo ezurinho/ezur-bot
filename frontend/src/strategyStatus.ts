@@ -30,6 +30,8 @@ export interface StrategyStatusStep {
   key: string;
   title: string;
   detail: string | null;
+  /** Condición publicada por la estrategia; null si no falta nada. */
+  missing: string | null;
   tone: StrategyStepTone;
   since: string | null;
   ageBars: number | null;
@@ -139,6 +141,7 @@ export function buildStrategyStatus(snapshot: SnapshotData): StrategyStatusModel
     key: phase.key,
     title: phase.label || phase.key,
     detail: phase.detail?.trim() || null,
+    missing: phase.missing?.trim() || null,
     tone: PHASE_TONE[phase.status],
     since: phase.since ?? null,
     ageBars: typeof phase.age_bars === "number" ? phase.age_bars : null,
