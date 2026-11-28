@@ -59,6 +59,20 @@ def test_025_budget_is_reapplied_to_the_real_fill_and_fees(
     assert abs(trade.pnl_net) <= decision.risk_budget + 1e-9
 
 
+def test_restore_state_recupera_ordenes_y_claves_de_senal(engine, decision, signal_long):
+    from server.execution import ExecutionEngine
+
+    order = engine.execution.arm(decision, signal_long, "PRIMARY", 100.0, NOW)
+    assert order is not None
+
+    fresh = ExecutionEngine(engine.execution.config, engine.execution.instruments)
+    fresh.restore_state([order], [order.signal_key])
+
+    assert [item.id for item in fresh.pending_orders()] == [order.id]
+    assert fresh.seen_signal(order.signal_key) is True
+    assert fresh.seen_signal("nunca-vista") is False
+
+
 def test_fill_at_next_open_with_bounded_slippage(engine, decision, signal_long):
     engine.execution.arm(decision, signal_long, "PRIMARY", 100.0, NOW)
     engine.execution.on_bar({"PRIMARY": make_bar(o=100.0, h=101.0, l=99.8)})
