@@ -1,5 +1,9 @@
 import { buildStrategyStatus } from "../strategyStatus";
-import type { StrategyStepTone } from "../strategyStatus";
+import type {
+  StrategyStatusStep,
+  StrategyStepTone,
+  StrategyValidation,
+} from "../strategyStatus";
 import type { SnapshotData } from "../types";
 import { formatValue } from "../utils";
 
@@ -10,6 +14,25 @@ const STATUS_WORD: Record<StrategyStepTone, string> = {
   waiting: "en espera",
 };
 
+function ageLabel(step: StrategyStatusStep): string | null {
+  if (step.ageBars === null) return null;
+  const bars = Math.max(0, step.ageBars);
+  if (bars === 0) {
+    if (step.tone === "done") return "cumplido esta vela";
+    if (step.tone === "failed") return "sin cumplir esta vela";
+    return `${STATUS_WORD[step.tone]} desde esta vela`;
+  }
+  const count = bars === 1 ? "1 vela" : `${bars} velas`;
+  if (step.tone === "done") return `cumplido hace ${count}`;
+  if (step.tone === "failed") return `sin cumplir hace ${count}`;
+  return `${count} ${STATUS_WORD[step.tone]}`;
+}
+
+function changesLabel(changes: number): string {
+  if (changes <= 0) return "sin cambios";
+  return changes === 1 ? "1 cambio" : `${changes} cambios`;
+}
+
 interface Props {
   snapshot: SnapshotData;
   /** La vista avanzada conserva las métricas de la estrategia. */
@@ -18,8 +41,9 @@ interface Props {
 
 /**
  * Una fila por fase publicada por la estrategia, con sus métricas al lado en
- * la vista avanzada. La tarjeta no repite sesión, datos, riesgo ni ejecución:
- * eso ya lo cuenta la traza de decisión.
+ * la vista avanzada. La tarjeta no repite los pasos de sesión, datos, riesgo
+ * ni ejecución: eso ya lo cuenta la traza de decisión. El chip de validación
+ * solo resume la puerta de evidencia y enlaza al desglose de promoción.
  */
 export function StrategyStatusCard({ snapshot, showMetrics = false }: Props) {
   const model = buildStrategyStatus(snapshot);
@@ -40,7 +64,15 @@ export function StrategyStatusCard({ snapshot, showMetrics = false }: Props) {
           <div className="strategy-status-titleblock">
             <span className="strategy-status-kicker">motor de decisión</span>
             <h3>Estado de la estrategia</h3>
-            <p className="strategy-status-sub">{model.meta}</p>
+            <p className="strategy-status-sub">
+              {model.meta}
+              {model.evaluated ? (
+                <>
+                  {" · evaluado "}
+                  <time dateTime={model.evaluatedIso ?? undefined}>{model.evaluated}</time>
+                </>
+              ) : null}
+            </p>
           </div>
         </div>
 
@@ -50,47 +82,74 @@ export function StrategyStatusCard({ snapshot, showMetrics = false }: Props) {
         </span>
       </header>
 
+      {model.validation ? <ValidationChip validation={model.validation} /> : null}
+
       {showMetrics && metrics.length > 0 ? (
         <div className="strategy-status-metrics" aria-label="Métricas de la estrategia">
-          {metrics.map(([key, entry]) => (
-            <span className="strategy-status-metric" key={key}>
-              <em>{entry.label}</em>
-              <b>
-                {formatValue(entry.value, entry.format)}
-                {entry.unit ? ` ${entry.unit}` : ""}
-              </b>
-            </span>
-          ))}
+          {metrics.map(([key, entry]) => {
+            const toneClass =
+              entry.tone === "good" || entry.tone === "bad" || entry.tone === "warn"
+                ? `tone-${entry.tone}`
+                : undefined;
+
+            return (
+              <span className="strategy-status-metric" key={key} data-metric={key}>
+                <em>{entry.label}</em>
+                <b className={toneClass}>
+                  {formatValue(entry.value, entry.format)}
+                  {entry.unit ? ` ${entry.unit}` : ""}
+                </b>
+              </span>
+            );
+          })}
         </div>
       ) : null}
 
       {model.steps.length > 0 ? (
         <ol className="strategy-status-rail" aria-label="Fases de la estrategia">
-          {model.steps.map((step) => (
-            <li
-              key={step.key}
-              className={`strategy-status-step is-${step.tone}`}
-              data-step={step.key}
-              data-tone={step.tone}
-            >
-              <span className="strategy-status-marker" aria-hidden="true">
-                <StatusIcon tone={step.tone} />
-                <span className="sr-only">{STATUS_WORD[step.tone]}</span>
-              </span>
+          {model.steps.map((step) => {
+            const age = ageLabel(step);
+            const changes = changesLabel(step.changes);
+            const recent = step.history.slice(-3);
+            const hasTracking =
+              age !== null || step.changes > 0 || step.history.length > 0;
 
-              <div className="strategy-status-copy">
-                <div className="strategy-status-line">
+            return (
+              <li
+                key={step.key}
+                className={`strategy-status-step is-${step.tone}`}
+                data-step={step.key}
+                data-tone={step.tone}
+              >
+                <span className="strategy-status-marker" aria-hidden="true">
+                  <StatusIcon tone={step.tone} />
+                  <span className="sr-only">{STATUS_WORD[step.tone]}</span>
+                </span>
+
+                <div className="strategy-status-copy">
                   <strong className="strategy-status-step-title">{step.title}</strong>
-                  {step.time ? (
-                    <time className="strategy-status-time" dateTime={step.timeIso ?? undefined}>
-                      {step.time}
-                    </time>
+                  {step.detail ? <p className="strategy-status-detail">{step.detail}</p> : null}
+                  {hasTracking ? (
+                    <p className="strategy-status-age" data-strategy-age>
+                      {age ? `${age} · ` : ""}
+                      {changes}
+                    </p>
+                  ) : null}
+                  {recent.length > 1 ? (
+                    <p className="strategy-status-history" data-strategy-history>
+                      historial:{" "}
+                      {recent.map((event, index) => (
+                        <span key={`${event.status}-${event.ts ?? index}`}>
+                          {index > 0 ? " → " : ""}
+                          {STATUS_WORD[event.tone]}
+                        </span>
+                      ))}
+                    </p>
                   ) : null}
                 </div>
-                {step.detail ? <p className="strategy-status-detail">{step.detail}</p> : null}
-              </div>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ol>
       ) : (
         <p className="empty strategy-status-empty">La estrategia no publicó fases.</p>
@@ -105,6 +164,26 @@ export function StrategyStatusCard({ snapshot, showMetrics = false }: Props) {
         </div>
       ) : null}
     </section>
+  );
+}
+
+function ValidationChip({ validation }: { validation: StrategyValidation }) {
+  const className = `badge strategy-status-badge strategy-status-validation is-${validation.tone}`;
+  const content = (
+    <>
+      <i className="strategy-status-led" aria-hidden="true" />
+      {validation.text}
+    </>
+  );
+
+  return validation.href ? (
+    <a className={className} href={validation.href} data-strategy-validation>
+      {content}
+    </a>
+  ) : (
+    <span className={className} data-strategy-validation>
+      {content}
+    </span>
   );
 }
 
