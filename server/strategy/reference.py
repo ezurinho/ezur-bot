@@ -123,6 +123,11 @@ class ReferenceStrategy(BaseStrategy):
                 status="active" if (crossed_up or crossed_down) else "pending",
                 ts=bars[-1].t,
                 detail="cruce" if (crossed_up or crossed_down) else "sin cruce",
+                missing=(
+                    None
+                    if (crossed_up or crossed_down)
+                    else f"cruce SMA{fast_period}/SMA{slow_period}"
+                ),
             )
         )
 
