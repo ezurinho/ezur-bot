@@ -71,6 +71,29 @@ describe("buildReasoning", () => {
     expect(result.steps).toHaveLength(6);
   });
 
+  it("con una posición abierta la estrategia se lee como en posición", () => {
+    const result = buildReasoning(
+      snap({
+        strategy: { state: "in_position", state_label: "En posición" },
+        position: {
+          symbol: "BTC",
+          side: "long",
+          units: 1,
+          entry_price: 100,
+          stop_price: 99,
+          target_price: 102,
+          opened_ts: "2026-11-28T15:00:00Z",
+          unrealized: 1,
+          r_open: 0.5,
+        },
+      }),
+    );
+
+    expect(result.headline).toBe("En posición");
+    expect(result.steps.find((step) => step.key === "strategy")?.status).toBe("pass");
+    expect(result.steps.find((step) => step.key === "strategy")?.detail).toContain("En posición");
+  });
+
   it("sin estrategia cargada lo dice como falta de regla, no como bloqueo", () => {
     const result = buildReasoning(
       snap({ strategy: { state: "disabled", state_label: "Sin estrategia", name: "Estrategia pendiente" } }),
