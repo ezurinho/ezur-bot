@@ -314,6 +314,11 @@ export interface Review2025 {
     drawdown_pct: number;
   };
   note: string;
+  equity?: {
+    points: { ts: string; equity: number }[];
+    note: string;
+    source: string;
+  };
   rows: ReviewRow[];
 }
 
