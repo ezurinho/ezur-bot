@@ -304,6 +304,16 @@ class TradingEngine:
             else None
         )
         next_feed = self.feed_factory(settings) if self.feed_factory is not None else None
+        next_timeframe = timeframe_minutes(settings.strategy.timeframe)
+        next_signal_timeframe = timeframe_minutes(
+            settings.strategy.timeframe_signal or settings.strategy.timeframe
+        )
+        phases_changed = (
+            next_strategy is not None
+            or next_feed is not None
+            or next_timeframe != self._aggregated_minutes
+            or next_signal_timeframe != self._signal_minutes
+        )
 
         self.settings = settings
         self.state.provider = settings.feed.provider
@@ -313,6 +323,8 @@ class TradingEngine:
             item.symbol: item for item in settings.instruments.items
         }
         self.builder.settings = settings
+        if phases_changed:
+            self.builder.reset_phase_tracking()
         self._refresh_edge_guard()
         self.invalidate_stats()
         if next_strategy is not None:
@@ -325,7 +337,7 @@ class TradingEngine:
         self._sync_strategy_meta()
         for symbol in settings.instruments.symbols:
             self._bars.setdefault(symbol, [])
-        minutes = timeframe_minutes(settings.strategy.timeframe)
+        minutes = next_timeframe
         if minutes != self._aggregated_minutes:
             # Otro marco es otro sistema: no se mezclan buckets del anterior
             # con los nuevos, y la estrategia vuelve a calentar.
@@ -391,6 +403,7 @@ class TradingEngine:
                 self._chart_bars = []
                 self._chart_symbol = None
                 self._aggregated = self._aggregators_for(self.settings)
+                self.builder.reset_phase_tracking()
                 self._previous_tick_ts = None
                 self.state.bars_available = 0
                 self.state.last_bar_ts = None
@@ -511,6 +524,7 @@ class TradingEngine:
         self._chart_bars = []
         self._chart_symbol = None
         self._previous_tick_ts = None
+        self.builder.reset_phase_tracking()
         if self.execution.position is not None:
             self._replay_barrier = self.execution.position.opened_ts
         self._task = asyncio.create_task(self.run())
@@ -838,6 +852,9 @@ class TradingEngine:
                 state_label="Calentando",
                 phases=[Phase(key="warmup", label="Calentamiento", status="active", detail=detail)],
             )
+            self.builder.observe_phases(
+                self._output, bar_ts=signal_ts, bar_minutes=self._signal_minutes
+            )
             return
         md = MarketData(
             session=session,
@@ -849,6 +866,9 @@ class TradingEngine:
         )
         output = self.strategy.evaluate(md)
         self._output = output
+        self.builder.observe_phases(
+            output, bar_ts=signal_ts, bar_minutes=self._signal_minutes
+        )
         if output.signal is None:
             # Un veto de geometría/tamaño pertenece a la señal anterior; sin
             # señal nueva no puede seguir presentándose como bloqueo actual.
