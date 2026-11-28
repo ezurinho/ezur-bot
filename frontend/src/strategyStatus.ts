@@ -181,7 +181,7 @@ export function buildStrategyStatus(snapshot: SnapshotData): StrategyStatusModel
             ? "neutral"
             : strategy.rejection || hasFailedPhase
               ? "warn"
-              : strategy.signal || allDone
+              : strategy.signal || allDone || strategy.state === "in_position"
                 ? "good"
                 : "neutral";
 
