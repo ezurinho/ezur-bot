@@ -24,6 +24,7 @@ export interface Quote {
   last: number | null;
   bid: number | null;
   ask: number | null;
+  spread_bps?: number | null;
   change: number | null;
   change_pct: number | null;
   ts: string | null;
