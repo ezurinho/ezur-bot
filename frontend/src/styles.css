@@ -1357,6 +1357,392 @@ a {
   color: var(--muted);
 }
 
+/* ------------------------------------------------ strategy status timeline --- */
+
+.strategy-status-card {
+  position: relative;
+  padding: 20px 22px 18px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.strategy-status-glow {
+  position: absolute;
+  top: -130px;
+  right: -90px;
+  width: 340px;
+  height: 300px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 13%, transparent), transparent 68%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.strategy-status-card.is-warn .strategy-status-glow {
+  background: radial-gradient(circle, color-mix(in srgb, var(--warn) 12%, transparent), transparent 68%);
+}
+
+.strategy-status-card.is-bad .strategy-status-glow {
+  background: radial-gradient(circle, color-mix(in srgb, var(--bad) 12%, transparent), transparent 68%);
+}
+
+.strategy-status-head,
+.strategy-status-metrics,
+.strategy-status-rail,
+.strategy-status-empty,
+.strategy-status-notice {
+  position: relative;
+  z-index: 1;
+}
+
+.strategy-status-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.strategy-status-heading {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.strategy-status-shield {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+  border-radius: 12px;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 65%),
+    var(--surface-2);
+  color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 5%, transparent);
+}
+
+.strategy-status-shield svg {
+  width: 20px;
+  height: 20px;
+}
+
+.strategy-status-titleblock {
+  min-width: 0;
+}
+
+.strategy-status-kicker {
+  display: block;
+  margin-bottom: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.strategy-status-titleblock h3 {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.98rem;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+.strategy-status-sub {
+  margin: 3px 0 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: 0.63rem;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+}
+
+.strategy-status-badge {
+  flex: 0 0 auto;
+  font-size: 0.59rem;
+}
+
+.strategy-status-badge.is-good {
+  color: var(--good);
+  border-color: color-mix(in srgb, var(--good) 34%, transparent);
+  background: color-mix(in srgb, var(--good) 9%, transparent);
+}
+
+.strategy-status-badge.is-warn {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 34%, transparent);
+  background: color-mix(in srgb, var(--warn) 9%, transparent);
+}
+
+.strategy-status-badge.is-bad {
+  color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 34%, transparent);
+  background: color-mix(in srgb, var(--bad) 9%, transparent);
+}
+
+.strategy-status-badge.is-neutral {
+  color: var(--muted);
+}
+
+.strategy-status-led {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.strategy-status-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 0 2px;
+}
+
+.strategy-status-metric {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+
+.strategy-status-metric em {
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.strategy-status-metric b {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--text-dim);
+}
+
+.strategy-status-rail {
+  display: flex;
+  flex-direction: column;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.strategy-status-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 12px;
+  padding: 9px 0;
+}
+
+.strategy-status-step:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  top: 37px;
+  bottom: -9px;
+  width: 1px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--muted) 28%, var(--line)),
+    color-mix(in srgb, var(--muted) 10%, var(--line))
+  );
+  z-index: 0;
+}
+
+.strategy-status-marker {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.strategy-status-marker svg {
+  width: 15px;
+  height: 15px;
+}
+
+.strategy-status-step.is-done .strategy-status-marker {
+  border-color: color-mix(in srgb, var(--good) 38%, transparent);
+  background: color-mix(in srgb, var(--good) 9%, transparent);
+  color: var(--good);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--good) 5%, transparent);
+}
+
+.strategy-status-step.is-failed .strategy-status-marker {
+  border-color: color-mix(in srgb, var(--bad) 38%, transparent);
+  background: color-mix(in srgb, var(--bad) 9%, transparent);
+  color: var(--bad);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--bad) 5%, transparent);
+}
+
+.strategy-status-step.is-active .strategy-status-marker {
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.strategy-status-step.is-active .strategy-status-marker::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  border-radius: 50%;
+  animation: strategy-status-ping 2.8s ease-out infinite;
+}
+
+.strategy-status-copy {
+  min-width: 0;
+  padding-top: 3px;
+}
+
+.strategy-status-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.strategy-status-step-title {
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.strategy-status-time {
+  flex: 0 0 auto;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.strategy-status-detail {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+  color: var(--text-dim);
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.strategy-status-step.is-waiting .strategy-status-step-title {
+  color: var(--text-dim);
+}
+
+.strategy-status-step.is-waiting .strategy-status-detail {
+  color: var(--muted);
+}
+
+.strategy-status-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 12px;
+  padding: 11px 13px;
+  border: 1px solid color-mix(in srgb, var(--warn) 28%, var(--line));
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--warn) 6%, var(--surface-2));
+  color: var(--warn);
+}
+
+.strategy-status-notice p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.77rem;
+  line-height: 1.5;
+}
+
+.strategy-status-notice-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+}
+
+.strategy-status-notice-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+@keyframes strategy-status-ping {
+  0% {
+    transform: scale(0.88);
+    opacity: 0.6;
+  }
+  72% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 620px) {
+  .strategy-status-card {
+    padding: 16px 15px 14px;
+  }
+
+  .strategy-status-head {
+    flex-wrap: wrap;
+  }
+
+  .strategy-status-step {
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  .strategy-status-step:not(:last-child)::after {
+    left: 12px;
+    top: 33px;
+  }
+
+  .strategy-status-marker {
+    width: 24px;
+    height: 24px;
+  }
+
+  .strategy-status-marker svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .strategy-status-time {
+    font-size: 0.56rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strategy-status-step.is-active .strategy-status-marker::after {
+    animation: none;
+    opacity: 0.45;
+  }
+}
+
 .signal {
   display: flex;
   align-items: center;
