@@ -1490,6 +1490,22 @@ a {
   color: var(--muted);
 }
 
+.strategy-status-validation {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 10px;
+  white-space: normal;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.strategy-status-validation:hover {
+  border-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+
 .strategy-status-led {
   width: 6px;
   height: 6px;
@@ -1529,6 +1545,18 @@ a {
   font-size: 0.68rem;
   font-weight: 500;
   color: var(--text-dim);
+}
+
+.strategy-status-metric b.tone-good {
+  color: var(--good);
+}
+
+.strategy-status-metric b.tone-warn {
+  color: var(--warn);
+}
+
+.strategy-status-metric b.tone-bad {
+  color: var(--bad);
 }
 
 .strategy-status-rail {
@@ -1615,27 +1643,11 @@ a {
   padding-top: 3px;
 }
 
-.strategy-status-line {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
 .strategy-status-step-title {
   color: var(--text);
   font-size: 0.84rem;
   font-weight: 600;
   line-height: 1.35;
-}
-
-.strategy-status-time {
-  flex: 0 0 auto;
-  font-family: var(--font-mono);
-  font-size: 0.6rem;
-  letter-spacing: 0.02em;
-  color: var(--muted);
-  white-space: nowrap;
 }
 
 .strategy-status-detail {
@@ -1644,6 +1656,24 @@ a {
   color: var(--text-dim);
   font-size: 0.75rem;
   line-height: 1.45;
+}
+
+.strategy-status-age {
+  margin: 5px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.strategy-status-history {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  line-height: 1.4;
+  color: var(--text-dim);
 }
 
 .strategy-status-step.is-waiting .strategy-status-step-title {
@@ -1731,9 +1761,6 @@ a {
     height: 13px;
   }
 
-  .strategy-status-time {
-    font-size: 0.56rem;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
