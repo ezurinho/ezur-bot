@@ -129,6 +129,11 @@ export function StrategyStatusCard({ snapshot, showMetrics = false }: Props) {
                 <div className="strategy-status-copy">
                   <strong className="strategy-status-step-title">{step.title}</strong>
                   {step.detail ? <p className="strategy-status-detail">{step.detail}</p> : null}
+                  {step.missing ? (
+                    <p className="strategy-status-missing" data-strategy-missing>
+                      <b>Falta:</b> {step.missing}
+                    </p>
+                  ) : null}
                   {hasTracking ? (
                     <p className="strategy-status-age" data-strategy-age>
                       {age ? `${age} · ` : ""}
