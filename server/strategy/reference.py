@@ -69,7 +69,7 @@ class ReferenceStrategy(BaseStrategy):
                 label="Calentamiento",
                 status="done" if len(bars) >= needed else "active",
                 ts=bars[-1].t if bars else None,
-                detail=f"{len(bars)}/{needed} velas",
+                detail=f"{min(len(bars), needed)}/{needed} velas",
             )
         ]
 
