@@ -93,6 +93,11 @@ function money(value: number): string {
   return value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
+/** El KPI y el historial solo cuentan cierres; la posición abierta va aparte. */
+export function closedTodayLabel(count: number): string {
+  return `${count} ${count === 1 ? "operación cerrada" : "operaciones cerradas"} hoy`;
+}
+
 /**
  * Qué pasa si la operación toca el stop o el objetivo.
  *
@@ -207,6 +212,11 @@ export function SimpleDashboard() {
   const dailyPct = capital ? (risk.daily_pnl / capital) * 100 : 0;
   const primarySymbol = snapshot.instruments.find((item) => item.role === "primary")?.symbol;
   const price = primarySymbol ? (quotes[primarySymbol]?.last ?? null) : null;
+  const openPnl = position?.unrealized ?? null;
+  const openPnlTone =
+    openPnl === null || openPnl === 0 ? "" : openPnl > 0 ? "tone-good" : "tone-bad";
+  const openPnlText =
+    openPnl === null ? "—" : `${openPnl > 0 ? "+" : ""}${money(openPnl)}`;
 
   // Un bot «trabajando» con un feed parado no está trabajando: la frescura de
   // la última vela se dice al lado del titular, no escondida en la consola.
@@ -379,7 +389,8 @@ export function SimpleDashboard() {
             {position
               ? "Solo operaciones cerradas: la abierta aún no cambia esta cifra. "
               : ""}
-            {risk.daily_trades} {risk.daily_trades === 1 ? "operación hoy" : "operaciones hoy"} ·{" "}
+            {closedTodayLabel(risk.daily_trades)}
+            {position ? " · 1 en curso" : ""} ·{" "}
             {price !== null ? <>precio ahora <LivePrice price={price} /></> : "sin precio"}
           </span>
         </article>
@@ -445,6 +456,22 @@ export function SimpleDashboard() {
           <h3>Últimas operaciones</h3>
           <span className="badge">{session.label}</span>
         </header>
+        {position ? (
+          <ul className="simple-list simple-list-open" data-open-activity>
+            <li>
+              <span className="simple-list-side">en curso</span>
+              <span className="simple-list-when">
+                {sideLabel(position.side)} {position.units} u · {position.symbol}
+              </span>
+              <span className="simple-list-why">
+                abierta {formatDateTime(String(position.opened_ts))} · entrada{" "}
+                {formatValue(position.entry_price, "price")}
+              </span>
+              <strong className={openPnlTone}>{openPnlText}</strong>
+            </li>
+          </ul>
+        ) : null}
+        <div className="simple-history-label">Cerradas</div>
         {tradesError ? (
           <p className="empty tone-warn">
             No se pudo cargar el historial de operaciones. Lo que ves arriba en «Hoy» sigue
@@ -453,7 +480,9 @@ export function SimpleDashboard() {
         ) : trades.length === 0 ? (
           <p className="empty">
             {tradesLoaded
-              ? "Todavía no ha cerrado ninguna operación."
+              ? position
+                ? "Todavía no cerró ninguna operación; la que está abierta sigue en curso."
+                : "Todavía no cerró ninguna operación."
               : "Leyendo las últimas operaciones…"}
           </p>
         ) : (
