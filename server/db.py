@@ -334,7 +334,10 @@ class Store:
         """
         with self.conn:
             cursor = self.conn.execute(
-                "INSERT INTO equity_marks (ts, equity) VALUES (?, ?)",
+                # El backfill recalcula minutos ya marcados: reemplazar por ts
+                # evita duplicados y refresca el id para que el gráfico siga
+                # ordenando por recencia.
+                "INSERT OR REPLACE INTO equity_marks (ts, equity) VALUES (?, ?)",
                 (_iso(ts or datetime.now(timezone.utc)), equity),
             )
             # `id` es AUTOINCREMENT y solo crece: el corte por el último id
