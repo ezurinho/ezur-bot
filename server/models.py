@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Side = Literal["long", "short"]
 EngineStatus = Literal["stopped", "running", "paused", "error"]
@@ -29,9 +29,40 @@ class Bar(_Model):
     v: float = 0.0
 
 
+class Quote(_Model):
+    """Bid/ask de un instrumento en un instante.
+
+    El motor usa el spread medido para cobrar el coste de ejecución; sin esta
+    quote (replay, CSV, simulador) cae al `half_spread_bps` configurado.
+    """
+
+    bid: float
+    ask: float
+    last: float | None = None
+    ts: datetime | None = None
+
+    @model_validator(mode="after")
+    def _ordered(self) -> "Quote":
+        if self.bid <= 0 or self.ask <= 0:
+            raise ValueError("bid/ask deben ser positivos")
+        if self.ask < self.bid:
+            raise ValueError("ask no puede ser menor que bid")
+        return self
+
+    @property
+    def mid(self) -> float:
+        return (self.bid + self.ask) / 2
+
+    @property
+    def spread_bps(self) -> float:
+        mid = self.mid
+        return (self.ask - self.bid) / mid * 1e4 if mid > 0 else 0.0
+
+
 class Tick(_Model):
     ts: datetime
     bars: dict[str, Bar]
+    quotes: dict[str, Quote] = Field(default_factory=dict)
 
 
 class SessionInfo(_Model):
