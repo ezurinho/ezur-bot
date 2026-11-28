@@ -46,6 +46,20 @@ def _write_fixture(tmp_path: Path) -> None:
         json.dumps(_artifact(pnl=-500.0, drawdown=1_000.0, units=20, config_hash="cost-hash")),
         encoding="utf-8",
     )
+    (promotion / "profile-15m-2025-spot-gates-equity.json").write_text(
+        json.dumps(
+            {
+                "window": {"from": "2025-01-01", "to": "2025-01-05"},
+                "initial_capital": 10_000.0,
+                "points": [
+                    {"ts": "2025-01-01T00:00:00+00:00", "equity": 10_000.0},
+                    {"ts": "2025-01-04T12:00:00+00:00", "equity": 11_000.0},
+                ],
+                "note": "solo cerradas",
+            }
+        ),
+        encoding="utf-8",
+    )
 
     dataset = tmp_path / "data" / "BTC.csv"
     dataset.parent.mkdir(parents=True, exist_ok=True)
@@ -95,6 +109,21 @@ def test_compare_perfil_coste_y_btc(tmp_path: Path) -> None:
     assert review["benchmark"]["last_close"] == pytest.approx(110.0)
     assert review["benchmark"]["bars"] == 4
     assert review["benchmark"]["daily_closes"] == 4
+    assert review["equity"]["points"] == [
+        {"ts": "2025-01-01T00:00:00+00:00", "equity": 10_000.0},
+        {"ts": "2025-01-04T12:00:00+00:00", "equity": 11_000.0},
+    ]
+    assert review["equity"]["note"] == "solo cerradas"
+
+
+def test_sin_curva_guardada_no_se_inventan_puntos(tmp_path: Path) -> None:
+    _write_fixture(tmp_path)
+    (tmp_path / "data" / "research" / "promotion" / "profile-15m-2025-spot-gates-equity.json").unlink()
+
+    review = review_2025(tmp_path, initial_capital=10_000.0)
+
+    assert review["equity"]["points"] == []
+    assert "sin curva" in review["equity"]["note"]
 
 
 def test_faltan_artefactos_no_se_inventa_la_vista(tmp_path: Path) -> None:
