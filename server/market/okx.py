@@ -33,6 +33,9 @@ from .feed import MarketFeed
 BASE_URL = "https://www.okx.com"
 CANDLES_PATH = "/api/v5/market/candles"
 MAX_LIMIT = 300
+# Techo de seguridad: más que esto multiplica peticiones sin que ninguna
+# estrategia lo necesite (23 velas de 15m son 345 minutos de 1m).
+MAX_BACKFILL = 1500
 
 
 class FeedError(RuntimeError):
@@ -105,7 +108,7 @@ class OKXFeed(MarketFeed):
         if not symbol_map:
             raise ValueError("symbol_map no puede estar vacío")
         self.symbol_map = dict(symbol_map)
-        self.bars = max(2, min(bars, MAX_LIMIT))
+        self.bars = max(2, min(int(bars), MAX_BACKFILL))
         self.poll_interval_s = max(0.0, poll_interval_s)
         self.timeout_s = timeout_s
         self.max_ticks = max_ticks
@@ -133,6 +136,41 @@ class OKXFeed(MarketFeed):
             result[internal] = parse_candles(payload)
         return result
 
+    def fetch_deep(self, limit: int) -> dict[str, list[Bar]]:
+        """Backfill de varias páginas cuando el calentamiento no cabe en una.
+
+        El endpoint devuelve como mucho ``MAX_LIMIT`` velas por petición. Una
+        estrategia de 15m con 23 velas de calentamiento necesita 345 minutos;
+        con una sola página el motor arrancaba en ``warmup`` y no evaluaba
+        señales hasta que el reloj completaba el histórico. Si el límite cabe
+        en una página se mantiene el camino de siempre, una sola petición.
+        """
+        if limit <= MAX_LIMIT:
+            return self.fetch(limit)
+        result: dict[str, list[Bar]] = {}
+        for internal, inst_id in self.symbol_map.items():
+            collected: list[Bar] = []
+            cursor: str | None = None
+            while len(collected) < limit:
+                page = parse_candles(
+                    self._request(
+                        inst_id, min(MAX_LIMIT, limit - len(collected)), cursor
+                    )
+                )
+                if not page:
+                    break
+                collected = page + collected
+                # OKX pagina hacia atrás: `after` pide velas anteriores a ese
+                # timestamp. Se retrocede un milisegundo para no repetir la
+                # más vieja de la página anterior.
+                next_cursor = str(int(page[0].t.timestamp() * 1000) - 1)
+                if next_cursor == cursor:
+                    break
+                cursor = next_cursor
+            unique = {bar.t: bar for bar in collected}
+            result[internal] = sorted(unique.values(), key=lambda bar: bar.t)[-limit:]
+        return result
+
     # --- sync interface (kept for parity with the other feeds) ------------
     def iter_ticks(self) -> Iterator[Tick]:  # pragma: no cover - async is the real path
         raise NotImplementedError("OKXFeed is async: use iter_ticks_async() from the engine")
@@ -140,7 +178,7 @@ class OKXFeed(MarketFeed):
     async def iter_ticks_async(self) -> AsyncIterator[Tick]:
         emitted = 0
         try:
-            backfill = await asyncio.to_thread(self.fetch, self.bars)
+            backfill = await asyncio.to_thread(self.fetch_deep, self.bars)
         except Exception as error:  # noqa: BLE001 - surfacing it as a stale feed is the point
             self.failures += 1
             self.last_error = str(error)
@@ -180,7 +218,7 @@ class OKXFeed(MarketFeed):
             if not recovering and self._last_ts is not None:
                 oldest = min((bars[0].t for bars in batch.values() if bars), default=None)
                 if oldest is not None and (oldest - self._last_ts).total_seconds() > 120:
-                    batch = await asyncio.to_thread(self.fetch, self.bars)
+                    batch = await asyncio.to_thread(self.fetch_deep, self.bars)
                     fresh = {
                         symbol: [
                             bar for bar in bars if bar.t > self._last_ts
