@@ -52,6 +52,8 @@ export interface Phase {
   status: PhaseStatus;
   ts: string | null;
   detail: string | null;
+  /** Condición que falta para avanzar; la publica la estrategia. */
+  missing?: string | null;
   /** Inicio del estado actual, medido por el motor. */
   since?: string | null;
   /** Velas de señal que lleva en el estado actual. */
