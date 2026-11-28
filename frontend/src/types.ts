@@ -41,12 +41,25 @@ export interface Instrument {
   decimals: number;
 }
 
+export interface PhaseHistoryEvent {
+  status: PhaseStatus;
+  ts: string | null;
+}
+
 export interface Phase {
   key: string;
   label: string;
   status: PhaseStatus;
   ts: string | null;
   detail: string | null;
+  /** Inicio del estado actual, medido por el motor. */
+  since?: string | null;
+  /** Velas de señal que lleva en el estado actual. */
+  age_bars?: number | null;
+  /** Transiciones observadas desde que el motor sigue la fase. */
+  changes?: number;
+  /** Últimas transiciones, de la más vieja a la más nueva. */
+  history?: PhaseHistoryEvent[];
 }
 
 export interface KvEntry {
