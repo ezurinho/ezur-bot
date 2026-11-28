@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { api, type BacktestRunResponse } from "../api";
 import type { Review2025, ReviewOpenPosition, ReviewRow } from "../types";
+import { EquityChart } from "./EquityChart";
 
 const FALLBACK_DATASET = "data/BTC_15m_2025.csv";
 const FALLBACK_WINDOW = { from: "2025-01-01", to: "2026-01-01" };
@@ -390,6 +391,20 @@ export function Review2025Card({ compact = false }: { compact?: boolean }) {
               </tbody>
             </table>
           </div>
+
+          {review.equity && review.equity.points.length > 0 ? (
+            <div className="review-equity" data-review-equity>
+              <div className="viz-chart-label">
+                <span>Curva de equity · operaciones cerradas</span>
+                <span>{review.equity.note}</span>
+              </div>
+              <EquityChart
+                points={review.equity.points}
+                baseline={review.initial_capital}
+                height={compact ? 160 : 220}
+              />
+            </div>
+          ) : null}
 
           <p className="review-meta">
             {review.note} Porcentajes sobre {review.capital_source}.
