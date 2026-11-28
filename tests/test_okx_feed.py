@@ -163,6 +163,68 @@ def test_build_feed_maps_venue_symbols():
     assert feed.symbol_map == {"PRIMARY": "BTC-USDT"}
 
 
+def test_fetch_deep_pagina_cuando_el_calentamiento_no_cabe(monkeypatch):
+    base = 1795404000000
+    calls: list[tuple[int, str | None]] = []
+
+    def rows(start: int, count: int) -> list[list[str]]:
+        return [
+            bar_row(str(base + (start + index) * 60_000), str(100 + index))
+            for index in range(count)
+        ]
+
+    def fake_request(self, inst_id, limit, after=None):
+        calls.append((limit, after))
+        if after is None:
+            return _payload(*rows(150, 300))
+        return _payload(*rows(0, 150))
+
+    monkeypatch.setattr(OKXFeed, "_request", fake_request)
+    feed = OKXFeed({"BTC": "BTC-USDT"}, bars=450)
+
+    bars = feed.fetch_deep(450)["BTC"]
+
+    assert len(bars) == 450
+    assert [bar.c for bar in bars[:2]] == [100.0, 101.0]
+    assert bars == sorted(bars, key=lambda bar: bar.t)
+    assert calls[0] == (300, None)
+    assert calls[1][0] == 150
+    assert calls[1][1] is not None
+
+
+def test_fetch_deep_es_una_sola_peticion_si_cabe(monkeypatch):
+    calls: list[int] = []
+
+    def fake_fetch(self, limit, after=None):
+        calls.append(limit)
+        return {"BTC": []}
+
+    monkeypatch.setattr(OKXFeed, "fetch", fake_fetch)
+    OKXFeed({"BTC": "BTC-USDT"}, bars=100).fetch_deep(100)
+
+    assert calls == [100]
+
+
+def test_build_feed_pide_historico_para_el_calentamiento():
+    settings = Settings()
+    settings.feed.provider = "okx"
+    settings.strategy.id = "reference"
+    settings.strategy.timeframe = "15m"
+    settings.strategy.params = {
+        "fast": 7,
+        "slow": 21,
+        "atr_period": 14,
+        "stop_atr": 10.0,
+        "rr": 1.0,
+    }
+
+    feed = build_feed(settings)
+
+    assert isinstance(feed, OKXFeed)
+    # 21 + 2 velas de 15m = 345 minutos de 1m; el backfill tiene que cubrirlos.
+    assert feed.bars >= 23 * 15
+
+
 # --- engine integration ---------------------------------------------------
 def test_engine_drives_an_async_feed(tmp_path):
     """A feed with ``iter_ticks_async`` must be consumed without the replay sleep."""
