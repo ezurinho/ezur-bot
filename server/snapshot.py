@@ -202,6 +202,8 @@ class SnapshotBuilder:
         self,
         output: StrategyOutput | None,
         rejections: dict[str, int] | None = None,
+        *,
+        engine_state: EngineState | None = None,
     ) -> StrategyBlock:
         cfg = self.settings.strategy
         meta = self.strategy_meta or {}
@@ -212,13 +214,29 @@ class SnapshotBuilder:
             # El motor detenido no es «sin estrategia»: el perfil sigue cargado.
             # Solo el NullStrategy real (id "null") no tiene regla que aplicar.
             pending = strategy_id == "null"
+            in_position = (
+                engine_state is not None
+                and engine_state.status == "running"
+                and engine_state.position is not None
+            )
+            if pending:
+                state_code, state_label = "disabled", "Sin estrategia"
+            elif in_position:
+                # Al reiniciar, el motor puede tener una posición restaurada
+                # antes de la primera evaluación. No está detenido: la gestiona.
+                state_code, state_label = "in_position", "En posición"
+            elif engine_state is not None and engine_state.status == "running":
+                # Sin posición y sin evaluación todavía: arrancando, no parado.
+                state_code, state_label = "starting", "Iniciando"
+            else:
+                state_code, state_label = "idle", "Motor detenido"
             return StrategyBlock(
                 id=strategy_id,
                 name=strategy_name,
                 version=strategy_version,
                 timeframe=cfg.timeframe,
-                state="disabled" if pending else "idle",
-                state_label="Sin estrategia" if pending else "Motor detenido",
+                state=state_code,
+                state_label=state_label,
                 rejections=dict(rejections or {}),
             )
         signal = None
@@ -233,13 +251,20 @@ class SnapshotBuilder:
                 stop_price=output.signal.stop_price,
                 target_price=output.signal.target_price,
             )
+        managing = (
+            engine_state is not None
+            and engine_state.status == "running"
+            and engine_state.position is not None
+        )
         return StrategyBlock(
             id=strategy_id,
             name=strategy_name,
             version=strategy_version,
             timeframe=cfg.timeframe,
-            state=output.state,
-            state_label=output.state_label,
+            # Con una posición viva la tarjeta habla de gestión, aunque la
+            # estrategia siga calentando o buscando otra entrada.
+            state="in_position" if managing else output.state,
+            state_label="En posición" if managing else output.state_label,
             phases=self._phases(output),
             metrics=dict(self._metric(key, metric) for key, metric in output.metrics.items()),
             signal=signal,
@@ -415,7 +440,7 @@ class SnapshotBuilder:
                 zones=self._zones(output),
                 markers=self._markers(output),
             ),
-            strategy=self._strategy(output, rejections),
+            strategy=self._strategy(output, rejections, engine_state=state),
             position=self._position(state),
             orders=[OrderModel.model_validate(order.model_dump()) for order in state.orders],
             risk=self._risk(state),
