@@ -8,8 +8,15 @@ from datetime import datetime, timezone
 import pytest
 
 from server.config import Settings
-from server.market.okx import FeedError, OKXFeed, aligned_ticks, parse_candles
+from server.market.okx import (
+    FeedError,
+    OKXFeed,
+    aligned_ticks,
+    parse_candles,
+    parse_ticker,
+)
 from server.main import build_feed
+from server.models import Quote
 
 ROW = ["1795404000000", "61251.9", "61300.7", "61251.9", "61261.4", "2.37", "2.3", "144000", "1"]
 
@@ -20,6 +27,37 @@ def _payload(*rows, code="0"):
 
 def bar_row(ts_ms: str, close: float) -> list[str]:
     return [ts_ms, "100", "101", "99", str(close), "1", "1", "1", "1"]
+
+
+@pytest.fixture(autouse=True)
+def _quotes_sin_red(monkeypatch):
+    """Los tests del stream no pueden depender del ticker real de OKX."""
+    monkeypatch.setattr(OKXFeed, "_safe_quotes", lambda self: {})
+
+
+def test_parse_ticker_usa_el_bid_ask_real_y_su_timestamp():
+    quote = parse_ticker(
+        _payload(
+            {
+                "last": "100.5",
+                "bidPx": "100.4",
+                "askPx": "100.6",
+                "ts": "1795404000000",
+            }
+        )
+    )
+    assert quote.bid == 100.4
+    assert quote.ask == 100.6
+    assert quote.last == 100.5
+    assert quote.spread_bps == pytest.approx((0.2 / 100.5) * 1e4)
+    assert quote.ts == datetime(2026, 11, 23, 3, 20, tzinfo=timezone.utc)
+
+
+def test_parse_ticker_rechaza_libro_vacio_o_cruzado():
+    with pytest.raises(FeedError):
+        parse_ticker(_payload({"bidPx": "", "askPx": "100.6"}))
+    with pytest.raises(FeedError):
+        parse_ticker(_payload({"bidPx": "100.6", "askPx": "100.4"}))
 
 
 def test_parse_orders_oldest_first_and_uses_utc():
@@ -86,6 +124,46 @@ def test_fetch_builds_the_expected_request(monkeypatch):
     assert "instId=BTC-USDT" in seen[0]
     assert "bar=1m" in seen[0]
     assert "limit=5" in seen[0]
+
+
+def test_fetch_quotes_pide_el_ticker_de_cada_instrumento(monkeypatch):
+    seen: list[tuple[str, dict[str, str]]] = []
+
+    def fake_get(self, path, query):
+        seen.append((path, query))
+        return _payload(
+            {"last": "100.5", "bidPx": "100.4", "askPx": "100.6", "ts": "1795404000000"}
+        )
+
+    monkeypatch.setattr(OKXFeed, "_get", fake_get)
+    quotes = OKXFeed({"BTC": "BTC-USDT"}).fetch_quotes()
+
+    assert seen == [("/api/v5/market/ticker", {"instId": "BTC-USDT"})]
+    assert quotes["BTC"].ask == 100.6
+
+
+def test_el_stream_adjunta_la_quote_solo_a_la_ultima_vela(monkeypatch):
+    t1 = bar_row("1795404000000", "100")
+    t2 = bar_row("1795404060000", "101")
+
+    def fake_fetch(self, limit, after=None):
+        return {"BTC": parse_candles(_payload(t1, t2))}
+
+    monkeypatch.setattr(OKXFeed, "fetch", fake_fetch)
+    monkeypatch.setattr(
+        OKXFeed,
+        "_safe_quotes",
+        lambda self: {"BTC": Quote(bid=100.4, ask=100.6, last=100.5)},
+    )
+    feed = OKXFeed({"BTC": "BTC-USDT"}, bars=2, poll_interval_s=0, max_ticks=2)
+
+    async def collect():
+        return [tick async for tick in feed.iter_ticks_async()]
+
+    ticks = asyncio.run(collect())
+    assert ticks[0].quotes == {}
+    assert ticks[1].quotes["BTC"].bid == 100.4
+    assert ticks[1].quotes["BTC"].ask == 100.6
 
 
 def test_async_stream_backfills_then_only_emits_new_minutes(monkeypatch):
