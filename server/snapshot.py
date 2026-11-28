@@ -14,6 +14,7 @@ from typing import Any, Iterable
 from .config import Settings
 from .db import Store
 from .models import Bar, EngineState
+from .phase_history import PhaseTracker
 from .schemas import (
     SNAPSHOT_VERSION,
     ChartModel,
@@ -23,6 +24,7 @@ from .schemas import (
     KvEntryModel,
     MarkerModel,
     OrderModel,
+    PhaseEventModel,
     PhaseModel,
     PositionModel,
     QuoteModel,
@@ -59,6 +61,7 @@ class SnapshotBuilder:
         # La puerta se evalúa al leer el ciclo del perfil, no en cada vela:
         # el motor la refresca al arrancar y al guardar la configuración.
         self.promotion: dict[str, Any] | None = None
+        self.phase_tracker = PhaseTracker()
 
     # --- pieces -----------------------------------------------------------
     def _instruments(self) -> list[InstrumentModel]:
@@ -84,19 +87,44 @@ class SnapshotBuilder:
             for instrument in self.settings.instruments.items
         }
 
+    def observe_phases(
+        self,
+        output: StrategyOutput | None,
+        *,
+        bar_ts: datetime | None,
+        bar_minutes: int,
+    ) -> None:
+        """Registra una evaluación; el motor lo llama una vez por vela de señal."""
+        if output is None:
+            return
+        self.phase_tracker.observe(
+            output.phases, bar_ts=bar_ts, bar_minutes=bar_minutes
+        )
+
+    def reset_phase_tracking(self) -> None:
+        """Olvida la edad cuando cambia la estrategia, el marco o el replay."""
+        self.phase_tracker.reset()
+
     def _phases(self, output: StrategyOutput | None) -> list[PhaseModel]:
         if output is None:
             return []
         return [self._phase(phase) for phase in output.phases]
 
-    @staticmethod
-    def _phase(phase: Phase) -> PhaseModel:
+    def _phase(self, phase: Phase) -> PhaseModel:
+        seen = self.phase_tracker.view(phase.key)
         return PhaseModel(
             key=phase.key,
             label=phase.label,
             status=phase.status,
             ts=phase.ts,
             detail=phase.detail,
+            since=seen.since if seen else None,
+            age_bars=seen.age_bars if seen else None,
+            changes=seen.changes if seen else 0,
+            history=[
+                PhaseEventModel(status=event.status, ts=event.ts)
+                for event in (seen.history if seen else ())
+            ],
         )
 
     @staticmethod
