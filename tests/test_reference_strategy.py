@@ -63,6 +63,14 @@ def test_warmup_requirement_uses_wildcard_symbol():
     assert requirement.bars == {"*": 23}
 
 
+def test_trigger_publishes_what_is_missing_without_a_signal():
+    strategy = ReferenceStrategy({"fast": 3, "slow": 5, "atr_period": 2})
+    output = strategy.evaluate(_market_data(_bars([100.0 + index for index in range(20)])))
+    trigger = next(phase for phase in output.phases if phase.key == "trigger")
+    assert trigger.status == "pending"
+    assert trigger.missing == "cruce SMA3/SMA5"
+
+
 def test_crossover_emits_a_signal_with_brackets():
     strategy = ReferenceStrategy({"fast": 3, "slow": 5, "atr_period": 2, "stop_atr": 1.0, "rr": 2.0})
     closes = [100.0] * 12 + [101.0, 103.0, 106.0, 110.0]
@@ -82,6 +90,8 @@ def test_crossover_emits_a_signal_with_brackets():
     assert signal.stop_price < 101.0 < signal.target_price
     assert len(markers) == 1 and markers[0].kind == "entry"
     assert zones[-1].kind == "box"
+    trigger = next(phase for phase in output.phases if phase.key == "trigger")
+    assert trigger.missing is None
 
 
 def test_evaluate_is_deterministic():
