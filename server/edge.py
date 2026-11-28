@@ -57,12 +57,21 @@ class EdgeGuard:
                 f"sin medición de ventaja contra coste{frame}: "
                 f"{self.reason or 'faltan cifras'}"
             )
-        relation = "supera" if self.passes else "no supera"
         gross = self.expectancy_r + self.cost_r
+        if not self.passes:
+            relation = "no supera el coste por operación"
+        elif self.expectancy_r >= self.cost_r:
+            relation = "supera el coste por operación"
+        else:
+            # La esperanza neta ya descuenta el coste. Cuando es positiva pero
+            # menor que el coste nominal, no se puede decir que lo «supera»:
+            # se compara contra cero para aprobar y contra el coste solo para
+            # explicar de dónde sale el bruto.
+            relation = "es positiva y ya descuenta el coste"
         return (
             f"la esperanza neta{frame} ({self.scope}, "
             f"{self.expectancy_r:+.3f} R; bruta {gross:+.3f} R) {relation} "
-            f"el coste por operación ({self.cost_r:.3f} R)"
+            f"({self.cost_r:.3f} R)"
         )
 
     def as_dict(self) -> dict[str, Any]:
