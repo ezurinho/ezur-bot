@@ -273,3 +273,32 @@ def test_pending_order_with_brackets_validates(settings):
     assert order["target_price"] == 101.5
     assert order["signal_key"] == "sig-1"
     Snapshot.model_validate(snapshot)
+
+
+def test_phase_snapshot_carries_age_and_history(settings):
+    builder = SnapshotBuilder(settings)
+    output = StrategyOutput(
+        state="running",
+        state_label="Estado",
+        phases=[Phase(key="trigger", label="Disparo", status="pending")],
+    )
+    builder.observe_phases(output, bar_ts=NOW, bar_minutes=15)
+
+    first = builder.build(_state(), output)["data"]["strategy"]["phases"][0]
+    assert first["age_bars"] == 0
+    assert first["changes"] == 0
+    assert first["since"] is not None
+    assert [event["status"] for event in first["history"]] == ["pending"]
+
+    builder.observe_phases(output, bar_ts=NOW + timedelta(minutes=45), bar_minutes=15)
+    aged = builder.build(_state(), output)["data"]["strategy"]["phases"][0]
+    assert aged["age_bars"] == 3
+    assert aged["changes"] == 0
+
+    output.phases[0].status = "active"
+    output.phases[0].ts = NOW + timedelta(minutes=45)
+    builder.observe_phases(output, bar_ts=NOW + timedelta(minutes=45), bar_minutes=15)
+    changed = builder.build(_state(), output)["data"]["strategy"]["phases"][0]
+    assert changed["age_bars"] == 0
+    assert changed["changes"] == 1
+    assert [event["status"] for event in changed["history"]] == ["pending", "active"]
