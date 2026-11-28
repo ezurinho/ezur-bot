@@ -78,6 +78,7 @@ export function PromotionCard({
 
   return (
     <section
+      id="promotion"
       className={`card promotion-card${compact ? " compact" : ""}`}
       data-promotion={promotion.passed ? "passed" : "blocked"}
     >
