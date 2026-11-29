@@ -25,6 +25,23 @@ def _tick(stamp: datetime, price: float = 100.0, symbol: str = "PRIMARY") -> Tic
     )
 
 
+class _RecordingNotifier:
+    def __init__(self) -> None:
+        self.sent: list[dict] = []
+
+    def enqueue(self, level, category, message, meta=None, *, force=False):
+        self.sent.append(
+            {
+                "level": level,
+                "category": category,
+                "message": message,
+                "meta": meta or {},
+                "force": force,
+            }
+        )
+        return True
+
+
 @pytest.fixture
 def decision() -> RiskDecision:
     return RiskDecision(approved=True, code="approved", units=5, risk_per_unit=1.0)
@@ -654,6 +671,47 @@ def test_stale_feed_blocks_a_new_entry(settings, store, monkeypatch):
     assert engine.state.quality == "stale"
     assert engine.state.block_reason == "stale_data"
     assert engine.execution.pending_orders() == []
+
+
+def test_el_rechazo_stale_del_backfill_bloquea_pero_no_avisa(settings, store, monkeypatch):
+    engine = TradingEngine(settings, store, feed=None, strategy=_AlwaysSignalStrategy())
+    notifier = _RecordingNotifier()
+    engine.notifier = notifier
+    engine.state.provider = "okx"
+    engine.start()
+    notifier.sent.clear()
+    engine._run_started_at = DAY_ONE + timedelta(minutes=30)
+    monkeypatch.setattr("server.engine.now_utc", lambda: DAY_ONE + timedelta(minutes=20))
+
+    engine._process(_tick(DAY_ONE))
+
+    assert engine.state.block_reason == "stale_data"
+    assert engine.rejection_totals()["stale_data"] == 1
+    assert [item for item in notifier.sent if item["category"] == "risk"] == []
+    event = next(
+        row
+        for row in store.list_events(limit=50)
+        if row["category"] == "risk"
+        and json.loads(row["meta"]).get("code") == "stale_data"
+    )
+    assert event["level"] == "info"
+    assert json.loads(event["meta"])["startup_backfill"] is True
+
+
+def test_un_rechazo_stale_vivo_si_avisa(settings, store):
+    engine = TradingEngine(settings, store, feed=None, strategy=_AlwaysSignalStrategy())
+    notifier = _RecordingNotifier()
+    engine.notifier = notifier
+    engine.state.provider = "okx"
+    engine.start()
+    notifier.sent.clear()
+    engine._run_started_at = DAY_ONE - timedelta(minutes=1)
+
+    engine._note_rejection("stale_data", "el feed está obsoleto", DAY_ONE)
+
+    assert notifier.sent[0]["level"] == "warn"
+    assert notifier.sent[0]["category"] == "risk"
+    assert notifier.sent[0]["message"] == "señal rechazada: el feed está obsoleto"
 
 
 def test_stale_block_clears_when_fresh_data_returns(settings, store, monkeypatch):
