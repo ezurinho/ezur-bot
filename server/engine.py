@@ -155,6 +155,9 @@ class TradingEngine:
         # Última calidad del feed que ya se anunció; evita repetir el aviso en
         # cada vuelta del watchdog mientras la situación no cambia.
         self._last_feed_quality = "unknown"
+        # Calidad de la que sí se avisó. La primera lectura solo fija la línea
+        # base: una recuperación de esa lectura no es un aviso real.
+        self._feed_alerted_quality: str | None = None
         # Última sesión que el motor ha resuelto. Se persiste para poder cerrar
         # su resumen si el cambio de sesión ocurrió con el motor detenido.
         self._last_known_session: SessionInfo | None = None
@@ -537,6 +540,7 @@ class TradingEngine:
             "last_bar_ts": _aware(stamp).isoformat(),
         }
         if quality == "stale":
+            self._feed_alerted_quality = quality
             self._event(
                 "error",
                 "feed",
@@ -545,6 +549,7 @@ class TradingEngine:
                 force=True,
             )
         elif quality == "degraded" and previous == "ok":
+            self._feed_alerted_quality = quality
             self._event(
                 "warn",
                 "feed",
@@ -553,6 +558,9 @@ class TradingEngine:
                 force=True,
             )
         elif quality == "ok" and previous in {"degraded", "stale"}:
+            if self._feed_alerted_quality is None:
+                return
+            self._feed_alerted_quality = None
             self._event(
                 "info",
                 "feed",
