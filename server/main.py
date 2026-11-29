@@ -119,7 +119,12 @@ def _backfill_bars(settings) -> int:
     warmup = max(strategy.warmup_requirements().bars.values(), default=0)
     if warmup <= 0:
         return settings.feed.backfill_bars
-    minutes = max(1, timeframe_minutes(settings.strategy.timeframe))
+    # La estrategia lee el marco de señal; si difiere del de ejecución, el
+    # backfill tiene que cubrir el más lento de los dos.
+    minutes = max(
+        1,
+        timeframe_minutes(settings.strategy.timeframe_signal or settings.strategy.timeframe),
+    )
     return max(settings.feed.backfill_bars, warmup * minutes + 30)
 
 
