@@ -133,22 +133,22 @@ export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
             Avanzado
           </button>
         </div>
+        <span className="hud-sep" aria-hidden="true" />
+        <div
+          className="hud-group session-group"
+          title={
+            session && sessionHours
+              ? `${session.label}: ${sessionHours.local} (${sessionHours.utc} UTC)`
+              : undefined
+          }
+        >
+          <span className="hud-label">sesión</span>
+          <span className="hud-value">
+            {!loaded ? "—" : session ? `${session.label} · ${phaseLabel(session.phase)}` : "sin sesión"}
+          </span>
+        </div>
         {!isSimple ? (
           <>
-            <span className="hud-sep" aria-hidden="true" />
-            <div
-              className="hud-group session-group"
-              title={
-                session && sessionHours
-                  ? `${session.label}: ${sessionHours.local} (${sessionHours.utc} UTC)`
-                  : undefined
-              }
-            >
-              <span className="hud-label">sesión</span>
-              <span className="hud-value">
-                {!loaded ? "—" : session ? `${session.label} · ${phaseLabel(session.phase)}` : "sin sesión"}
-              </span>
-            </div>
             <span className={`badge badge-quality-${quality}`} title={`calidad del feed: ${quality}`}>
               {qualityLabel(quality)}
             </span>
