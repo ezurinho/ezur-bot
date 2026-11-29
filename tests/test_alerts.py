@@ -302,6 +302,35 @@ def test_a_webhook_failure_does_not_lose_the_local_record(tmp_path: Path):
         notifier.close()
 
 
+def test_a_local_failure_does_not_prevent_the_webhook(tmp_path: Path):
+    # Un archivo donde debería ir el directorio padre: crear el JSONL falla
+    # de verdad, sin depender de permisos especiales de la máquina.
+    blocked_parent = tmp_path / "no-es-un-directorio"
+    blocked_parent.write_text("ocupado", encoding="utf-8")
+    capture = Capture()
+    notifier = WebhookNotifier(
+        "http://example.test/hook",
+        local_path=blocked_parent / "alerts.jsonl",
+        transport=capture,
+        desktop_toast=False,
+        dedupe_window_s=0.0,
+        retry_backoff_s=0.0,
+        max_retries=1,
+    )
+    try:
+        assert notifier.channel == "dual"
+        assert notifier.enqueue("error", "risk", "parada de emergencia") is True
+        _drain(notifier)
+        assert [item["message"] for item in capture.sent] == ["parada de emergencia"]
+        assert notifier.stats["sent"] == 1
+        assert notifier.stats["failed"] == 1
+        assert notifier.stats["local_sent"] == 0
+        assert notifier.stats["local_failed"] == 1
+        assert notifier.stats["webhook_sent"] == 1
+    finally:
+        notifier.close()
+
+
 def test_system_and_feed_transitions_bypass_dedupe():
     capture = Capture()
     notifier = _notifier(capture, dedupe_window_s=60.0)
