@@ -161,6 +161,9 @@ class TradingEngine:
         # Frontera de la corrida: las velas anteriores son backfill de arranque,
         # no datos vivos que deban generar una alerta operativa.
         self._run_started_at: datetime | None = None
+        # Primera vela aceptada de un tick vivo. El backfill del feed no cuenta:
+        # readiness no debe declarar el feed operativo solo por su historia.
+        self._first_live_bar_ts: datetime | None = None
         # Última sesión que el motor ha resuelto. Se persiste para poder cerrar
         # su resumen si el cambio de sesión ocurrió con el motor detenido.
         self._last_known_session: SessionInfo | None = None
@@ -267,6 +270,7 @@ class TradingEngine:
             self.state.block_reason = None
         self.state.status = "running"
         self._run_started_at = now_utc()
+        self._first_live_bar_ts = None
         self._event("info", "engine", "motor iniciado", {"mode": self.mode})
         self._catch_up_daily_summary()
         self._persist()
@@ -592,6 +596,7 @@ class TradingEngine:
     def _start_task_unlocked(self) -> None:
         self._require_reconciled_equity()
         self._run_started_at = now_utc()
+        self._first_live_bar_ts = None
         # Cada consumidor empieza con historia vacía: un replay o backfill no
         # duplica velas que ya estaban en el chart.
         self._bars = {symbol: [] for symbol in self.settings.instruments.symbols}
@@ -697,6 +702,8 @@ class TradingEngine:
 
         self.state.session = session
         self.state.last_bar_ts = tick.ts
+        if getattr(tick, "live", True) and self._first_live_bar_ts is None:
+            self._first_live_bar_ts = tick.ts
         self.state.bars_available = len(self._bars.get(primary, []))
         # Freshness is measured against the previous tick, not the wall clock:
         # a replay of an old session is not stale, a stalled feed is.
