@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { api } from "../api";
 import type { SnapshotData } from "../types";
 
 const store = vi.hoisted(() => ({ snapshot: null as unknown }));
@@ -128,6 +129,15 @@ function equityTooltip(): HTMLElement {
 
 beforeEach(() => {
   store.snapshot = snapshot(true);
+  // `SystemHealth` consulta la API aparte del snapshot. Estas pruebas miden el
+  // pie de equidad, no la salud: una promesa pendiente evita que su `setState`
+  // llegue después del test y ensucie la salida con un aviso de `act`.
+  vi.spyOn(api, "health").mockReturnValue(new Promise<never>(() => undefined));
+  vi.spyOn(api, "alerts").mockReturnValue(new Promise<never>(() => undefined));
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe("equidad realizada", () => {
