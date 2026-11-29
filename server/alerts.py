@@ -2,8 +2,12 @@
 
 A stop that only appears on the screen you are not watching is not a stop. The
 engine keeps working without it (the notifier is optional and disabled by
-default) and a broken webhook never blocks a tick: deliveries are queued and a
-daemon thread does the HTTP work.
+default) and a broken channel never blocks a tick: deliveries are queued and a
+daemon thread does the work.
+
+Two channels share this queue. With a webhook URL the payload is POSTed as
+JSON. Without one, the alert is appended to a local JSONL file and, on Windows,
+shown as a balloon; both work with no external service and no credentials.
 
 Design rules:
 
@@ -19,18 +23,144 @@ Design rules:
 
 from __future__ import annotations
 
+import base64
 import json
 import queue
+import subprocess
+import sys
 import threading
 import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 LEVELS: dict[str, int] = {"debug": 10, "info": 20, "warn": 30, "error": 40}
 SOURCE = "ezur"
+DEFAULT_ALERTS_PATH = "data/alerts.jsonl"
+
+_CATEGORY_TITLES = {
+    "position": "posición",
+    "daily": "resumen diario",
+    "risk": "riesgo",
+    "execution": "ejecución",
+    "alerts": "alertas",
+}
+
+
+def _one_line(value: str, limit: int) -> str:
+    text = " ".join(str(value).split())
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def _ps_string(value: str) -> str:
+    """PowerShell literal: single quotes, with inner quotes doubled."""
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+def _toast_script(title: str, message: str) -> str:
+    return (
+        "Add-Type -AssemblyName System.Windows.Forms;"
+        "Add-Type -AssemblyName System.Drawing;"
+        "$n = New-Object System.Windows.Forms.NotifyIcon;"
+        "$n.Icon = [System.Drawing.SystemIcons]::Information;"
+        f"$n.BalloonTipTitle = {_ps_string(title)};"
+        f"$n.BalloonTipText = {_ps_string(message)};"
+        "$n.Visible = $true;"
+        "$n.ShowBalloonTip(8000);"
+        "Start-Sleep -Milliseconds 8000;"
+        "$n.Dispose()"
+    )
+
+
+def desktop_toast_message(title: str, message: str) -> None:
+    """Show a Windows balloon without blocking and without any dependency.
+
+    It runs in a detached PowerShell: a closed laptop, focus assist or a
+    non-interactive session may swallow the balloon, and that is fine because
+    the JSONL file is the durable record. Outside Windows this is a no-op.
+    """
+    if sys.platform != "win32":
+        return
+    script = _toast_script(title, message)
+    encoded = base64.b64encode(script.encode("utf-16-le")).decode("ascii")
+    subprocess.Popen(
+        [
+            "powershell.exe",
+            "-NoProfile",
+            "-NonInteractive",
+            "-WindowStyle",
+            "Hidden",
+            "-EncodedCommand",
+            encoded,
+        ],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+
+
+class LocalFileSink:
+    """Append alerts as JSONL and, optionally, show a Windows balloon.
+
+    The file is written first and its failure counts as «no entregada». The
+    balloon is best effort: a broken toast never turns a saved alert into a
+    failed one.
+    """
+
+    def __init__(
+        self,
+        path: str | Path,
+        *,
+        desktop_toast: bool = True,
+        toast_fn: Callable[[str, str], None] | None = None,
+        max_bytes: int = 2_000_000,
+    ) -> None:
+        self.path = Path(path)
+        self.desktop_toast = desktop_toast
+        self._toast = toast_fn or desktop_toast_message
+        self.max_bytes = max(0, int(max_bytes))
+        self._lock = threading.Lock()
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            # The write below will fail and be counted; startup must survive.
+            pass
+
+    def __call__(self, payload: dict[str, Any]) -> None:
+        record = dict(payload)
+        try:
+            stamp = float(record.get("ts", time.time()))
+            record["ts_iso"] = datetime.fromtimestamp(stamp, timezone.utc).isoformat()
+        except (TypeError, ValueError, OSError):
+            record["ts_iso"] = None
+        line = json.dumps(record, ensure_ascii=False)
+        with self._lock:
+            self._rotate_if_needed()
+            with self.path.open("a", encoding="utf-8") as handle:
+                handle.write(line + "\n")
+        if self.desktop_toast:
+            title = "EZUR · " + _CATEGORY_TITLES.get(
+                str(payload.get("category", "")), "alerta"
+            )
+            try:
+                self._toast(title, _one_line(str(payload.get("message", "")), 240))
+            except Exception:  # noqa: BLE001 - a failed balloon must not fail the file
+                pass
+
+    def _rotate_if_needed(self) -> None:
+        if not self.max_bytes:
+            return
+        try:
+            if self.path.exists() and self.path.stat().st_size >= self.max_bytes:
+                self.path.replace(self.path.with_suffix(self.path.suffix + ".1"))
+        except OSError:
+            # A locked previous file must not stop the new alert.
+            pass
 
 
 @dataclass(slots=True)
@@ -66,6 +196,9 @@ class WebhookNotifier:
         self,
         url: str | None,
         *,
+        local_path: str | Path | None = None,
+        desktop_toast: bool = False,
+        toast_fn: Callable[[str, str], None] | None = None,
         min_level: str = "warn",
         timeout_s: float = 5.0,
         max_retries: int = 3,
@@ -79,12 +212,26 @@ class WebhookNotifier:
         if min_level not in LEVELS:
             raise ValueError(f"min_level inválido: {min_level!r}")
         self.url = url
+        self.local_path = Path(local_path) if local_path else None
+        self.channel = "webhook" if url else ("file" if self.local_path else "none")
         self.min_level = min_level
         self.timeout_s = timeout_s
         self.max_retries = max(1, int(max_retries))
         self.retry_backoff_s = max(0.0, retry_backoff_s)
         self.dedupe_window_s = max(0.0, dedupe_window_s)
-        self._transport = transport or self._post
+        if transport is not None:
+            self._transport = transport
+        elif url:
+            self._transport = self._post
+        elif self.local_path is not None:
+            self._transport = LocalFileSink(
+                self.local_path,
+                desktop_toast=desktop_toast,
+                toast_fn=toast_fn,
+            )
+        else:
+            self._transport = self._post
+        self.desktop_toast = bool(desktop_toast and self.local_path is not None)
         self._on_failure = on_failure
         self._clock = clock
         self._queue: queue.Queue[Alert] = queue.Queue(maxsize=max(1, queue_size))
@@ -92,7 +239,7 @@ class WebhookNotifier:
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
         self._stop = threading.Event()
-        self.enabled = bool(url)
+        self.enabled = bool(url or self.local_path)
         self.stats: dict[str, int] = {
             "queued": 0,
             "sent": 0,
@@ -153,11 +300,13 @@ class WebhookNotifier:
         if not self.enabled:
             return {"sent": False, "reason": "alertas desactivadas", "stats": self.snapshot()}
         delivered = self._deliver(Alert(level, category, message, dict(meta or {})))
-        return {
-            "sent": delivered,
-            "reason": None if delivered else "el webhook no respondió correctamente",
-            "stats": self.snapshot(),
-        }
+        if delivered:
+            reason = None
+        elif self.channel == "file":
+            reason = "el canal local no pudo escribir la alerta"
+        else:
+            reason = "el webhook no respondió correctamente"
+        return {"sent": delivered, "reason": reason, "stats": self.snapshot()}
 
     def close(self, timeout_s: float = 2.0) -> None:
         """Stop the worker. Pending alerts are dropped, and the count says so."""
@@ -170,8 +319,11 @@ class WebhookNotifier:
     def snapshot(self) -> dict[str, Any]:
         return {
             "enabled": self.enabled,
+            "channel": self.channel,
             "min_level": self.min_level,
             "url_configured": bool(self.url),
+            "file_path": str(self.local_path) if self.local_path else None,
+            "desktop_toast": self.desktop_toast,
             "dedupe_window_s": self.dedupe_window_s,
             **self.stats,
         }
@@ -249,11 +401,14 @@ def build_notifier(
     *,
     url_override: str | None = None,
     on_failure: Callable[[str], None] | None = None,
+    toast_fn: Callable[[str, str], None] | None = None,
 ) -> WebhookNotifier | None:
-    """Return a started notifier, or ``None`` when alerts are off.
+    """Return a notifier, or ``None`` when alerts are off.
 
     ``None`` is the honest answer for "disabled": the engine then does not even
-    pay the cost of a dictionary lookup per event.
+    pay the cost of a dictionary lookup per event. With ``channel="auto"`` a URL
+    means webhook and no URL means the local file; the other two values force a
+    channel and never silently fall back.
     """
     url = url_override or getattr(config, "webhook_url", None)
     # An explicit URL in the environment is an operator decision: it enables
@@ -261,13 +416,24 @@ def build_notifier(
     # written into config.json just to turn the feature on.
     if not (getattr(config, "enabled", False) or url_override):
         return None
-    if not url:
-        return None
+    channel = getattr(config, "channel", "auto")
+    if channel == "auto":
+        channel = "webhook" if url else "file"
+    options = {
+        "min_level": getattr(config, "min_level", "warn"),
+        "timeout_s": getattr(config, "timeout_s", 5.0),
+        "max_retries": getattr(config, "max_retries", 3),
+        "dedupe_window_s": getattr(config, "dedupe_window_s", 60.0),
+        "on_failure": on_failure,
+    }
+    if channel == "webhook":
+        if not url:
+            return None
+        return WebhookNotifier(url, **options)
     return WebhookNotifier(
-        url,
-        min_level=getattr(config, "min_level", "warn"),
-        timeout_s=getattr(config, "timeout_s", 5.0),
-        max_retries=getattr(config, "max_retries", 3),
-        dedupe_window_s=getattr(config, "dedupe_window_s", 60.0),
-        on_failure=on_failure,
+        None,
+        local_path=getattr(config, "file_path", DEFAULT_ALERTS_PATH),
+        desktop_toast=getattr(config, "desktop_toast", True),
+        toast_fn=toast_fn,
+        **options,
     )
