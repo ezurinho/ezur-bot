@@ -1,9 +1,9 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-11-29T05:06:49.302Z._
+_Auto-generated. Last updated 2026-11-29T05:18:19.562Z._
 
 - [afk-automation](pages/afk-automation.md) — category: decision | tags: [afk, automation, watchdog, paper] | - AFK significa **paper desatendido**.
-- [alerts-canal-local](pages/alerts-canal-local.md) — category: decision | tags: [alertas, notifier, paper, okx] | - Con `alerts.channel="auto"` y sin webhook, las alertas se entregan en `data/alerts.jsonl` (una línea JSON) y en un globo de Windows lanzad
+- [alerts-canal-local](pages/alerts-canal-local.md) — category: decision | tags: [alertas, notifier, paper, okx] | - Con alertas activas, el archivo local `data/alerts.jsonl` recibe siempre una línea JSON y, en Windows, un globo lanzado con PowerShell. No
 - [app-electron-estructura](pages/app-electron-estructura.md) — category: project | tags: [electron, arquitectura, seguridad] | Ezuryseth es una app Electron de optimizacion de Windows. `main.js` (1441 lineas) es el proceso principal y registra todo el IPC; `preload.j
 - [app-gotchas](pages/app-gotchas.md) — category: reference | tags: [electron, gotchas, pack, updates] | - Si Ezuryseth esta abierto, `publish-local.js` no puede reemplazar `Downloads/ezuryseth`: reintenta el renombrado y, si sigue bloqueado, fa
 - [app-pack-local](pages/app-pack-local.md) — category: reference | tags: [electron, pack, despliegue] | Cualquier cambio que afecte a la aplicación (main.js, preload.js, src/**, renderer/**, assets/**, package.json) termina refrescando la copia
