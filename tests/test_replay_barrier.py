@@ -171,8 +171,8 @@ def test_next_cross_after_restored_position_closes_opens_without_rewarming(
         primary = settings.instruments.primary
         stamp = datetime(2026, 11, 24, 15, 0, tzinfo=timezone.utc)
 
-        def bar(minutes: int, *, o: float = 10.0, h: float = 10.1, l: float = 9.9, c: float = 10.0) -> Bar:
-            return Bar(t=stamp + timedelta(minutes=minutes), o=o, h=h, l=l, c=c, v=1.0)
+        def bar(minutes: int, *, o: float = 10.0, h: float = 10.1, low: float = 9.9, c: float = 10.0) -> Bar:
+            return Bar(t=stamp + timedelta(minutes=minutes), o=o, h=h, l=low, c=c, v=1.0)
 
         engine = TradingEngine(
             settings,
@@ -213,13 +213,13 @@ def test_next_cross_after_restored_position_closes_opens_without_rewarming(
         assert reborn.state.position is not None
 
         # La vela de entrada levanta la barrera sin tocar la posición.
-        entry = bar(0, h=10.2, l=9.8)
+        entry = bar(0, h=10.2, low=9.8)
         reborn._process(Tick(ts=entry.t, bars={primary: entry}))
         assert reborn._replay_barrier is None
         assert reborn.state.position is not None
 
         # La siguiente vela toca el stop: se cierra la posición restaurada.
-        stop_bar = bar(1, l=9.0)
+        stop_bar = bar(1, low=9.0)
         reborn._process(Tick(ts=stop_bar.t, bars={primary: stop_bar}))
         assert reborn.execution.position is None
         assert reborn.state.position is None
@@ -228,7 +228,7 @@ def test_next_cross_after_restored_position_closes_opens_without_rewarming(
 
         # El histórico sigue ahí: el siguiente cruce arma una orden sin pasar
         # por warmup y sin resetear los agregadores.
-        cross_bar = bar(2, o=10.9, h=11.1, l=10.8, c=11.0)
+        cross_bar = bar(2, o=10.9, h=11.1, low=10.8, c=11.0)
         reborn._process(Tick(ts=cross_bar.t, bars={primary: cross_bar}))
         ready, detail = reborn._warmup_progress(cross_bar.t)
         assert ready, detail
@@ -237,7 +237,7 @@ def test_next_cross_after_restored_position_closes_opens_without_rewarming(
         assert reborn._output.state != "warmup"
 
         # La orden se ejecuta en la vela siguiente: la operación nueva existe.
-        fill_bar = bar(3, o=11.0, h=11.3, l=10.9, c=11.2)
+        fill_bar = bar(3, o=11.0, h=11.3, low=10.9, c=11.2)
         reborn._process(Tick(ts=fill_bar.t, bars={primary: fill_bar}))
         assert reborn.execution.position is not None
         assert reborn.execution.position.symbol == primary
