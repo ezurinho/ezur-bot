@@ -76,7 +76,7 @@ def test_el_informe_usa_el_contract_size_explicito(tmp_path):
     assert paper._profile_contract_size(profile) == 0.001
 
 
-def test_el_informe_no_infiere_contract_size_si_falta(tmp_path):
+def test_el_informe_deriva_contract_size_de_tick_value_si_falta(tmp_path):
     profile = tmp_path / "perfil"
     profile.mkdir()
     (profile / "config.json").write_text(
@@ -88,7 +88,7 @@ def test_el_informe_no_infiere_contract_size_si_falta(tmp_path):
         }),
         encoding="utf-8",
     )
-    assert paper._profile_contract_size(profile) is None
+    assert paper._profile_contract_size(profile) == 0.002
 
 
 def test_una_base_sin_operaciones_se_lee_sin_romperse(tmp_path, capsys):
@@ -151,6 +151,8 @@ def _trade(
     opened: str = "2026-11-24T01:00:00+00:00",
     closed: str = "2026-11-24T01:30:00+00:00",
     pnl_net: float = -100.0,
+    fees: float = 0.0,
+    r_multiple: float = 0.0,
 ):
     from datetime import datetime
 
@@ -164,7 +166,9 @@ def _trade(
         exit_price=entry,
         opened_ts=datetime.fromisoformat(opened),
         closed_ts=datetime.fromisoformat(closed),
+        fees=fees,
         pnl_net=pnl_net,
+        r_multiple=r_multiple,
     )
 
 
@@ -452,6 +456,10 @@ def test_books_lee_pico_latido_y_emergencia(tmp_path):
     store.kv_set("emergency", False)
     store.kv_set("day_stats", {"trades": 3, "pnl": 153.9, "consecutive_losses": 0})
     store.kv_set("session_id", "2026-11-24:CRYPTO24")
+    store.kv_set(
+        "position",
+        {"symbol": "BTC", "side": "long", "units": 256, "entry_price": 60_000.0},
+    )
     store.close()
 
     stored = paper.books(db)
@@ -461,6 +469,124 @@ def test_books_lee_pico_latido_y_emergencia(tmp_path):
     assert stored["emergency"] is False
     assert stored["day"]["trades"] == 3
     assert stored["session"] == "2026-11-24:CRYPTO24"
+    assert stored["position"]["units"] == 256
+
+
+def test_la_puerta_paper_no_pasa_sin_muestra():
+    result = paper.gate(SUMMARY, 25_000.0)
+
+    assert result["status"] == "pendiente"
+    assert result["passed"] is False
+    assert "faltan 93" in result["reason"]
+    assert "puerta paper: PENDIENTE" in paper.render_gate(result)
+
+
+def _complete_sample(**overrides):
+    closed = {
+        "trades": 100,
+        "profit_factor": 1.20,
+        "expectancy_r": 0.08,
+        "max_drawdown": 500.0,
+        "first_ts": "2026-01-01T00:00:00+00:00",
+        "last_ts": "2026-04-01T00:00:00+00:00",
+    }
+    closed.update(overrides.pop("closed", {}))
+    return {"closed": closed, "by_day": {"2026-01-02": {"pnl_net": -200.0}}, **overrides}
+
+
+def test_la_puerta_paper_pasa_con_cien_operaciones_y_metricas_sanas():
+    result = paper.gate(_complete_sample(), 25_000.0)
+
+    assert result["status"] == "pasa"
+    assert result["passed"] is True
+    assert result["weeks"] == 12.86
+    assert result["metrics"]["max_drawdown_pct"] == 2.0
+    assert result["metrics"]["worst_day_pct"] == -0.8
+
+
+def test_la_puerta_paper_falla_si_el_drawdown_excede():
+    result = paper.gate(_complete_sample(closed={"max_drawdown": 700.0}), 25_000.0)
+
+    assert result["status"] == "falla"
+    assert result["reason"] == "drawdown"
+    assert result["passed"] is False
+
+
+def test_la_puerta_paper_falla_por_el_peor_dia():
+    summary = _complete_sample()
+    summary["by_day"] = {"2026-01-02": {"pnl_net": -300.0}}
+    result = paper.gate(summary, 25_000.0)
+
+    assert result["status"] == "falla"
+    assert result["reason"] == "peor día"
+
+
+def test_la_puerta_paper_no_aprueba_con_muestra_corta_a_las_doce_semanas():
+    result = paper.gate(
+        _complete_sample(closed={"trades": 30, "max_drawdown": 100.0}), 25_000.0
+    )
+
+    assert result["status"] == "muestra_insuficiente"
+    assert result["passed"] is False
+    assert "30 operaciones" in result["reason"]
+
+
+def test_el_coste_se_mide_en_r_y_en_puntos_basicos():
+    info = paper.costs(
+        [_trade(pnl_net=-100.0, fees=10.0, r_multiple=-1.0)], 0.001, 0.25
+    )
+
+    assert info["fees"] == 10.0
+    assert info["max_cost_r"] == 0.1
+    assert info["avg_cost_r"] == 0.1
+    assert info["avg_fee_bps"] == 2.7778
+    assert info["within_limit"] is True
+
+
+def test_el_coste_avisa_si_supera_el_limite_del_perfil():
+    info = paper.costs(
+        [_trade(pnl_net=-100.0, fees=30.0, r_multiple=-1.0)], 0.001, 0.25
+    )
+
+    assert info["max_cost_r"] == 0.3
+    assert info["within_limit"] is False
+
+
+def test_la_posicion_abierta_mide_su_nocional():
+    info = paper.open_exposure(
+        {"symbol": "BTC", "side": "long", "units": 256, "entry_price": 60_000.0},
+        0.001,
+        25_000.0,
+    )
+
+    assert info is not None
+    assert info["notional"] == 15_360.0
+    assert info["multiple"] == 0.61
+
+
+def test_el_informe_muestra_la_posicion_abierta_el_coste_y_la_puerta():
+    text = paper.render(
+        SUMMARY,
+        25_000.0,
+        "db",
+        gate_info=paper.gate(SUMMARY, 25_000.0),
+        cost_info=paper.costs(
+            [_trade(pnl_net=-100.0, fees=10.0, r_multiple=-1.0)], 0.001, 0.25
+        ),
+        open_info={
+            "symbol": "BTC",
+            "side": "long",
+            "units": 256,
+            "entry_price": 60_000.0,
+            "notional": 15_360.0,
+            "multiple": 0.61,
+        },
+    )
+
+    assert "posición abierta: long BTC 256 u · nocional 15 360.00 (0.61× el capital)" in text
+    assert "coste medio 0.100 R · máximo 0.100 R (límite 0.25 R)" in text
+    assert "2.78 pb" in text
+    assert "puerta paper: PENDIENTE" in text
 
 
 def test_el_informe_muestra_el_dia_de_la_sesion():
