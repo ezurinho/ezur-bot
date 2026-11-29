@@ -883,7 +883,7 @@ def main(argv: list[str] | None = None) -> int:
                 open_info,
             )
         )
-    if args.gate:
+    if args.gate and not args.json:
         print()
         print(render_gate(gate_result))
     if args.gate and not gate_result["passed"]:
