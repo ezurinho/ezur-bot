@@ -90,6 +90,19 @@ def test_engine_starts_stopped(engine):
     assert engine.state.position is None
 
 
+def test_el_backfill_no_cuenta_como_primera_vela_viva(engine):
+    engine.start()
+    try:
+        engine._process(_tick(DAY_ONE).model_copy(update={"live": False}))
+        assert engine._first_live_bar_ts is None
+
+        live = DAY_ONE + timedelta(minutes=1)
+        engine._process(_tick(live))
+        assert engine._first_live_bar_ts == live
+    finally:
+        engine.stop()
+
+
 def test_paper_account_ignores_trades_from_other_modes(settings, store):
     store.insert_trade(
         TradeRecord(
