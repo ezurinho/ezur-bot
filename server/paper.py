@@ -42,6 +42,147 @@ def summary(db_path: Path, capital: float) -> dict[str, Any]:
     return aggregate(read_trades(db_path), capital)
 
 
+PAPER_GATE: dict[str, float] = {
+    "min_trades": 100,
+    "max_weeks": 12.0,
+    "min_profit_factor": 1.10,
+    "min_expectancy_r": 0.05,
+    "max_drawdown_pct": 2.5,
+    "max_daily_loss_pct": 1.0,
+}
+
+
+def _parse_instant(value: Any) -> datetime | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        stamp = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return stamp if stamp.tzinfo is not None else stamp.replace(tzinfo=timezone.utc)
+
+
+def gate(summary: dict[str, Any], capital: float) -> dict[str, Any]:
+    """Evalúa la puerta paper del plan, no la promoción de la estrategia."""
+    closed = summary.get("closed") or {}
+    trades = int(closed.get("trades") or 0)
+    pf = float(closed.get("profit_factor") or 0.0)
+    expectancy = float(closed.get("expectancy_r") or 0.0)
+    drawdown = float(closed.get("max_drawdown") or 0.0)
+    drawdown_pct = round(drawdown / capital * 100, 4) if capital > 0 else None
+    by_day = summary.get("by_day") or {}
+    daily = [
+        float((day or {}).get("pnl_net") or 0.0)
+        for day in by_day.values()
+        if isinstance(day, dict)
+    ]
+    worst_day = min(daily) if daily else 0.0
+    worst_day_pct = round(worst_day / capital * 100, 4) if capital > 0 else None
+    first = _parse_instant(closed.get("first_ts"))
+    last = _parse_instant(closed.get("last_ts"))
+    weeks = (
+        max(0.0, (last - first).total_seconds() / (7 * 86_400))
+        if first is not None and last is not None
+        else 0.0
+    )
+    criteria = [
+        {
+            "name": "muestra",
+            "passed": trades >= PAPER_GATE["min_trades"],
+            "value": trades,
+            "threshold": PAPER_GATE["min_trades"],
+        },
+        {
+            "name": "factor de beneficio",
+            "passed": pf > PAPER_GATE["min_profit_factor"],
+            "value": round(pf, 4),
+            "threshold": PAPER_GATE["min_profit_factor"],
+        },
+        {
+            "name": "esperanza",
+            "passed": expectancy > PAPER_GATE["min_expectancy_r"],
+            "value": round(expectancy, 4),
+            "threshold": PAPER_GATE["min_expectancy_r"],
+        },
+        {
+            "name": "drawdown",
+            "passed": drawdown_pct is not None
+            and drawdown_pct <= PAPER_GATE["max_drawdown_pct"],
+            "value": drawdown_pct,
+            "threshold": PAPER_GATE["max_drawdown_pct"],
+        },
+        {
+            "name": "peor día",
+            "passed": worst_day_pct is not None
+            and worst_day_pct >= -PAPER_GATE["max_daily_loss_pct"],
+            "value": worst_day_pct,
+            "threshold": -PAPER_GATE["max_daily_loss_pct"],
+        },
+    ]
+    if capital <= 0:
+        status, reason = "falla", "capital inválido"
+    elif trades == 0:
+        status, reason = "pendiente", "sin operaciones cerradas"
+    elif trades < PAPER_GATE["min_trades"] and weeks < PAPER_GATE["max_weeks"]:
+        missing = int(PAPER_GATE["min_trades"] - trades)
+        status = "pendiente"
+        reason = (
+            f"faltan {missing} operaciones o "
+            f"{PAPER_GATE['max_weeks'] - weeks:.1f} semanas"
+        )
+    elif trades < PAPER_GATE["min_trades"]:
+        status = "muestra_insuficiente"
+        reason = f"{trades} operaciones en {weeks:.1f} semanas"
+    else:
+        failed = [item for item in criteria if not item["passed"]]
+        status = "falla" if failed else "pasa"
+        reason = (
+            failed[0]["name"] if failed else "todas las métricas dentro de la puerta"
+        )
+    return {
+        "status": status,
+        "passed": status == "pasa",
+        "reason": reason,
+        "trades": trades,
+        "weeks": round(weeks, 2),
+        "window_complete": trades >= PAPER_GATE["min_trades"]
+        or weeks >= PAPER_GATE["max_weeks"],
+        "sample_ready": trades >= PAPER_GATE["min_trades"],
+        "metrics": {
+            "profit_factor": round(pf, 4),
+            "expectancy_r": round(expectancy, 4),
+            "expectancy_ci80_low": closed.get("expectancy_ci80_low"),
+            "max_drawdown": round(drawdown, 2),
+            "max_drawdown_pct": drawdown_pct,
+            "worst_day": round(worst_day, 2),
+            "worst_day_pct": worst_day_pct,
+        },
+        "criteria": criteria,
+        "thresholds": dict(PAPER_GATE),
+    }
+
+
+def render_gate(result: dict[str, Any]) -> str:
+    title = {
+        "pasa": "PASA",
+        "falla": "FALLA",
+        "pendiente": "PENDIENTE",
+        "muestra_insuficiente": "MUESTRA INSUFICIENTE",
+    }.get(str(result.get("status")), str(result.get("status")))
+    lines = [
+        f"puerta paper: {title} — {result.get('reason')}",
+        f"muestra: {int(result.get('trades') or 0)}/100 ops · "
+        f"{float(result.get('weeks') or 0):.1f}/12 semanas",
+    ]
+    for item in result.get("criteria") or []:
+        mark = "cumple" if item.get("passed") else "no cumple"
+        lines.append(
+            f"  - {item.get('name')}: {item.get('value')} "
+            f"(umbral {item.get('threshold')}) {mark}"
+        )
+    return "\n".join(lines)
+
+
 def _instant(value: datetime) -> datetime:
     return value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
 
@@ -78,6 +219,52 @@ def exposure(
         "max_multiple": round(max(multiples), 2),
         "median_multiple": round(median(multiples), 2),
         "max_notional": round(max_notional, 2),
+    }
+
+
+def costs(
+    trades: list[TradeRecord],
+    contract_size: float | None = None,
+    limit_r: float | None = None,
+) -> dict[str, Any]:
+    """Cuánto pesa la fricción frente al riesgo asumido en cada operación."""
+    if not trades:
+        return {
+            "trades": 0,
+            "fees": 0.0,
+            "avg_cost_r": None,
+            "max_cost_r": None,
+            "avg_fee_bps": None,
+            "limit_r": limit_r,
+            "within_limit": None,
+        }
+    fees = sum(float(trade.fees or 0.0) for trade in trades)
+    cost_rs: list[float] = []
+    fee_bps: list[float] = []
+    for trade in trades:
+        r_multiple = float(trade.r_multiple or 0.0)
+        pnl = float(trade.pnl_net or 0.0)
+        risk = abs(pnl / r_multiple) if r_multiple else 0.0
+        if risk > 0:
+            cost_rs.append(float(trade.fees or 0.0) / risk)
+        if contract_size:
+            notional = float(trade.units) * contract_size * float(trade.entry_price)
+            if notional > 0:
+                fee_bps.append(float(trade.fees or 0.0) / (2 * notional) * 10_000)
+    average = sum(cost_rs) / len(cost_rs) if cost_rs else None
+    worst = max(cost_rs) if cost_rs else None
+    return {
+        "trades": len(trades),
+        "fees": round(fees, 2),
+        "avg_cost_r": round(average, 4) if average is not None else None,
+        "max_cost_r": round(worst, 4) if worst is not None else None,
+        "avg_fee_bps": round(sum(fee_bps) / len(fee_bps), 4) if fee_bps else None,
+        "limit_r": limit_r,
+        "within_limit": (
+            worst <= float(limit_r)
+            if worst is not None and limit_r is not None
+            else None
+        ),
     }
 
 
@@ -261,6 +448,29 @@ def _number(value: Any) -> float | None:
         return None
 
 
+def open_exposure(
+    position: dict[str, Any] | None,
+    contract_size: float | None,
+    capital: float,
+) -> dict[str, Any] | None:
+    """Nocional de la posición viva, medida contra la equity inicial."""
+    if not isinstance(position, dict) or not contract_size or capital <= 0:
+        return None
+    units = _number(position.get("units"))
+    price = _number(position.get("entry_price"))
+    if not units or not price or units <= 0 or price <= 0:
+        return None
+    notional = units * contract_size * price
+    return {
+        "symbol": str(position.get("symbol") or "?"),
+        "side": str(position.get("side") or "?"),
+        "units": units,
+        "entry_price": price,
+        "notional": round(notional, 2),
+        "multiple": round(notional / capital, 2),
+    }
+
+
 def _profile_risk(profile: Path) -> dict[str, Any]:
     config = profile / "config.json"
     try:
@@ -365,6 +575,7 @@ def books(db_path: Path) -> dict[str, Any]:
         emergency = _kv(conn, "emergency")
         day = _kv(conn, "day_stats")
         session = _kv(conn, "session_id")
+        position = _kv(conn, "position")
     finally:
         conn.close()
     return {
@@ -376,6 +587,7 @@ def books(db_path: Path) -> dict[str, Any]:
         "emergency": bool(emergency) if emergency is not None else None,
         "day": day if isinstance(day, dict) else None,
         "session": session if isinstance(session, str) else None,
+        "position": position if isinstance(position, dict) else None,
     }
 
 
@@ -388,6 +600,23 @@ def _times(value: Any) -> str:
     return f"{number:,.0f}".replace(",", " ") if abs(number) >= 10 else f"{number:,.1f}"
 
 
+def _gate_line(info: dict[str, Any]) -> str:
+    status = str(info.get("status") or "?").upper()
+    return (
+        f"puerta paper: {status} — {info.get('reason')} · "
+        f"{int(info.get('trades') or 0)}/100 ops · "
+        f"{float(info.get('weeks') or 0):.1f}/12 semanas"
+    )
+
+
+def _open_line(info: dict[str, Any]) -> str:
+    return (
+        f"posición abierta: {info.get('side')} {info.get('symbol')} "
+        f"{_times(info.get('units'))} u · nocional {_money(info.get('notional'))} "
+        f"({float(info.get('multiple') or 0):.2f}× el capital)"
+    )
+
+
 def render(
     summary: dict[str, Any],
     capital: float,
@@ -397,12 +626,19 @@ def render(
     anomalies: dict[str, Any] | None = None,
     promotion: dict[str, Any] | None = None,
     health: dict[str, Any] | None = None,
+    gate_info: dict[str, Any] | None = None,
+    cost_info: dict[str, Any] | None = None,
+    open_info: dict[str, Any] | None = None,
 ) -> str:
     closed = summary.get("closed") or {}
     trades = int(closed.get("trades") or 0)
     lines = [f"cuenta de papel · {label}", ""]
     if not trades:
         lines.append(f"capital {capital:,.2f} · sin operaciones cerradas todavía".replace(",", " "))
+        if open_info:
+            lines.append(_open_line(open_info))
+        if gate_info is not None:
+            lines.append(_gate_line(gate_info))
         return "\n".join(lines)
 
     pnl = float(closed.get("pnl_net") or 0.0)
@@ -429,6 +665,20 @@ def render(
             f"({_times(exposure_info['max_multiple'])}× el capital) · "
             f"mediana {_times(exposure_info.get('median_multiple') or 0)}×"
         )
+    if open_info:
+        lines.append(_open_line(open_info))
+    if cost_info and cost_info.get("avg_cost_r") is not None:
+        detail = (
+            f"coste medio {float(cost_info['avg_cost_r']):.3f} R · "
+            f"máximo {float(cost_info.get('max_cost_r') or 0):.3f} R"
+        )
+        if cost_info.get("limit_r") is not None:
+            detail += f" (límite {float(cost_info['limit_r']):.2f} R)"
+            if cost_info.get("within_limit") is False:
+                detail += " SUPERADO"
+        if cost_info.get("avg_fee_bps") is not None:
+            detail += f" · {float(cost_info['avg_fee_bps']):.2f} pb"
+        lines.append(detail)
     if anomalies and int(anomalies.get("trades") or 0):
         pf_without = anomalies.get("pf_without")
         pf_text = "—" if pf_without is None else f"{float(pf_without):.3f}"
@@ -498,6 +748,8 @@ def render(
             lines.append(
                 f"filas de curva: {int(rows)} para {closed_trades} operaciones cerradas"
             )
+    if gate_info is not None:
+        lines.append(_gate_line(gate_info))
     return "\n".join(lines)
 
 
@@ -532,7 +784,14 @@ def _profile_contract_size(profile: Path | None) -> float | None:
         item = next((row for row in items if row.get("symbol") == primary), None)
         if not item:
             return None
-        size = float(item["contract_size"])
+        size = item.get("contract_size")
+        if size is None:
+            tick_size = float(item.get("tick_size") or 0)
+            tick_value = float(item.get("tick_value") or 0)
+            size = tick_value / tick_size if tick_size else None
+        if size is None:
+            return None
+        size = float(size)
         return size if math.isfinite(size) and size > 0 else None
     except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError, ZeroDivisionError):
         return None
@@ -544,6 +803,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--profile", default=None, help="carpeta del perfil")
     parser.add_argument("--capital", type=float, default=None, help="capital inicial")
     parser.add_argument("--json", action="store_true", help="salida en JSON")
+    parser.add_argument(
+        "--gate",
+        action="store_true",
+        help="aplica la puerta paper y sale 1 si todavía no pasa",
+    )
     parser.add_argument(
         "--strict",
         action="store_true",
@@ -568,9 +832,14 @@ def main(argv: list[str] | None = None) -> int:
     trades = read_trades(db)
     result = aggregate(trades, capital)
     stored = books(db)
-    leaked = exposure(trades, capital, _profile_contract_size(profile))
+    contract_size = _profile_contract_size(profile)
+    risk = _profile_risk(profile) if profile else {}
+    leaked = exposure(trades, capital, contract_size)
     broken = impossible(trades, capital)
-    gate = promotion_state(profile) if profile else None
+    promotion = promotion_state(profile) if profile else None
+    gate_result = gate(result, capital)
+    cost_info = costs(trades, contract_size, _number(risk.get("max_cost_r")))
+    open_info = open_exposure(stored.get("position"), contract_size, capital)
     health = (
         health_state(
             profile, capital, float(result["closed"].get("pnl_net") or 0.0), stored
@@ -578,7 +847,7 @@ def main(argv: list[str] | None = None) -> int:
         if profile
         else None
     )
-    problems = alarms(health, gate, stored) if args.strict else []
+    problems = alarms(health, promotion, stored) if args.strict else []
     if args.json:
         print(
             json.dumps(
@@ -588,15 +857,37 @@ def main(argv: list[str] | None = None) -> int:
                     "summary": result,
                     "books": stored,
                     "exposure": leaked,
+                    "costs": cost_info,
+                    "open_position": open_info,
                     "anomalies": broken,
-                    "promotion": gate,
+                    "promotion": promotion,
+                    "paper_gate": gate_result,
                     "alarms": problems,
                 },
                 indent=2,
             )
         )
     else:
-        print(render(result, capital, str(db), stored, leaked, broken, gate, health))
+        print(
+            render(
+                result,
+                capital,
+                str(db),
+                stored,
+                leaked,
+                broken,
+                promotion,
+                health,
+                gate_result,
+                cost_info,
+                open_info,
+            )
+        )
+    if args.gate:
+        print()
+        print(render_gate(gate_result))
+    if args.gate and not gate_result["passed"]:
+        return 1
     if problems:
         print("revisar: " + ", ".join(problems), file=sys.stderr)
         return 1
