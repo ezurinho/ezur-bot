@@ -104,18 +104,25 @@ def parse_ticker(payload: dict[str, Any]) -> Quote:
         raise FeedError(f"ticker inválido de OKX: {row!r}") from error
 
 
-def aligned_ticks(series: dict[str, list[Bar]]) -> Iterator[Tick]:
+def aligned_ticks(
+    series: dict[str, list[Bar]], *, live: bool = True
+) -> Iterator[Tick]:
     """Yield ticks only where every instrument has a bar for that minute.
 
     A context symbol with holes would otherwise produce a tick with a missing
-    bar and silently drop the primary's candle.
+    bar and silently drop the primary's candle. ``live=False`` marks the
+    startup history so readiness does not mistake it for the first live bar.
     """
     if not series:
         return
     indexed = {symbol: {bar.t: bar for bar in bars} for symbol, bars in series.items()}
     common = set.intersection(*(set(bars) for bars in indexed.values())) if indexed else set()
     for stamp in sorted(common):
-        yield Tick(ts=stamp, bars={symbol: indexed[symbol][stamp] for symbol in indexed})
+        yield Tick(
+            ts=stamp,
+            bars={symbol: indexed[symbol][stamp] for symbol in indexed},
+            live=live,
+        )
 
 
 class OKXFeed(MarketFeed):
@@ -241,7 +248,7 @@ class OKXFeed(MarketFeed):
         # La quote es actual, no histórica: solo acompaña a la última vela del
         # backfill, que es la más reciente. Las anteriores se reproducen sin
         # quote y el motor cobra el spread configurado.
-        backfill_ticks = list(aligned_ticks(backfill))
+        backfill_ticks = list(aligned_ticks(backfill, live=False))
         quotes = await asyncio.to_thread(self._safe_quotes)
         if backfill_ticks and quotes:
             backfill_ticks[-1] = backfill_ticks[-1].model_copy(update={"quotes": quotes})
