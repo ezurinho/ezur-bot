@@ -4,6 +4,8 @@ import { api } from "../api";
 import { DispatchButton } from "../components/Controls";
 import { useClock } from "../components/Sparkline";
 import { AnimatedNumber } from "../components/AnimatedNumber";
+import { DecisionNetwork } from "../components/DecisionNetwork";
+import { buildReasoning } from "../reasoning";
 import { plainReason, unblockHint } from "../reasons";
 import { useUiMode } from "../mode";
 import { useStore } from "../store";
@@ -260,6 +262,9 @@ export function SimpleDashboard() {
     initialCapital && initialCapital > 0 ? risk.equity - initialCapital : null;
   const sinceStartPct =
     sinceStart !== null && initialCapital ? (sinceStart / initialCapital) * 100 : null;
+  // La misma traza determinista que usa la vista avanzada, dibujada sobre el
+  // cerebro. No añade datos nuevos: solo hace visible el orden de la decisión.
+  const reasoning = buildReasoning(snapshot);
 
   return (
     <div className="page simple">
@@ -381,6 +386,8 @@ export function SimpleDashboard() {
           )}
         </article>
       </div>
+
+      <DecisionNetwork reasoning={reasoning} live={live} />
 
       <section className="card simple-history">
         <header className="card-header">
