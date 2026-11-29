@@ -549,6 +549,13 @@ URL se guardan en `data/alerts.jsonl` y avisan en Windows; con URL se envían
 como JSON a un webhook. Incluyen aperturas y cierres de posición y un resumen
 diario. Contadores en `GET /api/alerts`. Apagadas por defecto.
 
+Además, el watchdog puede enviar un latido **dead-man** a un endpoint externo:
+un `GET` cada `alerts.deadman_interval_s` (60 s por defecto) a
+`alerts.deadman_url` (o `EZUR_DEADMAN_URL`). Es independiente de
+`alerts.enabled`: sirve para que un equipo o una red caídos no queden en
+silencio, y el servicio externo avisa cuando dejan de llegar pings. Sin URL no
+hay tráfico. La URL lleva el token y no se publica en el snapshot.
+
 ## Laboratorio
 
 ```bash
