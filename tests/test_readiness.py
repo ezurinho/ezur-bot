@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
-from server.readiness import assess
+from server.readiness import assess, feed_health
 
 NOW = datetime(2026, 11, 26, 18, 0, tzinfo=timezone.utc)
 
@@ -16,16 +16,27 @@ class FakeStore:
         return self.heartbeat if key == "heartbeat" else None
 
 
-def fake_engine(status: str = "running", last_bar: datetime | None = None):
+def fake_engine(
+    status: str = "running",
+    last_bar: datetime | None = None,
+    first_live: datetime | None = None,
+    run_started: datetime | None = None,
+):
     return SimpleNamespace(
         state=SimpleNamespace(status=status, last_bar_ts=last_bar),
         mode="paper",
+        _first_live_bar_ts=first_live,
+        _run_started_at=run_started,
     )
 
 
-def test_running_con_latido_y_vela_frescos_esta_listo():
+def test_running_con_latido_y_vela_viva_frescos_esta_listo():
     result = assess(
-        fake_engine(last_bar=NOW - timedelta(minutes=2)),
+        fake_engine(
+            last_bar=NOW - timedelta(minutes=2),
+            first_live=NOW - timedelta(minutes=2),
+            run_started=NOW - timedelta(minutes=10),
+        ),
         FakeStore(NOW - timedelta(seconds=20)),
         now=NOW,
     )
@@ -34,11 +45,17 @@ def test_running_con_latido_y_vela_frescos_esta_listo():
     assert result["reasons"] == []
     assert result["heartbeat_age_s"] == 20.0
     assert result["last_bar_age_s"] == 120.0
+    assert result["startup"]["first_live_bar"] is True
+    assert result["startup"]["in_grace"] is False
 
 
 def test_un_latido_viejo_no_esta_listo():
     result = assess(
-        fake_engine(last_bar=NOW - timedelta(minutes=2)),
+        fake_engine(
+            last_bar=NOW - timedelta(minutes=2),
+            first_live=NOW - timedelta(minutes=2),
+            run_started=NOW - timedelta(minutes=10),
+        ),
         FakeStore(NOW - timedelta(hours=2)),
         now=NOW,
     )
@@ -49,7 +66,11 @@ def test_un_latido_viejo_no_esta_listo():
 
 def test_un_feed_viejo_no_esta_listo():
     result = assess(
-        fake_engine(last_bar=NOW - timedelta(hours=2)),
+        fake_engine(
+            last_bar=NOW - timedelta(hours=2),
+            first_live=NOW - timedelta(hours=2),
+            run_started=NOW - timedelta(hours=3),
+        ),
         FakeStore(NOW - timedelta(seconds=5)),
         now=NOW,
     )
@@ -62,19 +83,85 @@ def test_un_motor_parado_no_esta_listo_pero_se_distingue():
     result = assess(fake_engine(status="stopped"), FakeStore(NOW), now=NOW)
 
     assert result["ready"] is False
-    assert "engine_stopped" in result["reasons"]
+    assert result["reasons"] == ["engine_stopped"]
     assert result["engine"]["status"] == "stopped"
 
 
-def test_arranque_sin_vela_todavia_no_es_fallo_de_feed():
-    result = assess(fake_engine(last_bar=None), FakeStore(NOW), now=NOW)
+def test_arranque_con_backfill_pero_sin_vela_viva_no_esta_listo():
+    result = assess(
+        fake_engine(
+            last_bar=NOW - timedelta(minutes=5),
+            first_live=None,
+            run_started=NOW - timedelta(seconds=30),
+        ),
+        FakeStore(NOW - timedelta(seconds=10)),
+        now=NOW,
+    )
 
-    assert result["ready"] is True
-    assert result["last_bar_age_s"] is None
+    assert result["ready"] is False
+    assert result["reasons"] == ["waiting_first_bar"]
+    assert result["startup"]["in_grace"] is True
+    assert result["startup"]["first_live_bar"] is False
+    assert result["startup"]["remaining_s"] == 90.0
+    assert "primera vela viva" in result["message"]
+
+
+def test_sin_primera_vela_tras_la_gracia_es_un_fallo_de_feed():
+    result = assess(
+        fake_engine(
+            last_bar=NOW - timedelta(minutes=5),
+            run_started=NOW - timedelta(seconds=121),
+        ),
+        FakeStore(NOW - timedelta(seconds=10)),
+        now=NOW,
+    )
+
+    assert result["ready"] is False
+    assert result["reasons"] == ["feed_no_data"]
+    assert result["startup"]["in_grace"] is False
+    assert "no entregó la primera vela viva" in result["message"]
 
 
 def test_sin_heartbeat_guardado_no_esta_listo():
-    result = assess(fake_engine(), FakeStore(None), now=NOW)
+    result = assess(
+        fake_engine(
+            last_bar=NOW - timedelta(minutes=2),
+            first_live=NOW - timedelta(minutes=2),
+            run_started=NOW - timedelta(minutes=10),
+        ),
+        FakeStore(None),
+        now=NOW,
+    )
 
     assert result["ready"] is False
     assert "heartbeat_missing" in result["reasons"]
+
+
+def test_feed_health_expone_fallos_y_recuperacion():
+    feed = SimpleNamespace(
+        name="okx",
+        polls=120,
+        failures=2,
+        last_error="timeout de OKX",
+    )
+
+    result = feed_health(feed)
+
+    assert result == {
+        "name": "okx",
+        "polls": 120,
+        "failures": 2,
+        "last_error": "timeout de OKX",
+        "recovering": True,
+    }
+
+
+def test_feed_health_sin_adaptaador_y_sin_contadores():
+    assert feed_health(None) is None
+    assert feed_health(SimpleNamespace(name="csv")) == {
+        "name": "csv",
+        "polls": None,
+        "failures": None,
+        "last_error": None,
+        "recovering": False,
+    }
