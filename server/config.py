@@ -519,6 +519,10 @@ class AlertsConfig(_Model):
     enabled: bool = False
     webhook_url: str | None = None
     min_level: Literal["warn", "error"] = "warn"
+    # Se envian con force=True: son el aviso operativo que el usuario pidio,
+    # no el detalle tecnico que filtra min_level.
+    position_events: bool = True
+    daily_summary: bool = True
     timeout_s: float = 5.0
     max_retries: int = 3
     dedupe_window_s: float = 60.0
