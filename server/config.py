@@ -14,6 +14,7 @@ from collections.abc import Callable
 from datetime import time
 from pathlib import Path
 from typing import Any, Literal
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -520,11 +521,19 @@ class AlertsConfig(_Model):
     otherwise, so an operator who never configures a webhook still gets the
     alerts on the same machine. ``webhook`` and ``file`` force one channel; a
     forced webhook without URL is reported as disabled instead of pretending.
+
+    ``deadman_url`` is a liveness ping, not an event destination. It is
+    independent of ``enabled`` and ``channel``: a dead-man service can watch
+    the watchdog even when local alerts are off. Empty means disabled.
     """
 
     enabled: bool = False
     channel: Literal["auto", "webhook", "file"] = "auto"
     webhook_url: str | None = None
+    # Latido dead-man que envía el watchdog a un endpoint externo. La URL
+    # contiene un token: no se publica en el snapshot.
+    deadman_url: str | None = None
+    deadman_interval_s: float = 60.0
     # Registro local: JSONL durable y, en Windows, un aviso flotante. No usa
     # ningún servicio externo ni credenciales.
     file_path: str = "data/alerts.jsonl"
@@ -543,6 +552,26 @@ class AlertsConfig(_Model):
     def _file_path_is_not_empty(cls, value: str) -> str:
         if not value.strip():
             raise ValueError("file_path no puede estar vacío")
+        return value
+
+    @field_validator("deadman_url")
+    @classmethod
+    def _deadman_url_is_http(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        if not value:
+            return None
+        parsed = urlsplit(value)
+        if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
+            raise ValueError("deadman_url debe ser una URL http(s) con host")
+        return value
+
+    @field_validator("deadman_interval_s")
+    @classmethod
+    def _deadman_interval_range(cls, value: float) -> float:
+        if not 5 <= value <= 86_400:
+            raise ValueError("deadman_interval_s debe estar entre 5 y 86400 s")
         return value
 
 
