@@ -133,31 +133,33 @@ export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
             Avanzado
           </button>
         </div>
-        <span className="hud-sep" aria-hidden="true" />
-        <div
-          className="hud-group session-group"
-          title={
-            session && sessionHours
-              ? `${session.label}: ${sessionHours.local} (${sessionHours.utc} UTC)`
-              : undefined
-          }
-        >
-          <span className="hud-label">sesión</span>
-          <span className="hud-value">
-            {!loaded ? "—" : session ? `${session.label} · ${phaseLabel(session.phase)}` : "sin sesión"}
-          </span>
-        </div>
-        <span className={`badge badge-quality-${quality}`} title={`calidad del feed: ${quality}`}>
-          {qualityLabel(quality)}
-        </span>
         {!isSimple ? (
-          <span
-            className={`fresh-chip fresh-${fresh.tone}`}
-            title="Antigüedad de la última vela recibida del mercado"
-            data-freshness={fresh.tone}
-          >
-            {fresh.label}
-          </span>
+          <>
+            <span className="hud-sep" aria-hidden="true" />
+            <div
+              className="hud-group session-group"
+              title={
+                session && sessionHours
+                  ? `${session.label}: ${sessionHours.local} (${sessionHours.utc} UTC)`
+                  : undefined
+              }
+            >
+              <span className="hud-label">sesión</span>
+              <span className="hud-value">
+                {!loaded ? "—" : session ? `${session.label} · ${phaseLabel(session.phase)}` : "sin sesión"}
+              </span>
+            </div>
+            <span className={`badge badge-quality-${quality}`} title={`calidad del feed: ${quality}`}>
+              {qualityLabel(quality)}
+            </span>
+            <span
+              className={`fresh-chip fresh-${fresh.tone}`}
+              title="Antigüedad de la última vela recibida del mercado"
+              data-freshness={fresh.tone}
+            >
+              {fresh.label}
+            </span>
+          </>
         ) : null}
         <span className={`badge badge-connection-${connection}`} data-connection={connection}>
           <span
@@ -166,23 +168,27 @@ export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
           />
           {connection === "open" ? "en línea" : connection === "closed" ? "sin conexión" : "conectando"}
         </span>
-        <span className="hud-sep" aria-hidden="true" />
-        <span className="hud-clock" aria-label="hora local">
-          {now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
-        </span>
-        <button
-          type="button"
-          className="icon-btn palette-trigger"
-          onClick={onOpenPalette}
-          aria-label="Abrir paleta de comandos"
-          title="Paleta de comandos (Ctrl+K)"
-          data-palette-trigger
-        >
-          <kbd>⌘</kbd>
-          <kbd>K</kbd>
-        </button>
-        <VersionBadge />
-        <ThemePicker />
+        {!isSimple ? (
+          <>
+            <span className="hud-sep" aria-hidden="true" />
+            <span className="hud-clock" aria-label="hora local">
+              {now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+            </span>
+            <button
+              type="button"
+              className="icon-btn palette-trigger"
+              onClick={onOpenPalette}
+              aria-label="Abrir paleta de comandos"
+              title="Paleta de comandos (Ctrl+K)"
+              data-palette-trigger
+            >
+              <kbd>⌘</kbd>
+              <kbd>K</kbd>
+            </button>
+            <VersionBadge />
+            <ThemePicker />
+          </>
+        ) : null}
       </div>
     </header>
   );
