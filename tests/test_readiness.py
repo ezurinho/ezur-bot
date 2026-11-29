@@ -21,12 +21,14 @@ def fake_engine(
     last_bar: datetime | None = None,
     first_live: datetime | None = None,
     run_started: datetime | None = None,
+    startup_block: dict | None = None,
 ):
     return SimpleNamespace(
         state=SimpleNamespace(status=status, last_bar_ts=last_bar),
         mode="paper",
         _first_live_bar_ts=first_live,
         _run_started_at=run_started,
+        startup_block=startup_block,
     )
 
 
@@ -85,6 +87,25 @@ def test_un_motor_parado_no_esta_listo_pero_se_distingue():
     assert result["ready"] is False
     assert result["reasons"] == ["engine_stopped"]
     assert result["engine"]["status"] == "stopped"
+    assert result["startup_block"] is None
+
+
+def test_un_arranque_bloqueado_no_esta_listo_y_expone_el_motivo():
+    block = {
+        "code": "config_invalid",
+        "message": "configuración inválida en config.json",
+    }
+    result = assess(
+        fake_engine(status="stopped", startup_block=block),
+        FakeStore(NOW),
+        now=NOW,
+    )
+
+    assert result["ready"] is False
+    assert "startup_blocked" in result["reasons"]
+    assert result["startup_block"] == block
+    assert result["message"] == block["message"]
+    assert result["startup"]["in_grace"] is False
 
 
 def test_arranque_con_backfill_pero_sin_vela_viva_no_esta_listo():
