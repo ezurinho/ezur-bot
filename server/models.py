@@ -63,6 +63,9 @@ class Tick(_Model):
     ts: datetime
     bars: dict[str, Bar]
     quotes: dict[str, Quote] = Field(default_factory=dict)
+    # Un backfill histórico no es una vela viva: readiness espera la primera
+    # entrega del sondeo, no la historia que solo alimenta los indicadores.
+    live: bool = True
 
 
 class SessionInfo(_Model):
