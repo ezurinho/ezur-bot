@@ -224,7 +224,7 @@ export function ConfigPage() {
       const result = await api.alertsTest();
       push({
         title: result.sent ? "Alerta de prueba entregada" : "La alerta no llegó",
-        detail: result.sent ? "El webhook respondió correctamente." : result.reason ?? "sin motivo",
+        detail: result.sent ? "La alerta se entregó al canal configurado." : result.reason ?? "sin motivo",
         tone: result.sent ? "good" : "bad",
       });
       const refreshed = await api.alerts();
@@ -703,10 +703,18 @@ export function ConfigPage() {
               decimals={0}
               entries={Object.fromEntries(
                 [
-                  kv("Webhook", alerts.enabled ? "configurado" : alerts.reason ?? "sin configurar", alerts.enabled ? "good" : "neutral"),
+                  kv(
+                    "Canal",
+                    alerts.enabled
+                      ? alerts.channel === "file"
+                        ? `archivo local · ${alerts.file_path ?? "data/alerts.jsonl"}`
+                        : "webhook"
+                      : alerts.reason ?? "sin configurar",
+                    alerts.enabled ? "good" : "neutral",
+                  ),
                   kv("Nivel mínimo", alerts.min_level ?? "—"),
-                  // Sin webhook el servidor no devuelve contadores: un 0 haría
-                  // creer que hubo intentos y ninguno salió.
+                  // Sin canal activo el servidor no devuelve contadores: un 0
+                  // haría creer que hubo intentos y ninguno salió.
                   kv("Enviadas", alerts.sent ?? "—", "neutral", "number"),
                   kv(
                     "Fallidas",
@@ -740,14 +748,14 @@ export function ConfigPage() {
               />
               <span>
                 Activar alertas
-                <small>se envían a un webhook propio; si está caído, no detiene el motor</small>
+                <small>sin URL se guardan en un archivo local y avisan en Windows; nunca detienen el motor</small>
               </span>
             </label>
             <label className="lab-field">
-              <span>URL del webhook</span>
+              <span>URL del webhook (opcional)</span>
               <input
                 type="url"
-                placeholder="https://hooks.tuservicio.com/…"
+                placeholder="vacío: archivo local · o https://hooks.tuservicio.com/…"
                 value={alertForm.url}
                 disabled={!config}
                 onChange={(event) => {
@@ -796,8 +804,8 @@ export function ConfigPage() {
             </span>
           </div>
           <p className="muted small">
-            Un webhook caído o una cola llena se cuentan aquí y dejan un evento en la
-            consola: nunca detienen el motor.
+            Un archivo local que no se puede escribir, un webhook caído o una cola
+            llena se cuentan aquí y dejan un evento en la consola: nunca detienen el motor.
           </p>
           <pre className="code-block">{JSON.stringify(config, null, 2)}</pre>
           <p className="muted small">
