@@ -85,9 +85,19 @@ def assess(
     first_live = _stamp(getattr(engine, "_first_live_bar_ts", None))
     run_started = _stamp(getattr(engine, "_run_started_at", None))
     run_age = _age(run_started, moment)
+    raw_block = getattr(engine, "startup_block", None)
+    startup_block = raw_block if isinstance(raw_block, dict) else None
+    block_message = None
+    if startup_block is not None:
+        block_message = str(
+            startup_block.get("message")
+            or startup_block.get("code")
+            or "arranque bloqueado"
+        )
     in_grace = (
         status == "running"
         and first_live is None
+        and startup_block is None
         and run_age is not None
         and run_age <= startup_grace_s
     )
@@ -99,6 +109,8 @@ def assess(
 
     if status != "running":
         reasons.append(f"engine_{status or 'unknown'}")
+    if startup_block is not None:
+        reasons.append("startup_blocked")
     if heartbeat_age is None:
         reasons.append("heartbeat_missing")
     elif heartbeat_age > heartbeat_max_s:
@@ -111,7 +123,9 @@ def assess(
         elif last_bar_age is None or last_bar_age > feed_max_s:
             reasons.append("feed_stale")
 
-    if status != "running":
+    if block_message is not None:
+        message = block_message
+    elif status != "running":
         message = f"motor {status or 'desconocido'}"
     elif "heartbeat_missing" in reasons:
         message = "sin latido del motor; no se puede confirmar que el bucle esté vivo"
@@ -144,6 +158,7 @@ def assess(
         "last_bar_age_s": None if last_bar_age is None else round(last_bar_age, 1),
         "reasons": reasons,
         "message": message,
+        "startup_block": startup_block,
         "startup": {
             "grace_s": round(startup_grace_s, 1),
             "elapsed_s": None if run_age is None else round(run_age, 1),
