@@ -91,6 +91,28 @@ def test_el_informe_deriva_contract_size_de_tick_value_si_falta(tmp_path):
     assert paper._profile_contract_size(profile) == 0.002
 
 
+def test_la_cli_puede_dar_json_y_la_puerta_a_la_vez(tmp_path, capsys):
+    import sqlite3
+
+    db = tmp_path / "vacia.db"
+    conn = sqlite3.connect(str(db))
+    conn.execute(
+        "CREATE TABLE trades (id INTEGER PRIMARY KEY, symbol TEXT, side TEXT, units REAL,"
+        " entry_price REAL, exit_price REAL, opened_ts TEXT, closed_ts TEXT,"
+        " fees REAL, pnl_net REAL, pnl_gross REAL, r_multiple REAL, mode TEXT,"
+        " ambiguous INTEGER DEFAULT 0)"
+    )
+    conn.commit()
+    conn.close()
+
+    code = paper.main(["--db", str(db), "--json", "--gate"])
+
+    assert code == 1
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["paper_gate"]["status"] == "pendiente"
+    assert payload["costs"]["trades"] == 0
+
+
 def test_una_base_sin_operaciones_se_lee_sin_romperse(tmp_path, capsys):
     import sqlite3
 
