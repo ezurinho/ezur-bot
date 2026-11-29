@@ -92,6 +92,19 @@ export function closedTodayLabel(count: number): string {
   return `${count} ${count === 1 ? "operación cerrada" : "operaciones cerradas"} hoy`;
 }
 
+/** Una sola frase, sin nombres de indicadores: qué falta para volver a operar. */
+export function nextOperationLabel({
+  hasPosition,
+  hasPending,
+}: {
+  hasPosition: boolean;
+  hasPending: boolean;
+}): string {
+  if (hasPosition) return "Falta que cierre la posición abierta.";
+  if (hasPending) return "Falta la próxima vela para ejecutar la entrada.";
+  return "Falta un cruce para la próxima entrada.";
+}
+
 /**
  * Qué pasa si la operación toca el stop o el objetivo.
  *
@@ -173,6 +186,8 @@ export function SimpleDashboard() {
   }
 
   const { risk, position, quotes, session, status } = snapshot;
+  const pending = snapshot.orders.some((order) => order.status === "pending");
+  const nextStep = nextOperationLabel({ hasPosition: Boolean(position), hasPending: pending });
   const dayTrades = tradesSince(trades, session.open_ts);
   const capital = risk.equity - risk.daily_pnl || risk.equity;
   const dailyPct = capital ? (risk.daily_pnl / capital) * 100 : 0;
@@ -270,6 +285,11 @@ export function SimpleDashboard() {
             {primarySymbol ?? "—"} · {price !== null ? <LivePrice price={price} /> : "sin precio"} ·{" "}
             última vela {lastBarLabel}
           </div>
+          {state === "working" && !blind ? (
+            <p className="simple-hint" data-next-step>
+              <b>Próxima operación:</b> {nextStep}
+            </p>
+          ) : null}
           <div className="simple-hero-actions">
             {status === "running" ? null : <DispatchButton action="start" label="Reanudar" />}
             <DispatchButton action="stop" label="Detener" />
