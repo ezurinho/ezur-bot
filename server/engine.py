@@ -164,6 +164,9 @@ class TradingEngine:
         # Primera vela aceptada de un tick vivo. El backfill del feed no cuenta:
         # readiness no debe declarar el feed operativo solo por su historia.
         self._first_live_bar_ts: datetime | None = None
+        # Motivo por el que el arranque automático no dejó el motor operativo.
+        # Es una parada deliberada: el watchdog avisa, pero no reinicia.
+        self.startup_block: dict[str, str] | None = None
         # Última sesión que el motor ha resuelto. Se persiste para poder cerrar
         # su resumen si el cambio de sesión ocurrió con el motor detenido.
         self._last_known_session: SessionInfo | None = None
@@ -261,6 +264,15 @@ class TradingEngine:
             f"{detail}); ejecuta python -m server.equity --apply y vuelve a arrancar"
         )
 
+    def mark_startup_blocked(self, code: str, message: str) -> None:
+        """Deja constancia de un arranque bloqueado sin convertirlo en caída.
+
+        Se conserva el primer motivo: si config y equity fallan a la vez, el
+        operador ve la causa raíz y no una cadena de síntomas.
+        """
+        if self.startup_block is None:
+            self.startup_block = {"code": code, "message": message}
+
     def start(self) -> None:
         self.invalidate_publish()
         if self.state.emergency:
@@ -268,6 +280,7 @@ class TradingEngine:
         self._require_reconciled_equity()
         if self.state.block_reason == "equity_mismatch":
             self.state.block_reason = None
+        self.startup_block = None
         self.state.status = "running"
         self._run_started_at = now_utc()
         self._first_live_bar_ts = None
