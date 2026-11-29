@@ -544,9 +544,10 @@ antes de que el wiki se desordene.
 
 ## Alertas
 
-Un webhook opcional envía los eventos `warn`/`error` (parada de emergencia,
-límite de pérdida, rechazos) como JSON, en un hilo aparte, con deduplicación y
-contadores visibles en `GET /api/alerts`. Apagado por defecto.
+Las alertas salen por dos canales, en un hilo aparte y con deduplicación: sin
+URL se guardan en `data/alerts.jsonl` y avisan en Windows; con URL se envían
+como JSON a un webhook. Incluyen aperturas y cierres de posición y un resumen
+diario. Contadores en `GET /api/alerts`. Apagadas por defecto.
 
 ## Laboratorio
 
