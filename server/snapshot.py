@@ -402,6 +402,9 @@ class SnapshotBuilder:
         if public_settings["alerts"]["webhook_url"]:
             # El snapshot viaja por WebSocket: no lleva credenciales de alertas.
             public_settings["alerts"]["webhook_url"] = "••••••"
+        if public_settings["alerts"]["deadman_url"]:
+            # La URL de ping también lleva el token del dead-man.
+            public_settings["alerts"]["deadman_url"] = "••••••"
         quality = state.quality
         staleness_ms = state.staleness_ms
         if (
