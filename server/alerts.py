@@ -48,6 +48,8 @@ _CATEGORY_TITLES = {
     "risk": "riesgo",
     "execution": "ejecución",
     "alerts": "alertas",
+    "system": "sistema",
+    "feed": "datos",
 }
 
 
