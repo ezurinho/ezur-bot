@@ -31,6 +31,7 @@ from server.config import load_settings  # noqa: E402
 from server.deadman import DeadmanHeartbeat  # noqa: E402
 from server.env import env  # noqa: E402
 from server.instance_lock import InstanceAlreadyRunning, InstanceLock  # noqa: E402
+from server.readiness import STARTUP_GRACE_S  # noqa: E402
 
 PROFILE = ROOT / "profiles" / "okx" / "config.json"
 DATABASE = ROOT / "profiles" / "okx" / "terminal.db"
@@ -43,7 +44,9 @@ LOCK_PATH = ROOT / "data" / "watchdog.lock"
 CHECK_INTERVAL = 5.0
 FAILURES_BEFORE_RESTART = 3
 RESTART_COOLDOWN = 30.0
-START_TIMEOUT = 30.0
+# El arranque no está sano hasta que llega la primera vela viva. Se espera la
+# gracia completa más un margen para que el proceso y el primer sondeo cierren.
+START_TIMEOUT = STARTUP_GRACE_S + 30.0
 
 
 def instance_lock(path: str | Path | None = None) -> InstanceLock:
@@ -126,6 +129,22 @@ def notify(
         return False
 
 
+def startup_in_progress(payload: dict) -> bool:
+    """La gracia de arranque no es un fallo, pero tampoco es readiness."""
+    startup = payload.get("startup") or {}
+    reasons = {str(reason) for reason in (payload.get("reasons") or [])}
+    return bool(startup.get("in_grace")) and reasons == {"waiting_first_bar"}
+
+
+def readiness_detail(payload: dict, fallback: str) -> str:
+    """Mensaje legible para el log y la alerta, sin perder los códigos."""
+    message = payload.get("message")
+    if message:
+        return str(message)
+    reasons = payload.get("reasons") or [fallback]
+    return ",".join(str(reason) for reason in reasons)
+
+
 def readiness_fault() -> tuple[bool, str]:
     """¿Debe contar como fallo? Un motor parado a propósito, no.
 
@@ -133,6 +152,10 @@ def readiness_fault() -> tuple[bool, str]:
     Eso no es un proceso roto: reiniciarlo sería desobedecer una parada manual
     o un `auto_start: false`. Solo cuenta si el motor dice `running` y el
     latido o el feed están viejos, o si el proceso no responde.
+
+    Durante la gracia de arranque el feed todavía puede no haber entregado su
+    primera vela viva. Se devuelve `starting` para que el bucle no lo cuente
+    como caída, pero `wait_ready` sí espera a que la gracia termine.
     """
     try:
         with urllib.request.urlopen(READY_URL, timeout=2) as response:
@@ -142,7 +165,9 @@ def readiness_fault() -> tuple[bool, str]:
             status = (payload.get("engine") or {}).get("status")
             if status in {"stopped", "paused", "idle"}:
                 return False, f"engine_{status}"
-            return True, ",".join(payload.get("reasons") or ["not_ready"])
+            if startup_in_progress(payload):
+                return False, "starting"
+            return True, readiness_detail(payload, "not_ready")
     except urllib.error.HTTPError as error:
         try:
             payload = json.loads(error.read().decode("utf-8"))
@@ -151,8 +176,9 @@ def readiness_fault() -> tuple[bool, str]:
         status = (payload.get("engine") or {}).get("status")
         if status in {"stopped", "paused", "idle"}:
             return False, f"engine_{status}"
-        reasons = payload.get("reasons") or [f"http_{error.code}"]
-        return True, ",".join(str(reason) for reason in reasons)
+        if startup_in_progress(payload):
+            return False, "starting"
+        return True, readiness_detail(payload, f"http_{error.code}")
     except (OSError, ValueError, urllib.error.URLError):
         return True, "sin respuesta"
 
@@ -227,8 +253,12 @@ def start_server() -> subprocess.Popen[bytes]:
 def wait_ready(timeout: float) -> bool:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
-        fault, _ = readiness_fault()
+        fault, detail = readiness_fault()
         if not fault:
+            if detail == "starting":
+                # El proceso responde, pero todavía no llegó la primera vela.
+                time.sleep(1)
+                continue
             return True
         time.sleep(1)
     return False
@@ -263,6 +293,11 @@ def main() -> int:
         while True:
             fault, detail = readiness_fault()
             if not fault:
+                if detail == "starting":
+                    # No es una caída, pero tampoco una recuperación: el feed
+                    # todavía no demostró que entrega su primera vela viva.
+                    time.sleep(CHECK_INTERVAL)
+                    continue
                 if failures:
                     logging.info("servidor recuperado (%s)", detail)
                     notify(
@@ -286,7 +321,7 @@ def main() -> int:
                 notify(
                     notifier,
                     "warn",
-                    f"watchdog: el servidor no responde ({detail})",
+                    f"watchdog: el servidor no está listo ({detail})",
                     {"detail": detail},
                 )
             if failures < FAILURES_BEFORE_RESTART:
