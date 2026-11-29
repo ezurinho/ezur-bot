@@ -544,12 +544,51 @@ class TradingEngine:
             await self._stop_tasks_unlocked()
 
     # --- cycle ------------------------------------------------------------
+    def _ingest_bars(self, tick: Tick) -> None:
+        """Agrega velas a los buffers sin ejecutar ni evaluar.
+
+        El backfill de un reinicio trae la historia que la estrategia necesita
+        para salir de ``warmup``. Antes se descartaba entera para no cerrar la
+        posición restaurada con velas anteriores a su entrada, y el bot se
+        quedaba calentando durante horas. Ahora esas velas alimentan solo los
+        indicadores; la ejecución sigue empezando en la barrera de la posición.
+        """
+        primary = self.settings.instruments.primary
+        needed = max(self.strategy.warmup_requirements().bars.values(), default=0)
+        bar_limit = max(MAX_BARS, needed + 1)
+        for symbol, bar in tick.bars.items():
+            if symbol not in self._bars:
+                continue
+            self._bars[symbol].append(bar)
+            # Una estrategia con warmup mayor que el tope general nunca podría
+            # salir de calentamiento. El límite crece solo lo que ella declara.
+            del self._bars[symbol][:-bar_limit]
+            if symbol == primary:
+                if self._chart_symbol != primary:
+                    self._chart_bars = []
+                    self._chart_symbol = primary
+                self._chart_bars.append(bar)
+                del self._chart_bars[:-CHART_MAX_BARS]
+            # Execution timeframe aggregator
+            aggregator = self._aggregated.get(symbol)
+            if aggregator is not None:
+                aggregator.add(bar)
+            # Signal timeframe aggregator
+            sig_aggregator = self._signal_aggregated.get(symbol)
+            if sig_aggregator is not None:
+                sig_aggregator.add(bar)
+
     def _process(self, tick: Tick) -> None:
         # Un feed con backfill repite velas anteriores a la posición restaurada.
-        # Procesarlas cerraría la operación «en el pasado» y dejaría una salida
-        # anterior a la entrada: se espera a que el mercado alcance la posición.
+        # Esas velas sí alimentan los indicadores, pero no la ejecución: usarlas
+        # para gestionar la posición la cerraría «en el pasado».
         barrier = self._replay_barrier
         if barrier is not None and tick.ts < barrier:
+            self._ingest_bars(tick)
+            self._previous_tick_ts = tick.ts
+            self.state.bars_available = len(
+                self._bars.get(self.settings.instruments.primary, [])
+            )
             return
         if barrier is not None:
             self._replay_barrier = None
@@ -575,29 +614,7 @@ class TradingEngine:
         if not same_session(self.state.session, session):
             self._on_new_session(session)
 
-        needed = max(self.strategy.warmup_requirements().bars.values(), default=0)
-        bar_limit = max(MAX_BARS, needed + 1)
-        for symbol, bar in tick.bars.items():
-            if symbol not in self._bars:
-                continue
-            self._bars[symbol].append(bar)
-            # Una estrategia con warmup mayor que el tope general nunca podría
-            # salir de calentamiento. El límite crece solo lo que ella declara.
-            del self._bars[symbol][:-bar_limit]
-            if symbol == primary:
-                if self._chart_symbol != primary:
-                    self._chart_bars = []
-                    self._chart_symbol = primary
-                self._chart_bars.append(bar)
-                del self._chart_bars[:-CHART_MAX_BARS]
-            # Execution timeframe aggregator
-            aggregator = self._aggregated.get(symbol)
-            if aggregator is not None:
-                aggregator.add(bar)
-            # Signal timeframe aggregator
-            sig_aggregator = self._signal_aggregated.get(symbol)
-            if sig_aggregator is not None:
-                sig_aggregator.add(bar)
+        self._ingest_bars(tick)
 
         # El spread medido se fija antes de ejecutar: la misma vela que dispara
         # una orden usa el bid/ask de ese tick, no el de la vela anterior.
