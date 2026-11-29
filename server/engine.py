@@ -152,6 +152,9 @@ class TradingEngine:
         self._lifecycle_lock = asyncio.Lock()
         self.last_exit_ts: datetime | None = None
         self._previous_tick_ts: datetime | None = None
+        # Última calidad del feed que ya se anunció; evita repetir el aviso en
+        # cada vuelta del watchdog mientras la situación no cambia.
+        self._last_feed_quality = "unknown"
         # Última sesión que el motor ha resuelto. Se persiste para poder cerrar
         # su resumen si el cambio de sesión ocurrió con el motor detenido.
         self._last_known_session: SessionInfo | None = None
@@ -513,7 +516,50 @@ class TradingEngine:
                     "orden pendiente cancelada por señal antigua",
                     {"expired": expired},
                 )
+        self._announce_feed_quality(age_ms, stamp)
         return before != (self.state.quality, self.state.staleness_ms, self.state.block_reason)
+
+    def _announce_feed_quality(self, age_ms: float, stamp: datetime) -> None:
+        quality = self.state.quality
+        previous = self._last_feed_quality
+        if quality == previous:
+            return
+        self._last_feed_quality = quality
+        # La primera lectura solo fija la línea base: al arrancar con una vela
+        # vieja no se grita "obsoleto" antes de haber visto un tick fresco.
+        if previous == "unknown":
+            return
+        minutes = age_ms / 60_000
+        meta = {
+            "previous": previous,
+            "quality": quality,
+            "age_s": round(age_ms / 1000, 1),
+            "last_bar_ts": _aware(stamp).isoformat(),
+        }
+        if quality == "stale":
+            self._event(
+                "error",
+                "feed",
+                f"feed obsoleto: última vela hace {minutes:.0f} min; entradas bloqueadas",
+                meta,
+                force=True,
+            )
+        elif quality == "degraded" and previous == "ok":
+            self._event(
+                "warn",
+                "feed",
+                f"feed con retraso: última vela hace {minutes:.0f} min",
+                meta,
+                force=True,
+            )
+        elif quality == "ok" and previous in {"degraded", "stale"}:
+            self._event(
+                "info",
+                "feed",
+                "feed recuperado: datos frescos de nuevo",
+                meta,
+                force=True,
+            )
 
     async def _stop_tasks_unlocked(self) -> None:
         if self._watchdog_task is not None and not self._watchdog_task.done():
@@ -1620,13 +1666,14 @@ class TradingEngine:
         meta: dict[str, Any] | None = None,
         *,
         notify: bool = True,
+        force: bool = False,
     ) -> None:
         self.store.insert_event(level, category, message, meta)
         # The notifier filters by level and dedupes; it never blocks this call.
         # Lifecycle events pass notify=False and call their explicit alert below,
         # so they do not depend on min_level and are not delivered twice.
         if notify and self.notifier is not None:
-            self.notifier.enqueue(level, category, message, meta)
+            self.notifier.enqueue(level, category, message, meta, force=force)
 
     def _notify_position_open(self) -> None:
         if self.notifier is None or not self.settings.alerts.position_events:
