@@ -4,6 +4,8 @@
 **Estado:** **PROPUESTA, no congelada.** No es un pre-registro, no asigna número
 de ensayo y no modifica el charter v1.0 (`docs/AUDIT-H12-DATOS.md`). No toca
 `docs/TRIALS.md`.
+**Revisión 2026-11-29:** cierra la aritmética de fills de G6-E (§5.1); se
+elimina el tramo de 5-9 eventos y el GO CONDICIONAL.
 **Familia:** H12 — liquidez pasiva en cascadas de liquidación forzada.
 **Holdout:** 2026-12-01/2027-05-31, sellado. Esta propuesta no lo usa.
 
@@ -78,14 +80,16 @@ tocarlas:
   G7 (fuga) y G8 (presupuesto ≤250 EUR y ≤40 h);
 - el checkpoint barato de solo liquidaciones antes de comprar L2.
 
-Lo único que cambia es la separación de **G4** y **G6** en **G4-F** y **G6-E**.
-No se relaja ningún otro gate.
+Lo único que cambia es la separación de **G4** y **G6** en **G4-F** y **G6-E**,
+y la supresión del pase condicional: la v2.0 solo admite GO o NO GO. No se
+relaja ningún otro gate.
 
 | Pregunta | v1.0 | v2.0 propuesta |
 |---|---|---|
 | ¿Hay muestra suficiente? | G4, contada a 10 M | **G4-F**, contada a 10 M |
 | ¿La economía paga? | G6, sobre la muestra completa y con bruto de 25 k | **G6-E**, sobre el subconjunto ≥25 M |
 | ¿Una puerta compensa la otra? | No explícito | **Prohibido**: matriz 2×2 |
+| ¿Cabe un pase parcial? | GO CONDICIONAL en G4/G6 | **No**: sin GO CONDICIONAL; cada puerta pasa o no |
 
 ## 4. G4-F — Puerta de frecuencia (10 M)
 
@@ -128,16 +132,29 @@ y la misma deduplicación; un evento de 25 M no se cuenta dos veces. Se usan
 
 | Condición | Umbral | Si no se cumple |
 |---|---:|---|
-| Eventos independientes de 25 M | ≥10 para GO; 5-9 solo GO CONDICIONAL | <5: **NO EVALUABLE → NO GO** |
-| Fills conservadores en el subconjunto 25 M | ≥30 | **NO EVALUABLE → NO GO** |
-| Direcciones | ≥2 eventos por dirección para GO | Si no, GO CONDICIONAL y se reporta |
-| Concentración | top-1 ≤50 % del notional 25 M | Si >50 %, GO CONDICIONAL con ventana más larga |
+| Eventos independientes de 25 M | ≥10 | <10: **NO EVALUABLE → NO GO** |
+| Fills conservadores en el subconjunto 25 M | ≥20, con ≥1 fill en la mitad de los eventos | **NO EVALUABLE → NO GO** |
+| Direcciones | ≥2 eventos por dirección | **NO GO**; se reporta |
+| Concentración | top-1 ≤50 % del notional 25 M | **NO GO**; se reporta |
 
 El mínimo de 10 eventos no es una puerta de frecuencia global: la frecuencia
 global se juzga en G4-F a 10 M. Es el mínimo para que la economía de 25 M no se
-decida con una sola cascada. El mínimo de 30 fills es el mismo orden de
-magnitud que el v1.0 usa para estimar una tasa de fill; los 100 fills de G5 se
-siguen midiendo sobre la muestra completa de 10 M.
+decida con una sola cascada.
+
+**Regla de fills (explícita).** La sonda lanza 4 órdenes por evento, así que el
+máximo de fills de un tramo es `4 × eventos`. Con 5 eventos el máximo son 20
+órdenes y **30 fills es imposible**; con 9, el máximo son 36 órdenes y 30 fills
+exigiría un **83 % de fill**, muy por encima del 50 % que asume el modelo
+conservador. Por eso el suelo se expresa por evento y no como un absoluto:
+
+- **≥2 fills por evento de media**, es decir, ≥20 fills con 10 eventos. Es la
+  misma tasa del 50 % con la que el v1.0 llega a 100 fills con 200 órdenes.
+- **≥1 fill en al menos la mitad de los eventos**, para que el total no dependa
+  de una sola cascada.
+- **No hay tramo de 5-9 eventos ni GO CONDICIONAL.** Menos de 10 eventos o
+  menos de 20 fills es **NO EVALUABLE → NO GO**, no un pase parcial.
+
+Los 100 fills de G5 se siguen midiendo sobre la muestra completa de 10 M.
 
 ### 5.2 Criterios económicos
 
@@ -170,9 +187,9 @@ suelo de 10 M; no usa el mejor evento; no autoriza capital.
 
 | G4-F (frecuencia 10 M) | G6-E (economía 25 M) | Decisión |
 |---|---|---|
-| PASA | PASA | **GO o GO CONDICIONAL**, sujeto a G0-G3, G5, G7 y G8 |
+| PASA | PASA | **GO**, sujeto a G0-G3, G5, G7 y G8 |
 | PASA | FALLA | **STOP**: hay frecuencia, pero la cascada grande no paga |
-| PASA | NO EVALUABLE (<5 eventos o <30 fills) | **NO GO**: no se puede concluir; no se promociona |
+| PASA | NO EVALUABLE (<10 eventos o <20 fills) | **NO GO**: no se puede concluir; no se promociona |
 | FALLA | PASA | **STOP**: pocos eventos no se compensan con unos pocos 25 M |
 | FALLA | FALLA / NO EVALUABLE | **STOP** |
 
@@ -180,13 +197,15 @@ Reglas de la matriz:
 
 1. **No hay compensación.** Un pase en G4-F no tapa un fallo en G6-E; un pase en
    G6-E no tapa un fallo en G4-F.
-2. **No hay rebaja de umbral después de ver el conteo.** Si no hay 5 eventos de
+2. **No hay rebaja de umbral después de ver el conteo.** Si no hay 10 eventos de
    25 M, no se baja a 20 M para llegar; se declara NO GO.
-3. **GO CONDICIONAL** solo si G4-F tiene 30-49 clusters brutos, 100-199 fills,
-   capacidad p25 1-2× o top-5 >50 %, **y G6-E pasa**. G6-E no tiene pase
-   condicional por debajo de 5 eventos.
+3. **No hay GO CONDICIONAL.** Cada puerta pasa o no; la matriz solo devuelve GO
+   cuando G4-F y G6-E pasan. No existe un pase parcial por 5-9 eventos ni por
+   capacidad, fills o concentración.
 4. **Ampliación de ventana** solo se declara antes de mirar los resultados de
-   25 M; si se decide después, es look-ahead y la familia se archiva.
+   25 M; si se decide después, es look-ahead y la familia se archiva. Una
+   ventana ampliada no rebaja los mínimos: si sigue habiendo <10 eventos o <20
+   fills, es NO GO.
 
 ## 7. Cómo se mide
 
@@ -222,13 +241,18 @@ definitivo hay que confirmar:
 1. **Qué significa 25 M.** La propuesta asume notional liquidado a 5 min. Si se
    quiere 25 M de posición, hay que cambiar la sonda y el modelo de impacto; no
    es esta propuesta.
-2. **Mínimos de G6-E.** 10 eventos para GO, 5-9 para GO CONDICIONAL, ≥30 fills
-   y ≥2 por dirección. Si se prefieren otros mínimos, se fijan antes de medir.
+2. **Mínimos de G6-E.** 10 eventos, ≥20 fills (2 por evento de media) y ≥2
+   eventos por dirección. No hay tramo de 5-9 eventos ni GO CONDICIONAL. Si se
+   prefieren otros mínimos, se fijan antes de medir.
 3. **Calibración.** Si G6-E usa el modelo calibrado en la muestra de 10 M o
    exige una calibración propia en los eventos de 25 M. La opción conservadora
    es usar el modelo de 10 M y declarar la extrapolación.
-4. **GO CONDICIONAL.** Si 5-9 eventos de 25 M pueden autorizar un pre-registro
-   condicional o solo una ventana más larga. La propuesta recomienda lo segundo.
+
+**Cerrado en esta revisión:** el mínimo absoluto de 30 fills y el tramo de 5-9
+eventos. Con 4 órdenes por evento, 5 eventos producen como máximo 20 órdenes
+(30 fills es imposible) y 9 producen 36 (30 fills exigiría un 83 % de fill,
+frente al 50 % conservador). El suelo pasa a ≥20 fills con 10 eventos y G6-E no
+concede pase condicional.
 
 ## 10. Procedimiento de congelación
 
