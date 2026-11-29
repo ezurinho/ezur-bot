@@ -1112,7 +1112,16 @@ class TradingEngine:
     def _on_new_session(self, session: SessionInfo) -> None:
         previous = self.state.session
         if previous is not None and previous.id != session.id:
-            self._send_daily_summary(previous)
+            # Un backfill que cruza la medianoche puede entregar una vela de la
+            # sesión anterior después de una de la actual. Ese orden no
+            # convierte la sesión en curso en una sesión terminada: solo se
+            # resume lo que ya cerró antes de que abra la nueva.
+            if (
+                previous.close_ts is None
+                or session.open_ts is None
+                or _aware(previous.close_ts) <= _aware(session.open_ts)
+            ):
+                self._send_daily_summary(previous)
         self.state.session = session
         self.state.day_stats = DayStats()
         self._rejections.clear()
