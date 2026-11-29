@@ -93,8 +93,57 @@ def test_auto_start_se_bloquea_si_la_equity_no_cuadra(tmp_path):
     with TestClient(app) as client:
         status = client.get("/api/status").json()["data"]["status"]
         assert status in {"stopped", "error"}
+        assert app.state.engine.startup_block["code"] == "equity_mismatch"
         events = app.state.store.list_events()
     assert any("equity no cuadra" in event["message"] for event in events)
+
+
+def test_la_promocion_bloqueada_queda_visible_sin_arrancar(tmp_path, monkeypatch):
+    config = _config(tmp_path, True)
+    payload = json.loads(config.read_text(encoding="utf-8"))
+    payload["promotion"]["required"] = True
+    payload["promotion"]["mode"] = "block"
+    config.write_text(json.dumps(payload), encoding="utf-8")
+
+    from server import promotion
+
+    def fake_effective(settings, config_hash=None):
+        return settings, {"passed": False, "reason": "PF fuera de muestra 0.4 ≤ 1"}
+
+    monkeypatch.setattr(promotion, "effective_settings_and_verdict", fake_effective)
+    app = server_main.create_app(
+        config_path=config,
+        db_path=tmp_path / "promotion.db",
+        experiment_ledger=tmp_path / "ledger.jsonl",
+    )
+
+    with TestClient(app) as client:
+        engine = app.state.engine
+        assert engine.state.status == "stopped"
+        assert engine.startup_block["code"] == "promotion_blocked"
+        body = client.get("/api/ready").json()
+        assert body["startup_block"]["code"] == "promotion_blocked"
+        assert "promoción bloqueada" in body["message"]
+
+
+def test_el_fallo_de_autoarranque_queda_visible(tmp_path, monkeypatch):
+    def boom(_engine):
+        raise RuntimeError("arranque roto")
+
+    monkeypatch.setattr(TradingEngine, "start", boom)
+    app = server_main.create_app(
+        config_path=_config(tmp_path, True),
+        db_path=tmp_path / "auto-failure.db",
+        experiment_ledger=tmp_path / "ledger.jsonl",
+    )
+
+    with TestClient(app) as client:
+        engine = app.state.engine
+        assert engine.state.status == "stopped"
+        assert engine.startup_block["code"] == "auto_start_failed"
+        assert "arranque roto" in engine.startup_block["message"]
+        body = client.get("/api/ready").json()
+        assert body["startup_block"]["code"] == "auto_start_failed"
 
 
 def test_un_perfil_ilegible_no_arranca_solo(tmp_path, monkeypatch):
@@ -111,6 +160,7 @@ def test_un_perfil_ilegible_no_arranca_solo(tmp_path, monkeypatch):
     )
     with TestClient(app) as client:
         status = client.get("/api/status").json()["data"]["status"]
+        assert app.state.engine.startup_block["code"] == "config_invalid"
 
     assert status in {"idle", "stopped"}
     assert started == []
