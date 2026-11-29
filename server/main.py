@@ -211,10 +211,12 @@ def create_app(
                 logger.exception("no se pudo crear el respaldo de arranque")
         backup_task = asyncio.create_task(backup_loop())
         config_failed = False
+        config_error: str | None = None
 
         def _config_error(message: str) -> None:
-            nonlocal config_failed
+            nonlocal config_failed, config_error
             config_failed = True
+            config_error = message
             store.insert_event("error", "config", f"{message}; usando valores por defecto")
 
         settings = load_settings(config_path, on_error=_config_error)
@@ -247,6 +249,11 @@ def create_app(
             strategy_factory=lambda cfg: resolve_strategy(cfg.strategy.id, cfg.strategy.params),
             notifier=notifier,
         )
+        if config_failed:
+            engine.mark_startup_blocked(
+                "config_invalid",
+                config_error or "configuración inválida; usando valores por defecto",
+            )
         from .paper import promotion_state
 
         engine.builder.promotion = promotion_state(config_path.parent)
@@ -254,6 +261,10 @@ def create_app(
         if not engine.equity_audit["ok"]:
             # El motor también se niega a arrancar; dejar constancia aquí evita
             # que un auto_start silencioso oculte el motivo en el panel.
+            engine.mark_startup_blocked(
+                "equity_mismatch",
+                "la equity no cuadra con el libro; arranque bloqueado",
+            )
             store.insert_event(
                 "error",
                 "accounting",
@@ -292,11 +303,19 @@ def create_app(
                     f"auto_start bloqueado: {promotion_verdict['reason']}",
                 )
                 promoted = False
+                engine.mark_startup_blocked(
+                    "promotion_blocked",
+                    f"promoción bloqueada: {promotion_verdict['reason']}",
+                )
         if settings.auto_start and promoted and engine.state.status in {"idle", "stopped"}:
             try:
                 engine.start()
                 await engine.start_task()
-            except RuntimeError as error:  # a bad profile must not block the UI
+            except Exception as error:  # noqa: BLE001 - un fallo de arranque debe quedar visible sin tumbar la UI
+                engine.mark_startup_blocked(
+                    "auto_start_failed",
+                    f"falló el autoarranque: {error}",
+                )
                 store.insert_event("warn", "engine", f"auto_start falló: {error}")
         try:
             yield
