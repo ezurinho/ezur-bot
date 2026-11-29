@@ -423,8 +423,9 @@ class WebhookNotifier:
     ) -> tuple[bool, bool | None, bool | None]:
         """Intenta cada destino; uno caído no cancela el otro.
 
-        ``sent`` cuenta la alerta una sola vez si al menos un canal la recibió;
-        los contadores por canal distinguen una entrega parcial.
+        ``sent`` cuenta la alerta si al menos un canal la recibió y ``failed``
+        si al menos uno falló; ambos pueden subir en una entrega parcial. Los
+        contadores por canal dicen cuál falló.
         """
         payload = alert.payload()
         local_ok = (
@@ -440,7 +441,10 @@ class WebhookNotifier:
         if local_ok is None and webhook_ok is None:
             return False, local_ok, webhook_ok
         delivered = bool(local_ok) or bool(webhook_ok)
-        self.stats["sent" if delivered else "failed"] += 1
+        if delivered:
+            self.stats["sent"] += 1
+        if local_ok is False or webhook_ok is False:
+            self.stats["failed"] += 1
         return delivered, local_ok, webhook_ok
 
     def _post(self, payload: dict[str, Any]) -> None:
