@@ -6,6 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from server.config import (
+    AlertsConfig,
     DataConfig,
     InstrumentConfig,
     InstrumentsConfig,
@@ -30,6 +31,20 @@ def test_defaults_match_spec():
     assert settings.instruments.items[0].lot_size == 1
     assert settings.instruments.items[0].min_notional is None
     assert settings.instruments.items[0].contract_size is None
+
+
+def test_deadman_heartbeat_is_optional_and_validated():
+    assert AlertsConfig().deadman_url is None
+    assert AlertsConfig().deadman_interval_s == 60.0
+    assert AlertsConfig(deadman_url="  ").deadman_url is None
+    assert (
+        AlertsConfig(deadman_url="  https://hc-ping.test/token  ").deadman_url
+        == "https://hc-ping.test/token"
+    )
+    with pytest.raises(ValidationError):
+        AlertsConfig(deadman_url="ftp://example.test/token")
+    with pytest.raises(ValidationError):
+        AlertsConfig(deadman_interval_s=4)
 
 
 def test_strategy_timeframe_defaults_to_one_minute():
