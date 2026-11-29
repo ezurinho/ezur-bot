@@ -184,6 +184,8 @@ def test_async_stream_backfills_then_only_emits_new_minutes(monkeypatch):
 
     ticks = asyncio.run(collect())
     assert len(ticks) == 2
+    assert ticks[0].live is False
+    assert ticks[1].live is True
     assert ticks[1].bars["BTC"].c == 101.0
     assert feed.polls >= 1
 
