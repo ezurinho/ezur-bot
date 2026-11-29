@@ -251,7 +251,7 @@ Reglas que aplica el notificador:
 | Resumen diario | `daily_summary=true` por defecto: una vez por sesión, al pasar a la siguiente |
 | Duplicados | El mismo mensaje se envía una vez cada 60 s; `system`/`feed` están exentos para no perder transiciones |
 | Cola | 256 alertas; si se llena, se descartan y se cuentan |
-| Fallos | 3 intentos con espera creciente; luego cuenta y deja un evento en la consola |
+| Fallos | 3 intentos con espera creciente; una entrega parcial suma `failed` y el contador del canal que falló, y deja un evento en la consola |
 | Bloqueo | Nunca: el envío ocurre en un hilo aparte |
 
 Comprobar que funciona sin esperar a un desastre:
