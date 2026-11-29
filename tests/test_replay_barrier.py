@@ -10,6 +10,7 @@ from server.engine import TradingEngine
 from server.models import Bar, Position, Tick
 from server.strategy.base import StrategyOutput, Warmup
 from server.strategy.null_strategy import NullStrategy
+from server.strategy.reference import ReferenceStrategy
 from server.strategy.registry import resolve_strategy
 
 
@@ -144,6 +145,104 @@ def test_restored_position_warmup_uses_history_without_managing_it(tmp_path, set
 
         assert strategy.calls == 1
         assert reborn.state.position is not None
+    finally:
+        store.close()
+
+
+def test_next_cross_after_restored_position_closes_opens_without_rewarming(
+    tmp_path, settings
+):
+    """Cerrar la posición restaurada no borra el histórico que ya calentó."""
+
+    settings = settings.model_copy(deep=True)
+    settings.strategy.timeframe = "1m"
+    settings.strategy.timeframe_signal = None
+    # Periodos cortos para que el cruce sea legible en la prueba; el riesgo
+    # sigue siendo el de la configuración, sin tocarlo.
+    settings.strategy.params = {
+        "fast": 2,
+        "slow": 3,
+        "atr_period": 2,
+        "stop_atr": 1.0,
+        "rr": 1.0,
+    }
+    store = Store(tmp_path / "after-close.db")
+    try:
+        primary = settings.instruments.primary
+        stamp = datetime(2026, 11, 24, 15, 0, tzinfo=timezone.utc)
+
+        def bar(minutes: int, *, o: float = 10.0, h: float = 10.1, l: float = 9.9, c: float = 10.0) -> Bar:
+            return Bar(t=stamp + timedelta(minutes=minutes), o=o, h=h, l=l, c=c, v=1.0)
+
+        engine = TradingEngine(
+            settings,
+            store,
+            strategy=ReferenceStrategy(settings.strategy.params),
+            mode="paper",
+        )
+        engine.execution.restore(
+            Position(
+                symbol=primary,
+                side="long",
+                units=1,
+                entry_price=10.0,
+                stop_price=9.5,
+                target_price=12.0,
+                opened_ts=stamp,
+            )
+        )
+        engine.state.position = engine.execution.position
+        engine._persist()
+
+        reborn = TradingEngine(
+            settings,
+            store,
+            strategy=ReferenceStrategy(settings.strategy.params),
+            mode="paper",
+        )
+        reborn.start()
+        assert reborn._replay_barrier == stamp
+
+        # Cinco velas de histórico: suficiente para el calentamiento de esta
+        # configuración, pero todas anteriores a la entrada restaurada.
+        for minutes in range(-5, 0):
+            old = bar(minutes)
+            reborn._process(Tick(ts=old.t, bars={primary: old}))
+
+        assert len(reborn._bars[primary]) == 5
+        assert reborn.state.position is not None
+
+        # La vela de entrada levanta la barrera sin tocar la posición.
+        entry = bar(0, h=10.2, l=9.8)
+        reborn._process(Tick(ts=entry.t, bars={primary: entry}))
+        assert reborn._replay_barrier is None
+        assert reborn.state.position is not None
+
+        # La siguiente vela toca el stop: se cierra la posición restaurada.
+        stop_bar = bar(1, l=9.0)
+        reborn._process(Tick(ts=stop_bar.t, bars={primary: stop_bar}))
+        assert reborn.execution.position is None
+        assert reborn.state.position is None
+        assert reborn.state.day_stats.trades == 1
+        assert len(store.list_trades(limit=10)) == 1
+
+        # El histórico sigue ahí: el siguiente cruce arma una orden sin pasar
+        # por warmup y sin resetear los agregadores.
+        cross_bar = bar(2, o=10.9, h=11.1, l=10.8, c=11.0)
+        reborn._process(Tick(ts=cross_bar.t, bars={primary: cross_bar}))
+        ready, detail = reborn._warmup_progress(cross_bar.t)
+        assert ready, detail
+        assert reborn.execution.has_pending()
+        assert reborn._output is not None
+        assert reborn._output.state != "warmup"
+
+        # La orden se ejecuta en la vela siguiente: la operación nueva existe.
+        fill_bar = bar(3, o=11.0, h=11.3, l=10.9, c=11.2)
+        reborn._process(Tick(ts=fill_bar.t, bars={primary: fill_bar}))
+        assert reborn.execution.position is not None
+        assert reborn.execution.position.symbol == primary
+        assert reborn.state.position is not None
+        assert reborn.state.day_stats.trades == 1
     finally:
         store.close()
 
