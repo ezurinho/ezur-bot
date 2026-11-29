@@ -1,6 +1,6 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-11-29T04:55:03.502Z._
+_Auto-generated. Last updated 2026-11-29T05:06:49.302Z._
 
 - [afk-automation](pages/afk-automation.md) — category: decision | tags: [afk, automation, watchdog, paper] | - AFK significa **paper desatendido**.
 - [alerts-canal-local](pages/alerts-canal-local.md) — category: decision | tags: [alertas, notifier, paper, okx] | - Con `alerts.channel="auto"` y sin webhook, las alertas se entregan en `data/alerts.jsonl` (una línea JSON) y en un globo de Windows lanzad
@@ -23,3 +23,4 @@ _Auto-generated. Last updated 2026-11-29T04:55:03.502Z._
 - [ui-cerebro-vista-basica](pages/ui-cerebro-vista-basica.md) — category: decision | tags: [frontend, basico, brain, decision] | - La vista básica vuelve a montar `DecisionNetwork` después de las tres tarjetas y antes de «Últimos cierres».
 - [ui-ezuryseth-malva](pages/ui-ezuryseth-malva.md) — category: decision | tags: [frontend, diseno, ezuryseth, malva] | La capa visual de Ezuryseth vive en `renderer/mauve.css`, cargada después de `theme.css`; la red ambiental vive en `renderer/neural.js`.
 - [ui-tarjeta-estrategia-fases](pages/ui-tarjeta-estrategia-fases.md) — category: decision | tags: [ui, estrategia, tarjeta, fases] | La tarjeta `StrategyStatusCard` se alimenta de `snapshot.strategy` para las fases y métricas, y de `promotion`/`risk.edge` solo para el chip
+- [watchdog-paradas-arranque](pages/watchdog-paradas-arranque.md) — category: decision | tags: [watchdog, arranque, alertas, paper] | - El motor expone `startup_block` con `code` y `message` cuando el autoarranque no lo deja operativo. Códigos: `config_invalid`, `equity_mis
