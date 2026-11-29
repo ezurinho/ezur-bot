@@ -716,3 +716,40 @@ def test_backfill_does_not_summarize_sessions_before_the_start(tmp_path: Path):
     finally:
         notifier.close()
         store.close()
+
+
+def test_las_transiciones_del_feed_avisan_una_sola_vez(tmp_path: Path, monkeypatch):
+    capture = Capture()
+    notifier = _notifier(capture)
+    store = Store(tmp_path / "feed.db")
+    engine = TradingEngine(
+        Settings(), store, feed=None, strategy=NullStrategy(), notifier=notifier
+    )
+    now = datetime(2026, 1, 15, 12, 0, tzinfo=timezone.utc)
+    monkeypatch.setattr("server.engine.now_utc", lambda: now)
+    engine.state.provider = "okx"
+    engine.state.last_bar_ts = now
+    try:
+        engine._check_live_freshness()  # línea base: ok
+        engine.state.last_bar_ts = now - timedelta(minutes=5)
+        engine._check_live_freshness()  # degradado
+        engine._check_live_freshness()  # no repite
+        _drain(notifier)
+        assert len(capture.sent) == 1
+
+        engine.state.last_bar_ts = now - timedelta(minutes=20)
+        engine._check_live_freshness()  # obsoleto
+        engine.state.last_bar_ts = now
+        engine._check_live_freshness()  # recuperado
+        engine._check_live_freshness()  # no repite
+        _drain(notifier)
+
+        assert [item["category"] for item in capture.sent] == ["feed", "feed", "feed"]
+        assert [item["level"] for item in capture.sent] == ["warn", "error", "info"]
+        assert "retraso" in capture.sent[0]["message"]
+        assert "obsoleto" in capture.sent[1]["message"]
+        assert "recuperado" in capture.sent[2]["message"]
+        assert capture.sent[2]["meta"]["previous"] == "stale"
+    finally:
+        notifier.close()
+        store.close()
