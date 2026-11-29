@@ -24,6 +24,12 @@ ausencia se declara `feed_no_data`, con un `message` explícito que también usa
 la alerta del watchdog. El payload incluye `startup` con `in_grace`,
 `remaining_s` y `first_live_bar`, además de `limits_s`.
 
+Si el autoarranque se niega a operar, el payload añade `startup_block` con
+`code` y `message`, y la razón `startup_blocked`. Los códigos son
+`config_invalid`, `equity_mismatch`, `promotion_blocked` y
+`auto_start_failed`. El watchdog trata estos casos como una parada deliberada:
+avisa una vez y **no reinicia** el proceso.
+
 ## Motor
 
 | Método | Ruta | Efecto |
