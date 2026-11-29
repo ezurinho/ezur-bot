@@ -61,6 +61,58 @@ def test_el_watchdog_no_crea_canal_si_las_alertas_estan_apagadas(monkeypatch):
     assert watchdog.build_alerts() is None
 
 
+def test_el_watchdog_construye_el_deadman_desde_el_perfil(monkeypatch):
+    watchdog = _watchdog()
+    settings = Settings(
+        alerts=AlertsConfig(
+            deadman_url="https://hc-ping.test/token",
+            deadman_interval_s=300,
+            timeout_s=2,
+        )
+    )
+    monkeypatch.setattr(watchdog, "load_settings", lambda *args, **kwargs: settings)
+    monkeypatch.delenv("EZUR_DEADMAN_URL", raising=False)
+    monkeypatch.delenv("TERMINAL_DEADMAN_URL", raising=False)
+
+    heartbeat = watchdog.build_deadman()
+
+    assert heartbeat is not None
+    assert heartbeat.url == "https://hc-ping.test/token"
+    assert heartbeat.interval_s == 300
+    heartbeat.stop()
+
+
+def test_el_deadman_del_watchdog_admite_override_por_entorno(monkeypatch):
+    watchdog = _watchdog()
+    settings = Settings(
+        alerts=AlertsConfig(
+            deadman_url="https://hc-ping.test/config",
+            deadman_interval_s=60,
+        )
+    )
+    monkeypatch.setattr(watchdog, "load_settings", lambda *args, **kwargs: settings)
+    monkeypatch.setenv("EZUR_DEADMAN_URL", "https://hc-ping.test/entorno")
+    monkeypatch.setenv("EZUR_DEADMAN_INTERVAL_S", "120")
+
+    heartbeat = watchdog.build_deadman()
+
+    assert heartbeat is not None
+    assert heartbeat.url == "https://hc-ping.test/entorno"
+    assert heartbeat.interval_s == 120
+    heartbeat.stop()
+
+
+def test_sin_url_el_deadman_queda_apagado(monkeypatch):
+    watchdog = _watchdog()
+    monkeypatch.setattr(
+        watchdog, "load_settings", lambda *args, **kwargs: Settings()
+    )
+    monkeypatch.delenv("EZUR_DEADMAN_URL", raising=False)
+    monkeypatch.delenv("TERMINAL_DEADMAN_URL", raising=False)
+
+    assert watchdog.build_deadman() is None
+
+
 class _FakeNotifier:
     def __init__(self):
         self.calls = []
