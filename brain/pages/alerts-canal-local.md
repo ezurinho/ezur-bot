@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [alertas, notifier, paper, okx]
 created: "2026-11-28T20:43:24"
-updated: "2026-11-28T21:38:56"
+updated: "2026-11-28T22:03:08"
 ---
 
 <!-- compiled_truth -->
@@ -18,6 +18,7 @@ updated: "2026-11-28T21:38:56"
 - El watchdog construye el mismo notifier desde `profiles/okx/config.json` y resuelve `alerts.file_path` relativo a la raíz del proyecto. Avisa con categoría `system` y `force=True` en el primer fallo de `/api/ready`, el reinicio, la recuperación, el fallo tras el reinicio y el posible crash loop.
 - El motor avisa las transiciones del feed con categoría `feed`: `degraded` y `stale` una vez por cambio, y la vuelta a `ok` solo si antes se avisó del problema. `_last_feed_quality` evita repetir el mismo estado y `_feed_alerted_quality` impide que una línea base degradada al arrancar genere un falso aviso de recuperación.
 - Los avisos de feed y watchdog no dependen de `min_level`; el archivo local sigue siendo la entrega durable aunque el globo o el webhook fallen.
+- En el arranque, un rechazo `stale_data` de una vela anterior a `_run_started_at` se registra como `info` con `startup_backfill=true` y `notify=False`; el bloqueo y el contador se mantienen. Un `stale_data` con una vela posterior al arranque sí avisa como `warn`. Las alertas de feed y watchdog no cambian.
 
 
 ## Timeline
@@ -67,5 +68,11 @@ updated: "2026-11-28T21:38:56"
 - time: 2026-11-28T21:38:56
   kind: decision
   summary: "Una línea base degradada al arrancar ya no produce un falso aviso de recuperación; solo se anuncia la vuelta a ok si antes se avisó del problema."
+  source: "sesión 2026-11-29"
+  affects: [alerts-canal-local]
+
+- time: 2026-11-28T22:03:08
+  kind: decision
+  summary: "El rechazo stale del backfill de arranque se registra como info y no se envía; el bloqueo y el contador se mantienen, y un stale vivo posterior sí avisa."
   source: "sesión 2026-11-29"
   affects: [alerts-canal-local]
