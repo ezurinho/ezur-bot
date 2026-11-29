@@ -41,6 +41,31 @@ dinero por no poder salir.
 4. Al cerrar: Detener. Las posiciones abiertas se cierran solas a la hora
    configurada si `close_at_session_end` está activo.
 
+## Puerta paper (no es la promoción)
+
+La promoción G5 decide si una estrategia puede arrancar a riesgo completo. La
+puerta paper responde otra pregunta: si la muestra ya alcanza para juzgar el
+paper. Se lee sin arrancar el servidor y sin tocar la base:
+
+```pwsh
+python -m server.paper --profile profiles/okx
+python -m server.paper --profile profiles/okx --gate
+python -m server.paper --profile profiles/okx --json
+```
+
+La puerta exige **100 operaciones cerradas o 12 semanas**, factor de beneficio
+> 1,10, esperanza > 0,05 R, drawdown máximo ≤ 2,5 % y peor día ≥ -1 %. Si a las
+12 semanas hay menos de 100 operaciones, el estado es `muestra_insuficiente`:
+no se aprueba por haber esperado. `--gate` sale con código 1 mientras el estado
+no sea `pasa`, para poder usarlo en una tarea programada. No cambia el riesgo ni
+autoriza LIVE.
+
+El informe añade la posición viva (nocional y veces el capital), el coste medio
+y máximo en R, los puntos básicos por lado y la puerta. El límite de coste sale
+de `risk.max_cost_r` del perfil; si se supera, la línea lo marca como
+`SUPERADO`. El `--json` publica los mismos datos en `paper_gate`, `costs` y
+`open_position`.
+
 ## Replay en bucle
 
 Con `feed.loop_sessions: true` (el perfil demo lo trae activo) el replay vuelve a
@@ -146,19 +171,27 @@ tiene dos canales y ninguno bloquea el motor:
 
 El canal se elige con `alerts.channel`: `auto` (webhook si hay URL, archivo
 local si no), `file` o `webhook`. El archivo se cambia con `alerts.file_path` y
-el aviso de Windows con `alerts.desktop_toast`.
+el aviso de Windows con `alerts.desktop_toast`. El watchdog lee el mismo bloque
+`alerts` del perfil y resuelve `file_path` relativo a la raíz del proyecto: una
+tarea programada no escribe las alertas en otra carpeta.
 
 Cada evento de nivel `warn` o `error` se entrega según `min_level` (parada de
-emergencia, límite de pérdida, rechazo repetido, caída de entrega). Además se
-envían siempre dos avisos operativos de nivel `info`:
+emergencia, límite de pérdida, rechazo repetido, caída de entrega). Además se envían siempre estos avisos operativos, sin depender de `min_level`:
 
 - **Apertura y cierre de posición**, con símbolo, lado, unidades, precio, stop,
   objetivo, motivo de salida y P&L neto.
 - **Resumen diario**, al cambiar de sesión (00:00 UTC en el perfil `okx`), con
   operaciones cerradas, ganadoras, perdedoras, P&L, equity, posición abierta y
   el siguiente paso.
+- **Transiciones del feed** (`category="feed"`): `degraded` y `stale` avisan una
+  vez por cambio, y la vuelta a `ok` avisa de la recuperación. No se repite el
+  mismo estado en cada vuelta del watchdog.
+- **Watchdog del proceso** (`category="system"`): primer fallo de `/api/ready`,
+  reinicio, recuperación, fallo tras el reinicio y posible crash loop. El
+  watchdog usa el mismo canal local; si las alertas están apagadas, solo queda
+  `data/watchdog.log`.
 
-Estos dos avisos no dependen de `min_level`; se apagan por separado con
+Las aperturas/cierres y el resumen diario se apagan por separado con
 `alerts.position_events=false` y `alerts.daily_summary=false`. El resumen se
 marca en la base por sesión, así que un reinicio no lo repite. Un backfill que
 cruza la medianoche puede entregar velas fuera de orden; el resumen solo sale
