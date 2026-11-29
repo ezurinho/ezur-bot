@@ -188,9 +188,11 @@ def test_build_notifier_honours_the_config_and_the_env_override():
     assert build_notifier(AlertsConfig()) is None
     from_config = build_notifier(AlertsConfig(enabled=True, webhook_url="http://a.test"))
     assert from_config is not None and from_config.url == "http://a.test"
-    assert from_config.channel == "webhook"
+    assert from_config.channel == "dual"
+    assert from_config.local_path == Path("data/alerts.jsonl")
     from_env = build_notifier(AlertsConfig(), url_override="http://b.test")
     assert from_env is not None and from_env.url == "http://b.test"
+    assert from_env.channel == "dual"
 
 
 def test_enabled_without_url_falls_back_to_the_local_file(tmp_path: Path):
@@ -217,8 +219,102 @@ def test_enabled_without_url_falls_back_to_the_local_file(tmp_path: Path):
         notifier.close()
 
 
-def test_forced_webhook_without_url_does_not_pretend_to_work():
-    assert build_notifier(AlertsConfig(enabled=True, channel="webhook")) is None
+def test_forced_webhook_without_url_keeps_the_local_file(tmp_path: Path):
+    notifier = build_notifier(
+        AlertsConfig(
+            enabled=True,
+            channel="webhook",
+            file_path=str(tmp_path / "alerts.jsonl"),
+            desktop_toast=False,
+        )
+    )
+    assert notifier is not None
+    assert notifier.channel == "file"
+    assert notifier.url is None
+    notifier.close()
+
+
+def test_channel_file_suppresses_a_configured_webhook(tmp_path: Path):
+    notifier = build_notifier(
+        AlertsConfig(
+            enabled=True,
+            channel="file",
+            webhook_url="http://example.test/hook",
+            file_path=str(tmp_path / "alerts.jsonl"),
+            desktop_toast=False,
+        )
+    )
+    assert notifier is not None
+    assert notifier.channel == "file"
+    assert notifier.url is None
+    notifier.close()
+
+
+def test_dual_delivery_writes_the_file_and_posts_the_webhook(tmp_path: Path):
+    capture = Capture()
+    path = tmp_path / "alerts.jsonl"
+    notifier = WebhookNotifier(
+        "http://example.test/hook",
+        local_path=path,
+        transport=capture,
+        desktop_toast=False,
+        dedupe_window_s=0.0,
+        retry_backoff_s=0.0,
+        max_retries=1,
+    )
+    try:
+        assert notifier.channel == "dual"
+        assert notifier.enqueue("error", "risk", "parada de emergencia") is True
+        _drain(notifier)
+        records = [
+            json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
+        ]
+        assert records[0]["message"] == "parada de emergencia"
+        assert [item["message"] for item in capture.sent] == ["parada de emergencia"]
+        assert notifier.stats["sent"] == 1
+        assert notifier.stats["local_sent"] == 1
+        assert notifier.stats["webhook_sent"] == 1
+    finally:
+        notifier.close()
+
+
+def test_a_webhook_failure_does_not_lose_the_local_record(tmp_path: Path):
+    capture = Capture(fail_times=10)
+    path = tmp_path / "alerts.jsonl"
+    notifier = WebhookNotifier(
+        "http://example.test/hook",
+        local_path=path,
+        transport=capture,
+        desktop_toast=False,
+        dedupe_window_s=0.0,
+        retry_backoff_s=0.0,
+        max_retries=1,
+    )
+    try:
+        assert notifier.enqueue("error", "risk", "parada de emergencia") is True
+        _drain(notifier)
+        assert "parada de emergencia" in path.read_text(encoding="utf-8")
+        assert notifier.stats["sent"] == 1
+        assert notifier.stats["failed"] == 0
+        assert notifier.stats["webhook_failed"] == 1
+    finally:
+        notifier.close()
+
+
+def test_system_and_feed_transitions_bypass_dedupe():
+    capture = Capture()
+    notifier = _notifier(capture, dedupe_window_s=60.0)
+    try:
+        for category in ("system", "feed"):
+            for _ in range(2):
+                assert notifier.enqueue("warn", category, "misma transición") is True
+        assert notifier.enqueue("warn", "risk", "repetido") is True
+        assert notifier.enqueue("warn", "risk", "repetido") is False
+        _drain(notifier)
+        assert len(capture.sent) == 5
+        assert notifier.stats["deduped"] == 1
+    finally:
+        notifier.close()
 
 
 def test_a_broken_desktop_toast_does_not_lose_the_file(tmp_path: Path):
