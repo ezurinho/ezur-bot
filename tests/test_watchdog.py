@@ -64,6 +64,20 @@ def test_el_watchdog_no_crea_canal_si_las_alertas_estan_apagadas(monkeypatch):
     assert watchdog.build_alerts() is None
 
 
+def test_el_watchdog_usa_el_archivo_local_si_el_perfil_es_invalido(monkeypatch, tmp_path):
+    watchdog = _watchdog()
+    bad = tmp_path / "config.json"
+    bad.write_text("{esto no es json", encoding="utf-8")
+    monkeypatch.setattr(watchdog, "PROFILE", bad)
+
+    notifier = watchdog.build_alerts()
+
+    assert notifier is not None
+    assert notifier.channel == "file"
+    assert Path(notifier.local_path) == (watchdog.ROOT / "data" / "alerts.jsonl").resolve()
+    notifier.close()
+
+
 def test_el_watchdog_construye_el_deadman_desde_el_perfil(monkeypatch):
     watchdog = _watchdog()
     settings = Settings(
@@ -123,6 +137,9 @@ class _FakeNotifier:
     def enqueue(self, level, category, message, meta, *, force=False):
         self.calls.append((level, category, message, meta, force))
         return True
+
+    def close(self):
+        pass
 
 
 def test_los_avisos_del_watchdog_son_de_sistema_y_no_los_filtra_el_nivel():
@@ -187,15 +204,95 @@ def test_sin_primera_vela_tras_la_gracia_si_es_un_fallo(monkeypatch):
 
 def test_wait_ready_espera_a_que_termine_la_gracia(monkeypatch):
     watchdog = _watchdog()
-    answers = iter([(False, "starting"), (False, "ready")])
+    answers = iter([("starting", "starting"), ("ready", "ready")])
     calls = {"n": 0}
 
     def fake_readiness():
         calls["n"] += 1
         return next(answers)
 
-    monkeypatch.setattr(watchdog, "readiness_fault", fake_readiness)
+    monkeypatch.setattr(watchdog, "readiness_state", fake_readiness)
     monkeypatch.setattr(watchdog.time, "sleep", lambda _: None)
 
-    assert watchdog.wait_ready(5) is True
+    assert watchdog.wait_ready(5) == ("ready", "ready")
     assert calls["n"] == 2
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "config_invalid",
+        "equity_mismatch",
+        "promotion_blocked",
+        "auto_start_failed",
+    ],
+)
+def test_los_bloqueos_de_arranque_alertan_sin_reiniciar(monkeypatch, code):
+    watchdog = _watchdog()
+    message = f"motivo {code}"
+    payload = {
+        "ready": False,
+        "engine": {"status": "stopped"},
+        "reasons": ["engine_stopped", "startup_blocked"],
+        "startup_block": {"code": code, "message": message},
+    }
+    monkeypatch.setattr(
+        watchdog.urllib.request,
+        "urlopen",
+        lambda *args, **kwargs: (_ for _ in ()).throw(_http_error(payload)),
+    )
+
+    assert watchdog.readiness_state() == ("blocked", message)
+    assert watchdog.readiness_fault() == (False, message)
+
+
+def test_wait_ready_deja_vivo_un_arranque_bloqueado(monkeypatch):
+    watchdog = _watchdog()
+    monkeypatch.setattr(
+        watchdog,
+        "readiness_state",
+        lambda: ("blocked", "la equity no cuadra con el libro"),
+    )
+    monkeypatch.setattr(watchdog.time, "sleep", lambda _: None)
+
+    assert watchdog.wait_ready(5) == ("blocked", "la equity no cuadra con el libro")
+
+
+def test_el_watchdog_avisa_un_bloqueo_sin_reiniciar(monkeypatch, tmp_path):
+    watchdog = _watchdog()
+    notifier = _FakeNotifier()
+    monkeypatch.setattr(watchdog, "LOG_PATH", tmp_path / "watchdog.log")
+
+    class _Lock:
+        def release(self):
+            pass
+
+    monkeypatch.setattr(watchdog, "instance_lock", lambda: _Lock())
+    monkeypatch.setattr(watchdog, "build_alerts", lambda: notifier)
+    monkeypatch.setattr(watchdog, "build_deadman", lambda: None)
+    monkeypatch.setattr(
+        watchdog,
+        "readiness_state",
+        lambda: ("blocked", "configuración inválida en config.json"),
+    )
+    monkeypatch.setattr(
+        watchdog,
+        "start_server",
+        lambda: (_ for _ in ()).throw(AssertionError("no debe reiniciar")),
+    )
+
+    def stop(_seconds):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(watchdog.time, "sleep", stop)
+
+    assert watchdog.main() == 0
+    assert notifier.calls == [
+        (
+            "warn",
+            "system",
+            "watchdog: motor parado sin reiniciar (configuración inválida en config.json)",
+            {"detail": "configuración inválida en config.json", "restart": False},
+            True,
+        )
+    ]
