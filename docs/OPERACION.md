@@ -146,6 +146,23 @@ Qué hace el feed:
 | Fallo | Cuenta `failures`, guarda `last_error` y reintenta con espera creciente; la calidad pasa a `stale` |
 | Bloqueo | Ninguno: el `GET` corre en un hilo (`asyncio.to_thread`), el websocket sigue publicando |
 
+### Readiness: la primera vela viva manda
+
+El backfill sirve para calentar indicadores, pero no demuestra que el feed esté
+entregando datos. `/api/ready` exige una vela posterior al arranque marcada como
+viva por el adaptador:
+
+- Durante los primeros **120 s** devuelve `503` con `waiting_first_bar` y
+  `startup.in_grace=true`. El watchdog no lo cuenta como caída.
+- Pasada la gracia sin ninguna vela viva devuelve `503` con `feed_no_data` y un
+  `message` que dice cuánto se esperó. El watchdog empieza a contar fallos y
+  reinicia tras tres comprobaciones, como con un feed viejo.
+- Con la primera vela viva, la comprobación vuelve al límite normal de frescura
+  (`feed_stale` si la última vela supera 30 min).
+
+Así un reinicio no se declara operativo solo porque el backfill trajo historia
+reciente; hace falta que el sondeo haya entregado al menos una vela nueva.
+
 Por qué OKX y no Binance: Binance devuelve **451** y Bybit **403** por región
 desde esta máquina; OKX responde sin clave. El adaptador es genérico: cualquier
 venue con velas REST entra por `server/market/` sin tocar el motor.
