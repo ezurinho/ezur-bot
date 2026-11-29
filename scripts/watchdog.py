@@ -4,6 +4,10 @@ Comprueba ``/health`` cada pocos segundos. Si el proceso deja de responder,
 mata solo el PID que ocupa el puerto 8765 y relanza ``run.py`` con el perfil
 ``okx``. El watchdog nunca llama a ``/api/bot/start``: el paper se reanuda o no
 según el ``auto_start`` del perfil, que en ``okx`` está en ``true``.
+
+También puede enviar el latido dead-man configurado en ``alerts.deadman_url``.
+Ese latido va aquí, no en el motor: si el equipo, la red o el watchdog se caen,
+los pings dejan de llegar y el servicio externo alerta.
 """
 
 from __future__ import annotations
@@ -24,6 +28,8 @@ sys.path.insert(0, str(ROOT))
 
 from server.alerts import WebhookNotifier, build_notifier  # noqa: E402
 from server.config import load_settings  # noqa: E402
+from server.deadman import DeadmanHeartbeat  # noqa: E402
+from server.env import env  # noqa: E402
 from server.instance_lock import InstanceAlreadyRunning, InstanceLock  # noqa: E402
 
 PROFILE = ROOT / "profiles" / "okx" / "config.json"
@@ -65,6 +71,40 @@ def build_alerts() -> WebhookNotifier | None:
         return notifier
     except Exception:  # noqa: BLE001 - el watchdog debe seguir vigilando
         logging.exception("no pude construir el canal de alertas del watchdog")
+        return None
+
+
+def build_deadman() -> DeadmanHeartbeat | None:
+    """Construye el latido externo si el perfil o el entorno dan una URL.
+
+    Va en el watchdog, no en el motor: una caída del equipo, de la red o del
+    propio vigilante detiene los pings. El servidor caído ya lo cubre el
+    watchdog con su readiness; este canal cubre el silencio total.
+    """
+    try:
+        alerts = load_settings(PROFILE).alerts
+        url = env("DEADMAN_URL") or getattr(alerts, "deadman_url", None)
+        if not url:
+            return None
+        configured_interval = float(getattr(alerts, "deadman_interval_s", 60.0))
+        raw_interval = env("DEADMAN_INTERVAL_S")
+        interval = configured_interval
+        if raw_interval:
+            try:
+                interval = float(raw_interval)
+            except ValueError:
+                logging.warning(
+                    "EZUR_DEADMAN_INTERVAL_S inválido; uso el intervalo del perfil"
+                )
+        heartbeat = DeadmanHeartbeat(
+            url,
+            interval_s=interval,
+            timeout_s=float(getattr(alerts, "timeout_s", 5.0)),
+        )
+        logging.info("dead-man activo; intervalo %.0f s", heartbeat.interval_s)
+        return heartbeat
+    except Exception:  # noqa: BLE001 - un monitor roto no puede tumbar el watchdog
+        logging.exception("no pude construir el dead-man; sigo vigilando")
         return None
 
 
@@ -208,6 +248,13 @@ def main() -> int:
         logging.warning("watchdog ya activo; no arranco otro: %s", error)
         return 0
     notifier = build_alerts()
+    heartbeat = build_deadman()
+    if heartbeat is not None:
+        try:
+            heartbeat.start()
+        except Exception:  # noqa: BLE001 - el watchdog debe arrancar igual
+            logging.exception("no pude arrancar el dead-man; sigo vigilando")
+            heartbeat = None
     logging.info("watchdog iniciado; ready=%s", READY_URL)
     failures = 0
     failed_restarts = 0
@@ -295,6 +342,8 @@ def main() -> int:
         logging.info("watchdog detenido")
         return 0
     finally:
+        if heartbeat is not None:
+            heartbeat.stop()
         if notifier is not None:
             notifier.close()
         lock.release()
