@@ -600,3 +600,119 @@ def test_daily_summary_is_sent_once_per_session(tmp_path: Path):
     finally:
         notifier.close()
         store.close()
+
+
+def test_start_sends_the_previous_session_summary_once(tmp_path: Path, monkeypatch):
+    """Si el proceso estaba apagado en el cambio, el resumen sale al arrancar."""
+    now = datetime(2026, 1, 14, 15, 0, tzinfo=timezone.utc)
+    monkeypatch.setattr("server.engine.now_utc", lambda: now)
+    capture = Capture()
+    notifier = _notifier(capture)
+    store = Store(tmp_path / "rollover.db")
+    previous = SessionInfo(
+        id="2026-01-13:RTH",
+        open_ts=datetime(2026, 1, 13, 14, 30, tzinfo=timezone.utc),
+        close_ts=datetime(2026, 1, 13, 21, 0, tzinfo=timezone.utc),
+        phase="closed",
+    )
+    store.kv_set("last_session", previous.model_dump(mode="json"))
+    store.insert_trade(
+        TradeRecord(
+            symbol="PRIMARY",
+            side="long",
+            units=1,
+            entry_price=100.0,
+            exit_price=110.0,
+            opened_ts=datetime(2026, 1, 13, 15, 0, tzinfo=timezone.utc),
+            closed_ts=datetime(2026, 1, 13, 16, 0, tzinfo=timezone.utc),
+            pnl_gross=10.0,
+            pnl_net=10.0,
+            signal_key="ayer",
+        )
+    )
+    engine = TradingEngine(
+        Settings(), store, feed=None, strategy=NullStrategy(), notifier=notifier
+    )
+    try:
+        engine.start()
+        _drain(notifier)
+
+        assert [item["category"] for item in capture.sent] == ["daily"]
+        assert "Resumen diario 2026-01-13:RTH" in capture.sent[0]["message"]
+        assert "1 cerradas (1 ganadoras, 0 perdedoras)" in capture.sent[0]["message"]
+        assert store.kv_get("daily_summary:2026-01-13:RTH") is True
+        assert store.kv_get("last_session")["id"] == "2026-01-14:RTH"
+
+        # Repetir el arranque en el mismo proceso no lo vuelve a mandar.
+        engine._catch_up_daily_summary()
+        _drain(notifier)
+        assert len(capture.sent) == 1
+
+        # Un proceso nuevo tampoco: la marca y la sesión guardada lo impiden.
+        restarted = TradingEngine(
+            Settings(), store, feed=None, strategy=NullStrategy(), notifier=notifier
+        )
+        restarted._catch_up_daily_summary()
+        _drain(notifier)
+        assert len(capture.sent) == 1
+    finally:
+        notifier.close()
+        store.close()
+
+
+def test_start_rebuilds_the_previous_session_from_the_stored_id(
+    tmp_path: Path, monkeypatch
+):
+    """Las bases anteriores a ``last_session`` no pierden el resumen pendiente."""
+    now = datetime(2026, 1, 14, 15, 0, tzinfo=timezone.utc)
+    monkeypatch.setattr("server.engine.now_utc", lambda: now)
+    capture = Capture()
+    notifier = _notifier(capture)
+    store = Store(tmp_path / "rollover-id.db")
+    store.kv_set("session_id", "2026-01-13:RTH")
+    engine = TradingEngine(
+        Settings(), store, feed=None, strategy=NullStrategy(), notifier=notifier
+    )
+    try:
+        engine.start()
+        _drain(notifier)
+
+        assert [item["category"] for item in capture.sent] == ["daily"]
+        assert "Resumen diario 2026-01-13:RTH" in capture.sent[0]["message"]
+        assert store.kv_get("last_session")["id"] == "2026-01-14:RTH"
+    finally:
+        notifier.close()
+        store.close()
+
+
+def test_backfill_does_not_summarize_sessions_before_the_start(tmp_path: Path):
+    """El backfill puede cruzar sesiones viejas; solo se avisa lo que cierra después."""
+    capture = Capture()
+    notifier = _notifier(capture)
+    store = Store(tmp_path / "backfill-start.db")
+    engine = TradingEngine(
+        Settings(), store, feed=None, strategy=NullStrategy(), notifier=notifier
+    )
+    engine._summaries_from = datetime(2026, 1, 15, 12, 0, tzinfo=timezone.utc)
+    engine.state.session = SessionInfo(
+        id="2026-01-14:CRYPTO24",
+        open_ts=datetime(2026, 1, 14, 0, 0, tzinfo=timezone.utc),
+        close_ts=datetime(2026, 1, 15, 0, 0, tzinfo=timezone.utc),
+        phase="closed",
+    )
+    try:
+        engine._on_new_session(
+            SessionInfo(
+                id="2026-01-15:CRYPTO24",
+                is_open=True,
+                open_ts=datetime(2026, 1, 15, 0, 0, tzinfo=timezone.utc),
+                close_ts=datetime(2026, 1, 16, 0, 0, tzinfo=timezone.utc),
+                phase="open",
+            )
+        )
+        _drain(notifier)
+
+        assert capture.sent == []
+    finally:
+        notifier.close()
+        store.close()
