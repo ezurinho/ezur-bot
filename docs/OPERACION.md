@@ -213,6 +213,13 @@ emergencia, límite de pérdida, rechazo repetido, caída de entrega). Además s
   reinicio, recuperación, fallo tras el reinicio y posible crash loop. El
   watchdog usa el mismo canal local; si las alertas están apagadas, solo queda
   `data/watchdog.log`.
+- **Paradas de arranque** (`category="system"`): si el motor no arranca por
+  configuración inválida, equity descuadrada, promoción bloqueada o fallo de
+  autoarranque, `/api/ready` publica `startup_block` y el watchdog avisa una
+  vez con `motor parado sin reiniciar`. No lo relanza: un reinicio no corrige
+  ninguna de esas causas. Si el perfil está corrupto, el watchdog usa el
+  archivo local `data/alerts.jsonl` como canal de emergencia para que el aviso
+  no dependa de la configuración rota.
 
 Las aperturas/cierres y el resumen diario se apagan por separado con
 `alerts.position_events=false` y `alerts.daily_summary=false`. El resumen se
