@@ -714,6 +714,29 @@ def test_un_rechazo_stale_vivo_si_avisa(settings, store):
     assert notifier.sent[0]["message"] == "señal rechazada: el feed está obsoleto"
 
 
+def test_un_stale_vivo_despues_de_un_backfill_si_avisa(settings, store):
+    engine = TradingEngine(settings, store, feed=None, strategy=_AlwaysSignalStrategy())
+    notifier = _RecordingNotifier()
+    engine.notifier = notifier
+    engine.state.provider = "okx"
+    engine.start()
+    notifier.sent.clear()
+    engine._run_started_at = DAY_ONE + timedelta(minutes=10)
+
+    engine._note_rejection("stale_data", "el feed está obsoleto", DAY_ONE)
+    assert not any(item["level"] == "warn" for item in notifier.sent)
+
+    engine._run_started_at = DAY_ONE - timedelta(minutes=1)
+    engine._note_rejection(
+        "stale_data", "el feed está obsoleto", DAY_ONE + timedelta(minutes=1)
+    )
+
+    assert any(
+        item["level"] == "warn" and item["category"] == "risk"
+        for item in notifier.sent
+    )
+
+
 def test_stale_block_clears_when_fresh_data_returns(settings, store, monkeypatch):
     engine = TradingEngine(settings, store, feed=None, strategy=_AlwaysSignalStrategy())
     engine.state.provider = "okx"
