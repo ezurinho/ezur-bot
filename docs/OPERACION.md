@@ -184,8 +184,10 @@ emergencia, límite de pérdida, rechazo repetido, caída de entrega). Además s
   operaciones cerradas, ganadoras, perdedoras, P&L, equity, posición abierta y
   el siguiente paso.
 - **Transiciones del feed** (`category="feed"`): `degraded` y `stale` avisan una
-  vez por cambio, y la vuelta a `ok` avisa de la recuperación. No se repite el
-  mismo estado en cada vuelta del watchdog.
+  vez por cambio, y la vuelta a `ok` avisa de la recuperación **solo si antes se
+  avisó del problema**. Una línea base degradada al arrancar no genera un aviso
+  falso de recuperación. No se repite el mismo estado en cada vuelta del
+  watchdog.
 - **Watchdog del proceso** (`category="system"`): primer fallo de `/api/ready`,
   reinicio, recuperación, fallo tras el reinicio y posible crash loop. El
   watchdog usa el mismo canal local; si las alertas están apagadas, solo queda
