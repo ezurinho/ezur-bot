@@ -109,11 +109,17 @@ class WebhookNotifier:
         category: str,
         message: str,
         meta: dict[str, Any] | None = None,
+        *,
+        force: bool = False,
     ) -> bool:
-        """Queue an alert. Returns True when it was accepted."""
+        """Queue an alert. Returns True when it was accepted.
+
+        ``force`` skips ``min_level`` for explicitly requested lifecycle and
+        daily-summary alerts. It never bypasses the on/off switch or the queue.
+        """
         if not self.enabled:
             return False
-        if LEVELS.get(level, 0) < LEVELS[self.min_level]:
+        if not force and LEVELS.get(level, 0) < LEVELS[self.min_level]:
             self.stats["filtered"] += 1
             return False
         key = f"{level}|{category}|{message}"
