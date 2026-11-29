@@ -135,10 +135,22 @@ banco de pruebas con precios de verdad, no una recomendación.
 
 ## Alertas fuera de banda
 
-Si el bot corre en otra máquina o de noche, la pantalla no avisa. Un webhook
-recibe un JSON por cada evento de nivel `warn` o `error` (parada de emergencia,
-límite de pérdida, rechazo repetido, caída de entrega). Además, con el webhook
-activo se envían siempre dos avisos operativos de nivel `info`:
+Si el bot corre de noche o en otra ventana, la pantalla no avisa. El notifier
+tiene dos canales y ninguno bloquea el motor:
+
+- **Archivo local, sin URL**: cada alerta se agrega a `data/alerts.jsonl` como
+  una línea JSON y, en Windows, aparece un aviso flotante del sistema. No usa
+  servicios externos ni credenciales. Es el canal por defecto cuando
+  `alerts.channel="auto"` y no hay webhook.
+- **Webhook, si hay URL**: un POST con el mismo JSON a la URL configurada.
+
+El canal se elige con `alerts.channel`: `auto` (webhook si hay URL, archivo
+local si no), `file` o `webhook`. El archivo se cambia con `alerts.file_path` y
+el aviso de Windows con `alerts.desktop_toast`.
+
+Cada evento de nivel `warn` o `error` se entrega según `min_level` (parada de
+emergencia, límite de pérdida, rechazo repetido, caída de entrega). Además se
+envían siempre dos avisos operativos de nivel `info`:
 
 - **Apertura y cierre de posición**, con símbolo, lado, unidades, precio, stop,
   objetivo, motivo de salida y P&L neto.
@@ -148,18 +160,27 @@ activo se envían siempre dos avisos operativos de nivel `info`:
 
 Estos dos avisos no dependen de `min_level`; se apagan por separado con
 `alerts.position_events=false` y `alerts.daily_summary=false`. El resumen se
-marca en la base por sesión, así que un reinicio no lo repite.
+marca en la base por sesión, así que un reinicio no lo repite. Un backfill que
+cruza la medianoche puede entregar velas fuera de orden; el resumen solo sale
+cuando la sesión anterior ya cerró, así que un reinicio no adelanta el de la
+sesión en curso.
 
 ```pwsh
-$env:EZUR_ALERT_WEBHOOK_URL = "https://hooks.example.com/term"
-$env:EZUR_PROFILE_DIR = "profiles/demo"
+# Canal local: no necesita URL ni cuenta
+$env:EZUR_PROFILE_DIR = "profiles/okx"
 python run.py
+
+# Webhook: definir la URL ya elige ese canal con channel="auto"
+$env:EZUR_ALERT_WEBHOOK_URL = "https://hooks.example.com/term"
 ```
 
 Reglas que aplica el notificador:
 
 | Regla | Comportamiento |
 |---|---|
+| Canal | `auto` usa webhook si hay URL y archivo local si no; `file` y `webhook` lo fuerzan |
+| Archivo local | `data/alerts.jsonl`; una línea JSON por alerta, rotada a `.1` al llegar a 2 MB |
+| Aviso Windows | Un globo del sistema por alerta con `desktop_toast=true`; si el sistema lo bloquea, la alerta igual queda en el archivo |
 | Nivel mínimo | `warn` por defecto; `error` para recibir solo lo grave. Las aperturas/cierres y el resumen diario son explícitos y no se filtran |
 | Posiciones | `position_events=true` por defecto: un aviso al abrir y otro al cerrar |
 | Resumen diario | `daily_summary=true` por defecto: una vez por sesión, al pasar a la siguiente |
@@ -172,10 +193,14 @@ Comprobar que funciona sin esperar a un desastre:
 
 ```pwsh
 curl -s http://127.0.0.1:8765/api/alerts
-curl -s -X POST http://127.0.0.1:8765/api/bot/start -d "{}" -H "Content-Type: application/json"
-curl -s -X POST http://127.0.0.1:8765/api/emergency
-curl -s http://127.0.0.1:8765/api/alerts   # sent debe haber subido a 1
+curl -s -X POST http://127.0.0.1:8765/api/alerts/test
+Get-Content data/alerts.jsonl -Tail 3
 ```
+
+`/api/alerts` debe decir `enabled:true`, `channel:"file"` y el archivo debe
+terminar con la alerta de prueba (`category:"test"`). En Windows también
+aparece el globo; si no aparece, revisa Asistencia de concentración, pero la
+línea del archivo es la prueba de que la entrega ocurrió.
 
 ## Racha de pérdidas: pausa o parada
 
@@ -194,13 +219,15 @@ minutos; si no, dice que dura hasta la próxima sesión.
 
 ## Configurar alertas desde la interfaz
 
-Configuración → avanzado → **Alertas externas**: activar, URL del webhook y
-nivel mínimo. Al guardar, el servidor reconstruye el notifier en caliente: no
-hace falta reiniciar. El botón **Enviar alerta de prueba** entrega una alerta de
-verdad y dice si llegó; un «encolada» no es una prueba.
+Configuración → avanzado → **Alertas externas**: activar, URL opcional y nivel
+mínimo. Con la URL vacía se usa el archivo local; al escribir una URL el canal
+pasa al webhook. Al guardar, el servidor reconstruye el notifier en caliente:
+no hace falta reiniciar. El botón **Enviar alerta de prueba** entrega una alerta
+de verdad y dice si llegó; un «encolada» no es una prueba.
 
 La URL también se puede fijar con `EZUR_ALERT_WEBHOOK_URL`, que tiene prioridad
-sobre el archivo.
+sobre el archivo. Sin URL no hay nada que configurar: el perfil `okx` ya deja
+las alertas activas en el canal local.
 
 ## Variables de entorno
 
