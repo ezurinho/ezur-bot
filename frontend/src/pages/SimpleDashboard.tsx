@@ -2,9 +2,8 @@ import { useEffect, useState } from "react";
 import { usePrevious } from "../motion";
 import { api } from "../api";
 import { DispatchButton } from "../components/Controls";
-import { Sparkline, useClock } from "../components/Sparkline";
+import { useClock } from "../components/Sparkline";
 import { AnimatedNumber } from "../components/AnimatedNumber";
-import { Onboarding } from "../components/Onboarding";
 import { plainReason, unblockHint } from "../reasons";
 import { useUiMode } from "../mode";
 import { useStore } from "../store";
@@ -175,17 +174,10 @@ export function SimpleDashboard() {
 
   const { risk, position, quotes, session, status } = snapshot;
   const dayTrades = tradesSince(trades, session.open_ts);
-  const stats = snapshot.stats as { equity?: { equity: number }[] };
-  const equitySeries = (stats.equity ?? []).map((point) => point.equity);
   const capital = risk.equity - risk.daily_pnl || risk.equity;
   const dailyPct = capital ? (risk.daily_pnl / capital) * 100 : 0;
   const primarySymbol = snapshot.instruments.find((item) => item.role === "primary")?.symbol;
   const price = primarySymbol ? (quotes[primarySymbol]?.last ?? null) : null;
-  const openPnl = position?.unrealized ?? null;
-  const openPnlTone =
-    openPnl === null || openPnl === 0 ? "" : openPnl > 0 ? "tone-good" : "tone-bad";
-  const openPnlText =
-    openPnl === null ? "—" : `${openPnl > 0 ? "+" : ""}${money(openPnl)}`;
 
   // Un bot «trabajando» con un feed parado no está trabajando: la frescura de
   // la última vela se dice al lado del titular, no escondida en la consola.
@@ -253,14 +245,9 @@ export function SimpleDashboard() {
     initialCapital && initialCapital > 0 ? risk.equity - initialCapital : null;
   const sinceStartPct =
     sinceStart !== null && initialCapital ? (sinceStart / initialCapital) * 100 : null;
-  const losingPct =
-    dailyLossLimit !== null
-      ? Math.min(100, Math.max(0, (-risk.daily_pnl / Math.max(1, dailyLossLimit)) * 100))
-      : 0;
 
   return (
     <div className="page simple">
-      <Onboarding />
       <section
         className={`simple-hero state-${blind ? "waiting" : state}`}
         data-simple-hero
@@ -301,9 +288,6 @@ export function SimpleDashboard() {
             {dailyPct > 0 ? "+" : ""}
             {dailyPct.toFixed(2)} % del dinero de la cuenta
           </span>
-          <div className="simple-bar" aria-hidden="true">
-            <span style={{ width: `${losingPct}%` }} />
-          </div>
           <span className="simple-hint">
             {dailyLossLimit !== null
               ? `Puede perder como mucho ${money(dailyLossLimit)} al día${
@@ -321,11 +305,6 @@ export function SimpleDashboard() {
           <strong className="simple-big">
             <AnimatedNumber value={risk.equity} format={money} />
           </strong>
-          {equitySeries.length > 1 ? (
-            <Sparkline values={equitySeries} label="Evolución del dinero" />
-          ) : (
-            <span className="simple-foot">empieza aquí</span>
-          )}
           {sinceStart !== null ? (
             <span
               className={`simple-foot ${
@@ -385,25 +364,9 @@ export function SimpleDashboard() {
 
       <section className="card simple-history">
         <header className="card-header">
-          <h3>Últimas operaciones</h3>
+          <h3>Últimos cierres</h3>
           <span className="badge">{session.label}</span>
         </header>
-        {position ? (
-          <ul className="simple-list simple-list-open" data-open-activity>
-            <li>
-              <span className="simple-list-side">en curso</span>
-              <span className="simple-list-when">
-                {sideLabel(position.side)} {position.units} u · {position.symbol}
-              </span>
-              <span className="simple-list-why">
-                abierta {formatDateTime(String(position.opened_ts))} · entrada{" "}
-                {formatValue(position.entry_price, "price")}
-              </span>
-              <strong className={openPnlTone}>{openPnlText}</strong>
-            </li>
-          </ul>
-        ) : null}
-        <div className="simple-history-label">Cerradas</div>
         {tradesError ? (
           <p className="empty tone-warn">
             No se pudo cargar el historial de operaciones. Lo que ves arriba en «Hoy» sigue
@@ -411,11 +374,7 @@ export function SimpleDashboard() {
           </p>
         ) : trades.length === 0 ? (
           <p className="empty">
-            {tradesLoaded
-              ? position
-                ? "Todavía no cerró ninguna operación; la que está abierta sigue en curso."
-                : "Todavía no cerró ninguna operación."
-              : "Leyendo las últimas operaciones…"}
+            {tradesLoaded ? "Todavía no cerró ninguna operación." : "Leyendo los últimos cierres…"}
           </p>
         ) : (
           <ul className="simple-list">
