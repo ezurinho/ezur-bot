@@ -5,12 +5,14 @@ category: decision
 status: active
 tags: [alertas, notifier, paper, okx]
 created: "2026-11-28T20:43:24"
-updated: "2026-11-28T22:03:08"
+updated: "2026-11-28T23:18:19"
 ---
 
 <!-- compiled_truth -->
-- Con `alerts.channel="auto"` y sin webhook, las alertas se entregan en `data/alerts.jsonl` (una línea JSON) y en un globo de Windows lanzado con PowerShell. No hay servicio externo ni credenciales.
-- El globo es best-effort: si Windows lo bloquea, la línea JSONL es la entrega válida y `/api/alerts` muestra el canal y los contadores.
+- Con alertas activas, el archivo local `data/alerts.jsonl` recibe siempre una línea JSON y, en Windows, un globo lanzado con PowerShell. No usa servicio externo ni credenciales.
+- Si hay `alerts.webhook_url` (o `EZUR_ALERT_WEBHOOK_URL`) y el canal es `auto` o `webhook`, la misma alerta se POSTea además. `channel=file` suprime solo el webhook; el archivo local sigue.
+- La entrega dual es independiente: un webhook caído no impide escribir el archivo y un archivo que falla no impide el webhook. `/api/alerts` expone `channel=dual`, `local_configured`, `url_configured`, `sent` (una vez si llegó al menos a un canal) y `local_failed`/`webhook_failed` para distinguir entregas parciales.
+- El globo es best-effort: si Windows lo bloquea, la línea JSONL es la entrega válida.
 - El perfil `okx` quedó con `alerts.enabled=true`, `channel=auto`, sin URL; el archivo es `data/alerts.jsonl`.
 - Un backfill que cruza la medianoche puede procesar una vela vieja después de una nueva. El resumen diario solo se envía si la sesión anterior cerró antes de que abra la nueva; sin esa guarda, cada reinicio resumía la sesión en curso y la marcaba como enviada.
 - El resumen se marca en `kv` como `daily_summary:<session_id>`; si se borra esa clave, el próximo cambio de sesión puede reenviarlo.
@@ -18,6 +20,7 @@ updated: "2026-11-28T22:03:08"
 - El watchdog construye el mismo notifier desde `profiles/okx/config.json` y resuelve `alerts.file_path` relativo a la raíz del proyecto. Avisa con categoría `system` y `force=True` en el primer fallo de `/api/ready`, el reinicio, la recuperación, el fallo tras el reinicio y el posible crash loop.
 - El motor avisa las transiciones del feed con categoría `feed`: `degraded` y `stale` una vez por cambio, y la vuelta a `ok` solo si antes se avisó del problema. `_last_feed_quality` evita repetir el mismo estado y `_feed_alerted_quality` impide que una línea base degradada al arrancar genere un falso aviso de recuperación.
 - Los avisos de feed y watchdog no dependen de `min_level`; el archivo local sigue siendo la entrega durable aunque el globo o el webhook fallen.
+- La deduplicación por `dedupe_window_s` sigue para el resto de categorías, pero `system` y `feed` están exentos: una transición con el mismo texto tras una recuperación es un evento nuevo y no se silencia.
 - En el arranque, un rechazo `stale_data` de una vela anterior a `_run_started_at` se registra como `info` con `startup_backfill=true` y `notify=False`; el bloqueo y el contador se mantienen. Un `stale_data` con una vela posterior al arranque sí avisa como `warn`. Las alertas de feed y watchdog no cambian.
 
 
@@ -74,5 +77,17 @@ updated: "2026-11-28T22:03:08"
 - time: 2026-11-28T22:03:08
   kind: decision
   summary: "El rechazo stale del backfill de arranque se registra como info y no se envía; el bloqueo y el contador se mantienen, y un stale vivo posterior sí avisa."
+  source: "sesión 2026-11-29"
+  affects: [alerts-canal-local]
+
+- time: 2026-11-28T23:18:19
+  kind: decision
+  summary: "El archivo local es la entrega base y el webhook es adicional; system/feed no se deduplican."
+  source: "sesión 2026-11-29"
+  affects: [alerts-canal-local]
+
+- time: 2026-11-28T23:18:19
+  kind: decision
+  summary: "La entrega dual escribe siempre el archivo local y añade el webhook cuando está configurado; system/feed quedan exentos de deduplicación para no perder transiciones."
   source: "sesión 2026-11-29"
   affects: [alerts-canal-local]
