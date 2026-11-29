@@ -8,6 +8,8 @@ from pathlib import Path
 from server.db import Store
 from server.engine import TradingEngine
 from server.models import Bar, Position, Tick
+from server.strategy.base import StrategyOutput, Warmup
+from server.strategy.null_strategy import NullStrategy
 from server.strategy.registry import resolve_strategy
 
 
@@ -52,6 +54,9 @@ def test_ticks_before_the_restored_position_are_skipped(tmp_path, settings):
         reborn._process(older)
         assert reborn.state.position is not None
         assert reborn._replay_barrier == stamp
+        # La vela vieja alimenta los indicadores, pero no la gestión: si se
+        # hubiera ejecutado, el precio 98 habría tocado el stop.
+        assert len(reborn._bars[primary]) == 1
 
         # vela posterior: la barrera se levanta
         newer = Tick(
@@ -65,6 +70,80 @@ def test_ticks_before_the_restored_position_are_skipped(tmp_path, settings):
         reborn._process(newer)
         assert reborn._replay_barrier is None
         reborn_store.close()
+    finally:
+        store.close()
+
+
+def test_restored_position_warmup_uses_history_without_managing_it(tmp_path, settings):
+    """El backfill debe sacar a la estrategia de warmup sin tocar la posición."""
+
+    class WarmupStrategy(NullStrategy):
+        def __init__(self) -> None:
+            super().__init__()
+            self.calls = 0
+
+        def warmup_requirements(self) -> Warmup:
+            return Warmup(bars={"*": 2})
+
+        def evaluate(self, md) -> StrategyOutput:  # type: ignore[no-untyped-def]
+            self.calls += 1
+            return StrategyOutput(state="scanning", state_label="Buscando")
+
+    settings = settings.model_copy(deep=True)
+    settings.strategy.timeframe = "1m"
+    settings.strategy.timeframe_signal = None
+    strategy = WarmupStrategy()
+    store = Store(tmp_path / "warmup.db")
+    try:
+        primary = settings.instruments.primary
+        stamp = datetime(2026, 11, 23, 15, 30, tzinfo=timezone.utc)
+        engine = TradingEngine(settings, store, strategy=strategy, mode="paper")
+        engine.execution.restore(
+            Position(
+                symbol=primary,
+                side="long",
+                units=1,
+                entry_price=100.0,
+                stop_price=99.0,
+                target_price=102.0,
+                opened_ts=stamp,
+            )
+        )
+        engine.state.position = engine.execution.position
+        engine._persist()
+
+        reborn = TradingEngine(settings, store, strategy=strategy, mode="paper")
+        reborn.start()
+        for minutes in (2, 1):
+            old = Tick(
+                ts=stamp - timedelta(minutes=minutes),
+                bars={
+                    primary: Bar(
+                        t=stamp - timedelta(minutes=minutes),
+                        o=98.0,
+                        h=98.5,
+                        l=97.5,
+                        c=98.0,
+                        v=1.0,
+                    )
+                },
+            )
+            reborn._process(old)
+
+        assert strategy.calls == 0
+        assert len(reborn._bars[primary]) == 2
+        assert reborn.state.position is not None
+
+        current = Tick(
+            ts=stamp,
+            bars={
+                primary: Bar(t=stamp, o=100.0, h=100.5, l=99.5, c=100.0, v=1.0)
+            },
+        )
+        reborn._process(current)
+
+        assert strategy.calls == 1
+        assert reborn.state.position is not None
     finally:
         store.close()
 
