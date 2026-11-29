@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [alertas, notifier, paper, okx]
 created: "2026-11-28T20:43:24"
-updated: "2026-11-28T21:00:46"
+updated: "2026-11-28T21:19:12"
 ---
 
 <!-- compiled_truth -->
@@ -15,6 +15,9 @@ updated: "2026-11-28T21:00:46"
 - Un backfill que cruza la medianoche puede procesar una vela vieja después de una nueva. El resumen diario solo se envía si la sesión anterior cerró antes de que abra la nueva; sin esa guarda, cada reinicio resumía la sesión en curso y la marcaba como enviada.
 - El resumen se marca en `kv` como `daily_summary:<session_id>`; si se borra esa clave, el próximo cambio de sesión puede reenviarlo.
 - Si el motor estaba detenido en el cambio de sesión, `last_session` conserva la ventana completa de la última sesión y `_catch_up_daily_summary` envía su resumen al arrancar. La marca `daily_summary:<id>` lo hace idempotente; `_summaries_from` evita que el backfill resuma sesiones anteriores al arranque. Las bases viejas se migran desde `session_id`.
+- El watchdog construye el mismo notifier desde `profiles/okx/config.json` y resuelve `alerts.file_path` relativo a la raíz del proyecto. Avisa con categoría `system` y `force=True` en el primer fallo de `/api/ready`, el reinicio, la recuperación, el fallo tras el reinicio y el posible crash loop.
+- El motor avisa las transiciones del feed con categoría `feed`: `degraded` y `stale` una vez por cambio, y la vuelta a `ok` como recuperación. `_last_feed_quality` evita repetir el mismo estado; la primera lectura solo fija la línea base.
+- Los avisos de feed y watchdog no dependen de `min_level`; el archivo local sigue siendo la entrega durable aunque el globo o el webhook fallen.
 
 
 ## Timeline
@@ -40,5 +43,17 @@ updated: "2026-11-28T21:00:46"
 - time: 2026-11-28T21:00:46
   kind: decision
   summary: "Agregado el envío del resumen pendiente al arrancar, con marca persistente y corte para el backfill."
+  source: "sesión 2026-11-29"
+  affects: [alerts-canal-local]
+
+- time: 2026-11-28T21:19:12
+  kind: decision
+  summary: "Añade avisos del watchdog y transiciones del feed al mismo canal local."
+  source: "sesión 2026-11-29"
+  affects: [alerts-canal-local]
+
+- time: 2026-11-28T21:19:12
+  kind: decision
+  summary: "El watchdog y las transiciones del feed avisan por el canal local; el watchdog usa categoría system y el feed, feed."
   source: "sesión 2026-11-29"
   affects: [alerts-canal-local]
