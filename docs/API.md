@@ -128,14 +128,20 @@ con `HO-009`, y `/data/validate` no devuelve el tramo sellado.
 `GET /api/alerts` — estado del notificador fuera de banda.
 
 ```json
-{"enabled": true, "min_level": "warn", "url_configured": true,
+{"enabled": true, "channel": "dual", "min_level": "warn",
+ "local_configured": true, "url_configured": true,
  "dedupe_window_s": 60.0, "queued": 1, "sent": 1, "failed": 0,
- "dropped": 0, "deduped": 0, "filtered": 12}
+ "local_sent": 1, "local_failed": 0, "webhook_sent": 1,
+ "webhook_failed": 0, "dropped": 0, "deduped": 0, "filtered": 12}
 ```
 
-Apagado devuelve `{"enabled": false, "reason": "sin webhook configurado",
+Apagado devuelve `{"enabled": false, "reason": "alertas desactivadas",
 "config_enabled": false}`: apagado no es un error, pero el motivo es explícito.
-Los contadores existen para que un webhook roto se vea en vez de suponerse.
+Con alertas activas el archivo local siempre recibe la alerta; si hay webhook,
+se entrega además a ese destino. `sent` cuenta la alerta una vez si llegó al
+menos a un canal, y `local_failed`/`webhook_failed` distinguen una entrega
+parcial. Las transiciones `system` y `feed` no pasan por la ventana de
+duplicados: un mismo texto tras una recuperación vuelve a entregarse.
 
 ## Errores
 
