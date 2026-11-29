@@ -62,14 +62,17 @@ export const api = {
       survival_rate: number;
       by_strategy: Record<string, { experiments: number; verdicts: Record<string, number> }>;
     }>("/api/funnel"),
-  health: () => request<{ status: string; version: string }>("/api/health"),
+  health: () => request<HealthInfo>("/api/health"),
   alerts: () =>
     request<{
       enabled: boolean;
       reason?: string;
       config_enabled?: boolean;
+      channel?: string;
       min_level?: string;
       url_configured?: boolean;
+      file_path?: string | null;
+      desktop_toast?: boolean;
       dedupe_window_s?: number;
       queued?: number;
       sent?: number;
