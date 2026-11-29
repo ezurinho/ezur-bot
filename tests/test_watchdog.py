@@ -1,6 +1,9 @@
 """El watchdog no puede correr dos veces sobre el mismo perfil."""
 
 import importlib.util
+import io
+import json
+import urllib.error
 from pathlib import Path
 
 import pytest
@@ -131,3 +134,68 @@ def test_los_avisos_del_watchdog_son_de_sistema_y_no_los_filtra_el_nivel():
         ("warn", "system", "falló el servidor", {"detail": "x"}, True)
     ]
     assert watchdog.notify(None, "warn", "sin canal") is False
+
+
+def _http_error(payload: dict) -> urllib.error.HTTPError:
+    return urllib.error.HTTPError(
+        "http://127.0.0.1:8765/api/ready",
+        503,
+        "Not Ready",
+        {},
+        io.BytesIO(json.dumps(payload).encode("utf-8")),
+    )
+
+
+def test_la_gracia_de_arranque_no_cuenta_como_caida(monkeypatch):
+    watchdog = _watchdog()
+    payload = {
+        "ready": False,
+        "engine": {"status": "running"},
+        "reasons": ["waiting_first_bar"],
+        "message": "esperando la primera vela viva",
+        "startup": {"in_grace": True},
+    }
+    monkeypatch.setattr(
+        watchdog.urllib.request,
+        "urlopen",
+        lambda *args, **kwargs: (_ for _ in ()).throw(_http_error(payload)),
+    )
+
+    assert watchdog.readiness_fault() == (False, "starting")
+
+
+def test_sin_primera_vela_tras_la_gracia_si_es_un_fallo(monkeypatch):
+    watchdog = _watchdog()
+    payload = {
+        "ready": False,
+        "engine": {"status": "running"},
+        "reasons": ["feed_no_data"],
+        "message": "el feed no entregó la primera vela viva",
+        "startup": {"in_grace": False},
+    }
+    monkeypatch.setattr(
+        watchdog.urllib.request,
+        "urlopen",
+        lambda *args, **kwargs: (_ for _ in ()).throw(_http_error(payload)),
+    )
+
+    assert watchdog.readiness_fault() == (
+        True,
+        "el feed no entregó la primera vela viva",
+    )
+
+
+def test_wait_ready_espera_a_que_termine_la_gracia(monkeypatch):
+    watchdog = _watchdog()
+    answers = iter([(False, "starting"), (False, "ready")])
+    calls = {"n": 0}
+
+    def fake_readiness():
+        calls["n"] += 1
+        return next(answers)
+
+    monkeypatch.setattr(watchdog, "readiness_fault", fake_readiness)
+    monkeypatch.setattr(watchdog.time, "sleep", lambda _: None)
+
+    assert watchdog.wait_ready(5) is True
+    assert calls["n"] == 2
