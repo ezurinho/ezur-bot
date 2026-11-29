@@ -295,7 +295,8 @@ def test_a_webhook_failure_does_not_lose_the_local_record(tmp_path: Path):
         _drain(notifier)
         assert "parada de emergencia" in path.read_text(encoding="utf-8")
         assert notifier.stats["sent"] == 1
-        assert notifier.stats["failed"] == 0
+        # La alerta se guardó, pero el webhook falló: es una entrega parcial.
+        assert notifier.stats["failed"] == 1
         assert notifier.stats["webhook_failed"] == 1
     finally:
         notifier.close()
