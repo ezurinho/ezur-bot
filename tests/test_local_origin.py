@@ -28,9 +28,13 @@ def test_cross_site_websocket_is_rejected(client):
             pass
 
 
-def test_snapshot_does_not_leak_the_alert_webhook(client):
+def test_snapshot_does_not_leak_the_alert_webhook_or_deadman_url(client):
     engine = client.app.state.engine
     engine.settings.alerts.webhook_url = "https://example.invalid/secret"
+    engine.settings.alerts.deadman_url = "https://example.invalid/deadman-secret"
     snapshot = client.get("/api/status").json()["data"]
     assert snapshot["settings"]["alerts"]["webhook_url"] == "••••••"
-    assert client.get("/api/config").json()["alerts"]["webhook_url"].endswith("/secret")
+    assert snapshot["settings"]["alerts"]["deadman_url"] == "••••••"
+    config = client.get("/api/config").json()
+    assert config["alerts"]["webhook_url"].endswith("/secret")
+    assert config["alerts"]["deadman_url"].endswith("/deadman-secret")
