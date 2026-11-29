@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -14,6 +15,7 @@ from server.db import Store
 from server.engine import TradingEngine
 from server.main import create_app
 from server.market.feed import SimulatedFeed
+from server.models import Position, SessionInfo, TradeRecord
 from server.strategy.null_strategy import NullStrategy
 
 
@@ -70,6 +72,21 @@ def test_only_levels_at_or_above_the_threshold_are_queued():
         ]
     finally:
         notifier.close()
+
+
+def test_forced_info_alerts_bypass_min_level_but_not_the_switch():
+    capture = Capture()
+    notifier = _notifier(capture)
+    try:
+        assert notifier.enqueue("info", "position", "Posición abierta", force=True) is True
+        _drain(notifier)
+        assert capture.sent[0]["category"] == "position"
+        assert notifier.stats["filtered"] == 0
+    finally:
+        notifier.close()
+
+    disabled = WebhookNotifier(None, transport=capture, dedupe_window_s=0.0)
+    assert disabled.enqueue("info", "position", "sin webhook", force=True) is False
 
 
 def test_payload_has_a_stable_shape():
@@ -366,3 +383,110 @@ def test_enabling_alerts_via_config_rebuilds_the_notifier(tmp_path: Path, monkey
 
     assert calls  # el cambio reconstruyó el notifier
     assert capture.sent[0]["category"] == "test"
+
+
+# --- lifecycle alerts ------------------------------------------------------
+def test_position_open_and_close_alert_even_with_warn_threshold(tmp_path: Path):
+    capture = Capture()
+    notifier = _notifier(capture)
+    store = Store(tmp_path / "positions.db")
+    settings = Settings()
+    engine = TradingEngine(settings, store, feed=None, strategy=NullStrategy(), notifier=notifier)
+    opened = datetime(2026, 1, 14, 10, 0, tzinfo=timezone.utc)
+    position = Position(
+        symbol=settings.instruments.primary,
+        side="long",
+        units=5,
+        entry_price=100.0,
+        stop_price=99.0,
+        target_price=102.0,
+        opened_ts=opened,
+    )
+    trade = TradeRecord(
+        symbol=settings.instruments.primary,
+        side="long",
+        units=5,
+        entry_price=100.0,
+        exit_price=102.0,
+        stop_price=99.0,
+        target_price=102.0,
+        opened_ts=opened,
+        closed_ts=opened + timedelta(minutes=15),
+        pnl_gross=10.0,
+        pnl_net=10.0,
+        r_multiple=1.0,
+        exit_reason="target",
+    )
+    try:
+        engine.execution.position = position
+        engine._notify_position_open()
+        engine._on_trade_closed(trade)
+        _drain(notifier)
+
+        assert [item["category"] for item in capture.sent] == ["position", "position"]
+        assert "Posición abierta" in capture.sent[0]["message"]
+        assert "Stop 99.00" in capture.sent[0]["message"]
+        assert "Posición cerrada" in capture.sent[1]["message"]
+        assert "P&L neto +10.00" in capture.sent[1]["message"]
+    finally:
+        notifier.close()
+        store.close()
+
+
+def test_daily_summary_is_sent_once_per_session(tmp_path: Path):
+    capture = Capture()
+    notifier = _notifier(capture)
+    store = Store(tmp_path / "daily.db")
+    engine = TradingEngine(Settings(), store, feed=None, strategy=NullStrategy(), notifier=notifier)
+    start = datetime(2026, 1, 14, 0, 0, tzinfo=timezone.utc)
+    end = datetime(2026, 1, 14, 23, 59, tzinfo=timezone.utc)
+    previous = SessionInfo(
+        id="2026-01-14:CRYPTO24",
+        open_ts=start,
+        close_ts=end,
+        phase="closed",
+    )
+    current = SessionInfo(
+        id="2026-01-15:CRYPTO24",
+        is_open=True,
+        open_ts=end,
+        close_ts=end + timedelta(days=1),
+        phase="open",
+    )
+    for signal_key, pnl in (("a", 10.0), ("b", -4.5)):
+        store.insert_trade(
+            TradeRecord(
+                symbol=engine.settings.instruments.primary,
+                side="long",
+                units=1,
+                entry_price=100.0,
+                exit_price=100.0 + pnl,
+                opened_ts=start + timedelta(hours=10),
+                closed_ts=start + timedelta(hours=11),
+                pnl_gross=pnl,
+                pnl_net=pnl,
+                signal_key=signal_key,
+            )
+        )
+    engine.state.session = previous
+    engine.state.equity = 25_005.5
+    try:
+        engine._on_new_session(current)
+        _drain(notifier)
+
+        assert len(capture.sent) == 1
+        payload = capture.sent[0]
+        assert payload["category"] == "daily"
+        assert "Resumen diario 2026-01-14:CRYPTO24" in payload["message"]
+        assert "2 cerradas (1 ganadoras, 1 perdedoras)" in payload["message"]
+        assert "P&L +5.50" in payload["message"]
+        assert "equity 25005.50" in payload["message"]
+        assert store.kv_get("daily_summary:2026-01-14:CRYPTO24") is True
+
+        # Un reinicio que reconstruya el mismo cambio de sesión no repite el aviso.
+        engine._send_daily_summary(previous)
+        _drain(notifier)
+        assert len(capture.sent) == 1
+    finally:
+        notifier.close()
+        store.close()
