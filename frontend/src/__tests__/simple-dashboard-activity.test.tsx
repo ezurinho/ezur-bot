@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SnapshotData } from "../types";
@@ -115,7 +115,7 @@ function snapshot(): SnapshotData {
       },
     },
     promotion: null,
-    stats: { closed: { trades: 0 }, equity: [] },
+    stats: { closed: { trades: 0 }, equity: [{ equity: 24_900 }, { equity: 25_000 }] },
     day_stats: { trades: 0 },
     rejections: {},
     settings: {},
@@ -130,8 +130,8 @@ beforeEach(() => {
   api.chart.mockResolvedValue({ candles: [] });
 });
 
-describe("actividad en curso en la vista básica", () => {
-  it("distingue cierres de la posición abierta", async () => {
+describe("cierres en la vista básica", () => {
+  it("deja solo estado, dinero, posición y cierres", async () => {
     const { container } = render(
       <UiModeProvider>
         <ToastProvider>
@@ -141,18 +141,17 @@ describe("actividad en curso en la vista básica", () => {
     );
 
     await waitFor(() => {
-      expect(container.querySelector("[data-open-activity]")).not.toBeNull();
+      expect(screen.getByText("Todavía no cerró ninguna operación.")).toBeInTheDocument();
     });
 
     expect(screen.getByText(/0 operaciones cerradas hoy/)).toBeInTheDocument();
     expect(screen.getByText(/1 en curso/)).toBeInTheDocument();
-    const activity = container.querySelector("[data-open-activity]");
-    expect(activity).not.toBeNull();
-    expect(within(activity as HTMLElement).getByText(/compra 256 u/)).toBeInTheDocument();
-    expect(screen.getByText("Cerradas")).toHaveClass("simple-history-label");
-    expect(
-      screen.getByText("Todavía no cerró ninguna operación; la que está abierta sigue en curso."),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Últimos cierres" })).toBeInTheDocument();
+    expect(container.querySelector("[data-open-activity]")).toBeNull();
+    expect(screen.queryByText("Cerradas")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Cómo funciona")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Evolución del dinero")).not.toBeInTheDocument();
+    expect(container.querySelector(".simple-bar")).toBeNull();
   });
 
   it("singulariza el KPI cuando hay un solo cierre", () => {
