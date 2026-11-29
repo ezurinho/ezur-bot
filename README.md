@@ -544,10 +544,12 @@ antes de que el wiki se desordene.
 
 ## Alertas
 
-Las alertas salen por dos canales, en un hilo aparte y con deduplicación: sin
-URL se guardan en `data/alerts.jsonl` y avisan en Windows; con URL se envían
-como JSON a un webhook. Incluyen aperturas y cierres de posición y un resumen
-diario. Contadores en `GET /api/alerts`. Apagadas por defecto.
+Las alertas se guardan siempre en `data/alerts.jsonl` y avisan en Windows; si
+hay URL se envían **además** como JSON a un webhook, en un hilo aparte y sin
+bloquear el motor. La deduplicación no se aplica a las transiciones `system` y
+`feed`, para no perder un fallo o una recuperación repetidos. Incluyen
+aperturas y cierres de posición y un resumen diario. Contadores en
+`GET /api/alerts`. Apagadas por defecto.
 
 Además, el watchdog puede enviar un latido **dead-man** a un endpoint externo:
 un `GET` cada `alerts.deadman_interval_s` (60 s por defecto) a
