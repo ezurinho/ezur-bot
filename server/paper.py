@@ -785,6 +785,11 @@ def _profile_contract_size(profile: Path | None) -> float | None:
         if not item:
             return None
         size = item.get("contract_size")
+        if "contract_size" in item and size is None:
+            # Un null explícito significa «escala desconocida»: no se inventa a
+            # partir de tick_value / tick_size. La ausencia de la clave sí
+            # conserva la derivación legacy para perfiles antiguos.
+            return None
         if size is None:
             tick_size = float(item.get("tick_size") or 0)
             tick_value = float(item.get("tick_value") or 0)
