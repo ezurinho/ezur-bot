@@ -1,7 +1,7 @@
 # Operación
 
-Procedimientos para quien opera la terminal. Todo es local: no hay servicios
-externos, ni colas, ni credenciales.
+Procedimientos para quien opera la terminal. El motor y la cuenta son locales;
+las alertas pueden salir a un webhook o a un dead-man externo.
 
 ## Arrancar
 
@@ -241,6 +241,44 @@ terminar con la alerta de prueba (`category:"test"`). En Windows también
 aparece el globo; si no aparece, revisa Asistencia de concentración, pero la
 línea del archivo es la prueba de que la entrega ocurrió.
 
+### Dead-man externo
+
+El notifier avisa cuando ocurre un evento. El dead-man avisa cuando **no ocurre
+nada**: si el equipo, la red o el propio watchdog se caen, dejan de llegar
+pings y el servicio externo alerta. No es un uptime check que entre desde
+fuera; es el watchdog quien hace un `GET` saliente, sin abrir puertos.
+
+El latido se configura en el bloque `alerts` del perfil que opera:
+
+```json
+"alerts": {
+  "deadman_url": "https://hc-ping.com/<uuid-del-check>",
+  "deadman_interval_s": 60
+}
+```
+
+- `deadman_url` es la URL única del check. Vacía o ausente significa apagado:
+  no se hace ninguna petición.
+- `deadman_interval_s` admite de 5 s a 24 h; 60 s es el valor recomendado.
+  El servicio externo debe tener un periodo de 1 minuto y una gracia mayor que
+  los 5 minutos del keepalive del watchdog; 10 minutos evita falsos positivos
+  mientras el keepalive relanza al vigilante.
+- Es independiente de `alerts.enabled` y del webhook: se puede tener solo el
+  dead-man, sin alertas locales.
+- En una prueba manual se puede usar `EZUR_DEADMAN_URL` y
+  `EZUR_DEADMAN_INTERVAL_S`, que tienen prioridad sobre el perfil. Para el
+  arranque automático conviene dejar la URL en el perfil: las tareas de SYSTEM
+  no heredan las variables de la sesión del usuario.
+- Cambiar estos valores exige reiniciar el watchdog; los lee una sola vez al
+  arrancar.
+
+El envío es un `GET`; cualquier respuesta `2xx` cuenta como entregado. Los
+fallos no se reintentan en bucle (el siguiente latido es el reintento) y no
+bloquean el watchdog. El primer fallo y la recuperación quedan en
+`data/watchdog.log`; la URL completa nunca se registra. Healthchecks.io es una
+opción gratuita y directa, pero sirve cualquier endpoint dead-man que acepte
+`GET` y alerte por silencio.
+
 ## Racha de pérdidas: pausa o parada
 
 `no_trade_after_consecutive_losses` (N) bloquea nuevas entradas al llegar a N
@@ -268,6 +306,9 @@ La URL también se puede fijar con `EZUR_ALERT_WEBHOOK_URL`, que tiene prioridad
 sobre el archivo. Sin URL no hay nada que configurar: el perfil `okx` ya deja
 las alertas activas en el canal local.
 
+El dead-man no se edita desde esa tarjeta: va en `alerts.deadman_url` del
+perfil, porque lo envía el watchdog y no el servidor web.
+
 ## Variables de entorno
 
 El prefijo es `EZUR_`. Los nombres antiguos `TERMINAL_*` siguen funcionando para
@@ -281,6 +322,7 @@ no romper scripts anteriores; si ambos están definidos, gana `EZUR_*`.
 | `EZUR_OPEN` | `1` abre el navegador al arrancar |
 | `EZUR_EXPERIMENT_LEDGER` | Ruta del ledger JSONL de experimentos |
 | `EZUR_ALERT_WEBHOOK_URL` | Webhook de alertas; definirlo ya las activa |
+| `EZUR_DEADMAN_URL` / `EZUR_DEADMAN_INTERVAL_S` | URL y periodo del latido dead-man; prevalecen sobre el perfil |
 
 ## Lo que no hace
 
