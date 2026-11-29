@@ -1141,21 +1141,32 @@ class TradingEngine:
         entry["message"] = message
         self._rejection_totals[code] = self._rejection_totals.get(code, 0) + 1
         self.state.block_count = int(entry["count"])
+        startup = code == "stale_data" and self._is_startup_backfill(when)
+        if startup:
+            # El backfill tiene su propia ventana: no debe consumir la de los
+            # avisos vivos y tapar un rechazo real que llegue justo después.
+            previous = entry.get("startup_last")
+            entry["startup_last"] = when
+            if previous is not None and (when - previous).total_seconds() < REJECTION_LOG_INTERVAL_S:
+                return
+            self._event(
+                "info",
+                "risk",
+                f"señal rechazada: {message}",
+                {"code": code, "count": entry["count"], "startup_backfill": True},
+                notify=False,
+            )
+            return
         last = entry["last"]
         first = last is None
         if not first and (when - last).total_seconds() < REJECTION_LOG_INTERVAL_S:
             return
         entry["last"] = when
-        startup = code == "stale_data" and self._is_startup_backfill(when)
-        meta = {"code": code, "count": entry["count"]}
-        if startup:
-            meta["startup_backfill"] = True
         self._event(
-            "info" if startup or not first else "warn",
+            "warn" if first else "info",
             "risk",
             f"señal rechazada: {message}",
-            meta,
-            notify=not startup,
+            {"code": code, "count": entry["count"]},
         )
 
     def _maybe_close_at_session_end(self, tick: Tick) -> None:
