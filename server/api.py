@@ -203,16 +203,20 @@ def ready(request: Request) -> JSONResponse:
 def alerts(request: Request) -> dict[str, Any]:
     """Delivery counters for the out-of-band notifier.
 
-    ``enabled=false`` is not an error: alerts are off until someone configures a
-    webhook. The counters exist so a silently broken webhook is visible.
+    ``enabled=false`` is not an error: alerts are off until someone enables them
+    and picks a channel. The counters exist so a silently broken local file or
+    webhook is visible.
     """
     notifier = getattr(request.app.state, "notifier", None)
     if notifier is None:
         config = getattr(request.app.state.settings, "alerts", None)
+        channel = getattr(config, "channel", "auto")
         return {
             "enabled": False,
-            "reason": "sin webhook configurado",
+            "reason": "alertas desactivadas: activa alerts.enabled y elige canal local o webhook",
             "config_enabled": bool(getattr(config, "enabled", False)),
+            "channel": channel,
+            "desktop_toast": bool(getattr(config, "desktop_toast", False)),
         }
     return notifier.snapshot()
 
@@ -241,7 +245,10 @@ def post_alerts_test(request: Request) -> dict[str, Any]:
     if notifier is None:
         return {
             "sent": False,
-            "reason": "alertas desactivadas: define alerts.webhook_url o EZUR_ALERT_WEBHOOK_URL",
+            "reason": (
+                "alertas desactivadas: activa alerts.enabled y elige canal local "
+                "o define alerts.webhook_url / EZUR_ALERT_WEBHOOK_URL"
+            ),
             "config_enabled": bool(getattr(request.app.state.settings.alerts, "enabled", False)),
         }
     return notifier.send_now(
