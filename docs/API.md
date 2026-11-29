@@ -138,10 +138,11 @@ con `HO-009`, y `/data/validate` no devuelve el tramo sellado.
 Apagado devuelve `{"enabled": false, "reason": "alertas desactivadas",
 "config_enabled": false}`: apagado no es un error, pero el motivo es explícito.
 Con alertas activas el archivo local siempre recibe la alerta; si hay webhook,
-se entrega además a ese destino. `sent` cuenta la alerta una vez si llegó al
-menos a un canal, y `local_failed`/`webhook_failed` distinguen una entrega
-parcial. Las transiciones `system` y `feed` no pasan por la ventana de
-duplicados: un mismo texto tras una recuperación vuelve a entregarse.
+se entrega además a ese destino. `sent` cuenta la alerta si llegó al menos a un
+canal y `failed` si al menos uno falló; ambos pueden subir en una entrega
+parcial, y `local_failed`/`webhook_failed` dicen cuál falló. Las transiciones
+`system` y `feed` no pasan por la ventana de duplicados: un mismo texto tras una
+recuperación vuelve a entregarse.
 
 ## Errores
 
