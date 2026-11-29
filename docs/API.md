@@ -10,10 +10,19 @@ un solo operador. Todos los cuerpos son JSON.
 
 | Método | Ruta | Devuelve |
 |---|---|---|
-| GET | `/health` | `{status, version}` |
+| GET | `/health` | `{status, version, readiness}` |
+| GET | `/ready` | readiness operativa; `200` solo con una vela viva reciente |
 | GET | `/status` | snapshot completo del contrato v1 |
 | GET | `/validation` | veredicto de puertas + detalle por puerta |
 | GET | `/holdout/status` | estado derivado del ledger del holdout; no autoriza ni consume |
+
+`/api/ready` devuelve `503` mientras el motor no esté `running`, falte el
+heartbeat o el feed no haya entregado una **vela viva**. El backfill inicial no
+cuenta: durante los primeros `120 s` de arranque la respuesta es
+`waiting_first_bar` y el watchdog no reinicia el proceso. Pasada la gracia, la
+ausencia se declara `feed_no_data`, con un `message` explícito que también usa
+la alerta del watchdog. El payload incluye `startup` con `in_grace`,
+`remaining_s` y `first_live_bar`, además de `limits_s`.
 
 ## Motor
 
