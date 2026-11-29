@@ -5,9 +5,9 @@ engine keeps working without it (the notifier is optional and disabled by
 default) and a broken channel never blocks a tick: deliveries are queued and a
 daemon thread does the work.
 
-Two channels share this queue. With a webhook URL the payload is POSTed as
-JSON. Without one, the alert is appended to a local JSONL file and, on Windows,
-shown as a balloon; both work with no external service and no credentials.
+The local JSONL file is always part of the delivery when alerts are enabled. A
+configured webhook is an additional destination, so a webhook outage cannot
+erase the durable local record. On Windows the local file also shows a balloon.
 
 Design rules:
 
@@ -15,7 +15,8 @@ Design rules:
 * Failures are counted (``failed``, ``dropped``) instead of logged per attempt:
   a webhook down for an hour must not fill the console with the same line.
 * Identical messages inside ``dedupe_window_s`` are sent once. A blocked engine
-  emits the same rejection hundreds of times per minute.
+  emits the same rejection hundreds of times per minute. ``system`` and ``feed``
+  transitions are exempt: a repeated message after a recovery is a new event.
 * The payload is JSON with a stable shape: ``level``, ``category``, ``message``,
   ``meta``, ``ts`` and ``source``. Whoever receives it can filter without
   knowing this codebase.
@@ -41,6 +42,7 @@ from typing import Any
 LEVELS: dict[str, int] = {"debug": 10, "info": 20, "warn": 30, "error": 40}
 SOURCE = "ezur"
 DEFAULT_ALERTS_PATH = "data/alerts.jsonl"
+DEDUPE_EXEMPT_CATEGORIES = frozenset({"system", "feed"})
 
 _CATEGORY_TITLES = {
     "position": "posición",
@@ -187,11 +189,12 @@ class Alert:
 
 
 class WebhookNotifier:
-    """Queue plus worker thread that POSTs alerts as JSON.
+    """Queue plus worker thread that writes the file and/or POSTs JSON.
 
     ``transport`` exists so tests can capture deliveries without a socket. When
-    it is ``None`` the worker uses ``urllib``; that is the only place in the
-    codebase that speaks HTTP as a client.
+    it is ``None`` the worker uses ``urllib`` for the webhook; that is the only
+    place in the codebase that speaks HTTP as a client. The local file is
+    independent and uses the same payload.
     """
 
     def __init__(
@@ -215,24 +218,34 @@ class WebhookNotifier:
             raise ValueError(f"min_level inválido: {min_level!r}")
         self.url = url
         self.local_path = Path(local_path) if local_path else None
-        self.channel = "webhook" if url else ("file" if self.local_path else "none")
+        self._local_sink = (
+            LocalFileSink(
+                self.local_path,
+                desktop_toast=desktop_toast,
+                toast_fn=toast_fn,
+            )
+            if self.local_path is not None
+            else None
+        )
+        if transport is not None and url:
+            self._webhook_transport = transport
+        elif url:
+            self._webhook_transport = self._post
+        else:
+            self._webhook_transport = None
+        if self._local_sink is not None and self._webhook_transport is not None:
+            self.channel = "dual"
+        elif self._local_sink is not None:
+            self.channel = "file"
+        elif self._webhook_transport is not None:
+            self.channel = "webhook"
+        else:
+            self.channel = "none"
         self.min_level = min_level
         self.timeout_s = timeout_s
         self.max_retries = max(1, int(max_retries))
         self.retry_backoff_s = max(0.0, retry_backoff_s)
         self.dedupe_window_s = max(0.0, dedupe_window_s)
-        if transport is not None:
-            self._transport = transport
-        elif url:
-            self._transport = self._post
-        elif self.local_path is not None:
-            self._transport = LocalFileSink(
-                self.local_path,
-                desktop_toast=desktop_toast,
-                toast_fn=toast_fn,
-            )
-        else:
-            self._transport = self._post
         self.desktop_toast = bool(desktop_toast and self.local_path is not None)
         self._on_failure = on_failure
         self._clock = clock
@@ -241,7 +254,7 @@ class WebhookNotifier:
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
         self._stop = threading.Event()
-        self.enabled = bool(url or self.local_path)
+        self.enabled = bool(self._local_sink or self._webhook_transport)
         self.stats: dict[str, int] = {
             "queued": 0,
             "sent": 0,
@@ -249,6 +262,10 @@ class WebhookNotifier:
             "dropped": 0,
             "deduped": 0,
             "filtered": 0,
+            "local_sent": 0,
+            "local_failed": 0,
+            "webhook_sent": 0,
+            "webhook_failed": 0,
         }
 
     # --- public API -------------------------------------------------------
@@ -272,7 +289,9 @@ class WebhookNotifier:
             self.stats["filtered"] += 1
             return False
         key = f"{level}|{category}|{message}"
-        if self._is_duplicate(key):
+        # Una transición de sistema o feed puede repetir el mismo texto tras
+        # una recuperación. Es un evento nuevo, no ruido de un motor bloqueado.
+        if category not in DEDUPE_EXEMPT_CATEGORIES and self._is_duplicate(key):
             self.stats["deduped"] += 1
             return False
         self._start()
@@ -301,13 +320,10 @@ class WebhookNotifier:
         """
         if not self.enabled:
             return {"sent": False, "reason": "alertas desactivadas", "stats": self.snapshot()}
-        delivered = self._deliver(Alert(level, category, message, dict(meta or {})))
-        if delivered:
-            reason = None
-        elif self.channel == "file":
-            reason = "el canal local no pudo escribir la alerta"
-        else:
-            reason = "el webhook no respondió correctamente"
+        delivered, local_ok, webhook_ok = self._deliver(
+            Alert(level, category, message, dict(meta or {}))
+        )
+        reason = self._failure_reason(local_ok, webhook_ok)
         return {"sent": delivered, "reason": reason, "stats": self.snapshot()}
 
     def close(self, timeout_s: float = 2.0) -> None:
@@ -323,7 +339,8 @@ class WebhookNotifier:
             "enabled": self.enabled,
             "channel": self.channel,
             "min_level": self.min_level,
-            "url_configured": bool(self.url),
+            "local_configured": self._local_sink is not None,
+            "url_configured": self._webhook_transport is not None,
             "file_path": str(self.local_path) if self.local_path else None,
             "desktop_toast": self.desktop_toast,
             "dedupe_window_s": self.dedupe_window_s,
@@ -367,20 +384,64 @@ class WebhookNotifier:
                 continue
             self._deliver(alert)
 
-    def _deliver(self, alert: Alert) -> bool:
+    def _failure_reason(
+        self, local_ok: bool | None, webhook_ok: bool | None
+    ) -> str | None:
+        failed: list[str] = []
+        if local_ok is False:
+            failed.append("el canal local no pudo escribir la alerta")
+        if webhook_ok is False:
+            failed.append("el webhook no respondió correctamente")
+        if not failed:
+            return None
+        prefix = "entrega parcial: " if (local_ok or webhook_ok) else ""
+        return prefix + "; ".join(failed)
+
+    def _deliver_channel(
+        self,
+        channel: str,
+        transport: Callable[[dict[str, Any]], None],
+        payload: dict[str, Any],
+    ) -> bool:
+        label = "archivo local" if channel == "local" else "webhook"
         for attempt in range(1, self.max_retries + 1):
             try:
-                self._transport(alert.payload())
+                transport(payload)
             except Exception:  # noqa: BLE001 - any transport error means "not delivered"
                 if attempt < self.max_retries:
                     time.sleep(self.retry_backoff_s * attempt)
                     continue
-                self.stats["failed"] += 1
-                self._fail(f"alerta no entregada tras {attempt} intentos")
+                self.stats[f"{channel}_failed"] += 1
+                self._fail(f"{label}: alerta no entregada tras {attempt} intentos")
                 return False
-            self.stats["sent"] += 1
+            self.stats[f"{channel}_sent"] += 1
             return True
         return False
+
+    def _deliver(
+        self, alert: Alert
+    ) -> tuple[bool, bool | None, bool | None]:
+        """Intenta cada destino; uno caído no cancela el otro.
+
+        ``sent`` cuenta la alerta una sola vez si al menos un canal la recibió;
+        los contadores por canal distinguen una entrega parcial.
+        """
+        payload = alert.payload()
+        local_ok = (
+            self._deliver_channel("local", self._local_sink, payload)
+            if self._local_sink is not None
+            else None
+        )
+        webhook_ok = (
+            self._deliver_channel("webhook", self._webhook_transport, payload)
+            if self._webhook_transport is not None
+            else None
+        )
+        if local_ok is None and webhook_ok is None:
+            return False, local_ok, webhook_ok
+        delivered = bool(local_ok) or bool(webhook_ok)
+        self.stats["sent" if delivered else "failed"] += 1
+        return delivered, local_ok, webhook_ok
 
     def _post(self, payload: dict[str, Any]) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -408,9 +469,10 @@ def build_notifier(
     """Return a notifier, or ``None`` when alerts are off.
 
     ``None`` is the honest answer for "disabled": the engine then does not even
-    pay the cost of a dictionary lookup per event. With ``channel="auto"`` a URL
-    means webhook and no URL means the local file; the other two values force a
-    channel and never silently fall back.
+    pay the cost of a dictionary lookup per event. With alerts enabled the local
+    JSONL file is always configured. ``channel="auto"`` (and ``webhook``) adds
+    the webhook when a URL exists; ``channel="file"`` keeps the webhook out even
+    if one is configured. A forced webhook without URL still writes locally.
     """
     url = url_override or getattr(config, "webhook_url", None)
     # An explicit URL in the environment is an operator decision: it enables
@@ -419,8 +481,7 @@ def build_notifier(
     if not (getattr(config, "enabled", False) or url_override):
         return None
     channel = getattr(config, "channel", "auto")
-    if channel == "auto":
-        channel = "webhook" if url else "file"
+    use_webhook = bool(url) and channel != "file"
     options = {
         "min_level": getattr(config, "min_level", "warn"),
         "timeout_s": getattr(config, "timeout_s", 5.0),
@@ -428,12 +489,8 @@ def build_notifier(
         "dedupe_window_s": getattr(config, "dedupe_window_s", 60.0),
         "on_failure": on_failure,
     }
-    if channel == "webhook":
-        if not url:
-            return None
-        return WebhookNotifier(url, **options)
     return WebhookNotifier(
-        None,
+        url if use_webhook else None,
         local_path=getattr(config, "file_path", DEFAULT_ALERTS_PATH),
         desktop_toast=getattr(config, "desktop_toast", True),
         toast_fn=toast_fn,
