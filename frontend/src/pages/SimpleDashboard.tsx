@@ -4,13 +4,8 @@ import { api } from "../api";
 import { DispatchButton } from "../components/Controls";
 import { Sparkline, useClock } from "../components/Sparkline";
 import { AnimatedNumber } from "../components/AnimatedNumber";
-import { MarketPulse } from "../components/MarketPulse";
-import { TradeRange } from "../components/TradeRange";
 import { Onboarding } from "../components/Onboarding";
-import { PromotionCard } from "../components/PromotionCard";
-import { PositionRiskLine } from "../components/PositionRiskLine";
-import { dominantRejection, plainReason, unblockHint } from "../reasons";
-import type { Candle } from "../types";
+import { plainReason, unblockHint } from "../reasons";
 import { useUiMode } from "../mode";
 import { useStore } from "../store";
 import { formatDateTime, formatValue, marketFreshness, sideLabel, toFinite } from "../utils";
@@ -141,10 +136,6 @@ export function SimpleDashboard() {
   const [trades, setTrades] = useState<Trade[]>([]);
   const [tradesLoaded, setTradesLoaded] = useState(false);
   const [tradesError, setTradesError] = useState(false);
-  const [pulse, setPulse] = useState<Candle[]>([]);
-  const [pulseLoaded, setPulseLoaded] = useState(false);
-  const [pulseError, setPulseError] = useState(false);
-  const liveBar = snapshot?.data.last_bar_ts ?? null;
   const now = useClock(15_000);
 
   useEffect(() => {
@@ -165,26 +156,6 @@ export function SimpleDashboard() {
     };
   }, [snapshot?.risk.daily_trades]);
 
-  useEffect(() => {
-    let alive = true;
-    api
-      .chart("5m", 120)
-      .then((payload) => {
-        if (!alive) return;
-        setPulse(payload.candles as Candle[]);
-        setPulseLoaded(true);
-        setPulseError(false);
-      })
-      .catch(() => {
-        if (alive) setPulseError(true);
-      });
-    return () => {
-      alive = false;
-    };
-    // Solo cambia con una vela nueva: depender del snapshot entero pedía el
-    // mismo gráfico una vez por mensaje del motor.
-  }, [liveBar]);
-
   if (!snapshot) {
     return (
       <div className="page" aria-busy="true" aria-label="Cargando estado del motor">
@@ -204,8 +175,6 @@ export function SimpleDashboard() {
 
   const { risk, position, quotes, session, status } = snapshot;
   const dayTrades = tradesSince(trades, session.open_ts);
-  // La lista pide 200: si vienen todas, puede haber más detrás y se dice.
-  const truncated = trades.length >= 200;
   const stats = snapshot.stats as { equity?: { equity: number }[] };
   const equitySeries = (stats.equity ?? []).map((point) => point.equity);
   const capital = risk.equity - risk.daily_pnl || risk.equity;
@@ -221,6 +190,10 @@ export function SimpleDashboard() {
   // Un bot «trabajando» con un feed parado no está trabajando: la frescura de
   // la última vela se dice al lado del titular, no escondida en la consola.
   const fresh = marketFreshness(snapshot.data.last_bar_ts, now.getTime());
+  const live = status === "running" && fresh.tone === "live";
+  const lastBarLabel = snapshot.data.last_bar_ts
+    ? new Date(snapshot.data.last_bar_ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : "sin vela";
   const blocked = Boolean(risk.blocked || risk.block_reason);
   // «Bloqueado» por tener una posición abierta no es esperar: es gestionarla.
   // Con el stop y el objetivo puestos, el bot sigue trabajando en esa venta.
@@ -262,15 +235,6 @@ export function SimpleDashboard() {
   // posición abierta no hay nada que explicar que no diga el titular.
   const reason = risk.block_reason && !managing ? plainReason(risk.block_reason, reasonContext) : null;
   const unlock = risk.block_reason && !managing ? unblockHint(risk.block_reason, reasonContext) : null;
-  const topRejection = dominantRejection(snapshot.strategy.rejections);
-  // «Gana más o menos lo mismo» solo es cierto si el objetivo está a 1 R; se
-  // mide la distancia real y se calla cuando no hay objetivo declarado.
-  const riskPerUnit = position ? Math.abs(position.entry_price - position.stop_price) : 0;
-  const rewardPerUnit =
-    position && position.target_price !== null
-      ? Math.abs(position.target_price - position.entry_price)
-      : null;
-  const rewardRatio = riskPerUnit > 0 && rewardPerUnit !== null ? rewardPerUnit / riskPerUnit : null;
   const initialCapital = risk.limits.initial_capital ?? null;
   // El muro sale del capital inicial (lo que hace el motor); la equidad del
   // día solo es el último respaldo si el snapshot no trae ninguna de las dos.
@@ -297,10 +261,13 @@ export function SimpleDashboard() {
   return (
     <div className="page simple">
       <Onboarding />
-      <section className={`simple-hero state-${blind ? "waiting" : state}`} data-simple-hero>
-        <span className="hero-sheen" aria-hidden="true" />
+      <section
+        className={`simple-hero state-${blind ? "waiting" : state}`}
+        data-simple-hero
+        data-live={live ? "true" : "false"}
+      >
         <span className="simple-led" aria-hidden="true" />
-        <div>
+        <div className="hero-copy">
           <span
             className={`fresh-chip fresh-${fresh.tone}`}
             title="Antigüedad de la última vela recibida del mercado"
@@ -312,21 +279,9 @@ export function SimpleDashboard() {
           <p>{explanation}</p>
           {reason ? <p className="simple-reason">{reason}</p> : null}
           {unlock ? <p className="simple-unlock">{unlock}</p> : null}
-          {state === "waiting" && topRejection ? (
-            <p className="simple-hint" data-top-rejection>
-              {reason && topRejection.code === risk.block_reason
-                ? `Ha descartado ${topRejection.count} ${topRejection.count === 1 ? "señal" : "señales"} por este motivo desde que arrancó.`
-                : `Lo que más le frena: ${plainReason(topRejection.code)} (${topRejection.count} ${
-                    topRejection.count === 1 ? "vez" : "veces"
-                  }).`}
-            </p>
-          ) : null}
-        </div>
-        <div className="simple-hero-side">
-          <div className="hero-core" aria-hidden="true" data-hero-core>
-            <span className="hero-core-ring" />
-            <span className="hero-core-ring" />
-            <span className="hero-core-dot" />
+          <div className="simple-hint">
+            {primarySymbol ?? "—"} · {price !== null ? <LivePrice price={price} /> : "sin precio"} ·{" "}
+            última vela {lastBarLabel}
           </div>
           <div className="simple-hero-actions">
             {status === "running" ? null : <DispatchButton action="start" label="Reanudar" />}
@@ -410,20 +365,13 @@ export function SimpleDashboard() {
                     ? "Ahora mismo va a la par: ni gana ni pierde."
                     : `${position.unrealized > 0 ? "ganando" : "perdiendo"} ${money(Math.abs(position.unrealized))} ahora mismo`}
               </span>
-              <TradeRange
-                side={position.side}
-                entry={position.entry_price}
-                stop={position.stop_price}
-                target={position.target_price}
-                price={price}
-              />
-              <PositionRiskLine
-                openRisk={risk.open_risk}
-                equity={risk.equity}
-                configuredPct={risk.limits.risk_per_trade_pct}
-                className="simple-hint"
-              />
-              <span className="simple-hint">{positionOutlook(risk.open_risk, rewardRatio)}</span>
+              <span className="simple-hint">
+                Entró a {formatValue(position.entry_price, "price")} · stop{" "}
+                {formatValue(position.stop_price, "price")}
+                {position.target_price !== null
+                  ? ` · objetivo ${formatValue(position.target_price, "price")}`
+                  : ""}
+              </span>
             </>
           ) : (
             <>
@@ -434,22 +382,6 @@ export function SimpleDashboard() {
           )}
         </article>
       </div>
-
-      <PromotionCard promotion={snapshot.promotion ?? null} compact />
-
-      <section className="card simple-pulse">
-        <header className="card-header">
-          <h3>El precio, en corto</h3>
-          <span className="muted small">puntos de 5 min · toca la línea</span>
-        </header>
-        {pulseError && pulse.length === 0 ? (
-          <p className="empty tone-warn">
-            No se pudo cargar la línea de precio ahora mismo. Se reintenta sola en cada vela.
-          </p>
-        ) : (
-          <MarketPulse candles={pulse} height={110} loading={!pulseLoaded && !pulseError} />
-        )}
-      </section>
 
       <section className="card simple-history">
         <header className="card-header">
@@ -487,7 +419,7 @@ export function SimpleDashboard() {
           </p>
         ) : (
           <ul className="simple-list">
-            {trades.map((trade) => {
+            {trades.slice(0, 5).map((trade) => {
               const pnl = toFinite(trade.pnl_net);
               const measured = pnl !== null;
               const side =
@@ -524,18 +456,13 @@ export function SimpleDashboard() {
             </p>
           )
         ) : null}
-        {truncated ? (
-          <p className="muted small">
-            Aquí solo se ven las 200 más recientes; en Historial puedes acotar por fechas.
-          </p>
-        ) : null}
         <footer className="simple-footer">
           <button type="button" className="btn btn-ghost" onClick={() => setMode("advanced")}>
             Ver todo (modo avanzado)
           </button>
           <span className="muted small">
-            Aquí no hay métricas de la estrategia ni R: solo el resultado, la puerta de
-            promoción y por qué cerró. El bot opera en papel cuando lo reanudas.
+            Aquí solo ves el resultado y por qué cerró. El bot opera en papel cuando lo
+            reanudas.
           </span>
         </footer>
       </section>
