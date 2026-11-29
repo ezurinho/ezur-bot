@@ -188,6 +188,10 @@ emergencia, límite de pérdida, rechazo repetido, caída de entrega). Además s
   avisó del problema**. Una línea base degradada al arrancar no genera un aviso
   falso de recuperación. No se repite el mismo estado en cada vuelta del
   watchdog.
+- **Rechazo por datos viejos en el backfill**: una vela anterior al arranque
+  sigue bloqueando y contando la señal, pero se registra como `info` y no se
+  envía al canal de alertas. Un `stale_data` con una vela posterior al arranque
+  sí avisa como `warn`.
 - **Watchdog del proceso** (`category="system"`): primer fallo de `/api/ready`,
   reinicio, recuperación, fallo tras el reinicio y posible crash loop. El
   watchdog usa el mismo canal local; si las alertas están apagadas, solo queda
