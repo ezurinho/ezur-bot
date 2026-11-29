@@ -158,6 +158,9 @@ class TradingEngine:
         # Calidad de la que sí se avisó. La primera lectura solo fija la línea
         # base: una recuperación de esa lectura no es un aviso real.
         self._feed_alerted_quality: str | None = None
+        # Frontera de la corrida: las velas anteriores son backfill de arranque,
+        # no datos vivos que deban generar una alerta operativa.
+        self._run_started_at: datetime | None = None
         # Última sesión que el motor ha resuelto. Se persiste para poder cerrar
         # su resumen si el cambio de sesión ocurrió con el motor detenido.
         self._last_known_session: SessionInfo | None = None
@@ -263,6 +266,7 @@ class TradingEngine:
         if self.state.block_reason == "equity_mismatch":
             self.state.block_reason = None
         self.state.status = "running"
+        self._run_started_at = now_utc()
         self._event("info", "engine", "motor iniciado", {"mode": self.mode})
         self._catch_up_daily_summary()
         self._persist()
@@ -587,6 +591,7 @@ class TradingEngine:
 
     def _start_task_unlocked(self) -> None:
         self._require_reconciled_equity()
+        self._run_started_at = now_utc()
         # Cada consumidor empieza con historia vacía: un replay o backfill no
         # duplica velas que ya estaban en el chart.
         self._bars = {symbol: [] for symbol in self.settings.instruments.symbols}
@@ -1114,10 +1119,20 @@ class TradingEngine:
         """Señales rechazadas en toda la corrida, por código de riesgo."""
         return dict(self._rejection_totals)
 
+    def _is_startup_backfill(self, when: datetime) -> bool:
+        """¿La vela es historia del arranque, anterior a esta corrida?"""
+        if self._run_started_at is None:
+            return False
+        if self.mode not in {"paper", "live"} or self.state.provider not in {"okx", "live"}:
+            return False
+        return _aware(when) < _aware(self._run_started_at)
+
     def _note_rejection(self, code: str, message: str, when: datetime) -> None:
         """Cuenta cada rechazo y registra el primero más uno por ventana.
 
-        Una estrategia que dispara en cada vela no debe enterrar la consola.
+        Una estrategia que dispara en cada vela no debe enterrar la consola. Un
+        rechazo por datos viejos de backfill sigue contando y bloqueando, pero
+        se guarda como información: no es un problema operativo del feed vivo.
         """
         entry = self._rejections.setdefault(
             code, {"count": 0, "last": None, "message": message}
@@ -1131,11 +1146,16 @@ class TradingEngine:
         if not first and (when - last).total_seconds() < REJECTION_LOG_INTERVAL_S:
             return
         entry["last"] = when
+        startup = code == "stale_data" and self._is_startup_backfill(when)
+        meta = {"code": code, "count": entry["count"]}
+        if startup:
+            meta["startup_backfill"] = True
         self._event(
-            "warn" if first else "info",
+            "info" if startup or not first else "warn",
             "risk",
             f"señal rechazada: {message}",
-            {"code": code, "count": entry["count"]},
+            meta,
+            notify=not startup,
         )
 
     def _maybe_close_at_session_end(self, tick: Tick) -> None:
