@@ -137,7 +137,18 @@ banco de pruebas con precios de verdad, no una recomendación.
 
 Si el bot corre en otra máquina o de noche, la pantalla no avisa. Un webhook
 recibe un JSON por cada evento de nivel `warn` o `error` (parada de emergencia,
-límite de pérdida, rechazo repetido, caída de entrega).
+límite de pérdida, rechazo repetido, caída de entrega). Además, con el webhook
+activo se envían siempre dos avisos operativos de nivel `info`:
+
+- **Apertura y cierre de posición**, con símbolo, lado, unidades, precio, stop,
+  objetivo, motivo de salida y P&L neto.
+- **Resumen diario**, al cambiar de sesión (00:00 UTC en el perfil `okx`), con
+  operaciones cerradas, ganadoras, perdedoras, P&L, equity, posición abierta y
+  el siguiente paso.
+
+Estos dos avisos no dependen de `min_level`; se apagan por separado con
+`alerts.position_events=false` y `alerts.daily_summary=false`. El resumen se
+marca en la base por sesión, así que un reinicio no lo repite.
 
 ```pwsh
 $env:EZUR_ALERT_WEBHOOK_URL = "https://hooks.example.com/term"
@@ -149,7 +160,9 @@ Reglas que aplica el notificador:
 
 | Regla | Comportamiento |
 |---|---|
-| Nivel mínimo | `warn` por defecto; `error` para recibir solo lo grave |
+| Nivel mínimo | `warn` por defecto; `error` para recibir solo lo grave. Las aperturas/cierres y el resumen diario son explícitos y no se filtran |
+| Posiciones | `position_events=true` por defecto: un aviso al abrir y otro al cerrar |
+| Resumen diario | `daily_summary=true` por defecto: una vez por sesión, al pasar a la siguiente |
 | Duplicados | El mismo mensaje se envía una vez cada 60 s |
 | Cola | 256 alertas; si se llena, se descartan y se cuentan |
 | Fallos | 3 intentos con espera creciente; luego cuenta y deja un evento en la consola |
