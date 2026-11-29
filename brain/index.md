@@ -1,6 +1,6 @@
 # Brain Index
 
-_Auto-generated. Last updated 2026-11-29T05:18:19.562Z._
+_Auto-generated. Last updated 2026-11-29T21:00:23.772Z._
 
 - [afk-automation](pages/afk-automation.md) — category: decision | tags: [afk, automation, watchdog, paper] | - AFK significa **paper desatendido**.
 - [alerts-canal-local](pages/alerts-canal-local.md) — category: decision | tags: [alertas, notifier, paper, okx] | - Con alertas activas, el archivo local `data/alerts.jsonl` recibe siempre una línea JSON y, en Windows, un globo lanzado con PowerShell. No
@@ -13,6 +13,7 @@ _Auto-generated. Last updated 2026-11-29T05:18:19.562Z._
 - [deadman-heartbeat](pages/deadman-heartbeat.md) — category: decision | tags: [alertas, deadman, watchdog, monitor] | - El latido lo envía **el watchdog**, no el servidor: si se cae el equipo, la red o el propio vigilante, dejan de llegar pings y el servicio
 - [lab-2025-completo](pages/lab-2025-completo.md) — category: decision | tags: [laboratorio, backtest, 2025] | El backtest 2025 completo no falta: `data/research/promotion/profile-15m-2025-spot-gates.json` cubre 2025-01-01 → 2026-01-01, con 132 cierre
 - [lab-adr-0-3-t-testnet](pages/lab-adr-0-3-t-testnet.md) — category: decision | status: draft | tags: [ejecucion, testnet, nautilus, adr] | # Decisión
+- [lab-h12-audit-v2](pages/lab-h12-audit-v2.md) — category: decision | tags: [h12, auditoria, datos] | El charter H12 v2.0 quedó congelado el 2026-11-29 en `docs/AUDIT-H12-DATOS-v2.md`, SHA-256 `116a7140786a5a3260c48d8afe4a09d08cdfd2cb8cd7b20f
 - [lab-holdout-y-ensayos](pages/lab-holdout-y-ensayos.md) — category: decision | tags: [laboratorio, holdout, dsr] | El holdout 2026-12-01/2027-05-31 está sellado: no se abre para explorar, sólo para el contraste final ya pre-registrado. Toda familia se pre
 - [lab-neto-compuesto](pages/lab-neto-compuesto.md) — category: decision | tags: [laboratorio, metricas, funding] | El neto de una familia es la curva de capital diaria compuesta: `(1 + daily).prod() - 1`, multiplicada por 25.000 USD. La suma de patas (pre
 - [paper-gate](pages/paper-gate.md) — category: decision | tags: [paper, okx, gate, evidencia] | - La puerta paper es distinta de la promoción G5: mide si la muestra del paper ya permite juzgar; no cambia el riesgo ni autoriza LIVE.
