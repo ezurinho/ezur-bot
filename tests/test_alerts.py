@@ -753,3 +753,27 @@ def test_las_transiciones_del_feed_avisan_una_sola_vez(tmp_path: Path, monkeypat
     finally:
         notifier.close()
         store.close()
+
+
+def test_una_linea_base_degradada_no_genera_un_falso_aviso_de_recuperacion(
+    tmp_path: Path, monkeypatch
+):
+    capture = Capture()
+    notifier = _notifier(capture)
+    store = Store(tmp_path / "feed-baseline.db")
+    engine = TradingEngine(
+        Settings(), store, feed=None, strategy=NullStrategy(), notifier=notifier
+    )
+    now = datetime(2026, 1, 15, 12, 0, tzinfo=timezone.utc)
+    monkeypatch.setattr("server.engine.now_utc", lambda: now)
+    engine.state.provider = "okx"
+    engine.state.last_bar_ts = now - timedelta(minutes=5)
+    try:
+        engine._check_live_freshness()  # línea base degradada: no avisa
+        engine.state.last_bar_ts = now
+        engine._check_live_freshness()  # recuperación no anunciada: no avisa
+        _drain(notifier)
+        assert capture.sent == []
+    finally:
+        notifier.close()
+        store.close()
