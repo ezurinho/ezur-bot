@@ -222,10 +222,17 @@ export function ConfigPage() {
     setTesting(true);
     try {
       const result = await api.alertsTest();
+      const partial = result.sent && Boolean(result.reason);
       push({
-        title: result.sent ? "Alerta de prueba entregada" : "La alerta no llegó",
-        detail: result.sent ? "La alerta se entregó al canal configurado." : result.reason ?? "sin motivo",
-        tone: result.sent ? "good" : "bad",
+        title: result.sent
+          ? partial
+            ? "Alerta entregada parcialmente"
+            : "Alerta de prueba entregada"
+          : "La alerta no llegó",
+        detail:
+          result.reason ??
+          (result.sent ? "La alerta se entregó a todos los canales activos." : "sin motivo"),
+        tone: result.sent ? (partial ? "warn" : "good") : "bad",
       });
       const refreshed = await api.alerts();
       setAlerts(refreshed);
@@ -706,7 +713,9 @@ export function ConfigPage() {
                   kv(
                     "Canal",
                     alerts.enabled
-                      ? alerts.channel === "file"
+                      ? alerts.channel === "dual"
+                        ? `archivo local · ${alerts.file_path ?? "data/alerts.jsonl"} + webhook`
+                        : alerts.channel === "file"
                         ? `archivo local · ${alerts.file_path ?? "data/alerts.jsonl"}`
                         : "webhook"
                       : alerts.reason ?? "sin configurar",
