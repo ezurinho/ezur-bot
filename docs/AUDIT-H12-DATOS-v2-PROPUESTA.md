@@ -6,6 +6,9 @@ de ensayo y no modifica el charter v1.0 (`docs/AUDIT-H12-DATOS.md`). No toca
 `docs/TRIALS.md`.
 **Revisión 2026-11-29:** cierra la aritmética de fills de G6-E (§5.1); se
 elimina el tramo de 5-9 eventos y el GO CONDICIONAL.
+**Pre-flight 2026-11-29:** ejecutado sobre los 30 días existentes; deja en
+evidencia que el venue heredado y el presupuesto de 250 € no se sostienen. Ver
+§1.1.
 **Familia:** H12 — liquidez pasiva en cascadas de liquidación forzada.
 **Holdout:** 2026-12-01/2027-05-31, sellado. Esta propuesta no lo usa.
 
@@ -53,6 +56,45 @@ economía de 25 M**. La v2.0 no puede usar los 5 clusters de 10 M como prueba de
 que los eventos grandes pagan, ni puede exigir 30 clusters de 25 M para
 empezar a mirar.
 
+### 1.1 Pre-flight 2026-11-29 (gratis, sin comprar datos)
+
+Se ejecutaron tres checks sobre el CSV de 30 días. El detalle está en
+`docs/H12-CHECKS-GRATIS.md`.
+
+**Paridad de venue.** Solo Binance cruza el suelo de 10 M:
+
+| Venue | Minutos-disparo | Clusters brutos | Efectivos | 25 M | Máximo 5 min |
+|---|---:|---:|---:|---:|---:|
+| Binance | 8 | 5 | 4 | 1 | 26,78 M |
+| Bybit | 0 | 0 | 0 | 0 | 8,40 M |
+| OKX | 0 | 0 | 0 | 0 | 4,43 M |
+
+El venue del v1.0, Bybit, tiene **cero** eventos en la muestra. La v2.0 no
+puede heredar «venue Bybit» sin resolver esta contradicción.
+
+**25 M ajustado.** El único evento es Binance ETH 2026-07-15 12:53: 26,78 M en
+bruto. Con los ratios del cross-check (0,807 ETH; 0,855 total; 0,949 ventana)
+queda en **21,61-25,41 M**: atraviesa el umbral. A 20 M hay 1 evento; a 25 M, 1;
+a 30 M, 0. No hay otro evento distinto del de 26,78 M entre 20 y 30 M.
+
+**Gates 10/20.** Con 1 evento cada 30 días (12,17/año), P(≥10 eventos)=0,772.
+Con 10 eventos y 50 % de fill, P(≥20 fills)=0,563; la mediana es 20 y el
+percentil 5 es **15**. La probabilidad conjunta es **0,686** con fill del 50 %,
+0,468 con 40 % y 0,173 con 30 %. Si el evento de 25 M no sobrevive al ajuste,
+es 0. El gate de 20 fills es la mediana, no un suelo conservador: un modelo
+correcto lo falla el 43,7 % de las veces.
+
+**Presupuesto.** CryptoStruct: 250 € = 375 días-instrumento; BTC 12 m = 365;
+BTC+ETH 12 m = 730 = 500 €. El único evento de 25 M es ETH; BTC-only no tiene
+prior de 25 M. El mínimo viable para la v2.0 son 500 €; 250 € solo cubre BTC 12
+m o BTC+ETH 6 m, y ambos probablemente fallan.
+
+**Consecuencia:** la v2.0 queda lista para congelar solo después de decidir
+(a) venue Binance o Bybit, (b) 500 € para BTC+ETH 12 m o un alcance menor, y
+(c) si el 26,78 M se confirma con una tercera fuente. La recomendación es
+Binance primario, 500 € y confirmación del evento; el 20 de fills se mantiene
+solo si se declara el riesgo de falso negativo.
+
 ## 2. Definición de 10 M y 25 M en esta propuesta
 
 - **10 M:** notional liquidado en la ventana de 5 minutos, el mismo suelo del
@@ -69,9 +111,11 @@ empezar a mirar.
 ## 3. Qué no cambia respecto al v1.0
 
 El v1.0 sigue siendo la versión congelada. La v2.0 propuesta hereda, sin
-tocarlas:
+tocarlas, salvo la decisión de venue que el pre-flight bloquea:
 
-- venue Bybit USDT perpetual, BTCUSDT y ETHUSDT;
+- venue: **pendiente de decisión**. El v1.0 fija Bybit USDT perpetual, pero el
+  pre-flight (§1.1) solo encuentra eventos en Binance; Bybit y OKX tienen cero
+  a 10 M en la muestra. No se puede congelar «Bybit» sin resolverlo;
 - ventana de 12 meses, sin holdout;
 - trigger de 1 min ≥5 M, 5 min ≥10 M, ≥5 registros y separación de 30 min;
 - sonda de 4 órdenes post-only de 3.125 USD a 0/2,5/5/10 pb, cancelación a 60 s;
@@ -82,7 +126,8 @@ tocarlas:
 
 Lo único que cambia es la separación de **G4** y **G6** en **G4-F** y **G6-E**,
 y la supresión del pase condicional: la v2.0 solo admite GO o NO GO. No se
-relaja ningún otro gate.
+relaja ningún otro gate. El pre-flight no cambia los gates, pero bloquea la
+herencia del venue: la evidencia de 30 días solo existe en Binance.
 
 | Pregunta | v1.0 | v2.0 propuesta |
 |---|---|---|
@@ -113,6 +158,10 @@ vez como clusters de 10 M: son el mismo cluster con una etiqueta mayor.
 | Órdenes potenciales | ≥200 (4 por cluster bruto; 50 × 4) |
 | Ventanas de control | 20 |
 
+**El conteo es del venue elegido.** En la muestra de 30 días, Binance tiene 8
+minutos-disparo, 5 clusters brutos y 4 efectivos; Bybit y OKX tienen 0. G4-F no
+se puede evaluar «en general»: se evalúa sobre el venue que se congele.
+
 **Qué autoriza:** solo el paso al siguiente tramo de datos (L2 de las ventanas
 de evento) y la evaluación económica. **No autoriza GO.**
 **Qué no hace:** no mide capacidad, coste, markout ni P&L; no dice que la
@@ -127,6 +176,11 @@ y aguanta el escenario adverso?
 notional liquidado en 5 min es ≥25 M. Se aplican la misma separación de 30 min
 y la misma deduplicación; un evento de 25 M no se cuenta dos veces. Se usan
 **todos** los eventos de 25 M de la ventana, no el mejor.
+
+**Pre-flight del 25 M.** El único evento de la muestra es Binance ETH
+2026-07-15 12:53: 26,78 M bruto, **21,61-25,41 M** ajustado por el sesgo del
+colector. A 20 M hay 1 evento, a 25 M 1, a 30 M 0. La tasa observada es 1/30
+días; la simulación de los gates está en §1.1 y en `docs/H12-CHECKS-GRATIS.md`.
 
 ### 5.1 Evidencia mínima
 
@@ -153,6 +207,11 @@ conservador. Por eso el suelo se expresa por evento y no como un absoluto:
   de una sola cascada.
 - **No hay tramo de 5-9 eventos ni GO CONDICIONAL.** Menos de 10 eventos o
   menos de 20 fills es **NO EVALUABLE → NO GO**, no un pase parcial.
+
+**Riesgo de falso negativo (pre-flight).** Con la tasa observada y fill del
+50 %, la probabilidad conjunta de pasar 10 eventos y 20 fills es **0,686**; con
+fill del 40 %, 0,468. El 20 es la mediana de Binomial(40; 0,5), no un percentil
+conservador; el percentil 5 es **15**. Mantener 20 exige declarar ese riesgo.
 
 Los 100 fills de G5 se siguen midiendo sobre la muestra completa de 10 M.
 
@@ -240,13 +299,23 @@ definitivo hay que confirmar:
 
 1. **Qué significa 25 M.** La propuesta asume notional liquidado a 5 min. Si se
    quiere 25 M de posición, hay que cambiar la sonda y el modelo de impacto; no
-   es esta propuesta.
+   es esta propuesta. **Robustez:** el único evento de la muestra queda en
+   21,61-25,41 M tras el ajuste; hace falta una tercera fuente para 2026-07-15.
+   Si no se confirma, el conteo de 25 M de la muestra es 0.
 2. **Mínimos de G6-E.** 10 eventos, ≥20 fills (2 por evento de media) y ≥2
-   eventos por dirección. No hay tramo de 5-9 eventos ni GO CONDICIONAL. Si se
-   prefieren otros mínimos, se fijan antes de medir.
+   eventos por dirección. No hay tramo de 5-9 eventos ni GO CONDICIONAL.
+   **Pre-flight:** con la tasa observada y fill del 50 %, P(conjunta)=0,686;
+   con 40 %, 0,468; el 20 es la mediana y el percentil 5 es 15. Decidir si se
+   mantiene 20 (declarando el riesgo) o se baja a 15 / cobertura por evento.
 3. **Calibración.** Si G6-E usa el modelo calibrado en la muestra de 10 M o
    exige una calibración propia en los eventos de 25 M. La opción conservadora
    es usar el modelo de 10 M y declarar la extrapolación.
+4. **Venue.** Binance (único con eventos en la muestra) o Bybit (v1.0, cero
+   eventos en 30 días). Binance señal + Bybit ejecución es otra hipótesis.
+5. **Presupuesto y alcance.** 500 € para BTC+ETH 12 m es el mínimo viable;
+   250 € solo cubre BTC 12 m o BTC+ETH 6 m, y ambos probablemente fallan.
+6. **Confirmación del evento de 25 M.** Tercera fuente para 2026-07-15; sin
+   ella, el 26,78 M no se usa como ancla de calibración.
 
 **Cerrado en esta revisión:** el mínimo absoluto de 30 fills y el tramo de 5-9
 eventos. Con 4 órdenes por evento, 5 eventos producen como máximo 20 órdenes
@@ -258,11 +327,14 @@ concede pase condicional.
 
 Si la propuesta se aprueba:
 
-1. Se crea un fichero separado, `docs/AUDIT-H12-DATOS-v2.md`, con el texto
+1. Se congelan el pre-flight y sus decisiones: venue, presupuesto y
+   confirmación del 25 M. El fichero definitivo cita el SHA-256 de
+   `docs/H12-CHECKS-GRATIS.md` y de `scripts/h12_free_checks.py`.
+2. Se crea un fichero separado, `docs/AUDIT-H12-DATOS-v2.md`, con el texto
    completo de la v2.0.
-2. Se calcula su SHA-256 y se publica en el commit, igual que el v1.0.
-3. El v1.0 **no se edita**. Queda como la versión histórica congelada.
-4. Solo después de que el audit pase G4-F y G6-E se escribe un pre-registro
+3. Se calcula su SHA-256 y se publica en el commit, igual que el v1.0.
+4. El v1.0 **no se edita**. Queda como la versión histórica congelada.
+5. Solo después de que el audit pase G4-F y G6-E se escribe un pre-registro
    separado. Ese pre-registro sí tocaría `TRIALS.md`; esta propuesta no.
 
 ## 11. Referencias
@@ -272,5 +344,7 @@ Si la propuesta se aprueba:
   descriptiva.
 - `docs/H12-CROSSCHECK-TARDIS.md` — cross-check del colector; 10 M sí, 25 M no
   en el día solapado.
+- `docs/H12-CHECKS-GRATIS.md` — paridad de venue, 25 M ajustado y simulación de
+  los gates 10/20; pre-flight del 2026-11-29.
 - `docs/PLAN-2027.md` — regla 10 y presupuesto.
 - `docs/TRIALS.md` — registro de ensayos; no se modifica.
