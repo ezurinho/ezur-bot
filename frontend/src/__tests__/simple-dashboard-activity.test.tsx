@@ -131,7 +131,7 @@ beforeEach(() => {
 });
 
 describe("cierres en la vista básica", () => {
-  it("deja solo estado, dinero, posición y cierres", async () => {
+  it("deja estado, dinero, posición, cerebro y cierres", async () => {
     const { container } = render(
       <UiModeProvider>
         <ToastProvider>
@@ -155,6 +155,8 @@ describe("cierres en la vista básica", () => {
     expect(screen.queryByLabelText("Cómo funciona")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Evolución del dinero")).not.toBeInTheDocument();
     expect(container.querySelector(".simple-bar")).toBeNull();
+    expect(container.querySelector("[data-decision-network]")).not.toBeNull();
+    expect(screen.getByText("córtex de decisión")).toBeInTheDocument();
   });
 
   it("singulariza el KPI cuando hay un solo cierre", () => {
