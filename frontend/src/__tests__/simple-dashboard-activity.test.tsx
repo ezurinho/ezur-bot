@@ -21,7 +21,7 @@ vi.mock("../api", () => ({ api }));
 
 import { UiModeProvider } from "../mode";
 import { ToastProvider } from "../toast";
-import { SimpleDashboard, closedTodayLabel } from "../pages/SimpleDashboard";
+import { SimpleDashboard, closedTodayLabel, nextOperationLabel } from "../pages/SimpleDashboard";
 
 function snapshot(): SnapshotData {
   return {
@@ -146,6 +146,9 @@ describe("cierres en la vista básica", () => {
 
     expect(screen.getByText(/0 operaciones cerradas hoy/)).toBeInTheDocument();
     expect(screen.getByText(/1 en curso/)).toBeInTheDocument();
+    expect(container.querySelector("[data-next-step]")?.textContent).toContain(
+      "Falta que cierre la posición abierta.",
+    );
     expect(screen.getByRole("heading", { name: "Últimos cierres" })).toBeInTheDocument();
     expect(container.querySelector("[data-open-activity]")).toBeNull();
     expect(screen.queryByText("Cerradas")).not.toBeInTheDocument();
@@ -157,5 +160,17 @@ describe("cierres en la vista básica", () => {
   it("singulariza el KPI cuando hay un solo cierre", () => {
     expect(closedTodayLabel(0)).toBe("0 operaciones cerradas hoy");
     expect(closedTodayLabel(1)).toBe("1 operación cerrada hoy");
+  });
+
+  it("dice qué falta para la próxima operación sin métricas", () => {
+    expect(nextOperationLabel({ hasPosition: true, hasPending: false })).toBe(
+      "Falta que cierre la posición abierta.",
+    );
+    expect(nextOperationLabel({ hasPosition: false, hasPending: true })).toBe(
+      "Falta la próxima vela para ejecutar la entrada.",
+    );
+    expect(nextOperationLabel({ hasPosition: false, hasPending: false })).toBe(
+      "Falta un cruce para la próxima entrada.",
+    );
   });
 });
