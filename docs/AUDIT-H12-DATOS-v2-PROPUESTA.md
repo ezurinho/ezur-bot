@@ -301,7 +301,11 @@ definitivo hay que confirmar:
    quiere 25 M de posición, hay que cambiar la sonda y el modelo de impacto; no
    es esta propuesta. **Robustez:** el único evento de la muestra queda en
    21,61-25,41 M tras el ajuste; hace falta una tercera fuente para 2026-07-15.
-   Si no se confirma, el conteo de 25 M de la muestra es 0.
+   Sin confirmación, el conteo de 25 M **no es 0: queda indeterminado entre 0 y
+   1**. Solo es 0 si se aplica la corrección diaria de ETH (0,807 → 21,61 M);
+   con el ratio total (0,855 → 22,90 M) o el de la ventana (0,949 → 25,41 M)
+   sigue siendo 1. Por eso no se usa como ancla hasta que la tercera fuente
+   fije el valor.
 2. **Mínimos de G6-E.** 10 eventos, ≥20 fills (2 por evento de media) y ≥2
    eventos por dirección. No hay tramo de 5-9 eventos ni GO CONDICIONAL.
    **Pre-flight:** con la tasa observada y fill del 50 %, P(conjunta)=0,686;
