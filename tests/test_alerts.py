@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -185,11 +186,62 @@ def test_invalid_min_level_is_rejected():
 # --- wiring ---------------------------------------------------------------
 def test_build_notifier_honours_the_config_and_the_env_override():
     assert build_notifier(AlertsConfig()) is None
-    assert build_notifier(AlertsConfig(enabled=True)) is None
     from_config = build_notifier(AlertsConfig(enabled=True, webhook_url="http://a.test"))
     assert from_config is not None and from_config.url == "http://a.test"
+    assert from_config.channel == "webhook"
     from_env = build_notifier(AlertsConfig(), url_override="http://b.test")
     assert from_env is not None and from_env.url == "http://b.test"
+
+
+def test_enabled_without_url_falls_back_to_the_local_file(tmp_path: Path):
+    path = tmp_path / "alerts.jsonl"
+    notifier = build_notifier(
+        AlertsConfig(enabled=True, file_path=str(path), desktop_toast=False)
+    )
+    assert notifier is not None
+    assert notifier.enabled is True
+    assert notifier.channel == "file"
+    assert notifier.url is None
+    try:
+        assert notifier.enqueue(
+            "info", "position", "Posición abierta: BTC largo", force=True
+        ) is True
+        _drain(notifier)
+        records = [
+            json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
+        ]
+        assert records[0]["message"] == "Posición abierta: BTC largo"
+        assert records[0]["source"] == "ezur"
+        assert records[0]["ts_iso"].endswith("+00:00")
+    finally:
+        notifier.close()
+
+
+def test_forced_webhook_without_url_does_not_pretend_to_work():
+    assert build_notifier(AlertsConfig(enabled=True, channel="webhook")) is None
+
+
+def test_a_broken_desktop_toast_does_not_lose_the_file(tmp_path: Path):
+    path = tmp_path / "alerts.jsonl"
+
+    def boom(title: str, message: str) -> None:
+        raise OSError("sin sesión interactiva")
+
+    notifier = WebhookNotifier(
+        None,
+        local_path=path,
+        desktop_toast=True,
+        toast_fn=boom,
+        dedupe_window_s=0.0,
+        retry_backoff_s=0.0,
+    )
+    try:
+        assert notifier.enqueue("error", "risk", "parada de emergencia", force=True)
+        _drain(notifier)
+        assert notifier.stats["sent"] == 1
+        assert "parada de emergencia" in path.read_text(encoding="utf-8")
+    finally:
+        notifier.close()
 
 
 def test_engine_forwarded_events_reach_the_notifier(tmp_path: Path):
@@ -221,6 +273,34 @@ def test_alerts_endpoint_says_off_and_explains_why(tmp_path: Path):
     assert body["enabled"] is False
     assert body["config_enabled"] is False
     assert "webhook" in body["reason"]
+
+
+def test_alerts_test_endpoint_delivers_to_the_local_file(tmp_path: Path):
+    path = tmp_path / "alerts.jsonl"
+    config = tmp_path / "config.json"
+    config.write_text(
+        Settings(
+            auto_start=False,
+            alerts=AlertsConfig(
+                enabled=True, file_path=str(path), desktop_toast=False
+            ),
+        ).model_dump_json(),
+        encoding="utf-8",
+    )
+    app = create_app(config_path=config, db_path=tmp_path / "local.db")
+
+    with TestClient(app) as client:
+        body = client.post("/api/alerts/test").json()
+        status = client.get("/api/alerts").json()
+
+    assert body["sent"] is True
+    assert status["enabled"] is True
+    assert status["channel"] == "file"
+    assert status["file_path"] == str(path)
+    records = [
+        json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
+    ]
+    assert records[0]["category"] == "test"
 
 
 def test_alerts_endpoint_reports_counters_when_configured(tmp_path: Path):
@@ -428,6 +508,36 @@ def test_position_open_and_close_alert_even_with_warn_threshold(tmp_path: Path):
         assert "Stop 99.00" in capture.sent[0]["message"]
         assert "Posición cerrada" in capture.sent[1]["message"]
         assert "P&L neto +10.00" in capture.sent[1]["message"]
+    finally:
+        notifier.close()
+        store.close()
+
+
+def test_backfill_going_back_a_session_does_not_send_a_summary(tmp_path: Path):
+    capture = Capture()
+    notifier = _notifier(capture)
+    store = Store(tmp_path / "backfill.db")
+    engine = TradingEngine(Settings(), store, feed=None, strategy=NullStrategy(), notifier=notifier)
+    current = SessionInfo(
+        id="2026-01-15:CRYPTO24",
+        is_open=True,
+        open_ts=datetime(2026, 1, 15, 0, 0, tzinfo=timezone.utc),
+        close_ts=datetime(2026, 1, 16, 0, 0, tzinfo=timezone.utc),
+        phase="open",
+    )
+    older = SessionInfo(
+        id="2026-01-14:CRYPTO24",
+        open_ts=datetime(2026, 1, 14, 0, 0, tzinfo=timezone.utc),
+        close_ts=datetime(2026, 1, 15, 0, 0, tzinfo=timezone.utc),
+        phase="closed",
+    )
+    engine.state.session = current
+    try:
+        engine._on_new_session(older)
+        _drain(notifier)
+
+        assert capture.sent == []
+        assert store.kv_get("daily_summary:2026-01-15:CRYPTO24") is None
     finally:
         notifier.close()
         store.close()
