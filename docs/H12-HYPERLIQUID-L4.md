@@ -208,8 +208,10 @@ sin comprar datos que resuelve el snapshot.
 - Los fills del nodo traen `liquidation.liquidatedUser`, `markPx` y `method`;
   esa es la etiqueta de liquidación sin ambigüedad.
 - Coste: infraestructura y ancho de banda, **no compra de datos**. El nodo
-  escribe ~100 GB/día de logs; filtrado a BTC/ETH y comprimido, el piloto
-  cabe en ~20-30 GB. Disco temporal ~200 GB.
+  escribe del orden de 70-100 GB/día de logs (estimación a partir del
+  inventario de Dwellir: 18,56 TB de order statuses en ~250 días ≈ 74 GB/día,
+  más book diffs y fills); filtrado a BTC/ETH y comprimido, el piloto cabe en
+  ~20-30 GB (estimación). Disco temporal ~200 GB.
 
 **Regla de decisión:** si P1 calibra el modelo (mismas tolerancias), el modelo
 se puede usar en un pre-registro con plan de calibración. Si no, se declara no
