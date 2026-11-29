@@ -652,7 +652,9 @@ class TradingEngine:
                     "execution",
                     "orden ejecutada",
                     {"symbol": event.symbol, "price": event.price, "units": event.units},
+                    notify=False,
                 )
+                self._notify_position_open()
             elif event.type == "cancel":
                 if event.reason in EXECUTION_REJECTIONS:
                     execution_rejections.append(event.reason)
@@ -1108,6 +1110,9 @@ class TradingEngine:
         self.store.kv_set("day_stats", self.state.day_stats.model_dump(mode="json"))
 
     def _on_new_session(self, session: SessionInfo) -> None:
+        previous = self.state.session
+        if previous is not None and previous.id != session.id:
+            self._send_daily_summary(previous)
         self.state.session = session
         self.state.day_stats = DayStats()
         self._rejections.clear()
@@ -1169,7 +1174,9 @@ class TradingEngine:
             "execution",
             f"operación cerrada ({trade.exit_reason})",
             {"pnl_net": trade.pnl_net, "r": trade.r_multiple},
+            notify=False,
         )
+        self._notify_position_closed(trade)
 
     # --- persistence ------------------------------------------------------
     def _load_chart_seed(self) -> None:
@@ -1485,11 +1492,161 @@ class TradingEngine:
                 await result
 
     # --- events -----------------------------------------------------------
-    def _event(self, level: str, category: str, message: str, meta: dict[str, Any] | None = None) -> None:
+    def _event(
+        self,
+        level: str,
+        category: str,
+        message: str,
+        meta: dict[str, Any] | None = None,
+        *,
+        notify: bool = True,
+    ) -> None:
         self.store.insert_event(level, category, message, meta)
         # The notifier filters by level and dedupes; it never blocks this call.
-        if self.notifier is not None:
+        # Lifecycle events pass notify=False and call their explicit alert below,
+        # so they do not depend on min_level and are not delivered twice.
+        if notify and self.notifier is not None:
             self.notifier.enqueue(level, category, message, meta)
+
+    def _notify_position_open(self) -> None:
+        if self.notifier is None or not self.settings.alerts.position_events:
+            return
+        position = self.execution.position
+        if position is None:
+            return
+        target = (
+            f"{position.target_price:.2f}"
+            if position.target_price is not None
+            else "sin objetivo"
+        )
+        self.notifier.enqueue(
+            "info",
+            "position",
+            f"Posición abierta: {position.symbol} {_side_label(position.side)} "
+            f"{position.units} u a {position.entry_price:.2f}. "
+            f"Stop {position.stop_price:.2f}; objetivo {target}.",
+            {
+                "action": "open",
+                "symbol": position.symbol,
+                "side": position.side,
+                "units": position.units,
+                "price": position.entry_price,
+                "stop": position.stop_price,
+                "target": position.target_price,
+            },
+            force=True,
+        )
+
+    def _notify_position_closed(self, trade: TradeRecord) -> None:
+        if self.notifier is None or not self.settings.alerts.position_events:
+            return
+        reasons = {
+            "stop": "stop",
+            "target": "objetivo",
+            "manual": "cierre manual",
+            "session_close": "cierre de sesión",
+            "end_of_data": "fin de datos",
+            "risk": "riesgo",
+        }
+        reason = reasons.get(trade.exit_reason, trade.exit_reason or "cierre")
+        self.notifier.enqueue(
+            "info",
+            "position",
+            f"Posición cerrada: {trade.symbol} {_side_label(trade.side)} "
+            f"{trade.units} u, salida {trade.exit_price:.2f} ({reason}). "
+            f"P&L neto {trade.pnl_net:+.2f}.",
+            {
+                "action": "close",
+                "symbol": trade.symbol,
+                "side": trade.side,
+                "units": trade.units,
+                "price": trade.exit_price,
+                "reason": trade.exit_reason,
+                "pnl_net": trade.pnl_net,
+                "r": trade.r_multiple,
+            },
+            force=True,
+        )
+
+    def _send_daily_summary(self, session: SessionInfo) -> None:
+        if self.notifier is None or not self.settings.alerts.daily_summary:
+            return
+        key = f"daily_summary:{session.id}"
+        if self.store.kv_get(key):
+            return
+        trades, wins, losses, pnl = self._session_closed_stats(session)
+        position = self.state.position
+        if trades:
+            result = (
+                f"{trades} cerradas ({wins} ganadoras, "
+                f"{losses} perdedoras), P&L {pnl:+.2f}"
+            )
+        else:
+            result = "sin operaciones cerradas"
+        if position is not None:
+            where = (
+                f"posición abierta {position.symbol} {_side_label(position.side)} "
+                f"{position.units} u"
+            )
+            following = "cerrar la posición abierta"
+        else:
+            where = "sin posición abierta"
+            pending = any(order.status == "pending" for order in self.execution.orders)
+            following = (
+                "esperar que se ejecute la orden pendiente"
+                if pending
+                else "esperar la próxima señal"
+            )
+        message = (
+            f"Resumen diario {session.id}: {result}; {where}; "
+            f"equity {self.state.equity:.2f}; siguiente: {following}."
+        )
+        accepted = self.notifier.enqueue(
+            "info",
+            "daily",
+            message,
+            {
+                "session": session.id,
+                "trades": trades,
+                "wins": wins,
+                "losses": losses,
+                "pnl": pnl,
+                "equity": self.state.equity,
+                "position": position.model_dump(mode="json") if position else None,
+            },
+            force=True,
+        )
+        if accepted:
+            self.store.kv_set(key, True)
+
+    def _session_closed_stats(self, session: SessionInfo) -> tuple[int, int, int, float]:
+        """Cierra el resumen desde el libro, no desde una caché del proceso.
+
+        Tras un reinicio, ``day_stats`` puede pertenecer ya al día nuevo. El
+        libro conserva la sesión anterior y permite enviar el resumen correcto
+        sin contarla dos veces.
+        """
+        if session.open_ts is None or session.close_ts is None:
+            stats = self.state.day_stats
+            return stats.trades, stats.wins, stats.losses, stats.pnl
+        start = _aware(session.open_ts)
+        end = _aware(session.close_ts)
+        closed = [
+            trade
+            for trade in self.store.all_trades(mode=self.mode)
+            if start <= _aware(trade.closed_ts) < end
+        ]
+        return (
+            len(closed),
+            sum(1 for trade in closed if trade.pnl_net > 0),
+            sum(1 for trade in closed if trade.pnl_net < 0),
+            sum(trade.pnl_net for trade in closed),
+        )
+
+
+
+def _side_label(side: str) -> str:
+    return "largo" if side == "long" else "corto"
 
 
 
