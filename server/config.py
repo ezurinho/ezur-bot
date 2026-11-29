@@ -514,10 +514,21 @@ class LiveConfig(_Model):
 
 
 class AlertsConfig(_Model):
-    """Out-of-band notifications. Off by default: no URL, no traffic."""
+    """Out-of-band notifications. Off by default: no channel, no traffic.
+
+    ``channel="auto"`` uses the webhook when a URL exists and the local file
+    otherwise, so an operator who never configures a webhook still gets the
+    alerts on the same machine. ``webhook`` and ``file`` force one channel; a
+    forced webhook without URL is reported as disabled instead of pretending.
+    """
 
     enabled: bool = False
+    channel: Literal["auto", "webhook", "file"] = "auto"
     webhook_url: str | None = None
+    # Registro local: JSONL durable y, en Windows, un aviso flotante. No usa
+    # ningún servicio externo ni credenciales.
+    file_path: str = "data/alerts.jsonl"
+    desktop_toast: bool = True
     min_level: Literal["warn", "error"] = "warn"
     # Se envian con force=True: son el aviso operativo que el usuario pidio,
     # no el detalle tecnico que filtra min_level.
@@ -526,6 +537,13 @@ class AlertsConfig(_Model):
     timeout_s: float = 5.0
     max_retries: int = 3
     dedupe_window_s: float = 60.0
+
+    @field_validator("file_path")
+    @classmethod
+    def _file_path_is_not_empty(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("file_path no puede estar vacío")
+        return value
 
 
 class UIConfig(_Model):
