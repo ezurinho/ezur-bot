@@ -22,6 +22,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from server.alerts import WebhookNotifier, build_notifier  # noqa: E402
+from server.config import load_settings  # noqa: E402
 from server.instance_lock import InstanceAlreadyRunning, InstanceLock  # noqa: E402
 
 PROFILE = ROOT / "profiles" / "okx" / "config.json"
@@ -43,6 +45,47 @@ def instance_lock(path: str | Path | None = None) -> InstanceLock:
     return InstanceLock(path or LOCK_PATH).acquire()
 
 
+def build_alerts() -> WebhookNotifier | None:
+    """El mismo canal local que usa el motor, con la ruta relativa al proyecto."""
+    try:
+        settings = load_settings(PROFILE)
+        alerts = settings.alerts
+        if not getattr(alerts, "enabled", False):
+            return None
+        path = Path(getattr(alerts, "file_path", "data/alerts.jsonl"))
+        if not path.is_absolute():
+            path = ROOT / path
+        config = alerts.model_copy(update={"file_path": str(path)})
+        notifier = build_notifier(
+            config,
+            on_failure=lambda reason: logging.error("alerta no entregada: %s", reason),
+        )
+        if notifier is None:
+            logging.warning("alertas activadas, pero el canal configurado no sirve")
+        return notifier
+    except Exception:  # noqa: BLE001 - el watchdog debe seguir vigilando
+        logging.exception("no pude construir el canal de alertas del watchdog")
+        return None
+
+
+def notify(
+    notifier: WebhookNotifier | None,
+    level: str,
+    message: str,
+    meta: dict | None = None,
+) -> bool:
+    """Aviso de sistema, sin depender del nivel mínimo configurado."""
+    if notifier is None:
+        return False
+    try:
+        return bool(
+            notifier.enqueue(level, "system", message, meta or {}, force=True)
+        )
+    except Exception:  # noqa: BLE001 - una alerta rota no puede tumbar el watchdog
+        logging.exception("no pude encolar la alerta del watchdog")
+        return False
+
+
 def readiness_fault() -> tuple[bool, str]:
     """¿Debe contar como fallo? Un motor parado a propósito, no.
 
@@ -56,6 +99,9 @@ def readiness_fault() -> tuple[bool, str]:
             payload = json.loads(response.read().decode("utf-8"))
             if response.status == 200 and payload.get("ready"):
                 return False, "ready"
+            status = (payload.get("engine") or {}).get("status")
+            if status in {"stopped", "paused", "idle"}:
+                return False, f"engine_{status}"
             return True, ",".join(payload.get("reasons") or ["not_ready"])
     except urllib.error.HTTPError as error:
         try:
@@ -161,8 +207,10 @@ def main() -> int:
     except InstanceAlreadyRunning as error:
         logging.warning("watchdog ya activo; no arranco otro: %s", error)
         return 0
+    notifier = build_alerts()
     logging.info("watchdog iniciado; ready=%s", READY_URL)
     failures = 0
+    failed_restarts = 0
     last_restart = 0.0
     try:
         while True:
@@ -170,7 +218,14 @@ def main() -> int:
             if not fault:
                 if failures:
                     logging.info("servidor recuperado (%s)", detail)
+                    notify(
+                        notifier,
+                        "info",
+                        "watchdog: el servidor volvió a responder",
+                        {"detail": detail},
+                    )
                 failures = 0
+                failed_restarts = 0
                 time.sleep(CHECK_INTERVAL)
                 continue
             failures += 1
@@ -180,6 +235,13 @@ def main() -> int:
                 FAILURES_BEFORE_RESTART,
                 detail,
             )
+            if failures == 1:
+                notify(
+                    notifier,
+                    "warn",
+                    f"watchdog: el servidor no responde ({detail})",
+                    {"detail": detail},
+                )
             if failures < FAILURES_BEFORE_RESTART:
                 time.sleep(CHECK_INTERVAL)
                 continue
@@ -190,15 +252,42 @@ def main() -> int:
             last_restart = now
             failures = 0
             pid = listening_pid()
+            notify(
+                notifier,
+                "warn",
+                "watchdog: reiniciando el servidor",
+                {"detail": detail, "pid": pid},
+            )
             if pid is not None:
                 stop_listener(pid)
                 time.sleep(1)
             process = start_server()
             logging.info("servidor relanzado (pid wrapper=%s)", process.pid)
             if wait_ready(START_TIMEOUT):
+                failed_restarts = 0
                 logging.info("servidor sano de nuevo")
+                notify(
+                    notifier,
+                    "info",
+                    "watchdog: servidor sano de nuevo",
+                    {"pid": process.pid},
+                )
             else:
+                failed_restarts += 1
                 logging.error("el servidor no respondió tras %ss", START_TIMEOUT)
+                notify(
+                    notifier,
+                    "error",
+                    f"watchdog: el servidor no arrancó tras {START_TIMEOUT:.0f} s",
+                    {"pid": process.pid, "failed_restarts": failed_restarts},
+                )
+                if failed_restarts >= 2:
+                    notify(
+                        notifier,
+                        "error",
+                        "watchdog: posible crash loop; revisa el log del servidor",
+                        {"failed_restarts": failed_restarts},
+                    )
                 if process.poll() is None:
                     process.terminate()
             time.sleep(CHECK_INTERVAL)
@@ -206,6 +295,8 @@ def main() -> int:
         logging.info("watchdog detenido")
         return 0
     finally:
+        if notifier is not None:
+            notifier.close()
         lock.release()
 
 
