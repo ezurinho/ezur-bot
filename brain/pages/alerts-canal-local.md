@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [alertas, notifier, paper, okx]
 created: "2026-11-28T20:43:24"
-updated: "2026-11-28T20:43:24"
+updated: "2026-11-28T21:00:46"
 ---
 
 <!-- compiled_truth -->
@@ -14,6 +14,7 @@ updated: "2026-11-28T20:43:24"
 - El perfil `okx` quedó con `alerts.enabled=true`, `channel=auto`, sin URL; el archivo es `data/alerts.jsonl`.
 - Un backfill que cruza la medianoche puede procesar una vela vieja después de una nueva. El resumen diario solo se envía si la sesión anterior cerró antes de que abra la nueva; sin esa guarda, cada reinicio resumía la sesión en curso y la marcaba como enviada.
 - El resumen se marca en `kv` como `daily_summary:<session_id>`; si se borra esa clave, el próximo cambio de sesión puede reenviarlo.
+- Si el motor estaba detenido en el cambio de sesión, `last_session` conserva la ventana completa de la última sesión y `_catch_up_daily_summary` envía su resumen al arrancar. La marca `daily_summary:<id>` lo hace idempotente; `_summaries_from` evita que el backfill resuma sesiones anteriores al arranque. Las bases viejas se migran desde `session_id`.
 
 
 ## Timeline
@@ -27,5 +28,17 @@ updated: "2026-11-28T20:43:24"
 - time: 2026-11-28T20:43:24
   kind: decision
   summary: Rewrote compiled_truth to the new best understanding
+  source: "sesión 2026-11-29"
+  affects: [alerts-canal-local]
+
+- time: 2026-11-28T21:00:46
+  kind: decision
+  summary: "El resumen diario pendiente se envía al arrancar aunque el motor estuviera detenido en el cambio de sesión."
+  source: "sesión 2026-11-29"
+  affects: [alerts-canal-local]
+
+- time: 2026-11-28T21:00:46
+  kind: decision
+  summary: "Agregado el envío del resumen pendiente al arrancar, con marca persistente y corte para el backfill."
   source: "sesión 2026-11-29"
   affects: [alerts-canal-local]
