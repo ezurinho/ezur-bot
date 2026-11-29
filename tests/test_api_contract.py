@@ -45,6 +45,22 @@ def test_ready_reports_a_stopped_engine_as_not_ready(client):
     assert "engine_stopped" in body["reasons"]
 
 
+def test_ready_no_se_declara_listo_sin_la_primera_vela_viva(client):
+    engine = client.app.state.engine
+    engine.start()
+    try:
+        response = client.get("/api/ready")
+    finally:
+        engine.stop()
+
+    assert response.status_code == 503
+    body = response.json()
+    assert body["ready"] is False
+    assert "waiting_first_bar" in body["reasons"]
+    assert body["startup"]["in_grace"] is True
+    assert "primera vela viva" in body["message"]
+
+
 def test_liveness_health_returns_ok(client):
     response = client.get("/health")
     assert response.status_code == 200
