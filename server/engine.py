@@ -13,7 +13,7 @@ import json
 import time
 import logging
 from collections import deque
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
@@ -42,7 +42,14 @@ from .stats import aggregate
 from .strategy.base import BaseStrategy, MarketData, Phase, StrategyOutput
 from .strategy.indicators import atr
 from .strategy.registry import resolve_strategy
-from .timeutil import now_utc, parse_hhmm, same_session, session_for, to_zone
+from .timeutil import (
+    now_utc,
+    parse_hhmm,
+    same_session,
+    session_for,
+    session_open_utc,
+    to_zone,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -145,6 +152,10 @@ class TradingEngine:
         self._lifecycle_lock = asyncio.Lock()
         self.last_exit_ts: datetime | None = None
         self._previous_tick_ts: datetime | None = None
+        # Última sesión que el motor ha resuelto. Se persiste para poder cerrar
+        # su resumen si el cambio de sesión ocurrió con el motor detenido.
+        self._last_known_session: SessionInfo | None = None
+        self._summaries_from: datetime | None = None
         # Barrera del backfill: velas anteriores a la posición restaurada no se
         # procesan (cerrarían la operación antes de que existiera).
         self._replay_barrier: datetime | None = None
@@ -155,12 +166,15 @@ class TradingEngine:
         # en un backtest de años solo quedaría el último día.
         self._rejection_totals: dict[str, int] = {}
         self._restore()
+        self._last_known_session = self._stored_session()
         self._load_chart_seed()
         if self.state.session is None:
             primary = settings.instruments.primary
             self.state.session = session_for(
                 now_utc(), settings.instruments.template_for(primary)
             )
+        if self._last_known_session is None:
+            self._last_known_session = self.state.session
         self._restore_day_stats()
         self.equity_audit = self._equity_snapshot()
         if not self.equity_audit["ok"]:
@@ -244,6 +258,7 @@ class TradingEngine:
             self.state.block_reason = None
         self.state.status = "running"
         self._event("info", "engine", "motor iniciado", {"mode": self.mode})
+        self._catch_up_daily_summary()
         self._persist()
 
     def pause(self) -> None:
@@ -1079,6 +1094,93 @@ class TradingEngine:
         if trade is not None:
             self._on_trade_closed(trade)
 
+    def _stored_session(self) -> SessionInfo | None:
+        """Recupera la última sesión que el motor dejó guardada.
+
+        El resumen necesita las horas de apertura y cierre, no solo el id: si
+        el proceso estuvo apagado en el cambio de sesión, `session_id` ya no
+        alcanza para reconstruir la ventana. Las bases anteriores a
+        `last_session` se migran a partir de ese id.
+        """
+        raw = self.store.kv_get("last_session")
+        if isinstance(raw, dict):
+            try:
+                saved = SessionInfo.model_validate(raw)
+                if saved.open_ts is not None and saved.close_ts is not None:
+                    return saved
+            except ValueError:
+                logger.warning("discarded unreadable last_session")
+        session_id = self.store.kv_get("session_id")
+        if not isinstance(session_id, str) or ":" not in session_id:
+            return None
+        day_text, _, template_name = session_id.partition(":")
+        primary = self.settings.instruments.primary
+        template = self.settings.instruments.template_for(primary)
+        if template_name != template.name:
+            return None
+        try:
+            day = date.fromisoformat(day_text)
+        except ValueError:
+            return None
+        # Una hora dentro de la sesión: +1 minuto desde la apertura también
+        # funciona con las sesiones que cruzan la medianoche.
+        probe = session_for(
+            session_open_utc(template, day) + timedelta(minutes=1), template
+        )
+        if probe.id != session_id:
+            return None
+        self.store.kv_set("last_session", probe.model_dump(mode="json"))
+        return probe
+
+    def _summary_due(self, session: SessionInfo) -> bool:
+        """El resumen no puede adelantarse a sesiones viejas del backfill."""
+        if self._summaries_from is None or session.close_ts is None:
+            return True
+        return _aware(session.close_ts) >= self._summaries_from
+
+    def _advance_last_session(self, session: SessionInfo) -> None:
+        """Guarda la sesión resuelta sin dejar que un backfill la retroceda."""
+        known = self._last_known_session
+        if (
+            known is not None
+            and known.id != session.id
+            and known.open_ts is not None
+            and session.open_ts is not None
+            and _aware(session.open_ts) < _aware(known.open_ts)
+        ):
+            return
+        self.store.kv_set("last_session", session.model_dump(mode="json"))
+        self._last_known_session = session
+
+    def _catch_up_daily_summary(self) -> None:
+        """Envía el resumen que quedó pendiente si el motor estaba parado.
+
+        El cambio normal de sesión lo cubre ``_on_new_session``. Si el proceso
+        estaba detenido en ese instante no hubo vela que lo disparara: al
+        arrancar se compara la última sesión guardada con la actual y se envía
+        una sola vez. La marca ``daily_summary:<id>`` evita repetirlo en cada
+        reinicio.
+        """
+        now = now_utc()
+        template = self.settings.instruments.template_for(
+            self.settings.instruments.primary
+        )
+        current = session_for(now, template)
+        previous = self._last_known_session
+        self._summaries_from = now
+        settled = previous is None or previous.id == current.id
+        if previous is not None and previous.id != current.id:
+            if (
+                previous.close_ts is not None
+                and current.open_ts is not None
+                and _aware(previous.close_ts) <= _aware(current.open_ts)
+            ):
+                settled = self._send_daily_summary(previous)
+            else:
+                settled = True
+        if settled:
+            self._advance_last_session(current)
+
     def _restore_day_stats(self) -> None:
         """Reconstruye el día desde el libro, nunca desde una caché que puede quedar a medias.
 
@@ -1111,6 +1213,8 @@ class TradingEngine:
 
     def _on_new_session(self, session: SessionInfo) -> None:
         previous = self.state.session
+        settled = previous is None
+        advanced = previous is None
         if previous is not None and previous.id != session.id:
             # Un backfill que cruza la medianoche puede entregar una vela de la
             # sesión anterior después de una de la actual. Ese orden no
@@ -1121,7 +1225,12 @@ class TradingEngine:
                 or session.open_ts is None
                 or _aware(previous.close_ts) <= _aware(session.open_ts)
             ):
-                self._send_daily_summary(previous)
+                advanced = True
+                settled = (
+                    self._send_daily_summary(previous)
+                    if self._summary_due(previous)
+                    else True
+                )
         self.state.session = session
         self.state.day_stats = DayStats()
         self._rejections.clear()
@@ -1140,6 +1249,8 @@ class TradingEngine:
                     "execution",
                     f"{len(pending)} orden(es) pendiente(s) cancelada(s) al cerrar la sesión",
                 )
+        if advanced and settled:
+            self._advance_last_session(session)
 
     def _on_trade_closed(self, trade: TradeRecord) -> None:
         try:
@@ -1577,12 +1688,18 @@ class TradingEngine:
             force=True,
         )
 
-    def _send_daily_summary(self, session: SessionInfo) -> None:
+    def _send_daily_summary(self, session: SessionInfo) -> bool:
+        """Envía el cierre de una sesión y dice si quedó resuelto.
+
+        Devuelve ``True`` cuando no hay nada pendiente (alertas apagadas o el
+        aviso ya estaba marcado) y también cuando el canal lo aceptó. Solo un
+        rechazo real del notifier deja el resumen para otro intento.
+        """
         if self.notifier is None or not self.settings.alerts.daily_summary:
-            return
+            return True
         key = f"daily_summary:{session.id}"
         if self.store.kv_get(key):
-            return
+            return True
         trades, wins, losses, pnl = self._session_closed_stats(session)
         position = self.state.position
         if trades:
@@ -1627,6 +1744,7 @@ class TradingEngine:
         )
         if accepted:
             self.store.kv_set(key, True)
+        return bool(accepted)
 
     def _session_closed_stats(self, session: SessionInfo) -> tuple[int, int, int, float]:
         """Cierra el resumen desde el libro, no desde una caché del proceso.
