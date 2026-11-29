@@ -517,10 +517,10 @@ class LiveConfig(_Model):
 class AlertsConfig(_Model):
     """Out-of-band notifications. Off by default: no channel, no traffic.
 
-    ``channel="auto"`` uses the webhook when a URL exists and the local file
-    otherwise, so an operator who never configures a webhook still gets the
-    alerts on the same machine. ``webhook`` and ``file`` force one channel; a
-    forced webhook without URL is reported as disabled instead of pretending.
+    With alerts enabled, the local JSONL file is always written. ``channel``
+    only controls the optional webhook: ``auto`` and ``webhook`` add it when a
+    URL exists; ``file`` suppresses it. A forced webhook without URL still
+    leaves the durable local file working.
 
     ``deadman_url`` is a liveness ping, not an event destination. It is
     independent of ``enabled`` and ``channel``: a dead-man service can watch
