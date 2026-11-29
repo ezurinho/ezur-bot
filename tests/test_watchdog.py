@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from server.config import AlertsConfig, Settings
 from server.instance_lock import InstanceAlreadyRunning
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,3 +31,51 @@ def test_el_lock_del_watchdog_rechaza_una_segunda_instancia(tmp_path):
             watchdog.instance_lock(path)
     finally:
         first.release()
+
+
+def test_el_watchdog_usa_el_canal_local_con_ruta_del_proyecto(monkeypatch):
+    watchdog = _watchdog()
+    settings = Settings(
+        alerts=AlertsConfig(
+            enabled=True,
+            file_path="data/alerts.jsonl",
+            desktop_toast=False,
+        )
+    )
+    monkeypatch.setattr(watchdog, "load_settings", lambda *args, **kwargs: settings)
+
+    notifier = watchdog.build_alerts()
+
+    assert notifier is not None
+    assert notifier.channel == "file"
+    assert Path(notifier.local_path) == (watchdog.ROOT / "data" / "alerts.jsonl").resolve()
+    notifier.close()
+
+
+def test_el_watchdog_no_crea_canal_si_las_alertas_estan_apagadas(monkeypatch):
+    watchdog = _watchdog()
+    monkeypatch.setattr(
+        watchdog, "load_settings", lambda *args, **kwargs: Settings()
+    )
+
+    assert watchdog.build_alerts() is None
+
+
+class _FakeNotifier:
+    def __init__(self):
+        self.calls = []
+
+    def enqueue(self, level, category, message, meta, *, force=False):
+        self.calls.append((level, category, message, meta, force))
+        return True
+
+
+def test_los_avisos_del_watchdog_son_de_sistema_y_no_los_filtra_el_nivel():
+    watchdog = _watchdog()
+    notifier = _FakeNotifier()
+
+    assert watchdog.notify(notifier, "warn", "falló el servidor", {"detail": "x"}) is True
+    assert notifier.calls == [
+        ("warn", "system", "falló el servidor", {"detail": "x"}, True)
+    ]
+    assert watchdog.notify(None, "warn", "sin canal") is False
