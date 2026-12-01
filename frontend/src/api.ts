@@ -1,4 +1,4 @@
-import type { Review2025, SnapshotData, SnapshotMessage } from "./types";
+import type { Review2025, Session, SnapshotData, SnapshotMessage } from "./types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
@@ -51,7 +51,8 @@ export interface HealthInfo {
     mode: string;
     feed: string | null;
     last_bar_age_s: number | null;
-    session: string | null;
+    /** `EngineState.session` es el modelo `SessionInfo`, no una etiqueta. */
+    session: Session | null;
   };
 }
 
