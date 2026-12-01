@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [git, github, attribution]
 created: "2026-11-27T17:18:50"
-updated: "2026-11-30T19:43:59"
+updated: "2026-11-30T19:47:30"
 ---
 
 <!-- compiled_truth -->
@@ -31,8 +31,9 @@ repositorio.
 
 # Alcance (2026-12-01)
 
-Limpios: la rama por defecto de los 12 repos, los tags y la API de contributors
-(solo lista cuentas reales).
+Limpios: la rama por defecto de los 12 repos, los tags y la API de contributors,
+que ya no lista la cuenta eliminada. En `ezur-bot` quedan dos identidades
+anónimas de máquinas propias, sin cuenta de GitHub asociada.
 
 Quedan dos residuos que sólo se quitan reescribiendo historial o con soporte de
 GitHub:
@@ -92,4 +93,10 @@ GitHub:
   kind: decision
   summary: "Corrige la verificación: el ref del PR 15 y los commits anteriores conservan el árbol viejo; el resto de superficies está limpio"
   source: "Auditoría 2026-12-01 (pasada 2)"
+  affects: [repo-attribution]
+
+- time: 2026-11-30T19:47:30
+  kind: decision
+  summary: "Precisa la API de contributors: la cuenta eliminada no aparece, aunque ezur-bot conserva identidades anónimas de máquinas propias"
+  source: "Auditoría 2026-12-01 (pasada 3)"
   affects: [repo-attribution]
