@@ -10,7 +10,7 @@ un solo operador. Todos los cuerpos son JSON.
 
 | Método | Ruta | Devuelve |
 |---|---|---|
-| GET | `/health` | `{status, version}` |
+| GET | `/health` | `{status, version}` y, si hay motor, `engine` con estado, modo, feed, edad de la última vela y sesión |
 | GET | `/ready` | readiness operativa; `200` solo con una vela viva reciente |
 | GET | `/status` | snapshot completo del contrato v1 |
 | GET | `/validation` | veredicto de puertas + detalle por puerta |
