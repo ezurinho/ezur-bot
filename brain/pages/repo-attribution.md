@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [git, github, attribution]
 created: "2026-11-27T17:18:50"
-updated: "2026-11-30T19:40:12"
+updated: "2026-11-30T19:43:59"
 ---
 
 <!-- compiled_truth -->
@@ -19,33 +19,35 @@ repositorio.
 
 # Lo que se hizo (2026-11-27)
 
-- Se reescribió el mensaje de todos los commits en cinco repos:
-  `ezur-bot`, `combat-wraith`, `discord-quest-completer`,
-  `motor-ia-estrategias-btc` y `ezuryseth-releases`. En los tres restantes
-  (`ezurinho`, `chess-wraith`, `nitro-wraith`) no había rastro, así que no se
-  tocaron.
+- Se reescribió el mensaje de todos los commits en cinco repos: `ezur-bot`,
+  `combat-wraith`, `discord-quest-completer`, `motor-ia-estrategias-btc` y
+  `ezuryseth-releases`. En los tres restantes (`ezurinho`, `chess-wraith`,
+  `nitro-wraith`) no había rastro, así que no se tocaron.
 - Los árboles de contenido no cambiaron (mismo hash de tree en la rama por
   defecto antes y después); sólo cambiaron los SHA de commit.
 - La protección de `master` en `ezur-bot` (force-push prohibido, admins
   incluidos) se quitó, se hizo el push y se restauró tal cual.
 - Backups del historial anterior: `%TEMP%\ezur-rewrite-backups\*.bundle`.
 
+# Alcance (2026-12-01)
+
+Limpios: la rama por defecto de los 12 repos, los tags y la API de contributors
+(solo lista cuentas reales).
+
+Quedan dos residuos que sólo se quitan reescribiendo historial o con soporte de
+GitHub:
+
+- Los commits anteriores al 2026-12-01 conservan la versión vieja de este
+  fichero con el nombre de la cuenta.
+- `refs/pull/15/head` de `ezur-bot` apunta al árbol anterior. El PR está cerrado
+  y fusionado, la rama ya no existe, y el ref no cuenta para el gráfico de
+  contributors ni para ninguna rama activa.
+
 # Consecuencias
 
 - Cualquier clon anterior diverge: hay que `fetch` y `reset --hard`.
-- Los PRs cerrados de `ezur-bot` conservan `refs/pull/*/head` con los commits
-  viejos; no cuentan para el gráfico de contributors, pero reabrirlos o fusionar
-  esas ramas reintroduciría la atribución.
-- La UI de GitHub actualiza el gráfico con retraso; la API es la fuente de
-  verdad y ya no lista a la herramienta.
-- Los commits anteriores al 2026-12-01 todavía guardan el nombre de la cuenta en
-  la versión antigua de este fichero. No se reescribió el historial para
-  quitarlo: la rama por defecto es la que queda limpia.
-
-# Verificación (2026-12-01)
-
-Los 12 repos de `ezurinho` no tienen el nombre en la rama por defecto, ni en
-tags, ni en `refs/pull/*`, y la API de contributors solo lista cuentas reales.
+- Reabrir o fusionar esos PRs reintroduciría la atribución en la rama por
+  defecto.
 
 
 ## Timeline
@@ -84,4 +86,10 @@ tags, ni en `refs/pull/*`, y la API de contributors solo lista cuentas reales.
   kind: decision
   summary: "Corrige el alcance: la rama por defecto queda limpia y los commits anteriores conservan el nombre; deja constancia de la redacción manual de una entrada del timeline"
   source: "Auditoría 2026-12-01"
+  affects: [repo-attribution]
+
+- time: 2026-11-30T19:43:59
+  kind: decision
+  summary: "Corrige la verificación: el ref del PR 15 y los commits anteriores conservan el árbol viejo; el resto de superficies está limpio"
+  source: "Auditoría 2026-12-01 (pasada 2)"
   affects: [repo-attribution]
