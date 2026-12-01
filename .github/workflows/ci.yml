@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v6
         with:
-          node-version: "20"
+          node-version: "22"
           # v5+ enciende la caché sola; aquí se apaga para no cambiar el
           # comportamiento del job sin pedirlo.
           package-manager-cache: false
