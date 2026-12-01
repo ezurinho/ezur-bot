@@ -42,6 +42,19 @@ function tradeQuery(params: TradeQuery, withLimit = false): string {
   return query.toString();
 }
 
+export interface HealthInfo {
+  status: string;
+  version: string;
+  // `engine` falta cuando el proceso vive sin motor enganchado (tests, CLI).
+  engine?: {
+    status: string;
+    mode: string;
+    feed: string | null;
+    last_bar_age_s: number | null;
+    session: string | null;
+  };
+}
+
 export interface UpdateInfo {
   current: string;
   latest: string | null;
