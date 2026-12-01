@@ -202,7 +202,7 @@ function multiChart(series, label) {
   const x = (i, len) => m.l + (i / (Math.max(len, 2) - 1)) * (W - m.l - m.r);
   const step = niceStep(hi - lo, 5);
   const ticks = [];
-  for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9 && ticks.length < 7; t += step)     ticks.push(t);
+  for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9 && ticks.length < 7; t += step) ticks.push(t);
 
   let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label || "comparación de capital")}" preserveAspectRatio="none">`;
   ticks.forEach((t) => {
@@ -487,8 +487,21 @@ function viewComparar() {
     S.compare.for = current;
     S.compare.strategy = current;
     // One run per version: nine grid variants of v1.0.0 on one axis is noise.
+    // When the runner has a canonical spec for a version, use its label (the
+    // registry adds a grid prefix such as 1d_donchian_40); never default to an
+    // arbitrary grid point like 1d_donchian_10.
+    const specs = S.results?.specs || [];
+    const canonicalFor = (version) => {
+      const spec = specs.find((s) => s.id === current && s.version === version);
+      if (!spec || !spec.label) return null;
+      const tail = String(spec.label).split("_").pop();
+      return runs.find((r) => r.version === version
+        && (r.label === spec.label || (tail && String(r.label).endsWith(`_${tail}`)))) || null;
+    };
     const byVersion = new Map();
     for (const r of runs) {
+      const canonical = canonicalFor(r.version);
+      if (canonical) { byVersion.set(r.version, canonical); continue; }
       const previous = byVersion.get(r.version);
       if (!previous || String(r.created_at || "") > String(previous.created_at || "")) {
         byVersion.set(r.version, r);
