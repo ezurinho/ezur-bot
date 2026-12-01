@@ -10,8 +10,8 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: python -m pip install -r requirements.txt
@@ -30,10 +30,13 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
         with:
           node-version: "20"
+          # v5+ enciende la caché sola; aquí se apaga para no cambiar el
+          # comportamiento del job sin pedirlo.
+          package-manager-cache: false
       - run: npm ci
       - run: npm run build
       - run: npm run test
@@ -43,7 +46,7 @@ jobs:
     # jobs tapa que esa mitad nunca se ejecuto. actionlint lo pone en rojo.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: raven-actions/actionlint@v2
   attribution:
     # El footer de Codebuff volvio una vez por accidente. Revisa los mensajes
@@ -51,10 +54,10 @@ jobs:
     # puede arrastrar el trailer.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Rechazar la atribucion a Codebuff
