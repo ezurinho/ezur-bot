@@ -5,16 +5,17 @@ category: decision
 status: active
 tags: [git, github, attribution]
 created: "2026-11-27T17:18:50"
-updated: "2026-11-28T00:52:56"
+updated: "2026-11-30T19:25:21"
 ---
 
 <!-- compiled_truth -->
 # Regla
 
 Ningún commit de este proyecto lleva `Co-Authored-By: Codebuff` ni la línea
-«Generated with Codebuff». El usuario pidió quitar el contributor `codebuff-team`
-de todos sus repos y la única vía es que no quede ningún commit suyo en la rama
-por defecto.
+«Generated with Codebuff». El usuario pidió que ningún repo liste a la
+herramienta como contributor y la única vía es que no quede ningún commit suyo
+en la rama por defecto. En GitHub tiene que aparecer solo el autor del
+repositorio.
 
 # Lo que se hizo (2026-11-27)
 
@@ -32,15 +33,18 @@ por defecto.
 # Consecuencias
 
 - Cualquier clon anterior diverge: hay que `fetch` y `reset --hard`.
-- Los 14 PRs cerrados de `ezur-bot` conservan `refs/pull/*/head` con los commits
+- Los PRs cerrados de `ezur-bot` conservan `refs/pull/*/head` con los commits
   viejos; no cuentan para el gráfico de contributors, pero reabrirlos o fusionar
   esas ramas reintroduciría la atribución.
-- La UI de GitHub actualiza el gráfico con retraso; la API ya no lista
-  `codebuff-team`.
+- La UI de GitHub actualiza el gráfico con retraso; la API es la fuente de
+  verdad y ya no lista a la herramienta.
 
+# Verificación (2026-12-01)
 
-
-El 2026-11-28 se verificó la API pública: los seis repos públicos de `ezurinho` listan solo a `ezurinho` (o están vacíos); `codebuff-team` no figura en `ezur-bot`. La captura con dos contributors es la vista cacheada de GitHub, no un commit vivo. El guard ahora rechaza también `Generated with Codebuff`, no solo el trailer de coautoría, y tiene pruebas (`tests/test_attribution.py`); el hook y el job `attribution` de CI comparten el mismo script. No se volvió a reescribir historial.
+Se revisaron los 12 repos de `ezurinho`, incluidos tags y `refs/pull/*`: ningún
+commit alcanzable tiene autor ni committer de la herramienta, y la API de
+contributors solo lista a `ezurinho` (o queda vacía). También se quitó el nombre
+de la cuenta de cualquier fichero versionado.
 
 
 ## Timeline
@@ -53,7 +57,7 @@ El 2026-11-28 se verificó la API pública: los seis repos públicos de `ezurinh
 
 - time: 2026-11-27T17:18:50
   kind: decision
-  summary: "Los commits no llevan trailer Co-Authored-By de Codebuff; el contributor codebuff-team se eliminó reescribiendo cinco repos el 2026-11-27."
+  summary: "Los commits no llevan trailer Co-Authored-By de Codebuff; la atribución externa se quitó reescribiendo cinco repos el 2026-11-27."
   source: "sesión 2026-11-27"
   affects: [repo-attribution]
 
@@ -67,4 +71,10 @@ El 2026-11-28 se verificó la API pública: los seis repos públicos de `ezurinh
   kind: decision
   summary: Verifica que la API ya solo lista a ezurinho y cierra el hueco del footer Generated with Codebuff en el guard y sus pruebas
   source: "Petición del usuario: quitar Codebuff siempre en GitHub; API del 2026-11-28"
+  affects: [repo-attribution]
+
+- time: 2026-11-30T19:25:21
+  kind: decision
+  summary: Redacta la cuenta de la herramienta y verifica tags y refs de PR en los 12 repos
+  source: "Petición del usuario 2026-12-01"
   affects: [repo-attribution]
