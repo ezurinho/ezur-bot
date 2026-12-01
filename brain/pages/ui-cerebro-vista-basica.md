@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [frontend, basico, brain, decision]
 created: "2026-11-28T20:51:07"
-updated: "2026-11-28T20:51:07"
+updated: "2026-11-30T20:49:07"
 ---
 
 <!-- compiled_truth -->
@@ -27,4 +27,10 @@ updated: "2026-11-28T20:51:07"
   kind: decision
   summary: Rewrote compiled_truth to the new best understanding
   source: "Petición del usuario: extrañaba el brain en el modo simple"
+  affects: [ui-cerebro-vista-basica]
+
+- time: 2026-11-30T20:49:07
+  kind: decision
+  summary: "Se quitó el estado ready de la red de decisión: StepStatus no lo define y el motor nunca lo emite, así que el build de TypeScript llevaba roto."
+  source: Aviso del job frontend en CI
   affects: [ui-cerebro-vista-basica]
