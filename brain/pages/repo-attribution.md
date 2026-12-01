@@ -5,7 +5,7 @@ category: decision
 status: active
 tags: [git, github, attribution]
 created: "2026-11-27T17:18:50"
-updated: "2026-11-30T19:25:21"
+updated: "2026-11-30T19:40:12"
 ---
 
 <!-- compiled_truth -->
@@ -38,13 +38,14 @@ repositorio.
   esas ramas reintroduciría la atribución.
 - La UI de GitHub actualiza el gráfico con retraso; la API es la fuente de
   verdad y ya no lista a la herramienta.
+- Los commits anteriores al 2026-12-01 todavía guardan el nombre de la cuenta en
+  la versión antigua de este fichero. No se reescribió el historial para
+  quitarlo: la rama por defecto es la que queda limpia.
 
 # Verificación (2026-12-01)
 
-Se revisaron los 12 repos de `ezurinho`, incluidos tags y `refs/pull/*`: ningún
-commit alcanzable tiene autor ni committer de la herramienta, y la API de
-contributors solo lista a `ezurinho` (o queda vacía). También se quitó el nombre
-de la cuenta de cualquier fichero versionado.
+Los 12 repos de `ezurinho` no tienen el nombre en la rama por defecto, ni en
+tags, ni en `refs/pull/*`, y la API de contributors solo lista cuentas reales.
 
 
 ## Timeline
@@ -77,4 +78,10 @@ de la cuenta de cualquier fichero versionado.
   kind: decision
   summary: Redacta la cuenta de la herramienta y verifica tags y refs de PR en los 12 repos
   source: "Petición del usuario 2026-12-01"
+  affects: [repo-attribution]
+
+- time: 2026-11-30T19:40:12
+  kind: decision
+  summary: "Corrige el alcance: la rama por defecto queda limpia y los commits anteriores conservan el nombre; deja constancia de la redacción manual de una entrada del timeline"
+  source: "Auditoría 2026-12-01"
   affects: [repo-attribution]
