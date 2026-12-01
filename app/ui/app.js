@@ -202,12 +202,14 @@ function multiChart(series, label) {
   const x = (i, len) => m.l + (i / (Math.max(len, 2) - 1)) * (W - m.l - m.r);
   const step = niceStep(hi - lo, 5);
   const ticks = [];
-  for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9 && ticks.length < 7; t += step) ticks.push(t);
+  for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9 && ticks.length < 7; t += step)     ticks.push(t);
 
   let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label || "comparación de capital")}" preserveAspectRatio="none">`;
   ticks.forEach((t) => {
+    // A tick at -1e-16 is zero; printing -0,00x reads like a real negative level.
+    const shown = Math.abs(t) < step / 1000 ? 0 : t;
     svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}" stroke="var(--line-2)" stroke-width="1" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/>`;
-    svg += `<text x="${m.l - 6}" y="${(y(t) + 3).toFixed(1)}" text-anchor="end" font-size="${fs}" fill="var(--faint)" font-family="Cascadia Mono, Consolas, monospace">${fnum(t, step < 0.01 ? 3 : 2)}×</text>`;
+    svg += `<text x="${m.l - 6}" y="${(y(t) + 3).toFixed(1)}" text-anchor="end" font-size="${fs}" fill="var(--faint)" font-family="Cascadia Mono, Consolas, monospace">${fnum(shown, step < 0.01 ? 3 : 2)}×</text>`;
   });
   if (lo <= 1 && hi >= 1) {
     svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(1).toFixed(1)}" y2="${y(1).toFixed(1)}" stroke="var(--faint)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" opacity=".7"/>`;
@@ -484,10 +486,18 @@ function viewComparar() {
   if (S.compare.for !== current) {
     S.compare.for = current;
     S.compare.strategy = current;
-    S.compare.picked = new Set(runs.map((r) => r.id));
+    // One run per version: nine grid variants of v1.0.0 on one axis is noise.
+    const byVersion = new Map();
+    for (const r of runs) {
+      const previous = byVersion.get(r.version);
+      if (!previous || String(r.created_at || "") > String(previous.created_at || "")) {
+        byVersion.set(r.version, r);
+      }
+    }
+    S.compare.picked = new Set([...byVersion.values()].map((r) => r.id));
   }
   const picked = runs.filter((r) => S.compare.picked.has(r.id));
-  const colors = ["var(--c1)", "var(--c1-2)", "var(--ok)", "var(--mid)", "var(--bad)"];
+  const colors = ["var(--c1)", "var(--c1-2)", "var(--ok)", "var(--mid)", "var(--bad)", "var(--mut)"];
   const series = picked.map((r, i) => ({
     label: `v${r.version} · ${r.label}`, vals: r.equity, color: colors[i % colors.length],
   }));
