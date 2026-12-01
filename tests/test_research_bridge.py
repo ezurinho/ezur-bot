@@ -22,6 +22,35 @@ def _fake_home(tmp_path: Path, body: str = 'print("VERDICT APPROVED")') -> Path:
     return home
 
 
+def test_doctor_reporta_un_interprete_sin_pandas(tmp_path, monkeypatch):
+    home = _fake_home(tmp_path)
+    monkeypatch.setattr(
+        research.subprocess,
+        "run",
+        lambda *args, **kwargs: type("Done", (), {"returncode": 1, "stdout": "", "stderr": "No module named pandas"})(),
+    )
+
+    report = research.doctor(home)
+
+    assert report["specs"] == 2
+    assert report["pandas"] is None
+    assert "pandas" in report["error"]
+
+
+def test_doctor_reporta_la_version_de_pandas(tmp_path, monkeypatch):
+    home = _fake_home(tmp_path)
+    monkeypatch.setattr(
+        research.subprocess,
+        "run",
+        lambda *args, **kwargs: type("Done", (), {"returncode": 0, "stdout": "2.2.3\n", "stderr": ""})(),
+    )
+
+    report = research.doctor(home)
+
+    assert report["pandas"] == "2.2.3"
+    assert report["error"] is None
+
+
 def test_research_home_encuentra_el_runner(tmp_path, monkeypatch):
     home = _fake_home(tmp_path)
     monkeypatch.delenv("EZUR_RESEARCH_HOME", raising=False)
@@ -216,7 +245,7 @@ def test_run_spec_lee_el_veredicto(tmp_path):
     home = _fake_home(tmp_path)
     spec = home / "runner" / "specs" / "a.json"
 
-    record = research.run_spec(home, "python", spec, out_dir=tmp_path / "out", timeout=30)
+    record = research.run_spec(home, sys.executable, spec, out_dir=tmp_path / "out", timeout=30)
 
     assert record["verdict"] == "APPROVED"
     assert record["id"] == "A"
@@ -231,7 +260,7 @@ def test_run_spec_no_acepta_un_artefacto_viejo(tmp_path):
     stale = out / "A-vNone.json"
     stale.write_text(json.dumps({"verdict": "REJECTED"}), encoding="utf-8")
 
-    record = research.run_spec(home, "python", spec, out_dir=out, timeout=30)
+    record = research.run_spec(home, sys.executable, spec, out_dir=out, timeout=30)
 
     assert record["verdict"] == "APPROVED"
 
@@ -306,7 +335,7 @@ def test_run_spec_registra_el_fallo(tmp_path):
     home = _fake_home(tmp_path, body='import sys; print("boom", file=sys.stderr); sys.exit(3)')
     spec = home / "runner" / "specs" / "a.json"
 
-    record = research.run_spec(home, "python", spec, out_dir=tmp_path / "out", timeout=30)
+    record = research.run_spec(home, sys.executable, spec, out_dir=tmp_path / "out", timeout=30)
 
     assert record["verdict"] is None
     assert record["returncode"] == 3
