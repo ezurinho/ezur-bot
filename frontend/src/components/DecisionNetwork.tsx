@@ -341,7 +341,7 @@ export function DecisionNetwork({ reasoning, live = false }: { reasoning: Reason
           ))}
         </div>
         <span className="brain-pass">
-          {passCount}/{reasoning.steps.length} pasos listos
+          {passCount}/{reasoning.steps.length} pasos que cumplen
         </span>
       </div>
 
