@@ -4,7 +4,6 @@ import type { Reasoning, StepStatus } from "../reasoning";
 
 const MARK: Record<StepStatus, string> = {
   pass: "✓",
-  ready: "✓",
   fail: "✗",
   warn: "!",
   idle: "·",
@@ -12,13 +11,12 @@ const MARK: Record<StepStatus, string> = {
 
 const STATUS_LABEL: Record<StepStatus, string> = {
   pass: "cumple",
-  ready: "listo",
   fail: "no cumple",
   warn: "a medias",
   idle: "en espera",
 };
 
-const STATUS_ORDER: StepStatus[] = ["pass", "ready", "warn", "fail", "idle"];
+const STATUS_ORDER: StepStatus[] = ["pass", "warn", "fail", "idle"];
 const BRAIN_ART = "/brain-lateral.svg";
 
 type Region = {
@@ -126,15 +124,13 @@ export function DecisionNetwork({ reasoning, live = false }: { reasoning: Reason
   const statusOf = (key: string): StepStatus => byKey.get(key)?.status ?? "idle";
   const activeStep = active ? byKey.get(active) : null;
   const activeStatus = activeStep?.status ?? "idle";
-  const readyCount = reasoning.steps.filter(
-    (step) => step.status === "pass" || step.status === "ready",
-  ).length;
+  const passCount = reasoning.steps.filter((step) => step.status === "pass").length;
   const counts = STATUS_ORDER.reduce<Record<StepStatus, number>>(
     (acc, status) => {
       acc[status] = reasoning.steps.filter((step) => step.status === status).length;
       return acc;
     },
-    { pass: 0, ready: 0, warn: 0, fail: 0, idle: 0 },
+    { pass: 0, warn: 0, fail: 0, idle: 0 },
   );
   const summary = reasoning.steps
     .map((step) => `${step.label}: ${STATUS_LABEL[step.status]}`)
@@ -345,7 +341,7 @@ export function DecisionNetwork({ reasoning, live = false }: { reasoning: Reason
           ))}
         </div>
         <span className="brain-pass">
-          {readyCount}/{reasoning.steps.length} pasos listos
+          {passCount}/{reasoning.steps.length} pasos listos
         </span>
       </div>
 
