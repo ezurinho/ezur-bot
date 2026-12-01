@@ -1,4 +1,4 @@
-import type { Review2025, Session, SnapshotData, SnapshotMessage } from "./types";
+import type { Review2025, SnapshotData, SnapshotMessage } from "./types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
@@ -42,20 +42,6 @@ function tradeQuery(params: TradeQuery, withLimit = false): string {
   return query.toString();
 }
 
-export interface HealthInfo {
-  status: string;
-  version: string;
-  // `engine` falta cuando el proceso vive sin motor enganchado (tests, CLI).
-  engine?: {
-    status: string;
-    mode: string;
-    feed: string | null;
-    last_bar_age_s: number | null;
-    /** `EngineState.session` es el modelo `SessionInfo`, no una etiqueta. */
-    session: Session | null;
-  };
-}
-
 export interface UpdateInfo {
   current: string;
   latest: string | null;
@@ -76,7 +62,6 @@ export const api = {
       survival_rate: number;
       by_strategy: Record<string, { experiments: number; verdicts: Record<string, number> }>;
     }>("/api/funnel"),
-  health: () => request<HealthInfo>("/api/health"),
   alerts: () =>
     request<{
       enabled: boolean;
