@@ -9,7 +9,7 @@ from scripts.check_attribution import offending_lines
     "line",
     [
         "Co-Authored-By: Codebuff <noreply@codebuff.com>",
-        "co-authored-by: CODEBUFF <BOT@example.com>",
+        "co-authored-by: CODEBUFF <bot@example.com>",
         "Generated with Codebuff",
         "🤖 Generated with Codebuff",
         "  Generated with Codebuff 🤖",
