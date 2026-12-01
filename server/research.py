@@ -81,6 +81,39 @@ def interpreter(home: Path) -> str:
     return sys.executable
 
 
+def doctor(home: Path) -> dict[str, Any]:
+    """Read-only preflight for the bridge: engine, interpreter, pandas and specs.
+
+    The most common failure is a runner that starts and dies on `import pandas`,
+    which lands in the ledger as a 30-character stderr tail. This answers the
+    question before a run spends an hour on it.
+    """
+    python = interpreter(home)
+    report: dict[str, Any] = {
+        "home": str(home),
+        "interpreter": python,
+        "pandas": None,
+        "specs": len(spec_paths(home)),
+        "error": None,
+    }
+    try:
+        done = subprocess.run(
+            [python, "-c", "import pandas; print(pandas.__version__)"],
+            cwd=home,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        report["error"] = str(exc)
+        return report
+    if done.returncode == 0:
+        report["pandas"] = done.stdout.strip() or "ok"
+    else:
+        report["error"] = (done.stderr or "").strip()[-400:] or None
+    return report
+
+
 def spec_paths(home: Path, generated: Path | None = None) -> list[Path]:
     """Semillas del motor + variantes que ha escrito el bot."""
     paths: list[Path] = []
@@ -502,6 +535,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--vault-lint", action="store_true", help="revisa enlaces rotos y notas huérfanas")
     parser.add_argument("--vault-dir", default=None, help="dónde escribir el vault")
     parser.add_argument("--list", action="store_true", help="specs y estado, sin ejecutar")
+    parser.add_argument("--doctor", action="store_true", help="revisa motor, intérprete y pandas")
     parser.add_argument("--once", action="store_true", help="ejecuta la siguiente pendiente")
     parser.add_argument("--loop", action="store_true", help="sigue buscando hasta --max-runs")
     parser.add_argument("--max-runs", type=int, default=0, help="0 = sin límite")
@@ -519,6 +553,16 @@ def main(argv: list[str] | None = None) -> int:
     python = interpreter(home)
     ledger = Path(args.ledger)
     records = load_ledger(ledger)
+
+    if args.doctor:
+        report = doctor(home)
+        print(f"motor: {report['home']}")
+        print(f"intérprete: {report['interpreter']}")
+        print(f"pandas: {report['pandas'] or 'NO'}")
+        print(f"specs: {report['specs']} · ledger: {len(records)} registros")
+        if report["error"]:
+            print(f"error: {report['error']}", file=sys.stderr)
+        return 0 if report["pandas"] else 1
 
     if args.seeds:
         documents = seed_documents(_base_template(home))
