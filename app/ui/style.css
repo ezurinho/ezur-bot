@@ -1290,3 +1290,10 @@ ul.reasons li { line-height: 1.5; }
 
 /* keep greek letters lowercase inside uppercased headers */
 .table th .lc { text-transform: none; letter-spacing: 0; }
+
+/* compare view: variant picks stay one line per option, not a second table */
+.cmp-picks { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 14px; }
+.cmp-pick { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--mut); cursor: pointer; }
+.cmp-pick input { accent-color: var(--c1); margin: 0; }
+.cmp-pick .mono { color: var(--fg); }
+.table tr.faint .cmp-pick { color: var(--faint); }

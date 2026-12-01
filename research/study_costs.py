@@ -385,11 +385,18 @@ def main() -> None:
     bh_ret = pd.Series(bh).pct_change().fillna(0.0)
     bh_daily = bh_ret.groupby(df["ts"].dt.floor("D").to_numpy()).apply(lambda x: (1 + x).prod() - 1)
     bh_eq = (1 + bh_daily).cumprod()
+    # The registry dashboard compares variants against the benchmark. The daily
+    # curve is too long to ship in the cache, so store the same monthly snapshot
+    # the equity arrays use, normalised to 1.0.
+    bh_month = bh_eq.copy()
+    bh_month.index = pd.to_datetime(bh_month.index)
+    bh_monthly = bh_month.resample("ME").last().dropna()
     out["buy_and_hold"] = dict(
         cagr=float(bh_eq.iloc[-1] ** (365.25 / len(bh_daily)) - 1),
         sharpe=float(bh_daily.mean() / bh_daily.std(ddof=1) * math.sqrt(365)),
         mdd=float((bh_eq / bh_eq.cummax() - 1).min()),
         first=float(bh[0]), last=float(bh[-1]),
+        equity=[round(float(v / bh_monthly.iloc[0]), 4) for v in bh_monthly],
     )
     out["high_tf"] = high_tf
     out["cost_in_R"] = {

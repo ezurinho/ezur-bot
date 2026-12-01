@@ -29,6 +29,7 @@ SEED = ROOT / "research" / "cache" / "registry_seed.json"
 RUNNER_OUT = ROOT / "runner" / "out"
 RUNNER_SPECS = ROOT / "runner" / "specs"
 RUNNER_VALIDATION = ROOT / "runner" / "validation"
+BENCHMARK = ROOT / "research" / "cache" / "study_results.json"
 DB_DEFAULT = Path(__file__).resolve().parent / "registry.db"
 EVENT_TYPES = {"run", "audit", "note", "cycle"}
 WATCH = [
@@ -386,12 +387,25 @@ class Handler(BaseHTTPRequestHandler):
                     universe.append(art)
                 except Exception:  # noqa: BLE001  (un artefacto roto no rompe la vista)
                     continue
+        # Buy & hold lives in the study cache, not in a runner artefact: it is a
+        # benchmark for the registry view, not a strategy run. The cards show its
+        # aggregate metrics and, when the cache carries the monthly curve, the
+        # comparison chart draws it next to every registered variant.
+        benchmark = None
+        if BENCHMARK.is_file():
+            try:
+                value = json.loads(BENCHMARK.read_text(encoding="utf-8")).get("buy_and_hold")
+                if isinstance(value, dict):
+                    benchmark = {**value, "_file": "research/cache/study_results.json"}
+            except (OSError, json.JSONDecodeError) as exc:
+                benchmark = {"error": f"{BENCHMARK.name}: {exc}"}
         return {"results": sorted(results, key=lambda r: (r.get("spec_id") or "").lower()),
                 "specs": specs,
                 "validation": validation,
                 "verification": verification,
                 "sensitivity": sensitivity,
                 "universe": universe,
+                "benchmark": benchmark,
                 "db_runs": self.count_runs()}
 
     def count_runs(self) -> int:

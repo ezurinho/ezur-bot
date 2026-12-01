@@ -275,6 +275,7 @@ primera vez desde `research/cache/registry_seed.json`; a partir de ahí la BD es
 | Resumen | KPIs, ciclo vigente con sus puertas, pipeline de 12 pasos, familias y últimas corridas. |
 | Estrategias | Hipótesis, reglas, riesgos y todas las corridas de cada estrategia. |
 | Corridas | Tabla filtrable; detalle con puertas, métricas, parámetros, costes, artefactos y curva de capital. |
+| Comparar | Varias versiones de una estrategia en un solo gráfico normalizado, con BTC buy & hold y la tabla de métricas cruzadas. |
 | Runner | Ciclo de selección (PBO/DSR/MinBTL/WFA con su universo y folds) y los artefactos de `runner/out`: puertas de §6, tramos IS/OOS/reserva, stress, break-even, plateau y alpha. |
 | Log auditable | Eventos con timestamp; solo se anexan. |
 | Proyecto | Dataset, gobernanza, hashes de los artefactos y contrato de la API. |

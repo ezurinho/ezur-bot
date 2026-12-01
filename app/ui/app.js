@@ -5,6 +5,7 @@ const S = {
   results: null,
   error: null,
   filters: { corridor: "", verdict: "", q: "" },
+  compare: { strategy: "", for: "", picked: new Set() },
   logFilter: "all",
 };
 
@@ -31,6 +32,7 @@ const PAGE = {
   resumen: ["Resumen", "Estado del ciclo, veredictos y huecos del pipeline"],
   estrategias: ["Estrategias", "Hipótesis, reglas y versiones registradas"],
   corridas: ["Corridas", "Registro append-only de backtests con sus puertas"],
+  comparar: ["Comparar", "Variantes de una estrategia contra buy & hold"],
   runner: ["Runner", "Artefactos deterministas: spec → result.json, sin números inventados"],
   log: ["Eventos", "Log auditable: se anexa, no se edita"],
   proyecto: ["Proyecto", "Dataset, artefactos y contrato de la API"],
@@ -175,6 +177,53 @@ function equityChart(vals, color, label) {
   svg += `<circle cx="${x(vals.length - 1).toFixed(1)}" cy="${y(vals[vals.length - 1]).toFixed(1)}" r="2.6" fill="${color}"/>`;
   svg += `</svg>`;
   return `<div class="chart">${svg}</div>`;
+}
+
+// Several capital curves on one axis. Each one is normalised to its own first
+// point, so a v1.0.0 and a v1.4.0 with different starting equity are comparable;
+// the buy & hold line is dashed because it pays no costs and is not a strategy.
+function multiChart(series, label) {
+  const usable = (series || []).filter((s) => s && s.vals && s.vals.length >= 2);
+  if (!usable.length) return `<div class="empty">Sin series de capital</div>`;
+  const normalised = usable.map((s) => {
+    const base = Number(s.vals[0]) || 1;
+    return { ...s, vals: s.vals.map((v) => Number(v) / base) };
+  });
+  const all = normalised.flatMap((s) => s.vals);
+  const min = Math.min(...all), max = Math.max(...all);
+  const narrow = window.innerWidth < 760;
+  const W = narrow ? 380 : 720, H = narrow ? 190 : 240;
+  const m = narrow ? { l: 42, r: 12, t: 12, b: 26 } : { l: 48, r: 16, t: 14, b: 24 };
+  const fs = narrow ? 11.5 : 9.5;
+  const span = max - min || 0.01;
+  const lo = min - span * 0.08, hi = max + span * 0.08;
+  const y = (v) => H - m.b - ((v - lo) / (hi - lo)) * (H - m.t - m.b);
+  const maxLen = Math.max(...normalised.map((s) => s.vals.length));
+  const x = (i, len) => m.l + (i / (Math.max(len, 2) - 1)) * (W - m.l - m.r);
+  const step = niceStep(hi - lo, 5);
+  const ticks = [];
+  for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9 && ticks.length < 7; t += step) ticks.push(t);
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label || "comparación de capital")}" preserveAspectRatio="none">`;
+  ticks.forEach((t) => {
+    svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}" stroke="var(--line-2)" stroke-width="1" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/>`;
+    svg += `<text x="${m.l - 6}" y="${(y(t) + 3).toFixed(1)}" text-anchor="end" font-size="${fs}" fill="var(--faint)" font-family="Cascadia Mono, Consolas, monospace">${fnum(t, step < 0.01 ? 3 : 2)}×</text>`;
+  });
+  if (lo <= 1 && hi >= 1) {
+    svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(1).toFixed(1)}" y2="${y(1).toFixed(1)}" stroke="var(--faint)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" opacity=".7"/>`;
+  }
+  for (let i = 0; i < maxLen; i += 12) {
+    svg += `<text x="${x(i, maxLen).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="${fs}" fill="var(--faint)" font-family="Cascadia Mono, Consolas, monospace">${2020 + Math.floor(i / 12)}</text>`;
+  }
+  normalised.forEach((line) => {
+    // Same index, same month: a shorter series ends where its data ends instead of
+    // being stretched across the full axis and pretending to cover the extra months.
+    const d = line.vals.map((v, i) => `${i ? "L" : "M"}${x(i, maxLen).toFixed(1)},${y(v).toFixed(1)}`).join("");
+    svg += `<path d="${d}" fill="none" stroke="${line.color}" stroke-width="${line.dashed ? 1.6 : 2}" stroke-linejoin="round" stroke-linecap="round"${line.dashed ? ' stroke-dasharray="5 4"' : ""} vector-effect="non-scaling-stroke"/>`;
+  });
+  svg += `</svg>`;
+  const legend = `<div class="chart-legend">${normalised.map((line) => `<span><i style="background:${line.color}"></i>${esc(line.label)}</span>`).join("")}</div>`;
+  return `<div class="chart">${svg}</div>${legend}`;
 }
 
 /* -------------------------------------------------------------------- views */
@@ -419,6 +468,76 @@ function viewCorridas() {
     <thead><tr><th>Corrida</th><th class="num">PF neto · IC95%</th><th class="num">t-stat</th><th class="num">MDD</th><th>Veredicto</th></tr></thead>
     <tbody>${rows || `<tr><td colspan="5" class="empty">Sin corridas con ese filtro</td></tr>`}</tbody>
   </table></div>`;
+}
+
+function viewComparar() {
+  const choices = [...new Set(S.data.strategies.map((s) => s.id))]
+    .filter((id) => runsOf(id).length >= 2);
+  if (!choices.length) {
+    return `<div class="card empty-card"><p class="k">Sin variantes que comparar</p>
+      <p class="muted">Hace falta al menos una estrategia con dos versiones registradas.</p>
+      <p><a class="btn small" href="#/corridas">Ver todas las corridas</a></p></div>`;
+  }
+  const current = choices.includes(S.compare.strategy) ? S.compare.strategy : choices[0];
+  const runs = runsOf(current).slice().sort((a, b) =>
+    String(a.version || "").localeCompare(String(b.version || ""), undefined, { numeric: true }));
+  if (S.compare.for !== current) {
+    S.compare.for = current;
+    S.compare.strategy = current;
+    S.compare.picked = new Set(runs.map((r) => r.id));
+  }
+  const picked = runs.filter((r) => S.compare.picked.has(r.id));
+  const colors = ["var(--c1)", "var(--c1-2)", "var(--ok)", "var(--mid)", "var(--bad)"];
+  const series = picked.map((r, i) => ({
+    label: `v${r.version} · ${r.label}`, vals: r.equity, color: colors[i % colors.length],
+  }));
+  const bh = S.results?.benchmark;
+  if (bh && Array.isArray(bh.equity) && bh.equity.length >= 2) {
+    series.push({ label: "BTC buy & hold", vals: bh.equity, color: "var(--faint)", dashed: true });
+  }
+  const opts = choices.map((id) => `<option value="${esc(id)}" ${id === current ? "selected" : ""}>${esc(id)}</option>`).join("");
+  const rows = runs.map((r) => {
+    const m = r.metrics || {};
+    const on = S.compare.picked.has(r.id);
+    return `<tr class="${on ? "" : "faint"}">
+      <td><label class="cmp-pick"><input type="checkbox" data-cmp-run="${esc(r.id)}" ${on ? "checked" : ""}> <span class="mono">v${esc(r.version)}</span> ${esc(r.label)}</label></td>
+      <td class="num">${fint(m.n)}</td>
+      <td class="num">${fnum(m.pf_net, 3)}</td>
+      <td class="num">${fsigned(m.t_stat, 2)}</td>
+      <td class="num">${fpct(m.mdd)}</td>
+      <td class="num">${fnum(m.sharpe, 2)}</td>
+      <td>${vtag(r.verdict)}</td>
+    </tr>`;
+  }).join("");
+  const bhCard = bh && !bh.error
+    ? `<section class="card">
+        <header><h3>BTC buy & hold</h3><span class="meta">benchmark · ${esc(bh._file || "study_results.json")}</span></header>
+        <div class="extras">
+          <span><b>CAGR</b> ${fpct(bh.cagr)}</span>
+          <span><b>Sharpe</b> ${fnum(bh.sharpe, 2)}</span>
+          <span><b>MDD</b> ${fpct(bh.mdd)}</span>
+          <span><b>Precio</b> ${fnum(bh.first, 2)} → ${fnum(bh.last, 2)} USD</span>
+        </div>
+        <p class="foot-note">Compra y mantiene, sin costes ni funding. Es una referencia, no una estrategia aprobada.</p>
+      </section>`
+    : `<section class="card"><header><h3>BTC buy & hold</h3></header><p class="foot-note">Sin benchmark en el cache: regenerá <b class="mono">research/study_costs.py</b>.</p></section>`;
+  return `
+  <div class="toolbar">
+    <select id="cmp-strategy" aria-label="Estrategia a comparar">${opts}</select>
+    <span class="count">${picked.length} de ${runs.length} variantes</span>
+  </div>
+  <div class="card">
+    <header><h3>Capital normalizado</h3><span class="meta">primer punto = 1,0</span></header>
+    ${multiChart(series, `comparación de ${current}`)}
+    <p class="foot-note">Cada variante se normaliza en su primer mes. La línea discontinua es BTC buy & hold; no paga costes.</p>
+  </div>
+  <div class="section"><h2>Métricas de las variantes</h2><span class="meta">${runs.length} versiones</span></div>
+  <div class="card table-wrap"><table class="table">
+    <thead><tr><th>Variante</th><th class="num">Trades</th><th class="num">PF neto</th><th class="num">t-stat</th><th class="num">MDD</th><th class="num">Sharpe</th><th>Veredicto</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table></div>
+  <div class="section"><h2>Referencia</h2></div>
+  ${bhCard}`;
 }
 
 function viewCorrida(id) {
@@ -1127,7 +1246,7 @@ function route(scroll = true) {
   const hash = (location.hash || "#/resumen").replace(/^#\/?/, "");
   const [view, ...rest] = hash.split("/");
   const id = decodeURIComponent(rest.join("/"));
-  const name = ["resumen", "estrategias", "corridas", "runner", "log", "proyecto"].includes(view) ? view : "resumen";
+  const name = ["resumen", "estrategias", "corridas", "comparar", "runner", "log", "proyecto"].includes(view) ? view : "resumen";
 
   document.querySelectorAll("#nav a").forEach((a) => a.classList.toggle("active", a.dataset.view === name));
   const navEl = $("#nav");
@@ -1148,6 +1267,7 @@ function route(scroll = true) {
   if (name === "resumen") html = viewResumen();
   else if (name === "estrategias") html = id ? viewEstrategia(id) : viewEstrategias();
   else if (name === "corridas") html = id ? viewCorrida(id) : viewCorridas();
+  else if (name === "comparar") html = viewComparar();
   else if (name === "runner") html = viewRunner();
   else if (name === "log") html = viewLog();
   else html = viewProyecto();
@@ -1217,6 +1337,12 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("change", (e) => {
   if (e.target.id === "f-strategy") { S.filters.corridor = e.target.value; route(); }
   if (e.target.id === "f-verdict") { S.filters.verdict = e.target.value; route(); }
+  if (e.target.id === "cmp-strategy") { S.compare.strategy = e.target.value; S.compare.for = ""; route(false); }
+  if (e.target.matches && e.target.matches("[data-cmp-run]")) {
+    if (e.target.checked) S.compare.picked.add(e.target.dataset.cmpRun);
+    else S.compare.picked.delete(e.target.dataset.cmpRun);
+    route(false);
+  }
 });
 document.addEventListener("input", (e) => {
   if (e.target.id === "f-q") {

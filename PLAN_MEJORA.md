@@ -89,7 +89,10 @@ registro pierda prioridad.
 Arreglado con `(r.diffs || [])` y estado `omite` para `ok === null`. (b) `.cc-row` usaba etiquetas
 de 96 px con `nowrap` y las largas se pintaban encima del valor; añadida la variante `.cc-box.wide`.
 
-**No hecho:** comparación de variantes v1.0.0→v1.4.0 y curva contra buy & hold en la UI.
+**Hecho en esta pasada:** vista **Comparar** (`#/comparar`): elige una estrategia con varias
+versiones, superpone sus curvas de capital normalizadas y la de BTC buy & hold, y cruza todas
+las métricas en una tabla. El benchmark sale de `research/cache/study_results.json`; su curva
+mensual se guarda junto a CAGR, Sharpe y MDD para no recalcular 718k velas en el servidor.
 
 ---
 
@@ -102,7 +105,7 @@ de 96 px con `nowrap` y las largas se pintaban encima del valor; añadida la var
 | 3 · ¿Edge transversal? | hecha | sí (3 de 4), pero **no compra potencia**: t 2,85 → 1,67 |
 | 4 · Costes / microestructura | hecha | spread correcto en calma, ×19 en crisis; impacto 0,25 R |
 | 5 · Métricas que faltaban | hecha | exposición 79,8% · 45,9 trades/año · 3,01 R/año |
-| 6 · UI | parcial | card de universo; falta comparación de variantes |
+| 6 · UI | hecha | card de universo + comparación de variantes y buy & hold |
 
 **Gate:** 5 de 5 · 77 tests · 12 scripts · 23/23 corridas reproducen · 8 artefactos · 96 puertas.
 
