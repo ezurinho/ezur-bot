@@ -271,8 +271,7 @@
   --region-color: var(--region-execution);
 }
 
-.trading-brain .step-pass,
-.trading-brain .step-ready {
+.trading-brain .step-pass {
   --node-color: var(--good);
 }
 
@@ -611,8 +610,7 @@
   font-weight: 500;
 }
 
-.brain-legend-item.legend-pass i,
-.brain-legend-item.legend-ready i {
+.brain-legend-item.legend-pass i {
   color: var(--good);
 }
 
@@ -1292,9 +1290,7 @@
 }
 
 .trace-step.step-pass,
-.trace-step.step-ready,
-.trace-detail-state.step-pass,
-.trace-detail-state.step-ready {
+.trace-detail-state.step-pass {
   --trace-status: var(--good);
 }
 
