@@ -479,7 +479,9 @@ antes (es lo que usa un perfil 24/7 como `profiles/okx`).
 
 Las fechas y la hora se leen en la zona del `session_template`. Un festivo no
 abre, y un cierre temprano adelanta el fin de la sesión y su resumen; el motor
-no espera a la hora de cierre normal para cerrar la ventana.
+no espera a la hora de cierre normal para cerrar la ventana. El cierre temprano
+se ancla a la ventana (también en una sesión nocturna); si la hora no cae dentro,
+se usa el cierre normal en vez de inventar una ventana imposible.
 
 ## Bot y motor, un solo mando
 
