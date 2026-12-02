@@ -1363,6 +1363,11 @@ class TradingEngine:
                 or _aware(previous.close_ts) <= _aware(session.open_ts)
             ):
                 advanced = True
+                # El cierre por margen depende de que llegue un tick; si la
+                # sesión terminó en un hueco de datos, la posición seguía
+                # abierta hasta el cierre del día siguiente.
+                if self.settings.risk.close_at_session_end:
+                    self._flatten_after_session_end(previous)
                 settled = (
                     self._send_daily_summary(previous)
                     if self._summary_due(previous)
@@ -1388,6 +1393,20 @@ class TradingEngine:
                 )
         if advanced and settled:
             self._advance_last_session(session)
+
+    def _flatten_after_session_end(self, previous: SessionInfo) -> None:
+        """Plana una posición que sobrevivió al borde de su sesión.
+
+        ``_maybe_close_at_session_end`` solo actúa cuando llega un tick dentro
+        del margen; un hueco de datos (fin de semana, reconexión) dejaba la
+        posición abierta hasta el cierre del día siguiente. El cierre se ancla
+        al borde de la sesión anterior, que es cuando debió ocurrir.
+        """
+        if self.execution.position is None or previous.close_ts is None:
+            return
+        trade = self.execution.close("session_close", when=previous.close_ts)
+        if trade is not None:
+            self._on_trade_closed(trade)
 
     def _on_trade_closed(self, trade: TradeRecord) -> None:
         try:
