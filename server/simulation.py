@@ -78,8 +78,11 @@ def simulated_ticks(
 ) -> "list[Tick]":
     symbols = settings.instruments.symbols
     calendar = _calendar(settings)
+    template = settings.instruments.template_for(settings.instruments.primary)
     ticks: list[Tick] = []
     for day in days:
+        if not calendar.is_trading_day(day, template):
+            continue
         start = session_start_utc(settings, day)
         count = session_bar_count(settings, day, bars, calendar=calendar)
         series = {
@@ -118,13 +121,19 @@ def run_simulation(
     ``measured`` carries gate outcomes obtained by re-running (G8 doubled costs,
     G2 determinism); this function itself only measures one pass.
     """
-    calendar = list(calendar_days) if calendar_days else trading_days(settings, days)
+    template = settings.instruments.template_for(settings.instruments.primary)
+    view = _calendar(settings)
+    requested = list(calendar_days) if calendar_days else trading_days(settings, days)
+    calendar = [day for day in requested if view.is_trading_day(day, template)]
+    if not calendar:
+        raise ValueError("el calendario no deja ninguna sesión en los días pedidos")
     store = Store(db_path or ":memory:")
     strategy = resolve_strategy(settings.strategy.id, settings.strategy.params)
     engine = TradingEngine(settings, store, feed=None, strategy=strategy, mode="dry_run")
     try:
         engine.start()
         ticks = simulated_ticks(settings, calendar, bars=bars)
+        generated_bars = round(len(ticks) / len(calendar))
         if max_ticks is not None:
             ticks = ticks[:max_ticks]
         dataset_id = _ticks_dataset_id(ticks)
@@ -143,7 +152,7 @@ def run_simulation(
             "strategy_id": strategy.id,
             "strategy_version": strategy.version,
             "sessions": len(calendar),
-            "bars_per_session": bars,
+            "bars_per_session": generated_bars,
             "ticks": len(ticks),
             "first_session": calendar[0].isoformat() if calendar else None,
             "last_session": calendar[-1].isoformat() if calendar else None,
