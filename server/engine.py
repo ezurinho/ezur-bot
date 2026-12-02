@@ -1333,7 +1333,7 @@ class TradingEngine:
         closed = [
             trade
             for trade in self.store.all_trades(mode=self.mode)
-            if start <= _aware(trade.closed_ts) < end
+            if start <= _aware(trade.closed_ts) <= end
         ]
         closed.sort(key=lambda trade: _aware(trade.closed_ts))
         for trade in closed:
@@ -1368,6 +1368,7 @@ class TradingEngine:
                 # abierta hasta el cierre del día siguiente.
                 if self.settings.risk.close_at_session_end:
                     self._flatten_after_session_end(previous)
+                    self._cancel_pending_session_orders()
                 settled = (
                     self._send_daily_summary(previous)
                     if self._summary_due(previous)
@@ -1381,18 +1382,22 @@ class TradingEngine:
             self._event("info", "session", f"nueva sesión {session.id}", {"session": session.id})
             self.store.kv_set("session_id", session.id)
         else:
-            # Una orden pendiente no puede cruzar el cierre: se ejecutaría en la
-            # primera vela de la sesión siguiente con una señal ya vieja.
-            pending = [order for order in self.execution.orders if order.status == "pending"]
-            if pending:
-                self.execution.cancel_all()
-                self._event(
-                    "info",
-                    "execution",
-                    f"{len(pending)} orden(es) pendiente(s) cancelada(s) al cerrar la sesión",
-                )
+            self._cancel_pending_session_orders()
         if advanced and settled:
             self._advance_last_session(session)
+
+    def _cancel_pending_session_orders(self) -> None:
+        """Una orden pendiente no puede cruzar el cierre: se ejecutaría con una
+        señal vieja en la primera vela de la sesión siguiente."""
+        pending = [order for order in self.execution.orders if order.status == "pending"]
+        if not pending:
+            return
+        self.execution.cancel_all()
+        self._event(
+            "info",
+            "execution",
+            f"{len(pending)} orden(es) pendiente(s) cancelada(s) al cerrar la sesión",
+        )
 
     def _flatten_after_session_end(self, previous: SessionInfo) -> None:
         """Plana una posición que sobrevivió al borde de su sesión.
@@ -1918,7 +1923,7 @@ class TradingEngine:
         closed = [
             trade
             for trade in self.store.all_trades(mode=self.mode)
-            if start <= _aware(trade.closed_ts) < end
+            if start <= _aware(trade.closed_ts) <= end
         ]
         return (
             len(closed),
