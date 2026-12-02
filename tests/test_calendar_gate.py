@@ -194,11 +194,46 @@ def test_una_sesion_que_termina_sin_tick_plana_en_la_siguiente(tmp_path):
         assert engine.execution.position is not None
         # El fin de semana no trae ticks: el primero del lunes plana la
         # posición en el borde del viernes, no al cierre del lunes.
+        friday = engine._session_at(_clock(27, 15))
         engine._process(_tick(_clock(30, 14, 30)))  # lunes 09:30 local
         assert engine.execution.position is None
         trade = engine.store.list_trades()[0]
         assert trade["exit_reason"] == "session_close"
         closed = datetime.fromisoformat(trade["closed_ts"])
         assert closed.astimezone(timezone.utc).hour == 21  # 16:00 EST
+        # El resumen de la sesión cuenta la operación cerrada en su borde.
+        trades, wins, losses, pnl = engine._session_closed_stats(friday)
+        assert (trades, wins, losses) == (1, 0, 1)
+        assert pnl < 0
+    finally:
+        store.close()
+
+
+def test_una_orden_pendiente_no_cruza_una_sesion_sin_ticks(tmp_path):
+    from server.models import RiskDecision
+    from server.strategy.base import Signal
+
+    engine, store = _flatten_engine(tmp_path)
+    try:
+        engine.start()
+        engine._process(_tick(_clock(27, 15)))  # fija la sesión del viernes
+        signal = Signal(
+            key="k-gap",
+            side="long",
+            reason="test",
+            ts=_clock(27, 15),
+            stop_price=90.0,
+        )
+        order = engine.execution.arm(
+            RiskDecision(approved=True, units=1, risk_per_unit=1.0),
+            signal,
+            "PRIMARY",
+            100.0,
+            _clock(27, 15),
+        )
+        assert order is not None
+        assert engine.execution.pending_orders()
+        engine._process(_tick(_clock(30, 14, 30)))  # lunes 09:30 local
+        assert engine.execution.pending_orders() == []
     finally:
         store.close()
