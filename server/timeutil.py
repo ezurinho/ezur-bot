@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from .config import SessionTemplate
@@ -32,46 +32,51 @@ def session_open_utc(template: SessionTemplate, day: date) -> datetime:
     return local_open.astimezone(timezone.utc)
 
 
-def session_for(clock: datetime, template: SessionTemplate) -> SessionInfo:
-    """Return the session window that contains (or precedes) ``clock``.
+def session_window(
+    local: datetime, open_at: time, close_at: time
+) -> tuple[datetime, datetime]:
+    """Open and close instants of the session that contains (or precedes) ``local``.
 
-    Las sesiones que cruzan la medianoche (apertura 22:00, cierre 06:00) se
-    anclan al día en que abrieron: a las 02:00 sigue siendo la sesión de ayer,
-    y solo cambia cuando abre la siguiente. Sin esto nunca constaban abiertas
-    y el cambio de día partía la sesión en dos a las 00:00.
+    Las sesiones que cruzan la medianoche se anclan al dia en que abrieron: a
+    las 02:00 sigue siendo la sesion de ayer, y solo cambia cuando abre la
+    siguiente. Sin esto nunca constaban abiertas y el cambio de dia partia la
+    sesion en dos a las 00:00.
     """
-    local = to_zone(clock, template.timezone)
-    open_h, open_m = parse_hhmm(template.open)
-    close_h, close_m = parse_hhmm(template.close)
-    overnight = (close_h, close_m) <= (open_h, open_m)
-    day = local.date()
-    open_ts = local.replace(hour=open_h, minute=open_m, second=0, microsecond=0)
-    close_ts = local.replace(hour=close_h, minute=close_m, second=0, microsecond=0)
-
-    session_day = day
-    if overnight:
+    open_ts = local.replace(hour=open_at.hour, minute=open_at.minute, second=0, microsecond=0)
+    close_ts = local.replace(hour=close_at.hour, minute=close_at.minute, second=0, microsecond=0)
+    if (close_at.hour, close_at.minute) <= (open_at.hour, open_at.minute):
         if local < open_ts:
-            # La sesión anterior abrió ayer y cierra esta madrugada.
             open_ts -= timedelta(days=1)
-            session_day = day - timedelta(days=1)
         else:
             close_ts += timedelta(days=1)
+    return open_ts, close_ts
 
+
+def phase_for(local: datetime, open_ts: datetime, close_ts: datetime) -> str:
+    """Phase of ``local`` inside one session window.
+
+    La fase de cierre dura una hora tambien cuando el cierre cae a las 23:xx;
+    antes el recorte a la 23 dejaba esa sesion sin fase de cierre. Es la unica
+    regla que comparten el motor y el calendario.
+    """
+    if local < open_ts:
+        return "pre"
+    if local < close_ts:
+        return "open"
+    if local < close_ts + timedelta(hours=1):
+        return "close"
+    return "closed"
+
+
+def session_for(clock: datetime, template: SessionTemplate) -> SessionInfo:
+    """Return the session window that contains (or precedes) ``clock``."""
+    local = to_zone(clock, template.timezone)
+    open_ts, close_ts = session_window(local, template.open_time, template.close_time)
+    # El dia de la sesion es el del open anclado: a las 02:00 sigue siendo ayer.
+    session_day = open_ts.date()
     trading_day = session_day.weekday() in template.weekdays
     is_open = trading_day and open_ts <= local < close_ts
-    if not trading_day:
-        phase = "closed"
-    elif local < open_ts:
-        phase = "pre"
-    elif local < close_ts:
-        phase = "open"
-    elif local < close_ts + timedelta(hours=1):
-        # The close phase lasts one hour even when the session closes at
-        # 23:xx: `replace(hour=min(23, 24))` pinned the window to the close
-        # itself (23:30 to 23:30), so that session never had a "close" phase.
-        phase = "close"
-    else:
-        phase = "closed"
+    phase = phase_for(local, open_ts, close_ts) if trading_day else "closed"
 
     return SessionInfo(
         id=f"{session_day.isoformat()}:{template.name}",
