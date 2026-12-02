@@ -11,7 +11,7 @@ import os
 import re
 import shutil
 from collections.abc import Callable
-from datetime import time
+from datetime import date, time
 from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlsplit
@@ -612,6 +612,17 @@ class PromotionConfig(_Model):
         return value
 
 
+class CalendarConfig(_Model):
+    """Festivos y cierres tempranos del perfil: datos, nunca código.
+
+    El motor solo los mira si el perfil los declara; un perfil sin calendario
+    se comporta exactamente como antes.
+    """
+
+    holidays: list[date] = Field(default_factory=list)
+    early_closes: dict[date, time] = Field(default_factory=dict)
+
+
 class Settings(_Model):
     version: Literal[1] = 1
     instruments: InstrumentsConfig = Field(default_factory=InstrumentsConfig)
@@ -623,6 +634,7 @@ class Settings(_Model):
     feed: FeedConfig = Field(default_factory=FeedConfig)
     live: LiveConfig = Field(default_factory=LiveConfig)
     alerts: AlertsConfig = Field(default_factory=AlertsConfig)
+    calendar: CalendarConfig = Field(default_factory=CalendarConfig)
     ui: UIConfig = Field(default_factory=UIConfig)
     # The engine runs by itself on boot. A terminal that needs a human to press
     # "start" every morning is a toy; this is the default and the UI says so.
