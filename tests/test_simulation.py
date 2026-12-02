@@ -42,6 +42,34 @@ def test_simulated_ticks_stop_at_an_early_close():
     assert (last.hour, last.minute) == (12, 59)
 
 
+def test_simulated_ticks_skip_a_holiday_day():
+    settings = _settings()
+    settings.calendar.holidays = [date(2026, 1, 16)]
+    assert simulated_ticks(settings, [date(2026, 1, 16)], bars=10) == []
+
+
+def test_simulation_reports_the_bars_it_generated():
+    from datetime import time
+
+    settings = _settings()
+    settings.calendar.early_closes = {date(2026, 1, 16): time(13, 0)}
+    result = run_simulation(settings, calendar_days=[date(2026, 1, 16)], bars=390)
+    assert result["simulation"]["bars_per_session"] == 210
+    assert result["simulation"]["ticks"] == 210
+
+
+def test_explicit_calendar_days_skip_a_holiday():
+    settings = _settings()
+    settings.calendar.holidays = [date(2026, 1, 16)]
+    result = run_simulation(
+        settings,
+        calendar_days=[date(2026, 1, 15), date(2026, 1, 16)],
+        bars=30,
+    )
+    assert result["simulation"]["sessions"] == 1
+    assert result["simulation"]["first_session"] == "2026-01-15"
+
+
 def test_simulated_ticks_are_aligned_across_symbols():
     settings = _settings()
     settings.instruments.items.append(
