@@ -477,7 +477,10 @@ antes (es lo que usa un perfil 24/7 como `profiles/okx`).
 }
 ```
 
-Las fechas y la hora se leen en la zona del `session_template`. Un festivo no
+Las fechas y la hora se leen en la zona del `session_template`, y la fecha de
+cada entrada es la del día en que abre la sesión: en una sesión nocturna, el
+festivo o el cierre se declara en la fecha de apertura, no en la del día
+natural en que termina. Un festivo no
 abre, y un cierre temprano adelanta el fin de la sesión y su resumen; el motor
 no espera a la hora de cierre normal para cerrar la ventana. El cierre temprano
 se ancla a la ventana (también en una sesión nocturna); si la hora no cae dentro,
