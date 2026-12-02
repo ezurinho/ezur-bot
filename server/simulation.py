@@ -33,10 +33,7 @@ def session_start_utc(settings: Settings, day: date, *, bars_shift: int = 0) -> 
 
 def _calendar(settings: Settings) -> Calendar:
     """El mismo calendario que usa el motor, para no medir otros días."""
-    return Calendar(
-        holidays=set(settings.calendar.holidays),
-        early_closes=dict(settings.calendar.early_closes),
-    )
+    return Calendar.from_settings(settings)
 
 
 def trading_days(settings: Settings, count: int, *, end: date | None = None) -> list[date]:
