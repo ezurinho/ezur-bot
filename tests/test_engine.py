@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from pydantic import BaseModel
@@ -1435,3 +1435,12 @@ def test_stopped_okx_engine_seeds_the_chart_from_recent_csv(settings, store):
     assert snapshot["strategy"]["state_label"] == "Motor detenido"
     assert snapshot["data"]["quality"] == "unknown"
     assert snapshot["data"]["last_bar_ts"] is None
+
+
+def test_a_holiday_closes_the_engine_session(settings, store):
+    settings.calendar.holidays = [date(2026, 1, 15)]
+    engine = TradingEngine(settings, store, feed=None, strategy=_AlwaysSignalStrategy())
+    engine.start()
+    engine._process(_tick(DAY_ONE))
+    assert engine.execution.pending_orders() == []
+    assert engine.state.block_reason == "outside_window"
