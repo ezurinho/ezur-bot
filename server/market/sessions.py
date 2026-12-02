@@ -40,24 +40,19 @@ class Calendar:
         open_ts, close_ts = session_window(local, template.open_time, template.close_time)
         session_day = open_ts.date()
 
-        if not self.is_trading_day(session_day, template):
-            return SessionInfo(
-                id=f"{session_day.isoformat()}:{template.name}",
-                label=template.name,
-                is_open=False,
-                phase="closed",
-            )
-
-        close_at = self.close_time(session_day, template)
+        trading = self.is_trading_day(session_day, template)
+        close_at = self.close_time(session_day, template) if trading else template.close_time
         close_ts = close_ts.replace(
             hour=close_at.hour, minute=close_at.minute, second=0, microsecond=0
         )
-        is_open = open_ts <= local < close_ts
+        # La ventana existe también en un festivo o un fin de semana: el motor
+        # la usa para resúmenes y para saber si una sesión anterior ya cerró.
+        # Lo que cambia es que no abre y su fase es "closed".
         return SessionInfo(
             id=f"{session_day.isoformat()}:{template.name}",
             label=template.name,
-            is_open=is_open,
+            is_open=trading and open_ts <= local < close_ts,
             open_ts=open_ts,
             close_ts=close_ts,
-            phase=phase_for(local, open_ts, close_ts),  # type: ignore[arg-type]
+            phase=phase_for(local, open_ts, close_ts) if trading else "closed",  # type: ignore[arg-type]
         )
