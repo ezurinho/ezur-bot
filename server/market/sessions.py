@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
-from ..config import SessionTemplate, Settings
+from ..config import CalendarConfig, SessionTemplate
 from ..models import SessionInfo
 from ..timeutil import phase_for, session_window, to_zone
 
@@ -19,12 +19,9 @@ class Calendar:
     early_closes: dict[date, time] = field(default_factory=dict)
 
     @classmethod
-    def from_settings(cls, settings: Settings) -> "Calendar":
+    def from_config(cls, config: CalendarConfig) -> "Calendar":
         """El calendario del perfil, construido en un solo sitio."""
-        return cls(
-            holidays=set(settings.calendar.holidays),
-            early_closes=dict(settings.calendar.early_closes),
-        )
+        return cls(holidays=set(config.holidays), early_closes=dict(config.early_closes))
 
     def is_trading_day(self, day: date, template: SessionTemplate) -> bool:
         if day.weekday() not in template.weekdays:
