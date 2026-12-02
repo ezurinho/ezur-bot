@@ -7,7 +7,7 @@ particular exchange calendar.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from ..config import SessionTemplate
@@ -41,10 +41,20 @@ class Calendar:
         session_day = open_ts.date()
 
         trading = self.is_trading_day(session_day, template)
-        close_at = self.close_time(session_day, template) if trading else template.close_time
-        close_ts = close_ts.replace(
-            hour=close_at.hour, minute=close_at.minute, second=0, microsecond=0
-        )
+        normal_close = close_ts
+        if trading:
+            close_at = self.close_time(session_day, template)
+            candidate = close_ts.replace(
+                hour=close_at.hour, minute=close_at.minute, second=0, microsecond=0
+            )
+            # El cierre temprano pertenece a la ventana, no al día natural:
+            # en una sesión nocturna las 23:00 caen antes de la apertura del
+            # día de cierre. Si el candidato se sale de la ventana, el dato no
+            # es válido para esta plantilla y se usa el cierre normal.
+            if candidate >= normal_close:
+                candidate -= timedelta(days=1)
+            if candidate > open_ts:
+                close_ts = candidate
         # La ventana existe también en un festivo o un fin de semana: el motor
         # la usa para resúmenes y para saber si una sesión anterior ya cerró.
         # Lo que cambia es que no abre y su fase es "closed".
