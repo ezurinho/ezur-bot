@@ -48,7 +48,6 @@ from .timeutil import (
     parse_hhmm,
     same_session,
     session_open_utc,
-    to_zone,
 )
 
 logger = logging.getLogger(__name__)
@@ -777,7 +776,7 @@ class TradingEngine:
         self._update_trailing_stop()
 
         if self.execution.position is not None and self.settings.risk.close_at_session_end:
-            self._maybe_close_at_session_end(tick)
+            self._maybe_close_at_session_end(tick, session)
         self.state.position = self.execution.position
         self.state.orders = list(self.execution.orders)
 
@@ -1194,11 +1193,32 @@ class TradingEngine:
             {"code": code, "count": entry["count"]},
         )
 
-    def _maybe_close_at_session_end(self, tick: Tick) -> None:
+    def _session_close_deadline(self, session: SessionInfo) -> datetime | None:
+        """Instante del cierre preventivo, anclado a la ventana del calendario.
+
+        El borde de la sesión lo decide el calendario (festivos y cierres
+        tempranos incluidos); ``session_close_time`` solo aporta el margen
+        previo. Comparar la hora del reloj contra ese margen cerraba la
+        posición recién abierta en una sesión nocturna: a las 23:01 ya era
+        "más tarde" que las 05:55, aunque la sesión siguiera abierta.
+        """
+        if session.close_ts is None:
+            return None
         template = self.settings.instruments.template_for(self.settings.instruments.primary)
-        local = to_zone(tick.ts, template.timezone)
         close_h, close_m = parse_hhmm(self.settings.risk.session_close_time)
-        if (local.hour, local.minute) < (close_h, close_m):
+        normal = template.close_time
+        margin = timedelta(
+            minutes=(normal.hour * 60 + normal.minute) - (close_h * 60 + close_m)
+        )
+        # Un margen negativo (cierre pedido después del borde) no puede
+        # retrasar el cierre: el borde de la sesión es el último instante útil.
+        if margin < timedelta(0):
+            margin = timedelta(0)
+        return _aware(session.close_ts) - margin
+
+    def _maybe_close_at_session_end(self, tick: Tick, session: SessionInfo) -> None:
+        deadline = self._session_close_deadline(session)
+        if deadline is None or _aware(tick.ts) < deadline:
             return
         trade = self.execution.close("session_close", when=tick.ts)
         if trade is not None:
