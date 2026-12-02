@@ -66,7 +66,7 @@ def test_el_calendario_del_perfil_se_construye_en_un_sitio():
             }
         }
     )
-    calendar = Calendar.from_settings(settings)
+    calendar = Calendar.from_config(settings.calendar)
     assert calendar.is_trading_day(date(2026, 11, 27), _template()) is False
     assert calendar.close_time(date(2026, 11, 30), _template()) == time(13, 0)
 
