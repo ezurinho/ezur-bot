@@ -18,6 +18,7 @@ from .env import env
 from .db import Store
 from .engine import TradingEngine
 from .market import synthetic
+from .market.sessions import Calendar
 from .models import Tick
 from .gates import evaluate_gates
 from .stats import aggregate
@@ -30,15 +31,43 @@ def session_start_utc(settings: Settings, day: date, *, bars_shift: int = 0) -> 
     return session_open_utc(template, day) + timedelta(minutes=bars_shift)
 
 
+def _calendar(settings: Settings) -> Calendar:
+    """El mismo calendario que usa el motor, para no medir otros días."""
+    return Calendar(
+        holidays=set(settings.calendar.holidays),
+        early_closes=dict(settings.calendar.early_closes),
+    )
+
+
 def trading_days(settings: Settings, count: int, *, end: date | None = None) -> list[date]:
     template = settings.instruments.template_for(settings.instruments.primary)
+    calendar = _calendar(settings)
     cursor = end or date.today()
     days: list[date] = []
     while len(days) < count:
-        if cursor.weekday() in template.weekdays:
+        if calendar.is_trading_day(cursor, template):
             days.append(cursor)
         cursor -= timedelta(days=1)
     return sorted(days)
+
+
+def session_bar_count(
+    settings: Settings, day: date, bars: int, *, calendar: Calendar | None = None
+) -> int:
+    """Velas de una sesión sintética, recortadas al cierre del calendario.
+
+    Un cierre temprano acorta la sesión: generar 390 velas desde las 09:30
+    metía al motor en horas en que el mercado ya estaba cerrado y la simulación
+    dejaba de parecerse a la sesión que el perfil opera.
+    """
+    template = settings.instruments.template_for(settings.instruments.primary)
+    view = calendar or _calendar(settings)
+    start = session_open_utc(template, day)
+    session = view.session(start + timedelta(minutes=1), template)
+    if session.close_ts is None:
+        return bars
+    minutes = int((session.close_ts - start).total_seconds() // 60)
+    return max(1, min(bars, minutes))
 
 
 def simulated_ticks(
@@ -48,21 +77,23 @@ def simulated_ticks(
     bars: int = 390,
 ) -> "list[Tick]":
     symbols = settings.instruments.symbols
+    calendar = _calendar(settings)
     ticks: list[Tick] = []
     for day in days:
         start = session_start_utc(settings, day)
+        count = session_bar_count(settings, day, bars, calendar=calendar)
         series = {
             symbol: synthetic.generate_session(
                 day.isoformat(),
                 symbol,
                 start=start,
-                bars=bars,
+                bars=count,
                 tick_size=settings.instruments.by_symbol(symbol).tick_size,
                 reference_price=settings.instruments.by_symbol(symbol).reference_price,
             )
             for symbol in symbols
         }
-        for index in range(bars):
+        for index in range(count):
             ticks.append(
                 Tick(
                     ts=series[symbols[0]][index].t,
