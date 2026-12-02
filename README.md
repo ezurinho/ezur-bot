@@ -2,6 +2,8 @@
 
 # ezur bot
 
+[![CI](https://github.com/ezurinho/ezur-bot/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/ezurinho/ezur-bot/actions/workflows/ci.yml)
+
 **Terminal de trading algorítmico con validación honesta.** Motor determinista,
 riesgo medido, puertas de validación versionadas y una interfaz que no inventa
 nada. El nombre visible es **ezur bot**; el prefijo técnico `EZUR_*` se mantiene
