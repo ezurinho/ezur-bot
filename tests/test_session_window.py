@@ -64,3 +64,19 @@ def test_una_sesion_normal_no_cambia():
     assert (closing.phase, closing.is_open) == ("close", False)
     assert (closed.phase, closed.is_open) == ("closed", False)
     assert {pre.id, opened.id, closing.id, closed.id} == {"2026-11-24:rth"}
+
+
+def test_la_fase_de_cierre_existe_aunque_el_cierre_caiga_a_las_23():
+    template = SessionTemplate(
+        name="late", timezone="UTC", open="18:00", close="23:30", weekdays=[0, 1, 2, 3, 4, 5, 6]
+    )
+
+    closing = session_for(_at("2026-11-24T23:45"), template)
+    last_minute = session_for(_at("2026-11-24T23:59"), template)
+    next_day = session_for(_at("2026-11-25T00:05"), template)
+
+    assert closing.is_open is False
+    assert closing.phase == "close"
+    assert last_minute.phase == "close"
+    # Pasada la medianoche manda la sesión del día nuevo, todavía en "pre".
+    assert next_day.phase == "pre"
