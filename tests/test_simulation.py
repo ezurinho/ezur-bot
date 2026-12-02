@@ -20,6 +20,28 @@ def test_trading_days_skip_weekends():
     assert len(days) == 5
 
 
+def test_trading_days_skip_a_profile_holiday():
+    settings = _settings()
+    settings.calendar.holidays = [date(2026, 1, 16)]
+    days = trading_days(settings, 4, end=date(2026, 1, 19))
+    assert date(2026, 1, 16) not in days
+    assert len(days) == 4
+    assert days == sorted(days)
+
+
+def test_simulated_ticks_stop_at_an_early_close():
+    from datetime import time
+    from zoneinfo import ZoneInfo
+
+    settings = _settings()
+    settings.calendar.early_closes = {date(2026, 1, 16): time(13, 0)}
+    days = trading_days(settings, 1, end=date(2026, 1, 16))
+    ticks = simulated_ticks(settings, days, bars=390)
+    assert len(ticks) == 210  # 09:30 -> 13:00, no la sesión completa
+    last = ticks[-1].bars["PRIMARY"].t.astimezone(ZoneInfo("America/New_York"))
+    assert (last.hour, last.minute) == (12, 59)
+
+
 def test_simulated_ticks_are_aligned_across_symbols():
     settings = _settings()
     settings.instruments.items.append(
