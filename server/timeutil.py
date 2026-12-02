@@ -69,23 +69,15 @@ def phase_for(local: datetime, open_ts: datetime, close_ts: datetime) -> str:
 
 
 def session_for(clock: datetime, template: SessionTemplate) -> SessionInfo:
-    """Return the session window that contains (or precedes) ``clock``."""
-    local = to_zone(clock, template.timezone)
-    open_ts, close_ts = session_window(local, template.open_time, template.close_time)
-    # El dia de la sesion es el del open anclado: a las 02:00 sigue siendo ayer.
-    session_day = open_ts.date()
-    trading_day = session_day.weekday() in template.weekdays
-    is_open = trading_day and open_ts <= local < close_ts
-    phase = phase_for(local, open_ts, close_ts) if trading_day else "closed"
+    """Return the session window that contains (or precedes) ``clock``.
 
-    return SessionInfo(
-        id=f"{session_day.isoformat()}:{template.name}",
-        label=template.name,
-        is_open=is_open,
-        open_ts=open_ts,
-        close_ts=close_ts,
-        phase=phase,  # type: ignore[arg-type]
-    )
+    La única implementación es ``Calendar.session``: una segunda copia aquí
+    divergía en una hora sin zona (esta la leía como UTC y el calendario como
+    hora del equipo) y no podía ver festivos ni cierres tempranos.
+    """
+    from .market.sessions import Calendar
+
+    return Calendar().session(clock, template)
 
 
 def same_session(a: SessionInfo | None, b: SessionInfo | None) -> bool:
