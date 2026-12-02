@@ -8,11 +8,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
-from zoneinfo import ZoneInfo
-
 from ..config import SessionTemplate
 from ..models import SessionInfo
-from ..timeutil import phase_for, session_window
+from ..timeutil import phase_for, session_window, to_zone
 
 
 @dataclass
@@ -36,7 +34,7 @@ class Calendar:
         temprano, que el motor no conoce. Sin esa unica regla, un cierre a las
         23:xx se quedaba sin fase de cierre en uno de los dos caminos.
         """
-        local = clock.astimezone(ZoneInfo(template.timezone))
+        local = to_zone(clock, template.timezone)
         open_ts, close_ts = session_window(local, template.open_time, template.close_time)
         session_day = open_ts.date()
 
