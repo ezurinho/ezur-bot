@@ -22,6 +22,7 @@ from .db import Store
 from .equity import audit as equity_audit
 from .execution import ExecutionEngine
 from .market.feed import MarketFeed
+from .market.sessions import Calendar
 from .models import (
     Bar,
     DayStats,
@@ -46,7 +47,6 @@ from .timeutil import (
     now_utc,
     parse_hhmm,
     same_session,
-    session_for,
     session_open_utc,
     to_zone,
 )
@@ -97,6 +97,10 @@ class TradingEngine:
         self.settings = settings
         self.notifier = notifier
         self.store = store
+        self.calendar = Calendar(
+            holidays=set(settings.calendar.holidays),
+            early_closes=dict(settings.calendar.early_closes),
+        )
         self.feed = feed
         self.feed_factory = feed_factory
         self.strategy_factory = strategy_factory
@@ -184,10 +188,7 @@ class TradingEngine:
         self._last_known_session = self._stored_session()
         self._load_chart_seed()
         if self.state.session is None:
-            primary = settings.instruments.primary
-            self.state.session = session_for(
-                now_utc(), settings.instruments.template_for(primary)
-            )
+            self.state.session = self._session_at(now_utc())
         if self._last_known_session is None:
             self._last_known_session = self.state.session
         self._restore_day_stats()
@@ -699,9 +700,7 @@ class TradingEngine:
         if previous is not None and tick.ts <= previous:
             return
 
-        primary = self.settings.instruments.primary
-        template = self.settings.instruments.template_for(primary)
-        session = session_for(tick.ts, template)
+        session = self._session_at(tick.ts)
 
         if not same_session(self.state.session, session):
             self._on_new_session(session)
@@ -717,6 +716,7 @@ class TradingEngine:
         self.state.last_bar_ts = tick.ts
         if getattr(tick, "live", True) and self._first_live_bar_ts is None:
             self._first_live_bar_ts = tick.ts
+        primary = self.settings.instruments.primary
         self.state.bars_available = len(self._bars.get(primary, []))
         # Freshness is measured against the previous tick, not the wall clock:
         # a replay of an old session is not stale, a stalled feed is.
@@ -1199,6 +1199,16 @@ class TradingEngine:
         if trade is not None:
             self._on_trade_closed(trade)
 
+    def _session_at(self, clock: datetime) -> SessionInfo:
+        """La sesión vigente, con los festivos y cierres del perfil.
+
+        Antes el motor llamaba a ``session_for`` y no podía ver un festivo ni
+        un cierre temprano: operaba un día en que el mercado estaba cerrado.
+        """
+        primary = self.settings.instruments.primary
+        template = self.settings.instruments.template_for(primary)
+        return self.calendar.session(clock, template)
+
     def _stored_session(self) -> SessionInfo | None:
         """Recupera la última sesión que el motor dejó guardada.
 
@@ -1229,8 +1239,8 @@ class TradingEngine:
             return None
         # Una hora dentro de la sesión: +1 minuto desde la apertura también
         # funciona con las sesiones que cruzan la medianoche.
-        probe = session_for(
-            session_open_utc(template, day) + timedelta(minutes=1), template
+        probe = self._session_at(
+            session_open_utc(template, day) + timedelta(minutes=1)
         )
         if probe.id != session_id:
             return None
@@ -1267,10 +1277,7 @@ class TradingEngine:
         reinicio.
         """
         now = now_utc()
-        template = self.settings.instruments.template_for(
-            self.settings.instruments.primary
-        )
-        current = session_for(now, template)
+        current = self._session_at(now)
         previous = self._last_known_session
         self._summaries_from = now
         settled = previous is None or previous.id == current.id
