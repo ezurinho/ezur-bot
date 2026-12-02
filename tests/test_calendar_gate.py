@@ -56,3 +56,14 @@ def test_el_calendario_y_el_motor_ven_igual_un_domingo():
     template = Settings().instruments.template_for("PRIMARY")
     clock = datetime(2026, 11, 29, 15, 0, tzinfo=timezone.utc)
     assert Calendar().session(clock, template) == session_for(clock, template)
+
+
+def test_update_settings_rebuilds_the_calendar(tmp_path):
+    engine, store = _engine(tmp_path)
+    try:
+        engine.update_settings(
+            Settings.model_validate({"calendar": {"holidays": ["2026-11-27"]}})
+        )
+        assert engine._session_at(_clock(27, 15)).is_open is False
+    finally:
+        store.close()
