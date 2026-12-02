@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, time, timezone
+import pytest
 from zoneinfo import ZoneInfo
 
 from server.config import SessionTemplate
@@ -154,3 +155,27 @@ def test_un_cierre_temprano_fuera_de_la_ventana_usa_el_cierre_normal():
         2026, 1, 17, 6, 0, tzinfo=ZoneInfo("America/New_York")
     )
     assert session.is_open is True
+
+
+def test_una_hora_sin_zona_se_lee_como_utc(monkeypatch):
+    import time as time_module
+
+    if not hasattr(time_module, "tzset"):
+        pytest.skip("tzset no existe en esta plataforma")
+    # En una máquina en Nueva York, una hora sin zona se leía como hora local
+    # del equipo en el calendario y como UTC en `session_for`: la misma vela
+    # caía en sesiones distintas según qué función preguntara.
+    monkeypatch.setenv("TZ", "America/New_York")
+    time_module.tzset()
+    try:
+        template = _template()
+        naive = datetime(2026, 11, 24, 13, 0)  # 13:00 UTC = 08:00 en Nueva York
+        aware = naive.replace(tzinfo=timezone.utc)
+        calendar = Calendar()
+        session = calendar.session(naive, template)
+        assert session == calendar.session(aware, template)
+        assert session.is_open is False
+        assert calendar.session(naive, template) == session_for(naive, template)
+    finally:
+        monkeypatch.delenv("TZ", raising=False)
+        time_module.tzset()
