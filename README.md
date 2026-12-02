@@ -463,6 +463,24 @@ su código deja de leerlo o si el documento no cuadra con lo que espera. Cambiar
 `min_profit_factor` una vez lo cambia en los dos, en vez de dejar que un
 veredicto dependa de qué copia se acuerde actualizar.
 
+## Calendario del perfil
+
+El motor decide la sesión con `server/timeutil.py` y, si el perfil declara un
+calendario, con `server/market/sessions.py`: los festivos y los cierres
+tempranos son datos, no código. Sin bloque `calendar` todo se comporta como
+antes (es lo que usa un perfil 24/7 como `profiles/okx`).
+
+```json
+"calendar": {
+  "holidays": ["2026-12-25"],
+  "early_closes": { "2026-11-27": "13:00" }
+}
+```
+
+Las fechas y la hora se leen en la zona del `session_template`. Un festivo no
+abre, y un cierre temprano adelanta el fin de la sesión y su resumen; el motor
+no espera a la hora de cierre normal para cerrar la ventana.
+
 ## Bot y motor, un solo mando
 
 El motor de estrategias sigue en su árbol porque necesita pandas y su propio
