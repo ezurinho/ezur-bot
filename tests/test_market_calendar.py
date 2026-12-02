@@ -121,6 +121,16 @@ def test_el_calendario_y_el_motor_ven_la_misma_sesion_nocturna():
 def test_el_calendario_y_el_motor_ven_la_misma_sesion_diurna():
     calendar = Calendar()
     template = _template()
-    for hour in (9, 10, 16, 17, 22):
+    for hour in (9, 10, 16, 17, 22, 23):
         clock = datetime(2026, 1, 16, hour, 0, tzinfo=ZoneInfo("America/New_York"))
+        assert calendar.session(clock, template) == session_for(clock, template)
+
+
+def test_el_calendario_y_el_motor_ven_igual_un_cierre_tardio():
+    calendar = Calendar()
+    template = SessionTemplate(
+        name="LATE", timezone="America/New_York", open="18:00", close="23:30"
+    )
+    for hour, minute in ((23, 45), (23, 59)):
+        clock = datetime(2026, 1, 16, hour, minute, tzinfo=ZoneInfo("America/New_York"))
         assert calendar.session(clock, template) == session_for(clock, template)
