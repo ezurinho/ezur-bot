@@ -338,6 +338,10 @@ class TradingEngine:
                     "no se puede cambiar el instrumento principal ni retirar uno con exposición"
                 )
 
+        next_calendar = Calendar(
+            holidays=set(settings.calendar.holidays),
+            early_closes=dict(settings.calendar.early_closes),
+        )
         # Construir antes de tocar estado: si el feed o el plugin rechazan la
         # configuración, el motor sigue con la última que sí era válida.
         next_strategy_key = _strategy_key(settings)
@@ -359,6 +363,7 @@ class TradingEngine:
         )
 
         self.settings = settings
+        self.calendar = next_calendar
         self.state.provider = settings.feed.provider
         self.risk = RiskManager(settings.risk)
         self.execution.config = settings.execution
