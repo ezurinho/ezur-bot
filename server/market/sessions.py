@@ -7,11 +7,12 @@ particular exchange calendar.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time
 from zoneinfo import ZoneInfo
 
 from ..config import SessionTemplate
 from ..models import SessionInfo
+from ..timeutil import phase_for, session_window
 
 
 @dataclass
@@ -30,24 +31,14 @@ class Calendar:
     def session(self, clock: datetime, template: SessionTemplate) -> SessionInfo:
         """La misma ventana que usa el motor, con festivos y cierres tempranos.
 
-        Las sesiones que cruzan la medianoche se anclan al día en que abrieron:
-        a las 02:00 sigue siendo la sesión de ayer. Sin esto nunca constaban
-        abiertas y el cambio de día partía la sesión en dos a las 00:00.
+        La ventana (apertura, cierre y anclaje nocturno) y la fase salen de
+        ``timeutil``: este calendario solo anade los festivos y el cierre
+        temprano, que el motor no conoce. Sin esa unica regla, un cierre a las
+        23:xx se quedaba sin fase de cierre en uno de los dos caminos.
         """
         local = clock.astimezone(ZoneInfo(template.timezone))
-        day = local.date()
-        open_h, open_m = template.open_time.hour, template.open_time.minute
-        close_h, close_m = template.close_time.hour, template.close_time.minute
-        overnight = (close_h, close_m) <= (open_h, open_m)
-        open_ts = local.replace(hour=open_h, minute=open_m, second=0, microsecond=0)
-        close_ts = local.replace(hour=close_h, minute=close_m, second=0, microsecond=0)
-        session_day = day
-        if overnight:
-            if local < open_ts:
-                open_ts -= timedelta(days=1)
-                session_day = day - timedelta(days=1)
-            else:
-                close_ts += timedelta(days=1)
+        open_ts, close_ts = session_window(local, template.open_time, template.close_time)
+        session_day = open_ts.date()
 
         if not self.is_trading_day(session_day, template):
             return SessionInfo(
@@ -62,19 +53,11 @@ class Calendar:
             hour=close_at.hour, minute=close_at.minute, second=0, microsecond=0
         )
         is_open = open_ts <= local < close_ts
-        if local < open_ts:
-            phase = "pre"
-        elif is_open:
-            phase = "open"
-        elif local < close_ts + timedelta(hours=1):
-            phase = "close"
-        else:
-            phase = "closed"
         return SessionInfo(
             id=f"{session_day.isoformat()}:{template.name}",
             label=template.name,
             is_open=is_open,
             open_ts=open_ts,
             close_ts=close_ts,
-            phase=phase,  # type: ignore[arg-type]
+            phase=phase_for(local, open_ts, close_ts),  # type: ignore[arg-type]
         )
