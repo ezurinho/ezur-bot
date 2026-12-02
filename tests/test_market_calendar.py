@@ -4,7 +4,7 @@ from datetime import date, datetime, time, timezone
 import pytest
 from zoneinfo import ZoneInfo
 
-from server.config import SessionTemplate
+from server.config import SessionTemplate, Settings
 from server.market.instruments import RollPlan, third_friday
 from server.market.sessions import Calendar
 from server.timeutil import session_for
@@ -55,6 +55,20 @@ def test_weekend_is_not_a_trading_day():
     calendar = Calendar()
     assert calendar.is_trading_day(date(2026, 1, 17), _template()) is False  # Saturday
     assert calendar.is_trading_day(date(2026, 1, 16), _template()) is True
+
+
+def test_el_calendario_del_perfil_se_construye_en_un_sitio():
+    settings = Settings.model_validate(
+        {
+            "calendar": {
+                "holidays": ["2026-11-27"],
+                "early_closes": {"2026-11-30": "13:00"},
+            }
+        }
+    )
+    calendar = Calendar.from_settings(settings)
+    assert calendar.is_trading_day(date(2026, 11, 27), _template()) is False
+    assert calendar.close_time(date(2026, 11, 30), _template()) == time(13, 0)
 
 
 def test_holidays_are_data_not_code():
