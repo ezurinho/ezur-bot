@@ -134,3 +134,23 @@ def test_el_calendario_y_el_motor_ven_igual_un_cierre_tardio():
     for hour, minute in ((23, 45), (23, 59)):
         clock = datetime(2026, 1, 16, hour, minute, tzinfo=ZoneInfo("America/New_York"))
         assert calendar.session(clock, template) == session_for(clock, template)
+
+
+def test_un_cierre_temprano_nocturno_se_ancla_a_la_ventana():
+    calendar = Calendar(early_closes={date(2026, 1, 16): time(23, 0)})
+    local = datetime(2026, 1, 17, 2, 0, tzinfo=ZoneInfo("America/New_York"))
+    session = calendar.session(local, _overnight())
+    assert session.close_ts == datetime(
+        2026, 1, 16, 23, 0, tzinfo=ZoneInfo("America/New_York")
+    )
+    assert session.is_open is False
+
+
+def test_un_cierre_temprano_fuera_de_la_ventana_usa_el_cierre_normal():
+    calendar = Calendar(early_closes={date(2026, 1, 16): time(13, 0)})
+    local = datetime(2026, 1, 17, 2, 0, tzinfo=ZoneInfo("America/New_York"))
+    session = calendar.session(local, _overnight())
+    assert session.close_ts == datetime(
+        2026, 1, 17, 6, 0, tzinfo=ZoneInfo("America/New_York")
+    )
+    assert session.is_open is True
