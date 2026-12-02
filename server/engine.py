@@ -96,7 +96,7 @@ class TradingEngine:
         self.settings = settings
         self.notifier = notifier
         self.store = store
-        self.calendar = Calendar.from_settings(settings)
+        self.calendar = Calendar.from_config(settings.calendar)
         self.feed = feed
         self.feed_factory = feed_factory
         self.strategy_factory = strategy_factory
@@ -334,7 +334,7 @@ class TradingEngine:
                     "no se puede cambiar el instrumento principal ni retirar uno con exposición"
                 )
 
-        next_calendar = Calendar.from_settings(settings)
+        next_calendar = Calendar.from_config(settings.calendar)
         # Construir antes de tocar estado: si el feed o el plugin rechazan la
         # configuración, el motor sigue con la última que sí era válida.
         next_strategy_key = _strategy_key(settings)
