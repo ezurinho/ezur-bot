@@ -65,7 +65,10 @@ def session_for(clock: datetime, template: SessionTemplate) -> SessionInfo:
         phase = "pre"
     elif local < close_ts:
         phase = "open"
-    elif local < (close_ts + timedelta(hours=1) if overnight else close_ts.replace(hour=min(23, close_h + 1))):
+    elif local < close_ts + timedelta(hours=1):
+        # The close phase lasts one hour even when the session closes at
+        # 23:xx: `replace(hour=min(23, 24))` pinned the window to the close
+        # itself (23:30 to 23:30), so that session never had a "close" phase.
         phase = "close"
     else:
         phase = "closed"
