@@ -25,7 +25,12 @@ packages = ["server", "server.strategy", "server.market"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
-filterwarnings = ["ignore::DeprecationWarning"]
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    # Una deprecacion de pandas o numpy que cambia el resultado no puede
+    # pasar en silencio: la suite la convierte en fallo.
+    "error::FutureWarning",
+]
 
 [tool.ruff]
 target-version = "py311"

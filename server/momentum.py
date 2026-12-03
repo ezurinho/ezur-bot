@@ -130,7 +130,11 @@ def run_momentum(
         portfolio.iloc[0] -= cost
         if funding_drag_daily:
             portfolio -= funding_drag_daily
-        result.daily = pd.concat([result.daily, portfolio])
+        # pandas dejara de ignorar las entradas vacias al concatenar: se
+        # descartan aqui para que el dtype del resultado no cambie al subir
+        # de version (FutureWarning en cada periodo hasta entonces).
+        parts = [part for part in (result.daily, portfolio) if not part.empty]
+        result.daily = pd.concat(parts)
 
         period_net = float((1.0 + portfolio).prod() - 1.0)
         operations = 2 * len(target)
