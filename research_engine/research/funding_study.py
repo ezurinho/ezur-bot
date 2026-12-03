@@ -43,6 +43,8 @@ def load_funding() -> pd.DataFrame:
             df = pd.read_csv(io.BytesIO(zf.read(zf.namelist()[0])))
         df["ts"] = pd.to_datetime(df["calc_time"], unit="ms", utc=True)
         frames.append(df[["ts", "funding_interval_hours", "last_funding_rate"]])
+    if not frames:
+        raise RuntimeError("no funding data: every month failed to download")
     f = pd.concat(frames).sort_values("ts").reset_index(drop=True)
     f.to_pickle(path)
     return f
