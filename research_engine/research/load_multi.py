@@ -162,7 +162,7 @@ def build_symbol(symbol: str, start: str, end: str, workers: int = 8) -> dict | 
     ms = months(start, end)
     if not kpath.exists():
         with ThreadPoolExecutor(workers) as ex:
-            parts = [p for p in ex.map(lambda m: fetch_klines(symbol, m), ms) if p is not None]
+            parts = [p for p in ex.map(lambda m: fetch_klines(symbol, m), ms) if p is not None and not p.empty]
         if not parts:
             print(f"  {symbol}: sin klines", file=sys.stderr)
             return None
@@ -176,7 +176,7 @@ def build_symbol(symbol: str, start: str, end: str, workers: int = 8) -> dict | 
 
     if not fpath.exists():
         with ThreadPoolExecutor(workers) as ex:
-            fparts = [p for p in ex.map(lambda m: fetch_funding(symbol, m), ms) if p is not None]
+            fparts = [p for p in ex.map(lambda m: fetch_funding(symbol, m), ms) if p is not None and not p.empty]
         if fparts:
             pd.concat(fparts).drop_duplicates("ts").sort_values("ts").reset_index(drop=True).to_pickle(fpath)
 
