@@ -59,6 +59,8 @@ def main() -> None:
         df = download(m)
         if df is not None:
             frames.append(df)
+    if not frames:
+        raise SystemExit("no data: every month failed to download")
     data = pd.concat(frames, ignore_index=True).sort_values("ts")
     dup = int(data["ts"].duplicated().sum())
     data = data.drop_duplicates("ts").reset_index(drop=True)
