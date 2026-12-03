@@ -244,6 +244,8 @@ def metrics(trades: pd.DataFrame, df: pd.DataFrame, cost_bps_rt: float) -> dict:
 def cscv_pbo(perf: pd.DataFrame, s_blocks: int = 10) -> float:
     """Bailey et al. CSCV: probability that the IS-best config ranks below median OOS."""
     n_obs, n_cfg = perf.shape
+    if n_obs < s_blocks:
+        raise ValueError(f"cscv_pbo needs at least {s_blocks} observations, got {n_obs}")
     edges = np.linspace(0, n_obs, s_blocks + 1).astype(int)
     blocks = [perf.iloc[edges[i]:edges[i + 1]] for i in range(s_blocks)]
     logits = []
