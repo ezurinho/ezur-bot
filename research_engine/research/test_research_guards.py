@@ -15,6 +15,7 @@ import pytest
 import funding_study
 import load_data
 import load_multi
+import study_costs
 
 
 def _bars(month: str, periods: int = 3) -> pd.DataFrame:
@@ -48,6 +49,16 @@ def test_the_klines_loader_names_the_failure(monkeypatch, tmp_path):
     monkeypatch.setattr(load_data, "download", lambda month: None)
     with pytest.raises(SystemExit, match="no data"):
         load_data.main()
+
+
+def test_the_pbo_needs_enough_observations():
+    # Con 4 filas y 10 bloques hay bloques vacios: idxmax devuelve NaN y el
+    # indice lanzaba KeyError: nan en vez de decir que falta muestra.
+    import numpy as np
+
+    perf = pd.DataFrame(np.random.default_rng(0).random((4, 3)), columns=list("abc"))
+    with pytest.raises(ValueError, match="at least 10 observations"):
+        study_costs.cscv_pbo(perf)
 
 
 def test_an_empty_month_does_not_poison_the_concat(monkeypatch, tmp_path):
