@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 from server.models import RiskDecision
 from server.rejections import (
@@ -78,6 +78,23 @@ def test_prune_keeps_only_the_last_24_hours():
     assert rejection_window_count(entries, NOW) == 1
 
 
+def test_prune_drops_a_future_timestamp():
+    entries = [
+        {"ts": (NOW + timedelta(hours=2)).isoformat(), "code": "future"},
+        {"ts": (NOW - timedelta(hours=2)).isoformat(), "code": "recent"},
+    ]
+    kept = prune_rejections(entries, NOW)
+    assert [entry["code"] for entry in kept] == ["recent"]
+    assert rejection_window_count(entries, NOW) == 1
+
+
+def test_prune_tolerates_a_small_clock_skew():
+    entries = [{"ts": (NOW + timedelta(seconds=30)).isoformat(), "code": "skew"}]
+    kept = prune_rejections(entries, NOW)
+    assert [entry["code"] for entry in kept] == ["skew"]
+    assert rejection_window_count(entries, NOW) == 1
+
+
 def test_engine_counts_the_rejections_of_the_window(engine, store):
     decision = RiskDecision(approved=False, code="cooldown_active", message="en espera")
     engine._note_rejection(decision.code, decision.message, NOW, decision)
@@ -88,3 +105,11 @@ def test_engine_counts_the_rejections_of_the_window(engine, store):
     # El libro puede guardar el borde previo; la cuenta mira la ventana.
     assert len(ledger) == 3
     assert rejection_window_count(ledger, NOW) == 2
+
+
+def test_engine_does_not_save_a_future_rejection(engine, store):
+    decision = RiskDecision(approved=False, code="cooldown_active", message="en espera")
+    later = datetime.now(timezone.utc)
+    engine._note_rejection(decision.code, decision.message, later + timedelta(hours=2), decision)
+    assert engine.rejection_window(later) == 0
+    assert store.kv_get("rejection_ledger") == []
