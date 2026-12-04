@@ -166,6 +166,11 @@ class RiskDecision(_Model):
     risk_budget: float = 0.0
     # 1.0 = tamaño completo; por debajo, el freno está operando a media máquina.
     size_factor: float = 1.0
+    # Ficha de la puerta que rechazó: nombre, límite y valor actual, para
+    # explicar el rechazo sin releer la configuración por separado.
+    gate: str = ""
+    limit: str = ""
+    current: str = ""
 
 
 class EngineState(_Model):
