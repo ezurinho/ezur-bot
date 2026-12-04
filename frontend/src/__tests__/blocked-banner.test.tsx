@@ -40,6 +40,13 @@ describe("aviso de por qué no opera", () => {
     expect(document.querySelector('[data-why="blocked"]')).not.toBeNull();
   });
 
+  it("la cuenta de rechazos de 24 h se lee en el aviso", () => {
+    const snap = snapshot(true, "daily_loss_limit");
+    snap.risk.rejection_window = 3;
+    render(<BlockedBanner snapshot={snap} />);
+    expect(screen.getByText("rejections 24h: 3")).toBeInTheDocument();
+  });
+
   it("una orden antigua cancelada no se pinta como alarma de riesgo", () => {
     render(<BlockedBanner snapshot={snapshot(true, "stale_order")} />);
     expect(screen.getByText("Sin entradas nuevas por ahora")).toBeInTheDocument();
