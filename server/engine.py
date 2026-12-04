@@ -1207,27 +1207,25 @@ class TradingEngine:
         entry = self._rejections.setdefault(
             code, {"count": 0, "last": None, "message": message}
         )
-        entry["count"] = int(entry["count"]) + 1
         entry["message"] = message
-        self._rejection_totals[code] = self._rejection_totals.get(code, 0) + 1
-        self.state.block_count = int(entry["count"])
-        # La ficha se guarda con el rechazo, no se reconstruye después: el
-        # panel y el almacén leen la misma línea.
         explain = explain_rejection(code, facts)
+        moment = _aware(when)
+        recorded = self._record_rejection(code, moment)
+        if recorded is not None:
+            # El libro decide: un aviso futuro o roto no cuenta en el panel ni en
+            # los totales si la ventana de 24 h lo ignora.
+            entry["count"] = int(entry["count"]) + 1
+            self._rejection_totals[code] = self._rejection_totals.get(code, 0) + 1
+            self.state.block_count = int(entry["count"])
+            self._rejection_recent.append(
+                {"ts": recorded["ts"], "code": code, "explain": explain}
+            )
+            del self._rejection_recent[:-REJECTION_RECENT_LIMIT]
         meta: dict[str, Any] = {"code": code, "count": entry["count"], "explain": explain}
         for name in ("gate", "limit", "current"):
             value = str(getattr(facts, name, "") or "")
             if value:
                 meta[name] = value
-        moment = _aware(when)
-        recorded = self._record_rejection(code, moment)
-        if recorded is not None:
-            # El libro decide: un aviso futuro o roto no aparece en el panel si la
-            # cuenta de 24 h lo ignora.
-            self._rejection_recent.append(
-                {"ts": recorded["ts"], "code": code, "explain": explain}
-            )
-            del self._rejection_recent[:-REJECTION_RECENT_LIMIT]
         startup = code == "stale_data" and self._is_startup_backfill(when)
         if startup:
             # El backfill tiene su propia ventana: no debe consumir la de los
