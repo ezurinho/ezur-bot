@@ -38,6 +38,21 @@ def test_snapshot_validates_against_schema(settings):
     Snapshot.model_validate(snapshot)
     assert snapshot["v"] == 1
     assert snapshot["data"]["strategy"]["signal"] is None
+
+
+def test_recent_rejections_ride_the_risk_payload(settings):
+    recent = [
+        {
+            "ts": NOW.isoformat(),
+            "code": "max_trades_reached",
+            "explain": "daily trades: limit 10, current 10",
+        }
+    ]
+    snapshot = SnapshotBuilder(settings).build(
+        _state(), None, rejection_explain=recent
+    )
+    assert snapshot["data"]["risk"]["rejection_recent"] == recent
+    Snapshot.model_validate(snapshot)
     assert snapshot["data"]["strategy"]["phases"] == []
 
 
