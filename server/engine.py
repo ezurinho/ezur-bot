@@ -1221,11 +1221,13 @@ class TradingEngine:
                 meta[name] = value
         moment = _aware(when)
         recorded = self._record_rejection(code, moment)
-        stamp = recorded["ts"] if recorded is not None else moment.isoformat()
-        self._rejection_recent.append(
-            {"ts": stamp, "code": code, "explain": explain}
-        )
-        del self._rejection_recent[:-REJECTION_RECENT_LIMIT]
+        if recorded is not None:
+            # El libro decide: un aviso futuro o roto no aparece en el panel si la
+            # cuenta de 24 h lo ignora.
+            self._rejection_recent.append(
+                {"ts": recorded["ts"], "code": code, "explain": explain}
+            )
+            del self._rejection_recent[:-REJECTION_RECENT_LIMIT]
         startup = code == "stale_data" and self._is_startup_backfill(when)
         if startup:
             # El backfill tiene su propia ventana: no debe consumir la de los
