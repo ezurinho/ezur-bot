@@ -124,3 +124,4 @@ def test_engine_does_not_save_a_future_rejection(engine, store):
     engine._note_rejection(decision.code, decision.message, later + timedelta(hours=2), decision)
     assert engine.rejection_window(later) == 0
     assert store.kv_get("rejection_ledger") == []
+    assert engine.refusal_recent() == []
