@@ -228,6 +228,8 @@ class RiskModel(_Model):
     # Últimas señales rechazadas con la ficha de la puerta (gate, límite y
     # valor actual), ya explicadas para el panel.
     rejection_recent: list[dict[str, Any]] = Field(default_factory=list)
+    # Rechazos en las últimas 24 h, desde el libro que el motor guarda.
+    rejection_window: int = 0
 
 
 class UIModel(_Model):
