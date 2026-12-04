@@ -195,6 +195,12 @@ export interface EdgeMeasure {
   detail: string;
 }
 
+export interface RejectionExplain {
+  ts: string;
+  code: string;
+  explain: string;
+}
+
 export interface Risk {
   equity: number;
   open_risk: number;
@@ -206,6 +212,7 @@ export interface Risk {
   block_detail?: string | null;
   edge?: EdgeMeasure | null;
   limits: Record<string, number>;
+  rejection_recent?: RejectionExplain[];
 }
 
 export interface Session {
