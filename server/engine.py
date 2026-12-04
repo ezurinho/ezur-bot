@@ -38,8 +38,8 @@ from .models import (
 from .rejections import (
     REJECTION_LEDGER_KEY,
     REJECTION_RECENT_LIMIT,
-    cap_rejections,
     explain_rejection,
+    record_rejection,
     rejection_window_count,
 )
 from .risk import RiskManager
@@ -1159,24 +1159,29 @@ class TradingEngine:
             entries = []
         return rejection_window_count(entries if isinstance(entries, list) else [], now)
 
-    def _remember_rejection(self, code: str, when: datetime) -> None:
-        """Anota el rechazo en el libro de 24 h.
+    def _record_rejection(
+        self, code: str, when: datetime
+    ) -> dict[str, Any] | None:
+        """Anota el rechazo una vez en el libro y devuelve su entrada.
 
         El evento de consola sale una vez por ventana; este libro guarda cada
         rechazo para que el panel pueda contar 24 h sin inflar los eventos. Solo
-        corre en paper/live: un backtest no debe ensuciar la cuenta real.
+        corre en paper/live: un backtest no debe ensuciar la cuenta real. El
+        panel y la cuenta leen la misma entrada que devuelve esta llamada.
         """
         if self.mode not in {"paper", "live", "dry_run"}:
-            return
+            return None
         try:
             entries = self.store.kv_get(REJECTION_LEDGER_KEY) or []
             if not isinstance(entries, list):
                 entries = []
-            entries.append({"ts": _aware(when).isoformat(), "code": code})
+            saved, entry = record_rejection(entries, code, _aware(when))
             # El libro se guarda con su tope; la ventana la decide el lector.
-            self.store.kv_set(REJECTION_LEDGER_KEY, cap_rejections(entries))
+            self.store.kv_set(REJECTION_LEDGER_KEY, saved)
+            return entry
         except Exception:  # noqa: BLE001 - a blocked kv must not stop trading
             logger.warning("no se pudo guardar el libro de rechazos", exc_info=True)
+            return None
 
     def _is_startup_backfill(self, when: datetime) -> bool:
         """¿La vela es historia del arranque, anterior a esta corrida?"""
@@ -1205,7 +1210,6 @@ class TradingEngine:
         entry["count"] = int(entry["count"]) + 1
         entry["message"] = message
         self._rejection_totals[code] = self._rejection_totals.get(code, 0) + 1
-        self._remember_rejection(code, when)
         self.state.block_count = int(entry["count"])
         # La ficha se guarda con el rechazo, no se reconstruye después: el
         # panel y el almacén leen la misma línea.
@@ -1215,8 +1219,11 @@ class TradingEngine:
             value = str(getattr(facts, name, "") or "")
             if value:
                 meta[name] = value
+        moment = _aware(when)
+        recorded = self._record_rejection(code, moment)
+        stamp = recorded["ts"] if recorded is not None else moment.isoformat()
         self._rejection_recent.append(
-            {"ts": _aware(when).isoformat(), "code": code, "explain": explain}
+            {"ts": stamp, "code": code, "explain": explain}
         )
         del self._rejection_recent[:-REJECTION_RECENT_LIMIT]
         startup = code == "stale_data" and self._is_startup_backfill(when)
