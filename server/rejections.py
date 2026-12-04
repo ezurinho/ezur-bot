@@ -15,6 +15,9 @@ from __future__ import annotations
 
 from typing import Any
 
+# One cap for the recent rejections the engine keeps and the snapshot serves.
+REJECTION_RECENT_LIMIT = 5
+
 
 def _ascii(value: Any) -> str:
     """Labels and values stay ASCII, so they read the same anywhere."""
