@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
+import { rejectionAge } from "../rejectionAge";
 import { unblockHint } from "../reasons";
 import type { SnapshotData } from "../types";
 
@@ -93,8 +94,11 @@ export function BlockedBanner({ snapshot }: { snapshot: SnapshotData }) {
   const context = { lossStreakCooldownMin: risk.limits.loss_streak_cooldown_min ?? 0 };
   const hint = unblockHint(risk.block_reason, context);
   const recent = risk.rejection_recent ?? [];
-  // La ultima entrada del libro es la mas nueva: el aviso dice que puerta fue.
-  const lastCode = recent.length > 0 ? recent[recent.length - 1].code : null;
+  // La ultima entrada del libro es la mas nueva: el aviso dice que puerta fue y
+  // hace cuanto, sin inventar una edad si la marca no se puede leer.
+  const lastEntry = recent.length > 0 ? recent[recent.length - 1] : null;
+  const lastCode = lastEntry ? lastEntry.code : null;
+  const lastAge = rejectionAge(lastEntry?.ts, Date.now());
   const routine = risk.block_reason !== null && ROUTINE_BLOCK.has(risk.block_reason);
   const edge = risk.edge;
   const edgeFigures =
@@ -127,7 +131,7 @@ export function BlockedBanner({ snapshot }: { snapshot: SnapshotData }) {
         ) : null}
         {lastCode ? (
           <span className="why-meta" data-rejection-last={lastCode}>
-            {`last rejection: ${lastCode}`}
+            {`last rejection: ${lastCode}${lastAge ? ` (${lastAge})` : ""}`}
           </span>
         ) : null}
         {recent.length > 0 ? (
