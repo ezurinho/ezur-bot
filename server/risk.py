@@ -45,8 +45,24 @@ class RiskManager:
     ) -> RiskDecision:
         cfg = self.config
 
-        def reject(code: str, message: str) -> RiskDecision:
-            return RiskDecision(approved=False, code=code, message=message)
+        def reject(
+            code: str,
+            message: str,
+            *,
+            gate: str = "",
+            limit: object | None = None,
+            current: object | None = None,
+        ) -> RiskDecision:
+            # La ficha viaja con el rechazo: el panel no reconstruye el límite
+            # ni el valor actual leyendo la configuración por su cuenta.
+            return RiskDecision(
+                approved=False,
+                code=code,
+                message=message,
+                gate=gate or code,
+                limit="" if limit is None else str(limit),
+                current="" if current is None else str(current),
+            )
 
         if portfolio.emergency:
             return reject("emergency_active", "parada de emergencia activa")
@@ -55,7 +71,13 @@ class RiskManager:
         if portfolio.has_open_position:
             return reject("position_open", "ya hay una posición abierta")
         if portfolio.daily_trades >= cfg.max_trades_per_day:
-            return reject("max_trades_reached", "límite de operaciones diarias")
+            return reject(
+                "max_trades_reached",
+                "límite de operaciones diarias",
+                gate="daily trades",
+                limit=cfg.max_trades_per_day,
+                current=portfolio.daily_trades,
+            )
         # Multiplicador que acumulan los frenos suaves. Con `soft_brakes`
         # apagado se queda en 1 y todo se comporta como antes: rechazo.
         factor = 1.0
@@ -71,12 +93,21 @@ class RiskManager:
                 return reject(
                     "consecutive_losses",
                     f"racha de pérdidas: {cfg.loss_streak_cooldown_min} min desde la última salida",
+                    gate="loss streak",
+                    limit=cfg.no_trade_after_consecutive_losses,
+                    current=portfolio.consecutive_losses,
                 )
             if cfg.soft_brakes:
                 factor *= max(cfg.soft_brake_floor, 0.5)
                 brakes.append(f"racha de {portfolio.consecutive_losses}")
             else:
-                return reject("consecutive_losses", "racha de pérdidas alcanzada")
+                return reject(
+                    "consecutive_losses",
+                    "racha de pérdidas alcanzada",
+                    gate="loss streak",
+                    limit=cfg.no_trade_after_consecutive_losses,
+                    current=portfolio.consecutive_losses,
+                )
         if cfg.max_drawdown_pct and portfolio.peak_equity > 0:
             # Peak-to-trough on realised equity, not on the sum of trade ratios:
             # a ratios-based guard is not a drawdown guard (freqtrade learned it).
@@ -87,6 +118,9 @@ class RiskManager:
                     return reject(
                         "max_drawdown_reached",
                         f"drawdown {drawdown_pct:.2f}% supera el tope duro del freno",
+                        gate="drawdown",
+                        limit=f"{cfg.max_drawdown_pct:g}%",
+                        current=f"{drawdown_pct:.2f}%",
                     )
                 step = _drawdown_size(drawdown_pct, cfg.max_drawdown_pct, cfg.soft_brake_floor)
                 if step < 1.0:
@@ -96,6 +130,9 @@ class RiskManager:
                 return reject(
                     "max_drawdown_reached",
                     f"drawdown {drawdown_pct:.2f}% desde el pico",
+                    gate="drawdown",
+                    limit=f"{cfg.max_drawdown_pct:g}%",
+                    current=f"{drawdown_pct:.2f}%",
                 )
 
         entry = portfolio.last_price if portfolio.last_price is not None else None
@@ -133,11 +170,20 @@ class RiskManager:
         # 0 es sin tope, igual que en min_stop_ticks: si no, subir el límite
         # con --max-stop-ticks 0 rechazaba todas las señales.
         if cfg.max_stop_ticks and stop_ticks > cfg.max_stop_ticks:
-            return reject("stop_too_wide", f"stop de {stop_ticks:.0f} ticks supera el máximo")
+            return reject(
+                "stop_too_wide",
+                f"stop de {stop_ticks:.0f} ticks supera el máximo",
+                gate="stop width",
+                limit=f"{cfg.max_stop_ticks} ticks",
+                current=f"{stop_ticks:.0f} ticks",
+            )
         if cfg.min_stop_ticks and stop_ticks < cfg.min_stop_ticks:
             return reject(
                 "stop_too_tight",
                 f"stop de {stop_ticks:.0f} ticks por debajo del mínimo",
+                gate="stop width",
+                limit=f"{cfg.min_stop_ticks} ticks",
+                current=f"{stop_ticks:.0f} ticks",
             )
 
         risk_per_unit = stop_distance / instrument.tick_size * instrument.tick_value
@@ -151,6 +197,9 @@ class RiskManager:
                     "cost_above_budget",
                     f"el peaje de ida y vuelta cuesta {cost_r:.3f} R y el máximo "
                     f"es {cfg.max_cost_r:g} R: el stop es demasiado estrecho",
+                    gate="round-trip cost",
+                    limit=f"{cfg.max_cost_r:g} R",
+                    current=f"{cost_r:.3f} R",
                 )
 
         if clock is not None and timezone_name is not None:
@@ -165,19 +214,37 @@ class RiskManager:
             factor *= 0.5
             brakes.append("pérdida diaria al 80%")
         if portfolio.daily_pnl <= daily_loss_limit:
-            return reject("daily_loss_limit", "límite de pérdida diaria alcanzado")
+            return reject(
+                "daily_loss_limit",
+                "límite de pérdida diaria alcanzado",
+                gate="daily loss",
+                limit=f"{daily_loss_limit:.2f}",
+                current=f"{portfolio.daily_pnl:.2f}",
+            )
 
         if cfg.max_daily_profit_pct:
             profit_limit = cfg.initial_capital * cfg.max_daily_profit_pct / 100
             if portfolio.daily_pnl >= profit_limit:
-                return reject("daily_profit_limit", "límite de beneficio diario alcanzado")
+                return reject(
+                    "daily_profit_limit",
+                    "límite de beneficio diario alcanzado",
+                    gate="daily profit",
+                    limit=f"{profit_limit:.2f}",
+                    current=f"{portfolio.daily_pnl:.2f}",
+                )
 
         if cfg.cooldown_minutes and portfolio.last_exit_ts is not None and clock is not None:
             elapsed = (
                 _aware(clock) - _aware(portfolio.last_exit_ts)
             ).total_seconds() / 60
             if 0 <= elapsed < cfg.cooldown_minutes:
-                return reject("cooldown_active", "cooldown tras la última salida")
+                return reject(
+                    "cooldown_active",
+                    "cooldown tras la última salida",
+                    gate="cooldown",
+                    limit=f"{cfg.cooldown_minutes} min",
+                    current=f"{elapsed:.1f} min",
+                )
 
         budget = portfolio.equity * cfg.risk_per_trade_pct / 100
         units = int(budget // risk_per_unit) if risk_per_unit > 0 else 0
@@ -195,6 +262,9 @@ class RiskManager:
                 "size_below_minimum",
                 "el dimensionado resulta en menos de un lote"
                 + (f" con el freno a {factor:.0%}" if factor < 1.0 else ""),
+                gate="minimum size",
+                limit=f"{lot} units",
+                current=f"{units} units",
             )
         if instrument.min_notional is not None:
             if instrument.contract_size is None:
