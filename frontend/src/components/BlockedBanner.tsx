@@ -118,6 +118,11 @@ export function BlockedBanner({ snapshot }: { snapshot: SnapshotData }) {
           {when ? ` · la última ${when}` : ""}
           {hint ? ` · ${hint}` : ""}
         </span>
+        {typeof risk.rejection_window === "number" && risk.rejection_window > 0 ? (
+          <span className="why-meta" data-rejections="24h">
+            {`rejections 24h: ${risk.rejection_window}`}
+          </span>
+        ) : null}
         {recent.length > 0 ? (
           <ul className="why-recent">
             {recent.map((row) => (
