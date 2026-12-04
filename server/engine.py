@@ -1226,6 +1226,10 @@ class TradingEngine:
             value = str(getattr(facts, name, "") or "")
             if value:
                 meta[name] = value
+        if recorded is None and self.mode in {"paper", "live", "dry_run"}:
+            # Una marca rota o futura no anuncia nada ni mueve el reloj de
+            # deduplicacion: el siguiente aviso real no puede quedar callado.
+            return
         startup = code == "stale_data" and self._is_startup_backfill(when)
         if startup:
             # El backfill tiene su propia ventana: no debe consumir la de los
