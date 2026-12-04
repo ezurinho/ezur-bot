@@ -47,6 +47,25 @@ describe("aviso de por qué no opera", () => {
     expect(screen.getByText("rejections 24h: 3")).toBeInTheDocument();
   });
 
+  it("la ultima puerta que rechazo se lee en el aviso", () => {
+    const snap = snapshot(true, "daily_loss_limit");
+    snap.risk.rejection_recent = [
+      { ts: "2026-01-15T10:00:00Z", code: "cooldown_active", explain: "cooldown" },
+    ];
+    render(<BlockedBanner snapshot={snap} />);
+    expect(screen.getByText("last rejection: cooldown_active")).toBeInTheDocument();
+    expect(
+      document.querySelector('[data-rejection-last="cooldown_active"]'),
+    ).not.toBeNull();
+  });
+
+  it("sin rechazos guardados no inventa una puerta", () => {
+    const snap = snapshot(true, "daily_loss_limit");
+    snap.risk.rejection_recent = [];
+    render(<BlockedBanner snapshot={snap} />);
+    expect(screen.queryByText(/last rejection:/)).not.toBeInTheDocument();
+  });
+
   it("una orden antigua cancelada no se pinta como alarma de riesgo", () => {
     render(<BlockedBanner snapshot={snapshot(true, "stale_order")} />);
     expect(screen.getByText("Sin entradas nuevas por ahora")).toBeInTheDocument();
