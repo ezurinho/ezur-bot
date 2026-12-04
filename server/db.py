@@ -465,7 +465,8 @@ class Store:
             self.conn.execute("DELETE FROM events")
             self.conn.execute(
                 "DELETE FROM kv WHERE key IN ('equity', 'peak_equity', 'day_stats', "
-                "'session_id', 'last_exit_ts', 'position', 'heartbeat')"
+                "'session_id', 'last_exit_ts', 'position', 'heartbeat', "
+                "'rejection_ledger')"
             )
             if include_backtests:
                 self.conn.execute("DELETE FROM backtest_results")
