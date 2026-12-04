@@ -82,6 +82,32 @@ def cap_rejections(
     return _kept(entries, now or datetime.now(timezone.utc))
 
 
+def record_rejection(
+    entries: list[dict[str, Any]] | None,
+    code: str,
+    when: datetime,
+    now: datetime | None = None,
+) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
+    """Agrega un rechazo al libro y devuelve el libro y su entrada.
+
+    Una sola llamada escribe el rechazo: la entrada que devuelve es la misma
+    que queda en el libro, asi el panel y la cuenta de 24 h derivan del mismo
+    rechazo en vez de guardarlo dos veces. ``None`` significa que la marca se
+    descarto (futura o rota), no una senal que ya ocurrio.
+    """
+    moment = when if when.tzinfo else when.replace(tzinfo=timezone.utc)
+    entry = {"ts": moment.isoformat(), "code": _ascii(code)}
+    base = entries if isinstance(entries, list) else []
+    # El reloj del tope es el de ahora, no la marca del rechazo: una senal
+    # vieja de backfill no debe borrar lo que llego despues.
+    saved = cap_rejections([*base, entry], now or datetime.now(timezone.utc))
+    kept = any(
+        item["ts"] == entry["ts"] and item["code"] == entry["code"]
+        for item in saved
+    )
+    return saved, (entry if kept else None)
+
+
 def rejection_window_count(
     entries: list[dict[str, Any]] | None, now: datetime | None = None
 ) -> int:
