@@ -124,10 +124,6 @@ export const api = {
     if (level) params.set("level", level);
     return request<Record<string, unknown>[]>(`/api/events?${params.toString()}`);
   },
-  rejections: (limit = 5) =>
-    request<{ ts: string; code: string; explain: string }[]>(
-      `/api/rejections?limit=${limit}`,
-    ),
   stats: () => request<Record<string, unknown>>("/api/stats"),
   review2025: () => request<Review2025>("/api/review/2025-15m"),
   validation: () =>
