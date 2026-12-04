@@ -344,6 +344,7 @@ class SnapshotBuilder:
         self,
         state: EngineState,
         rejection_explain: list[dict[str, Any]] | None = None,
+        rejection_window: int = 0,
     ) -> RiskModel:
         cfg = self.settings.risk
         reason = self._block_reason(state)
@@ -389,6 +390,7 @@ class SnapshotBuilder:
             edge=edge,
             limits=limits,
             rejection_recent=list(rejection_explain or []),
+            rejection_window=int(rejection_window),
         )
 
     # --- public -----------------------------------------------------------
@@ -403,6 +405,7 @@ class SnapshotBuilder:
         stats: dict[str, Any] | None = None,
         rejections: dict[str, int] | None = None,
         rejection_explain: list[dict[str, Any]] | None = None,
+        rejection_window: int = 0,
     ) -> dict[str, Any]:
         public_settings = self.settings.model_dump(mode="json")
         if public_settings["alerts"]["webhook_url"]:
@@ -452,7 +455,7 @@ class SnapshotBuilder:
             strategy=self._strategy(output, rejections, engine_state=state),
             position=self._position(state),
             orders=[OrderModel.model_validate(order.model_dump()) for order in state.orders],
-            risk=self._risk(state, rejection_explain),
+            risk=self._risk(state, rejection_explain, rejection_window),
             promotion=self.promotion,
             stats=stats or {},
             day_stats=state.day_stats.model_dump(),
