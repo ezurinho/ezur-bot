@@ -4648,6 +4648,18 @@ label {
   margin-top: 2px;
 }
 
+.why-recent {
+  margin: 6px 0 0;
+  padding-left: 16px;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+.why-recent li + li {
+  margin-top: 2px;
+}
+
 /* ---- barra de la consola ------------------------------------------------- */
 
 .console-bar {
