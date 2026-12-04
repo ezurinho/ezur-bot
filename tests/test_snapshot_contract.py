@@ -56,6 +56,12 @@ def test_recent_rejections_ride_the_risk_payload(settings):
     assert snapshot["data"]["strategy"]["phases"] == []
 
 
+def test_the_rolling_rejection_count_rides_the_risk_payload(settings):
+    snapshot = SnapshotBuilder(settings).build(_state(), None, rejection_window=3)
+    assert snapshot["data"]["risk"]["rejection_window"] == 3
+    Snapshot.model_validate(snapshot)
+
+
 def test_stopped_engine_keeps_the_configured_strategy_label(settings):
     settings.strategy.id = "reference"
     snapshot = SnapshotBuilder(settings).build(_state(), None)
