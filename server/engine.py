@@ -35,6 +35,7 @@ from .models import (
     Tick,
     TradeRecord,
 )
+from .rejections import explain_rejection
 from .risk import RiskManager
 from .resample import BarAggregator, timeframe_minutes
 from .edge import EdgeGuard, measure_path
@@ -180,6 +181,9 @@ class TradingEngine:
         # Acumulado de toda la corrida: `_rejections` se vacía en cada sesión y
         # en un backtest de años solo quedaría el último día.
         self._rejection_totals: dict[str, int] = {}
+        # Últimas señales rechazadas con su línea legible: el panel no tiene
+        # que adivinar por qué la puerta dijo que no.
+        self._rejection_recent: list[dict[str, Any]] = []
         self._restore()
         self._last_known_session = self._stored_session()
         self._load_chart_seed()
@@ -1056,7 +1060,7 @@ class TradingEngine:
         )
         if not decision.approved:
             self.state.block_reason = decision.code
-            self._note_rejection(decision.code, decision.message, tick.ts)
+            self._note_rejection(decision.code, decision.message, tick.ts, decision)
             return
         if output.signal.valid_until is not None:
             live = self.mode in {"paper", "live"} and self.state.provider in {"okx", "live"}
@@ -1137,6 +1141,10 @@ class TradingEngine:
         """Señales rechazadas en toda la corrida, por código de riesgo."""
         return dict(self._rejection_totals)
 
+    def refusal_recent(self) -> list[dict[str, Any]]:
+        """Las últimas señales rechazadas, con la línea que las explica."""
+        return list(self._rejection_recent)
+
     def _is_startup_backfill(self, when: datetime) -> bool:
         """¿La vela es historia del arranque, anterior a esta corrida?"""
         if self._run_started_at is None:
@@ -1145,7 +1153,13 @@ class TradingEngine:
             return False
         return _aware(when) < _aware(self._run_started_at)
 
-    def _note_rejection(self, code: str, message: str, when: datetime) -> None:
+    def _note_rejection(
+        self,
+        code: str,
+        message: str,
+        when: datetime,
+        facts: object | None = None,
+    ) -> None:
         """Cuenta cada rechazo y registra el primero más uno por ventana.
 
         Una estrategia que dispara en cada vela no debe enterrar la consola. Un
@@ -1159,6 +1173,18 @@ class TradingEngine:
         entry["message"] = message
         self._rejection_totals[code] = self._rejection_totals.get(code, 0) + 1
         self.state.block_count = int(entry["count"])
+        # La ficha se guarda con el rechazo, no se reconstruye después: el
+        # panel y el almacén leen la misma línea.
+        explain = explain_rejection(code, facts)
+        meta: dict[str, Any] = {"code": code, "count": entry["count"], "explain": explain}
+        for name in ("gate", "limit", "current"):
+            value = str(getattr(facts, name, "") or "")
+            if value:
+                meta[name] = value
+        self._rejection_recent.append(
+            {"ts": _aware(when).isoformat(), "code": code, "explain": explain}
+        )
+        del self._rejection_recent[:-5]
         startup = code == "stale_data" and self._is_startup_backfill(when)
         if startup:
             # El backfill tiene su propia ventana: no debe consumir la de los
@@ -1171,7 +1197,7 @@ class TradingEngine:
                 "info",
                 "risk",
                 f"señal rechazada: {message}",
-                {"code": code, "count": entry["count"], "startup_backfill": True},
+                {**meta, "startup_backfill": True},
                 notify=False,
             )
             return
@@ -1184,7 +1210,7 @@ class TradingEngine:
             "warn" if first else "info",
             "risk",
             f"señal rechazada: {message}",
-            {"code": code, "count": entry["count"]},
+            meta,
         )
 
     def _session_close_deadline(self, session: SessionInfo) -> datetime | None:
@@ -1735,6 +1761,7 @@ class TradingEngine:
             series=self.series(),
             stats=stats if stats is not None else self.stats(),
             rejections=self.rejection_totals(),
+            rejection_explain=self.refusal_recent(),
         )
 
     async def publish_now(self) -> None:
