@@ -225,6 +225,9 @@ class RiskModel(_Model):
     block_detail: str | None = None
     edge: dict[str, Any] | None = None
     limits: dict[str, float] = Field(default_factory=dict)
+    # Últimas señales rechazadas con la ficha de la puerta (gate, límite y
+    # valor actual), ya explicadas para el panel.
+    rejection_recent: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class UIModel(_Model):
