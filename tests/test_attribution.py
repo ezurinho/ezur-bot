@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import subprocess
 
 import pytest
@@ -103,14 +104,17 @@ def test_identidad_permitida(email: str) -> None:
     assert not identity_problems("ezurinho", email)
 
 
-def _repo_commit(tmp_path, name: str, email: str) -> None:
+def _repo_commit(tmp_path, name: str, email: str, committer: tuple[str, str] | None = None) -> None:
+    env = dict(os.environ)
+    if committer:
+        env["GIT_COMMITTER_NAME"], env["GIT_COMMITTER_EMAIL"] = committer
     for command in (
         ["git", "init", "-q", "-b", "main"],
         ["git", "config", "user.name", name],
         ["git", "config", "user.email", email],
         ["git", "commit", "-q", "--allow-empty", "-m", "Un cambio\n"],
     ):
-        subprocess.run(command, cwd=tmp_path, check=True, capture_output=True, text=True)
+        subprocess.run(command, cwd=tmp_path, check=True, capture_output=True, text=True, env=env)
 
 
 def test_check_commits_rechaza_un_autor_ajeno(tmp_path, monkeypatch) -> None:
@@ -125,6 +129,49 @@ def test_check_commits_rechaza_un_autor_ajeno(tmp_path, monkeypatch) -> None:
 
 def test_check_commits_acepta_el_autor_de_la_cuenta(tmp_path, monkeypatch) -> None:
     _repo_commit(tmp_path, "ezurinho", "300234059+ezurinho@users.noreply.github.com")
+    monkeypatch.chdir(tmp_path)
+
+    assert check_commits("HEAD") == []
+
+
+def test_check_commits_rechaza_un_committer_ajeno(tmp_path, monkeypatch) -> None:
+    _repo_commit(
+        tmp_path,
+        "ezurinho",
+        "300234059+ezurinho@users.noreply.github.com",
+        committer=("Someone", "someone@example.com"),
+    )
+    monkeypatch.chdir(tmp_path)
+
+    problems = check_commits("HEAD")
+
+    assert problems
+    assert any("committer:" in problem and "no es ezurinho" in problem for problem in problems)
+    assert not any("autor:" in problem for problem in problems)
+
+
+def test_check_commits_rechaza_autor_y_committer_ajenos(tmp_path, monkeypatch) -> None:
+    _repo_commit(
+        tmp_path,
+        "Someone",
+        "someone@example.com",
+        committer=("Someone Else", "else@example.com"),
+    )
+    monkeypatch.chdir(tmp_path)
+
+    problems = check_commits("HEAD")
+
+    assert any("autor:" in problem for problem in problems)
+    assert any("committer:" in problem for problem in problems)
+
+
+def test_check_commits_acepta_el_committer_de_la_cuenta(tmp_path, monkeypatch) -> None:
+    _repo_commit(
+        tmp_path,
+        "ezurinho",
+        "300234059+ezurinho@users.noreply.github.com",
+        committer=("ezurinho", "ezurinho@users.noreply.github.com"),
+    )
     monkeypatch.chdir(tmp_path)
 
     assert check_commits("HEAD") == []
