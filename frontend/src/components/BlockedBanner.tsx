@@ -93,6 +93,8 @@ export function BlockedBanner({ snapshot }: { snapshot: SnapshotData }) {
   const context = { lossStreakCooldownMin: risk.limits.loss_streak_cooldown_min ?? 0 };
   const hint = unblockHint(risk.block_reason, context);
   const recent = risk.rejection_recent ?? [];
+  // La ultima entrada del libro es la mas nueva: el aviso dice que puerta fue.
+  const lastCode = recent.length > 0 ? recent[recent.length - 1].code : null;
   const routine = risk.block_reason !== null && ROUTINE_BLOCK.has(risk.block_reason);
   const edge = risk.edge;
   const edgeFigures =
@@ -121,6 +123,11 @@ export function BlockedBanner({ snapshot }: { snapshot: SnapshotData }) {
         {typeof risk.rejection_window === "number" && risk.rejection_window > 0 ? (
           <span className="why-meta" data-rejections="24h">
             {`rejections 24h: ${risk.rejection_window}`}
+          </span>
+        ) : null}
+        {lastCode ? (
+          <span className="why-meta" data-rejection-last={lastCode}>
+            {`last rejection: ${lastCode}`}
           </span>
         ) : null}
         {recent.length > 0 ? (
