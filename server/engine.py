@@ -35,7 +35,7 @@ from .models import (
     Tick,
     TradeRecord,
 )
-from .rejections import explain_rejection
+from .rejections import REJECTION_RECENT_LIMIT, explain_rejection
 from .risk import RiskManager
 from .resample import BarAggregator, timeframe_minutes
 from .edge import EdgeGuard, measure_path
@@ -1184,7 +1184,7 @@ class TradingEngine:
         self._rejection_recent.append(
             {"ts": _aware(when).isoformat(), "code": code, "explain": explain}
         )
-        del self._rejection_recent[:-5]
+        del self._rejection_recent[:-REJECTION_RECENT_LIMIT]
         startup = code == "stale_data" and self._is_startup_backfill(when)
         if startup:
             # El backfill tiene su propia ventana: no debe consumir la de los
