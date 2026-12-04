@@ -59,6 +59,24 @@ def test_rejection_codes(settings, signal_long, portfolio_kwargs, expected):
     assert decision.code == expected
 
 
+def test_rejection_carries_the_gate_limit_and_current(settings, signal_long):
+    settings.risk.max_trades_per_day = 3
+    decision = _evaluate(settings, signal_long, _portfolio(settings, daily_trades=3))
+    assert decision.code == "max_trades_reached"
+    assert decision.gate == "daily trades"
+    assert decision.limit == "3"
+    assert decision.current == "3"
+
+
+def test_stop_width_rejection_carries_the_ticks(settings, signal_long):
+    settings.risk.max_stop_ticks = 1
+    decision = _evaluate(settings, signal_long, _portfolio(settings))
+    assert decision.code == "stop_too_wide"
+    assert decision.gate == "stop width"
+    assert decision.limit.endswith("ticks")
+    assert decision.current.endswith("ticks")
+
+
 def test_el_peaje_de_ida_y_vuelta_no_puede_comerse_el_riesgo(settings, signal_long):
     settings.risk.max_cost_r = 0.25
     manager = RiskManager(settings.risk)
