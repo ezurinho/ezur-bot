@@ -1,7 +1,14 @@
 from __future__ import annotations
 
+from datetime import timedelta
+
 from server.models import RiskDecision
-from server.rejections import REJECTION_RECENT_LIMIT, explain_rejection
+from server.rejections import (
+    REJECTION_RECENT_LIMIT,
+    explain_rejection,
+    prune_rejections,
+    rejection_window_count,
+)
 from tests.conftest import NOW
 
 
@@ -57,3 +64,27 @@ def test_engine_keeps_only_the_recent_cap(engine):
     for _ in range(REJECTION_RECENT_LIMIT + 3):
         engine._note_rejection(decision.code, decision.message, NOW, decision)
     assert len(engine.refusal_recent()) == REJECTION_RECENT_LIMIT
+
+
+def test_prune_keeps_only_the_last_24_hours():
+    entries = [
+        {"ts": (NOW - timedelta(hours=25)).isoformat(), "code": "old"},
+        {"ts": (NOW - timedelta(hours=2)).isoformat(), "code": "recent"},
+        {"ts": "not-a-date", "code": "broken"},
+        "not-an-entry",
+    ]
+    kept = prune_rejections(entries, NOW)
+    assert [entry["code"] for entry in kept] == ["recent"]
+    assert rejection_window_count(entries, NOW) == 1
+
+
+def test_engine_counts_the_rejections_of_the_window(engine, store):
+    decision = RiskDecision(approved=False, code="cooldown_active", message="en espera")
+    engine._note_rejection(decision.code, decision.message, NOW, decision)
+    engine._note_rejection(decision.code, decision.message, NOW - timedelta(hours=1), decision)
+    engine._note_rejection(decision.code, decision.message, NOW - timedelta(hours=25), decision)
+    assert engine.rejection_window(NOW) == 2
+    ledger = store.kv_get("rejection_ledger")
+    # El libro puede guardar el borde previo; la cuenta mira la ventana.
+    assert len(ledger) == 3
+    assert rejection_window_count(ledger, NOW) == 2
