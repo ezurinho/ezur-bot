@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Rechaza mensajes de commit con atribución a Codebuff.
+"""Rechaza commits que no son del autor del repositorio.
 
 Lo ejecuta el hook `.githooks/commit-msg` sobre el mensaje que se está
 escribiendo y el job `attribution` de CI sobre los commits que entran en la
-rama. La regla vive en AGENTS.md: el historial se limpió una vez y la
-atribución no debe volver por accidente.
+rama. La regla vive en AGENTS.md: el historial se limpió una vez, en
+contributors solo aparece ezurinho y ni un autor ajeno ni una atribución de IA
+pueden volver por accidente.
 """
 
 from __future__ import annotations
@@ -14,12 +15,28 @@ import re
 import subprocess
 import sys
 from dataclasses import dataclass
+from email.utils import parseaddr
 from pathlib import Path
 
-_ATTRIBUTION_PATTERNS = (
-    re.compile(r"^\s*co-authored-by\s*:.*codebuff", re.IGNORECASE),
-    re.compile(r"^\s*(?:🤖\s*)?generated with\s+codebuff\b", re.IGNORECASE),
+# El nombre y los correos que GitHub asocia a la cuenta. El correo viejo queda
+# aceptado porque esta en el historial y no se reescribe.
+_ALLOWED_AUTHOR = "ezurinho"
+_ALLOWED_EMAILS = frozenset(
+    {
+        "300234059+ezurinho@users.noreply.github.com",
+        "ezurinho@users.noreply.github.com",
+    }
 )
+
+_AI_TOOLS = ("codebuff", "cursor", "copilot", "claude", "chatgpt", "openai", "anthropic")
+_ATTRIBUTION_PATTERNS = (
+    re.compile(
+        r"^\s*(?:🤖\s*)?generated\s+with\s+(?:" + "|".join(_AI_TOOLS) + r")\b",
+        re.IGNORECASE,
+    ),
+    re.compile(r"^\s*co-authored-by\s*:.*\bcodebuff\b", re.IGNORECASE),
+)
+_COAUTHOR_LINE = re.compile(r"^\s*co-authored-by\s*:\s*(?P<who>.+)$", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -28,18 +45,40 @@ class Offence:
     line: str
 
 
+def identity_problems(name: str, email: str) -> list[str]:
+    """Problemas de una identidad de commit (autor o coautor).
+
+    Vale el nombre y uno de los correos de la cuenta; cualquier otra persona
+    en `Contributors` es exactamente lo que AGENTS.md prohíbe.
+    """
+    who = (name or "").strip()
+    mail = (email or "").strip().lower()
+    if who != _ALLOWED_AUTHOR:
+        return [f"{who or '(sin nombre)'} <{mail or '(sin correo)'}> no es {_ALLOWED_AUTHOR}"]
+    if mail not in _ALLOWED_EMAILS:
+        return [f"{who} <{mail or '(sin correo)'}> no usa un correo de {_ALLOWED_AUTHOR}"]
+    return []
+
+
 def offending_lines(text: str) -> list[Offence]:
-    """Líneas del mensaje que atribuyen el commit a Codebuff.
+    """Líneas del mensaje que atribuyen el commit a otra persona o a una IA.
 
     Cubre las dos formas que usa el footer de la herramienta: el coautor y la
-    línea «Generated with Codebuff». Un asunto que mencione Codebuff sin ser
-    atribución no se rechaza.
+    línea «Generated with <herramienta>», y cualquier `Co-authored-by` que no
+    sea ezurinho. Un asunto que mencione la herramienta sin ser atribución no
+    se rechaza.
     """
-    return [
-        Offence(number, line.strip())
-        for number, line in enumerate(text.splitlines(), start=1)
-        if any(pattern.search(line) for pattern in _ATTRIBUTION_PATTERNS)
-    ]
+    offences: list[Offence] = []
+    for number, line in enumerate(text.splitlines(), start=1):
+        flagged = any(pattern.search(line) for pattern in _ATTRIBUTION_PATTERNS)
+        if not flagged:
+            coauthor = _COAUTHOR_LINE.match(line)
+            if coauthor:
+                name, email = parseaddr(coauthor.group("who"))
+                flagged = bool(identity_problems(name, email))
+        if flagged:
+            offences.append(Offence(number, line.strip()))
+    return offences
 
 
 def _git(*args: str) -> str:
@@ -56,11 +95,14 @@ def _git(*args: str) -> str:
 
 
 def check_commits(revision_range: str) -> list[str]:
-    """Problems for every commit in the range that carries the trailer."""
+    """Problemas de autor y de atribución en cada commit del rango."""
     problems: list[str] = []
     for sha in _git("rev-list", revision_range).split():
-        message = _git("show", "-s", "--format=%B", sha)
-        subject = _git("show", "-s", "--format=%s", sha).strip()
+        raw = _git("show", "-s", "--format=%an%x00%ae%x00%B", sha)
+        name, email, message = raw.split("\x00", 2)
+        subject = message.strip().splitlines()[0] if message.strip() else ""
+        for problem in identity_problems(name, email):
+            problems.append(f"{sha[:12]} {subject}\n  autor: {problem}")
         for offence in offending_lines(message):
             problems.append(
                 f"{sha[:12]} {subject}\n  línea {offence.number}: {offence.line}"
@@ -104,13 +146,13 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     print(
-        f"ERROR: {len(problems)} atribución(es) a Codebuff en el mensaje:",
+        f"ERROR: {len(problems)} problema(s) de autoría o atribución:",
         file=sys.stderr,
     )
     for problem in problems:
         print(f"  {problem}", file=sys.stderr)
     print(
-        "Quita la atribución a Codebuff "
+        f"El commit tiene que ser de {_ALLOWED_AUTHOR} y sin atribución de IA "
         "(git commit --amend o git rebase -i) antes de continuar.",
         file=sys.stderr,
     )
