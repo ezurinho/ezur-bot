@@ -317,6 +317,35 @@ class Store:
     def count_events(self) -> int:
         return int(self.conn.execute("SELECT COUNT(*) AS c FROM events").fetchone()["c"])
 
+    def list_rejections(self, limit: int = 5) -> list[dict[str, Any]]:
+        """Las últimas señales rechazadas, con la ficha que guardó la puerta.
+
+        La razón ya vive en `events.meta`, que es el almacén existente: no hace
+        falta otra tabla para explicar el mismo rechazo.
+        """
+        rows = self.conn.execute(
+            "SELECT ts, meta FROM events "
+            "WHERE category = 'risk' AND meta LIKE '%\"explain\"%' "
+            "ORDER BY id DESC LIMIT ?",
+            (max(1, int(limit)),),
+        ).fetchall()
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            try:
+                meta = json.loads(row["meta"] or "{}")
+            except ValueError:
+                continue
+            if not isinstance(meta, dict) or not meta.get("explain"):
+                continue
+            out.append(
+                {
+                    "ts": row["ts"],
+                    "code": str(meta.get("code") or ""),
+                    "explain": str(meta["explain"]),
+                }
+            )
+        return out
+
     # --- equity -----------------------------------------------------------
     def append_equity(self, equity: float, ts: datetime | None = None) -> None:
         with self.conn:
