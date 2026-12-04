@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from server.db import Store
 from server.models import RiskDecision
-from server.rejections import explain_rejection
+from server.rejections import REJECTION_RECENT_LIMIT, explain_rejection
 from tests.conftest import NOW
 
 
@@ -25,42 +24,6 @@ def test_explain_stays_ascii():
     assert line.isascii()
 
 
-def test_store_returns_the_latest_rejections_in_order(tmp_path):
-    store = Store(tmp_path / "terminal.db")
-    try:
-        store.insert_event(
-            "warn",
-            "risk",
-            "señal rechazada: una",
-            {
-                "code": "max_trades_reached",
-                "explain": "daily trades: limit 10, current 10",
-            },
-        )
-        store.insert_event(
-            "info",
-            "risk",
-            "señal rechazada: dos",
-            {"code": "cooldown_active", "explain": "cooldown: limit 15 min, current 2 min"},
-        )
-        store.insert_event("info", "session", "ruido sin rechazo", {"code": "other"})
-        rows = store.list_rejections(limit=5)
-        assert [row["code"] for row in rows] == ["cooldown_active", "max_trades_reached"]
-        assert rows[0]["explain"] == "cooldown: limit 15 min, current 2 min"
-        assert len(store.list_rejections(limit=1)) == 1
-        assert store.list_rejections(limit=5)[0]["ts"]
-    finally:
-        store.close()
-
-
-def test_store_without_rejections_returns_empty(tmp_path):
-    store = Store(tmp_path / "terminal.db")
-    try:
-        assert store.list_rejections(limit=5) == []
-    finally:
-        store.close()
-
-
 def test_engine_persists_and_exposes_the_rejection(engine, store):
     decision = RiskDecision(
         approved=False,
@@ -74,5 +37,23 @@ def test_engine_persists_and_exposes_the_rejection(engine, store):
     recent = engine.refusal_recent()
     assert recent[0]["explain"] == "daily trades: limit 10, current 10"
     assert recent[0]["code"] == "max_trades_reached"
-    rows = store.list_rejections(limit=1)
-    assert rows[0]["explain"] == "daily trades: limit 10, current 10"
+    rows = [
+        row
+        for row in store.list_events(limit=20)
+        if row["category"] == "risk" and "explain" in str(row["meta"])
+    ]
+    assert rows and "daily trades: limit 10, current 10" in str(rows[0]["meta"])
+
+
+def test_engine_keeps_only_the_recent_cap(engine):
+    decision = RiskDecision(
+        approved=False,
+        code="cooldown_active",
+        message="en espera",
+        gate="cooldown",
+        limit="15 min",
+        current="2 min",
+    )
+    for _ in range(REJECTION_RECENT_LIMIT + 3):
+        engine._note_rejection(decision.code, decision.message, NOW, decision)
+    assert len(engine.refusal_recent()) == REJECTION_RECENT_LIMIT
