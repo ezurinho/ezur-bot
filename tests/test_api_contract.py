@@ -15,6 +15,7 @@ EXPECTED_PATHS = [
     "/api/trades",
     "/api/trades/export.csv",
     "/api/events",
+    "/api/rejections",
     "/api/stats",
     "/api/validation",
     "/api/review/2025-15m",
@@ -152,6 +153,10 @@ def test_validation_reports_inconclusive_without_trades(client):
 def test_empty_stats_and_events(client):
     assert client.get("/api/stats").json()["closed"]["trades"] == 0
     assert client.get("/api/events").json() == []
+
+
+def test_rejections_start_empty_on_a_fresh_store(client):
+    assert client.get("/api/rejections").json() == []
     assert client.get("/api/trades").json() == []
 
 
