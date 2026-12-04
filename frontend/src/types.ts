@@ -213,6 +213,7 @@ export interface Risk {
   edge?: EdgeMeasure | null;
   limits: Record<string, number>;
   rejection_recent?: RejectionExplain[];
+  rejection_window?: number;
 }
 
 export interface Session {
