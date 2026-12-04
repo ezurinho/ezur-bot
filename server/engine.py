@@ -38,8 +38,8 @@ from .models import (
 from .rejections import (
     REJECTION_LEDGER_KEY,
     REJECTION_RECENT_LIMIT,
+    cap_rejections,
     explain_rejection,
-    prune_rejections,
     rejection_window_count,
 )
 from .risk import RiskManager
@@ -1173,7 +1173,8 @@ class TradingEngine:
             if not isinstance(entries, list):
                 entries = []
             entries.append({"ts": _aware(when).isoformat(), "code": code})
-            self.store.kv_set(REJECTION_LEDGER_KEY, prune_rejections(entries, _aware(when)))
+            # El libro se guarda con su tope; la ventana la decide el lector.
+            self.store.kv_set(REJECTION_LEDGER_KEY, cap_rejections(entries))
         except Exception:  # noqa: BLE001 - a blocked kv must not stop trading
             logger.warning("no se pudo guardar el libro de rechazos", exc_info=True)
 
