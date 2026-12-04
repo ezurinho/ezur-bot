@@ -66,6 +66,17 @@ def test_engine_keeps_only_the_recent_cap(engine):
     assert len(engine.refusal_recent()) == REJECTION_RECENT_LIMIT
 
 
+def test_one_refusal_is_one_recent_entry_and_one_ledger_row(engine, store):
+    decision = RiskDecision(approved=False, code="cooldown_active", message="en espera")
+    engine._note_rejection(decision.code, decision.message, NOW, decision)
+    recent = engine.refusal_recent()
+    ledger = store.kv_get("rejection_ledger")
+    assert len(recent) == 1
+    assert len(ledger) == 1
+    assert recent[0]["ts"] == ledger[0]["ts"]
+    assert recent[0]["code"] == ledger[0]["code"] == "cooldown_active"
+
+
 def test_prune_keeps_only_the_last_24_hours():
     entries = [
         {"ts": (NOW - timedelta(hours=25)).isoformat(), "code": "old"},
