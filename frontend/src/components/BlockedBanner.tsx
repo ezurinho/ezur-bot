@@ -92,6 +92,7 @@ export function BlockedBanner({ snapshot }: { snapshot: SnapshotData }) {
   const when = ago(lastReject?.ts, Date.now());
   const context = { lossStreakCooldownMin: risk.limits.loss_streak_cooldown_min ?? 0 };
   const hint = unblockHint(risk.block_reason, context);
+  const recent = risk.rejection_recent ?? [];
   const routine = risk.block_reason !== null && ROUTINE_BLOCK.has(risk.block_reason);
   const edge = risk.edge;
   const edgeFigures =
@@ -117,6 +118,13 @@ export function BlockedBanner({ snapshot }: { snapshot: SnapshotData }) {
           {when ? ` · la última ${when}` : ""}
           {hint ? ` · ${hint}` : ""}
         </span>
+        {recent.length > 0 ? (
+          <ul className="why-recent">
+            {recent.slice(0, 3).map((row) => (
+              <li key={`${row.ts}-${row.code}`}>{row.explain}</li>
+            ))}
+          </ul>
+        ) : null}
         {edgeFigures ? (
           <span className="why-meta" data-edge="blocked">
             Esperanza medida ({edgeFigures.scope}) {edgeFigures.expectancy.toFixed(3)} R ·
