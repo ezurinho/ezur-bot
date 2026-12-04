@@ -120,7 +120,7 @@ export function BlockedBanner({ snapshot }: { snapshot: SnapshotData }) {
         </span>
         {recent.length > 0 ? (
           <ul className="why-recent">
-            {recent.slice(0, 3).map((row) => (
+            {recent.map((row) => (
               <li key={`${row.ts}-${row.code}`}>{row.explain}</li>
             ))}
           </ul>
