@@ -26,6 +26,10 @@ REJECTION_WINDOW_HOURS = 24
 REJECTION_LEDGER_KEY = "rejection_ledger"
 REJECTION_LEDGER_MAX = 500
 
+# Un reloj adelantado no debe inventar rechazos: se tolera un desfase pequeno y
+# lo que venga mas alla es una marca rota, no una senal que ya ocurrio.
+REJECTION_SKEW_TOLERANCE = timedelta(seconds=60)
+
 
 def _stamp(value: Any) -> datetime | None:
     try:
@@ -37,26 +41,45 @@ def _stamp(value: Any) -> datetime | None:
     return at
 
 
-def prune_rejections(
-    entries: list[dict[str, Any]] | None, now: datetime | None = None
+def _kept(
+    entries: list[dict[str, Any]] | None,
+    moment: datetime,
+    earliest: datetime | None = None,
 ) -> list[dict[str, Any]]:
-    """Keep the ledger inside the window and under the cap.
+    """Drop unreadable and future timestamps, order by time and cap.
 
-    Entries without a readable timestamp are dropped instead of guessed, and the
-    result is ordered by time so the oldest fall out first.
+    A timestamp beyond the skew tolerance is a broken mark, not a signal that
+    already happened, so it never enters the ledger or the count.
     """
-    moment = now or datetime.now(timezone.utc)
-    cutoff = moment - timedelta(hours=REJECTION_WINDOW_HOURS)
+    latest = moment + REJECTION_SKEW_TOLERANCE
     kept: list[dict[str, Any]] = []
     for entry in entries or []:
         if not isinstance(entry, dict):
             continue
         at = _stamp(entry.get("ts"))
-        if at is None or at < cutoff:
+        if at is None or at > latest:
+            continue
+        if earliest is not None and at < earliest:
             continue
         kept.append({"ts": at.isoformat(), "code": _ascii(entry.get("code"))})
     kept.sort(key=lambda item: item["ts"])
     return kept[-REJECTION_LEDGER_MAX:]
+
+
+def prune_rejections(
+    entries: list[dict[str, Any]] | None, now: datetime | None = None
+) -> list[dict[str, Any]]:
+    """Keep the ledger inside the window and under the cap."""
+    moment = now or datetime.now(timezone.utc)
+    cutoff = moment - timedelta(hours=REJECTION_WINDOW_HOURS)
+    return _kept(entries, moment, cutoff)
+
+
+def cap_rejections(
+    entries: list[dict[str, Any]] | None, now: datetime | None = None
+) -> list[dict[str, Any]]:
+    """Cap the saved ledger without hiding the window boundary from the read."""
+    return _kept(entries, now or datetime.now(timezone.utc))
 
 
 def rejection_window_count(
