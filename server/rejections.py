@@ -13,10 +13,57 @@ and it is pure so the engine, the store and the tests share the same wording.
 
 from __future__ import annotations
 
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 # One cap for the recent rejections the engine keeps and the snapshot serves.
 REJECTION_RECENT_LIMIT = 5
+
+# One window for the rolling count the dashboard shows. The ledger lives in the
+# existing kv table: the events table logs one row per interval on purpose, so
+# counting events would undercount the signals that were refused.
+REJECTION_WINDOW_HOURS = 24
+REJECTION_LEDGER_KEY = "rejection_ledger"
+REJECTION_LEDGER_MAX = 500
+
+
+def _stamp(value: Any) -> datetime | None:
+    try:
+        at = datetime.fromisoformat(str(value))
+    except (TypeError, ValueError):
+        return None
+    if at.tzinfo is None:
+        at = at.replace(tzinfo=timezone.utc)
+    return at
+
+
+def prune_rejections(
+    entries: list[dict[str, Any]] | None, now: datetime | None = None
+) -> list[dict[str, Any]]:
+    """Keep the ledger inside the window and under the cap.
+
+    Entries without a readable timestamp are dropped instead of guessed, and the
+    result is ordered by time so the oldest fall out first.
+    """
+    moment = now or datetime.now(timezone.utc)
+    cutoff = moment - timedelta(hours=REJECTION_WINDOW_HOURS)
+    kept: list[dict[str, Any]] = []
+    for entry in entries or []:
+        if not isinstance(entry, dict):
+            continue
+        at = _stamp(entry.get("ts"))
+        if at is None or at < cutoff:
+            continue
+        kept.append({"ts": at.isoformat(), "code": _ascii(entry.get("code"))})
+    kept.sort(key=lambda item: item["ts"])
+    return kept[-REJECTION_LEDGER_MAX:]
+
+
+def rejection_window_count(
+    entries: list[dict[str, Any]] | None, now: datetime | None = None
+) -> int:
+    """Count the rejections still inside the rolling window."""
+    return len(prune_rejections(entries, now))
 
 
 def _ascii(value: Any) -> str:
