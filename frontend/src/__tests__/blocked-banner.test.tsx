@@ -53,10 +53,65 @@ describe("aviso de por qué no opera", () => {
       { ts: "2026-01-15T10:00:00Z", code: "cooldown_active", explain: "cooldown" },
     ];
     render(<BlockedBanner snapshot={snap} />);
-    expect(screen.getByText("last rejection: cooldown_active")).toBeInTheDocument();
+    expect(screen.getByText(/last rejection: cooldown_active/)).toBeInTheDocument();
     expect(
       document.querySelector('[data-rejection-last="cooldown_active"]'),
     ).not.toBeNull();
+  });
+
+  it("la edad del ultimo rechazo se lee en minutos", () => {
+    const snap = snapshot(true, "daily_loss_limit");
+    snap.risk.rejection_recent = [
+      {
+        ts: new Date(Date.now() - 3 * 60_000).toISOString(),
+        code: "cooldown_active",
+        explain: "cooldown",
+      },
+    ];
+    render(<BlockedBanner snapshot={snap} />);
+    expect(
+      screen.getByText("last rejection: cooldown_active (3m)"),
+    ).toBeInTheDocument();
+  });
+
+  it("la edad del ultimo rechazo se lee en horas", () => {
+    const snap = snapshot(true, "daily_loss_limit");
+    snap.risk.rejection_recent = [
+      {
+        ts: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+        code: "cooldown_active",
+        explain: "cooldown",
+      },
+    ];
+    render(<BlockedBanner snapshot={snap} />);
+    expect(
+      screen.getByText("last rejection: cooldown_active (2h)"),
+    ).toBeInTheDocument();
+  });
+
+  it("la edad del ultimo rechazo se lee en dias", () => {
+    const snap = snapshot(true, "daily_loss_limit");
+    snap.risk.rejection_recent = [
+      {
+        ts: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+        code: "cooldown_active",
+        explain: "cooldown",
+      },
+    ];
+    render(<BlockedBanner snapshot={snap} />);
+    expect(
+      screen.getByText("last rejection: cooldown_active (3d)"),
+    ).toBeInTheDocument();
+  });
+
+  it("una marca rota muestra la puerta sin edad", () => {
+    const snap = snapshot(true, "daily_loss_limit");
+    snap.risk.rejection_recent = [
+      { ts: "no es una fecha", code: "cooldown_active", explain: "cooldown" },
+    ];
+    render(<BlockedBanner snapshot={snap} />);
+    expect(screen.getByText("last rejection: cooldown_active")).toBeInTheDocument();
+    expect(screen.queryByText(/cooldown_active \(/)).not.toBeInTheDocument();
   });
 
   it("sin rechazos guardados no inventa una puerta", () => {
