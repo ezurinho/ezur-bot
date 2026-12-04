@@ -125,3 +125,21 @@ def test_engine_does_not_save_a_future_rejection(engine, store):
     assert engine.rejection_window(later) == 0
     assert store.kv_get("rejection_ledger") == []
     assert engine.refusal_recent() == []
+
+
+def test_a_dropped_mark_does_not_silence_the_next_real_one(engine, store):
+    decision = RiskDecision(approved=False, code="cooldown_active", message="en espera")
+    later = datetime.now(timezone.utc)
+    engine._note_rejection(
+        decision.code, decision.message, later + timedelta(hours=2), decision
+    )
+    engine._note_rejection(decision.code, decision.message, later, decision)
+    events = [
+        row
+        for row in store.list_events(limit=50)
+        if row["category"] == "risk" and "explain" in str(row["meta"])
+    ]
+    assert len(events) == 1
+    assert [entry["code"] for entry in engine.refusal_recent()] == [
+        "cooldown_active"
+    ]
