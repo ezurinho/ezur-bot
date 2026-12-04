@@ -465,12 +465,6 @@ def list_events(request: Request, limit: int = Query(200, ge=1, le=5000), level:
     return _store(request).list_events(limit=limit, level=level)
 
 
-@router.get("/rejections")
-def list_rejections(request: Request, limit: int = Query(5, ge=1, le=50)):
-    """Últimas señales rechazadas con la puerta, su límite y el valor actual."""
-    return _store(request).list_rejections(limit=limit)
-
-
 @router.get("/stats")
 def get_stats(request: Request) -> dict[str, Any]:
     store = _store(request)
