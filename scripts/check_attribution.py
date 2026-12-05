@@ -11,6 +11,7 @@ pueden volver por accidente.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -27,6 +28,20 @@ _ALLOWED_EMAILS = frozenset(
         "ezurinho@users.noreply.github.com",
     }
 )
+
+# Los bots que abren un pull request de dependencias. GitHub los firma con la
+# cuenta `[bot]` y su correo de noreply.
+_AUTOMATION = frozenset(
+    {
+        "dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+        "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+        "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>",
+    }
+)
+
+# GitHub firma como committer un cambio hecho desde la web y el commit de un
+# pull request de dependencias: es la plataforma, nunca un contribuidor.
+_GITHUB_COMMITTER = ("github", "noreply@github.com")
 
 _AI_TOOLS = ("codebuff", "cursor", "copilot", "claude", "chatgpt", "openai", "anthropic")
 _ATTRIBUTION_PATTERNS = (
@@ -45,14 +60,31 @@ class Offence:
     line: str
 
 
-def identity_problems(name: str, email: str) -> list[str]:
+def _is_automation(name: str, email: str) -> bool:
+    """Un bot de dependencias, no una persona: GitHub firma sus commits asi."""
+    return f"{(name or '').strip()} <{(email or '').strip()}>".lower() in _AUTOMATION
+
+
+def _is_proposal() -> bool:
+    """Un pull request: GitHub le pone `GITHUB_BASE_REF` al evento.
+
+    En una propuesta un bot de dependencias puede autor o committer; una persona
+    sigue sin poder. La rama por defecto mantiene la regla estricta.
+    """
+    return bool(os.environ.get("GITHUB_BASE_REF", "").strip())
+
+
+def identity_problems(name: str, email: str, proposal: bool = False) -> list[str]:
     """Problemas de una identidad de commit (autor, committer o coautor).
 
     Vale el nombre y uno de los correos de la cuenta; cualquier otra persona
-    en `Contributors` es exactamente lo que AGENTS.md prohíbe.
+    en `Contributors` es exactamente lo que AGENTS.md prohíbe. `proposal` dice
+    si el commit entra por un pull request: ahí un bot de dependencias vale.
     """
     who = (name or "").strip()
     mail = (email or "").strip().lower()
+    if proposal and _is_automation(who, mail):
+        return []
     if who != _ALLOWED_AUTHOR:
         return [f"{who or '(sin nombre)'} <{mail or '(sin correo)'}> no es {_ALLOWED_AUTHOR}"]
     if mail not in _ALLOWED_EMAILS:
@@ -97,14 +129,17 @@ def _git(*args: str) -> str:
 def check_commits(revision_range: str) -> list[str]:
     """Problemas de autor, committer y de atribución en cada commit del rango."""
     problems: list[str] = []
+    proposal = _is_proposal()
     for sha in _git("rev-list", revision_range).split():
         raw = _git("show", "-s", "--format=%an%x00%ae%x00%cn%x00%ce%x00%B", sha)
         name, email, committer_name, committer_email, message = raw.split("\x00", 4)
         subject = message.strip().splitlines()[0] if message.strip() else ""
-        for problem in identity_problems(name, email):
+        for problem in identity_problems(name, email, proposal):
             problems.append(f"{sha[:12]} {subject}\n  autor: {problem}")
-        for problem in identity_problems(committer_name, committer_email):
-            problems.append(f"{sha[:12]} {subject}\n  committer: {problem}")
+        committer = (committer_name.strip().lower(), committer_email.strip().lower())
+        if committer != _GITHUB_COMMITTER:
+            for problem in identity_problems(committer_name, committer_email, proposal):
+                problems.append(f"{sha[:12]} {subject}\n  committer: {problem}")
         for offence in offending_lines(message):
             problems.append(
                 f"{sha[:12]} {subject}\n  línea {offence.number}: {offence.line}"
