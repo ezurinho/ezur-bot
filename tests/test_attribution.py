@@ -175,6 +175,7 @@ def test_check_commits_acepta_un_bot_de_dependencias_en_una_propuesta(
         committer=("GitHub", "noreply@github.com"),
     )
     monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("GITHUB_BASE_REF", raising=False)
 
     # La rama por defecto sigue estricta: GitHub como committer vale, el bot no.
     problems = check_commits("HEAD")
