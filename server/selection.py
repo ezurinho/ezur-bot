@@ -516,7 +516,7 @@ def bars_for(df5: pd.DataFrame, tf: str) -> tuple[pd.DataFrame, str]:
 # ----------------------------------------------------------------------- backtest execution
 
 def _research_settings(spec: StrategySpec, tf: str) -> Settings:
-    """Limites de investigacion para una spec sin perfil: solo research."""
+    """Research limits for a spec without a profile: research-only."""
     # Build settings from spec
     settings = Settings()
     settings.strategy.id = spec.id
@@ -534,12 +534,6 @@ def _research_settings(spec: StrategySpec, tf: str) -> Settings:
         settings.execution.fill_model = spec_exec.fill if hasattr(spec_exec, "fill") else "next_open"
         settings.execution.simulate_partial_fills = False
         settings.execution.partial_fill_ratio = 0.6
-        settings.execution.fee_maker_bps = 2.0
-        settings.execution.fee_taker_bps = 5.0
-        settings.execution.half_spread_bps = 0.07
-        settings.execution.assumed_fill = "taker"
-        settings.execution.impact_model = "none"
-        settings.execution.funding = "none"
         settings.execution.cooldown_bars = spec.entry.cooldown_bars if hasattr(spec.entry, "cooldown_bars") else 0
         settings.execution.stop_floor_frac = 0.0
     else:
