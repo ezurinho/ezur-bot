@@ -165,6 +165,20 @@ def test_check_commits_rechaza_autor_y_committer_ajenos(tmp_path, monkeypatch) -
     assert any("committer:" in problem for problem in problems)
 
 
+def test_identity_problems_no_lee_el_entorno(monkeypatch) -> None:
+    monkeypatch.setenv("GITHUB_BASE_REF", "main")
+    # El predicado recibe la propuesta, no la lee: el hook y el job pueden
+    # decidirla cada uno con su propio dato.
+    assert identity_problems(
+        "dependabot[bot]", "49699333+dependabot[bot]@users.noreply.github.com"
+    )
+    assert not identity_problems(
+        "dependabot[bot]",
+        "49699333+dependabot[bot]@users.noreply.github.com",
+        proposal=True,
+    )
+
+
 def test_check_commits_acepta_un_bot_de_dependencias_en_una_propuesta(
     tmp_path, monkeypatch
 ) -> None:
