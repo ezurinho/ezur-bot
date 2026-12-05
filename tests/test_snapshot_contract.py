@@ -261,6 +261,16 @@ def test_stale_max_trades_reason_is_dropped(settings):
     assert risk["blocked"] is False
 
 
+def test_a_disabled_daily_cap_drops_the_stale_reason(settings):
+    settings.risk.max_trades_per_day = 0
+    state = _state()
+    state.block_reason = "max_trades_reached"
+    state.day_stats.trades = 5
+    risk = SnapshotBuilder(settings).build(state, None)["data"]["risk"]
+    assert risk["block_reason"] is None
+    assert risk["blocked"] is False
+
+
 def test_max_trades_reason_survives_at_the_cap(settings):
     state = _state()
     state.block_reason = "max_trades_reached"
