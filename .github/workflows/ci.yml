@@ -19,7 +19,8 @@ jobs:
       # `pip-audit -r` builds its own venv; `--path` audits what is installed,
       # which is the set the tests import.
       - run: python -m pip_audit --path "$(python -c 'import site; print(site.getsitepackages()[0])')"
-      - run: python -m ruff check server tests research_engine installer run.py
+      - run: python -m ruff check server tests research_engine installer run.py scripts
+      - run: python scripts/check_docs_index.py
       - run: python -m pytest --cov=server --cov-report=term --cov-fail-under=85
       # El motor de research trae sus propios tests (gates, fills maker): sin
       # este paso se ejecutaban solo cuando alguien se acordaba en local.
