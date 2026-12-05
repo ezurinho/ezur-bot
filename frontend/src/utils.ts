@@ -295,21 +295,21 @@ export function countCap(value: unknown): number | null {
   return typeof value === "number" && value > 0 ? Math.round(value) : null;
 }
 
+function limitText(key: string, value: number): string {
+  if (MONEY_LIMITS.has(key)) return formatValue(value, "price");
+  if (PCT_LIMITS.has(key)) return formatValue(value, "pct");
+  if (MINUTE_LIMITS.has(key)) return `${value} min`;
+  if (COUNT_LIMITS.has(key)) return String(countCap(value) ?? COUNT_OFF_LABELS[key] ?? "sin tope");
+  return formatValue(value, "number");
+}
+
 export function limitEntries(
   limits: Record<string, number>,
 ): { key: string; label: string; value: string }[] {
   return Object.entries(limits).map(([key, value]) => ({
     key,
     label: LIMIT_LABELS[key] ?? key.replace(/_/g, " "),
-    value: MONEY_LIMITS.has(key)
-      ? formatValue(value, "price")
-      : PCT_LIMITS.has(key)
-        ? formatValue(value, "pct")
-        : MINUTE_LIMITS.has(key)
-          ? `${value} min`
-          : COUNT_LIMITS.has(key)
-            ? String(countCap(value) ?? COUNT_OFF_LABELS[key] ?? "sin tope")
-            : formatValue(value, "number"),
+    value: limitText(key, value),
   }));
 }
 

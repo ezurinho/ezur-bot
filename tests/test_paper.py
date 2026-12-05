@@ -24,6 +24,17 @@ SUMMARY = {
 }
 
 
+def test_el_dia_sin_tope_lo_dice():
+    text = paper.render(
+        SUMMARY,
+        25_000.0,
+        "db",
+        books_state={"day": {"trades": 3, "pnl": 120.0, "consecutive_losses": 0}},
+        health={"max_daily_trades": 0},
+    )
+    assert "día: 3 ops (sin tope)" in text
+
+
 def test_el_resumen_dice_si_gana_o_pierde():
     text = paper.render(SUMMARY, 25_000.0, "db")
 
