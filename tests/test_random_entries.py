@@ -43,6 +43,25 @@ def _trades(bars: pd.DataFrame, count: int = 8) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def test_el_tope_apagado_no_vacia_el_banco_aleatorio():
+    bars = _bars()
+    trades = _trades(bars)
+
+    result = random_entry_benchmark(
+        trades,
+        bars,
+        config="cfg",
+        iterations=6,
+        seed=7,
+        time_stop_bars=40,
+        max_trades_per_day=0,
+        cooldown_minutes=0,
+    )
+
+    assert result["available"] is True
+    assert result["trades"] == len(trades)
+
+
 def test_el_benchmark_conserva_numero_de_operaciones_y_es_determinista():
     bars = _bars()
     trades = _trades(bars)

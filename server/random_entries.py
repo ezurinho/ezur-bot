@@ -267,7 +267,12 @@ def random_entry_benchmark(
                     invalid_reason = "ventana"
                     valid = False
                     break
-                if day_counts.get(stamp.date(), 0) >= max_trades_per_day:
+                if (
+                    max_trades_per_day > 0
+                    and day_counts.get(stamp.date(), 0) >= max_trades_per_day
+                ):
+                    # 0 apaga el cupo: el banco aleatorio no puede quedarse en
+                    # cero operaciones cuando el perfil no tiene tope.
                     invalid_reason = "cupo diario"
                     valid = False
                     break
