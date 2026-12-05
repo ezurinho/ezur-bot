@@ -515,28 +515,8 @@ def bars_for(df5: pd.DataFrame, tf: str) -> tuple[pd.DataFrame, str]:
 
 # ----------------------------------------------------------------------- backtest execution
 
-def run_backtest_for_spec(
-    spec: StrategySpec,
-    df5: pd.DataFrame,
-    quiet: bool = False,
-    base: Settings | None = None,
-    cost_multiplier: float = 1.0,
-    diagnostics: dict[str, Any] | None = None,
-) -> tuple[pd.DataFrame, list, dict]:
-    """Run backtest for a single spec using the deterministic engine.
-
-    Con `base`, mandan los límites y costes del perfil; la spec solo aporta la
-    estrategia y sus parámetros. Sin `base` se usan los límites de investigación.
-    Con `cost_multiplier` se re-ejecuta el mismo backtest con comisión, fees,
-    medio spread y slippage multiplicados (el estrés de costes).
-
-    Returns (trades_df, equity_curve, metrics_dict) or (empty_df, [], {}) if no trades.
-    """
-    from .backtest import run_backtest
-
-    tf = spec.timeframe_signal
-    name = spec.label
-
+def _research_settings(spec: StrategySpec, tf: str) -> Settings:
+    """Limites de investigacion para una spec sin perfil: solo research."""
     # Build settings from spec
     settings = Settings()
     settings.strategy.id = spec.id
@@ -625,6 +605,30 @@ def run_backtest_for_spec(
         SessionTemplate(name='RTH', timezone='America/New_York', open='09:30', close='16:00', weekdays=[0,1,2,3,4]),
         SessionTemplate(name='24h', timezone='UTC', open='00:00', close='23:59', weekdays=[0,1,2,3,4,5,6])
     ]
+    return settings
+
+
+def run_backtest_for_spec(
+    spec: StrategySpec,
+    df5: pd.DataFrame,
+    quiet: bool = False,
+    base: Settings | None = None,
+    cost_multiplier: float = 1.0,
+    diagnostics: dict[str, Any] | None = None,
+) -> tuple[pd.DataFrame, list, dict]:
+    """Run backtest for a single spec using the deterministic engine.
+
+    Con `base`, mandan los límites y costes del perfil; la spec solo aporta la
+    estrategia y sus parámetros. Sin `base` se usan los límites de investigación.
+    Con `cost_multiplier` se re-ejecuta el mismo backtest con comisión, fees,
+    medio spread y slippage multiplicados (el estrés de costes).
+
+    Returns (trades_df, equity_curve, metrics_dict) or (empty_df, [], {}) if no trades.
+    """
+    from .backtest import run_backtest
+
+    tf = spec.timeframe_signal
+    name = spec.label
 
     if base is not None:
         # Los límites del perfil mandan: capital, riesgo por operación, topes de
@@ -649,6 +653,9 @@ def run_backtest_for_spec(
         item.symbol = spec.instrument
         settings.instruments.items = [item]
         settings.instruments.primary = item.symbol
+    else:
+        settings = _research_settings(spec, tf)
+
 
     if cost_multiplier != 1.0:
         from .stress import stressed_settings
