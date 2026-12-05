@@ -2,7 +2,7 @@ import { useStore } from "../store";
 import { DispatchButton } from "../components/Controls";
 import { DynamicTable, type Column } from "../components/DynamicTable";
 import { PositionRiskLine } from "../components/PositionRiskLine";
-import { formatDateTime, formatValue, sideLabel, toFinite } from "../utils";
+import { countCap, formatDateTime, formatValue, sideLabel, toFinite } from "../utils";
 
 type Row = Record<string, unknown>;
 
@@ -22,11 +22,7 @@ export function OperationsPage() {
     marginLeft !== null && typeof openRisk === "number" ? marginLeft - openRisk : null;
 
   // Un tope en 0 esta apagado: decir "0" lo lee como un maximo real.
-  const maxTrades =
-    typeof snapshot.risk.limits.max_trades_per_day === "number" &&
-    snapshot.risk.limits.max_trades_per_day > 0
-      ? snapshot.risk.limits.max_trades_per_day
-      : null;
+  const maxTrades = countCap(snapshot.risk.limits.max_trades_per_day);
 
   const orderColumns: Column<Row>[] = [
     { key: "id", header: "ID" },

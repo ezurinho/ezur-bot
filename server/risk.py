@@ -71,7 +71,7 @@ class RiskManager:
         if portfolio.has_open_position:
             return reject("position_open", "ya hay una posición abierta")
         if (
-            cfg.max_trades_per_day > 0
+            cfg.daily_cap_enabled
             and portfolio.daily_trades >= cfg.max_trades_per_day
         ):
             return reject(

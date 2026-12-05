@@ -299,6 +299,11 @@ class RiskConfig(_Model):
             raise ValueError("risk limits must be positive")
         return value
 
+    @property
+    def daily_cap_enabled(self) -> bool:
+        """0 apaga el tope diario; motor y UI preguntan esto, no el cero."""
+        return self.max_trades_per_day > 0
+
     @field_validator(
         "max_daily_profit_pct",
         "cooldown_minutes",

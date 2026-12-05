@@ -281,6 +281,14 @@ const MINUTE_LIMITS = new Set(["loss_streak_cooldown_min"]);
 // «5.00 operaciones» se lee como una cifra medida de otra cosa.
 const COUNT_LIMITS = new Set(["max_trades_per_day", "no_trade_after_consecutive_losses"]);
 
+/**
+ * Un tope de conteo en 0 esta apagado: la pantalla lo lee como «sin tope» y no
+ * como un maximo real. Devuelve null cuando no hay tope.
+ */
+export function countCap(value: unknown): number | null {
+  return typeof value === "number" && value > 0 ? Math.round(value) : null;
+}
+
 export function limitEntries(
   limits: Record<string, number>,
 ): { key: string; label: string; value: string }[] {
@@ -294,9 +302,7 @@ export function limitEntries(
         : MINUTE_LIMITS.has(key)
           ? `${value} min`
           : COUNT_LIMITS.has(key)
-            ? value > 0
-              ? String(Math.round(value))
-              : "sin tope"
+            ? String(countCap(value) ?? "sin tope")
             : formatValue(value, "number"),
   }));
 }
