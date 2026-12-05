@@ -558,9 +558,8 @@ def test_la_guarda_de_ventaja_deja_pasar_la_entrada(settings, store, tmp_path):
 def test_repeated_rejections_are_counted_but_logged_once(settings, store):
     engine = TradingEngine(settings, store, feed=None, strategy=_AlwaysSignalStrategy())
     engine.start()
-    # El tope diario se fuerza en su limite real (0 ahora significa sin tope).
-    settings.risk.max_trades_per_day = 3
-    engine.state.day_stats.trades = 3
+    # Un stop de 1 tick rechaza siempre: el aviso no depende del motivo.
+    settings.risk.max_stop_ticks = 1
 
     for minute in range(30):
         engine._process(_tick(DAY_ONE + timedelta(minutes=minute)))
@@ -1240,8 +1239,7 @@ def test_watchdog_survives_a_failed_check(settings, store, monkeypatch):
 def test_rejection_is_logged_again_after_the_window(settings, store):
     engine = TradingEngine(settings, store, feed=None, strategy=_AlwaysSignalStrategy())
     engine.start()
-    settings.risk.max_trades_per_day = 3
-    engine.state.day_stats.trades = 3
+    settings.risk.max_stop_ticks = 1
 
     engine._process(_tick(DAY_ONE))
     engine._process(_tick(DAY_ONE + timedelta(minutes=1)))
