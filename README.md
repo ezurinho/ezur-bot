@@ -15,6 +15,11 @@ ejecución paper, persistencia SQLite en WAL y dashboard web. La lógica de
 estrategia es un plugin intercambiable: la infraestructura no conoce ni activos
 ni reglas de entrada.
 
+- Next (planned): a **rejection counterfactual** from the stored ledger
+  (reuse the `server/carry.py` sweep and `/backtest/run`) to answer whether a
+  blocked signal saved or cost money. The banner shows the 24h count; it does
+  not yet say what those rejects would have done.
+
 **Estado:** esqueleto completo y operativo (Fase 1) con simulación multi-sesión y
 veredicto de validación automático. La estrategia incluida es una referencia sin
 validar, no una ventaja de mercado.
