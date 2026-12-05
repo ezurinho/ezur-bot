@@ -11,6 +11,7 @@ pueden volver por accidente.
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -25,6 +26,16 @@ _ALLOWED_EMAILS = frozenset(
     {
         "300234059+ezurinho@users.noreply.github.com",
         "ezurinho@users.noreply.github.com",
+    }
+)
+
+# Los bots que abren un pull request de dependencias. GitHub los firma con la
+# cuenta `[bot]` y su correo de noreply.
+_AUTOMATION = frozenset(
+    {
+        "dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
+        "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+        "github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>",
     }
 )
 
@@ -45,6 +56,20 @@ class Offence:
     line: str
 
 
+def _is_automation(name: str, email: str) -> bool:
+    """Un bot de dependencias, no una persona: GitHub firma sus commits asi."""
+    return f"{(name or '').strip()} <{(email or '').strip()}>".lower() in _AUTOMATION
+
+
+def _is_proposal() -> bool:
+    """Un pull request: GitHub le pone `GITHUB_BASE_REF` al evento.
+
+    En una propuesta un bot de dependencias puede autor o committer; una persona
+    sigue sin poder. La rama por defecto mantiene la regla estricta.
+    """
+    return bool(os.environ.get("GITHUB_BASE_REF", "").strip())
+
+
 def identity_problems(name: str, email: str) -> list[str]:
     """Problemas de una identidad de commit (autor, committer o coautor).
 
@@ -53,6 +78,8 @@ def identity_problems(name: str, email: str) -> list[str]:
     """
     who = (name or "").strip()
     mail = (email or "").strip().lower()
+    if _is_proposal() and _is_automation(who, mail):
+        return []
     if who != _ALLOWED_AUTHOR:
         return [f"{who or '(sin nombre)'} <{mail or '(sin correo)'}> no es {_ALLOWED_AUTHOR}"]
     if mail not in _ALLOWED_EMAILS:
