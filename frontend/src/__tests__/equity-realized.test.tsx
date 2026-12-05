@@ -155,6 +155,19 @@ describe("equidad realizada", () => {
     expect(screen.getByText("2 cierres · sin la abierta")).toBeInTheDocument();
   });
 
+  it("con el tope diario apagado el gauge no pinta un maximo de cero", () => {
+    const data = snapshot(true);
+    data.risk.limits.max_trades_per_day = 0;
+    store.snapshot = data;
+    render(
+      <ToastProvider>
+        <DashboardPage />
+      </ToastProvider>,
+    );
+    expect(screen.getByText("Sin tope de operaciones en el snapshot.")).toBeInTheDocument();
+    expect(screen.queryByText("operaciones")).not.toBeInTheDocument();
+  });
+
   it("sin posición abierta el pie no sugiere que falte algo por sumar", () => {
     store.snapshot = snapshot(false);
     render(
