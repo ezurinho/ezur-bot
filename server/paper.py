@@ -513,7 +513,8 @@ def health_state(
         "daily_loss_limit": (
             -abs(float(capital) * loss_pct / 100) if loss_pct else None
         ),
-        "max_daily_trades": int(max_trades) if max_trades else None,
+        # Misma codificacion que el snapshot: 0 es el tope apagado.
+        "max_daily_trades": int(max_trades) if max_trades is not None else None,
         "halt_at_pct": halt_at,
         "halted": bool(
             halt_at is not None and drawdown is not None and drawdown >= halt_at

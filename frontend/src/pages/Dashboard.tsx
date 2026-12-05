@@ -9,7 +9,7 @@ import { Sparkline } from "../components/Sparkline";
 import { useStore } from "../store";
 import { AnimatedNumber } from "../components/AnimatedNumber";
 import { Info } from "../components/Info";
-import {
+import { countCap,
   ageLabel,
   formatDateTime,
   formatValue,
@@ -145,10 +145,7 @@ export function DashboardPage() {
         : null;
   const lossUsedUsd = Math.max(0, -risk.daily_pnl);
   // 0 es "sin tope": el gauge no puede pintar un maximo de cero.
-  const maxTrades =
-    typeof risk.limits.max_trades_per_day === "number" && risk.limits.max_trades_per_day > 0
-      ? risk.limits.max_trades_per_day
-      : null;
+  const maxTrades = countCap(risk.limits.max_trades_per_day);
 
   return (
     <div className="page">

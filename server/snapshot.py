@@ -321,7 +321,7 @@ class SnapshotBuilder:
         if reason == "order_pending" and not pending:
             return None
         if reason == "max_trades_reached" and (
-            cfg.max_trades_per_day <= 0
+            not cfg.daily_cap_enabled
             or state.day_stats.trades < cfg.max_trades_per_day
         ):
             # Con el tope apagado (0) el aviso viejo ya no es cierto.
@@ -373,6 +373,7 @@ class SnapshotBuilder:
             # Sin el capital inicial la UI no puede decir «vas −2 % desde el
             # arranque» sin adivinar contra qué comparar.
             "initial_capital": cfg.initial_capital,
+            # 0 = sin tope; la UI decide como mostrarlo con countCap.
             "max_trades_per_day": float(cfg.max_trades_per_day),
             "loss_streak_cooldown_min": float(cfg.loss_streak_cooldown_min),
             "no_trade_after_consecutive_losses": float(
