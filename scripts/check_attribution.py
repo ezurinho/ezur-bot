@@ -39,6 +39,10 @@ _AUTOMATION = frozenset(
     }
 )
 
+# GitHub firma como committer un cambio hecho desde la web y el commit de un
+# pull request de dependencias: es la plataforma, nunca un contribuidor.
+_GITHUB_COMMITTER = ("github", "noreply@github.com")
+
 _AI_TOOLS = ("codebuff", "cursor", "copilot", "claude", "chatgpt", "openai", "anthropic")
 _ATTRIBUTION_PATTERNS = (
     re.compile(
@@ -70,15 +74,16 @@ def _is_proposal() -> bool:
     return bool(os.environ.get("GITHUB_BASE_REF", "").strip())
 
 
-def identity_problems(name: str, email: str) -> list[str]:
+def identity_problems(name: str, email: str, proposal: bool = False) -> list[str]:
     """Problemas de una identidad de commit (autor, committer o coautor).
 
     Vale el nombre y uno de los correos de la cuenta; cualquier otra persona
-    en `Contributors` es exactamente lo que AGENTS.md prohíbe.
+    en `Contributors` es exactamente lo que AGENTS.md prohíbe. `proposal` dice
+    si el commit entra por un pull request: ahí un bot de dependencias vale.
     """
     who = (name or "").strip()
     mail = (email or "").strip().lower()
-    if _is_proposal() and _is_automation(who, mail):
+    if proposal and _is_automation(who, mail):
         return []
     if who != _ALLOWED_AUTHOR:
         return [f"{who or '(sin nombre)'} <{mail or '(sin correo)'}> no es {_ALLOWED_AUTHOR}"]
@@ -124,14 +129,17 @@ def _git(*args: str) -> str:
 def check_commits(revision_range: str) -> list[str]:
     """Problemas de autor, committer y de atribución en cada commit del rango."""
     problems: list[str] = []
+    proposal = _is_proposal()
     for sha in _git("rev-list", revision_range).split():
         raw = _git("show", "-s", "--format=%an%x00%ae%x00%cn%x00%ce%x00%B", sha)
         name, email, committer_name, committer_email, message = raw.split("\x00", 4)
         subject = message.strip().splitlines()[0] if message.strip() else ""
-        for problem in identity_problems(name, email):
+        for problem in identity_problems(name, email, proposal):
             problems.append(f"{sha[:12]} {subject}\n  autor: {problem}")
-        for problem in identity_problems(committer_name, committer_email):
-            problems.append(f"{sha[:12]} {subject}\n  committer: {problem}")
+        committer = (committer_name.strip().lower(), committer_email.strip().lower())
+        if committer != _GITHUB_COMMITTER:
+            for problem in identity_problems(committer_name, committer_email, proposal):
+                problems.append(f"{sha[:12]} {subject}\n  committer: {problem}")
         for offence in offending_lines(message):
             problems.append(
                 f"{sha[:12]} {subject}\n  línea {offence.number}: {offence.line}"
