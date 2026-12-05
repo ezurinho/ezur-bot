@@ -14,8 +14,13 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: python -m pip install -r requirements.txt
-      - run: python -m ruff check server tests research_engine installer run.py
+      - run: python -m pip install --require-hashes -r requirements.txt
+      - run: python -m pip install pip-audit
+      # `pip-audit -r` builds its own venv; `--path` audits what is installed,
+      # which is the set the tests import.
+      - run: python -m pip_audit --path "$(python -c 'import site; print(site.getsitepackages()[0])')"
+      - run: python -m ruff check server tests research_engine installer run.py scripts
+      - run: python scripts/check_docs_index.py
       - run: python -m pytest --cov=server --cov-report=term --cov-fail-under=85
       # El motor de research trae sus propios tests (gates, fills maker): sin
       # este paso se ejecutaban solo cuando alguien se acordaba en local.
@@ -64,7 +69,9 @@ jobs:
         with:
           python-version: "3.12"
       # No solo el ultimo commit: un autor ajeno, un coautor o un merge tambien
-      # pueden entrar en el rango y aparecer en contributors.
+      # pueden entrar en el rango y aparecer en contributors. En un pull request
+      # un bot de dependencias queda permitido por `check_attribution.py`; una
+      # persona no.
       - name: Rechazar autores o atribucion ajenos
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
