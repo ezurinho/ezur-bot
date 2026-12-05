@@ -39,6 +39,10 @@ _AUTOMATION = frozenset(
     }
 )
 
+# GitHub firma como committer un cambio hecho desde la web y el commit de un
+# pull request de dependencias: es la plataforma, nunca un contribuidor.
+_GITHUB_COMMITTER = ("github", "noreply@github.com")
+
 _AI_TOOLS = ("codebuff", "cursor", "copilot", "claude", "chatgpt", "openai", "anthropic")
 _ATTRIBUTION_PATTERNS = (
     re.compile(
@@ -130,8 +134,10 @@ def check_commits(revision_range: str) -> list[str]:
         subject = message.strip().splitlines()[0] if message.strip() else ""
         for problem in identity_problems(name, email):
             problems.append(f"{sha[:12]} {subject}\n  autor: {problem}")
-        for problem in identity_problems(committer_name, committer_email):
-            problems.append(f"{sha[:12]} {subject}\n  committer: {problem}")
+        committer = (committer_name.strip().lower(), committer_email.strip().lower())
+        if committer != _GITHUB_COMMITTER:
+            for problem in identity_problems(committer_name, committer_email):
+                problems.append(f"{sha[:12]} {subject}\n  committer: {problem}")
         for offence in offending_lines(message):
             problems.append(
                 f"{sha[:12]} {subject}\n  línea {offence.number}: {offence.line}"
