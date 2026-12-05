@@ -10,7 +10,7 @@ describe("limites apagados", () => {
     });
     expect(rows.find((row) => row.key === "max_trades_per_day")?.value).toBe("sin tope");
     expect(rows.find((row) => row.key === "no_trade_after_consecutive_losses")?.value).toBe(
-      "sin tope",
+      "sin freno",
     );
   });
 

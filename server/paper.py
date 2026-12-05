@@ -718,7 +718,12 @@ def render(
         limit = health.get("daily_loss_limit") if health else None
         max_trades = health.get("max_daily_trades") if health else None
         trades = int(day.get("trades") or 0)
-        ops = f"{trades}/{max_trades} ops" if max_trades else f"{trades} ops"
+        if max_trades:
+            ops = f"{trades}/{max_trades} ops"
+        elif max_trades == 0:
+            ops = f"{trades} ops (sin tope)"
+        else:
+            ops = f"{trades} ops"
         pnl_text = f"P&L {_money(day.get('pnl'))}"
         if limit is not None:
             pnl_text += f" de {_money(limit)}"
