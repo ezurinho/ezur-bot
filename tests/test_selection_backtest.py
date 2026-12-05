@@ -347,6 +347,45 @@ def test_con_perfil_mandan_sus_limites_y_no_los_de_investigacion(tmp_path, monke
     assert metrics["closed"]["trades"] == len(limited)
 
 
+def test_con_perfil_no_construye_los_limites_de_investigacion(tmp_path, monkeypatch):
+    from server.config import load_settings
+
+    spec = _registered_spec(tmp_path, monkeypatch)
+    df5 = _df5(bars=3000)
+    profile = load_settings("profiles/okx/config.json")
+
+    def fail(*args, **kwargs):
+        raise AssertionError("con perfil no se construyen limites de investigacion")
+
+    monkeypatch.setattr(selection, "_research_settings", fail)
+    trades, _, metrics = selection.run_backtest_for_spec(spec, df5, base=profile)
+
+    # Si el camino del perfil llamara al constructor de investigacion, fallaria.
+    assert isinstance(trades, pd.DataFrame)
+    assert metrics is not None
+
+
+def test_los_costes_estresados_tambien_aplican_al_perfil(tmp_path, monkeypatch):
+    from server import stress
+    from server.config import load_settings
+
+    spec = _registered_spec(tmp_path, monkeypatch)
+    df5 = _df5(bars=800)
+    profile = load_settings("profiles/okx/config.json")
+
+    seen: dict[str, float] = {}
+    original = stress.stressed_settings
+
+    def spy(settings, multiplier):
+        seen["multiplier"] = multiplier
+        return original(settings, multiplier)
+
+    monkeypatch.setattr(stress, "stressed_settings", spy)
+    selection.run_backtest_for_spec(spec, df5, base=profile, cost_multiplier=1.5)
+
+    assert seen["multiplier"] == 1.5
+
+
 def test_all_specs_carga_todos_los_json_del_directorio(tmp_path, monkeypatch):
     monkeypatch.setattr(registry, "_SPEC_BUILDERS", dict(registry._SPEC_BUILDERS))
     monkeypatch.setattr(registry, "_SPEC_CACHE", dict(registry._SPEC_CACHE))
