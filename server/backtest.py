@@ -309,16 +309,7 @@ def _trade_row(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def main() -> None:
-    """Corre una estrategia sobre un CSV con el motor real, desde la terminal.
-
-    Es el mismo `run_backtest` que usa el Laboratorio: si el resultado de aquí y
-    el de la UI difieren, es un bug, no dos motores.
-    """
-    from .config import load_settings
-    from .gates import evaluate_gates
-    from .stats import aggregate
-
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Backtest sobre un dataset CSV")
     parser.add_argument("--dataset", required=True)
     parser.add_argument("--config", default=None, help="config.json del perfil")
@@ -412,9 +403,11 @@ def main() -> None:
             "vela; úsalo con una corrida de 1 m para que el timestamp coincida"
         ),
     )
-    args = parser.parse_args()
+    return parser
 
-    settings = load_settings(args.config).model_copy(deep=True)
+
+def apply_cli_overrides(settings: Settings, args: argparse.Namespace) -> None:
+    """Aplica los flags que pisan el perfil; None deja el perfil como esta."""
     if args.strategy:
         settings.strategy.id = args.strategy
     if args.params:
@@ -427,6 +420,23 @@ def main() -> None:
         settings.risk.max_trades_per_day = args.max_trades_per_day
     if args.min_stop_ticks is not None:
         settings.risk.min_stop_ticks = args.min_stop_ticks
+
+
+def main() -> None:
+    """Corre una estrategia sobre un CSV con el motor real, desde la terminal.
+
+    Es el mismo `run_backtest` que usa el Laboratorio: si el resultado de aquí y
+    el de la UI difieren, es un bug, no dos motores.
+    """
+    from .config import load_settings
+    from .gates import evaluate_gates
+    from .stats import aggregate
+
+    parser = build_parser()
+    args = parser.parse_args()
+
+    settings = load_settings(args.config).model_copy(deep=True)
+    apply_cli_overrides(settings, args)
 
     start = _iso_day(args.date_from) if args.date_from else None
     end = _iso_day(args.date_to) if args.date_to else None

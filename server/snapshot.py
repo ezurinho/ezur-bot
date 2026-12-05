@@ -320,7 +320,11 @@ class SnapshotBuilder:
             return None
         if reason == "order_pending" and not pending:
             return None
-        if reason == "max_trades_reached" and state.day_stats.trades < cfg.max_trades_per_day:
+        if reason == "max_trades_reached" and (
+            cfg.max_trades_per_day <= 0
+            or state.day_stats.trades < cfg.max_trades_per_day
+        ):
+            # Con el tope apagado (0) el aviso viejo ya no es cierto.
             return None
         loss_wall = -abs(cfg.initial_capital * cfg.max_daily_loss_pct / 100)
         if reason == "daily_loss_limit" and state.day_stats.pnl > loss_wall:

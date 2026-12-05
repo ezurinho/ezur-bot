@@ -21,6 +21,13 @@ export function OperationsPage() {
   const marginAfterStop =
     marginLeft !== null && typeof openRisk === "number" ? marginLeft - openRisk : null;
 
+  // Un tope en 0 esta apagado: decir "0" lo lee como un maximo real.
+  const maxTrades =
+    typeof snapshot.risk.limits.max_trades_per_day === "number" &&
+    snapshot.risk.limits.max_trades_per_day > 0
+      ? snapshot.risk.limits.max_trades_per_day
+      : null;
+
   const orderColumns: Column<Row>[] = [
     { key: "id", header: "ID" },
     { key: "symbol", header: "Instrumento" },
@@ -122,8 +129,8 @@ export function OperationsPage() {
           <div className="kv-row">
             <dt>Operaciones del día</dt>
             <dd>
-              {typeof snapshot.day_stats.trades === "number" ? snapshot.day_stats.trades : "—"} /{" "}
-              {snapshot.risk.limits.max_trades_per_day ?? "—"}
+              {typeof snapshot.day_stats.trades === "number" ? snapshot.day_stats.trades : "—"}
+              {maxTrades !== null ? ` / ${maxTrades}` : " · sin tope"}
             </dd>
           </div>
           <div className="kv-row">
