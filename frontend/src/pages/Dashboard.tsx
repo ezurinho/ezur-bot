@@ -144,8 +144,11 @@ export function DashboardPage() {
         ? (lossBase * risk.limits.max_daily_loss_pct) / 100
         : null;
   const lossUsedUsd = Math.max(0, -risk.daily_pnl);
+  // 0 es "sin tope": el gauge no puede pintar un maximo de cero.
   const maxTrades =
-    typeof risk.limits.max_trades_per_day === "number" ? risk.limits.max_trades_per_day : null;
+    typeof risk.limits.max_trades_per_day === "number" && risk.limits.max_trades_per_day > 0
+      ? risk.limits.max_trades_per_day
+      : null;
 
   return (
     <div className="page">

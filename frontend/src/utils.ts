@@ -294,7 +294,9 @@ export function limitEntries(
         : MINUTE_LIMITS.has(key)
           ? `${value} min`
           : COUNT_LIMITS.has(key)
-            ? String(Math.round(value))
+            ? value > 0
+              ? String(Math.round(value))
+              : "sin tope"
             : formatValue(value, "number"),
   }));
 }

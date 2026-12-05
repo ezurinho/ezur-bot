@@ -7,7 +7,13 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from server.backtest import main, partition_by_split, run_backtest
+from server.backtest import (
+    apply_cli_overrides,
+    build_parser,
+    main,
+    partition_by_split,
+    run_backtest,
+)
 from server.strategy.null_strategy import NullStrategy
 
 
@@ -35,6 +41,18 @@ def test_partition_by_split_sin_datos_en_un_lado():
     trades = [_FakeTrade(start)]
     inside, outside = partition_by_split(trades, start + timedelta(days=1))
     assert inside and not outside
+
+
+def test_el_cli_puede_apagar_el_tope_diario(settings):
+    parser = build_parser()
+    apply_cli_overrides(
+        settings, parser.parse_args(["--dataset", "x.csv", "--max-trades-per-day", "0"])
+    )
+    assert settings.risk.max_trades_per_day == 0
+
+    # Sin el flag, el perfil se queda como esta: no se resetea solo.
+    apply_cli_overrides(settings, parser.parse_args(["--dataset", "x.csv"]))
+    assert settings.risk.max_trades_per_day == 0
 
 
 def test_el_backtest_expone_los_rechazos(settings, dataset_path):
