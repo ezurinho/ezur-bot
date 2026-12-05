@@ -15,10 +15,10 @@ ejecución paper, persistencia SQLite en WAL y dashboard web. La lógica de
 estrategia es un plugin intercambiable: la infraestructura no conoce ni activos
 ni reglas de entrada.
 
-- Next (planned): a **rejection counterfactual** from the stored ledger
-  (reuse the `server/carry.py` sweep and `/backtest/run`) to answer whether a
-  blocked signal saved or cost money. The banner shows the 24h count; it does
-  not yet say what those rejects would have done.
+- **Rejection counterfactual (CLI):** repite la corrida con `--max-trades-per-day 0`
+  o `--max-stop-ticks 0` y compara los `--out`: asi se ve que habrian hecho las
+  señales que el tope diario o el ancho de stop bloquearon. Sigue pendiente
+  replayar del ledger guardado cada señal bloqueada una por una.
 
 **Estado:** esqueleto completo y operativo (Fase 1) con simulación multi-sesión y
 veredicto de validación automático. La estrategia incluida es una referencia sin
@@ -453,7 +453,8 @@ python -m server.backtest --dataset data/BTC_1h_2025.csv \
 separado, con la degradación entre ambos: sin eso, cualquier PF es in-sample.
 `--from` y `--to` acotan la ventana (ISO, `--to` excluido) sin copiar el CSV:
 `--from 2025-01-01 --to 2026-01-01` mide solo 2025. `--max-stop-ticks 0` quita el
-tope de stop del perfil para ver las señales que descarta.
+tope de stop del perfil y `--max-trades-per-day 0` el tope diario: la segunda
+corrida muestra que habrian hecho las señales que la primera descarta.
 `--out` guarda la corrida entera —identidad del dataset, hash de configuración,
 métricas, puertas y reparto— para comparar dos resultados sin volver a ejecutar.
 
