@@ -14,7 +14,11 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: python -m pip install -r requirements.txt
+      - run: python -m pip install --require-hashes -r requirements.txt
+      - run: python -m pip install pip-audit
+      # `pip-audit -r` builds its own venv; `--path` audits what is installed,
+      # which is the set the tests import.
+      - run: python -m pip_audit --path "$(python -c 'import site; print(site.getsitepackages()[0])')"
       - run: python -m ruff check server tests research_engine installer run.py
       - run: python -m pytest --cov=server --cov-report=term --cov-fail-under=85
       # El motor de research trae sus propios tests (gates, fills maker): sin
