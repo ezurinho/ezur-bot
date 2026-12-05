@@ -70,7 +70,10 @@ class RiskManager:
             return reject("order_pending", "ya hay una orden pendiente")
         if portfolio.has_open_position:
             return reject("position_open", "ya hay una posición abierta")
-        if portfolio.daily_trades >= cfg.max_trades_per_day:
+        if (
+            cfg.max_trades_per_day > 0
+            and portfolio.daily_trades >= cfg.max_trades_per_day
+        ):
             return reject(
                 "max_trades_reached",
                 "límite de operaciones diarias",
