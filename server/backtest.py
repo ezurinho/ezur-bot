@@ -382,6 +382,15 @@ def main() -> None:
         ),
     )
     parser.add_argument(
+        "--max-trades-per-day",
+        type=int,
+        default=None,
+        help=(
+            "tope de operaciones diarias para esta corrida; el perfil rechaza "
+            "las siguientes por max_trades_reached (0 = sin tope)"
+        ),
+    )
+    parser.add_argument(
         "--from",
         dest="date_from",
         default=None,
@@ -414,6 +423,8 @@ def main() -> None:
         settings.execution.commission_per_unit_side = args.commission_per_unit
     if args.max_stop_ticks is not None:
         settings.risk.max_stop_ticks = args.max_stop_ticks
+    if args.max_trades_per_day is not None:
+        settings.risk.max_trades_per_day = args.max_trades_per_day
     if args.min_stop_ticks is not None:
         settings.risk.min_stop_ticks = args.min_stop_ticks
 

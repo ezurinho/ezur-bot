@@ -289,7 +289,6 @@ class RiskConfig(_Model):
     @field_validator(
         "initial_capital",
         "max_daily_loss_pct",
-        "max_trades_per_day",
         "max_concurrent_positions",
         "max_units_per_trade",
         "max_stop_ticks",
@@ -306,6 +305,8 @@ class RiskConfig(_Model):
         "no_trade_after_consecutive_losses",
         "min_stop_ticks",
         "max_cost_r",
+        # 0 lo apaga: sirve para medir que bloqueo el tope diario.
+        "max_trades_per_day",
     )
     @classmethod
     def _nonnegative_limit(cls, value: float | int) -> float | int:
