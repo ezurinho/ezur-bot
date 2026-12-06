@@ -128,6 +128,18 @@ def test_la_ventana_es_half_open_en_el_cierre_como_en_el_riesgo():
     assert not in_window(6 * 60, "22:00", "06:00")
     assert not in_window(10 * 60, "09:00", "10:00"), "10:00 is outside, as in risk"
     assert in_window(9 * 60 + 59, "09:00", "10:00")
+    assert not in_window(22 * 60, "22:00", "22:00"), "equal endpoints are empty"
+
+
+def test_la_ventana_del_banco_usa_la_zona_de_la_sesion():
+    from server.random_entries import _session_minutes
+
+    # Enero: 13:00Z = 08:00 en Nueva York, 14:00Z = 09:00.
+    before = pd.Timestamp("2024-01-03 13:00:00", tz="UTC")
+    at_open = pd.Timestamp("2024-01-03 14:00:00", tz="UTC")
+    assert not _session_minutes(before, "09:00", "15:30", "America/New_York")
+    assert _session_minutes(at_open, "09:00", "15:30", "America/New_York")
+    assert _session_minutes(before, "09:00", "15:30", "UTC")
 
 
 def test_el_benchmark_respeta_el_cupo_diario_y_el_numero_exacto():

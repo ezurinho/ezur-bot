@@ -28,9 +28,9 @@ def in_window(minute_of_day: int, start: str, end: str) -> bool:
     """Whether a minute falls in a half-open window that may wrap midnight.
 
     ``22:00-06:00`` covers 22:00 through 05:59, not the empty set a plain
-    ``start <= m < end`` would see. Equal endpoints mean an empty window, the
-    same answer both callers had before; the risk manager and the random-entry
-    benchmark must agree on the edge or one path approves what the other drops.
+    ``start <= m < end`` would see. Equal endpoints mean an empty window. The
+    random-entry benchmark used to accept that one minute because its end was
+    inclusive; this is the one deliberate edge change, so both paths agree.
     """
     first_h, first_m = parse_hhmm(start)
     last_h, last_m = parse_hhmm(end)

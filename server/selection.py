@@ -1189,6 +1189,11 @@ def run_selection_cycle(
                     cooldown_minutes=benchmark_risk.cooldown_minutes,
                     trade_window_start=benchmark_risk.trade_window_start,
                     trade_window_end=benchmark_risk.trade_window_end,
+                    timezone_name=(
+                        benchmark_instruments.template_for(primary.symbol).timezone
+                        if primary is not None
+                        else "UTC"
+                    ),
                     max_units_per_trade=benchmark_risk.max_units_per_trade,
                     max_stop_ticks=benchmark_risk.max_stop_ticks,
                     min_stop_ticks=benchmark_risk.min_stop_ticks,

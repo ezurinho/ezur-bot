@@ -22,7 +22,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from .timeutil import in_window
+from .timeutil import in_window, to_zone
 
 REQUIRED_TRADE_COLUMNS = {
     "opened_ts",
@@ -49,6 +49,19 @@ def _clean(value: float | None) -> float | None:
     if value is None or not math.isfinite(value):
         return None
     return round(float(value), 4)
+
+
+def _session_minutes(
+    stamp: pd.Timestamp, start: str, end: str, timezone_name: str = "UTC"
+) -> bool:
+    """The entry window lives in the session zone, not in the bar's UTC clock.
+
+    A 13:00Z bar is 08:00 in New York: the risk manager rejects it and the
+    benchmark must reject it too, or the null model samples hours the bot would
+    never trade.
+    """
+    local = to_zone(stamp, timezone_name)
+    return in_window(local.hour * 60 + local.minute, start, end)
 
 
 def _bar_frame(bars: pd.DataFrame) -> pd.DataFrame:
@@ -158,6 +171,7 @@ def random_entry_benchmark(
     cooldown_minutes: int = 2,
     trade_window_start: str = "00:00",
     trade_window_end: str = "23:59",
+    timezone_name: str = "UTC",
     max_units_per_trade: int = 300,
     max_stop_ticks: int = 400_000,
     min_stop_ticks: int = 0,
@@ -256,7 +270,7 @@ def random_entry_benchmark(
                     invalid_reason = "solape"
                     valid = False
                     break
-                if not in_window(stamp.hour * 60 + stamp.minute, trade_window_start, trade_window_end):
+                if not _session_minutes(stamp, trade_window_start, trade_window_end, timezone_name):
                     invalid_reason = "ventana"
                     valid = False
                     break
