@@ -109,6 +109,20 @@ def connect(db: Path) -> sqlite3.Connection:
     return con
 
 
+def open_registry(path: Path, allow_fallback: bool = False) -> tuple[sqlite3.Connection, Path]:
+    """Open the registry, falling back to a writable folder for frozen builds."""
+    try:
+        return connect(path), path
+    except (sqlite3.OperationalError, OSError) as error:
+        if not (FROZEN and allow_fallback):
+            raise
+        fallback = fallback_db_path()
+        fallback.parent.mkdir(parents=True, exist_ok=True)
+        print(f"registry: cannot write {path} ({error}); using {fallback}",
+              file=sys.stderr)
+        return connect(fallback), fallback
+
+
 def json_field(row: sqlite3.Row, key: str, default):
     raw = row[key]
     return json.loads(raw) if raw else default
@@ -630,16 +644,7 @@ def main() -> None:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
 
-    try:
-        con = connect(args.db)
-    except (sqlite3.OperationalError, OSError) as error:
-        if not (FROZEN and args.db == DB_DEFAULT):
-            raise
-        fallback = fallback_db_path()
-        print(f"registry: cannot write {args.db} ({error}); using {fallback}",
-              file=sys.stderr)
-        args.db = fallback
-        con = connect(args.db)
+    con, args.db = open_registry(args.db, allow_fallback=args.db == DB_DEFAULT)
     seed_db(con)
     con.close()
     Handler.db = args.db
