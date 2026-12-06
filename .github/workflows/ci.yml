@@ -99,7 +99,9 @@ jobs:
       - name: Require SHA-pinned actions
         shell: bash
         run: |
-          if grep -RInE '^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]+[^#]+@(v[0-9]|main|master)' .github/workflows; then
-            echo "Pin actions to full commit SHAs." >&2
+          if grep -RInE '^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]+[^#[:space:]]+' .github/workflows |
+            grep -vE '^[^:]+:[0-9]+:[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]+\.{1,2}/' |
+            grep -vE '@[0-9a-f]{40}([[:space:]]|$)'; then
+            echo "Pin actions to full 40-character commit SHAs." >&2
             exit 1
           fi
