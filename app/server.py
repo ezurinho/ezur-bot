@@ -273,6 +273,8 @@ class Handler(BaseHTTPRequestHandler):
             port = host.port
         except ValueError:
             port = None
+        if port is None and self.server.server_port == 80:
+            port = 80
         return (host.hostname or "").lower(), port
 
     def host_rejection(self) -> tuple[dict, int] | None:

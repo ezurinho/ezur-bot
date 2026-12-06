@@ -8,6 +8,7 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 import app.server as server
@@ -93,6 +94,12 @@ class PostGuardTest(unittest.TestCase):
         headers = dict(response.getheaders())
         conn.close()
         return response.status, body, headers
+
+    def test_a_port_80_host_may_omit_the_port(self):
+        handler = server.Handler.__new__(server.Handler)
+        handler.headers = {"Host": "127.0.0.1"}
+        handler.server = SimpleNamespace(server_port=80)
+        self.assertEqual(handler.request_host(), ("127.0.0.1", 80))
 
     def test_foreign_host_cannot_read_the_export(self):
         status, body, _headers = self.get_export("evil.example")
