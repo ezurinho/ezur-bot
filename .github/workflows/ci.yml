@@ -72,3 +72,35 @@ jobs:
               sys.exit(1)
           print("all action references are full commit SHAs")
           PY
+      # Un SHA y su comentario son una sola afirmacion: si el mismo commit
+      # aparece con dos etiquetas, una de las dos esta mintiendo.
+      - name: Require one label per pinned SHA
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          pattern = re.compile(
+              r"uses:\s*([\w.-]+/[\w.-]+)@([0-9a-f]{40})\s*#\s*(v[\w.]+)"
+          )
+          labels = {}
+          bad = []
+          for path in sorted(Path(".github").rglob("*.yml")):
+              for number, line in enumerate(path.read_text().splitlines(), 1):
+                  match = pattern.search(line)
+                  if not match:
+                      continue
+                  name, sha, label = match.groups()
+                  if sha not in labels:
+                      labels[sha] = (label, f"{path}:{number}")
+                  elif labels[sha][0] != label:
+                      bad.append(
+                          f"{path}:{number}: {name}@{sha[:12]} is {label} here "
+                          f"and {labels[sha][0]} at {labels[sha][1]}"
+                      )
+          for problem in bad:
+              print(problem)
+          sys.exit(1 if bad else 0)
+          PY
