@@ -35,6 +35,12 @@ Limpios: la rama por defecto de los 12 repos, los tags y la API de contributors,
 que ya no lista la cuenta eliminada. En `ezur-bot` quedan dos identidades
 anónimas de máquinas propias, sin cuenta de GitHub asociada.
 
+# Alcance (2026-12-06)
+
+Se eliminaron los repositorios `ezurinho` y `ezuryseth-releases`; la cuenta
+queda con 10 repos. Este documento se conserva como historial de la limpieza de
+atribución, no como lista de repositorios activos.
+
 Quedan dos residuos que sólo se quitan reescribiendo historial o con soporte de
 GitHub:
 
