@@ -197,6 +197,56 @@ def load_data() -> tuple[pd.DataFrame, dict]:
     return df, info
 
 
+SAMPLE_BARS = 120_000
+SAMPLE_SEED = 7
+
+
+def load_sample_data(n: int = SAMPLE_BARS) -> tuple[pd.DataFrame, dict]:
+    """Deterministic synthetic 5m fixture for a clean-checkout plumbing run.
+
+    It is a seeded random walk, not BTC and not a market observation. The
+    engine may prove that it runs; its numbers may not be quoted as evidence.
+    """
+    rng = np.random.default_rng(SAMPLE_SEED)
+    ts = pd.date_range("2024-01-01", periods=n, freq="5min", tz="UTC")
+    phase = np.arange(n)
+    drift = 0.00004 + 0.00012 * np.sin(2 * math.pi * phase / 14_000)
+    log_returns = drift + rng.normal(0.0, 0.0009, n)
+    close = 50_000.0 * np.exp(np.cumsum(log_returns))
+    open_ = np.concatenate(([close[0]], close[:-1]))
+    wick = np.abs(rng.normal(0.0, 0.0005, n)) * close
+    high = np.maximum(open_, close) + wick
+    low = np.minimum(open_, close) - wick
+    volume = rng.lognormal(mean=1.0, sigma=0.5, size=n)
+    df = pd.DataFrame({
+        "ts": ts, "open": open_, "high": high, "low": low, "close": close,
+        "volume": volume, "quote_volume": volume * close,
+        "count": np.full(n, 100), "taker_buy_volume": volume * 0.5,
+    })
+    prev = df["close"].shift(1)
+    tr = pd.concat([df["high"] - df["low"],
+                    (df["high"] - prev).abs(),
+                    (df["low"] - prev).abs()], axis=1).max(axis=1)
+    df["atr"] = tr.rolling(14).mean()
+
+    digest = hashlib.sha256()
+    for stamp, value in zip(ts, close):
+        digest.update(f"{stamp.value}:{value:.8f};".encode("ascii"))
+    info = {
+        "instrument": "SYNTH_BTCUSDT_PERP",
+        "source": "deterministic synthetic fixture, not market data",
+        "synthetic": True,
+        "bars": int(n),
+        "start": str(ts[0]),
+        "end": str(ts[-1]),
+        "timezone": "UTC",
+        "sha256": digest.hexdigest(),
+        "integrity": {"gaps": 0, "duplicates": 0, "monotonic": True,
+                      "unexplained_gaps": 0},
+    }
+    return df, info
+
+
 def bars_for(df5: pd.DataFrame, tf: str) -> tuple[pd.DataFrame, str]:
     """Resample the frozen 5m series to the signal timeframe (no new data)."""
     if tf == "5m":
@@ -811,6 +861,9 @@ def reason_line(name: str, g: dict, bench: dict) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Deterministic strategy runner (engine v4.0.0)")
     ap.add_argument("--spec", type=Path, required=True)
+    ap.add_argument("--sample", action="store_true",
+                    help="run a deterministic synthetic 5m fixture; plumbing only, "
+                         "never cite its numbers")
     ap.add_argument("--out", type=Path, default=OUT_DIR)
     ap.add_argument("--cycle", default="CYCLE-2026-11")
     ap.add_argument("--register", default=None,
@@ -827,6 +880,8 @@ def main() -> None:
         sys.stdout.reconfigure(encoding="utf-8")
 
     spec = load_spec(args.spec)
+    if args.sample and args.dry_run:
+        ap.error("--sample and --dry-run are mutually exclusive")
     spec_hash = "sha256:" + canonical_hash(spec)
     seed = int(spec["validation"].get("seed", 7))
     block = int((spec["validation"].get("bootstrap") or {}).get("block", BLOCK))
@@ -845,7 +900,14 @@ def main() -> None:
         }, indent=2))
         return
 
-    df5, data = load_data()
+    if args.sample:
+        if tf != "5m":
+            raise SystemExit("--sample only runs a 5m spec")
+        if spec["costs"]["funding"] == "real_timestamps":
+            raise SystemExit("--sample has no funding timestamps")
+        df5, data = load_sample_data()
+    else:
+        df5, data = load_data()
     bars, basis = bars_for(df5, tf)
     fund = fs.load_funding() if spec["costs"]["funding"] == "real_timestamps" else None
 
@@ -943,6 +1005,7 @@ def main() -> None:
         "family": spec["family"], "cycle_id": cycle_id,
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "engine": "4.0.0",
+        "synthetic": bool(data.get("synthetic")),
         "artifacts": {
             "spec_hash": spec_hash,
             "data_hash": "sha256:" + data["sha256"],
@@ -1011,6 +1074,8 @@ def main() -> None:
     out_path.write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
 
     if not args.quiet:
+        if data.get("synthetic"):
+            print("sample  deterministic synthetic fixture; plumbing only, never cite these numbers")
         print(f"spec   {spec['id']} v{spec['version']}  ({spec['family']}, {tf})")
         print(f"hash   {spec_hash[:23]}  data {data['sha256'][:16]}  bars {len(bars):,} ({basis})")
         print(f"costs  {fee_rt_bps:.2f} bps RT · funding {spec['costs']['funding']}"

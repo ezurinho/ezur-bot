@@ -40,6 +40,27 @@ def bars(closes, highs=None, lows=None, opens=None) -> pd.DataFrame:
     })
 
 
+class SampleFixture(unittest.TestCase):
+    """A clean checkout must execute the engine without pretending to have BTC."""
+
+    def test_fixture_is_deterministic_and_labeled(self):
+        first, info = rs.load_sample_data(20_000)
+        second, again = rs.load_sample_data(20_000)
+        self.assertTrue(info["synthetic"])
+        self.assertIn("not market data", info["source"])
+        self.assertEqual(info["sha256"], again["sha256"])
+        self.assertTrue(first["close"].equals(second["close"]))
+
+    def test_fixture_moves_the_5m_engine(self):
+        spec = json.loads((ROOT / "runner/specs/btc-mom-5m-ema-12-48.json").read_text())
+        df, info = rs.load_sample_data(20_000)
+        entries = rs.build_entries(df, spec)
+        trades = rs.run_trades(df, entries, spec)
+        self.assertGreater(len(entries), 0)
+        self.assertGreater(len(trades), 0)
+        self.assertEqual(info["integrity"]["unexplained_gaps"], 0)
+
+
 # ------------------------------------------------------------------- statistics
 class TestNormalQuantile(unittest.TestCase):
     def test_ppf_inverts_cdf(self):

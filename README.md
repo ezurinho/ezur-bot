@@ -37,6 +37,18 @@ reference; this summary is only a map.
 
 ## Reproducir
 
+For a clean checkout, the synthetic fixture runs the full 5m engine without
+the market cache:
+
+```bash
+python runner/run_strategy.py --spec runner/specs/btc-mom-5m-ema-12-48.json --sample
+```
+
+It is a seeded random walk, not BTC and not a market observation. Use it to
+prove that the runner executes; its numbers are a plumbing smoke test, never
+evidence.
+
+
 ```bash
 cd research
 python load_data.py         # ~82 ficheros mensuales, 718.848 barras, 0 gaps
