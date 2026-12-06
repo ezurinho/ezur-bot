@@ -301,16 +301,30 @@ class RiskManager:
         local = to_zone(clock, timezone_name)
         minute_of_day = local.hour * 60 + local.minute
 
-        def minutes(value: str) -> int:
-            hours, mins = _hhmm(value)
-            return hours * 60 + mins
-
-        if not (minutes(cfg.trade_window_start) <= minute_of_day < minutes(cfg.trade_window_end)):
+        if not _in_window(minute_of_day, cfg.trade_window_start, cfg.trade_window_end):
             return ("outside_window", "fuera de la ventana de entradas")
         if cfg.entry_exclusion_start and cfg.entry_exclusion_end:
-            if minutes(cfg.entry_exclusion_start) <= minute_of_day < minutes(cfg.entry_exclusion_end):
+            if _in_window(minute_of_day, cfg.entry_exclusion_start, cfg.entry_exclusion_end):
                 return ("excluded_window", "ventana de exclusión activa")
         return None
+
+
+def _in_window(minute_of_day: int, start: str, end: str) -> bool:
+    """Una ventana que cruza la medianoche envuelve el día, no lo vacía.
+
+    Con ``22:00-06:00`` la comparación directa ``start <= m < end`` es falsa a
+    toda hora y el bot no abría nunca; la sesión ya soporta cruzar medianoche,
+    así que la ventana de entradas también.
+    """
+    first_h, first_m = _hhmm(start)
+    last_h, last_m = _hhmm(end)
+    first = first_h * 60 + first_m
+    last = last_h * 60 + last_m
+    if first < last:
+        return first <= minute_of_day < last
+    if first > last:
+        return minute_of_day >= first or minute_of_day < last
+    return False
 
 
 def _drawdown_size(drawdown_pct: float, limit: float, floor: float) -> float:
