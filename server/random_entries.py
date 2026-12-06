@@ -22,6 +22,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from .timeutil import in_window
+
 REQUIRED_TRADE_COLUMNS = {
     "opened_ts",
     "entry_price",
@@ -47,15 +49,6 @@ def _clean(value: float | None) -> float | None:
     if value is None or not math.isfinite(value):
         return None
     return round(float(value), 4)
-
-
-def _session_minutes(stamp: pd.Timestamp, start: str, end: str) -> bool:
-    def parsed(value: str) -> int:
-        hour, _, minute = value.partition(":")
-        return int(hour) * 60 + int(minute)
-
-    current = stamp.hour * 60 + stamp.minute
-    return parsed(start) <= current <= parsed(end)
 
 
 def _bar_frame(bars: pd.DataFrame) -> pd.DataFrame:
@@ -263,7 +256,7 @@ def random_entry_benchmark(
                     invalid_reason = "solape"
                     valid = False
                     break
-                if not _session_minutes(stamp, trade_window_start, trade_window_end):
+                if not in_window(stamp.hour * 60 + stamp.minute, trade_window_start, trade_window_end):
                     invalid_reason = "ventana"
                     valid = False
                     break

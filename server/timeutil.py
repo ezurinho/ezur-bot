@@ -24,6 +24,25 @@ def parse_hhmm(value: str) -> tuple[int, int]:
     return int(hours), int(minutes)
 
 
+def in_window(minute_of_day: int, start: str, end: str) -> bool:
+    """Whether a minute falls in a half-open window that may wrap midnight.
+
+    ``22:00-06:00`` covers 22:00 through 05:59, not the empty set a plain
+    ``start <= m < end`` would see. Equal endpoints mean an empty window, the
+    same answer both callers had before; the risk manager and the random-entry
+    benchmark must agree on the edge or one path approves what the other drops.
+    """
+    first_h, first_m = parse_hhmm(start)
+    last_h, last_m = parse_hhmm(end)
+    first = first_h * 60 + first_m
+    last = last_h * 60 + last_m
+    if first < last:
+        return first <= minute_of_day < last
+    if first > last:
+        return minute_of_day >= first or minute_of_day < last
+    return False
+
+
 def session_open_utc(template: SessionTemplate, day: date) -> datetime:
     """UTC instant of the session open for ``day`` in the template timezone."""
     local_open = datetime.combine(

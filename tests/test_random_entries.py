@@ -97,6 +97,39 @@ def test_el_benchmark_conserva_numero_de_operaciones_y_es_determinista():
     assert result == repeated
 
 
+def test_el_banco_aleatorio_acepta_una_ventana_que_cruza_la_medianoche():
+    bars = _bars(periods=96 * 10)
+    trades = _trades(bars, count=6)
+
+    result = random_entry_benchmark(
+        trades,
+        bars,
+        iterations=5,
+        seed=3,
+        time_stop_bars=10,
+        min_gap_bars=96,
+        max_trades_per_day=0,
+        cooldown_minutes=0,
+        # Casi todo el día, pero con el fin antes del inicio: la comparación
+        # directa rechazaba las 24 horas y el banco quedaba sin operaciones.
+        trade_window_start="22:00",
+        trade_window_end="21:59",
+    )
+
+    assert result["available"] is True, result.get("reason")
+    assert result["random_trades"] == 6
+
+
+def test_la_ventana_es_half_open_en_el_cierre_como_en_el_riesgo():
+    from server.timeutil import in_window
+
+    assert in_window(22 * 60, "22:00", "06:00")
+    assert in_window(5 * 60 + 59, "22:00", "06:00")
+    assert not in_window(6 * 60, "22:00", "06:00")
+    assert not in_window(10 * 60, "09:00", "10:00"), "10:00 is outside, as in risk"
+    assert in_window(9 * 60 + 59, "09:00", "10:00")
+
+
 def test_el_benchmark_respeta_el_cupo_diario_y_el_numero_exacto():
     bars = _bars(periods=96 * 10)
     trades = _trades(bars, count=6)
