@@ -704,6 +704,11 @@ def gate(value, threshold, op: str, passed) -> dict:
     return {"value": value, "threshold": threshold, "op": op, "pass": passed}
 
 
+def unevaluated_gates(g: dict) -> list[str]:
+    """Las puertas que no se pudieron calcular: no son un aprobado."""
+    return [name for name in REJECT_ON_FAIL if g.get(name, {}).get("pass") is None]
+
+
 def evaluate(spec: dict, data: dict, all_m: dict, oos_m: dict, stress: dict,
              plateau: dict, bench: dict, missing: list[str],
              validation: dict | None = None) -> tuple[dict, list[str], str]:
@@ -737,7 +742,7 @@ def evaluate(spec: dict, data: dict, all_m: dict, oos_m: dict, stress: dict,
     # Una puerta que no se pudo evaluar no es una puerta superada: baja a
     # INCONCLUSIVE. Va aparte de `missing`, que son artefactos del ciclo: el
     # plateau no tiene fichero propio, y nombrar uno inventado ensuciaba el JSON.
-    unevaluated = [name for name in REJECT_ON_FAIL if g[name]["pass"] is None]
+    unevaluated = unevaluated_gates(g)
     for name, artifact in (("pbo", "validation/pbo"), ("dsr", "validation/dsr"),
                            ("wfa_min_trades", "validation/wfa")):
         if g[name]["pass"] is None and artifact not in missing:
@@ -956,6 +961,10 @@ def main() -> None:
     if missing and verdict == "INCONCLUSIVE":
         reasoning.append("faltan artefactos del ciclo de selección (" + ", ".join(missing)
                          + "): sin PBO/DSR/WFA el veredicto no puede ser APPROVED")
+    # El veredicto ya no aprueba una puerta sin dato; el informe tiene que decir
+    # cual, o el operador lee INCONCLUSIVE sin una linea que lo explique.
+    for name in unevaluated_gates(gates):
+        reasoning.append("puerta sin dato: " + name)
 
     # Traceability: the artifact must name the cycle that actually judged it, not
     # the label passed on the command line. Otherwise a run can claim one cycle
