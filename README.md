@@ -28,7 +28,7 @@ reference; this summary is only a map.
 | `runner/verify_all.py` | Gate único: sintaxis, tests, reproducción, puertas y coherencia del ciclo. |
 | `runner/validation/*.json` | Mediciones del ciclo, citables; el runner las consume. |
 | `runner/validation/sensitivity/` | Prueba con las 19 corridas como universo; documental, no canónica. |
-| `runner/test_runner.py` | 66 tests deterministas del motor, las métricas, el ciclo y el verificador. |
+| `runner/test_runner.py` | 77 tests deterministas del motor, las métricas, el ciclo y el verificador. |
 | `runner/specs/*.json` | Specs ejecutables de referencia (1d/4h Donchian, 5m EMA) que reproducen las corridas registradas. |
 | `runner/out/*.json` | `result.json` por spec, citables con rutas (`result.json#/metrics/oos/...`). |
 | `app/server.py` | Interfaz gráfica: servidor HTTP + SQLite append-only, solo stdlib. |
