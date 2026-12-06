@@ -517,7 +517,6 @@ def bars_for(df5: pd.DataFrame, tf: str) -> tuple[pd.DataFrame, str]:
 
 def _research_settings(spec: StrategySpec, tf: str) -> Settings:
     """Research limits for a spec without a profile: research-only."""
-    # Build settings from spec
     settings = Settings()
     settings.strategy.id = spec.id
     settings.strategy.timeframe = tf
@@ -666,7 +665,6 @@ def run_backtest_for_spec(
         settings.feed.provider = "csv"
         settings.feed.csv_path = csv_path
 
-        # Run backtest using the existing backtest module
         result = run_backtest(settings, csv_path)
         trades = result.trades
         if not trades:
@@ -678,7 +676,6 @@ def run_backtest_for_spec(
             trades, settings.risk.initial_capital, timezone_name="UTC"
         )
 
-        # Build trade log DataFrame
         trade_rows = []
         for trade in trades:
             trade_rows.append({
@@ -948,7 +945,6 @@ def run_selection_cycle(
     )
     discarded_trials: list[dict[str, Any]] = []
 
-    # Run backtest for each spec
     daily: dict[str, pd.Series] = {}
     trade_log: dict[str, pd.DataFrame] = {}
     summary = []
@@ -1074,7 +1070,6 @@ def run_selection_cycle(
     if not quiet:
         print(f"matriz diaria {matrix.shape[0]} días × {matrix.shape[1]} configuraciones")
 
-    # Compute gates
     pbo = cscv_pbo(matrix, blocks=blocks)
     sr_daily = {c: sharpe_daily(matrix[c].to_numpy()) for c in matrix.columns}
     best = max(sr_daily, key=sr_daily.get)

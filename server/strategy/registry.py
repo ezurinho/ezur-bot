@@ -77,7 +77,6 @@ def _load_spec_strategy(spec_id: str, params: dict[str, Any] | None = None) -> B
     spec = load_spec(spec_path)
     _SPEC_CACHE[spec_id] = spec
 
-    # Build the actual strategy from the spec
     return _build_strategy_from_spec(spec, params)
 
 
