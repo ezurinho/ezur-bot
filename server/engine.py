@@ -1404,10 +1404,14 @@ class TradingEngine:
         for trade in closed:
             self.state.day_stats.trades += 1
             self.state.day_stats.pnl += trade.pnl_net
+            # Un cierre plano no es una pérdida: `_on_trade_closed` tampoco la
+            # cuenta en vivo. Contarla aquí solo al reconstruir el día hacía que
+            # un reinicio convirtiera un empate en una racha perdedora y
+            # recortara el tamaño por un hecho que no ocurrió.
             if trade.pnl_net > 0:
                 self.state.day_stats.wins += 1
                 self.state.day_stats.consecutive_losses = 0
-            else:
+            elif trade.pnl_net < 0:
                 self.state.day_stats.losses += 1
                 self.state.day_stats.consecutive_losses += 1
         self.store.kv_set("session_id", current.id)
