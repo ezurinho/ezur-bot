@@ -13,13 +13,13 @@ jobs:
   runner:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       # verify_all.py also runs node --check on the dashboard file; the
       # workflow must supply the Node it depends on, not inherit it.
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "22"
       - name: Install the runner dependencies
@@ -34,3 +34,19 @@ jobs:
         # registered backtests is generated, not committed, so CI runs the
         # rest of the gate and leaves those runs to a checkout with the cache.
         run: python runner/verify_all.py --quick
+
+  action-pins:
+    # Tags are mutable: a moved v5 tag runs new code with this repo's token.
+    # Pinning alone decays when someone adds an action by tag, so test it.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Require SHA-pinned actions
+        shell: bash
+        run: |
+          if grep -RInE '^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]+[^#]+@(v[0-9]|main|master)' .github/workflows; then
+            echo "Pin actions to full commit SHAs." >&2
+            exit 1
+          fi
