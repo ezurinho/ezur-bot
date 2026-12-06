@@ -14,9 +14,17 @@ class RegistryFallbackTest(unittest.TestCase):
     def test_fallback_creates_missing_parent_before_retry(self):
         with tempfile.TemporaryDirectory() as temp:
             fallback = Path(temp) / "local" / "MotorIA" / "registry.db"
-            blocked = Path("/proc") / "motor-ia-no-such-dir" / "registry.db"
+            blocked = Path(temp) / "readonly" / "registry.db"
+            real_connect = server.connect
+
+            def connect(path):
+                if path == blocked:
+                    raise server.sqlite3.OperationalError("unable to open database file")
+                return real_connect(path)
+
             with mock.patch.object(server, "FROZEN", True), \
-                    mock.patch.object(server, "fallback_db_path", return_value=fallback):
+                    mock.patch.object(server, "fallback_db_path", return_value=fallback), \
+                    mock.patch.object(server, "connect", side_effect=connect):
                 con, opened = server.open_registry(blocked, allow_fallback=True)
             try:
                 self.assertEqual(opened, fallback)
@@ -26,9 +34,11 @@ class RegistryFallbackTest(unittest.TestCase):
 
     def test_explicit_database_does_not_fall_back(self):
         with tempfile.TemporaryDirectory() as temp:
-            blocked = Path("/proc") / "motor-ia-no-such-dir" / "explicit.db"
-            with mock.patch.object(server, "FROZEN", True):
-                with self.assertRaises((OSError, server.sqlite3.OperationalError)):
+            blocked = Path(temp) / "readonly" / "explicit.db"
+            with mock.patch.object(server, "FROZEN", True), \
+                    mock.patch.object(server, "connect",
+                                      side_effect=server.sqlite3.OperationalError("read-only")):
+                with self.assertRaises(server.sqlite3.OperationalError):
                     server.open_registry(blocked, allow_fallback=False)
 
 
