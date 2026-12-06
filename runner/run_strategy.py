@@ -834,16 +834,18 @@ def main() -> None:
     tf = spec["timeframe_signal"]
     fee_rt_bps = 2 * (spec["costs"]["fee_taker_bps"] + spec["costs"]["half_spread_bps"])
 
-    df5, data = load_data()
     if args.dry_run:
+        # Validation and cost admission must work on a clean checkout; the
+        # frozen cache is only needed to execute a backtest.
         print(json.dumps({
-            "spec_hash": spec_hash, "data_hash": data["sha256"][:16],
+            "spec_hash": spec_hash, "data_hash": None,
             "rt_bps": round(fee_rt_bps, 2),
             "expected_cost_R": spec.get("expected", {}).get("cost_R_per_trade") if spec.get("expected") else None,
             "admission": "pass (no backtest executed)",
         }, indent=2))
         return
 
+    df5, data = load_data()
     bars, basis = bars_for(df5, tf)
     fund = fs.load_funding() if spec["costs"]["funding"] == "real_timestamps" else None
 

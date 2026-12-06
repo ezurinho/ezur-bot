@@ -55,6 +55,7 @@ Este runner implementa ese contrato.
 ```bash
 python runner/run_strategy.py --spec runner/specs/btc-trend-1d-donchian-40.json
 python runner/run_strategy.py --spec runner/specs/btc-trend-1d-donchian-40.json --dry-run
+# valida la spec y el coste de admisión sin el cache de 5m (data_hash null)
 python runner/run_strategy.py --spec runner/specs/btc-trend-1d-donchian-40.json \
     --register http://127.0.0.1:8787     # además hace POST /api/runs
 ```
