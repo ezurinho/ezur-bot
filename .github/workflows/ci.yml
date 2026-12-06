@@ -10,8 +10,8 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
       - run: python -m pip install --require-hashes -r requirements.txt
@@ -38,8 +38,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "22"
           # v5+ enciende la caché sola; aquí se apaga para no cambiar el
@@ -58,18 +58,18 @@ jobs:
     # jobs tapa que esa mitad nunca se ejecuto. actionlint lo pone en rojo.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: raven-actions/actionlint@v2
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816 # v2
   attribution:
     # El footer de Codebuff o un autor ajeno volvieron una vez por accidente.
     # Revisa los commits que entran en la rama, no solo el ultimo: un merge o
     # un rebase tambien puede arrastrar el trailer.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
       # No solo el ultimo commit: un autor ajeno, un coautor o un merge tambien
@@ -86,4 +86,20 @@ jobs:
           python scripts/check_attribution.py --rev "$tip"
           else
           python scripts/check_attribution.py --range "$BASE_SHA..$tip"
+          fi
+
+  action-pins:
+    # Tags are mutable: a moved v5 tag runs new code with this repo's token.
+    # Pinning alone decays when someone adds an action by tag, so test it.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Require SHA-pinned actions
+        shell: bash
+        run: |
+          if grep -RInE '^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]+[^#]+@(v[0-9]|main|master)' .github/workflows; then
+            echo "Pin actions to full commit SHAs." >&2
+            exit 1
           fi
