@@ -490,9 +490,12 @@ def subset(trades: pd.DataFrame, bars: pd.DataFrame, lo: float, hi: float) -> pd
     ts = bars["ts"].to_numpy()[trades["exit_i"].to_numpy()]
     years = (bars["ts"].iloc[-1] - bars["ts"].iloc[0]).days / 365.25
     start = bars["ts"].iloc[0]
-    sel = (ts >= start + pd.Timedelta(days=lo * years * 365.25)) & \
-          (ts < start + pd.Timedelta(days=hi * years * 365.25))
-    return trades.loc[sel]
+    lower = start + pd.Timedelta(days=lo * years * 365.25)
+    upper = start + pd.Timedelta(days=hi * years * 365.25)
+    # The last fold has no next boundary, so its upper edge is inclusive: the
+    # trade closed on the final bar belongs to the reserve, not to nothing.
+    right = ts <= upper if hi >= 1.0 else ts < upper
+    return trades.loc[(ts >= lower) & right]
 
 
 def metrics_block(trades: pd.DataFrame, bars: pd.DataFrame, r_net: np.ndarray,
@@ -790,6 +793,22 @@ REASONING = {
 }
 
 
+def json_safe(value):
+    """Replace non-finite floats with null before an artifact hits the disk.
+
+    An all-win block has no losing side, so its profit factor is infinite. Python
+    writes that as `Infinity`, which is not JSON and makes strict parsers (the
+    page, any JS consumer) reject the whole artifact.
+    """
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    if isinstance(value, dict):
+        return {key: json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [json_safe(item) for item in value]
+    return value
+
+
 def es_num(x, n: int = 2, plus: bool = False) -> str:
     """Spanish-formatted number for the human-readable verdict lines."""
     if x is None:
@@ -1063,7 +1082,7 @@ def main() -> None:
 
     args.out.mkdir(parents=True, exist_ok=True)
     out_path = args.out / f"{spec['id']}-v{spec['version']}.json"
-    out_path.write_text(json.dumps(result, indent=1, ensure_ascii=False), encoding="utf-8")
+    out_path.write_text(json.dumps(json_safe(result), indent=1, ensure_ascii=False), encoding="utf-8")
 
     if not args.quiet:
         if data.get("synthetic"):

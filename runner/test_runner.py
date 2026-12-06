@@ -808,6 +808,29 @@ class MetricsCompleteness(unittest.TestCase):
         self.assertGreaterEqual(m["time_in_market"], 0.0)
         self.assertLessEqual(m["time_in_market"], 1.0)
 
+    def test_reserve_fold_keeps_a_trade_closed_on_the_last_bar(self):
+        bars = pd.DataFrame({"ts": pd.date_range("2020-01-01", periods=10, freq="D")})
+        trades = pd.DataFrame({"entry_i": [0], "exit_i": [9]})
+        kept = rs.subset(trades, bars, 0.9, 1.0)
+        self.assertEqual(len(kept), 1, "the final bar's trade belongs to the reserve")
+
+    def test_all_win_metrics_are_written_as_null_not_infinity(self):
+        bars = pd.DataFrame({"ts": pd.date_range("2020-01-01", periods=6, freq="D")})
+        trades = pd.DataFrame({
+            "entry_i": [0, 1, 2, 3, 4],
+            "exit_i": [1, 2, 3, 4, 5],
+            "r_gross": [0.01] * 5,
+            "stop_dist_frac": [0.01] * 5,
+        })
+        m = rs.metrics_block(trades, bars, np.full(5, 0.01), np.full(5, 0.01),
+                             np.zeros(5), np.zeros(5), seed=1, block=3, reps=10)
+        m.pop("_daily")
+        m.pop("_equity_monthly")
+        with self.assertRaises(ValueError):
+            json.dumps(m, allow_nan=False)
+        safe = json.loads(json.dumps(rs.json_safe(m), allow_nan=False))
+        self.assertIsNone(safe["pf_net"], "an undefined profit factor is null")
+
     def test_derived_rates_use_the_sample_years(self):
         entries = rs.build_entries(self.bars, self.spec)
         trades = rs.run_trades(self.bars, entries, self.spec)
