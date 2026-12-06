@@ -28,7 +28,7 @@ reference; this summary is only a map.
 | `runner/verify_all.py` | Gate único: sintaxis, tests, reproducción, puertas y coherencia del ciclo. |
 | `runner/validation/*.json` | Mediciones del ciclo, citables; el runner las consume. |
 | `runner/validation/sensitivity/` | Prueba con las 19 corridas como universo; documental, no canónica. |
-| `runner/test_runner.py` | 77 tests deterministas del motor, las métricas, el ciclo y el verificador. |
+| `runner/test_runner.py` | 79 tests deterministas del motor, las métricas, el ciclo y el verificador. |
 | `runner/specs/*.json` | Specs ejecutables de referencia (1d/4h Donchian, 5m EMA) que reproducen las corridas registradas. |
 | `runner/out/*.json` | `result.json` por spec, citables con rutas (`result.json#/metrics/oos/...`). |
 | `app/server.py` | Interfaz gráfica: servidor HTTP + SQLite append-only, solo stdlib. |
@@ -254,7 +254,7 @@ comprueba sintaxis, tests, puertas y coherencia del ciclo.
 
 ```
   ok   sintaxis  12 py · 1 js
-  ok   tests     77 tests, 7.062s OK
+  ok   tests     79 tests, 7.1s OK
   ok   registro  19/19 corridas reproducen al dígito
   ok   puertas   8 artefactos · 96 puertas evaluadas
   ok   ciclo     CYCLE-2026-11-selection · data 80d6a6014eb92b23 · PBO 0.2381 · DSR 0.7917
@@ -274,7 +274,7 @@ anotados como E19 en el informe.
 ## Tests
 
 ```bash
-cd runner && python test_runner.py      # 77 tests, sin red y sin base de datos
+cd runner && python test_runner.py      # 79 tests, sin red y sin base de datos
 ```
 
 Cubren las piezas que producen los números publicados: cuantil normal, Sharpe desde sumas,
