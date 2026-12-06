@@ -268,7 +268,13 @@ def main() -> int:
         raise SystemExit("sin corridas que verificar")
 
     print(f"verificando {len(rows)} corridas contra el motor\n")
-    df5, data = rn.load_data()
+    try:
+        df5, data = rn.load_data()
+    except FileNotFoundError as exc:
+        raise SystemExit(
+            f"falta el cache de datos: {exc}. Genera research/cache/btc_5m.pkl "
+            "con los datos de mercado antes de re-ejecutar el registro."
+        ) from exc
     fund = fs.load_funding()
     print(f"datos: {data['bars']} barras · sha {data['sha256'][:16]} · "
           f"funding {len(fund)} eventos\n")

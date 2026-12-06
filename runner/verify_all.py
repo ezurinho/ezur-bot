@@ -101,7 +101,15 @@ def check_tests(check: Check) -> Check:
 def check_registry(check: Check) -> Check:
     r = _run([sys.executable, str(RUNNER / "verify_registry.py")], cwd=ROOT)
     if r.returncode != 0:
-        line = next((ln for ln in r.stdout.splitlines() if "reproducen" in ln), r.stdout[-300:])
+        # verify_registry writes the actionable cache error on stderr; the
+        # progress line on stdout is not the failure reason.
+        line = next((ln for ln in reversed(r.stderr.splitlines()) if "falta" in ln), "")
+        if not line:
+            line = next((ln for ln in r.stdout.splitlines() if "reproducen" in ln), r.stdout[-300:])
+        if not line.strip():
+            # verify_registry reports a missing cache or a malformed spec on
+            # stderr; keep the actionable last line instead of an empty failure.
+            line = next((ln for ln in reversed(r.stderr.splitlines()) if ln.strip()), "")
         return check.fail(line.strip())
     line = next((ln for ln in r.stdout.splitlines() if "reproducen" in ln), "")
     check.detail = line.strip()
