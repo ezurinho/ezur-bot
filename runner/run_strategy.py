@@ -500,6 +500,20 @@ def subset(trades: pd.DataFrame, bars: pd.DataFrame, lo: float, hi: float,
     return trades.loc[(ts >= lower) & right]
 
 
+def split_folds(trades: pd.DataFrame, bars: pd.DataFrame, a: float, o: float):
+    """IS/OOS/reserve, with the final sample bar owned by exactly one fold.
+
+    The fold layout used to be inferred inside ``subset`` from ``hi >= 1.0``,
+    which gave the last bar to both OOS and an empty reserve. Keeping the flags
+    here lets one test exercise the wiring the engine actually calls.
+    """
+    return (
+        subset(trades, bars, 0.0, a),
+        subset(trades, bars, a, a + o, include_end=(a + o >= 1.0)),
+        subset(trades, bars, a + o, 1.0, include_end=(a + o < 1.0)),
+    )
+
+
 def metrics_block(trades: pd.DataFrame, bars: pd.DataFrame, r_net: np.ndarray,
                   r_stress: np.ndarray, fee_r: np.ndarray, fund_r: np.ndarray,
                   seed: int, block: int, reps: int) -> dict:
@@ -961,9 +975,7 @@ def main() -> None:
     r_stress = r_stress * vol_mult
 
     a, o, r = (float(x) for x in spec["validation"]["is_oos_split"].split("/"))
-    t_is = subset(trades, bars, 0.0, a)
-    t_oos = subset(trades, bars, a, a + o, include_end=(a + o >= 1.0))
-    t_res = subset(trades, bars, a + o, 1.0, include_end=(a + o < 1.0))
+    t_is, t_oos, t_res = split_folds(trades, bars, a, o)
 
     def block_for(t: pd.DataFrame) -> dict:
         if t.empty:
@@ -1143,7 +1155,7 @@ def main() -> None:
             "runner_result": str(out_path.name),
             "notes": "; ".join(reasoning) or "todas las puertas evaluables pasan",
         }
-        body = json.dumps(payload).encode("utf-8")
+        body = json.dumps(json_safe(payload)).encode("utf-8")
         req = urllib.request.Request(f"{args.register.rstrip('/')}/api/runs", data=body,
                                      headers={"Content-Type": "application/json"}, method="POST")
         try:

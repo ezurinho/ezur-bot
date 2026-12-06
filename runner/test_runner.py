@@ -819,10 +819,10 @@ class MetricsCompleteness(unittest.TestCase):
     def test_zero_reserve_counts_the_last_bar_trade_once(self):
         bars = pd.DataFrame({"ts": pd.date_range("2020-01-01", periods=10, freq="D")})
         trades = pd.DataFrame({"entry_i": [0], "exit_i": [9]})
-        oos = rs.subset(trades, bars, 0.7, 1.0, include_end=True)
-        res = rs.subset(trades, bars, 1.0, 1.0, include_end=False)
-        self.assertEqual(len(oos), 1, "the last fold keeps the final trade")
-        self.assertEqual(len(res), 0, "the empty reserve must not repeat it")
+        for a, o in ((0.7, 0.3), (0.7, 0.2)):
+            parts = rs.split_folds(trades, bars, a, o)
+            self.assertEqual(sum(len(part) for part in parts), 1,
+                             f"a={a} o={o} must own the final bar once")
 
     def test_all_win_metrics_are_written_as_null_not_infinity(self):
         bars = pd.DataFrame({"ts": pd.date_range("2020-01-01", periods=6, freq="D")})
