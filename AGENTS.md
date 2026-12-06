@@ -4,11 +4,6 @@
 
 - **Sin atribución de IA.** Nada de `Co-Authored-By: Codebuff`, `Generated with Codebuff` ni ninguna línea de footer equivalente. En GitHub tiene que aparecer solo el autor del repositorio. El historial ya se limpió una vez; no se vuelve a ensuciar.
 - Mensaje en español, una o dos frases centradas en el porqué.
-- **Excepción conocida.** Dos commits de merges de Dependabot (`1339171`, `13d930c`) quedaron en
-  `master` porque la rama está protegida (admins incluidos, force push desactivado) y el token no
-  puede cambiar la protección. `scripts/check_attribution.py` sigue rechazando bots nuevos y CI
-  revisa el rango empujado; el `--rev` completo sí los marca. Quitarlos exige que un admin permita
-  el force push, reescriba esos dos commits y restaure la protección.
 - Un fichero por commit. Nunca `git add -A` ni `git add .`.
 - No reescribir historial ni forzar push sin que lo pida el usuario.
 
