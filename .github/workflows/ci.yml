@@ -23,9 +23,9 @@ jobs:
         run: |
           python -m coverage run --source=runner runner/test_runner.py
           python -m coverage report --fail-under=49
-      - name: Verify the whole project gate (quick)
+      - name: Verify the artifacts and cycle gates (quick)
         # The tests alone cannot see a stale artifact, a missing gate or a
-        # cycle measured on another dataset. The local gate checks those too;
-        # this runs the same checks without re-executing the 19 registered
-        # backtests.
+        # cycle measured on another dataset. The market cache used by the 19
+        # registered backtests is generated, not committed, so CI runs the
+        # rest of the gate and leaves those runs to a checkout with the cache.
         run: python runner/verify_all.py --quick

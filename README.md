@@ -233,11 +233,16 @@ python runner/verify_all.py            # todo (~2 min)
 python runner/verify_all.py --quick    # sin re-ejecutar las 19 corridas
 ```
 
+En CI el paso usa `--quick`: `research/cache/btc_5m.pkl` se genera a partir de
+los datos y no se versiona, así que las 19 corridas no se re-ejecutan allí. En un
+checkout con ese cache, `verify_all.py` las reproduce y compara; `--quick`
+comprueba sintaxis, tests, puertas y coherencia del ciclo.
+
 ```
-  ok   sintaxis  9 py · 1 js
-  ok   tests     66 tests, 1.964s OK
+  ok   sintaxis  12 py · 1 js
+  ok   tests     77 tests, 7.062s OK
   ok   registro  19/19 corridas reproducen al dígito
-  ok   puertas   3 artefactos · 36 puertas evaluadas
+  ok   puertas   8 artefactos · 96 puertas evaluadas
   ok   ciclo     CYCLE-2026-11-selection · data 80d6a6014eb92b23 · PBO 0.2381 · DSR 0.7917
 
 5 de 5 comprobaciones pasan          # exit 0
