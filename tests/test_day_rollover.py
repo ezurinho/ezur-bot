@@ -121,6 +121,20 @@ def test_la_cache_de_la_misma_sesion_no_gana_al_libro(tmp_path):
         store.close()
 
 
+def test_un_empate_no_cuenta_como_perdida_al_reconstruir_el_dia(tmp_path):
+    """El cierre plano no rompe la racha en vivo; reconstruirla no puede inventarla."""
+    store = _store(tmp_path, [_trade(NOW, 0.0, "plano")])
+    try:
+        engine = TradingEngine(_settings(), store, feed=None)
+        stats = engine.state.day_stats
+        assert stats.trades == 1
+        assert stats.wins == 0
+        assert stats.losses == 0
+        assert stats.consecutive_losses == 0
+    finally:
+        store.close()
+
+
 def test_sin_operaciones_de_hoy_el_dia_arranca_a_cero(tmp_path):
     store = _store(tmp_path, [_trade(datetime(2020, 1, 1, 10, tzinfo=timezone.utc), -50.0, "a")])
     store.kv_set("session_id", f"{YESTERDAY}:CRYPTO24")
