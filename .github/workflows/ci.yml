@@ -47,7 +47,7 @@ jobs:
           package-manager-cache: false
       - run: npm ci
       - run: npm run build
-      - run: npm run test
+      - run: npm run test:coverage
 
   workflows:
     # Un workflow roto no falla: simplemente no corre, y el verde del resto de
