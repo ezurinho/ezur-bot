@@ -463,7 +463,9 @@ class ExecutionEngine:
 
     def _entry_rejection(self, order: Order, bar: Bar) -> str | None:
         spec = self._instrument(order.symbol)
-        slip = min(self.config.slippage_ticks, self.config.max_slippage_ticks) * spec.tick_size
+        # El mismo slippage que paga el fill, tamano incluido: con el base, un
+        # pedido grande pasaba el filtro y abria mas alla de su propio objetivo.
+        slip = self._slippage_ticks(order.units) * spec.tick_size
         slipped = bar.o + slip if order.side == "long" else bar.o - slip
         if order.stop_price is not None:
             gapped = (
