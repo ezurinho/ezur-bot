@@ -95,6 +95,8 @@ CREATE TABLE IF NOT EXISTS events (
 
 VERDICTS = ("APPROVED", "INCONCLUSIVE", "REJECTED")
 REQUIRED_METRICS = ("n", "pf_net", "pf_stress", "pf_ci95", "t_stat", "mdd")
+MAX_BODY_BYTES = 1024 * 1024
+ALLOWED_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
 
 def now() -> str:
@@ -261,7 +263,51 @@ class Handler(BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length") or 0)
         if not length:
             raise ValueError("empty body")
+        if length > MAX_BODY_BYTES:
+            raise ValueError(f"body exceeds {MAX_BODY_BYTES} bytes")
         return json.loads(self.rfile.read(length).decode("utf-8"))
+
+    def post_rejection(self) -> tuple[dict, int] | None:
+        """Reject a POST that is not same-origin JSON of a sane size."""
+        raw_host = self.headers.get("Host", "")
+        host = urlparse(f"//{raw_host}")
+        hostname = (host.hostname or "").lower()
+        try:
+            host_port = host.port
+        except ValueError:
+            host_port = None
+        if hostname not in ALLOWED_HOSTS or host_port != self.server.server_port:
+            return ({"error": "host not allowed: use 127.0.0.1, localhost or ::1"},
+                    HTTPStatus.FORBIDDEN)
+
+        ctype = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+        if ctype != "application/json":
+            return ({"error": "content type must be application/json"},
+                    HTTPStatus.UNSUPPORTED_MEDIA_TYPE)
+
+        raw_length = self.headers.get("Content-Length")
+        try:
+            length = int(raw_length or 0)
+        except ValueError:
+            return {"error": "invalid Content-Length"}, HTTPStatus.BAD_REQUEST
+        if length <= 0:
+            return {"error": "Content-Length is required"}, HTTPStatus.LENGTH_REQUIRED
+        if length > MAX_BODY_BYTES:
+            return ({"error": f"body exceeds {MAX_BODY_BYTES} bytes"},
+                    HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+
+        origin = self.headers.get("Origin")
+        if origin:
+            parsed = urlparse(origin)
+            try:
+                origin_port = parsed.port
+            except ValueError:
+                origin_port = None
+            if (parsed.scheme not in ("http", "https")
+                    or (parsed.hostname or "").lower() != hostname
+                    or origin_port != host_port):
+                return ({"error": "cross-origin POST rejected"}, HTTPStatus.FORBIDDEN)
+        return None
 
     # -------------------------------------------------------------------- API
     def state(self) -> dict:
@@ -626,6 +672,11 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json({"error": "not found"}, HTTPStatus.NOT_FOUND)
 
     def do_POST(self) -> None:  # noqa: N802
+        rejection = self.post_rejection()
+        if rejection:
+            self.close_connection = True
+            payload, status = rejection
+            return self.send_json(payload, status)
         path = urlparse(self.path).path
         if path == "/api/runs":
             payload, status = self.create_run()

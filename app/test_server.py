@@ -2,12 +2,98 @@
 
 from __future__ import annotations
 
+import http.client
+import json
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
 
 import app.server as server
+
+
+class PostGuardTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.db = Path(cls.temp.name) / "registry.db"
+        con = server.connect(cls.db)
+        con.close()
+        cls.old_db = server.Handler.db
+        server.Handler.db = cls.db
+        cls.httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        cls.port = cls.httpd.server_address[1]
+        cls.thread = threading.Thread(target=cls.httpd.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+        cls.httpd.server_close()
+        cls.thread.join(timeout=5)
+        server.Handler.db = cls.old_db
+        cls.temp.cleanup()
+
+    def post(self, body: bytes, headers: dict[str, str]) -> tuple[int, dict]:
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        conn.request("POST", "/api/events", body=body, headers=headers)
+        response = conn.getresponse()
+        payload = json.loads(response.read())
+        conn.close()
+        return response.status, payload
+
+    def test_same_origin_json_event_is_accepted(self):
+        status, payload = self.post(
+            json.dumps({"message": "security test"}).encode(),
+            {"Content-Type": "application/json; charset=utf-8",
+             "Origin": f"http://127.0.0.1:{self.port}"},
+        )
+        self.assertEqual(status, server.HTTPStatus.CREATED)
+        self.assertEqual(payload["type"], "note")
+
+    def test_text_plain_is_rejected(self):
+        status, payload = self.post(
+            b'{"message": "security test"}',
+            {"Content-Type": "text/plain"},
+        )
+        self.assertEqual(status, server.HTTPStatus.UNSUPPORTED_MEDIA_TYPE)
+        self.assertIn("application/json", payload["error"])
+
+    def test_foreign_origin_is_rejected(self):
+        status, payload = self.post(
+            b'{"message": "security test"}',
+            {"Content-Type": "application/json", "Origin": "http://evil.example"},
+        )
+        self.assertEqual(status, server.HTTPStatus.FORBIDDEN)
+        self.assertIn("cross-origin", payload["error"])
+
+    def test_foreign_host_is_rejected(self):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        conn.putrequest("POST", "/api/events", skip_host=True)
+        conn.putheader("Host", "evil.example")
+        conn.putheader("Content-Type", "application/json")
+        conn.putheader("Content-Length", "2")
+        conn.putheader("Connection", "close")
+        conn.endheaders()
+        response = conn.getresponse()
+        payload = json.loads(response.read())
+        conn.close()
+        self.assertEqual(response.status, server.HTTPStatus.FORBIDDEN)
+        self.assertIn("host not allowed", payload["error"])
+
+    def test_oversized_body_is_rejected_before_reading(self):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        conn.putrequest("POST", "/api/events")
+        conn.putheader("Content-Type", "application/json")
+        conn.putheader("Content-Length", str(server.MAX_BODY_BYTES + 1))
+        conn.putheader("Connection", "close")
+        conn.endheaders()
+        response = conn.getresponse()
+        payload = json.loads(response.read())
+        conn.close()
+        self.assertEqual(response.status, server.HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+        self.assertIn("exceeds", payload["error"])
 
 
 class RegistryFallbackTest(unittest.TestCase):
