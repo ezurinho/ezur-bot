@@ -82,6 +82,28 @@ class PostGuardTest(unittest.TestCase):
         self.assertEqual(response.status, server.HTTPStatus.FORBIDDEN)
         self.assertIn("host not allowed", payload["error"])
 
+    def get_export(self, host: str) -> tuple[int, bytes, dict]:
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        conn.putrequest("GET", "/api/export", skip_host=True)
+        conn.putheader("Host", host)
+        conn.putheader("Connection", "close")
+        conn.endheaders()
+        response = conn.getresponse()
+        body = response.read()
+        headers = dict(response.getheaders())
+        conn.close()
+        return response.status, body, headers
+
+    def test_foreign_host_cannot_read_the_export(self):
+        status, body, _headers = self.get_export("evil.example")
+        self.assertEqual(status, server.HTTPStatus.FORBIDDEN)
+        self.assertIn("host not allowed", json.loads(body)["error"])
+
+    def test_the_loopback_host_can_read_the_export(self):
+        status, _body, headers = self.get_export(f"127.0.0.1:{self.port}")
+        self.assertEqual(status, server.HTTPStatus.OK)
+        self.assertIn("registry_export.json", headers["Content-Disposition"])
+
     def test_oversized_body_is_rejected_before_reading(self):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
         conn.putrequest("POST", "/api/events")

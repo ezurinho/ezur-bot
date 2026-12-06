@@ -267,19 +267,24 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError(f"body exceeds {MAX_BODY_BYTES} bytes")
         return json.loads(self.rfile.read(length).decode("utf-8"))
 
-    def post_rejection(self) -> tuple[dict, int] | None:
-        """Reject a POST that is not same-origin JSON of a sane size."""
-        raw_host = self.headers.get("Host", "")
-        host = urlparse(f"//{raw_host}")
-        hostname = (host.hostname or "").lower()
+    def request_host(self) -> tuple[str, int | None]:
+        host = urlparse(f"//{self.headers.get('Host', '')}")
         try:
-            host_port = host.port
+            port = host.port
         except ValueError:
-            host_port = None
+            port = None
+        return (host.hostname or "").lower(), port
+
+    def host_rejection(self) -> tuple[dict, int] | None:
+        """Reject a request whose Host is not this loopback server."""
+        hostname, host_port = self.request_host()
         if hostname not in ALLOWED_HOSTS or host_port != self.server.server_port:
             return ({"error": "host not allowed: use 127.0.0.1, localhost or ::1"},
                     HTTPStatus.FORBIDDEN)
+        return None
 
+    def post_rejection(self) -> tuple[dict, int] | None:
+        """Reject a POST that is not same-origin JSON of a sane size."""
         ctype = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
         if ctype != "application/json":
             return ({"error": "content type must be application/json"},
@@ -298,6 +303,7 @@ class Handler(BaseHTTPRequestHandler):
 
         origin = self.headers.get("Origin")
         if origin:
+            hostname, host_port = self.request_host()
             parsed = urlparse(origin)
             try:
                 origin_port = parsed.port
@@ -647,6 +653,11 @@ class Handler(BaseHTTPRequestHandler):
 
     # ------------------------------------------------------------- HTTP verbs
     def do_GET(self) -> None:  # noqa: N802
+        rejection = self.host_rejection()
+        if rejection:
+            self.close_connection = True
+            payload, status = rejection
+            return self.send_json(payload, status)
         path = urlparse(self.path).path
         if path in ("/", "/index.html"):
             return self.send_file(UI / "index.html", "text/html; charset=utf-8")
@@ -672,7 +683,9 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json({"error": "not found"}, HTTPStatus.NOT_FOUND)
 
     def do_POST(self) -> None:  # noqa: N802
-        rejection = self.post_rejection()
+        rejection = self.host_rejection()
+        if not rejection:
+            rejection = self.post_rejection()
         if rejection:
             self.close_connection = True
             payload, status = rejection
