@@ -72,6 +72,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816 # v2
+        with:
+          version: 1.7.12
   attribution:
     # El footer de Codebuff o un autor ajeno volvieron una vez por accidente.
     # Revisa los commits que entran en la rama, no solo el ultimo: un merge o
@@ -121,3 +123,8 @@ jobs:
       - name: Require one label per pinned SHA
         shell: bash
         run: python3 tools/check_action_pins.py
+      - name: Check the workflow hygiene
+        shell: bash
+        run: |
+          python3 tools/check_workflow_hygiene.py --self-test
+          python3 tools/check_workflow_hygiene.py
