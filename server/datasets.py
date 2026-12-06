@@ -13,13 +13,16 @@ from __future__ import annotations
 
 import argparse
 import csv
+import os
+import sys
+import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from .config import Settings, load_settings
 from .env import env
-from .market.okx import MAX_LIMIT, OKXFeed
+from .market.okx import MAX_LIMIT, OKXFeed, FeedError
 from .models import Bar
 
 HEADER = ["ts", "symbol", "o", "h", "l", "c", "v"]
@@ -152,7 +155,31 @@ def pull(
         deduped[symbol] = [seen[stamp] for stamp in sorted(seen)]
 
     target = Path(output) if output is not None else data_dir() / "dataset_1m.csv"
-    return write_dataset(target, deduped)
+    if not any(deduped.values()):
+        names = ", ".join(sorted(symbols.values()))
+        raise ValueError(
+            f"OKX no devolvió velas para {names}; no se escribió {target}. "
+            "Revisa la conexión y vuelve a intentarlo."
+        )
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+    handle, temporary = tempfile.mkstemp(
+        prefix=f".{target.name}.", suffix=".tmp", dir=target.parent
+    )
+    os.close(handle)
+    temporary_path = Path(temporary)
+    try:
+        write_dataset(temporary_path, deduped)
+        with temporary_path.open(encoding="utf-8") as check:
+            if sum(1 for _ in check) <= 1:
+                raise ValueError(
+                    f"OKX devolvió velas sin un minuto en común para {', '.join(sorted(symbols.values()))}; "
+                    f"no se escribió {target}. Revisa la conexión y vuelve a intentarlo."
+                )
+        os.replace(temporary_path, target)
+    finally:
+        temporary_path.unlink(missing_ok=True)
+    return target
 
 
 def main() -> None:
@@ -215,7 +242,12 @@ def main() -> None:
         return
 
     settings = load_settings(args.config)
-    path = pull(settings, bars=args.bars, output=args.out)
+    try:
+        path = pull(settings, bars=args.bars, output=args.out)
+    except (FeedError, OSError, ValueError) as error:
+        print(f"No se pudo descargar el dataset: {error}", file=sys.stderr)
+        print("Comprueba la conexión con OKX y vuelve a intentarlo.", file=sys.stderr)
+        raise SystemExit(2) from error
     with path.open(encoding="utf-8") as handle:
         rows = sum(1 for _ in handle) - 1
     print(f"{path} · {rows} filas · {len(settings.instruments.enabled)} instrumentos")

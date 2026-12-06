@@ -168,6 +168,33 @@ def test_pull_exige_instrumentos_habilitados(tmp_path):
         datasets.pull(settings, output=tmp_path / "pull.csv")
 
 
+class _EmptyFeed:
+    def __init__(self, symbols, bars=None, **kwargs):
+        self.symbols = list(symbols)
+
+    def fetch(self, limit, after=None):
+        return {}
+
+
+def test_pull_sin_velas_conserva_el_dataset_existente(tmp_path, monkeypatch):
+    monkeypatch.setattr(datasets, "OKXFeed", _EmptyFeed)
+    settings = Settings()
+    for item in settings.instruments.items:
+        item.enabled = True
+    target = tmp_path / "keep.csv"
+    original = (
+        "ts,symbol,o,h,l,c,v\n"
+        "2026-01-15T10:07:00+00:00,BTC,100.0,101.0,99.0,100.0,5.0\n"
+    )
+    target.write_text(original, encoding="utf-8")
+
+    with pytest.raises(ValueError, match="no devolvió velas"):
+        datasets.pull(settings, output=target)
+
+    assert target.read_text(encoding="utf-8") == original
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["keep.csv"]
+
+
 def test_pull_usa_el_venue_symbol_cuando_existe(tmp_path, monkeypatch):
     seen: dict = {}
 
@@ -269,3 +296,31 @@ def test_el_cli_descarga_del_venue(tmp_path, monkeypatch, capsys):
 
     out = capsys.readouterr().out
     assert "filas" in out
+
+
+def test_el_cli_pull_sin_velas_sale_con_dos_y_dice_que_reintentar(
+    tmp_path, monkeypatch, capsys
+):
+    monkeypatch.setattr(datasets, "OKXFeed", _EmptyFeed)
+    config = tmp_path / "config.json"
+    config.write_text('{"feed": {"provider": "okx"}}', encoding="utf-8")
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "datasets",
+            "pull",
+            "--out",
+            str(tmp_path / "pull.csv"),
+            "--config",
+            str(config),
+        ],
+    )
+
+    with pytest.raises(SystemExit) as error:
+        datasets.main()
+
+    assert error.value.code == 2
+    captured = capsys.readouterr()
+    assert "OKX" in captured.err
+    assert "intentarlo" in captured.err
