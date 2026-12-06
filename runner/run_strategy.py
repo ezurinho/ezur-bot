@@ -150,6 +150,24 @@ def load_spec(path: Path) -> dict:
         raise SystemExit("spec inválida: la regla ema_state requiere params.fast y params.slow")
     if rule == "orb_session" and not spec["entry"].get("sessions"):
         raise SystemExit("spec inválida: la regla orb_session requiere entry.sessions")
+    risk = spec["risk"]
+    if risk["sizing"] == "kelly":
+        # El motor 4.0.0 no tiene sizing Kelly: aceptarlo en silencio ejecutaba
+        # fracción fija con una spec que decía otra cosa.
+        raise SystemExit("spec inválida: sizing kelly no está implementado en el motor 4.0.0")
+    if risk["sizing"] == "vol_target" and risk.get("target_vol_annual") is None:
+        raise SystemExit("spec inválida: sizing vol_target requiere risk.target_vol_annual")
+    port = spec.get("portfolio")
+    if port and port["weighting"] == "explicit":
+        missing = [c["label"] for c in port["components"] if c.get("weight") is None]
+        if missing:
+            # Sin weight el componente se ejecutaba con peso 0 y sus trades
+            # entraban en las métricas sin aportar retorno, así que el
+            # portfolio no era el que la spec decía.
+            raise SystemExit(
+                "spec inválida: portfolio con weighting explicit sin weight en "
+                + ", ".join(missing)
+            )
     return spec
 
 

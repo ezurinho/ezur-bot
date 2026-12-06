@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import math
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -726,6 +727,50 @@ class PortfolioAndSizing(unittest.TestCase):
         out = rs.carry_block(pd.DataFrame({"entry_i": [0]}), np.array([0.5]), np.array([0.1]))
         self.assertEqual(out["paga funding"]["n"], 1)
         self.assertNotIn("spread_pf", out)
+
+
+class SpecValidation(unittest.TestCase):
+    """Una spec que el motor no puede ejecutar se rechaza al cargarla."""
+
+    @staticmethod
+    def _base() -> dict:
+        path = ROOT / "runner" / "specs" / "btc-trend-1d-ensemble-vt.json"
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    def _load(self, spec):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "spec.json"
+            path.write_text(json.dumps(spec), encoding="utf-8")
+            return rs.load_spec(path)
+
+    def test_the_reference_spec_loads(self):
+        self.assertEqual(self._load(self._base())["id"], "BTC-TREND-1D")
+
+    def test_kelly_sizing_is_refused_instead_of_silently_ignored(self):
+        spec = self._base()
+        spec["risk"]["sizing"] = "kelly"
+        with self.assertRaises(SystemExit) as caught:
+            self._load(spec)
+        self.assertIn("kelly", str(caught.exception))
+
+    def test_vol_target_without_a_target_is_refused(self):
+        spec = self._base()
+        spec["risk"]["sizing"] = "vol_target"
+        spec["risk"]["target_vol_annual"] = None
+        with self.assertRaises(SystemExit) as caught:
+            self._load(spec)
+        self.assertIn("target_vol_annual", str(caught.exception))
+
+    def test_explicit_portfolio_requires_every_weight(self):
+        spec = self._base()
+        spec["portfolio"]["weighting"] = "explicit"
+        for component in spec["portfolio"]["components"]:
+            component["weight"] = 0.2
+        omitted = spec["portfolio"]["components"][2]
+        del omitted["weight"]
+        with self.assertRaises(SystemExit) as caught:
+            self._load(spec)
+        self.assertIn(omitted["label"], str(caught.exception))
 
 
 class MetricsCompleteness(unittest.TestCase):
