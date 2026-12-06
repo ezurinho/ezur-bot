@@ -13,9 +13,9 @@ variables de entorno ni tareas instaladas.
 engine, explicit risk, versioned validation gates and a paper execution path.
 The bundled strategy is a reference, not a validated edge; every report says so.
 
-
-La persistencia usa SQLite en modo WAL y un dashboard web. La lógica de estrategia es un plugin
-intercambiable: la infraestructura no conoce activos ni reglas de entrada.
+El estado se guarda en SQLite en modo WAL; un dashboard web lo muestra. La lógica
+de estrategia es un plugin intercambiable: la infraestructura no conoce activos
+ni reglas de entrada.
 
 - **Rejection counterfactual (CLI):** repite la corrida con `--max-trades-per-day 0`
   o `--max-stop-ticks 0` y compara los `--out`: así se ve que habrían hecho las
