@@ -47,7 +47,8 @@ python runner/run_strategy.py --spec runner/specs/btc-mom-5m-ema-12-48.json --sa
 It is a seeded random walk, not BTC and not a market observation. Use it to
 prove that the runner executes; its numbers are a plumbing smoke test, never
 evidence. Its result goes to a temporary folder, so the command does not dirty
-the checkout.
+the checkout, and `--sample` refuses `--register`: the registry accepts market
+runs only and rejects any payload marked synthetic.
 
 
 ```bash

@@ -11,6 +11,17 @@ import app.server as server
 
 
 class RegistryFallbackTest(unittest.TestCase):
+    def test_synthetic_runs_never_enter_the_log(self):
+        """The append-only log is evidence; a fixture's numbers are not."""
+        handler = server.Handler.__new__(server.Handler)
+        handler.read_body = lambda: {
+            "strategy_id": "BTC-MOM-5M", "label": "sample", "metrics": {},
+            "costs": {}, "synthetic": True,
+        }
+        payload, status = handler.create_run()
+        self.assertEqual(status, server.HTTPStatus.UNPROCESSABLE_ENTITY)
+        self.assertIn("sintética", payload["error"])
+
     def test_fallback_creates_missing_parent_before_retry(self):
         with tempfile.TemporaryDirectory() as temp:
             fallback = Path(temp) / "local" / "MotorIA" / "registry.db"

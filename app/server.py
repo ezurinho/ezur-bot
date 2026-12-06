@@ -454,6 +454,11 @@ class Handler(BaseHTTPRequestHandler):
         missing = [k for k in ("strategy_id", "label", "metrics", "costs") if k not in body]
         if missing:
             return {"error": f"faltan campos: {missing}"}, HTTPStatus.BAD_REQUEST
+        # The log is evidence: a synthetic fixture's numbers must never enter it,
+        # even if a client posts them directly.
+        if body.get("synthetic"):
+            return ({"error": "una corrida sintética no se registra: el log es evidencia"},
+                    HTTPStatus.UNPROCESSABLE_ENTITY)
         metrics = body["metrics"]
         bad = [k for k in REQUIRED_METRICS if k not in metrics]
         if bad:

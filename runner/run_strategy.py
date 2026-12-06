@@ -815,7 +815,7 @@ def main() -> None:
     ap.add_argument("--spec", type=Path, required=True)
     ap.add_argument("--sample", action="store_true",
                     help="run a deterministic synthetic 5m fixture; plumbing only, "
-                         "never cite its numbers")
+                         "never cite its numbers and never register them")
     ap.add_argument("--out", type=Path, default=None,
                     help="destination directory (sample runs default to a temporary folder)")
     ap.add_argument("--cycle", default="CYCLE-2026-11")
@@ -838,6 +838,8 @@ def main() -> None:
     spec = load_spec(args.spec)
     if args.sample and args.dry_run:
         ap.error("--sample and --dry-run are mutually exclusive")
+    if args.sample and args.register:
+        ap.error("--sample cannot be registered: the registry holds market evidence only")
     spec_hash = "sha256:" + canonical_hash(spec)
     seed = int(spec["validation"].get("seed", 7))
     block = int((spec["validation"].get("bootstrap") or {}).get("block", BLOCK))
@@ -1072,6 +1074,7 @@ def main() -> None:
                                               "stop_frac_median", "fee_r", "funding_r")},
             "artifacts": {"spec_hash": spec_hash[:23], "data_hash": data["sha256"][:16],
                           "seed": seed, "source": "runner/run_strategy.py"},
+            "synthetic": bool(data.get("synthetic")),
             "equity": result["equity"], "actor": "runner",
             "runner_verdict": verdict,
             "runner_gates": {k: v["pass"] for k, v in gates.items()},
