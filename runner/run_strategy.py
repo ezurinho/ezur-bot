@@ -27,6 +27,7 @@ import math
 import re
 import sys
 import urllib.error
+import tempfile
 import urllib.request
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -41,6 +42,7 @@ sys.path.insert(0, str(RESEARCH))
 
 import funding_study as fs  # noqa: E402
 import study_costs as sc  # noqa: E402
+from sample_data import load_sample_data  # noqa: E402
 
 SCHEMA_PATH = Path(__file__).resolve().parent / "strategy_spec.schema.json"
 OUT_DIR = Path(__file__).resolve().parent / "out"
@@ -193,56 +195,6 @@ def load_data() -> tuple[pd.DataFrame, dict]:
             "gaps": gaps, "duplicates": dupes, "monotonic": monotonic,
             "unexplained_gaps": gaps,
         },
-    }
-    return df, info
-
-
-SAMPLE_BARS = 120_000
-SAMPLE_SEED = 7
-
-
-def load_sample_data(n: int = SAMPLE_BARS) -> tuple[pd.DataFrame, dict]:
-    """Deterministic synthetic 5m fixture for a clean-checkout plumbing run.
-
-    It is a seeded random walk, not BTC and not a market observation. The
-    engine may prove that it runs; its numbers may not be quoted as evidence.
-    """
-    rng = np.random.default_rng(SAMPLE_SEED)
-    ts = pd.date_range("2024-01-01", periods=n, freq="5min", tz="UTC")
-    phase = np.arange(n)
-    drift = 0.00004 + 0.00012 * np.sin(2 * math.pi * phase / 14_000)
-    log_returns = drift + rng.normal(0.0, 0.0009, n)
-    close = 50_000.0 * np.exp(np.cumsum(log_returns))
-    open_ = np.concatenate(([close[0]], close[:-1]))
-    wick = np.abs(rng.normal(0.0, 0.0005, n)) * close
-    high = np.maximum(open_, close) + wick
-    low = np.minimum(open_, close) - wick
-    volume = rng.lognormal(mean=1.0, sigma=0.5, size=n)
-    df = pd.DataFrame({
-        "ts": ts, "open": open_, "high": high, "low": low, "close": close,
-        "volume": volume, "quote_volume": volume * close,
-        "count": np.full(n, 100), "taker_buy_volume": volume * 0.5,
-    })
-    prev = df["close"].shift(1)
-    tr = pd.concat([df["high"] - df["low"],
-                    (df["high"] - prev).abs(),
-                    (df["low"] - prev).abs()], axis=1).max(axis=1)
-    df["atr"] = tr.rolling(14).mean()
-
-    digest = hashlib.sha256()
-    for stamp, value in zip(ts, close):
-        digest.update(f"{stamp.value}:{value:.8f};".encode("ascii"))
-    info = {
-        "instrument": "SYNTH_BTCUSDT_PERP",
-        "source": "deterministic synthetic fixture, not market data",
-        "synthetic": True,
-        "bars": int(n),
-        "start": str(ts[0]),
-        "end": str(ts[-1]),
-        "timezone": "UTC",
-        "sha256": digest.hexdigest(),
-        "integrity": {"gaps": 0, "duplicates": 0, "monotonic": True,
-                      "unexplained_gaps": 0},
     }
     return df, info
 
@@ -864,7 +816,8 @@ def main() -> None:
     ap.add_argument("--sample", action="store_true",
                     help="run a deterministic synthetic 5m fixture; plumbing only, "
                          "never cite its numbers")
-    ap.add_argument("--out", type=Path, default=OUT_DIR)
+    ap.add_argument("--out", type=Path, default=None,
+                    help="destination directory (sample runs default to a temporary folder)")
     ap.add_argument("--cycle", default="CYCLE-2026-11")
     ap.add_argument("--register", default=None,
                     help="registry base URL, e.g. http://127.0.0.1:8787 (POST /api/runs)")
@@ -875,6 +828,9 @@ def main() -> None:
                     help="selection-cycle artifact (PBO/DSR/MinBTL/WFA); a directory "
                          "means 'use the newest one', which is what the registry UI shows")
     args = ap.parse_args()
+    if args.out is None:
+        args.out = (Path(tempfile.mkdtemp(prefix="motor-sample-"))
+                    if args.sample else OUT_DIR)
 
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")

@@ -34,6 +34,7 @@ APP = ROOT / "app"
 PY_FILES = [
     APP / "server.py",
     RUNNER / "run_strategy.py",
+    RUNNER / "sample_data.py",
     RUNNER / "selection_cycle.py",
     RUNNER / "verify_registry.py",
     RUNNER / "test_runner.py",
