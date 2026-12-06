@@ -176,7 +176,7 @@ class _EmptyFeed:
         return {}
 
 
-def test_pull_sin_velas_conserva_el_dataset_existente(tmp_path, monkeypatch):
+def test_pull_without_candles_keeps_the_existing_dataset(tmp_path, monkeypatch):
     monkeypatch.setattr(datasets, "OKXFeed", _EmptyFeed)
     settings = Settings()
     for item in settings.instruments.items:
@@ -188,7 +188,7 @@ def test_pull_sin_velas_conserva_el_dataset_existente(tmp_path, monkeypatch):
     )
     target.write_text(original, encoding="utf-8")
 
-    with pytest.raises(ValueError, match="no devolvió velas"):
+    with pytest.raises(ValueError, match="returned no candles"):
         datasets.pull(settings, output=target)
 
     assert target.read_text(encoding="utf-8") == original
@@ -298,7 +298,7 @@ def test_el_cli_descarga_del_venue(tmp_path, monkeypatch, capsys):
     assert "filas" in out
 
 
-def test_el_cli_pull_sin_velas_sale_con_dos_y_dice_que_reintentar(
+def test_cli_pull_without_candles_exits_two_and_says_to_retry(
     tmp_path, monkeypatch, capsys
 ):
     monkeypatch.setattr(datasets, "OKXFeed", _EmptyFeed)
@@ -323,4 +323,4 @@ def test_el_cli_pull_sin_velas_sale_con_dos_y_dice_que_reintentar(
     assert error.value.code == 2
     captured = capsys.readouterr()
     assert "OKX" in captured.err
-    assert "intentarlo" in captured.err
+    assert "try again" in captured.err

@@ -158,8 +158,8 @@ def pull(
     if not any(deduped.values()):
         names = ", ".join(sorted(symbols.values()))
         raise ValueError(
-            f"OKX no devolvió velas para {names}; no se escribió {target}. "
-            "Revisa la conexión y vuelve a intentarlo."
+            f"OKX returned no candles for {names}; {target} was not written. "
+            "Check the connection and try again."
         )
 
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -173,8 +173,9 @@ def pull(
         with temporary_path.open(encoding="utf-8") as check:
             if sum(1 for _ in check) <= 1:
                 raise ValueError(
-                    f"OKX devolvió velas sin un minuto en común para {', '.join(sorted(symbols.values()))}; "
-                    f"no se escribió {target}. Revisa la conexión y vuelve a intentarlo."
+                    f"OKX returned candles with no shared minute for "
+                    f"{', '.join(sorted(symbols.values()))}; {target} was not written. "
+                    "Check the connection and try again."
                 )
         os.replace(temporary_path, target)
     finally:
@@ -245,8 +246,8 @@ def main() -> None:
     try:
         path = pull(settings, bars=args.bars, output=args.out)
     except (FeedError, OSError, ValueError) as error:
-        print(f"No se pudo descargar el dataset: {error}", file=sys.stderr)
-        print("Comprueba la conexión con OKX y vuelve a intentarlo.", file=sys.stderr)
+        print(f"Dataset download failed: {error}", file=sys.stderr)
+        print("Check the OKX connection and try again.", file=sys.stderr)
         raise SystemExit(2) from error
     with path.open(encoding="utf-8") as handle:
         rows = sum(1 for _ in handle) - 1
