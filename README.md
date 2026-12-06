@@ -9,6 +9,10 @@ riesgo medido, puertas de validación versionadas y una interfaz que no inventa
 nada. El nombre visible es **ezur bot**; el prefijo técnico `EZUR_*` se mantiene
 para no romper perfiles, variables de entorno ni tareas ya instaladas.
 
+**English summary.** A local algorithmic trading terminal with a deterministic
+engine, explicit risk, versioned validation gates and a paper execution path.
+The bundled strategy is a reference, not a validated edge; every report says so.
+
 
 Terminal local de trading algorítmico: motor determinista, gestión de riesgo,
 ejecución paper, persistencia SQLite en WAL y dashboard web. La lógica de
