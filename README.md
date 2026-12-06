@@ -1,5 +1,13 @@
 # Entrega — auditoría del prompt «Elite Quant V3» + versión corregida
 
+## English summary
+
+A research handoff on BTC signals: a deterministic runner validates a strategy
+spec, hashes the frozen data, applies 12 approval gates and writes a result
+with the seed and code hash. The audit found 20 errors in the original prompt,
+and 0 of the 23 studied strategies pass every gate. The Spanish report is the
+reference; this summary is only a map.
+
 ## Archivos
 
 | Archivo | Qué es |
