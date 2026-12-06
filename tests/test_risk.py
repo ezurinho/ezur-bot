@@ -215,6 +215,29 @@ def test_outside_trade_window_is_rejected(settings, signal_long):
     assert decision.code == "outside_window"
 
 
+def test_trade_window_can_cross_midnight(settings, signal_long):
+    # NOW is 15:00 UTC = 10:00 in the session timezone.
+    settings.risk.trade_window_start = "22:00"
+    settings.risk.trade_window_end = "06:00"
+    late = _evaluate(settings, signal_long, _portfolio(settings), clock=NOW + timedelta(hours=13))
+    assert late.approved is True, "23:00 local is inside the overnight window"
+    early = _evaluate(settings, signal_long, _portfolio(settings), clock=NOW - timedelta(hours=5))
+    assert early.approved is True, "05:00 local is inside the overnight window"
+    midday = _evaluate(settings, signal_long, _portfolio(settings), clock=NOW)
+    assert midday.code == "outside_window"
+
+
+def test_exclusion_window_can_cross_midnight(settings, signal_long):
+    settings.risk.trade_window_start = "00:00"
+    settings.risk.trade_window_end = "23:59"
+    settings.risk.entry_exclusion_start = "22:00"
+    settings.risk.entry_exclusion_end = "06:00"
+    late = _evaluate(settings, signal_long, _portfolio(settings), clock=NOW + timedelta(hours=13))
+    assert late.code == "excluded_window"
+    midday = _evaluate(settings, signal_long, _portfolio(settings), clock=NOW)
+    assert midday.approved is True
+
+
 def test_exclusion_window_is_half_open(settings, signal_long):
     # NOW is 15:00 UTC = 10:00 in the session timezone.
     settings.risk.entry_exclusion_start = "09:30"
