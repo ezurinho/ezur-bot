@@ -357,3 +357,10 @@ price_last=77,522.60  price_min=3,621.81  price_max=126,208.50
 - El estudio es un banco de pruebas de costes y potencia estadística, no una estrategia recomendada.
 - El slippage por fill no se midió (no hay L2 completo del histórico); se modeló con tick, medio spread y ley de raíz cuadrada.
 - Los resultados no se extrapolan a otros activos, exchanges ni periodos.
+
+## Download for Windows
+
+GitHub Releases carries `MotorIA-Registry.exe` and
+`MotorIA-1.0.0-windows-x64.zip`, plus `SHA256SUMS.txt`. It is an unsigned
+one-file preview of the local registry and dashboard, not the strategy runner;
+it writes `registry.db` beside the executable.

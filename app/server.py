@@ -23,14 +23,23 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
-ROOT = Path(__file__).resolve().parent.parent
-UI = Path(__file__).resolve().parent / "ui"
+FROZEN = bool(getattr(sys, "frozen", False))
+if FROZEN:
+    # One-file builds unpack the read-only assets under _MEIPASS; the
+    # database has to live beside the executable, not in that temp folder.
+    ROOT = Path(getattr(sys, "_MEIPASS", Path(sys.executable).resolve().parent))
+    APP_DIR = ROOT / "app"
+    DB_DEFAULT = Path(sys.executable).resolve().parent / "registry.db"
+else:
+    ROOT = Path(__file__).resolve().parent.parent
+    APP_DIR = Path(__file__).resolve().parent
+    DB_DEFAULT = APP_DIR / "registry.db"
+UI = APP_DIR / "ui"
 SEED = ROOT / "research" / "cache" / "registry_seed.json"
 RUNNER_OUT = ROOT / "runner" / "out"
 RUNNER_SPECS = ROOT / "runner" / "specs"
 RUNNER_VALIDATION = ROOT / "runner" / "validation"
 BENCHMARK = ROOT / "research" / "cache" / "study_results.json"
-DB_DEFAULT = Path(__file__).resolve().parent / "registry.db"
 EVENT_TYPES = {"run", "audit", "note", "cycle"}
 WATCH = [
     "INFORME_AUDITORIA.md",
