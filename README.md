@@ -260,7 +260,7 @@ anotados como E19 en el informe.
 ## Tests
 
 ```bash
-cd runner && python test_runner.py      # 66 tests, sin red y sin base de datos
+cd runner && python test_runner.py      # 77 tests, sin red y sin base de datos
 ```
 
 Cubren las piezas que producen los números publicados: cuantil normal, Sharpe desde sumas,
