@@ -46,6 +46,10 @@ jobs:
           # comportamiento del job sin pedirlo.
           package-manager-cache: false
       - run: npm ci
+      # Backend audits the installed Python packages; the frontend had no
+      # audit at all. `--omit=dev` keeps it to the shipped tree, so a
+      # vulnerable test-only tool does not block a release.
+      - run: npm audit --omit=dev --audit-level=high
       - run: npm run build
       - run: npm run test:coverage
 
