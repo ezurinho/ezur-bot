@@ -332,10 +332,11 @@ def vol_factors(bars: pd.DataFrame, trades: pd.DataFrame, spec: dict) -> np.ndar
 
     Volatility targeting (Barroso & Santa-Clara 2015) applied to crypto momentum
     lifts the Sharpe because the strategy's own variance is predictable even when
-    its mean is not: the position shrinks when the tape is violent. The multiplier
-    uses only bars up to the signal bar, so there is no lookahead, and it is
-    floored and capped so a quiet stretch cannot lever the book and a crash cannot
-    switch the strategy off.
+    its mean is not: the position shrinks when the tape is violent. The window
+    stops at the close of the signal bar: the fill happens at the next open, so
+    the entry bar's own return is still in the future and cannot be read here. The
+    multiplier is floored and capped so a quiet stretch cannot lever the book and
+    a crash cannot switch the strategy off.
     """
     risk = spec.get("risk") or {}
     target = risk.get("target_vol_annual")
@@ -354,7 +355,9 @@ def vol_factors(bars: pd.DataFrame, trades: pd.DataFrame, spec: dict) -> np.ndar
     out = np.ones(len(trades))
     for k, i in enumerate(entry):
         lo = max(int(i) - lookback, 1)
-        window = ret[lo:int(i) + 1]
+        # `entry_i` is the fill bar: its own close is unknown at the open that
+        # fills the trade, so the window ends one bar earlier (the signal bar).
+        window = ret[lo:int(i)]
         if window.size < 5:
             continue
         sd = float(window.std(ddof=1))
@@ -731,8 +734,13 @@ def evaluate(spec: dict, data: dict, all_m: dict, oos_m: dict, stress: dict,
     g["mdd_budget"] = gate(all_m.get("mdd"), -budget, "≥",
                            (all_m.get("mdd") or 0) >= -budget if all_m.get("n") else None)
 
-    for name, art in (("pbo", "validation/pbo"), ("dsr", "validation/dsr"),
-                      ("wfa_min_trades", "validation/wfa")):
+    # Una puerta que no se pudo evaluar no es una puerta superada: si su
+    # resultado es None baja a INCONCLUSIVE, igual que las de validacion. Antes
+    # se colaba un APPROVED con la puerta del plateau sin calcular.
+    artifacts = {"pbo": "validation/pbo", "dsr": "validation/dsr",
+                 "wfa_min_trades": "validation/wfa"}
+    for name in REJECT_ON_FAIL:
+        art = artifacts.get(name, f"validation/{name}")
         if g[name]["pass"] is None and art not in missing:
             missing.append(art)
     failed = [k for k in REJECT_ON_FAIL if g.get(k, {}).get("pass") is False]

@@ -698,6 +698,22 @@ class PortfolioAndSizing(unittest.TestCase):
         f = rs.vol_factors(quiet, trades, spec)
         self.assertGreater(float(np.median(f)), 1.0)
 
+    def test_vol_factors_do_not_read_the_entry_bar(self):
+        close = 100.0 * np.cumprod(np.r_[1.0, np.full(59, 1.002)])
+        frame = bars(close)
+        entry = 30
+        trades = pd.DataFrame({"entry_i": [entry]})
+        spec = self._spec(risk={"sizing": "vol_target", "target_vol_annual": 0.45,
+                                "max_gross_leverage": 2.0})
+        before = rs.vol_factors(frame, trades, spec)
+        moved = frame.copy()
+        moved.loc[entry, "close"] = float(moved.loc[entry, "close"]) * 1.10
+        after = rs.vol_factors(moved, trades, spec)
+        np.testing.assert_allclose(
+            before, after,
+            err_msg="la barra de entrada no puede cambiar el tamano de la posicion",
+        )
+
     def test_carry_block_splits_by_funding_sign(self):
         r_net = np.array([0.5, -0.3, 1.0, -1.0, 0.2])
         fund = np.array([-0.1, 0.2, -0.05, 0.3, 0.0])
@@ -764,3 +780,36 @@ if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     unittest.main(verbosity=2)
+
+
+class TestGateVerdicts(unittest.TestCase):
+    @staticmethod
+    def _inputs():
+        spec = {"risk": {"max_mdd_budget": 0.25}, "costs": {"funding": "real_timestamps"}}
+        data = {"integrity": {"unexplained_gaps": 0, "duplicates": 0}}
+        all_m = {"n": 400, "mdd": -0.10}
+        oos_m = {"n": 120, "t_stat": 4.0, "pf_ci95": [1.2, 2.0]}
+        stress = {"pf": 1.6}
+        bench = {"alpha_annual": 0.05, "ci95": [0.01, 0.09]}
+        validation = {"pbo": {"pbo": 0.10}, "dsr": {"dsr": 0.99},
+                      "wfa": {"min_trades_per_fold": 40}}
+        return spec, data, all_m, oos_m, stress, bench, validation
+
+    def test_a_gate_that_could_not_be_evaluated_is_inconclusive(self):
+        spec, data, all_m, oos_m, stress, bench, validation = self._inputs()
+        missing: list[str] = []
+        gates, failed, verdict = rs.evaluate(spec, data, all_m, oos_m, stress,
+                                             {"pass": None}, bench, missing, validation)
+        self.assertIsNone(gates["plateau"]["pass"])
+        self.assertIn("validation/plateau", missing)
+        self.assertEqual(failed, [])
+        self.assertEqual(verdict, "INCONCLUSIVE")
+
+    def test_every_gate_evaluated_and_passing_is_approved(self):
+        spec, data, all_m, oos_m, stress, bench, validation = self._inputs()
+        missing: list[str] = []
+        _, failed, verdict = rs.evaluate(spec, data, all_m, oos_m, stress,
+                                         {"pass": True}, bench, missing, validation)
+        self.assertEqual(missing, [])
+        self.assertEqual(failed, [])
+        self.assertEqual(verdict, "APPROVED")
