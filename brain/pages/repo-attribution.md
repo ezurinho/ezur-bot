@@ -29,11 +29,12 @@ repositorio.
   incluidos) se quitó, se hizo el push y se restauró tal cual.
 - Backups del historial anterior: `%TEMP%\ezur-rewrite-backups\*.bundle`.
 
-# Alcance (2026-12-01)
+# Alcance historico (2026-12-01)
 
-Limpios: la rama por defecto de los 12 repos, los tags y la API de contributors,
-que ya no lista la cuenta eliminada. En `ezur-bot` quedan dos identidades
-anónimas de máquinas propias, sin cuenta de GitHub asociada.
+En esa fecha quedaron limpios la rama por defecto de los 12 repos que existían
+entonces, los tags y la API de contributors, que ya no lista la cuenta eliminada.
+En `ezur-bot` quedan dos identidades anónimas de máquinas propias, sin cuenta de
+GitHub asociada.
 
 # Alcance (2026-12-06)
 
