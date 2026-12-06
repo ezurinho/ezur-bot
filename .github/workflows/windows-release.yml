@@ -96,7 +96,7 @@ jobs:
           $notes = @"
           Unsigned Windows preview for the Motor IA local registry $version.
 
-          This one-file .exe serves the research registry and dashboard at http://127.0.0.1:8787; it is not the strategy runner and does not run a backtest. It writes registry.db next to the executable. Windows SmartScreen may warn because no trusted code-signing certificate is configured. Verify downloads against SHA256SUMS.txt.
+          This one-file .exe serves the research registry and dashboard at http://127.0.0.1:8787; it is not the strategy runner and does not run a backtest. It writes registry.db next to the executable, or under %LOCALAPPDATA%\MotorIA when that folder is read-only. Windows SmartScreen may warn because no trusted code-signing certificate is configured. Verify downloads against SHA256SUMS.txt.
           "@
           $notes | Set-Content -Encoding utf8 dist/RELEASE_NOTES.txt
           $files = @(

@@ -361,6 +361,6 @@ price_last=77,522.60  price_min=3,621.81  price_max=126,208.50
 ## Download for Windows
 
 GitHub Releases carries `MotorIA-Registry.exe` and
-`MotorIA-1.0.0-windows-x64.zip`, plus `SHA256SUMS.txt`. It is an unsigned
+`MotorIA-1.0.1-windows-x64.zip`, plus `SHA256SUMS.txt`. It is an unsigned
 one-file preview of the local registry and dashboard, not the strategy runner;
 it writes `registry.db` beside the executable.

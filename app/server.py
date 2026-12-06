@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import sqlite3
 import sys
 from datetime import datetime, timezone
@@ -36,6 +37,13 @@ else:
     DB_DEFAULT = APP_DIR / "registry.db"
 UI = APP_DIR / "ui"
 SEED = ROOT / "research" / "cache" / "registry_seed.json"
+
+def fallback_db_path() -> Path:
+    """Writable database location when the executable folder is read-only."""
+    base = os.environ.get("LOCALAPPDATA") or os.environ.get("XDG_DATA_HOME")
+    if not base:
+        base = str(Path.home() / "AppData" / "Local")
+    return Path(base) / "MotorIA" / "registry.db"
 RUNNER_OUT = ROOT / "runner" / "out"
 RUNNER_SPECS = ROOT / "runner" / "specs"
 RUNNER_VALIDATION = ROOT / "runner" / "validation"
@@ -622,7 +630,16 @@ def main() -> None:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
 
-    con = connect(args.db)
+    try:
+        con = connect(args.db)
+    except (sqlite3.OperationalError, OSError) as error:
+        if not (FROZEN and args.db == DB_DEFAULT):
+            raise
+        fallback = fallback_db_path()
+        print(f"registry: cannot write {args.db} ({error}); using {fallback}",
+              file=sys.stderr)
+        args.db = fallback
+        con = connect(args.db)
     seed_db(con)
     con.close()
     Handler.db = args.db
