@@ -4,27 +4,25 @@
 
 [![CI](https://github.com/ezurinho/ezur-bot/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/ezurinho/ezur-bot/actions/workflows/ci.yml)
 
-**Terminal de trading algorítmico con validación honesta.** Motor determinista,
-riesgo medido, puertas de validación versionadas y una interfaz que no inventa
-nada. El nombre visible es **ezur bot**; el prefijo técnico `EZUR_*` se mantiene
-para no romper perfiles, variables de entorno ni tareas ya instaladas.
+**Terminal local de trading algorítmico.** Motor determinista, riesgo explícito,
+puertas de validación versionadas y ejecución paper. El nombre visible es
+**ezur bot**; el prefijo técnico `EZUR_*` se mantiene para no romper perfiles,
+variables de entorno ni tareas instaladas.
 
 **English summary.** A local algorithmic trading terminal with a deterministic
 engine, explicit risk, versioned validation gates and a paper execution path.
 The bundled strategy is a reference, not a validated edge; every report says so.
 
 
-Terminal local de trading algorítmico: motor determinista, gestión de riesgo,
-ejecución paper, persistencia SQLite en WAL y dashboard web. La lógica de
-estrategia es un plugin intercambiable: la infraestructura no conoce ni activos
-ni reglas de entrada.
+Persistencia SQLite en WAL y dashboard web. La lógica de estrategia es un plugin
+intercambiable: la infraestructura no conoce activos ni reglas de entrada.
 
 - **Rejection counterfactual (CLI):** repite la corrida con `--max-trades-per-day 0`
-  o `--max-stop-ticks 0` y compara los `--out`: asi se ve que habrian hecho las
+  o `--max-stop-ticks 0` y compara los `--out`: así se ve que habrían hecho las
   señales que el tope diario o el ancho de stop bloquearon. Sigue pendiente
   replayar del ledger guardado cada señal bloqueada una por una.
 
-**Estado:** esqueleto completo y operativo (Fase 1) con simulación multi-sesión y
+**Estado:** esqueleto operativo (Fase 1) con simulación multi-sesión y
 veredicto de validación automático. La estrategia incluida es una referencia sin
 validar, no una ventaja de mercado.
 
@@ -298,7 +296,7 @@ números medidos, comparación de estrategias y por qué ninguna se aprueba.
 3. Escribir la estrategia candidata en `server/strategy/` y validarla con el
    protocolo de puertas antes de arriesgar capital.
 
-## Lo que se copió de los mejores
+## Piezas tomadas de otros proyectos
 
 `docs/INVESTIGACION_IA_TRADING.md` compara 33 repositorios con datos reales de
 GitHub, papers y documentación. De ahí salieron, entre otras, dos piezas ya en
