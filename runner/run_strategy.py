@@ -484,7 +484,8 @@ def annualised_alpha(strategy_daily: pd.Series, bh_daily: pd.Series,
     }
 
 
-def subset(trades: pd.DataFrame, bars: pd.DataFrame, lo: float, hi: float) -> pd.DataFrame:
+def subset(trades: pd.DataFrame, bars: pd.DataFrame, lo: float, hi: float,
+           include_end: bool = False) -> pd.DataFrame:
     if trades.empty:
         return trades
     ts = bars["ts"].to_numpy()[trades["exit_i"].to_numpy()]
@@ -492,9 +493,10 @@ def subset(trades: pd.DataFrame, bars: pd.DataFrame, lo: float, hi: float) -> pd
     start = bars["ts"].iloc[0]
     lower = start + pd.Timedelta(days=lo * years * 365.25)
     upper = start + pd.Timedelta(days=hi * years * 365.25)
-    # The last fold has no next boundary, so its upper edge is inclusive: the
-    # trade closed on the final bar belongs to the reserve, not to nothing.
-    right = ts <= upper if hi >= 1.0 else ts < upper
+    # The caller owns the fold layout: only the fold that reaches the end of the
+    # sample asks for an inclusive edge, so a zero-reserve run cannot count the
+    # final trade in both OOS and an empty reserve.
+    right = ts <= upper if include_end else ts < upper
     return trades.loc[(ts >= lower) & right]
 
 
@@ -960,8 +962,8 @@ def main() -> None:
 
     a, o, r = (float(x) for x in spec["validation"]["is_oos_split"].split("/"))
     t_is = subset(trades, bars, 0.0, a)
-    t_oos = subset(trades, bars, a, a + o)
-    t_res = subset(trades, bars, a + o, 1.0)
+    t_oos = subset(trades, bars, a, a + o, include_end=(a + o >= 1.0))
+    t_res = subset(trades, bars, a + o, 1.0, include_end=(a + o < 1.0))
 
     def block_for(t: pd.DataFrame) -> dict:
         if t.empty:

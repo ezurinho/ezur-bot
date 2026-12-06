@@ -811,8 +811,18 @@ class MetricsCompleteness(unittest.TestCase):
     def test_reserve_fold_keeps_a_trade_closed_on_the_last_bar(self):
         bars = pd.DataFrame({"ts": pd.date_range("2020-01-01", periods=10, freq="D")})
         trades = pd.DataFrame({"entry_i": [0], "exit_i": [9]})
-        kept = rs.subset(trades, bars, 0.9, 1.0)
+        kept = rs.subset(trades, bars, 0.9, 1.0, include_end=True)
         self.assertEqual(len(kept), 1, "the final bar's trade belongs to the reserve")
+        self.assertEqual(len(rs.subset(trades, bars, 0.9, 1.0)), 0,
+                         "a fold that ends before the sample does not own the last bar")
+
+    def test_zero_reserve_counts_the_last_bar_trade_once(self):
+        bars = pd.DataFrame({"ts": pd.date_range("2020-01-01", periods=10, freq="D")})
+        trades = pd.DataFrame({"entry_i": [0], "exit_i": [9]})
+        oos = rs.subset(trades, bars, 0.7, 1.0, include_end=True)
+        res = rs.subset(trades, bars, 1.0, 1.0, include_end=False)
+        self.assertEqual(len(oos), 1, "the last fold keeps the final trade")
+        self.assertEqual(len(res), 0, "the empty reserve must not repeat it")
 
     def test_all_win_metrics_are_written_as_null_not_infinity(self):
         bars = pd.DataFrame({"ts": pd.date_range("2020-01-01", periods=6, freq="D")})
