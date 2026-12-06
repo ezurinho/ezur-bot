@@ -734,20 +734,19 @@ def evaluate(spec: dict, data: dict, all_m: dict, oos_m: dict, stress: dict,
     g["mdd_budget"] = gate(all_m.get("mdd"), -budget, "≥",
                            (all_m.get("mdd") or 0) >= -budget if all_m.get("n") else None)
 
-    # Una puerta que no se pudo evaluar no es una puerta superada: si su
-    # resultado es None baja a INCONCLUSIVE, igual que las de validacion. Antes
-    # se colaba un APPROVED con la puerta del plateau sin calcular.
-    artifacts = {"pbo": "validation/pbo", "dsr": "validation/dsr",
-                 "wfa_min_trades": "validation/wfa"}
-    for name in REJECT_ON_FAIL:
-        art = artifacts.get(name, f"validation/{name}")
-        if g[name]["pass"] is None and art not in missing:
-            missing.append(art)
+    # Una puerta que no se pudo evaluar no es una puerta superada: baja a
+    # INCONCLUSIVE. Va aparte de `missing`, que son artefactos del ciclo: el
+    # plateau no tiene fichero propio, y nombrar uno inventado ensuciaba el JSON.
+    unevaluated = [name for name in REJECT_ON_FAIL if g[name]["pass"] is None]
+    for name, artifact in (("pbo", "validation/pbo"), ("dsr", "validation/dsr"),
+                           ("wfa_min_trades", "validation/wfa")):
+        if g[name]["pass"] is None and artifact not in missing:
+            missing.append(artifact)
     failed = [k for k in REJECT_ON_FAIL if g.get(k, {}).get("pass") is False]
     soft = [k for k in INCONCLUSIVE_ON_FAIL if g.get(k, {}).get("pass") is False]
     if failed:
         return g, failed, "REJECTED"
-    if soft or missing:
+    if soft or missing or unevaluated:
         return g, failed, "INCONCLUSIVE"
     return g, failed, "APPROVED"
 

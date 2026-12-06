@@ -776,12 +776,6 @@ class MetricsCompleteness(unittest.TestCase):
         self.assertAlmostEqual(m["trades_per_year"], m["n"] / m["years"], delta=0.2)
 
 
-if __name__ == "__main__":
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")
-    unittest.main(verbosity=2)
-
-
 class TestGateVerdicts(unittest.TestCase):
     @staticmethod
     def _inputs():
@@ -801,8 +795,17 @@ class TestGateVerdicts(unittest.TestCase):
         gates, failed, verdict = rs.evaluate(spec, data, all_m, oos_m, stress,
                                              {"pass": None}, bench, missing, validation)
         self.assertIsNone(gates["plateau"]["pass"])
-        self.assertIn("validation/plateau", missing)
+        self.assertNotIn("validation/plateau", missing)
         self.assertEqual(failed, [])
+        self.assertEqual(verdict, "INCONCLUSIVE")
+
+    def test_an_unevaluated_cost_gate_blocks_approval_without_naming_a_file(self):
+        spec, data, all_m, oos_m, _, bench, validation = self._inputs()
+        missing: list[str] = []
+        gates, _, verdict = rs.evaluate(spec, data, all_m, oos_m, {"pf": None},
+                                        {"pass": True}, bench, missing, validation)
+        self.assertIsNone(gates["cost_stress_2x"]["pass"])
+        self.assertEqual(missing, [])
         self.assertEqual(verdict, "INCONCLUSIVE")
 
     def test_every_gate_evaluated_and_passing_is_approved(self):
@@ -813,3 +816,9 @@ class TestGateVerdicts(unittest.TestCase):
         self.assertEqual(missing, [])
         self.assertEqual(failed, [])
         self.assertEqual(verdict, "APPROVED")
+
+
+if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    unittest.main(verbosity=2)
