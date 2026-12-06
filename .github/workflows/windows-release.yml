@@ -30,13 +30,14 @@ jobs:
           $root = $PWD.Path
           pyinstaller --noconfirm --clean --onefile --console --name MotorIA-Registry `
             --distpath dist --workpath build/pyinstaller --specpath build `
+            --paths "$root" --hidden-import app.server `
             --add-data "$root/app/ui;app/ui" `
             --add-data "$root/research/cache;research/cache" `
             --add-data "$root/runner/specs;runner/specs" `
             --add-data "$root/runner/out;runner/out" `
             --add-data "$root/runner/out-universe;runner/out-universe" `
             --add-data "$root/runner/validation;runner/validation" `
-            --add-data "$root/runner/verification.json;runner/verification.json" `
+            --add-data "$root/runner/verification.json;runner" `
             tools/windows_entry.py
       - name: Verify the packaged server and its pages
         shell: pwsh
@@ -53,7 +54,7 @@ jobs:
               Start-Sleep -Milliseconds 500
               try {
                 $health = Invoke-RestMethod "http://127.0.0.1:8788/api/health" -TimeoutSec 2
-                if ($health.status -eq "ok") { $ready = $true; break }
+                if ($health.ok -eq $true) { $ready = $true; break }
               } catch { }
             }
             if (-not $ready) { throw "Registry health endpoint did not become ready" }
