@@ -116,6 +116,8 @@ jobs:
                       continue
                   ref = match.group(1)
                   if ref.startswith(("./", "../")):
+                      if not (Path.cwd() / ref).exists():
+                          bad.append(f"{path}:{number}: {ref} (local action missing)")
                       continue
                   name, _, sha = ref.rpartition("@")
                   if not name or not re.fullmatch(r"[0-9a-f]{40}", sha) or sha == "0" * 40:
