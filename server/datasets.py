@@ -248,7 +248,7 @@ def main() -> None:
     except (FeedError, OSError, ValueError) as error:
         print(f"Dataset download failed: {error}", file=sys.stderr)
         print("Check the OKX connection and try again.", file=sys.stderr)
-        raise SystemExit(2) from error
+        raise SystemExit(1) from error
     with path.open(encoding="utf-8") as handle:
         rows = sum(1 for _ in handle) - 1
     print(f"{path} · {rows} filas · {len(settings.instruments.enabled)} instrumentos")

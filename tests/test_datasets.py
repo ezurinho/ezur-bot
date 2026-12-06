@@ -298,7 +298,7 @@ def test_el_cli_descarga_del_venue(tmp_path, monkeypatch, capsys):
     assert "filas" in out
 
 
-def test_cli_pull_without_candles_exits_two_and_says_to_retry(
+def test_cli_pull_without_candles_exits_one_and_says_to_retry(
     tmp_path, monkeypatch, capsys
 ):
     monkeypatch.setattr(datasets, "OKXFeed", _EmptyFeed)
@@ -320,7 +320,7 @@ def test_cli_pull_without_candles_exits_two_and_says_to_retry(
     with pytest.raises(SystemExit) as error:
         datasets.main()
 
-    assert error.value.code == 2
+    assert error.value.code == 1
     captured = capsys.readouterr()
     assert "OKX" in captured.err
     assert "try again" in captured.err
