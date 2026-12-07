@@ -9,7 +9,6 @@ explicit, validation gates are versioned and execution is paper-only. The
 display name is **ezur bot**; the technical prefix `EZUR_*` stays because
 renaming it would break profiles, environment variables and installed tasks.
 
-
 State lives in SQLite in WAL mode, and a web dashboard shows it. Strategy logic
 is an interchangeable plugin: the infrastructure knows nothing about instruments
 or entry rules.
@@ -203,10 +202,10 @@ profitability.
 | `python -m server.funnel` | Ledger evaluation funnel |
 | `python -m server.walkforward` | Windows W1–W6 on a parameter grid |
 | `python -m server.experiments` | Experiment ledger with verdicts |
-| `python -m server.diagnostics` | SQLite diagnostics read-only; with `--profile` use `profiles/<profile>/terminal.db` and add drawdown and hard stop; `--strict` outputs 1 if something doesn't add up |
+| `python -m server.diagnostics` | SQLite diagnostics read-only; with `--profile` use `<profile>/terminal.db` and add drawdown and hard stop; `--strict` outputs 1 if something doesn't add up |
 | `python -m server.reset --dry-run` | Previews the operational reset |
 | `python -m server.reset --yes` | Archives state and leaves everything clean |
-| `python -m server.promotion --evidence bt.json --stress bt2x.json --cycle ciclo.json` | Decides if a configuration can operate (exits 1 if not) |
+| `python -m server.promotion --evidence bt.json --stress bt2x.json --cycle cycle.json` | Decides if a configuration can operate (exits 1 if not) |
 | `python -m server.equity --profile profiles/okx` | Compare the saved curve with the book; `--apply` rebuilds it with previous copy; `--reset-peak` resumes after a hard stop, with copy and event |
 
 ## Structure

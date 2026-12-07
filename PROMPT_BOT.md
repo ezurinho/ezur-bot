@@ -3,9 +3,9 @@
 Paste this document as the first message of the project's **second chat**. The other chat
 ("AI Engine for BTC Strategies") is the research engine; this is the bot.
 
-## 1. Los dos proyectos no se mezclan
+## 1. The two projects stay separate
 
-| Chat | What is it | Where do you live |
+| Chat | What it is | Where it lives |
 |---|---|---|
 | AI Engine for BTC Strategies | Research: specs, deterministic runner, 12 doors, PBO/DSR. Does not operate. | `…\.deepai-code\scratch\2026-11-22-motor-ia-…` · private repo `motor-ia-estrategias-btc` |
 | **ezur** (this) | Trading terminal: deterministic engine, risk, **paper** execution, SQLite WAL and dashboard. | `C:\Users\Administrator\Downloads\bot-base` · private repo `ezur` |
@@ -19,18 +19,18 @@ before you believe—but they are different code bases.
 - Last commit: `d2fa1bc docs: night report with the measured numbers`.
 - **Dirty tree on purpose**: the job was cut in the middle of the *time barrier* (which after a
   restart the engine cannot close a position with candles prior to its entry).
-  - Modificados: `server/db.py` (+43), `server/engine.py` (+21), `server/migrations.py` (+46),
+  - Modified: `server/db.py` (+43), `server/engine.py` (+21), `server/migrations.py` (+46),
     `tests/test_maintenance.py`, `tests/test_store.py`.
-  - Sin trackear: `tests/test_replay_barrier.py`.
+  - Untracked: `tests/test_replay_barrier.py`.
 - Last known verification: **349 backend tests · 28 frontend · `tsc` clean · build 358 kB ·
-  cobertura 96 %**.
+  coverage 96 %**.
 - UI at `http://127.0.0.1:8765`; the engine starts with `auto_start: true`.
 - **18 experiments, 0 approved.** 9 of 10 doors measured; The holdout is missing, and by design.
 - All three strategies lose and the **six combinations** of the walk-forward lose in all three
   windows. With unstructured synthetic data **that is correct**: if any passed, the
   problem would be the harness.
 
-## 3. Arquitectura que no se toca sin ADR
+## 3. Architecture that is not changed without an ADR
 
 Engine (`TradingEngine`) completely separated from the UI · FastAPI with `/api/ws` (snapshots) and `/api/*`
 (REST) ​​· SQLite in **WAL** with `trades`, `events`, `equity`, `kv`, `backtests`, plus chained ledger

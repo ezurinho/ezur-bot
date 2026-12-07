@@ -182,8 +182,8 @@ writes the local file and, if there is a webhook, also delivers through that cha
 blocks the engine:
 
 - **Local file, always**: each alert is added to `data/alerts.jsonl` as
-  a JSON line and on Windows a floating system prompt appears. Does not use
-  servicios externos ni credenciales y no depende de que el webhook responda.
+  a JSON line and on Windows a floating system prompt appears. It uses no
+  external service or credential and does not depend on the webhook answering.
 - **Additional webhook, if there is a URL**: a POST with the same JSON to the URL
   configured. A webhook failure does not delete or impede the local line.
 
@@ -198,7 +198,7 @@ Each `warn` or `error` level event is delivered based on `min_level` (stop of
 emergency, stop loss, repeat rejection, delivery drop). In addition, these operational notices are always sent, without depending on `min_level`:
 
 - **Position opening and closing**, with symbol, side, units, price, stop,
-  objetivo, motivo de salida y P&L neto.
+  target, exit reason and net P&L.
 - **Daily summary**, when changing sessions (00:00 UTC in profile `okx`), with
   closed, winning, losing operations, P&L, equity, open position and
   the next step.
@@ -218,14 +218,14 @@ emergency, stop loss, repeat rejection, delivery drop). In addition, these opera
 - **Starting stops** (`category="system"`): if the engine does not start for
   invalid configuration, unbalanced equity, blocked promotion or failure of
   autostart, `/api/ready` publishes `startup_block` and the watchdog reports a
-  once with `motor parado sin reiniciar`. Doesn't restart it: a reboot doesn't fix it
-  none of those causes. If the profile is corrupt, the watchdog uses the
-  local file `data/alerts.jsonl` as emergency channel so that the notice
-  Don't depend on broken configuration.
+  once with `engine stopped without restart`. It does not restart it: a reboot fixes
+  none of those causes. If the profile is corrupt, the watchdog uses the local file
+  `data/alerts.jsonl` as the emergency channel so the notice does not depend on
+  broken configuration.
 
 Openings/closings and daily summary are turned off separately with
-`alerts.position_events=false` y `alerts.daily_summary=false`. El resumen se
-mark on a per-session basis, so a restart doesn't repeat it. A backfill that
+`alerts.position_events=false` and `alerts.daily_summary=false`. The summary is
+marked on a per-session basis, so a restart doesn't repeat it. A backfill that
 crosses midnight can deliver candles out of order; the summary only appears
 when the previous session has already closed, so a restart does not advance the
 session in progress.
@@ -250,11 +250,11 @@ Reglas que aplica el notificador:
 | Positions | `position_events=true` by default: one warning when opening and another when closing |
 | Daily Summary | `daily_summary=true` default: once per session, when moving to the next |
 | Duplicates | The same message is sent once every 60 s; `system`/`feed` are exempt to avoid losing transitions |
-| Cola | 256 alertas; si se llena, se descartan y se cuentan |
+| Queue | 256 alerts; if it fills, they are dropped and counted |
 | Failures | 3 attempts with increasing wait; a partial delivery adds `failed` and the counter of the channel that failed, and leaves an event on the console |
 | Lock | Never: submission occurs in a separate thread |
 
-Comprobar que funciona sin esperar a un desastre:
+Check that it works without waiting for a disaster:
 
 ```pwsh
 curl -s http://127.0.0.1:8765/api/alerts

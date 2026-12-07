@@ -14,7 +14,11 @@ import sys
 from pathlib import Path
 
 TOKENS = ("ZPH0Z", "ZPH5Z", "mi-servidor", "<perfil>")
-SUFFIXES = {".md", ".py", ".ps1", ".iss", ".json", ".ts", ".tsx", ".yml", ".yaml", ".txt"}
+SELF = Path(__file__).resolve()
+SUFFIXES = {
+    ".md", ".py", ".ps1", ".iss", ".json", ".ts", ".tsx", ".js", ".jsx", ".mjs",
+    ".html", ".css", ".yml", ".yaml", ".txt",
+}
 SKIP_PREFIXES = (
     "data/",
     "research_engine/runner/out/",
@@ -36,7 +40,7 @@ def main() -> int:
     for path in tracked_files():
         if path.suffix.lower() not in SUFFIXES:
             continue
-        if path.as_posix().startswith(SKIP_PREFIXES) or path.name == "check_docs_placeholders.py":
+        if path.as_posix().startswith(SKIP_PREFIXES) or path.resolve() == SELF:
             continue
         try:
             text = path.read_text(encoding="utf-8")
