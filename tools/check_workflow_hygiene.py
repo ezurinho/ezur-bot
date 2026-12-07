@@ -28,6 +28,8 @@ PUSH = re.compile(r"git push|gh release create|gh release upload|npm publish|git
 CHECKOUT = re.compile(r"^(\s*)(?:- )?uses: actions/checkout@")
 ACTIONLINT = re.compile(r"uses: raven-actions/actionlint@(?P<sha>[0-9a-f]{40})(?:\s|$)")
 TIMEOUT = re.compile(r"^    timeout-minutes:\s*[1-9]\d*\s*$")
+# GitHub does not allow timeout-minutes on a job that calls a reusable workflow.
+REUSABLE = re.compile(r"^    uses:\s*\./\.github/workflows/")
 VERSION = re.compile(r"^\s+version:\s*(?P<value>\S+)\s*$")
 PIN_GATE = "check_action_pins.py"
 
@@ -83,6 +85,8 @@ def file_problems(path: Path) -> list[str]:
     if not blocks:
         found.append(f"{path}: no jobs")
     for name, block in blocks:
+        if any(REUSABLE.match(line) for line in block):
+            continue
         if not any(TIMEOUT.match(line) for line in block):
             found.append(f"{path}: job {name} has no timeout-minutes with a value")
 
@@ -157,6 +161,13 @@ def self_test() -> int:
             "jobs:\n" + job + "    steps:\n" + checkout + with_token
             + actionlint.replace("1.7.12", "latest") + gate,
             1,
+        ),
+        (
+            "reusable workflow job needs no timeout",
+            "jobs:\n  check:\n    uses: ./.github/workflows/ci.yml\n"
+            "  build:\n    runs-on: ubuntu-latest\n    timeout-minutes: 20\n"
+            "    steps:\n" + checkout + with_token,
+            0,
         ),
         (
             "actionlint without a version",
