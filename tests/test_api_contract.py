@@ -58,7 +58,7 @@ def test_ready_no_se_declara_listo_sin_la_primera_vela_viva(client):
     assert body["ready"] is False
     assert "waiting_first_bar" in body["reasons"]
     assert body["startup"]["in_grace"] is True
-    assert "primera vela viva" in body["message"]
+    assert "first live bar" in body["message"]
 
 
 def test_liveness_health_returns_ok(client):

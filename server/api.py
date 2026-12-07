@@ -322,7 +322,7 @@ async def reset_config(request: Request) -> dict[str, Any]:
     if _store(request).count_trades() or engine.execution.position is not None or engine.execution.has_pending():
         raise HTTPException(
             status_code=409,
-            detail="no se puede restablecer el capital con operaciones o exposición registradas",
+            detail="cannot reset capital while trades or exposure are recorded; stop the engine and close the position first",
         )
     fresh = Settings()
     effective, verdict = effective_settings_and_verdict(fresh)
@@ -363,8 +363,8 @@ async def bot_action(request: Request, action: str) -> dict[str, Any]:
             and verdict is not None
             and not verdict.get("passed")
         ):
-            reason = verdict.get("reason") or "la estrategia no está promovida"
-            raise HTTPException(status_code=409, detail=f"sin promoción: {reason}")
+            reason = verdict.get("reason") or "the strategy is not promoted"
+            raise HTTPException(status_code=409, detail=f"not promoted: {reason}")
         try:
             engine.start()
             await engine.start_task()
@@ -493,7 +493,7 @@ async def reset_stats(request: Request, body: ResetStatsRequest | None = None) -
     if engine.state.status != "stopped" or engine.execution.position is not None or engine.execution.has_pending():
         raise HTTPException(
             status_code=409,
-            detail="detén el motor y cierra la posición antes de borrar el historial",
+            detail="stop the engine and close the position before deleting the history",
         )
     payload = body or ResetStatsRequest()
     deleted = _store(request).reset_stats(include_backtests=payload.include_backtests, mode=engine.mode)
@@ -568,13 +568,13 @@ def post_validate(request: Request, body: ValidateRequest) -> dict[str, Any]:
     engine = _engine(request)
     path = Path(body.path)
     if path.suffix.lower() != ".csv":
-        raise HTTPException(status_code=422, detail="el dataset debe ser un CSV")
+        raise HTTPException(status_code=422, detail="the dataset must be a CSV")
     try:
         size = path.stat().st_size
     except OSError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     if size > 250 * 1024 * 1024:
-        raise HTTPException(status_code=422, detail="el dataset supera el límite de 250 MB")
+        raise HTTPException(status_code=422, detail="the dataset exceeds the 250 MB limit")
     report = validate_dataset(path, engine.settings.instruments.symbols)
     if (
         report.first_ts is not None

@@ -50,7 +50,7 @@ def test_el_bloqueo_por_promocion_frena_el_arranque_manual(pair):
     response = client.post("/api/bot/start")
 
     assert response.status_code == 409
-    assert "sin promoción" in response.json()["detail"]
+    assert "not promoted" in response.json()["detail"]
     assert engine.state.status == "stopped"
 
 

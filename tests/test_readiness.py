@@ -124,7 +124,7 @@ def test_arranque_con_backfill_pero_sin_vela_viva_no_esta_listo():
     assert result["startup"]["in_grace"] is True
     assert result["startup"]["first_live_bar"] is False
     assert result["startup"]["remaining_s"] == 90.0
-    assert "primera vela viva" in result["message"]
+    assert "first live bar" in result["message"]
 
 
 def test_sin_primera_vela_tras_la_gracia_es_un_fallo_de_feed():
@@ -140,7 +140,7 @@ def test_sin_primera_vela_tras_la_gracia_es_un_fallo_de_feed():
     assert result["ready"] is False
     assert result["reasons"] == ["feed_no_data"]
     assert result["startup"]["in_grace"] is False
-    assert "no entregó la primera vela viva" in result["message"]
+    assert "did not deliver the first live bar" in result["message"]
 
 
 def test_sin_heartbeat_guardado_no_esta_listo():

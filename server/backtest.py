@@ -72,9 +72,9 @@ class Dataset:
     def load(cls, path: str | Path, symbols: list[str]) -> "Dataset":
         target = Path(path)
         if target.suffix.lower() != ".csv":
-            raise ValueError("el dataset debe ser un CSV")
+            raise ValueError("the dataset must be a CSV")
         if target.stat().st_size > 250 * 1024 * 1024:
-            raise ValueError("el dataset supera el límite de 250 MB")
+            raise ValueError("the dataset exceeds the 250 MB limit")
         digest = hashlib.sha256()
         with target.open("rb") as stream:
             for chunk in iter(lambda: stream.read(1024 * 1024), b""):

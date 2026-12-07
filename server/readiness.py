@@ -126,27 +126,27 @@ def assess(
     if block_message is not None:
         message = block_message
     elif status != "running":
-        message = f"motor {status or 'desconocido'}"
+        message = f"engine {status or 'unknown'}"
     elif "heartbeat_missing" in reasons:
-        message = "sin latido del motor; no se puede confirmar que el bucle esté vivo"
+        message = "the engine has no heartbeat; the loop cannot be confirmed alive"
     elif "heartbeat_stale" in reasons:
-        message = f"latido viejo: {heartbeat_age:.0f} s sin actualizar"
+        message = f"stale heartbeat: not updated for {heartbeat_age:.0f} s"
     elif "waiting_first_bar" in reasons:
         message = (
-            "esperando la primera vela viva; quedan "
-            f"{remaining:.0f} s de gracia de arranque"
+            "waiting for the first live bar; "
+            f"{remaining:.0f} s of startup grace remain"
         )
     elif "feed_no_data" in reasons:
         message = (
-            "el feed no entregó la primera vela viva en "
-            f"{startup_grace_s:.0f} s de arranque"
+            "the feed did not deliver the first live bar within "
+            f"{startup_grace_s:.0f} s of startup"
         )
     elif "feed_stale" in reasons and last_bar_age is not None:
-        message = f"el feed no entrega una vela nueva desde hace {last_bar_age:.0f} s"
+        message = f"the feed has not delivered a new bar for {last_bar_age:.0f} s"
     elif reasons:
-        message = "readiness incompleta: " + ", ".join(reasons)
+        message = "readiness incomplete: " + ", ".join(reasons)
     else:
-        message = "listo"
+        message = "ready"
 
     return {
         "ready": not reasons,

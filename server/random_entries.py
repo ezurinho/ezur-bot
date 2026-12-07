@@ -205,18 +205,18 @@ def random_entry_benchmark(
     except (KeyError, ValueError) as error:
         return {"available": False, "reason": str(error)}
     if len(frame) < 2:
-        return {"available": False, "reason": "velas insuficientes"}
+        return {"available": False, "reason": "not enough bars"}
 
     templates = _templates(trades)
     if len(templates) != len(trades):
         return {
             "available": False,
-            "reason": "hay operaciones con stop, objetivo o tamaño inválidos",
+            "reason": "some trades have an invalid stop, target or size",
         }
 
     actual_pf = _pf(trades["pnl_net"].to_numpy(dtype=float))
     if actual_pf is None:
-        return {"available": False, "reason": "PF real no calculable"}
+        return {"available": False, "reason": "actual profit factor cannot be calculated"}
 
     rng = np.random.default_rng(seed)
     opens = frame["o"].to_numpy(dtype=float)
@@ -233,7 +233,7 @@ def random_entry_benchmark(
     if n_trades >= len(frame) - max(0, int(warmup_bars)):
         return {
             "available": False,
-            "reason": "no hay suficientes barras para el número de operaciones",
+            "reason": "not enough bars for the number of trades",
             "actual_pf": _clean(actual_pf),
             "trades": n_trades,
         }
