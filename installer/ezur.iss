@@ -2,7 +2,7 @@
 ;
 ; Se compila con (winget lo instala por usuario, no en Program Files):
 ;   "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" installer\ezur.iss
-; y deja dist_installer\ezur-setup-0.1.4.exe
+; y deja dist_installer\ezur-setup-0.1.5.exe
 ;
 ; Instalación por usuario en %LOCALAPPDATA%\ezur, sin privilegios de
 ; administrador: la app escribe su base de datos, su configuración y sus logs
@@ -10,7 +10,7 @@
 ; permisos de escritura.
 
 #define AppName "ezur"
-#define AppVersion "0.1.4"
+#define AppVersion "0.1.5"
 #define AppExe "ezur.exe"
 #define AppUrl "https://github.com/ezurinho"
 

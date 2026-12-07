@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.5 - 2026-12-07
+
+- The packaged self-test leaves a database, WAL files and a lock in `data/`;
+  those runtime files are now removed before the zip is built and the release
+  fails if any of them come back.
+- The installer metadata reports 0.1.5.
+
 ## 0.1.4 - 2026-12-07
 
 - The installer metadata reports 0.1.4 instead of the stale 0.1.0, so Add/Remove

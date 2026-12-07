@@ -50,6 +50,17 @@ jobs:
           if (-not (Test-Path "dist_exe/ezur/ezur.exe")) { throw "Missing dist_exe/ezur/ezur.exe" }
           $proc = Start-Process -FilePath "dist_exe/ezur/ezur.exe" -ArgumentList "--self-test" -Wait -PassThru
           if ($proc.ExitCode -ne 0) { throw "ezur.exe --self-test failed with exit $($proc.ExitCode)" }
+      - name: Drop runtime state left by the self-test
+        shell: pwsh
+        run: |
+          $data = "dist_exe/ezur/data"
+          foreach ($name in @("terminal.db", "terminal.db-wal", "terminal.db-shm", "terminal.lock", "terminal.lock.owner")) {
+            Remove-Item (Join-Path $data $name) -Force -ErrorAction SilentlyContinue
+          }
+          Remove-Item (Join-Path $data "run") -Recurse -Force -ErrorAction SilentlyContinue
+          $left = Get-ChildItem $data -Filter "terminal.*" -ErrorAction SilentlyContinue
+          if ($left) { throw "runtime files survived the cleanup: $($left.Name -join ', ')" }
+          if (Test-Path (Join-Path $data "run")) { throw "runtime logs survived the cleanup" }
       - name: Package and checksum
         shell: pwsh
         run: |
@@ -57,6 +68,13 @@ jobs:
           $zip = "dist/ezur-$version-windows-x64.zip"
           New-Item -ItemType Directory -Force dist | Out-Null
           Compress-Archive -Path "dist_exe/ezur" -DestinationPath $zip
+          $check = Join-Path $env:RUNNER_TEMP "ezur-zip-check"
+          Remove-Item $check -Recurse -Force -ErrorAction SilentlyContinue
+          Expand-Archive $zip $check -Force
+          $bad = Get-ChildItem (Join-Path $check "ezur/data") -Filter "terminal.*" -ErrorAction SilentlyContinue
+          if ($bad) { throw "release zip carries runtime database files: $($bad.Name -join ', ')" }
+          if (Test-Path (Join-Path $check "ezur/data/run")) { throw "release zip carries runtime logs" }
+          Remove-Item $check -Recurse -Force
           $lines = @(
             (Get-FileHash $zip -Algorithm SHA256)
           ) | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" }
