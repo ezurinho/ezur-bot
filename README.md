@@ -72,6 +72,17 @@ Con datos sintéticos y la estrategia de referencia:
 EZUR_PROFILE_DIR=profiles/demo python run.py          # Windows: $env:EZUR_PROFILE_DIR="profiles/demo"
 ```
 
+## Windows download
+
+GitHub Releases carries `ezur-0.1.1-windows-x64.zip`, `SHA256SUMS.txt` and
+the release notes. The zip is a PyInstaller onedir build: extract the whole
+folder and run `ezur\ezur.exe`. A bare `ezur.exe` is not enough because the
+same folder holds the dashboard, profiles and default configuration. The app
+opens a local WebView2 window and needs Windows 10 or 11 with WebView2
+(included in current Windows builds). It is unsigned, so SmartScreen may warn;
+verify the download against `SHA256SUMS.txt`. The app is paper-only and never
+places real orders.
+
 ## Aplicación de escritorio (.exe)
 
 Ventana nativa (WebView2) sobre el mismo servidor local. El motor, el riesgo y
@@ -117,7 +128,7 @@ El `winget` instala Inno Setup por usuario en `%LOCALAPPDATA%\Programs`; si lo
 instalas para todos los usuarios, el compilador está en
 `C:\Program Files (x86)\Inno Setup 6\ISCC.exe`.
 
-Deja `dist_installer\ezur-setup-0.1.0.exe`. No se firma: un instalador sin
+Deja `dist_installer\ezur-setup-0.1.1.exe`. No se firma: un instalador sin
 firma dispara SmartScreen y algunos antivirus marcan el bootloader de
 PyInstaller; para distribuirlo fuera de tu máquina hace falta un certificado.
 
