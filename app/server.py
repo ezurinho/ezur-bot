@@ -267,20 +267,20 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError(f"body exceeds {MAX_BODY_BYTES} bytes")
         return json.loads(self.rfile.read(length).decode("utf-8"))
 
-    def request_host(self) -> tuple[str, int | None]:
+    def request_host(self) -> tuple[str, int | None, bool]:
         host = urlparse(f"//{self.headers.get('Host', '')}")
         try:
             port = host.port
         except ValueError:
-            port = None
+            return "", None, False
         if port is None and self.server.server_port == 80:
             port = 80
-        return (host.hostname or "").lower(), port
+        return (host.hostname or "").lower(), port, True
 
     def host_rejection(self) -> tuple[dict, int] | None:
         """Reject a request whose Host is not this loopback server."""
-        hostname, host_port = self.request_host()
-        if hostname not in ALLOWED_HOSTS or host_port != self.server.server_port:
+        hostname, host_port, valid = self.request_host()
+        if not valid or hostname not in ALLOWED_HOSTS or host_port != self.server.server_port:
             return ({"error": "host not allowed: use 127.0.0.1, localhost or ::1"},
                     HTTPStatus.FORBIDDEN)
         return None
@@ -305,12 +305,17 @@ class Handler(BaseHTTPRequestHandler):
 
         origin = self.headers.get("Origin")
         if origin:
-            hostname, host_port = self.request_host()
+            hostname, host_port, _valid = self.request_host()
             parsed = urlparse(origin)
             try:
                 origin_port = parsed.port
             except ValueError:
-                origin_port = None
+                return ({"error": "cross-origin POST rejected"}, HTTPStatus.FORBIDDEN)
+            if origin_port is None:
+                if parsed.scheme == "http":
+                    origin_port = 80
+                elif parsed.scheme == "https":
+                    origin_port = 443
             if (parsed.scheme not in ("http", "https")
                     or (parsed.hostname or "").lower() != hostname
                     or origin_port != host_port):

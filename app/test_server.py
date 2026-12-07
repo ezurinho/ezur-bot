@@ -99,7 +99,26 @@ class PostGuardTest(unittest.TestCase):
         handler = server.Handler.__new__(server.Handler)
         handler.headers = {"Host": "127.0.0.1"}
         handler.server = SimpleNamespace(server_port=80)
-        self.assertEqual(handler.request_host(), ("127.0.0.1", 80))
+        self.assertEqual(handler.request_host(), ("127.0.0.1", 80, True))
+
+    def test_a_malformed_host_port_is_not_treated_as_absent(self):
+        handler = server.Handler.__new__(server.Handler)
+        handler.headers = {"Host": "127.0.0.1:not-a-port"}
+        handler.server = SimpleNamespace(server_port=80)
+        self.assertEqual(handler.request_host(), ("", None, False))
+        _payload, status = handler.host_rejection()
+        self.assertEqual(status, server.HTTPStatus.FORBIDDEN)
+
+    def test_a_port_80_origin_may_omit_the_port(self):
+        handler = server.Handler.__new__(server.Handler)
+        handler.headers = {
+            "Host": "127.0.0.1",
+            "Content-Type": "application/json",
+            "Content-Length": "2",
+            "Origin": "http://127.0.0.1",
+        }
+        handler.server = SimpleNamespace(server_port=80)
+        self.assertIsNone(handler.post_rejection())
 
     def test_foreign_host_cannot_read_the_export(self):
         status, body, _headers = self.get_export("evil.example")
