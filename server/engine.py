@@ -692,7 +692,7 @@ class TradingEngine:
                 "info",
                 "engine",
                 "the market reached the restored position",
-                {"desde": barrier.isoformat()},
+                {"since": barrier.isoformat()},
             )
 
         # The feed can repeat or deliver out of order an already processed candle
@@ -1852,7 +1852,7 @@ class TradingEngine:
         target = (
             f"{position.target_price:.2f}"
             if position.target_price is not None
-            else "sin objetivo"
+            else "no target"
         )
         self.notifier.enqueue(
             "info",

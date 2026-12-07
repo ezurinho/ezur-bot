@@ -117,7 +117,7 @@ class TrendStrategy(BaseStrategy):
         phases.append(
             Phase(
                 key="tide",
-                label="Marea",
+                label="Trend",
                 status="done",
                 ts=last.t,
                 detail=f"mean {params.trend} at {tide_value:.2f}",
@@ -126,7 +126,7 @@ class TrendStrategy(BaseStrategy):
         phases.append(
             Phase(
                 key="trigger",
-                label="Disparo",
+                label="Trigger",
                 status="active" if side else ("failed" if blocked else "pending"),
                 ts=last.t,
                 detail=(
@@ -143,7 +143,7 @@ class TrendStrategy(BaseStrategy):
             "fast": Metric(label=f"SMA({params.fast})", value=round(fast, 4), format="price"),
             "slow": Metric(label=f"SMA({params.slow})", value=round(slow, 4), format="price"),
             "trend": Metric(
-                label=f"Marea SMA({params.trend})", value=tide_value, format="price"
+                label=f"Trend SMA({params.trend})", value=tide_value, format="price"
             ),
             "atr": Metric(
                 label=f"ATR({params.atr_period})",
@@ -175,7 +175,7 @@ class TrendStrategy(BaseStrategy):
             Zone(
                 id=f"tide-{md.session.id}",
                 kind="line",
-                label=f"Marea {params.trend}",
+                label=f"Trend {params.trend}",
                 from_ts=last.t,
                 price_low=tide_value,
                 price_high=tide_value,

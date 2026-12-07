@@ -119,7 +119,7 @@ class ReferenceStrategy(BaseStrategy):
         phases.append(
             Phase(
                 key="trigger",
-                label="Disparo",
+                label="Trigger",
                 status="active" if (crossed_up or crossed_down) else "pending",
                 ts=bars[-1].t,
                 detail="cross" if (crossed_up or crossed_down) else "no cross",

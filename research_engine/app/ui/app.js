@@ -60,7 +60,7 @@ function vtag(v) {
   return `<span class="vtag ${esc(v)}"><span class="dot"></span>${esc(VERDICT_TAG[v] || v)}</span>`;
 }
 function fileTag(ok) {
-  return `<span class="vtag ${ok ? "APPROVED" : "REJECTED"}"><span class="dot"></span>${ok ? "Verificado" : "Falta"}</span>`;
+  return `<span class="vtag ${ok ? "APPROVED" : "REJECTED"}"><span class="dot"></span>${ok ? "Verified" : "Missing"}</span>`;
 }
 function pill(v) {
   return `<span class="pill ${esc(v)}"><span class="dot"></span>${esc(VERDICT_ES[v] || v)}</span>`;
@@ -316,16 +316,16 @@ function pipelineBar() {
   const n = pipelineCount();
   const pending = steps.filter(([, , st]) => st === "missing").map(([name]) => name);
   return `
-  <div class="segments" role="img" aria-label="${n.done} de ${steps.length} pasos hechos, ${n.fail} fallan, ${n.missing} pendientes">
+  <div class="segments" role="img" aria-label="${n.done} of ${steps.length} steps done, ${n.fail} failing, ${n.missing} pending">
     ${steps.map(([name, note, st]) => `<span class="seg ${st}" title="${esc(name)} · ${esc(note)}"></span>`).join("")}
   </div>
   <div class="seg-legend">
-    <span class="ok"><i></i>${n.done} hechos</span>
-    ${n.fail ? `<span class="bad"><i></i>${n.fail} fallan</span>` : ""}
-    ${n.partial ? `<span class="mid"><i></i>${n.partial} parcial</span>` : ""}
-    ${n.missing ? `<span class="none"><i></i>${n.missing} pendientes</span>` : ""}
+    <span class="ok"><i></i>${n.done} done</span>
+    ${n.fail ? `<span class="bad"><i></i>${n.fail} failing</span>` : ""}
+    ${n.partial ? `<span class="mid"><i></i>${n.partial} partial</span>` : ""}
+    ${n.missing ? `<span class="none"><i></i>${n.missing} pending</span>` : ""}
   </div>
-  <p class="foot-note">${pending.length ? `Faltan: ${pending.join(", ")}.` : "Pipeline completo."}</p>`;
+  <p class="foot-note">${pending.length ? `Missing: ${pending.join(", ")}.` : "Pipeline complete."}</p>`;
 }
 
 function runRow(r) {
@@ -914,7 +914,7 @@ function sensCard(v, canon) {
         </table>
         <p class="hint">Grouped by family, the DSR orders the time frames: 1d is the only one that approaches the threshold; everything of 5m remains at 0.000 because none of its variants exceeds the noise of its own search space.</p>
       </details>
-      <p class="hash-line"><span>${esc(v._file || "")}</span><span>${fint(v.inputs?.universe_size)} configuraciones</span></p>
+      <p class="hash-line"><span>${esc(v._file || "")}</span><span>${fint(v.inputs?.universe_size)} configurations</span></p>
     </div>
   </div>`;
 }
@@ -955,13 +955,13 @@ function cycleCard(v) {
     <header>
       <h3>Selection cycle</h3>
       ${empty ? `<span class="vtag INCONCLUSIVE"><span class="dot"></span>No data</span>`
-        : `<span class="vtag ${okCycle ? "APPROVED" : "REJECTED"}"><span class="dot"></span>${okCycle ? "Pasa" : "Rechazado"}</span>`}
+        : `<span class="vtag ${okCycle ? "APPROVED" : "REJECTED"}"><span class="dot"></span>${okCycle ? "Pass" : "Rejected"}</span>`}
     </header>
     <div class="card-body">
       <div class="grid-specs four">
-        <div><div class="k">Universo</div><div class="v">${fint(inp.universe_size)} configuraciones</div></div>
+        <div><div class="k">Universe</div><div class="v">${fint(inp.universe_size)} configurations</div></div>
         <div><div class="k">Sample</div><div class="v">${fint(inp.daily_observations)} days · ${fnum(inp.coverage_years, 1)} years</div></div>
-        <div><div class="k">Particiones CSCV</div><div class="v">${fint(pbo.n_splits)} · ${fint(pbo.blocks)} bloques</div></div>
+        <div><div class="k">CSCV partitions</div><div class="v">${fint(pbo.n_splits)} · ${fint(pbo.blocks)} blocks</div></div>
         <div><div class="k">Cycle</div><div class="v mono" style="font-size:11.5px">${esc(v.cycle_id || "—")}</div><div class="sub">${esc(String(v.generated_at || "").replace("T", " ").replace("Z", "").slice(0, 16))}</div></div>
       </div>
       <div class="chips-gates">
