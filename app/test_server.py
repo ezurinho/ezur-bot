@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import contextlib
 import http.client
+import io
 import json
+import sys
 import tempfile
 import threading
 import unittest
@@ -12,6 +15,22 @@ from types import SimpleNamespace
 from unittest import mock
 
 import app.server as server
+
+
+class BindGuardTest(unittest.TestCase):
+    def test_loopback_hosts_are_accepted(self):
+        for host in ("127.0.0.1", "localhost", "::1", "[::1]"):
+            self.assertTrue(server.is_loopback_host(host), host)
+
+    def test_wildcard_and_public_hosts_are_not_loopback(self):
+        for host in ("0.0.0.0", "192.168.1.10", "example.com", ""):
+            self.assertFalse(server.is_loopback_host(host), host)
+
+    def test_non_loopback_bind_requires_the_explicit_flag(self):
+        with mock.patch.object(sys, "argv", ["server", "--host", "0.0.0.0"]), \
+                contextlib.redirect_stderr(io.StringIO()), \
+                self.assertRaises(SystemExit):
+            server.main()
 
 
 class VersionAndUpgradeTest(unittest.TestCase):

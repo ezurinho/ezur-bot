@@ -111,6 +111,11 @@ MAX_BODY_BYTES = 1024 * 1024
 ALLOWED_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
 
+def is_loopback_host(host: str) -> bool:
+    """Return whether a bind address is local-only."""
+    return host.strip().strip("[]").lower() in ALLOWED_HOSTS
+
+
 def now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -728,8 +733,17 @@ def main() -> None:
                     version=f"Motor IA Registry {APP_VERSION}")
     ap.add_argument("--port", type=int, default=8787)
     ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--allow-remote", action="store_true",
+                    help="bind a non-loopback host (no authentication)")
     ap.add_argument("--db", type=Path, default=DB_DEFAULT)
     args = ap.parse_args()
+
+    if not is_loopback_host(args.host) and not args.allow_remote:
+        ap.error("--host must be loopback; pass --allow-remote to expose the "
+                 "unauthenticated dashboard")
+    if not is_loopback_host(args.host):
+        print("warning: the registry has no authentication and is bound to "
+              f"{args.host}", file=sys.stderr)
 
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
