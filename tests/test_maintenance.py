@@ -200,7 +200,7 @@ def test_diagnose_audita_las_tres_copias_del_libro(tmp_path):
     assert books["differences"] == {}
 
 
-def test_diagnose_señala_la_copia_que_se_desvió(tmp_path):
+def test_diagnose_points_at_the_copy_that_drifted(tmp_path):
     from datetime import datetime, timezone
 
     path = tmp_path / "terminal.db"

@@ -628,11 +628,11 @@ def main(argv: list[str] | None = None) -> int:
         artifacts = read_artifacts(ARTIFACTS_DIR)
         rows = ranking(artifacts, constant_gates(artifacts))
         if not rows:
-            print(f"sin artefactos en {ARTIFACTS_DIR}", flush=True)
+            print(f"no artifacts in {ARTIFACTS_DIR}", flush=True)
             return 0
         print(
-            f"{'familia':<16} {'marco':<5} {'specs':>5} {'mejor':>7} {'obstáculo':<16} "
-            f"{'margen':>7} mejor spec",
+            f"{'family':<16} {'frame':<5} {'specs':>5} {'best':>7} {'blocker':<16} "
+            f"{'margin':>7} best spec",
             flush=True,
         )
         ignored = constant_gates(artifacts)

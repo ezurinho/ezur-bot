@@ -33,7 +33,7 @@ const PAGE = {
   corridas: ["Corridas", "Append-only registration of backtests with their gates"],
   runner: ["Runner", "Deterministic artifacts: spec → result.json, no made up numbers"],
   log: ["Eventos", "Log auditable: se anexa, no se edita"],
-  proyecto: ["Proyecto", "Dataset, artefactos y contrato de la API"],
+  project: ["Project", "Dataset, artifacts and the API contract"],
 };
 
 /* ------------------------------------------------------------------ helpers */
@@ -194,7 +194,7 @@ function viewResumen() {
       ? `The ${gates.length} doors of the cycle pass.`
       : failing.length === gates.length
         ? `None of the ${gates.length} cycle gates pass.`
-        : `${failing.length} de ${gates.length} puertas fallan: ${failing.map(([k]) => GATE_LABEL[k] || k).join(", ")}.`;
+        : `${failing.length} of ${gates.length} gates fail: ${failing.map(([k]) => GATE_LABEL[k] || k).join(", ")}.`;
   const whyNote = failing.length && cycle.wfa_total_trades
     ? `Walk-forward: ${cycle.wfa_total_trades} trades OOS into ${cycle.wfa_folds} folds. No statistical power.`
     : "";
@@ -216,14 +216,14 @@ function viewResumen() {
   return `
   <section class="band ${esc(cycle.verdict || "INCONCLUSIVE")}">
     <div class="band-main">
-      <div class="kicker">Ciclo <b>${esc(cycle.id || "—")}</b>${esc(cycleName)}</div>
-      <div class="state"><span class="dot"></span>${esc(VERDICT_ES[cycle.verdict] || "SIN CICLO")}</div>
+      <div class="kicker">Cycle <b>${esc(cycle.id || "—")}</b>${esc(cycleName)}</div>
+      <div class="state"><span class="dot"></span>${esc(VERDICT_ES[cycle.verdict] || "NO CYCLE")}</div>
       <p class="why">${why}${whyNote ? `<span class="why-note">${esc(whyNote)}</span>` : ""}</p>
     </div>
     <dl class="band-stats">
       <div><dt class="k">Corridas</dt><dd class="v">${fint(d.runs.length)}</dd><dd class="n">${d.strategies.length} estrategias</dd></div>
       <div><dt class="k">Aprobadas</dt><dd class="v ${c.APPROVED ? "ok" : ""}">${fint(c.APPROVED)}</dd><dd class="n">de ${d.runs.length}</dd></div>
-      <div><dt class="k">Inconclusas</dt><dd class="v mid">${fint(c.INCONCLUSIVE)}</dd><dd class="n">sin potencia</dd></div>
+      <div><dt class="k">Inconclusive</dt><dd class="v mid">${fint(c.INCONCLUSIVE)}</dd><dd class="n">no power</dd></div>
       <div><dt class="k">Rechazadas</dt><dd class="v bad">${fint(c.REJECTED)}</dd><dd class="n">PF, coste o MDD</dd></div>
     </dl>
   </section>
@@ -243,7 +243,7 @@ function viewResumen() {
   <div class="section"><h2>Familias probadas</h2><span class="meta">${fint(d.project?.dataset?.rows)} barras 5m</span></div>
   <div class="card table-wrap">
     <table class="table">
-      <thead><tr><th>Familia</th><th class="tf">TF</th><th class="num">Corridas</th><th class="num">Mejor PF</th><th>Veredicto</th></tr></thead>
+      <thead><tr><th>Family</th><th class="tf">TF</th><th class="num">Runs</th><th class="num">Best PF</th><th>Verdict</th></tr></thead>
       <tbody>${fams.map(famRow).join("")}</tbody>
     </table>
   </div>
@@ -251,7 +251,7 @@ function viewResumen() {
   <div class="section"><h2>Últimas corridas</h2><a href="#/corridas" class="meta">Ver todas</a></div>
   <div class="card table-wrap">
     <table class="table">
-      <thead><tr><th>Corrida</th><th class="num">Trades</th><th class="num">PF neto</th><th class="num">t-stat</th><th>Veredicto</th></tr></thead>
+      <thead><tr><th>Run</th><th class="num">Trades</th><th class="num">Net PF</th><th class="num">t-stat</th><th>Verdict</th></tr></thead>
       <tbody>${rows.map(runRow).join("")}</tbody>
     </table>
   </div>`;
@@ -351,7 +351,7 @@ function viewEstrategias() {
     </tr>`;
   }).join("");
   return `<div class="card table-wrap"><table class="table">
-    <thead><tr><th>Estrategia</th><th>Clase</th><th class="num">Mejor PF</th><th>Veredicto</th></tr></thead>
+    <thead><tr><th>Strategy</th><th>Class</th><th class="num">Best PF</th><th>Verdict</th></tr></thead>
     <tbody>${rows}</tbody></table></div>`;
 }
 
@@ -376,7 +376,7 @@ function viewEstrategia(id) {
   </div>
   <div class="section"><h2>Corridas de esta estrategia</h2><span class="meta">${rs.length}</span></div>
   <div class="card table-wrap"><table class="table">
-    <thead><tr><th>Corrida</th><th class="tf">TF</th><th class="num">Trades</th><th class="num">PF neto · IC95%</th><th class="num tstat">t-stat</th><th>Veredicto</th></tr></thead>
+    <thead><tr><th>Run</th><th class="tf">TF</th><th class="num">Trades</th><th class="num">Net PF · CI95%</th><th class="num tstat">t-stat</th><th>Verdict</th></tr></thead>
     <tbody>${rs.map((r) => `<tr class="click" data-run="${esc(r.id)}">
       <td class="id"><span class="row-link">${esc(r.label)}</span></td><td class="mono faint tf">${esc(r.params.bar)}</td>
       <td class="num">${fint(r.metrics.n)}</td>
@@ -408,7 +408,7 @@ function viewCorridas() {
   return `
   <div class="toolbar">
     <select id="f-strategy" aria-label="Strategy"><option value="">Todas las estrategias</option>${opts}</select>
-    <select id="f-verdict" aria-label="Veredicto">
+    <select id="f-verdict" aria-label="Verdict">
       <option value="">Todos los veredictos</option>
       ${["APPROVED", "INCONCLUSIVE", "REJECTED"].map((v) => `<option value="${v}" ${f.verdict === v ? "selected" : ""}>${VERDICT_TAG[v]}</option>`).join("")}
     </select>
@@ -416,7 +416,7 @@ function viewCorridas() {
     <span class="count">${rs.length} de ${S.data.runs.length}</span>
   </div>
   <div class="card table-wrap"><table class="table">
-    <thead><tr><th>Corrida</th><th class="num">PF neto · IC95%</th><th class="num">t-stat</th><th class="num">MDD</th><th>Veredicto</th></tr></thead>
+    <thead><tr><th>Run</th><th class="num">Net PF · CI95%</th><th class="num">t-stat</th><th class="num">MDD</th><th>Verdict</th></tr></thead>
     <tbody>${rows || `<tr><td colspan="5" class="empty">No runs with that filter</td></tr>`}</tbody>
   </table></div>`;
 }
@@ -424,8 +424,8 @@ function viewCorridas() {
 function viewCorrida(id) {
   const r = S.data.runs.find((x) => x.id === id);
   if (!r) return `<div class="card empty-card">
-    <p class="k">Corrida no registrada</p>
-    <p class="muted">No existe ninguna corrida con id <b class="mono">${esc(id)}</b> en este registro.</p>
+    <p class="k">Run not registered</p>
+    <p class="muted">No run with id <b class="mono">${esc(id)}</b> exists in this registry.</p>
     <p><a class="btn small" href="#/corridas">Ver todas las corridas</a></p>
   </div>`;
   const s = strategyOf(r.strategy_id);
@@ -446,7 +446,7 @@ function viewCorrida(id) {
     ["R per year", `${fsigned(m.r_per_year, 2)} R`],
     ["Stop mediano", fpct(m.stop_frac_median, 2)],
     ["Expectativa", `${fsigned(m.exp_net_r, 3)} R`],
-    ["Con coste 2×", `${fsigned(m.exp_stress_r, 3)} R`],
+    ["With 2× cost", `${fsigned(m.exp_stress_r, 3)} R`],
   ].filter(([, v]) => v != null && v !== "—" && !/NaN|undefined/.test(v));
   return `
   <div class="detail-head">
@@ -462,7 +462,7 @@ function viewCorrida(id) {
   </div>
 
   <section class="card">
-    <header><h3>Resultado</h3><span class="meta">${esc(r.params.bar)} · ${fnum(r.costs?.rt_bps, 2)} pb RT</span></header>
+    <header><h3>Result</h3><span class="meta">${esc(r.params.bar)} · ${fnum(r.costs?.rt_bps, 2)} pb RT</span></header>
     ${gatesBlock(r.gates, ["pf_net", "pf_ci_low", "t_stat", "trades", "cost_stress_2x", "mdd_budget", "funding"])}
     <div class="extras">
       ${extras.map(([k, v]) => `<span><b>${esc(k)}</b> ${esc(v)}</span>`).join("")}
@@ -483,8 +483,8 @@ function viewCorrida(id) {
     <summary>Parámetros, costes y artefactos</summary>
     <div class="trio">
       <section><h4>Parámetros</h4><pre class="code">${esc(JSON.stringify(r.params, null, 2))}</pre></section>
-      <section><h4>Costes</h4><pre class="code">${esc(JSON.stringify(r.costs, null, 2))}</pre></section>
-      <section><h4>Artefactos</h4><pre class="code">${esc(JSON.stringify(r.artifacts, null, 2))}</pre></section>
+      <section><h4>Costs</h4><pre class="code">${esc(JSON.stringify(r.costs, null, 2))}</pre></section>
+      <section><h4>Artifacts</h4><pre class="code">${esc(JSON.stringify(r.artifacts, null, 2))}</pre></section>
     </div>
     ${r.notes ? `<p class="hint">${esc(r.notes)}</p>` : ""}
   </details>`;
@@ -510,7 +510,7 @@ function viewLog() {
       <div class="actor">${esc(e.actor)}</div>
       <div class="msg${e.message.length > 160 ? " clamp" : ""}"${e.message.length > 160 ? ` title="${esc(e.message)}"` : ""}>${esc(e.message)}</div>
     </div>`;
-    }).join("") : `<div class="empty">Sin eventos</div>`}
+    }).join("") : `<div class="empty">No events</div>`}
   </div>`;
 }
 
@@ -576,7 +576,7 @@ function viewProyecto() {
 
 function verdictSummary(rs) {
   const c = rs.reduce((a, r) => ({ ...a, [r.verdict]: (a[r.verdict] || 0) + 1 }), {});
-  return ["APPROVED", "INCONCLUSIVE", "REJECTED"].filter((v) => c[v]).map((v) => `${c[v]} ${VERDICT_TAG[v].toLowerCase()}`).join(" · ") || "sin corridas";
+  return ["APPROVED", "INCONCLUSIVE", "REJECTED"].filter((v) => c[v]).map((v) => `${c[v]} ${VERDICT_TAG[v].toLowerCase()}`).join(" · ") || "no runs";
 }
 
 /* -------------------------------------------------------------------- modal */
@@ -626,9 +626,9 @@ function newRunModal() {
   },
   "artifacts": { "data_hash": "…", "seed": 7 }
 }`;
-  modal(`<h3 id="modal-title">Registrar corrida</h3>
+  modal(`<h3 id="modal-title">Register run</h3>
     <p class="hint">Pega el JSON que produce el runner. El servidor recalcula puertas y veredicto; no se aceptan métricas sin IC.</p>
-    <textarea class="code" id="m-json" spellcheck="false" aria-label="JSON de la corrida">${esc(tpl)}</textarea>
+    <textarea class="code" id="m-json" spellcheck="false" aria-label="Run JSON">${esc(tpl)}</textarea>
     <div class="row"><span class="muted" id="m-msg"></span><span class="spacer"></span><button class="btn ghost" id="m-cancel">Cancelar</button><button class="btn primary" id="m-send">Registrar</button></div>`);
   $("#m-cancel").onclick = closeModal;
   $("#m-send").onclick = async () => {
@@ -641,7 +641,7 @@ function newRunModal() {
       const out = await res.json();
       if (!res.ok) { msg.textContent = out.error || `HTTP ${res.status}`; msg.className = "bad"; return; }
       closeModal();
-      banner(`Corrida ${out.id} registrada · ${VERDICT_TAG[out.verdict]}${out.reason ? ` (${out.reason})` : ""}`, out.verdict === "REJECTED" ? "bad" : out.verdict === "INCONCLUSIVE" ? "mid" : "ok");
+      banner(`Run ${out.id} registered · ${VERDICT_TAG[out.verdict]}${out.reason ? ` (${out.reason})` : ""}`, out.verdict === "REJECTED" ? "bad" : out.verdict === "INCONCLUSIVE" ? "mid" : "ok");
       await refresh();
       route();
     } catch (e) { msg.textContent = e.message; msg.className = "bad"; }
@@ -716,7 +716,7 @@ function runGateChip(key, label, g) {
   if (!g) return "";
   const unknown = g.pass === null || g.pass === undefined;
   const cls = unknown ? "unk" : g.pass ? "pass" : "fail";
-  const aria = unknown ? "sin dato" : g.pass ? "pasa" : "falla";
+  const aria = unknown ? "no data" : g.pass ? "passes" : "fails";
   const val = runGateValue(key, g);
   const lim = runGateLimit(key, g);
   return `<div class="gchip ${cls}" role="group" aria-label="${esc(label)}: ${aria}" title="${esc(`${label} · ${aria}`)}"><i></i><b>${esc(label)}</b><span class="num">${esc(val)}</span>${lim ? `<em>${lim}</em>` : ""}</div>`;
@@ -828,7 +828,7 @@ function verifyCard(v) {
       const a = r.alpha_annual;
       const ci = r.alpha_ci95 || [null, null];
       const vmRow = r.vol_matched || {};
-      const vTag = { bate: "bate", indistinguible: "sin concluir", pierde: "pierde" }[r.alpha_verdict] || "—";
+      const vTag = { beats: "beats", indistinguishable: "inconclusive", loses: "loses" }[r.alpha_verdict] || "—";
       return `
     <tr>
       <td class="mono nowrap" title="${esc(r.id)}">${esc(r.id.split(/-v[\d.]+-/).pop())}</td>
@@ -842,7 +842,7 @@ function verifyCard(v) {
   <div class="card runner-card verify-card">
     <div class="card-head">
       <div><h3>Registro verificado</h3><div class="meta">Cada corrida se reconstruye desde sus <span class="mono">params</span> y se re-ejecuta en el motor</div></div>
-      <span class="pill ${ok ? "ok" : "bad"}">${ok ? `${v.checked}/${v.checked} reproducen` : `${v.failures} sin reproducir`}</span>
+      <span class="pill ${ok ? "ok" : "bad"}">${ok ? `${v.checked}/${v.checked} reproduce` : `${v.failures} not reproduced`}</span>
     </div>
     <div class="card-body">
       <div class="grid-specs four">
@@ -852,25 +852,25 @@ function verifyCard(v) {
         <div><div class="k">Tolerancia</div><div class="v" style="font-size:11.5px">n exacto · PF ±0,0015</div></div>
       </div>
       <p class="hint">Motor y registro son independientes: el primero ejecuta, el segundo almacena. Si un número registrado no sale de re-ejecutar sus propios parámetros, el registro no vale como fuente de verdad.</p>
-      <details class="disc"><summary>Corrida por corrida</summary>
+      <details class="disc"><summary>Run by run</summary>
         <table class="table split">
-          <thead><tr><th>Config</th><th class="num">Trades</th><th class="num">PF neto</th><th>Resultado</th></tr></thead>
+          <thead><tr><th>Config</th><th class="num">Trades</th><th class="num">Net PF</th><th>Result</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
       </details>
       ${bench.bate != null ? `<div class="bench-line">
         <span>Alpha vs comprar y mantener</span>
-        <b>${fint(bench.bate)} baten</b><i>·</i><b>${fint(bench.indistinguible)} sin concluir</b><i>·</i><b class="neg">${fint(bench.pierde)} pierden</b>
-        <em>a igual riesgo: ${fint(vm.bate)} / ${fint(vm.indistinguible)} / ${fint(vm.pierde)}</em>
+        <b>${fint(bench.beats)} beat</b><i>·</i><b>${fint(bench.indistinguishable)} inconclusive</b><i>·</i><b class="neg">${fint(bench.loses)} lose</b>
+        <em>a igual riesgo: ${fint(vm.beats)} / ${fint(vm.indistinguishable)} / ${fint(vm.loses)}</em>
       </div>` : ""}
       <details class="disc"><summary>Alpha por configuración</summary>
         <table class="table split">
-          <thead><tr><th>Config</th><th class="num"><span class="lc">α</span> anual</th><th class="num col-aux">IC95 %</th><th class="num"><span class="lc">α</span> igual</th><th>Veredicto</th></tr></thead>
+          <thead><tr><th>Config</th><th class="num"><span class="lc">α</span> annual</th><th class="num col-aux">CI95 %</th><th class="num"><span class="lc">α</span> matched</th><th>Verdict</th></tr></thead>
           <tbody>${bRows}</tbody>
         </table>
         <p class="hint">El tramo comparado es el fuera de muestra (60–80% del intervalo). <b>α igualado</b> escala los retornos diarios de la estrategia por σ(B&H)/σ(estrategia): responde a si la regla bate al activo <em>al mismo riesgo</em>, no con el tamaño de posición que impone el 0,5% por operación. La medición está anexada al registro como evento <span class="mono">audit</span> por corrida, no reescrita en la fila original.</p>
       </details>
-      <p class="hash-line"><span>datos ${esc(v.data_hash || "")}</span><span>${esc(v._file || "")}</span><span>${esc(v._mtime || "")}</span></p>
+      <p class="hash-line"><span>data ${esc(v.data_hash || "")}</span><span>${esc(v._file || "")}</span><span>${esc(v._mtime || "")}</span></p>
     </div>
   </div>`;
 }
@@ -960,9 +960,9 @@ function cycleCard(v) {
     <div class="card-body">
       <div class="grid-specs four">
         <div><div class="k">Universo</div><div class="v">${fint(inp.universe_size)} configuraciones</div></div>
-        <div><div class="k">Muestra</div><div class="v">${fint(inp.daily_observations)} días · ${fnum(inp.coverage_years, 1)} años</div></div>
+        <div><div class="k">Sample</div><div class="v">${fint(inp.daily_observations)} días · ${fnum(inp.coverage_years, 1)} años</div></div>
         <div><div class="k">Particiones CSCV</div><div class="v">${fint(pbo.n_splits)} · ${fint(pbo.blocks)} bloques</div></div>
-        <div><div class="k">Ciclo</div><div class="v mono" style="font-size:11.5px">${esc(v.cycle_id || "—")}</div><div class="sub">${esc(String(v.generated_at || "").replace("T", " ").replace("Z", "").slice(0, 16))}</div></div>
+        <div><div class="k">Cycle</div><div class="v mono" style="font-size:11.5px">${esc(v.cycle_id || "—")}</div><div class="sub">${esc(String(v.generated_at || "").replace("T", " ").replace("Z", "").slice(0, 16))}</div></div>
       </div>
       <div class="chips-gates">
         ${chip("PBO", fnum(pbo.pbo, 3), "≤ 0,20", pbo.pbo != null && pbo.pbo <= 0.2)}
@@ -973,7 +973,7 @@ function cycleCard(v) {
       ${crossCheck(pbo, v.cpcv, dsr, v.psr)}
       <div class="grid-specs">
         <div><div class="k">Sharpe anual vs SR₀</div><div class="v mono">${fnum(dsr.sharpe_annual, 2)} vs ${fnum(dsr.sr0_annual, 2)}</div><div class="sub">${fint(dsr.trials)} trials · ${esc(dsr.source || "")}</div></div>
-        <div><div class="k">WFA fuera de muestra</div><div class="v mono">${fint(w.total_oos_trades)} trades · PF ${fnum(w.oos_pf_aggregate, 3)}</div><div class="sub">${fint(w.evaluated_folds)} folds evaluados de ${fint(w.folds_requested)}</div></div>
+        <div><div class="k">WFA out of sample</div><div class="v mono">${fint(w.total_oos_trades)} trades · PF ${fnum(w.oos_pf_aggregate, 3)}</div><div class="sub">${fint(w.evaluated_folds)} folds evaluados de ${fint(w.folds_requested)}</div></div>
         <div><div class="k">Config ganadora</div><div class="v mono">${esc(v.dsr_config || "—")}</div><div class="sub">mejor Sharpe del universo</div></div>
         <div><div class="k">Artefacto</div><div class="v mono hash" title="${esc(v._file || "")}">${esc((v._file || "").split("/").pop())}</div><div class="sub">${fint(v._bytes)} B · specs ${esc((inp.specs_hash || "").slice(7, 15))}</div></div>
       </div>
@@ -1022,8 +1022,8 @@ function regimeBlock(reg) {
       <span class="k">Régimen de mercado al entrar</span>
       <span class="reg-flag ${reg.concentrated ? "bad" : (allLose ? "bad" : "ok")}">${allLose ? "sin edge en ningún tramo" : reg.concentrated ? `concentrado: pierde en ${esc(Object.values(reg.losing_buckets || {}).flat().join(", "))}` : "the edge appears in all sections"}</span>
     </div>
-    ${axis("Volatilidad ATR/close", reg.volatility)}
-    ${axis("Tendencia 20 barras", reg.trend)}
+    ${axis("ATR/close volatility", reg.volatility)}
+    ${axis("20-bar trend", reg.trend)}
   </div>`;
 }
 
@@ -1064,12 +1064,12 @@ function viewRunner() {
   const results = S.results.results || [];
   const specs = S.results.specs || [];
   if (!results.length) {
-    return `<div class="card"><header><h3>Sin resultados</h3><span class="mono faint" style="font-size:11px">${specs.length} specs</span></header><div class="card-body">
+    return `<div class="card"><header><h3>No results</h3><span class="mono faint" style="font-size:11px">${specs.length} specs</span></header><div class="card-body">
       <p class="prose">Hay ${specs.length} specs declaradas y ningún <code>result.json</code>. El runner es la única vía legítima para producir métricas.</p>
       <pre class="code">python runner/run_strategy.py --spec runner/specs/&lt;spec&gt;.json</pre></div></div>`;
   }
   return `
-    <div class="section"><h2>Resultados del runner</h2><span class="meta">${results.length} artefactos · ${specs.length} specs declaradas</span></div>
+    <div class="section"><h2>Runner results</h2><span class="meta">${results.length} artifacts · ${specs.length} specs declared</span></div>
     ${cycleCard(S.results.validation)}
     ${verifyCard(S.results.verification)}
     ${sensCard(S.results.sensitivity, S.results.validation)}

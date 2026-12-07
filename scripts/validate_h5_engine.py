@@ -254,15 +254,15 @@ def main() -> int:
                  "funding": 856.8, "neto": 6086.46}
 
     runs = {
-        "A · convenciones de H5 (persistente, ffill, 90 estricto)": dict(
+        "A · H5 conventions (persistent, ffill, strict 90)": dict(
             persistent=True, ffill=True, strict=True),
-        "B · A con episodio semanal forzado": dict(
+        "B · A with a forced weekly episode": dict(
             persistent=False, ffill=True, strict=True),
-        "C · A sin ffill (deslistado al último precio)": dict(
+        "C · A without ffill (delisted at the last price)": dict(
             persistent=True, ffill=False, strict=True),
-        "D · A con señal de 60 días mínimos": dict(
+        "D · A with a minimum 60-day signal": dict(
             persistent=True, ffill=True, strict=False),
-        "E · mi motor sobre los majors (semanal, sin ffill, 60 mín.)": dict(
+        "E · my engine on the majors (weekly, no ffill, min 60)": dict(
             persistent=False, ffill=False, strict=False),
     }
     results = {"publicado": published}
@@ -271,7 +271,7 @@ def main() -> int:
         print(f"\n{label}")
         print(json.dumps(results[label], ensure_ascii=False))
 
-    control_ok, mismatches = check_control(results["A · convenciones de H5 (persistente, ffill, 90 estricto)"])
+    control_ok, mismatches = check_control(results["A · H5 conventions (persistent, ffill, strict 90)"])
     print(f"\nCONTROL H5 a 6 pb: {'PASA' if control_ok else 'FALLA'}"
           + ("" if control_ok else " · " + "; ".join(mismatches)))
 

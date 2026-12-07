@@ -437,7 +437,7 @@ def test_el_cli_cycle_fallido_devuelve_1(tmp_path, capsys, monkeypatch):
     assert "cycle failed" in capsys.readouterr().out
 
 
-def test_el_cli_rank_sin_artefactos(tmp_path, capsys, monkeypatch):
+def test_cli_rank_without_artifacts(tmp_path, capsys, monkeypatch):
     from server import vault
 
     home = _home(tmp_path)
@@ -446,7 +446,7 @@ def test_el_cli_rank_sin_artefactos(tmp_path, capsys, monkeypatch):
     code = research.main(["--home", str(home), "--rank"])
 
     assert code == 0
-    assert "sin artefactos" in capsys.readouterr().out
+    assert "no artifacts" in capsys.readouterr().out
 
 
 def test_el_cli_vault_lint_informa(tmp_path, capsys, monkeypatch):

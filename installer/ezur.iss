@@ -53,9 +53,9 @@ Name: "{group}\Desinstalar {#AppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#AppExe}"; Description: "Abrir {#AppName}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExe}"; Description: "Open {#AppName}"; Flags: nowait postinstall skipifsilent
 
-; Sin [UninstallDelete]: desinstalar quita el programa, no el historial. La base
-; de datos (`data\terminal.db`) y la configuración son del usuario y se quedan
-; donde están, así que volver a instalar retoma el estado anterior. Para
-; borrarlo todo hay que eliminar la carpeta a mano.
+; No [UninstallDelete]: uninstalling removes the program, not the history. The
+; database (`data\terminal.db`) and the settings belong to the user and stay
+; where they are, so reinstalling resumes the previous state. To remove
+; everything, delete the folder by hand.

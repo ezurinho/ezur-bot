@@ -253,7 +253,7 @@ def test_el_pf_sin_las_imposibles_no_hereda_sus_ganancias():
     assert info["pf_without"] == 1.5
 
 
-def test_el_informe_enseña_exposicion_libro_roto_y_puerta():
+def test_report_shows_broken_book_exposure_and_gate():
     text = paper.render(
         SUMMARY,
         25_000.0,
@@ -292,7 +292,7 @@ def test_la_puerta_promovida_lo_dice():
     assert "door: promoted · full risk" in text
 
 
-def test_el_perfil_sin_puerta_no_enseña_estado(tmp_path):
+def test_profile_without_gate_shows_no_state(tmp_path):
     profile = tmp_path / "perfil"
     profile.mkdir()
     (profile / "config.json").write_text(

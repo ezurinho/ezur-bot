@@ -19,7 +19,7 @@ def test_parse_version_rechaza_lo_que_no_es_version():
         update.parse_version("")
 
 
-def test_is_newer_compara_números_y_no_texto():
+def test_is_newer_compares_numbers_not_text():
     # The classic bug: "0.10.0" < "0.9.0" if compared as a string.
     assert update.is_newer("0.10.0", "0.9.0") is True
     assert update.is_newer("0.9.0", "0.10.0") is False
@@ -43,7 +43,7 @@ def test_manifest_entiende_release_de_github_y_manifiesto_propio():
     assert propio == {"version": "0.4.1", "url": "https://x/setup.exe", "notes": "arreglos"}
 
 
-def test_check_marca_disponible_solo_si_es_más_nueva():
+def test_check_marks_available_only_when_newer():
     payload = {"tag_name": "v0.2.0", "html_url": "https://x/release"}
     result = update.check("u", "0.1.0", fetch=lambda url, timeout: payload)
     assert result["available"] is True
@@ -65,7 +65,7 @@ def test_check_sin_red_devuelve_error_y_no_lanza():
     assert "no route to host" in result["error"]
 
 
-def test_check_con_manifiesto_sin_versión_es_error_no_una_actualización():
+def test_check_with_manifest_without_version_is_error_not_update():
     result = update.check("u", "0.1.0", fetch=lambda url, timeout: {"url": "https://x"})
     assert result["available"] is False
     assert result["error"] is not None

@@ -196,11 +196,11 @@ def cost_metrics(
 ) -> dict[str, Any]:
     """Cost in R with the real risk of each operation.
 
-    `cost_per_trade_r` is the **weighted** (`fees totales / riesgo total`),
+    `cost_per_trade_r` is the **weighted** (`total fees / total risk`),
     comparable with the nominal (`fees / operaciones / presupuesto`). The **simple**
-    (`media de fees/riesgo por operación`) is kept separately as a distribution
+    (`average fees/risk per trade`) is kept separately as a distribution
     (median, p90, p99, tail >1R), not as approval metric: mix the
-    average per operation with a weighted nominal gives a misleading factor."""
+    average per trade with a weighted nominal gives a misleading factor."""
     empty = {
         "trades": 0,
         "avg_risk_per_trade": None,

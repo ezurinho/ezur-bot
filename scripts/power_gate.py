@@ -13,7 +13,7 @@ The formula is that of the one-sided t test with correction for non-normality
 with SR at the native frequency of the episode. With SR* = 0 and normal returns
 reduces to `(z_α + z_β)² / SR²`; the fat tail term only raises `n`.
 
-In laboratory units: `SR = esperanza / desviación` of the P&L per episode.
+In laboratory units: `SR = expectation / deviation` of the P&L per episode.
 The minimum expectation is 40 bp of the notional (plan convention) and the deviation
 comes out of the family's own P&L or, as an upper bound for a carry
 market-neutral, of the weekly dispersion of the opportunity.

@@ -60,8 +60,8 @@ An LLM can write the specification of a strategy and reason about results. You *
 **Fix (V4):** Three-layer contract with verifiable artifacts.
 
 ```
-[IA]  strategy_spec.yml  ──►  [RUNNER determinista]  ──►  result.json  ──►  [IA] auditoría
-      (hipótesis, reglas,          (backtest, CSCV,          (métricas,           (veredicto con
+[IA] strategy_spec.yml ──► [Deterministic RUNNER] ──► result.json ──► [IA] audit
+      (hypotheses, rules, (backtest, CSCV, (metrics, (verdict with
        params, costes,              DSR, bootstrap,           equity, trades,      evidencia citada
        requisitos de datos)         WFA, stress)              hashes)              por campo)
 ```
@@ -365,16 +365,16 @@ Any 1–2% stops are executed well below the level in these episodes; The engine
 0. SPEC         → YAML validado contra JSON Schema (params tipados, sin texto libre)
 1. DATOS        → descarga + checksum + chequeos de integridad + hash + cobertura
 2. COSTE        → coste_R = (2·fee + spread + impacto) / d_stop  +  funding_R
-3. BACKTEST     → 1 posición, closed-bar, fill t+1, stop-first, gap al open
-4. SELECCIÓN    → CSCV/PBO con S=16 y registro de TODOS los trials
-5. DEFLACIÓN    → DSR con N independiente (o N̂ por correlación media) + haircut HLZ
-6. ROBUSTEZ     → perturbación ±10/20% (plateau), stress de costes 1,5×/2× hasta break-even
-7. MONTE CARLO  → stationary bootstrap (bloques), 10.000 réplicas, MDD y tiempo bajo el agua
-8. RÉGIMEN      → segmentos ex-ante con cuantiles expansivos (nunca sobre todo el histórico)
+3. BACKTEST → 1 position, closed-bar, fill t+1, stop-first, gap at open
+4. SELECTION → CSCV/PBO with S=16 and registration of ALL trials
+5. DEFLATION → DSR with independent N (or N̂ by mean correlation) + haircut HLZ
+6. ROBUSTNESS → disturbance ±10/20% (plateau), cost stress 1.5×/2× until break-even
+7. MONTE CARLO → stationary bootstrap (blocks), 10,000 replicates, MDD and time underwater
+8. REGIME → ex-ante segments with expansive quantiles (never especially the historical one)
 9. WFA          → folds con ≥30 trades; si no se alcanza, el veredicto es INCONCLUSIVE
 10. BENCHMARK   → BTC B&H + alpha con IC; sin benchmark no hay veredicto
-11. DRY-RUN     → 30 días smoke test + test de distribuciones de slippage + IC del PF
-12. LIVE        → off por defecto, tamaño canario, kill-switch, decisión humana
+11. DRY-RUN → 30 days smoke test + slippage distribution test + PF IC
+12. LIVE → off by default, canary size, kill-switch, human decision
 ```
 
 **Approval gates (all mandatory, none replaceable with another):**
@@ -421,8 +421,8 @@ The **UNFINISHED** category is the most important novelty compared to V3: it all
 **Coste en R**
 
 ```
-c_rt   = 2·(fee + half_spread + impact)          [fracción del nocional]
-cost_R = c_rt / d_stop,  d_stop = k·ATR_t / P_t   [fracción del precio]
+c_rt = 2·(fee + half_spread + impact) [fraction of the notional]
+cost_R = c_rt / d_stop, d_stop = k·ATR_t / P_t [price fraction]
 ```
 
 **Funding en R**
@@ -442,7 +442,7 @@ crecimiento ≈ c(2−c)·μ²/(2σ²) ;  volatilidad ≈ c·σ
 
 ```
 SR_diario = mean(r_d)/std(r_d) ;  SR_anual = SR_diario·√365  (solo bajo iid)
-t = SR_anual·√T_años
+t = SR_annual ·√T_years
 hurdle HLZ: SR > 3/√T
 ```
 
@@ -456,7 +456,7 @@ DSR = Φ( (SR − SR₀)·√(T−1) / √(1 − γ₃·SR + ((γ₄−1)/4)·SR
 **MinBTL** (Bailey et al., *Notices AMS* 2014)
 
 ```
-MinBTL ≈ 2·ln(N) / E[max SR]²   [años]
+MinBTL ≈ 2·ln(N) / E[max SR]² [years]
 ```
 
 **PBO/CSCV** (Bailey et al. 2016): split the series into S blocks; for each combination of S/2 blocks as IS, choose the best IS config, calculate its normalized OOS range ω and the logit λ = ln(ω/(1−ω)); PBO = P(λ < 0).
@@ -654,7 +654,7 @@ compares against what is stored. Does not read `runner/out/` or the cycle artifa
 data and engine, which is what makes the check meaningful.
 
 ```
-19/19 corridas reproducen al dígito   (n exacto · PF/MDD/t ±0,0015)
+19/19 runs reproduce the digit (exact n · PF/MDD/t ±0.0015)
 ```
 
 | Familia | Corridas | PF neto observado |
@@ -792,7 +792,7 @@ meaning. Now the endpoint rejects unknown fields, validates `type` against
 
 ```
 kind mal escrito -> 400 campos desconocidos: ['kind']; se espera 'type', no 'kind'
-type inválido    -> 400 type inválido: 'kind'
+invalid type -> 400 invalid type: 'kind'
 run sin run_id   -> 400 un evento de tipo 'run' necesita run_id
 audit correcto   -> 201 {"id": 28, "type": "audit"}
 ```
@@ -806,7 +806,7 @@ The gate remains as a single command, with exit code for CI:
 $ python runner/verify_all.py
   ok   sintaxis  9 py · 1 js
   ok   tests     49 tests, 1.964s OK
-  ok   registro  19/19 corridas reproducen al dígito
+  ok record 19/19 runs play to the digit
   ok   puertas   3 artefactos · 36 puertas evaluadas
   ok   ciclo     CYCLE-2026-11-selection · data 80d6a6014eb92b23 · PBO 0.2381 · DSR 0.7917
 
@@ -1008,7 +1008,7 @@ day unreliable and does not use it. A broken estimator should fail out loud, not
 | Zarattini, Pagani & Barbon, *Catching Crypto Trends* (SSRN 5209907, 2025) | Donchian ensemble: Sharpe 1,58, Sortino 2,03, alpha 10,8%, costes excluidos en Tabla 1 | https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5209907 |
 | Knowledge-Based Systems, vol. 305 (2024) | CPCV supera a walk-forward y K-fold en PBO y DSR; WFA falla en prevenir falsos descubrimientos | https://dl.acm.org/doi/10.1016/j.knosys.2024.112477 |
 | *Plateaus, Peaks, and the PBO* (2025) | Over 9,000 optimizations: plateau geometry is weak diagnostic; simple PSR is the best single diagnosis; uncalibrated fixed robustness thresholds | https://plateau.marketmaker.cc/paper.pdf |
-| Bailey & López de Prado, *The Deflated Sharpe Ratio* | DSR corrects for selection under multiple tests and non-normality; PSR base | https://www.davidhbailey.com/dhbpapers/deflated-sharpe.pdf |
+| Bailey & López de Prado, *The Deflated Sharpe Ratio* | DSR corrects for selection under multiple tests and non-normality; base PSR | https://www.davidhbailey.com/dhbpapers/deflated-sharpe.pdf |
 | Bailey, Borwein, López de Prado & Zhu, *The Probability of Backtest Overfitting* | Formal definition of PBO and CSCV | https://www.davidhbailey.com/dhbpapers/backtest-prob.pdf |
 | Schmeling, Schrimpf & Todorov, *Crypto Carry* (BIS WP 1087) | Perpetual carry: high returns with very negative skew; basis of long spot/short perp trade | https://www.bis.org/publications/working-paper-1087-crypto-carry.pdf |
 | *Cryptocurrency as an Investable Asset Class* (arXiv 2510.14435, 2026) | Crypto carry compressed strongly since 2024 | https://arxiv.org/abs/2510.14435 |

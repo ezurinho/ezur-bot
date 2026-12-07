@@ -44,10 +44,10 @@ name: btc_donchian_breakout_h4
 version: 1.0.0
 family: trend            # trend | breakout | orb | mean_reversion | regime
 hypothesis: >
-  El flujo de órdenes institucional en BTC se ejecuta con participación
-  (metaórdenes fragmentadas), lo que genera autocorrelación de retornos a
-  horizontes de horas-días. Un canal de Donchian captura esa persistencia
-  con reglas causales y bajo coste de rotación.
+  Institutional order flow in BTC is executed with participation
+  (fragmented metaorders), which generates autocorrelation of returns to
+  hour-day horizons. A Donchian channel captures that persistence
+  with causal rules and low rotation cost.
 instrument: BTCUSDT_PERP  # BTCUSDT_PERP | BTCUSDT_SPOT
 timeframe_signal: 4h
 timeframe_context: 1d
@@ -96,8 +96,8 @@ expected:
   cost_R_per_trade: 0.05
   capacity_usd: 250000
 failure_modes:
-  - "régimen de baja volatilidad prolongado: el canal no se rompe y el sistema no opera"
-  - "gap de liquidación: el stop se ejecuta muy por debajo del nivel"
+  - "prolonged low volatility regime: the channel does not break and the system does not operate"
+  - "liquidation gap: the stop is executed well below the level"
   - "funding persistentemente positivo: sesgo contra shorts"
 ```
 
@@ -121,7 +121,7 @@ failure_modes:
     "plateau": {"pass": true, "evidence": "result.json#/robustness/perturbation"},
     "benchmark_alpha": {"value": 0.0, "ci95": [0.0, 0.0], "pass": true, "evidence": "result.json#/benchmark/alpha"}
   },
-  "reasoning": "Una frase por puerta fallada, con el número y el umbral.",
+  "reasoning": "One sentence per failed door, with the number and threshold.",
   "residual_risks": ["..."],
   "artifacts": {
     "spec_hash": "sha256:...",
@@ -171,8 +171,8 @@ Before writing a spec, check and declare:
 **Normalized cost (the metric that decides if the strategy is viable):**
 
 ```
-c_rt   = 2·(fee + half_spread + impact)      # fracción del nocional
-cost_R = c_rt / d_stop                        # d_stop = k·ATR/P en fracción
+c_rt = 2·(fee + half_spread + impact) # fraction of the notional
+cost_R = c_rt / d_stop # d_stop = k·ATR/P in fraction
 funding_R = side · Σ f_i / d_stop
 ```
 
@@ -355,19 +355,19 @@ No escribas ni sugieras:
 ## 11. TECHNICAL DELIVERY SHEET (RENDER)
 
 ```text
-[ID] BTC-QUANT-2026-0007 · [NOMBRE] btc_donchian_breakout_h4 · [VERSIÓN] v1.0.0
+[ID] BTC-QUANT-2026-0007 · [NAME] btc_donchian_breakout_h4 · [VERSION] v1.0.0
 [HASH] spec:ab12 data:cd34 code:ef56 seed:7
 
-1. HIPÓTESIS
-   Mecanismo, quién paga y por qué persiste. Una predicción falsable.
+1. HYPOTHESIS
+   Mechanism, who pays and why it persists. A falsifiable prediction.
 
 2. REGLAS
    Entrada:  close[t] > max(high[t-N..t-1])  (N=48, 4h)
    Salida:   stop 2,0×ATR(14) | target 4R | time stop 20 barras
-   Filtros:  ninguno (parsimonia) — justificar si se añaden
+   Filters: none (parsimony) — justify if added
 
 3. RIESGO
-   Sizing: vol target 20% anual | Kelly c=0,25 | leverage máx 2×
+   Sizing: vol target 20% annual | Kelly c=0.25 | max leverage 2×
    MDD presupuestado: 25% | kill-switch: −8% semanal
 
 4. DATOS Y COSTES
@@ -376,14 +376,14 @@ No escribas ni sugieras:
 
 5. RESULTADOS  (solo de result.json, con rutas)
    IS:  PF 1,88 | MDD −4,6% | Sharpe 0,61 | n 58
-   OOS: [DATA_UNAVAILABLE] si no se ejecutó
+   OOS: [DATA_UNAVAILABLE] if not executed
    PBO 0,50 · DSR 0,58 · MinBTL 11,2a vs 6,8a · WFA 11 trades OOS
 
 6. VEREDICTO
-   REJECTED — PBO y potencia. Justificación numérica por puerta.
+   REJECTED — PBO and power. Numerical justification per door.
 
 7. RIESGOS RESIDUALES
-   Qué condiciones romperían la estrategia y qué la haría aprobable.
+   What conditions would break the strategy and what would make it passable.
 ```
 
 ---
