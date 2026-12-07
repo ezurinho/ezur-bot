@@ -188,10 +188,10 @@ def compute_gates(metrics: dict, costs: dict, max_mdd: float = 0.25, extra: dict
         "trades": g(int(metrics["n"]), 300, ">=", int(metrics["n"]) >= 300),
         "cost_stress_2x": g(metrics["pf_stress"], 1.0, ">", metrics["pf_stress"] > 1.0),
         "mdd_budget": g(metrics["mdd"], max_mdd, ">=", metrics["mdd"] >= -max_mdd),
-        "funding": g("included" if costs.get("funding") else "n/a (intradía)",
+        "funding": g("included" if costs.get("funding") else "n/a (intraday)",
                      "required", "=", True),
     }
-    # Puertas que solo puede evaluar el runner (fuente: su result.json).
+    # Gates only the runner can evaluate (source: its result.json).
     if extra:
         if extra.get("alpha_annual") is not None:
             gates["benchmark_alpha"] = g(round(float(extra["alpha_annual"]), 4), 0.0, ">",
@@ -213,19 +213,19 @@ def compute_gates(metrics: dict, costs: dict, max_mdd: float = 0.25, extra: dict
 
 def verdict_for(metrics: dict, gates: dict) -> tuple[str, str]:
     if metrics["pf_net"] <= 1.0 or not gates["cost_stress_2x"]["pass"] or not gates["mdd_budget"]["pass"]:
-        return "REJECTED", "PF neto, stress de costes o MDD fuera de presupuesto"
+        return "REJECTED", "Net PF, cost stress or MDD out of budget"
     if gates.get("pbo", {}).get("pass") is False:
-        return "REJECTED", "PBO fuera de umbral: la selección no distingue la señal del ruido"
+        return "REJECTED", "PBO out of threshold: selection does not distinguish signal from noise"
     if gates.get("dsr", {}).get("pass") is False:
-        return "REJECTED", "DSR fuera de umbral: el Sharpe no sobrevive al ajuste por múltiples pruebas"
+        return "REJECTED", "DSR out of threshold: Sharpe does not survive adjustment by multiple tests"
     if gates.get("benchmark_alpha", {}).get("pass") is False:
-        return "REJECTED", "alpha nulo o negativo frente a buy & hold"
+        return "REJECTED", "null or negative alpha vs buy & hold"
     if gates.get("plateau", {}).get("pass") is False:
-        return "REJECTED", "rendimiento concentrado en un pico aislado de parámetros"
+        return "REJECTED", "performance concentrated in an isolated peak of parameters"
     if not (gates["trades"]["pass"] and gates["t_stat"]["pass"] and gates["pf_ci_low"]["pass"]):
-        return "INCONCLUSIVE", "sin potencia estadística (trades, t-stat o IC del PF)"
+        return "INCONCLUSIVE", "without statistical power (trades, t-stat or PF CI)"
     if gates.get("wfa", {}).get("pass") is False:
-        return "INCONCLUSIVE", "sin potencia estadística por fold en el walk-forward"
+        return "INCONCLUSIVE", "no statistical power due to folding in the walk-forward"
     return "APPROVED", ""
 
 
@@ -427,7 +427,7 @@ class Handler(BaseHTTPRequestHandler):
         return out
 
     def runner_results(self) -> dict:
-        """Deterministic runner artefacts (runner/out/*.json), newest first."""
+        """Deterministic runner artifacts (runner/out/*.json), newest first."""
         results, specs = [], []
         for path in sorted(RUNNER_OUT.glob("*.json")):
             try:
@@ -487,7 +487,7 @@ class Handler(BaseHTTPRequestHandler):
                     art = json.loads(upath.read_text(encoding="utf-8"))
                     art["_file"] = str(upath.relative_to(ROOT)).replace("\\", "/")
                     universe.append(art)
-                except Exception:  # noqa: BLE001  (un artefacto roto no rompe la vista)
+                except Exception:  # noqa: BLE001 (a broken artifact does not break the view)
                     continue
         # Buy & hold lives in the study cache, not in a runner artefact: it is a
         # benchmark for the registry view, not a strategy run. The cards show its
@@ -521,21 +521,21 @@ class Handler(BaseHTTPRequestHandler):
         try:
             body = self.read_body()
         except Exception as exc:  # noqa: BLE001
-            return {"error": f"JSON inválido: {exc}"}, HTTPStatus.BAD_REQUEST
+            return {"error": f"Invalid JSON: {exc}"}, HTTPStatus.BAD_REQUEST
         missing = [k for k in ("strategy_id", "label", "metrics", "costs") if k not in body]
         if missing:
-            return {"error": f"faltan campos: {missing}"}, HTTPStatus.BAD_REQUEST
+            return {"error": f"missing fields: {missing}"}, HTTPStatus.BAD_REQUEST
         # The log is evidence: a synthetic fixture's numbers must never enter it,
         # even if a client posts them directly.
         if body.get("synthetic"):
-            return ({"error": "una corrida sintética no se registra: el log es evidencia"},
+            return ({"error": "a synthetic run is not recorded: the log is evidence"},
                     HTTPStatus.UNPROCESSABLE_ENTITY)
         metrics = body["metrics"]
         bad = [k for k in REQUIRED_METRICS if k not in metrics]
         if bad:
-            return {"error": f"faltan métricas: {bad}"}, HTTPStatus.BAD_REQUEST
+            return {"error": f"missing metrics: {bad}"}, HTTPStatus.BAD_REQUEST
         if not (isinstance(metrics["pf_ci95"], list) and len(metrics["pf_ci95"]) == 2):
-            return {"error": "metrics.pf_ci95 debe ser [low, high]"}, HTTPStatus.BAD_REQUEST
+            return {"error": "metrics.pf_ci95 should be [low, high]"}, HTTPStatus.BAD_REQUEST
 
         con = connect(self.db)
         try:
@@ -553,13 +553,13 @@ class Handler(BaseHTTPRequestHandler):
             verdict, reason = verdict_for(metrics, gates)
             cycle_ok = (cyc["pbo"] or 0) <= 0.20 and (cyc["dsr"] or 0) >= 0.95
             if verdict == "APPROVED" and not cycle_ok:
-                verdict, reason = "INCONCLUSIVE", "el ciclo no supera PBO/DSR; aprobación bloqueada"
+                verdict, reason = "INCONCLUSIVE", "cycle does not exceed PBO/DSR; approval blocked"
 
             runner_verdict = body.get("runner_verdict")
             conflict = None
             if runner_verdict and runner_verdict != verdict:
                 conflict = (f"discrepancia de veredicto en {run_id}: runner {runner_verdict} vs "
-                            f"registro {verdict} (el runner evalúa 12 puertas, el registro "
+                            f"registry {verdict} (the runner evaluates 12 gates, the registry "
                             f"{len(gates)})")
 
             con.execute("INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -591,12 +591,12 @@ class Handler(BaseHTTPRequestHandler):
         try:
             body = self.read_body()
         except Exception as exc:  # noqa: BLE001
-            return {"error": f"JSON inválido: {exc}"}, HTTPStatus.BAD_REQUEST
+            return {"error": f"Invalid JSON: {exc}"}, HTTPStatus.BAD_REQUEST
         missing = [k for k in ("id", "name", "pbo", "dsr", "minbtl_years",
                                "coverage_years", "wfa_min_trades", "validation_ref")
                    if k not in body]
         if missing:
-            return {"error": f"faltan campos: {missing}"}, HTTPStatus.BAD_REQUEST
+            return {"error": f"missing fields: {missing}"}, HTTPStatus.BAD_REQUEST
 
         ref = body["validation_ref"]
         artifact = None
@@ -613,7 +613,7 @@ class Handler(BaseHTTPRequestHandler):
         drift = [k for k, v in checks.items()
                  if v is not None and abs(float(v) - float(body[k])) > 1e-6]
         if drift:
-            return {"error": f"cifras no coinciden con el artefacto: {drift}"}, HTTPStatus.CONFLICT
+            return {"error": f"figures do not match the artifact: {drift}"}, HTTPStatus.CONFLICT
 
         pbo, dsr = float(body["pbo"]), float(body["dsr"])
         minbtl, cover = float(body["minbtl_years"]), float(body["coverage_years"])
@@ -645,7 +645,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             body = self.read_body()
         except Exception as exc:  # noqa: BLE001
-            return {"error": f"JSON inválido: {exc}"}, HTTPStatus.BAD_REQUEST
+            return {"error": f"Invalid JSON: {exc}"}, HTTPStatus.BAD_REQUEST
         if not body.get("message"):
             return {"error": "message requerido"}, HTTPStatus.BAD_REQUEST
         # A misspelled kind must not be silently downgraded to `note`: an audit
@@ -656,10 +656,10 @@ class Handler(BaseHTTPRequestHandler):
                 HTTPStatus.BAD_REQUEST
         kind = body.get("type", "note")
         if kind not in EVENT_TYPES:
-            return {"error": f"type inválido: {kind!r}; válidos: {sorted(EVENT_TYPES)}"}, \
+            return {"error": f"invalid type: {kind!r}; valid: {sorted(EVENT_TYPES)}"}, \
                 HTTPStatus.BAD_REQUEST
         if kind == "run" and not body.get("run_id"):
-            return {"error": "un evento de tipo 'run' necesita run_id"}, HTTPStatus.BAD_REQUEST
+            return {"error": "a 'run' event needs run_id"}, HTTPStatus.BAD_REQUEST
         con = connect(self.db)
         try:
             cur = con.execute("INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",

@@ -221,7 +221,7 @@ def compare(expected: dict, got: dict) -> list[str]:
 
 def load_rows(db: Path, filt: str | None) -> list[dict]:
     if not db.exists():
-        raise SystemExit(f"no existe la base de datos: {db}")
+        raise SystemExit(f"database does not exist: {db}")
     con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
     rows = []
@@ -265,18 +265,18 @@ def main() -> int:
 
     rows = load_rows(args.db, args.id)
     if not rows:
-        raise SystemExit("sin corridas que verificar")
+        raise SystemExit("no runs to verify")
 
-    print(f"verificando {len(rows)} corridas contra el motor\n")
+    print(f"verifying {len(rows)} runs against the engine\n")
     try:
         df5, data = rn.load_data()
     except FileNotFoundError as exc:
         raise SystemExit(
-            f"falta el cache de datos: {exc}. Genera research/cache/btc_5m.pkl "
-            "con los datos de mercado antes de re-ejecutar el registro."
+            f"data cache missing: {exc}. Generate research/cache/btc_5m.pkl "
+            "with market data before re-running the registry."
         ) from exc
     fund = fs.load_funding()
-    print(f"datos: {data['bars']} barras · sha {data['sha256'][:16]} · "
+    print(f"data: {data['bars']} bars · sha {data['sha256'][:16]} · "
           f"funding {len(fund)} eventos\n")
 
     report, failures = [], 0
@@ -317,9 +317,9 @@ def main() -> int:
               + ("" if ok else "   " + " · ".join(diffs)))
 
     print()
-    print(f"{len(rows) - failures}/{len(rows)} corridas reproducen al dígito")
+    print(f"{len(rows) - failures}/{len(rows)} runs reproduce exactly")
     if failures:
-        print(f"{failures} no reproducen: revisar antes de citar el registro")
+        print(f"{failures} do not reproduce: review before citing the registry")
 
     measured = [r for r in report if r.get("alpha_verdict")]
     beat = [r for r in measured if r["alpha_verdict"] == "bate"]
@@ -330,7 +330,7 @@ def main() -> int:
               f"{len(lose)} pierden")
     vm = [r["vol_matched"] for r in report if r.get("vol_matched")]
     if vm:
-        print("alpha con volatilidad igualada: "
+        print("alpha at matched volatility: "
               f"{sum(1 for v in vm if v.get('verdict') == 'bate')} baten · "
               f"{sum(1 for v in vm if v.get('verdict') == 'indistinguible')} indistinguibles · "
               f"{sum(1 for v in vm if v.get('verdict') == 'pierde')} pierden")
@@ -384,7 +384,7 @@ def record_measurements(base_url: str, report: list[dict]) -> int:
     try:
         state = json.loads(urllib.request.urlopen(f"{base}/api/state", timeout=15).read())
     except Exception as exc:  # noqa: BLE001
-        print(f"aviso: no se pudo leer el registro ({exc}); no se anotan mediciones")
+        print(f"warning: could not read the registry ({exc}); no measurements recorded")
         return 0
     already = {e.get("run_id") for e in state.get("events", [])
                if e.get("type") == "audit" and str(e.get("message", "")).startswith("alpha medido")}
@@ -412,7 +412,7 @@ def record_measurements(base_url: str, report: list[dict]) -> int:
             urllib.request.urlopen(req, timeout=15).read()
             added += 1
         except urllib.error.HTTPError as exc:
-            print(f"aviso: {row['id']} no registrada ({exc.code}): "
+            print(f"warning: {row['id']} not registered ({exc.code}): "
                   f"{exc.read().decode()[:120]}")
     return added
 

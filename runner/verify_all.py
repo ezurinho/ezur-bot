@@ -119,10 +119,10 @@ def check_registry(check: Check) -> Check:
 
 def check_gates(check: Check) -> Check:
     if not OUT_DIR.is_dir():
-        return check.fail("sin artefactos del runner")
+        return check.fail("no runner artifacts")
     files = sorted(OUT_DIR.glob("*.json"))
     if not files:
-        return check.fail("sin artefactos del runner")
+        return check.fail("no runner artifacts")
     missing, total = [], 0
     for path in files:
         try:
@@ -137,7 +137,7 @@ def check_gates(check: Check) -> Check:
             missing.append(f"{path.name}: {', '.join(unknown)}")
     if missing:
         return check.fail(" · ".join(missing))
-    check.detail = f"{len(files)} artefactos · {total} puertas evaluadas"
+    check.detail = f"{len(files)} artifacts · {total} gates evaluated"
     return check
 
 
@@ -157,7 +157,7 @@ def check_cycle(check: Check) -> Check:
         if art_hash and art_hash != data_hash:
             mismatched.append(f"{path.name} usa {art_hash}")
     if mismatched:
-        return check.fail(f"data_hash del ciclo {data_hash} ≠ " + " · ".join(mismatched))
+        return check.fail(f"cycle data_hash {data_hash} ≠ " + " · ".join(mismatched))
 
     # Every artifact that reads the cycle must agree with it.
     pbo = (cycle.get("pbo") or {}).get("pbo")
@@ -174,10 +174,10 @@ def check_cycle(check: Check) -> Check:
             return check.fail(f"{path.name}: cita {val['cycle_id']}")
 
     if not VERIFICATION.exists():
-        return check.fail("falta runner/verification.json")
+        return check.fail("missing runner/verification.json")
     ver = json.loads(VERIFICATION.read_text(encoding="utf-8"))
     if (ver.get("data_hash") or "") != data_hash:
-        return check.fail(f"la verificación usó {ver.get('data_hash')}")
+        return check.fail(f"verification used {ver.get('data_hash')}")
 
     # CPCV and PSR are reported next to the gate metrics. A missing CPCV block on
     # an artifact that predates it is tolerable; an inconsistent one is not.
@@ -220,7 +220,7 @@ def main() -> int:
         checks.append(Check("registro").skip("omitido con --quick"))
     else:
         checks.append(check_registry(Check("registro")))
-    checks.append(check_gates(Check("puertas")))
+    checks.append(check_gates(Check("gates")))
     checks.append(check_cycle(Check("ciclo")))
 
     width = max(len(c.name) for c in checks)
@@ -237,7 +237,7 @@ def main() -> int:
     run = len(checks) - len(skipped)
     if skipped:
         print(f"{run} de {len(checks)} comprobaciones pasan · {len(skipped)} omitida(s) con --quick")
-        print("aviso: --quick no re-ejecutó las corridas registradas")
+        print("warning: --quick did not re-run the registered backtests")
     else:
         print(f"{run} de {len(checks)} comprobaciones pasan")
     return 0

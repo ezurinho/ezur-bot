@@ -104,7 +104,7 @@ def effective_half_spread(df: pd.DataFrame) -> dict:
         # Positive autocovariance means the bounce is not the dominant effect:
         # Roll gives no estimate and the tick size is the only floor available.
         spread_bp = 0.1 / mid * 1e4
-        method = "Roll no identificado (autocovarianza >= 0); se usa el tick como cota"
+        method = "Roll not identified (autocovariance >= 0); the tick is used as a bound"
     else:
         spread_bp = 2.0 * float(np.sqrt(-gamma)) / mid * 1e4
         method = "Roll (1984), spread = 2*sqrt(-cov(dp_t, dp_t-1))"
@@ -151,7 +151,7 @@ def main() -> int:
 
     usable = [r for r in results if r.get("plausible")]
     if not usable:
-        print("ningún día con estimación plausible", file=sys.stderr)
+        print("no day with a plausible estimate", file=sys.stderr)
         return 1
 
     med = float(np.median([r["spread_bp"] for r in usable]))
@@ -159,7 +159,7 @@ def main() -> int:
     assumed = args.assumed_bp
     ratio = med_half / assumed if assumed else None
     verdict = ("el supuesto es conservador" if med_half < assumed
-               else "el supuesto subestima el coste y hay que subirlo")
+               else "the assumption understates cost and must be raised")
 
     print()
     print(f"spread mediano {round(med, 3)} bp · medio spread {round(med_half, 3)} bp · "
@@ -177,12 +177,12 @@ def main() -> int:
         "days": args.days,
         "results": results,
         "caveats": [
-            "aggTrades no trae el libro, así que esto mide desplazamiento por flujo de "
-            "órdenes, no el spread cotizado; es una cota del coste de cruzar.",
-            "El tamaño de muestra son 4 días elegidos por régimen, no una serie continua.",
+            "aggTrades does not carry the book, so this measures displacement from order "
+            "flow, not the quoted spread; it is a bound on the cost of crossing.",
+            "The sample is 4 days chosen by regime, not a continuous series.",
         ],
     }, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"\nresultado  {OUT}")
+    print(f"\nresult  {OUT}")
     return 0
 
 

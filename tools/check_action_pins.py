@@ -1,25 +1,24 @@
 #!/usr/bin/env python3
-"""Una etiqueta verdadera por accion fijada.
+"""One true tag per pinned action.
 
-Cada `uses:` lleva un commit y la version que dice ser. La etiqueta se compara
-con la etiqueta real de ese commit (`git ls-remote --tags`), asi que una version
-vieja falla aunque este escrita igual en todos los ficheros. Solo cuentan las
-claves `uses:` de verdad: lo que esta comentado o dentro de un `run:` no es una
-accion y no se lee.
+Each `uses:` carries a commit and the version it claims to be. The label is
+compared with the actual tag of that commit (`git ls-remote --tags`), so an old
+version fails even when it is written the same in every file. Only real `uses:`
+keys count: what is commented or inside a `run:` is not an action and is not read.
 
-Tres reglas no obvias:
+Three non-obvious rules:
 
-- Un repositorio que no se puede consultar es un fallo, no un aviso. Una
-  etiqueta que no se pudo comprobar no es una etiqueta verdadera, y un typo o
-  una caida de red no pueden dejar pasar el resto de los pines.
-- La referencia puede traer subruta (`owner/repo/actions/setup@sha`) o ser un
-  workflow reutilizable (`owner/repo/.github/workflows/ci.yml@sha`). Las dos
-  se anclan al mismo repositorio y se validan contra sus etiquetas.
-- Una accion local que no existe es un fallo: el `uses:` apunta a un fichero
-  que el runner no va a encontrar.
+- A repository that cannot be queried is a failure, not a warning. A tag that
+  could not be verified is not a true tag, and a typo or network outage cannot
+  let the rest of the pins pass.
+- The reference can have a subpath (`owner/repo/actions/setup@sha`) or be a
+  reusable workflow (`owner/repo/.github/workflows/ci.yml@sha`). Both are pinned
+  to the same repository and validated against its tags.
+- A local action that does not exist is a failure: the `uses:` points to a file
+  the runner will not find.
 
-`--self-test` comprueba las reglas con casos fijos y sin red, para que la
-politica tenga una prueba que corra en el mismo job que la aplica.
+`--self-test` checks the rules with fixed cases and no network, so the policy has
+a test that runs in the same job that applies it.
 """
 
 from __future__ import annotations
@@ -37,7 +36,7 @@ USE = re.compile(
     r"^(?P<indent>\s*)(?:-\s+)?uses:\s*(?P<ref>[^\s#]+)\s*(?:#\s*(?P<label>\S+))?\s*$"
 )
 BLOCK = re.compile(r":\s*[|>][+-]?\s*$")
-# La subruta es opcional: `owner/repo`, `owner/repo/action`, o un workflow.
+# The subpath is optional: `owner/repo`, `owner/repo/action`, or a workflow.
 PINNED = re.compile(
     r"^(?P<repo>[\w.-]+/[\w.-]+)(?P<sub>/[^@\s]*)?@(?P<sha>[0-9a-fA-F]{40})$"
 )
@@ -48,7 +47,7 @@ Resolver = Callable[[str], "dict[str, set[str]] | None"]
 
 
 def actions(root: Path):
-    """Cada clave `uses:` de los ficheros del repositorio, sin comentarios."""
+    """Every `uses:` key in the repository files, excluding comments."""
     for folder in WORKFLOWS:
         base = root / folder
         if not base.is_dir():
@@ -73,7 +72,7 @@ def actions(root: Path):
 
 
 def ls_remote(repo: str) -> "dict[str, set[str]] | None":
-    """Las etiquetas del repositorio y los commits a los que apuntan."""
+    """The repository tags and the commits they point to."""
     result = subprocess.run(
         ["git", "ls-remote", "--tags", f"https://github.com/{repo}"],
         capture_output=True,
@@ -99,8 +98,8 @@ def fetch_tags(
 ) -> "dict[str, set[str]] | None":
     """Un fallo de red no decide una politica: se reintenta antes de fallar.
 
-    La puerta sigue cerrada cuando el segundo intento tampoco responde; lo que
-    se evita es que un parpadeo de DNS ponga en rojo un repositorio sano.
+    The door remains closed when the second attempt also fails to respond; which
+    What is prevented is that a DNS flash turns a healthy repository red.
     """
     for attempt in range(attempts):
         found = fetch()
@@ -120,8 +119,8 @@ def classify(
 ) -> tuple[list[str], "str | None", "str | None"]:
     """Los fallos de una referencia y, cuando la nombra, la accion y su commit.
 
-    Una sola lectura: quien necesite el repositorio para comprobar que un mismo
-    commit no lleva dos etiquetas lo recibe aqui, sin volver a interpretar la
+    A single read: whoever needs the repository to verify that the same
+    commit does not have two tags, you receive it here, without reinterpreting the
     referencia.
     """
     if ref.startswith(("./", "../")):
@@ -150,15 +149,15 @@ def classify(
 
 
 def self_test() -> int:
-    """La politica con casos fijos: sin red, para correr junto a la regla."""
+    """The policy with fixed cases: no network, so it runs next to the rule."""
     first, second = "a" * 40, "b" * 40
     pinned = {"o/r": {"v1.2.3": {first}, "v2.0.0": {second}}}
 
     def resolve(repo: str) -> "dict[str, set[str]] | None":
         return pinned.get(repo)
 
-    # El reintento: un fallo de red no se convierte en una etiqueta falsa, pero
-    # tampoco tumba el job al primer parpadeo.
+    # Retry: A network failure does not become a false label, but
+    # It also doesn't kill the job at the first blink.
     extra = 0
     calls = {"n": 0}
 
@@ -228,7 +227,7 @@ def main() -> int:
             bad.append(f"{where}: {problem}")
         if repo is None or sha is None or not label:
             continue
-        # El mismo commit no puede llevar dos etiquetas: una de las dos es falsa.
+        # The same commit cannot carry two tags: one of the two is false.
         key = (repo, sha)
         if key in seen and seen[key][0] != label:
             bad.append(

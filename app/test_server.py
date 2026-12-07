@@ -181,7 +181,7 @@ class RegistryFallbackTest(unittest.TestCase):
         }
         payload, status = handler.create_run()
         self.assertEqual(status, server.HTTPStatus.UNPROCESSABLE_ENTITY)
-        self.assertIn("sintética", payload["error"])
+        self.assertIn("synthetic", payload["error"])
 
     def test_fallback_creates_missing_parent_before_retry(self):
         with tempfile.TemporaryDirectory() as temp:

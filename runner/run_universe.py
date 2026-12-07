@@ -170,9 +170,9 @@ def correlation_penalty(per_symbol: dict[str, pd.DataFrame],
         "rho_used": round(used, 3),
         "effective_multiplier": round(mult, 3),
         "effective_multiplier_conditional": round(mult_cond, 3) if mult_cond else None,
-        "note": ("Tres correlaciones: la de la estrategia (baja porque no opera todos "
-                 "los días), la condicional a que ambos libros estén dentro, y la de "
-                 "mercado. El ajuste del t usa la mayor, que es la de mercado."),
+        "note": ("Three correlations: the strategy's (low because it does not trade every "
+                 "day), the conditional one when both books are in, and the market "
+                 "one. The t adjustment uses the largest, which is the market one."),
     }
 
 
@@ -211,10 +211,10 @@ def main() -> int:
                       f"SR {row['sharpe']:.2f}  t {row['t_stat']:.2f}  "
                       f"MDD {row['mdd']:.1%}")
             else:
-                print(f"  {sym:9s} sin trades")
+                print(f"  {sym:9s} no trades")
 
     if not frames:
-        raise SystemExit("ningún activo operó")
+        raise SystemExit("no asset traded")
 
     merged = pd.concat(frames, ignore_index=True).sort_values(
         ["exit_ts", "symbol"], kind="stable").reset_index(drop=True)
@@ -271,14 +271,14 @@ def main() -> int:
         "by_symbol": summary,
         "correlation": corr,
         "caveats": [
-            "El t agregado trata cada trade como independiente; los activos están "
-            "correlacionados. `t_stat_adjusted` descuenta la correlación media.",
-            "El riesgo por trade se divide entre los activos que operan, así que el "
-            "MDD no se multiplica por el número de activos.",
-            "Un activo que pierde no se elimina: quitar el que falla convierte el "
-            "universo en otra selección.",
-            "El benchmark es el de cada activo; el alpha agregado requiere comparar "
-            "contra una cartera equiponderada de los mismos activos, y no se calcula aquí.",
+            "Aggregate t treats every trade as independent; assets are correlated. "
+            "`t_stat_adjusted` discounts the mean correlation.",
+            "Risk per trade is split across the assets that trade, so MDD is not "
+            "multiplied by the number of assets.",
+            "A losing asset is not removed: dropping the loser turns the universe "
+            "into another selection.",
+            "The benchmark is each asset's own; aggregate alpha requires comparing "
+            "against an equal-weight portfolio of the same assets and is not computed here.",
         ],
     }
     args.out.mkdir(parents=True, exist_ok=True)
@@ -286,15 +286,15 @@ def main() -> int:
     path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
 
     print()
-    print(f"agregado  n={agg['n']}  PF {agg['pf_net']}  2x {agg['pf_stress']}  "
+    print(f"aggregate n={agg['n']}  PF {agg['pf_net']}  2x {agg['pf_stress']}  "
           f"SR {agg['sharpe']}  t {agg['t_stat']} (ajustado {agg['t_stat_adjusted']})  "
           f"MDD {agg['mdd']:.1%}")
-    print(f"correlación estrategia {corr['mean_rho']} · condicional "
-          f"{corr['mean_rho_conditional']} · mercado {corr['mean_rho_market']}")
-    print(f"t ajustado por la mayor de ellas ({corr['rho_used']}): "
+    print(f"strategy correlation {corr['mean_rho']} · conditional "
+          f"{corr['mean_rho_conditional']} · market {corr['mean_rho_market']}")
+    print(f"t adjusted by the largest of them ({corr['rho_used']}): "
           f"{agg['t_stat_adjusted']}" +
           (f" · condicional {agg['t_stat_conditional']}" if agg["t_stat_conditional"] else ""))
-    print(f"\nresultado  {path}")
+    print(f"\nresult  {path}")
     return 0
 
 

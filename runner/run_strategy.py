@@ -406,7 +406,7 @@ def run_portfolio(bars: pd.DataFrame, spec: dict, trades_of, entries_of):
         raw = {c["label"]: float(c.get("weight") or 0.0) for c in comps}
     total = sum(raw.values())
     if total <= 0:
-        raise SystemExit("portfolio sin pesos positivos")
+        raise SystemExit("portfolio with no positive weights")
     w = {k: v / total for k, v in raw.items()}
 
     frames = []
@@ -643,7 +643,7 @@ def regime_block(trades: pd.DataFrame, bars: pd.DataFrame, r_net: np.ndarray) ->
         return {"axis": name, "cuts": [round(float(q1), 6), round(float(q2), 6)], "buckets": out}
 
     vol_b = bucket(vol, ("baja", "media", "alta"), "volatilidad ATR/close")
-    tr_b = bucket(trend, ("quieto", "deriva", "tendencia"), "retorno absoluto 20 barras")
+    tr_b = bucket(trend, ("flat", "drift", "trend"), "20-bar absolute return")
     spreads = {axis: [b["pf"] for b in blk["buckets"].values() if b["pf"] is not None]
                for axis, blk in (("volatility", vol_b), ("trend", tr_b))}
     worst = min((min(v) for v in spreads.values() if v), default=None)
@@ -726,7 +726,7 @@ def run_plateau(df5, spec, bars, fund, fee_rt_bps, seed, block, reps) -> dict:
     ok = [r for r in rows if r.get("pf_net") is not None]
     passed = bool(ok) and all(r["pf_net"] > 1.0 for r in ok) and len(ok) == len(rows) and bool(rows)
     return {"points": rows, "pass": passed if rows else None,
-            "rule": "PF neto > 1,00 en todo el vecindario ±10% / ±20%"}
+            "rule": "net PF > 1.00 across the ±10% / ±20% neighborhood"}
 
 
 # -------------------------------------------------------------------- funding
@@ -742,7 +742,7 @@ def gate(value, threshold, op: str, passed) -> dict:
 
 
 def unevaluated_gates(g: dict) -> list[str]:
-    """Las puertas que no se pudieron calcular: no son un aprobado."""
+    """Gates that could not be computed: they are not a pass."""
     return [name for name in REJECT_ON_FAIL if g.get(name, {}).get("pass") is None]
 
 
@@ -776,9 +776,9 @@ def evaluate(spec: dict, data: dict, all_m: dict, oos_m: dict, stress: dict,
     g["mdd_budget"] = gate(all_m.get("mdd"), -budget, "≥",
                            (all_m.get("mdd") or 0) >= -budget if all_m.get("n") else None)
 
-    # Una puerta que no se pudo evaluar no es una puerta superada: baja a
-    # INCONCLUSIVE. Va aparte de `missing`, que son artefactos del ciclo: el
-    # plateau no tiene fichero propio, y nombrar uno inventado ensuciaba el JSON.
+    # A gate that could not be evaluated is not a passed gate: it drops to
+    # INCONCLUSIVE. It is separate from `missing`, which are cycle artifacts: the
+    # plateau has no file of its own, and naming an invented one polluted the JSON.
     unevaluated = unevaluated_gates(g)
     for name, artifact in (("pbo", "validation/pbo"), ("dsr", "validation/dsr"),
                            ("wfa_min_trades", "validation/wfa")):
@@ -794,18 +794,18 @@ def evaluate(spec: dict, data: dict, all_m: dict, oos_m: dict, stress: dict,
 
 
 REASONING = {
-    "data_integrity": "la serie no es auditable",
-    "pbo": "selección indistinguible del ruido",
-    "dsr": "el Sharpe no sobrevive al ajuste por múltiples pruebas",
-    "oos_t_stat": "sin significancia tras el haircut HLZ",
-    "oos_pf_ci_low": "el intervalo contiene 1,00: no concluyente",
-    "trades": "sin potencia estadística",
-    "wfa_min_trades": "sin potencia estadística por fold",
-    "cost_stress_2x": "el edge es de coste, no de mercado",
-    "funding_included": "coste real desconocido sin funding",
-    "plateau": "pico aislado: sobreajuste",
-    "benchmark_alpha": "no bate al benchmark",
-    "mdd_budget": "excede el riesgo declarado en la spec",
+    "data_integrity": "the series is not auditable",
+    "pbo": "selection indistinguishable from noise",
+    "dsr": "Sharpe does not survive adjustment for multiple tests",
+    "oos_t_stat": "no significance after the HLZ haircut",
+    "oos_pf_ci_low": "the interval contains 1.00: inconclusive",
+    "trades": "no statistical power",
+    "wfa_min_trades": "no statistical power per fold",
+    "cost_stress_2x": "the edge is cost, not market",
+    "funding_included": "real cost unknown without funding",
+    "plateau": "isolated peak: overfitting",
+    "benchmark_alpha": "does not beat the benchmark",
+    "mdd_budget": "exceeds the risk declared in the spec",
 }
 
 
@@ -825,53 +825,53 @@ def json_safe(value):
     return value
 
 
-def es_num(x, n: int = 2, plus: bool = False) -> str:
-    """Spanish-formatted number for the human-readable verdict lines."""
+def fmt_num(x, n: int = 2, plus: bool = False) -> str:
+    """English-formatted number for the human-readable verdict lines."""
     if x is None:
-        return "—"
+        return "-"
     txt = f"{x:+.{n}f}" if plus else f"{x:.{n}f}"
-    return txt.replace(".", ",").replace("-", "−")
+    return txt.replace("-", "-")
 
 def reason_line(name: str, g: dict, bench: dict) -> str:
-    """One Spanish line per failed gate, with the number and the threshold."""
+    """One English line per failed gate, with the number and the threshold."""
     v, t = g.get("value"), g.get("threshold")
-    tail = REASONING.get(name, "no cumple")
+    tail = REASONING.get(name, "does not pass")
     if name == "data_integrity":
-        return f"{int(v or 0)} gaps no explicados → {tail}"
+        return f"{int(v or 0)} unexplained gaps → {tail}"
     if name == "pbo":
-        return f"PBO {es_num(v)} > {es_num(t)} → {tail}"
+        return f"PBO {fmt_num(v)} > {fmt_num(t)} → {tail}"
     if name == "dsr":
-        return f"DSR {es_num(v)} < {es_num(t)} → {tail}"
+        return f"DSR {fmt_num(v)} < {fmt_num(t)} → {tail}"
     if name == "oos_t_stat":
-        return f"t OOS {es_num(v)} < {es_num(t)} → {tail}"
+        return f"t OOS {fmt_num(v)} < {fmt_num(t)} → {tail}"
     if name == "oos_pf_ci_low":
-        return f"IC95% inferior del PF OOS {es_num(v)} ≤ {es_num(t)} → {tail}"
+        return f"OOS PF lower 95% CI {fmt_num(v)} ≤ {fmt_num(t)} → {tail}"
     if name == "trades":
         return f"{int(v or 0)} trades < {int(t)} → {tail}"
     if name == "wfa_min_trades":
         if v is None:
-            return f"sin WFA sobre esta spec ({int(t)} trades por fold exigidos) → {tail}"
-        return (f"{int(v)} trades por fold OOS en el ciclo < {int(t)} "
-                f"→ {tail} (el WFA mide el procedimiento de selección, no esta spec)")
+            return f"no WFA on this spec ({int(t)} trades per fold required) → {tail}"
+        return (f"{int(v)} OOS trades per fold in the cycle < {int(t)} "
+                f"→ {tail} (WFA measures the selection procedure, not this spec)")
     if name == "cost_stress_2x":
-        return f"PF con coste 2× {es_num(v)} ≤ {es_num(t)} → {tail}"
+        return f"PF at 2× cost {fmt_num(v)} ≤ {fmt_num(t)} → {tail}"
     if name == "funding_included":
-        return f"funding no aplicado con timestamps reales → {tail}"
+        return f"funding not applied with real timestamps → {tail}"
     if name == "plateau":
         return f"el vecindario ±10% / ±20% no es plano → {tail}"
     if name == "benchmark_alpha":
         ci = (bench.get("ci95") or [0.0, 0.0])
-        span = f"[{es_num(ci[0] * 100, 1, True)}%; {es_num(ci[1] * 100, 1, True)}%]"
+        span = f"[{fmt_num(ci[0] * 100, 1, True)}%; {fmt_num(ci[1] * 100, 1, True)}%]"
         if ci[0] is not None and ci[1] is not None and ci[1] < 0:
-            why = "negativo y significativo: el benchmark gana en todo el intervalo"
+            why = "negative and significant: the benchmark wins across the interval"
         elif ci[0] is not None and ci[0] > 0:
-            why = "positivo y significativo: bate al benchmark en todo el intervalo"
+            why = "positive and significant: beats the benchmark across the interval"
         else:
-            why = "contiene 0: indistinguible del benchmark"
-        return f"alpha {es_num(v * 100, 1, True)}% anual con IC95% {span} {why}"
+            why = "contains 0: indistinguishable from the benchmark"
+        return f"alpha {fmt_num(v * 100, 1, True)}% annual with 95% CI {span} {why}"
     if name == "mdd_budget":
-        return f"MDD {es_num(v * 100, 1)}% < presupuesto −{abs(t) * 100:.0f}% → {tail}"
-    return f"{name} no cumple → {tail}"
+        return f"MDD {fmt_num(v * 100, 1)}% < presupuesto −{abs(t) * 100:.0f}% → {tail}"
+    return f"{name} does not pass → {tail}"
 
 
 # ---------------------------------------------------------------------- main
@@ -947,16 +947,16 @@ def main() -> None:
         validation["_source"] = spec_path_display(Path(vpath))
         if validation.get("inputs", {}).get("data_hash") and \
                 validation["inputs"]["data_hash"] != data["sha256"][:16]:
-            print("aviso: el ciclo de validación se calculó con otro dataset; se ignora",
+            print("warning: the validation cycle used a different dataset; ignoring it",
                   file=sys.stderr)
             validation = None
     elif not args.quiet:
-        print("aviso: sin artefacto de validación; PBO/DSR/WFA quedan sin dato", file=sys.stderr)
+        print("warning: no validation artifact; PBO/DSR/WFA have no data", file=sys.stderr)
 
     entries = build_entries(bars, spec)
     trades, weights = run_portfolio(bars, spec, trades_of=run_trades, entries_of=build_entries)
     if trades.empty:
-        raise SystemExit("sin trades: la spec no opera en este dataset")
+        raise SystemExit("no trades: the spec does not trade on this dataset")
 
     fund_r = funding_in(spec, trades, bars, fund)
     d = trades["stop_dist_frac"].to_numpy()
@@ -1010,20 +1010,20 @@ def main() -> None:
     for name in failed + [k for k in INCONCLUSIVE_ON_FAIL if gates.get(k, {}).get("pass") is False]:
         reasoning.append(reason_line(name, gates[name], bench))
     if missing and verdict == "INCONCLUSIVE":
-        reasoning.append("faltan artefactos del ciclo de selección (" + ", ".join(missing)
-                         + "): sin PBO/DSR/WFA el veredicto no puede ser APPROVED")
-    # El veredicto ya no aprueba una puerta sin dato; el informe tiene que decir
-    # cual, o el operador lee INCONCLUSIVE sin una linea que lo explique.
+        reasoning.append("missing selection-cycle artifacts (" + ", ".join(missing)
+                         + "): without PBO/DSR/WFA the verdict cannot be APPROVED")
+    # The verdict no longer passes a gate without data; the report must name it,
+    # or the operator reads INCONCLUSIVE with no line explaining why.
     for name in unevaluated_gates(gates):
-        reasoning.append("puerta sin dato: " + name)
+        reasoning.append("gate without data: " + name)
 
     # Traceability: the artifact must name the cycle that actually judged it, not
     # the label passed on the command line. Otherwise a run can claim one cycle
     # while citing another cycle's numbers.
     cycle_id = (validation or {}).get("cycle_id") or args.cycle
     if validation and cycle_id != args.cycle:
-        print(f"aviso: --cycle {args.cycle} no coincide con el artefacto de validación "
-              f"({cycle_id}); se registra el del artefacto", file=sys.stderr)
+        print(f"warning: --cycle {args.cycle} does not match the validation artifact "
+              f"({cycle_id}); using the artifact cycle", file=sys.stderr)
 
     result = {
         "spec_id": spec["id"], "version": spec["version"], "name": spec["name"],
@@ -1071,12 +1071,12 @@ def main() -> None:
             "method_version": validation.get("method_version") if validation else None,
             "specs_hash": (validation.get("inputs") or {}).get("specs_hash") if validation else None,
             "universe_size": (validation.get("inputs") or {}).get("universe_size") if validation else None,
-            "note": ("PBO, DSR, CPCV y WFA provienen del ciclo de selección y describen el "
-                     "procedimiento, no esta configuración suelta. El PSR se reporta contra "
-                     "cero y sin deflactar: mide si hay habilidad, no si sobrevive al número "
-                     "de pruebas.") if validation else
-                    ("PBO/DSR/MinBTL/WFA requieren el ciclo de selección "
-                     "(runner/selection_cycle.py); sin él el veredicto no puede pasar de "
+            "note": ("PBO, DSR, CPCV and WFA come from the selection cycle and describe the "
+                     "procedure, not this standalone configuration. PSR is reported against "
+                     "zero and without deflation: it measures whether there is skill, not "
+                     "whether it survives the number of tests.") if validation else
+                    ("PBO/DSR/MinBTL/WFA require the selection cycle "
+                     "(runner/selection_cycle.py); without it the verdict cannot go beyond "
                      "INCONCLUSIVE."),
         },
         "gates": gates,
@@ -1112,12 +1112,12 @@ def main() -> None:
                       f"MDD {m['mdd']:.1%}  Sharpe {m['sharpe']:.2f}")
         be = stress["breakeven_rt_bps"]
         print(f"stress 2x PF {stress['cost_2x']['pf']} · break-even "
-              + (f"{be} bps RT" if be is not None else "no alcanza PF 1,00 ni con coste 0"))
+              + (f"{be} bps RT" if be is not None else "does not reach PF 1.00 even at zero cost"))
         print(f"plateau {'OK' if plateau['pass'] else 'FALLA'}: "
               + ", ".join(f"{p['param']}{p['change']:+.0%}={p.get('pf_net')}" for p in plateau["points"]))
         print(f"bench   alpha {bench.get('alpha_annual')} CI95 {bench.get('ci95')}")
         print(f"gates   {sum(1 for v in gates.values() if v['pass'] is True)} pass · "
-              f"{len(failed)} fallan · {sum(1 for v in gates.values() if v['pass'] is None)} sin dato")
+              f"{len(failed)} fail · {sum(1 for v in gates.values() if v['pass'] is None)} no data")
         print(f"VERDICT {verdict}")
         for line in reasoning:
             print("   ·", line)
@@ -1153,7 +1153,7 @@ def main() -> None:
                               if validation else None),
             "validation_ref": (validation.get("_source") if validation else None),
             "runner_result": str(out_path.name),
-            "notes": "; ".join(reasoning) or "todas las puertas evaluables pasan",
+            "notes": "; ".join(reasoning) or "all evaluable gates pass",
         }
         body = json.dumps(json_safe(payload)).encode("utf-8")
         req = urllib.request.Request(f"{args.register.rstrip('/')}/api/runs", data=body,

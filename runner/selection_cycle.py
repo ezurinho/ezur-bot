@@ -163,7 +163,7 @@ def probabilistic_sharpe(returns: np.ndarray, sr0_daily: float = 0.0) -> dict:
     r = np.asarray(returns, dtype=float)
     n = r.size
     if n < 30:
-        return {"psr": None, "reason": "menos de 30 observaciones"}
+        return {"psr": None, "reason": "fewer than 30 observations"}
     sr = sharpe_daily(r)
     s = pd.Series(r)
     skew = float(s.skew())
@@ -177,7 +177,7 @@ def probabilistic_sharpe(returns: np.ndarray, sr0_daily: float = 0.0) -> dict:
         "sharpe_annual": round(sr * math.sqrt(TRADING_DAYS), 4),
         "sr0_annual": round(sr0_daily * math.sqrt(TRADING_DAYS), 4),
         "observations": int(n),
-        "method": "PSR (Bailey & Lopez de Prado 2012), sin ajuste por multiplicidad",
+        "method": "PSR (Bailey & Lopez de Prado 2012), without multiplicity adjustment",
     }
 
 
@@ -238,7 +238,7 @@ def cpcv(daily: pd.DataFrame, blocks: int = 10, test_blocks: int = 2,
         chosen.append(cols[best])
 
     if not oos_sr:
-        return {"paths": 0, "reason": "sin combinaciones válidas"}
+        return {"paths": 0, "reason": "no valid combinations"}
 
     ranks = np.array(oos_rank)
     srs = np.array(oos_sr)
@@ -256,7 +256,7 @@ def cpcv(daily: pd.DataFrame, blocks: int = 10, test_blocks: int = 2,
         "median_oos_sr_daily": round(float(np.median(srs)), 5),
         "share_negative_oos": round(float((srs < 0).mean()), 4),
         "most_selected": pd.Series(chosen).value_counts().head(5).to_dict(),
-        "method": (f"CPCV (Lopez de Prado 2018), {blocks} bloques, {test_blocks} de test, "
+        "method": (f"CPCV (Lopez de Prado 2018), {blocks} blocks, {test_blocks} de test, "
                    f"purga {purge}"),
     }
 
@@ -274,14 +274,14 @@ def deflated_sharpe(best_returns: np.ndarray, all_sr_daily: np.ndarray) -> dict:
     r = np.asarray(best_returns, dtype=float)
     n = r.size
     if n < 30:
-        return {"dsr": None, "reason": "menos de 30 observaciones"}
+        return {"dsr": None, "reason": "fewer than 30 observations"}
 
     sr = sharpe_daily(r)
     var_sr = float(np.var(all_sr_daily, ddof=1)) if all_sr_daily.size > 1 else 0.0
     trials = float(all_sr_daily.size)
     gamma = 0.5772156649015329  # Euler-Mascheroni
     if var_sr <= 0 or trials < 2:
-        return {"dsr": None, "reason": "sin dispersión entre trials"}
+        return {"dsr": None, "reason": "no dispersion across trials"}
     sr0 = math.sqrt(var_sr) * ((1 - gamma) * norm_ppf(1 - 1 / trials)
                                + gamma * norm_ppf(1 - 1 / (trials * math.e)))
 
@@ -446,7 +446,7 @@ def run_universe(universe: list[dict], df5: pd.DataFrame, quiet: bool = False) -
         trades = rs.run_trades(bars, entries, spec)
         if trades.empty:
             if not quiet:
-                print(f"  {name:26s} sin trades")
+                print(f"  {name:26s} no trades")
             continue
 
         fee_rt = 2 * (spec["costs"]["fee_taker_bps"] + spec["costs"]["half_spread_bps"])
@@ -500,12 +500,12 @@ def main() -> None:
         sys.stdout.reconfigure(encoding="utf-8")
 
     df5, data = rs.load_data()
-    print(f"dataset {data['sha256'][:16]} · {len(df5)} barras 5m")
+    print(f"dataset {data['sha256'][:16]} · {len(df5)} 5m bars")
 
     universe: list[dict] = []
     if args.from_registry:
         universe = registry_universe(args.db)
-        print(f"universo: {len(universe)} configuraciones registradas (espacio real de búsqueda)")
+        print(f"universe: {len(universe)} registered configurations (real search space)")
     elif args.spec:
         base = json.loads(args.spec.read_text(encoding="utf-8"))
         axis = args.param or "N"
@@ -516,14 +516,14 @@ def main() -> None:
             universe.extend(neighbour_specs(base, axis, values))
 
     if not args.from_registry:
-        print(f"universo: {len(universe)} configuraciones")
+        print(f"universe: {len(universe)} configurations")
     res, meta = run_universe(universe, df5, quiet=args.quiet)
     matrix, trade_log, summary = res["matrix"], res["trades"], res["summary"]
 
     if matrix.empty or matrix.shape[1] < 3:
-        raise SystemExit("universo insuficiente: se necesitan al menos 3 configuraciones con trades")
+        raise SystemExit("insufficient universe: at least 3 configurations with trades are required")
 
-    print(f"matriz diaria {matrix.shape[0]} días × {matrix.shape[1]} configuraciones")
+    print(f"daily matrix {matrix.shape[0]} days × {matrix.shape[1]} configurations")
 
     pbo = cscv_pbo(matrix, blocks=args.blocks)
     sr_daily = {c: sharpe_daily(matrix[c].to_numpy()) for c in matrix.columns}
@@ -586,21 +586,20 @@ def main() -> None:
         "cpcv": cp,
         "psr": psr,
         "caveats": [
-            "PBO y DSR son propiedades de este universo, no de una configuración suelta.",
-            "El DSR de la puerta se calcula dentro del grupo de variantes de cada "
-            "hipótesis (el espacio de búsqueda real); el valor agrupado se incluye "
-            "solo como contexto y suele ser más severo porque suma familias con "
-            "signo opuesto.",
-            "El universo son vecindades paramétricas de las specs de referencia: si el "
-            "investigador probó otras variantes fuera de esta lista, el PBO real es peor.",
-            "WFA elige de nuevo en cada fold, así que mide el procedimiento de selección, "
-            "no la config ganadora del ciclo.",
-            "El PSR se reporta contra cero y sin deflactar: mide si hay habilidad, no si "
-            "sobrevive a la multiplicidad. Por construcción es mayor que el DSR; no "
-            "sustituye a la puerta.",
-            "La puerta de meseta (±20%) es un heurístico, no un test calibrado: la "
-            "literatura reciente encuentra que la geometría de la meseta es un diagnóstico "
-            "débil frente al PSR (Plateaus, Peaks and the PBO, 2025).",
+            "PBO and DSR are properties of this universe, not of a standalone configuration.",
+            "The gate DSR is computed within each hypothesis's group of variants "
+            "(the real search space); the pooled value is included only as context "
+            "and is usually more severe because it adds families with opposite sign.",
+            "The universe is the parametric neighborhood of the reference specs: if the "
+            "researcher tried other variants outside this list, the real PBO is worse.",
+            "WFA re-selects in every fold, so it measures the selection procedure, "
+            "not the cycle's winning configuration.",
+            "PSR is reported against zero and without deflation: it measures whether there "
+            "is skill, not whether it survives multiplicity. By construction it is larger "
+            "than DSR; it does not replace the gate.",
+            "The plateau gate (±20%) is a heuristic, not a calibrated test: recent "
+            "literature finds that plateau geometry is a weak diagnostic next to PSR "
+            "(Plateaus, Peaks and the PBO, 2025).",
         ],
     }
 
@@ -609,23 +608,23 @@ def main() -> None:
     path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
 
     def f(v, n=3):
-        return "—" if v is None else f"{v:.{n}f}".replace(".", ",")
+        return "-" if v is None else f"{v:.{n}f}"
 
     print()
-    print(f"PBO     {f(pbo.get('pbo'))}  (≤ 0,20)  · {pbo.get('n_splits')} particiones, "
-          f"{pbo.get('blocks')} bloques")
-    print(f"DSR     {f(dsr.get('dsr'))}  (≥ 0,95)  · {dsr.get('source')}: mejor SR anual "
-          f"{f(dsr.get('sharpe_annual'), 2)} vs SR0 {f(dsr.get('sr0_annual'), 2)} en "
+    print(f"PBO     {f(pbo.get('pbo'))}  (≤ 0.20)  · {pbo.get('n_splits')} splits, "
+          f"{pbo.get('blocks')} blocks")
+    print(f"DSR     {f(dsr.get('dsr'))}  (≥ 0.95)  · {dsr.get('source')}: best annual SR "
+          f"{f(dsr.get('sharpe_annual'), 2)} vs SR0 {f(dsr.get('sr0_annual'), 2)} in "
           f"{dsr.get('trials')} trials")
-    print(f"MinBTL  {f(mbtl.get('minbtl_years'), 1)} años (≤ {f(years, 1)} disponibles)")
-    print(f"WFA     {wfa.get('min_trades_per_fold')} trades/fold mínimo "
-          f"({wfa.get('total_oos_trades')} OOS en {args.folds} folds, "
-          f"PF agregado {f(wfa.get('oos_pf_aggregate'))})")
-    print(f"CPCV    {cp.get('paths')} caminos · elegido bajo la mediana OOS en "
-          f"{f(cp.get('share_below_median'))} de ellos · SR OOS medio "
-          f"{f(cp.get('mean_oos_sr_daily'), 4)}/día")
-    print(f"PSR     {f(psr.get('psr'))} contra cero (sin deflactar; SR anual "
-          f"{f(psr.get('sharpe_annual'), 2)})  ·  DSR {f(dsr.get('dsr'))} con {dsr.get('trials')} trials")
+    print(f"MinBTL  {f(mbtl.get('minbtl_years'), 1)} years (≤ {f(years, 1)} available)")
+    print(f"WFA     {wfa.get('min_trades_per_fold')} minimum trades/fold "
+          f"({wfa.get('total_oos_trades')} OOS in {args.folds} folds, "
+          f"aggregate PF {f(wfa.get('oos_pf_aggregate'))})")
+    print(f"CPCV    {cp.get('paths')} caminos · elegido bajo la mediana OOS in "
+          f"{f(cp.get('share_below_median'))} of them · mean OOS SR "
+          f"{f(cp.get('mean_oos_sr_daily'), 4)}/day")
+    print(f"PSR     {f(psr.get('psr'))} against zero (undeflated; annual SR "
+          f"{f(psr.get('sharpe_annual'), 2)})  ·  DSR {f(dsr.get('dsr'))} with {dsr.get('trials')} trials")
     try:
         shown = path.relative_to(ROOT)
     except ValueError:
@@ -634,7 +633,7 @@ def main() -> None:
 
     if args.register:
         reg = {
-            "id": args.cycle, "name": "Ciclo " + args.cycle.split("-")[-1] + " · selección 3 familias",
+            "id": args.cycle, "name": "Cycle " + args.cycle.split("-")[-1] + " · 3-family selection",
             "pbo": pbo.get("pbo"), "dsr": dsr.get("dsr"),
             "minbtl_years": mbtl.get("minbtl_years"),
             "coverage_years": round(float(years), 2),
@@ -644,9 +643,9 @@ def main() -> None:
             "wfa_total_trades": wfa.get("total_oos_trades"),
             "validation_ref": shown.as_posix() if isinstance(shown, Path) else str(shown),
             "actor": "runner",
-            "notes": (f"universo {len(summary)} configs · PBO CSCV {pbo.get('n_splits')} particiones · "
+            "notes": (f"universo {len(summary)} configs · PBO CSCV {pbo.get('n_splits')} splits · "
                       f"DSR sobre {dsr.get('source')} · WFA {wfa.get('evaluated_folds')} folds "
-                      f"con warmup {wfa.get('warmup_share')}"),
+                      f"with warmup {wfa.get('warmup_share')}"),
         }
         body = json.dumps(reg).encode("utf-8")
         req = urllib.request.Request(f"{args.register.rstrip('/')}/api/cycles", data=body,

@@ -134,7 +134,7 @@ def fill_gaps(df: pd.DataFrame, symbol: str) -> tuple[pd.DataFrame, list[str]]:
     merged = pd.concat([df, *extra]).drop_duplicates("ts").sort_values("ts").reset_index(drop=True)
     still = merged.index[merged["ts"].diff() > BAR]
     recovered = len(wanted) - len(still)
-    print(f"  {symbol}: {len(wanted)} días rellenados desde el archivo diario"
+    print(f"  {symbol}: {len(wanted)} days filled from the daily file"
           f" ({recovered}/{len(wanted)})")
     return merged, [merged["ts"].iloc[i].strftime("%Y-%m-%d %H:%M") for i in still]
 
@@ -164,12 +164,12 @@ def build_symbol(symbol: str, start: str, end: str, workers: int = 8) -> dict | 
         with ThreadPoolExecutor(workers) as ex:
             parts = [p for p in ex.map(lambda m: fetch_klines(symbol, m), ms) if p is not None]
         if not parts:
-            print(f"  {symbol}: sin klines", file=sys.stderr)
+            print(f"  {symbol}: no klines", file=sys.stderr)
             return None
         df = pd.concat(parts).drop_duplicates("ts").sort_values("ts").reset_index(drop=True)
         df, unrecovered = fill_gaps(df, symbol)
         if unrecovered:
-            print(f"  {symbol}: gaps sin recuperar en {unrecovered}", file=sys.stderr)
+            print(f"  {symbol}: gaps not recovered in {unrecovered}", file=sys.stderr)
         df.to_pickle(kpath)
     else:
         df = pd.read_pickle(kpath)
@@ -222,7 +222,7 @@ def main() -> int:
         if args.report:
             kpath = CACHE / f"{symbol}_5m.pkl"
             if not kpath.exists():
-                print(f"  {symbol:9s} sin caché")
+                print(f"  {symbol:9s} no cache")
                 continue
             df = pd.read_pickle(kpath)
             rows.append({"symbol": symbol, "klines": integrity(df),
@@ -236,11 +236,11 @@ def main() -> int:
                 rows.append(entry)
 
     if not rows:
-        print("nada que hacer")
+        print("nothing to do")
         return 1
 
     print()
-    print(f"{'activo':9s} {'barras':>8s} {'desde':11s} {'hasta':11s} {'gaps':>5s} "
+    print(f"{'asset':9s} {'bars':>8s} {'from':11s} {'to':11s} {'gaps':>5s} "
           f"{'dup':>4s} {'funding':>8s}")
     for r in rows:
         k = r["klines"]
@@ -250,12 +250,12 @@ def main() -> int:
 
     win = common_window(rows)
     if win:
-        print(f"\nventana común: {win['start'][:10]} → {win['end'][:10]} "
-              f"({win['years']} años, limita {win['binding_symbol']})")
+        print(f"\ncommon window: {win['start'][:10]} → {win['end'][:10]} "
+              f"({win['years']} years, limited by {win['binding_symbol']})")
     bad = [r["symbol"] for r in rows if (r["klines"]["gaps"] or 0) > 0
            or (r["klines"]["duplicates"] or 0) > 0]
     if bad:
-        print(f"aviso: gaps o duplicados en {bad} — revisar antes de usarlos", file=sys.stderr)
+        print(f"warning: gaps or duplicates in {bad} — review before use", file=sys.stderr)
 
     MANIFEST.write_text(json.dumps({
         "generated_at": pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%dT%H:%M:%SZ"),
