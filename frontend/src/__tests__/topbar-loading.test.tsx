@@ -87,7 +87,7 @@ describe("top bar without first state", () => {
 
   it("with received status shows the real status and the absence of session", () => {
     renderBar(loaded());
-    expect(screen.getByText("corriendo")).toBeInTheDocument();
+    expect(screen.getByText("running")).toBeInTheDocument();
     expect(screen.getByText("paper")).toBeInTheDocument();
     expect(screen.getByText("No Session")).toBeInTheDocument();
   });

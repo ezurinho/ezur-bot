@@ -167,7 +167,7 @@ describe("buildReasoning", () => {
       }),
     );
     expect(result.headline).toBe("Bloqueado");
-    expect(result.verdict).toContain("You have already lost the maximum allowed today. Stop opening trades until the next session. The compra opened on BTC It is still being managed with its stop.");
+    expect(result.verdict).toContain("You have already lost the maximum allowed today. Stop opening trades until the next session. The buy opened on BTC It is still being managed with its stop.");
     expect(result.verdict).toContain("still being managed with its stop");
   });
 
@@ -238,8 +238,8 @@ describe("buildReasoning", () => {
     );
     expect(result.headline).toBe("Signal");
     expect(result.tone).toBe("good");
-    expect(result.conviction).toEqual({ label: "alta", value: 0.82 });
-    expect(result.verdict).toContain("compra");
+    expect(result.conviction).toEqual({ label: "high", value: 0.82 });
+    expect(result.verdict).toContain("buy");
     expect(result.verdict).toContain("110.00");
     expect(result.steps.find((step) => step.key === "signal")?.status).toBe("pass");
   });
@@ -261,7 +261,7 @@ describe("buildReasoning", () => {
       }),
     );
     expect(result.headline).toBe("In position");
-    expect(result.verdict).toContain("Active decision: managing the venta opened on BTC. Entrada 100.00, stop 105.00, objetivo 90.00.");
+    expect(result.verdict).toContain("Active decision: managing the sell opened on BTC. Entry 100.00, stop 105.00, target 90.00.");
     expect(result.steps.find((step) => step.key === "execution")?.status).toBe("pass");
   });
 

@@ -10,7 +10,7 @@ interface EventRow {
   message: string;
 }
 
-const LEVELS = ["todos", "info", "warn", "error"] as const;
+const LEVELS = ["all", "info", "warn", "error"] as const;
 type Level = (typeof LEVELS)[number];
 
 /**
@@ -59,8 +59,8 @@ export function ConsolePage() {
     () => typeof document !== "undefined" && document.visibilityState === "hidden",
   );
   const [error, setError] = useState<string | null>(null);
-  const [level, setLevel] = useState<Level>("todos");
-  const [category, setCategory] = useState("todas");
+  const [level, setLevel] = useState<Level>("all");
+  const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
   const [paused, setPaused] = useState(false);
   const pausedRef = useRef(paused);
@@ -105,15 +105,15 @@ export function ConsolePage() {
   }, [events]);
 
   const categories = useMemo(
-    () => ["todas", ...Array.from(new Set(events.map((event) => event.category))).sort()],
+    () => ["all", ...Array.from(new Set(events.map((event) => event.category))).sort()],
     [events],
   );
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return events.filter((event) => {
-      if (level !== "todos" && event.level !== level) return false;
-      if (category !== "todas" && event.category !== category) return false;
+      if (level !== "all" && event.level !== level) return false;
+      if (category !== "all" && event.category !== category) return false;
       if (needle && !event.message.toLowerCase().includes(needle)) return false;
       return true;
     });
@@ -122,12 +122,12 @@ export function ConsolePage() {
   return (
     <div className="page">
       <h2 className="page-title">
-        Consola
+        Console
         <span className="muted small">
           {connection === "open"
-            ? "en vivo"
+            ? "live"
             : connection === "connecting"
-              ? "conectando"
+              ? "connecting"
               : "offline no new events"}
         </span>
       </h2>
@@ -136,7 +136,7 @@ export function ConsolePage() {
         <div
           className="segmented"
           role="group"
-          aria-label="Nivel"
+          aria-label="Level"
           title="Accounts cover only the last 300 uploaded events"
         >
           {LEVELS.map((value) => (
@@ -163,10 +163,10 @@ export function ConsolePage() {
           </select>
         </label>
         <label className="console-field">
-          <span className="sr-only">Buscar en los mensajes</span>
+          <span className="sr-only">Search messages</span>
           <input
             type="search"
-            placeholder="buscar…"
+            placeholder="search…"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
@@ -177,7 +177,7 @@ export function ConsolePage() {
           onClick={() => setPaused((value) => !value)}
           aria-pressed={paused}
         >
-          {paused ? "Seguir leyendo (en pausa)" : "Pause the list"}
+          {paused ? "Resume list (paused)" : "Pause the list"}
         </button>
       </div>
 

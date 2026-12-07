@@ -17,7 +17,7 @@ describe("Sparkline", () => {
 
   it("exposes a trend label for screen readers", () => {
     render(<Sparkline values={[1, 2, 3]} />);
-    expect(screen.getByRole("img")).toHaveAttribute("aria-label", "tendencia alcista");
+    expect(screen.getByRole("img")).toHaveAttribute("aria-label", "upward trend");
   });
 
   it("gives each instance its own gradient id", () => {

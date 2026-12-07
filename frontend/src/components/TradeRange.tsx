@@ -72,17 +72,17 @@ export function TradeRange({ side, entry, stop, target, price, decimals = 2 }: P
         {(side === "long"
           ? [
               <span key="stop" className="tone-bad mono">stop {format(stop)}</span>,
-              <span key="entry" className="mono">entrada {format(entry)}</span>,
-              <span key="target" className="tone-good mono">objetivo {format(target as number)}</span>,
+              <span key="entry" className="mono">entry {format(entry)}</span>,
+              <span key="target" className="tone-good mono">target {format(target as number)}</span>,
             ]
           : [
-              <span key="target" className="tone-good mono">objetivo {format(target as number)}</span>,
-              <span key="entry" className="mono">entrada {format(entry)}</span>,
+              <span key="target" className="tone-good mono">target {format(target as number)}</span>,
+              <span key="entry" className="mono">entry {format(entry)}</span>,
               <span key="stop" className="tone-bad mono">stop {format(stop)}</span>,
             ]
         )}
       </div>
-      <div className="trade-range-track" role="img" aria-label={`price ${format(price)} entre stop y objetivo`}>
+      <div className="trade-range-track" role="img" aria-label={`price ${format(price)} between stop and target`}>
         <span
           className="trade-range-loss"
           style={{ left: `${geometry.lossLeft}%`, width: `${geometry.lossWidth}%` }}
@@ -100,7 +100,7 @@ export function TradeRange({ side, entry, stop, target, price, decimals = 2 }: P
       </div>
       <div className="trade-range-foot">
         <span className={`mono ${tone}`}>{format(price)}</span>
-        <span className="muted small">{Math.round(geometry.progress)} % del camino al objetivo</span>
+        <span className="muted small">{Math.round(geometry.progress)}% of the way to target</span>
       </div>
     </div>
   );

@@ -218,10 +218,10 @@ export function SimpleSettings() {
             type="button"className="btn btn-start"onClick={save}
             disabled={busy || fields === null}
           >
-            {busy ?"Guardando…":"Save settings"}
+            {busy ?"Saving…":"Save settings"}
           </button>
           <button type="button"className="btn btn-ghost"onClick={() => setMode("advanced")}>
-            Modo avanzado
+            Advanced mode
           </button>
         </div>
         {message ? <p className="tone-good small">{message}</p> : null}

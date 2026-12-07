@@ -124,7 +124,7 @@ function validationOf(snapshot: SnapshotData): StrategyValidation | null {
   }
 
   if (edge?.passes === true) {
-    return { tone: "good", text: "Edge medido", href };
+    return { tone: "good", text: "Measured edge", href };
   }
 
   if (edge && edge.passes === null) {
@@ -158,12 +158,12 @@ export function buildStrategyStatus(snapshot: SnapshotData): StrategyStatusModel
 
   const badge =
     status === "running"
-      ? strategy.state_label || "En marcha"
+      ? strategy.state_label || "Running"
       : status === "paused"
-        ? "En pausa"
+        ? "Paused"
         : status === "error"
           ? "Error"
-          : "Detenida";
+          : "Stopped";
 
   const hasFailedPhase = steps.some((step) => step.tone === "failed");
   const allDone = steps.length > 0 && steps.every((step) => step.tone === "done");

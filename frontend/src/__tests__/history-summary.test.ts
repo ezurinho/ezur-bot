@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { summarizeHistory, summaryEntries } from "../pages/History";
 
-describe("resumen del historial", () => {
-  it("separa ganado, perdido y resultado total", () => {
+describe("history summary", () => {
+  it("separates won, lost and total result", () => {
     const summary = summarizeHistory([
       { pnl_net: 100, fees: 1, r_multiple: 1 },
       { pnl_net: -40, fees: 1.5, r_multiple: -0.5 },

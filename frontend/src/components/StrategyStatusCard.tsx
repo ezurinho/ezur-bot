@@ -30,7 +30,7 @@ function ageLabel(step: StrategyStatusStep): string | null {
 
 function changesLabel(changes: number): string {
   if (changes <= 0) return "no changes";
-  return changes === 1 ? "1 cambio" : `${changes} changes`;
+  return changes === 1 ? "1 change" : `${changes} changes`;
 }
 
 interface Props {

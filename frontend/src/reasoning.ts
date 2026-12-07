@@ -25,7 +25,7 @@ export interface ReasoningStep {
 }
 
 export interface Conviction {
-  label: "alta" | "media" | "baja";
+  label: "high" | "medium" | "low";
   /** 0..1 as published by the strategy; never invented. */
   value: number;
 }
@@ -53,7 +53,7 @@ const STRATEGY_STATES: Record<string, StepStatus> = {
 
 function band(value: number | null): Conviction | null {
   if (value === null || Number.isNaN(value)) return null;
-  const label = value >= 0.7 ? "alta" : value >= 0.45 ? "media" : "baja";
+  const label = value >= 0.7 ? "high" : value >= 0.45 ? "medium" : "low";
   return { label, value };
 }
 
@@ -108,7 +108,7 @@ export function buildReasoning(snapshot: SnapshotData): Reasoning {
               : "fail",
       detail:
         data.bars_available > 0
-          ? `${data.provider} · ${data.bars_available} candles · last one ${seconds(data.staleness_ms)} · calidad ${qualityLabel(data.quality)}`
+          ? `${data.provider} · ${data.bars_available} candles · last one ${seconds(data.staleness_ms)} · quality ${qualityLabel(data.quality)}`
           : status === "stopped"
             ? `${data.provider} · Engine stopped: no live feed`
             : `${data.provider} · No candlesticks: There is no market to evaluate.`,
@@ -117,7 +117,7 @@ export function buildReasoning(snapshot: SnapshotData): Reasoning {
       key: "session",
       label: "Session",
       status: session.is_open ? "pass" : "fail",
-      detail: `${session.label || "No Session"} · fase ${phaseLabel(session.phase)}${session.is_open ? "" : "· operativa cerrada"}`,
+      detail: `${session.label || "No Session"} · phase ${phaseLabel(session.phase)}${session.is_open ? "" : "· market closed"}`,
     },
     {
       key: "strategy",
@@ -130,9 +130,9 @@ export function buildReasoning(snapshot: SnapshotData): Reasoning {
       label: "Signal",
       status: signal ? "pass" : strategy.rejection ? "fail" : "idle",
       detail: signal
-        ? `${sideLabel(signal.side)} · ${signal.reason ?? "regla cumplida"} · stop ${money(signal.stop_price)}${signal.target_price !== null ? ` · objetivo ${money(signal.target_price)}` : ""}`
+        ? `${sideLabel(signal.side)} · ${signal.reason ?? "rule met"} · stop ${money(signal.stop_price)}${signal.target_price !== null ? ` · target ${money(signal.target_price)}` : ""}`
         : strategy.rejection
-          ? `${strategy.rejection.code}: ${strategy.rejection.message ?? "rechazada"}`
+          ? `${strategy.rejection.code}: ${strategy.rejection.message ?? "rejected"}`
           : "no entry rule is met for this candle",
     },
     {
@@ -212,7 +212,7 @@ export function buildReasoning(snapshot: SnapshotData): Reasoning {
       ...base,
       tone: "good",
       headline: "In position",
-      verdict: `Active decision: managing the ${sideLabel(position.side)} opened on ${position.symbol}. Entrada ${money(position.entry_price)}, stop ${money(position.stop_price)}${position.target_price !== null ? `, objetivo ${money(position.target_price)}` : ""}.`,
+      verdict: `Active decision: managing the ${sideLabel(position.side)} opened on ${position.symbol}. Entry ${money(position.entry_price)}, stop ${money(position.stop_price)}${position.target_price !== null ? `, target ${money(position.target_price)}` : ""}.`,
     };
   }
 
@@ -230,7 +230,7 @@ export function buildReasoning(snapshot: SnapshotData): Reasoning {
       ...base,
       tone: "good",
       headline: "Signal",
-      verdict: `${signal.reason ?? "Regla cumplida"}: ${sideLabel(signal.side)} with a stopover in ${money(signal.stop_price)}${signal.target_price !== null ? ` y objetivo en ${money(signal.target_price)}` : ""}.`,
+      verdict: `${signal.reason ?? "Rule met"}: ${sideLabel(signal.side)} with a stop at ${money(signal.stop_price)}${signal.target_price !== null ? ` and target ${money(signal.target_price)}` : ""}.`,
     };
   }
 

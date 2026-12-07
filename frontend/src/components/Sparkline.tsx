@@ -68,9 +68,9 @@ export function Sparkline({
       aria-label={
         label ??
         (geometry.direction === "up"
-          ? "tendencia alcista"
+          ? "upward trend"
           : geometry.direction === "down"
-            ? "tendencia bajista"
+            ? "downward trend"
             : "no change in the period")
       }
     >

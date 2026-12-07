@@ -10,10 +10,10 @@ const MARK: Record<StepStatus, string> = {
 };
 
 const STATUS_LABEL: Record<StepStatus, string> = {
-  pass: "cumple",
-  fail: "no cumple",
-  warn: "a medias",
-  idle: "en espera",
+  pass: "passes",
+  fail: "fails",
+  warn: "partial",
+  idle: "waiting",
 };
 
 const STATUS_ORDER: StepStatus[] = ["pass", "warn", "fail", "idle"];
@@ -35,12 +35,12 @@ type Region = {
  * (Wikimedia Commons, CC0), cropped to the brain frame.
  */
 const REGIONS: Region[] = [
-  { key: "data", label: "data", role: "entrada", x: 380, y: 560, halo: 32 },
-  { key: "session", label: "session", role: "estado", x: 455, y: 775, halo: 30 },
+  { key: "data", label: "data", role: "input", x: 380, y: 560, halo: 32 },
+  { key: "session", label: "session", role: "state", x: 455, y: 775, halo: 30 },
   { key: "strategy", label: "strategy", role: "decision", x: 505, y: 365, halo: 36, labelPosition: "above" },
   { key: "signal", label: "cue", role: "core", x: 650, y: 555, halo: 33 },
   { key: "risk", label: "risk", role: "control", x: 805, y: 655, halo: 32 },
-  { key: "execution", label: "execution", role: "salida", x: 880, y: 430, halo: 34 },
+  { key: "execution", label: "execution", role: "output", x: 880, y: 430, halo: 34 },
 ];
 
 const EDGES = [
@@ -161,7 +161,7 @@ export function DecisionNetwork({ reasoning, live = false }: { reasoning: Reason
           </span>
           <span className={`brain-live${live ? "is-live" : ""}`}>
             <span className="brain-live-dot" aria-hidden="true" />
-            {live ? "feed vivo" : "feed quieto"}
+            {live ? "feed live" : "feed idle"}
           </span>
         </div>
       </figcaption>
@@ -341,12 +341,12 @@ export function DecisionNetwork({ reasoning, live = false }: { reasoning: Reason
           ))}
         </div>
         <span className="brain-pass">
-          {passCount}/{reasoning.steps.length} pasos que cumplen
+          {passCount}/{reasoning.steps.length} steps passing
         </span>
       </div>
 
       <p className="sr-only" id={summaryId}>
-        {summary}. El dibujo es una traza determinista del motor, no un modelo de IA.
+        {summary}. The drawing is a deterministic trace of the engine, not an AI model.
       </p>
     </figure>
   );

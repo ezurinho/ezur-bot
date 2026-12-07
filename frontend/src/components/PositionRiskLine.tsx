@@ -3,8 +3,8 @@ import { formatValue } from "../utils";
 
 const COMPARISON_LABEL = {
   below: "far below",
-  aligned: "online",
-  above: "por encima",
+  aligned: "aligned",
+  above: "above",
 } as const;
 
 export interface PositionRiskLineProps {
@@ -30,9 +30,9 @@ export function PositionRiskLine({
   const classes = [className, `tone-${view.tone}`].filter(Boolean).join("");
   return (
     <span className={classes}>
-      Risk real {formatValue(view.pct, "pct")} del equity
+      Actual risk {formatValue(view.pct, "pct")} of equity
       {view.configuredPct !== null
-        ? ` · configurado ${formatValue(view.configuredPct, "pct")}`
+        ? ` · configured ${formatValue(view.configuredPct, "pct")}`
         : ""}
       {view.comparison !== null ? ` · ${COMPARISON_LABEL[view.comparison]}` : ""}
     </span>

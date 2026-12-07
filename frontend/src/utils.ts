@@ -124,7 +124,7 @@ export function marketFreshness(
   const ageSeconds = Math.max(0, (nowMs - ts) / 1000);
   if (ageSeconds <= 150) return { tone: "live", label: "Live" };
   const minutes = Math.round(ageSeconds / 60);
-  if (ageSeconds <= 900) return { tone: "lag", label: `retrasado ${minutes} min` };
+  if (ageSeconds <= 900) return { tone: "lag", label: `delayed ${minutes} min` };
   return {
     tone: "stale",
     label:
@@ -249,7 +249,7 @@ export function connectionNotice(
     return {
       notice: {
         title: "Connection restored with ezur",
-        detail: "Vuelven a llegar data en vivo.",
+        detail: "Live data is arriving again.",
         tone: "good",
       },
       down: false,
@@ -267,7 +267,7 @@ export function connectionNotice(
 const LIMIT_LABELS: Record<string, string> = {
   daily_loss_limit: "Daily loss wall",
   soft_brake_at: "Soft brake (half size)",
-  initial_capital: "Capital inicial",
+  initial_capital: "Initial capital",
   risk_per_trade_pct: "Risk per transaction",
   max_daily_loss_pct: "Maximum daily loss",
   max_trades_per_day: "Maximum number of transactions per day",
@@ -319,10 +319,10 @@ export function limitEntries(
  * time, instead of leaving the same word in two languages depending on the view.
  */
 const SESSION_PHASE: Record<string, string> = {
-  pre: "before opening.",
+  pre: "before open",
   open: "open",
-  close: "cerrando",
-  closed: "cerrada",
+  close: "closing",
+  closed: "closed",
 };
 
 export function phaseLabel(phase: string): string {
@@ -334,7 +334,7 @@ export function phaseLabel(phase: string): string {
  * buy or sell. A map by view ended up showing “long” in one and
  * “purchase” in another.
  */
-const SIDE_WORD: Record<string, string> = { long: "compra", short: "venta" };
+const SIDE_WORD: Record<string, string> = { long: "buy", short: "sell" };
 
 export function sideLabel(side: string): string {
   return SIDE_WORD[side] ?? side;
@@ -348,7 +348,7 @@ export function sideLabel(side: string): string {
 const QUALITY_WORD: Record<string, string> = {
   ok: "ok",
   degraded: "late",
-  stale: "obsoleta",
+  stale: "stale",
   unknown: "no data",
 };
 
@@ -362,9 +362,9 @@ export function qualityLabel(quality: string): string {
  */
 const STATUS_WORD: Record<string, string> = {
   idle: "hold",
-  running: "corriendo",
+  running: "running",
   paused: "paused",
-  stopped: "detenido",
+  stopped: "stopped",
   error: "error",
 };
 

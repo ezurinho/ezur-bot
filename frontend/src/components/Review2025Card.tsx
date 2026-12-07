@@ -104,13 +104,13 @@ function RunMetric({
 }
 
 function PositionCell({ position }: { position: ReviewOpenPosition | null }) {
-  if (!position) return <span className="review-position muted">ninguna</span>;
+  if (!position) return <span className="review-position muted">none</span>;
 
   if (position.kind === "spot") {
     return (
       <span className="review-position">
-        <strong>BTC spot mantenido</strong>
-        <span>entrada {price(position.entry_price)} · abierta {utc(position.opened_ts)}</span>
+        <strong>BTC spot held</strong>
+        <span>entry {price(position.entry_price)} · opened {utc(position.opened_ts)}</span>
         <span>without stop or objective until the cut</span>
       </span>
     );
@@ -124,13 +124,13 @@ function PositionCell({ position }: { position: ReviewOpenPosition | null }) {
         {side} {integer(position.units)} u
       </strong>
       <span>
-        entrada {price(position.entry_price)} · abierta {utc(position.opened_ts)}
+        entry {price(position.entry_price)} · opened {utc(position.opened_ts)}
       </span>
       <span>
-        stop {price(position.stop_price)} · objetivo {price(position.target_price)}
+        stop {price(position.stop_price)} · target {price(position.target_price)}
       </span>
       {position.entry_fees !== null ? (
-        <span>fees de entrada {money(position.entry_fees, false)}</span>
+        <span>entry fees {money(position.entry_fees, false)}</span>
       ) : null}
     </span>
   );
@@ -214,7 +214,7 @@ function RunSummary({
       <div className="lab-metrics">
         <RunMetric label="Operations" value={integer(run.trades)} />
         <RunMetric
-          label="Acierto"
+          label="Win rate"
           value={
             typeof metrics.win_rate === "number"
               ? `${(metrics.win_rate * 100).toFixed(1)} %`
@@ -223,14 +223,14 @@ function RunSummary({
         />
         <RunMetric label="Profit factor" value={ratio(metrics.profit_factor)} />
         <RunMetric
-          label="Esperanza"
+          label="Expectancy"
           value={signedR(metrics.expectancy_r)}
           tone={expectancyTone}
         />
-        <RunMetric label="IC80 inferior" value={signedR(metrics.expectancy_ci80_low)} />
-        <RunMetric label="P&L neto" value={money(metrics.pnl_net)} />
+        <RunMetric label="CI80 floor" value={signedR(metrics.expectancy_ci80_low)} />
+        <RunMetric label="Net P&L" value={money(metrics.pnl_net)} />
         <RunMetric label="Fees" value={money(metrics.fees, false)} />
-        <RunMetric label="Drawdown cerradas" value={money(drawdown, false)} />
+        <RunMetric label="Closed drawdown" value={money(drawdown, false)} />
       </div>
 
       <p className="review-run-gates">
@@ -265,9 +265,9 @@ function RunSummary({
         {sameProfile ? (
           <span className="tone-good">same profile as the artifact</span>
         ) : (
-          <span className="tone-warn">perfil actual distinto del artefacto</span>
+          <span className="tone-warn">current profile differs from the artifact</span>
         )}{""}
-        · corrida <span className="mono">{run.run_id}</span> guardada en Laboratorio.
+        · run <span className="mono">{run.run_id}</span> saved in Laboratory.
       </p>
     </section>
   );
@@ -326,9 +326,9 @@ export function Review2025Card({ compact = false }: { compact?: boolean }) {
     >
       <header className="card-header">
         <div>
-          <h3>Backtest 2025 · perfil 15m</h3>
+          <h3>2025 backtest · 15m profile</h3>
           <span className="muted small">
-            {window.from} → {window.to} · perfil y puertas actuales
+            {window.from} → {window.to} · current profile and gates
           </span>
         </div>
         <span className="badge">2025</span>
@@ -342,12 +342,12 @@ export function Review2025Card({ compact = false }: { compact?: boolean }) {
           disabled={running}
           data-review-run
         >
-          {running ? "Ejecutando 2025…" : "Reejecutar 2025"}
+          {running ? "Running 2025…" : "Run 2025 again"}
         </button>
         <span className="muted small">
           {running
             ? "Four passes: result, cost ×2 and determinism. It may take time."
-            : "Incluye G8 y G2: cuatro pasadas en total."}
+            : "Includes G8 and G2: four passes in total."}
         </span>
       </div>
 
@@ -365,7 +365,7 @@ export function Review2025Card({ compact = false }: { compact?: boolean }) {
         error ? (
           <p className="empty tone-warn">
             Could not load the saved comparison: {error}. You can still re-run the
-            backtest con la ventana y el dataset por defecto.
+            backtest with the default window and dataset.
           </p>
         ) : (
           <p className="empty">Loading artifact comparison…</p>

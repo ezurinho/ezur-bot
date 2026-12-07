@@ -17,6 +17,6 @@ describe("exposure at the end of a backtest", () => {
 
   it("also lists orders that were never executed", () => {
     const note = endExposureNote({ open_position: null, pending_orders: 2 });
-    expect(note).toContain("2 orders pendientes");
+    expect(note).toContain("2 pending orders");
   });
 });

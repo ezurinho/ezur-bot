@@ -101,14 +101,14 @@ export function DashboardPage() {
       format: (value) => formatValue(value, "price", 2),
       foot: equityFoot(equitySeries.length, Boolean(position)),
       series: equitySeries.length > 1 ? equitySeries : undefined,
-      info: "Initial capital plus the net result of closed operations. The open position does not enter until it is closed: the motor does not calculate its floating result.",
+      info: "Initial capital plus the net result of closed operations. The open position does not enter until it is closed: the engine does not calculate its floating result.",
     },
     {
-      label: "P&L diario",
+      label: "Daily P&L",
       raw: risk.daily_pnl,
       format: (value) => formatValue(value, "price", 2),
       tone: risk.daily_pnl > 0 ? "good" : risk.daily_pnl < 0 ? "bad" : "neutral",
-      foot: `${dailyPct > 0 ? "+" : ""}${dailyPct.toFixed(2)} % del capital`,
+      foot: `${dailyPct > 0 ? "+" : ""}${dailyPct.toFixed(2)} % of capital`,
       series: pnlSeries,
       seriesLabel: "result of the latest closures",
       info: "What was won or lost today, already discounted commissions and slippage.",
@@ -176,7 +176,7 @@ export function DashboardPage() {
               )}
             </strong>
             {kpi.series ? (
-              <Sparkline values={kpi.series} label={kpi.seriesLabel ?? `${kpi.label} reciente`} />
+              <Sparkline values={kpi.series} label={kpi.seriesLabel ?? `${kpi.label} recent`} />
             ) : null}
             {kpi.foot ? <span className="kpi-foot">{kpi.foot}</span> : null}
           </article>
@@ -192,15 +192,15 @@ export function DashboardPage() {
           {position ? (
             <dl className="kv-panel">
               <div className="kv-row">
-                <dt>Instrumento</dt>
+                <dt>Instrument</dt>
                 <dd>{position.symbol}</dd>
               </div>
               <div className="kv-row">
-                <dt>Unidades</dt>
+                <dt>Units</dt>
                 <dd>{position.units}</dd>
               </div>
               <div className="kv-row">
-                <dt>Entrada</dt>
+                <dt>Entry</dt>
                 <dd>{formatValue(position.entry_price, "price", 2)}</dd>
               </div>
               <div className="kv-row">
@@ -209,7 +209,7 @@ export function DashboardPage() {
               </div>
               {position.target_price ? (
                 <div className="kv-row">
-                  <dt>Objetivo</dt>
+                  <dt>Target</dt>
                   <dd className="tone-good">{formatValue(position.target_price, "price", 2)}</dd>
                 </div>
               ) : null}
@@ -228,7 +228,7 @@ export function DashboardPage() {
           <header className="card-header">
             <h3>Risk</h3>
             <span className={risk.blocked ? "badge badge-error" : "badge badge-running"}>
-              {risk.blocked ? "bloqueado" : "habilitado"}
+              {risk.blocked ? "blocked" : "enabled"}
             </span>
           </header>
           <p className={risk.blocked ? "tone-bad small" : "tone-good small"}>
@@ -258,7 +258,7 @@ export function DashboardPage() {
                 value={risk.daily_trades}
                 max={maxTrades}
                 unit="ops"
-                label="operaciones"
+                label="trades"
                 warnAt={0.66}
                 size={88}
               />
@@ -288,24 +288,24 @@ export function DashboardPage() {
           </header>
           <dl className="kv-panel">
             <div className="kv-row">
-              <dt>Horario</dt>
+              <dt>Schedule</dt>
               <dd>
                 {(() => {
                   const window = sessionWindow(session.open_ts, session.close_ts);
-                  return window ? `${window.utc} UTC · ${window.local} tu hora` : "no schedule";
+                  return window ? `${window.utc} UTC · ${window.local} your time` : "no schedule";
                 })()}
               </dd>
             </div>
             <div className="kv-row">
-              <dt>Modo</dt>
+              <dt>Mode</dt>
               <dd>{snapshot.mode}</dd>
             </div>
             <div className="kv-row">
-              <dt>Proveedor</dt>
+              <dt>Provider</dt>
               <dd>{snapshot.data.provider}</dd>
             </div>
             <div className="kv-row">
-              <dt>Calidad</dt>
+              <dt>Quality</dt>
               <dd className={snapshot.data.quality === "ok" ? "tone-good" : "tone-warn"}>
                 {qualityLabel(snapshot.data.quality)} · latest data {ageLabel(snapshot.data.staleness_ms)}
               </dd>

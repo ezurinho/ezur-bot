@@ -20,7 +20,7 @@ function score(item: PaletteItem, query: string): number {
   const haystack = `${item.label} ${item.hint ?? ""} ${item.keywords ?? ""}`.toLowerCase();
   const needle = query.toLowerCase();
   if (haystack.includes(needle)) return 3;
-  // "par" should still find "pausar": subsequence match, cheap and forgiving.
+  // "par" should still find "pause": subsequence match, cheap and forgiving.
   let cursor = 0;
   for (const char of haystack) {
     if (char === needle[cursor]) cursor += 1;
@@ -77,7 +77,7 @@ export function CommandPalette({ open, items, onClose }: Props) {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="palette" role="dialog" aria-modal="true" aria-label="Paleta de comandos">
+      <div className="palette" role="dialog" aria-modal="true" aria-label="Command palette">
         <input
           ref={inputRef}
           className="palette-input"
@@ -131,9 +131,9 @@ export function CommandPalette({ open, items, onClose }: Props) {
             <kbd>Enter</kbd> abrir
           </span>
           <span>
-            <kbd>Esc</kbd> cerrar
+            <kbd>Esc</kbd> close
           </span>
-          <span className="muted">? atajos · ⌘K / Ctrl+K</span>
+          <span className="muted">? shortcuts · ⌘K / Ctrl+K</span>
         </footer>
       </div>
     </div>

@@ -64,7 +64,7 @@ export function VersionBadge() {
         rel="noreferrer"
         data-version={current}
         data-update="available"
-        title={info.latest ? `Hay ${info.latest} publicada` : "There is a new version"}
+        title={info.latest ? `${info.latest} is published` : "There is a new version"}
       >
         v{current} ↑
       </a>

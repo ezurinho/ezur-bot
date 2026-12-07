@@ -14,10 +14,10 @@ export function SymbolsTable({ instruments, quotes }: Props) {
     <table className="symbols-table">
       <thead>
         <tr>
-          <th>Instrumento</th>
-          <th>Rol</th>
+          <th>Instrument</th>
+          <th>Role</th>
           <th>Last</th>
-          <th>Var.</th>
+          <th>Chg.</th>
         </tr>
       </thead>
       <tbody>

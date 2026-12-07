@@ -8,7 +8,7 @@ type Row = Record<string, unknown>;
 
 export function OperationsPage() {
   const { snapshot } = useStore();
-  if (!snapshot) return <p className="empty">Conectando…</p>;
+  if (!snapshot) return <p className="empty">Connecting…</p>;
 
   const lossLimit = snapshot.risk.limits.daily_loss_limit;
   const softBrakeAt = snapshot.risk.limits.soft_brake_at;
@@ -26,22 +26,22 @@ export function OperationsPage() {
 
   const orderColumns: Column<Row>[] = [
     { key: "id", header: "ID" },
-    { key: "symbol", header: "Instrumento" },
+    { key: "symbol", header: "Instrument" },
     {
       key: "side",
-      header: "Address",
+      header: "Side",
       render: (row) =>
         row.side === null || row.side === undefined ? "—" : sideLabel(String(row.side)),
     },
-    { key: "units", header: "Unidades" },
-    { key: "kind", header: "Tipo" },
+    { key: "units", header: "Units" },
+    { key: "kind", header: "Type" },
     {
       key: "price",
       header: "Price",
       // An order to market may not bring price: `Number(null)` would give 0.00.
       render: (row) => formatValue(toFinite(row.price), "price"),
     },
-    { key: "status", header: "Estado" },
+    { key: "status", header: "State" },
     {
       key: "stop_price",
       header: "Stop",
@@ -50,7 +50,7 @@ export function OperationsPage() {
     },
     {
       key: "target_price",
-      header: "Objetivo",
+      header: "Target",
       render: (row) =>
         row.target_price === null ? "—" : formatValue(Number(row.target_price), "price"),
     },
@@ -72,7 +72,7 @@ export function OperationsPage() {
         {snapshot.position ? (
           <dl className="kv-panel">
             <div className="kv-row">
-              <dt>Instrumento</dt>
+              <dt>Instrument</dt>
               <dd>{snapshot.position.symbol}</dd>
             </div>
             <div className="kv-row">
@@ -80,11 +80,11 @@ export function OperationsPage() {
               <dd>{sideLabel(snapshot.position.side)}</dd>
             </div>
             <div className="kv-row">
-              <dt>Unidades</dt>
+              <dt>Units</dt>
               <dd>{snapshot.position.units}</dd>
             </div>
             <div className="kv-row">
-              <dt>Entrada</dt>
+              <dt>Entry</dt>
               <dd>{formatValue(snapshot.position.entry_price, "price")}</dd>
             </div>
             <div className="kv-row">
@@ -92,11 +92,11 @@ export function OperationsPage() {
               <dd>{formatValue(snapshot.position.stop_price, "price")}</dd>
             </div>
             <div className="kv-row">
-              <dt>Objetivo</dt>
+              <dt>Target</dt>
               <dd>{formatValue(snapshot.position.target_price, "price")}</dd>
             </div>
             <div className="kv-row">
-              <dt>Apertura</dt>
+              <dt>Opened</dt>
               <dd>{formatDateTime(snapshot.position.opened_ts)}</dd>
             </div>
           </dl>

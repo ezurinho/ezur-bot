@@ -1,11 +1,11 @@
 import { MARKER_KINDS, type Marker } from "../types";
 
 const MARKER_WORD: Record<string, string> = {
-  entry: "entrada",
-  exit: "salida",
-  phase: "fase",
-  note: "nota",
-  warning: "aviso",
+  entry: "entry",
+  exit: "exit",
+  phase: "phase",
+  note: "note",
+  warning: "alert",
 };
 
 interface Props {

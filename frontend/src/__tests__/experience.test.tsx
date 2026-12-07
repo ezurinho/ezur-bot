@@ -251,7 +251,7 @@ describe("graphics that explain", () => {
     const bar = container.querySelector("[data-trade-range]");
     expect(bar).not.toBeNull();
     expect(bar?.textContent).toContain("stop");
-    expect(bar?.textContent).toContain("objetivo");
+    expect(bar?.textContent).toContain("target");
     const dot = container.querySelector(".trade-range-price");
     expect(dot?.className).toContain("up");
   });
@@ -263,7 +263,7 @@ describe("graphics that explain", () => {
     );
     // Axis 92..104: target on the left, stop on the right.
     const labels = container.querySelector(".trade-range-labels");
-    expect(labels?.firstElementChild?.textContent).toContain("objetivo");
+    expect(labels?.firstElementChild?.textContent).toContain("target");
     expect(labels?.lastElementChild?.textContent).toContain("stop");
     const loss = container.querySelector(".trade-range-loss") as HTMLElement;
     const win = container.querySelector(".trade-range-win") as HTMLElement;
@@ -280,7 +280,7 @@ describe("graphics that explain", () => {
     expect(screen.getByText(/No target defined/)).toBeInTheDocument();
   });
 
-  it("priceless no culpa al objetivo", async () => {
+  it("without a price it does not blame the target", async () => {
     const { TradeRange } = await import("../components/TradeRange");
     render(<TradeRange side="long" entry={100} stop={95} target={110} price={null} />);
     expect(screen.getByText(/No current price/)).toBeInTheDocument();
@@ -316,7 +316,7 @@ describe("summary of the day in essential mode", () => {
     expect(recap.mainReason).toBe("stop");
   });
 
-  it("without operations no inventa un resumen", async () => {
+  it("without operations it invents no summary", async () => {
     const { summarize } = await import("../pages/SimpleDashboard");
     const recap = summarize([]);
     expect(recap.total).toBe(0);
@@ -476,7 +476,7 @@ describe("feed drop and return notices", () => {
     expect(stallNotice("stale", "stale", "stopped 40 min ago")).toBeNull();
   });
 
-  it("al volver avisa en positivo", async () => {
+  it("on return it reports positively", async () => {
     const { stallNotice } = await import("../utils");
     const notice = stallNotice("stale", "live", "en vivo");
     expect(notice?.tone).toBe("good");
@@ -584,11 +584,11 @@ describe("Server rates are displayed as a percentage, not a fraction", () => {
 });
 
 describe("server spans are not painted with internal keys", () => {
-  it("the side and the abbreviated day are said in Spanish", async () => {
+  it("the side and the abbreviated day are in English", async () => {
     const { bucketLabel } = await import("../pages/Stats");
-    expect(bucketLabel("long")).toBe("compra");
-    expect(bucketLabel("short")).toBe("venta");
-    expect(bucketLabel("Mon")).toBe("lunes");
+    expect(bucketLabel("long")).toBe("buy");
+    expect(bucketLabel("short")).toBe("sell");
+    expect(bucketLabel("Mon")).toBe("Monday");
     expect(bucketLabel("wed")).toBe("Wednesday");
   });
 
@@ -746,11 +746,11 @@ describe("open operation forecast", () => {
     const { positionOutlook } = await import("../pages/SimpleDashboard");
     const text = positionOutlook(40, null);
     expect(text).toContain("loses 40.00");
-    expect(text).not.toContain("objetivo");
+    expect(text).not.toContain("target");
   });
 });
 
-describe("historial recortado", () => {
+describe("cropped history", () => {
   it("It doesn't say anything while the entire list fits", async () => {
     const { rowsNote } = await import("../pages/History");
     expect(rowsNote(0)).toBeNull();
@@ -766,7 +766,7 @@ describe("historial recortado", () => {
   });
 });
 
-describe("historial de laboratorio recortado", () => {
+describe("cropped laboratory history", () => {
   it("It doesn't say anything while the entire list fits", async () => {
     const { historyNote } = await import("../pages/Lab");
     expect(historyNote(0)).toBeNull();
@@ -807,7 +807,7 @@ describe("equity curve reference", () => {
   it("use actual initial capital, not first closing loaded", async () => {
     const { baselineLine } = await import("../components/EquityChart");
     const line = baselineLine([{ equity: 24400 }, { equity: 24500 }], 25000);
-    expect(line).toEqual({ price: 25000, title: "capital inicial" });
+    expect(line).toEqual({ price: 25000, title: "initial capital" });
   });
 
   it("Without initial capital, what is the line?", async () => {
@@ -834,7 +834,7 @@ describe("risk help with real capital", () => {
   });
 });
 
-describe("etiquetas del resumen", () => {
+describe("summary labels", () => {
   it("translates the keys and leaves a new one legible", async () => {
     const { toEntries } = await import("../pages/Stats");
     const entries = toEntries({ profit_factor: 0.35, new_metric: 1 });
@@ -843,13 +843,13 @@ describe("etiquetas del resumen", () => {
   });
 });
 
-describe("unidades del resumen desplegado", () => {
+describe("expanded summary units", () => {
   it("The P&L without top 5 is money and the duration is in minutes", async () => {
     const { toEntries } = await import("../pages/Stats");
     const entries = toEntries({ pnl_without_top5: -702.3, avg_duration_minutes: 128, r_total: -4.98 });
     expect(entries.pnl_without_top5.format).toBe("price");
     expect(entries.avg_duration_minutes.format).toBe("duration");
-    expect(entries.r_total.label).toBe("R acumulado");
+    expect(entries.r_total.label).toBe("Total R");
   });
 
   it("Impossible closures are counted as integers and with their name", async () => {

@@ -16,10 +16,10 @@ function ago(iso: string | undefined, now: number): string | null {
   const ts = Date.parse(iso);
   if (Number.isNaN(ts)) return null;
   const seconds = Math.max(0, Math.round((now - ts) / 1000));
-  if (seconds < 90) return `hace ${seconds} s`;
+  if (seconds < 90) return `${seconds}s ago`;
   const minutes = Math.round(seconds / 60);
-  if (minutes < 90) return `hace ${minutes} min`;
-  return `hace ${Math.round(minutes / 60)} h`;
+  if (minutes < 90) return `${minutes} min ago`;
+  return `${Math.round(minutes / 60)}h ago`;
 }
 
 /**

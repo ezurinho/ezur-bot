@@ -16,11 +16,11 @@ const MARK: Record<string, string> = {
 };
 
 const STATUS_WORD: Record<string, string> = {
-  done: "hecha",
-  active: "en curso",
-  failed: "fallida",
-  skipped: "saltada",
-  pending: "pendiente",
+  done: "done",
+  active: "active",
+  failed: "failed",
+  skipped: "skipped",
+  pending: "pending",
 };
 
 export function PhaseTimeline({ phases, emptyLabel = "Without phases" }: Props) {

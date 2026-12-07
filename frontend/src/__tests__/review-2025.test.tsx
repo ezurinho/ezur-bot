@@ -88,7 +88,7 @@ beforeEach(() => {
   api.review2025.mockResolvedValue(review);
 });
 
-describe("backtest 2025 from the panel", () => {
+describe("2025 backtest from the panel", () => {
   it("uses the current dataset, window, profile and doors", async () => {
     api.runBacktest.mockResolvedValue(result);
     const { container } = render(<Review2025Card />);
@@ -100,7 +100,7 @@ describe("backtest 2025 from the panel", () => {
       "data-points",
       "2",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Reejecutar 2025" }));
+    fireEvent.click(screen.getByRole("button", { name: "Run 2025 again" }));
 
     await waitFor(() => {
       expect(api.runBacktest).toHaveBeenCalledWith("data/BTC_15m_2025.csv", {
@@ -125,7 +125,7 @@ describe("backtest 2025 from the panel", () => {
     await waitFor(() => {
       expect(container.querySelector('[data-review="ready"]')).not.toBeNull();
     });
-    fireEvent.click(screen.getByRole("button", { name: "Reejecutar 2025" }));
+    fireEvent.click(screen.getByRole("button", { name: "Run 2025 again" }));
 
     expect(await screen.findByText(/did not run: 422: invalid dataset/)).toBeInTheDocument();
     expect(screen.queryByText("Current run · active profile")).not.toBeInTheDocument();

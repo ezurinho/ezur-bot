@@ -90,9 +90,9 @@ describe("PhaseTimeline", () => {
     const { container } = render(<PhaseTimeline phases={phases} />);
     const marks = [...container.querySelectorAll(".phase-mark")].map((el) => el.textContent);
     expect(marks).toEqual(["✓", "▸", "·"]);
-    expect(container.textContent).toContain(": hecha");
-    expect(container.textContent).toContain(": en curso");
-    expect(container.textContent).toContain(": pendiente");
+    expect(container.textContent).toContain(": done");
+    expect(container.textContent).toContain(": active");
+    expect(container.textContent).toContain(": pending");
   });
 });
 
@@ -158,7 +158,7 @@ describe("ZoneLayer", () => {
 
   it("does not hide a zone just because the server omitted its label", () => {
     render(<ZoneLayer zones={[makeZone({ label: null })]} />);
-    expect(screen.getByText("rango")).toBeInTheDocument();
+    expect(screen.getByText("range")).toBeInTheDocument();
   });
 });
 
@@ -172,7 +172,7 @@ describe("MarkerLayer", () => {
 
   it("names an unlabeled marker instead of leaving only a dot", () => {
     render(<MarkerLayer markers={[makeMarker({ label: null, kind: "warning" })]} />);
-    expect(screen.getByText("aviso")).toBeInTheDocument();
+    expect(screen.getByText("alert")).toBeInTheDocument();
   });
 });
 

@@ -39,7 +39,7 @@ export const THEMES: ThemeDefinition[] = [
   {
     id: "aurora",
     label: "Aurora",
-    hint: "violeta · nocturno",
+    hint: "violet · night",
     swatch: ["#08060f", "#b07bff", "#4ce0a8"],
   },
   {
@@ -51,28 +51,28 @@ export const THEMES: ThemeDefinition[] = [
   {
     id: "matrix",
     label: "Matrix",
-    hint: "lima · consola",
+    hint: "lime · console",
     swatch: ["#050a07", "#a3e635", "#22d3ee"],
   },
   {
     id: "daylight",
     label: "Day",
-    hint: "claro · oficina",
+    hint: "light · office",
     swatch: ["#f4f6fa", "#0f9e8f", "#15803d"],
   },
 ];
 
 /** Accents that already work on both the dark and the light surfaces. */
 export const ACCENT_PRESETS: { label: string; value: string }[] = [
-  { label: "esmeralda", value: "#35ea86" },
-  { label: "cian", value: "#37e0d0" },
-  { label: "violeta", value: "#b07bff" },
+  { label: "emerald", value: "#35ea86" },
+  { label: "cyan", value: "#37e0d0" },
+  { label: "violet", value: "#b07bff" },
   { label: "amber", value: "#ff9f45" },
-  { label: "lima", value: "#a3e635" },
-  { label: "azul", value: "#4c8dff" },
-  { label: "rosa", value: "#ff5c9a" },
-  { label: "rojo", value: "#ff5c6c" },
-  { label: "blanco", value: "#e6edf7" },
+  { label: "lime", value: "#a3e635" },
+  { label: "blue", value: "#4c8dff" },
+  { label: "pink", value: "#ff5c9a" },
+  { label: "red", value: "#ff5c6c" },
+  { label: "white", value: "#e6edf7" },
 ];
 
 const THEME_KEY = "ezur.theme";

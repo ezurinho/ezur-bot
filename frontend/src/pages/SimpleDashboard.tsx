@@ -16,9 +16,9 @@ type Trade = Record<string, unknown>;
 const EXIT_WORD: Record<string, string> = {
   stop: "the stop went off",
   target: "reached the target",
-  manual: "cerrada a mano",
+  manual: "closed manually",
   session_close: "closed at the end of the day",
-  cancel: "cancelada",
+  cancel: "cancelled",
 };
 
 export interface Recap {
@@ -337,7 +337,7 @@ export function SimpleDashboard() {
               }`}
               data-since-start
             >
-              Desde el inicio: {sinceStart > 0 ? "+" : ""}
+              Since the start: {sinceStart > 0 ? "+" : ""}
               {money(sinceStart)}
               {sinceStartPct !== null
                 ? ` (${sinceStartPct > 0 ? "+" : ""}${sinceStartPct.toFixed(2)} %)`
@@ -349,8 +349,8 @@ export function SimpleDashboard() {
               ? "Only closed operations: the open one does not change this figure yet."
               : ""}
             {closedTodayLabel(risk.daily_trades)}
-            {position ? "· 1 en curso" : ""} ·{""}
-            {price !== null ? <>price ahora <LivePrice price={price} /></> : "priceless"}
+            {position ? "· 1 open" : ""} ·{""}
+            {price !== null ? <>price now <LivePrice price={price} /></> : "priceless"}
           </span>
         </article>
 
@@ -373,13 +373,13 @@ export function SimpleDashboard() {
                 Entered at {formatValue(position.entry_price, "price")} · stop{""}
                 {formatValue(position.stop_price, "price")}
                 {position.target_price !== null
-                  ? ` · objetivo ${formatValue(position.target_price, "price")}`
+                  ? ` · target ${formatValue(position.target_price, "price")}`
                   : ""}
               </span>
             </>
           ) : (
             <>
-              <strong className="simple-big muted-big">ninguna</strong>
+              <strong className="simple-big muted-big">none</strong>
               <span className="simple-foot">There is no money at risk right now</span>
               <span className="simple-hint">When you open one, it will appear here with your stop and target.</span>
             </>

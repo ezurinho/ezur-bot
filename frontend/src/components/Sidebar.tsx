@@ -54,20 +54,20 @@ const ICONS: Record<string, JSX.Element> = {
 };
 
 export const VIEWS: ViewDefinition[] = [
-  { id: "home", label: "Start", hint: "estado" },
-  { id: "chart", label: "Graphic", hint: "price" },
+  { id: "home", label: "Start", hint: "status" },
+  { id: "chart", label: "Chart", hint: "price" },
   { id: "operations", label: "Operations", hint: "orders" },
-  { id: "history", label: "Record", hint: "trades" },
+  { id: "history", label: "History", hint: "trades" },
   { id: "stats", label: "Statistics", hint: "metrics" },
-  { id: "lab", label: "Laboratorio", hint: "backtest" },
+  { id: "lab", label: "Laboratory", hint: "backtest" },
   { id: "config", label: "Configuration", hint: "settings" },
-  { id: "console", label: "Consola", hint: "eventos" },
+  { id: "console", label: "Console", hint: "events" },
 ];
 
 /** Four views for a beginner: what is happening, the price, the history, the knobs. */
 export const SIMPLE_VIEWS: ViewDefinition[] = [
-  { id: "home", label: "Start", hint: "resumen" },
-  { id: "chart", label: "Graphic", hint: "price" },
+  { id: "home", label: "Start", hint: "summary" },
+  { id: "chart", label: "Chart", hint: "price" },
   { id: "history", label: "Record", hint: "results" },
   { id: "settings", label: "Settings", hint: "essential" },
 ];
@@ -91,8 +91,8 @@ interface Props {
 export function Sidebar({ active, onSelect, simple = false }: Props) {
   const views = simple ? SIMPLE_VIEWS : VIEWS;
   return (
-    <nav className="sidebar" aria-label="Vistas" data-mode={simple ? "simple" : "advanced"}>
-      <span className="sidebar-title">{simple ? "essential" : "consola"}</span>
+    <nav className="sidebar" aria-label="Views" data-mode={simple ? "simple" : "advanced"}>
+      <span className="sidebar-title">{simple ? "essential" : "console"}</span>
       <span
         className="nav-rail"
         aria-hidden="true"
@@ -117,7 +117,7 @@ export function Sidebar({ active, onSelect, simple = false }: Props) {
       <div className="sidebar-foot">
         {simple ? (
           <>
-            <b>modo essential</b>
+            <b>essential mode</b>
             <br />
             solo lo importante
             <br />

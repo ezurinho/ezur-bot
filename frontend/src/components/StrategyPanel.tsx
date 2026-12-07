@@ -11,7 +11,7 @@ export function StrategyPanel({ strategy }: Props) {
   return (
     <section className="card strategy-panel" data-strategy-panel>
       <header className="card-header">
-        <h3>Estado de Strategy</h3>
+        <h3>Strategy status</h3>
         <span className="badge badge-state">
           {strategy.state_label || strategy.state}
         </span>

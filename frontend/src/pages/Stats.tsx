@@ -8,7 +8,7 @@ import { useStore } from "../store";
 import { ageLabel, formatValue, sideLabel } from "../utils";
 import type { KvEntry } from "../types";
 
-const TABS = ["resumen", "rendimiento", "direccion", "hora", "mes"] as const;
+const TABS = ["summary", "performance", "direction", "hour", "month"] as const;
 type Tab = (typeof TABS)[number];
 
 interface BucketStats {
@@ -67,17 +67,17 @@ const DURATION_KEYS = new Set(["avg_duration_minutes"]);
 /** Internal server names are not labels: they are translated once. */
 const STAT_LABELS: Record<string, string> = {
   trades: "Operations",
-  wins: "Ganadoras",
-  losses: "Perdedoras",
-  ambiguous_trades: "Resultado ambiguo",
+  wins: "Winners",
+  losses: "Losers",
+  ambiguous_trades: "Ambiguous result",
   impossible_durations: "Impossible closures",
-  win_rate: "Tasa de acierto",
+  win_rate: "Win rate",
   profit_factor: "Profit factor",
-  expectancy_r: "Hope for operation",
-  expectancy_ci80_low: "Suelo del IC80",
-  pnl_net: "P&L neto",
-  pnl_gross: "P&L bruto",
-  fees: "Comisiones",
+  expectancy_r: "Expectancy per trade",
+  expectancy_ci80_low: "CI80 floor",
+  pnl_net: "Net P&L",
+  pnl_gross: "Gross P&L",
+  fees: "Fees",
   avg_win: "Average profit",
   avg_loss: "Average loss",
   max_drawdown: "Maximum drawdown",
@@ -86,8 +86,8 @@ const STAT_LABELS: Record<string, string> = {
   max_loss_streak: "Losing streak",
   top5_share: "Top 5 weight",
   pnl_without_top5: "P&L without top 5",
-  r_median: "Mediana en R",
-  r_total: "R acumulado",
+  r_median: "Median R",
+  r_total: "Total R",
   avg_duration_minutes: "Average duration",
 };
 
@@ -145,8 +145,8 @@ export function toEntries(values: Record<string, number>): Record<string, KvEntr
  * a label and "long" is not understood without knowing English.
  */
 const WEEKDAY_LABELS: Record<string, string> = {
-  mon: "lunes",
-  tue: "martes",
+  mon: "Monday",
+  tue: "Tuesday",
   wed: "Wednesday",
   thu: "Thursday",
   fri: "Friday",
@@ -184,17 +184,17 @@ export function hourZoneNote(timezone: string | undefined): string {
 
 function BreakdownTable({ rows }: { rows: Record<string, BucketStats> }) {
   const buckets = Object.entries(rows);
-  if (buckets.length === 0) return <p className="empty">No data por tramo</p>;
+  if (buckets.length === 0) return <p className="empty">No data for this bucket</p>;
   return (
     <table className="dynamic-table">
       <thead>
         <tr>
-          <th>Tramo</th>
+          <th>Bucket</th>
           <th>Ops</th>
           <th>Win rate</th>
           <th>PF</th>
-          <th>Expectativa R</th>
-          <th>P&L neto</th>
+          <th>Expectancy R</th>
+          <th>Net P&L</th>
         </tr>
       </thead>
       <tbody>
@@ -246,12 +246,12 @@ interface FunnelPayload {
 }
 
 const FUNNEL_LABELS: Record<string, string> = {
-  experiments: "Experimentos registrados",
-  strategies: "Strategys distintas",
-  datasets: "Datasets distintos",
-  rejected: "Rechazadas",
-  inconclusive: "Inconclusas",
-  approved: "Aprobadas",
+  experiments: "Registered experiments",
+  strategies: "Distinct strategies",
+  datasets: "Distinct datasets",
+  rejected: "Rejected",
+  inconclusive: "Inconclusive",
+  approved: "Approved",
 };
 
 function FunnelPanel({ funnel }: { funnel: FunnelPayload }) {
@@ -272,8 +272,8 @@ function FunnelPanel({ funnel }: { funnel: FunnelPayload }) {
             ? "no data"
             : experiments > 0
               ? typeof funnel.survival_rate === "number"
-                ? `${(funnel.survival_rate * 100).toFixed(1)} % supervivencia`
-                : "supervivencia no data"
+                ? `${(funnel.survival_rate * 100).toFixed(1)} % survival`
+                : "no survival data"
               : "No data"}
         </span>
       </header>
@@ -360,7 +360,7 @@ function Concentration({ closed }: { closed: StatsPayload["closed"] }) {
       <header className="card-header">
         <h3>Concentration of the result</h3>
         <span className={`badge ${!complete ? "" : fragile ? "tone-bad" : "tone-good"}`}>
-          {share !== null ? `${(share * 100).toFixed(0)} % en las 5 mejores` : "no breakdown"}
+          {share !== null ? `${(share * 100).toFixed(0)}% in the top 5` : "no breakdown"}
         </span>
       </header>
       {share !== null ? (
@@ -453,7 +453,7 @@ function Evidence({ closed }: { closed: StatsPayload["closed"] }) {
             low === null || low === 0 ? "" : low > 0 ? "tone-good" : "tone-bad"
           }`}
         >
-          {low === null ? "suelo del IC80 no data" : `suelo del IC80 ${formatSigned(low)} R`}
+          {low === null ? "no CI80 floor data" : `CI80 floor ${formatSigned(low)} R`}
         </span>
       </header>
       <dl className="kv">
@@ -495,10 +495,10 @@ function RDistribution({ closed }: { closed: StatsPayload["closed"] }) {
       <header className="card-header">
         <h3>Distribution of R</h3>
         <span className="muted small">
-          {typeof closed.r_median === "number" ? `mediana ${closed.r_median.toFixed(2)} R` : "mediana no data"}
+          {typeof closed.r_median === "number" ? `median ${closed.r_median.toFixed(2)} R` : "no median data"}
           {"·"}
           {typeof closed.expectancy_r === "number"
-            ? `media ${closed.expectancy_r.toFixed(2)} R`
+            ? `mean ${closed.expectancy_r.toFixed(2)} R`
             : "average without data"}
         </span>
       </header>
@@ -532,7 +532,7 @@ function RDistribution({ closed }: { closed: StatsPayload["closed"] }) {
 export function StatsPage() {
   const { snapshot } = useStore();
   const initialCapital = snapshot?.risk.limits.initial_capital ?? null;
-  const [tab, setTab] = useState<Tab>("resumen");
+  const [tab, setTab] = useState<Tab>("summary");
   const [stats, setStats] = useState<StatsPayload | null>(null);
   const marks = stats?.equity_marks ?? [];
   const [validation, setValidation] = useState<ValidationPayload | null>(null);
@@ -599,7 +599,7 @@ export function StatsPage() {
           className="btn btn-ghost page-title-action"
           onClick={() => setNonce((value) => value + 1)}
         >
-          Actualizar
+          Refresh
         </button>
       </h2>
       <div className="button-row">
@@ -614,7 +614,7 @@ export function StatsPage() {
           </button>
         ))}
       </div>
-      {stats && (tab === "hora" || tab === "mes" || tab === "rendimiento") ? (
+      {stats && (tab === "hour" || tab === "month" || tab === "performance") ? (
         <p className="muted small" data-hour-zone>
           {hourZoneNote(stats.timezone)}
         </p>
@@ -664,11 +664,11 @@ export function StatsPage() {
         </section>
       ) : null}
 
-      {funnel && tab === "resumen" ? <FunnelPanel funnel={funnel} /> : null}
+      {funnel && tab === "summary" ? <FunnelPanel funnel={funnel} /> : null}
 
-      {tab === "resumen" && stats ? <Evidence closed={stats.closed} /> : null}
+      {tab === "summary" && stats ? <Evidence closed={stats.closed} /> : null}
 
-      {tab === "resumen" ? (
+      {tab === "summary" ? (
         <section className="card">
           {stats ? (
             <KvPanel
@@ -677,30 +677,30 @@ export function StatsPage() {
             />
           ) : (
             <p className="empty">
-              {error ? "Statistics could not be loaded." : "Cargando…"}
+              {error ? "Statistics could not be loaded." : "Loading…"}
             </p>
           )}
         </section>
       ) : null}
 
-      {tab === "rendimiento" && stats ? <RDistribution closed={stats.closed} /> : null}
-      {tab === "rendimiento" && stats ? <Concentration closed={stats.closed} /> : null}
+      {tab === "performance" && stats ? <RDistribution closed={stats.closed} /> : null}
+      {tab === "performance" && stats ? <Concentration closed={stats.closed} /> : null}
 
-      {tab === "rendimiento" ? (
+      {tab === "performance" ? (
         <section className="card">
           {stats ? (
             <>
               <header className="card-header">
                 <h3>Equity curve</h3>
                 <span className="muted small">
-                  {stats.equity.length} cierres auditados
-                  {marks.length > 0 ? ` · ${marks.length} intraday marks (discontinua)` : ""}
-                  {initialCapital !== null ? ` · referencia ${formatValue(initialCapital, "price")}` : ""}
+                  {stats.equity.length} audited closes
+                  {marks.length > 0 ? ` · ${marks.length} intraday marks (dashed)` : ""}
+                  {initialCapital !== null ? ` · baseline ${formatValue(initialCapital, "price")}` : ""}
                 </span>
               </header>
               <EquityChart points={stats.equity} marks={marks} baseline={initialCapital} />
               <header className="card-header underwater-head">
-                <h3>Bajo el agua</h3>
+                <h3>Underwater</h3>
                 <span className="muted small">
                   {initialCapital !== null
                     ? "distance to initial capital · peak marks 0%"
@@ -713,25 +713,25 @@ export function StatsPage() {
             </>
           ) : (
             <p className="empty">
-              {error ? "Statistics could not be loaded." : "Cargando…"}
+              {error ? "Statistics could not be loaded." : "Loading…"}
             </p>
           )}
         </section>
       ) : null}
 
-      {tab === "direccion" ? (
+      {tab === "direction" ? (
         <section className="card">
           {stats ? (
             <BreakdownTable rows={stats.by_side ?? {}} />
           ) : (
             <p className="empty">
-              {error ? "Statistics could not be loaded." : "Cargando…"}
+              {error ? "Statistics could not be loaded." : "Loading…"}
             </p>
           )}
         </section>
       ) : null}
 
-      {tab === "hora" ? (
+      {tab === "hour" ? (
         <section className="card">
           {stats ? (
             <>
@@ -741,19 +741,19 @@ export function StatsPage() {
             </>
           ) : (
             <p className="empty">
-              {error ? "Statistics could not be loaded." : "Cargando…"}
+              {error ? "Statistics could not be loaded." : "Loading…"}
             </p>
           )}
         </section>
       ) : null}
 
-      {tab === "mes" ? (
+      {tab === "month" ? (
         <section className="card">
           {stats ? (
             <BreakdownTable rows={stats.by_month ?? {}} />
           ) : (
             <p className="empty">
-              {error ? "Statistics could not be loaded." : "Cargando…"}
+              {error ? "Statistics could not be loaded." : "Loading…"}
             </p>
           )}
         </section>

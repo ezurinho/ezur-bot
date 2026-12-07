@@ -351,8 +351,8 @@ export function ChartPage() {
   const toggles = ([
     { key: "sma", label: `medias ${periods.join("/")}`, show: periods.length > 0 },
     { key: "volume", label: "volume", show: true },
-    { key: "zones", label: "zonas", show: Boolean(chart?.zones?.length) && !isSimple },
-    { key: "markers", label: "marcadores", show: Boolean(chart?.markers?.length) && !isSimple },
+    { key: "zones", label: "zones", show: Boolean(chart?.zones?.length) && !isSimple },
+    { key: "markers", label: "markers", show: Boolean(chart?.markers?.length) && !isSimple },
   ] as { key: keyof Overlays; label: string; show: boolean }[]).filter((item) => item.show);
 
   return (
@@ -367,7 +367,7 @@ export function ChartPage() {
       <p className="simple-lead">
         {isSimple
           ? `Each candle covers ${VELA_WORDS[timeframe]}: green rises, red falls. The dotted line is the current price. The hour axis is UTC, the session clock.`
-          : "Stockings soften the noise; The volume tells how many people moved each candle. Turn off what you're not looking at. The hour axis is in UTC, the engine clock."}
+          : "Averages soften the noise; volume shows how many people moved each candle. Turn off what you are not looking at. The hour axis is in UTC, the engine clock."}
       </p>
 
       <div className="chart-toolbar">

@@ -22,7 +22,7 @@ const SUCCESS: Record<Props["action"], string> = {
   stop: "Engine stopped",
   close: "Closed position",
   cancel: "Canceled orders",
-  emergency: "Parada de emergencia activada",
+  emergency: "Emergency stop activated",
 };
 
 export function DispatchButton({ action, label }: Props) {
@@ -58,7 +58,7 @@ export function DispatchButton({ action, label }: Props) {
       if (action === "cancel" && result?.count) {
         push({
           title: SUCCESS[action],
-          detail: `${result.count} ${result.count === 1 ? "pending order" : "orders pendientes"}.`,
+          detail: `${result.count} ${result.count === 1 ? "pending order" : "pending orders"}.`,
           tone: "good",
         });
         return;
@@ -67,7 +67,7 @@ export function DispatchButton({ action, label }: Props) {
     } catch (cause) {
       const message = (cause as Error).message;
       setError(message);
-      push({ title: `${label}: no se pudo`, detail: message, tone: "bad" });
+      push({ title: `${label}: failed`, detail: message, tone: "bad" });
     } finally {
       setBusy(false);
     }

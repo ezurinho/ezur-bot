@@ -8,7 +8,7 @@ function ago(ms: number): string {
   return new Date(NOW - ms).toISOString();
 }
 
-describe("edad del ultimo rechazo", () => {
+describe("age of the latest rejection", () => {
   it("under one minute it is read as <1m", () => {
     expect(rejectionAge(ago(30_000), NOW)).toBe("<1m");
   });

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { DynamicTable } from "../components/DynamicTable";
 import { SIMPLE_COLUMNS } from "../pages/History";
 
-describe("historial essential con campos ausentes", () => {
+describe("essential history with missing fields", () => {
   it("does not convert null to a made-up address or reason", () => {
     render(
       <DynamicTable
@@ -17,7 +17,7 @@ describe("historial essential con campos ausentes", () => {
     expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(3);
   });
 
-  it("sigue traduciendo un motivo conocido", () => {
+  it("it still translates a known reason", () => {
     render(
       <DynamicTable
         rows={[{ closed_ts: "2026-11-24T08:00:00Z", side: "short", pnl_net: 1, exit_reason: "stop" }]}
@@ -25,6 +25,6 @@ describe("historial essential con campos ausentes", () => {
       />,
     );
     expect(screen.getByText("the stop went off")).toBeInTheDocument();
-    expect(screen.getByText("venta")).toBeInTheDocument();
+    expect(screen.getByText("sell")).toBeInTheDocument();
   });
 });

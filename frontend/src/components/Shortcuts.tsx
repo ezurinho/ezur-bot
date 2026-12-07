@@ -26,9 +26,9 @@ export function Shortcuts({ open, onClose, views }: Props) {
 
   return (
     <div className="palette-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <div className="palette shortcuts" role="dialog" aria-modal="true" aria-label="Atajos de teclado">
+      <div className="palette shortcuts" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
         <header className="shortcuts-head">
-          <h3>Atajos</h3>
+          <h3>Shortcuts</h3>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close shortcuts">
             ×
           </button>
@@ -36,13 +36,13 @@ export function Shortcuts({ open, onClose, views }: Props) {
         <div className="shortcuts-body">
           <div className="shortcuts-group">
             <span className="shortcuts-title">Global</span>
-            <Row keys={["Ctrl", "K"]} label="Paleta de comandos" />
-            <Row keys={["?"]} label="Esta ayuda" />
+            <Row keys={["Ctrl", "K"]} label="Command palette" />
+            <Row keys={["?"]} label="This help" />
             <Row keys={["Esc"]} label="Close layer or dialog" />
-            <Row keys={["Essential", "Avanzado"]} label="Change density (on HUD)" />
+            <Row keys={["Essential", "Advanced"]} label="Change density (on HUD)" />
           </div>
           <div className="shortcuts-group">
-            <span className="shortcuts-title">Ir a una vista</span>
+            <span className="shortcuts-title">Go to a view</span>
             {views.map((view, index) => (
               <Row key={view.label} keys={[String(index + 1)]} label={`${view.label} · ${view.hint}`} />
             ))}

@@ -59,7 +59,7 @@ describe("buildStrategyStatus", () => {
         name: "Donchian",
         phases: [
           phase("warmup", "Calentamiento", "80/55 candles"),
-          phase("range", "Rango de apertura", "59,000.00 – 59,500.00"),
+          phase("range", "Opening range", "59,000.00 – 59,500.00"),
           phase("trigger", "Ruptura", "without break", "pending"),
         ],
       }),
@@ -78,7 +78,7 @@ describe("buildStrategyStatus", () => {
 
     expect(donchian.steps.map((step) => [step.key, step.title, step.detail])).toEqual([
       ["warmup", "Calentamiento", "80/55 candles"],
-      ["range", "Rango de apertura", "59,000.00 – 59,500.00"],
+      ["range", "Opening range", "59,000.00 – 59,500.00"],
       ["trigger", "Ruptura", "without break"],
     ]);
 

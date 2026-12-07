@@ -19,7 +19,7 @@ function ModeProbe() {
   );
 }
 
-describe("modo de interfaz", () => {
+describe("interface mode", () => {
   beforeEach(() => {
     window.localStorage.clear();
   });
@@ -75,12 +75,12 @@ describe("modo de interfaz", () => {
   });
 });
 
-describe("Sidebar por modo", () => {
-  it("easy teaches four views and no expert", () => {
+describe("Sidebar by mode", () => {
+  it("basic teaches four views and no expert", () => {
     const { container } = render(<Sidebar active="home" onSelect={() => undefined} simple />);
     const labels = [...container.querySelectorAll(".nav-label")].map((node) => node.textContent);
-    expect(labels).toEqual(["Start", "Graphic", "Record", "Settings"]);
-    expect(labels).not.toContain("Consola");
+    expect(labels).toEqual(["Start", "Chart", "Record", "Settings"]);
+    expect(labels).not.toContain("Console");
     expect(SIMPLE_VIEWS.length).toBe(4);
   });
 

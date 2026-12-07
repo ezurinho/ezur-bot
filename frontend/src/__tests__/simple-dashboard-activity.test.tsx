@@ -145,7 +145,7 @@ describe("closures in basic view", () => {
     });
 
     expect(screen.getByText(/0 trades closed today/)).toBeInTheDocument();
-    expect(screen.getByText(/1 en curso/)).toBeInTheDocument();
+    expect(screen.getByText(/1 open/)).toBeInTheDocument();
     expect(container.querySelector("[data-next-step]")?.textContent).toContain(
       "You need to close the open position.",
     );

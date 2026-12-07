@@ -77,7 +77,7 @@ function Shell() {
     if (previous === null || tradesToday <= previous) return;
     const closed = tradesToday - previous;
     push({
-      title: closed === 1 ?"A transaction was closed" : `They are closed ${closed} operaciones`,
+      title: closed === 1 ?"A transaction was closed" : `${closed} trades closed`,
       detail: "The result is in Home and History.",
       tone:"info",
       ttl: 8000,
@@ -106,7 +106,7 @@ function Shell() {
       id: `view-${item.id}`,
       label: item.label,
       hint: item.hint,
-      group: "Vista",
+      group: "View",
       keywords: item.id,
       run: () => setView(item.id),
     }));
@@ -116,8 +116,8 @@ function Shell() {
       { id:"act-stop", label:"Stop the engine.", group:"Engine", hint:"stopped", run: () => void control("stop","Engine stopped") },
       {
         id:"act-mode",
-        label: isSimple ?"Cambiar a modo avanzado":"Switch to Basic mode",
-        group:"Interfaz",
+        label: isSimple ?"Switch to Advanced mode":"Switch to Basic mode",
+        group:"Interface",
         run: () => setMode(isSimple ?"advanced":"simple"),
       },
       {
@@ -125,7 +125,7 @@ function Shell() {
         label:"Send test alert",
         hint:"webhook",
         group:"Alerta",
-        keywords:"test webhook notificacion",
+        keywords:"test webhook notification",
         run: () => {
           void api
             .alertsTest()
@@ -148,9 +148,9 @@ function Shell() {
       {
         id:"act-reset-stats",
         label:"Reset statistics?",
-        hint:"borra operaciones",
+        hint:"deletes trades",
         group:"Data",
-        keywords:"borrar limpiar reset",
+        keywords:"delete clear reset",
         run: () => {
           void api
             .statsResetPreview()
@@ -177,7 +177,7 @@ function Shell() {
         label: `Tema ${theme.label}`,
         hint: theme.hint,
         group: "Tema",
-        keywords:"color apariencia",
+        keywords:"color appearance",
         run: () => setTheme(theme.id),
       })),
     ];

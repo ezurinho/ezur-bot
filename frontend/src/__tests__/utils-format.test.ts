@@ -28,25 +28,25 @@ describe("formatValue", () => {
     expect(toFinite("3.5")).toBe(3.5);
   });
 
-  it("the side tells how the motor acted, not with its internal key", () => {
-    expect(sideLabel("long")).toBe("compra");
-    expect(sideLabel("short")).toBe("venta");
+  it("the side tells how the engine acted, not with its internal key", () => {
+    expect(sideLabel("long")).toBe("buy");
+    expect(sideLabel("short")).toBe("sell");
     expect(sideLabel("lateral")).toBe("lateral");
   });
 
-  it("the quality of the feed is said in words and the unknown is preserved", () => {
+  it("the quality of the feed is written in words and the unknown is preserved", () => {
     expect(qualityLabel("ok")).toBe("ok");
     expect(qualityLabel("degraded")).toBe("late");
-    expect(qualityLabel("stale")).toBe("obsoleta");
+    expect(qualityLabel("stale")).toBe("stale");
     expect(qualityLabel("unknown")).toBe("no data");
     expect(qualityLabel("raro")).toBe("raro");
   });
 
-  it("The session phase is said in Spanish, and the unknown is preserved", () => {
+  it("The session phase is in English, and the unknown is preserved", () => {
     expect(phaseLabel("open")).toBe("open");
-    expect(phaseLabel("closed")).toBe("cerrada");
-    expect(phaseLabel("pre")).toBe("before opening.");
-    expect(phaseLabel("close")).toBe("cerrando");
+    expect(phaseLabel("closed")).toBe("closed");
+    expect(phaseLabel("pre")).toBe("before open");
+    expect(phaseLabel("close")).toBe("closing");
     expect(phaseLabel("overnight")).toBe("overnight");
   });
 });

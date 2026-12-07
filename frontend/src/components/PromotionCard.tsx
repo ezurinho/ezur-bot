@@ -8,9 +8,9 @@ const GATE_LABELS: Record<string, string> = {
   pf_fuera_de_muestra: "FP out of sample",
   operaciones_fuera_de_muestra: "Out-of-sample operations",
   coste_por_operacion: "Cost per operation",
-  pf_con_coste_duplicado: "PF con coste duplicado",
-  pbo_del_ciclo: "PBO del ciclo",
-  dsr_del_ciclo: "DSR del ciclo",
+  pf_con_coste_duplicado: "PF with doubled cost",
+  pbo_del_ciclo: "Cycle PBO",
+  dsr_del_ciclo: "Cycle DSR",
 };
 
 function gateLabel(name: string): string {
@@ -67,7 +67,7 @@ export function PromotionCard({
   const reduced = !promotion.passed && promotion.mode === "reduce";
   const pboCheck = checks.find((check) => check.name === "pbo_del_ciclo");
   const dsrCheck = checks.find((check) => check.name === "dsr_del_ciclo");
-  const status = promotion.passed ? "promovida" : reduced ? "reducida" : "bloqueada";
+  const status = promotion.passed ? "promoted" : reduced ? "reduced" : "blocked";
   const badgeClass = promotion.passed
     ? "badge badge-running"
     : reduced
@@ -96,8 +96,8 @@ export function PromotionCard({
           <div>
             <h3>Promotion</h3>
             <span className="muted small">
-              {promotion.candidate ? `Candidato ${promotion.candidate} · ` : ""}
-              Puerta de risk del ciclo
+              {promotion.candidate ? `Candidate ${promotion.candidate} · ` : ""}
+              Cycle risk gate
             </span>
           </div>
           <span className={badgeClass}>{status}</span>
@@ -109,7 +109,7 @@ export function PromotionCard({
 
         {failed.length > 0 && blocking ? (
           <p className="promotion-gate-detail" data-promotion-blocking>
-            <span className="muted small">Bloquea:</span>{""}
+            <span className="muted small">Blocking:</span>{""}
             <b>{gateLabel(blocking.name)}</b>{""}
             <span className="mono">{checkValue(blocking.value)}</span>
             {blocking.threshold ? (
@@ -119,9 +119,9 @@ export function PromotionCard({
         ) : null}
 
         <div className="promotion-size">
-          <span className="muted small">Risk configurado</span>
+          <span className="muted small">Configured risk</span>
           <strong className="mono">{percent(promotion.configured_risk_pct)}</strong>
-          <span className="muted small">→ efectivo</span>
+          <span className="muted small">→ effective</span>
           <strong className={`mono ${reduced ? "tone-bad" : "tone-good"}`}>
             {percent(promotion.effective_risk_pct)}
           </strong>
@@ -143,8 +143,8 @@ export function PromotionCard({
         <div>
           <h3>Promotion</h3>
           <span className="muted small">
-            {promotion.candidate ? `Candidato ${promotion.candidate} · ` : ""}
-            PBO · DSR · WFA del ciclo que usa el perfil
+            {promotion.candidate ? `Candidate ${promotion.candidate} · ` : ""}
+            PBO · DSR · WFA of the cycle used by the profile
           </span>
         </div>
         <span className={badgeClass}>{status}</span>
@@ -209,7 +209,7 @@ export function PromotionCard({
                 <span className="mono">{checkValue(check.value)}</span>
                 <span className="muted small">{check.threshold ?? ""}</span>
                 {check.name === blockingName ? (
-                  <span className="badge badge-error">bloquea</span>
+                  <span className="badge badge-error">blocked</span>
                 ) : null}
               </li>
             ))}
@@ -219,9 +219,9 @@ export function PromotionCard({
       ) : null}
 
       <div className="promotion-size">
-        <span className="muted small">Risk configurado</span>
+        <span className="muted small">Configured risk</span>
         <strong className="mono">{percent(promotion.configured_risk_pct)}</strong>
-        <span className="muted small">→ efectivo</span>
+        <span className="muted small">→ effective</span>
         <strong className={`mono ${reduced ? "tone-bad" : "tone-good"}`}>
           {percent(promotion.effective_risk_pct)}
         </strong>

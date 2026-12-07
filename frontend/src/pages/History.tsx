@@ -16,24 +16,24 @@ type Period = (typeof PERIODS)[number];
 const PERIOD_WORDS: Record<Period, string> = {
   today: "today",
   week: "7 days",
-  month: "mes en curso",
+  month: "current month",
   "30d": "30 days",
   all: "all",
 };
 
 const EXIT_WORD: Record<string, string> = {
   stop: "the stop went off",
-  target: "objetivo",
-  manual: "a mano",
+  target: "target",
+  manual: "manual",
   session_close: "end of the day",
-  cancel: "cancelada",
+  cancel: "cancelled",
 };
 
 type HistoryView = "trades" | "summary";
 
 const HISTORY_VIEWS: { id: HistoryView; label: string }[] = [
-  { id: "trades", label: "Operations" },
-  { id: "summary", label: "Resumen" },
+  { id: "trades", label: "Trades" },
+  { id: "summary", label: "Summary" },
 ];
 
 /** Beginner columns: when, what, how much. No R, no prices, no diagnostics. */
@@ -51,7 +51,7 @@ export const SIMPLE_COLUMNS: Column<Row>[] = [
   },
   {
     key: "pnl_net",
-    header: "Resultado",
+    header: "Result",
     render: (row) => {
       // An absent pnl_net is not a tie: no data, “—”.
       const value = toFinite(row.pnl_net);
@@ -109,15 +109,15 @@ export function periodStart(
 
 const COLUMNS: Column<Row>[] = [
   { key: "closed_ts", header: "Closing", render: (row) => formatDateTime(String(row.closed_ts)) },
-  { key: "symbol", header: "Instrumento" },
-  { key: "side", header: "Address" },
-  { key: "units", header: "Unidades" },
-  { key: "entry_price", header: "Entrada", render: (row) => formatValue(toFinite(row.entry_price), "price") },
-  { key: "exit_price", header: "Salida", render: (row) => formatValue(toFinite(row.exit_price), "price") },
-  { key: "pnl_net", header: "P&L neto", render: (row) => formatValue(toFinite(row.pnl_net), "price") },
+  { key: "symbol", header: "Instrument" },
+  { key: "side", header: "Side" },
+  { key: "units", header: "Units" },
+  { key: "entry_price", header: "Entry", render: (row) => formatValue(toFinite(row.entry_price), "price") },
+  { key: "exit_price", header: "Exit", render: (row) => formatValue(toFinite(row.exit_price), "price") },
+  { key: "pnl_net", header: "Net P&L", render: (row) => formatValue(toFinite(row.pnl_net), "price") },
   { key: "r_multiple", header: "R", render: (row) => formatValue(toFinite(row.r_multiple), "ratio") },
-  { key: "exit_reason", header: "Motivo" },
-  { key: "mode", header: "Modo" },
+  { key: "exit_reason", header: "Reason" },
+  { key: "mode", header: "Mode" },
 ];
 
 const TRADE_LIMIT = 200;
@@ -221,19 +221,19 @@ export function summaryEntries(summary: HistorySummary): Record<string, KvEntry>
   const pf = summary.profitFactor;
   return {
     ops: entry("Operations", summary.rows, "text"),
-    wins: entry("Ganadoras", summary.wins, "text", "good"),
-    losses: entry("Perdedoras", summary.losses, "text", "bad"),
-    flats: entry("Empates", summary.flats, "text"),
+    wins: entry("Winners", summary.wins, "text", "good"),
+    losses: entry("Losers", summary.losses, "text", "bad"),
+    flats: entry("Flat", summary.flats, "text"),
     ...(summary.missing > 0
       ? { missing: entry("Without P&L", summary.missing, "text", "warn") }
       : {}),
     win_rate: entry(
-      "Tasa de acierto",
+      "Win rate",
       summary.winRate === null ? null : summary.winRate * 100,
       "pct",
     ),
     pf: entry(
-      "Factor de beneficio",
+      "Profit factor",
       pf === null ? (summary.grossWin > 0 ? "∞ (lossless)" : null) : pf,
       pf === null ? "text" : "ratio",
       pf === null ? "neutral" : pf >= 1 ? "good" : "bad",
@@ -242,9 +242,9 @@ export function summaryEntries(summary: HistorySummary): Record<string, KvEntry>
     avg_loss: entry("Average loss", summary.avgLoss, "price", "bad"),
     best: entry("Best operation", summary.best, "price", "good"),
     worst: entry("Worst operation", summary.worst, "price", "bad"),
-    fees: entry("Comisiones", summary.fees, "price"),
+    fees: entry("Fees", summary.fees, "price"),
     r_total: entry(
-      "R acumulado",
+      "Total R",
       summary.rTotal,
       "ratio",
       summary.rTotal !== null && summary.rTotal < 0 ? "bad" : "neutral",
@@ -268,8 +268,8 @@ function HistorySummaryView({
   truncated: boolean;
 }) {
   if (error) return <p className="empty">The summary could not be loaded.</p>;
-  if (!loaded) return <p className="empty">Leyendo operaciones…</p>;
-  if (rows.length === 0) return <p className="empty">There are no operations yet en este periodo.</p>;
+  if (!loaded) return <p className="empty">Reading operations…</p>;
+  if (rows.length === 0) return <p className="empty">There are no operations yet in this period.</p>;
 
   const summary = summarizeHistory(rows);
   const hasPnl = summary.priced > 0;
@@ -282,13 +282,13 @@ function HistorySummaryView({
       {truncated ? (
         <p className="tone-warn small" data-summary-limit>
           The summary adds the {SUMMARY_LIMIT} most recent trades; there may be more. Narrow
-          el periodo para que el total sea exacto.
+          the period so the total is exact.
         </p>
       ) : null}
       <div className="kpi-grid" data-history-summary>
         <article className="kpi">
           <span className="kpi-index" aria-hidden="true">01</span>
-          <span className="kpi-label">Total ganado</span>
+          <span className="kpi-label">Total won</span>
           <span className={`kpi-value ${hasPnl && summary.grossWin > 0 ? "tone-good" : ""}`}>
             {hasPnl ? money(summary.grossWin, true) : "—"}
           </span>
@@ -299,7 +299,7 @@ function HistorySummaryView({
         </article>
         <article className="kpi">
           <span className="kpi-index" aria-hidden="true">02</span>
-          <span className="kpi-label">Total perdido</span>
+          <span className="kpi-label">Total lost</span>
           <span className={`kpi-value ${hasPnl && summary.grossLoss < 0 ? "tone-bad" : ""}`}>
             {hasPnl ? money(summary.grossLoss) : "—"}
           </span>
@@ -310,13 +310,13 @@ function HistorySummaryView({
         </article>
         <article className="kpi">
           <span className="kpi-index" aria-hidden="true">03</span>
-          <span className="kpi-label">Resultado total</span>
+          <span className="kpi-label">Total result</span>
           <span className={`kpi-value ${netTone}`}>{net === null ? "—" : money(net, true)}</span>
           <span className="kpi-foot">
             <span>
               {summary.winRate === null
                 ? "without closures"
-                : `${formatValue(summary.winRate * 100, "pct", 1)} de acierto`}
+                : `${formatValue(summary.winRate * 100, "pct", 1)} win rate`}
             </span>
             <span>{periodWord}</span>
           </span>
@@ -336,7 +336,7 @@ function HistorySummaryView({
       {hasPnl ? (
         <section className="summary-balance" data-history-balance aria-label="Distribution of operations">
           <div className="summary-balance-head">
-            <span className="summary-balance-title">Reparto del periodo</span>
+            <span className="summary-balance-title">Period breakdown</span>
             <span className="mono small">
               {summary.wins} G · {summary.losses} P
             </span>
@@ -344,7 +344,7 @@ function HistorySummaryView({
           <div
             className="summary-balance-track"
             role="img"
-            aria-label={`${summary.wins} ganadoras y ${summary.losses} perdedoras`}
+            aria-label={`${summary.wins} winners and ${summary.losses} losers`}
           >
             <span
               className="summary-balance-win"
@@ -371,9 +371,9 @@ function HistorySummaryView({
       {!simple ? (
         <section className="card">
           <header className="card-header">
-            <h3>Detalle del resumen</h3>
+            <h3>Summary detail</h3>
           <span className="muted small">
-            {summary.rows} operaciones · {periodWord}
+            {summary.rows} trades · {periodWord}
           </span>
         </header>
         <KvPanel entries={summaryEntries(summary)} />
@@ -470,14 +470,14 @@ export function HistoryPage() {
             ? `read ${ageLabel(tick.getTime() - loadedAt)}`
             : error
               ? "no reading"
-              : "leyendo…"}
+              : "reading…"}
         </span>
         <button
           type="button"
           className="btn btn-ghost page-title-action"
           onClick={() => setNonce((value) => value + 1)}
         >
-          Actualizar
+          Refresh
         </button>
       </h2>
       <div className="history-controls">
@@ -544,7 +544,7 @@ export function HistoryPage() {
                   : "No registered operations"
                 : error
                   ? "Operations could not be loaded"
-                  : "Leyendo operaciones…"
+                  : "Reading trades…"
             }
             rowKey={(row) =>
               String(row.id ?? `${row.closed_ts}-${row.symbol}-${row.side}-${row.entry_price}`)

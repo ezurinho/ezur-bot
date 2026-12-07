@@ -10,9 +10,9 @@ const ICON: Record<StepStatus, string> = {
 };
 
 const STATUS_WORD: Record<StepStatus, string> = {
-  pass: "cumple",
-  fail: "no cumple",
-  warn: "a medias",
+  pass: "passes",
+  fail: "fails",
+  warn: "partial",
   idle: "no data",
 };
 
@@ -42,7 +42,7 @@ export function Reasoning({ snapshot }: { snapshot: SnapshotData }) {
   return (
     <section className={`card reasoning tone-border-${tone}`} data-reasoning data-tone={tone}>
       <header className="card-header">
-        <h3>Razonamiento</h3>
+        <h3>Reasoning</h3>
         <span className="reasoning-tags">
           <span className={TONE_BADGE[tone]}>{headline}</span>
           <span

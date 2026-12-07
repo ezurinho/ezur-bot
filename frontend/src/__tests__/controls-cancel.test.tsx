@@ -43,6 +43,6 @@ describe("cancel orders tells what really happened", () => {
     await waitFor(() => {
       expect(screen.getByText("Canceled orders")).toBeInTheDocument();
     });
-    expect(screen.getByText("2 orders pendientes.")).toBeInTheDocument();
+    expect(screen.getByText("2 pending orders.")).toBeInTheDocument();
   });
 });

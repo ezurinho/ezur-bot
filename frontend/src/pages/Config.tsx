@@ -14,7 +14,7 @@ function kv(
   return { label, value, format, unit: null, tone, group: null } as const;
 }
 
-const TABS = ["instrumentos", "strategy", "risk", "horarios", "avanzado"] as const;
+const TABS = ["instruments", "strategy", "risk", "schedule", "advanced"] as const;
 type Tab = (typeof TABS)[number];
 
 type ParamDef = {
@@ -146,7 +146,7 @@ const RISK_LABELS: Record<keyof RiskFields, string> = {
   max_daily_loss_pct: "Maximum daily loss (%)",
   max_trades_per_day: "Maximum operations per day",
   max_units_per_trade: "Maximum units per operation",
-  cooldown_minutes: "Cooldown tras salida (min)",
+  cooldown_minutes: "Cooldown after exit (min)",
   no_trade_after_consecutive_losses: "Brake after N consecutive stalls (0 = no brake)",
   loss_streak_cooldown_min: "Streak brake duration (0 = until next session)",
 };
@@ -201,7 +201,7 @@ export function ConfigPage() {
   const [testing, setTesting] = useState(false);
   const [alertForm, setAlertForm] = useState({ enabled: false, url: "", min_level: "warn" });
   const [alertDirty, setAlertDirty] = useState(false);
-  const [tab, setTab] = useState<Tab>("instrumentos");
+  const [tab, setTab] = useState<Tab>("instruments");
   const [config, setConfig] = useState<Record<string, unknown> | null>(null);
   const [schema, setSchema] = useState<Awaited<ReturnType<typeof api.strategySchema>> | null>(
     null,
@@ -226,8 +226,8 @@ export function ConfigPage() {
       push({
         title: result.sent
           ? partial
-            ? "Alerta entregada parcialmente"
-            : "Alerta de prueba entregada"
+            ? "Alert partially delivered"
+            : "Test alert delivered"
           : "The alert did not arrive",
         detail:
           result.reason ??
@@ -341,7 +341,7 @@ export function ConfigPage() {
           min_level: alertForm.min_level,
         },
       },
-      "Alertas guardadas y aplicadas",
+      "Alerts saved and applied",
     );
     setAlertDirty(false);
     try {
@@ -381,7 +381,7 @@ export function ConfigPage() {
     const patch = Object.fromEntries(
       Object.entries(schedule).map(([key, value]) => [key, value.trim()]),
     );
-    void save({ risk: patch }, "Horarios guardados y aplicados");
+    void save({ risk: patch }, "Schedule saved and applied");
   };
 
   const addInstrument = async () => {
@@ -431,10 +431,10 @@ export function ConfigPage() {
       {error ? <p className="tone-bad">{error}</p> : null}
       {message ? <p className="tone-good">{message}</p> : null}
 
-      {tab === "instrumentos" ? (
+      {tab === "instruments" ? (
         <section className="card">
           <header className="card-header">
-            <h3>Instrumentos</h3>
+            <h3>Instruments</h3>
             <span className="muted small">
               {instrumentItems ? instrumentItems.length : "—"}
             </span>
@@ -451,14 +451,14 @@ export function ConfigPage() {
                 <thead>
                   <tr>
                     <th>Symbol</th>
-                    <th>Plaza</th>
-                    <th>Rol</th>
-                    <th>Plantilla</th>
+                    <th>Exchange</th>
+                    <th>Role</th>
+                    <th>Template</th>
                     <th>Tick</th>
-                    <th>Valor tick</th>
-                    <th>Decimales</th>
-                    <th>Divisa</th>
-                    <th aria-label="Quitar" />
+                    <th>Tick value</th>
+                    <th>Decimals</th>
+                    <th>Currency</th>
+                    <th aria-label="Remove" />
                   </tr>
                 </thead>
                 <tbody>
@@ -480,7 +480,7 @@ export function ConfigPage() {
                             onClick={() => removeInstrument(instrument.symbol)}
                             data-remove-instrument={instrument.symbol}
                           >
-                            Quitar
+                            Remove
                           </button>
                         ) : null}
                       </td>
@@ -499,7 +499,7 @@ export function ConfigPage() {
                   />
                 </label>
                 <label className="lab-field">
-                  <span>Plaza (opcional)</span>
+                  <span>Exchange (optional)</span>
                   <input
                     name="instrument_venue"
                     placeholder="same as symbol"
@@ -535,17 +535,17 @@ export function ConfigPage() {
           <header className="card-header">
             <h3>Strategy parameters</h3>
             <span className="muted small" data-strategy-active>
-              {schema ? `activa: ${schema.active}` : ""}
+              {schema ? `active: ${schema.active}` : ""}
             </span>
           </header>
           <p className="muted small">
-            Formulario generado desde el esquema que declara el plugin activo. Se abre con
-            lo que el motor usa ahora; los valores fuera de rango los rechaza el servidor.
+            Form generated from the schema declared by the active plugin. It opens with
+            what the engine uses now; out-of-range values are rejected by the server.
             {schema && schema.available.length > 1 ? (
               <>
                 {""}
-                Installed: {schema.available.join(",")}. Only the
-                activa.
+                Installed: {schema.available.join(", ")}. Only the
+                active one is used.
               </>
             ) : null}
           </p>
@@ -554,7 +554,7 @@ export function ConfigPage() {
               <p className="muted small">
                 {error
                   ? "Could not read current settings: Form does not open with example numbers."
-                  : "Reading the parameters that the motor uses now…"}
+                  : "Reading the parameters the engine uses now…"}
               </p>
             ) : (
               <>
@@ -657,7 +657,7 @@ export function ConfigPage() {
         )
       ) : null}
 
-      {tab === "horarios" ? (
+      {tab === "schedule" ? (
         schedule ? (
           <section className="card">
             <header className="card-header">
@@ -679,7 +679,7 @@ export function ConfigPage() {
             </div>
             <div className="button-row" style={{ marginTop: 12 }}>
               <button type="button" className="btn" onClick={saveSchedule}>
-                Guardar horarios
+                Save schedule
               </button>
             </div>
           </section>
@@ -694,15 +694,15 @@ export function ConfigPage() {
         )
       ) : null}
 
-      {tab === "avanzado" ? (
+      {tab === "advanced" ? (
         <section className="card">
           <header className="card-header">
-            <h3>Alertas externas</h3>
+            <h3>External alerts</h3>
             <span
               className={`badge ${alerts === null ? "" : alerts.enabled ? "tone-good" : ""}`}
               data-alerts-state={alerts === null ? "unknown" : alerts.enabled ? "on" : "off"}
             >
-              {alerts === null ? "consultando…" : alerts.enabled ? "activas" : "apagadas"}
+              {alerts === null ? "checking…" : alerts.enabled ? "on" : "off"}
             </span>
           </header>
           {alerts ? (
@@ -711,12 +711,12 @@ export function ConfigPage() {
               entries={Object.fromEntries(
                 [
                   kv(
-                    "Canal",
+                    "Channel",
                     alerts.enabled
                       ? alerts.channel === "dual"
-                        ? `archivo local · ${alerts.file_path ?? "data/alerts.jsonl"} + webhook`
+                        ? `local file · ${alerts.file_path ?? "data/alerts.jsonl"} + webhook`
                         : alerts.channel === "file"
-                        ? `archivo local · ${alerts.file_path ?? "data/alerts.jsonl"}`
+                        ? `local file · ${alerts.file_path ?? "data/alerts.jsonl"}`
                         : "webhook"
                       : alerts.reason ?? "unconfigured",
                     alerts.enabled ? "good" : "neutral",
@@ -737,12 +737,12 @@ export function ConfigPage() {
                     alerts.dropped && alerts.dropped > 0 ? "warn" : "neutral",
                     "number",
                   ),
-                  kv("Duplicadas filtradas", alerts.deduped ?? "—", "neutral", "number"),
+                  kv("Duplicate filtered", alerts.deduped ?? "—", "neutral", "number"),
                 ].map((entry) => [entry.label, entry]),
               )}
             />
           ) : (
-            <p className="muted small">Consultando estado de alertas…</p>
+            <p className="muted small">Checking alert status…</p>
           )}
           <div className="alert-form">
             <label className="lab-check">
@@ -756,15 +756,15 @@ export function ConfigPage() {
                 }}
               />
               <span>
-                Activar alertas
+                Enable alerts
                 <small>without URLs they are saved in a local file and notified in Windows; they never stop the engine</small>
               </span>
             </label>
             <label className="lab-field">
-              <span>URL del webhook (opcional)</span>
+              <span>Webhook URL (optional)</span>
               <input
                 type="url"
-                placeholder="empty: local file o https://hooks.tuservicio.com/…"
+                placeholder="empty: local file or https://hooks.example.com/…"
                 value={alertForm.url}
                 disabled={!config}
                 onChange={(event) => {
@@ -784,7 +784,7 @@ export function ConfigPage() {
                 }}
               >
                 <option value="info">info · all</option>
-                <option value="warn">warn · avisos y errores</option>
+                <option value="warn">warn · warnings and errors</option>
                 <option value="error">error · errors only</option>
               </select>
             </label>
@@ -794,7 +794,7 @@ export function ConfigPage() {
               onClick={saveAlerts}
               disabled={!alertDirty || !config}
             >
-              Guardar alertas
+              Save alerts
             </button>
           </div>
 

@@ -99,9 +99,9 @@ export function ThemePicker() {
             </button>
           ))}
 
-          <div className="theme-accent" role="group" aria-label="Color de acento">
+          <div className="theme-accent" role="group" aria-label="Accent color">
             <div className="theme-accent-head">
-              <span>Acento</span>
+              <span>Accent</span>
               <button
                 type="button"
                 className="chip"
@@ -109,7 +109,7 @@ export function ThemePicker() {
                 disabled={accent === null}
                 data-accent-reset
               >
-                restablecer
+                reset
               </button>
             </div>
             <div className="theme-accent-row">
@@ -119,17 +119,17 @@ export function ThemePicker() {
                   type="button"
                   className={accent === preset.value ? "accent-dot active" : "accent-dot"}
                   style={{ background: preset.value }}
-                  aria-label={`Acento ${preset.label}`}
+                  aria-label={`Accent ${preset.label}`}
                   aria-pressed={accent === preset.value}
                   title={preset.label}
                   onClick={() => setAccent(preset.value)}
                   data-accent={preset.value}
                 />
               ))}
-              <label className="accent-custom" title="Cualquier color">
+              <label className="accent-custom" title="Any color">
                 <input
                   type="color"
-                  aria-label="Color de acento personalizado"
+                  aria-label="Custom accent color"
                   value={currentAccent}
                   onChange={(event) => setAccent(event.target.value)}
                   data-accent-input

@@ -12,10 +12,10 @@ describe("PositionRiskLine", () => {
       />,
     );
 
-    const line = screen.getByText(/Risk real/);
-    expect(line).toHaveTextContent("Risk real");
-    expect(line).toHaveTextContent("del equity");
-    expect(line).toHaveTextContent("configurado");
+    const line = screen.getByText(/Actual risk/);
+    expect(line).toHaveTextContent("Actual risk");
+    expect(line).toHaveTextContent("of equity");
+    expect(line).toHaveTextContent("configured");
     expect(line).toHaveTextContent("far below");
     expect(line).toHaveClass("tone-warn");
   });

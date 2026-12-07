@@ -24,7 +24,7 @@ export function baselineLine(
   baseline?: number | null,
 ): { price: number; title: string } | null {
   if (baseline !== null && baseline !== undefined && Number.isFinite(baseline)) {
-    return { price: baseline, title: "capital inicial" };
+    return { price: baseline, title: "initial capital" };
   }
   const first = points[0]?.equity;
   return first === undefined ? null : { price: first, title: "first closure loaded" };

@@ -12,10 +12,10 @@ interface StrategyInfo {
 type Busy = "idle" | "single" | "compare";
 
 const GATE_STATUS_LABEL: Record<string, string> = {
-  pass: "pasa",
-  fail: "falla",
-  not_measured: "without measuring",
-  skipped: "no aplica",
+  pass: "passes",
+  fail: "fails",
+  not_measured: "not measured",
+  skipped: "not applicable",
 };
 
 /** A verdict without the reason is an opinion: it is always shown which door failed. */
@@ -177,8 +177,8 @@ export function LabPage() {
       );
       setCompare(result);
       push({
-        title: `Comparadas ${result.rows.length} strategys`,
-        detail: `Mismo dataset ${shortId(result.dataset_id)} · grupo ${result.run_group}`,
+        title: `Compared ${result.rows.length} strategies`,
+        detail: `Same dataset ${shortId(result.dataset_id)} · group ${result.run_group}`,
         tone: "info",
       });
     } catch (cause) {
@@ -194,7 +194,7 @@ export function LabPage() {
     <div className="page lab-page">
       <h2 className="page-title">
         Laboratorio
-        <span className="muted small page-sub">data guardados · no toca la session viva</span>
+        <span className="muted small page-sub">saved data · does not touch the live session</span>
       </h2>
 
       <section className="card lab-setup">
@@ -202,10 +202,10 @@ export function LabPage() {
           <label className="lab-field">
             <span>Dataset</span>
             <select value={dataset} onChange={(event) => setDataset(event.target.value)} data-lab-dataset>
-              {!loaded ? <option value="">Leyendo datasets…</option> : null}
+              {!loaded ? <option value="">Reading datasets…</option> : null}
               {loaded && datasets.length === 0 ? (
                 <option value="">
-                  {loadError ? "No se pudo leer data/" : "There are no datasets in data/"}
+                  {loadError ? "Could not read data/" : "There are no datasets in data/"}
                 </option>
               ) : null}
               {datasets.map((item) => (
@@ -217,10 +217,10 @@ export function LabPage() {
           </label>
 
           <label className="lab-field">
-            <span>Strategy (corrida simple)</span>
+            <span>Strategy (single run)</span>
             <select value={strategy} onChange={(event) => setStrategy(event.target.value)} data-lab-strategy>
               {!loaded && strategies.length === 0 ? (
-                <option value="">Leyendo strategys…</option>
+                <option value="">Reading strategies…</option>
               ) : null}
               {strategies.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -247,7 +247,7 @@ export function LabPage() {
             disabled={!dataset || busy !== "idle"}
             data-lab-run
           >
-            {busy === "single" ? "Corriendo…" : "Run backtest"}
+            {busy === "single" ? "Running…" : "Run backtest"}
           </button>
           <button
             type="button"
@@ -256,7 +256,7 @@ export function LabPage() {
             disabled={!dataset || strategies.length === 0 || busy !== "idle"}
             data-lab-compare
           >
-            {busy === "compare" ? "Comparando…" : `Comparar ${strategies.length} strategys`}
+            {busy === "compare" ? "Comparing…" : `Compare ${strategies.length} strategies`}
           </button>
           {error ? <span className="tone-bad small">{error}</span> : null}
         </div>
@@ -266,7 +266,7 @@ export function LabPage() {
         <div className="card lab-running" aria-live="polite">
           <span className="lab-spinner" aria-hidden="true" />
           <div>
-            <b>{busy === "single" ? "Corriendo el backtest…" : "Comparando strategys…"}</b>
+            <b>{busy === "single" ? "Running the backtest…" : "Comparing strategies…"}</b>
             <p className="muted small">
               {stress && busy === "single"
                 ? "Includes the ×2 cost run and the determinism run: it takes three times as long."
@@ -279,7 +279,7 @@ export function LabPage() {
       {single ? (
         <section className="card lab-result" data-lab-result>
           <header className="card-header">
-            <h3>Resultado</h3>
+            <h3>Result</h3>
             <span className={`badge ${toneForVerdict(single.verdict)}`}>{single.verdict}</span>
           </header>
 
@@ -298,7 +298,7 @@ export function LabPage() {
           <div className="lab-metrics">
             <LabMetric label="Operations" value={String(single.trades)} />
             <LabMetric
-              label="Acierto"
+              label="Win rate"
               value={
                 single.metrics.win_rate == null
                   ? "—"
@@ -438,7 +438,7 @@ export function LabPage() {
             <span className="badge">{compare.run_group}</span>
           </header>
           <p className="muted small">
-            Mismo dataset ({shortId(compare.dataset_id)}), mismas velas, mismos costes. Ordenado por
+            Same dataset ({shortId(compare.dataset_id)}), same candles, same costs. Sorted by
             expectancy in R. The first row is not a recommendation: see which gates fail.
           </p>
           <div className="lab-table-wrap">
@@ -447,16 +447,16 @@ export function LabPage() {
                 <tr>
                   <th>Strategy</th>
                   <th>Ops</th>
-                  <th>Acierto</th>
+                  <th>Win rate</th>
                   <th>PF</th>
                   <th>Esperanza</th>
                   <th title="Low end of the 80% confidence interval of the expectation">
                     IC80
                   </th>
-                  <th title="Commissions paid and their weight per operation">Coste</th>
+                  <th title="Commissions paid and their weight per operation">Cost</th>
                   <th>DD</th>
                   <th>Doors</th>
-                  <th>Veredicto</th>
+                  <th>Verdict</th>
                 </tr>
               </thead>
               <tbody>
@@ -649,7 +649,7 @@ export function endExposureNote(
     parts.push(`an open position in ${String(position.symbol ?? "an instrument")}`);
   }
   if (pending > 0) {
-    parts.push(`${pending} ${pending === 1 ? "pending order" : "orders pendientes"}`);
+    parts.push(`${pending} ${pending === 1 ? "pending order" : "pending orders"}`);
   }
   return `The run ended with ${parts.join("and")}: that result is not included in the curve or metrics.`;
 }

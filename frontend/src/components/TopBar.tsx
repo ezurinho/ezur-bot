@@ -77,7 +77,7 @@ export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
           <span className="hud-value">{loaded ? statusLabel(status) : "—"}</span>
         </div>
 
-        <span className="badge badge-mode" title={loaded ? `modo ${mode}` : "Waiting for the first state of the engine"}>
+        <span className="badge badge-mode" title={loaded ? `mode ${mode}` : "Waiting for the first state of the engine"}>
           {loaded ? mode : "—"}
         </span>
         <span className="hud-sep" aria-hidden="true" />
@@ -112,7 +112,7 @@ export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
       </div>
 
       <div className="top-bar-right">
-        <div className="mode-switch" role="group" aria-label="Nivel de detalle">
+        <div className="mode-switch" role="group" aria-label="Detail level">
           <span className="mode-thumb" data-mode={isSimple ? "simple" : "advanced"} aria-hidden="true" />
           <button
             type="button"
@@ -149,7 +149,7 @@ export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
         </div>
         {!isSimple ? (
           <>
-            <span className={`badge badge-quality-${quality}`} title={`calidad del feed: ${quality}`}>
+            <span className={`badge badge-quality-${quality}`} title={`feed quality: ${quality}`}>
               {qualityLabel(quality)}
             </span>
             <span
@@ -166,12 +166,12 @@ export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
             className={`led led-${connection === "open" ? "running" : connection === "closed" ? "stopped" : "paused"}`}
             aria-hidden="true"
           />
-          {connection === "open" ? "online" : connection === "closed" ? "offline" : "conectando"}
+          {connection === "open" ? "online" : connection === "closed" ? "offline" : "connecting"}
         </span>
         {!isSimple ? (
           <>
             <span className="hud-sep" aria-hidden="true" />
-            <span className="hud-clock" aria-label="hora local">
+            <span className="hud-clock" aria-label="local time">
               {now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
             </span>
             <button
@@ -179,7 +179,7 @@ export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
               className="icon-btn palette-trigger"
               onClick={onOpenPalette}
               aria-label="Open command palette"
-              title="Paleta de comandos (Ctrl+K)"
+              title="Command palette (Ctrl+K)"
               data-palette-trigger
             >
               <kbd>⌘</kbd>
