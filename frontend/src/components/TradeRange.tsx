@@ -32,9 +32,9 @@ export function TradeRange({ side, entry, stop, target, price, decimals = 2 }: P
       stop: stopPct,
       target: targetPct,
       price: clamp(price),
-      // Rojo de la entrada al stop y verde de la entrada al objetivo. En un
-      // corto el stop queda a la derecha, ayes que las zonas se calculan desde
-      // la entrada y no desde el borde izquierdo.
+      // Red from the entry to the stop and green from the entry to the target. In a
+      // short the stop is to the right, alas the zones are calculated from
+      // the entrance and not from the left edge.
       lossLeft: Math.min(entryPct, stopPct),
       lossWidth: Math.abs(entryPct - stopPct),
       winLeft: Math.min(entryPct, targetPct),
@@ -47,7 +47,7 @@ export function TradeRange({ side, entry, stop, target, price, decimals = 2 }: P
   }, [side, entry, stop, target, price]);
 
   if (!geometry || price === null) {
-    // El aviso nombra lo que falta de verdad: priceless no es culpa del objetivo.
+    // The notice names what is really missing: priceless is not the lens's fault.
     return (
       <p className="muted small">
         {target === null
@@ -58,7 +58,7 @@ export function TradeRange({ side, entry, stop, target, price, decimals = 2 }: P
   }
 
   const inProfit = side === "long" ? price >= entry : price <= entry;
-  // Justo en la entrada no se gana ni se pierde: verde ahí sería una promesa.
+  // Right at the entrance you don't win or lose: green there would be a promise.
   const flat = price === entry;
   const tone = flat ? "" : inProfit ? "tone-good" : "tone-bad";
   const format = (value: number) =>
@@ -67,8 +67,8 @@ export function TradeRange({ side, entry, stop, target, price, decimals = 2 }: P
   return (
     <div className="trade-range" data-trade-range data-side={side}>
       <div className="trade-range-labels">
-        {/* En un corto el eje va de objetivo a stop: las etiquetas siguen al
-            eje, no al hábito de leer «stop» primero. */}
+        {/* In a short the axis goes from target to stop: the labels follow the
+            axis, not to the habit of reading “stop” first. */}
         {(side === "long"
           ? [
               <span key="stop" className="tone-bad mono">stop {format(stop)}</span>,

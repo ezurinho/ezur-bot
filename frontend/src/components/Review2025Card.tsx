@@ -111,7 +111,7 @@ function PositionCell({ position }: { position: ReviewOpenPosition | null }) {
       <span className="review-position">
         <strong>BTC spot mantenido</strong>
         <span>entrada {price(position.entry_price)} · abierta {utc(position.opened_ts)}</span>
-        <span>sin stop ni objetivo · hasta el corte</span>
+        <span>without stop or objective until the cut</span>
       </span>
     );
   }
@@ -183,9 +183,9 @@ function RunSummary({
   artifactHash: string | null;
 }) {
   const metrics = run.metrics;
-  // G6 y el informe del CLI miden el DD sobre operaciones cerradas. El
+  // G6 and the CLI report measure DD on closed transactions. He
   // endpoint devuelve esa vista aparte porque `metrics` es pico-valle marked
-  // to market y no es el número que usa la puerta.
+  // to market and it is not the number that the door uses.
   const drawdown = run.metrics_closed?.max_drawdown ?? metrics.max_drawdown;
   const failed = run.validation.outcomes.filter((gate) => gate.status === "fail");
   const notMeasured = run.validation.outcomes.filter(
@@ -203,7 +203,7 @@ function RunSummary({
     <section className="review-run-panel" data-review-run-result>
       <header className="review-run-head">
         <div>
-          <b>Corrida actual · perfil activo</b>
+          <b>Current run · active profile</b>
           <span className="muted small">
             {window.from} → {window.to} · <span className="mono">{dataset}</span>
           </span>
@@ -212,7 +212,7 @@ function RunSummary({
       </header>
 
       <div className="lab-metrics">
-        <RunMetric label="Operaciones" value={integer(run.trades)} />
+        <RunMetric label="Operations" value={integer(run.trades)} />
         <RunMetric
           label="Acierto"
           value={
@@ -236,16 +236,16 @@ function RunSummary({
       <p className="review-run-gates">
         {failed.length > 0 ? (
           <>
-            <b className="tone-bad">Fallan {failed.length} puertas:</b>{" "}
+            <b className="tone-bad">Fallan {failed.length} puertas:</b>{""}
             <span className="mono">{failed.map((gate) => gate.id).join(" ")}</span>
           </>
         ) : (
-          <b className="tone-good">Pasan todas las puertas medidas.</b>
+          <b className="tone-good">They pass all the measured doors.</b>
         )}
         {notMeasured.length > 0 ? (
           <span className="muted">
-            {" "}
-            · sin medir: <span className="mono">{notMeasured.map((gate) => gate.id).join(" ")}</span>
+            {""}
+            · not measured: <span className="mono">{notMeasured.map((gate) => gate.id).join("")}</span>
           </span>
         ) : null}
       </p>
@@ -261,12 +261,12 @@ function RunSummary({
       ) : null}
 
       <p className="review-meta">
-        config <span className="mono">{run.config_hash}</span> ·{" "}
+        config <span className="mono">{run.config_hash}</span> ·{""}
         {sameProfile ? (
-          <span className="tone-good">mismo perfil que el artefacto</span>
+          <span className="tone-good">same profile as the artifact</span>
         ) : (
           <span className="tone-warn">perfil actual distinto del artefacto</span>
-        )}{" "}
+        )}{""}
         · corrida <span className="mono">{run.run_id}</span> guardada en Laboratorio.
       </p>
     </section>
@@ -321,7 +321,7 @@ export function Review2025Card({ compact = false }: { compact?: boolean }) {
 
   return (
     <section
-      className={`card review-card${compact ? " compact" : ""}`}
+      className={`card review-card${compact ? "compact" : ""}`}
       data-review={review ? "ready" : error ? "error" : "loading"}
     >
       <header className="card-header">
@@ -346,14 +346,14 @@ export function Review2025Card({ compact = false }: { compact?: boolean }) {
         </button>
         <span className="muted small">
           {running
-            ? "Cuatro pasadas: resultado, coste ×2 y determinismo. Puede tardar."
+            ? "Four passes: result, cost ×2 and determinism. It may take time."
             : "Incluye G8 y G2: cuatro pasadas en total."}
         </span>
       </div>
 
       {runError ? (
         <p className="empty tone-bad" data-review-run-error>
-          El backtest de 2025 no corrió: {runError}
+          The 2025 backtest did not run: {runError}
         </p>
       ) : null}
 
@@ -364,11 +364,11 @@ export function Review2025Card({ compact = false }: { compact?: boolean }) {
       {!review ? (
         error ? (
           <p className="empty tone-warn">
-            No se pudo cargar la comparación guardada: {error}. Aun ayes puedes reejecutar el
+            Could not load the saved comparison: {error}. You can still re-run the
             backtest con la ventana y el dataset por defecto.
           </p>
         ) : (
-          <p className="empty">Cargando la comparación de los artefactos…</p>
+          <p className="empty">Loading artifact comparison…</p>
         )
       ) : (
         <>
@@ -376,12 +376,12 @@ export function Review2025Card({ compact = false }: { compact?: boolean }) {
             <table className="review-table">
               <thead>
                 <tr>
-                  <th scope="col">Corrida</th>
+                  <th scope="col">Run</th>
                   <th scope="col">Ops</th>
                   <th scope="col">P&amp;L</th>
                   <th scope="col">PF</th>
                   <th scope="col">Drawdown</th>
-                  <th scope="col">Posición abierta</th>
+                  <th scope="col">Open position</th>
                 </tr>
               </thead>
               <tbody>
@@ -395,7 +395,7 @@ export function Review2025Card({ compact = false }: { compact?: boolean }) {
           {review.equity && review.equity.points.length > 0 ? (
             <div className="review-equity" data-review-equity>
               <div className="viz-chart-label">
-                <span>Curva de equity · operaciones cerradas</span>
+                <span>Equity curve · closed operations</span>
                 <span>{review.equity.note}</span>
               </div>
               <EquityChart

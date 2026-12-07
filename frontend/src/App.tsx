@@ -45,7 +45,7 @@ function Shell() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   // The clock matters even if snapshots don't arrive: it's what makes “the
-  // The last candle is from 40 minutes ago" in an alert without waiting for the next tick.
+  // The last candle is from 40 minutes ago"in an alert without waiting for the next tick.
   const now = useClock(15_000);
   const linkTick = useClock(5_000);
   const link = linkBanner(connection, lastUpdate, linkTick.getTime());
@@ -67,7 +67,7 @@ function Shell() {
 
   // A warning when closing a trade: The engine wins or loses without anyone watching.
   // No amount, because the result is not yet in the snapshot at that tick and
-  // A filler "+0.00" would be a made-up figure.
+  // A filler"+0.00"would be a made-up figure.
   const tradesSeen = useRef<number | null>(null);
   const tradesToday = snapshot?.risk.daily_trades ?? null;
   useEffect(() => {
@@ -77,23 +77,23 @@ function Shell() {
     if (previous === null || tradesToday <= previous) return;
     const closed = tradesToday - previous;
     push({
-      title: closed === 1 ? "A transaction was closed" : `They are closed ${closed} operaciones`,
+      title: closed === 1 ?"A transaction was closed" : `They are closed ${closed} operaciones`,
       detail: "The result is in Home and History.",
-      tone: "info",
+      tone:"info",
       ttl: 8000,
     });
   }, [tradesToday, push]);
 
   // A view that only exists in one mode must not survive a mode change.
   const available = isSimple ? SIMPLE_VIEWS : VIEWS;
-  const current = available.some((item) => item.id === view) ? view : "home";
-  const Page = isSimple && current === "home" ? PAGES.simple_home : (PAGES[current] ?? DashboardPage);
+  const current = available.some((item) => item.id === view) ? view :"home";
+  const Page = isSimple && current ==="home"? PAGES.simple_home : (PAGES[current] ?? DashboardPage);
 
   const control = useCallback(
-    async (action: "start" | "pause" | "stop", label: string) => {
+    async (action:"start"|"pause"|"stop", label: string) => {
       try {
         await api.bot(action);
-        push({ title: label, tone: "good", detail: "The engine has accepted the command." });
+        push({ title: label, tone:"good", detail:"The engine has accepted the command." });
       } catch (cause) {
         push({ title: `${label}Unable To`, tone: "bad", detail: (cause as Error).message });
       }
@@ -111,64 +111,64 @@ function Shell() {
       run: () => setView(item.id),
     }));
     const controls: PaletteItem[] = [
-      { id: "act-start", label: "Restart the engine", group: "Motor", hint: "running", run: () => void control("start", "Motor reanudado") },
-      { id: "act-pause", label: "Pause the motor", group: "Motor", hint: "paused", run: () => void control("pause", "Motor paused") },
-      { id: "act-stop", label: "Stop the engine.", group: "Motor", hint: "stopped", run: () => void control("stop", "Engine stopped") },
+      { id:"act-start", label:"Restart the engine", group:"Engine", hint:"running", run: () => void control("start","Engine resumed") },
+      { id:"act-pause", label:"Pause the engine", group:"Engine", hint:"paused", run: () => void control("pause","Engine paused") },
+      { id:"act-stop", label:"Stop the engine.", group:"Engine", hint:"stopped", run: () => void control("stop","Engine stopped") },
       {
-        id: "act-mode",
-        label: isSimple ? "Cambiar a modo avanzado" : "Switch to Basic mode",
-        group: "Interfaz",
-        run: () => setMode(isSimple ? "advanced" : "simple"),
+        id:"act-mode",
+        label: isSimple ?"Cambiar a modo avanzado":"Switch to Basic mode",
+        group:"Interfaz",
+        run: () => setMode(isSimple ?"advanced":"simple"),
       },
       {
-        id: "act-alert-test",
-        label: "Send test alert",
-        hint: "webhook",
-        group: "Alerta",
-        keywords: "test webhook notificacion",
+        id:"act-alert-test",
+        label:"Send test alert",
+        hint:"webhook",
+        group:"Alerta",
+        keywords:"test webhook notificacion",
         run: () => {
           void api
             .alertsTest()
             .then((result) =>
               push(
                 result.sent
-                  ? { title: "Test alert delivered", tone: "good" }
+                  ? { title:"Test alert delivered", tone:"good"}
                   : {
-                      title: "The alert did not go out",
-                      detail: result.reason ?? "no reason given",
-                      tone: "warn",
+                      title:"The alert did not go out",
+                      detail: result.reason ??"no reason given",
+                      tone:"warn",
                     },
               ),
             )
             .catch((cause: Error) =>
-              push({ title: "The alert did not go out", detail: cause.message, tone: "bad" }),
+              push({ title:"The alert did not go out", detail: cause.message, tone:"bad"}),
             );
         },
       },
       {
-        id: "act-reset-stats",
-        label: "Reset statistics?",
-        hint: "borra operaciones",
-        group: "Data",
-        keywords: "borrar limpiar reset",
+        id:"act-reset-stats",
+        label:"Reset statistics?",
+        hint:"borra operaciones",
+        group:"Data",
+        keywords:"borrar limpiar reset",
         run: () => {
           void api
             .statsResetPreview()
             .then((preview) => {
               const ok = window.confirm(
-                `¿Borrar ${preview.trades} operación(es) y el historial de pruebas?
+                `Delete ${preview.trades} trade(s) and the test history?
 ` +
-                  "This cannot be undone. The motor must be stopped and not in position.",
+                  "This cannot be undone. The engine must be stopped and not in position.",
               );
               if (!ok) return;
               return api
                 .resetStats(false)
                 .then(() =>
-                  push({ title: "Statistics reset", detail: "The engine has not been touched.", tone: "good" }),
+                  push({ title:"Statistics reset", detail:"The engine has not been touched.", tone:"good"}),
                 );
             })
             .catch((cause: Error) =>
-              push({ title: "Unable to Reset", detail: cause.message, tone: "bad" }),
+              push({ title:"Unable to Reset", detail: cause.message, tone:"bad" }),
             );
         },
       },
@@ -177,7 +177,7 @@ function Shell() {
         label: `Tema ${theme.label}`,
         hint: theme.hint,
         group: "Tema",
-        keywords: "color apariencia",
+        keywords:"color apariencia",
         run: () => setTheme(theme.id),
       })),
     ];
@@ -193,17 +193,17 @@ function Shell() {
         target instanceof HTMLSelectElement ||
         target?.isContentEditable;
 
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() ==="k") {
         event.preventDefault();
         setPaletteOpen((open) => !open);
         return;
       }
-      if (event.key === "Escape") {
+      if (event.key ==="Escape") {
         setPaletteOpen(false);
         setShortcutsOpen(false);
         return;
       }
-      if (event.key === "?" && !typing && !paletteOpen) {
+      if (event.key ==="?"&& !typing && !paletteOpen) {
         event.preventDefault();
         setShortcutsOpen((open) => !open);
         return;
@@ -223,21 +223,18 @@ function Shell() {
   // green or red from across the room, before any number is legible.
   const mood = snapshot
     ? snapshot.risk.daily_pnl > 0
-      ? "gain"
-      : snapshot.risk.daily_pnl < 0
-        ? "loss"
-        : "flat"
-    : "flat";
+      ?"gain": snapshot.risk.daily_pnl < 0
+        ?"loss":"flat":"flat";
 
   return (
-    <div className={`app-shell ${isSimple ? "mode-simple" : "mode-advanced"}`} data-mood={mood}>
-      <div className="ambient" aria-hidden="true" />
+    <div className={`app-shell ${isSimple ? "mode-simple":"mode-advanced"}`} data-mood={mood}>
+      <div className="ambient"aria-hidden="true"/>
       <TopBar snapshot={snapshot} connection={connection} onOpenPalette={() => setPaletteOpen(true)} />
       {link ? <LinkBanner info={link} onRetry={refresh} /> : null}
       <div className="app-body">
         <Sidebar active={current} onSelect={setView} simple={isSimple} />
         <main className="app-main">
-          <div className="page-swap" key={`${isSimple ? "simple" : "advanced"}-${current}`}>
+          <div className="page-swap" key={`${isSimple ? "simple":"advanced"}-${current}`}>
             <Page />
           </div>
         </main>

@@ -41,19 +41,19 @@ describe("Sparkline", () => {
 
 describe("Gauge", () => {
   it("shows the usage percentage and the raw numbers", () => {
-    render(<Gauge value={3} max={6} label="operaciones" unit="ops" />);
+    render(<Gauge value={3} max={6} label="operations" unit="ops" />);
     expect(screen.getByText("50%")).toBeInTheDocument();
     expect(screen.getByText("3 / 6 ops")).toBeInTheDocument();
   });
 
   it("clamps the arc at 100 % but still reports the real overrun", () => {
-    render(<Gauge value={9} max={3} label="operaciones" unit="ops" />);
+    render(<Gauge value={9} max={3} label="operations" unit="ops" />);
     expect(screen.getByText("300%")).toBeInTheDocument();
     expect(screen.getByText("9 / 3 ops")).toBeInTheDocument();
   });
 
   it("survives a zero limit", () => {
-    render(<Gauge value={1} max={0} label="límite" />);
+    render(<Gauge value={1} max={0} label="limit" />);
     expect(screen.getByText("0%")).toBeInTheDocument();
   });
 });

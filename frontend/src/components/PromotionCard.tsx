@@ -5,8 +5,8 @@ const GATE_LABELS: Record<string, string> = {
   evidencia_de_la_strategy: "Evidence of the strategy",
   evidencia_de_la_configuracion: "Configuration evidence",
   corrida_completa_hasta_el_corte: "Full run until the cut",
-  pf_fuera_de_muestra: "PF fuera de muestra",
-  operaciones_fuera_de_muestra: "Operaciones fuera de muestra",
+  pf_fuera_de_muestra: "FP out of sample",
+  operaciones_fuera_de_muestra: "Out-of-sample operations",
   coste_por_operacion: "Cost per operation",
   pf_con_coste_duplicado: "PF con coste duplicado",
   pbo_del_ciclo: "PBO del ciclo",
@@ -14,7 +14,7 @@ const GATE_LABELS: Record<string, string> = {
 };
 
 function gateLabel(name: string): string {
-  return GATE_LABELS[name] ?? name.split("_").join(" ");
+  return GATE_LABELS[name] ?? name.split("_").join("");
 }
 
 function decimal(value: number | null | undefined, digits = 3): string {
@@ -48,12 +48,12 @@ export function PromotionCard({
     return (
       <section className="card promotion-card" data-promotion="none">
         <header className="card-header">
-          <h3>Promoción</h3>
-          <span className="badge">sin exigir</span>
+          <h3>Promotion</h3>
+          <span className="badge">without demanding</span>
         </header>
         <p className="empty">
-          Este perfil no declara una puerta de promoción: no hay PBO, DSR ni WFA que
-          enseñar.
+          This profile does not declare a promotion gate: there is no PBO, DSR or WFA that
+          teach.
         </p>
       </section>
     );
@@ -79,11 +79,11 @@ export function PromotionCard({
   const statusText = promotion.passed
     ? "The door is approved: the bot can use the full risk."
     : reduced
-      ? `La puerta no está aprobada: el tamaño queda reducido al ${factor ?? "—"} del risk configurado.`
+      ? `The gate is not approved: size is reduced to ${factor ?? "—"} of the configured risk.`
       : "The door is not approved: the bot does not start with this cycle.";
 
-  // La vista básica conserva la puerta y el motivo, no el desglose técnico:
-  // PBO, DSR, WFA y el ciclo completo viven en la vista avanzada.
+  // The basic view preserves the door and the motif, not the technical breakdown:
+  // PBO, DSR, WFA and the full cycle live in the advanced view.
   if (compact) {
     return (
       <section
@@ -94,7 +94,7 @@ export function PromotionCard({
       >
         <header className="card-header">
           <div>
-            <h3>Promoción</h3>
+            <h3>Promotion</h3>
             <span className="muted small">
               {promotion.candidate ? `Candidato ${promotion.candidate} · ` : ""}
               Puerta de risk del ciclo
@@ -109,8 +109,8 @@ export function PromotionCard({
 
         {failed.length > 0 && blocking ? (
           <p className="promotion-gate-detail" data-promotion-blocking>
-            <span className="muted small">Bloquea:</span>{" "}
-            <b>{gateLabel(blocking.name)}</b>{" "}
+            <span className="muted small">Bloquea:</span>{""}
+            <b>{gateLabel(blocking.name)}</b>{""}
             <span className="mono">{checkValue(blocking.value)}</span>
             {blocking.threshold ? (
               <span className="muted small"> {blocking.threshold}</span>
@@ -128,7 +128,7 @@ export function PromotionCard({
           {factor ? <span className="muted small">· factor {factor}</span> : null}
         </div>
 
-        <span className="muted small">El desglose completo está en la vista avanzada.</span>
+        <span className="muted small">The full breakdown is in the advanced view.</span>
       </section>
     );
   }
@@ -136,12 +136,12 @@ export function PromotionCard({
   return (
     <section
       id="promotion"
-      className={`card promotion-card${compact ? " compact" : ""}`}
+      className={`card promotion-card${compact ? "compact" : ""}`}
       data-promotion={promotion.passed ? "passed" : "blocked"}
     >
       <header className="card-header">
         <div>
-          <h3>Promoción</h3>
+          <h3>Promotion</h3>
           <span className="muted small">
             {promotion.candidate ? `Candidato ${promotion.candidate} · ` : ""}
             PBO · DSR · WFA del ciclo que usa el perfil
@@ -165,7 +165,7 @@ export function PromotionCard({
             {decimal(promotion.pbo, 3)}
           </strong>
           <span className="promotion-metric-foot">
-            {promotion.pbo_threshold ?? "sin umbral"}
+            {promotion.pbo_threshold ?? "no threshold"}
           </span>
         </div>
         <div className="promotion-metric">
@@ -178,7 +178,7 @@ export function PromotionCard({
             {decimal(promotion.dsr, 3)}
           </strong>
           <span className="promotion-metric-foot">
-            {promotion.dsr_threshold ?? "sin umbral"}
+            {promotion.dsr_threshold ?? "no threshold"}
           </span>
         </div>
         <div className="promotion-metric">
@@ -191,7 +191,7 @@ export function PromotionCard({
           <span className="promotion-metric-foot">
             {typeof promotion.wfa_folds === "number"
               ? `${promotion.wfa_folds} folds`
-              : "sin folds"}
+              : "no folds"}
             {typeof promotion.wfa_pf === "number"
               ? ` · PF ${decimal(promotion.wfa_pf, 3)}`
               : ""}
@@ -201,7 +201,7 @@ export function PromotionCard({
 
       {failed.length > 0 ? (
         <div className="promotion-gates">
-          <span className="promotion-gates-title">Puertas en rojo</span>
+          <span className="promotion-gates-title">Doors in red</span>
           <ul className="promotion-gate-list">
             {failed.map((check) => (
               <li key={check.name} className={check.name === blockingName ? "is-blocking" : ""}>
@@ -229,10 +229,10 @@ export function PromotionCard({
       </div>
 
       <span className="promotion-cycle" title={promotion.cycle_path ?? undefined}>
-        Ciclo {promotion.cycle_id ?? "sin id"} ·{" "}
+        Ciclo {promotion.cycle_id ?? "no id"} ·{""}
         {promotion.cycle_generated_at
           ? formatDateTime(promotion.cycle_generated_at)
-          : "sin fecha"}
+          : "undated"}
       </span>
     </section>
   );

@@ -26,12 +26,12 @@ vi.mock("lightweight-charts", () => ({ createChart: chart.createChart }));
 
 import { EquityChart } from "../components/EquityChart";
 
-describe("curva de equidad", () => {
+describe("equity curve", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("manda las intraday marks a su propia serie, no a la auditada", () => {
+  it("sends the intraday marks to its own series, not to the audited one", () => {
     const points = [
       { ts: "2026-11-26T17:00:00+00:00", equity: 25000 },
       { ts: "2026-11-26T17:30:00+00:00", equity: 25010 },

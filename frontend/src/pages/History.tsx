@@ -14,11 +14,11 @@ const PERIODS = ["today", "week", "month", "30d", "all"] as const;
 type Period = (typeof PERIODS)[number];
 
 const PERIOD_WORDS: Record<Period, string> = {
-  today: "hoy",
+  today: "today",
   week: "7 days",
   month: "mes en curso",
   "30d": "30 days",
-  all: "todo",
+  all: "all",
 };
 
 const EXIT_WORD: Record<string, string> = {
@@ -32,7 +32,7 @@ const EXIT_WORD: Record<string, string> = {
 type HistoryView = "trades" | "summary";
 
 const HISTORY_VIEWS: { id: HistoryView; label: string }[] = [
-  { id: "trades", label: "Operaciones" },
+  { id: "trades", label: "Operations" },
   { id: "summary", label: "Resumen" },
 ];
 
@@ -53,7 +53,7 @@ export const SIMPLE_COLUMNS: Column<Row>[] = [
     key: "pnl_net",
     header: "Resultado",
     render: (row) => {
-      // Un pnl_net ausente no es un empate: no data, «—».
+      // An absent pnl_net is not a tie: no data, “—”.
       const value = toFinite(row.pnl_net);
       if (value === null) return <span className="muted">—</span>;
       return (
@@ -78,13 +78,13 @@ export const SIMPLE_COLUMNS: Column<Row>[] = [
 ];
 
 /**
- * Server-side range: a browser-side filter over 200 rows is a lie by omission.
+ * Server-side range: a browser-side filter over 200 rows is a lie by default.
  *
- * «Hoy» es el día de la session del motor, que con la plantilla de esta instancia
- * empieza a las 00:00 UTC, no la medianoche del navegador: con otro huso,
- * Record y la tarjeta «Hoy» del inicio contarían operaciones distintas con
- * la misma palabra. Si el snapshot trae la apertura real de la session, manda
- * esa: una plantilla de Nueva York no abre a medianoche UTC.
+ * "Today" is the day of the engine session, which with the template of this instance
+ * starts at 00:00 UTC, not browser midnight: with another time zone,
+ * Record and the "Today" card at the beginning would count different operations with
+ * the same word. If the snapshot shows the actual opening of the session, send
+ *that one: a New York template doesn't open at midnight UTC.
  */
 export function periodStart(
   period: Period,
@@ -99,7 +99,7 @@ export function periodStart(
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
     ).toISOString();
   }
-  // «Mes» es el mes en curso, no los últimos treinta días: para eso está «30d».
+  // "Month" is the current month, not the last thirty days: that's what "30d" is for.
   if (period === "month") {
     return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
   }
@@ -108,7 +108,7 @@ export function periodStart(
 }
 
 const COLUMNS: Column<Row>[] = [
-  { key: "closed_ts", header: "Cierre", render: (row) => formatDateTime(String(row.closed_ts)) },
+  { key: "closed_ts", header: "Closing", render: (row) => formatDateTime(String(row.closed_ts)) },
   { key: "symbol", header: "Instrumento" },
   { key: "side", header: "Address" },
   { key: "units", header: "Unidades" },
@@ -121,21 +121,21 @@ const COLUMNS: Column<Row>[] = [
 ];
 
 const TRADE_LIMIT = 200;
-// La tabla se queda en 200 para no pintar miles de filas; el resumen usa el
-// máximo que el CSV ya permite para no llamar «total» a media historia.
+// The table stays at 200 so as not to paint thousands of rows; the summary uses the
+// maximum that the CSV already allows to not call half a story "total".
 const SUMMARY_LIMIT = 5000;
 
 /**
- * La tabla muestra como máximo `TRADE_LIMIT` operaciones. Cuando llega justo
- * ese número, está recortada y callarlo convertiría «todo» en «lo último»: la
- * nota lo dice y ofrece la salida (acotar el periodo o CSV).
+ * The table shows at most `TRADE_LIMIT` trades. When it arrives just
+ * that number is cut out and keeping it quiet would turn "everything" into "the latest": the
+ * note says it and offers the output (limit the period or CSV).
  */
 export function rowsNote(count: number): string | null {
   if (count < TRADE_LIMIT) return null;
-  // El CSV también tiene tope (5000): decirlo evita que alguien crea que
-  // exporta «todo» cuando el rango es aún más largo. Con exactamente 200 filas
-  // no se sabe si hay más: el aviso habla de posibilidad, no de un hecho.
-  return `Se alcanzó el límite de ${TRADE_LIMIT}: puede haber operaciones anteriores. Acota el periodo o usa el CSV (hasta 5000 filas) para verlas.`;
+  // The CSV also has a cap (5000): saying so prevents anyone from believing that
+  // exports "all" when the range is even longer. With exactly 200 rows
+  // It is not known if there are more: the notice speaks of a possibility, not a fact.
+  return `Reached the limit of ${TRADE_LIMIT}: older trades may exist. Narrow the period or use the CSV (up to 5000 rows) to see them.`;
 }
 
 export interface HistorySummary {
@@ -163,8 +163,8 @@ function sum(values: number[]): number {
 }
 
 /**
- * Suma solo lo que tiene P&L. Un `null` no es un cero: convertirlo en cero
- * inflaría el número de operaciones y mezclaría «no medido» con «empatado».
+ * Add only what you have P&L. A `null` is not a zero: convert it to zero
+ * would inflate the number of operations and mix "unmeasured" with "tied."
  */
 export function summarizeHistory(rows: Row[]): HistorySummary {
   const pnls: number[] = [];
@@ -199,7 +199,7 @@ export function summarizeHistory(rows: Row[]): HistorySummary {
     best: pnls.length ? Math.max(...pnls) : null,
     worst: pnls.length ? Math.min(...pnls) : null,
     winRate: pnls.length ? wins.length / pnls.length : null,
-    // Sin pérdidas el PF no tiene denominador; se pinta «sin pérdidas», no 1.
+    // Without losses the PF has no denominator; it is painted "lossless", no 1.
     profitFactor: grossLoss < 0 ? grossWin / Math.abs(grossLoss) : null,
   };
 }
@@ -220,12 +220,12 @@ function entry(
 export function summaryEntries(summary: HistorySummary): Record<string, KvEntry> {
   const pf = summary.profitFactor;
   return {
-    ops: entry("Operaciones", summary.rows, "text"),
+    ops: entry("Operations", summary.rows, "text"),
     wins: entry("Ganadoras", summary.wins, "text", "good"),
     losses: entry("Perdedoras", summary.losses, "text", "bad"),
     flats: entry("Empates", summary.flats, "text"),
     ...(summary.missing > 0
-      ? { missing: entry("Sin P&L", summary.missing, "text", "warn") }
+      ? { missing: entry("Without P&L", summary.missing, "text", "warn") }
       : {}),
     win_rate: entry(
       "Tasa de acierto",
@@ -267,7 +267,7 @@ function HistorySummaryView({
   simple: boolean;
   truncated: boolean;
 }) {
-  if (error) return <p className="empty">No se pudo cargar el resumen.</p>;
+  if (error) return <p className="empty">The summary could not be loaded.</p>;
   if (!loaded) return <p className="empty">Leyendo operaciones…</p>;
   if (rows.length === 0) return <p className="empty">There are no operations yet en este periodo.</p>;
 
@@ -281,7 +281,7 @@ function HistorySummaryView({
     <>
       {truncated ? (
         <p className="tone-warn small" data-summary-limit>
-          El resumen suma las {SUMMARY_LIMIT} operaciones más recientes: puede haber más. Acota
+          The summary adds the {SUMMARY_LIMIT} most recent trades; there may be more. Narrow
           el periodo para que el total sea exacto.
         </p>
       ) : null}
@@ -315,7 +315,7 @@ function HistorySummaryView({
           <span className="kpi-foot">
             <span>
               {summary.winRate === null
-                ? "sin cierres"
+                ? "without closures"
                 : `${formatValue(summary.winRate * 100, "pct", 1)} de acierto`}
             </span>
             <span>{periodWord}</span>
@@ -323,7 +323,7 @@ function HistorySummaryView({
         </article>
         <article className="kpi">
           <span className="kpi-index" aria-hidden="true">04</span>
-          <span className="kpi-label">Operaciones</span>
+          <span className="kpi-label">Operations</span>
           <span className="kpi-value">{summary.rows}</span>
           <span className="kpi-foot">
             <span>
@@ -334,7 +334,7 @@ function HistorySummaryView({
         </article>
       </div>
       {hasPnl ? (
-        <section className="summary-balance" data-history-balance aria-label="Reparto de operaciones">
+        <section className="summary-balance" data-history-balance aria-label="Distribution of operations">
           <div className="summary-balance-head">
             <span className="summary-balance-title">Reparto del periodo</span>
             <span className="mono small">
@@ -355,13 +355,13 @@ function HistorySummaryView({
             <span className="tone-good">
               {summary.wins + summary.losses > 0
                 ? formatValue((summary.wins / (summary.wins + summary.losses)) * 100, "pct", 0)
-                : "0 %"}{" "}
+                : "0 %"}{""}
               ganadoras
             </span>
             <span className="tone-bad">
               {summary.wins + summary.losses > 0
                 ? formatValue((summary.losses / (summary.wins + summary.losses)) * 100, "pct", 0)
-                : "0 %"}{" "}
+                : "0 %"}{""}
               perdedoras
             </span>
             {summary.flats > 0 ? <span className="muted">{summary.flats} empates</span> : null}
@@ -381,7 +381,7 @@ function HistorySummaryView({
             <p className="muted small" data-summary-missing>
               {summary.missing === 1
                 ? "1 operation without P&L does not enter"
-                : `${summary.missing} operaciones sin P&L no entran`}{" "}
+                : `${summary.missing} operaciones sin P&L no entran`}{""}
               en los totales.
             </p>
           ) : null}
@@ -403,9 +403,9 @@ export function HistoryPage() {
   const [nonce, setNonce] = useState(0);
   const tick = useClock(5_000);
   const lastStart = useRef<string | undefined>(undefined);
-  // El total de cierres cruza medianoche sin bajar; `daily_trades` se reinicia
-  // y haría invisibles las primeras operaciones del día siguiente hasta superar
-  // el máximo del anterior. Cualquier cambio (incluido un reset) invalida la lista.
+  // Total closures cross midnight without falling; `daily_trades` restarts
+  // and would make the first operations of the next day invisible until overcoming
+  // the maximum of the previous one. Any change (including a reset) invalidates the list.
   const closed = snapshot?.stats as { closed?: { trades?: number } } | undefined;
   const closedTrades = typeof closed?.closed?.trades === "number" ? closed.closed.trades : null;
   const refreshAfter = closedTrades ?? snapshot?.risk.daily_trades ?? null;
@@ -418,9 +418,9 @@ export function HistoryPage() {
   }, [refreshAfter]);
 
   const sessionOpen = snapshot?.session.open_ts ?? null;
-  // El rango relativo se ancla a medianoche UTC y solo cambia al cambiar de
-  // día. Sin esta ancla, «7 days» se queda congelado en el instante en que se
-  // montó la página y ni «Actualizar» mueve la ventana.
+  // The relative range is anchored to midnight UTC and only changes when changing
+  // day. Without this anchor, "7 days" freezes the moment it is
+  // mounted the page and not even "Refresh" moves the window.
   const clock = new Date();
   const rangeDay = Date.UTC(clock.getUTCFullYear(), clock.getUTCMonth(), clock.getUTCDate());
   const start = useMemo(
@@ -432,9 +432,9 @@ export function HistoryPage() {
 
   useEffect(() => {
     let cancelled = false;
-    // Al cambiar de periodo las filas viejas ya no pertenecen a ese rango:
-    // dejarlas puestas mientras llega la respuesta es enseñar otro periodo.
-    // Al refrescar el mismo periodo yes se quedan: borrarlas y volver a
+    // When changing periods, the old rows no longer belong to that range:
+    // Leaving them on while the answer arrives is teaching another period.
+    // When you refresh the same period yes they remain: delete them and return to
     // pintarlas solo produce un parpadeo.
     if (lastStart.current !== start) {
       lastStart.current = start;
@@ -464,12 +464,12 @@ export function HistoryPage() {
       <h2 className="page-title">
         Record
         <span className="muted small">
-          {/* Con el bot cerrando operaciones, una lista sin fecha de lectura
-              se lee como «esto es todo lo que hay ahora mismo». */}
+          {/* With the bot closing operations, a list without a reading date
+              It reads like "this is all there is right now." */}
           {loadedAt !== null
-            ? `leído ${ageLabel(tick.getTime() - loadedAt)}`
+            ? `read ${ageLabel(tick.getTime() - loadedAt)}`
             : error
-              ? "sin lectura"
+              ? "no reading"
               : "leyendo…"}
         </span>
         <button
@@ -517,17 +517,17 @@ export function HistoryPage() {
       </div>
       {isSimple && view === "trades" ? (
         <p className="simple-lead">
-          Cada line es una operación ya cerrada. El resultado es dinero, ya descontadas las comisiones.
+          Each line is an already closed operation. The result is money, already discounted the commissions.
         </p>
       ) : null}
       {isSimple && view === "summary" ? (
         <p className="simple-lead">
-          Totales del periodo: solo operaciones cerradas y dinero después de comisiones.
+          Period totals: only closed operations and money after commissions.
         </p>
       ) : null}
       {period === "today" && snapshot?.session.label ? (
         <p className="muted small" data-today-session>
-          «Hoy» cuenta desde que abrió la session {snapshot.session.label}
+          "Today" counts from when session {snapshot.session.label} opened
           {sessionOpen ? ` (${formatDateTime(sessionOpen)})` : ""}.
         </p>
       ) : null}

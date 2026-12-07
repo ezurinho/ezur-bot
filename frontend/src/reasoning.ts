@@ -117,7 +117,7 @@ export function buildReasoning(snapshot: SnapshotData): Reasoning {
       key: "session",
       label: "Session",
       status: session.is_open ? "pass" : "fail",
-      detail: `${session.label || "No Session"} · fase ${phaseLabel(session.phase)}${session.is_open ? "" : " · operativa cerrada"}`,
+      detail: `${session.label || "No Session"} · fase ${phaseLabel(session.phase)}${session.is_open ? "" : "· operativa cerrada"}`,
     },
     {
       key: "strategy",
@@ -143,7 +143,7 @@ export function buildReasoning(snapshot: SnapshotData): Reasoning {
       // veto arises from a rule that does not appear in this row (open position,
       // cooldown…), a warning is given: an ✗ next to healthy numbers is read as a failure.
       detail:
-        `${risk.daily_trades}${maxTrades ? `/${maxTrades}` : ""} trades today · daily loss ${money(Math.min(0, risk.daily_pnl))} ${budget === null ? "· limit without data" : `de ${money(budget)}`}` +
+        `${risk.daily_trades}${maxTrades ? `/${maxTrades}` : ""} trades today · daily loss ${money(Math.min(0, risk.daily_pnl))} ${budget === null ? "· limit without data" : `of ${money(budget)}`}` +
         (risk.blocked &&
         risk.block_reason !== "max_trades_reached" &&
         risk.block_reason !== "daily_loss_limit"

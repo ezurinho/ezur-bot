@@ -173,7 +173,7 @@ Skeleton acceptance criteria:
 
 | Elemento | Motivo |
 |---|---|
-| Any specific module in `server/strategy/` (phases, levels, confirmations and any rules specific to the previous project) | It is the strategy; is replaced by the `# Aquí va la estrategia` block |
+| Any specific module in `server/strategy/` (phases, levels, confirmations and any rules specific to the previous project) | It is the strategy; is replaced by the `# Here goes the strategy` block |
 | `server/gates` or embedded thresholds with criteria tied to the previous strategy | Passed to `server/gates.py` as data |
 | Datasets and CSV with tickers from the previous project (`data/bars*.csv`, `data/real/*`) | Old project data |
 | `reports/backtest/*` from the previous project | Non-transferable results |
@@ -194,7 +194,7 @@ Skeleton acceptance criteria:
 python -m pip install -r requirements.txt
 python -m pytest -q
 
-# 2. Guardián de agnosticismo (debe devolver 0 líneas)
+#2. Agnosticism Keeper (should return 0 lines)
 python -m pytest -q tests/test_no_hardcoded_instruments.py
 
 # 3. Frontend
@@ -206,10 +206,10 @@ cd ..
 # 4. Arranque real
 python run.py
 # → http://127.0.0.1:8765 : dashboard, WebSocket conectado,
-#   panel "Estado de Estrategia" vacío, sin señales, motor detenido
+# "Strategy Status" panel empty, no signals, engine stopped
 
 # 5. Persistencia
-#    iniciar motor, generar eventos, reiniciar, comprobar restauración
+# start engine, generate events, reboot, check restore
 ```
 
 "Skeleton ready" criteria: All 7 criteria in the initial table pass and `server/strategy/` contains only contracts, registration and `NullStrategy`.

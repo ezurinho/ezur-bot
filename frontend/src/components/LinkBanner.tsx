@@ -1,9 +1,9 @@
 import type { LinkBanner as LinkBannerInfo } from "../utils";
 
 /**
- * Cartel fijo mientras el enlace con el servidor está caído. Va fuera del
- * `role="status"` de los toasts a propósito: no caduca, y pulsar «Reintentar»
- * reabre el websocket sin recargar la página.
+ * Fixed banner while the link to the server is down. It goes outside the
+ * `role="status"` of the toasts on purpose: it does not expire, and press «Retry»
+ * reopen the websocket without reloading the page.
  */
 export function LinkBanner({
   info,

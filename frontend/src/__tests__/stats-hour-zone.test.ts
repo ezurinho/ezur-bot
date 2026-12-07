@@ -4,15 +4,15 @@ vi.mock("../api", () => ({ api: {} }));
 
 import { hourZoneNote } from "../pages/Stats";
 
-describe("reloj del desglose por hora", () => {
-  it("nombra la zona con la que el servidor agrupó", () => {
+describe("hourly breakdown clock", () => {
+  it("names the zone with which the server grouped", () => {
     const note = hourZoneNote("America/New_York");
     expect(note).toContain("America/New_York");
-    expect(note).toContain("no por el de tu equipo");
+    expect(note).toContain("not your machine clock");
     expect(hourZoneNote("UTC")).toContain("(UTC)");
   });
 
-  it("sin zona no inventa una: solo dice de qué reloj habla", () => {
+  it("without a zone it does not invent one: it only says what clock it is talking about", () => {
     const note = hourZoneNote(undefined);
     expect(note).toContain("The time, day, week and month sections go by the session clock, not by your team's clock.");
     expect(note).not.toContain("UTC");

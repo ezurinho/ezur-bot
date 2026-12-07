@@ -25,8 +25,8 @@ beforeEach(() => {
   api.cancelOrders.mockReset();
 });
 
-describe("cancelar orders dice lo que pasó de verdad", () => {
-  it("con la cola vacía no anuncia una cancelación", async () => {
+describe("cancel orders tells what really happened", () => {
+  it("with empty queue it does not announce a cancellation", async () => {
     api.cancelOrders.mockResolvedValue({ cancelled: false, count: 0 });
     renderButton();
     fireEvent.click(screen.getByRole("button", { name: "Cancel orders" }));
@@ -36,7 +36,7 @@ describe("cancelar orders dice lo que pasó de verdad", () => {
     expect(screen.queryByText("Canceled orders")).not.toBeInTheDocument();
   });
 
-  it("con una orden pendiente dice cuántas canceló", async () => {
+  it("with a pending order it says how many it canceled", async () => {
     api.cancelOrders.mockResolvedValue({ cancelled: true, count: 2 });
     renderButton();
     fireEvent.click(screen.getByRole("button", { name: "Cancel orders" }));

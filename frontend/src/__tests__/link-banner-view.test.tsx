@@ -6,10 +6,10 @@ import { linkBanner } from "../utils";
 
 const NOW = 1_800_000_000_000;
 
-describe("cartel de enlace caído en pantalla", () => {
-  it("se anuncia como estado, no solo con color", () => {
+describe("dead link poster on screen", () => {
+  it("advertised as status, not just color", () => {
     const info = linkBanner("closed", NOW - 10_000, NOW);
-    if (!info) throw new Error("el cartel debería existir");
+    if (!info) throw new Error("the poster should exist");
     render(<LinkBanner info={info} onRetry={() => undefined} />);
     const status = screen.getByRole("status");
     expect(status).toHaveTextContent("No connection to ezur");
@@ -17,9 +17,9 @@ describe("cartel de enlace caído en pantalla", () => {
     expect(status).toHaveAttribute("data-link-tone", "bad");
   });
 
-  it("el botón de reintentar llama sin recargar la página", () => {
+  it("retry button calls without reloading the page", () => {
     const info = linkBanner("connecting", NOW - 5_000, NOW);
-    if (!info) throw new Error("el cartel debería existir");
+    if (!info) throw new Error("the poster should exist");
     const onRetry = vi.fn();
     render(<LinkBanner info={info} onRetry={onRetry} />);
     fireEvent.click(screen.getByRole("button", { name: "Reintentar ahora" }));

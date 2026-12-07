@@ -23,8 +23,8 @@ export function Gauge({
 }: GaugeProps) {
   const ratio = max > 0 ? Math.max(0, Math.min(1.4, value / max)) : 0;
   const clamped = Math.min(1, ratio);
-  // El arco se recorta al 100 % por geometría, pero la cifra central no:
-  // 9 sobre un máximo de 3 es 300 %, no «lleno».
+  // The arc is clipped 100% by geometry, but the central figure is not:
+  // 9 out of a maximum of 3 is 300%, not "full."
   const usage = max > 0 ? Math.max(0, (value / max) * 100) : 0;
   const radius = size / 2 - 8;
   const center = size / 2;
@@ -59,7 +59,7 @@ export function Gauge({
 
   return (
     <div className="gauge" data-gauge={label}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${label}: ${spoken(value)} de ${spoken(max)} ${unit}`}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`${label}: ${spoken(value)} of ${spoken(max)} ${unit}`}>
         <path
           d={arcPath(startAngle, startAngle + sweep)}
           fill="none"

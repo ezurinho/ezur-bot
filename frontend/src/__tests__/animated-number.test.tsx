@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { AnimatedNumber } from "../components/AnimatedNumber";
 
-describe("números animados", () => {
-  it("un valor no finito se muestra como dato ausente, no como NaN", () => {
+describe("animated numbers", () => {
+  it("a non-finite value is shown as missing data, not as NaN", () => {
     const { rerender } = render(<AnimatedNumber value={Number.NaN} />);
     expect(screen.getByText("—")).toBeInTheDocument();
     expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();

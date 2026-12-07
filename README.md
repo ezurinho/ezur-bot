@@ -40,7 +40,7 @@ With the operating profile (real data, paper execution) and its own startup:
 
 ```bash
 start_paper.bat          # o: EZUR_PROFILE_DIR=profiles/okx python run.py
-python -m server.paper --profile profiles/okx   # la cuenta, también con el bot parado
+python -m server.paper --profile profiles/okx # the account, also with the bot stopped
 ```
 
 The account lives in `profiles/okx/terminal.db`, not in the process: stop and start
@@ -212,32 +212,32 @@ Synthetics do not validate profitability.
 
 ```text
 server/
-  engine.py        ciclo de vela, sesión, control, recuperación
-  snapshot.py      contrato v1 agnóstico
+  engine.py candle cycle, session, control, recovery
+  snapshot.py contract agnostic v1
   schemas.py       contrato Pydantic del snapshot
-  risk.py          autorización y dimensionado
+  risk.py authorization and sizing
   execution.py     fills, brackets, barras ambiguas
   db.py            Store SQLite WAL
-  simulation.py    simulación multi-sesión
-  stats.py         métricas descriptivas
-  gates.py         puertas de validación como datos + veredicto
-  stress.py        G8 (costes ×2) y G2 (determinismo) por re-ejecución
+  simulation.py multi-session simulation
+  stats.py descriptive metrics
+  gates.py validation gates as data + verdict
+  stress.py G8 (costs ×2) and G2 (determinism) by re-execution
   integrity.py     G1/G3/G14: validador + hash reproducible
   confirmatory.py  sellado del holdout (una sola vez)
   experiments.py   ledger JSONL de experimentos
-  diagnostics.py   inspección SQLite de solo lectura
+  diagnostics.py read-only SQLite inspection
   reset.py         reinicio operativo con backup
-  strategy/        ← único lugar con lógica de estrategia
+  strategy/ ← only place with strategy logic
     base.py        contrato BaseStrategy
-    registry.py    resolución por id
+    registry.py resolution by id
     null_strategy.py
     reference.py   referencia sin validar
     donchian.py    ruptura de canal (sin validar)
-    fade.py        reversión a la media (sin validar)
+    fade.py mean reversion (unvalidated)
     indicators.py  sma, stdev, atr, highest, lowest
-  market/          feeds, CSV, sesiones, instrumentos, sintético
+  market/feeds, CSV, sessions, instruments, synthetic
 frontend/src/      React 18 + TypeScript + Lightweight Charts
-docs/              arquitectura, plugins, UI, protocolo, operación, competencia
+docs/ architecture, plugins, UI, protocol, operation, competition
 ```
 
 ## Rules that the code enforces
@@ -539,11 +539,11 @@ python -m server.research --generate  # variantes de las specs semilla
 python -m server.research --list      # specs y estado
 python -m server.research --once      # la siguiente pendiente
 python -m server.research --loop      # sigue buscando mientras el bot corre
-python -m server.research --report    # qué ha encontrado, por familia y marco
-python -m server.research --cycle     # mide el ciclo de selección (PBO, DSR, MinBTL, WFA)
-python -m server.research --rank      # qué spec está más cerca de pasar
+python -m server.research --report # what it has found, by family and framework
+python -m server.research --cycle # measures selection cycle (PBO, DSR, MinBTL, WFA)
+python -m server.research --rank # which spec is closest to passing
 python -m server.research --vault     # memoria navegable en Markdown
-python -m server.research --vault-lint  # enlaces rotos y notas huérfanas
+python -m server.research --vault-lint # broken links and orphaned notes
 ```
 
 `--seeds` writes three new seeds inheriting risk, costs and validation of

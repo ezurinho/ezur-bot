@@ -16,7 +16,7 @@ interface Props<T> {
 export function DynamicTable<T extends Record<string, unknown>>({
   rows,
   columns,
-  emptyLabel = "Sin registros",
+  emptyLabel = "No records",
   rowKey,
 }: Props<T>) {
   if (rows.length === 0) {

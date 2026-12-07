@@ -25,29 +25,29 @@ function snapshot(blocked: boolean, reason: string | null): SnapshotData {
   } as unknown as SnapshotData;
 }
 
-describe("aviso de por qué no opera", () => {
-  it("tener una posición abierta no se pinta como bloqueo de risk", () => {
+describe("notice why it doesn't work", () => {
+  it("having an open position is not seen as a risk block", () => {
     render(<BlockedBanner snapshot={snapshot(true, "position_open")} />);
-    expect(screen.getByText("Sin entradas nuevas por ahora")).toBeInTheDocument();
+    expect(screen.getByText("No new entries for now")).toBeInTheDocument();
     expect(screen.queryByText("Active risk lock")).not.toBeInTheDocument();
     expect(screen.getByText(/open trade is closed/)).toBeInTheDocument();
     expect(document.querySelector('[data-why="hold"]')).not.toBeNull();
   });
 
-  it("un freno de verdad yes se anuncia como bloqueo de risk", () => {
+  it("a real yes brake is announced as a risk block", () => {
     render(<BlockedBanner snapshot={snapshot(true, "daily_loss_limit")} />);
     expect(screen.getByText("Active risk lock")).toBeInTheDocument();
     expect(document.querySelector('[data-why="blocked"]')).not.toBeNull();
   });
 
-  it("la cuenta de rechazos de 24 h se lee en el aviso", () => {
+  it("the 24-hour rejection count is read in the notice", () => {
     const snap = snapshot(true, "daily_loss_limit");
     snap.risk.rejection_window = 3;
     render(<BlockedBanner snapshot={snap} />);
     expect(screen.getByText("rejections 24h: 3")).toBeInTheDocument();
   });
 
-  it("la ultima puerta que rechazo se lee en el aviso", () => {
+  it("The last door that I rejected is read in the notice", () => {
     const snap = snapshot(true, "daily_loss_limit");
     snap.risk.rejection_recent = [
       { ts: "2026-01-15T10:00:00Z", code: "cooldown_active", explain: "cooldown" },
@@ -59,7 +59,7 @@ describe("aviso de por qué no opera", () => {
     ).not.toBeNull();
   });
 
-  it("la edad del ultimo rechazo se lee en minutos", () => {
+  it("the age of the last rejection is read in minutes", () => {
     const snap = snapshot(true, "daily_loss_limit");
     snap.risk.rejection_recent = [
       {
@@ -74,7 +74,7 @@ describe("aviso de por qué no opera", () => {
     ).toBeInTheDocument();
   });
 
-  it("la edad del ultimo rechazo se lee en horas", () => {
+  it("the age of the last rejection is read in hours", () => {
     const snap = snapshot(true, "daily_loss_limit");
     snap.risk.rejection_recent = [
       {
@@ -89,7 +89,7 @@ describe("aviso de por qué no opera", () => {
     ).toBeInTheDocument();
   });
 
-  it("la edad del ultimo rechazo se lee en dias", () => {
+  it("The age of the last rejection is read in days.", () => {
     const snap = snapshot(true, "daily_loss_limit");
     snap.risk.rejection_recent = [
       {
@@ -104,51 +104,51 @@ describe("aviso de por qué no opera", () => {
     ).toBeInTheDocument();
   });
 
-  it("una marca rota muestra la puerta sin edad", () => {
+  it("a broken mark shows the ageless door", () => {
     const snap = snapshot(true, "daily_loss_limit");
     snap.risk.rejection_recent = [
-      { ts: "no es una fecha", code: "cooldown_active", explain: "cooldown" },
+      { ts: "it is not a date", code: "cooldown_active", explain: "cooldown" },
     ];
     render(<BlockedBanner snapshot={snap} />);
     expect(screen.getByText("last rejection: cooldown_active")).toBeInTheDocument();
     expect(screen.queryByText(/cooldown_active \(/)).not.toBeInTheDocument();
   });
 
-  it("sin rechazos guardados no inventa una puerta", () => {
+  it("without saved rejections it does not invent a door", () => {
     const snap = snapshot(true, "daily_loss_limit");
     snap.risk.rejection_recent = [];
     render(<BlockedBanner snapshot={snap} />);
     expect(screen.queryByText(/last rejection:/)).not.toBeInTheDocument();
   });
 
-  it("una orden antigua cancelada no se pinta como alarma de risk", () => {
+  it("an old canceled order is not displayed as a risk alarm", () => {
     render(<BlockedBanner snapshot={snapshot(true, "stale_order")} />);
-    expect(screen.getByText("Sin entradas nuevas por ahora")).toBeInTheDocument();
+    expect(screen.getByText("No new entries for now")).toBeInTheDocument();
     expect(document.querySelector('[data-why="hold"]')).not.toBeNull();
   });
 
-  it("una sign vencida tampoco se pinta como alarma de risk", () => {
+  it("An expired sign is not shown as a risk alarm either.", () => {
     render(<BlockedBanner snapshot={snapshot(true, "stale_signal")} />);
-    expect(screen.getByText("Sin entradas nuevas por ahora")).toBeInTheDocument();
+    expect(screen.getByText("No new entries for now")).toBeInTheDocument();
     expect(document.querySelector('[data-why="hold"]')).not.toBeNull();
   });
 
-  it("un rechazo por notional mínimo es una retención, no una alarma", () => {
+  it("a minimum notional rejection is a hold, not an alarm", () => {
     render(<BlockedBanner snapshot={snapshot(true, "below_min_notional")} />);
-    expect(screen.getByText("Sin entradas nuevas por ahora")).toBeInTheDocument();
+    expect(screen.getByText("No new entries for now")).toBeInTheDocument();
     expect(document.querySelector('[data-why="hold"]')).not.toBeNull();
   });
 
-  it("la guarda de ventaja enseña esperanza y coste, no solo el motivo", () => {
+  it("advantage guard teaches hope and cost, not just reason", () => {
     const snap = snapshot(true, "edge_below_cost");
     snap.risk.edge = {
       expectancy_r: 0.03,
       cost_r: 0.049,
       timeframe: "15m",
-      scope: "fuera de muestra",
+      scope: "out of sample",
       passes: false,
       reason: null,
-      detail: "la esperanza medida no supera el coste por operación",
+      detail: "the measured expectation does not exceed the cost per operation",
     };
     render(<BlockedBanner snapshot={snap} />);
     expect(screen.getByText("Active risk lock")).toBeInTheDocument();
@@ -157,8 +157,8 @@ describe("aviso de por qué no opera", () => {
     expect(document.querySelector('[data-edge="blocked"]')).not.toBeNull();
   });
 
-  it("sin bloqueo dice que puede operar", () => {
+  it("no lock says it can operate", () => {
     render(<BlockedBanner snapshot={snapshot(false, null)} />);
-    expect(screen.getByText("Puede operar.")).toBeInTheDocument();
+    expect(screen.getByText("Can operate.")).toBeInTheDocument();
   });
 });

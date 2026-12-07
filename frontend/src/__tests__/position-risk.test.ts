@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { positionRiskView } from "../position-risk";
 
 describe("positionRiskView", () => {
-  it("calcula el porcentaje real y lo compara con el configurado", () => {
+  it("calculates the actual percentage and compares it with the configured one", () => {
     const view = positionRiskView(2.4071, 24315.43, 1.0625);
 
     expect(view.pct).toBeCloseTo(0.0099, 4);
@@ -11,7 +11,7 @@ describe("positionRiskView", () => {
     expect(view.tone).toBe("warn");
   });
 
-  it("marca online cuando el risk real coincide con el perfil", () => {
+  it("mark online when the real risk matches the profile", () => {
     const view = positionRiskView(258.35, 24315.43, 1.0625);
 
     expect(view.pct).toBeCloseTo(1.0625, 3);
@@ -19,20 +19,20 @@ describe("positionRiskView", () => {
     expect(view.tone).toBe("good");
   });
 
-  it("marca por encima cuando el stop arriesga más de lo configurado", () => {
+  it("mark above when the stop risks more than configured", () => {
     const view = positionRiskView(400, 24315.43, 1.0625);
 
     expect(view.comparison).toBe("above");
     expect(view.tone).toBe("bad");
   });
 
-  it("no inventa un porcentaje no position o sin equity", () => {
+  it("does not invent a percentage without position or without equity", () => {
     expect(positionRiskView(null, 24315.43, 1.0625).pct).toBeNull();
     expect(positionRiskView(undefined, 24315.43, 1.0625).pct).toBeNull();
     expect(positionRiskView(10, 0, 1.0625).pct).toBeNull();
   });
 
-  it("muestra el porcentaje aunque el perfil no declare risk", () => {
+  it("shows the percentage even if the profile does not declare risk", () => {
     const view = positionRiskView(100, 10_000, null);
 
     expect(view.pct).toBeCloseTo(1);

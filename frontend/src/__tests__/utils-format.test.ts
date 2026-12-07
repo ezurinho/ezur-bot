@@ -3,23 +3,23 @@ import { describe, expect, it } from "vitest";
 import { formatValue, phaseLabel, qualityLabel, sideLabel, toFinite } from "../utils";
 
 describe("formatValue", () => {
-  it("un número roto no se pinta como si fuera medido", () => {
+  it("a broken number is not painted as if it were measured", () => {
     expect(formatValue(Number.NaN, "price")).toBe("—");
     expect(formatValue(Number.POSITIVE_INFINITY, "pct")).toBe("—");
     expect(formatValue(Number.NEGATIVE_INFINITY, "ratio")).toBe("—");
   });
 
-  it("el cero se pinta: es un dato, no una ausencia", () => {
+  it("the zero is painted: it is a fact, not an absence", () => {
     expect(formatValue(0, "ratio")).toBe("0.00");
   });
 
-  it("el porcentaje usa el mismo separador decimal que el price", () => {
-    // Con punto fijo, «0.43 %» convive con «60.371,20» en la misma tabla.
+  it("the percentage uses the same decimal separator as the price", () => {
+    // With a fixed point, “0.43%” coexists with “60,371.20” in the same table.
     expect(formatValue(0.43, "pct")).toBe(`${formatValue(0.43, "price")}%`);
   });
 
   it("toFinite distingue ausente de cero", () => {
-    // `Number(null)` es 0, y un pnl_net nulo acabaría pintado como empate.
+    // `Number(null)` is 0, and a null pnl_net would end up being painted as a tie.
     expect(toFinite(null)).toBeNull();
     expect(toFinite(undefined)).toBeNull();
     expect(toFinite("")).toBeNull();
@@ -28,13 +28,13 @@ describe("formatValue", () => {
     expect(toFinite("3.5")).toBe(3.5);
   });
 
-  it("el lado se dice cómo actuó el motor, no con su clave interna", () => {
+  it("the side tells how the motor acted, not with its internal key", () => {
     expect(sideLabel("long")).toBe("compra");
     expect(sideLabel("short")).toBe("venta");
     expect(sideLabel("lateral")).toBe("lateral");
   });
 
-  it("la calidad del feed se dice en palabras y lo desconocido se conserva", () => {
+  it("the quality of the feed is said in words and the unknown is preserved", () => {
     expect(qualityLabel("ok")).toBe("ok");
     expect(qualityLabel("degraded")).toBe("late");
     expect(qualityLabel("stale")).toBe("obsoleta");
@@ -42,8 +42,8 @@ describe("formatValue", () => {
     expect(qualityLabel("raro")).toBe("raro");
   });
 
-  it("la fase de session se dice en español, y lo desconocido se conserva", () => {
-    expect(phaseLabel("open")).toBe("abierta");
+  it("The session phase is said in Spanish, and the unknown is preserved", () => {
+    expect(phaseLabel("open")).toBe("open");
     expect(phaseLabel("closed")).toBe("cerrada");
     expect(phaseLabel("pre")).toBe("before opening.");
     expect(phaseLabel("close")).toBe("cerrando");

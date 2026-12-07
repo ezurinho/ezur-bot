@@ -151,7 +151,7 @@ the engine alive unless you know that the next candle will undo it.
 ## Reset operativo
 
 ```powershell
-python -m server.reset --dry-run   # enseña qué se archiva y qué se borra
+python -m server.reset --dry-run # show what is archived and what is deleted
 python -m server.reset --yes       # archiva en backups/ y limpia trades/events/equity/kv
 ```
 

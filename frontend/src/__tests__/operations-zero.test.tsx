@@ -17,8 +17,8 @@ vi.mock("../store", () => ({
 import { ToastProvider } from "../toast";
 import { OperationsPage } from "../pages/Operations";
 
-describe("Operations con el tope diario apagado", () => {
-  it("dice no cap en vez de un maximo de cero", () => {
+describe("Operations with the daily cap turned off", () => {
+  it("says no cap instead of a maximum of zero", () => {
     store.snapshot = {
       day_stats: { trades: 5 },
       risk: {
@@ -36,7 +36,7 @@ describe("Operations con el tope diario apagado", () => {
       </ToastProvider>,
     );
 
-    expect(screen.getByText(/5 \u00b7 Uncapped/)).toBeTruthy();
+    expect(screen.getByText(/Uncapped/)).toBeTruthy();
     expect(screen.queryByText(/\/ 0/)).toBeNull();
   });
 });

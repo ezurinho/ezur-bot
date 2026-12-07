@@ -24,7 +24,7 @@ describe("modo de interfaz", () => {
     window.localStorage.clear();
   });
 
-  it("arranca en fácil la primera vez, sin preguntar nada", () => {
+  it("starts easy the first time, without asking anything", () => {
     render(
       <UiModeProvider>
         <ModeProbe />
@@ -33,7 +33,7 @@ describe("modo de interfaz", () => {
     expect(screen.getByTestId("mode")).toHaveTextContent("simple");
   });
 
-  it("recuerda la elección: un ajuste de UI no se pierde al recargar", () => {
+  it("remember the choice: a UI setting is not lost on reload", () => {
     window.localStorage.setItem("ezur.ui.mode", "advanced");
     render(
       <UiModeProvider>
@@ -43,7 +43,7 @@ describe("modo de interfaz", () => {
     expect(screen.getByTestId("mode")).toHaveTextContent("advanced");
   });
 
-  it("escribe la preferencia en localStorage al cambiarla", () => {
+  it("writes preference to localStorage when changing it", () => {
     render(
       <UiModeProvider>
         <ModeProbe />
@@ -55,7 +55,7 @@ describe("modo de interfaz", () => {
     expect(window.localStorage.getItem("ezur.ui.mode")).toBe("advanced");
   });
 
-  it("marca el modo en el documento para que el CSS pueda responder", () => {
+  it("mark the mode in the document so that the CSS can respond", () => {
     render(
       <UiModeProvider>
         <ModeProbe />
@@ -64,7 +64,7 @@ describe("modo de interfaz", () => {
     expect(document.documentElement.dataset.uiMode).toBe("simple");
   });
 
-  it("ignora un valor corrupto en lugar de romper la página", () => {
+  it("ignore a corrupt value instead of breaking the page", () => {
     window.localStorage.setItem("ezur.ui.mode", "ultra");
     render(
       <UiModeProvider>
@@ -76,7 +76,7 @@ describe("modo de interfaz", () => {
 });
 
 describe("Sidebar por modo", () => {
-  it("fácil enseña cuatro vistas y ninguna de experto", () => {
+  it("easy teaches four views and no expert", () => {
     const { container } = render(<Sidebar active="home" onSelect={() => undefined} simple />);
     const labels = [...container.querySelectorAll(".nav-label")].map((node) => node.textContent);
     expect(labels).toEqual(["Start", "Graphic", "Record", "Settings"]);
@@ -84,22 +84,22 @@ describe("Sidebar por modo", () => {
     expect(SIMPLE_VIEWS.length).toBe(4);
   });
 
-  it("avanzado sigue enseñando todas, laboratorio incluido", () => {
+  it("advanced continues teaching all, laboratory included", () => {
     render(<Sidebar active="home" onSelect={() => undefined} />);
     expect(screen.getAllByRole("button").length).toBe(VIEWS.length);
     expect(VIEWS.map((view) => view.id)).toContain("lab");
   });
 
-  it("el modo se anuncia en el DOM, no solo con color", () => {
+  it("the mode is announced in the DOM, not just with color", () => {
     const { container } = render(<Sidebar active="home" onSelect={() => undefined} simple />);
     expect(container.querySelector("nav")?.dataset.mode).toBe("simple");
   });
 });
 
 describe("vistas de principiante", () => {
-  it("el inicio fácil enseña un esqueleto en vez de inventar cifras", async () => {
-    // Las cargas de historial y price quedan pendientes: el test mira el
-    // primer render, y una promesa que falla después solo añadiría ruido de act().
+  it("the easy start shows a skeleton instead of inventing figures", async () => {
+    // The history and price uploads are pending: the test looks at the
+    // first render, and a failing promise afterward would only add act() noise.
     const { api } = await import("../api");
     const tradesSpy = vi.spyOn(api, "trades").mockReturnValue(new Promise(() => {}));
     const chartSpy = vi.spyOn(api, "chart").mockReturnValue(new Promise(() => {}));
@@ -116,7 +116,7 @@ describe("vistas de principiante", () => {
     chartSpy.mockRestore();
   });
 
-  it("los settings simples no enseñan números hasta leerlos del servidor", async () => {
+  it("simple settings do not show numbers until reading them from the server", async () => {
     const { api } = await import("../api");
     const spy = vi.spyOn(api, "config").mockResolvedValue({
       risk: { risk_per_trade_pct: 1, max_daily_loss_pct: 3, max_trades_per_day: 8 },
@@ -128,7 +128,7 @@ describe("vistas de principiante", () => {
         </ToastProvider>
       </UiModeProvider>,
     );
-    // Un slider con valores de ejemplo se lee como si fueran los reales.
+    // A slider with example values ​​reads as if they were real values.
     expect(container.querySelectorAll("input[type='range']").length).toBe(0);
     expect(screen.getByText(/Reading the current bot configuration/)).toBeInTheDocument();
     await waitFor(() =>
@@ -138,8 +138,8 @@ describe("vistas de principiante", () => {
     expect(screen.getByText("How much can you lose in a day")).toBeInTheDocument();
     expect(screen.getByText("Maximum operations per day")).toBeInTheDocument();
     expect(screen.getByText(/8 ops/)).toBeInTheDocument();
-    // El control debe poder caer exactamente en el valor del motor: con un paso
-    // que no lo alcanza, el slider enseñaba 3,25 % donde el motor tenía 3 %.
+    // The control must be able to drop exactly to the motor value: with one step
+    // which does not reach it, the slider showed 3.25% where the motor had 3%.
     const loss = container.querySelector<HTMLInputElement>("input[name='max_daily_loss_pct']");
     expect(loss?.value).toBe("3");
     spy.mockRestore();

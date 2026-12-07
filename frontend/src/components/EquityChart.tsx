@@ -27,7 +27,7 @@ export function baselineLine(
     return { price: baseline, title: "capital inicial" };
   }
   const first = points[0]?.equity;
-  return first === undefined ? null : { price: first, title: "primer cierre cargado" };
+  return first === undefined ? null : { price: first, title: "first closure loaded" };
 }
 
 export function EquityChart({
@@ -91,9 +91,9 @@ export function EquityChart({
       })),
     );
 
-    // Las intraday marks no son cierres auditados: van en una line propia,
-    // discontinua y sin último valor, para que la curva sólida siga siendo la
-    // única que representa la equity reconstruida desde el libro.
+    // The intraday marks are not audited closings: they go on their own line,
+    // discontinuous and without last value, so that the solid curve remains the
+    // unique that represents the equity reconstructed from the book.
     if (intraday.length > 0) {
       const marksSeries = chart.addLineSeries({
         color: warn,
@@ -133,7 +133,7 @@ export function EquityChart({
   }, [points, intraday, baseline, height, theme]);
 
   if (points.length === 0 && intraday.length === 0) {
-    return <p className="empty">Sin puntos de equidad</p>;
+    return <p className="empty">No equity points</p>;
   }
   return <div ref={containerRef} className="chart-canvas" data-equity-chart />;
 }

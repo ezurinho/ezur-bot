@@ -5,8 +5,8 @@ interface Props {
   emptyLabel?: string;
 }
 
-// El color no puede ser el único portador del estado: quien no distingue el
-// verde del gris necesita una marca, y el lector de pantalla, la palabra.
+// Color cannot be the only bearer of the state: whoever does not distinguish the
+// Green from gray needs a mark, and the screen reader, the word.
 const MARK: Record<string, string> = {
   done: "✓",
   active: "▸",
@@ -23,7 +23,7 @@ const STATUS_WORD: Record<string, string> = {
   pending: "pendiente",
 };
 
-export function PhaseTimeline({ phases, emptyLabel = "Sin fases" }: Props) {
+export function PhaseTimeline({ phases, emptyLabel = "Without phases" }: Props) {
   if (phases.length === 0) {
     return <p className="empty" data-phases-empty>{emptyLabel}</p>;
   }

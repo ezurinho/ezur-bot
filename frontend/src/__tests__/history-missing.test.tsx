@@ -5,7 +5,7 @@ import { DynamicTable } from "../components/DynamicTable";
 import { SIMPLE_COLUMNS } from "../pages/History";
 
 describe("historial essential con campos ausentes", () => {
-  it("no convierte null en una dirección o un motivo inventados", () => {
+  it("does not convert null to a made-up address or reason", () => {
     render(
       <DynamicTable
         rows={[{ closed_ts: null, side: null, pnl_net: null, exit_reason: null }]}

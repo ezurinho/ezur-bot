@@ -24,15 +24,15 @@ const review = {
   dataset: "data/BTC_15m_2025.csv",
   config_hash: "6a599496fbf3a324",
   rows: [],
-  note: "solo cerradas",
+  note: "only closed",
   capital_source: "25.000 $",
-  benchmark: { method: "apertura a cierre", daily_closes: 365 },
+  benchmark: { method: "opening to closing", daily_closes: 365 },
   equity: {
     points: [
       { ts: "2025-01-01T00:00:00+00:00", equity: 25_000 },
       { ts: "2025-12-31T23:59:59+00:00", equity: 25_107.61 },
     ],
-    note: "solo cerradas",
+    note: "only closed",
     source: "data/research/promotion/profile-15m-2025-spot-gates-equity.json",
   },
 } as unknown as Review2025;
@@ -88,8 +88,8 @@ beforeEach(() => {
   api.review2025.mockResolvedValue(review);
 });
 
-describe("backtest 2025 desde el panel", () => {
-  it("usa el dataset, la ventana, el perfil y las puertas actuales", async () => {
+describe("backtest 2025 from the panel", () => {
+  it("uses the current dataset, window, profile and doors", async () => {
     api.runBacktest.mockResolvedValue(result);
     const { container } = render(<Review2025Card />);
 
@@ -110,16 +110,16 @@ describe("backtest 2025 desde el panel", () => {
         end: "2026-01-01",
       });
     });
-    expect(await screen.findByText("Corrida actual · perfil activo")).toBeInTheDocument();
+    expect(await screen.findByText("Current run · active profile")).toBeInTheDocument();
     expect(screen.getByText("RECHAZADA")).toBeInTheDocument();
     expect(screen.getByText(/Fallan 2 puertas/)).toBeInTheDocument();
     expect(screen.getByText("G5 G6")).toBeInTheDocument();
     expect(screen.getByText("947.26 $")).toBeInTheDocument();
-    expect(screen.getByText("mismo perfil que el artefacto")).toBeInTheDocument();
+    expect(screen.getByText("same profile as the artifact")).toBeInTheDocument();
   });
 
-  it("si la corrida falla, lo dice y no inventa un veredicto", async () => {
-    api.runBacktest.mockRejectedValue(new Error("422: dataset inválido"));
+  it("If the bullfight fails, he says so and does not invent a verdict", async () => {
+    api.runBacktest.mockRejectedValue(new Error("422: invalid dataset"));
     const { container } = render(<Review2025Card />);
 
     await waitFor(() => {
@@ -127,7 +127,7 @@ describe("backtest 2025 desde el panel", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Reejecutar 2025" }));
 
-    expect(await screen.findByText(/no corrió: 422: dataset inválido/)).toBeInTheDocument();
-    expect(screen.queryByText("Corrida actual · perfil activo")).not.toBeInTheDocument();
+    expect(await screen.findByText(/did not run: 422: invalid dataset/)).toBeInTheDocument();
+    expect(screen.queryByText("Current run · active profile")).not.toBeInTheDocument();
   });
 });

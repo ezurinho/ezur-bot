@@ -25,9 +25,9 @@ export function Sparkline({
   fill = true,
   label,
 }: SparklineProps) {
-  // Un id por instancia: dos sparklines con la misma dirección compartían
-  // `spark-up`, y el `url(#…)` de la segunda apuntaba al gradiente de la
-  // primera, con el `currentColor` de otro contenedor.
+  // One id per instance: two sparklines with the same address shared
+  // `spark-up`, and the `url(#…)` of the second pointed to the gradient of the
+  // first, with the `currentColor` of another container.
   const uid = useId();
   const geometry = useMemo(() => {
     const points = values.filter((value) => Number.isFinite(value));
@@ -43,9 +43,9 @@ export function Sparkline({
       return `${x.toFixed(2)},${y.toFixed(2)}`;
     });
     return {
-      line: `M${coords.join(" L")}`,
-      area: `M0,${height} L${coords.join(" L")} L${width},${height} Z`,
-      // Plana no es alcista: sin cambio, sin color de victoria.
+      line: `M${coords.join("L")}`,
+      area: `M0,${height} L${coords.join("L")} L${width},${height} Z`,
+      // Flat is not bullish: no change, no color of victory.
       direction:
         points[points.length - 1] > points[0]
           ? "up"

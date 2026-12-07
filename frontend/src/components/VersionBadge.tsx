@@ -21,19 +21,19 @@ function writeCache(info: UpdateInfo): void {
   try {
     window.sessionStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), info }));
   } catch {
-    /* sin sessionStorage se comprueba una vez por carga: no es un fallo */
+    /* without sessionStorage is checked once per load: not a bug */
   }
 }
 
 /**
- * La versión que corre, y si hay otra publicada.
+ * The version that runs, and if there is another published one.
  *
- * Comprobar yes, instalar no: el chip enlaza a la página del release y el usuario
- * decide. Descargar y reemplazar un ejecutable en caliente desde la propia app
- * es justo lo que un antivirus tiene razón en marcar.
+ * Check yes, install no: the chip links to the release and user page
+ * decides. Download and replace a hot executable from the app itself
+ * is just what an antivirus is right to mark.
  *
- * Si la comprobación falla no se muestra nada raro: el chip dice la versión y el
- * motivo queda en el `title`. Una app de trading no debe gritar por no tener red.
+ * If the check fails, nothing unusual is displayed: the chip says the version and the
+ * reason is in the `title`. A trading app should not shout for not having a network.
  */
 export function VersionBadge() {
   const [info, setInfo] = useState<UpdateInfo | null>(readCache);
@@ -78,7 +78,7 @@ export function VersionBadge() {
       data-update={info ? "current" : "pending"}
       title={
         info?.error
-          ? `No se pudo comprobar si hay versión nueva: ${info.error}`
+          ? `Could not check for a new version: ${info.error}`
           : "Installed version"
       }
     >

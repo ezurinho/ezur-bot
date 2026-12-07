@@ -39,7 +39,7 @@ export function Shortcuts({ open, onClose, views }: Props) {
             <Row keys={["Ctrl", "K"]} label="Paleta de comandos" />
             <Row keys={["?"]} label="Esta ayuda" />
             <Row keys={["Esc"]} label="Close layer or dialog" />
-            <Row keys={["Essential", "Avanzado"]} label="Cambiar de densidad (en el HUD)" />
+            <Row keys={["Essential", "Avanzado"]} label="Change density (on HUD)" />
           </div>
           <div className="shortcuts-group">
             <span className="shortcuts-title">Ir a una vista</span>
@@ -50,7 +50,7 @@ export function Shortcuts({ open, onClose, views }: Props) {
         </div>
         <footer className="palette-foot">
           <span className="muted">
-            Los números funcionan mientras no estés escribiendo en un campo.
+            Numbers work as long as you are not typing in a field.
           </span>
         </footer>
       </div>

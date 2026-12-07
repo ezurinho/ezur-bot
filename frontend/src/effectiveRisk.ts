@@ -1,14 +1,14 @@
 /**
- * Texto único para explicar la diferencia entre risk configurado y efectivo.
+ * Unique text to explain the difference between configured and effective risk.
  *
- * La reducción por promoción no se guarda en `config.json`: la pantalla enseña
- * el valor configurado y el motor usa otro. Sin esta frase, el formulario
- * parece decir que arriesga el 1 % cuando en realidad arriesga el 0,25 %.
+ * Promotion reduction is not saved in `config.json`: screen shows
+ * the configured value and the motor uses another. Without this phrase, the form
+ * seems to say that you risk 1% when in fact you risk 0.25%.
  */
 function asNumber(value: number | string): number | null {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
-  // `Number("")` es 0: un campo vacío no es «risk cero», es un dato que
-  // todavía no se puede comparar. Sin esto, la nota inventaría un 0 %.
+  // `Number("")` is 0: an empty field is not “zero risk”, it is data that
+  // still can't be compared. Without this, the note would make up 0%.
   const text = value.trim();
   if (text === "") return null;
   const parsed = Number(text.replace(",", "."));
@@ -29,7 +29,7 @@ export function effectiveRiskNote(
   if (configuredValue === null || effectiveValue === null) return null;
   if (Math.abs(configuredValue - effectiveValue) <= 0.001) return null;
   return (
-    `La promoción no está aprobada: el motor usa ${shown(effectiveValue)} % efectivo, ` +
-    `no el ${shown(configuredValue)} % configurado.`
+    `Promotion is not approved: the engine uses ${shown(effectiveValue)} % effective, ` +
+    `not the ${shown(configuredValue)} % configured.`
   );
 }

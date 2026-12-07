@@ -16,18 +16,18 @@ import { marketFreshness } from "../utils";
 import type { Candle } from "../types";
 
 const TIMEFRAMES = ["1m", "5m", "15m", "30m"] as const;
-// La frase del modo essential nombra la vela que hay en pantalla; con 5m fijo
-// decir «cada vela es un minuto» era falso en cuanto el operador cambiaba.
+// The essential mode phrase names the candle on the screen; with 5m fixed
+// saying "each candle is one minute" was false as soon as the operator changed.
 const VELA_WORDS: Record<(typeof TIMEFRAMES)[number], string> = {
-  "1m": "un minuto",
-  "5m": "cinco minutos",
-  "15m": "quince minutos",
-  "30m": "half an hour",
+  "1m": "one minute",
+  "5m": "five minutes",
+  "15m": "fifteen minutes",
+  "30m": "thirty minutes",
 };
 const CHART_TYPES = ["candles", "line", "area"] as const;
 type ChartType = (typeof CHART_TYPES)[number];
 const TYPE_LABELS: Record<ChartType, string> = {
-  candles: "velas",
+  candles: "candles",
   line: "line",
   area: "area",
 };
@@ -119,7 +119,7 @@ export function ChartPage() {
   const [grid, setGrid] = useState<boolean>(initial.current?.grid ?? true);
   const [hover, setHover] = useState<HoverBar | null>(null);
 
-  // La configuración del gráfico es del operador, no de la session: se recuerda.
+  // The chart configuration is the operator's, not the session's: it is remembered.
   useEffect(() => {
     try {
       window.localStorage.setItem(
@@ -127,7 +127,7 @@ export function ChartPage() {
         JSON.stringify({ timeframe, type: chartType, grid, overlays }),
       );
     } catch {
-      /* sin almacenamiento, el gráfico simplemente vuelve a los valores por defecto */
+      /* without storage, the graph simply reverts to default values */
     }
   }, [timeframe, chartType, grid, overlays]);
   const [candles, setCandles] = useState<Candle[]>([]);
@@ -221,7 +221,7 @@ export function ChartPage() {
       }),
     );
 
-    // Lectura bajo el cursor: el dato que el operador está mirando, no el último.
+    // Reading under the cursor: the data the operator is looking at, not the last one.
     chart.subscribeCrosshairMove((param) => {
       const active = priceRef.current;
       if (!active || !param.time) {
@@ -260,8 +260,8 @@ export function ChartPage() {
   }, [theme, periods, chartType, grid, accentOverride]);
 
   const liveBar = snapshot?.data.last_bar_ts ?? null;
-  // Un reloj propio: si el feed se para, no llegan snapshots y el chip se
-  // quedaría diciendo «en vivo» para siempre con la última hora congelada.
+  // A clock of its own: if the feed stops, no snapshots arrive and the chip stops
+  // it would be saying "live" forever with the last hour frozen.
   const tick = useClock(15_000);
   const fresh = marketFreshness(liveBar, tick.getTime());
 
@@ -333,8 +333,8 @@ export function ChartPage() {
     return () => {
       cancelled = true;
     };
-    // Recrear el lienzo (tema, rejilla, tipo) deja la serie vacía: sin volver a
-    // pedir las velas, el gráfico quedaba en blanco hasta la siguiente vela.
+    // Recreating the canvas (theme, grid, type) leaves the series empty: without re-
+    // ask for the candles, the chart remained blank until the next candle.
   }, [timeframe, liveBar, periods, chartType, grid, theme, accentOverride]);
 
   useEffect(() => {
@@ -349,7 +349,7 @@ export function ChartPage() {
     lastClose !== null && firstClose ? ((lastClose - firstClose) / firstClose) * 100 : null;
 
   const toggles = ([
-    { key: "sma", label: `medias ${periods.join(" / ")}`, show: periods.length > 0 },
+    { key: "sma", label: `medias ${periods.join("/")}`, show: periods.length > 0 },
     { key: "volume", label: "volume", show: true },
     { key: "zones", label: "zonas", show: Boolean(chart?.zones?.length) && !isSimple },
     { key: "markers", label: "marcadores", show: Boolean(chart?.markers?.length) && !isSimple },
@@ -366,12 +366,12 @@ export function ChartPage() {
 
       <p className="simple-lead">
         {isSimple
-          ? `Cada vela resume ${VELA_WORDS[timeframe]}: verde sube, roja baja. La line de puntos es el price de ahora. El eje de horas va en UTC, el reloj de la session.`
+          ? `Each candle covers ${VELA_WORDS[timeframe]}: green rises, red falls. The dotted line is the current price. The hour axis is UTC, the session clock.`
           : "Stockings soften the noise; The volume tells how many people moved each candle. Turn off what you're not looking at. The hour axis is in UTC, the engine clock."}
       </p>
 
       <div className="chart-toolbar">
-        <div className="segmented" role="group" aria-label="Temporalidad">
+        <div className="segmented" role="group" aria-label="Timeframe">
           {TIMEFRAMES.map((value) => (
             <button
               key={value}
@@ -442,7 +442,7 @@ export function ChartPage() {
                   }`}
                 >
                   {changePct > 0 ? "+" : ""}
-                  {changePct.toFixed(2)} % en las últimas {candles.length} velas
+                  {changePct.toFixed(2)} % over the last {candles.length} candles
                 </span>
               ) : null}
             </>
@@ -459,7 +459,7 @@ export function ChartPage() {
 
       {chartError ? (
         <p className="tone-bad small">
-          No se pudo cargar el histórico del gráfico: {chartError}. Lo que se vea en el lienzo
+          Could not load chart history: {chartError}. What is shown on the canvas
           puede ser de la carga anterior.
         </p>
       ) : null}

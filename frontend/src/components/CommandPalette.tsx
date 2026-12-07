@@ -34,7 +34,7 @@ function score(item: PaletteItem, query: string): number {
  *
  * The sidebar answers "where am I"; the palette answers "take me there" without
  * a mouse. Filtering is substring first, subsequence second, so a beginner can
- * type "para" and still hit "Pause".
+ * type "for" and still hit "Pause".
  */
 export function CommandPalette({ open, items, onClose }: Props) {
   const [query, setQuery] = useState("");

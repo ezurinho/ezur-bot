@@ -8,7 +8,7 @@ interface Props {
 
 export function SymbolsTable({ instruments, quotes }: Props) {
   if (instruments.length === 0) {
-    return <p className="empty">Sin instrumentos configurados</p>;
+    return <p className="empty">No instruments configured</p>;
   }
   return (
     <table className="symbols-table">
@@ -16,7 +16,7 @@ export function SymbolsTable({ instruments, quotes }: Props) {
         <tr>
           <th>Instrumento</th>
           <th>Rol</th>
-          <th>Último</th>
+          <th>Last</th>
           <th>Var.</th>
         </tr>
       </thead>
@@ -24,7 +24,7 @@ export function SymbolsTable({ instruments, quotes }: Props) {
         {instruments.map((instrument) => {
           const quote = quotes[instrument.symbol];
           const change = quote?.change_pct ?? null;
-          // Sin cambio no hay color: verde en un 0.00 % se lee como subida.
+          // Without change there is no color: green at 0.00% is read as an increase.
           const tone =
             change === null || change === 0 ? "neutral" : change > 0 ? "good" : "bad";
           return (
@@ -32,12 +32,12 @@ export function SymbolsTable({ instruments, quotes }: Props) {
               <td>{instrument.symbol}</td>
               <td>{instrument.role}</td>
               <td>
-                {formatValue(quote?.last ?? null, "price", instrument.decimals)}{" "}
+                {formatValue(quote?.last ?? null, "price", instrument.decimals)}{""}
                 <small>{instrument.currency}</small>
               </td>
               <td className={`tone-${tone}`}>
-                {/* Los decimales del price no son los del porcentaje: con 0
-                    decimales, un 0,4 % se leería como «0 %». */}
+                {/* The decimals of the price are not those of the percentage: with 0
+                    decimals, 0.4% would be read as “0%”. */}
                 {formatValue(change, "pct")}
               </td>
             </tr>

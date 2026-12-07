@@ -20,20 +20,20 @@ function strategy(timeframe?: string): StrategyBlock {
   } as unknown as StrategyBlock;
 }
 
-describe("marco de velas de la strategy", () => {
-  it("dice con qué velas piensa cuando no es el minuto", () => {
+describe("strategy candle frame", () => {
+  it("He says with what candles he thinks when it's not the minute", () => {
     render(<StrategyPanel strategy={strategy("15m")} />);
-    expect(screen.getByText(/velas de 15m/)).toBeInTheDocument();
+    expect(screen.getByText(/15m candles/)).toBeInTheDocument();
   });
 
-  it("también lo dice en 1 m: el gráfico puede estar en otra", () => {
+  it("it also says it in 1 m: the graph may be in another", () => {
     render(<StrategyPanel strategy={strategy("1m")} />);
-    expect(screen.getByText(/velas de 1m/)).toBeInTheDocument();
+    expect(screen.getByText(/1m candles/)).toBeInTheDocument();
   });
 
-  it("un snapshot sin marco no rompe el panel", () => {
+  it("a frameless snapshot does not break the panel", () => {
     render(<StrategyPanel strategy={strategy(undefined)} />);
-    expect(screen.queryByText(/velas de/)).toBeNull();
+    expect(screen.queryByText(/candles/)).toBeNull();
     expect(screen.getByText(/Referencia · v0.1.0/)).toBeInTheDocument();
   });
 });

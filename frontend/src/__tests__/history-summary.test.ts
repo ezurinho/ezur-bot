@@ -28,7 +28,7 @@ describe("resumen del historial", () => {
     expect(summary.worst).toBe(-40);
   });
 
-  it("no cuenta un P&L ausente como cero ni un PF sin pérdidas como 1", () => {
+  it("does not count a missing P&L as zero or a PF without losses as 1", () => {
     const summary = summarizeHistory([
       { pnl_net: null, fees: null },
       { pnl_net: 5, fees: 0.2 },

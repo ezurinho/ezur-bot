@@ -4,8 +4,8 @@ interface Props {
   /** Equity points in order; the drawdown is computed against the running peak. */
   points: { equity: number }[];
   /**
-   * Capital con el que empezó la cuenta. Sin él, el primer cierre cargado hace
-   * de pico y la caída de la primera operación desaparece de la curva.
+   * Capital with which the account started. Without it, the first closure loaded does
+   * peak and the fall of the first operation disappears from the curve.
    */
   baseline?: number | null;
   height?: number;
@@ -16,9 +16,9 @@ export function drawdownCurve(
   points: { equity: number }[],
   baseline?: number | null,
 ): number[] {
-  // La cuenta empieza en el capital inicial, no en el primer cierre: si la
-  // primera operación pierde, esa caída también es drawdown. Sin capital se usa
-  // el primer punto, y la vista lo dice.
+  // The account starts at the initial capital, not at the first closing: if the
+  // first operation loses, that fall is also drawdown. No capital is used
+  // the first point, and the view says it.
   let peak =
     typeof baseline === "number" && Number.isFinite(baseline) && baseline > 0
       ? baseline
@@ -26,7 +26,7 @@ export function drawdownCurve(
   return points.map((point) => {
     peak = Math.max(peak, point.equity);
     const value = peak > 0 ? ((point.equity - peak) / peak) * 100 : 0;
-    // Sumar 0 convierte -0 en 0: un «-0.00 %» en pantalla parece un error.
+    // Adding 0 turns -0 into 0: a “-0.00%” on the screen looks like an error.
     return value + 0;
   });
 }
@@ -39,7 +39,7 @@ export function drawdownCurve(
  * the first close is used, and the view says which reference it used.
  *
  * A rising equity line hides how deep the worst dip was. This chart only shows
- * the dip — always at or below zero — so «cómo de mal se puso» has an answer
+ * the dip — always at or below zero — so “how bad it got” has an answer
  * that does not require squinting at the equity chart.
  */
 export function Underwater({ points, baseline, height = 120 }: Props) {
@@ -56,7 +56,7 @@ export function Underwater({ points, baseline, height = 120 }: Props) {
       x: index * step,
       y: 4 + (Math.abs(value) / span) * (height - 10),
     }));
-    const polyline = scaled.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" L");
+    const polyline = scaled.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join("L");
     return {
       width,
       worst,
@@ -66,7 +66,7 @@ export function Underwater({ points, baseline, height = 120 }: Props) {
     };
   }, [points, baseline, height]);
 
-  if (!geometry) return <p className="empty">Sin curva de equidad todavía</p>;
+  if (!geometry) return <p className="empty">No equity curve yet</p>;
 
   return (
     <div className="underwater">
@@ -74,7 +74,7 @@ export function Underwater({ points, baseline, height = 120 }: Props) {
         viewBox={`0 0 ${geometry.width} ${height}`}
         preserveAspectRatio="none"
         role="img"
-        aria-label={`curva de la caída: peor ${geometry.worst.toFixed(2)} %, ahora ${geometry.now.toFixed(2)} %`}
+        aria-label={`drawdown curve: worst ${geometry.worst.toFixed(2)} %, now ${geometry.now.toFixed(2)} %`}
       >
         <defs>
           <linearGradient id={`under-${gradient}`} x1="0" y1="0" x2="0" y2="1">
@@ -94,13 +94,13 @@ export function Underwater({ points, baseline, height = 120 }: Props) {
       </svg>
       <div className="underwater-foot">
         <span>
-          peor caída{" "}
+          worst drawdown{" "}
           <b className={`mono ${geometry.worst < 0 ? "tone-bad" : ""}`}>
             {geometry.worst.toFixed(2)} %
           </b>
         </span>
         <span>
-          ahora <b className="mono">{geometry.now.toFixed(2)} %</b>
+          now <b className="mono">{geometry.now.toFixed(2)} %</b>
         </span>
       </div>
     </div>

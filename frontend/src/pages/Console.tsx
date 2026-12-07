@@ -14,11 +14,11 @@ const LEVELS = ["todos", "info", "warn", "error"] as const;
 type Level = (typeof LEVELS)[number];
 
 /**
- * La hora del evento en tu reloj, como el resto de la app.
+ * The time of the event on your watch, like the rest of the app.
  *
- * El servidor manda ISO en UTC; enseñar el recorte crudo ponía la consola dos
- * horas por detrás del «hace 3 min» del aviso. La fecha solo aparece cuando el
- * evento no es de hoy, para no creer que lo de ayer pasó ahora.
+ * The server sends ISO in UTC; show the raw cutout put the console two
+ * hours behind the “3 min ago” notice. The date only appears when the
+ * event is not today, so as not to believe that yesterday happened now.
  */
 export function localStamp(iso: string, now: Date = new Date()): string {
   const date = new Date(iso);
@@ -37,11 +37,11 @@ export interface ConsoleEmptyState {
 }
 
 /**
- * «Sin eventos» solo cuando de verdad no hay eventos.
+ * "No events" only when there really are no events.
  *
- * Antes de la primera lectura, o con la lista en pausa, o con la pestaña en
- * segundo plano, el array está vacío por construcción: decir «sin eventos»
- * entonces afirmaba algo que no se ha comprobado.
+ * Before the first reading, or with the list paused, or with the tab on
+ * background, the array is empty by construction: say "no events"
+ * then he stated something that has not been proven.
  */
 export function consoleEmptyText(state: ConsoleEmptyState): string {
   if (state.events > 0) return "No events with that filter";
@@ -68,8 +68,8 @@ export function ConsolePage() {
 
   useEffect(() => {
     const load = () => {
-      // Pause no detiene el bot: detiene la lista. Es lo que hace falta para
-      // leer una traza sin que se mueva bajo el cursor.
+      // Pause does not stop the bot: it stops the list. It is what is needed to
+      // read a trace without moving it under the cursor.
       if (pausedRef.current || document.visibilityState === "hidden") return;
       api
         .events(300)
@@ -80,8 +80,8 @@ export function ConsolePage() {
         })
         .catch((cause: Error) => setError(cause.message));
     };
-    // Al volver a la pestaña se carga de inmediato: esperar hasta 3 s con la
-    // lista vieja en pantalla parece que la consola se ha quedado atrás.
+    // When you return to the tab it loads immediately: wait up to 3 s with the
+    // old list on screen it seems that the console has been left behind.
     const onVisibility = () => {
       const hidden = document.visibilityState === "hidden";
       setTabHidden(hidden);
@@ -153,7 +153,7 @@ export function ConsolePage() {
           ))}
         </div>
         <label className="console-field">
-          <span className="sr-only">Categoría</span>
+          <span className="sr-only">Category</span>
           <select value={category} onChange={(event) => setCategory(event.target.value)}>
             {categories.map((value) => (
               <option key={value} value={value}>
@@ -210,9 +210,9 @@ export function ConsolePage() {
       </section>
       <p className="muted small">
         {loaded
-          ? `${visible.length} visibles de los últimos ${events.length} eventos`
-          : "No reading yet"}{" "}
-        · se refresca cada 3 s salvo que pauses o cambies de pestaña
+          ? `${visible.length} visible of the last ${events.length} events`
+          : "No reading yet"}{""}
+        · refreshes every 3 s unless you pause or change tab
       </p>
     </div>
   );

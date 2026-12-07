@@ -5,7 +5,7 @@ import { StrategyStatusCard } from "../components/StrategyStatusCard";
 import type { SnapshotData } from "../types";
 
 describe("StrategyStatusCard", () => {
-  it("muestra validación, tono de métrica y una sola hora de evaluación", () => {
+  it("shows validation, metric tone and a single evaluation time", () => {
     const snapshot = {
       status: "running",
       strategy: {
@@ -21,15 +21,15 @@ describe("StrategyStatusCard", () => {
             label: "Calentamiento",
             status: "done",
             ts: "2026-11-28T15:00:00Z",
-            detail: "29/23 velas",
+            detail: "29/23 candles",
           },
           {
             key: "trigger",
             label: "Disparo",
             status: "pending",
             ts: "2026-11-28T15:00:00Z",
-            detail: "sin cruce",
-            missing: "cruce SMA9/SMA21",
+            detail: "without crossing",
+            missing: "SMA9/SMA21 cross",
             since: "2026-11-28T15:00:00Z",
             age_bars: 34,
             changes: 2,
@@ -42,7 +42,7 @@ describe("StrategyStatusCard", () => {
         ],
         metrics: {
           spread: {
-            label: "Separación",
+            label: "Separation",
             value: -103.73,
             format: "price",
             unit: "$",
@@ -72,23 +72,23 @@ describe("StrategyStatusCard", () => {
     expect(metric?.className).toContain("tone-bad");
 
     const missing = card.querySelector("[data-strategy-missing]");
-    expect(missing?.textContent).toContain("Falta: cruce SMA9/SMA21");
+    expect(missing?.textContent).toContain("Missing: SMA9/SMA21 cross");
     expect(card.querySelectorAll("[data-strategy-missing]")).toHaveLength(1);
 
     const age = card.querySelector("[data-strategy-age]");
-    expect(age?.textContent).toContain("34 velas en espera");
-    expect(age?.textContent).toContain("2 cambios");
+    expect(age?.textContent).toContain("34 candles waiting");
+    expect(age?.textContent).toContain("2 changes");
 
     const history = card.querySelector("[data-strategy-history]");
-    expect(history?.textContent).toContain("historial: cumplido → en curso → en espera");
+    expect(history?.textContent).toContain("history: completed → in progress → waiting");
 
     const times = card.querySelectorAll("time");
     expect(times).toHaveLength(1);
     expect(times[0].textContent).toBe("15:00 UTC");
     expect(times[0].getAttribute("datetime")).toBe("2026-11-28T15:00:00Z");
-    expect(card.textContent).toContain("evaluado 15:00 UTC");
+    expect(card.textContent).toContain("evaluated 15:00 UTC");
 
-    // La tarjeta no reabre la traza: solo fases, metrics y la puerta.
+    // The card does not reopen the trace: only phases, metrics and the door.
     expect(card.textContent).not.toContain("Session");
     expect(card.textContent).not.toContain("Data");
     expect(card.textContent).not.toContain("Risk");

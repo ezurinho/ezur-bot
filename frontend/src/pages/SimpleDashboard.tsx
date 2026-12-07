@@ -25,7 +25,7 @@ export interface Recap {
   total: number;
   wins: number;
   losses: number;
-  /** Operaciones sin pnl_net medido: no suman a favor ni en contra. */
+  /** Operations without measured pnl_net: they do not add up or against. */
   unmeasured: number;
   worst: number;
   best: number;
@@ -34,10 +34,10 @@ export interface Recap {
   gross: number;
 }
 
-/** Resumen en palabras de lo que pasó hoy. Exportado para poder probarlo. */
+/** Summary in words of what happened today. Exported to be able to test it. */
 export function summarize(trades: Trade[]): Recap {
-  // Un pnl_net ausente no es un empate: se cuenta aparte en vez de sumar 0 y
-  // hacer que la operación parezca medida.
+  // An absent pnl_net is not a tie: it is counted separately instead of adding 0 and
+  // make the operation seem measured.
   const pnls = trades
     .map((trade) => toFinite(trade.pnl_net))
     .filter((value): value is number => value !== null);
@@ -48,7 +48,7 @@ export function summarize(trades: Trade[]): Recap {
   }, {});
   const mainReason =
     Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-  // Una comisión ausente o rota no puede convertir el total en NaN: se salta.
+  // An absent or broken commission cannot convert the total to NaN: it is skipped.
   const fees = trades.reduce((sum, trade) => {
     const value = toFinite(trade.fees);
     return value === null ? sum : sum + Math.abs(value);
@@ -62,19 +62,19 @@ export function summarize(trades: Trade[]): Recap {
     best: pnls.length ? Math.max(...pnls) : 0,
     mainReason,
     fees,
-    // Lo que habría dado el día antes de comisiones: separar los dos números es
-    // lo que permite ver si el problema es la regla o el coste.
+    // What I would have given the day before commissions: separating the two numbers is
+    // which allows us to see if the problem is the rule or the cost.
     gross: pnls.reduce((sum, value) => sum + value, 0) + fees,
   };
 }
 
 /**
- * Solo las operaciones cerradas dentro de la session actual.
+ * Only operations closed within the current session.
  *
- * La lista de abajo pide las últimas 200 operaciones de toda la historia; si
- * el resumen se hiciera sobre esa lista, «Hoy: 38 operaciones» sería falso en
- * cuanto hubiera días anteriores. Sin fecha de apertura de session no se puede
- * afirmar «hoy», ayes que se devuelve una lista vacía en lugar de exagerar.
+ * The list below asks for the last 200 operations in the entire history; yes
+ * the summary were made on that list, "Today: 38 operations" would be false in
+ * as many days as there were before. Without a session opening date you cannot
+ * assert "today", alas it returns an empty list instead of exaggerating.
  */
 export function tradesSince(trades: Trade[], sinceIso: string | null | undefined): Trade[] {
   const since = sinceIso ? Date.parse(sinceIso) : NaN;
@@ -89,12 +89,12 @@ function money(value: number): string {
   return value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-/** El KPI y el historial solo cuentan cierres; la posición abierta va aparte. */
+/** KPI and history only count closings; the open position is separate. */
 export function closedTodayLabel(count: number): string {
-  return `${count} ${count === 1 ? "operación cerrada" : "operaciones cerradas"} hoy`;
+  return `${count} ${count === 1 ? "trade" : "trades"} closed today`;
 }
 
-/** Una sola frase, sin nombres de indicadores: qué falta para volver a operar. */
+/** A single sentence, without indicator names: what is missing to operate again. */
 export function nextOperationLabel({
   hasPosition,
   hasPending,
@@ -108,21 +108,21 @@ export function nextOperationLabel({
 }
 
 /**
- * Qué pasa si la operación toca el stop o el objetivo.
+ * What happens if the trade hits the stop or the target.
  *
- * `open_risk` sale de la distancia entrada→stop por el valor del tick: es
- * dinero bruto. Decir «pierde 61.04» sin más se lee como neto, ayes que la
- * frase cierra aclarando que las dos cifras van antes de comisiones.
+ * `open_risk` exits the distance input→stop by the tick value: is
+ * gross money. Saying "lose 61.04" without further ado is read as net, alas, the
+ * closes sentence by clarifying that the two figures come before commissions.
  */
 export function positionOutlook(openRisk: number, rewardRatio: number | null): string {
-  const stop = `Si toca el stop pierde ${money(openRisk)}.`;
+  const stop = `If it hits the stop it loses ${money(openRisk)}.`;
   const target =
     rewardRatio !== null
-      ? ` Si toca el objetivo, gana ${money(openRisk * rewardRatio)} (el objetivo está a ${
+      ? ` If it hits the target, it gains ${money(openRisk * rewardRatio)} (the target is at ${
           rewardRatio >= 10 ? Math.round(rewardRatio) : rewardRatio.toFixed(1)
         } R).`
       : "";
-  return `${stop}${target} Las dos cifras van antes de comisiones.`;
+  return `${stop}${target} Both figures are before fees.`;
 }
 
 /** The price, breathing: it flashes green or red on every change. */
@@ -131,7 +131,7 @@ function LivePrice({ price }: { price: number }) {
   const direction = previous === undefined || previous === price ? "" : price > previous ? "up" : "down";
   return (
     <span key={price} className={`live-price ${direction ? `flash-${direction}` : ""}`.trim()}>
-      {direction ? (direction === "up" ? "▲ " : "▼ ") : ""}
+      {direction ? (direction === "up" ? "▲" : "▼") : ""}
       {formatValue(price, "price")}
     </span>
   );
@@ -196,20 +196,20 @@ export function SimpleDashboard() {
   const primarySymbol = snapshot.instruments.find((item) => item.role === "primary")?.symbol;
   const price = primarySymbol ? (quotes[primarySymbol]?.last ?? null) : null;
 
-  // Un bot «trabajando» con un feed parado no está trabajando: la frescura de
-  // la última vela se dice al lado del titular, no escondida en la consola.
+  // A bot "working" with a stopped feed is not working: the freshness of
+  // The last candle is said next to the holder, not hidden in the console.
   const fresh = marketFreshness(snapshot.data.last_bar_ts, now.getTime());
   const live = status === "running" && fresh.tone === "live";
   const lastBarLabel = snapshot.data.last_bar_ts
     ? new Date(snapshot.data.last_bar_ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    : "sin vela";
+    : "without candle";
   const blocked = Boolean(risk.blocked || risk.block_reason);
-  // «Bloqueado» por tener una posición abierta no es esperar: es gestionarla.
-  // Con el stop y el objetivo puestos, el bot sigue trabajando en esa venta.
+  // "Blocked" by having an open position is not waiting: it is managing it.
+  // With the stop and target set, the bot continues working on that sale.
   const managing = status === "running" && Boolean(position) && risk.block_reason === "position_open";
   const state = status === "running" ? (blocked && !managing ? "waiting" : "working") : status;
-  // «Trabajando» con el feed parado es una mentira piadosa: sin velas nuevas
-  // no hay decision posible, y el operador merece saberlo en el titular.
+  // "Working" with the feed stopped is a white lie: without new candles
+  // There is no possible decision, and the operator deserves to know it in the headline.
   const blind = status === "running" && (fresh.tone === "stale" || fresh.tone === "none");
 
   const headline = blind
@@ -239,16 +239,16 @@ export function SimpleDashboard() {
   const reasonContext = {
     lossStreakCooldownMin: risk.limits.loss_streak_cooldown_min ?? 0,
   };
-  // El servidor ya descarta un «posición abierta» que el propio snapshot
-  // desmiente; aquí solo se traduce el motivo a palabras. Gestionando la
-  // posición abierta no hay nada que explicar que no diga el titular.
+  // The server already discards an "open position" that the snapshot itself
+  // denies; here only the motive is translated into words. Managing the
+  // open position there is nothing to explain that the headline does not say.
   const reason = risk.block_reason && !managing ? plainReason(risk.block_reason, reasonContext) : null;
   const unlock = risk.block_reason && !managing ? unblockHint(risk.block_reason, reasonContext) : null;
   const initialCapital = risk.limits.initial_capital ?? null;
-  // El muro sale del capital inicial (lo que hace el motor); la equidad del
-  // día solo es el último respaldo si el snapshot no trae ninguna de las dos.
-  // Sin ninguna de las dos cifras no hay muro que enseñar: un 3 % de fábrica
-  // sería una política que nadie ha configurado.
+  // The wall comes from the initial capital (what the engine does); the equity of
+  // day is only the last backup if the snapshot does not include either of the two.
+  // Without either figure there is no wall to show: 3% factory
+  // It would be a policy that no one has configured.
   const lossBase = initialCapital ?? capital;
   const dailyLossLimit =
     typeof risk.limits.daily_loss_limit === "number"
@@ -256,14 +256,14 @@ export function SimpleDashboard() {
       : typeof risk.limits.max_daily_loss_pct === "number" && lossBase > 0
         ? (lossBase * risk.limits.max_daily_loss_pct) / 100
         : null;
-  // Un día verde no borra un mes rojo: se dice cuánto lleva desde el arranque
-  // contra el capital con el que empezó, no contra la equity de hoy.
+  // A green day does not erase a red month: it is said how long it has been since the start
+  // against the capital with which it started, not against today's equity.
   const sinceStart =
     initialCapital && initialCapital > 0 ? risk.equity - initialCapital : null;
   const sinceStartPct =
     sinceStart !== null && initialCapital ? (sinceStart / initialCapital) * 100 : null;
-  // La misma traza determinista que usa la vista avanzada, dibujada sobre el
-  // cerebro. No añade data nuevos: solo hace visible el orden de la decision.
+  // The same deterministic trace that the advanced view uses, drawn on the
+  // brain. It does not add new data: it only makes the order of the decision visible.
   const reasoning = buildReasoning(snapshot);
 
   return (
@@ -287,12 +287,12 @@ export function SimpleDashboard() {
           {reason ? <p className="simple-reason">{reason}</p> : null}
           {unlock ? <p className="simple-unlock">{unlock}</p> : null}
           <div className="simple-hint">
-            {primarySymbol ?? "—"} · {price !== null ? <LivePrice price={price} /> : "priceless"} ·{" "}
-            última vela {lastBarLabel}
+            {primarySymbol ?? "—"} · {price !== null ? <LivePrice price={price} /> : "priceless"} ·{""}
+            last candle {lastBarLabel}
           </div>
           {state === "working" && !blind ? (
             <p className="simple-hint" data-next-step>
-              <b>Próxima operación:</b> {nextStep}
+              <b>Next operation:</b> {nextStep}
             </p>
           ) : null}
           <div className="simple-hero-actions">
@@ -305,19 +305,19 @@ export function SimpleDashboard() {
       <div className="simple-cards">
         <article className="simple-card">
           <span className="simple-card-index" aria-hidden="true">01</span>
-          <span className="simple-label">Hoy</span>
+          <span className="simple-label">Today</span>
           <strong className={`simple-big ${risk.daily_pnl > 0 ? "tone-good" : risk.daily_pnl < 0 ? "tone-bad" : ""}`}>
             <AnimatedNumber value={risk.daily_pnl} format={(value) => `${value > 0 ? "+" : ""}${money(value)}`} />
           </strong>
           <span className="simple-foot">
             {dailyPct > 0 ? "+" : ""}
-            {dailyPct.toFixed(2)} % del dinero de la cuenta
+            {dailyPct.toFixed(2)} % of account money
           </span>
           <span className="simple-hint">
             {dailyLossLimit !== null
-              ? `Puede perder como mucho ${money(dailyLossLimit)} al día${
+              ? `It can lose at most ${money(dailyLossLimit)} per day${
                   risk.limits.soft_brake_at
-                    ? `; al llegar a ${money(risk.limits.soft_brake_at)} reduce el tamaño a la mitad`
+                    ? `; at ${money(risk.limits.soft_brake_at)} size is halved`
                     : ""
                 }.`
               : "The server did not send the daily loss limit: without that data it cannot be said how much you can lose today."}
@@ -326,7 +326,7 @@ export function SimpleDashboard() {
 
         <article className="simple-card">
           <span className="simple-card-index" aria-hidden="true">02</span>
-          <span className="simple-label">Dinero en la cuenta</span>
+          <span className="simple-label">Money in the account</span>
           <strong className="simple-big">
             <AnimatedNumber value={risk.equity} format={money} />
           </strong>
@@ -349,14 +349,14 @@ export function SimpleDashboard() {
               ? "Only closed operations: the open one does not change this figure yet."
               : ""}
             {closedTodayLabel(risk.daily_trades)}
-            {position ? " · 1 en curso" : ""} ·{" "}
+            {position ? "· 1 en curso" : ""} ·{""}
             {price !== null ? <>price ahora <LivePrice price={price} /></> : "priceless"}
           </span>
         </article>
 
         <article className="simple-card">
           <span className="simple-card-index" aria-hidden="true">03</span>
-          <span className="simple-label">Operación abierta</span>
+          <span className="simple-label">Open operation</span>
           {position ? (
             <>
               <strong className="simple-big">
@@ -364,13 +364,13 @@ export function SimpleDashboard() {
               </strong>
               <span className={`simple-foot ${position.unrealized && position.unrealized > 0 ? "tone-good" : position.unrealized && position.unrealized < 0 ? "tone-bad" : ""}`}>
                 {position.unrealized === null
-                  ? `Entró a ${formatValue(position.entry_price, "price")}`
+                  ? `Entered at ${formatValue(position.entry_price, "price")}`
                   : position.unrealized === 0
                     ? "Right now it is at par: neither wins nor loses."
                     : `${position.unrealized > 0 ? "ganando" : "perdiendo"} ${money(Math.abs(position.unrealized))} ahora mismo`}
               </span>
               <span className="simple-hint">
-                Entró a {formatValue(position.entry_price, "price")} · stop{" "}
+                Entered at {formatValue(position.entry_price, "price")} · stop{""}
                 {formatValue(position.stop_price, "price")}
                 {position.target_price !== null
                   ? ` · objetivo ${formatValue(position.target_price, "price")}`
@@ -380,8 +380,8 @@ export function SimpleDashboard() {
           ) : (
             <>
               <strong className="simple-big muted-big">ninguna</strong>
-              <span className="simple-foot">No hay dinero en risk ahora mismo</span>
-              <span className="simple-hint">Cuando abra una, aparecerá aquí con su stop y su objetivo.</span>
+              <span className="simple-foot">There is no money at risk right now</span>
+              <span className="simple-hint">When you open one, it will appear here with your stop and target.</span>
             </>
           )}
         </article>
@@ -391,17 +391,17 @@ export function SimpleDashboard() {
 
       <section className="card simple-history">
         <header className="card-header">
-          <h3>Últimos cierres</h3>
+          <h3>Latest closures</h3>
           <span className="badge">{session.label}</span>
         </header>
         {tradesError ? (
           <p className="empty tone-warn">
-            No se pudo cargar el historial de operaciones. Lo que ves arriba en «Hoy» sigue
-            siendo el dato del motor.
+            Failed to load trading history. What you see above in "Today" continues
+            being the engine data.
           </p>
         ) : trades.length === 0 ? (
           <p className="empty">
-            {tradesLoaded ? "Todavía no cerró ninguna operación." : "Reading the latest closings…"}
+            {tradesLoaded ? "No transaction has been closed yet." : "Reading the latest closings…"}
           </p>
         ) : (
           <ul className="simple-list">
@@ -438,17 +438,17 @@ export function SimpleDashboard() {
             <RecapLine recap={summarize(dayTrades)} />
           ) : (
             <p className="simple-recap" data-recap-today>
-              Hoy todavía no ha cerrado ninguna operación.
+              No trades have closed today.
             </p>
           )
         ) : null}
         <footer className="simple-footer">
           <button type="button" className="btn btn-ghost" onClick={() => setMode("advanced")}>
-            Ver todo (modo avanzado)
+            See all (advanced mode)
           </button>
           <span className="muted small">
-            Aquí solo ves el resultado y por qué cerró. El bot opera en papel cuando lo
-            reanudas.
+            Here you only see the result and why it closed. The bot operates on paper when
+            you resume.
           </span>
         </footer>
       </section>
@@ -460,23 +460,23 @@ export function RecapLine({ recap }: { recap: Recap }) {
   const reason = recap.mainReason ? EXIT_WORD[recap.mainReason] ?? recap.mainReason : null;
   return (
     <p className="simple-recap" data-recap>
-      Hoy: <b>{recap.total}</b> {recap.total === 1 ? "operación" : "operaciones"} ·{" "}
-      {/* Un cero en verde se lee como ganancia y un cero en rojo como pérdida. */}
-      <b className={recap.wins > 0 ? "tone-good" : undefined}>{recap.wins}</b> a favor ·{" "}
+      Today: <b>{recap.total}</b> {recap.total === 1 ? "operation" : "operations"} ·{""}
+      {/* A zero in green is read as a profit and a zero in red as a loss. */}
+      <b className={recap.wins > 0 ? "tone-good" : undefined}>{recap.wins}</b> a favor ·{""}
       <b className={recap.losses > 0 ? "tone-bad" : undefined}>{recap.losses}</b> en contra.
       {recap.unmeasured > 0 ? (
         <>
-          {" "}
-          <b>{recap.unmeasured}</b> sin resultado medido.
+          {""}
+          <b>{recap.unmeasured}</b> without a measured result.
         </>
       ) : null}
-      {recap.losses > 0 ? <> La peor: <b className="tone-bad">{money(recap.worst)}</b>.</> : null}
-      {reason ? <> Lo más habitual: {reason}.</> : null}
+      {recap.losses > 0 ? <> Worst: <b className="tone-bad">{money(recap.worst)}</b>.</> : null}
+      {reason ? <> Most common: {reason}.</> : null}
       {recap.fees > 0 ? (
         <>
-          {" "}
-          Las comisiones se llevaron <b className="tone-cost">{money(recap.fees)}</b>; sin ellas el día
-          iría en{" "}
+          {""}
+          Fees took <b className="tone-cost">{money(recap.fees)}</b>; without them the day
+          would be{""}
           <b className={recap.gross > 0 ? "tone-good" : recap.gross < 0 ? "tone-bad" : ""}>
             {recap.gross > 0 ? "+" : ""}
             {money(recap.gross)}

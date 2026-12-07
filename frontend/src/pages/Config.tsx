@@ -25,9 +25,9 @@ type ParamDef = {
 };
 
 /**
- * El formulario arranca con los valores que el motor usa ahora, no con los
- * defaults del esquema: enseñar el default cuando el motor corre con otra cosa
- * convierte la pantalla en una mentira sobre lo que está pasando.
+ * The form starts with the values that the engine uses now, not with the
+ * scheme defaults: show the default when the engine runs with something else
+ * turns the screen into a lie about what is happening.
  */
 export function paramsForm(
   properties: Record<string, ParamDef> | undefined,
@@ -42,10 +42,10 @@ export function paramsForm(
 }
 
 /**
- * El payload que entiende el motor. Un campo vacío conserva el valor actual:
- * omitirlo dejaría que Pydantic pusiera el default del esquema y el operador
- * vería otro número del que dejó escrito. La coma decimal se acepta porque el
- * formulario es de aquí.
+ * The payload that the engine understands. An empty field retains the current value:
+ * omitting it would let Pydantic set the default schema and operator
+ * you would see another number than the one you left written. The decimal point is accepted because the
+ *form is from here.
  */
 export function paramsPayload(
   properties: Record<string, ParamDef> | undefined,
@@ -70,10 +70,10 @@ function strategyParams(config: Record<string, unknown> | null): Record<string, 
 }
 
 /**
- * La ficha completa de un instrumento tal como la guarda el servidor.
+ * The complete record of an instrument as saved by the server.
  *
- * `snapshot.instruments` no trae ni la plaza ni la plantilla de session, ayes que
- * la tabla se pinta desde la configuración: es lo que se va a guardar de verdad.
+ * `snapshot.instruments` does not include the square or the session template, alas
+ * the table is painted from the configuration: it is what will actually be saved.
  */
 export interface InstrumentDraft {
   symbol: string;
@@ -96,12 +96,12 @@ export function instrumentsFromConfig(
 }
 
 /**
- * Instrumento nuevo a partir del primario.
+ * New instrument from the primary one.
  *
- * El contrato (tick, valor del tick, decimales, divisa y plantilla) se copia
- * del primario porque no hay otra fuente: solo el primario ejecuta orders, ayes
- * que mientras este siga siendo de contexto esos números no mueven dinero.
- * Devuelve el motivo en texto cuando el yesmbolo no sirve, para no guardar nada.
+ * The contract (tick, tick value, decimals, currency and template) is copied
+ * from the primary because there is no other source: only the primary executes orders, ayes
+ * that as long as this remains in context, those numbers do not move money.
+ * Returns the reason in text when the symbol does not work, so as not to save anything.
  */
 export function withContextInstrument(
   items: InstrumentDraft[],
@@ -153,16 +153,16 @@ const RISK_LABELS: Record<keyof RiskFields, string> = {
 
 const SCHEDULE_LABELS: Record<keyof ScheduleFields, string> = {
   trade_window_start: "Start of input window",
-  trade_window_end: "Fin de ventana de entradas",
+  trade_window_end: "End of ticket window",
   session_close_time: "Logout",
 };
 
 /**
- * Un campo vacío no es un cero.
+ * An empty field is not a zero.
  *
- * `Number("")` es 0, y guardar 0 ahí no es un no-op: deja el bot sin
- * operaciones o sin margen de pérdida. Se nombra el campo que falta en vez de
- * escribir un número que el operador no escribió.
+ * `Number("")` is 0, and saving 0 there is not a no-op: leave the bot without
+ * operations or without loss margin. The missing field is named instead of
+ * write a number that the operator did not write.
  */
 export function numericError(
   fields: object,
@@ -171,15 +171,15 @@ export function numericError(
   for (const [key, raw] of Object.entries(fields) as [string, string][]) {
     const label = labels[key] ?? key;
     const value = raw.trim().replace(",", ".");
-    if (value === "") return `«${label}» está vacío: escríbelo antes de guardar.`;
+    if (value === "") return `"${label}" is empty: enter a value before saving.`;
     const number = Number(value);
-    if (!Number.isFinite(number)) return `«${label}» no es un número.`;
-    if (number < 0) return `«${label}» no puede ser negativo.`;
+    if (!Number.isFinite(number)) return `"${label}" is not a number.`;
+    if (number < 0) return `"${label}" cannot be negative.`;
   }
   return null;
 }
 
-/** El motor parte estas horas por ":" al decidir: una hora mal escrita lo para. */
+/** The engine starts these hours with ":" when deciding: a poorly written time stops it. */
 export function scheduleError(
   fields: object,
   labels: Record<string, string>,
@@ -187,10 +187,10 @@ export function scheduleError(
   for (const [key, raw] of Object.entries(fields) as [string, string][]) {
     const label = labels[key] ?? key;
     const match = /^(\d{1,2}):(\d{2})$/.exec(raw.trim());
-    if (!match) return `«${label}» debe ir como HH:MM (por ejemplo 09:30).`;
+    if (!match) return `"${label}" must be HH:MM (for example 09:30).`;
     const hours = Number(match[1]);
     const minutes = Number(match[2]);
-    if (hours > 23 || minutes > 59) return `«${label}» no es una hora válida (00:00–23:59).`;
+    if (hours > 23 || minutes > 59) return `"${label}" is not a valid time (00:00–23:59).`;
   }
   return null;
 }
@@ -231,13 +231,13 @@ export function ConfigPage() {
           : "The alert did not arrive",
         detail:
           result.reason ??
-          (result.sent ? "La alerta se entregó a todos los canales activos." : "sin motivo"),
+          (result.sent ? "The alert was delivered to all active channels." : "without reason"),
         tone: result.sent ? (partial ? "warn" : "good") : "bad",
       });
       const refreshed = await api.alerts();
       setAlerts(refreshed);
     } catch (cause) {
-      push({ title: "No se pudo probar la alerta", detail: (cause as Error).message, tone: "bad" });
+      push({ title: "Could not test alert", detail: (cause as Error).message, tone: "bad" });
     } finally {
       setTesting(false);
     }
@@ -251,7 +251,7 @@ export function ConfigPage() {
         if (alive) setAlerts(payload);
       })
       .catch(() => {
-        /* el panel de alertas es informativo: si falla, no rompe la página */
+        /* the alert panel is informative: if it fails, it doesn't break the page */
       });
     return () => {
       alive = false;
@@ -347,7 +347,7 @@ export function ConfigPage() {
     try {
       setAlerts(await api.alerts());
     } catch {
-      /* el panel se refrescará en la próxima visita */
+      /* the panel will be refreshed on the next visit */
     }
   };
 
@@ -395,7 +395,7 @@ export function ConfigPage() {
     const symbol = newSymbol.trim();
     const updated = await save(
       { instruments: { items: result.items } },
-      `${symbol} añadido como contexto. El feed se reinicia con la lista nueva.`,
+      `${symbol} added as context. The feed restarts with the new list.`,
     );
     if (updated) {
       setNewSymbol("");
@@ -450,7 +450,7 @@ export function ConfigPage() {
               <table className="symbols-table">
                 <thead>
                   <tr>
-                    <th>Símbolo</th>
+                    <th>Symbol</th>
                     <th>Plaza</th>
                     <th>Rol</th>
                     <th>Plantilla</th>
@@ -490,7 +490,7 @@ export function ConfigPage() {
               </table>
               <div className="instrument-add">
                 <label className="lab-field">
-                  <span>Símbolo nuevo</span>
+                  <span>New symbol</span>
                   <input
                     name="instrument_symbol"
                     placeholder="ETH-USDT"
@@ -514,16 +514,16 @@ export function ConfigPage() {
                   disabled={newSymbol.trim() === ""}
                   data-add-instrument
                 >
-                  Añadir como contexto
+                  Add as context
                 </button>
               </div>
               <p className="muted small">
-                El instrumento nuevo copia tick, valor del tick, decimales, divisa y
-                plantilla del primario. Solo el primario ejecuta orders: el añadido sirve
-                para ver su price en el panel. Al guardar, el feed se reconstruye y las
-                velas cargadas se descartan, ayes que el bot vuelve a calentar antes de
-                decidir. Si la plaza no sirve ese yesmbolo, puede dejar de llegar el resto
-                de velas hasta que lo quites. El primario no se puede quitar desde aquí.
+                The new instrument copies tick, tick value, decimals, currency and
+                primary template. Only the primary executes orders: the addition serves
+                to see its price on the panel. When you save, the feed is rebuilt and the
+                charged candles are discarded, alas the bot reheats before
+                decide. If the square does not serve that yesmbolo, the rest may stop arriving
+                of candles until you remove it. The primary cannot be removed from here.
               </p>
             </>
           )}
@@ -533,7 +533,7 @@ export function ConfigPage() {
       {tab === "strategy" ? (
         <section className="card">
           <header className="card-header">
-            <h3>Parámetros de strategy</h3>
+            <h3>Strategy parameters</h3>
             <span className="muted small" data-strategy-active>
               {schema ? `activa: ${schema.active}` : ""}
             </span>
@@ -543,8 +543,8 @@ export function ConfigPage() {
             lo que el motor usa ahora; los valores fuera de rango los rechaza el servidor.
             {schema && schema.available.length > 1 ? (
               <>
-                {" "}
-                Instaladas: {schema.available.join(", ")}. Desde aquí solo se edita la
+                {""}
+                Installed: {schema.available.join(",")}. Only the
                 activa.
               </>
             ) : null}
@@ -591,18 +591,18 @@ export function ConfigPage() {
               </div>
               <div className="button-row" style={{ marginTop: 12 }}>
                 <button type="button" className="btn" onClick={saveParams} disabled={!paramDirty}>
-                  Guardar parámetros
+                  Save parameters
                 </button>
               </div>
               <p className="muted small">
-                Al guardar, el motor aplica los valores en caliente y descarta la cue en
-                curso: la próxima evaluación ya usa estos números. Un campo vacío conserva
-                el valor actual.
+                When saving, the engine applies the values hot and discards the cue in
+                course: the next evaluation already uses these numbers. An empty field retains
+                the current value.
               </p>
               </>
             )
           ) : (
-            <p className="empty">La strategy activa no declara parámetros</p>
+            <p className="empty">The active strategy does not declare parameters</p>
           )}
         </section>
       ) : null}
@@ -611,7 +611,7 @@ export function ConfigPage() {
         risk ? (
           <section className="card">
             <header className="card-header">
-              <h3>Límites de risk</h3>
+              <h3>Risk limits</h3>
             </header>
             <div className="form-grid">
               {(Object.keys(RISK_LABELS) as (keyof RiskFields)[]).map((field) => (
@@ -638,12 +638,12 @@ export function ConfigPage() {
               </p>
             ) : null}
             <p className="muted small">
-              Con el freno por racha en 0, la racha dura hasta la próxima session. Con
-              minutos, el motor vuelve a mirar el mercado pasado ese tiempo. Si los frenos
-              suaves están activos, la racha reduce el tamaño; si no, bloquea la entrada.
-              Este formulario cubre los límites del día a día; el capital inicial, los
-              frenos suaves, la concurrencia, las exclusiones de entrada y el objetivo
-              diario de beneficio se ajustan en la configuración del servidor.
+              With the streak brake set to 0, the streak lasts until the next session. with
+              minutes, the engine looks at the market again after that time. If the brakes
+              soft are active, the streak reduces the size; If not, block the entrance.
+              This form covers day-to-day limits; the initial capital,
+              soft brakes, concurrence, entry exclusions and objective
+              Daily profit are adjusted in server settings.
             </p>
           </section>
         ) : (
@@ -661,7 +661,7 @@ export function ConfigPage() {
         schedule ? (
           <section className="card">
             <header className="card-header">
-              <h3>Ventana y cierre</h3>
+              <h3>Window and closure</h3>
             </header>
             <div className="form-grid">
               {(Object.keys(SCHEDULE_LABELS) as (keyof ScheduleFields)[]).map((field) => (
@@ -718,12 +718,12 @@ export function ConfigPage() {
                         : alerts.channel === "file"
                         ? `archivo local · ${alerts.file_path ?? "data/alerts.jsonl"}`
                         : "webhook"
-                      : alerts.reason ?? "sin configurar",
+                      : alerts.reason ?? "unconfigured",
                     alerts.enabled ? "good" : "neutral",
                   ),
                   kv("Minimum level", alerts.min_level ?? "—"),
-                  // Sin canal activo el servidor no devuelve contadores: un 0
-                  // haría creer que hubo intentos y ninguno salió.
+                  // Without active channel the server does not return counters: 0
+                  // I would believe that there were attempts and none came out.
                   kv("Enviadas", alerts.sent ?? "—", "neutral", "number"),
                   kv(
                     "Fallidas",
@@ -757,7 +757,7 @@ export function ConfigPage() {
               />
               <span>
                 Activar alertas
-                <small>sin URL se guardan en un archivo local y avisan en Windows; nunca detienen el motor</small>
+                <small>without URLs they are saved in a local file and notified in Windows; they never stop the engine</small>
               </span>
             </label>
             <label className="lab-field">
@@ -783,9 +783,9 @@ export function ConfigPage() {
                   setAlertForm({ ...alertForm, min_level: event.target.value });
                 }}
               >
-                <option value="info">info · todo</option>
+                <option value="info">info · all</option>
                 <option value="warn">warn · avisos y errores</option>
-                <option value="error">error · solo fallos</option>
+                <option value="error">error · errors only</option>
               </select>
             </label>
             <button
@@ -809,17 +809,17 @@ export function ConfigPage() {
               {testing ? "Enviando…" : "Send test alert"}
             </button>
             <span className="muted small">
-              Entrega una alerta real y responde si llegó. Un «encolada» no es una prueba.
+              Deliver a real alert and respond if it arrived. A "queue" is not a test.
             </span>
           </div>
           <p className="muted small">
-            Un archivo local que no se puede escribir, un webhook caído o una cola
-            llena se cuentan aquí y dejan un evento en la consola: nunca detienen el motor.
+            An unwritable local file, a fallen webhook, or a queue
+            full are counted here and leave an event on the console: they never stop the engine.
           </p>
           <pre className="code-block">{JSON.stringify(config, null, 2)}</pre>
           <p className="muted small">
-            La configuración se valida en el servidor: un valor fuera de rango se rechaza
-            con 422 y no se aplica.
+            The configuration is validated on the server: a value out of range is rejected
+            with 422 and does not apply.
           </p>
         </section>
       ) : null}

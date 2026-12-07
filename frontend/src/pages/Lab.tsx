@@ -14,26 +14,26 @@ type Busy = "idle" | "single" | "compare";
 const GATE_STATUS_LABEL: Record<string, string> = {
   pass: "pasa",
   fail: "falla",
-  not_measured: "sin medir",
+  not_measured: "without measuring",
   skipped: "no aplica",
 };
 
-/** Un veredicto sin el motivo es una opinión: siempre se enseña qué puerta falló. */
+/** A verdict without the reason is an opinion: it is always shown which door failed. */
 export function failedGates(outcomes: GateOutcome[]): GateOutcome[] {
   return outcomes.filter((gate) => gate.status === "fail");
 }
 
-/** El contador enseña todo lo guardado; la lista, solo ocho. Se dice.
+/** The counter shows everything saved; the list, only eight. It is said.
  *
- * Con `more`, el número de corridas no es el total sino la última página que
- * devolvió el servidor: se dice «al menos» en vez de inventar una cifra exacta.
+ * With `more`, the number of runs is not the total but the last page that
+ * the server returned: it is said "at least" instead of inventing an exact figure.
  */
 export function historyNote(total: number, shown = 8, more = false): string | null {
   if (total <= shown && !more) return null;
   if (more) {
-    return `Se muestran las ${shown} más recientes; hay al menos ${total} corridas guardadas.`;
+    return `Showing the ${shown} most recent; at least ${total} saved runs exist.`;
   }
-  return `Se muestran las ${shown} más recientes; hay ${total} corridas guardadas en total.`;
+  return `Showing the ${shown} most recent; ${total} saved runs in total.`;
 }
 
 export function gateCounts(outcomes: GateOutcome[]) {
@@ -59,10 +59,10 @@ function shortId(value: string | null | undefined): string {
 }
 
 /**
- * El profit factor sin pérdidas no tiene denominador.
+ * The profit factor without losses has no denominator.
  *
- * El servidor pone 1,0 como centinela cuando solo hay ganancias; pintarlo como
- * «1,00» lee como empate técnico. Se dice infinito, igual que en Statistics.
+ * The server puts 1.0 as sentinel when there is only profit; paint it like
+ * "1.00" reads as a technical tie. It is called infinite, just like in Statistics.
  */
 export function pfText(metrics: Record<string, number | null | undefined>): string {
   const value = metrics.profit_factor;
@@ -78,11 +78,11 @@ export function pfTitle(metrics: Record<string, number | null | undefined>): str
 }
 
 /**
- * Laboratorio: probar y comparar strategys sin tocar el motor que opera.
+ * Laboratory: test and compare strategies without touching the engine that operates.
  *
- * Corre contra datasets guardados (`data/`), no contra el feed vivo. Es la
- * diferencia entre experimentar y cambiarle la strategy a una posición
- * abierta: aquí nada de lo que se pulse altera la session en curso.
+ * Runs against saved datasets (`data/`), not the live feed. It is the
+ * difference between experimenting and changing the strategy of a position
+ * open: nothing pressed here alters the current session.
  */
 export function LabPage() {
   const { push } = useToast();
@@ -96,11 +96,11 @@ export function LabPage() {
   const [compare, setCompare] = useState<CompareResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<Record<string, unknown>[]>([]);
-  // Si el servidor recortó la página, el largo de la lista no es el total.
+  // If the server trimmed the page, the list length is not the full length.
   const [historyMore, setHistoryMore] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  // Separado del error de una corrida: un backtest fallido no significa que la
-  // lista de corridas guardadas no se haya podido leer.
+  // Separate from the error of a run: a failed backtest does not mean that the
+  // list of saved runs could not be read.
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -234,7 +234,7 @@ export function LabPage() {
             <input type="checkbox" checked={stress} onChange={(event) => setStress(event.target.checked)} />
             <span>
               Medir G8 y G2
-              <small>costes ×2 y determinismo: tres corridas en vez de una</small>
+              <small>×2 costs and determinism: three runs instead of one</small>
             </span>
           </label>
         </div>
@@ -285,7 +285,7 @@ export function LabPage() {
 
           <div className="lab-ids">
             <span>
-              corrida <b className="mono">{single.run_id}</b>
+              run <b className="mono">{single.run_id}</b>
             </span>
             <span>
               dataset <b className="mono">{shortId(single.dataset_id)}</b>
@@ -296,7 +296,7 @@ export function LabPage() {
           </div>
 
           <div className="lab-metrics">
-            <LabMetric label="Operaciones" value={String(single.trades)} />
+            <LabMetric label="Operations" value={String(single.trades)} />
             <LabMetric
               label="Acierto"
               value={
@@ -357,19 +357,19 @@ export function LabPage() {
 
           {typeof single.metrics.fees === "number" ? (
             <p className="lab-cost muted small" data-lab-cost>
-              Comisiones:{" "}
+              Comisiones:{""}
               <b className="tone-cost">{formatValue(single.metrics.fees, "price")}</b>
               {single.trades > 0 ? (
                 <>
-                  {" "}
-                  ({(single.metrics.fees / single.trades).toFixed(2)} por operación)
+                  {""}
+                  ({(single.metrics.fees / single.trades).toFixed(2)} per trade)
                 </>
               ) : null}
               {single.trades > 0 ? (
                 <>
                   {typeof single.metrics.pnl_gross === "number" ? (
                     <>
-                      {" · "}sin ellas el resultado iría en{" "}
+                      {"·"}without them the result would be{""}
                       <b
                         className={
                           single.metrics.pnl_gross > 0
@@ -383,12 +383,12 @@ export function LabPage() {
                       </b>
                       .
                     </>
-                  ) : null}{" "}
-                  El IC80 dice cuánto se puede esperar si la suerte va en contra; si cruza el cero,
-                  la ventaja aún no está demostrada.
+                  ) : null}{""}
+                  The 80% CI says how much to expect if luck turns against you; if it crosses zero,
+                  the edge is not yet proven.
                 </>
               ) : (
-                <> · without operations no hay coste que separar.</>
+                <>· without operations there is no cost to separate.</>
               )}
             </p>
           ) : null}
@@ -406,13 +406,13 @@ export function LabPage() {
 
           {counts ? (
             <p className="lab-gate-summary">
-              <b className={counts.pass > 0 ? "tone-good" : undefined}>{counts.pass}</b> puertas pasan ·{" "}
-              <b className={counts.fail > 0 ? "tone-bad" : undefined}>{counts.fail}</b> fallan ·{" "}
+              <b className={counts.pass > 0 ? "tone-good" : undefined}>{counts.pass}</b> puertas pasan ·{""}
+              <b className={counts.fail > 0 ? "tone-bad" : undefined}>{counts.fail}</b> fallan ·{""}
               <b className={counts.pending > 0 ? "tone-warn" : undefined}>{counts.pending}</b> sin medir
               {single.validation.not_measured.length > 0 ? (
                 <span className="muted">
-                  {" "}
-                  ({single.validation.not_measured.join(", ")} requieren otra corrida)
+                  {""}
+                  ({single.validation.not_measured.join(",")} requieren otra corrida)
                 </span>
               ) : null}
             </p>
@@ -434,12 +434,12 @@ export function LabPage() {
       {compare ? (
         <section className="card lab-compare" data-lab-compare>
           <header className="card-header">
-            <h3>Comparación</h3>
+            <h3>Comparison</h3>
             <span className="badge">{compare.run_group}</span>
           </header>
           <p className="muted small">
             Mismo dataset ({shortId(compare.dataset_id)}), mismas velas, mismos costes. Ordenado por
-            esperanza en R. La primera fila no es una recomendación: mira qué puertas falla.
+            expectancy in R. The first row is not a recommendation: see which gates fail.
           </p>
           <div className="lab-table-wrap">
             <table className="lab-table">
@@ -455,7 +455,7 @@ export function LabPage() {
                   </th>
                   <th title="Commissions paid and their weight per operation">Coste</th>
                   <th>DD</th>
-                  <th>Puertas</th>
+                  <th>Doors</th>
                   <th>Veredicto</th>
                 </tr>
               </thead>
@@ -467,8 +467,8 @@ export function LabPage() {
                     <tr
                       key={row.run_id}
                       className={
-                        // «Mejor» solo si gana algo: resaltar la primera de
-                        // cuatro perdedoras es decorar el desastre.
+                        // "Better" only if you win something: highlight the first of
+                        // four losers is decorating the disaster.
                         index === 0 && row.trades > 0 && (row.metrics.expectancy_r ?? 0) > 0
                           ? "best"
                           : undefined
@@ -489,8 +489,8 @@ export function LabPage() {
                       </td>
                       <td
                         className={
-                          // Una esperanza de 0.00 R en rojo se lee como pérdida:
-                          // el empate neto de comisiones no es bueno ni malo.
+                          // A hope of 0.00 R in red is read as a loss:
+                          // The net commission tie is neither good nor bad.
                           row.trades === 0 || row.metrics.expectancy_r == null
                             ? "mono muted"
                             : row.metrics.expectancy_r > 0
@@ -529,7 +529,7 @@ export function LabPage() {
                             {formatValue(row.metrics.fees, "price")}
                             {row.trades > 0 ? (
                               <span className="muted small">
-                                {" "}
+                                {""}
                                 · {(row.metrics.fees / row.trades).toFixed(2)}/op
                               </span>
                             ) : null}
@@ -543,8 +543,8 @@ export function LabPage() {
                       </td>
                       <td>
                         <span className="gate-pills">
-                          {/* Un 0 en verde y un 0 en rojo son la misma mentira:
-                              el tono solo aparece cuando hay puertas de ese tipo. */}
+                          {/* A 0 in green and a 0 in red are the same lie:
+                              the tone only appears when there are doors of that type. */}
                           <span className={rowCounts.pass > 0 ? "pill pill-good" : "pill"}>
                             {rowCounts.pass}
                           </span>
@@ -552,7 +552,7 @@ export function LabPage() {
                             {rowCounts.fail}
                           </span>
                           {failed.length > 0 ? (
-                            <span className="muted small">{failed.join(" ")}</span>
+                            <span className="muted small">{failed.join("")}</span>
                           ) : null}
                         </span>
                       </td>
@@ -581,15 +581,15 @@ export function LabPage() {
 
       <section className="card">
         <header className="card-header">
-          <h3>Corridas guardadas</h3>
+          <h3>Saved runs</h3>
           <span className="badge">{historyMore ? `${history.length}+` : history.length}</span>
         </header>
         {!loaded ? (
-          <p className="empty">Leyendo las corridas guardadas…</p>
+          <p className="empty">Reading the saved runs…</p>
         ) : loadError ? (
           <p className="empty">No se pudieron leer las corridas guardadas: {loadError}</p>
         ) : history.length === 0 ? (
-          <p className="empty">Todavía no hay backtests guardados.</p>
+          <p className="empty">There are no backtests saved yet.</p>
         ) : (
           <ul className="lab-history">
             {history.slice(0, 8).map((run) => (
@@ -599,7 +599,7 @@ export function LabPage() {
                 <span>
                   {String(run.strategy_id ?? "—")}
                   <span className="muted small">
-                    {run.trades == null ? " · — ops" : ` · ${String(run.trades)} ops`}
+                    {run.trades == null ? "· — ops" : ` · ${String(run.trades)} ops`}
                   </span>
                 </span>
                 <span className="muted small">{String(run.run_group ?? "")}</span>
@@ -616,11 +616,11 @@ export function LabPage() {
 }
 
 /**
- * Por qué una corrida terminó without operations. Exportado para probarlo.
+ * Why a run ended without operations. Exported for testing.
  *
- * «0 operaciones» puede significar dos cosas opuestas: la regla nunca se
- * cumplió (no hay nada que corregir en el risk) o el risk descartó todas
- * las signals (hay un tope mal puesto). Confundirlas lleva a tocar lo que no es.
+ * "0 operations" can mean two opposite things: the rule is never
+ * complied (there is nothing to correct in the risk) or the risk discarded all
+ * the signals (there is a wrong stop). Confusing them leads to touching what is not.
  */
 export function explainEmptyRun(
   trades: number,
@@ -635,7 +635,7 @@ export function explainEmptyRun(
   if (!top) {
     return "No trades: The input rule was not satisfied on any candle in the dataset.";
   }
-  return `Sin operaciones: el risk descartó ${total} ${total === 1 ? "cue" : "signals"}. La que más: ${plainReason(top.code)} (${top.count} ${top.count === 1 ? "vez" : "veces"}).`;
+  return `No trades: risk rejected ${total} ${total === 1 ? "signal" : "signals"}. Most common: ${plainReason(top.code)} (${top.count} ${top.count === 1 ? "time" : "times"}).`;
 }
 
 export function endExposureNote(
@@ -646,12 +646,12 @@ export function endExposureNote(
   if (!position && pending <= 0) return null;
   const parts: string[] = [];
   if (position) {
-    parts.push(`una posición abierta en ${String(position.symbol ?? "un instrumento")}`);
+    parts.push(`an open position in ${String(position.symbol ?? "an instrument")}`);
   }
   if (pending > 0) {
-    parts.push(`${pending} ${pending === 1 ? "orden pendiente" : "orders pendientes"}`);
+    parts.push(`${pending} ${pending === 1 ? "pending order" : "orders pendientes"}`);
   }
-  return `La corrida terminó con ${parts.join(" y ")}: ese resultado no está incluido en la curva ni en las metrics.`;
+  return `The run ended with ${parts.join("and")}: that result is not included in the curve or metrics.`;
 }
 
 function LabMetric({

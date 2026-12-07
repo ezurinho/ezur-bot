@@ -75,7 +75,7 @@ function snapshot(): SnapshotData {
     },
     strategy: {
       id: "reference",
-      name: "Referencia (sin validar)",
+      name: "Reference (unvalidated)",
       version: "0.1.0",
       state: "idle",
       state_label: "Engine stopped",
@@ -130,8 +130,8 @@ beforeEach(() => {
   api.chart.mockResolvedValue({ candles: [] });
 });
 
-describe("cierres en la vista básica", () => {
-  it("deja estado, dinero, posición, cerebro y cierres", async () => {
+describe("closures in basic view", () => {
+  it("leaves status, money, position, brain and closures", async () => {
     const { container } = render(
       <UiModeProvider>
         <ToastProvider>
@@ -141,30 +141,30 @@ describe("cierres en la vista básica", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("Todavía no cerró ninguna operación.")).toBeInTheDocument();
+      expect(screen.getByText("No transaction has been closed yet.")).toBeInTheDocument();
     });
 
-    expect(screen.getByText(/0 operaciones cerradas hoy/)).toBeInTheDocument();
+    expect(screen.getByText(/0 trades closed today/)).toBeInTheDocument();
     expect(screen.getByText(/1 en curso/)).toBeInTheDocument();
     expect(container.querySelector("[data-next-step]")?.textContent).toContain(
       "You need to close the open position.",
     );
-    expect(screen.getByRole("heading", { name: "Últimos cierres" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Latest closures" })).toBeInTheDocument();
     expect(container.querySelector("[data-open-activity]")).toBeNull();
     expect(screen.queryByText("Cerradas")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("How it works")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Evolución del dinero")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Evolution of money")).not.toBeInTheDocument();
     expect(container.querySelector(".simple-bar")).toBeNull();
     expect(container.querySelector("[data-decision-network]")).not.toBeNull();
-    expect(screen.getByText("córtex de decision")).toBeInTheDocument();
+    expect(screen.getByText("decision cortex")).toBeInTheDocument();
   });
 
-  it("singulariza el KPI cuando hay un solo cierre", () => {
-    expect(closedTodayLabel(0)).toBe("0 operaciones cerradas hoy");
-    expect(closedTodayLabel(1)).toBe("1 operación cerrada hoy");
+  it("singles out the KPI when there is a single closing", () => {
+    expect(closedTodayLabel(0)).toBe("0 trades closed today");
+    expect(closedTodayLabel(1)).toBe("1 trade closed today");
   });
 
-  it("dice qué falta para la próxima operación sin metrics", () => {
+  it("tells what is missing for the next operation without metrics", () => {
     expect(nextOperationLabel({ hasPosition: true, hasPending: false })).toBe(
       "You need to close the open position.",
     );

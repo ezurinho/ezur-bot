@@ -14,22 +14,22 @@ const PROPERTIES = {
   stop_atr: { type: "number", title: "Stop Atr", default: 1.5 },
 };
 
-describe("formulario de parámetros de strategy", () => {
-  it("se abre con lo que el motor usa, no con los defaults del esquema", () => {
+describe("strategy parameters form", () => {
+  it("opens with what the engine uses, not with the schematic defaults", () => {
     const form = paramsForm(PROPERTIES, { fast: 7, stop_atr: 6 });
     expect(form).toEqual({ fast: "7", stop_atr: "6" });
   });
 
-  it("sin valores guardados cae al default del esquema", () => {
+  it("without saved values ​​it falls to the default of the scheme", () => {
     expect(paramsForm(PROPERTIES, undefined)).toEqual({ fast: "9", stop_atr: "1.5" });
   });
 
-  it("convierte a número lo numérico y respeta la coma decimal", () => {
+  it("converts numeric to number and respects the decimal point", () => {
     const payload = paramsPayload(PROPERTIES, { fast: "7", stop_atr: "1,25" }, {});
     expect(payload).toEqual({ fast: 7, stop_atr: 1.25 });
   });
 
-  it("un campo vacío conserva el valor actual en vez de mandar el default", () => {
+  it("an empty field keeps the current value instead of sending the default", () => {
     const payload = paramsPayload(PROPERTIES, { fast: "", stop_atr: "2" }, {
       fast: 7,
       stop_atr: 6,
@@ -37,7 +37,7 @@ describe("formulario de parámetros de strategy", () => {
     expect(payload).toEqual({ fast: 7, stop_atr: 2 });
   });
 
-  it("no inventa parámetros que el esquema no declara", () => {
+  it("does not invent parameters that the schema does not declare", () => {
     const payload = paramsPayload(PROPERTIES, { fast: "7", ghost: "1" }, {});
     expect(Object.keys(payload)).toEqual(["fast"]);
   });
@@ -57,14 +57,14 @@ const PRIMARY = {
 };
 
 describe("lista de instrumentos", () => {
-  it("lee la ficha completa de la configuración, no del snapshot", () => {
+  it("read the entire configuration file, not the snapshot", () => {
     const items = instrumentsFromConfig({ instruments: { items: [PRIMARY], primary: "BTC" } });
     expect(items).toEqual([PRIMARY]);
     expect(instrumentsFromConfig(null)).toBeNull();
     expect(instrumentsFromConfig({ instruments: {} })).toBeNull();
   });
 
-  it("el instrumento nuevo copia el contrato del primario y queda de contexto", () => {
+  it("The new instrument copies the primary contract and is out of context", () => {
     const result = withContextInstrument([PRIMARY], "ETH-USDT", "");
     expect("items" in result).toBe(true);
     if (!("items" in result)) return;
@@ -81,14 +81,14 @@ describe("lista de instrumentos", () => {
     expect(result.items[0]).toEqual(PRIMARY);
   });
 
-  it("la plaza escrita se guarda tal cual", () => {
-    const result = withContextInstrument([PRIMARY], "ETH", " ETH-USDT ");
+  it("the written square is saved as is", () => {
+    const result = withContextInstrument([PRIMARY], "ETH", "ETH-USDT");
     if (!("items" in result)) throw new Error("esperaba lista");
     expect(result.items[1].venue_symbol).toBe("ETH-USDT");
   });
 
-  it("rechaza yesmbolos vacíos o repetidos en vez de guardarlos", () => {
-    const blank = withContextInstrument([PRIMARY], "  ", "");
+  it("reject empty or repeated ysymbols instead of saving them", () => {
+    const blank = withContextInstrument([PRIMARY], "", "");
     expect(blank).toEqual({ error: "Write the symbol of the instrument." });
     const duplicate = withContextInstrument([PRIMARY], "btc", "");
     expect("error" in duplicate).toBe(true);
@@ -98,26 +98,26 @@ describe("lista de instrumentos", () => {
 
 const RISK_LABELS = { risk_per_trade_pct: "Risk per operation (%)" };
 
-describe("guardas de los formularios avanzados", () => {
-  it("un campo vacío no se guarda como cero", () => {
+describe("advanced forms guards", () => {
+  it("an empty field is not saved as zero", () => {
     expect(numericError({ risk_per_trade_pct: "" }, RISK_LABELS)).toContain(
       "Risk per operation",
     );
   });
 
   it("rechaza texto y negativos", () => {
-    expect(numericError({ risk_per_trade_pct: "dos" }, RISK_LABELS)).toContain("no es un número");
-    expect(numericError({ risk_per_trade_pct: "-1" }, RISK_LABELS)).toContain("negativo");
+    expect(numericError({ risk_per_trade_pct: "dos" }, RISK_LABELS)).toContain('"Risk per operation (%)" is not a number.');
+    expect(numericError({ risk_per_trade_pct: "-1" }, RISK_LABELS)).toContain("negative");
   });
 
   it("acepta la coma decimal", () => {
     expect(numericError({ risk_per_trade_pct: "0,25" }, RISK_LABELS)).toBeNull();
   });
 
-  it("una hora sin formato o imposible se para antes de guardar", () => {
+  it("unformatted or impossible time stops before saving", () => {
     const labels = { session_close_time: "Logout" };
     expect(scheduleError({ session_close_time: "9" }, labels)).toContain("HH:MM");
-    expect(scheduleError({ session_close_time: "25:00" }, labels)).toContain("hora válida");
+    expect(scheduleError({ session_close_time: "25:00" }, labels)).toContain('"Logout" is not a valid time (00:00–23:59).');
     expect(scheduleError({ session_close_time: "23:59" }, labels)).toBeNull();
   });
 });

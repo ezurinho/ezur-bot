@@ -18,9 +18,9 @@ export function StrategyPanel({ strategy }: Props) {
       </header>
       <p className="muted small">
         {strategy.name} · v{strategy.version} · {strategy.id}
-        {strategy.timeframe ? " · velas de " + strategy.timeframe : ""}
+        {strategy.timeframe ? `· ${strategy.timeframe} candles` : ""}
       </p>
-      <PhaseTimeline phases={strategy.phases} emptyLabel="Sin fases definidas" />
+      <PhaseTimeline phases={strategy.phases} emptyLabel="No defined phases" />
       <KvPanel entries={strategy.metrics} emptyLabel="No metrics" />
       {strategy.signal ? (
         <p className="signal" data-signal>

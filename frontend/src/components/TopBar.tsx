@@ -40,17 +40,17 @@ function PriceFlash({ price }: { price: number | undefined }) {
 }
 
 export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
-  // Antes del primer estado no se sabe si el motor corre ni en qué modo está:
-  // «stopped» y «paper» serían dos afirmaciones inventadas, justo debajo de una
-  // conexión que aún dice «conectando».
+  // Before the first state it is not known if the engine is running or what mode it is in:
+  // "stopped" and "paper" would be two made-up statements, just below a
+  // connection that still says “connecting.”
   const loaded = snapshot !== null;
   const status = snapshot?.status ?? "stopped";
   const mode = snapshot?.mode ?? "paper";
   const session = snapshot?.session;
   const sessionHours = session ? sessionWindow(session.open_ts, session.close_ts) : null;
   const quality = snapshot?.data.quality ?? "unknown";
-  // Antes del primer snapshot no hay equidad que enseñar: un 0,00 en el HUD se
-  // lee como «la cuenta está a cero», no como «todavía no sé».
+  // Before the first snapshot there is no equity to show: a 0.00 on the HUD is
+  // It reads as “the account is at zero,” not as “I don't know yet.”
   const equity = snapshot?.risk.equity ?? null;
   const dailyPnl = snapshot?.risk.daily_pnl ?? null;
   const now = useClock();
@@ -95,7 +95,7 @@ export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
           )}
         </div>
         <div className="hud-group">
-          <span className="hud-label">p&amp;l día</span>
+          <span className="hud-label">p&l day</span>
           {dailyPnl === null ? (
             <span className="hud-value hud-value-lg" title="Waiting for the first state of the engine">
               —
@@ -166,7 +166,7 @@ export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
             className={`led led-${connection === "open" ? "running" : connection === "closed" ? "stopped" : "paused"}`}
             aria-hidden="true"
           />
-          {connection === "open" ? "online" : connection === "closed" ? "sin conexión" : "conectando"}
+          {connection === "open" ? "online" : connection === "closed" ? "offline" : "conectando"}
         </span>
         {!isSimple ? (
           <>

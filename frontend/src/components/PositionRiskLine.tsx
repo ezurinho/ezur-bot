@@ -15,8 +15,8 @@ export interface PositionRiskLineProps {
 }
 
 /**
- * Una line de lectura, no un control: dice cuánto arriesga de verdad la
- * posición abierta y cuánto dice el perfil que debería arriesgar.
+ * A reading line, not a control: it tells how much the company really risks.
+ * open position and how much the profile says you should risk.
  */
 export function PositionRiskLine({
   openRisk,
@@ -27,7 +27,7 @@ export function PositionRiskLine({
   const view = positionRiskView(openRisk, equity, configuredPct);
   if (view.pct === null) return null;
 
-  const classes = [className, `tone-${view.tone}`].filter(Boolean).join(" ");
+  const classes = [className, `tone-${view.tone}`].filter(Boolean).join("");
   return (
     <span className={classes}>
       Risk real {formatValue(view.pct, "pct")} del equity

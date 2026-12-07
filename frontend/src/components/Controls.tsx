@@ -17,8 +17,8 @@ const ENDPOINTS: Record<Props["action"], () => Promise<unknown>> = {
 };
 
 const SUCCESS: Record<Props["action"], string> = {
-  start: "Motor reanudado",
-  pause: "Motor en pausa",
+  start: "Engine resumed",
+  pause: "Engine paused",
   stop: "Engine stopped",
   close: "Closed position",
   cancel: "Canceled orders",
@@ -37,8 +37,8 @@ export function DispatchButton({ action, label }: Props) {
       const result = (await ENDPOINTS[action]()) as
         | { closed?: boolean; count?: number }
         | undefined;
-      // El servidor dice si había algo que cerrar: anunciar «posición cerrada»
-      // cuando responde `closed: false` es inventarse la operación.
+      // The server says if there was something to close: announce “position closed”
+      // when it responds `closed: false` it is inventing the operation.
       if (action === "close" && result?.closed === false) {
         push({
           title: "There was no open position",
@@ -58,7 +58,7 @@ export function DispatchButton({ action, label }: Props) {
       if (action === "cancel" && result?.count) {
         push({
           title: SUCCESS[action],
-          detail: `${result.count} ${result.count === 1 ? "orden pendiente" : "orders pendientes"}.`,
+          detail: `${result.count} ${result.count === 1 ? "pending order" : "orders pendientes"}.`,
           tone: "good",
         });
         return;

@@ -40,8 +40,8 @@ export function ThemePicker() {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-haspopup="true"
-        aria-label={`Tema: ${definition.label}${choice === "auto" ? " (automático)" : ""}`}
-        title={`Tema: ${definition.label}${choice === "auto" ? " (automático)" : ""}`}
+        aria-label={`Tema: ${definition.label}${choice === "auto" ? "(automatic)" : ""}`}
+        title={`Tema: ${definition.label}${choice === "auto" ? "(automatic)" : ""}`}
         data-theme-toggle
       >
         <span className="theme-dot" style={{ background: currentAccent }} aria-hidden="true" />
@@ -67,8 +67,8 @@ export function ThemePicker() {
               <i style={{ background: currentAccent }} />
             </span>
             <span className="theme-text">
-              <b>Automático</b>
-              <small>sigue al sistema · claro de día, oscuro de noche</small>
+              <b>Automatic</b>
+              <small>follows the system · light during the day, dark at night</small>
             </span>
             {choice === "auto" ? <span className="theme-check">✓</span> : null}
           </button>

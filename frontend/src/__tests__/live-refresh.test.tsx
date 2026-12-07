@@ -50,8 +50,8 @@ beforeEach(() => {
   store.snapshot = snapshot(10, 8);
 });
 
-describe("refresco al cerrar una operación", () => {
-  it("Record nota el primer cierre del día siguiente aunque daily_trades baje a cero", async () => {
+describe("soft drink when closing a transaction", () => {
+  it("Record notes the first close of the next day even if daily_trades drops to zero", async () => {
     const view = render(
       <UiModeProvider>
         <HistoryPage />
@@ -68,7 +68,7 @@ describe("refresco al cerrar una operación", () => {
     await waitFor(() => expect(api.trades).toHaveBeenCalledTimes(2));
   });
 
-  it("Statistics también se refresca con el total, no con el contador diario", async () => {
+  it("Statistics also refreshes with the total, not with the daily counter", async () => {
     const view = render(<StatsPage />);
     await waitFor(() => expect(api.stats).toHaveBeenCalledTimes(1));
 
@@ -77,7 +77,7 @@ describe("refresco al cerrar una operación", () => {
     await waitFor(() => expect(api.stats).toHaveBeenCalledTimes(2));
   });
 
-  it("un snapshot no changes no dispara otra petición", async () => {
+  it("a snapshot of no changes does not trigger another request", async () => {
     const view = render(
       <UiModeProvider>
         <HistoryPage />

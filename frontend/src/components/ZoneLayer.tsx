@@ -20,13 +20,13 @@ export function ZoneLayer({ zones }: Props) {
   return (
     <div className="zone-layer">
       {known.map((zone) => {
-        // Una zona sin etiqueta no puede desaparecer: el contenedor no pinta
-        // nada y el flex se queda con un hueco de cero píxeles.
+        // An unlabeled area cannot disappear: the container does not paint
+        // nothing and the flex is left with a gap of zero pixels.
         const label = zone.label ?? ZONE_WORD[zone.kind];
         return (
           <div
             key={zone.id}
-            className={`zone zone-${zone.kind}${zone.active ? "" : " zone-inactive"}`}
+            className={`zone zone-${zone.kind}${zone.active ? "" : "zone-inactive"}`}
             data-zone
             data-kind={zone.kind}
             data-active={zone.active}

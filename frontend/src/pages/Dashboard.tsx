@@ -34,24 +34,24 @@ interface Kpi {
 }
 
 /**
- * La equidad del motor es realizada: suma el P&L al cerrar, no marca a mercado.
- * El pie lo dice para que el número no se lea como saldo con la posición viva.
+ * Motor equity is realized: add the P&L at closing, not mark to market.
+ * The footer says this so that the number is not read as a balance with the live position.
  */
 export function equityFoot(closures: number, hasPosition: boolean): string {
-  const count = `${closures} ${closures === 1 ? "cierre" : "cierres"}`;
-  return hasPosition ? `${count} · sin la abierta` : `${count} · solo cerradas`;
+  const count = `${closures} ${closures === 1 ? "closing" : "closures"}`;
+  return hasPosition ? `${count} · without the open one` : `${count} · closed only`;
 }
 
 /**
- * La line de histórico del KPI «Operaciones cerradas hoy».
+ * The historical line of the KPI «Operations closed today».
  *
- * El PF y la esperanza son de todo el historial. Un cierre sin medición no es
- * un cero: si falta el dato se dice «—», y un PF sin pérdidas se dice infinito
- * en vez de 1,00, que se leería como empate técnico.
+ * The PF and hope are from the entire history. A closure without measurement is not
+ * a zero: if the data is missing it is said “—”, and a PF without losses is said to be infinite
+ * instead of 1.00, which would be read as a technical tie.
  */
 export function historyFoot(closed: Record<string, number | null | undefined>): string {
   const trades = closed.trades;
-  // Sin recuento no se sabe si hay cero cierres o ninguno medido todavía.
+  // Without a count it is not known if there are zero closures or none measured yet.
   if (typeof trades !== "number") return "Unread history: there is no FP or hope to teach";
   if (trades <= 0) return "No closures yet: no PF or hope to measure";
   const wins = closed.wins ?? 0;
@@ -65,13 +65,13 @@ export function historyFoot(closed: Record<string, number | null | undefined>): 
       : "—";
   const expectancy =
     typeof closed.expectancy_r === "number" ? `${closed.expectancy_r.toFixed(2)} R` : "—";
-  return `Histórico (${trades} cierres): PF ${pf} · ${expectancy}`;
+  return `History (${trades} closures): PF ${pf} · ${expectancy}`;
 }
 
 /**
- * La curva de equidad es por cierre: sus diferencias son el resultado de cada
- * operación. Pintar la equidad bajo «P&L diario» sería otra cosa disfrazada.
- * Con menos de dos cierres no hay diferencias que enseñar.
+ * The equity curve is by closure: its differences are the result of each
+ * operation. Painting equity under “Daily P&L” would be another thing in disguise.
+ * With less than two closures there are no differences to show.
  */
 export function pnlByClose(equity: number[]): number[] | undefined {
   if (equity.length < 2) return undefined;
@@ -96,7 +96,7 @@ export function DashboardPage() {
 
   const kpis: Kpi[] = [
     {
-      label: "Equidad",
+      label: "Equity",
       raw: risk.equity,
       format: (value) => formatValue(value, "price", 2),
       foot: equityFoot(equitySeries.length, Boolean(position)),
@@ -111,7 +111,7 @@ export function DashboardPage() {
       foot: `${dailyPct > 0 ? "+" : ""}${dailyPct.toFixed(2)} % del capital`,
       series: pnlSeries,
       seriesLabel: "result of the latest closures",
-      info: "Lo ganado o perdido hoy, ya descontadas comisiones y deslizamiento.",
+      info: "What was won or lost today, already discounted commissions and slippage.",
     },
     {
       label: "Open risk",
@@ -122,19 +122,19 @@ export function DashboardPage() {
       info: "Money you would lose if the stop on the open trade jumps right now, before commissions.",
     },
     {
-      label: "Operaciones cerradas hoy",
+      label: "Operations closed today",
       raw: risk.daily_trades,
       format: (value) => String(Math.round(value)),
-      // El PF y la esperanza son de todo el historial, no del día: decirlo
-      // aquí evita leerlos como si describieran las operaciones de hoy.
+      // The PF and hope are from all history, not from the day: say it
+      // here avoid reading them as if they described today's operations.
       foot: historyFoot(closed),
       info: "Only closed session operations. The open position is shown separately and this figure does not change until closed.",
     },
   ];
 
-  // El muro real lo aplica el motor sobre el capital inicial; con la equidad
-  // del día saldría otro número. Esa equity solo queda como último respaldo.
-  // Sin límite ni porcentaje en el snapshot no hay muro: no se inventa un 3 %.
+  // The real wall is applied by the engine on the initial capital; with equity
+  // Another number would come out that day. That equity only remains as a last backup.
+  // Without a limit or percentage in the snapshot there is no wall: 3% is not invented.
   const initialCapital = risk.limits.initial_capital ?? null;
   const lossBase = initialCapital ?? capital;
   const maxDailyLossUsd =
@@ -144,7 +144,7 @@ export function DashboardPage() {
         ? (lossBase * risk.limits.max_daily_loss_pct) / 100
         : null;
   const lossUsedUsd = Math.max(0, -risk.daily_pnl);
-  // 0 es "Uncapped": el gauge no puede pintar un maximo de cero.
+  // 0 is "Uncapped": the gauge cannot paint a maximum of zero.
   const maxTrades = countCap(risk.limits.max_trades_per_day);
 
   return (
@@ -186,7 +186,7 @@ export function DashboardPage() {
       <div className="grid-two">
         <section className="card">
           <header className="card-header">
-            <h3>Posición</h3>
+            <h3>Position</h3>
             {position ? <span className={`badge ${position.side === "long" ? "badge-running" : "badge-error"}`}>{sideLabel(position.side)}</span> : null}
           </header>
           {position ? (
@@ -215,7 +215,7 @@ export function DashboardPage() {
               ) : null}
             </dl>
           ) : (
-            <p className="empty">Sin posición abierta</p>
+            <p className="empty">No open position</p>
           )}
           <div className="button-row">
             <DispatchButton action="start" label="Start" />
@@ -232,8 +232,8 @@ export function DashboardPage() {
             </span>
           </header>
           <p className={risk.blocked ? "tone-bad small" : "tone-good small"}>
-            {/* El recuento de rechazos ya lo fecha el aviso de arriba: aquí
-                solo va el motivo, una vez y en palabras. */}
+            {/* The rejection count is already dated by the notice above: here
+                only the reason goes, once and in words. */}
             {risk.blocked
               ? plainReason(risk.block_reason, {
                   lossStreakCooldownMin: risk.limits.loss_streak_cooldown_min ?? 0,
@@ -251,7 +251,7 @@ export function DashboardPage() {
                 size={88}
               />
             ) : (
-              <p className="muted small">Sin muro de daily loss en el snapshot.</p>
+              <p className="muted small">No daily loss wall in the snapshot.</p>
             )}
             {maxTrades !== null ? (
               <Gauge
@@ -263,7 +263,7 @@ export function DashboardPage() {
                 size={88}
               />
             ) : (
-              <p className="muted small">Sin tope de operaciones en el snapshot.</p>
+              <p className="muted small">No operations limit in the snapshot.</p>
             )}
           </div>
           <dl className="kv-panel">
@@ -292,7 +292,7 @@ export function DashboardPage() {
               <dd>
                 {(() => {
                   const window = sessionWindow(session.open_ts, session.close_ts);
-                  return window ? `${window.utc} UTC · ${window.local} tu hora` : "sin horario";
+                  return window ? `${window.utc} UTC · ${window.local} tu hora` : "no schedule";
                 })()}
               </dd>
             </div>
@@ -307,15 +307,15 @@ export function DashboardPage() {
             <div className="kv-row">
               <dt>Calidad</dt>
               <dd className={snapshot.data.quality === "ok" ? "tone-good" : "tone-warn"}>
-                {qualityLabel(snapshot.data.quality)} · último dato {ageLabel(snapshot.data.staleness_ms)}
+                {qualityLabel(snapshot.data.quality)} · latest data {ageLabel(snapshot.data.staleness_ms)}
               </dd>
             </div>
             <div className="kv-row">
-              <dt>Velas</dt>
+              <dt>Candles</dt>
               <dd>{snapshot.data.bars_available}</dd>
             </div>
             <div className="kv-row">
-              <dt>Última vela</dt>
+              <dt>Last candle</dt>
               <dd>{formatDateTime(snapshot.data.last_bar_ts)}</dd>
             </div>
           </dl>
@@ -328,7 +328,7 @@ export function DashboardPage() {
   );
 }
 
-/** Una pantalla de carga que no finge data: dice «cargando» con forma. */
+/** A loading screen that doesn't fake data: it says "loading" with a shape. */
 function DashboardSkeleton() {
   return (
     <div className="page" aria-busy="true" aria-label="Loading engine status">

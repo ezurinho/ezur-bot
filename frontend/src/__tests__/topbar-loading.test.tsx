@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import type { SnapshotData } from "../types";
 
 vi.mock("../api", () => ({
-  // Nunca resuelve: la comprobación de versión no aporta nada aquí y su
-  // `setState` fuera de `act` ensuciaría la salida del test.
+  // It never resolves: version checking contributes nothing here and its
+  // `setState` outside of `act` would dirty the test output.
   api: { update: () => new Promise(() => undefined) },
 }));
 
@@ -76,8 +76,8 @@ function loaded(): SnapshotData {
   } as unknown as SnapshotData;
 }
 
-describe("barra superior sin primer estado", () => {
-  it("no afirma «stopped» ni «paper» antes de saberlo", () => {
+describe("top bar without first state", () => {
+  it('does not say "stopped" or "paper" before knowing it', () => {
     renderBar(null);
     expect(screen.queryByText("stopped")).not.toBeInTheDocument();
     expect(screen.queryByText("paper")).not.toBeInTheDocument();
@@ -85,7 +85,7 @@ describe("barra superior sin primer estado", () => {
     expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(5);
   });
 
-  it("con estado recibido enseña el estado real y la ausencia de session", () => {
+  it("with received status shows the real status and the absence of session", () => {
     renderBar(loaded());
     expect(screen.getByText("corriendo")).toBeInTheDocument();
     expect(screen.getByText("paper")).toBeInTheDocument();

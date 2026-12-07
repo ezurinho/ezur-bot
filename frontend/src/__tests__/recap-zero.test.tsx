@@ -24,8 +24,8 @@ function boldOf(container: HTMLElement, text: string) {
   );
 }
 
-describe("resumen del día: un cero no lleva tono", () => {
-  it("0 a favor no se pinta de verde", () => {
+describe("summary of the day: a zero has no tone", () => {
+  it("0 in favor it is not painted green", () => {
     const { container } = render(
       <RecapLine recap={recap({ total: 2, wins: 0, losses: 2, worst: -4, gross: -8 })} />,
     );
@@ -33,7 +33,7 @@ describe("resumen del día: un cero no lleva tono", () => {
     expect(boldOf(container, "2").map((node) => node.className)).toContain("tone-bad");
   });
 
-  it("0 en contra no se pinta de rojo, y el 1 a favor sigue verde", () => {
+  it("0 against is not painted red, and 1 in favor remains green", () => {
     const { container } = render(
       <RecapLine recap={recap({ total: 1, wins: 1, losses: 0, best: 6, gross: 6 })} />,
     );

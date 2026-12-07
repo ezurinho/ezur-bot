@@ -120,10 +120,10 @@ function snapshot(withPosition: boolean): SnapshotData {
 }
 
 function equityTooltip(): HTMLElement {
-  const button = screen.getByRole("button", { name: "Qué es Equidad" });
+  const button = screen.getByRole("button", { name: "What is Equity" });
   const id = button.getAttribute("aria-describedby");
   const tooltip = id ? document.getElementById(id) : null;
-  if (!tooltip) throw new Error("La equidad no tiene explicación");
+  if (!tooltip) throw new Error("Equity has no explanation");
   return tooltip;
 }
 
@@ -136,13 +136,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("equidad realizada", () => {
-  it("el pie dice que una posición abierta queda fuera de la cifra", () => {
-    expect(equityFoot(0, false)).toBe("0 cierres · solo cerradas");
-    expect(equityFoot(1, true)).toBe("1 cierre · sin la abierta");
+describe("realized equity", () => {
+  it("the foot says that an open position is outside the figure", () => {
+    expect(equityFoot(0, false)).toBe("0 closures · closed only");
+    expect(equityFoot(1, true)).toBe("1 closing · without the open one");
   });
 
-  it("la explicación no promete incluir el resultado flotante", () => {
+  it("the explanation does not promise to include the floating result", () => {
     render(
       <ToastProvider>
         <DashboardPage />
@@ -152,10 +152,10 @@ describe("equidad realizada", () => {
     expect(tooltip).toHaveTextContent("closed operations");
     expect(tooltip).toHaveTextContent("does not calculate its floating result");
     expect(tooltip).not.toHaveTextContent("included in open operations");
-    expect(screen.getByText("2 cierres · sin la abierta")).toBeInTheDocument();
+    expect(screen.getByText("2 closures · without the open one")).toBeInTheDocument();
   });
 
-  it("con el tope diario apagado el gauge no pinta un maximo de cero", () => {
+  it("with the daily stop off the gauge does not show a maximum of zero", () => {
     const data = snapshot(true);
     data.risk.limits.max_trades_per_day = 0;
     store.snapshot = data;
@@ -164,18 +164,18 @@ describe("equidad realizada", () => {
         <DashboardPage />
       </ToastProvider>,
     );
-    expect(screen.getByText("Sin tope de operaciones en el snapshot.")).toBeInTheDocument();
-    expect(screen.queryByText("operaciones")).not.toBeInTheDocument();
+    expect(screen.getByText("No operations limit in the snapshot.")).toBeInTheDocument();
+    expect(screen.queryByText("operations")).not.toBeInTheDocument();
   });
 
-  it("no position abierta el pie no sugiere que falte algo por sumar", () => {
+  it("no open position of the foot does not suggest that something is missing to add", () => {
     store.snapshot = snapshot(false);
     render(
       <ToastProvider>
         <DashboardPage />
       </ToastProvider>,
     );
-    expect(screen.getByText("2 cierres · solo cerradas")).toBeInTheDocument();
-    expect(screen.queryByText(/sin la abierta/)).not.toBeInTheDocument();
+    expect(screen.getByText("2 closures · closed only")).toBeInTheDocument();
+    expect(screen.queryByText(/without the open one/)).not.toBeInTheDocument();
   });
 });

@@ -1,8 +1,8 @@
-/** Edad legible de un rechazo, en ASCII y sin inventar nada.
+/** Readable age of a rejection, in ASCII and without inventing anything.
  *
- * La entrada mas nueva del libro ya trae su marca de tiempo; este helper la
- * convierte en minutos, horas o dias. Una marca ilegible, ausente o muy en el
- * futuro no tiene edad: el aviso muestra la puerta sola.
+ * The newest entry in the book already has its timestamp; this helper
+ * Converts to minutes, hours or days. A mark that is illegible, absent, or too deep
+ * future has no age: the notice shows the door alone.
  */
 export function rejectionAge(
   ts: string | null | undefined,

@@ -71,8 +71,8 @@ describe("PhaseTimeline", () => {
   });
 
   it("falls back to an empty label when there are no phases", () => {
-    render(<PhaseTimeline phases={[]} emptyLabel="Sin fases definidas" />);
-    expect(screen.getByText("Sin fases definidas")).toBeInTheDocument();
+    render(<PhaseTimeline phases={[]} emptyLabel="No defined phases" />);
+    expect(screen.getByText("No defined phases")).toBeInTheDocument();
   });
 
   it("reflects the status sent by the backend", () => {
@@ -81,7 +81,7 @@ describe("PhaseTimeline", () => {
     expect(container.querySelector("[data-phase]")?.getAttribute("data-status")).toBe("active");
   });
 
-  it("el estado de una fase no vive solo en el color", () => {
+  it("the state of a phase does not live only in color", () => {
     const statuses = ["done", "active", "pending"] as const;
     const phases = makePhases(3).map((phase, index) => ({
       ...phase,
@@ -194,6 +194,6 @@ describe("SymbolsTable", () => {
 
   it("renders a placeholder when no instrument is configured", () => {
     render(<SymbolsTable instruments={[]} quotes={{}} />);
-    expect(screen.getByText("Sin instrumentos configurados")).toBeInTheDocument();
+    expect(screen.getByText("No instruments configured")).toBeInTheDocument();
   });
 });

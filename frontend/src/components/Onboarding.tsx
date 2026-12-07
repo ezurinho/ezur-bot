@@ -33,20 +33,20 @@ export function Onboarding() {
       <div className="onboarding-steps">
         <div>
           <span className="onboarding-num">1</span>
-          <b>Solo, sin ti</b>
-          <p>Cuando lo reanudas, opera en papel con prices reales. No mueve dinero tuyo.</p>
+          <b>Alone, without you</b>
+          <p>When you resume it, it trades on paper with real prices. It doesn't move your money.</p>
         </div>
         <div>
           <span className="onboarding-num">2</span>
-          <b>Con límites</b>
-          <p>Si pierde lo máximo del día, deja de abrir operaciones. Tú decides ese máximo en Settings.</p>
+          <b>With limits</b>
+          <p>If you lose the most for the day, you stop opening trades. You decide that maximum in Settings.</p>
         </div>
         <div>
           <span className="onboarding-num">3</span>
-          <b>Sin humo</b>
+          <b>Smokeless</b>
           <p>
-            La strategy incluida no está validada: puede perder. El resultado real está en la
-            tarjeta de la cuenta; el detalle, en Statistics.
+            The included strategy is not validated: you may lose. The real result is in the
+            account card; the detail, in Statistics.
           </p>
         </div>
       </div>

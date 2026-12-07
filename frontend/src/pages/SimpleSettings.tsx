@@ -27,12 +27,12 @@ const DEFAULTS: Fields = {
  * server, not by the form.
  */
 /**
- * La ayuda del risk usa la equidad real, no un 25.000 fijo.
+ * Risk support uses real equity, not a fixed 25,000.
  *
- * El motor dimensiona sobre el dinero actual de la cuenta, ayes que la cifra
- * que enseña esta frase debe salir de esa misma base: con 25.000 iniciales y
- * 24.416 ahora, «1 % son 250» ya no es lo que arriesga. Sin dato, se explica
- * sin inventar un número.
+ * The engine measures the current money in the account, regardless of the figure
+ * that teaches this phrase must come from that same base: with 25,000 initials and
+ * 24,416 now, “1% is 250” is no longer what you risk. Without data, it is explained
+ * without inventing a number.
  */
 export function riskHelp(pct: number, equity: number | null): string {
   const base = "Percentage of the current money in the account that you can lose if the stop is triggered.";
@@ -48,7 +48,7 @@ export function riskHelp(pct: number, equity: number | null): string {
   })} son ${amount}.`;
 }
 
-/** 0.25 → «0,25» en español: el valor del control sigue en punto para el input. */
+/** 0.25 → «0.25» in Spanish: the control value remains on point for the input. */
 function shownNumber(raw: string): string {
   const value = Number(raw);
   return Number.isFinite(value)
@@ -62,8 +62,8 @@ export function SimpleSettings() {
   const { snapshot } = useStore();
   const equity = snapshot?.risk.equity ?? null;
   const effectiveRisk = snapshot?.risk.limits.risk_per_trade_pct;
-  // Sin la configuración del servidor no se pinta el formulario: unos sliders
-  // con valores de ejemplo se leen como los reales y «Guardar» los escribiría.
+  // Without the server configuration the form is not painted: some sliders
+  // with example values ​​they are read as the real ones and "Save" would write them.
   const [fields, setFields] = useState<Fields | null>(null);
   const effectiveNote = fields
     ? effectiveRiskNote(fields.risk_per_trade_pct, effectiveRisk)
@@ -108,8 +108,8 @@ export function SimpleSettings() {
           max_trades_per_day: Number(fields.max_trades_per_day),
         },
       });
-      // La respuesta es la configuración que quedó guardada: si el servidor
-      // normaliza una cifra, la pantalla enseña esa y no la que se escribió.
+      // The answer is the configuration that was saved: if the server
+      // normalizes a figure, the screen shows that and not the one that was written.
       const saved = (updated?.risk ?? {}) as Record<string, unknown>;
       if (
         typeof saved.risk_per_trade_pct === "number" &&
@@ -145,20 +145,20 @@ export function SimpleSettings() {
         {
           key: "max_daily_loss_pct",
           label: "How much can you lose in a day",
-          // La hora del reinicio depende de la plantilla de session; decir
-          // «00:00 UTC» a secas sería falso fuera de la plantilla CRYPTO24.
+          // The restart time depends on the session template; say
+          // "00:00 UTC" would simply be false outside of the CRYPTO24 template.
           help: "If the day's losses reach this number, the bot stops opening trades until the next session begins.",
-          unit: "%",
-          // El paso tiene que dar con el valor real del servidor: con 0,5 desde
-          // 0,25 el 3 % del motor caía fuera de la rejilla y el control enseñaba 3,25.
-          step: "0.25",
+          unit:"%",
+          // The step has to find the real value of the server: with 0.5 from
+          // 0.25 3% of the motor fell outside the grid and the control showed 3.25.
+          step:"0.25",
         },
         {
-          key: "max_trades_per_day",
-          label: "Maximum operations per day",
-          help: "A limit to not overoperate. Fewer transactions also means fewer commissions.",
-          unit: "ops",
-          step: "1",
+          key:"max_trades_per_day",
+          label:"Maximum operations per day",
+          help:"A limit to not overoperate. Fewer transactions also means fewer commissions.",
+          unit:"ops",
+          step:"1",
         },
       ]
     : [];
@@ -167,21 +167,20 @@ export function SimpleSettings() {
     <div className="page simple">
       <h2>Settings</h2>
       <p className="simple-lead">
-        Solo lo importante. Si quieres más control, pásate al modo avanzado.
+        Only what's important. If you want more control, upgrade to advanced mode.
       </p>
 
       <section className="card simple-settings">
         {fields === null ? (
-          <p className={loadError ? "tone-bad small" : "muted small"}>
+          <p className={loadError ?"tone-bad small":"muted small"}>
             {loadError
-              ? "Could not read the current bot configuration. Without that information, save would write numbers that are not yours."
-              : "Reading the current bot configuration…"}
+              ?"Could not read the current bot configuration. Without that information, save would write numbers that are not yours.":"Reading the current bot configuration…"}
           </p>
         ) : (
           rows.map((row) => {
             const numeric = Number(fields[row.key]) || 0;
-            const floor = row.key === "max_trades_per_day" ? 1 : 0.25;
-            const ceiling = row.key === "max_trades_per_day" ? 20 : 10;
+            const floor = row.key ==="max_trades_per_day"? 1 : 0.25;
+            const ceiling = row.key ==="max_trades_per_day"? 20 : 10;
             return (
               <label key={row.key} className="simple-field">
                 <span className="simple-field-head">
@@ -191,11 +190,10 @@ export function SimpleSettings() {
                   </span>
                 </span>
                 <input
-                  type="range"
-                  name={row.key}
-                  // El rango habitual es 1–20 (o 0,25–10 %); si el motor ya corre
-                  // fuera de él, el control se estira hasta ese valor en vez de
-                  // pintar el pomo al tope con otra cifra escrita al lado.
+                  type="range"name={row.key}
+                  // The usual range is 1–20 (or 0.25–10%); if the engine already runs
+                  // outside of it, the control stretches to that value instead of
+                  // paint the knob at the top with another number written next to it.
                   min={Math.min(floor, numeric)}
                   max={Math.max(ceiling, Math.ceil(numeric))}
                   step={row.step}
@@ -210,21 +208,19 @@ export function SimpleSettings() {
         )}
 
         {effectiveNote ? (
-          <p className="simple-hint" data-effective-risk>
+          <p className="simple-hint"data-effective-risk>
             {effectiveNote}
           </p>
         ) : null}
 
         <div className="button-row">
           <button
-            type="button"
-            className="btn btn-start"
-            onClick={save}
+            type="button"className="btn btn-start"onClick={save}
             disabled={busy || fields === null}
           >
-            {busy ? "Guardando…" : "Save settings"}
+            {busy ?"Guardando…":"Save settings"}
           </button>
-          <button type="button" className="btn btn-ghost" onClick={() => setMode("advanced")}>
+          <button type="button"className="btn btn-ghost"onClick={() => setMode("advanced")}>
             Modo avanzado
           </button>
         </div>
@@ -234,12 +230,12 @@ export function SimpleSettings() {
 
       <section className="card">
         <header className="card-header">
-          <h3>Lo que este bot no hace</h3>
+          <h3>What this bot doesn't do</h3>
         </header>
         <ul className="simple-facts">
-          <li>No mueve dinero real: opera en papel, con prices reales de mercado.</li>
-          <li>No garantiza ganancias. La strategy incluida está sin validar a propósito.</li>
-          <li>No es asesoramiento financiero. Si no entiendes una operación, no la harías tú.</li>
+          <li>It does not move real money: it operates on paper, with real market prices.</li>
+          <li>Does not guarantee profits. The included strategy is intentionally unvalidated.</li>
+          <li>It is not financial advice. If you don't understand an operation, you wouldn't do it.</li>
         </ul>
       </section>
     </div>

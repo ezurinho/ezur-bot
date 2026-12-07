@@ -64,7 +64,7 @@ describe("acento del operador", () => {
     vi.restoreAllMocks();
   });
 
-  it("escribe el acento como variable CSS y lo recuerda", () => {
+  it("write accent as CSS variable and remember it", () => {
     renderProbe();
     act(() => screen.getByText("azul").click());
 
@@ -73,7 +73,7 @@ describe("acento del operador", () => {
     expect(screen.getByTestId("accent")).toHaveTextContent("#4c8dff");
   });
 
-  it("ignora lo que no es un color", () => {
+  it("ignore what is not a color", () => {
     renderProbe();
     act(() => screen.getByText("roto").click());
 
@@ -82,7 +82,7 @@ describe("acento del operador", () => {
     expect(screen.getByTestId("accent")).toHaveTextContent("ninguno");
   });
 
-  it("restablecer quita la variable online en vez de adivinar el color del tema", () => {
+  it("reset removes the online variable instead of guessing the theme color", () => {
     window.localStorage.setItem("ezur.accent", "#ff5c9a");
     renderProbe();
     expect(document.documentElement.style.getPropertyValue("--accent")).toBe("#ff5c9a");
@@ -94,7 +94,7 @@ describe("acento del operador", () => {
   });
 });
 
-describe("modo automático", () => {
+describe("automatic mode", () => {
   beforeEach(() => {
     window.localStorage.clear();
     document.documentElement.removeAttribute("data-theme");
@@ -104,7 +104,7 @@ describe("modo automático", () => {
     vi.restoreAllMocks();
   });
 
-  it("con el sistema en oscuro usa el tema oscuro por defecto", () => {
+  it("with the system in dark use the dark theme by default", () => {
     mockSystem(true);
     renderProbe();
     act(() => screen.getByText("auto").click());
@@ -114,7 +114,7 @@ describe("modo automático", () => {
     expect(document.documentElement.dataset.theme).toBe("wraith");
   });
 
-  it("con el sistema en claro usa el tema de día", () => {
+  it("with the system in clear use the day theme", () => {
     mockSystem(false);
     renderProbe();
     act(() => screen.getByText("auto").click());

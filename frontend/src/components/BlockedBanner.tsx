@@ -23,9 +23,9 @@ function ago(iso: string | undefined, now: number): string | null {
 }
 
 /**
- * Motivos que no son un freno: el motor sigue sano y simplemente no toca abrir
- * otra ahora. Pintarlos como «bloqueo de risk» en rojo convierte el estado
- * normal de tener una operación viva en una alarma.
+ * Reasons that are not a brake: the engine is still healthy and it is simply not necessary to open
+ * another now. Painting them as “risk lock” in red turns the status
+ *Normal to have live operation on an alarm.
  */
 const ROUTINE_BLOCK = new Set([
   "position_open",
@@ -42,11 +42,11 @@ const ROUTINE_BLOCK = new Set([
 ]);
 
 /**
- * El bloqueo del motor, fechado.
+ * Engine lock, dated.
  *
- * Este aviso aporta lo que solo él sabe: cuándo fue el último rechazo y qué
- * desbloquea. El **motivo** en palabras lo pone la tarjeta de razonamiento que
- * va justo debajo; repetirlo aquí eran dos frases idénticas seguidas.
+ * This notice provides what only he knows: when was the last rejection and what
+ * unlocks. The **reason** in words is put on the reasoning card that
+ * goes just below; repeating it here were two identical sentences in a row.
  */
 export function BlockedBanner({ snapshot }: { snapshot: SnapshotData }) {
   const risk = snapshot.risk;
@@ -58,9 +58,9 @@ export function BlockedBanner({ snapshot }: { snapshot: SnapshotData }) {
       return;
     }
     let cancelled = false;
-    // Sin filtro de nivel: el motor registra el primer rechazo como `warn` y
-    // los siguientes como `info`, ayes que buscar solo en los avisos fechaba
-    // el bloqueo con la primera cue, no con la última.
+    // Without level filter: the engine registers the first rejection as a `warn` and
+    // the following ones as `info`, ayes to look only in the dated notices
+    // blocking with the first cue, not the last.
     api
       .events({ limit: 60 })
       .then((rows) => {
@@ -71,7 +71,7 @@ export function BlockedBanner({ snapshot }: { snapshot: SnapshotData }) {
         setLastReject(found ?? null);
       })
       .catch(() => {
-        /* sin historial el panel sigue diciendo lo importante: el motivo */
+        /* without history the panel continues saying what is important: the reason */
       });
     return () => {
       cancelled = true;
@@ -83,8 +83,8 @@ export function BlockedBanner({ snapshot }: { snapshot: SnapshotData }) {
       <div className="why-strip why-ok" data-why="open">
         <span className="led led-live" aria-hidden="true" />
         <div>
-          <b>Puede operar.</b> No hay bloqueo activo ahora mismo: si llega una cue
-          que cumpla las reglas y los límites de session, se ejecutará.
+          <b>Can operate.</b> There is no active block right now: if a cue arrives
+          that meets the rules and session limits, it will be executed.
         </div>
       </div>
     );
@@ -94,8 +94,8 @@ export function BlockedBanner({ snapshot }: { snapshot: SnapshotData }) {
   const context = { lossStreakCooldownMin: risk.limits.loss_streak_cooldown_min ?? 0 };
   const hint = unblockHint(risk.block_reason, context);
   const recent = risk.rejection_recent ?? [];
-  // La ultima entrada del libro es la mas nueva: el aviso dice que puerta fue y
-  // hace cuanto, sin inventar una edad si la marca no se puede leer.
+  // The last entry in the book is the newest: the notice says which door it was and
+  // How long ago, without inventing an age if the mark cannot be read.
   const lastEntry = recent.length > 0 ? recent[recent.length - 1] : null;
   const lastCode = lastEntry ? lastEntry.code : null;
   const lastAge = rejectionAge(lastEntry?.ts, Date.now());
@@ -116,12 +116,12 @@ export function BlockedBanner({ snapshot }: { snapshot: SnapshotData }) {
     >
       <span className={`led ${routine ? "led-hold" : "led-stale"}`} aria-hidden="true" />
       <div>
-        <b>{routine ? "Sin entradas nuevas por ahora" : "Active risk lock"}</b>
+        <b>{routine ? "No new entries for now" : "Active risk lock"}</b>
         <span className="why-meta">
           {risk.block_count > 0
-            ? `${risk.block_count} ${risk.block_count === 1 ? "cue rechazada" : "signals rechazadas"}`
+            ? `${risk.block_count} ${risk.block_count === 1 ? "rejected signal" : "rejected signals"}`
             : "no rejected signals"}
-          {when ? ` · la última ${when}` : ""}
+          {when ? ` · last ${when}` : ""}
           {hint ? ` · ${hint}` : ""}
         </span>
         {typeof risk.rejection_window === "number" && risk.rejection_window > 0 ? (
@@ -144,7 +144,7 @@ export function BlockedBanner({ snapshot }: { snapshot: SnapshotData }) {
         {edgeFigures ? (
           <span className="why-meta" data-edge="blocked">
             Esperanza medida ({edgeFigures.scope}) {edgeFigures.expectancy.toFixed(3)} R ·
-            coste por operación {edgeFigures.cost.toFixed(3)} R
+            cost per trade {edgeFigures.cost.toFixed(3)} R
           </span>
         ) : null}
       </div>

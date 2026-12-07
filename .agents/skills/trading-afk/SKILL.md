@@ -21,18 +21,18 @@ a strategy, does not change thresholds and does not convert a backtest into an o
 Run this before leaving the machine alone. If something goes wrong, don't start AFK mode.
 
 ```powershell
-# 1. El perfil que va a correr no está en live y no bloquea el arranque por sorpresa.
+# 1. The profile that is going to run is not live and does not block the start by surprise.
 $cfg = Get-Content profiles/okx/config.json | ConvertFrom-Json
 $cfg.live_enabled          # debe ser false o no existir (el default es false)
 $cfg.auto_start            # true: el paper se reanuda solo tras un reinicio del proceso
 $cfg.promotion             # required/mode/evidence: no lo fuerces
 
-# 2. El proceso y el motor están sanos.
+#2. The process and engine are healthy.
 curl.exe -s http://127.0.0.1:8765/health
 curl.exe -s http://127.0.0.1:8765/api/ready
 curl.exe -s http://127.0.0.1:8765/api/status
 
-# 3. La evidencia no está rota.
+#3. The evidence is not broken.
 python -m server.diagnostics --profile profiles/okx --strict
 python -m server.experiments --verify
 

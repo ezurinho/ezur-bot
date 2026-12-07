@@ -9,36 +9,36 @@ function ago(ms: number): string {
 }
 
 describe("edad del ultimo rechazo", () => {
-  it("bajo un minuto se lee como <1m", () => {
+  it("under one minute it is read as <1m", () => {
     expect(rejectionAge(ago(30_000), NOW)).toBe("<1m");
   });
 
-  it("los minutos se leen en minutos", () => {
+  it("minutes are read in minutes", () => {
     expect(rejectionAge(ago(3 * 60_000), NOW)).toBe("3m");
   });
 
-  it("las horas se leen en horas", () => {
+  it("hours are read in hours", () => {
     expect(rejectionAge(ago(2 * 3_600_000), NOW)).toBe("2h");
   });
 
-  it("los dias se leen en dias", () => {
+  it("days are read in days", () => {
     expect(rejectionAge(ago(3 * 86_400_000), NOW)).toBe("3d");
   });
 
-  it("una marca rota no tiene edad", () => {
-    expect(rejectionAge("no es una fecha", NOW)).toBeNull();
+  it("a broken brand is ageless", () => {
+    expect(rejectionAge("it is not a date", NOW)).toBeNull();
   });
 
-  it("sin marca tampoco hay edad", () => {
+  it("without a brand there is no age", () => {
     expect(rejectionAge(null, NOW)).toBeNull();
     expect(rejectionAge(undefined, NOW)).toBeNull();
   });
 
-  it("una marca muy en el futuro no se inventa", () => {
+  it("a brand very far in the future cannot be invented", () => {
     expect(rejectionAge(ago(-2 * 3_600_000), NOW)).toBeNull();
   });
 
-  it("un desfase pequeno se cuenta como reciente", () => {
+  it("a small gap is counted as recent", () => {
     expect(rejectionAge(ago(-30_000), NOW)).toBe("<1m");
   });
 });

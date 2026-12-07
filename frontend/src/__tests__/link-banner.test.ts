@@ -2,52 +2,52 @@ import { describe, expect, it } from "vitest";
 
 import { ageLabel, linkBanner } from "../utils";
 
-describe("edad de los data", () => {
-  it("no dice «hace 0 s»: un dato recién llegado es «just now»", () => {
+describe("age of data", () => {
+  it("does not say \"0 s ago\": a newly arrived data is \"just now\"", () => {
     expect(ageLabel(0)).toBe("`just now`");
     expect(ageLabel(2_000)).toBe("`just now`");
   });
 
-  it("cuenta segundos, minutos y horas con su unidad", () => {
+  it("counts seconds, minutes and hours with its unit", () => {
     expect(ageLabel(42_000)).toBe("42 s ago");
     expect(ageLabel(5 * 60_000)).toBe("5 min ago");
     expect(ageLabel(3 * 3_600_000)).toBe("3 h ago");
   });
 
-  it("un reloj que va hacia atrás no produce edades negativas", () => {
+  it("a clock going backwards does not produce negative ages", () => {
     expect(ageLabel(-30_000)).toBe("`just now`");
   });
 });
 
-describe("cartel de enlace caído", () => {
+describe("dead link poster", () => {
   const now = 1_800_000_000_000;
 
-  it("con la conexión abierta no hay cartel", () => {
+  it("with the connection open there is no sign", () => {
     expect(linkBanner("open", now - 1_000, now)).toBeNull();
   });
 
-  it("en la primera carga no data no se anuncia una caída", () => {
-    // Las páginas ya enseñan su esqueleto; un «sin conexión» aquí sería
-    // prematuro y alarmaría antes de saber si hay enlace.
+  it("on the first load no data no crash is announced", () => {
+    // The pages already show its skeleton; an "offline" here would be
+    // premature and would alarm before knowing if there is a link.
     expect(linkBanner("connecting", null, now)).toBeNull();
   });
 
-  it("cerrado no data dice que no hay nada que enseñar", () => {
+  it("closed no data says there is nothing to show", () => {
     const banner = linkBanner("closed", null, now);
     expect(banner?.tone).toBe("bad");
     expect(banner?.title).toBe("No connection to ezur");
     expect(banner?.detail).toContain("No data from the engine has arrived yet: there is nothing to show.");
   });
 
-  it("cerrado con data fecha el último snapshot y avisa de que nada se actualiza", () => {
+  it("closed with data date the last snapshot and warns that nothing is updated", () => {
     const banner = linkBanner("closed", now - 95_000, now);
     expect(banner?.tone).toBe("bad");
     expect(banner?.detail).toContain("The data on the screen is from 2 min ago: Nothing is being updated.");
-    expect(banner?.detail).not.toContain("hace 95");
+    expect(banner?.detail).not.toContain("95 ago");
     expect(banner?.detail).toContain("The data on the screen is from 2 min ago: Nothing is being updated.");
   });
 
-  it("reconectando con data previos es amber, no rojo: se reintenta solo", () => {
+  it("reconnecting with previous data is amber, not red: it retries itself", () => {
     const banner = linkBanner("connecting", now - 20_000, now);
     expect(banner?.tone).toBe("warn");
     expect(banner?.title).toBe("Reconnecting with ezur");

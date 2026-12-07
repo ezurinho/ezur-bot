@@ -8,42 +8,42 @@ import type { SnapshotData } from "../types";
 import { formatValue } from "../utils";
 
 const STATUS_WORD: Record<StrategyStepTone, string> = {
-  done: "cumplido",
-  failed: "no cumplido",
-  active: "en curso",
-  waiting: "en espera",
+  done: "completed",
+  failed: "not met",
+  active: "in progress",
+  waiting: "waiting",
 };
 
 function ageLabel(step: StrategyStatusStep): string | null {
   if (step.ageBars === null) return null;
   const bars = Math.max(0, step.ageBars);
   if (bars === 0) {
-    if (step.tone === "done") return "cumplido esta vela";
+    if (step.tone === "done") return "fulfilled this candle";
     if (step.tone === "failed") return "without fulfilling this candle";
-    return `${STATUS_WORD[step.tone]} desde esta vela`;
+    return `${STATUS_WORD[step.tone]} since this candle`;
   }
-  const count = bars === 1 ? "1 vela" : `${bars} velas`;
-  if (step.tone === "done") return `cumplido hace ${count}`;
-  if (step.tone === "failed") return `sin cumplir hace ${count}`;
+  const count = bars === 1 ? "1 candle" : `${bars} candles`;
+  if (step.tone === "done") return `completed ${count} ago`;
+  if (step.tone === "failed") return `not met ${count} ago`;
   return `${count} ${STATUS_WORD[step.tone]}`;
 }
 
 function changesLabel(changes: number): string {
   if (changes <= 0) return "no changes";
-  return changes === 1 ? "1 cambio" : `${changes} cambios`;
+  return changes === 1 ? "1 cambio" : `${changes} changes`;
 }
 
 interface Props {
   snapshot: SnapshotData;
-  /** La vista avanzada conserva las metrics de la strategy. */
+  /** The advanced view preserves the strategy metrics. */
   showMetrics?: boolean;
 }
 
 /**
- * Una fila por fase publicada por la strategy, con sus metrics al lado en
- * la vista avanzada. La tarjeta no repite los pasos de session, data, risk
- * ni execution: eso ya lo cuenta la traza de decision. El chip de validación
- * solo resume la puerta de evidencia y enlaza al desglose de promoción.
+ * One row per phase published by the strategy, with its metrics next to it in
+ * advanced view. The card does not repeat the steps of session, data, risk
+ * nor execution: the decision trace already tells that. The validation chip
+ *just summarizes the evidence gate and links to the promotion breakdown.
  */
 export function StrategyStatusCard({ snapshot, showMetrics = false }: Props) {
   const model = buildStrategyStatus(snapshot);
@@ -62,13 +62,13 @@ export function StrategyStatusCard({ snapshot, showMetrics = false }: Props) {
             <ShieldIcon />
           </span>
           <div className="strategy-status-titleblock">
-            <span className="strategy-status-kicker">motor de decision</span>
-            <h3>Estado de la strategy</h3>
+            <span className="strategy-status-kicker">decision engine</span>
+            <h3>Strategy status</h3>
             <p className="strategy-status-sub">
               {model.meta}
               {model.evaluated ? (
                 <>
-                  {" · evaluado "}
+                  {" · evaluated "}
                   <time dateTime={model.evaluatedIso ?? undefined}>{model.evaluated}</time>
                 </>
               ) : null}
@@ -131,7 +131,7 @@ export function StrategyStatusCard({ snapshot, showMetrics = false }: Props) {
                   {step.detail ? <p className="strategy-status-detail">{step.detail}</p> : null}
                   {step.missing ? (
                     <p className="strategy-status-missing" data-strategy-missing>
-                      <b>Falta:</b> {step.missing}
+                      <b>Missing:</b> {step.missing}
                     </p>
                   ) : null}
                   {hasTracking ? (
@@ -142,7 +142,7 @@ export function StrategyStatusCard({ snapshot, showMetrics = false }: Props) {
                   ) : null}
                   {recent.length > 1 ? (
                     <p className="strategy-status-history" data-strategy-history>
-                      historial:{" "}
+                      history:{" "}{""}
                       {recent.map((event, index) => (
                         <span key={`${event.status}-${event.ts ?? index}`}>
                           {index > 0 ? " → " : ""}
@@ -157,7 +157,7 @@ export function StrategyStatusCard({ snapshot, showMetrics = false }: Props) {
           })}
         </ol>
       ) : (
-        <p className="empty strategy-status-empty">La strategy no publicó fases.</p>
+        <p className="empty strategy-status-empty">The plan did not publish phases.</p>
       )}
 
       {model.notice ? (

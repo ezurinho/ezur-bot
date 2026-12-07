@@ -6,8 +6,8 @@ interface Props {
   height?: number;
   points?: number;
   label?: string;
-  /** Antes de la primera respuesta se dibuja una silueta; después, si no hay
-   *  velas, se dice: un esqueleto eterno finge que algo está cargando. */
+  /** Before the first response, a silhouette is drawn; later, if there is no
+   * candles, it is said: an eternal skeleton pretends that it is carrying something. */
   loading?: boolean;
 }
 
@@ -57,13 +57,13 @@ export function MarketPulse({
     const width = 320;
     const closes = sampled.map((candle) => candle.c);
     const line = pathFor(closes, width, height);
-    const polyline = line.points.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" L");
+    const polyline = line.points.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join("L");
     return {
       width,
       line,
       path: `M${polyline}`,
       area: `M0,${height} L${polyline} L${width},${height} Z`,
-      // Plana no es alcista: el mismo criterio que la minigráfica del inicio.
+      // Flat is not bullish: the same criterion as the initial sparkline.
       direction:
         closes[closes.length - 1] > closes[0]
           ? "up"
@@ -77,7 +77,7 @@ export function MarketPulse({
     return loading ? (
       <div className="market-pulse-empty skeleton skeleton-block" />
     ) : (
-      <p className="empty">Sin velas todavía: el mercado aún no ha entregado dos velas.</p>
+      <p className="empty">No candles yet: The market has not yet delivered two candles.</p>
     );
   }
 
@@ -87,8 +87,8 @@ export function MarketPulse({
       : geometry.direction === "down"
         ? "var(--bad)"
         : "var(--muted)";
-  // El puntero puede quedarse en un índice que la vela recortada ya no tiene:
-  // sin acotarlo, `sampled[hover].c` revienta al llegar menos velas.
+  // The pointer can stay at an index that the clipped candle no longer has:
+  // without limiting it, `sampled[hover].c` bursts when fewer candles arrive.
   const hoverIndex = hover !== null ? Math.min(hover, sampled.length - 1) : null;
 
   const onMove = (event: React.PointerEvent<SVGSVGElement>) => {

@@ -20,7 +20,7 @@ For the AI ​​research engine (spec, deterministic runner, PBO/DSR/WFA), use
 
 ```text
 dataset validado → backtest con puertas → walk-forward (W1-W6) → holdout (una vez)
-→ coste x2 + determinismo → promoción → dry-run 30d → LIVE
+→ cost x2 + determinism → promotion → dry-run 30d → LIVE
 ```
 
 No step is skipped. No threshold is adjusted after viewing results. The holdout

@@ -1,16 +1,16 @@
 /**
- * La tarjeta «Estado de la strategy» es un espejo de `strategy.phases`:
- * una fila por fase publicada, con su etiqueta, su detalle y su estado.
+ * The «Strategy Status» card is a mirror of `strategy.phases`:
+ * one row per published phase, with its label, its detail and its status.
  *
- * No arma un guion fijo ni nombra reglas, medias o periodos propios: si el
- * perfil cambia de strategy, cambian sus fases y la tarjeta cambia con
- * ellas. Los pasos de session, data, risk y execution se dejan fuera a
- * propósito porque ya están en la traza de decision (`buildReasoning`);
- * repetirlos aquí sería mantener dos trazas que pueden desincronizarse.
+ * It does not create a fixed script or name its own rules, averages or periods: if the
+ * profile changes strategy, its phases change and the card changes with
+ * them. The session, data, risk and execution steps are left out
+ * purpose because they are already in the decision trace (`buildReasoning`);
+ * repeating them here would be maintaining two traces that can become desynchronized.
  *
- * El chip de validación es la única lectura externa: resume `promotion` y
- * `risk.edge` para decir si la evidencia acompaña a la strategy. No es un
- * paso ni duplica el desglose de `PromotionCard`.
+ * The validation chip is the only external read: summarize `promotion` and
+ * `risk.edge` to say if the evidence accompanies the strategy. It is not a
+ *steps nor duplicates the `PromotionCard` breakdown.
  */
 
 import { plainReason } from "./reasons";
@@ -30,7 +30,7 @@ export interface StrategyStatusStep {
   key: string;
   title: string;
   detail: string | null;
-  /** Condición publicada por la strategy; null si no falta nada. */
+  /** Condition published by the strategy; null if nothing is missing. */
   missing: string | null;
   tone: StrategyStepTone;
   since: string | null;
@@ -42,7 +42,7 @@ export interface StrategyStatusStep {
 export interface StrategyValidation {
   tone: StrategyValidationTone;
   text: string;
-  /** Ancla al desglose de promoción cuando el perfil la exige. */
+  /** Anchor to the promotion breakdown when the profile requires it. */
   href: string | null;
 }
 
@@ -50,11 +50,11 @@ export interface StrategyStatusModel {
   badge: string;
   badgeTone: StrategyBadgeTone;
   meta: string;
-  /** Hora de la última vela evaluada, una sola para todas las fases. */
+  /** Time of the last evaluated candle, only one for all phases. */
   evaluated: string | null;
   evaluatedIso: string | null;
   steps: StrategyStatusStep[];
-  /** Solo cuando la strategy descartó una cue; el resto lo dice la traza. */
+  /** Only when the strategy discarded a cue; The rest is told by the trace. */
   notice: string | null;
   validation: StrategyValidation | null;
 }
@@ -100,8 +100,8 @@ function validationOf(snapshot: SnapshotData): StrategyValidation | null {
   const required = promotion?.required === true;
   const href = required ? "#promotion" : null;
 
-  // El edge es la causa más directa: si no cubre el coste, la promoción
-  // tampoco puede sostenerlo. El desglose completo queda en PromotionCard.
+  // The edge is the most direct cause: if it does not cover the cost, the promotion
+  // He can't hold it either. The full breakdown is on PromotionCard.
   if (edge?.passes === false) {
     return { tone: "warn", text: "Edge below cost", href };
   }
@@ -128,7 +128,7 @@ function validationOf(snapshot: SnapshotData): StrategyValidation | null {
   }
 
   if (edge && edge.passes === null) {
-    return { tone: "neutral", text: "Edge sin medir", href };
+    return { tone: "neutral", text: "Unmeasured edge", href };
   }
 
   return null;
@@ -168,8 +168,8 @@ export function buildStrategyStatus(snapshot: SnapshotData): StrategyStatusModel
   const hasFailedPhase = steps.some((step) => step.tone === "failed");
   const allDone = steps.length > 0 && steps.every((step) => step.tone === "done");
 
-  // El badge no puede estar verde mientras una fase sigue pendiente o falló.
-  // El estado del motor manda para pausa/error; las fases deciden el resto.
+  // The badge cannot be green while a phase is pending or failed.
+  // The motor status commands pause/error; The phases decide the rest.
   const badgeTone: StrategyBadgeTone =
     status === "error"
       ? "bad"
@@ -189,13 +189,13 @@ export function buildStrategyStatus(snapshot: SnapshotData): StrategyStatusModel
     badge,
     badgeTone,
     meta: `${strategy.name || strategy.id} · v${strategy.version}${
-      strategy.timeframe ? ` · velas de ${strategy.timeframe}` : ""
+      strategy.timeframe ? ` · ${strategy.timeframe} candles` : ""
     }`,
     evaluated,
     evaluatedIso: evaluated ? evaluatedIso : null,
     steps,
     notice: strategy.rejection
-      ? `La strategy descartó una cue: ${plainReason(strategy.rejection.code)}`
+      ? `The strategy rejected a signal: ${plainReason(strategy.rejection.code)}`
       : null,
     validation: validationOf(snapshot),
   };

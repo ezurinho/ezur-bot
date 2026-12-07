@@ -1,7 +1,7 @@
 # Base architecture (strategy agnostic)
 
 **Template:** local algorithmic trading terminal, reusable for any strategy.
-**Status:** skeleton implemented and operational. The current strategy does not exist yet: its only entry point remains the final block `# Aquí va la estrategia`. The motor starts with `null` (no signal). The `reference`, `donchian`, `fade` and `trend` plugins are examples to exercise the pipeline: none are validated or required by the skeleton, and they can be deleted without touching the engine.
+**Status:** skeleton implemented and operational. The current strategy does not exist yet: its only entry point remains the final block `# Here goes the strategy`. The motor starts with `null` (no signal). The `reference`, `donchian`, `fade` and `trend` plugins are examples to exercise the pipeline: none are validated or required by the skeleton, and they can be deleted without touching the engine.
 
 **Central invariant:** Everything described here works the same with any strategy, any set of instruments and any temporality, because neither the engine, nor the snapshot, nor React know asset names, specific phases or entry rules.
 
@@ -40,14 +40,14 @@ The template does **not** validate that a strategy makes money. Verify that the 
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │                              NAVEGADOR (local)                               │
 │  React 18 + TypeScript + Lightweight Charts                                  │
-│  Inicio · Gráfico · Operaciones · Historial · Estadísticas · Config · Consola │
+│ Home · Chart · Operations · History · Statistics · Config · Console │
 │  Render declarativo: KvPanel · PhaseTimeline · ZoneLayer · MarkerLayer       │
 └───────────────▲───────────────────────────────┬──────────────────────────────┘
                 │ WebSocket /api/ws             │ REST /api/*
                 │ snapshots + eventos           │ comandos y consultas
 ┌───────────────┴───────────────────────────────▼──────────────────────────────┐
 │                           FastAPI (server/main.py)                           │
-│  API + estáticos de frontend/dist + lifespan del motor                       │
+│ API + frontend/dist statics + engine lifespan │
 └───────────────┬──────────────────────────────────────────────────────────────┘
                 │
 ┌───────────────▼──────────────────────────────────────────────────────────────┐
@@ -56,8 +56,8 @@ The template does **not** validate that a strategy makes money. Verify that the 
 │                                                                              │
 │  ┌─────────────┐  ┌───────────────┐  ┌─────────────┐  ┌───────────────────┐  │
 │  │ MarketFeed  │─►│ BaseStrategy  │─►│ RiskManager │─►│ ExecutionEngine   │  │
-│  │ replay/CSV  │  │ evaluate()    │  │ sizing/lím. │  │ fills/SL/TP       │  │
-│  │ N símbolos  │  │ plugin puro   │  │             │  │                   │  │
+│ │ replay/CSV │ │ evaluate() │ │ sizing/lim. │ │ fills/SL/TP │ │
+│ │ N symbols │ │ pure plugin │ │ │ │ │ │
 │  └─────────────┘  └───────────────┘  └─────────────┘  └─────────┬─────────┘  │
 │         │                    │                                   │           │
 │  ┌──────▼────────────────────▼───────────────────────────────────▼────────┐  │
@@ -76,65 +76,65 @@ The template does **not** validate that a strategy makes money. Verify that the 
 ```text
 run.py                         arranque de API + motor + dashboard
 server/
-  main.py                      FastAPI, lifespan, estáticos
+  main.py FastAPI, lifespan, static
   api.py                       endpoints REST y WebSocket
-  engine.py                    TradingEngine: orquestación, estado, control
+  engine.py TradingEngine: orchestration, state, control
                                (publica snapshots con tope de 10/s)
-  snapshot.py                  SnapshotBuilder: contrato v1 agnóstico
-  config.py                    Settings + validación Pydantic + persistencia atómica
+  snapshot.py SnapshotBuilder: v1 contract agnostic
+  config.py Settings + Pydantic validation + atomic persistence
   models.py                    Bar, Tick, Signal, Position, Order, TradeRecord
   risk.py                      RiskManager y RiskDecision
   execution.py                 ExecutionEngine: fills, brackets, SL/TP
   db.py                        Store SQLite
   migrations.py                migraciones y esquema versionado
-  stats.py                     compute_stats y métricas
+  stats.py compute_stats and metrics
   backtest.py                  motor de backtesting, datasets y presets
   confirmatory.py              hashes, preflight y sello del holdout
   experiments.py               identidad de experimentos y ledger JSONL
   schemas.py                   contratos Pydantic del snapshot y del backtest
-  diagnostics.py               diagnóstico de solo lectura de SQLite
+  diagnostics.py SQLite read-only diagnostics
   reset.py                     reinicio operativo con archivo de backups
-  timeutil.py                  utilidades de zona horaria y sesión
-  funnel.py                    embudo de evaluación: etapas y supervivencia
-  gates.py                     puertas de validación como datos + veredicto
-  simulation.py                simulación multi-sesión determinista
-  strategy/                    ← ÚNICO punto donde vive la lógica de estrategia
+  timeutil.py timezone and session utilities
+  funnel.py evaluation funnel: stages and survival
+  gates.py validation gates as data + verdict
+  simulation.py deterministic multi-session simulation
+  strategy/ ← ONLY point where strategy logic lives
     base.py                    BaseStrategy, MarketData, StrategyOutput, Signal,
                                Phase, Zone, Marker, Metric
-    registry.py                resolve_strategy(id) + validación de params
-    null_strategy.py           NullStrategy: no emite señal (placeholder del esqueleto)
+    registry.py resolve_strategy(id) + params validation
+    null_strategy.py NullStrategy: emit no signal (skeleton placeholder)
     reference.py               referencia sin validar (cruce SMA + ATR)
     donchian.py                ruptura de canal (ejemplo, sin validar)
-    fade.py                    reversión a la media (ejemplo, sin validar)
+    fade.py mean reversion (example, unvalidated)
     trend.py                   seguimiento de tendencia (ejemplo, sin validar)
   market/
     feed.py                    MarketFeed, SimulatedFeed, CSVFeed, LiveFeed
-    csv_data.py                carga, alineación y validación multi-serie
+    csv_data.py multi-string loading, alignment and validation
     sessions.py                calendario, feriados y cierres anticipados
     instruments.py             especificaciones, vencimientos y rolls
-    synthetic.py               generador sintético determinista
-    providers/                 descarga de datos históricos (adaptadores)
+    synthetic.py deterministic synthetic generator
+    providers/ historical data download (adapters)
 frontend/src/
-  App.tsx                      rutas/páginas
+  App.tsx routes/pages
   types.ts                     tipos del contrato de snapshot (espejo de schemas.py)
   api.ts                       cliente REST + WebSocket
-  store.tsx                    estado y suscripción
+  store.tsx status and subscription
   components/
     Sidebar.tsx  TopBar.tsx
-    KvPanel.tsx                panel clave-valor genérico (Estado de Estrategia)
-    PhaseTimeline.tsx          fases dinámicas enviadas por el backend
-    ZoneLayer.tsx              zonas del gráfico (bandas, líneas, cajas)
-    MarkerLayer.tsx            marcadores del gráfico
+    KvPanel.tsx generic key-value panel (Strategy Status)
+    PhaseTimeline.tsx dynamic phases sent by the backend
+    ZoneLayer.tsx chart zones (bands, lines, boxes)
+    MarkerLayer.tsx chart markers
     SymbolsTable.tsx           tabla de instrumentos configurados
-    DynamicTable.tsx           tablas de operaciones/órdenes
+    DynamicTable.tsx operation/order tables
   pages/                       siete pantallas
 frontend/dist/                 build servido por FastAPI
-research/                      diseños de validación
+research/validation designs
 tests/                         pytest
-docs/                          arquitectura, protocolo, proveedores, validación
+docs/ architecture, protocol, providers, validation
 profiles/                      perfiles aislados (backtest, dryrun)
-reports/backtest/              ejecuciones y auditorías
-data/                          configuración y SQLite locales
+reports/backtest/executions and audits
+local data/configuration and SQLite
 backups/                       copias operativas
 ```
 
@@ -166,7 +166,7 @@ class BaseStrategy(Protocol):
     id: str
     name: str
     version: str
-    params_model: type[BaseModel]        # esquema Pydantic de los parámetros
+    params_model: type[BaseModel] # Pydantic schema of the parameters
 
     def warmup_requirements(self) -> Warmup: ...
     def evaluate(self, md: MarketData) -> StrategyOutput: ...
@@ -303,7 +303,7 @@ The WebSocket sends `{type: "snapshot", data: {...}}` on each candle and `{type:
       "state": "warmup",
       "state_label": "Calentando",
       "phases": [
-        { "key": "session_ready", "label": "Sesión lista", "status": "done", "ts": "2026-01-15T14:30:00Z", "detail": null },
+        { "key": "session_ready", "label": "Session ready", "status": "done", "ts": "2026-01-15T14:30:00Z", "detail": null },
         { "key": "setup", "label": "Setup", "status": "active", "ts": "2026-01-15T14:47:00Z", "detail": "3 de 5 condiciones" },
         { "key": "trigger", "label": "Disparo", "status": "pending", "ts": null, "detail": null }
       ],
@@ -576,17 +576,17 @@ strategy. None of the above depends on this content.
 ### Firma
 
 ```python
-# server/strategy/base.py  (contratos; la implementación vive en el plugin)
+# server/strategy/base.py (contracts; implementation lives in the plugin)
 
 class Warmup(BaseModel):
-    bars: dict[str, int]          # velas mínimas por símbolo antes de evaluar
-    session_ready: bool           # requiere sesión iniciada
+    bars: dict[str, int] # minimum candles per symbol before evaluating
+    session_ready: bool # requires session logged in
 
 class MarketData(BaseModel):
     session: SessionInfo          # id, label, is_open, open_ts, close_ts, phase
     clock: datetime               # instante de la vela cerrada evaluada
-    primary: str                  # símbolo primario (de InstrumentsConfig)
-    bars: dict[str, list[Bar]]    # SOLO velas cerradas, ordenadas, por símbolo
+    primary: str # primary symbol (from InstrumentsConfig)
+    bars: dict[str, list[Bar]] # ONLY closed candles, sorted, by symbol
     params: BaseModel             # params validados del plugin
     context: dict[str, Any]       # datos auxiliares inyectados por el motor (opcional)
 
@@ -597,7 +597,7 @@ class Signal(BaseModel):
     reason: str
     ts: datetime
     valid_until: datetime | None
-    stop_price: float             # OBLIGATORIO: sin stop no hay señal
+    stop_price: float # REQUIRED: without stop there is no signal
     target_price: float | None
 
 class Phase(BaseModel):

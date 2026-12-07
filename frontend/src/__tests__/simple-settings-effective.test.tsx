@@ -32,7 +32,7 @@ function renderSettings() {
   );
 }
 
-describe("Settings simples: risk efectivo", () => {
+describe("Simple settings: effective risk", () => {
   beforeEach(() => {
     window.localStorage.clear();
     api.config.mockReset();
@@ -41,7 +41,7 @@ describe("Settings simples: risk efectivo", () => {
     });
   });
 
-  it("explica que el motor usa menos risk que el configurado", async () => {
+  it("explains that the motor uses less risk than configured", async () => {
     store.snapshot = snapshot(0.25);
     const { container } = renderSettings();
 
@@ -49,11 +49,11 @@ describe("Settings simples: risk efectivo", () => {
       expect(container.querySelector("[data-effective-risk]")).not.toBeNull(),
     );
     const note = container.querySelector("[data-effective-risk]")?.textContent ?? "";
-    expect(note).toMatch(/0[.,]25 % efectivo/);
-    expect(note).toMatch(/1 % configurado/);
+    expect(note).toMatch(/0[.,]25 % effective/);
+    expect(note).toMatch(/1 % configured/);
   });
 
-  it("no pinta la nota cuando el efectivo coincide con el configurado", async () => {
+  it("The note does not appear when the cash matches the configured value.", async () => {
     store.snapshot = snapshot(1);
     const { container } = renderSettings();
 

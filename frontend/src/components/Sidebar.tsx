@@ -56,7 +56,7 @@ const ICONS: Record<string, JSX.Element> = {
 export const VIEWS: ViewDefinition[] = [
   { id: "home", label: "Start", hint: "estado" },
   { id: "chart", label: "Graphic", hint: "price" },
-  { id: "operations", label: "Operaciones", hint: "orders" },
+  { id: "operations", label: "Operations", hint: "orders" },
   { id: "history", label: "Record", hint: "trades" },
   { id: "stats", label: "Statistics", hint: "metrics" },
   { id: "lab", label: "Laboratorio", hint: "backtest" },

@@ -30,7 +30,7 @@ export function Info({ term, text }: Props) {
         data-info-term={term}
       >
         <span aria-hidden="true">i</span>
-        <span className="sr-only">{`Qué es ${term}`}</span>
+        <span className="sr-only">{`What is ${term}`}</span>
       </button>
       <span role="tooltip" id={id} className={open ? "info-bubble open" : "info-bubble"}>
         <b>{term}</b> {text}

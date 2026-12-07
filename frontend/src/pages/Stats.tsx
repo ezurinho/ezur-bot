@@ -23,7 +23,7 @@ interface BucketStats {
 }
 
 interface StatsPayload {
-  // Reloj con el que el servidor agrupó horas y días (plantilla de la session).
+  // Clock with which the server grouped hours and days (session template).
   timezone?: string;
   closed: Record<string, number> & {
     r_median?: number;
@@ -31,8 +31,8 @@ interface StatsPayload {
     expectancy_r?: number;
     expectancy_ci80_low?: number;
   };
-  // el servidor manda estas claves dentro de `closed`; el Record<string, number>
-  // de arriba ya las admite, aquí solo se nombran para leerlas sin casts
+  // the server sends these keys inside `closed`; the Record<string, number>
+  // from above already supports them, here they are only named to read them without casts
   by_hour: Record<string, BucketStats>;
   by_weekday: Record<string, BucketStats>;
   by_month: Record<string, BucketStats>;
@@ -64,13 +64,13 @@ const COUNT_KEYS = new Set([
 
 const DURATION_KEYS = new Set(["avg_duration_minutes"]);
 
-/** Los nombres internos del servidor no son etiquetas: se traducen una vez. */
+/** Internal server names are not labels: they are translated once. */
 const STAT_LABELS: Record<string, string> = {
-  trades: "Operaciones",
+  trades: "Operations",
   wins: "Ganadoras",
   losses: "Perdedoras",
   ambiguous_trades: "Resultado ambiguo",
-  impossible_durations: "Cierres imposibles",
+  impossible_durations: "Impossible closures",
   win_rate: "Tasa de acierto",
   profit_factor: "Profit factor",
   expectancy_r: "Hope for operation",
@@ -84,7 +84,7 @@ const STAT_LABELS: Record<string, string> = {
   best_trade: "Best operation",
   worst_trade: "Worst operation",
   max_loss_streak: "Losing streak",
-  top5_share: "Peso de las 5 mejores",
+  top5_share: "Top 5 weight",
   pnl_without_top5: "P&L without top 5",
   r_median: "Mediana en R",
   r_total: "R acumulado",
@@ -92,16 +92,16 @@ const STAT_LABELS: Record<string, string> = {
 };
 
 /**
- * El servidor manda las tasas como fracción (0.333 = 33.3 %). Pasarlas tal
- * cual a un formato que añade «%» las deja cien veces más pequeñas. Los
- * recuentos, en cambio, son enteros: «9.00 operaciones» finge una precisión
- * que no existe.
+ * The server sends the rates as a fraction (0.333 = 33.3%). spend them like this
+ * which a format that adds "%" leaves them a hundred times smaller. The
+ * counts, on the other hand, are integers: "9.00 operations" feigns precision
+ * which does not exist.
  */
 export function toEntries(values: Record<string, number>): Record<string, KvEntry> {
   const entries: Record<string, KvEntry> = {};
-  // Sin ninguna pérdida el PF no tiene denominador; el motor manda 1,00 para
-  // que el JSON sea válido, y pintarlo tal cual haría pasar un pleno de
-  // aciertos por un empate.
+  // Without any loss the PF has no denominator; the motor sends 1.00 for
+  // that the JSON is valid, and painting it as is would pass a full
+  // hits for a tie.
   const noLosses = values.losses === 0 && (values.wins ?? 0) > 0;
   for (const [key, value] of Object.entries(values)) {
     if (typeof value !== "number") continue;
@@ -140,27 +140,27 @@ export function toEntries(values: Record<string, number>): Record<string, KvEntr
 }
 
 /**
- * El servidor nombra los tramos con sus claves internas: `long` y el
- * `strftime("%a")` del locale del motor. En una tabla en español, «Mon» no es
- * una etiqueta y «long» no se entiende sin saber inglés.
+ * The server names the spans with their internal keys: `long` and the
+ * `strftime("%a")` from the engine locale. In a Spanish table, «Mon» is not
+ * a label and "long" is not understood without knowing English.
  */
 const WEEKDAY_LABELS: Record<string, string> = {
   mon: "lunes",
   tue: "martes",
   wed: "Wednesday",
-  thu: "jueves",
-  fri: "viernes",
+  thu: "Thursday",
+  fri: "Friday",
   sat: "Saturday",
-  sun: "domingo",
-  lun: "lunes",
-  mar: "martes",
-  mié: "Wednesday",
+  sun: "Sunday",
+  lun: "Monday",
+  mar: "Tuesday",
+  "mi\u00e9": "Wednesday",
   mie: "Wednesday",
-  jue: "jueves",
-  vie: "viernes",
-  sáb: "Saturday",
+  jue: "Thursday",
+  vie: "Friday",
+  "s\u00e1b": "Saturday",
   sab: "Saturday",
-  dom: "domingo",
+  dom: "Sunday",
 };
 
 export function bucketLabel(bucket: string): string {
@@ -170,16 +170,16 @@ export function bucketLabel(bucket: string): string {
 }
 
 /**
- * Las horas del desglose son las del reloj de la session (la plantilla del
- * instrumento), no las del equipo de quien mira. Sin decirlo, un «08:00» de un
- * perfil UTC se lee como la hora local del navegador y el tramo apunta a otra
- * franja del día.
+ * The times of the breakdown are those of the session clock (the template of the
+ * instrument), not those of the viewer's equipment. Without saying it, an "08:00" from a
+ *UTC profile is read as the browser's local time and the span points to another
+ * day slot.
  */
 export function hourZoneNote(timezone: string | undefined): string {
   if (!timezone) {
     return "The time, day, week and month sections go by the session clock, not by your team's clock.";
   }
-  return `Los tramos de hora, día, semana y mes van por el reloj de la session (${timezone}), no por el de tu equipo: un cierre a las 08:00 de ese reloj cae en «08:00».`;
+  return `Hour, day, week and month buckets use the session clock (${timezone}), not your machine clock: a close at 08:00 on that clock falls in "08:00".`;
 }
 
 function BreakdownTable({ rows }: { rows: Record<string, BucketStats> }) {
@@ -259,14 +259,14 @@ function FunnelPanel({ funnel }: { funnel: FunnelPayload }) {
   const rows = Object.keys(FUNNEL_LABELS).map((key) => ({
     key,
     label: FUNNEL_LABELS[key],
-    // Un recuento ausente no es un cero: el embudo no midió ese tramo.
+    // A missing count is not a zero: the funnel did not measure that segment.
     value: funnel.stages[key],
   }));
   const strategies = Object.entries(funnel.by_strategy);
   return (
     <section className="card" data-funnel>
       <header className="card-header">
-        <h3>Embudo de evaluación</h3>
+        <h3>Evaluation funnel</h3>
         <span className="badge">
           {typeof experiments !== "number"
             ? "no data"
@@ -278,7 +278,7 @@ function FunnelPanel({ funnel }: { funnel: FunnelPayload }) {
         </span>
       </header>
       {experiments === 0 ? (
-        <p className="empty">Sin experimentos registrados todavía</p>
+        <p className="empty">No experiments registered yet</p>
       ) : (
         <>
           <dl className="kv">
@@ -292,10 +292,10 @@ function FunnelPanel({ funnel }: { funnel: FunnelPayload }) {
           <ul className="gate-list">
             {strategies.map(([id, node]) => (
               <li key={id} className="gate">
-                <strong>{id}</strong> · {node.experiments} experimento(s) ·{" "}
+                <strong>{id}</strong> · {node.experiments} experimento(s) ·{""}
                 {Object.entries(node.verdicts)
                   .map(([verdict, count]) => `${verdict} ${count}`)
-                  .join(", ")}
+                  .join(",")}
               </li>
             ))}
           </ul>
@@ -306,11 +306,11 @@ function FunnelPanel({ funnel }: { funnel: FunnelPayload }) {
 }
 
 /**
- * ¿El resultado depende de cinco operaciones?
+ * Does the result depend on five operations?
  *
- * `top5_share` es la parte del beneficio bruto que aportan las cinco mejores.
- * Un número alto con pocas operaciones no es una strategy: es suerte con
- * fecha. Se enseña junto al P&L sin esas cinco para que la resta sea visible.
+ * `top5_share` is the share of gross profit contributed by the top five.
+ * A high number with few operations is not a strategy: it is luck with
+ * date. It is taught together with the P&L without those five so that the subtraction is visible.
  */
 type ConcentrationInput = {
   trades?: number;
@@ -319,7 +319,7 @@ type ConcentrationInput = {
   pnl_without_top5?: number;
 };
 
-/** La frase tiene que decir lo que pasa con *estos* números, no con un ideal. */
+/** The phrase has to say what happens with *these* numbers, not with an ideal. */
 export function concentrationNote(closed: ConcentrationInput): string {
   const trades = closed.trades ?? 0;
   const wins = closed.wins ?? 0;
@@ -328,19 +328,19 @@ export function concentrationNote(closed: ConcentrationInput): string {
   const fragile = share > 0.5;
   const sample =
     trades < 10
-      ? `Con ${trades} operación${trades === 1 ? "" : "es"} esto todavía es ruido: sirve para ver el mecanismo, no para concluir. `
+      ? `With ${trades} trade${trades === 1 ? "" : "s"} this is still noise: useful to see the mechanics, not to conclude. `
       : "";
   if (!fragile) {
-    // Poca concentración no garantiza que la resta siga en positivo: se mira.
+    // Little concentration does not guarantee that the subtraction remains positive: you look at it.
     if (without < 0) {
-      return `${sample}El beneficio no se concentra en cinco operaciones (${(share * 100).toFixed(0)} %), pero sin ellas el signo se da la vuelta (${formatSigned(without)}): el resto no se sostiene solo.`;
+      return `${sample}Profit is not concentrated in five trades (${(share * 100).toFixed(0)}%), but without them the sign flips (${formatSigned(without)}): the rest does not stand on its own.`;
     }
-    return `${sample}El resultado no depende de unas pocas operaciones: quitar las cinco mejores lo deja en ${formatSigned(without)}.`;
+    return `${sample}The result does not depend on a few trades: removing the best five leaves ${formatSigned(without)}.`;
   }
   if (wins <= 1) {
-    return `${sample}Todo el beneficio bruto sale de ${wins === 0 ? "ninguna operación" : "una sola operación"}: no es una strategy, es un acierto. Quítalo y la cuenta queda en pérdidas.`;
+    return `${sample}All gross profit comes from ${wins === 0 ? "no trade" : "a single trade"}: that is not a strategy, it is one win. Remove it and the account is in loss.`;
   }
-  return `${sample}Más de la mitad de lo ganado viene de cinco operaciones: sin ellas, el resultado queda en ${formatSigned(without)}. Es la puerta G9/G10 y suele ser la que separa una strategy de una racha.`;
+  return `${sample}More than half of the gain comes from five trades: without them the result is ${formatSigned(without)}. This is the G9/G10 gate and usually separates a strategy from a streak.`;
 }
 
 function Concentration({ closed }: { closed: StatsPayload["closed"] }) {
@@ -348,8 +348,8 @@ function Concentration({ closed }: { closed: StatsPayload["closed"] }) {
   if (trades < 5) {
     return null;
   }
-  // Un 0 de relleno se leería como «el resultado no depende de cinco
-  // operaciones», que es justo la conclusión que estos números deben sostener.
+  // A filler 0 would be read as "the result does not depend on five
+  // operations", which is just the conclusion that these numbers should support.
   const share =
     typeof closed.top5_share === "number" ? Math.max(0, Math.min(1, closed.top5_share)) : null;
   const without = typeof closed.pnl_without_top5 === "number" ? closed.pnl_without_top5 : null;
@@ -358,9 +358,9 @@ function Concentration({ closed }: { closed: StatsPayload["closed"] }) {
   return (
     <section className="card" data-concentration>
       <header className="card-header">
-        <h3>Concentración del resultado</h3>
+        <h3>Concentration of the result</h3>
         <span className={`badge ${!complete ? "" : fragile ? "tone-bad" : "tone-good"}`}>
-          {share !== null ? `${(share * 100).toFixed(0)} % en las 5 mejores` : "sin desglose"}
+          {share !== null ? `${(share * 100).toFixed(0)} % en las 5 mejores` : "no breakdown"}
         </span>
       </header>
       {share !== null ? (
@@ -411,11 +411,11 @@ type EvidenceInput = {
 };
 
 /**
- * ¿La media por operación demuestra ventaja o es suerte?
+ * Does the average per trade show an advantage or is it luck?
  *
- * Una media positiva con pocas operaciones se lee como «funciona»; el suelo
- * del intervalo del 80 % es lo que separa esa frase de la realidad. Misma
- * regla que la puerta G de la validación, dicha sin jerga.
+ * A positive average with few operations is read as "works"; the ground
+ * The 80% interval is what separates that phrase from reality. Same
+ * rule that the G gate of validation, said without jargon.
  */
 export function evidenceNote(closed: EvidenceInput): string {
   const trades = closed.trades ?? 0;
@@ -423,22 +423,22 @@ export function evidenceNote(closed: EvidenceInput): string {
   const low = closed.expectancy_ci80_low ?? 0;
   const sample =
     trades < 30
-      ? `Con ${trades} ${trades === 1 ? "operación" : "operaciones"} la muestra es corta: sirve para ver la mecánica, no para concluir. `
+      ? `With ${trades} ${trades === 1 ? "trade" : "trades"} the sample is short: useful to see the mechanics, not to conclude. `
       : "";
   if (low > 0) {
-    return `${sample}El suelo del intervalo del 80 % queda por encima de cero (${formatSigned(low)} R): hay signes de ventaja, falta más muestra para confirmarla.`;
+    return `${sample}The lower bound of the 80% interval is above zero (${formatSigned(low)} R): there are signs of edge, but more sample is needed to confirm it.`;
   }
   if (expectancy > 0) {
-    return `${sample}La media es positiva (${formatSigned(expectancy)} R), pero el intervalo del 80 % toca cero (${formatSigned(low)} R): la ventaja no está demostrada.`;
+    return `${sample}The mean is positive (${formatSigned(expectancy)} R), but the 80% interval touches zero (${formatSigned(low)} R): the edge is not proven.`;
   }
-  return `${sample}La media es negativa (${formatSigned(expectancy)} R) y el intervalo del 80 % baja hasta ${formatSigned(low)} R: con estos data no hay ventaja demostrada; el sistema está perdiendo.`;
+  return `${sample}The mean is negative (${formatSigned(expectancy)} R) and the 80% interval falls to ${formatSigned(low)} R: with this data there is no proven edge; the system is losing.`;
 }
 
 function Evidence({ closed }: { closed: StatsPayload["closed"] }) {
   const trades = closed.trades ?? 0;
   if (trades === 0) return null;
-  // Sin media o sin intervalo no hay veredicto: decir «0.00 R» sería inventar
-  // justo el número que decide si la ventaja está demostrada.
+  // Without mean or interval there is no verdict: saying "0.00 R" would be inventing
+  // just the number that decides if the advantage is demonstrated.
   const expectancy = typeof closed.expectancy_r === "number" ? closed.expectancy_r : null;
   const low = typeof closed.expectancy_ci80_low === "number" ? closed.expectancy_ci80_low : null;
   const measured = expectancy !== null && low !== null;
@@ -447,7 +447,7 @@ function Evidence({ closed }: { closed: StatsPayload["closed"] }) {
   return (
     <section className="card" data-evidence>
       <header className="card-header">
-        <h3>¿El sistema demuestra ventaja?</h3>
+        <h3>Does the system demonstrate an advantage?</h3>
         <span
           className={`badge ${
             low === null || low === 0 ? "" : low > 0 ? "tone-good" : "tone-bad"
@@ -458,17 +458,17 @@ function Evidence({ closed }: { closed: StatsPayload["closed"] }) {
       </header>
       <dl className="kv">
         <div className="kv-row">
-          <dt>Resultado medio por operación</dt>
+          <dt>Average result per operation</dt>
           <dd className={`mono ${tone(expectancy)}`}>
             {expectancy === null ? "—" : `${formatSigned(expectancy)} R`}
           </dd>
         </div>
         <div className="kv-row">
-          <dt>Suelo del intervalo (80 %)</dt>
+          <dt>Interval soil (80%)</dt>
           <dd className={`mono ${tone(low)}`}>{low === null ? "—" : `${formatSigned(low)} R`}</dd>
         </div>
         <div className="kv-row">
-          <dt>Operaciones</dt>
+          <dt>Operations</dt>
           <dd className="mono">{trades}</dd>
         </div>
       </dl>
@@ -493,10 +493,10 @@ function RDistribution({ closed }: { closed: StatsPayload["closed"] }) {
   return (
     <section className="card" data-r-distribution>
       <header className="card-header">
-        <h3>Distribución de R</h3>
+        <h3>Distribution of R</h3>
         <span className="muted small">
           {typeof closed.r_median === "number" ? `mediana ${closed.r_median.toFixed(2)} R` : "mediana no data"}
-          {" · "}
+          {"·"}
           {typeof closed.expectancy_r === "number"
             ? `media ${closed.expectancy_r.toFixed(2)} R`
             : "average without data"}
@@ -511,9 +511,9 @@ function RDistribution({ closed }: { closed: StatsPayload["closed"] }) {
               <span className="histogram-label">{label}</span>
               <span
                 className="histogram-bar"
-                // Un tramo vacío no dibuja barra: el mínimo de 2 % es para que
-                // los tramos con una sola operación se vean, no para inventar
-                // presencia donde no hay ninguna.
+                // An empty section does not draw a bar: the minimum of 2% is so that
+                // the sections with a single operation are seen, not to invent
+                // presence where there is none.
                 style={{
                   width: count === 0 ? "0%" : `${Math.max(2, (count / peak) * 100)}%`,
                   opacity: count === 0 ? 0 : 1,
@@ -541,9 +541,9 @@ export function StatsPage() {
   const [loadedAt, setLoadedAt] = useState<number | null>(null);
   const [nonce, setNonce] = useState(0);
   const tick = useClock(5_000);
-  // Un cierre nuevo invalida las cifras: se vuelven a pedir solas. El total no
-  // se reinicia con la session; usar `daily_trades` perdería el primer cierre
-  // posterior a medianoche mientras no superara el máximo del día anterior.
+  // A new closure invalidates the figures: they are requested again on their own. The total does not
+  // restarts with the session; using `daily_trades` would miss the first close
+  // after midnight as long as it did not exceed the maximum of the previous day.
   const closed = snapshot?.stats as { closed?: { trades?: number } } | undefined;
   const closedTrades = typeof closed?.closed?.trades === "number" ? closed.closed.trades : null;
   const refreshAfter = closedTrades ?? snapshot?.risk.daily_trades ?? null;
@@ -590,9 +590,9 @@ export function StatsPage() {
       <h2 className="page-title">
         Statistics
         <span className="muted small">
-          {/* Las cifras se leen al abrir la vista: con el motor cerrando
-              operaciones, callar su antigüedad las haría pasar por vivas. */}
-          {loadedAt !== null ? `leído ${ageLabel(tick.getTime() - loadedAt)}` : "leyendo…"}
+          {/* The figures are read when you open the view: with the engine closing
+              operations, keeping quiet about their antiquity would make them appear alive. */}
+          {loadedAt !== null ? `read ${ageLabel(tick.getTime() - loadedAt)}` : "reading…"}
         </span>
         <button
           type="button"
@@ -624,8 +624,8 @@ export function StatsPage() {
         <p className="tone-warn small" data-impossible-durations>
           {stats.closed.impossible_durations === 1
             ? "1 historical operation closes before opening"
-            : `${stats.closed.impossible_durations} operaciones del histórico cierran before opening`}
-          : son fechas imposibles que se conservan tal cual. La duración media y el orden de la
+            : `${stats.closed.impossible_durations} historical trades close before opening`}
+          : these are impossible dates kept as-is. Average duration and the order of the
           curva las incluyen, ayes que no son fiables al pie de la letra.
         </p>
       ) : null}
@@ -633,7 +633,7 @@ export function StatsPage() {
       {validation ? (
         <section className="card" data-validation>
           <header className="card-header">
-            <h3>Veredicto de validación</h3>
+            <h3>Validation verdict</h3>
             <span
               className={
                 validation.verdict === "APROBADA"
@@ -647,11 +647,11 @@ export function StatsPage() {
             </span>
           </header>
           {validation.failed.length > 0 ? (
-            <p className="tone-bad small">Fallan: {validation.failed.join(", ")}</p>
+            <p className="tone-bad small">Fallan: {validation.failed.join(",")}</p>
           ) : null}
           {validation.not_measured.length > 0 ? (
             <p className="muted small">
-              No medibles en esta execution: {validation.not_measured.join(", ")}
+              No medibles en esta execution: {validation.not_measured.join(",")}
             </p>
           ) : null}
           <ul className="gate-list">
@@ -677,7 +677,7 @@ export function StatsPage() {
             />
           ) : (
             <p className="empty">
-              {error ? "No se pudieron cargar las estadísticas." : "Cargando…"}
+              {error ? "Statistics could not be loaded." : "Cargando…"}
             </p>
           )}
         </section>
@@ -691,7 +691,7 @@ export function StatsPage() {
           {stats ? (
             <>
               <header className="card-header">
-                <h3>Curva de equidad</h3>
+                <h3>Equity curve</h3>
                 <span className="muted small">
                   {stats.equity.length} cierres auditados
                   {marks.length > 0 ? ` · ${marks.length} intraday marks (discontinua)` : ""}
@@ -708,12 +708,12 @@ export function StatsPage() {
                 </span>
               </header>
               <Underwater points={stats.equity} baseline={initialCapital} />
-              <h3>Por día</h3>
+              <h3>per day</h3>
               <BreakdownTable rows={stats.by_day ?? {}} />
             </>
           ) : (
             <p className="empty">
-              {error ? "No se pudieron cargar las estadísticas." : "Cargando…"}
+              {error ? "Statistics could not be loaded." : "Cargando…"}
             </p>
           )}
         </section>
@@ -725,7 +725,7 @@ export function StatsPage() {
             <BreakdownTable rows={stats.by_side ?? {}} />
           ) : (
             <p className="empty">
-              {error ? "No se pudieron cargar las estadísticas." : "Cargando…"}
+              {error ? "Statistics could not be loaded." : "Cargando…"}
             </p>
           )}
         </section>
@@ -736,12 +736,12 @@ export function StatsPage() {
           {stats ? (
             <>
               <BreakdownTable rows={stats.by_hour ?? {}} />
-              <h3>Por día de la semana</h3>
+              <h3>By day of the week</h3>
               <BreakdownTable rows={stats.by_weekday ?? {}} />
             </>
           ) : (
             <p className="empty">
-              {error ? "No se pudieron cargar las estadísticas." : "Cargando…"}
+              {error ? "Statistics could not be loaded." : "Cargando…"}
             </p>
           )}
         </section>
@@ -753,7 +753,7 @@ export function StatsPage() {
             <BreakdownTable rows={stats.by_month ?? {}} />
           ) : (
             <p className="empty">
-              {error ? "No se pudieron cargar las estadísticas." : "Cargando…"}
+              {error ? "Statistics could not be loaded." : "Cargando…"}
             </p>
           )}
         </section>

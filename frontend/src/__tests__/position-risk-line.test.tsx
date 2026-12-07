@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { PositionRiskLine } from "../components/PositionRiskLine";
 
 describe("PositionRiskLine", () => {
-  it("muestra el risk real, el configurado y la comparación", () => {
+  it("shows the real risk, the configured risk and the comparison", () => {
     render(
       <PositionRiskLine
         openRisk={2.4071}
@@ -20,7 +20,7 @@ describe("PositionRiskLine", () => {
     expect(line).toHaveClass("tone-warn");
   });
 
-  it("no pinta nada cuando no hay risk que mostrar", () => {
+  it("it doesn't matter when there is no risk to show", () => {
     const { container } = render(
       <PositionRiskLine openRisk={null} equity={24315.43} configuredPct={1} />,
     );

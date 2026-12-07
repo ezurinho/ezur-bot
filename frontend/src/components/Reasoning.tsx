@@ -16,7 +16,7 @@ const STATUS_WORD: Record<StepStatus, string> = {
   idle: "no data",
 };
 
-/** El badge base ya trae borde, fondo y tipografía; solo se le pone el tono. */
+/** The base badge already has a border, background and typography; It just sets the tone. */
 const TONE_BADGE: Record<ReasoningModel["tone"], string> = {
   good: "badge tone-good",
   warn: "badge tone-warn",
@@ -25,16 +25,16 @@ const TONE_BADGE: Record<ReasoningModel["tone"], string> = {
 };
 
 /**
- * La tarjeta de razonamiento: la decision, el porqué y lo que no se hizo.
+ * The reasoning card: the decision, why and what was not done.
  *
- * Es el patrón que usan los agentes que publican su traza —decision, puerta de
- * risk con PASS/FAIL, veto explícito— con una diferencia deliberada: aquí no
- * hay ninguna frase generada. Cada line se puede rastrear hasta un campo del
- * snapshot, y por eso el sello dice «determinista» en vez de fingir un modelo.
+ * It is the pattern used by the agents who publish their trace - decision, gate
+ * risk with PASS/FAIL, explicit veto—with a deliberate difference: not here
+ * there are no phrases generated. Each line can be traced to a field in the
+ * snapshot, and that is why the label says "deterministic" instead of pretending a model.
  *
- * El texto del bloqueo vive aquí y no en el aviso de arriba: dos frases iguales
- * seguidas se leen como un fallo. El aviso se queda con lo que solo él sabe
- * —cuándo fue el último rechazo y qué desbloquea— y esta tarjeta con el motivo.
+ * The block text lives here and not in the notice above: two identical sentences
+ * followed are read as a failure. The notice stays with what only he knows
+ *—when was the last rejection and what does it unlock—and this card with the reason.
  */
 export function Reasoning({ snapshot }: { snapshot: SnapshotData }) {
   const { tone, headline, verdict, conviction, steps, veto } = buildReasoning(snapshot);
@@ -60,7 +60,7 @@ export function Reasoning({ snapshot }: { snapshot: SnapshotData }) {
 
       {conviction ? (
         <div className="conviction" data-conviction={conviction.label}>
-          <span className="hud-label">convicción de la cue</span>
+          <span className="hud-label">conviction of the cue</span>
           <span className="conviction-track" aria-hidden="true">
             <span
               className="conviction-fill"

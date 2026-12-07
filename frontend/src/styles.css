@@ -68,7 +68,7 @@ body,
 }
 
 /* Sloplint 34: clip does not create a scroll container, so the page continues
-   scrolleando en vertical y los popovers de 100vw no abren barra horizontal. */
+   scrolling vertically and the 100vw popovers do not open a horizontal bar. */
 html,
 body {
   overflow-x: clip;
@@ -177,7 +177,7 @@ a {
   height: 1px;
   background: linear-gradient(90deg, var(--line), transparent);
   /* The decorative line comes before the action: if it comes after, it covers the
-     espacio libre y el botón de la derecha nunca llega al borde. */
+     free space and the button on the right never reaches the edge. */
   order: 1;
 }
 
@@ -293,7 +293,7 @@ a {
   place-items: center;
   border-radius: 10px;
   /* The plate is drawn by the SVG itself: here, only the color is decided
-     recortan las barras (el del fondo), para que la E se lea como un hueco. */
+     They cut out the bars (the one in the background), so that the E is read as a gap. */
   --logo-cut: var(--optical-cut);
   box-shadow: 0 0 24px -10px color-mix(in srgb, var(--accent) 70%, transparent);
 }
@@ -2187,8 +2187,8 @@ label {
 /* ------------------------------------------------------------- responsive --- */
 
 /* The HUD does not fit entirely below ~1400 px: redundant elements are removed in
-   este orden —price, session, calidad, reloj— y se conservan estado, dinero,
-   modo, conexión, paleta y tema, que es lo que no está en otra vista. */
+   this order—price, session, quality, clock—and state, money,
+   mode, connection, palette and theme, which is what is not in another view. */
 @media (max-width: 1440px) {
   .price-flash {
     display: none;
@@ -2277,13 +2277,13 @@ label {
 }
 
 
-/* ==========================================================================
-   Modo fácil / Pro
+/* ========================================================================
+   Easy/Pro mode
    --------------------------------------------------------------------------
-   Un mismo motor, dos densidades. «Fácil» responde tres preguntas — qué hace,
-   cuánto dinero hay, qué pasó — y esconde el resto. «Pro» es la terminal
-   completa. El interruptor vive en el HUD y se recuerda en localStorage.
-   ========================================================================== */
+   The same engine, two densities. “Easy” answers three questions — what does it do,
+   how much money is there, what happened — and hides the rest. "Pro" is the terminal
+   complete. The switch lives in the HUD and is remembered in localStorage.
+   ======================================================================== */
 
 .mode-switch {
   display: inline-flex;
@@ -2638,8 +2638,8 @@ label {
   gap: 22px;
 }
 
-/* El `label` global es mono en mayúsculas: correcto para un formulario técnico,
-   ilegible para alguien que está aprendiendo. Aquí se deshace. */
+/* The global `label` is uppercase mono: correct for a technical form,
+   illegible for someone who is learning. Here it falls apart. */
 .simple-field {
   display: grid;
   gap: 8px;
@@ -2721,7 +2721,7 @@ label {
   line-height: 1.8;
 }
 
-/* En fácil, la barra lateral respira y el título cambia de tono. */
+/* On easy, the sidebar breathes and the title changes tone. */
 .mode-simple .sidebar-title {
   color: #3ddc84aa;
 }
@@ -2756,12 +2756,12 @@ label {
 }
 
 
-/* ==========================================================================
-   Temas
+/* ========================================================================
+   Topics
    --------------------------------------------------------------------------
-   No son hojas de estilo distintas: son el mismo juego de tokens con otro
-   ánimo. Todo lo que brilla, bordea o escribe pasa por estas variables.
-   ========================================================================== */
+   They are not different style sheets: they are the same set of tokens with another
+   Cheer up. Everything that shines, borders or writes goes through these variables.
+   ======================================================================== */
 
 [data-theme="wraith"] {
   color-scheme: dark;
@@ -2927,7 +2927,7 @@ label {
   --glow-bad: 0 0 0 1px #d92d3f26, 0 0 20px -8px #d92d3f55;
 }
 
-/* Acento del operador: se aplica como variable online; aquí sólo el selector. */
+/* Operator accent: applied as an online variable; here only the selector. */
 .theme-accent {
   border-top: 1px solid var(--line-soft);
   margin-top: 6px;
@@ -3003,7 +3003,7 @@ label {
   white-space: nowrap;
 }
 
-/* Los medidores y las lines usan variables: cambiar de tema los recolorea. */
+/* Meters and lines use variables: changing the theme recolors them. */
 .gauge-arc {
   animation: gauge-fill 720ms cubic-bezier(0.22, 0.8, 0.24, 1) both;
 }
@@ -3128,15 +3128,15 @@ label {
 
 /* ---- carril lateral deslizante ------------------------------------------- */
 
-/* Sticky ya crea bloque contenedor para el carril: no se toca `position` o el
-   `top` de la barra fija desplazaría toda la columna. */
+/* Sticky already creates a container block for the rail: you don't touch `position` or the
+   `top` of the fixed bar would scroll the entire column. */
 .nav-rail {
   position: absolute;
   left: 6px;
   top: 0;
   width: 2px;
   height: 38px;
-  margin-top: 40px; /* padding 16 + título 22 + hueco 2 */
+  margin-top: 40px; /* padding 16 + title 22 + gap 2 */
   border-radius: 2px;
   background: linear-gradient(180deg, var(--accent), transparent);
   box-shadow: 0 0 10px var(--accent);
@@ -3176,7 +3176,7 @@ label {
   opacity: 1;
 }
 
-/* ---- interruptor de modo con pastilla que viaja -------------------------- */
+/* ---- mode switch with traveling pickup -------------------------- */
 
 .mode-switch {
   position: relative;
@@ -3649,7 +3649,7 @@ label {
   color: var(--text);
 }
 
-/* ---- rango de la operación ---------------------------------------------- */
+/* ---- operation range ---------------------------------------------- */
 
 .trade-range {
   display: grid;
@@ -3693,8 +3693,8 @@ label {
   border-radius: 0 999px 999px 0;
 }
 
-/* En un corto el stop queda a la derecha y el objetivo a la izquierda: las
-   puntas redondeadas de cada zona siguen ese eje. */
+/* In a short, the stop is to the right and the target is to the left: the
+   Rounded tips of each zone follow that axis. */
 .trade-range[data-side="short"] .trade-range-loss {
   border-radius: 0 999px 999px 0;
 }
@@ -3772,9 +3772,9 @@ label {
   color: var(--text-dim);
 }
 
-/* ---- explicaciones al pasar el ratón ------------------------------------- */
+/* ---- mouseover explanations ------------------------------------- */
 
-/* Texto para lectores de pantalla: invisible, pero no display:none. */
+/* Text for screen readers: invisible, but not display:none. */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -3849,7 +3849,7 @@ label {
   transform: translate(-50%, 0);
 }
 
-/* ---- tonos de los medidores (siguen al tema) ----------------------------- */
+/* ---- meter tones (follow the topic) ----------------------------- */
 
 .gauge-arc {
   transition: stroke 220ms ease;
@@ -3948,7 +3948,7 @@ label {
   font-weight: 400;
 }
 
-/* El botón de refrescar cierra la line a la derecha sin separarse del título. */
+/* The refresh button closes the line to the right without separating from the title. */
 .page-title-action {
   margin-left: auto;
   align-self: center;
@@ -3970,13 +3970,13 @@ label {
   }
 }
 
-/* ==========================================================================
-   Laboratorio
+/* ========================================================================
+   Laboratory
    --------------------------------------------------------------------------
-   Probar y comparar sin tocar la session viva. La pantalla tiene que dejar
-   claro en todo momento contra qué dataset se corre y qué puerta falló: un
-   veredicto sin motivo es una opinión.
-   ========================================================================== */
+   Test and compare without touching the live session. The screen has to stop
+   clear at all times which dataset is run against and which door failed: a
+   verdict without reason is an opinion.
+   ======================================================================== */
 
 .lab-page {
   max-width: 1180px;
@@ -4287,11 +4287,11 @@ label {
   }
 }
 
-/* ==========================================================================
-   Graphics dinámicos y ayuda de primer uso
-   ========================================================================== */
+/* ========================================================================
+   Dynamic graphics and first-time help
+   ======================================================================== */
 
-/* ---- barra del gráfico --------------------------------------------------- */
+/* ---- bar graph --------------------------------------------------- */
 
 .chart-toolbar {
   display: flex;
@@ -4388,7 +4388,7 @@ label {
   font-weight: 400;
 }
 
-/* ---- pulso de mercado ---------------------------------------------------- */
+/* ---- market pulse ---------------------------------------------------- */
 
 .market-pulse {
   position: relative;
@@ -4455,8 +4455,8 @@ label {
 
 .simple-pulse {
   margin-bottom: 14px;
-  /* La tarjeta del gráfico no necesita un borde inferior: al cruzar el corte
-     del gráfico se leía como una line suelta en mitad de la pantalla. */
+  /* The graphic card does not need a bottom border: when crossing the cut
+     The graph read as a loose line in the middle of the screen. */
   border-bottom-color: transparent;
 }
 
@@ -4525,7 +4525,7 @@ label {
     transition: none !important;
   }
 
-  /* Sin animación, pero nunca sin contenido: trazo y arco completos. */
+  /* Without animation, but never without content: complete stroke and arc. */
   .sparkline .line {
     stroke-dashoffset: 0 !important;
   }
@@ -4547,7 +4547,7 @@ label {
   }
 }
 
-/* ---- concentración del resultado ---------------------------------------- */
+/* ---- concentration of the result ---------------------------------------- */
 
 .concentration-track {
   height: 8px;
@@ -4571,7 +4571,7 @@ label {
   }
 }
 
-/* ---- frescura de los data ---------------------------------------------- */
+/* ---- data freshness ---------------------------------------------- */
 
 .live-chip.live-lag {
   color: var(--warn);
@@ -4589,14 +4589,14 @@ label {
   box-shadow: 0 0 8px var(--warn);
 }
 
-/* `.led-live` se usaba en el aviso «Puede operar» sin regla propia: el punto
-   salía gris donde el texto prometía luz verde. */
+/* `.led-live` was used in the notice “Can operate” without its own rule: the point
+   It came out gray where the text promised green light. */
 .led-live {
   background: var(--good);
   box-shadow: 0 0 8px var(--good);
 }
 
-/* Retención normal (posición abierta, orden en camino): informativa, no alarma. */
+/* Normal hold (open position, order en route): informative, not alarm. */
 .led-hold {
   background: var(--accent-2);
   box-shadow: 0 0 8px color-mix(in srgb, var(--accent-2) 60%, transparent);
@@ -4608,7 +4608,7 @@ label {
   box-shadow: none;
 }
 
-/* ---- por qué no opera ---------------------------------------------------- */
+/* ---- why it doesn't work ---------------------------------------------------- */
 
 .why-strip {
   display: flex;
@@ -4660,7 +4660,7 @@ label {
   margin-top: 2px;
 }
 
-/* ---- barra de la consola ------------------------------------------------- */
+/* ---- console bar ------------------------------------------------- */
 
 .console-bar {
   display: flex;
@@ -4697,10 +4697,10 @@ label {
   color: var(--warn);
 }
 
-/* --- razonamiento -------------------------------------------------------
-   La decision primero, el porqué después y, explícito, lo que el motor no
-   hizo. Los pasos usan una rejilla fija para que el ojo compare estado con
-   estado sin leer la frase entera. */
+/* --- reasoning -------------------------------------------------------
+   The decision first, the why later and, explicitly, what the engine does not
+   did. The steps use a fixed grid for the eye to compare state with
+   been without reading the entire sentence. */
 .reasoning {
   display: grid;
   gap: 14px;
@@ -4842,7 +4842,7 @@ label {
   }
 }
 
-/* Chip de versión: solo se enciende con el acento cuando hay actualización. */
+/* Version chip: only lights up with accent when there is update. */
 .badge-update {
   color: var(--accent);
   border-color: var(--accent);
@@ -4891,7 +4891,7 @@ label {
   }
 }
 
-/* ---- hero: filo de luz que recorre el borde ------------------------------ */
+/* ---- hero: edge of light that runs along the edge ------------------------------ */
 
 @property --sheen {
   syntax: "<angle>";
@@ -4955,7 +4955,7 @@ label {
   }
 }
 
-/* ---- entrada escalonada -------------------------------------------------- */
+/* ---- staggered input -------------------------------------------------- */
 
 .simple .simple-hero,
 .simple .simple-cards .simple-card,
@@ -4995,10 +4995,10 @@ label {
   }
 }
 
-/* ---- tarjetas: brillo al pasar el cursor -------------------------------- */
+/* ---- cards: hover brightness -------------------------------- */
 
 .simple-card {
-  position: relative;
+  position:relative;
   overflow: hidden;
   transition:
     transform 260ms ease,
@@ -5042,7 +5042,7 @@ label {
   box-shadow: 0 0 10px #ff5c6c66;
 }
 
-/* ---- price en vivo ------------------------------------------------------ */
+/* ---- live price ------------------------------------------------------ */
 
 .live-price {
   font-family: var(--font-mono);
@@ -5065,9 +5065,9 @@ label {
 }
 
 /*
- * Con "reducir movimiento" activo la sala sigue viva, pero sin desplazar
- * nada: la luz respira en opacidad y el borde recorre el hero muy despacio.
- * Las entradas pasan de deslizar a fundirse.
+ * With "reduce motion" active the room is still alive, but without moving
+ * nothing: the light breathes in opacity and the edge runs through the hero very slowly.
+ * Entries go from swiping to melting.
  */
 @media (prefers-reduced-motion: reduce) {
   .ambient {
@@ -5113,7 +5113,7 @@ label {
   }
 }
 
-/* ---- aurora del panel simple --------------------------------------------- */
+/* ---- single panel aurora --------------------------------------------- */
 
 /*
  * A soft second light behind the beginner page, tinted by the day's mood.
@@ -5154,7 +5154,7 @@ label {
   }
 }
 
-/* ---- sparkline: se dibuja al aparecer ----------------------------------- */
+/* ---- sparkline: drawn when appearing ----------------------------------- */
 
 .sparkline .line {
   animation: spark-draw 900ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
@@ -5180,14 +5180,14 @@ label {
   }
 }
 
-/* ==========================================================================
-   Wraith 2.0 — capa de acabado
+/* ========================================================================
+   Wraith 2.0 — finishing coat
    --------------------------------------------------------------------------
-   La estructura ya estaba: aquí se afina la luz, la jerarquía y los detalles
-   de la cabina. Todo sale de tokens para que los demás temas sigan vivos.
-   ========================================================================== */
+   The structure was already there: here the light, the hierarchy and the details are refined
+   of the cabin. Everything comes out of tokens so that the other themes remain alive.
+   ======================================================================== */
 
-/* Viñeta y haz diagonal: separan el panel del fondo sin ensuciar la lectura. */
+/* Vignette and diagonal beam: separate the panel from the background without dirtying the reading. */
 [data-theme="wraith"] body::after {
   content: "";
   position: fixed;
@@ -5344,7 +5344,7 @@ label {
   opacity: 0.5;
 }
 
-/* ---- títulos y controles ------------------------------------------------- */
+/* ---- titles and controls ------------------------------------------------- */
 
 .page-title {
   padding-bottom: 2px;
@@ -5367,7 +5367,7 @@ label {
   backdrop-filter: blur(10px);
 }
 
-/* ---- historia: una sola barra de filtros, no dos filas sueltas ----------- */
+/* ---- story: a single filter bar, not two single rows ----------- */
 
 .history-controls {
   display: flex;
@@ -5759,7 +5759,7 @@ label {
   border-radius: 18px;
 }
 
-/* ---- paneles, tablas y gráfico ------------------------------------------ */
+/* ---- panels, tables and graph ------------------------------------------ */
 
 .card-header h3 {
   display: flex;
@@ -5809,7 +5809,7 @@ label {
     inset 0 1px 0 #ffffff0c;
 }
 
-/* La rejilla del gráfico no debe competir con la line de price. */
+/* The chart grid should not compete with the price line. */
 .chart-card::after {
   opacity: 0.38;
 }
@@ -5851,8 +5851,8 @@ label {
   }
 }
 
-/* En pantallas de portátil la cabina no se parte en dos filas: se retiran
-   accesos secundarios antes que romper la altura fija del rail. */
+/* On laptop screens the cabin is not divided into two rows: they are removed
+   secondary accesses rather than breaking the fixed height of the rail. */
 @media (max-width: 1200px) {
   .palette-trigger,
   .top-bar [data-version],
@@ -5860,7 +5860,7 @@ label {
     display: none;
   }
 
-  /* La altura del rail es fija: la cabecera nunca se parte en dos filas. */
+  /* The height of the rail is fixed: the header is never divided into two rows. */
   .top-bar {
     flex-wrap: nowrap;
   }
@@ -5911,20 +5911,20 @@ label {
 }
 
 /* ============================================================================
-   Capa de terminal — plana y densa
+   Terminal layer — flat and dense
    ----------------------------------------------------------------------------
-   El sistema original era un HUD de cristal: lavados radiales, rejilla de
-   fondo, bordes luminosos animados, orbe decorativo y titular de marketing
-   dentro de un panel. Eso no es un terminal, es una landing con data: el
-   mismo repertorio que produce cualquier interfaz generada —cian sobre negro,
-   blur, glow, 01/02/03—. Esta capa lo aplana sin tocar la estructura: un solo
-   acento para lo interactivo, verde y rojo sólo para el resultado, hairlines de
-   1 px, radios de 2 px y cero sombras. Todo lo que decora sin informar se
-   apaga; lo que informa se queda y se lee antes.
-   ========================================================================== */
+   The original system was a glass HUD: radial washes,
+   background, animated luminous borders, decorative orb and marketing headline
+   within a panel. That is not a terminal, it is a landing with data: the
+   same repertoire that produces any generated interface—cyan on black,
+   blur, glow, 02/01/03—. This layer flattens it without touching the structure: a single
+   accent for the interactive, green and red only for the result, hairlines of
+   1 px, 2 px radii and zero shadows. Everything that decorates without informing is
+   turn off; what it informs stays and is read sooner.
+   ======================================================================== */
 
 :root {
-  /* Sólo geometría y efectos: el color es de cada tema, no de esta capa. */
+  /* Only geometry and effects: the color is for each theme, not for this layer. */
   --glow-accent: none;
   --glow-bad: none;
   --glow-1: transparent;
@@ -5942,10 +5942,10 @@ label {
 }
 
 /*
- * Grafito neutro para el tema por defecto; los demás conservan su paleta. Sin
- * esta acotación, `:root` (misma especificidad, más tarde) pisaría los bloques
- * `[data-theme]` y el selector de temas seguiría enseñando muestras que ya no
- * aplica.
+ * Neutral graphite for the default theme; the others keep their palette. Without
+ * this dimension, `:root` (same specificity, later) would step on the blocks
+ * `[data-theme]` and the theme selector would continue to show samples that no longer
+ *applies.
  */
 :root:is([data-theme="wraith"], :not([data-theme])) {
   --bg: #0f1113;
@@ -5962,7 +5962,7 @@ label {
   --text-dim: #a3adb8;
   --muted: #79838e;
 
-  /* Un acento apagado para lo interactivo; el color fuerte queda para el P&L. */
+  /* A muted accent for the interactive; the strong color is left for the P&L. */
   --accent: #7ea6d9;
   --accent-2: #7ea6d9;
   --violet: #7ea6d9;
@@ -5977,7 +5977,7 @@ label {
   --surface-5: #14171a;
 }
 
-/* Nada de lavados, rejillas ni luz ambiental: el fondo es el fondo. */
+/* No washes, grids or ambient lighting: the background is the background. */
 body {
   background: var(--bg);
   font-size: 13px;
@@ -5996,7 +5996,7 @@ body::before,
   --mood-b: transparent;
 }
 
-/* El titular de la vista es una etiqueta, no un hero de landing. */
+/* The view holder is a label, not a landing hero. */
 .page > h2 {
   font-size: 1rem;
   font-weight: 600;
@@ -6016,7 +6016,7 @@ body::before,
   animation: none;
 }
 
-/* Barra superior sólida; el borde inferior ya dice dónde acaba. */
+/* Solid top bar; The lower edge already tells where it ends. */
 .top-bar {
   background: var(--bg);
   border-bottom: 1px solid var(--line);
@@ -6041,7 +6041,7 @@ body::before,
   font-size: 0.68rem;
 }
 
-/* Un panel es un rectángulo con un hairline: ni cristal ni sombra. */
+/* A panel is a rectangle with a hairline: neither glass nor shadow. */
 .card,
 .simple-card,
 .kpi,
@@ -6077,7 +6077,7 @@ body::before,
   transform: none;
 }
 
-/* Los índices 01/02/03 numeraban tarjetas: jerarquía fingida. */
+/* The indexes 02/01/03 numbered cards: fake hierarchy. */
 .simple-card-index,
 .kpi-index {
   display: none;
@@ -6091,7 +6091,7 @@ h3 {
   color: var(--muted);
 }
 
-/* El panel de estado del modo essential: frase, cifra y acciones, sin orbe. */
+/* The essential mode status panel: phrase, figure and actions, without orb. */
 .simple-hero {
   min-height: 0;
   padding: 16px 18px;
@@ -6135,7 +6135,7 @@ h3 {
   backdrop-filter: none;
 }
 
-/* Botones y pastillas: rectángulo, borde, sin degradado ni resplandor. */
+/* Buttons and pads: rectangle, border, no gradient or glare. */
 .btn,
 .badge,
 .fresh-chip,
@@ -6185,7 +6185,7 @@ h3 {
   border-radius: 1px;
 }
 
-/* Cifras: monoespaciadas y tabulares, que es como se comparan dos filas. */
+/* Figures: monospaced and tabular, which is how two rows are compared. */
 .hud-value,
 .hud-price,
 .kpi-value,
@@ -6206,7 +6206,7 @@ td .num,
   font-size: 0.95rem;
 }
 
-/* Verde y rojo sólo donde hay resultado, y sin brillo. */
+/* Green and red only where there is a result, and without brightness. */
 .tone-good,
 .hud-value.tone-good {
   color: var(--good);
@@ -6217,14 +6217,14 @@ td .num,
   color: var(--bad);
 }
 
-/* Los avisos flotantes tapan data: borde y fondo sólidos, sin sombra. */
+/* Floating ads cover data: solid border and background, no shadow. */
 .toast {
   background: var(--panel-2);
   border: 1px solid var(--line);
   box-shadow: none;
 }
 
-/* Sin animaciones de ambiente; el movimiento se reserva a los data. */
+/* No ambient animations; movement is reserved for data. */
 @media (prefers-reduced-motion: no-preference) {
   .simple-led,
   .led {
@@ -6232,7 +6232,7 @@ td .num,
   }
 }
 
-/* Restos del HUD: lavado de página, activo del menú con degradado y halo. */
+/* Remnants of the HUD: page wash, menu active with gradient and halo. */
 .page::before,
 .page::after,
 .page.simple::before,
@@ -6251,7 +6251,7 @@ td .num,
   filter: none;
 }
 
-/* Tablas: filas de 28 px y fechas/cifras en mono, que es donde se compara. */
+/* Tables: 28 px rows and dates/figures in mono, which is where it is compared. */
 .dynamic-table {
   font-size: 12.5px;
 }
@@ -6276,7 +6276,7 @@ td .num,
   font-size: 0.78rem;
 }
 
-/* Las pestañas de filtro eran píldoras de 999 px: rectángulo, como el resto. */
+/* The filter tabs were 999px pills: rectangle, like the rest. */
 .range-tabs .btn,
 .segmented .btn,
 .btn.active,
@@ -6289,7 +6289,7 @@ td .num,
   border-radius: var(--radius);
 }
 
-/* Nada de píldoras sueltas ni cajas dentro de cajas: filas con hairline. */
+/* No loose pills or boxes within boxes: rows with hairlines. */
 [class*="chip"],
 [class*="pill"],
 .badge {

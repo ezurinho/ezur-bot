@@ -30,9 +30,9 @@ type Region = {
 };
 
 /**
- * Coordenadas sobre la lámina lateral (viewBox 50 130 1100 950).
- * La lámina es `public/brain-lateral.svg`: dibujo anatómico de dominio público
- * (Wikimedia Commons, CC0), recortado al encuadre del cerebro.
+ * Coordinates on the side sheet (viewBox 50 130 1100 950).
+ * The plate is `public/brain-lateral.svg`: public domain anatomical drawing
+ * (Wikimedia Commons, CC0), cropped to the brain frame.
  */
 const REGIONS: Region[] = [
   { key: "data", label: "data", role: "entrada", x: 380, y: 560, halo: 32 },
@@ -53,8 +53,8 @@ const EDGES = [
 ] as const;
 
 /**
- * Dendritas locales: no son pasos nuevos ni conexiones que el motor no haga.
- * Son textura de la region y llevan su mismo estado.
+ * Local dendrites: they are not new steps or connections that the motor does not make.
+ * They are texture of the region and carry the same state.
  */
 const SATELLITES = REGIONS.flatMap((region, regionIndex) =>
   Array.from({ length: 5 }, (_, index) => {
@@ -77,13 +77,13 @@ const SATELLITES = REGIONS.flatMap((region, regionIndex) =>
 );
 
 /**
- * La red de decision no es un modelo: es la traza determinista del motor,
- * dibujada sobre una lámina anatómica. Cada region sale de `buildReasoning` y
- * cada vía conecta pasos que realmente se evalúan en ese orden. El estado
- * también va escrito (✓/✗/!/·), no solo en color.
+ * The decision network is not a model: it is the deterministic trace of the engine,
+ * drawn on an anatomical sheet. Each region exits `buildReasoning` and
+ * each path connects steps that are actually evaluated in that order. The state
+ * It is also written (✓/✗/!/·), not only in color.
  *
- * El movimiento es una lectura del feed: las sinapsis solo existen con
- * `live=true`; con el mercado parado, el cerebro se queda quieto.
+ * Movement is a reading of the feed: synapses only exist with
+ * `live=true`; With the market stopped, the brain stays still.
  */
 export function DecisionNetwork({ reasoning, live = false }: { reasoning: Reasoning; live?: boolean }) {
   const uid = useId().replace(/:/g, "");
@@ -94,9 +94,9 @@ export function DecisionNetwork({ reasoning, live = false }: { reasoning: Reason
   const rootRef = useRef<HTMLElement>(null);
   const [active, setActive] = useState<string | null>(null);
 
-  // React no siempre emite focus/focusin sobre <g> SVG de forma sintética.
-  // Escuchamos el foco nativo en captura para que Tab y los lectores de
-  // pantalla actualicen la lectura y el anillo igual que el puntero.
+  // React doesn't always output focus/focusin over <g> SVG synthetically.
+  // We listen to the native focus on capture so that Tab and the readers of
+  // screen update the reading and the ring just like the pointer.
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -134,7 +134,7 @@ export function DecisionNetwork({ reasoning, live = false }: { reasoning: Reason
   );
   const summary = reasoning.steps
     .map((step) => `${step.label}: ${STATUS_LABEL[step.status]}`)
-    .join(". ");
+    .join(".");
 
   return (
     <figure
@@ -151,15 +151,15 @@ export function DecisionNetwork({ reasoning, live = false }: { reasoning: Reason
               <path d="M12 3.7c-1.9-1.8-5.1-1.2-6.3 1.2-.8 1.6-.4 3.4.7 4.6-1.6 1-2 3.2-.8 4.8.8 1 2.1 1.5 3.4 1.3v2.3c0 .8.7 1.5 1.5 1.5h4.1c.8 0 1.5-.7 1.5-1.5v-2.3c1.3.2 2.6-.3 3.4-1.3 1.2-1.6.8-3.8-.8-4.8 1.1-1.2 1.5-3 .7-4.6C17.1 2.5 13.9 1.9 12 3.7Z" />
               <path d="M12 4.1v12.7M8.3 8.5c1.1.2 2.1 1 2.6 2M15.7 8.5c-1.1.2-2.1 1-2.6 2M7.5 14.4c1.4-.2 2.7.4 3.5 1.5M16.5 14.4c-1.4-.2-2.7.4-3.5 1.5" />
             </svg>
-            córtex de decision
+            decision cortex
           </span>
-          <span className="brain-subtitle">seis regiones · traza determinista del motor</span>
+          <span className="brain-subtitle">six regions · deterministic engine trace</span>
         </div>
         <div className="brain-meta">
           <span className="brain-count">
-            {String(REGIONS.length).padStart(2, "0")} regiones · {String(EDGES.length).padStart(2, "0")} vías
+            {String(REGIONS.length).padStart(2, "0")} regions · {String(EDGES.length).padStart(2, "0")} paths
           </span>
-          <span className={`brain-live${live ? " is-live" : ""}`}>
+          <span className={`brain-live${live ? "is-live" : ""}`}>
             <span className="brain-live-dot" aria-hidden="true" />
             {live ? "feed vivo" : "feed quieto"}
           </span>
@@ -229,14 +229,14 @@ export function DecisionNetwork({ reasoning, live = false }: { reasoning: Reason
               return (
                 <g
                   key={`satellites-${region.key}`}
-                  className={`brain-satellites step-${status}${active ? (isActive ? " is-lit" : " is-dim") : ""}`}
+                  className={`brain-satellites step-${status}${active ? (isActive ? "is-lit" : "is-dim") : ""}`}
                   data-region={region.key}
                 >
                   {SATELLITES.filter((satellite) => satellite.region === region.key).map((satellite) => (
                     <g key={satellite.key}>
                       <path className="brain-dendrite" d={satellite.dendrite} />
                       <circle
-                        className={`brain-satellite${live ? " has-pulse" : ""}`}
+                        className={`brain-satellite${live ? "has-pulse" : ""}`}
                         cx={satellite.x}
                         cy={satellite.y}
                         r={satellite.r}
@@ -254,14 +254,14 @@ export function DecisionNetwork({ reasoning, live = false }: { reasoning: Reason
               return (
                 <g
                   key={`${edge.from}-${edge.to}`}
-                  className={`brain-edge edge-${status}${active ? (isActive ? " is-lit" : " is-dim") : ""}`}
+                  className={`brain-edge edge-${status}${active ? (isActive ? "is-lit" : "is-dim") : ""}`}
                 >
                   <path className="brain-edge-line" d={edge.d} />
                   {live
                     ? [0, 1].map((pulse) => (
                         <circle
                           key={`flow-${pulse}`}
-                          className={`brain-flow flow-${status}${pulse ? " is-trail" : ""}`}
+                          className={`brain-flow flow-${status}${pulse ? "is-trail" : ""}`}
                           r={pulse ? 1.3 : 2.6}
                         >
                           <animateMotion
@@ -287,7 +287,7 @@ export function DecisionNetwork({ reasoning, live = false }: { reasoning: Reason
             return (
               <g
                 key={`region-${region.key}`}
-                className={`brain-node step-${status}${isActive ? " is-active" : ""}${active && !isActive ? " is-dim" : ""}`}
+                className={`brain-node step-${status}${isActive ? "is-active" : ""}${active && !isActive ? "is-dim" : ""}`}
                 transform={`translate(${region.x} ${region.y})`}
                 data-node={region.key}
                 data-region={region.key}
@@ -296,7 +296,7 @@ export function DecisionNetwork({ reasoning, live = false }: { reasoning: Reason
                 aria-label={`${step?.label ?? region.label}: ${STATUS_LABEL[status]}. ${step?.detail ?? "no data"}`}
                 onPointerEnter={() => setActive(region.key)}
                 onPointerLeave={() => {
-                  // Si el nodo conserva el foco, el puntero no debe borrar la lectura.
+                  // If the node retains focus, the pointer should not clear the read.
                   if (document.activeElement?.closest?.("[data-node]")?.getAttribute("data-node") === region.key) {
                     return;
                   }
@@ -331,7 +331,7 @@ export function DecisionNetwork({ reasoning, live = false }: { reasoning: Reason
       </div>
 
       <div className="brain-foot">
-        <div className="brain-legend" aria-label="Resumen de la traza">
+        <div className="brain-legend" aria-label="Trace Summary">
           {STATUS_ORDER.map((status) => (
             <span key={status} className={`brain-legend-item legend-${status}`}>
               <i aria-hidden="true">{MARK[status]}</i>

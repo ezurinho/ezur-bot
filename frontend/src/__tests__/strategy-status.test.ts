@@ -4,9 +4,9 @@ import { buildStrategyStatus } from "../strategyStatus";
 import type { Phase, SnapshotData, StrategyBlock } from "../types";
 
 /**
- * La tarjeta lee `status` y `strategy`, y opcionalmente `promotion` y
- * `risk.edge` para el chip de validación. No lee session, feed, posición ni
- * orders: el fixture parcial lo deja explícito.
+ * The card reads `status` and `strategy`, and optionally `promotion` and
+ * `risk.edge` for the validation chip. Does not read session, feed, position or
+ * orders: the partial fixture makes it explicit.
  */
 function snap(
   strategy: Partial<StrategyBlock>,
@@ -42,14 +42,14 @@ function phase(
 }
 
 describe("buildStrategyStatus", () => {
-  it("pinta las fases de cada strategy, sin pasos fijos compartidos", () => {
+  it("paints the phases of each strategy, without shared fixed steps", () => {
     const reference = buildStrategyStatus(
       snap({
         name: "Referencia",
         phases: [
-          phase("warmup", "Calentamiento", "29/23 velas"),
+          phase("warmup", "Calentamiento", "29/23 candles"),
           phase("bias", "Sesgo", "short (59315.20 vs 59418.93)"),
-          phase("trigger", "Disparo", "sin cruce", "pending"),
+          phase("trigger", "Disparo", "without crossing", "pending"),
         ],
       }),
     );
@@ -58,17 +58,17 @@ describe("buildStrategyStatus", () => {
       snap({
         name: "Donchian",
         phases: [
-          phase("warmup", "Calentamiento", "80/55 velas"),
+          phase("warmup", "Calentamiento", "80/55 candles"),
           phase("range", "Rango de apertura", "59,000.00 – 59,500.00"),
-          phase("trigger", "Ruptura", "sin ruptura", "pending"),
+          phase("trigger", "Ruptura", "without break", "pending"),
         ],
       }),
     );
 
     expect(reference.steps.map((step) => [step.key, step.title, step.detail])).toEqual([
-      ["warmup", "Calentamiento", "29/23 velas"],
+      ["warmup", "Calentamiento", "29/23 candles"],
       ["bias", "Sesgo", "short (59315.20 vs 59418.93)"],
-      ["trigger", "Disparo", "sin cruce"],
+      ["trigger", "Disparo", "without crossing"],
     ]);
     expect(reference.steps.map((step) => step.tone)).toEqual(["done", "done", "waiting"]);
     expect(reference.badgeTone).toBe("neutral");
@@ -77,23 +77,23 @@ describe("buildStrategyStatus", () => {
     expect(reference.steps[0].history).toEqual([]);
 
     expect(donchian.steps.map((step) => [step.key, step.title, step.detail])).toEqual([
-      ["warmup", "Calentamiento", "80/55 velas"],
+      ["warmup", "Calentamiento", "80/55 candles"],
       ["range", "Rango de apertura", "59,000.00 – 59,500.00"],
-      ["trigger", "Ruptura", "sin ruptura"],
+      ["trigger", "Ruptura", "without break"],
     ]);
 
-    // El sesgo es de la referencia; el rango, de Donchian. Si la tarjeta
-    // volviera a buscar claves fijas, una de las dos listas perdería su fase.
+    // The bias is from the reference; the rank, from Donchian. If the card
+    // search for fixed keys again, one of the two lists would lose its phase.
     expect(donchian.steps.map((step) => step.key)).not.toContain("bias");
     expect(reference.steps.map((step) => step.key)).not.toContain("range");
 
-    // Una sola evaluación, la de la última fase; no se repite por fila.
+    // A single evaluation, that of the last phase; It is not repeated per row.
     expect(reference.evaluated).toBe("15:00 UTC");
     expect(reference.evaluatedIso).toBe("2026-11-28T15:00:00Z");
     expect(reference.validation).toBeNull();
   });
 
-  it("con una posición abierta el badge dice in position y no En espera", () => {
+  it("with an open position the badge says in position and not Waiting", () => {
     const result = buildStrategyStatus(
       snap({ state: "in_position", state_label: "In position", phases: [] }),
     );
@@ -102,28 +102,28 @@ describe("buildStrategyStatus", () => {
     expect(result.badgeTone).toBe("good");
   });
 
-  it("expone el faltante que publica la strategy, sin inventarlo", () => {
+  it("exposes the gap that the strategy publishes, without inventing it", () => {
     const result = buildStrategyStatus(
       snap({
         phases: [
-          phase("trigger", "Disparo", "sin cruce", "pending", {
-            missing: "cruce SMA9/SMA21",
+          phase("trigger", "Disparo", "without crossing", "pending", {
+            missing: "SMA9/SMA21 cross",
           }),
           phase("bias", "Sesgo", "flat", "done"),
         ],
       }),
     );
 
-    expect(result.steps[0].missing).toBe("cruce SMA9/SMA21");
+    expect(result.steps[0].missing).toBe("SMA9/SMA21 cross");
     expect(result.steps[1].missing).toBeNull();
   });
 
-  it("toma la hora de la fase más reciente", () => {
+  it("takes the time of the most recent phase", () => {
     const result = buildStrategyStatus(
       snap({
         phases: [
-          { ...phase("warmup", "Calentamiento", "29/23 velas"), ts: "2026-11-28T14:00:00Z" },
-          { ...phase("trigger", "Disparo", "sin cruce", "pending"), ts: "2026-11-28T15:30:00Z" },
+          { ...phase("warmup", "Calentamiento", "29/23 candles"), ts: "2026-11-28T14:00:00Z" },
+          { ...phase("trigger", "Disparo", "without crossing", "pending"), ts: "2026-11-28T15:30:00Z" },
         ],
       }),
     );
@@ -132,11 +132,11 @@ describe("buildStrategyStatus", () => {
     expect(result.evaluatedIso).toBe("2026-11-28T15:30:00Z");
   });
 
-  it("lee la edad y el historial del backend, sin calcularlos", () => {
+  it("reads age and history from backend, without calculating them", () => {
     const result = buildStrategyStatus(
       snap({
         phases: [
-          phase("trigger", "Disparo", "sin cruce", "pending", {
+          phase("trigger", "Disparo", "without crossing", "pending", {
             since: "2026-11-28T15:00:00Z",
             age_bars: 34,
             changes: 1,
@@ -158,12 +158,12 @@ describe("buildStrategyStatus", () => {
     ]);
   });
 
-  it("un rechazo se cuenta como aviso, no como un paso inventado", () => {
+  it("a rejection is counted as a warning, not a made-up step", () => {
     const result = buildStrategyStatus(
       snap({
         phases: [
-          phase("warmup", "Calentamiento", "29/23 velas"),
-          phase("trigger", "Ruptura", "sin ruptura", "pending"),
+          phase("warmup", "Calentamiento", "29/23 candles"),
+          phase("trigger", "Ruptura", "without break", "pending"),
         ],
         rejection: { code: "stop_too_wide", message: "stop de 3.2 ATR" },
       }),
@@ -171,14 +171,14 @@ describe("buildStrategyStatus", () => {
 
     expect(result.steps.map((step) => step.key)).toEqual(["warmup", "trigger"]);
     expect(result.notice).toBe(
-      "La strategy descartó una cue: The required stop is wider than the maximum allowed.",
+      "The strategy rejected a signal: The required stop is wider than the maximum allowed.",
     );
     expect(result.badgeTone).toBe("warn");
   });
 
-  it("el badge sigue las fases y el estado, no solo el motor", () => {
+  it("The badge follows the phases and status, not just the engine", () => {
     const failed = buildStrategyStatus(
-      snap({ phases: [phase("trigger", "Disparo", "sin entrada", "failed")] }),
+      snap({ phases: [phase("trigger", "Disparo", "no entry", "failed")] }),
     );
     expect(failed.badgeTone).toBe("warn");
 
@@ -188,20 +188,20 @@ describe("buildStrategyStatus", () => {
     expect(done.badgeTone).toBe("good");
 
     const paused = buildStrategyStatus(
-      snap({ phases: [phase("trigger", "Disparo", "sin entrada", "pending")] }, "paused"),
+      snap({ phases: [phase("trigger", "Disparo", "no entry", "pending")] }, "paused"),
     );
     expect(paused.badgeTone).toBe("warn");
 
     const error = buildStrategyStatus(
-      snap({ phases: [phase("trigger", "Disparo", "sin entrada", "pending")] }, "error"),
+      snap({ phases: [phase("trigger", "Disparo", "no entry", "pending")] }, "error"),
     );
     expect(error.badgeTone).toBe("bad");
   });
 
-  it("el chip de validación sale de promotion y edge, sin agregar pasos", () => {
+  it("the validation chip leaves promotion and edge, without adding steps", () => {
     const rejected = buildStrategyStatus(
       snap(
-        { phases: [phase("trigger", "Disparo", "sin cruce", "pending")] },
+        { phases: [phase("trigger", "Disparo", "without crossing", "pending")] },
         "running",
         { promotion: { required: true, passed: false, size_factor: 0.25 } },
       ),
@@ -216,7 +216,7 @@ describe("buildStrategyStatus", () => {
 
     const edge = buildStrategyStatus(
       snap(
-        { phases: [phase("trigger", "Disparo", "sin cruce", "pending")] },
+        { phases: [phase("trigger", "Disparo", "without crossing", "pending")] },
         "running",
         { risk: { edge: { passes: false } } },
       ),

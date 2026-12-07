@@ -1,12 +1,12 @@
 /* ============================================================================
-   Córtex de decision — anatomía del motor, no un adorno de IA.
-   La lámina lateral es un dibujo anatómico de dominio público; encima van las
-   seis regiones reales de buildReasoning y sus vías. Nada se inventa para
-   llenar el órgano: sin partículas decorativas, sin anillos orbitales.
-   ========================================================================== */
+   Decision cortex — motor anatomy, not an AI embellishment.
+   The lateral plate is an anatomical drawing in the public domain; Above are the
+   six real buildReasoning regions and their pathways. Nothing is invented for
+   fill the organ: no decorative particles, no orbital rings.
+   ======================================================================== */
 
-/* Tintes de identidad. El estado real sigue viviendo en el anillo, la marca y
-   el texto; estos colores solo distinguen la anatomía y su ficha. */
+/* Identity dyes. The real state lives on in the ring, the mark and
+   the text; These colors only distinguish the anatomy and its file. */
 :root {
   --region-data: #8fb6d8;
   --region-session: #83c8bd;
@@ -57,7 +57,7 @@
   mask-image: radial-gradient(ellipse 78% 74% at 50% 43%, #000 8%, transparent 77%);
 }
 
-/* Un filete espectral, no un borde de neón: ata la paleta de las seis regiones. */
+/* A spectral fillet, not a neon border: ties together the palette of the six regions. */
 .trading-brain::after {
   content: "";
   position: absolute;
@@ -178,7 +178,7 @@
   animation: brain-live-pulse 2.8s ease-in-out infinite;
 }
 
-/* --------------------------------------------------------------- anatomía */
+/* --------------------------------------------------------------- anatomy */
 
 .brain-stage {
   position: relative;
@@ -228,8 +228,8 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* La lámina se usa como máscara alfa: la tinta es exactamente el acento del
-   tema, no una imagen blanca pegada encima. */
+/* The foil is used as an alpha mask: the ink is exactly the accent of the
+   theme, not a white image pasted on top. */
 .brain-linework {
   opacity: 0.56;
   pointer-events: none;
@@ -321,7 +321,7 @@
   opacity: 0.44;
 }
 
-/* ---------------------------------------------------------------- vías */
+/* ---------------------------------------------------------------- ways */
 
 .brain-edge-line {
   fill: none;
@@ -651,7 +651,7 @@
   z-index: 1;
 }
 
-/* Lomo de seis tintes: la ficha se reconoce como parte del mismo sistema. */
+/* Six-dye spine: the token is recognized as part of the same system. */
 .strategy-panel::before {
   content: "";
   display: block;
@@ -674,7 +674,7 @@
   opacity: 0.58;
 }
 
-/* El mismo filete espectral del córtex, aplicado a la ficha de la regla. */
+/* The same spectral fillet of the cortex, applied to the ruler card. */
 .strategy-panel::after {
   content: "";
   position: absolute;
@@ -729,7 +729,7 @@
   background: color-mix(in srgb, var(--region-strategy) 8%, transparent);
 }
 
-/* La fase conserva su color y su marca de estado; el remate es identidad. */
+/* The phase retains its color and status marking; The finishing touch is identity. */
 .strategy-panel .phase {
   flex: 1 1 150px;
   background-image: linear-gradient(
@@ -949,10 +949,10 @@
 
 /* ------------------------------------------------- cabina de decision */
 
-/* La tira reemplaza la lista del razonamiento: seis estaciones sobre una
-   misma line, con el tinte de su region como identidad y el estado real en
-   la marca y la palabra. El detalle se abre debajo, sin sacar al operador de
-   la cabina. */
+/* The strip replaces the list of reasoning: six stations on one
+   same line, with the tint of their region as identity and the real state in
+   the brand and the word. The detail opens below, without removing the operator from
+   the cabin. */
 .decision-cockpit {
   --trace-tone: var(--line);
   display: grid;
@@ -982,7 +982,7 @@
   z-index: 1;
 }
 
-/* Un solo filete de seis tintes, como en el córtex y la ficha de strategy. */
+/* A single fillet of six dyes, as in the cortex and the strategy sheet. */
 .decision-cockpit::after {
   content: "";
   position: absolute;
@@ -1199,7 +1199,7 @@
     background-color 140ms ease;
 }
 
-/* El tinte es identidad; la marca y la palabra siguen siendo el estado. */
+/* The dye is identity; the brand and the word remain the state. */
 .trace-step::before {
   content: "";
   position: absolute;
@@ -1434,8 +1434,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* La sinapsis es el dato en movimiento; se queda, pero todo lo decorativo
-     alrededor se apaga. */
+  /* The synapse is the data in motion; stays, but everything decorative
+     around it goes out. */
   .trace-step,
   .trace-conviction-fill {
     transition: none;

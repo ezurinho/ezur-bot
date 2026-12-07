@@ -320,7 +320,7 @@ export function limitEntries(
  */
 const SESSION_PHASE: Record<string, string> = {
   pre: "before opening.",
-  open: "abierta",
+  open: "open",
   close: "cerrando",
   closed: "cerrada",
 };

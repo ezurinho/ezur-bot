@@ -15,13 +15,13 @@ export function OperationsPage() {
   const openRisk = snapshot.risk.open_risk;
   const marginLeft =
     typeof lossLimit === "number" ? Math.max(0, snapshot.risk.daily_pnl + lossLimit) : null;
-  // El margen de arriba cuenta lo ya cerrado. Si la abierta salta el stop, el
-  // motor suma esa pérdida hoy mismo: callarlo anunciaría un colchón que el
-  // siguiente cierre se come de golpe.
+  // The margin above tells what has already been closed. If the open one jumps the stop, the
+  // engine adds that loss today: keeping it quiet would announce a cushion that the
+  // next closure is eaten at once.
   const marginAfterStop =
     marginLeft !== null && typeof openRisk === "number" ? marginLeft - openRisk : null;
 
-  // Un tope en 0 esta apagado: decir "0" lo lee como un maximo real.
+  // A stop at 0 is off: saying "0" reads it as a real maximum.
   const maxTrades = countCap(snapshot.risk.limits.max_trades_per_day);
 
   const orderColumns: Column<Row>[] = [
@@ -38,7 +38,7 @@ export function OperationsPage() {
     {
       key: "price",
       header: "Price",
-      // An order a mercado puede no traer price: `Number(null)` daría 0.00.
+      // An order to market may not bring price: `Number(null)` would give 0.00.
       render: (row) => formatValue(toFinite(row.price), "price"),
     },
     { key: "status", header: "Estado" },
@@ -58,7 +58,7 @@ export function OperationsPage() {
 
   return (
     <div className="page">
-      <h2>Operaciones</h2>
+      <h2>Operations</h2>
       <div className="button-row">
         <DispatchButton action="close" label="Close position" />
         <DispatchButton action="cancel" label="Cancel orders" />
@@ -67,7 +67,7 @@ export function OperationsPage() {
 
       <section className="card">
         <header className="card-header">
-          <h3>Posición abierta</h3>
+          <h3>Open position</h3>
         </header>
         {snapshot.position ? (
           <dl className="kv-panel">
@@ -101,13 +101,13 @@ export function OperationsPage() {
             </div>
           </dl>
         ) : (
-          <p className="empty">Sin posición</p>
+          <p className="empty">No position</p>
         )}
       </section>
 
       <section className="card">
         <header className="card-header">
-          <h3>Órdenes</h3>
+          <h3>Orders</h3>
         </header>
         <DynamicTable
           rows={snapshot.orders as unknown as Row[]}
@@ -119,18 +119,18 @@ export function OperationsPage() {
 
       <section className="card">
         <header className="card-header">
-          <h3>Límites de session</h3>
+          <h3>Session limits</h3>
         </header>
         <dl className="kv-panel">
           <div className="kv-row">
-            <dt>Operaciones del día</dt>
+            <dt>Day operations</dt>
             <dd>
               {typeof snapshot.day_stats.trades === "number" ? snapshot.day_stats.trades : "—"}
-              {maxTrades !== null ? ` / ${maxTrades}` : " · Uncapped"}
+              {maxTrades !== null ? ` / ${maxTrades}` : "· Uncapped"}
             </dd>
           </div>
           <div className="kv-row">
-            <dt>P&L del día</dt>
+            <dt>P&L of the day</dt>
             <dd
               className={
                 snapshot.risk.daily_pnl > 0
@@ -158,20 +158,20 @@ export function OperationsPage() {
           {typeof lossLimit === "number" && marginLeft !== null ? (
             <>
               <div className="kv-row">
-                <dt>Pérdida máxima del día</dt>
-                {/* El snapshot manda la magnitud (750, no −750): el signo aquí
-                    sería otra convención y la misma cifra saldría negada. */}
+                <dt>Maximum loss of the day</dt>
+                {/* The snapshot sends the magnitude (750, not −750): the sign here
+                    It would be another convention and the same figure would be denied. */}
                 <dd>{formatValue(lossLimit, "price")}</dd>
               </div>
               <div className="kv-row">
-                <dt>Margen antes de dejar de abrir</dt>
+                <dt>Margin before stopping opening</dt>
                 <dd className={marginLeft <= 0 ? "tone-bad" : ""}>
                   {formatValue(marginLeft, "price")}
                 </dd>
               </div>
               {snapshot.position && marginAfterStop !== null && openRisk > 0 ? (
                 <div className="kv-row">
-                  <dt>Margen si salta el stop abierto</dt>
+                  <dt>Margin if open stop is triggered</dt>
                   <dd className={marginAfterStop <= 0 ? "tone-bad" : ""}>
                     {formatValue(marginAfterStop, "price")}
                   </dd>
@@ -188,8 +188,8 @@ export function OperationsPage() {
         </dl>
         {snapshot.position && marginAfterStop !== null && openRisk > 0 ? (
           <p className="muted small">
-            El risk abierto mide la pérdida si el stop se ejecuta; no incluye comisiones
-            ni deslizamiento, ayes que el margen real puede quedar algo por debajo.
+            Open risk measures the loss if the stop is executed; does not include commissions
+            nor slippage, alas, the real margin may be somewhat below.
           </p>
         ) : null}
       </section>

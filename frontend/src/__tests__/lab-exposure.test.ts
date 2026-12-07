@@ -4,18 +4,18 @@ vi.mock("../api", () => ({ api: {} }));
 
 import { endExposureNote } from "../pages/Lab";
 
-describe("exposición al final de un backtest", () => {
-  it("no dice nada si la corrida terminó plana", () => {
+describe("exposure at the end of a backtest", () => {
+  it("It doesn't say anything if the run ended flat.", () => {
     expect(endExposureNote({ open_position: null, pending_orders: 0 })).toBeNull();
   });
 
-  it("aclara que una posición abierta no entra en las metrics", () => {
+  it("clarifies that an open position does not enter the metrics", () => {
     const note = endExposureNote({ open_position: { symbol: "BTC" }, pending_orders: 0 });
     expect(note).toContain("BTC");
-    expect(note).toContain("no está incluido");
+    expect(note).toContain("The run ended with an open position in BTC: that result is not included in the curve or metrics.");
   });
 
-  it("también enumera orders que nunca llegaron a ejecutarse", () => {
+  it("also lists orders that were never executed", () => {
     const note = endExposureNote({ open_position: null, pending_orders: 2 });
     expect(note).toContain("2 orders pendientes");
   });
