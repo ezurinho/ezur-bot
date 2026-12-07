@@ -106,14 +106,14 @@ your zones and markers without touching the frontend.
 ## Probar
 
 ```bash
-# unitarios del plugin: señales sobre barras construidas a mano
+# plugin units: signs on hand-built bars
 python -m pytest tests/test_strategy_plugins.py -q
 
-# simulación determinista de 60 sesiones, con veredicto de puertas
+# 60-session deterministic simulation, with gate verdict
 python -m server.simulation --days 60 --bars 390 --strategy my_strategy \
   --out reports/backtest/simulation-60d-my_strategy.json
 
-# el embudo de evaluación: qué entró y qué sobrevivió
+# the evaluation funnel: what entered and what survived
 python -m server.funnel
 ```
 

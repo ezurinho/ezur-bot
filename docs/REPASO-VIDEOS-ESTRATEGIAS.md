@@ -170,14 +170,14 @@ laboratorio.
 
 ```text
 Estrategia:
-Vídeo/fuente:
-1. Mecanismo y quién paga:
-2. Por qué sigue existiendo / capacidad:
+Video/source:
+1. Mechanism and who pays:
+2. Why it still exists / capacity:
 3. Dataset, periodo, operaciones, OOS, benchmark:
-4. Código/datos/logs reproducibles:
+4. Reproducible code/data/logs:
 5. Variantes probadas, PBO, DSR:
-6. Costes, liquidez, tamaño, drawdown:
-7. Peor caso, custodia, regulación, incentivos:
+6. Costs, liquidity, size, drawdown:
+7. Worst case, custody, regulation, incentives:
 Veredicto: DESCARTAR / OBSERVAR / RESEARCH / PAPER
 ```
 

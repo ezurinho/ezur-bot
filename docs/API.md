@@ -40,7 +40,7 @@ warns once and **does not restart** the process.
 | POST | `/emergency` | parada de emergencia persistente |
 | DELETE | `/emergency` | desactiva la emergencia |
 
-`POST /api/bot/{acción}` with an unknown action returns `404`.
+`POST /api/bot/{action}` with an unknown action returns `404`.
 
 ## Position and orders
 

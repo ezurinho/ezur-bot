@@ -202,7 +202,7 @@ Ambos por encima de AA.
 
 ```
 ┌ top-bar ─────────────────────────────────────────────────────────┐
-│ marca · LED+estado · modo · equity · P&L │ sesión · calidad · WS · reloj │
+│ brand · LED+status · mode · equity · P&L │ session · quality · WS · clock │
 └──────────────────────────────────────────────────────────────────┘
 ┌ sidebar ─┬ main ─────────────────────────────────────────────────┐
 │ 7 vistas │ page: h2 + cards                                     │

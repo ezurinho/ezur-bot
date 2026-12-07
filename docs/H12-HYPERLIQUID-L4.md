@@ -110,7 +110,7 @@ rebuild 10-Oct with L4 and choose a December waterfall.
 - There is no `liquidations` file. The release does not include the fill stream.
 - Liquidation orders are marked:
   - `tifId = 5` → `LiquidationMarket` (motor market order)
-    liquidación).
+    settlement).
   - `statusId = 16` → `liquidatedCanceled` (order canceled due to liquidation).
 - The explicit fill of a settlement is only in the fill format of the
   API: `liquidation` field with `liquidatedUser`, `markPx` and `method`

@@ -16,7 +16,7 @@ existing design unless ordered with `/hallmark redesign <ruta>`.
 # el CSS construido (lo que se mide de verdad en una SPA)
 node .agents/skills/hallmark/scripts/sloplint.mjs frontend/dist/assets/index-*.css
 
-# y las páginas, cuando las haya con su CSS dentro
+# and the pages, when they exist with their CSS inside
 node .agents/skills/hallmark/scripts/sloplint.mjs frontend/dist
 ```
 

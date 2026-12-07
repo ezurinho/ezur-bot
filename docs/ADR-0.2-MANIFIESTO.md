@@ -94,7 +94,7 @@ Ejemplo abreviado (un mes):
   },
   "built_at": "2026-11-28T00:00:00+00:00",
   "code_version": "0.1.0",
-  "manifest_sha256": "<sha256 canónico de este objeto sin este campo>"
+  "manifest_sha256": "<canonical sha256 of this object without this field>"
 }
 ```
 

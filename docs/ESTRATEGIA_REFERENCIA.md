@@ -21,7 +21,7 @@ debe promoverse a LIVE.
 - **Entry:** bullish cross of `SMA(fast)` over `SMA(slow)` → long; down → short.
 - **Stop:** `close ∓ stop_atr × ATR`.
 - **Objetivo:** `close ± rr × distancia del stop`.
-- **One input per signal**, identified by `sesión + dirección + instante`.
+- **One input per signal**, identified by `session + address + instant`.
 - **Filters:** none. No trend filter, no volatility filter, no
   time filter beyond the risk window.
 

@@ -175,7 +175,7 @@ ventaja demostrada en su repositorio, y el nuestro tampoco.
 9. **Exporting results with schema (LEAN).** Our CSV is flat; a
    JSON with versioned schema would allow reproducible external analysis.
 10. **Reproducibility per container.** A `docker-compose` with the version of
-    Python y Node fijadas evita «en mi máquina funciona».
+    Python and Node fixed prevents "it works on my machine".
 
 ## 6. Lo que no hay que copiar
 

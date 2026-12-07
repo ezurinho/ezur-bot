@@ -64,7 +64,7 @@ of costs ×2. The best for PF is the canonical one, and even so it is below 1.
 In the WFA the procedure chooses `15m_9_21_a10_ref9` in the five folds, with PF
 OOS per fold of 1.205, 0.8373, 0.9452, 0.9641 and 1.2549. The aggregate 1.0460
 It is below the 1.10 of the door. The random input benchmark does not
-could be placed (`una iteración no pudo colocar 604 operaciones`), so that
+could be placed (`one iteration could not place 604 operations`), so that
 door remains unmeasured; The verdict does not change because the others fail.
 
 ## 2025 frente a la historia completa

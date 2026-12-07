@@ -79,9 +79,9 @@ volver a empezar.
 
 ```powershell
 python -m server.diagnostics --profile profiles/demo             # solo lectura; usa su terminal.db
-python -m server.funnel                                        # embudo de evaluación
+python -m server.funnel # evaluation funnel
 python -m server.experiments                                     # ledger de experimentos
-curl http://127.0.0.1:8765/api/stats                              # estadísticas vivas
+curl http://127.0.0.1:8765/api/stats # live statistics
 ```
 
 | Symptom | Where to watch |
@@ -95,7 +95,7 @@ curl http://127.0.0.1:8765/api/stats                              # estadística
 ## Reset operativo
 
 ```powershell
-python -m server.reset --dry-run     # qué se borraría
+python -m server.reset --dry-run # what would be deleted
 python -m server.reset --yes         # archiva y limpia
 ```
 

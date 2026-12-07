@@ -187,7 +187,7 @@ Platforms (from `docs/INVESTIGACION_COMPETENCIA.md`): NautilusTrader 8.6; QuantC
 ## 8. Reproducibilidad
 
 ```bash
-# 1. Reconciliar y construir la fuente única spot
+#1. Reconcile and build the single source spot
 python scripts/reconcile_btc_sources.py
 
 # 2. Perfil 2025 con puertas

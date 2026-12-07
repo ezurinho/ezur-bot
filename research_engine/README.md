@@ -34,7 +34,7 @@ cd research
 python load_data.py         # ~82 ficheros mensuales, 718.848 barras, 0 gaps
 python study_costs.py       # tabla 5m + PBO/DSR (taker, maker, stress)
 python funding_study.py     # 4h/1d neto de fees + funding, WFA
-python export_charts.py     # datos de la página resumen
+python export_charts.py # summary page data
 ```
 
 Requires `numpy`, `pandas` (tested with 2.5.5/3.1.1, Python 3.14). Seed 7 in the simulations.
@@ -48,7 +48,7 @@ Este runner implementa ese contrato.
 python runner/run_strategy.py --spec runner/specs/btc-trend-1d-donchian-40.json
 python runner/run_strategy.py --spec runner/specs/btc-trend-1d-donchian-40.json --dry-run
 python runner/run_strategy.py --spec runner/specs/btc-trend-1d-donchian-40.json \
-    --register http://127.0.0.1:8787     # además hace POST /api/runs
+    --register http://127.0.0.1:8787 # also does POST /api/runs
 ```
 
 What it does, in order:
@@ -108,7 +108,7 @@ escribe `runner/validation/<CYCLE>.json`.
 
 ```bash
 python runner/selection_cycle.py                       # universo por defecto (15 configs)
-python runner/selection_cycle.py --register http://127.0.0.1:8787   # además POST /api/cycles
+python runner/selection_cycle.py --register http://127.0.0.1:8787 # also POST /api/cycles
 python runner/selection_cycle.py --spec runner/specs/btc-trend-1d-donchian-40.json --param N
 ```
 
@@ -147,12 +147,12 @@ its own `params`, re-executes it and compares.
 ```bash
 python runner/verify_registry.py                 # las 19 corridas
 python runner/verify_registry.py --id BTC-MR     # un subconjunto
-python runner/verify_registry.py --json out.json # informe para máquinas
-python runner/verify_registry.py --record http://127.0.0.1:8787   # anexa la medición al log
+python runner/verify_registry.py --json out.json # report for machines
+python runner/verify_registry.py --record http://127.0.0.1:8787 # append the measurement to the log
 ```
 
 ```
-19/19 corridas reproducen al dígito
+19/19 runs reproduce to the digit
 ```
 
 | Familia | Corridas | PF neto |
@@ -228,7 +228,7 @@ python runner/verify_all.py --quick    # sin re-ejecutar las 19 corridas
 ```
   ok   sintaxis  9 py · 1 js
   ok   tests     66 tests, 1.964s OK
-  ok   registro  19/19 corridas reproducen al dígito
+  ok record 19/19 runs play to the digit
   ok   puertas   3 artefactos · 36 puertas evaluadas
   ok   ciclo     CYCLE-2026-11-selection · data 80d6a6014eb92b23 · PBO 0.2381 · DSR 0.7917
 
