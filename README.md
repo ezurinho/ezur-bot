@@ -83,6 +83,22 @@ opens a local WebView2 window and needs Windows 10 or 11 with WebView2
 verify the download against `SHA256SUMS.txt`. The app is paper-only and never
 places real orders.
 
+### Upgrade and rollback
+
+The update check is check-only and disabled without `EZUR_UPDATE_URL`; it never
+downloads or replaces the executable. To upgrade, close the app, unzip the
+newer release over a fresh folder, and keep the existing `data/` and `profiles/`
+folders (they hold the registry, paper state and your configuration). The
+packaged demo profile is only for a first run; do not copy it over your own
+profile. Check the release against `SHA256SUMS.txt` before opening it.
+
+To roll back, keep the previous extracted folder or download the previous
+release and point it at the same `data/` and `profiles/`. Database migrations
+are one-way: if the newer build changed the schema, restore the backup taken
+before the first start. The maintainer's rollback is to mark the bad GitHub
+release as a pre-release, restore the previous asset set, and keep the update
+manifest (when one is configured) on the previous version.
+
 ## Aplicación de escritorio (.exe)
 
 Ventana nativa (WebView2) sobre el mismo servidor local. El motor, el riesgo y

@@ -87,7 +87,7 @@ jobs:
           )
           if (gh release view $tag 2>$null) {
             gh release upload $tag $files --clobber
-            gh release edit $tag --title "ezur bot $version (unsigned Windows preview)" --notes-file dist/RELEASE_NOTES.txt --prerelease
+            gh release edit $tag --title "ezur bot $version (unsigned Windows preview)" --notes-file dist/RELEASE_NOTES.txt
           } else {
-            gh release create $tag $files --title "ezur bot $version (unsigned Windows preview)" --notes-file dist/RELEASE_NOTES.txt --prerelease
+            gh release create $tag $files --title "ezur bot $version (unsigned Windows preview)" --notes-file dist/RELEASE_NOTES.txt
           }
