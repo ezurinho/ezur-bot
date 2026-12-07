@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from server import datasets
-from server.config import Settings
+from server.config import InstrumentConfig, Settings
 from server.models import Bar
 
 START = datetime(2026, 1, 15, 10, 7, tzinfo=timezone.utc)
@@ -193,6 +193,34 @@ def test_pull_without_candles_keeps_the_existing_dataset(tmp_path, monkeypatch):
 
     assert target.read_text(encoding="utf-8") == original
     assert sorted(path.name for path in tmp_path.iterdir()) == ["keep.csv"]
+
+
+class _SkewedFeed:
+    def __init__(self, symbols, bars=None, **kwargs):
+        self.symbols = list(symbols)
+        self.sent = False
+
+    def fetch(self, limit, after=None):
+        if self.sent:
+            return {}
+        self.sent = True
+        return {symbol: [_bar(index)] for index, symbol in enumerate(self.symbols)}
+
+
+def test_pull_without_a_shared_minute_keeps_the_existing_dataset(tmp_path, monkeypatch):
+    monkeypatch.setattr(datasets, "OKXFeed", _SkewedFeed)
+    settings = Settings()
+    settings.instruments.items.append(InstrumentConfig(symbol="ALT", role="context"))
+    for item in settings.instruments.items:
+        item.enabled = True
+    target = tmp_path / "keep.csv"
+    original = "ts,symbol,o,h,l,c,v\n"
+    target.write_text(original, encoding="utf-8")
+
+    with pytest.raises(ValueError, match="no shared minute"):
+        datasets.pull(settings, output=target)
+
+    assert target.read_text(encoding="utf-8") == original
 
 
 def test_pull_usa_el_venue_symbol_cuando_existe(tmp_path, monkeypatch):
