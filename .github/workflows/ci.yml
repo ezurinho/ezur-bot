@@ -31,6 +31,10 @@ jobs:
         run: |
           python -m coverage run --source=runner runner/test_runner.py
           python -m coverage report --fail-under=49
+      - name: Registry and version tests
+        # The release workflow also runs these; keeping them here catches a
+        # marker or registry reopen regression before a tag is pushed.
+        run: python -m unittest discover -s app -p "test_*.py"
       - name: Verify the artifacts and cycle gates (quick)
         # The tests alone cannot see a stale artifact, a missing gate or a
         # cycle measured on another dataset. The market cache used by the 19
