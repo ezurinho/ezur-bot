@@ -137,35 +137,35 @@ def load_spec(path: Path) -> dict:
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
     errors = validate(spec, schema)
     if errors:
-        raise SystemExit("spec inválida:\n  " + "\n  ".join(errors))
+        raise SystemExit("invalid spec:\n  " + "\n  ".join(errors))
     split = spec["validation"]["is_oos_split"]
     if abs(sum(float(x) for x in split.split("/")) - 1.0) > 1e-9:
-        raise SystemExit(f"spec inválida: is_oos_split {split} no suma 1.00")
+        raise SystemExit(f"invalid spec: is_oos_split {split} does not sum to 1.00")
     if spec["entry"].get("cooldown_bars", 0):
-        raise SystemExit("spec inválida: cooldown_bars no está implementado en el motor 4.0.0")
+        raise SystemExit("invalid spec: cooldown_bars is not implemented in engine 4.0.0")
     rule = spec["entry"]["rule"]
     if rule in ("donchian_breakout", "zscore_fade") and "N" not in spec["params"]:
-        raise SystemExit(f"spec inválida: la regla {rule} requiere params.N")
+        raise SystemExit(f"invalid spec: rule {rule} requires params.N")
     if rule == "ema_state" and not {"fast", "slow"} <= set(spec["params"]):
-        raise SystemExit("spec inválida: la regla ema_state requiere params.fast y params.slow")
+        raise SystemExit("invalid spec: rule ema_state requires params.fast and params.slow")
     if rule == "orb_session" and not spec["entry"].get("sessions"):
-        raise SystemExit("spec inválida: la regla orb_session requiere entry.sessions")
+        raise SystemExit("invalid spec: rule orb_session requires entry.sessions")
     risk = spec["risk"]
     if risk["sizing"] == "kelly":
-        # El motor 4.0.0 no tiene sizing Kelly: aceptarlo en silencio ejecutaba
-        # fracción fija con una spec que decía otra cosa.
-        raise SystemExit("spec inválida: sizing kelly no está implementado en el motor 4.0.0")
+        # Engine 4.0.0 has no Kelly sizing: accepting it silently ran a fixed
+        # fraction under a spec that said otherwise.
+        raise SystemExit("invalid spec: sizing kelly is not implemented in engine 4.0.0")
     if risk["sizing"] == "vol_target" and risk.get("target_vol_annual") is None:
-        raise SystemExit("spec inválida: sizing vol_target requiere risk.target_vol_annual")
+        raise SystemExit("invalid spec: sizing vol_target requires risk.target_vol_annual")
     port = spec.get("portfolio")
     if port and port["weighting"] == "explicit":
         missing = [c["label"] for c in port["components"] if c.get("weight") is None]
         if missing:
-            # Sin weight el componente se ejecutaba con peso 0 y sus trades
-            # entraban en las métricas sin aportar retorno, así que el
-            # portfolio no era el que la spec decía.
+            # Without a weight the component ran at weight 0 and its trades
+            # entered the metrics without contributing return, so the portfolio
+            # was not the one the spec described.
             raise SystemExit(
-                "spec inválida: portfolio con weighting explicit sin weight en "
+                "invalid spec: portfolio with explicit weighting has no weight for "
                 + ", ".join(missing)
             )
     return spec
