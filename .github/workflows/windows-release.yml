@@ -48,8 +48,8 @@ jobs:
           python installer/make_icon.py
           pyinstaller installer/ezur.spec --noconfirm --distpath dist_exe --workpath .build/pyi
           if (-not (Test-Path "dist_exe/ezur/ezur.exe")) { throw "Missing dist_exe/ezur/ezur.exe" }
-          & "dist_exe/ezur/ezur.exe" --self-test
-          if ($LASTEXITCODE -ne 0) { throw "ezur.exe --self-test failed" }
+          $proc = Start-Process -FilePath "dist_exe/ezur/ezur.exe" -ArgumentList "--self-test" -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "ezur.exe --self-test failed with exit $($proc.ExitCode)" }
       - name: Package and checksum
         shell: pwsh
         run: |

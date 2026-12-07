@@ -37,6 +37,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from server.paths import app_dir
+
 APP_NAME = "ezur"
 WINDOW_TITLE = "ezur bot · trading terminal"
 LOGGER = logging.getLogger("ezur.desktop")
@@ -44,13 +46,6 @@ LOGGER = logging.getLogger("ezur.desktop")
 
 def is_frozen() -> bool:
     return bool(getattr(sys, "frozen", False))
-
-
-def app_dir() -> Path:
-    """Carpeta del ejecutable si está empaquetado, la del repo si no."""
-    if is_frozen():
-        return Path(sys.executable).resolve().parent
-    return Path(__file__).resolve().parent
 
 
 def state_dir() -> Path:

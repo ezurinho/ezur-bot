@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3 - 2026-12-07
+
+- The packaged app reads its UI, gates and holdout files beside the executable,
+  not under PyInstaller's internal folder.
+- The Windows release waits for the packaged self-test and fails on its exit
+  code, so a package that cannot serve its own UI is not published.
+
 ## 0.1.2 - 2026-12-07
 
 - The Windows build installs the hashed requirements with a Windows marker for

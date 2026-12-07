@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from .confirmatory import canonical_hash, file_hash, seal_holdout, verify_seal
+from .paths import app_dir
 
 HOLDOUT_START = datetime(2026, 12, 1, tzinfo=timezone.utc)
 # El final documentado es inclusivo (23:59:59); para comparar ventanas
@@ -33,7 +34,7 @@ HOLDOUT_END = datetime(2027, 5, 31, 23, 59, 59, tzinfo=timezone.utc)
 HOLDOUT_END_EXCLUSIVE = datetime(2027, 6, 1, tzinfo=timezone.utc)
 SEAL_ENV = "EZUR_HOLDOUT_UNSEAL"
 
-DATA_DIR = Path(__file__).resolve().parents[1] / "data" / "holdout"
+DATA_DIR = app_dir() / "data" / "holdout"
 PREREG_FILE = DATA_DIR / "PREREGISTRO.sha256"
 LOCK_FILE = DATA_DIR / "lock.json"
 # El ledger y las atestaciones son la fuente de verdad del consumo. Viven

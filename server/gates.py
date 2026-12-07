@@ -15,12 +15,13 @@ from __future__ import annotations
 
 import json
 import os
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
+
+from .paths import app_dir
 
 Verdict = Literal["APROBADA", "RECHAZADA", "INCONCLUSO"]
 GateStatus = Literal["pass", "fail", "not_measured"]
@@ -30,9 +31,7 @@ GATES_ENV = "EZUR_GATES_FILE"
 
 def _default_path() -> Path:
     """Empaquetado: el contrato viaja junto al .exe; en fuentes, en la raíz."""
-    if getattr(sys, "frozen", False):
-        return Path(sys.executable).resolve().parent / "config" / "gates.json"
-    return Path(__file__).resolve().parents[1] / "config" / "gates.json"
+    return app_dir() / "config" / "gates.json"
 
 
 DEFAULT_GATES_PATH = _default_path()

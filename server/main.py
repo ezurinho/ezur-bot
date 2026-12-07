@@ -24,6 +24,7 @@ from .env import env
 from .instance_lock import InstanceAlreadyRunning, InstanceLock
 from .market.feed import CSVFeed, LiveFeed, MarketFeed, SimulatedFeed
 from .market.okx import OKXFeed
+from .paths import app_dir
 from .resample import timeframe_minutes
 from .strategy.registry import resolve_strategy
 from .timeutil import session_open_utc
@@ -343,7 +344,7 @@ def create_app(
 
     # Ruta anclada al repo: lanzado desde otra carpeta (Programador de tareas),
     # un "frontend/dist" relativo no existe y el panel se queda sin montar.
-    dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"
+    dist = app_dir() / "frontend" / "dist"
     if dist.is_dir():
         app.mount("/", StaticFiles(directory=str(dist), html=True), name="ui")
     return app
