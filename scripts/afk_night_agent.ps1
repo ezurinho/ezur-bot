@@ -122,7 +122,7 @@ try {
     $summary = @"
 # Turno nocturno — $stamp
 
-- Código de salida: $exitCode
+- Exit code: $exitCode
 - Fallos consecutivos: $fails
 - Log: $logPath
 - Prompt: $promptPath

@@ -70,13 +70,13 @@ function gateFormat(key, g) {
   const isPct = key === "mdd_budget" || key === "benchmark_alpha";
   const isInt = key === "trades" || key === "wfa";
   const isYears = key === "minbtl";
-  const fmt = (v) => (isPct ? `${v < 0 ? "−" : ""}${fpct(Math.abs(v))}` : isInt ? fint(v) : isYears ? `${fnum(v, 1)} años` : fnum(v, 2));
+  const fmt = (v) => (isPct ? `${v < 0 ? "−" : ""}${fpct(Math.abs(v))}` : isInt ? fint(v) : isYears ? `${fnum(v, 1)} years` : fnum(v, 2));
   if (typeof g.value !== "number") {
-    const THRESH = { required: "oblig.", "±20%": "±20%" };
+    const THRESH = { required: "req.", "±20%": "±20%" };
     const VAL = {
-      included: "Incluido", excluded: "Ausente", pending: "Pendiente",
-      "n/a (intradía)": "no aplica", "n/a (intraday)": "no aplica",
-      "plano": "plano", "pico aislado": "pico aislado",
+      included: "Included", excluded: "Absent", pending: "Pending",
+      "n/a (intraday)": "not applicable", "n/a (intraday)": "not applicable",
+      "flat": "flat", "isolated peak": "isolated peak",
     };
     const known = VAL[String(g.value)];
     const val = known || esc(g.value);
@@ -232,10 +232,10 @@ function viewResumen() {
     <section class="card">
       <header><h3>Puertas del ciclo</h3><span class="meta">PROMPT_V4 §6</span></header>
       <div class="chips-gates">${gates.map(([k, g]) => gateChip(k, g)).join("")}</div>
-      <p class="foot-note">Las calcula el runner sobre el histórico; el modelo solo puede citarlas.</p>
+      <p class="foot-note">They are calculated by the runner based on the history; the model can only quote them.</p>
     </section>
     <section class="card">
-      <header><h3>Validación</h3><span class="meta">${pipelineCount().done} de ${pipelineSteps().length} pasos</span></header>
+      <header><h3>Validation</h3><span class="meta">${pipelineCount().done} of ${pipelineSteps().length} steps</span></header>
       ${pipelineBar()}
     </section>
   </div>
@@ -248,7 +248,7 @@ function viewResumen() {
     </table>
   </div>
 
-  <div class="section"><h2>Últimas corridas</h2><a href="#/corridas" class="meta">Ver todas</a></div>
+  <div class="section"><h2>Latest runs</h2><a href="#/runs" class="meta">See all</a></div>
   <div class="card table-wrap">
     <table class="table">
       <thead><tr><th>Run</th><th class="num">Trades</th><th class="num">Net PF</th><th class="num">t-stat</th><th>Verdict</th></tr></thead>
@@ -366,7 +366,7 @@ function viewEstrategia(id) {
   </div>
   <div class="duo even" style="margin-top:16px">
     <section class="card prose">
-      <div class="k">Hipótesis económica</div><p>${esc(s.hypothesis)}</p>
+      <div class="k">Economic hypothesis</div><p>${esc(s.hypothesis)}</p>
       <div class="k">Reglas</div><p>${esc(s.rules)}</p>
     </section>
     <section class="card prose">
@@ -467,7 +467,7 @@ function viewCorrida(id) {
     <div class="extras">
       ${extras.map(([k, v]) => `<span><b>${esc(k)}</b> ${esc(v)}</span>`).join("")}
     </div>
-    <p class="foot-note">Ciclo <b class="mono">${esc(r.cycle_id)}</b>: PBO ${fnum(cyc?.pbo, 2)} · DSR ${fnum(cyc?.dsr, 2)} · ${cyc?.verdict === "REJECTED" ? "aprobación bloqueada" : "valid cycle"}.</p>
+    <p class="foot-note">Cycle <b class="mono">${esc(r.cycle_id)}</b>: PBO ${fnum(cyc?.pbo, 2)} · DSR ${fnum(cyc?.dsr, 2)} · ${cyc?.verdict === "REJECTED" ? "approval blocked" : "valid cycle"}.</p>
   </section>
 
   <div class="section"><h2>Curva de capital</h2><span class="meta">mensual · riesgo 0,5% por trade</span></div>
@@ -480,9 +480,9 @@ function viewCorrida(id) {
   </section>
 
   <details class="fold">
-    <summary>Parámetros, costes y artefactos</summary>
+    <summary>Parameters, costs and artifacts</summary>
     <div class="trio">
-      <section><h4>Parámetros</h4><pre class="code">${esc(JSON.stringify(r.params, null, 2))}</pre></section>
+      <section><h4>Parameters</h4><pre class="code">${esc(JSON.stringify(r.params, null, 2))}</pre></section>
       <section><h4>Costs</h4><pre class="code">${esc(JSON.stringify(r.costs, null, 2))}</pre></section>
       <section><h4>Artifacts</h4><pre class="code">${esc(JSON.stringify(r.artifacts, null, 2))}</pre></section>
     </div>
@@ -533,11 +533,11 @@ function viewProyecto() {
       <header><h3>Gobernanza</h3><span class="mono faint" style="font-size:11px">v${esc(p.engine_version)}</span></header>
       <div class="grid-specs">
         <div><div class="k">Riesgo por trade</div><div class="v">${fpct(p.risk_per_trade, 2)}</div></div>
-        <div><div class="k">MDD máximo</div><div class="v">${fpct(p.budget?.max_mdd, 0)}</div></div>
+        <div><div class="k">Maximum MDD</div><div class="v">${fpct(p.budget?.max_mdd, 0)}</div></div>
         <div><div class="k">Vol objetivo</div><div class="v">${fpct(p.budget?.target_vol_annual, 0)} anual</div></div>
         <div><div class="k">Money management</div><div class="v">${esc(p.pm)}</div></div>
       </div>
-      <p class="hint foot">Las corridas se insertan con id único y nunca se actualizan. Los eventos solo se anexan. El veredicto final es humano.</p>
+      <p class="hint foot">Runs are inserted with unique id and are never updated. Events are only appended. The final verdict is humane.</p>
     </section>
   </div>
 
@@ -627,7 +627,7 @@ function newRunModal() {
   "artifacts": { "data_hash": "…", "seed": 7 }
 }`;
   modal(`<h3 id="modal-title">Register run</h3>
-    <p class="hint">Pega el JSON que produce el runner. El servidor recalcula puertas y veredicto; no se aceptan métricas sin IC.</p>
+    <p class="hint">Paste the JSON produced by the runner. The server recalculates gates and verdict; metrics without CI are not accepted.</p>
     <textarea class="code" id="m-json" spellcheck="false" aria-label="Run JSON">${esc(tpl)}</textarea>
     <div class="row"><span class="muted" id="m-msg"></span><span class="spacer"></span><button class="btn ghost" id="m-cancel">Cancelar</button><button class="btn primary" id="m-send">Registrar</button></div>`);
   $("#m-cancel").onclick = closeModal;
@@ -651,7 +651,7 @@ function newRunModal() {
 
 function noteModal() {
   modal(`<h3 id="modal-title">Registrar nota</h3>
-    <p class="hint">Se anexa al log con timestamp y actor. No se puede editar después.</p>
+    <p class="hint">It is appended to the log with timestamp and actor. It cannot be edited afterwards.</p>
     <textarea class="code" id="m-note" style="min-height:140px" placeholder="Decision, change of criteria, operational impact..."></textarea>
     <div class="row">
       <select id="m-actor" aria-label="Actor"><option value="human">human</option><option value="agent">agent</option><option value="runner">runner</option></select>
@@ -689,11 +689,11 @@ const RUNNER_GATES = [
   ["benchmark_alpha", "Alpha"], ["mdd_budget", "MDD"],
 ];
 
-const GATE_WORDS = { included: "Incluido", none: "Ausente", excluded: "Ausente", required: "oblig." };
+const GATE_WORDS = { included: "Included", none: "Absent", excluded: "Absent", required: "req." };
 
 function runGateValue(key, g) {
   if (g.value === null || g.value === undefined) return "—";
-  if (typeof g.value === "boolean") return g.value ? "sí" : "no";
+  if (typeof g.value === "boolean") return g.value ? "yes" : "no";
   if (typeof g.value === "string") return GATE_WORDS[g.value] || g.value;
   if (key === "data_integrity") return `${fint(g.value)} gaps`;
   if (key === "mdd_budget") return `-${fpct(Math.abs(g.value))}`;
@@ -762,16 +762,16 @@ function runnerCard(r, spec) {
       ${vtag(r.verdict)}
     </header>
     <div class="card-body">
-      ${clash ? `<div class="banner mid"><b>Veredictos discrepantes.</b> Este artefacto dicta ${esc(VERDICT_ES[r.verdict] || r.verdict)} con ${Object.keys(r.gates || {}).length} puertas; el registro guardó ${esc(VERDICT_ES[reg.verdict] || reg.verdict)} para la misma corrida. Las corridas anteriores al runner no reevalúan alpha ni plateau: el registro es append-only.</div>` : ""}
+      ${clash ? `<div class="banner mid"><b>Dissenting verdicts.</b> This artifact dictates ${esc(VERDICT_ES[r.verdict] || r.verdict)} with ${Object.keys(r.gates || {}).length} gates; the registry saved ${esc(VERDICT_ES[reg.verdict] || reg.verdict)} for the same run. Runs before the runner do not reevaluate alpha or plateau: logging is append-only.</div>` : ""}
       <div class="grid-specs four">
         <div><div class="k">Familia</div><div class="v">${esc(r.family)} · ${esc(r.data?.timeframe_signal)}</div></div>
-        <div><div class="k">Barras de señal</div><div class="v">${fint(r.data?.bars_signal)}</div></div>
+        <div><div class="k">Signal bars</div><div class="v">${fint(r.data?.bars_signal)}</div></div>
         <div><div class="k">Seed / entorno</div><div class="v" title="${esc(a.env || "")}">${fint(a.seed)}</div></div>
         <div><div class="k">Generado</div><div class="v mono">${esc(String(r.generated_at || "").replace("T", " ").replace("Z", "").slice(0, 16))}</div></div>
       </div>
 
       <div class="chips-gates">${RUNNER_GATES.map(([k, label]) => runGateChip(k, label, (r.gates || {})[k])).join("")}</div>
-      <p class="hint foot">${fails} fallan · ${unknowns} sin dato · ${12 - fails - unknowns} pasan.${unknowns ? " Las puertas sin dato requieren el ciclo de selección." : "The 12 doors evaluated with real data."}</p>
+      <p class="hint foot">${fails} fail · ${unknowns} no data · ${12 - fails - unknowns} pass.${unknowns ? "Doors without data require the selection cycle." : "The 12 doors evaluated with real data."}</p>
 
       ${splitRows(r)}
 
@@ -851,7 +851,7 @@ function verifyCard(v) {
         <div><div class="k">Familias</div><div class="v" style="font-size:11.5px">${esc(famText)}</div></div>
         <div><div class="k">Tolerancia</div><div class="v" style="font-size:11.5px">n exacto · PF ±0,0015</div></div>
       </div>
-      <p class="hint">Motor y registro son independientes: el primero ejecuta, el segundo almacena. Si un número registrado no sale de re-ejecutar sus propios parámetros, el registro no vale como fuente de verdad.</p>
+      <p class="hint">Engine and register are independent: the first executes, the second stores. If a registered number does not come out after re-executing its own parameters, the registry is not valid as a source of truth.</p>
       <details class="disc"><summary>Run by run</summary>
         <table class="table split">
           <thead><tr><th>Config</th><th class="num">Trades</th><th class="num">Net PF</th><th>Result</th></tr></thead>
@@ -863,12 +863,12 @@ function verifyCard(v) {
         <b>${fint(bench.beats)} beat</b><i>·</i><b>${fint(bench.indistinguishable)} inconclusive</b><i>·</i><b class="neg">${fint(bench.loses)} lose</b>
         <em>a igual riesgo: ${fint(vm.beats)} / ${fint(vm.indistinguishable)} / ${fint(vm.loses)}</em>
       </div>` : ""}
-      <details class="disc"><summary>Alpha por configuración</summary>
+      <details class="disc"><summary>Alpha by configuration</summary>
         <table class="table split">
           <thead><tr><th>Config</th><th class="num"><span class="lc">α</span> annual</th><th class="num col-aux">CI95 %</th><th class="num"><span class="lc">α</span> matched</th><th>Verdict</th></tr></thead>
           <tbody>${bRows}</tbody>
         </table>
-        <p class="hint">El tramo comparado es el fuera de muestra (60–80% del intervalo). <b>α igualado</b> escala los retornos diarios de la estrategia por σ(B&H)/σ(estrategia): responde a si la regla bate al activo <em>al mismo riesgo</em>, no con el tamaño de posición que impone el 0,5% por operación. La medición está anexada al registro como evento <span class="mono">audit</span> por corrida, no reescrita en la fila original.</p>
+        <p class="hint">The compared section is the out-of-sample section (60–80% of the interval). <b>α equalized</b> scales the daily returns of the strategy by σ(B&H)/σ(strategy): it responds to whether the rule beats the asset <em>at the same risk</em>, not with the position size that imposes 0.5% per operation. The measurement is appended to the record as a <span class="mono">audit</span> event per run, not rewritten to the original row.</p>
       </details>
       <p class="hash-line"><span>data ${esc(v.data_hash || "")}</span><span>${esc(v._file || "")}</span><span>${esc(v._mtime || "")}</span></p>
     </div>
@@ -893,11 +893,11 @@ function sensCard(v, canon) {
   <div class="card runner-card sens-card">
     <div class="card-head">
       <div><h3>Sensibilidad del universo</h3><div class="meta">Las mismas puertas sobre las 19 configuraciones registradas, no sobre vecindades</div></div>
-      <span class="pill mid">prueba, no canónico</span>
+      <span class="pill mid">test, non-canonical</span>
     </div>
     <div class="card-body">
       <table class="table split">
-        <thead><tr><th>Puerta</th><th class="num">Canónico (15)</th><th class="num">Registro (19)</th></tr></thead>
+        <thead><tr><th>Door</th><th class="num">Canonical (15)</th><th class="num">Log (19)</th></tr></thead>
         <tbody>
           ${cmp("PBO", canon.pbo?.pbo, v.pbo?.pbo, n3)}
           ${cmp("DSR", canon.dsr?.dsr, v.dsr?.dsr, n3)}
@@ -906,13 +906,13 @@ function sensCard(v, canon) {
           ${cmp("Trades/fold", canon.wfa?.min_trades_per_fold, v.wfa?.min_trades_per_fold, fint)}
         </tbody>
       </table>
-      <p class="hint"><b>El PBO de 0,000 no es robustez.</b> Nueve de las 19 configuraciones pierden en todos los bloques, así que la ganadora in-sample siempre gana también fuera: el CSCV no tiene nada que discriminar. El PBO solo informa dentro de un espacio homogéneo, y por eso el ciclo canónico mantiene vecindades paramétricas.</p>
-      <details class="disc"><summary>DSR por grupo de hipótesis</summary>
+      <p class="hint"><b>The PBO of 0.000 is not robustness.</b> Nine of the 19 configurations lose in all blocks, so the in-sample winner always also wins outside: the CSCV has nothing to discriminate. The PBO only reports within a homogeneous space, and that is why the canonical cycle maintains parametric neighborhoods.</p>
+      <details class="disc"><summary>DSR by hypothesis group</summary>
         <table class="table split">
           <thead><tr><th>Familia</th><th class="num">Trials</th><th class="num">DSR</th><th class="num">SR anual vs SR₀</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
-        <p class="hint">Agrupado por familia, el DSR ordena los marcos temporales: el 1d es el único que se acerca al umbral; todo lo de 5m queda en 0,000 porque ninguna de sus variantes supera el ruido de su propio espacio de búsqueda.</p>
+        <p class="hint">Grouped by family, the DSR orders the time frames: 1d is the only one that approaches the threshold; everything of 5m remains at 0.000 because none of its variants exceeds the noise of its own search space.</p>
       </details>
       <p class="hash-line"><span>${esc(v._file || "")}</span><span>${fint(v.inputs?.universe_size)} configuraciones</span></p>
     </div>
@@ -934,8 +934,8 @@ function crossCheck(pbo, cp, dsr, psr) {
   return `<div class="cc-box">
     <div class="cc-head">Cuatro formas de la misma pregunta</div>
     ${rows.join("")}
-    ${disagree ? `<p class="cc-warn">El PBO depende del método: CSCV da ${fnum(p, 3)} y CPCV ${fnum(c, 3)}, y el umbral de 0,20 cae en medio. La puerta se evalúa con CSCV por ser el método declarado, pero afirmar que «falla el PBO» con esta diferencia sería más de lo que el dato sostiene.</p>` : ""}
-    ${q != null && d != null && q >= 0.95 && d < 0.95 ? `<p class="cc-warn">El PSR de ${fnum(q, 3)} dice que hay señal frente a cero; el DSR de ${fnum(d, 3)} dice que no sobrevive a ${fint(dsr.trials)} pruebas. Ambas cosas son ciertas: hay algo, y no basta para atribuirlo a la regla.</p>` : ""}
+    ${disagree ? `<p class="cc-warn">The PBO depends on the method: CSCV gives ${fnum(p, 3)} and CPCV ${fnum(c, 3)}, and the threshold of 0.20 falls in between. The door is evaluated with CSCV because it is the declared method, but stating that "the PBO fails" with this difference would be more than what the data supports.</p>`: ""}
+    ${q != null && d != null && q >= 0.95 && d < 0.95 ? `<p class="cc-warn">The PSR of ${fnum(q, 3)} says there is signal versus zero; the DSR of ${fnum(d, 3)} says that it does not survive ${fint(dsr.trials)} tests. Both things are true: there is something, and it is not enough to attribute it to the rule.</p>` : ""}
   </div>`;
 }
 
@@ -953,14 +953,14 @@ function cycleCard(v) {
   return `
   <section class="card cycle-card">
     <header>
-      <h3>Ciclo de selección</h3>
+      <h3>Selection cycle</h3>
       ${empty ? `<span class="vtag INCONCLUSIVE"><span class="dot"></span>No data</span>`
         : `<span class="vtag ${okCycle ? "APPROVED" : "REJECTED"}"><span class="dot"></span>${okCycle ? "Pasa" : "Rechazado"}</span>`}
     </header>
     <div class="card-body">
       <div class="grid-specs four">
         <div><div class="k">Universo</div><div class="v">${fint(inp.universe_size)} configuraciones</div></div>
-        <div><div class="k">Sample</div><div class="v">${fint(inp.daily_observations)} días · ${fnum(inp.coverage_years, 1)} años</div></div>
+        <div><div class="k">Sample</div><div class="v">${fint(inp.daily_observations)} days · ${fnum(inp.coverage_years, 1)} years</div></div>
         <div><div class="k">Particiones CSCV</div><div class="v">${fint(pbo.n_splits)} · ${fint(pbo.blocks)} bloques</div></div>
         <div><div class="k">Cycle</div><div class="v mono" style="font-size:11.5px">${esc(v.cycle_id || "—")}</div><div class="sub">${esc(String(v.generated_at || "").replace("T", " ").replace("Z", "").slice(0, 16))}</div></div>
       </div>
@@ -1019,8 +1019,8 @@ function regimeBlock(reg) {
   };
   return `<div class="regimes">
     <div class="reg-head">
-      <span class="k">Régimen de mercado al entrar</span>
-      <span class="reg-flag ${reg.concentrated ? "bad" : (allLose ? "bad" : "ok")}">${allLose ? "sin edge en ningún tramo" : reg.concentrated ? `concentrado: pierde en ${esc(Object.values(reg.losing_buckets || {}).flat().join(", "))}` : "the edge appears in all sections"}</span>
+      <span class="k">Market regime upon entry</span>
+      <span class="reg-flag ${reg.concentrated ? "bad" : (allLose ? "bad" : "ok")}">${allLose ? "no edge in any section" : reg.concentrated ? `concentrated: loses in ${esc(Object.values(reg.losing_buckets || {}).flat().join(", "))}` : "the edge appears in all sections"}</span>
     </div>
     ${axis("ATR/close volatility", reg.volatility)}
     ${axis("20-bar trend", reg.trend)}
@@ -1040,18 +1040,18 @@ function universeCard(u) {
   return `<div class="card">
     <header><h3>Universo multi-activo</h3><span class="pill mid">${esc(u.label)}</span></header>
     <div class="card-body">
-      <p class="prose">La misma regla sobre ${(u.aggregate.symbols || []).length} perpetuos. El t bruto sube porque hay más trades, pero los activos se mueven juntos: el ajuste por correlación lo devuelve al punto de partida.</p>
+      <p class="prose">Same rule about perpetual ${(u.aggregate.symbols || []).length}. The raw t goes up because there are more trades, but the assets move together: the correlation adjustment brings it back to the starting point.</p>
       <table class="table compact"><thead><tr><th>Activo</th><th>Trades</th><th>PF</th><th>Sharpe</th><th>t</th><th class="col-aux">MDD</th></tr></thead><tbody>${rows}</tbody></table>
       <div class="cc-box wide">
-        <div class="cc-head">El t agregado y su corrección</div>
+        <div class="cc-head">The added t and its correction</div>
         <div class="cc-row"><span class="cc-k">Agregado, activos independientes</span><span class="cc-v">${fnum(a.t_stat, 2)}</span><span class="cc-n">${fint(a.n)} trades · PF ${fnum(a.pf_net, 3)}</span></div>
-        <div class="cc-row"><span class="cc-k">Correlación de la estrategia</span><span class="cc-v">${fnum(c.mean_rho, 3)}</span><span class="cc-n">baja porque no opera todos los días</span></div>
-        <div class="cc-row"><span class="cc-k">Correlación condicional</span><span class="cc-v">${fnum(c.mean_rho_conditional, 3)}</span><span class="cc-n">cuando ambos libros están dentro</span></div>
-        <div class="cc-row"><span class="cc-k">Correlación de mercado</span><span class="cc-v">${fnum(c.mean_rho_market, 3)}</span><span class="cc-n">la dependencia real entre activos</span></div>
-        <div class="cc-row"><span class="cc-k">t ajustado (correlación ${fnum(c.rho_used, 3)})</span><span class="cc-v">${fnum(a.t_stat_adjusted, 2)}</span><span class="cc-n">umbral 3,0 · no pasa</span></div>
-        <div class="cc-warn">Cuadruplicar los activos no compró potencia: ${fnum(a.t_stat_adjusted, 2)} frente al ${fnum(a.t_stat, 2)} bruto. Contar el mismo movimiento cuatro veces no lo convierte en cuatro observaciones.</div>
+        <div class="cc-row"><span class="cc-k">Strategy correlation</span><span class="cc-v">${fnum(c.mean_rho, 3)}</span><span class="cc-n">low because it does not trade every day</span></div>
+        <div class="cc-row"><span class="cc-k">Conditional correlation</span><span class="cc-v">${fnum(c.mean_rho_conditional, 3)}</span><span class="cc-n">when both books are in</span></div>
+        <div class="cc-row"><span class="cc-k">Market correlation</span><span class="cc-v">${fnum(c.mean_rho_market, 3)}</span><span class="cc-n">the actual dependence between assets</span></div>
+        <div class="cc-row"><span class="cc-k">t adjusted (correlation ${fnum(c.rho_used, 3)})</span><span class="cc-v">${fnum(a.t_stat_adjusted, 2)}</span><span class="cc-n">threshold 3.0 · fail</span></div>
+        <div class="cc-warn">Quadrupling assets didn't buy power: ${fnum(a.t_stat_adjusted, 2)} vs. raw ${fnum(a.t_stat, 2)}. Counting the same movement four times does not make it four observations.</div>
       </div>
-      <p class="muted">MDD ${fpct(a.mdd)} con el riesgo dividido entre los activos que operan · stress 2× PF ${fnum(a.pf_stress, 3)} · ${fnum(a.years, 2)} años.</p>
+      <p class="muted">MDD ${fpct(a.mdd)} with the risk divided between the operating assets · stress 2× PF ${fnum(a.pf_stress, 3)} · ${fnum(a.years, 2)} years.</p>
     </div>
   </div>`;
 }
@@ -1065,7 +1065,7 @@ function viewRunner() {
   const specs = S.results.specs || [];
   if (!results.length) {
     return `<div class="card"><header><h3>No results</h3><span class="mono faint" style="font-size:11px">${specs.length} specs</span></header><div class="card-body">
-      <p class="prose">Hay ${specs.length} specs declaradas y ningún <code>result.json</code>. El runner es la única vía legítima para producir métricas.</p>
+      <p class="prose">There are ${specs.length} specs declared and no <code>result.json</code>. The runner is the only legitimate way to produce metrics.</p>
       <pre class="code">python runner/run_strategy.py --spec runner/specs/&lt;spec&gt;.json</pre></div></div>`;
   }
   return `
@@ -1081,9 +1081,9 @@ function viewRunner() {
     --register http://127.0.0.1:8787
 
 # 1. valida la spec contra runner/strategy_spec.schema.json
-# 2. aplica el modelo de ejecución de PROMPT_V4 §3 (fill open[t+1], stop-first, gap al open)
-# 3. calcula métricas, IC por bootstrap de bloques, stress 2x, break-even, plateau y alpha
-# 4. evalúa las 12 puertas de §6; las que necesitan el ciclo quedan en null, no se inventan
+# 2. applies the execution model of PROMPT_V4 §3 (fill open[t+1], stop-first, gap to open)
+#3. calculates metrics, IC by block bootstrap, 2x stress, break-even, plateau and alpha
+#4. evaluate the 12 gates of §6; those that need the cycle remain null, they are not invented
 # 5. escribe runner/out/&lt;id&gt;-v&lt;version&gt;.json y, con --register, POST /api/runs</pre>
     </details>`;
 }
@@ -1099,7 +1099,7 @@ function renderFoot() {
   const ts = String(d.generated_at || "").replace("T", " ").replace("Z", "").slice(0, 16);
   const hash = (ds.sha256 || "").slice(0, 12);
   $("#pagefoot").innerHTML = `
-    <span>estado leído <b>${esc(ts || "—")}</b></span>
+    <span>read status <b>${esc(ts || "—")}</b></span>
     <span class="sep"></span>
     <span>dataset sha <b>${esc(hash || "—")}</b></span>
     <span class="sep"></span>

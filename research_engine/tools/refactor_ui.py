@@ -22,7 +22,7 @@ RESUMEN = r'''function viewSummary() {
         ? `Ninguna de las ${gates.length} puertas del ciclo pasa.`
         : `${failing.length} de ${gates.length} puertas fallan: ${failing.map(([k]) => GATE_LABEL[k] || k).join(", ")}.`;
   const whyNote = failing.length && cycle.wfa_total_trades
-    ? `Walk-forward: ${cycle.wfa_total_trades} trades OOS en ${cycle.wfa_folds} folds. Sin potencia estadística.`
+    ? `Walk-forward: ${cycle.wfa_total_trades} OOS trades in ${cycle.wfa_folds} folds. No statistical power.`
     : "";
 
   const famRow = (fam) => {
@@ -52,10 +52,10 @@ RESUMEN = r'''function viewSummary() {
     <section class="card">
       <header><h3>Puertas del ciclo</h3><span class="meta">PROMPT_V4 §6</span></header>
       <div class="chips-gates">${gates.map(([k, g]) => gateChip(k, g)).join("")}</div>
-      <p class="hint foot">Las calcula el runner sobre el histórico; el modelo solo puede citarlas.</p>
+      <p class="hint foot">The runner calculates them from the history; the model can only quote them.</p>
     </section>
     <section class="card">
-      <header><h3>Validación</h3><span class="meta">${pipelineCount().done} de 12 pasos</span></header>
+      <header><h3>Validation</h3><span class="meta">${pipelineCount().done} of 12 steps</span></header>
       ${pipelineBar()}
     </section>
   </div>
@@ -167,7 +167,7 @@ CORRIDA = r'''function viewRun(id) {
     <div class="extras">
       ${extras.map(([k, v]) => `<span><b>${esc(k)}</b> ${esc(v)}</span>`).join("")}
     </div>
-    <p class="hint foot">Ciclo <b class="mono">${esc(r.cycle_id)}</b>: PBO ${fnum(cyc?.pbo, 2)} · DSR ${fnum(cyc?.dsr, 2)} · ${cyc?.verdict === "REJECTED" ? "aprobación bloqueada" : "ciclo válido"}.</p>
+    <p class="hint foot">Cycle <b class="mono">${esc(r.cycle_id)}</b>: PBO ${fnum(cyc?.pbo, 2)} · DSR ${fnum(cyc?.dsr, 2)} · ${cyc?.verdict === "REJECTED" ? "approval blocked" : "valid cycle"}.</p>
   </section>
 
   <div class="section"><h2>Curva de capital</h2><span class="meta">mensual · riesgo 0,5% por trade</span></div>
@@ -180,9 +180,9 @@ CORRIDA = r'''function viewRun(id) {
   </section>
 
   <details class="fold">
-    <summary>Parámetros, costes y artefactos</summary>
+    <summary>Parameters, costs and artifacts</summary>
     <div class="trio">
-      <section><h4>Parámetros</h4><pre class="code">${esc(JSON.stringify(r.params, null, 2))}</pre></section>
+      <section><h4>Parameters</h4><pre class="code">${esc(JSON.stringify(r.params, null, 2))}</pre></section>
       <section><h4>Costes</h4><pre class="code">${esc(JSON.stringify(r.costs, null, 2))}</pre></section>
       <section><h4>Artefactos</h4><pre class="code">${esc(JSON.stringify(r.artifacts, null, 2))}</pre></section>
     </div>

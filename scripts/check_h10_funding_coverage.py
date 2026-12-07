@@ -184,7 +184,7 @@ def main() -> int:
 
     ranked = sorted(delisted, key=lambda r: r["funding_months"], reverse=True)
     print("\nSample of delistings with more history:")
-    print(f"{'símbolo':<18}{'meses':>6}  {'primero':<9} {'último':<9} velas 1d")
+    print(f"{'symbol':<18}{'months':>6}  {'first':<9} {'last':<9} 1d candles")
     for row in ranked[:15]:
         print(
             f"{row['symbol']:<18}{row['funding_months']:>6}  "

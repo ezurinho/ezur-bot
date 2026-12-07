@@ -1270,7 +1270,7 @@ ul.reasons li { line-height: 1.5; }
   .logrow .actor { grid-column: 2; grid-row: 1; justify-self: end; margin-top: 0; }
   .logrow .msg { grid-column: 1 / -1; grid-row: 2; line-height: 1.45; }
   /*Forty-six events with long messages make a 5,000 px wall:
-     se recortan a tres líneas y el texto completo queda en el title. */
+     are clipped to three lines and the full text stays in the title. */
   .logrow .msg.clamp {
     display: -webkit-box;
     -webkit-box-orient: vertical;

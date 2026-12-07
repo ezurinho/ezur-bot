@@ -64,7 +64,7 @@ because the PF OOS is already below 1 and the hope is negative. I don't know
 the holdout ran.
 
 **Measurement correction (2026-11-27):** `r_multiple` was calculated against
-stop já trailed, not against the initial stop; trailing shrank the denominator
+stop already trailed, not against the initial stop; trailing shrank the denominator
 and amplified the R. It was corrected in `server/execution.py` and added
 `tests/test_r_multiple.py`. The table uses the corrected R. The PF, the PnL and the
 cost does not change; the candidate's hope went from -0.6034 R (inflated) to

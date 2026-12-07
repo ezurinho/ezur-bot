@@ -47,7 +47,7 @@ DATA = RESEARCH / "cache" / "btc_5m.pkl"
 FUND = RESEARCH / "cache" / "funding.parquet"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import gates as gc  # noqa: E402  contrato único: config/gates.json del bot
+import gates as gc  # noqa: E402  single contract: the bot config/gates.json
 
 BPS = 1e-4
 STRESS_MULT = gc.COST_STRESS_MULTIPLIER
