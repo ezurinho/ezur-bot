@@ -61,6 +61,13 @@ jobs:
           $left = Get-ChildItem $data -Filter "terminal.*" -ErrorAction SilentlyContinue
           if ($left) { throw "runtime files survived the cleanup: $($left.Name -join ', ')" }
           if (Test-Path (Join-Path $data "run")) { throw "runtime logs survived the cleanup" }
+          Move-Item (Join-Path $data "config.json") (Join-Path $data "config.default.json") -Force
+          foreach ($profile in @("demo", "okx")) {
+            $dir = "dist_exe/ezur/profiles/$profile"
+            Move-Item (Join-Path $dir "config.json") (Join-Path $dir "config.default.json") -Force
+          }
+          if (Test-Path (Join-Path $data "config.json")) { throw "the archive still has an active data config" }
+          if (-not (Test-Path (Join-Path $data "config.default.json"))) { throw "the archive is missing the data config default" }
       - name: Package and checksum
         shell: pwsh
         run: |
@@ -74,16 +81,40 @@ jobs:
           $bad = Get-ChildItem (Join-Path $check "ezur/data") -Filter "terminal.*" -ErrorAction SilentlyContinue
           if ($bad) { throw "release zip carries runtime database files: $($bad.Name -join ', ')" }
           if (Test-Path (Join-Path $check "ezur/data/run")) { throw "release zip carries runtime logs" }
+          if (Test-Path (Join-Path $check "ezur/data/config.json")) { throw "release zip carries the active data config" }
+          if (Test-Path (Join-Path $check "ezur/profiles/demo/config.json")) { throw "release zip carries the active demo config" }
+          if (Test-Path (Join-Path $check "ezur/profiles/okx/config.json")) { throw "release zip carries the active okx config" }
+          if (-not (Test-Path (Join-Path $check "ezur/data/config.default.json"))) { throw "release zip is missing the data config default" }
           Remove-Item $check -Recurse -Force
           $lines = @(
             (Get-FileHash $zip -Algorithm SHA256)
           ) | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" }
           $lines | Set-Content -Encoding ascii "dist/SHA256SUMS.txt"
+      - name: Prove a fresh package seeds its configs
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path server/__init__.py -Pattern '__version__ = "([^"]+)"').Matches.Groups[1].Value
+          $fresh = Join-Path $env:RUNNER_TEMP "ezur-fresh"
+          Remove-Item $fresh -Recurse -Force -ErrorAction SilentlyContinue
+          Expand-Archive "dist/ezur-$version-windows-x64.zip" $fresh -Force
+          $root = Join-Path $fresh "ezur"
+          $proc = Start-Process -FilePath (Join-Path $root "ezur.exe") -ArgumentList "--self-test" `
+            -WorkingDirectory $root -Wait -PassThru
+          if ($proc.ExitCode -ne 0) { throw "fresh package self-test failed with exit $($proc.ExitCode)" }
+          foreach ($path in @("data/config.json", "profiles/demo/config.json", "profiles/okx/config.json")) {
+            if (-not (Test-Path (Join-Path $root $path))) { throw "fresh package did not seed $path" }
+          }
+      - name: Write the release notes
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path server/__init__.py -Pattern '__version__ = "([^"]+)"').Matches.Groups[1].Value
           @"
           ezur bot $version
 
           The zip contains the desktop app as an onedir PyInstaller build: ezur.exe
           plus the files it needs. Extract the whole folder and run ezur\ezur.exe.
+          Active config files are not in the zip; the app seeds missing ones from
+          data/config.default.json and profiles/*/config.default.json on first start.
           A bare ezur.exe is not enough.
 
           The app is paper-only and listens on 127.0.0.1. It does not place real orders.

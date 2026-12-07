@@ -22,6 +22,20 @@ def test_app_dir_is_the_repo_root_from_source():
     assert (app_dir() / "server" / "main.py").is_file()
 
 
+def test_a_shipped_default_seeds_only_a_missing_config(monkeypatch, tmp_path: Path):
+    monkeypatch.chdir(tmp_path)
+    data = tmp_path / "data"
+    data.mkdir()
+    (data / "config.default.json").write_text('{"from": "default"}', encoding="utf-8")
+
+    main.seed_shipped_configs()
+    assert (data / "config.json").read_text(encoding="utf-8") == '{"from": "default"}'
+
+    (data / "config.json").write_text('{"from": "user"}', encoding="utf-8")
+    main.seed_shipped_configs()
+    assert (data / "config.json").read_text(encoding="utf-8") == '{"from": "user"}'
+
+
 def test_the_app_serves_the_ui_next_to_the_executable(monkeypatch, tmp_path: Path):
     dist = tmp_path / "frontend" / "dist"
     dist.mkdir(parents=True)

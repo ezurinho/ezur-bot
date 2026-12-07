@@ -31,6 +31,25 @@ from .timeutil import session_open_utc
 
 DEFAULT_CONFIG = Path("data/config.json")
 DEFAULT_DB = Path("data/terminal.db")
+SHIPPED_CONFIGS = (
+    DEFAULT_CONFIG,
+    Path("profiles/demo/config.json"),
+    Path("profiles/okx/config.json"),
+)
+
+
+def _seed_config(target: Path) -> None:
+    """Copy a shipped default only when the active file is missing."""
+    default = target.with_name(f"{target.stem}.default{target.suffix}")
+    if target.exists() or not default.is_file():
+        return
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(default, target)
+
+
+def seed_shipped_configs() -> None:
+    for target in SHIPPED_CONFIGS:
+        _seed_config(target)
 
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 logger = logging.getLogger(__name__)
@@ -167,6 +186,7 @@ def create_app(
     db_path: Path | str | None = None,
     experiment_ledger: Path | str | None = None,
 ) -> FastAPI:
+    seed_shipped_configs()
     default_config, default_db = resolve_paths()
     config_path = Path(config_path) if config_path else default_config
     db_path = Path(db_path) if db_path else default_db

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.6 - 2026-12-07
+
+- The zip now ships `data/config.default.json` and the two profile defaults,
+  not the active config files. First start copies a default only when the
+  active file is missing, so extracting over an install keeps user settings.
+- The release assertion rejects active config files in the archive.
+
 ## 0.1.5 - 2026-12-07
 
 - The packaged self-test leaves a database, WAL files and a lock in `data/`;
