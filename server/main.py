@@ -83,10 +83,17 @@ class LocalOriginMiddleware:
             parsed = urlsplit(origin)
             allowed = parsed.scheme in {"http", "https"} and parsed.netloc.lower() == host.lower()
         if allowed and scope["type"] == "http":
-            try:
-                allowed = int(headers.get("content-length") or 0) <= 1_048_576
-            except ValueError:
-                allowed = False
+            if scope.get("method") in {"POST", "PUT", "PATCH", "DELETE"}:
+                # A chunked request has no length to check; reject it rather than
+                # letting the app read an unbounded body.
+                if "chunked" in headers.get("transfer-encoding", "").lower():
+                    allowed = False
+                else:
+                    try:
+                        length = headers.get("content-length")
+                        allowed = length is None or 0 <= int(length) <= 1_048_576
+                    except ValueError:
+                        allowed = False
         if allowed:
             await self.app(scope, receive, send)
             return

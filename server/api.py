@@ -562,8 +562,14 @@ def list_datasets_endpoint(request: Request) -> list[str]:
 
 @router.post("/data/validate")
 def post_validate(request: Request, body: ValidateRequest) -> dict[str, Any]:
+    from .datasets import data_dir
+
     engine = _engine(request)
-    path = Path(body.path)
+    root = data_dir().resolve()
+    candidate = Path(body.path)
+    path = (candidate if candidate.is_absolute() else root / candidate).resolve()
+    if not path.is_relative_to(root) or candidate.is_symlink() or path.is_symlink():
+        raise HTTPException(status_code=422, detail="the dataset must stay inside the data directory")
     if path.suffix.lower() != ".csv":
         raise HTTPException(status_code=422, detail="the dataset must be a CSV")
     try:

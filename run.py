@@ -24,6 +24,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--host", default=env("HOST") or "127.0.0.1", help="Bind address (default: 127.0.0.1).")
     parser.add_argument(
+        "--allow-remote",
+        action="store_true",
+        help="Allow a non-loopback bind. The dashboard has no authentication.",
+    )
+    parser.add_argument(
         "--port",
         type=int,
         default=int(env("PORT") or "8765"),
@@ -36,7 +41,13 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    loopback = {"127.0.0.1", "localhost", "::1"}
+    if args.host.strip().lower() not in loopback and not args.allow_remote:
+        parser.error("--host outside loopback requires --allow-remote; the dashboard has no authentication")
+    if args.host.strip().lower() not in loopback:
+        print("WARNING: the dashboard is exposed without authentication; use only on a trusted network.")
     if args.profile:
         os.environ["EZUR_PROFILE_DIR"] = args.profile
     if args.open:

@@ -47,7 +47,8 @@ def _dataset(
 
 
 @pytest.fixture
-def app_client(tmp_path):
+def app_client(tmp_path, monkeypatch):
+    monkeypatch.setattr("server.datasets.data_dir", lambda: tmp_path)
     settings = Settings()
     settings.strategy.id = "reference"
     settings.instruments.items = [

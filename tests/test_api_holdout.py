@@ -54,6 +54,7 @@ def holdout_api(tmp_path, monkeypatch):
         experiment_ledger=tmp_path / "experiments.jsonl",
     )
     monkeypatch.setenv(holdout.SEAL_ENV, "1")
+    monkeypatch.setattr("server.datasets.data_dir", lambda: tmp_path)
     monkeypatch.setattr(holdout, "PREREG_FILE", tmp_path / "PREREGISTRO.sha256")
     monkeypatch.setattr(holdout, "LOCK_FILE", tmp_path / "lock.json")
     monkeypatch.setattr(holdout, "EVENTS_FILE", tmp_path / "events.jsonl")
