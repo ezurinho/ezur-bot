@@ -11,9 +11,16 @@
   "timeframe_signal": "1d",
   "timeframe_context": null,
   "data_requirements": {
-    "datasets": ["klines_5m", "funding_rate"],
+    "datasets": [
+      "klines_5m",
+      "funding_rate"
+    ],
     "min_coverage": "2020-01-01/2026-10-31",
-    "integrity": { "gaps": 0, "duplicates": 0, "timezone": "UTC" }
+    "integrity": {
+      "gaps": 0,
+      "duplicates": 0,
+      "timezone": "UTC"
+    }
   },
   "entry": {
     "rule": "donchian_breakout",
@@ -36,11 +43,36 @@
     "weighting": "equal",
     "rationale": "The five lengths are exactly those in the registry for BTC-TREND-1D (10, 20, 40, 55, 100). All five are included, including the ones that lost: picking the winners out of the set would turn the ensemble back into a selection. Equal weights were fixed before running, not fitted. Risk per trade stays at 0.5% of equity for the whole portfolio, so each component carries 0.1%.",
     "components": [
-      { "label": "n10", "params": { "N": 10 } },
-      { "label": "n20", "params": { "N": 20 } },
-      { "label": "n40", "params": { "N": 40 } },
-      { "label": "n55", "params": { "N": 55 } },
-      { "label": "n100", "params": { "N": 100 } }
+      {
+        "label": "n10",
+        "params": {
+          "N": 10
+        }
+      },
+      {
+        "label": "n20",
+        "params": {
+          "N": 20
+        }
+      },
+      {
+        "label": "n40",
+        "params": {
+          "N": 40
+        }
+      },
+      {
+        "label": "n55",
+        "params": {
+          "N": 55
+        }
+      },
+      {
+        "label": "n100",
+        "params": {
+          "N": 100
+        }
+      }
     ]
   },
   "risk": {
@@ -69,8 +101,15 @@
     "trials_declared": 1,
     "is_oos_split": "0.60/0.20/0.20",
     "seed": 7,
-    "bootstrap": { "block": 5, "reps": 4000 },
-    "wfa": { "train_years": 2, "test_months": 6, "min_trades_per_fold": 30 }
+    "bootstrap": {
+      "block": 5,
+      "reps": 4000
+    },
+    "wfa": {
+      "train_years": 2,
+      "test_months": 6,
+      "min_trades_per_fold": 30
+    }
   },
   "expected": {
     "turnover_per_year": 8.6,
@@ -78,9 +117,9 @@
     "capacity_usd": 250000
   },
   "failure_modes": [
-    "si solo una longitud tenía edge, promediar cinco lo diluye y el ensemble rinde menos que el mejor componente",
-    "los cinco componentes abren en la misma ruptura en tendencias sostenidas: la diversificación es menor de lo que sugiere el número de componentes",
-    "el t-stat del flujo agregado sobreestima la potencia porque los trades de componentes distintos están correlacionados",
-    "gap de liquidación (2025-10-10): los cinco stops se ejecutan a la vez en el mismo hueco"
+    "If only one length had edge, averaging five dilutes it and the ensemble performs less than the best component",
+    "all five components open at the same break in sustained trends: diversification is less than the number of components suggests",
+    "the t-stat of the aggregate flow overestimates the power because the trades of different components are correlated",
+    "liquidation gap (2025-10-10): the five stops are executed at the same time in the same gap"
   ]
 }

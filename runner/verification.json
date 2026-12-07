@@ -384,19 +384,19 @@
     {
       "id": "BTC-TREND-1D-v1.1.0-1d_ens5",
       "ok": null,
-      "defective": "registro defectuoso: los params no guardaron la composición del portafolio ni el sizing, así que la corrida no es reconstruible (56 trades reproducidos frente a 311 registrados). No reconstruible desde el registro; la composición vive en runner/specs/btc-trend-1d-ensemble.json. Sustituida por la versión 1.3.0 con params ejecutables.",
+      "defective": "defective registration: the params did not save the portfolio composition or sizing, so the run is not reconstructable (56 trades reproduced compared to 311 registered). Not rebuildable from the registry; The composition lives in runner/specs/btc-trend-1d-ensemble.json. Replaced by version 1.3.0 with executable params.",
       "registry_pf_net": 1.396
     },
     {
       "id": "BTC-TREND-1D-v1.2.0-1d_ens5_vt",
       "ok": null,
-      "defective": "registro defectuoso: mismo fallo que v1.1.0 — params sin _portfolio ni _sizing, no reconstruible. Sustituida por la versión 1.3.0.",
+      "defective": "bad registry: same bug as v1.1.0 — params without _portfolio or _sizing, not rebuildable. Superseded by version 1.3.0.",
       "registry_pf_net": 1.496
     },
     {
       "id": "BTC-TREND-1D-v1.3.0-1d_ens5_vt",
       "ok": null,
-      "defective": "registro defectuoso: faltaba _max_hold en los params, así que la reconstrucción usó 288 barras de time-stop en lugar de 90 (299 trades reproducidos frente a 311). No reconstruible; sustituida por la versión 1.4.0.",
+      "defective": "bad record: _max_hold was missing in the params, so the rebuild used 288 time-stop bars instead of 90 (299 trades played vs. 311). Not rebuildable; Superseded by version 1.4.0.",
       "registry_pf_net": 1.496
     },
     {

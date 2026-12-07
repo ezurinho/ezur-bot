@@ -81,9 +81,9 @@
     "capacity_usd": 250000
   },
   "failure_modes": [
-    "el IC del PF sigue siendo ancho con 524 trades: el Sharpe no alcanza significancia",
-    "el funding (0,011 R) pesa menos que las fees pero no es despreciable en rachas largas",
-    "en 4h el ruido de sesión (Asia/Europa/US) domina la ruptura de canal"
+    "PF CI remains wide with 524 trades: Sharpe does not reach significance",
+    "The funding (0.011 R) weighs less than the fees but is not negligible in long streaks",
+    "in 4h the session noise (Asia/Europe/US) dominates the channel break"
   ],
   "parent_version": "1.0.0",
   "change": "Ensemble of the three 4h channel lengths plus volatility targeting.",

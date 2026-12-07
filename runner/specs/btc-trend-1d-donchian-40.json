@@ -9,9 +9,16 @@
   "timeframe_signal": "1d",
   "timeframe_context": null,
   "data_requirements": {
-    "datasets": ["klines_5m", "funding_rate"],
+    "datasets": [
+      "klines_5m",
+      "funding_rate"
+    ],
     "min_coverage": "2020-01-01/2026-10-31",
-    "integrity": { "gaps": 0, "duplicates": 0, "timezone": "UTC" }
+    "integrity": {
+      "gaps": 0,
+      "duplicates": 0,
+      "timezone": "UTC"
+    }
   },
   "entry": {
     "rule": "donchian_breakout",
@@ -56,8 +63,15 @@
     "trials_declared": 8,
     "is_oos_split": "0.60/0.20/0.20",
     "seed": 7,
-    "bootstrap": { "block": 5, "reps": 4000 },
-    "wfa": { "train_years": 2, "test_months": 6, "min_trades_per_fold": 30 }
+    "bootstrap": {
+      "block": 5,
+      "reps": 4000
+    },
+    "wfa": {
+      "train_years": 2,
+      "test_months": 6,
+      "min_trades_per_fold": 30
+    }
   },
   "expected": {
     "turnover_per_year": 8.6,
@@ -65,8 +79,8 @@
     "capacity_usd": 250000
   },
   "failure_modes": [
-    "régimen de baja volatilidad prolongado: el canal no se rompe y el sistema no opera",
-    "gap de liquidación (2025-10-10): el stop se ejecuta muy por debajo del nivel",
-    "funding persistentemente positivo: sesgo contra los cortos, 3-5x las fees"
+    "prolonged low volatility regime: the channel does not break and the system does not trade",
+    "liquidation gap (2025-10-10): the stop is executed well below the level",
+    "persistently positive funding: bias against shorts, 3-5x fees"
   ]
 }

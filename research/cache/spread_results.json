@@ -3,7 +3,7 @@
   "measured_spread_bp_median": 0.9192,
   "measured_half_spread_bp": 0.4596,
   "ratio_measured_over_assumed": 6.566,
-  "verdict": "el supuesto subestima el coste y hay que subirlo",
+  "verdict": "The assumption underestimates the cost and it must be raised",
   "method": "|sum(s_i*p*q)| / sum(p*q) per hour, s_i=+1 when the buyer is the maker; hourly distribution reported, not a single day figure",
   "days": [
     "2026-06-15",
@@ -62,7 +62,7 @@
     }
   ],
   "caveats": [
-    "aggTrades no trae el libro, así que esto mide desplazamiento por flujo de órdenes, no el spread cotizado; es una cota del coste de cruzar.",
-    "El tamaño de muestra son 4 días elegidos por régimen, no una serie continua."
+    "aggTrades does not carry the book, so this measures movement by order flow, not the quoted spread; It is a limit to the cost of crossing.",
+    "The sample size is 4 days chosen per regimen, not a continuous series."
   ]
 }
