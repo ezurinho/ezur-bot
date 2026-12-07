@@ -37,6 +37,18 @@ else:
     DB_DEFAULT = APP_DIR / "registry.db"
 UI = APP_DIR / "ui"
 SEED = ROOT / "research" / "cache" / "registry_seed.json"
+VERSION_FILE = ROOT / ".github" / "version"
+
+
+def read_version() -> str:
+    """The release marker is the only version source; dev and frozen both read it."""
+    try:
+        return VERSION_FILE.read_text(encoding="utf-8").strip()
+    except OSError:
+        return "dev"
+
+
+APP_VERSION = read_version()
 
 def fallback_db_path() -> Path:
     """Writable database location when the executable folder is read-only."""
@@ -712,6 +724,8 @@ class Handler(BaseHTTPRequestHandler):
 
 def main() -> None:
     ap = argparse.ArgumentParser()
+    ap.add_argument("--version", action="version",
+                    version=f"Motor IA Registry {APP_VERSION}")
     ap.add_argument("--port", type=int, default=8787)
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--db", type=Path, default=DB_DEFAULT)

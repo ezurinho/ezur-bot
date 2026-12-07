@@ -14,6 +14,33 @@ from unittest import mock
 import app.server as server
 
 
+class VersionAndUpgradeTest(unittest.TestCase):
+    def test_runtime_version_matches_the_release_marker(self):
+        marker = Path(".github/version").read_text(encoding="utf-8").strip()
+        self.assertEqual(server.APP_VERSION, marker)
+
+    def test_reopening_a_registry_keeps_existing_rows(self):
+        with tempfile.TemporaryDirectory() as folder:
+            database = Path(folder) / "registry.db"
+            first = server.connect(database)
+            first.execute(
+                "INSERT INTO meta (key, value) VALUES (?, ?)",
+                ("last_cycle", "CYCLE-2026-11"),
+            )
+            first.commit()
+            first.close()
+
+            # An upgrade runs the same CREATE IF NOT EXISTS schema again; it
+            # must not reset the registry the user already has.
+            second = server.connect(database)
+            row = second.execute(
+                "SELECT value FROM meta WHERE key = ?", ("last_cycle",)
+            ).fetchone()
+            second.close()
+            self.assertIsNotNone(row)
+            self.assertEqual(row["value"], "CYCLE-2026-11")
+
+
 class PostGuardTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

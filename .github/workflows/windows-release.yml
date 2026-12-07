@@ -41,6 +41,7 @@ jobs:
             --add-data "$root/runner/out-universe;runner/out-universe" `
             --add-data "$root/runner/validation;runner/validation" `
             --add-data "$root/runner/verification.json;runner" `
+            --add-data "$root/.github/version;.github" `
             tools/windows_entry.py
       - name: Verify the packaged server and its pages
         shell: pwsh
@@ -49,6 +50,12 @@ jobs:
           if (-not (Test-Path $exe)) { throw "Missing expected executable: $exe" }
           & $exe --help
           if ($LASTEXITCODE -ne 0) { throw "MotorIA-Registry.exe --help failed" }
+          $version = (Get-Content .github/version -Raw).Trim()
+          $printed = & $exe --version
+          if ($LASTEXITCODE -ne 0) { throw "MotorIA-Registry.exe --version failed" }
+          if ($printed -notmatch [regex]::Escape("Motor IA Registry $version")) {
+            throw "MotorIA-Registry.exe --version printed '$printed'"
+          }
           $process = Start-Process -FilePath $exe `
             -ArgumentList "--port", "8788", "--db", "build/smoke-registry.db" -PassThru
           try {
