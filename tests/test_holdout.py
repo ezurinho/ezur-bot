@@ -69,7 +69,7 @@ def test_un_sello_posterior_al_inicio_no_autoriza(
         _guard(path, settings, *_inside())
 
     assert error.value.code == "HO-003"
-    assert "pre-registro" in str(error.value)
+    assert "pre-registration" in str(error.value)
 
 
 def test_un_sello_antes_del_inicio_sigue_autorizando(
@@ -123,7 +123,7 @@ def test_holdout_without_unseal_is_rejected(tmp_path, settings, monkeypatch):
     monkeypatch.delenv(holdout.SEAL_ENV, raising=False)
     path = tmp_path / "sealed.csv"
     path.write_text("ts,symbol\n", encoding="utf-8")
-    with pytest.raises(HoldoutSealed, match="está sellado"):
+    with pytest.raises(HoldoutSealed, match="is sealed"):
         _guard(path, settings, *_inside())
 
 
@@ -132,7 +132,7 @@ def test_unseal_without_preregistration_is_rejected(tmp_path, settings, monkeypa
     monkeypatch.setattr(holdout, "PREREG_FILE", tmp_path / "PREREGISTRO.sha256")
     path = tmp_path / "unsealed.csv"
     path.write_text("ts,symbol\n", encoding="utf-8")
-    with pytest.raises(HoldoutSealed, match="pre-registro"):
+    with pytest.raises(HoldoutSealed, match="pre-registration"):
         _guard(path, settings, *_inside())
 
 
@@ -174,7 +174,7 @@ def test_the_backtest_never_opens_the_holdout_without_authorization(
     monkeypatch.delenv(holdout.SEAL_ENV, raising=False)
     path = synthetic_csv(tmp_path / "holdout.csv", day="2026-12-01", bars=60)
 
-    with pytest.raises(HoldoutSealed, match="está sellado"):
+    with pytest.raises(HoldoutSealed, match="is sealed"):
         run_backtest(settings, path, NullStrategy())
 
 
@@ -205,7 +205,7 @@ def _aligned_holdout_csv(path, settings, *, bars=60):
 def test_end_to_end_autoriza_ejecuta_y_deja_la_traza_del_ledger(
     settings, tmp_path, monkeypatch
 ):
-    """Sello creado, unseal activo y una corrida real dentro del holdout."""
+    """Seal created, unseal active and a real run into the holdout."""
     monkeypatch.setenv(holdout.SEAL_ENV, "1")
     monkeypatch.setattr(holdout, "PREREG_FILE", tmp_path / "PREREGISTRO.sha256")
     monkeypatch.setattr(holdout, "LOCK_FILE", tmp_path / "lock.json")
@@ -259,7 +259,7 @@ def test_una_corrida_autorizada_consume_el_holdout_y_la_segunda_no_pasa(
     assert first.diagnostics["holdout"]["state"] == "CONSUMED"
     assert first.diagnostics["holdout"]["permit_id"]
     assert holdout.status()["state"] == "CONSUMED"
-    with pytest.raises(HoldoutSealed, match="consumido"):
+    with pytest.raises(HoldoutSealed, match="consumed"):
         run_backtest(settings, path, strategy)
 
 

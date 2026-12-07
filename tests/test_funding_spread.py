@@ -1,4 +1,4 @@
-"""El spread de funding cobra el extremo caro y no confunde precio con carry."""
+"""The funding spread charges the expensive end and does not confuse price with carry."""
 
 import numpy as np
 import pandas as pd

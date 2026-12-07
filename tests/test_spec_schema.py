@@ -1,4 +1,4 @@
-"""El contrato de las specs: lo que se acepta y, sobre todo, lo que no."""
+"""The specs contract: what is accepted and, above all, what is not."""
 from __future__ import annotations
 
 import copy
@@ -20,8 +20,8 @@ from server.strategy.spec_schema import (
 )
 
 HYPOTHESIS = (
-    "Una ruptura del canal de 20 velas en 15 m conserva inercia suficiente para "
-    "pagar los costes del perpetual."
+    "A breakout of the 20-candle channel in 15m retains enough momentum to"
+    "pay the perpetual costs."
 )
 
 SPEC: dict = {
@@ -39,7 +39,7 @@ SPEC: dict = {
         "integrity": {"gaps": 0, "duplicates": 0, "timezone": "UTC"},
     },
     "entry": {"rule": "donchian_breakout", "long": "cierre > canal", "short": "cierre < canal"},
-    "exit": {"stop": "atr_k * atr", "target": "tp_r * riesgo", "time_stop_bars": 40},
+    "exit": {"stop": "atr_k * atr", "target": "tp_r * risk", "time_stop_bars": 40},
     "params": {"atr_k": 2.0, "tp_r": 2.0, "N": 20},
     "risk": {"sizing": "fixed_fractional", "risk_per_trade": 0.005, "max_mdd_budget": 0.2},
     "costs": {

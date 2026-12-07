@@ -1,4 +1,4 @@
-"""El vault es memoria navegable: si miente o se rompe, no sirve."""
+"""The vault is browsable memory: if it lies or breaks, it is useless."""
 from __future__ import annotations
 
 import json
@@ -91,7 +91,7 @@ def test_el_lint_ve_enlaces_rotos_y_huerfanas(tmp_path):
     problems = vault.lint_vault(out)
 
     assert any("enlace roto" in problem and "no-existe" in problem for problem in problems)
-    assert any("nota huérfana" in problem and "suelta" in problem for problem in problems)
+    assert any("orphan note" in problem and "suelta" in problem for problem in problems)
 
 
 def test_el_margen_de_una_puerta_respeta_su_operador():
@@ -115,7 +115,7 @@ def test_el_ranking_ordena_por_puertas_falladas_y_luego_margen():
             },
         }
 
-    # La puerta que más cerca queda manda: 0.05 por encima del umbral gana a 0.5.
+    # The closest door rules: 0.05 above the threshold wins at 0.5.
     rows = vault.ranking([spec("A", 0.30), spec("B", 0.21)])
 
     assert [row["id"] for row in rows] == ["B", "A"]
@@ -176,7 +176,7 @@ def test_el_ranking_puede_dejar_fuera_una_puerta_constante():
     con_dsr = vault.ranking(artifacts)
     sin_dsr = vault.ranking(artifacts, ignore={"dsr"})
 
-    # Con dsr: A está más cerca del dsr (0.17) que del pbo (1.5); B del pbo (0.05).
+    # With dsr: A is closer to dsr (0.17) than to pbo (1.5); B of pbo (0.05).
     assert {row["id"]: row["blocker"] for row in con_dsr} == {"A": "dsr", "B": "pbo"}
     assert all(row["blocker"] == "pbo" for row in sin_dsr)
     assert all(row["measured"] == 1 for row in sin_dsr)
@@ -196,7 +196,7 @@ def test_un_artefacto_sin_benchmark_no_rompe_la_nota(tmp_path):
     out = _vault(tmp_path, [bare])
     note = (out / "specs" / "BTC-X-v1.0.0.md").read_text(encoding="utf-8")
 
-    assert "CAGR de la estrategia: —" in note
+    assert "- strategy CAGR: —" in note
     assert vault.lint_vault(out) == []
 
 

@@ -1,4 +1,4 @@
-"""El embudo: cuántas ideas entraron y cuántas sobrevivieron, sin esconder el desgaste."""
+"""The funnel: how many ideas entered and how many survived, without hiding the burnout."""
 from __future__ import annotations
 
 import json
@@ -61,7 +61,7 @@ def test_un_embudo_vacio_no_divide_por_cero():
 def test_el_formato_nombra_las_etapas_y_las_estrategias():
     text = funnel.format_funnel(funnel.build_funnel(ENTRIES))
 
-    assert "Embudo de evaluación" in text
+    assert "Evaluation funnel" in text
     assert "Experimentos registrados" in text
     assert "25.0%" in text
     assert "reference@0.1.0: 2 experimento(s)" in text

@@ -1,4 +1,4 @@
-"""La comprobación de versión: compara, no instala."""
+"""Version check: compares, does not install."""
 
 from __future__ import annotations
 
@@ -14,13 +14,13 @@ def test_parse_version_acepta_prefijo_y_sufijo():
 
 def test_parse_version_rechaza_lo_que_no_es_version():
     with pytest.raises(ValueError):
-        update.parse_version("sin número")
+        update.parse_version("no number")
     with pytest.raises(ValueError):
         update.parse_version("")
 
 
 def test_is_newer_compara_números_y_no_texto():
-    # El bug clásico: "0.10.0" < "0.9.0" si se compara como cadena.
+    # The classic bug: "0.10.0" < "0.9.0" if compared as a string.
     assert update.is_newer("0.10.0", "0.9.0") is True
     assert update.is_newer("0.9.0", "0.10.0") is False
     assert update.is_newer("0.1.0", "0.1.0") is False
@@ -57,12 +57,12 @@ def test_check_marca_disponible_solo_si_es_más_nueva():
 
 def test_check_sin_red_devuelve_error_y_no_lanza():
     def boom(url, timeout):
-        raise OSError("sin ruta al host")
+        raise OSError("no route to host")
 
     result = update.check("u", "0.1.0", fetch=boom)
     assert result["available"] is False
     assert result["latest"] is None
-    assert "sin ruta al host" in result["error"]
+    assert "no route to host" in result["error"]
 
 
 def test_check_con_manifiesto_sin_versión_es_error_no_una_actualización():
@@ -94,12 +94,12 @@ def test_check_cached_cachea_los_fallos_poco_tiempo():
 
     def boom(url, timeout):
         calls.append(url)
-        raise OSError("caído")
+        raise OSError("fallen")
 
     update.reset_cache()
     update.check_cached("u", "0.1.0", clock=lambda: 1000.0, fetch=boom)
     update.check_cached("u", "0.1.0", clock=lambda: 1005.0, fetch=boom)
-    assert len(calls) == 1  # dentro de los dos minutos de error
+    assert len(calls) == 1  # within two minutes of error
 
     update.check_cached("u", "0.1.0", clock=lambda: 1000.0 + 300, fetch=boom)
     assert len(calls) == 2  # pasado ese margen se vuelve a intentar
@@ -116,7 +116,7 @@ def test_manifest_acepta_una_lista_y_coge_el_primero():
 
 def test_sin_canal_no_se_sale_a_la_red():
     def nunca(url, timeout):  # pragma: no cover - si se llama, el test falla
-        raise AssertionError("no debe tocar la red sin canal configurado")
+        raise AssertionError("should not touch the network without channel configured")
 
     status = update.current_status("", "0.1.0", fetch=nunca)
     assert status["available"] is False

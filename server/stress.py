@@ -37,13 +37,13 @@ def stressed_settings(settings: Settings, multiplier: float = 2.0) -> Settings:
     clone.execution.commission_pct_side = (
         settings.execution.commission_pct_side * multiplier
     )
-    # El modelo en pb sustituye a la comisión explícita: si el perfil lo usa,
-    # duplicar sólo la comisión no duplicaría nada.
+    # The pb model replaces the explicit commission: if the profile uses it,
+    # doubling just the commission would not duplicate anything.
     clone.execution.fee_maker_bps = settings.execution.fee_maker_bps * multiplier
     clone.execution.fee_taker_bps = settings.execution.fee_taker_bps * multiplier
     clone.execution.half_spread_bps = settings.execution.half_spread_bps * multiplier
-    # `slippage_ticks` es un recuento entero: pydantic no revalida al asignar y
-    # un 2.0 viajaba hasta el informe como si fuera otra unidad.
+    # `slippage_ticks` is an integer count - pydantic does not revalidate when assigning and
+    # a 2.0 traveled to the report as if it were another unit.
     clone.execution.slippage_ticks = max(
         1, round(settings.execution.slippage_ticks * multiplier)
     )
@@ -64,9 +64,9 @@ def run_stress(
     end: datetime | None = None,
     holdout_permit: str | None = None,
 ) -> StressReport:
-    # Las tres corridas son sub-corridas del mismo estudio. Si hay holdout, el
-    # permiso lo abre el runner/CLI/API y aquí solo se reutiliza; no se consume
-    # una lectura por cada pasada.
+    # The three runs are sub-runs of the same study. If there is a holdout, the
+    # permission is opened by the runner/CLI/API and is only reused here; is not consumed
+    # one reading for each pass.
     permit_id = (
         holdout_permit
         if isinstance(holdout_permit, str)
@@ -137,7 +137,7 @@ def cost_outcome(
     ok = expectancy > 0 and profit_factor >= 1.0
     return GateOutcome(
         id="G8",
-        description="Costes duplicados",
+        description="Doubled costs",
         status="pass" if ok else "fail",
         measured=round(expectancy, 4),
         threshold=f"PF >= 1.0 y expectativa > 0 con costes x{multiplier:g}",
@@ -154,7 +154,7 @@ def determinism_outcome(deterministic: bool) -> GateOutcome:
         description="Determinismo",
         status="pass" if deterministic else "fail",
         threshold="dos ejecuciones, mismo fingerprint",
-        detail="fingerprints idénticos" if deterministic else "dos ejecuciones difieren",
+        detail="identical fingerprints" if deterministic else "dos ejecuciones difieren",
     )
 
 

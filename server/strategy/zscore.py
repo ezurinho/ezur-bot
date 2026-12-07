@@ -27,19 +27,19 @@ from .indicators import atr
 class ZScoreParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    N: int = Field(default=20, ge=5, le=500, description="Ventana para media/desviación")
+    N: int = Field(default=20, ge=5, le=500, description="Window for mean/deviation")
     z: float = Field(default=2.0, gt=0, le=5, description="Umbral de z-score para entrada")
     atr_period: int = Field(default=14, ge=2, le=200, description="Periodo del ATR")
-    stop_atr: float = Field(default=1.0, gt=0, le=10, description="Stop en múltiplos de ATR")
-    rr: float = Field(default=2.0, gt=0, le=10, description="Objetivo en múltiplos del riesgo")
+    stop_atr: float = Field(default=1.0, gt=0, le=10, description="Stop on multiples of ATR")
+    rr: float = Field(default=2.0, gt=0, le=10, description="Objective in multiples of risk")
     stop_floor_frac: float = Field(
-        default=0.0, ge=0, le=0.2, description="Suelo del stop como fracción del precio"
+        default=0.0, ge=0, le=0.2, description="Stop floor as a fraction of the price"
     )
 
 
 class ZScoreStrategy(BaseStrategy):
     id = "zscore_fade"
-    name = "Fade por Z-Score (sin validar)"
+    name = "Fade by Z-Score (unvalidated)"
     version = "0.1.0"
     params_model = ZScoreParams
 
@@ -135,7 +135,7 @@ class ZScoreStrategy(BaseStrategy):
 
         output = StrategyOutput(
             state="armed" if side else "scanning",
-            state_label="Fade detectado" if side else "Esperando desviación",
+            state_label="Fade detectado" if side else "Waiting deviation",
             phases=phases,
             metrics=metrics,
             zones=[
@@ -187,7 +187,7 @@ class ZScoreStrategy(BaseStrategy):
             Zone(
                 id=f"risk-{_stamp(last.t)}",
                 kind="box",
-                label="Riesgo/objetivo",
+                label="Risk/objective",
                 from_ts=last.t,
                 price_low=min(stop_price, target_price),
                 price_high=max(stop_price, target_price),

@@ -1,27 +1,26 @@
-"""La puerta de promoción del estudio, ejecutable y aplicable al arranque.
+"""The study promotion door, executable and applicable to startup.
 
-Ganar en un backtest no demuestra nada. Los cuatro criterios salen de
-`docs/ESTUDIO-2026-11-24.md` y se aplican con la misma vara a toda
-configuración que quiera operar:
+Winning a backtest proves nothing. The four criteria come from
+`docs/ESTUDIO-2026-11-24.md` and are applied with the same yardstick to all
+configuration you want to operate:
 
-- PF fuera de muestra > 1 con al menos 100 operaciones fuera de muestra;
-- coste ponderado < 0,25 R por operación (fees totales / riesgo total);
-- PF fuera de muestra > 1 con el coste duplicado;
-- PBO del ciclo de selección de su universo <= 0,2;
-- DSR del ciclo >= 0,95 (el Sharpe sobrevive a la multiplicidad de intentos).
+- Out-of-sample PF > 1 with at least 100 out-of-sample operations;
+- weighted cost < 0.25 R per operation (total fees / total risk);
+- PF out of sample > 1 with the cost duplicated;
+- PBO of the selection cycle of your universe <= 0.2;
+- Cycle DSR >= 0.95 (Sharpe survives multiple attempts).
 
-El PBO y el DSR no se escriben aquí: salen de `config/gates.json`, el mismo
-fichero que lee el motor de estrategias, para que la misma selección no se
-mida con dos varas.
+The PBO and DSR are not written here: they come out of `config/gates.json`, the same
+file that the strategy engine reads, so that the same selection is not
+measure with two rods.
 
-Y la evidencia tiene que ser de la estrategia que se va a operar: un backtest
-de otra estrategia no dice nada de esta, por bien que puntúe.
+And the evidence has to be of the strategy that is going to be operated: a backtest
+about another strategy it says nothing about this one, no matter how well it scores.
 
     python -m server.promotion --config profiles/okx/config.json \
-        --evidence bt.json --stress bt-2x.json --cycle ciclo.json
+        --evidence bt.json --stress bt-2x.json --cycle cycle.json
 
-Sale con 1 si la configuración no está promovida. Es una decisión, no un aviso.
-"""
+Returns 1 if the configuration is not promoted. It is a decision, not a warning."""
 from __future__ import annotations
 
 import argparse
@@ -42,7 +41,7 @@ MIN_DSR = 0.95
 
 
 def _number(value: Any) -> float | None:
-    """Número o None. Una evidencia con texto no debe tumbar la puerta."""
+    """Number or None. Evidence with text should not knock down the door."""
     if value is None or isinstance(value, bool):
         return None
     try:
@@ -72,19 +71,18 @@ def _timeframe(dataset: Any) -> str:
 
 
 def _dataset_path(dataset: Any) -> str:
-    """Ruta declarada por una evidencia o por el bloque `inputs.dataset`."""
+    """Route declared by an evidence or by the `inputs.dataset` block."""
     if isinstance(dataset, dict):
         dataset = dataset.get("path") or dataset.get("dataset") or ""
     return str(dataset or "").replace("\\", "/").lstrip("./").strip()
 
 
 def _limits() -> dict[str, float]:
-    """Umbrales de selección del contrato compartido (`config/gates.json`).
+    """Shared contract selection thresholds (`config/gates.json`).
 
-    El PBO y el DSR son la misma vara en el laboratorio y en el arranque: si se
-    escriben dos veces, acaban midiendo distinto. Manda el fichero; los valores
-    de este módulo son el respaldo para cuando no está.
-    """
+    The PBO and DSR are the same yardstick in the laboratory and at startup: if
+    They write twice, they end up measuring differently. Send the file; the values
+    of this module are the backup for when you are not there."""
     from . import gates
 
     try:
@@ -114,16 +112,15 @@ def _oos(evidence: dict[str, Any]) -> dict[str, Any]:
 
 
 def _stress_from_cycle(cycle: dict[str, Any] | None) -> dict[str, Any] | None:
-    """El estrés 2x que ya midió el ciclo, con la forma del fichero aparte.
+    """The 2x stress that the cycle already measured, with the form of the separate file.
 
-    El ciclo guarda una entrada por configuración. Si declara el candidato que
-    opera el perfil (`candidate`), la puerta usa ese; si no, usa el que el
-    propio ciclo selecciona (`stress.selected`). Así el estrés no puede quedar
-    en una variante distinta a la del perfil cuando el ciclo ya la declara. La
-    promoción no necesita una segunda corrida con costes duplicados. El alcance
-    es el ciclo completo, no el tramo OOS del fichero: se reutiliza su forma
-    para no duplicar el contrato de la puerta.
-    """
+    The loop saves one entry per configuration. If the candidate declares that
+    operates profile (`candidate`), the door uses that; If not, use the one he
+    own cycle selects (`stress.selected`). So stress cannot remain
+    in a variant different from that of the profile when the cycle already declares it. The
+    promotion does not need a second run with duplicate costs. The scope
+    It is the complete cycle, not the OOS section of the file: its form is reused
+    so as not to duplicate the door contract."""
     block = (cycle or {}).get("stress")
     if not isinstance(block, dict):
         return None
@@ -157,7 +154,7 @@ def _stress_from_cycle(cycle: dict[str, Any] | None) -> dict[str, Any] | None:
 
 
 def _execution_model(block: Any) -> dict[str, float] | None:
-    """Comisión y tick_value de un modelo de ejecución, si están completos."""
+    """Commission and tick_value of an execution model, if complete."""
     if not isinstance(block, dict):
         return None
     commission = _number(block.get("commission_per_unit_side"))
@@ -172,20 +169,19 @@ def _execution_model(block: Any) -> dict[str, float] | None:
 def _reprice_cost(
     cost: float, declared: dict[str, float], model: dict[str, float]
 ) -> float:
-    """Reexpresa un coste en R con el modelo de ejecución del perfil."""
+    """Reexpresses a cost in R with the profile execution model."""
     return cost * (model["commission"] / model["tick_value"]) / (
         declared["commission"] / declared["tick_value"]
     )
 
 
 def daily_cap_rejections(rejections: Any) -> int:
-    """Señales rechazadas por el tope diario de operaciones.
+    """Signals rejected by the daily trading limit.
 
-    No confundir con `trades_at_cap`/`cap_rate`: esos cuentan operaciones cuyo
-    **tamaño** tocó `max_units_per_trade`, no días que agotaron
-    `max_trades_per_day`. El tope diario se ve en el rechazo
-    `max_trades_reached`.
-    """
+    Not to be confused with `trades_at_cap`/`cap_rate`: these count operations whose
+    **size** touched `max_units_per_trade`, not days sold out
+    `max_trades_per_day`. The daily limit is seen in the rejection
+    `max_trades_reached`."""
     if not isinstance(rejections, dict):
         return 0
     value = rejections.get("max_trades_reached", 0)
@@ -198,14 +194,13 @@ def cost_metrics(
     budget: float | None = None,
     max_units: int | None = None,
 ) -> dict[str, Any]:
-    """Coste en R con el riesgo real de cada operación.
+    """Cost in R with the real risk of each operation.
 
-    `cost_per_trade_r` es el **ponderado** (`fees totales / riesgo total`),
-    comparable con el nominal (`fees / operaciones / presupuesto`). El **simple**
-    (`media de fees/riesgo por operación`) se conserva aparte como distribución
-    (mediana, p90, p99, cola >1R), no como métrica de aprobación: mezclar la
-    media por operación con un nominal ponderado da un factor engañoso.
-    """
+    `cost_per_trade_r` is the **weighted** (`fees totales / riesgo total`),
+    comparable with the nominal (`fees / operaciones / presupuesto`). The **simple**
+    (`media de fees/riesgo por operación`) is kept separately as a distribution
+    (median, p90, p99, tail >1R), not as approval metric: mix the
+    average per operation with a weighted nominal gives a misleading factor."""
     empty = {
         "trades": 0,
         "avg_risk_per_trade": None,
@@ -273,12 +268,12 @@ def cost_metrics(
         "trades": n,
         "avg_risk_per_trade": total_risk / n,
         "avg_stop_ticks": sum(ticks for _, _, ticks in rows) / n,
-        # Ponderado: fees totales / riesgo total. Es el comparable con el
-        # nominal (fees / operaciones / presupuesto) y el que usa la puerta.
+        # Weighted: total fees / total risk. It is comparable to the
+        # nominal (fees / operations / budget) and the one who uses the door.
         "cost_per_trade_r": weighted,
         "cost_per_trade_r_weighted": weighted,
-        # Simple: media de fees/riesgo por operación. Es una distribución,
-        # no la métrica de aprobación.
+        # Simple: average fees/risk per operation. It is a distribution,
+        # not the approval metric.
         "cost_per_trade_r_simple": simple,
         "cost_per_trade_r_median": percentile(0.5),
         "cost_per_trade_r_p90": percentile(0.9),
@@ -293,7 +288,7 @@ def cost_metrics(
         "risk_budget_utilization": (
             total_risk / n / budget if budget and budget > 0 else None
         ),
-        # El tamaño tocó `max_units_per_trade`. El tope diario no se mide aquí:
+        # The size touched `max_units_per_trade`. The daily limit is not measured here:
         # se ve en `diagnostics.rejections["max_trades_reached"]`.
         "trades_at_cap": at_cap,
         "trades_at_units_cap": at_cap,
@@ -304,19 +299,18 @@ def cost_metrics(
 def _measured_cost(
     evidence: dict[str, Any], execution: dict[str, Any] | None
 ) -> tuple[float | None, str, str]:
-    """Coste por operación en R, método usado y motivo si no se puede medir.
+    """Cost per operation in R, method used and reason if it cannot be measured.
 
-    El número real es el **ponderado** (`fees totales / riesgo total`), que es
-    el comparable con el nominal; el simple es una distribución y no se usa
-    para aprobar. El coste en R de una operación es
-    2·comisión/(stop·tick_value). El número que trae la evidencia se midió con
-    la comisión y el tick_value de aquella corrida; si el perfil opera con otro
-    modelo, ese número no vale. De la corrida se recupera el stop medio
-    implícito (comisiones, operaciones y presupuesto de riesgo) y se recalcula
-    con el modelo del perfil. Sin modelo declarado no hay número: una evidencia
-    que no dice con qué costes se midió no puede aprobar el criterio, y sin el
-    modelo del perfil tampoco se acepta el número heredado.
-    """
+    The real number is the **weighted** (`fees totales / riesgo total`), which is
+    the comparable with the nominal; the simple one is a distribution and is not used
+    to approve. The cost in R of an operation is
+    2·commission/(stop·tick_value). The number that brings the evidence was measured with
+    the commission and tick_value of that run; if the profile operates with another
+    model, that number is not valid. The average stop is recovered from the run
+    implicit (commissions, operations and risk budget) and is recalculated
+    with the profile model. Without declared model there is no number: evidence
+    that does not say with what costs it was measured cannot approve the criterion, and without the
+    profile model, the inherited number is also not accepted."""
     if execution is None:
         return None, "unknown", "falta el perfil que va a operar: coste no verificable"
     model = _execution_model(execution)
@@ -324,14 +318,14 @@ def _measured_cost(
         return (
             None,
             "unknown",
-            "el perfil no declara comisión y tick_value: coste no verificable",
+            "the profile does not declare commission and tick_value: non-verifiable cost",
         )
     declared = _execution_model(evidence.get("execution"))
     if declared is None:
         return (
             None,
             "unknown",
-            "la evidencia no declara su modelo de ejecución: coste no verificable",
+            "the evidence does not declare its execution model: non-verifiable cost",
         )
 
     real_cost = _number(evidence.get("cost_per_trade_r_weighted"))
@@ -342,13 +336,13 @@ def _measured_cost(
             return (
                 None,
                 "unknown",
-                "el coste real no declara el tramo fuera de muestra: coste no verificable",
+                "the real cost does not declare the out-of-sample section: non-verifiable cost",
             )
         if real_cost is None or real_cost <= 0:
             return (
                 None,
                 "unknown",
-                "el coste real declarado no es válido: coste no verificable",
+                "the actual declared cost is not valid: unverifiable cost",
             )
         return _reprice_cost(real_cost, declared, model), "real_risk", ""
 
@@ -357,7 +351,7 @@ def _measured_cost(
         measured = 2 * declared["commission"] / (avg_stop * declared["tick_value"])
         return _reprice_cost(measured, declared, model), "avg_stop", ""
 
-    # Compatibilidad con evidencias anteriores a la medición con riesgo real.
+    # Compatibility with evidence prior to measurement with real risk.
     metrics = evidence.get("metrics") or {}
     trades = _number(metrics.get("trades"))
     fees = _number(metrics.get("fees"))
@@ -366,7 +360,7 @@ def _measured_cost(
         return (
             None,
             "unknown",
-            "la evidencia no declara operaciones, comisiones y presupuesto: "
+            "The evidence does not declare operations, commissions and budget:"
             "coste no verificable",
         )
     stop_ticks = (
@@ -376,7 +370,7 @@ def _measured_cost(
         return (
             None,
             "unknown",
-            "el stop implícito de la corrida no es válido: coste no verificable",
+            "the implicit stop of the run is not valid: unverifiable cost",
         )
     return 2 * model["commission"] / (stop_ticks * model["tick_value"]), "nominal", ""
 
@@ -384,7 +378,7 @@ def _measured_cost(
 def cost_per_trade_r(
     evidence: dict[str, Any], execution: dict[str, Any] | None
 ) -> tuple[float | None, str]:
-    """Coste por operación y motivo; el método queda en `_measured_cost`."""
+    """Cost per operation and reason; the method remains in `_measured_cost`."""
     cost, _method, reason = _measured_cost(evidence, execution)
     return cost, reason
 
@@ -429,25 +423,25 @@ def evaluate(
                     _check(
                         name,
                         (holdout_block or {}).get(name, (holdout_block or {}).get("state")),
-                        "CONSUMED y atestación válida",
+                        "CONSUMED and valid attestation",
                         bool(item["pass"]),
-                        str(item["reason"] or (reasons[0] if reasons else "holdout no válido")),
+                        str(item["reason"] or (reasons[0] if reasons else "invalid holdout")),
                     )
                 )
         except Exception as error:  # ledger roto o bloque ilegible: fail closed
-            reason = f"no se pudo verificar el holdout: {error}"
+            reason = f"could not verificar el holdout: {error}"
             for name in (
-                "holdout_consumido",
+                "holdout_consumed",
                 "holdout_atestacion",
                 "holdout_identidad",
                 "holdout_ventana",
                 "holdout_unico",
                 "holdout_sin_incidentes",
             ):
-                checks.append(_check(name, None, "CONSUMED y atestación válida", False, reason))
+                checks.append(_check(name, None, "CONSUMED and valid attestation", False, reason))
     if execution is None and config_hash:
-        # La puerta por hash puede usar el modelo que declara la evidencia;
-        # sin hash sigue siendo obligatorio el perfil que va a operar.
+        # Hash gate can use the model that declares the evidence;
+        # Without hash, the profile that will operate is still mandatory.
         execution = (evidence or {}).get("execution")
 
     metrics = (evidence or {}).get("metrics") or {}
@@ -459,12 +453,12 @@ def evaluate(
     if last is not None and cut is not None:
         checks.append(
             _check(
-                "corrida_completa_hasta_el_corte",
+                "complete_run_until_the_cut",
                 last_ts,
                 f"≥ {cut_at}",
                 last >= cut,
-                f"la corrida terminó en {last_ts}, antes del corte {cut_at}: "
-                "no hay periodo fuera de muestra",
+                f"the run ended at {last_ts}, before the cut at {cut_at}: "
+                "there is no out-of-sample period",
             )
         )
 
@@ -477,7 +471,7 @@ def evaluate(
             pf,
             f"> {MIN_OOS_PF}",
             (pf_value := _number(pf)) is not None and pf_value > MIN_OOS_PF,
-            "sin PF fuera de muestra, o por debajo de 1",
+            "no PF out of sample, or below 1",
         )
     )
     checks.append(
@@ -487,7 +481,7 @@ def evaluate(
             f">= {MIN_OOS_TRADES}",
             (trades_value := _number(trades)) is not None
             and trades_value >= MIN_OOS_TRADES,
-            "muestra fuera de muestra insuficiente",
+            "out-of-sample sample insuficiente",
         )
     )
 
@@ -528,10 +522,10 @@ def evaluate(
     stressed_oos = _oos(stress or {})
     stressed_pf = stressed_oos.get("profit_factor")
     stressed_value = _number(stressed_pf)
-    stress_reason = "falta la corrida con coste duplicado"
+    stress_reason = "the run is missing with double cost"
     if stressed_value is not None:
-        where = " (ciclo)" if stress_source == "ciclo" else ""
-        stress_reason = f"PF con coste duplicado{where} {stressed_value:g} ≤ 1"
+        where = " (cycle)" if stress_source == "ciclo" else ""
+        stress_reason = f"PF with doubled cost{where} {stressed_value:g} ≤ 1"
     stress_check = _check(
         "pf_con_coste_duplicado",
         stressed_pf,
@@ -558,26 +552,26 @@ def evaluate(
     min_dsr = limits["min_dsr"]
     comparable = True
     pbo_value = _number(pbo)
-    pbo_reason = "sin ciclo de selección, o el universo es indistinguible del ruido"
+    pbo_reason = "no selection cycle, or the universe is indistinguishable from noise"
     if not evidence_tf:
         comparable = False
         pbo_reason = (
-            "la evidencia no declara dataset: no se puede verificar el marco del PBO"
+            "evidence does not declare a dataset: cannot verify PBO framework"
         )
     elif not cycle_tfs:
         comparable = False
-        pbo_reason = "el ciclo no declara marco: no se puede verificar el PBO"
+        pbo_reason = "loop does not declare framework: cannot verify PBO"
     elif evidence_tf not in cycle_tfs:
         comparable = False
         pbo_reason = (
             f"el ciclo mide {'/'.join(sorted(cycle_tfs))}, no {evidence_tf}: "
-            "PBO no comparable"
+            "PBO not comparable"
         )
     elif pbo_value is None:
-        pbo_reason = "el ciclo no declara PBO: no se puede medir la selección"
+        pbo_reason = "cycle does not declare PBO: selection cannot be measured"
     elif pbo_value > max_pbo:
         pbo_reason = (
-            f"PBO {pbo_value:.3f} > {max_pbo:g}: el mejor del universo no se "
+            f"PBO {pbo_value:.3f} > {max_pbo:g}: the best in the universe is not"
             "distingue de la mediana"
         )
     checks.append(
@@ -590,20 +584,20 @@ def evaluate(
         )
     )
 
-    # El PBO dice si la selección es ruido; el DSR dice si el Sharpe que la
+    # The PBO tells if the selection is noise; the DSR says if the Sharpe that the
     # sostiene sobrevive a haber probado muchas configuraciones. Faltaba: el
-    # ciclo lo medía y la puerta no lo miraba.
+    # cycle measured it and the door did not look at it.
     dsr_block = (cycle or {}).get("dsr")
     dsr = dsr_block.get("dsr") if isinstance(dsr_block, dict) else None
     dsr_value = _number(dsr)
     if not comparable:
         dsr_reason = "sin ciclo comparable: DSR no verificable"
     elif dsr_value is None:
-        dsr_reason = "el ciclo no declara DSR: no se puede medir la selección"
+        dsr_reason = "loop does not declare DSR: cannot measure selection"
     else:
         dsr_reason = (
-            f"DSR {dsr_value:.3f} < {min_dsr:g}: el Sharpe no sobrevive a los "
-            "intentos de selección"
+            f"DSR {dsr_value:.3f} < {min_dsr:g}: the Sharpe does not survive the"
+            "selection attempts"
         )
     checks.append(
         _check(
@@ -625,23 +619,23 @@ def evaluate(
             not expected_version or found_version == expected_version
         )
         expected = f"{expected_id}@{expected_version or '?'}"
-        # Primero la procedencia: si la evidencia es de otra estrategia, los
-        # demás criterios no dicen nada de esta configuración.
+        # First the provenance: if the evidence is from another strategy, the
+        # Other criteria say nothing about this configuration.
         checks.insert(
             0,
             _check(
-                "evidencia_de_la_estrategia",
+                "evidence_of_strategy",
                 f"{found_id or '?'}@{found_version or '?'}",
                 expected,
                 matches,
-                f"la evidencia es de {found_id or '?'}@{found_version or '?'}, "
+                f"the evidence is{found_id or '?'}@{found_version or '?'}, "
                 f"no de {expected}",
             )
         )
 
-        # La evidencia puede ser de la estrategia correcta y el ciclo medir otra
-        # implementación u otra fuente. Sin esta comprobación, el PBO/DSR de un
-        # artefacto ajeno se cuela en el veredicto del perfil.
+        # The evidence may be of the correct strategy and the cycle measure another
+        # implementation or other source. Without this check, the PBO/DSR of a
+        # foreign artifact sneaks into the profile verdict.
         cycle_provenance = isinstance(cycle, dict) and any(
             key in cycle for key in ("strategy", "candidate", "inputs")
         )
@@ -654,12 +648,12 @@ def evaluate(
             )
             checks.append(
                 _check(
-                    "ciclo_de_la_estrategia",
+                    "strategy_cycle",
                     f"{cycle_strategy_id or '?'}@"
                     f"{cycle_strategy_version or '?'}",
                     expected,
                     cycle_matches,
-                    "el ciclo no declara la estrategia del perfil"
+                    "the cycle does not declare the profile strategy"
                     if not cycle_strategy_id
                     else f"el ciclo mide {cycle_strategy_id}@"
                     f"{cycle_strategy_version or '?'}, no {expected}",
@@ -694,7 +688,7 @@ def evaluate(
                     cycle_dataset or "?",
                     evidence_dataset or "?",
                     dataset_matches,
-                    "el ciclo no declara dataset"
+                    "the loop does not declare dataset"
                     if not cycle_dataset
                     else f"el ciclo mide {cycle_dataset}, no {evidence_dataset}",
                 )
@@ -713,9 +707,9 @@ def evaluate(
                     candidate or "?",
                     "un candidato del universo",
                     candidate_matches,
-                    "el ciclo no declara el candidato del perfil"
+                    "the cycle does not declare the profile candidate"
                     if not candidate
-                    else f"{candidate} no pertenece al universo del ciclo",
+                    else f"{candidate}does not belong to the universe of the cycle",
                 )
             )
 
@@ -727,16 +721,16 @@ def evaluate(
         if found_research:
             matches = found_research == expected_research
             detail = (
-                f"la evidencia se midió con otra configuración de investigación: "
+                f"The evidence was measured with another research setup:"
                 f"{found_research}, no {expected_research}"
             )
             found_value, expected_value = found_research, expected_research
         else:
-            # Evidencia anterior a la separación de huellas: se compara como
-            # antes en vez de darla por buena sin comprobar nada.
+            # Pre-track evidence: compares as
+            # before instead of accepting it without checking anything.
             matches = bool(expected_hash) and found_hash == expected_hash
             detail = (
-                "la evidencia es anterior a la separación de huellas y declara "
+                "The evidence is prior to the separation of footprints and declares"
                 f"{found_hash or 'sin hash'}, no {expected_hash or expected_research}"
             )
             found_value = found_hash or "?"
@@ -758,8 +752,8 @@ def evaluate(
                 found_hash or "?",
                 expected_hash,
                 found_hash == expected_hash,
-                f"la evidencia declara {found_hash or 'sin hash'}, no "
-                f"{expected_hash}: se midio con otra configuracion",
+                f"the evidence declara {found_hash or 'sin hash'}, no "
+                f"{expected_hash}: it was measured with another configuration",
             )
         )
 
@@ -773,7 +767,7 @@ def evaluate(
         trades_value = _number(trades)
         if trades_value is not None:
             reason = (
-                "muestra fuera de muestra insuficiente: "
+                "out-of-sample sample insuficiente: "
                 f"{trades_value:g} < {MIN_OOS_TRADES}"
             )
     found = (evidence or {}).get("strategy") or {}
@@ -782,19 +776,19 @@ def evaluate(
         "checks": checks,
         "reason": reason,
         "failed": [check["name"] for check in failed],
-        # Se publica junto a PBO/DSR, pero no es una puerta: mide si las entradas
-        # del candidato baten a entradas aleatorias con su mismo riesgo.
+        # It is published next to PBO/DSR, but it is not a gate: it measures whether the inputs
+        # of the candidate beat random entries with the same risk.
         "random_entries": (cycle or {}).get("random_entries"),
-        # De qué corrida sale el veredicto: sin esto, una tabla de criterios no
-        # dice si se midió la estrategia, el marco temporal o la muestra buenos.
+        # Which run does the verdict come from: without this, a criteria table cannot
+        # tells whether the good strategy, time frame, or sample was measured.
         "source": {
             "strategy": f"{found.get('id') or '?'}@{found.get('version') or '?'}",
             "dataset": (evidence or {}).get("dataset"),
             "split_at": ((evidence or {}).get("split") or {}).get("at"),
             "oos_trades": trades,
-            # Con qué frenos se midió, no con los que opera el perfil ahora: la
-            # puerta exige la huella de investigación, pero deja constancia del
-            # perfil de medición para que la diferencia no sea invisible.
+            # What brakes was it measured with, not the ones the profile operates with now: the
+            # door requires the investigation fingerprint, but leaves a record of the
+            # measurement profile so that the difference is not invisible.
             "research_hash": (evidence or {}).get("research_hash"),
             "profile_hash": (evidence or {}).get("profile_hash"),
             "brakes": (evidence or {}).get("brakes"),
@@ -873,7 +867,7 @@ def evaluate_paths(
 
 
 def execution_model(settings: Settings) -> dict[str, float] | None:
-    """Modelo de ejecución del instrumento primario del perfil."""
+    """Execution model of the profile's primary instrument."""
     primary = next(
         (
             item
@@ -895,17 +889,16 @@ def effective_settings_and_verdict(
     settings: Settings,
     config_hash: str | None = None,
 ) -> tuple[Settings, dict[str, Any] | None]:
-    """Configuración que debe usar el motor y el veredicto que la explica.
+    """Configuration that the engine should use and the verdict that explains it.
 
-    La reducción por falta de promoción es una decisión de arranque: no puede
-    escribirse en `risk_per_trade_pct` porque el siguiente guardado la tomaría
-    como valor configurado y volvería a reducirla. El archivo conserva el valor
-    que eligió el operador; el motor recibe una copia efectiva.
+    The reduction due to lack of promotion is a starting decision: it cannot
+    be written to `risk_per_trade_pct` because the next save would take it
+    as configured value and it would reduce it again. The file preserves the value
+    which the operator chose; the engine receives an effective copy.
 
-    Devuelve el veredicto para que el arranque pueda dejar constancia del motivo
-    sin volver a evaluar la evidencia. Si la puerta está apagada, el veredicto
-    es `None`; si pasa o el modo es `block`, la configuración vuelve intacta.
-    """
+    Returns the verdict so that the boot can record the reason
+    without re-evaluating the evidence. If the door is off, the verdict
+    is `None`; if it passes or the mode is `block`, the configuration returns intact."""
     if not settings.promotion.required:
         return settings, None
     from .backtest import profile_fingerprint, research_fingerprint, risk_brakes
@@ -947,7 +940,7 @@ def effective_settings_and_verdict(
 
 
 def effective_settings(settings: Settings) -> Settings:
-    """Atajo para quien solo necesita la configuración efectiva."""
+    """Shortcut for those who only need the effective configuration."""
     return effective_settings_and_verdict(settings)[0]
 
 
@@ -971,13 +964,13 @@ def render(verdict: dict[str, Any]) -> str:
         )
         if part
     ]
-    lines: list[str] = [f"evidencia: {' · '.join(parts)}", ""] if parts else []
+    lines: list[str] = [f"evidence: {' · '.join(parts)}", ""] if parts else []
     lines.append(f"{'criterio':<26} {'valor':>10} {'umbral':>14}  pasa")
     for check in verdict["checks"]:
         shown = _shown(check["value"])
         if check["name"] == "pbo_del_ciclo" and any(
             marker in check["reason"]
-            for marker in ("no comparable", "no declara", "no se puede")
+            for marker in ("not comparable", "no declara", "it can't be done")
         ):
             shown = "—"
         lines.append(
@@ -1010,23 +1003,23 @@ def render(verdict: dict[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Regla de promoción antes de operar")
-    parser.add_argument("--evidence", required=True, help="backtest con split IS/OOS")
+    parser = argparse.ArgumentParser(description="Promotion rule before trading")
+    parser.add_argument("--evidence", required=True, help="backtest with split IS/OOS")
     parser.add_argument(
         "--stress",
         default=None,
-        help="backtest con coste duplicado; el ciclo con estrés tiene prioridad",
+        help="backtest with duplicate cost; the cycle with stress takes priority",
     )
-    parser.add_argument("--cycle", default=None, help="ciclo de selección (PBO)")
+    parser.add_argument("--cycle", default=None, help="selection cycle (PBO)")
     parser.add_argument(
         "--strategy",
         default=None,
-        help="id@version que debe haber producido la evidencia; sin esto no se comprueba la procedencia",
+        help="id@version that should have produced the evidence; Without this, the origin cannot be verified.",
     )
     parser.add_argument(
         "--config",
         required=True,
-        help="perfil con el que se va a operar; el coste se recalcula con su ejecución",
+        help="profile with which you are going to operate; the cost is recalculated with its execution",
     )
     parser.add_argument("--json", action="store_true", help="salida en JSON")
     args = parser.parse_args(argv)
@@ -1034,7 +1027,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.reconfigure(encoding="utf-8")
 
     if not Path(args.evidence).is_file():
-        print(f"no hay evidencia en {args.evidence}", flush=True)
+        print(f"there is no evidence in{args.evidence}", flush=True)
         return 1
 
     expected = None
@@ -1043,14 +1036,14 @@ def main(argv: list[str] | None = None) -> int:
         expected = {"id": identifier, "version": version or None}
     profile_path = Path(args.config)
     if not profile_path.is_file():
-        print(f"no hay perfil en {args.config}", flush=True)
+        print(f"there is no profile in{args.config}", flush=True)
         return 1
     try:
         profile = Settings.model_validate(
             json.loads(profile_path.read_text(encoding="utf-8"))
         )
     except (OSError, json.JSONDecodeError, ValueError) as error:
-        print(f"perfil inválido en {args.config}: {error}", flush=True)
+        print(f"invalid profile in{args.config}: {error}", flush=True)
         return 1
     execution = execution_model(profile)
     from .backtest import config_fingerprint

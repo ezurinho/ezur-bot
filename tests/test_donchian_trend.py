@@ -1,4 +1,4 @@
-"""H1: ruptura con tendencia y trailing que solo sube."""
+"""H1: break with trend and trailing that only goes up."""
 
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace

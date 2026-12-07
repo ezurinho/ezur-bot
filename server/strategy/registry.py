@@ -109,9 +109,8 @@ def _build_strategy_from_spec(spec: StrategySpec, params: dict[str, Any] | None 
 def register_spec(spec_id: str, spec_path: Path) -> None:
     """Register a spec file at runtime (for dynamic loading).
 
-    El constructor se queda con la ruta: dar por hecho que el fichero se llama
-    como el id obligaba a renombrar specs que ya estaban validadas.
-    """
+    The constructor keeps the path: assume that the file is called
+    as the id forced to rename specs that were already validated."""
     spec = load_spec(spec_path)
     path = Path(spec_path)
     _SPEC_CACHE[spec_id] = spec

@@ -69,7 +69,7 @@ def test_rejection_carries_the_gate_limit_and_current(settings, signal_long):
 
 
 def test_cero_operaciones_diarias_apaga_el_tope(settings, signal_long):
-    # El CLI usa 0 para medir cuantas señales bloqueo el tope diario; el perfil
+    # The CLI uses 0 to measure how many signals the daily stop blocks; the profile
     # con tope real lo sigue aplicando.
     settings.risk.max_trades_per_day = 0
     decision = _evaluate(settings, signal_long, _portfolio(settings, daily_trades=50))
@@ -100,7 +100,7 @@ def test_el_peaje_de_ida_y_vuelta_no_puede_comerse_el_riesgo(settings, signal_lo
             fee_per_unit=fee_per_unit,
         )
 
-    # El stop arriesga 1,0 por unidad: 0,20 R de peaje cabe, 0,30 R no.
+    # The stop risks 1.0 per unit: 0.20 R of toll is included, 0.30 R is not.
     assert decide(0.20).approved is True
     rejected = decide(0.30)
     assert rejected.approved is False
@@ -272,7 +272,7 @@ def test_daily_profit_limit_when_configured(settings, signal_long):
     assert decision.code == "daily_profit_limit"
 
 
-# --- trailing drawdown guard (lección de Freqtrade) ------------------------
+# --- trailing drawdown guard (Freqtrade lesson) ------------------------
 def _drawdown_state(**kwargs):
     base = dict(equity=25000.0, peak_equity=25000.0, last_price=100.0)
     base.update(kwargs)
@@ -312,7 +312,7 @@ def test_drawdown_guard_is_off_by_default(engine, signal_long):
 
 
 def test_drawdown_measures_realised_equity_not_ratios(engine, signal_long):
-    """Un pico alto con pérdidas pequeñas en R no debe bloquear igual que una caída real."""
+    """A high spike with small losses in R should not block the same as a real drop."""
     from server.config import RiskConfig
 
     engine.risk = engine.risk.__class__(
@@ -391,7 +391,7 @@ def test_min_stop_ticks_cannot_be_negative():
 
 
 def test_last_exit_survives_a_restart(tmp_path, settings, signal_long):
-    """El reinicio no puede dejar la pausa de racha sin fecha."""
+    """Reboot cannot leave the streak pause undated."""
     from datetime import datetime
 
     from server.db import Store
@@ -410,7 +410,7 @@ def test_last_exit_survives_a_restart(tmp_path, settings, signal_long):
         store.close()
 
 
-# --- geometría de la señal: un plugin con el signo cambiado ----------------
+# --- signal geometry: a plugin with the sign changed ----------------
 def _sided(side: str, stop: float, target: float | None) -> Signal:
     return Signal(
         key=f"geometry:{side}",

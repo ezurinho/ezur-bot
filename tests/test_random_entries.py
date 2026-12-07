@@ -1,4 +1,4 @@
-"""Benchmark de entradas aleatorias: mismo stop, tamaño, número y filtros."""
+"""Benchmark of random entries: same stop, size, number and filters."""
 from __future__ import annotations
 
 import numpy as np
@@ -110,8 +110,8 @@ def test_el_banco_aleatorio_acepta_una_ventana_que_cruza_la_medianoche():
         min_gap_bars=96,
         max_trades_per_day=0,
         cooldown_minutes=0,
-        # Casi todo el día, pero con el fin antes del inicio: la comparación
-        # directa rechazaba las 24 horas y el banco quedaba sin operaciones.
+        # Almost the whole day, but with the end before the beginning: the comparison
+        # direct refused 24 hours a day and the bank was left without operations.
         trade_window_start="22:00",
         trade_window_end="21:59",
     )
@@ -188,4 +188,4 @@ def test_sin_columnas_de_operacion_no_inventa_un_benchmark():
     )
 
     assert result["available"] is False
-    assert "faltan columnas" in result["reason"]
+    assert "missing columns" in result["reason"]

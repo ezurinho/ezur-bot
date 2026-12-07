@@ -27,7 +27,7 @@ DEFAULT_LEDGER = Path("reports/experiments.jsonl")
 
 
 def _holdout_trace(value: Any) -> dict[str, Any] | None:
-    """Copia la autorización al asiento sin arrastrar el diagnóstico entero."""
+    """Copy the authorization to the entry without dragging the entire diagnosis."""
     if not isinstance(value, dict) or not value.get("authorized") or not value.get(
         "permit_id"
     ):
@@ -70,11 +70,11 @@ def build_record(
     }
     trace = _holdout_trace(holdout)
     if trace:
-        # El permiso queda en el asiento: aunque el JSON de respuesta se pierda,
-        # el ledger de experimentos permite enlazar con el consumo del holdout.
+        # The permission remains in the entry: even if the response JSON is lost,
+        # The experiments ledger allows you to link to the holdout consumption.
         payload["holdout"] = trace
-    # Un identificador de corrida es lo que permite citar «la ejecución X» sin
-    # ambigüedad; `run_group` agrupa comparaciones sobre el mismo dataset.
+    # A run identifier is what allows "execution X" to be cited without
+    # ambiguity; `run_group` groups comparisons on the same dataset.
     if run_id:
         payload["run_id"] = run_id
     if run_group:
@@ -101,10 +101,10 @@ def _last_hash(path: Path) -> str:
         try:
             return str(json.loads(line).get("chain_hash", ""))
         except json.JSONDecodeError as error:
-            # Añadir después de una línea cortada dejaría la corrupción dentro
-            # del ledger y la cadena la daría por buena más adelante.
+            # Adding after a cut line would leave the corruption inside
+            # of the ledger and the chain would approve it later.
             raise ValueError(
-                f"el ledger {path} termina en una línea que no es JSON válido: {error}"
+                f"el ledger {path}ends in a line that is not valid JSON:{error}"
             ) from error
     return ""
 
@@ -153,13 +153,13 @@ def verify_chain(path: str | Path = DEFAULT_LEDGER) -> dict[str, Any]:
         try:
             entries.append(json.loads(line))
         except json.JSONDecodeError:
-            # `load` las salta para mostrar lo legible; verificar es otra cosa:
-            # una línea rota es exactamente lo que la cadena debe delatar.
+            # `load` skips them to show legibility; verifying is something else:
+            # a broken line is exactly what the chain should give away.
             return {
                 "ok": False,
                 "entries": len(entries),
                 "broken_at": index,
-                "reason": f"línea {index + 1}: no es JSON válido",
+                "reason": f"line{index + 1}: not valid JSON",
             }
     previous = ""
     for index, entry in enumerate(entries):
@@ -169,7 +169,7 @@ def verify_chain(path: str | Path = DEFAULT_LEDGER) -> dict[str, Any]:
                 "ok": False,
                 "entries": len(entries),
                 "broken_at": index,
-                "reason": "prev_hash no coincide con la entrada anterior",
+                "reason": "prev_hash does not match previous entry",
             }
         stored = entry.get("chain_hash")
         if stored is None:
@@ -212,7 +212,7 @@ def summary(path: str | Path = DEFAULT_LEDGER) -> dict[str, Any]:
 def format_table(entries: list[dict[str, Any]]) -> str:
     if not entries:
         return "Sin experimentos registrados."
-    lines = ["ID                ESTRATEGIA           VEREDICTO   DATASET     FECHA"]
+    lines = ["ID STRATEGY VERDICT DATASET DATE"]
     for entry in entries:
         strategy = entry.get("strategy") or {}
         lines.append(
@@ -234,7 +234,7 @@ def main(argv: Iterable[str] | None = None) -> int:
     parser.add_argument("--ledger", default=str(DEFAULT_LEDGER))
     parser.add_argument("--limit", type=int, default=20)
     parser.add_argument("--json", action="store_true", help="salida JSON")
-    parser.add_argument("--find", default=None, help="buscar por experiment_id")
+    parser.add_argument("--find", default=None, help="search by experiment_id")
     parser.add_argument(
         "--verify", action="store_true", help="verificar la cadena de hashes"
     )
@@ -247,7 +247,7 @@ def main(argv: Iterable[str] | None = None) -> int:
     if args.find:
         entry = find(args.find, args.ledger)
         if entry is None:
-            print(f"No existe el experimento {args.find}")
+            print(f"No such experiment: {args.find}")
             return 1
         print(json.dumps(entry, indent=2, sort_keys=True, ensure_ascii=False))
         return 0
@@ -267,7 +267,7 @@ def main(argv: Iterable[str] | None = None) -> int:
     chain = report["chain"]
     print(f"{report['experiments']} experimento(s), veredictos: {report['verdicts']}")
     print(
-        "cadena: íntegra"
+        "chain: complete"
         if chain["ok"]
         else f"cadena: ROTA en la entrada {chain['broken_at']} ({chain['reason']})"
     )

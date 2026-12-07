@@ -1,17 +1,16 @@
-"""Cuánto de la dispersión de funding explica el intervalo corto y cuánto la prima.
+"""How much of the funding dispersion explains the short interval and how much the premium.
 
-Sobre el panel extendido 2020-2026 con `interval_h`, mide por año y por semana:
+On the extended panel 2020-2026 with `interval_h`, it measures by year and by week:
 
-- dispersión transversal del funding diario real (`rate`, cash) y de la
-  convención de 8 h (`rate8h`, la de H5, que multiplica cada evento por 8/interval);
-- proporción de símbolos con intervalo < 8 h;
-- descomposición de la varianza entre grupos (corto vs 8 h);
-- contrafactual: dispersión si se excluyen los de intervalo corto;
-- y el contraste dentro del mismo símbolo (semanas de 8 h frente a semanas cortas).
+- transversal dispersion of real daily funding (`rate`, cash) and
+  8-h convention (`rate8h`, that of H5, which multiplies each event by 8/interval);
+- proportion of symbols with interval < 8 h;
+- decomposition of the variance between groups (short vs 8 h);
+- counterfactual: dispersion if those with a short interval are excluded;
+- and the contrast within the same symbol (8-h weeks vs. short weeks).
 
-Uso:
-    python scripts/funding_interval_analysis.py
-"""
+Usage:
+    python scripts/funding_interval_analysis.py"""
 
 from __future__ import annotations
 
@@ -91,12 +90,12 @@ def main() -> int:
         }
         record.update(decompose(group))
         out["por_anio"][str(year)] = record
-        print(f"{year}: {record['simbolos']:4d} símbolos · cortos {record['proporcion_corta']:.1%} · "
-              f"cash medio {record['cash_medio_bp']:7.2f} pb/día · disp cash {record['disp_cash_bp']:7.2f} · "
+        print(f"{year}: {record['simbolos']:4d}short symbols{record['proporcion_corta']:.1%} · "
+              f"cash medio {record['cash_medio_bp']:7.2f}bp/day · disp cash{record['disp_cash_bp']:7.2f} · "
               f"disp 8h-eq {record['disp_eq8h_bp']:7.2f} · entre-grupos {record.get('entre_pct')}% "
               f"· disp 8h-solo {record.get('disp_8h_solo_bp')}")
 
-    # Contraste dentro del mismo símbolo en 2026.
+    # Contrast within the same symbol in 2026.
     w26 = weeks[weeks["year"] == 2026]
     inside = []
     for symbol, group in w26.groupby("symbol"):
@@ -117,9 +116,9 @@ def main() -> int:
         "ratio_mediana": round(float(np.median([r["cash_corto_bp"] / r["cash_8h_bp"] for r in inside
                                                 if r["cash_8h_bp"] > 0])), 3) if inside else None,
     }
-    print(f"\ndentro del mismo símbolo en 2026: {out['dentro_2026']}")
+    print(f"\nwithin the same symbol in 2026:{out['dentro_2026']}")
 
-    # Cuánto de la subida 2023-25 -> 2026 viene del grupo corto.
+    # How much of the rise 2023-25 ​​-> 2026 comes from the short group.
     base = weeks[weeks["year"].between(2023, 2025)]
     now = w26
     for label, group in (("2023-2025", base), ("2026", now)):

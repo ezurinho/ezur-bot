@@ -1,12 +1,11 @@
-"""Monitor de régimen del carry, según `docs/PRE-REGISTRO-MONITOR-REGIMEN.md`.
+"""Carry regime monitor, according to `docs/PRE-REGISTRO-MONITOR-REGIMEN.md`.
 
-Mediana móvil de 13 ventanas de dispersión capturada frente a la barra de 240 pb
-de la geometría de H10. No calcula P&L, no abre nada y no reabre el archivo.
+Moving median of 13 scatter windows captured in front of the 240 bp bar
+of the geometry of H10. It doesn't calculate P&L, it doesn't open anything, and it doesn't reopen the file.
 
-Uso:
+Usage:
     python scripts/regime_monitor.py
-    python scripts/regime_monitor.py --panel-dir data/h10ext
-"""
+    python scripts/regime_monitor.py --panel-dir data/h10ext"""
 
 from __future__ import annotations
 
@@ -25,13 +24,13 @@ import screen_h10_dispersion as screen_mod  # noqa: E402
 
 LOOKBACK_WEEKS = 13
 BAR_BP = 240.0
-CUTOFF = "2026-11-30"  # nunca dentro del holdout
+CUTOFF = "2026-11-30"  # never inside the holdout
 
 
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(description="Monitor de régimen del carry")
+    parser = argparse.ArgumentParser(description="Carry rate monitor")
     parser.add_argument("--panel-dir", default=str(ROOT / "data" / "h10ext"))
     parser.add_argument("--json", default=None)
     args = parser.parse_args()
@@ -39,7 +38,7 @@ def main() -> int:
     funding, perp, _freeze = screen_mod.load(Path(args.panel_dir))
     rate, close, quote = screen_mod.panels(funding, perp)
 
-    # Se recorta antes de medir: el holdout no se lee nunca.
+    # It is trimmed before measuring: the holdout is never read.
     limit = pd.Timestamp(CUTOFF, tz="UTC")
     rate = rate.loc[rate.index <= limit]
     close = close.loc[close.index <= limit]
@@ -72,7 +71,7 @@ def main() -> int:
         if len(active) else None,
         "semanas_activas": int(len(active)),
         "ventanas": int(len(series)),
-        "regla": "mediana movil 13 semanas >= 240 pb (docs/PRE-REGISTRO-MONITOR-REGIMEN.md)",
+        "regla": "moving median 13 weeks >= 240 bp (docs/PRE-REGISTRO-MONITOR-REGIMEN.md)",
     }
     print(json.dumps(summary, indent=2, ensure_ascii=False))
 

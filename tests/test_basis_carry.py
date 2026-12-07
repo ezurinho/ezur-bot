@@ -1,4 +1,4 @@
-"""El basis spot-perp cobra convergencia y funding, y no confunde beta con carry."""
+"""The spot-perp basis charges convergence and funding, and does not confuse beta with carry."""
 
 import numpy as np
 import pandas as pd
@@ -98,7 +98,7 @@ def test_la_senal_usa_el_basis_hasta_t_menos_1():
     result = _run(spot, perp, funding)
 
     assert result.episodes
-    # El basis del 8 de enero entra en la senal del 9: nunca el mismo dia.
+    # The basis of January 8 enters the signal of the 9th: never on the same day.
     assert result.episodes[0]["entry"] == pd.Timestamp("2024-01-09", tz="UTC")
 
 

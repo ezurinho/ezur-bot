@@ -34,7 +34,7 @@ $freeze = Join-Path $raiz 'research_engine\research\freeze_btc_5m.py'
 $nombre = 'ezur-freeze-btc-5m'
 
 if (-not (Test-Path $python)) {
-    throw "No encuentro $python; crea el entorno con start.bat."
+    throw "I can't find $python; create the environment with start.bat."
 }
 if (-not (Test-Path $freeze)) {
     throw "No encuentro $freeze."
@@ -48,7 +48,7 @@ if ($Borrar) {
     }
     schtasks.exe /Delete /TN $nombre /F | Out-Null
     if ($LASTEXITCODE -ne 0) {
-        throw "schtasks no pudo borrar la tarea '$nombre' (codigo $LASTEXITCODE)."
+        throw "schtasks could not delete task '$name' (code $LASTEXITCODE)."
     }
     Write-Host "Tarea '$nombre' borrada."
     return
@@ -64,18 +64,18 @@ if ($LASTEXITCODE -ne 0) {
 # que no tener tarea, porque parece que esta.
 $xml = schtasks.exe /Query /TN $nombre /XML
 if ($LASTEXITCODE -ne 0) {
-    throw "no se pudo leer la tarea '$nombre' para verificarla (codigo $LASTEXITCODE)."
+    throw "Could not read task '$name' for verification (code $LASTEXITCODE)."
 }
 $texto = ($xml -join "`n") -replace '^\s*<\?xml[^>]*\?>', ''
 $tarea = [xml]$texto
 $exec = $tarea.Task.Actions.Exec
 if ($null -eq $exec) {
-    throw "la tarea '$nombre' no tiene una accion Exec que verificar."
+    throw "task '$name' does not have an Exec action to check."
 }
 $comando = "$($exec.Command)".Trim().Trim('"')
 $argumentos = "$($exec.Arguments)".Trim()
 if ($comando -ne $python) {
-    throw "la tarea '$nombre' apunta a '$comando' y no a '$python'; no la des por buena."
+    throw "task '$name' points to '$command' and not '$python'; Don't take it for granted."
 }
 if ($argumentos -notlike "*$freeze*") {
     throw "la tarea '$nombre' no pasa '$freeze' (argumentos: '$argumentos')."
@@ -83,18 +83,18 @@ if ($argumentos -notlike "*$freeze*") {
 
 $calendario = $tarea.Task.Triggers.CalendarTrigger
 if ($null -eq $calendario) {
-    throw "la tarea '$nombre' no tiene un disparador mensual."
+    throw "task '$name' does not have a monthly trigger."
 }
 $dia = "$($calendario.ScheduleByMonth.DaysOfMonth.Day)".Trim()
 $inicio = "$($calendario.StartBoundary)".Trim()
 if ($dia -ne '1') {
-    throw "la tarea '$nombre' se dispara el dia '$dia' y no el 1."
+    throw "The task '$name' is triggered on day '$day' and not the 1st."
 }
 if ($inicio -notlike '*T03:00:00') {
-    throw "la tarea '$nombre' arranca a '$inicio' y no a las 03:00."
+    throw "task '$name' starts at '$start' and not at 03:00."
 }
 
 Write-Host "Tarea '$nombre' creada y verificada: $comando $argumentos"
-Write-Host "Disparo: dia 1 de cada mes, 03:00; log: data\freeze_btc_5m.log"
+Write-Host "Shooting: 1st day of each month, 03:00; log: data\freeze_btc_5m.log"
 Write-Host ""
 schtasks.exe /Query /TN $nombre /V /FO LIST

@@ -39,7 +39,7 @@ def validate_deadman_url(url: str) -> str:
     value = (url or "").strip()
     parsed = urlsplit(value)
     if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
-        raise ValueError("deadman_url debe ser una URL http(s) con host")
+        raise ValueError("deadman_url must be an http(s) URL with host")
     return value
 
 
@@ -47,7 +47,7 @@ def _error_label(error: BaseException) -> str:
     if isinstance(error, urllib.error.HTTPError):
         return f"HTTP {error.code}"
     if isinstance(error, urllib.error.URLError):
-        return "sin conexión"
+        return "offline"
     if isinstance(error, TimeoutError):
         return "timeout"
     text = str(error)
@@ -78,10 +78,10 @@ class DeadmanHeartbeat:
         self.url = validate_deadman_url(url)
         interval = float(interval_s)
         if interval < MIN_INTERVAL_S:
-            raise ValueError(f"deadman_interval_s debe ser al menos {MIN_INTERVAL_S:g} s")
+            raise ValueError(f"deadman_interval_s must be at least{MIN_INTERVAL_S:g} s")
         timeout = float(timeout_s)
         if timeout <= 0:
-            raise ValueError("deadman timeout debe ser positivo")
+            raise ValueError("deadman timeout must be positive")
         self.interval_s = interval
         self.timeout_s = timeout
         self._transport = transport or self._get
@@ -139,7 +139,7 @@ class DeadmanHeartbeat:
                 self._failing = True
             if transition:
                 self._logger.warning(
-                    "dead-man: ping falló (%s)", self._last_error
+                    "dead-man: ping failed (%s)", self._last_error
                 )
             return False
         with self._lock:

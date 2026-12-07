@@ -27,7 +27,7 @@ REJECTION_LEDGER_KEY = "rejection_ledger"
 REJECTION_LEDGER_MAX = 500
 
 # Un reloj adelantado no debe inventar rechazos: se tolera un desfase pequeno y
-# lo que venga mas alla es una marca rota, no una senal que ya ocurrio.
+# Whatever comes beyond is a broken mark, not a sign that has already occurred.
 REJECTION_SKEW_TOLERANCE = timedelta(seconds=60)
 
 
@@ -88,18 +88,17 @@ def record_rejection(
     when: datetime,
     now: datetime | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
-    """Agrega un rechazo al libro y devuelve el libro y su entrada.
+    """Adds a reject to the book and returns the book and its entry.
 
-    Una sola llamada escribe el rechazo: la entrada que devuelve es la misma
-    que queda en el libro, asi el panel y la cuenta de 24 h derivan del mismo
-    rechazo en vez de guardarlo dos veces. ``None`` significa que la marca se
-    descarto (futura o rota), no una senal que ya ocurrio.
-    """
+    A single call writes the rejection: the input it returns is the same
+    that remains in the book, so the panel and the 24-hour count derive from the same
+    rejection instead of saving it twice. ``None`` means that the mark is
+    discard (future or broken), not a signal that has already occurred."""
     moment = when if when.tzinfo else when.replace(tzinfo=timezone.utc)
     entry = {"ts": moment.isoformat(), "code": _ascii(code)}
     base = entries if isinstance(entries, list) else []
-    # El reloj del tope es el de ahora, no la marca del rechazo: una senal
-    # vieja de backfill no debe borrar lo que llego despues.
+    # The clock at the top is now, not the mark of rejection: a sign
+    # old backfill should not erase what came after.
     saved = cap_rejections([*base, entry], now or datetime.now(timezone.utc))
     kept = any(
         item["ts"] == entry["ts"] and item["code"] == entry["code"]

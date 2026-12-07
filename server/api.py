@@ -67,7 +67,7 @@ def _store(request: Request):
 
 
 def _refresh_promotion(request: Request, engine: Any) -> None:
-    """Recalcula la puerta al guardar el perfil, sin esperar al arranque."""
+    """Recalculates the door when saving the profile, without waiting for boot."""
     builder = getattr(engine, "builder", None)
     if builder is None:
         return
@@ -93,14 +93,14 @@ def _rebuild_notifier(request: Request, engine, alerts) -> None:
 
 
 async def _backtest_slot(request: Request):
-    """Una sola corrida CPU pesada a la vez; las demás esperan su turno."""
+    """A single heavy CPU run at a time; the others wait their turn."""
     lock = request.app.state.backtest_lock
     async with lock:
         yield
 
 
 def _holdout_response(error: HoldoutSealed) -> JSONResponse:
-    """Error estructurado: el cliente no tiene que parsear el mensaje."""
+    """Structured error: The client does not have to parse the message."""
     headers = {}
     if error.incident_id:
         headers["X-Holdout-Incident"] = error.incident_id
@@ -128,21 +128,21 @@ class BacktestRequest(BaseModel):
     save: bool = True
     stress: bool = True
     run_group: str | None = None
-    # La ventana es parte del experimento: el mismo CSV puede contener años y
-    # un backtest de 2025 no debe arrastrar 2026 solo porque esta en el archivo.
+    # The window is part of the experiment: the same CSV can contain years and
+    # a backtest of 2025 should not drag 2026 just because it is in the file.
     start: str | None = None
     end: str | None = None
 
 
 def _day_bound(value: str | None, field: str) -> datetime | None:
-    """Convierte AAAA-MM-DD a medianoche UTC; el corte es exclusivo."""
+    """Converts YYYY-MM-DD to midnight UTC; The cut is exclusive."""
     if value is None or not value.strip():
         return None
     try:
         parsed = date.fromisoformat(value)
     except ValueError as error:
         raise HTTPException(
-            status_code=422, detail=f"{field} debe ser una fecha AAAA-MM-DD"
+            status_code=422, detail=f"{field}must be a date YYYY-MM-DD"
         ) from error
     return datetime(parsed.year, parsed.month, parsed.day, tzinfo=timezone.utc)
 
@@ -156,12 +156,11 @@ class CompareRequest(BaseModel):
 
 @router.get("/health")
 def health(request: Request) -> dict[str, Any]:
-    """¿Sigue vivo el proceso... y el motor?
+    """Is the process still alive... and the engine?
 
-    Un ``200 ok`` que solo prueba que FastAPI responde es el tipo de salud que
-    tranquiliza sin informar. Aquí va también el latido del motor: estado, edad
-    de la última vela y si hay feed enganchado.
-    """
+    A ``200 ok`` that only tests that FastAPI responds is the kind of health that
+    reassures without informing. Here is also the engine beat: condition, age
+    of the last candle and if there is feed hooked."""
     from . import __version__
 
     payload: dict[str, Any] = {"status": "ok", "version": __version__}
@@ -185,7 +184,7 @@ def health(request: Request) -> dict[str, Any]:
 
 @router.get("/holdout/status")
 def get_holdout_status() -> dict[str, Any]:
-    """Solo lectura: no autoriza, no consume y no expone datos del tramo."""
+    """Read only: does not authorize, does not consume and does not expose data from the section."""
     return holdout_status()
 
 
@@ -223,24 +222,23 @@ def alerts(request: Request) -> dict[str, Any]:
 
 @router.get("/update")
 def get_update() -> dict[str, Any]:
-    """Versión publicada frente a la que corre: solo lectura y con caché.
+    """Published version vs. running version: read-only and cached.
 
-    No descarga ni instala nada; devuelve qué hay publicado y dónde. Se puede
-    apagar con `EZUR_UPDATE_CHECK=0` y apuntar a otro manifiesto con
-    `EZUR_UPDATE_URL`.
-    """
+    It does not download or install anything; returns what is published and where. You can
+    shutdown with `EZUR_UPDATE_CHECK=0` and point to another manifest with
+    `EZUR_UPDATE_URL`."""
     from . import __version__ as current_version
     from .env import env, env_flag
     from .update import DEFAULT_URL, current_status, empty_status
 
     if not env_flag("UPDATE_CHECK", True):
-        return empty_status(current_version, "comprobación desactivada")
+        return empty_status(current_version, "check disabled")
     return current_status(env("UPDATE_URL", DEFAULT_URL) or DEFAULT_URL, current_version)
 
 
 @router.post("/alerts/test")
 def post_alerts_test(request: Request) -> dict[str, Any]:
-    """Entrega una alerta de prueba y responde si llegó, no si se encoló."""
+    """Deliver a test alert and respond if it arrived, not if it was queued."""
     notifier = getattr(request.app.state, "notifier", None)
     if notifier is None:
         return {
@@ -254,7 +252,7 @@ def post_alerts_test(request: Request) -> dict[str, Any]:
     return notifier.send_now(
         "warn",
         "test",
-        "alerta de prueba desde la interfaz de ezur",
+        "test alert from ezur interface",
         {"source": "ui"},
     )
 
@@ -266,9 +264,9 @@ def status(request: Request) -> dict[str, Any]:
 
 @router.get("/config")
 def get_config(request: Request) -> dict[str, Any]:
-    # El resto de la configuración es la viva (alertas, feed, etc.); solo el
-    # riesgo configurado se conserva aparte para que la reducción efectiva por
-    # promoción no se convierta en el nuevo valor guardado.
+    # The rest of the configuration is the live one (alerts, feed, etc.); only the
+    # configured risk is kept separately so that the effective reduction by
+    # promotion does not become the new saved value.
     engine = _engine(request)
     payload = engine.settings.model_dump(mode="json")
     configured = getattr(request.app.state, "configured_settings", None)
@@ -294,7 +292,7 @@ async def put_config(request: Request, body: ConfigPatch) -> dict[str, Any]:
                     or engine.execution.has_pending()
                 )
             ):
-                raise ValueError("no se puede cambiar el capital inicial con operaciones registradas")
+                raise ValueError("You cannot change the initial capital with registered operations")
         # Validate the plugin parameters before they reach the running engine:
         # a bad payload must be a 422, not a dead replay loop.
         resolve_strategy(updated.strategy.id, updated.strategy.params)
@@ -308,9 +306,9 @@ async def put_config(request: Request, body: ConfigPatch) -> dict[str, Any]:
     request.app.state.promotion_verdict = verdict
     _refresh_promotion(request, engine)
 
-    # Activar alertas desde la interfaz tiene que activarlas de verdad: el
-    # notifier se construye al arrancar, así que un cambio en `alerts` se
-    # reconstruye aquí. Si no, la UI diría «guardado» y no llegaría nada.
+    # Activating alerts from the interface has to actually activate them: the
+    # notifier is built at boot, so a change to `alerts` is
+    # rebuild here. If not, the UI would say “saved” and nothing would arrive.
     if updated.alerts != previous_alerts:
         _rebuild_notifier(request, engine, updated.alerts)
     return updated.model_dump(mode="json")
@@ -377,8 +375,8 @@ async def bot_action(request: Request, action: str) -> dict[str, Any]:
         await engine.stop_task()
     else:
         raise HTTPException(status_code=404, detail=f"unknown action {action}")
-    # Captura el estado antes de publicar: `publish_now` cede el turno y un
-    # replay que termina en el acto cambiaría la respuesta bajo nuestros pies.
+    # Capture the state before publishing: `publish_now` yields the turn and a
+    # replay that ends immediately would change the answer under our feet.
     status = engine.state.status
     await engine.publish_now()
     return {"status": status}
@@ -397,8 +395,8 @@ async def close_position(request: Request) -> dict[str, Any]:
 @router.post("/orders/cancel")
 async def cancel_orders(request: Request) -> dict[str, Any]:
     engine = _engine(request)
-    # El número real de órdenes canceladas: responder «true» con cero
-    # pendientes hacía que la terminal anunciara una acción inexistente.
+    # The actual number of canceled orders: answer "true" with zero
+    # pending actions caused the terminal to announce a non-existent action.
     cancelled = engine.execution.cancel_all()
     engine.state.orders = list(engine.execution.orders)
     return {"cancelled": cancelled > 0, "count": cancelled}
@@ -476,8 +474,8 @@ def get_stats(request: Request) -> dict[str, Any]:
             engine.settings.instruments.primary
         ).timezone,
     )
-    # Las marcas intradía viven en su tabla y no son cierres: se envían como
-    # serie aparte para que el gráfico no las mezcle con la curva auditada.
+    # Intraday marks live on your chart and are not closes: they are sent as
+    # separate series so that the graph does not mix them with the audited curve.
     stats["equity_marks"] = store.equity_marks()
     return stats
 
@@ -529,11 +527,10 @@ def get_validation(request: Request) -> dict[str, Any]:
 
 @router.get("/review/2025-15m")
 def get_review_2025() -> dict[str, Any]:
-    """Comparación 2025 leída de los artefactos de la review.
+    """Comparison 2025 read from the review artifacts.
 
-    Es solo lectura: no recalcula operaciones. Si faltan los artefactos o el
-    dataset, la tarjeta debe poder decirlo sin inventar cifras.
-    """
+    It is read only: it does not recalculate operations. If the artifacts or the
+    dataset, the card must be able to say it without inventing figures."""
     from .review import ReviewUnavailable, review_2025
 
     try:
@@ -583,7 +580,7 @@ def post_validate(request: Request, body: ValidateRequest) -> dict[str, Any]:
     ):
         return _holdout_response(
             HoldoutSealed(
-                "no se puede validar el tramo del holdout sin una lectura autorizada",
+                "holdout leg cannot be validated without an authorized read",
                 code="HO-001",
                 state=holdout_status()["state"],
             )
@@ -617,15 +614,15 @@ def post_backtest(request: Request, body: BacktestRequest) -> dict[str, Any]:
     from .stress import measure_gates
 
     engine = _engine(request)
-    # El backtest reproduce el perfil guardado, no la copia efectiva a la que
-    # la promocion le redujo el riesgo: el CLI parte del archivo de config y
-    # este boton debe dar la misma corrida que ese comando.
+    # The backtest reproduces the saved profile, not the effective copy to which
+    # The promotion reduced your risk: the CLI starts from the config file and
+    # This button must give the same run as that command.
     settings = getattr(request.app.state, "configured_settings", None) or engine.settings
     initial = settings.risk.initial_capital
     start = _day_bound(body.start, "start")
     end = _day_bound(body.end, "end")
     if start is not None and end is not None and start >= end:
-        raise HTTPException(status_code=422, detail="start debe ser anterior a end")
+        raise HTTPException(status_code=422, detail="start must be before end")
     permit_id: str | None = None
     try:
         result = run_backtest(
@@ -648,7 +645,7 @@ def post_backtest(request: Request, body: BacktestRequest) -> dict[str, Any]:
         measured = {}
         if body.stress:
             # G8 and G2 need a second and third run: do them, do not estimate
-            # them. En holdout comparten el permiso del estudio base.
+            # them. In holdout they share the permission of the base study.
             measured = measure_gates(
                 settings,
                 body.dataset_path,
@@ -696,14 +693,14 @@ def post_backtest(request: Request, body: BacktestRequest) -> dict[str, Any]:
         "config_hash": result.config_hash,
         "run_group": result.run_group,
         "metrics": result.metrics,
-        # El DD de `result.metrics` es pico-valle sobre la curva marcada a
-        # mercado; G6 y el informe del CLI usan las operaciones cerradas. Se
-        # devuelven ambos para que la tarjeta no enseñe un DD que la puerta no
-        # está midiendo.
+        # The DD of `result.metrics` is peak-valley on the curve marked at
+        # market; G6 and the CLI report use closed operations. HE
+        # return both so that the card does not show a DD that the door does not
+        # is measuring.
         "metrics_closed": stats["closed"],
         "trades": len(result.trades),
-        # Sin esto, una corrida de 0 operaciones parece una estrategia muda
-        # cuando en realidad puede haber descartado cien señales.
+        # Without this, a 0 trade run seems like a dumb strategy
+        # when in reality you may have ruled out a hundred signs.
         "diagnostics": result.diagnostics,
         "verdict": report.verdict,
         "validation": report.model_dump(mode="json"),
@@ -725,7 +722,7 @@ def post_backtest(request: Request, body: BacktestRequest) -> dict[str, Any]:
 
 @router.get("/backtest/strategies")
 def get_backtest_strategies(request: Request) -> dict[str, Any]:
-    """Plugins instalados, con versión y parámetros por defecto de cada uno."""
+    """Installed plugins, with default version and parameters for each one."""
     from .strategy.registry import available, resolve_strategy
 
     engine = _engine(request)
@@ -747,12 +744,11 @@ def get_backtest_strategies(request: Request) -> dict[str, Any]:
 
 @router.post("/backtest/compare", dependencies=[Depends(_backtest_slot)])
 def post_backtest_compare(request: Request, body: CompareRequest) -> dict[str, Any]:
-    """Mismo dataset, varias estrategias, un veredicto por fila.
+    """Same dataset, several strategies, one verdict per row.
 
-    No elige ganador: ordena por esperanza en R y deja escrito qué puerta falla
-    cada una. Un ranking sin el motivo del fallo invita a quedarse con el número
-    grande y olvidar que no pasó G5.
-    """
+    Does not choose winner: sorts by hope in R and leaves written which door fails
+    each one. A ranking without the reason for the failure invites you to keep the number
+    big and forget that G5 didn't happen."""
     from .backtest import config_fingerprint, run_backtest
     from .experiments import record
     from .gates import evaluate_gates
@@ -763,8 +759,8 @@ def post_backtest_compare(request: Request, body: CompareRequest) -> dict[str, A
     settings = engine.settings
     initial = settings.risk.initial_capital
     try:
-        # Comparar sobre el tramo final es selección: se rechaza antes de
-        # ejecutar cualquier estrategia, aunque el sello sea válido.
+        # Comparing on the final section is selection: it is rejected before
+        # execute any strategy, even if the seal is valid.
         assert_no_compare(body.dataset_path, settings.instruments.symbols)
     except HoldoutSealed as error:
         return _holdout_response(error)
@@ -806,7 +802,7 @@ def post_backtest_compare(request: Request, body: CompareRequest) -> dict[str, A
             config=settings.model_dump(mode="json"),
             metrics={**result.metrics, "validation": report.model_dump(mode="json")},
             verdict=report.verdict,
-            notes="comparación sin stress: G8 y G2 no medidos",
+            notes="comparison without stress: G8 and G2 not measured",
             run_id=result.run_id,
             run_group=group,
         )
@@ -843,8 +839,8 @@ def post_backtest_compare(request: Request, body: CompareRequest) -> dict[str, A
             }
         )
 
-    # Una estrategia que no operó no puede encabezar un ranking por esperanza:
-    # 0.00 R con 0 operaciones es ausencia de datos, no el mejor resultado.
+    # A strategy that did not operate cannot top a ranking by hope:
+    # 0.00 R with 0 operations is absence of data, not the best result.
     rows.sort(
         key=lambda row: (row["trades"] > 0, row["metrics"].get("expectancy_r") or 0),
         reverse=True,

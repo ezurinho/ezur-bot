@@ -1,15 +1,14 @@
-"""Auditoría de fills contra las velas de 1 minuto que los contuvieron.
+"""Audit of fills against the 1 minute candles that contained them.
 
-Un fill es imposible cuando su precio queda fuera del rango ``low..high`` de la
-vela de 1 m que contiene su timestamp, más la tolerancia declarada para el
-slippage del modelo. La tolerancia importa: el motor desplaza el fill hasta
-``max_slippage_ticks``; contar eso como imposible sería auditar el modelo, no
-los datos.
+A fill is impossible when its price is outside the ``low..high`` range of the
+1 m sail containing its timestamp, plus the declared tolerance for the
+model slippage. Tolerance matters: the motor moves the fill up to
+``max_slippage_ticks``; To count that as impossible would be to audit the model, not
+the data.
 
-El audit no corrige nada. Cuenta los fills imposibles, elimina las operaciones
-que contienen alguno y compara el PF antes y después para que la caída sea
-visible.
-"""
+The audit does not correct anything. Count impossible fills, eliminate operations
+that contain any and compare the PF before and after so that the drop is
+visible."""
 
 from __future__ import annotations
 
@@ -25,7 +24,7 @@ CandleKey = tuple[str, datetime]
 
 
 def _minute(stamp: datetime) -> datetime:
-    """Minuto UTC que contiene el instante, sin segundos ni microsegundos."""
+    """UTC minute containing the instant, without seconds or microseconds."""
     value = stamp if stamp.tzinfo is not None else stamp.replace(tzinfo=timezone.utc)
     return value.astimezone(timezone.utc).replace(second=0, microsecond=0)
 
@@ -37,7 +36,7 @@ def _parse_ts(value: str) -> datetime:
 
 
 def needed_candles(trades: Iterable[TradeRecord]) -> set[CandleKey]:
-    """Claves (símbolo, minuto) que necesitan los dos fills de cada operación."""
+    """Keys (symbol, minute) that the two fills of each operation need."""
     keys: set[CandleKey] = set()
     for trade in trades:
         keys.add((trade.symbol, _minute(trade.opened_ts)))
@@ -49,12 +48,11 @@ def load_candles(
     path: str | Path,
     keys: Iterable[CandleKey] | None = None,
 ) -> dict[CandleKey, Bar]:
-    """Carga velas de 1 m, opcionalmente solo las claves que se van a auditar.
+    """Load 1m candles, optionally only the keys to be audited.
 
-    Filtrar durante la lectura evita mantener en memoria un CSV de un millón de
-    velas cuando la corrida solo tiene cientos de fills. El timestamp se
-    normaliza al minuto: la vela que contiene el fill es la que manda.
-    """
+    Filtering while reading avoids keeping a million-dollar CSV in memory
+    candles when the run only has hundreds of fills. The timestamp is
+    normalizes to the minute: the candle that contains the fill is the one in charge."""
     target = Path(path)
     wanted = set(keys) if keys is not None else None
     if wanted is not None and not wanted:
@@ -65,7 +63,7 @@ def load_candles(
         reader = csv.DictReader(handle)
         missing = {"ts", "symbol", "o", "h", "l", "c"} - set(reader.fieldnames or [])
         if missing:
-            raise ValueError(f"faltan columnas en {target}: {sorted(missing)}")
+            raise ValueError(f"missing columns en {target}: {sorted(missing)}")
         for line, row in enumerate(reader, start=2):
             symbol = row["symbol"]
             stamp = _minute(_parse_ts(row["ts"]))
@@ -84,9 +82,9 @@ def load_candles(
                     v=float(row.get("v") or 0.0),
                 )
             except (TypeError, ValueError) as error:
-                raise ValueError(f"vela inválida en {target}:{line}") from error
+                raise ValueError(f"invalid candle in{target}:{line}") from error
             if low > high:
-                raise ValueError(f"vela inválida en {target}:{line}: low > high")
+                raise ValueError(f"invalid candle in{target}:{line}: low > high")
             candles[key] = bar
             if wanted is not None and len(candles) == len(wanted):
                 break
@@ -108,17 +106,16 @@ def audit_fills(
     tick_size: float = 0.01,
     tolerance_ticks: float = 0.0,
 ) -> dict[str, object]:
-    """Compara cada entrada y salida con su vela de 1 m.
+    """Compare each entry and exit with your 1m candle.
 
-    ``tolerance_ticks`` es el margen que el modelo de ejecución puede desplazar
-    el precio (el ``max_slippage_ticks`` del perfil). Un fill fuera del OHLC
-    pero dentro de ese margen se cuenta como ``tolerated``; uno fuera del margen
-    es ``impossible`` y arrastra su operación fuera del PF auditado.
-    """
+    ``tolerance_ticks`` is the margin that the execution model can shift
+    the price (the ``max_slippage_ticks`` of the profile). A fill outside the OHLC
+    but within that range it is counted as ``tolerated``; one outside the margin
+    is ``impossible`` and drags its operation outside the audited PF."""
     if tick_size <= 0:
-        raise ValueError("tick_size debe ser positivo")
+        raise ValueError("tick_size must be positive")
     if tolerance_ticks < 0:
-        raise ValueError("tolerance_ticks no puede ser negativo")
+        raise ValueError("tolerance_ticks cannot be negative")
 
     records = list(trades)
     tolerance = tolerance_ticks * tick_size

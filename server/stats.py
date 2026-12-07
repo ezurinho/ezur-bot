@@ -36,9 +36,9 @@ EMPTY_STATS: dict[str, Any] = {
     "pnl_without_top5": 0.0,
     "top5_share": 0.0,
     "ambiguous_trades": 0,
-    # Operaciones cuyo cierre es anterior a su apertura: fechas imposibles que
-    # el histórico conserva tal cual. Se cuentan para que la UI pueda avisar de
-    # que la duración media y el orden de la curva incluyen datos inválidos.
+    # Operations whose closing is prior to their opening: impossible dates that
+    # the historical one preserved as is. They are counted so that the UI can warn of
+    # that the average duration and the order of the curve include invalid data.
     "impossible_durations": 0,
     "expectancy_ci80_low": 0.0,
     "r_median": 0.0,
@@ -107,7 +107,7 @@ def _bootstrap_low(
 
 
 def _curve_drawdown(values: Iterable[float], initial_equity: float) -> float:
-    """Peor caida pico-valle sobre una curva ya marcada a mercado."""
+    """Worst peak-valley fall on a curve already marked to the market."""
     peak = initial_equity
     worst = 0.0
     for value in values:
@@ -121,12 +121,11 @@ def compute_stats(
     initial_equity: float = 0.0,
     equity: Iterable[float] | None = None,
 ) -> dict[str, Any]:
-    """Estadisticas de las operaciones cerradas.
+    """Statistics of closed operations.
 
-    `equity` es la curva marcada a mercado (incluye el P&L abierto). Cuando se
-    pasa, el drawdown se mide ahi: sobre cierres, una posicion perdedora
-    abierta no existe hasta que se cierra, y puede ser el peor momento.
-    """
+    `equity` is the marked-to-market curve (includes the open P&L). When
+    It happens, the drawdown is measured there: on closures, a losing position
+    open it doesn't exist until it is closed, and that can be the worst moment."""
     records = list(trades)
     curve_drawdown = (
         _curve_drawdown(equity, initial_equity) if equity is not None else None
@@ -174,9 +173,9 @@ def compute_stats(
         else float(gross_win > 0),
         "expectancy_r": sum(trade.r_multiple for trade in records) / len(records),
         "pnl_net": pnl_net,
-        # Sin el bruto no se distingue una estrategia sin ventaja de una con
-        # ventaja que se come el coste: las dos acaban en P&L negativo. Se
-        # deriva del libro (neto + comisiones) para que ambos cuadren siempre.
+        # Without the brute, a strategy without advantage cannot be distinguished from one with
+        # advantage that eats up the cost: both end up in negative P&L. HE
+        # It is derived from the book (net + commissions) so that both always add up.
         "pnl_gross": pnl_net + fees,
         "fees": fees,
         "r_total": sum(trade.r_multiple for trade in records),
@@ -192,8 +191,8 @@ def compute_stats(
         "ambiguous_trades": sum(
             1 for trade in records if trade.diagnostics.get("ambiguous_bar")
         ),
-        # Se informa, no se corrige: el histórico es la fuente y borrarlo o
-        # recortarlo sería reescribir lo que pasó (aunque haya sido imposible).
+        # It is reported, not corrected: the history is the source and delete it or
+        # cutting it would be rewriting what happened (even if it was impossible).
         "impossible_durations": sum(1 for minutes in durations if minutes < 0),
         "expectancy_ci80_low": _bootstrap_low(
             [trade.r_multiple for trade in records]
@@ -258,8 +257,8 @@ def aggregate(
     ]
     return {
         "closed": compute_stats(records, initial_equity),
-        # Los tramos salen del reloj de la sesión, no del del navegador; sin
-        # decir cuál es, «08:00» puede leerse como la hora de quien mira.
+        # The sections come from the session clock, not the browser's clock; without
+        # To say what it is, "08:00" can be read as the time of the viewer.
         "timezone": timezone_name,
         "by_hour": by_dimension(records, "hour", timezone_name),
         "by_weekday": by_dimension(records, "weekday", timezone_name),

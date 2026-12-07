@@ -1,14 +1,13 @@
-"""Comprueba que la esperanza en pb no cambia ningún veredicto archivado.
+"""Check that the hope in pb does not change any archived verdict.
 
-La puerta antigua pedía `esperanza > 0,05 R` por operación, con R = 250 USD fijo.
-En pb del nocional eso es `125.000 / nocional` pb, así que la barra se movía con
-la geometría: 40 pb con posiciones de 3.125 USD, 90 pb con 1.389 y 450 pb con 278.
-La convención nueva mide `neto / (operaciones · nocional)` y exige **40 pb**, que
-es el mismo 0,05 R en la geometría de referencia.
+The old gate asked for `esperanza > 0,05 R` per trade, with R = $250 fixed.
+In notional bp that is `125.000 / nocional` bp, so the bar was moving with
+the geometry: 40 bp with positions of 3,125 USD, 90 bp with 1,389 and 450 bp with 278.
+The new convention measures `neto / (operaciones · nocional)` and requires **40 bp**, which
+is the same 0.05 R in the reference geometry.
 
-Uso:
-    python scripts/expectancy_convention.py
-"""
+Usage:
+    python scripts/expectancy_convention.py"""
 
 from __future__ import annotations
 
@@ -19,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 R_USD = 250.0
 GROSS_USD = 25_000.0
-GATE_BP = 40.0          # 0,05 R sobre una posición de 3.125 USD
+GATE_BP = 40.0          # 0.05 R on a position of 3,125 USD
 REFERENCE_NOTIONAL = 3_125.0
 
 FAMILIES = [
@@ -67,7 +66,7 @@ def main() -> int:
               f"{'PASA' if old_pass else 'falla'} -> {'PASA' if new_pass else 'falla'}")
 
     print(f"\nveredictos que cambian: {flips}")
-    print(f"ancla: {GATE_BP:.0f} pb por operación = 0,05 R sobre {REFERENCE_NOTIONAL:.0f} USD")
+    print(f"ancla: {GATE_BP:.0f}bp per operation = 0.05 R on{REFERENCE_NOTIONAL:.0f} USD")
     target = ROOT / "data" / "expectancy_convention.json"
     target.write_text(json.dumps({"gate_bp": GATE_BP, "filas": rows, "cambios": flips},
                                  indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

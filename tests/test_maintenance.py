@@ -225,8 +225,8 @@ def test_diagnose_compara_instantes_y_no_texto(tmp_path):
     path = tmp_path / "terminal.db"
     store = Store(path)
     _seed_trade(store, datetime(2026, 11, 24, 5, 0, tzinfo=timezone.utc))
-    # 05:00+02:00 son las 03:00Z: cierra antes de abrir. Como texto parecería
-    # posterior a las 04:05Z y la comprobación antigua no lo veía.
+    # 05:00+02:00 is 03:00Z: closes before opening. As text it would seem
+    # after 04:05Z and the old check did not see it.
     store.conn.execute(
         "UPDATE trades SET opened_ts = ?, closed_ts = ? WHERE id = 1",
         ("2026-11-24T04:05:00+00:00", "2026-11-24T05:00:00+02:00"),
@@ -255,7 +255,7 @@ def test_diagnose_entiende_un_pico_reiniciado(tmp_path):
             "2026-11-24T03:00:00+00:00",
             "warn",
             "risk",
-            "pico reiniciado a la equity del libro: 26000.0 -> 25010.0",
+            "peak reset to book equity: 26000.0 -> 25010.0",
             json.dumps({"before": 26_000.0, "after": 25_010.0}),
         ),
     )

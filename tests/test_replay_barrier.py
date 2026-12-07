@@ -1,4 +1,4 @@
-"""Un reinicio con backfill no puede cerrar una posición en el pasado."""
+"""A reset with backfill cannot close a position in the past."""
 
 from __future__ import annotations
 
@@ -43,7 +43,7 @@ def test_ticks_before_the_restored_position_are_skipped(tmp_path, settings):
         reborn, reborn_store = _engine(tmp_path, settings)
         assert reborn._replay_barrier == stamp
 
-        # vela anterior a la entrada: no debe cerrar nada
+        # candle before entry: it should not close anything
         older = Tick(
             ts=stamp - timedelta(minutes=5),
             bars={
@@ -55,8 +55,8 @@ def test_ticks_before_the_restored_position_are_skipped(tmp_path, settings):
         reborn._process(older)
         assert reborn.state.position is not None
         assert reborn._replay_barrier == stamp
-        # La vela vieja alimenta los indicadores, pero no la gestión: si se
-        # hubiera ejecutado, el precio 98 habría tocado el stop.
+        # The old candle feeds the indicators, but not the management: if
+        # had executed, price 98 would have hit the stop.
         assert len(reborn._bars[primary]) == 1
 
         # vela posterior: la barrera se levanta
@@ -76,7 +76,7 @@ def test_ticks_before_the_restored_position_are_skipped(tmp_path, settings):
 
 
 def test_restored_position_warmup_uses_history_without_managing_it(tmp_path, settings):
-    """El backfill debe sacar a la estrategia de warmup sin tocar la posición."""
+    """The backfill should remove the warmup strategy without touching the position."""
 
     class WarmupStrategy(NullStrategy):
         def __init__(self) -> None:
@@ -152,13 +152,13 @@ def test_restored_position_warmup_uses_history_without_managing_it(tmp_path, set
 def test_next_cross_after_restored_position_closes_opens_without_rewarming(
     tmp_path, settings
 ):
-    """Cerrar la posición restaurada no borra el histórico que ya calentó."""
+    """Closing the restored position does not erase the history that has already been heated."""
 
     settings = settings.model_copy(deep=True)
     settings.strategy.timeframe = "1m"
     settings.strategy.timeframe_signal = None
-    # Periodos cortos para que el cruce sea legible en la prueba; el riesgo
-    # sigue siendo el de la configuración, sin tocarlo.
+    # Short periods for the crossing to be readable in the test; the risk
+    # It remains the configuration, without touching it.
     settings.strategy.params = {
         "fast": 2,
         "slow": 3,
@@ -203,8 +203,8 @@ def test_next_cross_after_restored_position_closes_opens_without_rewarming(
         reborn.start()
         assert reborn._replay_barrier == stamp
 
-        # Cinco velas de histórico: suficiente para el calentamiento de esta
-        # configuración, pero todas anteriores a la entrada restaurada.
+        # Five historical candles: enough to warm this one
+        # configuration, but all prior to the restored entry.
         for minutes in range(-5, 0):
             old = bar(minutes)
             reborn._process(Tick(ts=old.t, bars={primary: old}))
@@ -212,13 +212,13 @@ def test_next_cross_after_restored_position_closes_opens_without_rewarming(
         assert len(reborn._bars[primary]) == 5
         assert reborn.state.position is not None
 
-        # La vela de entrada levanta la barrera sin tocar la posición.
+        # The entry candle raises the barrier without touching the position.
         entry = bar(0, h=10.2, low=9.8)
         reborn._process(Tick(ts=entry.t, bars={primary: entry}))
         assert reborn._replay_barrier is None
         assert reborn.state.position is not None
 
-        # La siguiente vela toca el stop: se cierra la posición restaurada.
+        # The next candle touches the stop: the restored position is closed.
         stop_bar = bar(1, low=9.0)
         reborn._process(Tick(ts=stop_bar.t, bars={primary: stop_bar}))
         assert reborn.execution.position is None
@@ -226,8 +226,8 @@ def test_next_cross_after_restored_position_closes_opens_without_rewarming(
         assert reborn.state.day_stats.trades == 1
         assert len(store.list_trades(limit=10)) == 1
 
-        # El histórico sigue ahí: el siguiente cruce arma una orden sin pasar
-        # por warmup y sin resetear los agregadores.
+        # The history is still there: the next crossing creates an order without passing
+        # by warmup and without resetting the aggregators.
         cross_bar = bar(2, o=10.9, h=11.1, low=10.8, c=11.0)
         reborn._process(Tick(ts=cross_bar.t, bars={primary: cross_bar}))
         ready, detail = reborn._warmup_progress(cross_bar.t)
@@ -236,7 +236,7 @@ def test_next_cross_after_restored_position_closes_opens_without_rewarming(
         assert reborn._output is not None
         assert reborn._output.state != "warmup"
 
-        # La orden se ejecuta en la vela siguiente: la operación nueva existe.
+        # The order is executed on the next candle: the new trade exists.
         fill_bar = bar(3, o=11.0, h=11.3, low=10.9, c=11.2)
         reborn._process(Tick(ts=fill_bar.t, bars={primary: fill_bar}))
         assert reborn.execution.position is not None
@@ -280,8 +280,8 @@ def test_a_duplicate_trade_is_not_inserted_twice(tmp_path, settings):
 
 
 def test_two_distinct_trades_on_the_same_bar_are_both_kept(tmp_path, settings):
-    """La deduplicación no puede comerse una operación real: dos fills distintos
-    en la misma vela son dos filas."""
+    """Deduplication cannot eat a real operation: two different fills
+    in the same sail there are two rows."""
     from server.models import TradeRecord
 
     store = Store(tmp_path / "distinct.db")
@@ -316,7 +316,7 @@ def test_two_distinct_trades_on_the_same_bar_are_both_kept(tmp_path, settings):
 
 
 def test_migration_removes_a_preexisting_duplicate_and_logs_it(tmp_path, settings):
-    """La base ya tenía la fila repetida: el índice no puede crearse sobre ella."""
+    """The base already had the repeated row: the index cannot be created on it."""
     import sqlite3
 
     from server.migrations import apply_migrations
@@ -354,5 +354,5 @@ def test_migration_removes_a_preexisting_duplicate_and_logs_it(tmp_path, setting
     event = conn.execute(
         "SELECT message FROM events WHERE category='maintenance'"
     ).fetchone()
-    assert event and "duplicada" in event[0]
+    assert event and "duplicate" in event[0]
     conn.close()

@@ -1,20 +1,19 @@
-"""Ledger del laboratorio: el denominador del DSR, con cadena de hash.
+"""Lab Ledger: The denominator of the DSR, with hash chain.
 
-`docs/TRIALS.md` es la fuente de verdad de los ensayos, pero es una tabla a mano:
-se puede editar sin rastro y no registra las consultas exploratorias que también
-consumen presupuesto de búsqueda. Este script la convierte en un JSONL
-encadenado —cada línea lleva el hash de la anterior— y publica el recuento que el
-DSR debe declarar.
+`docs/TRIALS.md` is the source of truth for the trials, but it is a handy table:
+can be edited without a trace and does not record exploratory queries that also
+consume search budget. This script converts it into a JSONL
+chained—each line carries the hash of the previous one—and publishes the count that the
+DSR must declare.
 
-No cambia ningún veredicto ni cuenta ensayos nuevos: las filas son las que ya
-están en la tabla. Lo que añade es que ahora se puede comprobar que nadie borró
-una fila después de ver un resultado, y que el número de ensayos exploratorios
-declarados en `docs/QUERIES.md` queda separado del de variantes medidas.
+It does not change any verdict or count new trials: the rows are the ones already
+are in the table. What it adds is that now it can be verified that no one deleted
+a row after seeing a result, and that the number of exploratory trials
+declared in `docs/QUERIES.md` is separated from that of measured variants.
 
-Uso:
+Usage:
     python scripts/lab_ledger.py
-    python scripts/lab_ledger.py --verify
-"""
+    python scripts/lab_ledger.py --verify"""
 
 from __future__ import annotations
 
@@ -36,7 +35,7 @@ def _cell(text: str) -> str:
 
 
 def parse_trials(path: Path = TRIALS) -> list[dict]:
-    """Filas de la tabla de familias medidas, en orden de aparición."""
+    """Rows of the measured families table, in order of appearance."""
     rows: list[dict] = []
     in_table = False
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -68,7 +67,7 @@ def parse_trials(path: Path = TRIALS) -> list[dict]:
 
 
 def count_queries(path: Path = QUERIES) -> int:
-    """Consultas exploratorias declaradas (una por línea que empiece por '- ')."""
+    """Declared exploratory queries (one per line starting with '-')."""
     if not path.is_file():
         return 0
     return sum(1 for line in path.read_text(encoding="utf-8").splitlines()
@@ -108,12 +107,12 @@ def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description="Ledger del laboratorio")
-    parser.add_argument("--verify", action="store_true", help="sólo comprobar la cadena")
+    parser.add_argument("--verify", action="store_true", help="just check the chain")
     args = parser.parse_args()
 
     if args.verify:
         if not OUT.is_file():
-            raise SystemExit(f"falta {OUT}: ejecuta el script sin --verify")
+            raise SystemExit(f"falta {OUT}: run the script without --verify")
         ledger = [json.loads(line) for line in
                   OUT.read_text(encoding="utf-8").splitlines() if line.strip()]
         ok, position = verify(ledger)

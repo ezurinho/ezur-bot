@@ -1,4 +1,4 @@
-"""Datasets en disco: lo que se descarga, se agrega y se escribe para el backtest."""
+"""Datasets to disk: what is downloaded, added and written for the backtest."""
 from __future__ import annotations
 
 import csv
@@ -123,7 +123,7 @@ def test_write_dataset_alinea_los_simbolos_y_escribe_la_cabecera(tmp_path):
 
     rows = path.read_text(encoding="utf-8").splitlines()
     assert rows[0] == ",".join(datasets.HEADER)
-    # El minuto 1 solo existe en AAA: no se escribe a medias.
+    # Minute 1 only exists in AAA: it is not half written.
     assert len(rows) == 1 + 4
 
 
@@ -131,13 +131,13 @@ def test_write_dataset_alinea_los_simbolos_y_escribe_la_cabecera(tmp_path):
 
 
 class _FakeFeed:
-    """Paginación de mentira con el mismo contrato que OKXFeed."""
+    """Lie pagination with the same contract as OKXFeed."""
 
     def __init__(self, symbols, bars=None, **kwargs):
         self.symbols = list(symbols)
         pages = [
             [_bar(2), _bar(3)],
-            # El borde de OKX repite la última vela paginada.
+            # OKX edge repeats the last paged candle.
             [_bar(3), _bar(4)],
             [],
         ]
@@ -164,7 +164,7 @@ def test_pull_exige_instrumentos_habilitados(tmp_path):
     for item in settings.instruments.items:
         item.enabled = False
 
-    with pytest.raises(ValueError, match="instrumentos habilitados"):
+    with pytest.raises(ValueError, match="instruments enabled"):
         datasets.pull(settings, output=tmp_path / "pull.csv")
 
 

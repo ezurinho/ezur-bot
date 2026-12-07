@@ -1,13 +1,12 @@
-"""Edad e historial de las fases publicadas por una estrategia.
+"""Age and history of phases published by a strategy.
 
-La estrategia devuelve un retrato de sus fases en cada vela de señal. Su
-``Phase.ts`` es la hora de esa vela, no la hora en que la fase cambió: restar
-``ts`` al reloj daría cero siempre. Por eso la edad se mide observando las
-transiciones de estado, no el timestamp que publica el plugin.
+The strategy returns a portrait of its phases on each signal candle. Your
+``Phase.ts`` is the time of that candle, not the time the phase changed: subtract
+``ts`` would always give the clock zero. That is why age is measured by observing the
+state transitions, not the timestamp that the plugin publishes.
 
-El tracker no decide si una fase está trabada. Solo dice cuánto lleva en el
-estado actual y qué transiciones vio; el juicio queda en quien lee la tarjeta.
-"""
+The tracker does not decide if a phase is stuck. It only says how long it has been in
+current status and what transitions you saw; The judgment is up to whoever reads the card."""
 
 from __future__ import annotations
 
@@ -49,7 +48,7 @@ def _aware(value: datetime | None) -> datetime | None:
 
 
 class PhaseTracker:
-    """Sigue las fases entre evaluaciones sin tocar la lógica de la estrategia."""
+    """Follow the phases between evaluations without touching the logic of the strategy."""
 
     def __init__(self, max_history: int = MAX_HISTORY) -> None:
         self._max_history = max(1, max_history)
@@ -71,8 +70,8 @@ class PhaseTracker:
     ) -> None:
         minutes = max(1, int(bar_minutes))
         if minutes != self._bar_minutes:
-            # Otro marco es otra serie de velas: la edad anterior no se puede
-            # convertir sin inventar. El motor también reinicia el warmup.
+            # Another frame is another series of candles: the previous age cannot be
+            # convert without inventing. The engine also restarts the warmup.
             self._tracks.clear()
             self._bar_minutes = minutes
 
@@ -105,8 +104,8 @@ class PhaseTracker:
                 if len(track.history) > self._max_history:
                     track.history = track.history[-self._max_history :]
             elif track.since is None and event_ts is not None:
-                # La primera observación no traía vela (warmup sin barras).
-                # Desde la primera vela conocida se puede medir la edad.
+                # The first observation did not have a sail (warmup without bars).
+                # From the first known candle the age can be measured.
                 track.since = event_ts
                 if track.history:
                     track.history[-1] = PhaseEvent(track.status, event_ts)

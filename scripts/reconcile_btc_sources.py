@@ -1,14 +1,13 @@
-"""Reconcilia las dos fuentes BTC y construye la fuente única del ciclo.
+"""Reconcile the two BTC sources and construct the single source of the cycle.
 
-El CSV de 15m es Binance Spot: es exactamente el remuestreo de
-``data/BTC_1m_binance.csv`` y coincide con ``data/BTC_15m_binance.csv``. El
-pickle de 5m es Binance USDⓈ-M Futures perpetual (``BTCUSDT_PERP``), según su
-manifiesto. Mezclarlos cambia el precio y el volumen de una corrida a otra.
+The 15m CSV is Binance Spot: it is exactly the resampling of
+``data/BTC_1m_binance.csv`` and matches ``data/BTC_15m_binance.csv``. The
+5m pickle is Binance USDⓈ-M Futures perpetual (``BTCUSDT_PERP``), according to its
+manifesto. Mixing them changes the price and volume from run to run.
 
-Este script no "corrige" los futuros para que parezcan spot: deja constancia
-de la base y del volumen, y construye un 5m desde la misma fuente spot que usa
-el perfil. El pickle de futuros se conserva como referencia, no se sobrescribe.
-"""
+This script does not "correct" futures to look like spot: please note
+of the base and the volume, and builds a 5m from the same spot source that uses
+the profile. The futures pickle is kept for reference, it is not overwritten."""
 
 from __future__ import annotations
 
@@ -75,19 +74,19 @@ def verify_15m(one: pd.DataFrame) -> dict[str, float]:
     profile["ts"] = pd.to_datetime(profile["ts"], utc=True)
     profile = profile.set_index("ts").sort_index()
     common = profile.index.intersection(spot.index)
-    # El CSV es la ventana 2025-01 -> 2026-10; el 1m spot llega más atrás.
-    # Se exige que el CSV esté contenido y que no falte ninguna de sus velas.
+    # The CSV is window 2025-01 -> 2026-10; the 1m spot reaches further back.
+    # It is required that the CSV be contained and that none of its candles are missing.
     if len(common) != len(profile):
         raise SystemExit(
-            f"la rejilla 15m no cubre el CSV: csv={len(profile)} "
-            f"spot={len(spot)} común={len(common)}"
+            f"15m grid does not cover CSV: csv={len(profile)} "
+            f"spot={len(spot)}common={len(common)}"
         )
     differences = {
         column: float((profile.loc[common, column] - spot.loc[common, column]).abs().max())
         for column in "ohlcv"
     }
     if any(value > 1e-8 for value in differences.values()):
-        raise SystemExit(f"la rejilla 15m no coincide: {differences}")
+        raise SystemExit(f"the 15m grid does not match:{differences}")
     return differences
 
 
@@ -130,7 +129,7 @@ def align_2025(one: pd.DataFrame) -> tuple[dict, dict, dict]:
             "p05": float(ratio.quantile(0.05)),
             "p95": float(ratio.quantile(0.95)),
             "note": (
-                "los volúmenes pertenecen a mercados distintos; no existe un "
+                "the volumes belong to different markets; there is not a"
                 "factor constante que los haga intercambiables"
             ),
         },
@@ -143,14 +142,14 @@ def main() -> int:
     parser.add_argument(
         "--force",
         action="store_true",
-        help="sobrescribe las salidas si ya existen (por defecto se niega)",
+        help="overwrites outputs if they already exist (default is denied)",
     )
     args = parser.parse_args()
 
     if OUT_5M.exists() and not args.force:
-        raise SystemExit(f"{OUT_5M} ya existe; usa --force solo si quieres rehacerlo")
+        raise SystemExit(f"{OUT_5M}already exists; use --force only if you want to redo it")
     if not all(path.exists() for path in (SPOT_1M, SPOT_15M, FUTURES_5M, FUTURES_MANIFEST)):
-        raise SystemExit("faltan una o más fuentes en data/")
+        raise SystemExit("one or more sources are missing in data/")
 
     one = _read_1m()
     differences = verify_15m(one)
@@ -190,13 +189,13 @@ def main() -> int:
             "sha256": _sha256(OUT_5M),
             "symbol_alias": (
                 f"{SYMBOL_ALIAS}: alias interno que declaran las cinco specs; "
-                "precios y volumen son Binance Spot"
+                "prices and volume are Binance Spot"
             ),
         },
         "decision": (
-            "usar Binance Spot 1m como fuente única: el perfil usa su rejilla "
-            "15m y el ciclo su rejilla 5m; el pickle de futuros queda como "
-            "referencia de reconciliación"
+            "use Binance Spot 1m as single source – profile uses your grid"
+            "15m and the cycle its grid 5m; the futures pickle remains as"
+            "reconciliation reference"
         ),
         "fifteen_minute_match_max_abs": differences,
     }

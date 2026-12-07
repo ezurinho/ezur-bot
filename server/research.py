@@ -1,16 +1,15 @@
-"""El mando único del bot sobre el motor de estrategias.
+"""The bot's sole control over the strategy engine.
 
-El motor vive en su propio árbol porque necesita pandas y su propio récord: dos
-dependencias que no deben entrar en el .exe. Lo que se une aquí es el mando —
-un solo comando, un solo ledger, un solo contrato de umbrales:
+The engine lives in its own tree because it needs pandas and its own record: two
+dependencies that should not go into the .exe. What comes together here is the command —
+a single command, a single ledger, a single threshold contract:
 
-    python -m server.research --once      # la siguiente especificación pendiente
-    python -m server.research --loop      # sigue buscando mientras el bot corre
-    python -m server.research --list      # qué hay y qué ya se midió
+    python -m server.research --once # the next pending specification
+    python -m server.research --loop # keep searching while the bot runs
+    python -m server.research --list # what is there and what has already been measured
 
-Cada corrida queda en `data/research/runs.jsonl` con la huella de la spec, así
-que reiniciar el bucle no repite lo ya medido.
-"""
+Each run is left in `data/research/runs.jsonl` with the spec footprint, like this
+that restarting the loop does not repeat what has already been measured."""
 from __future__ import annotations
 
 import argparse
@@ -29,16 +28,16 @@ from typing import Any
 from server.vault import lint_vault, write_vault
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-# El motor vive dentro del repo; EZUR_RESEARCH_HOME sigue mandando si existe.
+# The engine lives inside the repo; EZUR_RESEARCH_HOME still sends if it exists.
 DEFAULT_HOME = REPO_ROOT / "research_engine"
 LEDGER = Path("data/research/runs.jsonl")
 GENERATED = Path("data/research/specs")
 SPECS_DIR = Path("runner") / "specs"
 RUNNER = Path("runner") / "run_strategy.py"
 
-# Rejillas por parámetro. Solo se barre lo que la spec declara en `params`, así
-# que una spec sin `N` no recibe un `N` inventado. `fast`/`slow` no se barren:
-# cualquier combinación desordenada rompería la regla de entrada.
+# Grids by parameter. Only what the spec declares in `params` is swept, like this
+# that a spec without `N` does not receive a made-up `N`. `fast`/`slow` are not swept:
+# any unordered combination would break the entry rule.
 GRIDS: dict[str, list[float | int]] = {
     "N": [20, 40, 60],
     "z": [1.5, 2.0, 2.5],
@@ -50,7 +49,7 @@ SWEEPABLE = ("N", "z", "atr_k", "tp_r", "range_bars")
 
 
 class ResearchUnavailable(RuntimeError):
-    """El motor no está donde se esperaba, o le falta el intérprete."""
+    """The engine is not where expected, or the interpreter is missing."""
 
 
 def research_home(explicit: str | Path | None = None) -> Path:
@@ -67,7 +66,7 @@ def research_home(explicit: str | Path | None = None) -> Path:
 
 
 def interpreter(home: Path) -> str:
-    """El del venv del motor si existe: es el único con pandas."""
+    """The one with the engine venv does exist: it is the only one with pandas."""
     override = os.getenv("EZUR_RESEARCH_PYTHON")
     if override:
         return override
@@ -115,7 +114,7 @@ def doctor(home: Path) -> dict[str, Any]:
 
 
 def spec_paths(home: Path, generated: Path | None = None) -> list[Path]:
-    """Semillas del motor + variantes que ha escrito el bot."""
+    """Engine seeds + variants that the bot has written."""
     paths: list[Path] = []
     for directory in (home / SPECS_DIR, GENERATED if generated is None else generated):
         if directory.is_dir():
@@ -136,28 +135,27 @@ SEEDS_FILE = Path("config") / "research_seeds.json"
 
 
 def seed_blueprints(path: Path | str = SEEDS_FILE) -> list[dict[str, Any]]:
-    """Las semillas candidatas son datos: `server/` no conoce ninguna estrategia.
+    """Candidate seeds are data: `server/` does not know any strategy.
 
-    Van en un fichero de configuración por la misma razón que los umbrales: la
-    infraestructura no debe nombrar conceptos de estrategia.
-    """
+    They go in a configuration file for the same reason as the thresholds: the
+    Infrastructure should not name strategy concepts."""
     document = json.loads(Path(path).read_text(encoding="utf-8"))
     return list(document["seeds"])
 
 
 def _base_template(home: Path) -> dict[str, Any]:
-    """Una spec real del motor, para heredar riesgo, costes y validacion."""
+    """A real spec of the engine, to inherit risk, costs and validation."""
     preferred = home / SPECS_DIR / "btc-trend-1d-donchian-40.json"
     candidates = [preferred] if preferred.is_file() else sorted((home / SPECS_DIR).glob("*.json"))
     if not candidates:
-        raise ResearchUnavailable(f"no hay specs en {home / SPECS_DIR}")
+        raise ResearchUnavailable(f"there are no specs in{home / SPECS_DIR}")
     return json.loads(candidates[0].read_text(encoding="utf-8"))
 
 
 def seed_documents(
     template: dict[str, Any], blueprints: list[dict[str, Any]] | None = None
 ) -> list[dict[str, Any]]:
-    """Semillas nuevas a partir de una spec real: nada de inventar campos."""
+    """New seeds from a real spec: no inventing fields."""
     documents: list[dict[str, Any]] = []
     for blueprint in (seed_blueprints() if blueprints is None else blueprints):
         document = json.loads(json.dumps(template))
@@ -189,10 +187,9 @@ def seed_documents(
 
 
 def variants(spec: dict[str, Any]) -> list[dict[str, Any]]:
-    """Producto cartesiano de los parámetros que la spec declara.
+    """Cartesian product of the parameters that the spec declares.
 
-    La combinación igual a la semilla se descarta: ya está medida por definición.
-    """
+    The combination equal to the seed is discarded: it is already measured by definition."""
     params = spec.get("params") or {}
     keys = [key for key in SWEEPABLE if key in params]
     if not keys:
@@ -211,13 +208,13 @@ def variants(spec: dict[str, Any]) -> list[dict[str, Any]]:
         document["params"] = {**params, **dict(zip(keys, combo, strict=True))}
         document["id"] = f"{base_id}-{suffix}-{tag.upper()}"
         document["label"] = f"{spec.get('label', base_id)}-{suffix}".lower()[:49]
-        # `parent_version` es el único campo de linaje que admite el esquema;
-        # un campo inventado hace que el motor rechace la spec entera.
+        # `parent_version` is the only lineage field the scheme supports;
+        # a made-up field causes the engine to reject the entire spec.
         version = str(spec.get("version") or "1.0.0")
         document["parent_version"] = version if re.fullmatch(r"\d+\.\d+\.\d+", version) else "1.0.0"
         out.append(document)
     # Cuantas mas combinaciones se prueban, mas se selecciona por azar: declarar
-    # solo las de la semilla seria contar la mitad de la historia.
+    # Only those from the seed would tell half the story.
     for document in out:
         validation = document.get("validation")
         if isinstance(validation, dict):
@@ -229,7 +226,7 @@ def variants(spec: dict[str, Any]) -> list[dict[str, Any]]:
 def write_variants(
     specs: list[dict[str, Any]], directory: Path | str = GENERATED
 ) -> tuple[int, int]:
-    """Escribe variantes nuevas; devuelve (escritas, ya existentes)."""
+    """Write new variants; returns (written, already existing)."""
     target = Path(directory)
     target.mkdir(parents=True, exist_ok=True)
     written = skipped = 0
@@ -241,7 +238,7 @@ def write_variants(
             if path.read_text(encoding="utf-8") == document:
                 skipped += 1
                 continue
-            # Una spec vieja con un campo que el esquema ya no admite se corrige.
+            # An old spec with a field that the schema no longer supports is fixed.
             path.write_text(document, encoding="utf-8")
             written += 1
             continue
@@ -272,7 +269,7 @@ def load_ledger(path: Path | str = LEDGER) -> list[dict[str, Any]]:
 
 
 def measured(records: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """Huella → última corrida buena. Un fallo no marca la spec como medida."""
+    """Footprint → last good run. A bug does not mark the spec as a measure."""
     done: dict[str, dict[str, Any]] = {}
     for record in records:
         if record.get("verdict"):
@@ -281,7 +278,7 @@ def measured(records: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
 
 
 def summarize(records: list[dict[str, Any]]) -> dict[tuple[str, str], dict[str, int]]:
-    """Cuenta veredictos por familia y marco: lo que el bucle ha averiguado."""
+    """Tell verdicts by family and frame: what the loop has found out."""
     groups: dict[tuple[str, str], dict[str, int]] = {}
     for record in records:
         key = (str(record.get("family") or "?"), str(record.get("timeframe") or "?"))
@@ -333,16 +330,15 @@ def _artifact_path(out_dir: Path, spec: dict[str, Any]) -> Path:
 def _artifact_evidence(
     out_dir: Path, spec: dict[str, Any], started_at: float
 ) -> dict[str, Any]:
-    """El veredicto y las huellas son datos del resultado, no líneas de log.
+    """The verdict and traces are result data, not log lines.
 
-    Leerlos del JSON evita depender de que stdout llegue completo; el parseo de
-    la línea `VERDICT` queda solo como red de seguridad para artefactos viejos.
-    Un artefacto de otra spec o anterior a esta ejecución no vale como evidencia.
+    Reading them from JSON avoids depending on stdout arriving complete; the parsing of
+    The `VERDICT` line is only a safety net for old devices.
+    An artifact from another spec or prior to this run is not valid as evidence.
 
-    Las huellas de datos y código viajan con el veredicto porque sin ellas el
-    ledger no puede decir sobre qué se midió, y dos corridas que parecen iguales
-    no lo son: es el mismo agujero que dejó filas incomparables en MEDICIONES.
-    """
+    The data and code fingerprints travel with the verdict because without them the
+    ledger can't say what it was measured on, and two runs that look the same
+    They are not: it is the same hole that left incomparable rows in MEASUREMENTS."""
     path = _artifact_path(out_dir, spec)
     try:
         document = json.loads(path.read_text(encoding="utf-8"))
@@ -382,9 +378,9 @@ def run_spec(
     timeout: float = 3600.0,
     validation: Path | None = None,
 ) -> dict[str, Any]:
-    """Ejecuta una spec con el motor y devuelve el registro para el ledger."""
+    """Run a spec with the engine and return the log to the ledger."""
     started = time.time()
-    # El runner corre con cwd en su árbol: una ruta relativa al bot no existe allí.
+    # The runner runs with cwd in its tree: a path relative to the bot does not exist there.
     spec = Path(spec).resolve()
     spec_doc = json.loads(spec.read_text(encoding="utf-8"))
     command = [
@@ -396,8 +392,8 @@ def run_spec(
         str(Path(out_dir).resolve()),
     ]
     if validation is not None:
-        # Sin esto el runner coge el ciclo más reciente del directorio, que puede
-        # ser el de otra familia: un PBO ajeno juzgando esta spec.
+        # Without this the runner grabs the most recent cycle from the directory, which can
+        # be that of another family: a foreign PBO judging this spec.
         command += ["--validation", str(Path(validation).resolve())]
     try:
         done = subprocess.run(
@@ -448,17 +444,16 @@ def run_cycle(
     cycle: str | None = None,
     timeout: float = 3600.0,
 ) -> dict[str, Any]:
-    """Mide el ciclo de selección de un universo de variantes de una spec base.
+    """It measures the selection cycle of a universe of variants of a base spec.
 
-    El motor deja PBO, DSR, MinBTL y WFA nulos en una corrida suelta porque son
-    propiedades de una *selección*, no de un backtest. `selection_cycle` los
-    calcula sobre un universo de vecinos y escribe `runner/validation/<cycle>.json`;
-    el runner consume el más reciente, así que las corridas siguientes ya lo usan.
-    """
+    The engine leaves PBO, DSR, MinBTL and WFA null on a loose run because they are
+    properties of a *selection*, not a backtest. `selection_cycle`
+    calculate over a universe of neighbors and write `runner/validation/<cycle>.json`;
+    the runner consumes the most recent one, so the following runs already use it."""
     spec = Path(spec).resolve()
     name = cycle or f"CYCLE-BOT-{datetime.now(timezone.utc).strftime('%Y%m%d-%H%M%S')}"
-    # Los ciclos viven en el bot y se pasan con `--validation`: escribir en el
-    # directorio del motor cambiaría en silencio el veredicto de otras familias.
+    # The cycles live in the bot and are passed with `--validation`: write to the
+    # engine directory would quietly change the verdict of other families.
     out_dir = CYCLES.resolve()
     command = [
         python,
@@ -506,7 +501,7 @@ def run_cycle(
 
 
 def spec_by_id(home: Path, ident: str) -> Path | None:
-    """La spec de la cola cuyo `id` coincide, para poder pedirla por nombre."""
+    """The spec of the queue whose `id` matches, so that it can be requested by name."""
     for path in spec_paths(home):
         try:
             document = json.loads(path.read_text(encoding="utf-8"))
@@ -519,36 +514,36 @@ def spec_by_id(home: Path, ident: str) -> Path | None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Puente único con el motor de estrategias"
+        description="Single bridge to the strategy engine"
     )
-    parser.add_argument("--home", default=None, help="raíz del motor (o EZUR_RESEARCH_HOME)")
+    parser.add_argument("--home", default=None, help="engine root (or EZUR_RESEARCH_HOME)")
     parser.add_argument("--seeds", action="store_true", help="crea semillas de familias sin medir")
     parser.add_argument("--generate", action="store_true", help="crea variantes de las specs semilla")
-    parser.add_argument("--report", action="store_true", help="resume el ledger por familia y marco")
-    parser.add_argument("--rank", action="store_true", help="qué specs están más cerca de pasar")
-    parser.add_argument("--cycle", action="store_true", help="mide el ciclo de selección de un universo")
-    parser.add_argument("--cycle-spec", default=None, help="spec base (id o ruta); por defecto la mejor del ranking")
+    parser.add_argument("--report", action="store_true", help="summarize the ledger by family and setting")
+    parser.add_argument("--rank", action="store_true", help="which specs are closest to passing")
+    parser.add_argument("--cycle", action="store_true", help="measures the selection cycle of a universe")
+    parser.add_argument("--cycle-spec", default=None, help="spec base(id or path); by default the best in the ranking")
     parser.add_argument("--cycle-axis", default="N", help="eje que se barre alrededor de la base")
     parser.add_argument("--cycle-id", default=None, help="nombre del ciclo a escribir")
-    parser.add_argument("--validation", default=None, help="ciclo de validación con el que medir")
-    parser.add_argument("--vault", action="store_true", help="escribe el vault de Markdown con la memoria")
-    parser.add_argument("--vault-lint", action="store_true", help="revisa enlaces rotos y notas huérfanas")
-    parser.add_argument("--vault-dir", default=None, help="dónde escribir el vault")
-    parser.add_argument("--list", action="store_true", help="specs y estado, sin ejecutar")
-    parser.add_argument("--doctor", action="store_true", help="revisa motor, intérprete y pandas")
-    parser.add_argument("--once", action="store_true", help="ejecuta la siguiente pendiente")
+    parser.add_argument("--validation", default=None, help="validation cycle with which to measure")
+    parser.add_argument("--vault", action="store_true", help="write Markdown vault with memory")
+    parser.add_argument("--vault-lint", action="store_true", help="check broken links and orphaned notes")
+    parser.add_argument("--vault-dir", default=None, help="where to write the vault")
+    parser.add_argument("--list", action="store_true", help="specs and status, unexecuted")
+    parser.add_argument("--doctor", action="store_true", help="check engine, interpreter and pandas")
+    parser.add_argument("--once", action="store_true", help="execute the following slope")
     parser.add_argument("--loop", action="store_true", help="sigue buscando hasta --max-runs")
-    parser.add_argument("--max-runs", type=int, default=0, help="0 = sin límite")
-    parser.add_argument("--cooldown", type=float, default=5.0, help="segundos entre corridas")
+    parser.add_argument("--max-runs", type=int, default=0, help="0 = no limit")
+    parser.add_argument("--cooldown", type=float, default=5.0, help="seconds between runs")
     parser.add_argument("--timeout", type=float, default=3600.0)
-    parser.add_argument("--force", action="store_true", help="repite specs ya medidas")
+    parser.add_argument("--force", action="store_true", help="repeats specs already measured")
     parser.add_argument("--ledger", default=str(LEDGER))
     args = parser.parse_args(argv)
 
     try:
         home = research_home(args.home)
     except ResearchUnavailable as error:
-        print(f"error: {error}", file=sys.stderr)
+        print(f"error:{error}", file=sys.stderr)
         return 2
     python = interpreter(home)
     ledger = Path(args.ledger)
@@ -557,18 +552,18 @@ def main(argv: list[str] | None = None) -> int:
     if args.doctor:
         report = doctor(home)
         print(f"motor: {report['home']}")
-        print(f"intérprete: {report['interpreter']}")
+        print(f"interpreter:{report['interpreter']}")
         print(f"pandas: {report['pandas'] or 'NO'}")
         print(f"specs: {report['specs']} · ledger: {len(records)} registros")
         if report["error"]:
-            print(f"error: {report['error']}", file=sys.stderr)
+            print(f"error:{report['error']}", file=sys.stderr)
         return 0 if report["pandas"] else 1
 
     if args.seeds:
         documents = seed_documents(_base_template(home))
         written, skipped = write_variants(documents, home / SPECS_DIR)
         print(
-            f"semillas: {written} nuevas, {skipped} ya existían ({len(documents)} propuestas)",
+            f"semillas: {written} nuevas, {skipped}They already existed ({len(documents)} propuestas)",
             flush=True,
         )
         return 0
@@ -583,7 +578,7 @@ def main(argv: list[str] | None = None) -> int:
                 continue
         written, skipped = write_variants(created)
         print(
-            f"variantes: {written} nuevas, {skipped} ya existían "
+            f"variantes: {written} nuevas, {skipped}they already existed"
             f"({len(created)} calculadas de {len(seeds)} semillas)"
         )
         return 0
@@ -602,24 +597,24 @@ def main(argv: list[str] | None = None) -> int:
             if rows:
                 base = spec_by_id(home, rows[0]["id"])
         if base is None:
-            print("no encuentro la spec base; pasa --cycle-spec con un id o una ruta", flush=True)
+            print("I can't find the base spec; pass --cycle-spec with an id or a path", flush=True)
             return 1
-        print(f"ciclo sobre {base.name} barriendo {args.cycle_axis}...", flush=True)
+        print(f"cycle over {base.name} sweeping {args.cycle_axis}...", flush=True)
         record = run_cycle(
             home, interpreter(home), base, axis=args.cycle_axis, cycle=args.cycle_id
         )
         if record["returncode"] != 0 or not record["universe_size"]:
-            print(f"el ciclo falló (rc {record['returncode']}): {(record['error'] or '')[-400:]}")
+            print(f"cycle failed (rc{record['returncode']}): {(record['error'] or '')[-400:]}")
             return 1
         print(
             f"ciclo {record['cycle']}: {record['universe_size']} configuraciones, "
             f"PBO {record['pbo']}, DSR {record['dsr']}, "
-            f"MinBTL {record['minbtl_years']} años ({record['seconds']:.0f}s)",
+            f"MinBTL {record['minbtl_years']}years ({record['seconds']:.0f}s)",
             flush=True,
         )
         print(f"escrito en {record['path']}", flush=True)
         print(
-            "para medir con él: --once --validation " + record["path"],
+            "to measure with it: --once --validation" + record["path"],
             flush=True,
         )
         return 0
@@ -680,7 +675,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.report:
         if not records:
-            print(f"ledger vacío: {ledger}")
+            print(f"empty ledger:{ledger}")
             return 0
         groups = summarize(records)
         print(f"{'familia':<12} {'marco':<5} {'total':>6} {'APPROVED':>9} {'REJECTED':>9} "
@@ -699,7 +694,7 @@ def main(argv: list[str] | None = None) -> int:
             for record in interesting:
                 print(f"  {record.get('id')} {record.get('timeframe')} -> {record.get('verdict')}")
         else:
-            print("\nninguna spec ha pasado el filtro todavía")
+            print("\nno spec has passed the filter yet")
         seconds = sum(float(record.get("seconds") or 0) for record in records)
         print(f"\n{len(records)} corridas · {seconds/60:.1f} min de motor")
         return 0
@@ -724,7 +719,7 @@ def main(argv: list[str] | None = None) -> int:
     while True:
         queue = spec_paths(home) if args.force else pending(home, load_ledger(ledger))
         if not queue:
-            print("nada pendiente: todas las specs están medidas")
+            print("nothing pending: all specs are measured")
             return 0
         record = run_spec(
             home,
@@ -747,7 +742,7 @@ def main(argv: list[str] | None = None) -> int:
             failures += 1
             detail = (record["error"] or record["output"] or "").splitlines()
             print(
-                f"{record['id']} falló (rc {record['returncode']}): "
+                f"{record['id']}failed (rc{record['returncode']}): "
                 f"{detail[-1] if detail else 'sin salida'}",
                 file=sys.stderr,
             )

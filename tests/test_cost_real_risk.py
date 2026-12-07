@@ -1,9 +1,8 @@
-"""La métrica de coste usa el riesgo real, no el presupuesto nominal.
+"""The cost metric uses actual risk, not nominal budget.
 
-El ponderado (fees totales / riesgo total) es el comparable con el nominal y
-el que usa la puerta. El simple (media de fees/riesgo por operación) se queda
-como distribución: no se mezcla con el nominal ni decide la aprobación.
-"""
+The weighted one (total fees / total risk) is comparable to the nominal and
+the one who uses the door. The simple one (average fees/risk per operation) remains
+as distribution: it is not mixed with the nominal nor does it decide the approval."""
 from __future__ import annotations
 
 from types import SimpleNamespace
@@ -44,11 +43,11 @@ def test_cost_metrics_uses_each_trade_risk_not_the_budget():
     assert metrics["trades"] == 2
     assert metrics["avg_risk_per_trade"] == pytest.approx(75.0)
     assert metrics["avg_stop_ticks"] == pytest.approx(75.0)
-    # Ponderado: 20 $ de fees / 150 $ de riesgo = 0,1333 R; es el comparable
-    # con el nominal y el que debe usar la puerta.
+    # Weighted: $20 fees / $150 risk = 0.1333 R; is the comparable
+    # with the nominal and the one that the door should use.
     assert metrics["cost_per_trade_r"] == pytest.approx(20.0 / 150.0)
     assert metrics["cost_per_trade_r_weighted"] == pytest.approx(20.0 / 150.0)
-    # Simple: media de 0,10 y 0,20 = 0,15 R; es distribución, no la métrica.
+    # Simple: mean of 0.10 and 0.20 = 0.15 R; It is distribution, not the metric.
     assert metrics["cost_per_trade_r_simple"] == pytest.approx(0.15)
     assert metrics["cost_per_trade_r_median"] == pytest.approx(0.15)
     assert metrics["cost_per_trade_r_p90"] == pytest.approx(0.19)
@@ -56,7 +55,7 @@ def test_cost_metrics_uses_each_trade_risk_not_the_budget():
     assert metrics["cost_above_1r"] == 0
     assert metrics["cost_min"] == pytest.approx(0.10)
     assert metrics["cost_max"] == pytest.approx(0.20)
-    # El nominal (fees / ops / presupuesto) diría 0,10 R: se queda corto.
+    # The nominal (fees / ops / budget) would say 0.10 R: it falls short.
     assert metrics["cost_per_trade_r_nominal"] == pytest.approx(0.10)
     assert metrics["risk_budget_utilization"] == pytest.approx(0.75)
     assert metrics["trades_at_cap"] == 2
@@ -66,7 +65,7 @@ def test_gate_uses_the_measured_real_cost():
     cost, reason = cost_per_trade_r(EVIDENCE_REAL, EXECUTION)
     assert reason == ""
     assert cost == pytest.approx(0.30)
-    # El nominal sería 20 $ / 2 ops / 100 $ = 0,10 R y pasaría el límite.
+    # The nominal would be $20 / 2 ops / $100 = 0.10 R and it would pass the limit.
     check = next(
         item
         for item in evaluate(EVIDENCE_REAL, execution=EXECUTION)["checks"]
@@ -92,7 +91,7 @@ def test_el_simple_es_distribucion_y_no_aprueba():
         for item in evaluate(cheap_weighted, execution=EXECUTION)["checks"]
         if item["name"] == "coste_por_operacion"
     )
-    # La media simple es alta, pero el ponderado es el que decide.
+    # The simple average is high, but the weighted one is what decides.
     assert check["value"] == pytest.approx(0.20)
     assert check["simple"] == pytest.approx(1.50)
     assert check["metric"] == "weighted"
@@ -109,7 +108,7 @@ def test_el_coste_real_tiene_que_ser_del_tramo_fuera_de_muestra():
     assert check["value"] is None
     assert check["method"] == "unknown"
     assert check["pass"] is False
-    assert "fuera de muestra" in check["reason"]
+    assert "out-of-sample" in check["reason"]
 
 
 def test_sin_modelo_de_ejecucion_el_metodo_es_desconocido():

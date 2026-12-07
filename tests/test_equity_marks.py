@@ -1,4 +1,4 @@
-"""La curva auditada no lleva marcas intradía; la deriva sí se detecta."""
+"""The audited curve does not have intraday marks; drift is detected."""
 
 import sqlite3
 from datetime import datetime, timedelta, timezone
@@ -144,8 +144,8 @@ def test_la_auditoria_ignora_marcas_y_sigue_viendo_deriva(tmp_path):
         store.append_equity_mark(24_900.0, STAMP)
         assert equity.audit(db, 25_000.0)["ok"] is True
 
-        # Una fila de más en `equity` no es una marca: es la curva desviada que
-        # bloqueó el arranque, y la auditoría tiene que seguir cazándola.
+        # An extra row in `equity` is not a mark: it is the deviated curve that
+        # It blocked the boot, and the audit has to keep hunting it.
         store.append_equity(25_100.0, STAMP)
         result = equity.audit(db, 25_000.0)
         assert result["ok"] is False

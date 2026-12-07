@@ -1,10 +1,9 @@
-"""Desequilibrio de flujo de taker, simulador determinista.
+"""Taker flow imbalance, deterministic simulator.
 
-Regla del pre-registro H7: flujo = taker_buy_base / volume; z-score de ``lookback``
-dias; senal = media de los ultimos ``signal_days`` z al cierre t-1; se ejecuta al
-cierre t. Quintiles dollar-neutral, rebalanceo cada ``hold`` dias, costes por
-posicion y funding incluido.
-"""
+H7 pre-registration rule: flow = taker_buy_base / volume; z-score of ``lookback``
+days; signal = average of the last ``signal_days`` z at closing t-1; is executed at
+close t. Dollar-neutral quintiles, rebalancing every ``hold`` days, costs per
+position and funding included."""
 
 from __future__ import annotations
 
@@ -72,7 +71,7 @@ def run_flow(
     for index, date in enumerate(dates):
         if index == 0:
             continue
-        # P&L de la cartera abierta.
+        # P&L of the open portfolio.
         for symbol, position in list(positions.items()):
             price = float(close[symbol].iloc[index])
             previous = float(close[symbol].iloc[index - 1])
@@ -111,7 +110,7 @@ def run_flow(
         signal = signal[eligible]
 
         if long_only:
-            # La variante BTC-TS solo opera BTCUSDT, no todo el panel.
+            # The BTC-TS variant only trades BTCUSDT, not the entire panel.
             target = {
                 symbol: 1
                 for symbol in signal.index

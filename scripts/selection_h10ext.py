@@ -1,19 +1,18 @@
-"""PBO, DSR y CPCV de la medición H5-sobre-H10, con el panel extendido.
+"""PBO, DSR and CPCV of H5-over-H10 measurement, with panel extended.
 
-La primera versión de `docs/MEDICION-H5-PANEL-H10.md` decía que el bloque de
-desarrollo (2020-2024) no se podía reproducir y que por eso no había PBO, DSR ni
-CPCV. Era falso: `data/h10ext` cubre 2020-01/2026-10 con el mismo panel y el
-motor validado. Este script cierra esa deuda.
+The first version of `docs/MEDICION-H5-PANEL-H10.md` said that the
+development (2020-2024) could not be reproduced and that is why there was no PBO, DSR or
+CPCV. It was false: `data/h10ext` covers 2020-01/2026-10 with the same panel and the
+validated engine. This script closes that debt.
 
-No mide una familia nueva ni toca el holdout: corre el motor ya validado sobre
-las tres geometrías que el documento publicó y calcula las tres métricas de
-selección sobre la matriz diaria que forman. El espacio de búsqueda es, por
-tanto, el que de verdad se consideró al elegir qué publicar, no una rejilla
-inventada después.
+It does not measure a new family nor does it touch the holdout: it runs the already validated engine on
+the three geometries that the document published and calculates the three metrics of
+selection on the daily matrix they form. The search space is, for
+Therefore, what was really considered when choosing what to publish, not a grid
+invented later.
 
-Uso:
-    python scripts/selection_h10ext.py
-"""
+Usage:
+    python scripts/selection_h10ext.py"""
 
 from __future__ import annotations
 
@@ -113,8 +112,8 @@ def run_window(start: pd.Timestamp, end: pd.Timestamp) -> dict:
             "sharpe_diario": round(float(srs.max()), 5),
             "sr0_diario": round(float(sr0_54), 5),
             "observaciones": int(n),
-            "supuesto": "Var(SR)=1/T, 54 ensayos independientes; no es la "
-                        "dispersión empírica del ledger, que no se guarda",
+            "supuesto": "Var(SR)=1/T, 54 independent trials; is not the"
+                        "empirical spread of the ledger, which is not saved",
         },
     }
 
@@ -126,7 +125,7 @@ def main() -> int:
         "panel": PANEL,
         "motor": "scripts/validate_h5_engine.py · replay (validado contra funding_xs)",
         "ventanas": {},
-        "nota": "Diagnóstico de selección sobre familias ya archivadas. No añade "
+        "nota": "Selection diagnosis on families already archived. Does not add"
                 "ensayos ni mide el holdout.",
     }
     for label, (start, end) in WINDOWS.items():

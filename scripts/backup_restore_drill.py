@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
-"""Ensaya respaldo y restauración de la SQLite en WAL.
+"""Test backup and restore of SQLite in WAL.
 
-`Store.backup` produce una copia consistente y la prueba unitaria comprueba
-que abre. El día que haga falta restaurarla, la copia se abre como terminal y
-se comparan las filas y la última operación. Este ensayo recorre ese camino
-completo en CI: escribe datos, respalda, cierra la base viva, abre la copia,
-compara y borra las dos. Un respaldo que nunca se restauró no es un respaldo.
+`Store.backup` produces a consistent copy and the unit test checks
+that opens On the day it needs to be restored, the copy is opened as a terminal and
+the rows and the last operation are compared. This essay walks that path
+full in CI: write data, backup, close live base, open copy,
+Compare and delete the two. A backup that was never restored is not a backup.
 
-    python -m scripts.backup_restore_drill [--root DIR]
-"""
+    python -m scripts.backup_restore_drill [--root DIR]"""
 
 from __future__ import annotations
 
@@ -50,7 +49,7 @@ def _trade(index: int, closed_ts: datetime) -> TradeRecord:
 
 
 def _remove_database(path: Path) -> None:
-    """Borra la base y sus ficheros WAL; `Path.unlink` solo ve el principal."""
+    """Delete the database and its WAL files; `Path.unlink` only sees the main one."""
     for suffix in ("", "-wal", "-shm"):
         Path(f"{path}{suffix}").unlink(missing_ok=True)
 
@@ -66,7 +65,7 @@ def _latest(trades: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def run_drill(root: str | Path) -> dict[str, Any]:
-    """Escribe, respalda, restaura y compara; devuelve el resumen del ensayo."""
+    """Write, backup, restore and compare; returns the essay summary."""
     root = Path(root)
     live_path = root / "live.db"
     backup_dir = root / "backup"
@@ -76,7 +75,7 @@ def run_drill(root: str | Path) -> dict[str, Any]:
     try:
         for index in range(3):
             live.insert_trade(_trade(index, _STAMP + timedelta(minutes=index)))
-        live.insert_event("info", "drill", "antes del respaldo")
+        live.insert_event("info", "drill", "before backup")
         live.append_equity(25_000.0, _STAMP)
         live.append_equity_mark(25_010.0, _STAMP)
         live.kv_set("drill", {"ok": True})
@@ -117,7 +116,7 @@ def run_drill(root: str | Path) -> dict[str, Any]:
     try:
         backup_dir.rmdir()
     except OSError:
-        # El directorio puede tener otras copias de una corrida anterior.
+        # The directory may have other copies from a previous run.
         pass
 
     mismatches = [
@@ -150,7 +149,7 @@ def main(argv: list[str] | None = None) -> int:
         "--root",
         type=Path,
         default=None,
-        help="directorio del ensayo; por defecto uno temporal que se borra al final",
+        help="essay directory; by default a temporary one that is deleted at the end",
     )
     args = parser.parse_args(argv)
 
@@ -162,7 +161,7 @@ def main(argv: list[str] | None = None) -> int:
 
     print(json.dumps(summary, ensure_ascii=False, sort_keys=True))
     if not summary["ok"]:
-        print("El respaldo no se restauro igual que la base viva.", file=sys.stderr)
+        print("The backrest was not restored the same as the live base.", file=sys.stderr)
         return 1
     return 0
 

@@ -1,14 +1,13 @@
-"""Guarda de ventaja contra coste.
+"""Save advantage versus cost.
 
-La esperanza se mide fuera de muestra cuando la evidencia la trae; el coste
-sale del mismo modelo de ejecución que usa el perfil. La esperanza del libro
-ya viene **neta** de comisiones (`r_multiple = pnl_net / riesgo`), así que la
-condición correcta es que sea positiva: si el neto supera cero, el bruto
-supera el coste. Comparar el neto con el coste otra vez bloquearía una
-estrategia rentable después de pagar el peaje. El coste se muestra para
-comprobar que se midió con el mismo modelo. Sin medición no hay guarda: no se
-inventa un número para bloquear.
-"""
+Hope is measured out of sample when the evidence brings it; the cost
+comes out of the same execution model that the profile uses. The hope of the book
+It already comes **net** of commissions (`r_multiple = pnl_net / riesgo`), so the
+correct condition is that it be positive: if the net exceeds zero, the gross
+exceeds the cost. Comparing net to cost again would block a
+Profitable strategy after paying the toll. The cost is shown for
+check that it was measured with the same model. Without measurement there is no guard: no
+Make up a number to block."""
 
 from __future__ import annotations
 
@@ -39,13 +38,12 @@ class EdgeGuard:
 
     @property
     def passes(self) -> bool | None:
-        """True si hay coste medido y la esperanza neta es positiva.
+        """True if there is measured cost and the net expectation is positive.
 
-        `expectancy_r` sale de `r_multiple`, que ya descuenta comisiones y
-        slippage. Exigir además que supere `cost_r` restaría el peaje dos
-        veces; el bruto se obtiene sumando el coste y es el que se compara
-        con él en el detalle.
-        """
+        `expectancy_r` leaves `r_multiple`, which already deducts commissions and
+        slippage. Additionally requiring that it exceed `cost_r` would subtract the toll two
+        times; The gross is obtained by adding the cost and is the one that is compared
+        with him in the detail."""
         if self.expectancy_r is None or self.cost_r is None:
             return None
         return self.expectancy_r > 0.0
@@ -54,22 +52,22 @@ class EdgeGuard:
         frame = f" en {self.timeframe}" if self.timeframe else ""
         if self.expectancy_r is None or self.cost_r is None:
             return (
-                f"sin medición de ventaja contra coste{frame}: "
+                f"without measurement of advantage against cost{frame}: "
                 f"{self.reason or 'faltan cifras'}"
             )
         gross = self.expectancy_r + self.cost_r
         if not self.passes:
-            relation = "no supera el coste por operación"
+            relation = "does not exceed the cost per operation"
         elif self.expectancy_r >= self.cost_r:
-            relation = "supera el coste por operación"
+            relation = "exceeds the cost per operation"
         else:
-            # La esperanza neta ya descuenta el coste. Cuando es positiva pero
-            # menor que el coste nominal, no se puede decir que lo «supera»:
-            # se compara contra cero para aprobar y contra el coste solo para
-            # explicar de dónde sale el bruto.
-            relation = "es positiva y ya descuenta el coste"
+            # Net hope already discounts the cost. When it is positive but
+            # less than the nominal cost, it cannot be said that it "exceeds" it:
+            # is compared against zero to pass and against the cost only for
+            # explain where the brute comes from.
+            relation = "It is positive and already discounts the cost"
         return (
-            f"la esperanza neta{frame} ({self.scope}, "
+            f"the net expectancy{frame} ({self.scope}, "
             f"{self.expectancy_r:+.3f} R; bruta {gross:+.3f} R) {relation} "
             f"({self.cost_r:.3f} R)"
         )
@@ -87,27 +85,27 @@ class EdgeGuard:
 
 
 def measure(evidence: dict[str, Any] | None, settings: Settings) -> EdgeGuard:
-    """Compara la esperanza medida con el coste por operación del perfil."""
+    """Compare the measured expectancy with the profile's cost per operation."""
     timeframe = settings.strategy.timeframe_signal or settings.strategy.timeframe
     if not evidence:
         return EdgeGuard(
-            None, None, timeframe, "sin evidencia", "no hay evidencia de promoción"
+            None, None, timeframe, "sin evidencia", "no evidence of promotion"
         )
     split = evidence.get("split") or {}
     out_of_sample = split.get("out_of_sample") or {}
     expectancy = _number(out_of_sample.get("expectancy_r"))
-    scope = "fuera de muestra"
+    scope = "out of sample"
     if expectancy is None:
         expectancy = _number((evidence.get("metrics") or {}).get("expectancy_r"))
         scope = "global"
     cost, reason = cost_per_trade_r(evidence, execution_model(settings))
     if expectancy is None:
-        reason = reason or "la evidencia no mide esperanza"
+        reason = reason or "evidence does not measure hope"
     return EdgeGuard(expectancy, cost, timeframe, scope, reason or None)
 
 
 def measure_path(path: str | Path | None, settings: Settings) -> EdgeGuard | None:
-    """Igual que `measure`, leyendo la evidencia de disco; sin fichero, no hay guarda."""
+    """Same as `measure`, reading disk evidence; Without a file, there is no save."""
     if not path:
         return None
     target = Path(path)

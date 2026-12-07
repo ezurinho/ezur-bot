@@ -1,4 +1,4 @@
-"""El momentum compra ganadores, vende perdedores y ejecuta al día siguiente."""
+"""Momentum buys winners, sells losers and executes the next day."""
 
 import numpy as np
 import pandas as pd

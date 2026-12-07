@@ -36,10 +36,10 @@ class DonchianParams(BaseModel):
 
     channel: int = Field(default=20, ge=5, le=300, description="Velas del canal")
     atr_period: int = Field(default=14, ge=2, le=200, description="Periodo del ATR")
-    stop_atr: float = Field(default=1.2, gt=0, le=10, description="Stop en múltiplos de ATR")
-    rr: float = Field(default=2.0, gt=0, le=10, description="Objetivo en múltiplos del riesgo")
+    stop_atr: float = Field(default=1.2, gt=0, le=10, description="Stop on multiples of ATR")
+    rr: float = Field(default=2.0, gt=0, le=10, description="Objective in multiples of risk")
     buffer_ticks: float = Field(
-        default=0.0, ge=0, le=20, description="Margen extra sobre el extremo del canal"
+        default=0.0, ge=0, le=20, description="Extra margin over channel end"
     )
 
 
@@ -125,7 +125,7 @@ class DonchianStrategy(BaseStrategy):
                 format="price",
             ),
             "position": Metric(
-                label="Posición en el canal",
+                label="Channel position",
                 value=round(max(0.0, min(1.0, position_in_channel)) * 100, 2),
                 format="pct",
                 tone="good" if position_in_channel > 0.8 else "bad" if position_in_channel < 0.2 else "neutral",
@@ -173,7 +173,7 @@ class DonchianStrategy(BaseStrategy):
             Zone(
                 id=f"risk-{_stamp(last.t)}",
                 kind="box",
-                label="Riesgo/objetivo",
+                label="Risk/objective",
                 from_ts=last.t,
                 price_low=min(stop_price, target_price),
                 price_high=max(stop_price, target_price),

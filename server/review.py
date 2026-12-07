@@ -1,12 +1,11 @@
-"""Vista comparativa 2025 del perfil 15m.
+"""Comparative view 2025 of the 15m profile.
 
-Las filas del perfil y de coste ×2 salen de los artefactos de la review tal
-cual. BTC no tiene artefacto propio: la review solo guardó su cifra en el
-documento, así que aquí se reproduce desde el CSV que declara el artefacto,
-filtrando su ventana. El DD del benchmark usa cierres diarios UTC, que es la
-convención del −32,02 % documentado; el retorno va de la apertura inicial al
-cierre final.
-"""
+The profile and cost ×2 rows come out of the review artifacts as follows:
+which one. BTC does not have its own device: the review only saved its figure in the
+document, so here it is reproduced from the CSV that declares the artifact,
+filtering your window. The benchmark DD uses UTC daily closes, which is the
+−32.02% convention documented; the return goes from the initial opening to
+final closing."""
 
 from __future__ import annotations
 
@@ -20,11 +19,11 @@ PROFILE_ARTIFACT = "data/research/promotion/profile-15m-2025-spot-gates.json"
 COST2X_ARTIFACT = "data/research/promotion/profile-15m-2025-spot-cost2x.json"
 EQUITY_ARTIFACT = "data/research/promotion/profile-15m-2025-spot-gates-equity.json"
 REVIEW_INITIAL_CAPITAL = 25_000.0
-CAPITAL_SOURCE = "capital inicial del perfil en la review (25.000 $)"
+CAPITAL_SOURCE = "initial capital of the profile in the review ($25,000)"
 
 
 class ReviewUnavailable(RuntimeError):
-    """Faltan datos de la review; no se rellena el hueco con una estimación."""
+    """Data is missing from the review; the gap is not filled with an estimate."""
 
 
 def _number(payload: dict[str, Any], key: str) -> float | None:
@@ -41,7 +40,7 @@ def _read_json(root: Path, relative: str) -> dict[str, Any]:
     except FileNotFoundError as error:
         raise ReviewUnavailable(f"falta el artefacto {relative}") from error
     except (OSError, json.JSONDecodeError) as error:
-        raise ReviewUnavailable(f"no se pudo leer {relative}: {error}") from error
+        raise ReviewUnavailable(f"could not leer {relative}: {error}") from error
     if not isinstance(payload, dict):
         raise ReviewUnavailable(f"{relative} no contiene un objeto JSON")
     return payload
@@ -50,48 +49,47 @@ def _read_json(root: Path, relative: str) -> dict[str, Any]:
 def _equity(
     root: Path, window: dict[str, Any], initial_capital: float
 ) -> dict[str, Any]:
-    """Curva de operaciones cerradas, si el artefacto lateral existe.
+    """Curve of closed operations, if the lateral artifact exists.
 
-    La curva es opcional: la tabla de la review ya tiene una fuente propia. Si
-    falta, la tarjeta muestra la tabla sin inventar puntos. Si está, tiene que
-    declarar la misma ventana y el mismo capital que la review.
-    """
+    The curve is optional: the review table already has its own font. Yes
+    missing, the card shows the table without inventing points. If it is, it has to
+    declare the same window and the same capital as the review."""
     path = root / EQUITY_ARTIFACT
     if not path.is_file():
         return {
             "points": [],
-            "note": "sin curva guardada para esta review",
+            "note": "no curve saved for this review",
             "source": EQUITY_ARTIFACT,
         }
 
     payload = _read_json(root, EQUITY_ARTIFACT)
     if payload.get("window") != window:
         raise ReviewUnavailable(
-            "la curva de equity no cubre la misma ventana que la review"
+            "The equity curve does not cover the same window as the review"
         )
     declared = _number(payload, "initial_capital")
     if declared is None or abs(declared - initial_capital) > 1e-6:
         raise ReviewUnavailable(
-            "la curva de equity no usa el mismo capital inicial que la review"
+            "The equity curve does not use the same initial capital as the review"
         )
 
     raw = payload.get("points")
     if not isinstance(raw, list) or not raw:
-        raise ReviewUnavailable("la curva de equity no tiene puntos")
+        raise ReviewUnavailable("the equity curve has no points")
 
     points: list[dict[str, Any]] = []
     for index, item in enumerate(raw):
         if not isinstance(item, dict):
-            raise ReviewUnavailable(f"punto de equity inválido en la posición {index}")
+            raise ReviewUnavailable(f"invalid equity point in position{index}")
         ts = item.get("ts")
         value = _number(item, "equity")
         if not isinstance(ts, str) or not ts or value is None:
-            raise ReviewUnavailable(f"punto de equity inválido en la posición {index}")
+            raise ReviewUnavailable(f"invalid equity point in position{index}")
         try:
             datetime.fromisoformat(ts.replace("Z", "+00:00"))
         except ValueError as error:
             raise ReviewUnavailable(
-                f"timestamp inválido en la curva de equity: {ts!r}"
+                f"invalid timestamp in equity curve:{ts!r}"
             ) from error
         points.append({"ts": ts, "equity": round(value, 2)})
 
@@ -107,7 +105,7 @@ def _utc_day(value: Any, field: str) -> datetime:
     try:
         parsed = date.fromisoformat(str(value)[:10])
     except ValueError as error:
-        raise ReviewUnavailable(f"ventana inválida: {field}={value!r}") from error
+        raise ReviewUnavailable(f"invalid window:{field}={value!r}") from error
     return datetime(parsed.year, parsed.month, parsed.day, tzinfo=timezone.utc)
 
 
@@ -115,7 +113,7 @@ def _timestamp(value: str) -> datetime:
     try:
         parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
     except ValueError as error:
-        raise ReviewUnavailable(f"timestamp inválido en el dataset: {value!r}") from error
+        raise ReviewUnavailable(f"invalid timestamp in dataset:{value!r}") from error
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
     return parsed.astimezone(timezone.utc)
@@ -135,7 +133,7 @@ def _read_bars(
     except FileNotFoundError as error:
         raise ReviewUnavailable(f"falta el dataset {dataset}") from error
     except OSError as error:
-        raise ReviewUnavailable(f"no se pudo abrir {dataset}: {error}") from error
+        raise ReviewUnavailable(f"could not be opened{dataset}: {error}") from error
 
     bars: list[tuple[datetime, float, float, float, float]] = []
     try:
@@ -143,7 +141,7 @@ def _read_bars(
             reader = csv.DictReader(handle)
             required = {"ts", "o", "h", "l", "c"}
             if reader.fieldnames is None or not required.issubset(reader.fieldnames):
-                raise ReviewUnavailable(f"{dataset} no tiene columnas {sorted(required)}")
+                raise ReviewUnavailable(f"{dataset}does not have columns{sorted(required)}")
             for row in reader:
                 try:
                     ts = _timestamp(row["ts"])
@@ -159,13 +157,13 @@ def _read_bars(
                         )
                     )
                 except (KeyError, TypeError, ValueError) as error:
-                    raise ReviewUnavailable(f"vela inválida en {dataset}: {error}") from error
+                    raise ReviewUnavailable(f"invalid candle in{dataset}: {error}") from error
     except OSError as error:
-        raise ReviewUnavailable(f"no se pudo leer {dataset}: {error}") from error
+        raise ReviewUnavailable(f"could not leer {dataset}: {error}") from error
 
     if not bars:
         raise ReviewUnavailable(
-            f"{dataset} no tiene velas en la ventana {start.date()} → {end.date()}"
+            f"{dataset}there are no candles in the window{start.date()} → {end.date()}"
         )
     bars.sort(key=lambda bar: bar[0])
     return bars
@@ -178,7 +176,7 @@ def _benchmark(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     dataset = artifact.get("dataset")
     if not isinstance(dataset, str) or not dataset:
-        raise ReviewUnavailable("el artefacto del perfil no declara dataset")
+        raise ReviewUnavailable("profile artifact does not declare dataset")
 
     start = _utc_day(window.get("from"), "from")
     end = _utc_day(window.get("to"), "to")
@@ -202,8 +200,8 @@ def _benchmark(
     edited_ts = first_ts.isoformat().replace("+00:00", "Z")
     benchmark = {
         "method": (
-            "apertura de la primera vela → cierre de la última; "
-            "DD máximo sobre cierres diarios UTC"
+            "opening of the first candle → closing of the last;"
+            "Maximum DD over daily UTC closes"
         ),
         "dataset": dataset,
         "first_ts": edited_ts,
@@ -270,7 +268,7 @@ def _strategy_row(
 ) -> dict[str, Any]:
     metrics = artifact.get("metrics")
     if not isinstance(metrics, dict):
-        raise ReviewUnavailable(f"{source} no tiene metrics")
+        raise ReviewUnavailable(f"{source}does not have metrics")
 
     pnl = _number(metrics, "pnl_net")
     drawdown = _number(metrics, "max_drawdown")
@@ -296,10 +294,10 @@ def review_2025(
     *,
     initial_capital: float = REVIEW_INITIAL_CAPITAL,
 ) -> dict[str, Any]:
-    """Devuelve la comparación 2025 sin recalcular las operaciones de la review."""
+    """Returns the 2025 comparison without recalculating the review operations."""
 
     if not isinstance(initial_capital, (int, float)) or initial_capital <= 0:
-        raise ValueError("initial_capital debe ser positivo")
+        raise ValueError("initial_capital must be positive")
 
     root = Path(repo_root) if repo_root is not None else Path(__file__).resolve().parents[1]
     profile = _read_json(root, PROFILE_ARTIFACT)
@@ -307,11 +305,11 @@ def review_2025(
 
     window = profile.get("window")
     if not isinstance(window, dict):
-        raise ReviewUnavailable("el artefacto del perfil no declara ventana")
+        raise ReviewUnavailable("profile artifact does not declare window")
     if cost2x.get("window") != window:
-        raise ReviewUnavailable("perfil y coste ×2 no cubren la misma ventana")
+        raise ReviewUnavailable("profile and cost ×2 do not cover the same window")
     if cost2x.get("dataset") != profile.get("dataset"):
-        raise ReviewUnavailable("perfil y coste ×2 no usan el mismo dataset")
+        raise ReviewUnavailable("profile and cost ×2 do not use the same dataset")
 
     benchmark, benchmark_row = _benchmark(root, profile, window)
     equity = _equity(root, window, float(initial_capital))
@@ -342,8 +340,8 @@ def review_2025(
         "benchmark": benchmark,
         "equity": equity,
         "note": (
-            "El P&L y el DD del perfil y de coste ×2 solo incluyen operaciones cerradas; "
-            "la posición abierta no está marcada a mercado."
+            "The P&L and DD of the profile and cost ×2 only include closed operations;"
+            "The open position is not marked to market."
         ),
         "rows": rows,
     }

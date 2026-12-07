@@ -30,11 +30,10 @@ class Bar(_Model):
 
 
 class Quote(_Model):
-    """Bid/ask de un instrumento en un instante.
+    """Bid/ask an instrument in an instant.
 
-    El motor usa el spread medido para cobrar el coste de ejecución; sin esta
-    quote (replay, CSV, simulador) cae al `half_spread_bps` configurado.
-    """
+    The engine uses the measured spread to charge the execution cost; without this
+    quote (replay, CSV, simulator) drops to the configured `half_spread_bps`."""
 
     bid: float
     ask: float
@@ -44,9 +43,9 @@ class Quote(_Model):
     @model_validator(mode="after")
     def _ordered(self) -> "Quote":
         if self.bid <= 0 or self.ask <= 0:
-            raise ValueError("bid/ask deben ser positivos")
+            raise ValueError("bid/ask must be positive")
         if self.ask < self.bid:
-            raise ValueError("ask no puede ser menor que bid")
+            raise ValueError("ask cannot be less than bid")
         return self
 
     @property
@@ -63,8 +62,8 @@ class Tick(_Model):
     ts: datetime
     bars: dict[str, Bar]
     quotes: dict[str, Quote] = Field(default_factory=dict)
-    # Un backfill histórico no es una vela viva: readiness espera la primera
-    # entrega del sondeo, no la historia que solo alimenta los indicadores.
+    # A historical backfill is not a living candle: readiness awaits the first
+    # delivery of the survey, not the story that only feeds the indicators.
     live: bool = True
 
 
@@ -89,7 +88,7 @@ class Order(_Model):
     stop_price: float | None = None
     target_price: float | None = None
     signal_key: str = ""
-    # Presupuesto capturado al aprobar la señal; la ejecución lo reaplica al fill real.
+    # Budget captured by approving the signal; execution reapplies it to the actual fill.
     risk_budget: float = 0.0
 
 
@@ -99,7 +98,7 @@ class Position(_Model):
     units: int
     entry_price: float
     stop_price: float
-    # Stop con el que se abrio: el R se mide contra el, no contra el trailing.
+    # Stop with which it opened: R is measured against it, not against trailing.
     initial_stop_price: float | None = None
     target_price: float | None = None
     opened_ts: datetime
@@ -121,7 +120,7 @@ class TradeRecord(_Model):
     closed_ts: datetime
     pnl_gross: float = 0.0
     fees: float = 0.0
-    # Positivo = funding cobrado; negativo = funding pagado. El neto debe
+    # Positive = funding collected; negative = funding paid. The net must
     # cumplir pnl_gross - fees + funding.
     funding: float = 0.0
     pnl_net: float = 0.0
@@ -144,7 +143,7 @@ class PortfolioState(_Model):
     equity: float = 0.0
     peak_equity: float = 0.0
     open_risk: float = 0.0
-    # P&L de la posicion abierta, neto de las comisiones de los dos lados.
+    # P&L of the open position, net of commissions on both sides.
     unrealized: float = 0.0
     daily_pnl: float = 0.0
     daily_trades: int = 0
@@ -162,12 +161,12 @@ class RiskDecision(_Model):
     message: str = ""
     units: int = 0
     risk_per_unit: float = 0.0
-    # Pérdida máxima en el stop, en divisa de cotización, capturada al aprobar.
+    # Maximum stop loss, in quote currency, captured upon approval.
     risk_budget: float = 0.0
-    # 1.0 = tamaño completo; por debajo, el freno está operando a media máquina.
+    # 1.0 = full size; Below, the brake is operating at half speed.
     size_factor: float = 1.0
-    # Ficha de la puerta que rechazó: nombre, límite y valor actual, para
-    # explicar el rechazo sin releer la configuración por separado.
+    # Token of the door that rejected: name, limit and current value, for
+    # explain the rejection without rereading the configuration separately.
     gate: str = ""
     limit: str = ""
     current: str = ""

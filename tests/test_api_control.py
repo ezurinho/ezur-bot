@@ -15,8 +15,8 @@ from server.main import create_app
 def pair(tmp_path):
     settings = Settings()
     settings.feed.replay_speed = 1000.0
-    # Sin arranque automático el feed no rellena las órdenes entre el armado
-    # de un test y la llamada al endpoint que se quiere medir.
+    # Without automatic start the feed does not fill the orders between the assembly
+    # of a test and the call to the endpoint that you want to measure.
     payload = settings.model_dump()
     payload["auto_start"] = False
     config_path = tmp_path / "config.json"
@@ -44,7 +44,7 @@ def test_el_bloqueo_por_promocion_frena_el_arranque_manual(pair):
     state.settings.promotion.mode = "block"
     state.promotion_verdict = {
         "passed": False,
-        "reason": "PF fuera de muestra 0.446 ≤ 1",
+        "reason": "PF out of sample 0.446 ≤ 1",
     }
 
     response = client.post("/api/bot/start")
@@ -159,7 +159,7 @@ def test_datasets_endpoint_lists_csv_files(pair, tmp_path, monkeypatch):
     data = tmp_path / "data"
     data.mkdir()
     (data / "bars.csv").write_text("ts,symbol\n", encoding="utf-8")
-    # Los datasets viven en `data/` o donde diga EZUR_DATA_DIR, no junto al perfil.
+    # The datasets live in `data/` or wherever it says EZUR_DATA_DIR, not next to the profile.
     monkeypatch.setenv("EZUR_DATA_DIR", str(data))
     assert client.get("/api/datasets").json() == [(data / "bars.csv").as_posix()]
 

@@ -66,13 +66,13 @@ def run_reset(
         try:
             shutil.move(str(origin), str(destination / origin.name))
         except OSError as exc:
-            # En Windows la base abierta por el bot no se puede renombrar. Decir
-            # qué se movió evita que el operador crea que el reset no tocó nada.
+            # In Windows the database opened by the bot cannot be renamed. Say
+            # what was moved prevents the operator from believing that the reset did not touch anything.
             return {
                 **plan,
                 "executed": False,
                 "moved": moved,
-                "error": f"no se pudo mover {origin.name}: {exc}",
+                "error": f"could not mover {origin.name}: {exc}",
             }
         moved.append(str(destination / origin.name))
     return {**plan, "executed": True, "moved": moved}
@@ -90,19 +90,19 @@ def main() -> int:
     if args.dry_run or not args.yes:
         plan = plan_reset(args.db, args.config, args.backups)
         print("Plan (nada modificado):")
-        for item in plan["files"] or ["(sin archivos que archivar)"]:
+        for item in plan["files"] or ["(no files to archive)"]:
             print(f"  - {item}")
         print(f"  destino: {plan['destination']}")
         if not args.dry_run:
-            print("Ejecuta con --yes para aplicar.")
+            print("Run with --yes to apply.")
         return 0
 
     result = run_reset(args.db, args.config, args.backups, confirm=True)
     if result.get("error"):
-        print(f"Reset incompleto: {result['error']}", file=sys.stderr)
+        print(f"Incomplete reset: {result['error']}", file=sys.stderr)
         if result.get("moved"):
             print("Ya archivados: " + ", ".join(result["moved"]), file=sys.stderr)
-        print("Cierra el bot y repite; nada se borra sin backup.", file=sys.stderr)
+        print("Close the bot and repeat; nothing is deleted without backup.", file=sys.stderr)
         return 1
     print(f"Archivado en {result['destination']}: {len(result.get('moved', []))} archivos")
     return 0

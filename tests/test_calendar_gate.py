@@ -126,7 +126,7 @@ def test_un_cierre_temprano_plana_la_posicion_antes_del_cierre_normal(tmp_path):
         engine.start()
         _open_position(engine, _clock(27, 15))  # 10:00 en Nueva York
         assert engine.execution.position is not None
-        engine._process(_tick(_clock(27, 17, 54)))  # 12:54 local: aún abierta
+        engine._process(_tick(_clock(27, 17, 54)))  # 12:54 local: still open
         assert engine.execution.position is not None
         engine._process(_tick(_clock(27, 17, 56)))  # 12:56 local: margen vencido
         assert engine.execution.position is None
@@ -159,7 +159,7 @@ def test_una_sesion_nocturna_no_cierra_la_posicion_al_empezar(tmp_path):
         engine.start()
         _open_position(engine, _clock(28, 3, 30))  # 22:30 local del 27
         assert engine.execution.position is not None
-        engine._process(_tick(_clock(28, 4, 1)))  # 23:01 local: la sesión sigue
+        engine._process(_tick(_clock(28, 4, 1)))  # 23:01 local: the session continues
         assert engine.execution.position is not None
         engine._process(_tick(_clock(28, 10, 56)))  # 05:56 local: cierre pedido
         assert engine.execution.position is None
@@ -172,13 +172,13 @@ def test_el_margen_se_mide_desde_el_cierre_temprano(tmp_path):
     engine, store = _flatten_engine(
         tmp_path,
         calendar={"early_closes": {"2026-11-27": "13:00"}},
-        risk={"session_close_time": "15:00"},  # una hora de margen
+        risk={"session_close_time": "15:00"},  # one hour margin
     )
     try:
         engine.start()
         _open_position(engine, _clock(27, 15))  # 10:00 local
         assert engine.execution.position is not None
-        engine._process(_tick(_clock(27, 16, 59)))  # 11:59 local: aún abierta
+        engine._process(_tick(_clock(27, 16, 59)))  # 11:59 local: still open
         assert engine.execution.position is not None
         engine._process(_tick(_clock(27, 17, 1)))  # 12:01 local: margen vencido
         assert engine.execution.position is None
@@ -192,8 +192,8 @@ def test_una_sesion_que_termina_sin_tick_plana_en_la_siguiente(tmp_path):
         engine.start()
         _open_position(engine, _clock(27, 15))  # viernes 10:00 local
         assert engine.execution.position is not None
-        # El fin de semana no trae ticks: el primero del lunes plana la
-        # posición en el borde del viernes, no al cierre del lunes.
+        # The weekend does not bring ticks: the first of Monday flattens the
+        # position at Friday's edge, not at Monday's close.
         friday = engine._session_at(_clock(27, 15))
         engine._process(_tick(_clock(30, 14, 30)))  # lunes 09:30 local
         assert engine.execution.position is None
@@ -201,7 +201,7 @@ def test_una_sesion_que_termina_sin_tick_plana_en_la_siguiente(tmp_path):
         assert trade["exit_reason"] == "session_close"
         closed = datetime.fromisoformat(trade["closed_ts"])
         assert closed.astimezone(timezone.utc).hour == 21  # 16:00 EST
-        # El resumen de la sesión cuenta la operación cerrada en su borde.
+        # The session summary counts the trade closed on its edge.
         trades, wins, losses, pnl = engine._session_closed_stats(friday)
         assert (trades, wins, losses) == (1, 0, 1)
         assert pnl < 0
@@ -216,7 +216,7 @@ def test_una_orden_pendiente_no_cruza_una_sesion_sin_ticks(tmp_path):
     engine, store = _flatten_engine(tmp_path)
     try:
         engine.start()
-        engine._process(_tick(_clock(27, 15)))  # fija la sesión del viernes
+        engine._process(_tick(_clock(27, 15)))  # sets Friday session
         signal = Signal(
             key="k-gap",
             side="long",

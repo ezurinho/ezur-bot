@@ -1,27 +1,26 @@
-"""Lanzador de escritorio de ezur: servidor local + ventana nativa.
+"""ezur desktop launcher: local server + native window.
 
-No reimplementa nada. Arranca exactamente el mismo `server.main:app` que `run.py`
-en `127.0.0.1` con un puerto libre, espera a que responda y lo muestra en una
-ventana (WebView2 en Windows). El motor, el riesgo, las estrategias y la base de
-datos siguen siendo los mismos objetos: esto es solo otro envoltorio.
+It doesn't reimplement anything. Boots exactly the same `server.main:app` as `run.py`
+on `127.0.0.1` with a free port, waits for it to respond and displays it in a
+window (WebView2 on Windows). The driver, risk, strategies and basis of
+Data is still the same objects: this is just another wrapper.
 
-Dos detalles que sí importan para un ejecutable:
+Two details that do matter for an executable:
 
 * The server resolves `frontend/dist`, `data/` and `profiles/` **relative to
 the working directory**, so the launcher unpacks and enters the per-user
 folder before importing `server.main`.
-* En modo ventana no hay consola: si algo falla, el motivo va a
-  `%LOCALAPPDATA%\\ezur\\logs\\desktop.log`. Un cierre silencioso sin rastro es
-  el peor fallo posible en una app de escritorio.
+* In windowed mode there is no console: if something fails, the reason will be
+  `%LOCALAPPDATA%\\ezur\\logs\\desktop.log`. A silent closure without a trace is
+  the worst possible failure in a desktop app.
 
-Uso:
+Usage:
 
-    python desktop.py                 # ventana
-    python desktop.py --self-test     # arranca, comprueba la API y sale
-    python desktop.py --no-window     # servidor sin ventana (para depurar)
-    python desktop.py --port 8790     # puerto fijo
-    python desktop.py --check-update  # ¿hay versión nueva publicada?
-"""
+    python desktop.py #window
+    python desktop.py --self-test # bootstrap, checks the API, and exits
+    python desktop.py --no-window # windowless server (for debugging)
+    python desktop.py --port 8790 # fixed port
+    python desktop.py --check-update # is there a new version published?"""
 
 from __future__ import annotations
 
@@ -58,7 +57,7 @@ def setup_logging(debug: bool) -> Path:
     log_file = state_dir() / "logs" / "desktop.log"
     log_file.parent.mkdir(parents=True, exist_ok=True)
     if is_frozen():
-        # Sin consola, `sys.stdout`/`sys.stderr` son None: se redirigen al log
+        # Without console, `sys.stdout`/`sys.stderr` are None: they are redirected to the log
         # para que un traceback de uvicorn o de webview no se pierda.
         stream = open(log_file, "a", buffering=1, encoding="utf-8")
         if sys.stdout is None:
@@ -97,7 +96,7 @@ def wait_ready(base_url: str, timeout: float = 45.0) -> bool:
 
 
 def start_server(port: int) -> tuple[object, threading.Thread]:
-    """`uvicorn.Server` en un hilo daemon; se para con `should_exit`."""
+    """`uvicorn.Server` in a daemon thread; stops with `should_exit`."""
     import uvicorn
 
     config = uvicorn.Config(
@@ -149,11 +148,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--self-test", action="store_true", help="arranca, comprueba y sale"
     )
-    parser.add_argument("--no-window", action="store_true", help="servidor sin ventana")
+    parser.add_argument("--no-window", action="store_true", help="windowless server")
     parser.add_argument(
         "--check-update",
         action="store_true",
-        help="comprueba si hay versión nueva y sale",
+        help="check if there is a new version and exit",
     )
     parser.add_argument("--auto-close", type=float, default=0.0, help=argparse.SUPPRESS)
     parser.add_argument("--debug", action="store_true")
@@ -187,11 +186,11 @@ def main(argv: list[str] | None = None) -> int:
     server, thread = start_server(port)
 
     if not wait_ready(base_url):
-        LOGGER.error("el servidor no respondió en %s", base_url)
-        print(f"el servidor no respondió en {base_url}", file=sys.stderr)
+        LOGGER.error("the server did not respond on %s", base_url)
+        print(f"the server did not respond{base_url}", file=sys.stderr)
         return 2
 
-    LOGGER.info("servidor listo en %s", base_url)
+    LOGGER.info("server ready in %s", base_url)
 
     if args.self_test:
         return self_test(base_url)
@@ -217,7 +216,7 @@ def main(argv: list[str] | None = None) -> int:
 
     def closer() -> None:
         time.sleep(args.auto_close)
-        LOGGER.info("cierre automático tras %.1fs", args.auto_close)
+        LOGGER.info("auto close after %.1fs", args.auto_close)
         window.destroy()
 
     try:
@@ -229,7 +228,7 @@ def main(argv: list[str] | None = None) -> int:
     finally:
         server.should_exit = True
         thread.join(timeout=10)
-        LOGGER.info("ventana cerrada, servidor parado")
+        LOGGER.info("window closed, server stopped")
     return 0
 
 

@@ -1,13 +1,12 @@
-"""Basis spot-perp, simulador determinista de H9.
+"""Basis spot-perp, deterministic H9 simulator.
 
-Regla del pre-registro H9: para cada activo se calcula el basis diario
-(``perp/spot - 1``) y el funding diario. La senal es la media de ambos en los
-ultimos ``lookback`` dias, con datos hasta t-1. Si el carry esperado supera
-``entry`` y el activo esta en el quintil (o decil) superior, se compra spot y se
-vende el perpetuo con el mismo notional. Se sale cuando el carry cae por debajo
-de ``exit``, el activo sale de la banda de permanencia o se cumple
-``max_hold_days``. El P&L separa precio, funding y costes.
-"""
+H9 pre-registration rule: the daily basis is calculated for each asset
+(``perp/spot - 1``) and daily funding. The signal is the average of both in the
+last ``lookback`` days, with data up to t-1. If the expected carry exceeds
+``entry`` and the asset is in the upper quintile (or decile), spot is purchased and
+sells the perpetual with the same notional. Comes out when the carry falls below
+of ``exit``, the asset leaves the permanence band or the
+``max_hold_days``. The P&L separates price, funding and costs."""
 
 from __future__ import annotations
 
@@ -24,7 +23,7 @@ from server.funding_xs import CAPITAL, FundingResult
 
 
 class BasisResult(FundingResult):
-    """Mismo resumen que H5; los episodios anaden basis y score de entrada."""
+    """Same summary as H5; The episodes add basis and score at the beginning."""
 
 
 ASSETS = (
@@ -100,8 +99,8 @@ def _score_frame(
     lookback: int,
     basis_override: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
-    """Score pre-registrado. `basis_override` existe sólo para tests de nulidad:
-    sustituye el basis observado en la señal y deja intactos precio y ejecución."""
+    """Pre-registered score. `basis_override` exists only for nullity tests:
+    It replaces the basis observed in the signal and leaves price and execution intact."""
     basis = basis_override if basis_override is not None else perp / spot - 1.0
     minimum = max(2, math.ceil(lookback * 0.8))
     basis_mean = basis.rolling(lookback, min_periods=minimum).mean()
@@ -191,7 +190,7 @@ def run_basis_carry(
     rebalances = 0
 
     for index, date in enumerate(eval_dates):
-        # 1) Marcar la cartera abierta al cierre anterior.
+        # 1) Mark the portfolio open at the previous close.
         if index > 0:
             previous = eval_dates[index - 1]
             for symbol, position in list(positions.items()):

@@ -1,4 +1,4 @@
-"""El reconstruir de equity: curva, estado y copia de seguridad."""
+"""Rebuilding equity: curve, state and backup."""
 from __future__ import annotations
 
 import json
@@ -124,7 +124,7 @@ def test_no_reescribe_con_el_motor_vivo(tmp_path, capsys):
     code = equity.main(["--db", str(db), "--apply"])
 
     assert code == 2
-    assert "motor está vivo" in capsys.readouterr().out
+    assert "engine is alive" in capsys.readouterr().out
 
 
 def test_force_reescribe_aunque_el_motor_este_vivo(tmp_path):
@@ -221,7 +221,7 @@ def test_reset_peak_pone_el_pico_en_la_equity_del_libro(tmp_path):
         ).fetchone()[0]
     finally:
         conn.close()
-    assert "pico reiniciado" in message
+    assert "peak reset" in message
 
 
 def test_reset_peak_se_niega_con_el_motor_vivo(tmp_path, capsys):
@@ -231,7 +231,7 @@ def test_reset_peak_se_niega_con_el_motor_vivo(tmp_path, capsys):
     _latido(db, datetime.now(timezone.utc))
 
     assert equity.main(["--db", str(db), "--reset-peak"]) == 2
-    assert "motor está vivo" in capsys.readouterr().out
+    assert "engine is alive" in capsys.readouterr().out
 
 
 def test_reset_peak_por_cli_deja_el_pico_y_la_copia(tmp_path, capsys):
@@ -240,7 +240,7 @@ def test_reset_peak_por_cli_deja_el_pico_y_la_copia(tmp_path, capsys):
     assert equity.main(["--db", str(db), "--reset-peak", "--capital", "25000"]) == 0
 
     out = capsys.readouterr().out
-    assert "pico reiniciado" in out
+    assert "peak reset" in out
     assert "copia:" in out
     assert equity.current(db)["kv_peak"] == pytest.approx(24_825.77)
 
@@ -324,7 +324,7 @@ def test_load_trades_ordena_por_instante_no_por_texto(tmp_path):
 
     loaded = equity.load_trades(db)
 
-    # 13:00Z ocurre antes que 09:00-05:00 (14:00Z), aunque como texto vaya después.
+    # 13:00Z occurs before 09:00-05:00 (14:00Z), although as text it comes later.
     assert [trade["pnl_net"] for trade in loaded] == [50.0, 100.0]
 
 
@@ -422,7 +422,7 @@ def test_el_arranque_se_bloquea_si_la_curva_no_cuadra(tmp_path):
     store = Store(db)
     try:
         engine = TradingEngine(Settings(), store, feed=None)
-        with pytest.raises(RuntimeError, match="equity no cuadra"):
+        with pytest.raises(RuntimeError, match="equity does not fit the book"):
             engine.start()
         assert engine.state.block_reason == "equity_mismatch"
         assert engine.state.status == "error"

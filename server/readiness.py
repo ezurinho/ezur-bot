@@ -1,28 +1,27 @@
-"""Readiness del motor: latido, primera vela viva y frescura del feed.
+"""Engine readiness: heartbeat, first live candle and feed freshness.
 
-`/health` es liveness del proceso: prueba que FastAPI responde. `/ready` mira
-lo que de verdad importa para operar: motor en marcha, heartbeat reciente y una
-vela viva posterior al arranque dentro del límite.
+`/health` is liveness of the process: it proves that FastAPI is responsive. `/ready` look
+what really matters to operate: engine running, recent heartbeat and a
+post-start live sail within limit.
 
-Un motor parado no está listo, pero el watchdog **no** debe reiniciarlo: la
-parada puede ser deliberada. Por eso el payload dice `engine.status` y el
-watchdog solo cuenta fallo cuando el estado es `running`.
+A stopped engine is not ready, but the watchdog should **not** restart it: the
+stop may be deliberate. That's why the payload says `engine.status` and the
+watchdog only counts failure when the status is `running`.
 
-El backfill inicial no cuenta como vela viva. Durante una gracia de arranque el
-feed puede estar todavía cerrando su primer sondeo; pasado ese plazo, la falta
-de primera vela es un fallo explícito (`feed_no_data`).
-"""
+The initial backfill does not count as a live candle. During a start grace the
+feed may still be closing its first poll; after that period, the lack
+first candle is an explicit fault (`feed_no_data`)."""
 
 from __future__ import annotations
 
 from datetime import datetime, timezone
 from typing import Any
 
-# Dos barras de 15 m: un latido más viejo significa que el bucle dejó de correr.
+# Two 15m bars: An older beat means the loop stopped running.
 HEARTBEAT_MAX_S = 1800.0
 FEED_MAX_S = 1800.0
-# Dos minutos cubren el backfill y el primer cierre de una vela de 1m; el
-# watchdog espera esta misma gracia antes de contar la ausencia como fallo.
+# Two minutes cover the backfill and first close of a 1m candle; he
+# watchdog waits for this same grace before counting the absence as a failure.
 STARTUP_GRACE_S = 120.0
 
 
@@ -45,12 +44,11 @@ def _age(stamp: datetime | None, now: datetime) -> float | None:
 
 
 def feed_health(feed: Any) -> dict[str, Any] | None:
-    """Estado del adaptador de mercado, sin secretos y sin tocar la red.
+    """Market adapter status, without secrets and without touching the network.
 
-    `OKXFeed` ya cuenta polls y fallos y guarda el último error. Exponerlo en
-    `/api/health` convierte un feed que se recuperó solo en algo observable;
-    antes solo se veía la frescura final y se perdía el historial de reconexión.
-    """
+    `OKXFeed` already counts polls and errors and saves the last error. Expose it in
+    `/api/health` converts a feed that was recovered by itself into something watchable;
+    Before, only the final freshness was visible and the reconnection history was lost."""
     if feed is None:
         return None
     last_error = getattr(feed, "last_error", None)
@@ -73,7 +71,7 @@ def assess(
     feed_max_s: float = FEED_MAX_S,
     startup_grace_s: float = STARTUP_GRACE_S,
 ) -> dict[str, Any]:
-    """Devuelve el estado de readiness sin tocar el motor."""
+    """Returns readiness status without touching the engine."""
     moment = now or datetime.now(timezone.utc)
     status = getattr(getattr(engine, "state", None), "status", None)
     reasons: list[str] = []
@@ -117,8 +115,8 @@ def assess(
         reasons.append("heartbeat_stale")
     if status == "running":
         if first_live is None:
-            # El backfill pudo dejar `last_bar_ts`, pero no es una vela viva:
-            # sin la primera entrega del sondeo el feed todavía no está listo.
+            # The backfill may have left `last_bar_ts`, but it is not a live candle:
+            # Without the first delivery of the poll the feed is not ready yet.
             reasons.append("waiting_first_bar" if in_grace else "feed_no_data")
         elif last_bar_age is None or last_bar_age > feed_max_s:
             reasons.append("feed_stale")

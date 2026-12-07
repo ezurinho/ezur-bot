@@ -56,11 +56,10 @@ def session_window(
 ) -> tuple[datetime, datetime]:
     """Open and close instants of the session that contains (or precedes) ``local``.
 
-    Las sesiones que cruzan la medianoche se anclan al dia en que abrieron: a
-    las 02:00 sigue siendo la sesion de ayer, y solo cambia cuando abre la
-    siguiente. Sin esto nunca constaban abiertas y el cambio de dia partia la
-    sesion en dos a las 00:00.
-    """
+    Sessions that cross midnight are anchored to the day they opened:
+    02:00 is still yesterday's session, and it only changes when you open the
+    next. Without this they were never open and the change of day left the
+    session in two at 00:00."""
     open_ts = local.replace(hour=open_at.hour, minute=open_at.minute, second=0, microsecond=0)
     close_ts = local.replace(hour=close_at.hour, minute=close_at.minute, second=0, microsecond=0)
     if (close_at.hour, close_at.minute) <= (open_at.hour, open_at.minute):
@@ -74,10 +73,9 @@ def session_window(
 def phase_for(local: datetime, open_ts: datetime, close_ts: datetime) -> str:
     """Phase of ``local`` inside one session window.
 
-    La fase de cierre dura una hora tambien cuando el cierre cae a las 23:xx;
-    antes el recorte a la 23 dejaba esa sesion sin fase de cierre. Es la unica
-    regla que comparten el motor y el calendario.
-    """
+    The closing phase lasts one hour also when the closing falls at 23:xx;
+    Before, the cut to 23 left that session without a closing phase. It's the only one
+    rule that the engine and the calendar share."""
     if local < open_ts:
         return "pre"
     if local < close_ts:
@@ -90,10 +88,9 @@ def phase_for(local: datetime, open_ts: datetime, close_ts: datetime) -> str:
 def session_for(clock: datetime, template: SessionTemplate) -> SessionInfo:
     """Return the session window that contains (or precedes) ``clock``.
 
-    La única implementación es ``Calendar.session``: una segunda copia aquí
-    divergía en una hora sin zona (esta la leía como UTC y el calendario como
-    hora del equipo) y no podía ver festivos ni cierres tempranos.
-    """
+    The only implementation is ``Calendar.session`` - a second copy here
+    diverged in a time without zone (this was read as UTC and the calendar as
+    team time) and couldn't see holidays or early closings."""
     from .market.sessions import Calendar
 
     return Calendar().session(clock, template)

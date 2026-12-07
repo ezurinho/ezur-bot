@@ -1,4 +1,4 @@
-"""El carry entra con funding positivo, sale con negativo y cobra la prima."""
+"""The carry enters with positive funding, exits with negative and collects the premium."""
 
 import pandas as pd
 
@@ -38,7 +38,7 @@ def test_el_basis_se_suma_al_funding():
     funding = pd.Series([0.001] * 35 + [-0.001] * 15, index=GRID)
     spot = pd.Series([100.0] * 50, index=GRID)
     perp = pd.Series([100.0] * 50, index=GRID)
-    perp.iloc[30:] = 98.0  # el perpetuo cae: el corto gana
+    perp.iloc[30:] = 98.0  # the perpetual falls: the short wins
 
     result = run_carry(funding, spot, perp, window=9, threshold=0.00005, capital=25_000)
 

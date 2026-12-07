@@ -67,7 +67,7 @@ def _session_minutes(
 def _bar_frame(bars: pd.DataFrame) -> pd.DataFrame:
     frame = bars.copy()
     if not isinstance(frame.index, pd.DatetimeIndex):
-        raise ValueError("las velas del benchmark necesitan índice temporal")
+        raise ValueError("benchmark candles need time index")
     frame.index = pd.to_datetime(frame.index, utc=True)
     return frame[["o", "h", "l", "c"]].dropna().sort_index()
 
@@ -191,15 +191,15 @@ def random_entry_benchmark(
     whether a different strategy would pass.
     """
     if iterations < 1:
-        return {"available": False, "reason": "iterations debe ser >= 1"}
+        return {"available": False, "reason": "iterations must be >= 1"}
     missing = sorted(REQUIRED_TRADE_COLUMNS - set(trades.columns))
     if missing:
         return {
             "available": False,
-            "reason": "faltan columnas para el benchmark: " + ", ".join(missing),
+            "reason": "missing columns for benchmark:" + ", ".join(missing),
         }
     if trades.empty:
-        return {"available": False, "reason": "sin operaciones para comparar"}
+        return {"available": False, "reason": "no operations to compare"}
     try:
         frame = _bar_frame(bars)
     except (KeyError, ValueError) as error:
@@ -238,11 +238,11 @@ def random_entry_benchmark(
             "trades": n_trades,
         }
 
-    # La regla de una sola posición impide sortear las N entradas de forma
-    # independiente: con operaciones de hasta 240 velas, muchas caerían dentro
-    # de la anterior. Se sortea un calendario con separación mínima (time stop)
-    # y holgura aleatoria; así el número de operaciones es exactamente el real y
-    # ningún solape se cuela como si hubiera pasado los filtros.
+    # The one-position rule prevents bypassing the N inputs
+    # independent: with trades of up to 240 candles, many would fall within
+    # of the previous one. A calendar with minimum separation (time stop) is drawn
+    # and random slack; thus the number of operations is exactly the real one and
+    # no overlap sneaks in as if it had passed the filters.
     gap = max(1, int(min_gap_bars), int(time_stop_bars))
     rounds = 20
     for _ in range(iterations):
@@ -253,7 +253,7 @@ def random_entry_benchmark(
                 rng, n_trades, len(frame), max(0, int(warmup_bars)), gap
             )
             if starts is None:
-                invalid_reason = "sin hueco para el calendario"
+                invalid_reason = "no space for the calendar"
                 break
             order = list(range(n_trades))
             rng.shuffle(order)
@@ -278,8 +278,8 @@ def random_entry_benchmark(
                     max_trades_per_day > 0
                     and day_counts.get(stamp.date(), 0) >= max_trades_per_day
                 ):
-                    # 0 apaga el cupo: el banco aleatorio no puede quedarse en
-                    # cero operaciones cuando el perfil no tiene tope.
+                    # 0 turns off quota: random bank cannot stay in
+                    # zero operations when the profile has no cap.
                     invalid_reason = "cupo diario"
                     valid = False
                     break
@@ -341,7 +341,7 @@ def random_entry_benchmark(
                 break
         if values is None:
             reasons.append(
-                f"una iteración no pudo colocar {n_trades} operaciones"
+                f"one iteration failed to place{n_trades} operaciones"
                 + (f" ({invalid_reason})" if invalid_reason else "")
             )
             continue
@@ -353,7 +353,7 @@ def random_entry_benchmark(
     if not pfs:
         return {
             "available": False,
-            "reason": reasons[0] if reasons else "no se pudo completar ninguna iteración",
+            "reason": reasons[0] if reasons else "no iteration could be completed",
             "actual_pf": _clean(actual_pf),
             "trades": int(len(trades)),
         }
@@ -371,8 +371,8 @@ def random_entry_benchmark(
     return {
         "available": True,
         "method": (
-            "Monte Carlo de entradas aleatorias: una plantilla real por operación "
-            "(stop, objetivo y unidades), lado y barra aleatorios, salida por la "
+            "Monte Carlo of random inputs: one real template per operation"
+            "(stop, target and units), random side and bar, exit through the"
             "misma regla de stop/objetivo/tiempo, filtros de entrada replicados"
         ),
         "config": config,
@@ -392,21 +392,21 @@ def random_entry_benchmark(
         "p_value": round((at_least + 1.0) / (finite.size + 1.0), 4),
         "same": {
             "trades": True,
-            "stop": "distancia de stop de cada operación real",
-            "target": "distancia de objetivo de cada operación real",
-            "units": "unidades de cada operación real",
+            "stop": "stop distance of each real trade",
+            "target": "target distance of each real operation",
+            "units": "units of each real operation",
             "filters": [
                 "ventana de entrada",
-                "máximo de operaciones por día",
-                "una posición concurrente",
-                "cooldown entre operaciones",
-                "tope máximo y mínimo de stop",
+                "maximum operations per day",
+                "a concurrent position",
+                "cooldown between operations",
+                "maximum and minimum stop limit",
                 "tope de unidades",
-                "tope de coste por operación en R",
+                "cost cap per operation in R",
             ],
         },
         "caveat": (
             "No reproduce frenos de cuenta (drawdown, rachas, frenos suaves): "
-            "dependen de la secuencia y convertirían la prueba en otro experimento."
+            "They depend on the sequence and would turn the test into another experiment."
         ),
     }

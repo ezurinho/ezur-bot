@@ -1,4 +1,4 @@
-"""El audit de fills separa lo imposible del slippage que el modelo declara."""
+"""The fill audit separates the impossible from the slippage that the model declares."""
 
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -74,8 +74,8 @@ def test_cuenta_fills_imposibles_y_mide_la_caida_de_pf():
             exit_price=90.0,
             pnl=-20.0,
         ),
-        # La salida a 130 no cabe en la vela 119..121: es imposible y además
-        # ganadora, así que quitarla tiene que hacer caer el PF.
+        # The start at 130 does not fit on the 119..121 candle: it is impossible and also
+        # winner, so removing it has to make the PF drop.
         _trade(
             2,
             opened=STAMP + timedelta(minutes=20),
@@ -117,7 +117,7 @@ def test_la_tolerancia_de_slippage_no_marca_un_fill_modelado():
         0,
         opened=STAMP,
         closed=STAMP + timedelta(minutes=5),
-        entry=101.04,  # 4 ticks por encima del high
+        entry=101.04,  # 4 ticks above high
         exit_price=110.0,
         pnl=10.0,
     )

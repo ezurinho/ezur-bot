@@ -1,4 +1,4 @@
-"""El ciclo de selección: PBO, DSR, MinBTL, WFA y CPCV sobre datos sintéticos."""
+"""The selection cycle: PBO, DSR, MinBTL, WFA and CPCV on synthetic data."""
 from __future__ import annotations
 
 import json
@@ -122,7 +122,7 @@ def test_deflated_sharpe_pide_dispersion_entre_intentos():
     )
 
     assert result["dsr"] is None
-    assert "dispersión" in result["reason"]
+    assert "dispersion" in result["reason"]
 
 
 def test_deflated_sharpe_penaliza_los_intentos():
@@ -168,7 +168,7 @@ def test_probabilistic_sharpe_mide_contra_cero_sin_deflactar():
 
     assert 0.0 <= result["psr"] <= 1.0
     assert result["sr0_annual"] == 0.0
-    assert "sin ajuste por multiplicidad" in result["method"]
+    assert "without adjustment for multiplicity" in result["method"]
 
 
 # --- profit factor y walk-forward -------------------------------------------

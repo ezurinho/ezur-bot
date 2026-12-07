@@ -1,21 +1,20 @@
 #!/usr/bin/env python3
-"""H12: cross-check del colector de 30 días contra el día gratis de Tardis.
+"""H12: 30-day collector cross-check against the Tardis free day.
 
-Solo usa el día gratuito de Tardis (primer día de cada mes, sin API key).
-No compra datos, no usa L2 y no calcula P&L.
+Only use the Tardis free day (first day of each month, without API key).
+It doesn't buy data, it doesn't use L2, and it doesn't calculate P&L.
 
-Compara, para BTC/ETH en Binance, Bybit y OKX:
-  - prints y notional del día 2026-08-01;
-  - eventos con el trigger del charter (1m >= 5M, 5m >= 10M, >=5 prints,
-    separación de 30 min);
-  - en Binance, si el colector contiene todas las filas de Tardis o si
-    Tardis contiene filas que el colector perdió.
+Compare, for BTC/ETH on Binance, Bybit and OKX:
+  - prints and notional of the day 2026-08-01;
+  - events with the charter trigger (1m >= 5M, 5m >= 10M, >=5 prints,
+    30 min separation);
+  - on Binance, if the collector contains all Tardis rows or if
+    Tardis contains rows that the collector missed.
 
-Uso:
+Usage:
     python scripts/h12_tardis_crosscheck.py \
         --liquidations data/h12/audit/liquidations_full_20260807.csv \
-        --outdir data/h12/crosscheck_tardis
-"""
+        --outdir data/h12/crosscheck_tardis"""
 
 from __future__ import annotations
 
@@ -34,7 +33,7 @@ START_MS = int(datetime(2026, 8, 1, tzinfo=timezone.utc).timestamp() * 1000)
 END_MS = START_MS + 86_400_000
 SIDE_TO_EVENT = {"sell": "long_liquidated", "buy": "short_liquidated"}
 
-# (venue del colector, símbolo del colector) -> (exchange Tardis, símbolo Tardis, multiplicador)
+# (collector venue, collector symbol) -> (exchange Tardis, Tardis symbol, multiplier)
 SERIES = {
     ("binance", "BTCUSDT"): ("binance-futures", "BTCUSDT", 1.0),
     ("binance", "ETHUSDT"): ("binance-futures", "ETHUSDT", 1.0),
@@ -115,7 +114,7 @@ def load_collector(path: Path) -> dict[tuple[str, str], list[dict]]:
 
 
 def catalog(rows: list[dict]) -> list[dict]:
-    """Trigger del charter, separación de 30 min por serie."""
+    """Charter trigger, 30 min separation per set."""
     per_minute: dict[int, list[float]] = defaultdict(lambda: [0.0, 0])
     for row in rows:
         agg = per_minute[row["ts_ms"] // 60_000]
@@ -168,7 +167,7 @@ def max_5m(rows: list[dict]) -> dict:
 def match_binance(
     collector: list[dict], tardis: list[dict], tolerance_ms: int = 3000
 ) -> dict:
-    """Todas las filas de Tardis deben aparecer en el colector (importe+hora)."""
+    """All Tardis rows should appear in the (amount+time) collector."""
     used: set[int] = set()
     matched = 0
     matched_usd_collector = 0.0
@@ -282,7 +281,7 @@ def main() -> int:
         "date": DATE,
         "method": {
             "source_collector": str(args.liquidations),
-            "source_tardis": "primer día del mes gratuito, sin API key",
+            "source_tardis": "first day of the month free, without API key",
             "trigger": "1m >= 5M, 5m >= 10M, >=5 prints, 30m separation",
             "okx_multipliers": "BTC 0.01, ETH 0.1 (contratos a base)",
             "no_purchase": True,

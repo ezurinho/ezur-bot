@@ -26,7 +26,7 @@ def test_explain_falls_back_to_the_code_without_facts():
 def test_explain_stays_ascii():
     line = explain_rejection(
         "stop_too_wide",
-        {"gate": "límite", "limit": "20 ticks", "current": "40 ticks"},
+        {"gate": "limit", "limit": "20 ticks", "current": "40 ticks"},
     )
     assert line.isascii()
 
@@ -35,7 +35,7 @@ def test_engine_persists_and_exposes_the_rejection(engine, store):
     decision = RiskDecision(
         approved=False,
         code="max_trades_reached",
-        message="límite de operaciones diarias",
+        message="daily trading limit",
         gate="daily trades",
         limit="10",
         current="10",
@@ -113,7 +113,7 @@ def test_engine_counts_the_rejections_of_the_window(engine, store):
     engine._note_rejection(decision.code, decision.message, NOW - timedelta(hours=25), decision)
     assert engine.rejection_window(NOW) == 2
     ledger = store.kv_get("rejection_ledger")
-    # El libro puede guardar el borde previo; la cuenta mira la ventana.
+    # The book can save the previous border; the bill looks at the window.
     assert len(ledger) == 3
     assert rejection_window_count(ledger, NOW) == 2
 

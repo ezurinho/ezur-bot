@@ -1,4 +1,4 @@
-"""Alertas fuera de banda: la cola no bloquea, las caídas se cuentan."""
+"""Out-of-band alerts: queue does not block, drops are counted."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ class Capture:
     def __call__(self, payload: dict) -> None:
         self.attempts += 1
         if self.attempts <= self.fail_times:
-            raise OSError("webhook caído")
+            raise OSError("webhook down")
         self.sent.append(payload)
 
 
@@ -79,7 +79,7 @@ def test_forced_info_alerts_bypass_min_level_but_not_the_switch():
     capture = Capture()
     notifier = _notifier(capture)
     try:
-        assert notifier.enqueue("info", "position", "Posición abierta", force=True) is True
+        assert notifier.enqueue("info", "position", "Open position", force=True) is True
         _drain(notifier)
         assert capture.sent[0]["category"] == "position"
         assert notifier.stats["filtered"] == 0
@@ -91,7 +91,7 @@ def test_forced_info_alerts_bypass_min_level_but_not_the_switch():
 
 
 def test_payload_has_a_stable_shape():
-    alert = Alert("warn", "risk", "límite alcanzado", {"daily_trades": 3})
+    alert = Alert("warn", "risk", "limit reached", {"daily_trades": 3})
     payload = alert.payload()
     assert set(payload) == {"source", "level", "category", "message", "meta", "ts"}
     assert payload["source"] == "ezur"
@@ -130,7 +130,7 @@ def test_failures_are_counted_not_raised():
     failures: list[str] = []
     notifier = _notifier(capture, on_failure=failures.append, max_retries=2)
     try:
-        notifier.enqueue("error", "execution", "orden rechazada")
+        notifier.enqueue("error", "execution", "rejected order")
         _drain(notifier)
         assert notifier.stats["failed"] == 1
         assert notifier.stats["sent"] == 0
@@ -206,13 +206,13 @@ def test_enabled_without_url_falls_back_to_the_local_file(tmp_path: Path):
     assert notifier.url is None
     try:
         assert notifier.enqueue(
-            "info", "position", "Posición abierta: BTC largo", force=True
+            "info", "position", "Open position: long BTC", force=True
         ) is True
         _drain(notifier)
         records = [
             json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
         ]
-        assert records[0]["message"] == "Posición abierta: BTC largo"
+        assert records[0]["message"] == "Open position: long BTC"
         assert records[0]["source"] == "ezur"
         assert records[0]["ts_iso"].endswith("+00:00")
     finally:
@@ -295,7 +295,7 @@ def test_a_webhook_failure_does_not_lose_the_local_record(tmp_path: Path):
         _drain(notifier)
         assert "parada de emergencia" in path.read_text(encoding="utf-8")
         assert notifier.stats["sent"] == 1
-        # La alerta se guardó, pero el webhook falló: es una entrega parcial.
+        # The alert was saved, but the webhook failed: it is a partial delivery.
         assert notifier.stats["failed"] == 1
         assert notifier.stats["webhook_failed"] == 1
     finally:
@@ -303,9 +303,9 @@ def test_a_webhook_failure_does_not_lose_the_local_record(tmp_path: Path):
 
 
 def test_a_local_failure_does_not_prevent_the_webhook(tmp_path: Path):
-    # Un archivo donde debería ir el directorio padre: crear el JSONL falla
-    # de verdad, sin depender de permisos especiales de la máquina.
-    blocked_parent = tmp_path / "no-es-un-directorio"
+    # A file where the parent directory should go: creating the JSONL fails
+    # really, without depending on special machine permissions.
+    blocked_parent = tmp_path / "not-a-directory"
     blocked_parent.write_text("ocupado", encoding="utf-8")
     capture = Capture()
     notifier = WebhookNotifier(
@@ -337,7 +337,7 @@ def test_system_and_feed_transitions_bypass_dedupe():
     try:
         for category in ("system", "feed"):
             for _ in range(2):
-                assert notifier.enqueue("warn", category, "misma transición") is True
+                assert notifier.enqueue("warn", category, "same transition") is True
         assert notifier.enqueue("warn", "risk", "repetido") is True
         assert notifier.enqueue("warn", "risk", "repetido") is False
         _drain(notifier)
@@ -351,7 +351,7 @@ def test_a_broken_desktop_toast_does_not_lose_the_file(tmp_path: Path):
     path = tmp_path / "alerts.jsonl"
 
     def boom(title: str, message: str) -> None:
-        raise OSError("sin sesión interactiva")
+        raise OSError("no interactive session")
 
     notifier = WebhookNotifier(
         None,
@@ -484,7 +484,7 @@ def test_send_now_delivers_on_the_calling_thread():
     capture = Capture()
     notifier = _notifier(capture)
 
-    result = notifier.send_now("warn", "test", "prueba desde la UI")
+    result = notifier.send_now("warn", "test", "test from UI")
 
     assert result["sent"] is True
     assert result["reason"] is None
@@ -508,7 +508,7 @@ def test_send_now_reports_failure_instead_of_lying():
 def test_send_now_bypasses_min_level_but_not_the_switch():
     capture = Capture()
     notifier = _notifier(capture, min_level="warn")
-    assert notifier.send_now("info", "test", "info explícita")["sent"] is True
+    assert notifier.send_now("info", "test", "explicit info")["sent"] is True
 
     disabled = WebhookNotifier(None, transport=capture, dedupe_window_s=0.0)
     result = disabled.send_now("warn", "test", "sin webhook")
@@ -587,7 +587,7 @@ def test_enabling_alerts_via_config_rebuilds_the_notifier(tmp_path: Path, monkey
         sent = client.post("/api/alerts/test").json()
         assert sent["sent"] is True
 
-    assert calls  # el cambio reconstruyó el notifier
+    assert calls  # change rebuilt notifier
     assert capture.sent[0]["category"] == "test"
 
 
@@ -630,9 +630,9 @@ def test_position_open_and_close_alert_even_with_warn_threshold(tmp_path: Path):
         _drain(notifier)
 
         assert [item["category"] for item in capture.sent] == ["position", "position"]
-        assert "Posición abierta" in capture.sent[0]["message"]
+        assert "Open position" in capture.sent[0]["message"]
         assert "Stop 99.00" in capture.sent[0]["message"]
-        assert "Posición cerrada" in capture.sent[1]["message"]
+        assert "Closed position" in capture.sent[1]["message"]
         assert "P&L neto +10.00" in capture.sent[1]["message"]
     finally:
         notifier.close()
@@ -719,7 +719,7 @@ def test_daily_summary_is_sent_once_per_session(tmp_path: Path):
         assert "equity 25005.50" in payload["message"]
         assert store.kv_get("daily_summary:2026-01-14:CRYPTO24") is True
 
-        # Un reinicio que reconstruya el mismo cambio de sesión no repite el aviso.
+        # A reboot that rebuilds the same session change does not repeat the warning.
         engine._send_daily_summary(previous)
         _drain(notifier)
         assert len(capture.sent) == 1
@@ -729,7 +729,7 @@ def test_daily_summary_is_sent_once_per_session(tmp_path: Path):
 
 
 def test_start_sends_the_previous_session_summary_once(tmp_path: Path, monkeypatch):
-    """Si el proceso estaba apagado en el cambio, el resumen sale al arrancar."""
+    """If the process was turned off at the time of the change, the summary appears at startup."""
     now = datetime(2026, 1, 14, 15, 0, tzinfo=timezone.utc)
     monkeypatch.setattr("server.engine.now_utc", lambda: now)
     capture = Capture()
@@ -769,12 +769,12 @@ def test_start_sends_the_previous_session_summary_once(tmp_path: Path, monkeypat
         assert store.kv_get("daily_summary:2026-01-13:RTH") is True
         assert store.kv_get("last_session")["id"] == "2026-01-14:RTH"
 
-        # Repetir el arranque en el mismo proceso no lo vuelve a mandar.
+        # Repeating the boot in the same process does not send it again.
         engine._catch_up_daily_summary()
         _drain(notifier)
         assert len(capture.sent) == 1
 
-        # Un proceso nuevo tampoco: la marca y la sesión guardada lo impiden.
+        # Neither is a new process: the flag and the saved session prevent it.
         restarted = TradingEngine(
             Settings(), store, feed=None, strategy=NullStrategy(), notifier=notifier
         )
@@ -789,7 +789,7 @@ def test_start_sends_the_previous_session_summary_once(tmp_path: Path, monkeypat
 def test_start_rebuilds_the_previous_session_from_the_stored_id(
     tmp_path: Path, monkeypatch
 ):
-    """Las bases anteriores a ``last_session`` no pierden el resumen pendiente."""
+    """Bases before ``last_session`` do not lose the pending summary."""
     now = datetime(2026, 1, 14, 15, 0, tzinfo=timezone.utc)
     monkeypatch.setattr("server.engine.now_utc", lambda: now)
     capture = Capture()
@@ -812,7 +812,7 @@ def test_start_rebuilds_the_previous_session_from_the_stored_id(
 
 
 def test_backfill_does_not_summarize_sessions_before_the_start(tmp_path: Path):
-    """El backfill puede cruzar sesiones viejas; solo se avisa lo que cierra después."""
+    """Backfill can cross old sessions; Only what closes later is notified."""
     capture = Capture()
     notifier = _notifier(capture)
     store = Store(tmp_path / "backfill-start.db")
@@ -856,7 +856,7 @@ def test_las_transiciones_del_feed_avisan_una_sola_vez(tmp_path: Path, monkeypat
     engine.state.provider = "okx"
     engine.state.last_bar_ts = now
     try:
-        engine._check_live_freshness()  # línea base: ok
+        engine._check_live_freshness()  # baseline: ok
         engine.state.last_bar_ts = now - timedelta(minutes=5)
         engine._check_live_freshness()  # degradado
         engine._check_live_freshness()  # no repite
@@ -872,9 +872,9 @@ def test_las_transiciones_del_feed_avisan_una_sola_vez(tmp_path: Path, monkeypat
 
         assert [item["category"] for item in capture.sent] == ["feed", "feed", "feed"]
         assert [item["level"] for item in capture.sent] == ["warn", "error", "info"]
-        assert "retraso" in capture.sent[0]["message"]
-        assert "obsoleto" in capture.sent[1]["message"]
-        assert "recuperado" in capture.sent[2]["message"]
+        assert "delayed" in capture.sent[0]["message"]
+        assert "outdated" in capture.sent[1]["message"]
+        assert "recovered" in capture.sent[2]["message"]
         assert capture.sent[2]["meta"]["previous"] == "stale"
     finally:
         notifier.close()
@@ -895,9 +895,9 @@ def test_una_linea_base_degradada_no_genera_un_falso_aviso_de_recuperacion(
     engine.state.provider = "okx"
     engine.state.last_bar_ts = now - timedelta(minutes=5)
     try:
-        engine._check_live_freshness()  # línea base degradada: no avisa
+        engine._check_live_freshness()  # degraded baseline: no warning
         engine.state.last_bar_ts = now
-        engine._check_live_freshness()  # recuperación no anunciada: no avisa
+        engine._check_live_freshness()  # unannounced recovery: no warning
         _drain(notifier)
         assert capture.sent == []
     finally:

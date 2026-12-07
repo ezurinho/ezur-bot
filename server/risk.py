@@ -16,11 +16,10 @@ from .timeutil import in_window, to_zone
 
 
 def _aware(value: datetime) -> datetime:
-    """Una fecha sin zona se interpreta en UTC.
+    """A date without a zone is interpreted in UTC.
 
-    Restar una fecha ingenua de otra con zona lanza TypeError y tumba el motor
-    en el camino del cooldown; el resto del riesgo ya normaliza así.
-    """
+    Subtracting a naive date from another with zone throws TypeError and kills the engine
+    on the road to cooldown; The rest of the risk is already normalized like this."""
     return value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
 
 
@@ -48,8 +47,8 @@ class RiskManager:
             limit: object | None = None,
             current: object | None = None,
         ) -> RiskDecision:
-            # La ficha viaja con el rechazo: el panel no reconstruye el límite
-            # ni el valor actual leyendo la configuración por su cuenta.
+            # The token travels with the rejection: the panel does not rebuild the limit
+            # nor the current value by reading the settings on your own.
             return RiskDecision(
                 approved=False,
                 code=code,
@@ -62,35 +61,35 @@ class RiskManager:
         if portfolio.emergency:
             return reject("emergency_active", "parada de emergencia activa")
         if portfolio.has_pending_order:
-            return reject("order_pending", "ya hay una orden pendiente")
+            return reject("order_pending", "there is already a pending order")
         if portfolio.has_open_position:
-            return reject("position_open", "ya hay una posición abierta")
+            return reject("position_open", "there is already an open position")
         if (
             cfg.daily_cap_enabled
             and portfolio.daily_trades >= cfg.max_trades_per_day
         ):
             return reject(
                 "max_trades_reached",
-                "límite de operaciones diarias",
+                "daily trading limit",
                 gate="daily trades",
                 limit=cfg.max_trades_per_day,
                 current=portfolio.daily_trades,
             )
-        # Multiplicador que acumulan los frenos suaves. Con `soft_brakes`
-        # apagado se queda en 1 y todo se comporta como antes: rechazo.
+        # Multiplier that soft brakes accumulate. With `soft_brakes`
+        # off remains at 1 and everything behaves as before: rejection.
         factor = 1.0
         brakes: list[str] = []
         if cfg.no_trade_after_consecutive_losses and (
             portfolio.consecutive_losses >= cfg.no_trade_after_consecutive_losses
         ) and not _cooldown_elapsed(cfg, portfolio, clock):
-            # Una pausa declarada es una pausa: con minutos configurados se
-            # espera aunque los frenos suaves estén activos. Antes esta rama era
-            # inalcanzable con `soft_brakes` y el perfil anunciaba 240 minutos
-            # que nunca ocurrían; la racha solo recortaba el tamaño.
+            # A declared pause is a pause: with configured minutes it is
+            # wait even though the soft brakes are active. Before this branch was
+            # unreachable with `soft_brakes` and the profile announced 240 minutes
+            # that never happened; the streak only trimmed the size.
             if cfg.loss_streak_cooldown_min:
                 return reject(
                     "consecutive_losses",
-                    f"racha de pérdidas: {cfg.loss_streak_cooldown_min} min desde la última salida",
+                    f"losing streak: {cfg.loss_streak_cooldown_min} min since last departure",
                     gate="loss streak",
                     limit=cfg.no_trade_after_consecutive_losses,
                     current=portfolio.consecutive_losses,
@@ -101,7 +100,7 @@ class RiskManager:
             else:
                 return reject(
                     "consecutive_losses",
-                    "racha de pérdidas alcanzada",
+                    "losing streak reached",
                     gate="loss streak",
                     limit=cfg.no_trade_after_consecutive_losses,
                     current=portfolio.consecutive_losses,
@@ -115,7 +114,7 @@ class RiskManager:
                 if drawdown_pct >= cfg.max_drawdown_pct * cfg.soft_brake_halt_multiple:
                     return reject(
                         "max_drawdown_reached",
-                        f"drawdown {drawdown_pct:.2f}% supera el tope duro del freno",
+                        f"drawdown {drawdown_pct:.2f}% exceeds the brake hard stop",
                         gate="drawdown",
                         limit=f"{cfg.max_drawdown_pct:g}%",
                         current=f"{drawdown_pct:.2f}%",
@@ -127,7 +126,7 @@ class RiskManager:
             elif drawdown_pct >= cfg.max_drawdown_pct:
                 return reject(
                     "max_drawdown_reached",
-                    f"drawdown {drawdown_pct:.2f}% desde el pico",
+                    f"drawdown {drawdown_pct:.2f}% from peak",
                     gate="drawdown",
                     limit=f"{cfg.max_drawdown_pct:g}%",
                     current=f"{drawdown_pct:.2f}%",
@@ -135,23 +134,23 @@ class RiskManager:
 
         entry = portfolio.last_price if portfolio.last_price is not None else None
         if entry is None:
-            return reject("no_price", "sin precio de referencia")
+            return reject("no_price", "no reference price")
 
         stop_distance = abs(entry - signal.stop_price)
         if stop_distance <= 0:
-            return reject("invalid_stop", "el stop no puede estar en el precio de entrada")
+            return reject("invalid_stop", "the stop cannot be at the entry price")
 
-        # El stop tiene que estar del lado que pierde y el objetivo del lado que
-        # gana. Un plugin con el signo cambiado abre una operación que «salta el
-        # stop» en la primera vela y se apunta como si fuera una pérdida de
-        # mercado: el ledger miente sin que nada falle.
+        # The stop has to be on the losing side and the target on the losing side.
+        # win. A plugin with the sign changed opens an operation that "skips the
+        # stop" on the first candle and it is noted as if it were a loss of
+        # market: the ledger lies without anything failing.
         is_long = signal.side == "long"
         if (is_long and signal.stop_price > entry) or (
             not is_long and signal.stop_price < entry
         ):
             return reject(
                 "invalid_stop_side",
-                "el stop de un %s debe quedar %s de la entrada"
+                "the stop of a %s must be %s of the entry"
                 % (signal.side, "por debajo" if is_long else "por encima"),
             )
         if signal.target_price is not None and (
@@ -160,17 +159,17 @@ class RiskManager:
         ):
             return reject(
                 "invalid_target_side",
-                "el objetivo de un %s debe quedar %s de la entrada"
+                "the target of a %s must remain %s of the input"
                 % (signal.side, "por encima" if is_long else "por debajo"),
             )
 
         stop_ticks = stop_distance / instrument.tick_size
-        # 0 es sin tope, igual que en min_stop_ticks: si no, subir el límite
-        # con --max-stop-ticks 0 rechazaba todas las señales.
+        # 0 is no stop, same as in min_stop_ticks: if not, raise the limit
+        # with --max-stop-ticks 0 it rejected all signals.
         if cfg.max_stop_ticks and stop_ticks > cfg.max_stop_ticks:
             return reject(
                 "stop_too_wide",
-                f"stop de {stop_ticks:.0f} ticks supera el máximo",
+                f"stop of {stop_ticks:.0f} ticks exceeds the maximum",
                 gate="stop width",
                 limit=f"{cfg.max_stop_ticks} ticks",
                 current=f"{stop_ticks:.0f} ticks",
@@ -178,23 +177,23 @@ class RiskManager:
         if cfg.min_stop_ticks and stop_ticks < cfg.min_stop_ticks:
             return reject(
                 "stop_too_tight",
-                f"stop de {stop_ticks:.0f} ticks por debajo del mínimo",
+                f"stop of {stop_ticks:.0f} ticks below minimum",
                 gate="stop width",
                 limit=f"{cfg.min_stop_ticks} ticks",
                 current=f"{stop_ticks:.0f} ticks",
             )
 
         risk_per_unit = stop_distance / instrument.tick_size * instrument.tick_value
-        # El coste también es riesgo: una operación que paga 0,3 R de comisión
-        # necesita acertar tres de cada diez más solo para empatar. El peaje se
-        # mide contra la pérdida en el stop, que es el 1 R de la señal.
+        # Cost is also risk: an operation that pays 0.3 R in commission
+        # he needs to hit three more out of ten just to tie. The toll is
+        # It measures against the loss at the stop, which is the 1 R of the signal.
         if cfg.max_cost_r and fee_per_unit > 0 and risk_per_unit > 0:
             cost_r = fee_per_unit / risk_per_unit
             if cost_r > cfg.max_cost_r:
                 return reject(
                     "cost_above_budget",
-                    f"el peaje de ida y vuelta cuesta {cost_r:.3f} R y el máximo "
-                    f"es {cfg.max_cost_r:g} R: el stop es demasiado estrecho",
+                    f"the round-trip cost is {cost_r:.3f} R and the maximum"
+                    f"es {cfg.max_cost_r:g} R: the stop is too narrow",
                     gate="round-trip cost",
                     limit=f"{cfg.max_cost_r:g} R",
                     current=f"{cost_r:.3f} R",
@@ -207,14 +206,14 @@ class RiskManager:
 
         daily_loss_limit = -abs(cfg.initial_capital * cfg.max_daily_loss_pct / 100)
         if cfg.soft_brakes and daily_loss_limit and portfolio.daily_pnl <= daily_loss_limit * 0.8:
-            # Antes del muro, media máquina: el día sigue vivo y el límite duro
+            # Before the wall, half a machine: the day is still alive and the limit is hard
             # sigue siendo duro.
             factor *= 0.5
-            brakes.append("pérdida diaria al 80%")
+            brakes.append("daily loss at 80%")
         if portfolio.daily_pnl <= daily_loss_limit:
             return reject(
                 "daily_loss_limit",
-                "límite de pérdida diaria alcanzado",
+                "daily loss limit reached",
                 gate="daily loss",
                 limit=f"{daily_loss_limit:.2f}",
                 current=f"{portfolio.daily_pnl:.2f}",
@@ -225,7 +224,7 @@ class RiskManager:
             if portfolio.daily_pnl >= profit_limit:
                 return reject(
                     "daily_profit_limit",
-                    "límite de beneficio diario alcanzado",
+                    "daily profit limit reached",
                     gate="daily profit",
                     limit=f"{profit_limit:.2f}",
                     current=f"{portfolio.daily_pnl:.2f}",
@@ -238,7 +237,7 @@ class RiskManager:
             if 0 <= elapsed < cfg.cooldown_minutes:
                 return reject(
                     "cooldown_active",
-                    "cooldown tras la última salida",
+                    "cooldown after last start",
                     gate="cooldown",
                     limit=f"{cfg.cooldown_minutes} min",
                     current=f"{elapsed:.1f} min",
@@ -259,7 +258,7 @@ class RiskManager:
             return reject(
                 "size_below_minimum",
                 "el dimensionado resulta en menos de un lote"
-                + (f" con el freno a {factor:.0%}" if factor < 1.0 else ""),
+                + (f"with the brake{factor:.0%}" if factor < 1.0 else ""),
                 gate="minimum size",
                 limit=f"{lot} units",
                 current=f"{units} units",
@@ -271,7 +270,7 @@ class RiskManager:
             if notional < instrument.min_notional:
                 return reject(
                     "below_min_notional",
-                    f"notional {notional:.2f} por debajo del mínimo {instrument.min_notional:.2f}",
+                    f"notional {notional:.2f}below the minimum{instrument.min_notional:.2f}",
                 )
 
         details = list(brakes)
@@ -281,7 +280,7 @@ class RiskManager:
             approved=True,
             code="approved",
             message=(
-                f"tamaño al {realized_factor:.0%} ({', '.join(details)})"
+                f"size at {realized_factor:.0%} ({', '.join(details)})"
                 if realized_factor < 1.0 and details
                 else ""
             ),
@@ -297,19 +296,18 @@ class RiskManager:
         minute_of_day = local.hour * 60 + local.minute
 
         if not in_window(minute_of_day, cfg.trade_window_start, cfg.trade_window_end):
-            return ("outside_window", "fuera de la ventana de entradas")
+            return ("outside_window", "outside the ticket window")
         if cfg.entry_exclusion_start and cfg.entry_exclusion_end:
             if in_window(minute_of_day, cfg.entry_exclusion_start, cfg.entry_exclusion_end):
-                return ("excluded_window", "ventana de exclusión activa")
+                return ("excluded_window", "active exclusion window")
         return None
 
 
 def _drawdown_size(drawdown_pct: float, limit: float, floor: float) -> float:
-    """Tamaño según el drawdown: completo hasta medio límite, `floor` al límite.
+    """Size based on drawdown: full to half limit, `floor` to limit.
 
-    Lineal entre los dos puntos. Pasado el límite se mantiene el suelo: el tope
-    duro lo pone el llamante con `soft_brake_halt_multiple`.
-    """
+    Linear between the two points. Past the limit the floor is maintained: the top
+    The caller makes it hard with `soft_brake_halt_multiple`."""
     half = limit / 2
     if drawdown_pct <= half or limit <= 0:
         return 1.0
@@ -322,11 +320,10 @@ def _drawdown_size(drawdown_pct: float, limit: float, floor: float) -> float:
 def _cooldown_elapsed(
     cfg: RiskConfig, portfolio: PortfolioState, clock: datetime | None
 ) -> bool:
-    """¿Ya pasó la pausa que sigue a la racha de pérdidas?
+    """Has the pause that follows the losing streak passed?
 
-    Con ``loss_streak_cooldown_min == 0`` la respuesta es siempre «no»: el
-    bloqueo dura hasta el cambio de sesión, que es el comportamiento histórico.
-    """
+    With ``loss_streak_cooldown_min == 0`` the answer is always "no": the
+    Blocking lasts until the session change, which is the historical behavior."""
     if not cfg.loss_streak_cooldown_min:
         return False
     if portfolio.last_exit_ts is None:

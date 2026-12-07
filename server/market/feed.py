@@ -101,18 +101,17 @@ class CSVFeed(MarketFeed):
     ) -> None:
         self.path = Path(path)
         self.instruments = list(instruments)
-        # Ventana opcional [start, end) para medir un tramo sin copiar el CSV.
+        # Optional window [start, end) to measure a section without copying the CSV.
         self.start = start
         self.end = end
 
     def iter_ticks(self) -> Iterator[Tick]:
-        """Lee vela a vela, sin cargar el dataset entero en memoria.
+        """Reads sail by sail, without loading the entire dataset into memory.
 
-        El formato guarda las velas ordenadas por tiempo e intercala los
-        símbolos, así que basta con un cubo: cuando cambia el `ts` se emite el
-        anterior si están todos los instrumentos. Un fichero desordenado se
-        rechaza en vez de emitir ticks fuera de orden que el motor descartaría.
-        """
+        The format saves the candles ordered by time and intersperses the
+        symbols, so a cube is enough: when the `ts` changes the
+        above if all the instruments are there. An unordered file
+        rejects rather than emitting out-of-order ticks that the engine would discard."""
         if not self.path.exists():
             raise FileNotFoundError(self.path)
         current_stamp: datetime | None = None
@@ -129,8 +128,8 @@ class CSVFeed(MarketFeed):
                     break
                 if current_stamp is not None and stamp < current_stamp:
                     raise ValueError(
-                        f"dataset no ordenado por ts: {stamp.isoformat()} "
-                        f"después de {current_stamp.isoformat()}"
+                        f"dataset not sorted by ts:{stamp.isoformat()} "
+                        f"after{current_stamp.isoformat()}"
                     )
                 if current_stamp is not None and stamp != current_stamp:
                     if len(current) == len(self.instruments):

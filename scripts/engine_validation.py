@@ -1,23 +1,22 @@
-"""Canarios de look-ahead y baseline nulo sobre `server/funding_xs.py`.
+"""Canaries of look-ahead and null baseline on `server/funding_xs.py`.
 
-El cribado ya tenía estas pruebas; el motor que produjo el resultado de H5 no.
-Aquí se le aplican las mismas, con una diferencia deliberada: como el motor tiene
-dos patas —precio y funding—, la nulidad se corre dos veces.
+Screening already had these tests; the engine that produced the result of H5 no.
+Here the same applies, with a deliberate difference: since the engine has
+two legs—price and funding—, nullity runs twice.
 
-- **Nulidad A (funding barajado)**: se baraja el funding de cada símbolo en el
-  tiempo. La señal deja de informar y el funding cobrado deja de ser el que
-  provocó la posición. Es la nulidad completa: si H5 tiene edge, debe quedar
-  fuera de esta distribución.
-- **Aislamiento de la pata de funding**: se corre el motor con los precios
-  constantes (1,0 donde había precio, NaN donde no había) y el funding intacto.
-  El P&L de precio se anula por construcción y quedan sólo carry y costes: dice
-  cuánto del resultado era prima y cuánto beta, sin permutaciones de por medio.
-  Barajar los *niveles* de precio no sirve: rompe la continuidad de los retornos
-  y fabrica un P&L de ruido enorme que no es una nulidad.
+- **Nullity A (shuffled funding)**: the funding of each symbol in the
+  time. The signal stops informing and the funding collected is no longer what
+  caused the position. It is a complete nullity: if H5 has an edge, it must be
+  outside this distribution.
+- **Isolation of the funding leg**: the engine runs with prices
+  constants (1.0 where there was a price, NaN where there was not) and the funding intact.
+  The price P&L is canceled due to construction and only carry and costs remain: it says
+  how much of the result was prime and how much was beta, without permutations involved.
+  Shuffling price *levels* doesn't work: it breaks the continuity of returns
+  and makes a huge noise P&L that is not a nonentity.
 
-Uso:
-    python scripts/engine_validation.py --permutations 50
-"""
+Usage:
+    python scripts/engine_validation.py --permutations 50"""
 
 from __future__ import annotations
 
@@ -71,7 +70,7 @@ def metrics(episodes: list[dict]) -> dict:
 
 
 def shuffle_columns(frame: pd.DataFrame, rng: np.random.Generator) -> pd.DataFrame:
-    """Baraja cada columna en el tiempo conservando los NaN."""
+    """Shuffle each column over time keeping the NaNs."""
     values = frame.to_numpy(dtype=float, copy=True)
     for column in range(values.shape[1]):
         series = values[:, column]
@@ -84,7 +83,7 @@ def shuffle_columns(frame: pd.DataFrame, rng: np.random.Generator) -> pd.DataFra
 
 
 def canary(funding: pd.DataFrame, prices: pd.DataFrame) -> dict:
-    """La señal de un día de rebalanceo no puede leer ese día."""
+    """The signal for a rebalancing day cannot be read on that day."""
     rebalance = [d for d in funding.index if d.weekday() == 0]
     sample = rebalance[::max(1, len(rebalance) // 8)]
     same_day: list[float] = []
@@ -104,7 +103,7 @@ def canary(funding: pd.DataFrame, prices: pd.DataFrame) -> dict:
         if len(common):
             next_day.append(float((base_next[common] - alt_next[common]).abs().max()))
 
-    # Control de posición: envenenar un día no puede alterar episodios ya cerrados.
+    # Position control: poisoning one day cannot alter already closed episodes.
     day = rebalance[len(rebalance) // 2]
     poisoned = funding.copy()
     poisoned.loc[[day]] = poisoned.loc[[day]] * 100.0
@@ -128,29 +127,29 @@ def canary(funding: pd.DataFrame, prices: pd.DataFrame) -> dict:
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(description="Nulidad del motor de H5")
+    parser = argparse.ArgumentParser(description="H5 engine nullity")
     parser.add_argument("--permutations", type=int, default=50)
     parser.add_argument("--seed", type=int, default=20261127)
     parser.add_argument("--json", default=str(ROOT / "data" / "h5_engine_validation.json"))
     args = parser.parse_args()
 
     funding, prices = load()
-    print(f"panel: {prices.shape[1]} símbolos, {len(prices)} días "
+    print(f"panel:{prices.shape[1]}symbols,{len(prices)}days"
           f"({prices.index.min().date()}/{prices.index.max().date()})")
     observed = metrics(run_funding_xs(funding, prices).episodes)
     print(f"observado: PF {observed['pf']} · esperanza {observed['esperanza_R']} R · "
           f"{observed['episodios']} episodios")
 
     guard = canary(funding, prices)
-    print(f"canario: mismo día {guard['max_diferencia_mismo_dia']:.2e}, "
-          f"día siguiente {guard['max_diferencia_dia_siguiente']:.2e}, "
+    print(f"canary: same day{guard['max_diferencia_mismo_dia']:.2e}, "
+          f"day after{guard['max_diferencia_dia_siguiente']:.2e}, "
           f"episodios previos iguales {guard['episodios_previos_iguales']} → "
           f"{'PASA' if guard['pasa'] else 'FALLA'}")
 
-    # Pata de funding sola: precios constantes, misma cobertura que el panel.
+    # Single funding leg: constant prices, same coverage as the panel.
     flat = prices.notna().astype(float).replace(0.0, np.nan)
     isolated = metrics(run_funding_xs(funding, flat).episodes)
-    print(f"sólo funding: neto {isolated['neto']} · "
+    print(f"only funding: net{isolated['neto']} · "
           f"esperanza {isolated['esperanza_R']} R")
 
     rng = np.random.default_rng(args.seed)
@@ -159,7 +158,7 @@ def main() -> int:
         result = run_funding_xs(shuffle_columns(funding, rng), prices)
         null_a.append(metrics(result.episodes)["esperanza_R"])
         if (index + 1) % 10 == 0:
-            print(f"  permutación {index + 1}/{args.permutations}", flush=True)
+            print(f"permutation{index + 1}/{args.permutations}", flush=True)
 
     a = np.array(null_a)
     observed_r = observed["esperanza_R"]

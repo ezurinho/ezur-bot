@@ -1,4 +1,4 @@
-"""Coste de ejecución: slippage por tamaño y funding de perpetuos."""
+"""Execution cost: slippage due to size and perpetual funding."""
 
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -31,12 +31,11 @@ def test_el_slippage_crece_con_el_tamano_y_respeta_el_tope():
 
 
 def test_el_rechazo_por_hueco_mide_el_mismo_slippage_que_el_fill():
-    """Un pedido grande no puede abrir mas alla de su propio objetivo.
+    """A large order cannot open beyond its own target.
 
-    El rechazo medía el hueco con el slippage base e ignoraba el de tamaño, así
-    que el fill real caía por encima del target y la posición nacía con el
-    objetivo ya pasado: una pérdida que el modelo apuntaba como acierto.
-    """
+    The rejection measured the gap with the base slippage and ignored the size, thus
+    that the real fill fell above the target and the position was born with the
+    objective already passed: a loss that the model pointed out as a success."""
     engine = _engine(
         slippage_ticks=1,
         max_slippage_ticks=20,

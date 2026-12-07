@@ -1,22 +1,21 @@
-"""Verifica que las cifras publicadas se siguen reproduciendo.
+"""Verify that the published figures are still reproduced.
 
-El producto del laboratorio es el archivo: si un número deriva en silencio —otra
-versión de pandas, un panel regenerado, un script editado—, el informe de cierre
-se podre y nadie lo nota. Este comando vuelve a medir lo barato y compara con lo
-publicado, con tolerancias explícitas.
+The product of the laboratory is the file: if a number drifts silently—another
+pandas version, a regenerated panel, an edited script—, the closing report
+It will rot and no one will notice. This command remeasures cheap and compares to what
+published, with explicit tolerances.
 
-Comprueba:
-1. los hashes de los dos paneles contra su `freeze.json`;
-2. que el cribado sobre el panel congelado dé 80,51 pb;
-3. que las seis familias de la convención de esperanza sigan con el mismo veredicto;
-4. que la dispersión de 2026 siga en 30,25 pb en cash y 189,49 en 8 h;
-5. que la cadena del ledger de ensayos esté intacta;
-6. que cada cifra publicada siga coincidiendo con su JSON y con su unidad
-   (patas o compuesto), incluidas las cabeceras de tabla.
+Check:
+1. the hashes of the two panels against their `freeze.json`;
+2. that the screening on the frozen panel gives 80.51 bp;
+3. that the six families of the convention of hope continue with the same verdict;
+4. that the 2026 dispersion remains at 30.25 bp in cash and 189.49 in 8 hours;
+5. that the trial ledger chain is intact;
+6. that each published figure continues to match its JSON and its unit
+   (legs or composite), including table headers.
 
-Uso:
-    python scripts/verify_archive.py
-"""
+Usage:
+    python scripts/verify_archive.py"""
 
 from __future__ import annotations
 
@@ -69,10 +68,10 @@ def run_json(script: str, json_path: Path, *args: str) -> dict | None:
 # Cifras publicadas contra su fuente
 # ---------------------------------------------------------------------------
 
-# El valor no se escribe aquí: se lee del JSON en cada ejecución. Si el panel se
-# regenera o el motor cambia, la cifra publicada deja de coincidir y la
-# verificación falla; un número copiado a mano caduca en silencio, que es lo que
-# pasó con el neto de patas comparado contra uno compuesto.
+# The value is not written here: it is read from the JSON on each run. If the panel
+# regenerates or the engine changes, the published figure no longer matches and the
+# verification fails; a number copied by hand expires silently, which is what
+# happened with the net of legs compared against a compound one.
 FIGURAS = (
     ("H5 · majors", "data/h10/validation_h5.json", ("majors", "A"),
      ("docs/MEDICION-COSTE.md", "docs/ARCHIVO-H5.md")),
@@ -85,11 +84,11 @@ FIGURAS = (
 )
 
 CUE_COMPUESTO = ("compuesto", "compuesta", "capitaliz")
-CUE_PATAS = ("patas", "aritmética", "aritmetica")
+CUE_PATAS = ("patas", "arithmetic", "aritmetica")
 
 
 def _resolve(node, path):
-    """Baja por el JSON admitiendo claves con sufijo («A · convenciones…»)."""
+    """Go through the JSON allowing keys with a suffix ("A · conventions...")."""
     for key in path:
         if key in node:
             node = node[key]
@@ -108,7 +107,7 @@ def _es(value: float, decimals: int) -> str:
 
 
 def _forms(value: float) -> list[str]:
-    """Las formas en que un doc puede escribir la misma cifra."""
+    """The ways a doc can write the same figure."""
     rounded, truncated = round(value), int(value)
     forms = [_es(value, 2), _es(value, 1), _es(float(rounded), 0)]
     if truncated != rounded:
@@ -117,11 +116,11 @@ def _forms(value: float) -> list[str]:
 
 
 def _hits(text: str, form: str):
-    """Busca la cifra sin confundirla con un prefijo de otra mayor."""
+    """Look for the number without confusing it with a prefix of another greater number."""
     decimals = len(form.split(",")[1]) if "," in form else 0
     tail = r"(?![\d.,])" if decimals == 0 else r"(?!\d)"
-    # Lista y no iterador: `any(finditer(...))` sería siempre True, porque un
-    # iterador vacío sigue siendo un objeto verdadero.
+    # List and not iterator: `any(finditer(...))` would always be True, because a
+    # empty iterator is still a true object.
     return list(re.finditer(r"(?<![\d.,])" + re.escape(form) + tail, text))
 
 
@@ -152,7 +151,7 @@ def _figures_report() -> tuple[int, list[str]]:
     inspected = 0
     seen: set[str] = set()
 
-    # 1. Presencia: la cifra compuesta del JSON tiene que seguir escrita donde toca.
+    # 1. Presence: the JSON composite figure must continue to be written where it belongs.
     for name, _patas, comp, must in figures:
         for doc in must:
             text = docs.get(ROOT / doc)
@@ -160,12 +159,12 @@ def _figures_report() -> tuple[int, list[str]]:
                 issues.append(f"{doc}: falta el documento")
             elif not any(_hits(text, form) for form in _forms(comp)):
                 issues.append(f"{doc}: no aparece {_es(comp, 2)} de {name}"
-                              " (¿cifra desactualizada?)")
+                              "(outdated figure?)")
 
-    # 2. Unidad en prosa, por línea: si la línea cita las dos cifras de la misma
-    #    familia es explícita («6.086,46 compuesto, patas 6.029,43») y no se
-    #    toca. Si sólo cita la de patas y la llama compuesta, o le pone «neto» sin
-    #    apellido, es el error que se coló y sí se señala.
+    # 2. Unit in prose, per line: if the line quotes the two figures of it
+    # family is explicit ("6,086.46 compound, legs 6,029.43") and is not
+    # plays. If you only mention the one with legs and call it compound, or put it "net" without
+    # last name, is the error that slipped in and is pointed out.
     for doc, text in docs.items():
         rel = doc.relative_to(ROOT).as_posix()
         for number, line in enumerate(text.splitlines(), 1):
@@ -184,14 +183,14 @@ def _figures_report() -> tuple[int, list[str]]:
                 cue_comp = any(c in low for c in CUE_COMPUESTO)
                 if has_patas and cue_comp and not cue_patas:
                     issues.append(f"{rel}:{number}: {_es(patas, 2)} es patas de {name}"
-                                  " y la línea lo llama compuesto")
+                                  "and the line calls it compound")
                 elif has_patas and not cue_patas and "neto" in low:
                     issues.append(f"{rel}:{number}: {_es(patas, 2)} es patas de {name}"
-                                  " y la línea dice «neto» sin unidad")
+                                  "and the line says 'net' without unit")
             inspected += mentions
 
-    # 3. Cabeceras: «Neto» sin apellido significa compuesto en este laboratorio.
-    #    Una columna así con valores de patas es exactamente el error que se coló.
+    # 3. Headers: "Neto" without last name means compound in this laboratory.
+    # Such a column with leg values ​​is exactly the error that crept in.
     rule = re.compile(r"^\s*\|[\s:|-]+\|\s*$")
     for doc, text in docs.items():
         rel = doc.relative_to(ROOT).as_posix()
@@ -227,19 +226,19 @@ def check_figures() -> bool:
     except (KeyError, FileNotFoundError) as error:
         return check("cifras publicadas", False, f"no se pudo leer la fuente: {error}")
     if inspected == 0:
-        return check("cifras publicadas", False, "no se encontró ninguna cifra en los docs")
-    detail = f"{inspected} familias cruzadas con el JSON"
+        return check("cifras publicadas", False, "no figure found in the docs")
+    detail = f"{inspected}cross families with JSON"
     if issues:
         detail += " · " + "; ".join(issues[:4])
         if len(issues) > 4:
-            detail += f" (+{len(issues) - 4} más)"
+            detail += f" (+{len(issues) - 4}further)"
     return check("cifras publicadas", not issues, detail)
 
 
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    import pandas as pd  # sólo para reportar versiones
+    import pandas as pd  # just to report versions
 
     print(f"entorno: python {sys.version.split()[0]} · pandas {pd.__version__}")
     ok = True
@@ -259,25 +258,25 @@ def main() -> int:
     convention = ROOT / "data" / "expectancy_convention.json"
     if convention.is_file():
         payload = json.loads(convention.read_text(encoding="utf-8"))
-        # Nunca se da por bueno un campo ausente: un `None` que pasa el filtro
-        # sería un falso positivo de la verificación.
+        # An absent field is never considered good: a `None` that passes the filter
+        # It would be a false positive of the verification.
         changed = payload.get("cambios")
         rows = payload.get("filas") or []
-        ok &= check("convención de esperanza",
+        ok &= check("hope convention",
                     changed == 0 and len(rows) == 6,
                     f"{changed} de {len(rows)} veredictos cambian (esperado 0 de 6)")
     else:
-        ok = check("convención de esperanza", False, "falta el JSON")
+        ok = check("hope convention", False, "falta el JSON")
 
     dispersion = ROOT / "data" / "h10ext" / "dispersion.json"
     if dispersion.is_file():
         payload = json.loads(dispersion.read_text(encoding="utf-8"))
         year = payload["por_anio"]["2026"]
-        ok &= check("dispersión 2026", abs(year["disp_cash_bp"] - 30.25) < 0.02
+        ok &= check("scatter 2026", abs(year["disp_cash_bp"] - 30.25) < 0.02
                     and abs(year["disp_eq8h_bp"] - 189.49) < 0.05,
                     f"cash {year['disp_cash_bp']} · 8h {year['disp_eq8h_bp']}")
     else:
-        ok = check("dispersión 2026", False, "falta el JSON")
+        ok = check("scatter 2026", False, "falta el JSON")
 
     ledger = ROOT / "data" / "lab_ledger.jsonl"
     if ledger.is_file():
@@ -288,7 +287,7 @@ def main() -> int:
     else:
         ok = check("ledger de ensayos", False, "falta data/lab_ledger.jsonl")
 
-    print("\n" + ("ARCHIVO VERIFICADO" if ok else "EL ARCHIVO NO REPRODUCE"))
+    print("\n" + ("ARCHIVO VERIFICADO" if ok else "THE FILE DOES NOT PLAY"))
     return 0 if ok else 1
 
 

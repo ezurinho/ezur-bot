@@ -56,9 +56,9 @@ def generate_session(
             high_wick = abs(rng.gauss(0, tick_size))
             low_wick = abs(rng.gauss(0, tick_size))
         else:
-            # La volatilidad sintética es relativa al precio: un tick de 0,01 no
-            # puede significar el mismo recorrido a 150 que a 60.000, o las
-            # comisiones acaban dominando unas métricas que parecen de otro activo.
+            # Synthetic volatility is relative to price: a tick of 0.01 does not
+            # It can mean the same distance at 150 as at 60,000, or the
+            # commissions end up dominating metrics that seem like another asset.
             scale = max(tick_size, price * volatility_pct)
             drift = rng.gauss(0, max(tick_size * 2, scale))
             wick_scale = max(tick_size, price * volatility_pct * 0.5)

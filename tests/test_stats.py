@@ -41,7 +41,7 @@ def test_empty_stats_are_zeroed():
 
 
 def test_gross_is_net_plus_fees():
-    """La comisión se ve aparte para que un bruto positivo no pase por ganancia."""
+    """The commission is seen separately so that a positive gross is not considered a profit."""
     trades = [_trade(0, 20.0), _trade(1, -10.0)]
     stats = compute_stats(trades)
     assert stats["pnl_gross"] == stats["pnl_net"] + stats["fees"]
@@ -57,7 +57,7 @@ def test_profit_factor_and_expectancy():
     assert stats["win_rate"] == 0.5
     assert stats["profit_factor"] == 3.0
     assert stats["pnl_net"] == 40.0
-    # El bruto dice si la ventaja existe antes de pagar el peaje.
+    # The brute says if the advantage exists before paying the toll.
     assert stats["pnl_gross"] == pytest.approx(44.96)
     assert stats["pnl_gross"] - stats["fees"] == pytest.approx(stats["pnl_net"])
     assert stats["expectancy_r"] == (2.0 - 1.0 - 1.0 + 4.0) / 4
@@ -75,7 +75,7 @@ def test_drawdown_is_measured_on_closed_equity():
 
 def test_drawdown_uses_the_marked_curve_when_given():
     trades = [_trade(0, 100.0)]
-    # El cierre gana 100, pero la curva llego a 940 antes de recuperar: el
+    # The close gains 100, but the curve reached 940 before recovering: the
     # drawdown realizado seria 0.
     stats = compute_stats(
         trades, initial_equity=1000.0, equity=[1100.0, 940.0, 1100.0]
@@ -167,7 +167,7 @@ def test_impossible_durations_are_counted_not_hidden():
     bad.closed_ts = bad.opened_ts - timedelta(minutes=45)
     stats = compute_stats([good, bad])
     assert stats["impossible_durations"] == 1
-    # El dato se conserva: la media sigue incluyendo la duración imposible.
+    # The data is preserved: the average continues to include the impossible duration.
     assert stats["avg_duration_minutes"] == pytest.approx((30 - 45) / 2)
 
 

@@ -56,12 +56,11 @@ logger = logging.getLogger(__name__)
 
 
 class LocalOriginMiddleware:
-    """Loopback no evita CSRF/CSWSH: una web puede llamar a localhost.
+    """Loopback does not prevent CSRF/CSWSH: a web can call localhost.
 
-    Se acepta cualquier petición sin Origin (curl, health checks), pero una web
-    solo puede hablar con el mismo Host que sirvió la aplicación. El Host
-    `testserver` se admite únicamente desde el cliente sintético de TestClient.
-    """
+    Any request without Origin is accepted (curl, health checks), but a website
+    it can only talk to the same Host that served the application. The Host
+    `testserver` is supported only from the synthetic TestClient client."""
 
     def __init__(self, app) -> None:
         self.app = app
@@ -129,18 +128,17 @@ def default_session_date(settings) -> str:
 
 
 def _backfill_bars(settings) -> int:
-    """Velas de 1m que hay que pedir para que el calentamiento quepa entero.
+    """1m candles that must be ordered so that the entire warm-up fits.
 
-    El motor agrega 1m hasta el timeframe de la estrategia. Si el backfill es
-    más corto que ``warmup * minutos``, cada reinicio deja la estrategia en
-    ``warmup`` y no evalúa señales hasta que el reloj completa la ventana.
-    """
+    The engine adds 1m to the strategy timeframe. If the backfill is
+    shorter than ``warmup * minutes``, each reset leaves the strategy in
+    ``warmup`` and does not evaluate signals until the clock completes the window."""
     strategy = resolve_strategy(settings.strategy.id, settings.strategy.params)
     warmup = max(strategy.warmup_requirements().bars.values(), default=0)
     if warmup <= 0:
         return settings.feed.backfill_bars
-    # La estrategia lee el marco de señal; si difiere del de ejecución, el
-    # backfill tiene que cubrir el más lento de los dos.
+    # The strategy reads the signal frame; if it differs from the execution one, the
+    # backfill has to cover the slower of the two.
     minutes = max(
         1,
         timeframe_minutes(settings.strategy.timeframe_signal or settings.strategy.timeframe),
@@ -199,8 +197,8 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        # Dos procesos sobre la misma cuenta se pelearían por el libro y por el
-        # mismo mercado: el segundo se niega a arrancar en vez de duplicar.
+        # Two processes on the same account would fight over the book and the
+        # same market: the second refuses to start instead of duplicating.
         lock = InstanceLock(db_path.with_name(db_path.stem + ".lock"))
         try:
             lock.acquire()
@@ -224,13 +222,13 @@ def create_app(
                 try:
                     make_backup()
                 except Exception:
-                    logger.exception("no se pudo crear el respaldo programado")
+                    logger.exception("could not crear el respaldo programado")
 
         if db_existed:
             try:
                 make_backup()
             except Exception:
-                logger.exception("no se pudo crear el respaldo de arranque")
+                logger.exception("could not crear el respaldo de arranque")
         backup_task = asyncio.create_task(backup_loop())
         config_failed = False
         config_error: str | None = None
@@ -239,17 +237,17 @@ def create_app(
             nonlocal config_failed, config_error
             config_failed = True
             config_error = message
-            store.insert_event("error", "config", f"{message}; usando valores por defecto")
+            store.insert_event("error", "config", f"{message}; using default values")
 
         settings = load_settings(config_path, on_error=_config_error)
         if config_failed:
-            # Un perfil ilegible no puede acabar operando con los valores por
-            # defecto sobre el libro vivo: se queda esperando a que lo arreglen.
+            # An illegible profile cannot end up operating with the values ​​by
+            # defect about the living book: it is left waiting to be fixed.
             settings.auto_start = False
-        # La reducción por promoción se aplica antes de construir el motor, a
-        # una copia efectiva. La configuración guardada conserva el porcentaje
-        # que eligió el operador; así un guardado posterior no lo reduce otra
-        # vez y el RiskManager nace ya con el tamaño correcto.
+        # The promotion reduction is applied before the engine is built, unless
+        # an effective copy. Saved settings retain percentage
+        # which the operator chose; so a later save does not reduce it again
+        # once and the RiskManager is born with the correct size.
         configured_settings = settings.model_copy(deep=True)
         from .backtest import config_fingerprint
         from .promotion import effective_settings_and_verdict
@@ -274,23 +272,23 @@ def create_app(
         if config_failed:
             engine.mark_startup_blocked(
                 "config_invalid",
-                config_error or "configuración inválida; usando valores por defecto",
+                config_error or "invalid configuration; using default values",
             )
         from .paper import promotion_state
 
         engine.builder.promotion = promotion_state(config_path.parent)
         engine.subscribe(hub.broadcast)
         if not engine.equity_audit["ok"]:
-            # El motor también se niega a arrancar; dejar constancia aquí evita
-            # que un auto_start silencioso oculte el motivo en el panel.
+            # The engine also refuses to start; leave a record here avoid
+            # Let a silent auto_start hide the reason on the panel.
             engine.mark_startup_blocked(
                 "equity_mismatch",
-                "la equity no cuadra con el libro; arranque bloqueado",
+                "equity does not fit the book; locked boot",
             )
             store.insert_event(
                 "error",
                 "accounting",
-                "arranque bloqueado: la equity no cuadra con el libro",
+                "blocked start: equity doesn't fit the book",
                 {
                     "issues": engine.equity_audit["issues"],
                     "differences": engine.equity_audit["differences"],
@@ -314,8 +312,8 @@ def create_app(
                 store.insert_event(
                     "warn",
                     "promotion",
-                    f"sin promoción: riesgo {before:.2f} % -> "
-                    f"{settings.risk.risk_per_trade_pct:.2f} % "
+                    f"without promotion: risk {before:.2f}% -> "
+                    f"{settings.risk.risk_per_trade_pct:.2f}% "
                     f"({promotion_verdict['reason']})",
                 )
             else:
@@ -327,7 +325,7 @@ def create_app(
                 promoted = False
                 engine.mark_startup_blocked(
                     "promotion_blocked",
-                    f"promoción bloqueada: {promotion_verdict['reason']}",
+                    f"promotion blocked: {promotion_verdict['reason']}",
                 )
         if settings.auto_start and promoted and engine.state.status in {"idle", "stopped"}:
             try:
@@ -336,9 +334,9 @@ def create_app(
             except Exception as error:  # noqa: BLE001 - un fallo de arranque debe quedar visible sin tumbar la UI
                 engine.mark_startup_blocked(
                     "auto_start_failed",
-                    f"falló el autoarranque: {error}",
+                    f"autostart failed:{error}",
                 )
-                store.insert_event("warn", "engine", f"auto_start falló: {error}")
+                store.insert_event("warn", "engine", f"auto_start failed:{error}")
         try:
             yield
         finally:
@@ -360,11 +358,11 @@ def create_app(
 
     @app.get("/health", include_in_schema=False)
     def health() -> dict[str, str]:
-        """Liveness del proceso: no depende del motor ni del paper."""
+        """Liveness of the process: it does not depend on the engine or the paper."""
         return {"status": "ok", "service": "ezur"}
 
-    # Ruta anclada al repo: lanzado desde otra carpeta (Programador de tareas),
-    # un "frontend/dist" relativo no existe y el panel se queda sin montar.
+    # Pinned path to repo: launched from another folder (Task Scheduler),
+    # a relative "frontend/dist" does not exist and the panel is left unmounted.
     dist = app_dir() / "frontend" / "dist"
     if dist.is_dir():
         app.mount("/", StaticFiles(directory=str(dist), html=True), name="ui")

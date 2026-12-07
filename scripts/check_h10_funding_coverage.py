@@ -1,25 +1,24 @@
-"""Comprueba si Binance Vision conserva el funding de perpetuos deslistados.
+"""Check if Binance Vision retains perpetual delisting funding.
 
-La pregunta que responde: antes de pre-registrar H10 (carry cross-sectional en
-el tramo largo) hay que saber si el panel gratuito incluye los símbolos que
-Binance ya retiró. Sin ellos, el universo queda sesgado a los supervivientes y
-el tramo largo parece rentable por construcción.
+The question it answers: before pre-registering H10 (carry cross-sectional in
+the long section) you have to know if the free panel includes the symbols that
+Binance has already withdrawn. Without them, the universe is skewed towards survivors and
+The long section seems profitable for construction.
 
-Método, sin descargar el universo entero:
+Method, without downloading the entire universe:
 
-1. Censo: se enumeran los símbolos con ``fundingRate`` mensual en Vision y se
-   comprueba, uno a uno, si existe el fichero de 2026-10. Un símbolo sin ese
-   fichero no cotiza hoy: está deslistado (o nunca llegó a octubre de 2026).
-2. Para cada deslistado se enumeran sus meses: primero, último y cuántos.
-3. Se descargan los últimos ZIP de una muestra, se verifica el ``.CHECKSUM`` y
-   se cuentan filas y timestamps. Un fichero presente pero vacío no sirve.
+1. Census: List symbols with monthly ``fundingRate`` in Vision and
+   checks, one by one, if the 2026-10 file exists. A symbol without that
+   file is not listed today: it is delisted (or it never reached October 2026).
+2. For each list, its months are listed: first, last and how many.
+3. The last ZIPs of a sample are downloaded, the ``.CHECKSUM`` is verified and
+   rows and timestamps are counted. A file present but empty is useless.
 
-Uso:
+Usage:
     python scripts/check_h10_funding_coverage.py
     python scripts/check_h10_funding_coverage.py --sample 8 --json data/h10_coverage.json
 
-No mide ninguna estrategia: sólo comprueba disponibilidad de datos.
-"""
+It does not measure any strategy: it only checks data availability."""
 
 from __future__ import annotations
 
@@ -58,7 +57,7 @@ def _get(url: str, timeout: float = 45.0) -> bytes:
 
 
 def list_prefix(prefix: str) -> list[str]:
-    """Todas las claves bajo un prefijo, paginando con ``marker``."""
+    """All keys under one prefix, paging with ``marker``."""
     keys: list[str] = []
     marker = ""
     while True:
@@ -77,7 +76,7 @@ def list_prefix(prefix: str) -> list[str]:
 
 
 def list_symbols(kind: str) -> list[str]:
-    """Símbolos con datos de ``kind`` (``fundingRate`` o ``klines``)."""
+    """Symbols with data from ``kind`` (``fundingRate`` or ``klines``)."""
     found: list[str] = []
     marker = ""
     prefix = f"data/futures/um/monthly/{kind}/"
@@ -121,7 +120,7 @@ def inspect(symbol: str) -> dict:
 
 
 def verify_zip(symbol: str, month: str) -> dict:
-    """Descarga el ZIP del mes, verifica el checksum y cuenta filas reales."""
+    """Download the ZIP of the month, verify the checksum and count real rows."""
     name = f"{symbol}-fundingRate-{month}.zip"
     url = f"data/futures/um/monthly/fundingRate/{symbol}/{name}"
     payload = _get(f"{BASE}/{url}")
@@ -166,9 +165,9 @@ def main() -> int:
     parser.add_argument("--json", default="")
     args = parser.parse_args()
 
-    print("Enumerando símbolos con fundingRate mensual…", flush=True)
+    print("Listing symbols with monthly fundingRate…", flush=True)
     symbols = list_symbols("fundingRate")
-    print(f"{len(symbols)} símbolos con fundingRate mensual", flush=True)
+    print(f"{len(symbols)}symbols with monthly fundingRate", flush=True)
 
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         rows = list(pool.map(inspect, symbols))
@@ -180,11 +179,11 @@ def main() -> int:
 
     print(f"Con fichero en {REFERENCE_MONTH}: {len(active)}")
     print(f"Sin fichero en {REFERENCE_MONTH} (deslistados o anteriores): {len(delisted)}")
-    print(f"  de ellos con >= 12 meses de funding: {len(usable)}")
-    print(f"  de ellos con >= 24 meses de funding: {len(deep)}")
+    print(f"of them with >= 12 months of funding:{len(usable)}")
+    print(f"of them with >= 24 months of funding:{len(deep)}")
 
     ranked = sorted(delisted, key=lambda r: r["funding_months"], reverse=True)
-    print("\nMuestra de deslistados con más historia:")
+    print("\nSample of delistings with more history:")
     print(f"{'símbolo':<18}{'meses':>6}  {'primero':<9} {'último':<9} velas 1d")
     for row in ranked[:15]:
         print(
@@ -195,7 +194,7 @@ def main() -> int:
 
     to_verify = [r for r in ranked if r["last_month"]][: args.sample]
     checks = [verify_zip(r["symbol"], r["last_month"]) for r in to_verify]
-    print("\nVerificación de contenido del último mes de cada uno:")
+    print("\nContent verification of the last month of each:")
     for check in checks:
         ok = "ok" if check["checksum_ok"] else ("sin checksum" if not check["checksum_published"] else "FALLA")
         print(
@@ -222,9 +221,9 @@ def main() -> int:
         print(f"\nEscrito {target}")
 
     if not usable:
-        print("\nVEREDICTO: no hay deslistados reconstruibles. H10 no se puede medir.")
+        print("\nVERDICT: There are no rebuildable delists. H10 cannot be measured.")
         return 1
-    print(f"\nVEREDICTO: {len(usable)} deslistados con >= 12 meses de funding en Vision.")
+    print(f"\nVEREDICTO: {len(usable)}delisted with >= 12 months of funding in Vision.")
     return 0
 
 

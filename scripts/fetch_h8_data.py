@@ -1,15 +1,14 @@
-"""Descarga y congela el panel de funding/precios de H8.
+"""Download and freeze the H8 funding/pricing panel.
 
-Fuentes públicas:
-- Binance USD-M: panel ya congelado en data/funding_xs.
-- Hyperliquid: funding horario y velas diarias; su API devuelve 500 eventos por
-  llamada, así que se pagina por ``startTime``.
-- OKX: se comprueba su cobertura, pero no entra en el panel: su API pública
-  solo conserva 67 días de funding (2026-08-26/2026-10-31). El pre-registro se
-  enmienda antes de medir; no se usa un tramo parcial.
+Public sources:
+- Binance USD-M: panel already frozen in data/funding_xs.
+- Hyperliquid: schedule funding and daily candles; your API returns 500 events per
+  called, so it is paged by ``startTime``.
+- OKX: your coverage is checked, but it does not enter the panel: your public API
+  It only retains 67 days of funding (2026-08-26/2026-10-31). Pre-registration
+  amendment before measuring; a partial section is not used.
 
-El corte es 2026-11-01 exclusive. No se descarga ni se usa el holdout.
-"""
+The cutoff is 2026-11-01 exclusive. Holdout is not downloaded or used."""
 
 from __future__ import annotations
 
@@ -84,7 +83,7 @@ def _get_json(
         except (URLError, TimeoutError, json.JSONDecodeError) as error:
             last_error = error
             time.sleep(2.0 * (attempt + 1))
-    raise RuntimeError(f"falló {url}: {last_error}")
+    raise RuntimeError(f"failed{url}: {last_error}")
 
 
 def _cache_dir() -> Path:
@@ -106,7 +105,7 @@ def _cached(cache: Path, name: str, loader) -> list[tuple[int, float]]:
 def _okx_rows(path: str, params: dict) -> list[list[str]]:
     payload = _get_json(f"{OKX}{path}", params=params)
     if not isinstance(payload, dict) or payload.get("code") != "0":
-        raise RuntimeError(f"OKX {path} devolvió {payload!r}")
+        raise RuntimeError(f"OKX {path}returned{payload!r}")
     return payload.get("data", [])
 
 
@@ -200,7 +199,7 @@ def fetch_hl_prices(coin: str, start_ms: int, end_ms: int) -> list[tuple[int, fl
         },
     )
     if not isinstance(data, list):
-        raise RuntimeError(f"Hyperliquid candles devolvió {data!r}")
+        raise RuntimeError(f"Hyperliquid candles returned{data!r}")
     rows = []
     for item in data:
         timestamp = int(item["t"])
@@ -259,7 +258,7 @@ def build(start: str, end: str, out_dir: Path) -> dict:
     event_frame = pd.DataFrame(events).drop_duplicates(["asset", "venue", "ts"])
     price_frame = pd.DataFrame(prices).drop_duplicates(["asset", "venue", "ts"])
     if event_frame.empty or price_frame.empty:
-        raise RuntimeError("el panel quedó vacío")
+        raise RuntimeError("the panel was empty")
 
     event_frame["date"] = pd.to_datetime(event_frame["ts"], unit="ms", utc=True).dt.floor("D")
     price_frame["date"] = pd.to_datetime(price_frame["ts"], unit="ms", utc=True).dt.floor("D")
@@ -302,8 +301,8 @@ def build(start: str, end: str, out_dir: Path) -> dict:
 
     freeze = {
         "source": "Binance Vision (panel H5), OKX public API, Hyperliquid public API",
-        "bybit": "excluido: bloqueo CloudFront para esta región; no se elude",
-        "okx": "excluido antes de medir: la API pública solo conserva 67 días de funding",
+        "bybit": "excluded: CloudFront lock for this region; is not avoided",
+        "okx": "excluded before measuring: public API only retains 67 days of funding",
         "assets": list(ASSETS),
         "venues": list(USED_VENUES),
         "period": {"start": start, "end": end, "end_exclusive": True},
@@ -321,7 +320,7 @@ def build(start: str, end: str, out_dir: Path) -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Descarga el panel de funding de H8")
+    parser = argparse.ArgumentParser(description="Download the H8 funding panel")
     parser.add_argument("--start", default=START)
     parser.add_argument("--end", default=END)
     parser.add_argument("--out", default=str(OUT_DIR))

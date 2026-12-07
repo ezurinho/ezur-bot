@@ -1,15 +1,14 @@
-"""Modelo de coste real de ejecución (ver docs/PRE-REGISTRO-COSTE.md).
+"""Actual execution cost model (see docs/PRE-REGISTRO-COSTE.md).
 
-Muestrea libros de OKX SWAP por cubeta de ADV, mide el coste por lado en pb a
-cuatro tamaños de orden, lo ajusta como `a + b·sqrt(S/ADV)` y calcula el techo de
-capacidad. El spread del tramo sin libro se estima con Corwin-Schultz sobre las
-velas mensuales congeladas.
+Sample OKX SWAP books per ADV bucket, measure cost per side in pb a
+four order sizes, sets it as `a + b·sqrt(S/ADV)` and calculates the order ceiling.
+capacity. The spread of the unbooked tranche is estimated with Corwin-Schultz on the
+frozen monthly candles.
 
-No produce P&L ni añade ensayos: mide un input.
+It does not produce P&L or add tests: it measures an input.
 
-Uso:
-    python scripts/measure_execution_cost.py
-"""
+Usage:
+    python scripts/measure_execution_cost.py"""
 
 from __future__ import annotations
 
@@ -64,7 +63,7 @@ def adv_by_symbol() -> pd.Series:
     perp["dt"] = pd.to_datetime(perp["dt"], utc=True).dt.floor("D")
     tail = perp[perp["dt"] >= perp["dt"].max() - pd.Timedelta(days=30)]
     adv = tail.groupby("symbol")["quote_volume"].median().dropna()
-    # Sin volumen en los últimos 30 días no hay cubeta ni ADV con el que dividir.
+    # Without volume in the last 30 days there is no bucket or ADV to split with.
     return adv[adv > 0]
 
 
@@ -79,7 +78,7 @@ def okx_ctval() -> dict[str, float]:
 
 
 def _consume(levels, size_usd: float, ctval: float) -> float | None:
-    """VWAP de recorrer el libro hasta gastar `size_usd`. None si no alcanza."""
+    """VWAP to go through the book until spending `size_usd`. None if it is not enough."""
     spent_value = 0.0
     spent_qty = 0.0
     for price, quantity in levels:
@@ -184,7 +183,7 @@ def main() -> int:
 
     adv = adv_by_symbol()
     ctvals = okx_ctval()
-    print(f"panel: {len(adv)} símbolos con ADV; OKX lista {len(ctvals)} swaps USDT")
+    print(f"panel:{len(adv)}symbols with ADV; OKX list{len(ctvals)} swaps USDT")
 
     sample: dict[str, list[str]] = {}
     books: dict[str, dict] = {}
@@ -218,7 +217,7 @@ def main() -> int:
             if value is not None:
                 cs[symbol] = value
 
-    # Contraste con el libro de spot de Binance (misma casa, otro producto).
+    # Contrast with Binance spot book (same house, different product).
     spot_spreads: dict[str, float] = {}
     for symbol in [s for s in books if books[s]["bucket"] in ("C4 20-100M", "C5 >100M")][:20]:
         try:
@@ -238,7 +237,7 @@ def main() -> int:
     if len(common) >= 10:
         a = pd.Series({s: cs[s] for s in common}).rank()
         b = pd.Series({s: books[s]["spread_bp"] for s in common}).rank()
-        # Spearman = Pearson sobre rangos (no hay scipy en este entorno).
+        # Spearman = Pearson over ranges (no scipy in this environment).
         spearman = float(a.corr(b))
 
     by_bucket: dict[str, dict] = {}

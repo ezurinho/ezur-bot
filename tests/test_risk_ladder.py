@@ -1,4 +1,4 @@
-"""Los frenos recortan tamaño en vez de cerrar la puerta, salvo el tope duro."""
+"""The brakes cut size instead of closing the door, except for the hard stop."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
@@ -19,7 +19,7 @@ def _signal() -> Signal:
 
 
 def _instrument() -> InstrumentConfig:
-    # riesgo por unidad = 1 tick de distancia / tick_size * tick_value = 1.0
+    # risk per unit = 1 tick distance / tick_size * tick_value = 1.0
     return InstrumentConfig(symbol="X", tick_size=0.01, tick_value=0.01)
 
 
@@ -56,8 +56,8 @@ def test_el_tamano_a_media_maquina_recorta_unidades():
     assert decision.approved
     assert decision.code == "approved"
     assert decision.size_factor == pytest.approx(round(59 / 239, 4))
-    assert decision.units < 240  # 240 sería el tamaño completo al 1 % de 24.000
-    assert "tamaño al 25%" in decision.message
+    assert decision.units < 240  # 240 would be the full size at 1% of 24,000
+    assert "size at 25%" in decision.message
 
 
 def test_sin_soft_brakes_el_mismo_drawdown_rechaza():
@@ -71,7 +71,7 @@ def test_sin_soft_brakes_el_mismo_drawdown_rechaza():
 
 def test_el_tope_duro_sigue_parando():
     decision = RiskManager(_config()).evaluate(
-        _signal(), _portfolio(PEAK * 0.90), _instrument()  # 10 % = 2x el límite
+        _signal(), _portfolio(PEAK * 0.90), _instrument()  # 10% = 2x the limit
     )
 
     assert not decision.approved
@@ -79,8 +79,8 @@ def test_el_tope_duro_sigue_parando():
 
 
 def test_la_racha_de_perdidas_recorta_en_vez_de_bloquear():
-    # Sin minutos de pausa, la escalera recorta: es el comportamiento que queda
-    # cuando el perfil no declara una pausa explicita.
+    # Without a minute's pause, the staircase cuts: it is the behavior that remains
+    # when the profile does not declare an explicit pause.
     decision = RiskManager(_config(loss_streak_cooldown_min=0)).evaluate(
         _signal(),
         _portfolio(PEAK, consecutive_losses=3, last_exit_ts=STAMP - timedelta(minutes=10)),

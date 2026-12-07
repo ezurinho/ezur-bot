@@ -1,11 +1,10 @@
-"""La puerta mide el coste con la ejecución del perfil que va a operar.
+"""The door measures the cost with the execution of the profile that will operate.
 
-El 24/11 la evidencia declaraba 0,0375 R por operación y el paper pagaba 0,26 R:
-la puerta aprobaba el criterio con la comisión de otra corrida. Estas pruebas
-fijan la corrección, la paridad con el coste **ponderado** (fees totales /
-riesgo total), el límite de divergencia y el rechazo del coste heredado cuando
-falta el perfil. El coste simple queda como distribución, no como comparable.
-"""
+On 11/24 the evidence declared 0.0375 R per operation and the paper paid 0.26 R:
+The door approved the criterion with the commission of another run. These tests
+fix the correction, the parity with the **weighted** cost (total fees /
+total risk), the divergence limit and the rejection of the inherited cost when
+profile is missing. The simple cost remains as a distribution, not as comparable."""
 from __future__ import annotations
 
 import json
@@ -34,13 +33,13 @@ EVIDENCE = {
     "execution": RESEARCH_EXECUTION,
     "cost_per_trade_r": 0.0375348376068376,
 }
-# Un trade real del paper: 160 unidades, stop a 370,22 $ y 15,68 $ de comisión.
+# A real paper trade: 160 units, stop at $370.22 and $15.68 commission.
 PAPER_UNITS = 160
 PAPER_STOP_TICKS = 37022
 PAPER_FEES = 0.049 * PAPER_UNITS * 2
 PAPER_RISK = PAPER_UNITS * 1e-05 * PAPER_STOP_TICKS
-# Agregado de las 13 operaciones cerradas del paper (desglose 24/11):
-# ponderado = fees totales / riesgo total; simple = media por operación.
+# Aggregate of the 13 closed operations of the paper (breakdown 11/24):
+# weighted = total fees / total risk; simple = average per operation.
 PAPER_TRADES = 13
 PAPER_WEIGHTED_COST = 0.3163128017
 PAPER_SIMPLE_COST = 0.3318228842
@@ -49,7 +48,7 @@ PAPER_SIMPLE_COST = 0.3318228842
 def test_el_coste_de_un_trade_es_un_punto_de_la_distribucion():
     single = PAPER_FEES / PAPER_RISK
     assert single == pytest.approx(0.2647, rel=1e-3)
-    # Un solo trade no es el agregado del paper: no se usa para la paridad.
+    # A single trade is not the paper aggregate: it is not used for parity.
     assert single != pytest.approx(PAPER_WEIGHTED_COST)
 
 
@@ -74,7 +73,7 @@ def test_sin_modelo_de_ejecucion_el_coste_no_es_verificable():
     cost, reason = cost_per_trade_r(incomplete, PROFILE_EXECUTION)
 
     assert cost is None
-    assert "no declara su modelo de ejecución" in reason
+    assert "does not declare its execution model" in reason
 
     check = next(
         item
@@ -107,8 +106,8 @@ def test_el_coste_por_unidad_de_stop_no_diverge_mas_de_dos_veces():
     assert max(research, profile) / min(research, profile) <= 2
 
 
-# Corrida generada con config/okx-paper-regime.json sobre data/BTC_1m_2025.csv:
-# tope de stop 40.000 tics, comisión 0,049 y tick_value 1e-5, corte 2026-01-01.
+# Run generated with config/okx-paper-regime.json on data/BTC_1m_2025.csv:
+# stop limit 40,000 ticks, commission 0.049 and tick_value 1e-5, cut-off 2026-01-01.
 EVIDENCE_PAPER_REGIME = (
     Path(__file__).resolve().parents[1]
     / "data/research/promotion/reference-1m-paper-regime.json"
@@ -118,7 +117,7 @@ EVIDENCE_PAPER_REGIME = (
 def test_el_paper_y_la_evidencia_no_divergen_mas_de_dos_veces():
     if not EVIDENCE_PAPER_REGIME.is_file():
         pytest.fail(
-            "falta la evidencia de paridad: "
+            "falta the evidence de paridad: "
             "data/research/promotion/reference-1m-paper-regime.json"
         )
     evidence = json.loads(EVIDENCE_PAPER_REGIME.read_text(encoding="utf-8"))
@@ -127,20 +126,20 @@ def test_el_paper_y_la_evidencia_no_divergen_mas_de_dos_veces():
         PROFILE_EXECUTION["commission_per_unit_side"]
     )
     assert execution["tick_value"] == pytest.approx(PROFILE_EXECUTION["tick_value"])
-    # Sin presupuesto el stop implícito no se puede reconstruir; con menos de
-    # 100 operaciones fuera de muestra la corrida no sirve como evidencia.
+    # Without a budget the implicit stop cannot be reconstructed; with less than
+    # 100 operations out of sample the run does not serve as evidence.
     assert evidence["risk_budget"] > 0
     assert evidence["split"]["out_of_sample"]["trades"] >= 100
 
     research, reason = cost_per_trade_r(evidence, PROFILE_EXECUTION)
     assert reason == ""
-    # El comparable correcto es el ponderado de las 13 operaciones del paper
-    # (0,3163 R), no el 0,2647 R de un único trade. El simple (0,3318 R) queda
-    # como distribución y no se usa aquí. El umbral 2× no se toca.
+    # The correct comparable is the weighted one of the 13 operations of the paper
+    # (0.3163 R), not the 0.2647 R of a single trade. The simple one (0.3318 R) remains
+    # as a distribution and is not used here. The 2× threshold is not touched.
     paper = PAPER_WEIGHTED_COST
     ratio = max(paper, research) / min(paper, research)
 
     assert ratio <= 2, (
-        f"la divergencia ponderada es {ratio:.2f}×; falta evidencia de research "
-        "en el régimen de stop del paper"
+        f"the weighted divergence is{ratio:.2f}×; falta evidencia de research "
+        "in the paper stop regime"
     )

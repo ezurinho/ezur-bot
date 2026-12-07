@@ -1,22 +1,21 @@
-"""Panel extendido 2020-2026 con el funding normalizado por intervalo.
+"""Extended panel 2020-2026 with normalized funding by interval.
 
-Reutiliza el descargador de H10 (`scripts/fetch_h10_data.py`) para bajar sólo el
-funding de 2020-01 a 2022-12 —los meses que el panel congelado no tiene— y
-reconstruye el panel completo leyendo de la caché existente los meses 2023-2026.
+Reuse the H10 downloader (`scripts/fetch_h10_data.py`) to download only the
+funding from 2020-01 to 2022-12—the months that the frozen panel does not have—and
+rebuilds the entire panel by reading from the existing cache the months 2023-2026.
 
-Escribe en `data/h10ext/`, así que **no toca el panel congelado de H10 ni sus
-hashes**. Tres medidas por símbolo y día:
+It writes to `data/h10ext/`, so **it doesn't touch the frozen H10 panel or its
+hashes**. Three measurements per symbol and day:
 
-- `rate`: suma de las tasas del día. Es el coste real en fracción del nocional:
-  cada evento cobra su tasa, sin importar cuántos haya.
-- `rate8h`: suma de `tasa × 8 / intervalo`. Es la convención de H5 y **duplica el
-  funding de un símbolo con intervalo de 4 h** (multiplica cada evento por 2
-  cuando además hay el doble de eventos).
-- `interval_h`: mediana de los intervalos del día.
+- `rate`: sum of the day's rates. It is the real cost in fraction of the notional:
+  Each event charges its fee, no matter how many there are.
+- `rate8h`: sum of `tasa × 8 / intervalo`. It is the H5 convention and **doubles the
+  funding of a symbol with an interval of 4 hours** (multiply each event by 2
+  when there are also twice as many events).
+- `interval_h`: median of the day's intervals.
 
-Uso:
-    python scripts/extend_panel_2020.py --workers 32
-"""
+Usage:
+    python scripts/extend_panel_2020.py --workers 32"""
 
 from __future__ import annotations
 
@@ -68,10 +67,10 @@ def parse_events(path: Path) -> list[tuple[str, float, float]]:
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(description="Panel extendido con intervalo")
+    parser = argparse.ArgumentParser(description="Extended panel with interval")
     parser.add_argument("--workers", type=int, default=24)
     parser.add_argument("--klines", action="store_true",
-                        help="baja también las velas 1d de 2020-2022")
+                        help="also lower the 1d candles of 2020-2022")
     args = parser.parse_args()
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -84,7 +83,7 @@ def main() -> int:
     ]
     ext_months = f10.months(EXT_START, EXT_END)
     old_months = f10.months("2023-01", "2026-10")
-    print(f"{len(symbols)} símbolos · {len(ext_months)} meses nuevos · "
+    print(f"{len(symbols)}symbols ·{len(ext_months)}new months ·"
           f"{len(symbols) * len(ext_months)} ficheros de funding", flush=True)
 
     jobs = [(symbol, month, kind) for symbol in symbols for month in ext_months

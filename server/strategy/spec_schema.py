@@ -268,8 +268,8 @@ class StrategySpec(_StrictModel):
         """Stable hash of the spec as executed (key order and whitespace independent)."""
         import hashlib
 
-        # `model_dump_json` no ordena claves: el hash tenía que pasar por json
-        # para seguir siendo estable ante el orden del fichero.
+        # `model_dump_json` doesn't sort keys - hash had to go through json
+        # to remain stable in the order of the file.
         raw = json.dumps(
             self.model_dump(mode="json", exclude_none=True),
             sort_keys=True,
@@ -380,7 +380,7 @@ def load_spec(path: str | Path) -> StrategySpec:
     data = json.loads(path.read_text(encoding="utf-8"))
     schema_errors = validate_spec(data)
     if schema_errors:
-        raise ValueError("spec inválida (JSON Schema):\n  " + "\n  ".join(schema_errors))
+        raise ValueError("invalid spec (JSON Schema):\n" + "\n  ".join(schema_errors))
     spec = StrategySpec.model_validate(data)
     spec.validate_params_for_rule()
     return spec

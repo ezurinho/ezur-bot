@@ -1,11 +1,10 @@
-"""Bloqueo de instancia única por cuenta.
+"""Single instance lock per account.
 
-El bloqueo lo sostiene el sistema operativo, no un fichero con un PID: si el
-proceso muere, el watchdog lo mata o la máquina se reinicia, el lock se libera
-solo. Un PID escrito en disco se quedaría pegado tras una caída y el watchdog
-no podría recuperar el motor. El `.owner` es solo para poder decir quién lo
-tenía, nunca para decidir si está libre.
-"""
+The lock is held by the operating system, not a file with a PID: if the
+process dies, watchdog kills it or machine reboots, lock is released
+alone. A PID written to disk would be stuck after a crash and the watchdog
+I couldn't get the engine back. The `.owner` is just to be able to say who
+had, never to decide if he is free."""
 
 from __future__ import annotations
 
@@ -15,7 +14,7 @@ from pathlib import Path
 
 
 class InstanceAlreadyRunning(RuntimeError):
-    """Otra instancia tiene el lock de esta cuenta."""
+    """Another instance has the lock on this account."""
 
     def __init__(self, path: Path, pid: int | None, since: str | None) -> None:
         self.path = path
@@ -25,13 +24,13 @@ class InstanceAlreadyRunning(RuntimeError):
         if since:
             holder += f" desde {since}"
         super().__init__(
-            f"otra instancia ya usa esta cuenta ({holder}): {path}. "
-            "Detenla antes de arrancar otra."
+            f"another instance already uses this account ({holder}): {path}. "
+            "Stop it before starting another one."
         )
 
 
 class InstanceLock:
-    """Lock exclusivo y no bloqueante sobre un fichero, por cuenta."""
+    """Exclusive and non-blocking lock on a file, per account."""
 
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path)

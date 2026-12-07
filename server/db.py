@@ -77,7 +77,7 @@ class _LockedConnection:
             setattr(self._conn, item, value)
 
 
-# Marcas intradía que alimentan el gráfico; no son la curva auditada.
+# Intraday marks feeding the chart; They are not the audited curve.
 EQUITY_MARKS_RETENTION = 5000
 
 
@@ -100,7 +100,7 @@ class Store:
         self.conn.close()
 
     def backup(self, target: str | Path) -> Path:
-        """Copia consistente con SQLite online backup, incluyendo el WAL."""
+        """Copy consistent with SQLite online backup, including the WAL."""
         path = Path(target)
         if path.resolve() == self.path.resolve():
             raise ValueError("backup target must differ from the live database")
@@ -110,8 +110,8 @@ class Store:
             self.conn.backup(destination)
         finally:
             destination.close()
-        # Un respaldo que no abre no es un respaldo. Se comprueba ahora, cuando
-        # fallar solo cuesta un fichero, y no el día que haga falta restaurarlo.
+        # A backup that doesn't open is not a backup. It is checked now, when
+        # Failure only costs one file, and not the day it needs to be restored.
         check = sqlite3.connect(str(path))
         try:
             verdict = check.execute("PRAGMA integrity_check").fetchone()[0]
@@ -119,7 +119,7 @@ class Store:
             check.close()
         if verdict != "ok":
             path.unlink(missing_ok=True)
-            raise RuntimeError(f"la copia de seguridad no pasa integrity_check: {verdict}")
+            raise RuntimeError(f"backup fails integrity_check:{verdict}")
         return path
 
     # --- schema -----------------------------------------------------------
@@ -140,22 +140,21 @@ class Store:
         return self.insert_trade_once(trade)[0]
 
     def insert_trade_once(self, trade: TradeRecord) -> tuple[int, bool]:
-        """Inserta la operación y dice si era nueva.
+        """Insert the operation and say if it was new.
 
-        Una operación cerrada es única: mismo modo, mismo instrumento, mismas
-        horas y mismos precios. Un reinicio con backfill volvió a insertar una
-        fila idéntica y el P&L del día se contó dos veces. El segundo valor
-        importa: quien lleva la equity en memoria necesita saber si esta
-        operación ya se contabilizó antes de volver a sumarla.
+        A closed operation is unique: same way, same instrument, same
+        hours and same prices. A restart with backfill re-inserted a
+        identical row and the day's P&L was counted twice. The second value
+        matters: whoever has the equity in memory needs to know if it is
+        operation was already posted before adding it back.
 
-        Una salida anterior a la entrada no es una operación: es la huella de
-        una barra vieja ejecutándose sobre una posición viva. Se rechaza en voz
-        alta en vez de guardar un número que ninguna pantalla puede explicar.
-        """
+        An exit prior to the entry is not an operation: it is the trace of
+        an old bar running over a live position. It is rejected out loud
+        instead of saving a number that no screen can explain."""
         if trade.closed_ts < trade.opened_ts:
             raise ValueError(
-                "operación imposible: cierra "
-                f"{_iso(trade.closed_ts)} antes de abrir {_iso(trade.opened_ts)}"
+                "impossible operation: close"
+                f"{_iso(trade.closed_ts)}before opening{_iso(trade.opened_ts)}"
             )
         with self.conn:
             cur = self.conn.execute(
@@ -214,9 +213,9 @@ class Store:
         ).fetchone()
         if row is not None or not trade.signal_key:
             return row
-        # La misma señal puede volver a cerrarse con otra barra (posición
-        # restaurada). No es la misma fila, pero sí la misma operación: se
-        # devuelve la que ya está para que el llamante no la sume otra vez.
+        # The same signal can be closed again with another bar (position
+        # restored). It is not the same row, but it is the same operation:
+        # returns the one that is already there so that the caller does not add it again.
         return self.conn.execute(
             "SELECT id FROM trades WHERE mode=? AND signal_key=? LIMIT 1",
             (trade.mode, trade.signal_key),
@@ -293,9 +292,9 @@ class Store:
                 "INSERT INTO events (ts, level, category, message, meta) VALUES (?,?,?,?,?)",
                 (stamp, level, category, message, json.dumps(meta or {})),
             )
-            # La retención se corta por id, no con un NOT IN sobre toda la
+            # The retention is cut by id, not with a NOT IN on the entire
             # tabla: esa subconsulta se recorre entera en cada evento y en un
-            # backtest son miles de eventos (16 s de 35 s de una corrida).
+            # backtest is thousands of events (16 s of 35 s of a run).
             cutoff = self.conn.execute(
                 "SELECT id FROM events ORDER BY id DESC LIMIT 1 OFFSET ?",
                 (EVENTS_RETENTION - 1,),
@@ -326,24 +325,23 @@ class Store:
             )
 
     def append_equity_mark(self, equity: float, ts: datetime | None = None) -> None:
-        """Marca intradía a mercado, fuera de la curva auditada.
+        """Intraday mark to market, outside the audited curve.
 
-        La curva `equity` tiene una fila por operación cerrada y es la que
-        compara `server.equity`. Estas marcas alimentan el gráfico sin
-        convertirse en filas que la auditoría tenga que explicar.
-        """
+        The `equity` curve has one row per closed operation and is the one that
+        compare `server.equity`. These marks feed the graph without
+        become rows that the audit has to explain."""
         with self.conn:
             cursor = self.conn.execute(
-                # El backfill recalcula minutos ya marcados: reemplazar por ts
-                # evita duplicados y refresca el id para que el gráfico siga
+                # Backfill recalculates already marked minutes: replace with ts
+                # avoid duplicates and refresh the id so that the graph continues
                 # ordenando por recencia.
                 "INSERT OR REPLACE INTO equity_marks (ts, equity) VALUES (?, ?)",
                 (_iso(ts or datetime.now(timezone.utc)), equity),
             )
-            # `id` es AUTOINCREMENT y solo crece: el corte por el último id
-            # insertado conserva las mismas N últimas filas que el NOT IN
-            # anterior, pero en O(1). El NOT IN materializaba 5000 ids en cada
-            # vela y convertía cada backtest en O(velas x 5000).
+            # `id` is AUTOINCREMENT and only grows: the cut by the last id
+            # inserted retains the same last N rows as NOT IN
+            # above, but in O(1). The NOT IN materialized 5000 ids in each
+            # candle and converted each backtest into O(candles x 5000).
             cutoff = int(cursor.lastrowid or 0) - EQUITY_MARKS_RETENTION
             if cutoff > 0:
                 self.conn.execute("DELETE FROM equity_marks WHERE id <= ?", (cutoff,))
@@ -393,11 +391,11 @@ class Store:
         return json.loads(row["payload"]) if row else None
 
     def list_backtest_runs(self, cursor: str | None = None, limit: int = 25) -> dict[str, Any]:
-        # `run_id` es aleatorio desde que identifica la ejecución, así que el
-        # orden cronológico va por `rowid` (la fila se inserta al terminar la
-        # corrida). El cursor sigue siendo el run_id, que el cliente trata como
+        # `run_id` is random since it identifies the execution, so the
+        # Chronological order goes by `rowid` (the row is inserted at the end of the
+        # run). The cursor is still the run_id, which the client treats as
         # opaco: se traduce a su rowid para no comparar identificadores
-        # aleatorios, que repetía o saltaba corridas entre páginas.
+        # random, which repeated or skipped runs between pages.
         query = "SELECT rowid AS seq, run_id, ts, payload FROM backtests"
         params: list[Any] = []
         if cursor:
@@ -448,11 +446,10 @@ class Store:
     def reset_stats(self, *, include_backtests: bool = False, mode: str | None = None) -> dict[str, int]:
         """Delete operational history. Backtests are preserved by default.
 
-        También se borra el estado operativo de `kv`: si sobrevive, el próximo
-        arranque restaura una posición que ya no está en el libro o mide el
-        drawdown contra un pico de una cuenta que ya no existe. `emergency` se
-        conserva: es un interruptor manual, no historial.
-        """
+        `kv`'s operational status is also cleared: if it survives, the next
+        boot restores a position that is no longer in the book or measures the
+        drawdown against a spike from an account that no longer exists. `emergency` is
+        preserves: it is a manual switch, not history."""
         before = self.stats_counts()
         with self.conn:
             if include_backtests:

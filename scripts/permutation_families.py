@@ -1,40 +1,39 @@
-"""Nulidad por permutación para H6, H7 y H9.
+"""Nullity due to permutation for H6, H7 and H9.
 
-Cada familia tiene su motor y su dato de señal, así que la permutación se aplica
-sobre lo que hace de señal, nunca sobre la serie de P&L de la estrategia (el
-Sharpe y la esperanza son invariantes al orden de los retornos: ese null sería
-degenerado).
+Each family has its motor and its signal data, so the permutation applies
+about what acts as a signal, never about the strategy's P&L series (the
+Sharpe and hope are invariant to the order of returns: that null would be
+degenerate).
 
-- **H6 (TSMOM)**: la señal sale del propio precio. Se barajan los **retornos
-  diarios** de cada símbolo y se reconstruye el precio: se destruye la
-  persistencia de tendencia y se conserva la distribución marginal.
-- **H7 (flujo de taker)**: se baraja el **ratio de flujo** de cada símbolo en el
-  tiempo; precios, volumen y funding quedan reales.
-- **H8 (spread entre venues)**: se baraja el **funding** de cada (activo, venue);
-  precios y ejecución quedan reales, así que la señal deja de saber cuál está
-  caro.
-- **H9 (basis)**: se baraja el **funding** de cada símbolo. Aviso: la señal de H9
-  suma basis y funding, y el basis queda intacto, así que esta nulidad sólo mide
-  la parte de funding. Para la parte de basis se corre además el motor con
-  `perp = spot` (basis exactamente cero), que aísla el carry.
+- **H6 (TSMOM)**: the signal comes from the price itself. **returns are shuffled
+  daily** of each symbol and the price is reconstructed: the
+  trend persistence and the marginal distribution is preserved.
+- **H7 (taker flow)**: the **flow ratio** of each symbol in the
+  time; prices, volume and funding remain real.
+- **H8 (spread between venues)**: the **funding** of each (active, venue) is shuffled;
+  prices and execution remain real, so the signal stops knowing what is
+  expensive.
+- **H9 (basis)**: the **funding** of each symbol is shuffled. Notice: H9 signal
+  adds basis and funding, and the basis remains intact, so this nullity only measures
+  the funding part. For the basic part, the engine is also run with
+  `perp = spot` (exactly zero basis), which isolates the carry.
 
-La pregunta no es «¿es significativo el beneficio?» —las tres pierden— sino
-«¿es el veredicto distinguible del ruido?»: si el observado cae dentro de la
-nulidad, el archivo se sostiene en la puerta, no en evidencia de daño.
+The question is not “is the benefit significant?” —all three lose—but
+"Is the verdict distinguishable from noise?": if the observed falls within the
+nullity, the file is held in the door, not in evidence of damage.
 
-Los p-valores usan la corrección de +1, `(1 + #{nulo ≥ observado}) / (N + 1)`;
-`proporcion_peores` es otra cosa —la fracción de permutaciones por debajo del
-observado— y no debe leerse como p.
+p-values ​​use +1 correction, `(1 + #{nulo ≥ observado}) / (N + 1)`;
+`proporcion_peores` is something else—the fraction of permutations below the
+observed—and should not be read as p.
 
-En H6 la permutación conserva el drift por símbolo, así que el contraste válido
-es la diferencia observado − nulidad, no el nivel. `--diagnostico-demean N`
-repite la nulidad con retornos demeaneados sólo para documentar por qué esa vía
-no vale (deja arrastre de varianza).
+In H6 the permutation preserves the drift per symbol, so the valid contrast
+is the observed difference − null, not the level. `--diagnostico-demean N`
+repeats the nullity with incorrect returns just to document why that way
+not valid (leaves variance carryover).
 
-Uso:
+Usage:
     python scripts/permutation_families.py --permutations 50
-    python scripts/permutation_families.py --family H7 --permutations 20
-"""
+    python scripts/permutation_families.py --family H7 --permutations 20"""
 
 from __future__ import annotations
 
@@ -74,12 +73,11 @@ def shuffle_columns(frame: pd.DataFrame, rng: np.random.Generator) -> pd.DataFra
 def shuffle_returns(
     prices: pd.DataFrame, rng: np.random.Generator, demean: bool = False
 ) -> pd.DataFrame:
-    """Baraja retornos y reconstruye el precio, conservando los huecos.
+    """Shuffle returns and rebuild the price, preserving the gaps.
 
-    `demean=True` existe sólo como diagnóstico: resta el retorno aritmético medio
-    de cada símbolo. No es una nulidad válida (ver el docstring del script), y su
-    resultado se cita en `docs/ARCHIVO-H6.md`.
-    """
+    `demean=True` exists only as a diagnostic: subtracts the average arithmetic return
+    of each symbol. It is not a valid null (see the script docstring), and its
+    result is cited in `docs/ARCHIVO-H6.md`."""
     returns = prices.pct_change(fill_method=None)
     values = returns.to_numpy(dtype=float, copy=True)
     for column in range(values.shape[1]):
@@ -134,12 +132,11 @@ def run_h9(spot, perp, funding, basis_override=None) -> dict:
 def summarise(
     name: str, observed: dict, null: list[float], two_sided: bool = True
 ) -> dict:
-    """Resumen de una nulidad.
+    """Summary of an annulment.
 
-    `two_sided=False` omite `p_valor_dos_colas` y `percentil_abs`: sólo tienen
-    sentido si la nulidad está centrada en cero. Cuando conserva el drift (H6)
-    el contraste es de diferencia y esos dos números engañan.
-    """
+    `two_sided=False` omits `p_valor_dos_colas` and `percentil_abs`: they only have
+    meaning if the null is centered on zero. When the drift is preserved (H6)
+    The contrast is one of difference and those two numbers are deceiving."""
     values = np.array(null, dtype=float)
     observed_r = observed["esperanza_R"]
     summary = {
@@ -202,7 +199,7 @@ def main() -> int:
                 "media_R": round(float(clean.mean()), 4),
                 "p50_R": round(float(np.median(clean)), 4),
             }
-            print(f"H6 demean aritmético (diagnóstico) media "
+            print(f"H6 arithmetic demean (diagnosis) mean"
                   f"{results['H6']['diagnostico_demean']['media_R']} R · mediana "
                   f"{results['H6']['diagnostico_demean']['p50_R']} R")
 
@@ -248,12 +245,12 @@ def main() -> int:
             [run["episodios"] for run in full_runs]))
         funding_summary = summarise("H9", observed, null_funding)
         results["H9"]["nulidad_solo_funding"] = funding_summary["nulidad"]
-        results["H9"]["p_valor_solo_funding"] = funding_summary["p_valor_dos_colas"]
+        results["H9"]["p_value_only_funding"] = funding_summary["p_valor_dos_colas"]
         results["H9"]["solo_funding"] = isolated
-        print(f"H9 observado {observed['esperanza_R']} R · sólo funding "
+        print(f"H9 observado {observed['esperanza_R']}R · funding only"
               f"{isolated['esperanza_R']} R · p (basis+funding) = "
-              f"{results['H9']['p_valor_dos_colas']} · p (sólo funding) = "
-              f"{results['H9']['p_valor_solo_funding']}")
+              f"{results['H9']['p_valor_dos_colas']}· p (funding only) ="
+              f"{results['H9']['p_value_only_funding']}")
 
     print(json.dumps(results, indent=2, ensure_ascii=False))
     target = Path(args.json)

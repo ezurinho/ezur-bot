@@ -1,9 +1,8 @@
-"""El contrato de umbrales: un fichero, dos lectores, ningún número duplicado.
+"""The threshold contract: one file, two readers, no duplicate numbers.
 
-Estos tests no comprueban que las puertas midan bien (eso es `test_gates.py`):
-comprueban que el bot las mide con los números de `config/gates.json` y no con
-una copia que alguien olvidó actualizar.
-"""
+These tests do not verify that the doors measure correctly (that is `test_gates.py`):
+They verify that the bot measures them with `config/gates.json` numbers and not with
+a copy that someone forgot to update."""
 
 from __future__ import annotations
 
@@ -27,7 +26,7 @@ def test_el_fichero_existe_y_es_json():
 
 
 def test_la_seccion_del_bot_cuadra_con_el_modelo():
-    """Ni falta un umbral que el código usa, ni sobra uno que nadie lee."""
+    """There is neither a missing threshold that the code uses, nor one that no one reads."""
     document = _document()
     fields = set(gates.GateThresholds.model_fields) - {"version"}
     assert set(document["bot"]) == fields
@@ -61,7 +60,7 @@ def test_los_umbrales_tienen_sentido():
 
 
 def test_el_bot_lee_el_fichero_y_no_una_copia(tmp_path, monkeypatch):
-    """Si el fichero cambia, el veredicto cambia: es la prueba de que se lee."""
+    """If the file changes, the verdict changes: it is proof that it is read."""
     document = json.loads(gates.gates_path().read_text(encoding="utf-8"))
     document["bot"]["min_profit_factor"] = 99.0
     document["bot"]["min_expectancy_r"] = 99.0
@@ -106,13 +105,12 @@ def test_el_veredicto_lleva_la_version_del_fichero(monkeypatch):
 
 
 def test_los_dos_lectores_obtienen_los_mismos_numeros():
-    """El test que el contrato promete: si un lector diverge del fichero, falla.
+    """The test that the contract promises: if a reader diverges from the file, it fails.
 
-    Ejecuta `runner/gates.py` del motor en un subproceso (solo stdlib, sin
-    pandas), le pide sus constantes y las compara una a una con el JSON. Si
-    alguien vuelve a escribir un 0.20 dentro del motor, este test se pone rojo
-    aunque su suite siga verde.
-    """
+    Run `runner/gates.py` of the engine in a thread (stdlib only, no
+    pandas), asks you for your constants and compares them one by one with the JSON. Yes
+    someone writes a 0.20 again inside the motor, this test turns red
+    even if your suite is still green."""
     import json as _json
     import os
     import subprocess
@@ -124,7 +122,7 @@ def test_los_dos_lectores_obtienen_los_mismos_numeros():
         or Path.home()
         / ".deepai-code"
         / "scratch"
-        / "2026-11-22-motor-ia-para-estrategias-btc-a2100b36"
+        / "2026-11-22-ai-engine-for-btc-strategies-a2100b36"
     )
     loader = research_home / "runner" / "gates.py"
     if not loader.is_file():
@@ -159,8 +157,8 @@ def test_los_dos_lectores_obtienen_los_mismos_numeros():
     assert done.returncode == 0, done.stderr
 
     motor = _json.loads(done.stdout)
-    assert Path(motor.pop("file")) == gates.gates_path(), "el motor apunta a otro fichero"
+    assert Path(motor.pop("file")) == gates.gates_path(), "the engine points to another file"
     canonico = gates.research_thresholds()
-    assert set(motor) == set(canonico), "el motor lee claves que el contrato no tiene (o al revés)"
+    assert set(motor) == set(canonico), "the engine reads keys that the contract does not have (or the other way around)"
     for clave, valor in canonico.items():
         assert motor[clave] == valor, f"{clave}: motor {motor[clave]} ≠ contrato {valor}"

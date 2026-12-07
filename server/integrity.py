@@ -33,13 +33,13 @@ def integrity_outcome(
         f"hash {'estable' if hash_stable else 'inestable'}",
     ]
     if report.ok and hash_stable:
-        parts.append("sin rolls que verificar en este dataset")
+        parts.append("no rolls to verify in this dataset")
 
     return GateOutcome(
         id="G1/G3/G14",
-        description="Integridad del dataset y de los rolls",
+        description="Dataset and roll integrity",
         status="pass" if ok else "fail",
-        threshold="validador sin errores y hash reproducible",
+        threshold="error-free validator and reproducible hash",
         detail="; ".join(parts),
     )
 

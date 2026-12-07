@@ -1,13 +1,12 @@
-"""Momentum cross-sectional long-short, simulador determinista.
+"""Momentum cross-sectional long-short, deterministic simulator.
 
-No usa el motor de ordenes: la cartera tiene varias patas y no lleva stop por
-operacion. Mide la continuacion de retornos con un panel de perpetuos, con
-ejecucion al cierre del dia siguiente y costes sobre el turnover.
+Does not use the order engine: the portfolio has several legs and does not have stops
+operation. Measure the continuation of returns with a panel of perpetuals, with
+execution at the close of the next day and costs on turnover.
 
-Regla del pre-registro H3: en cada rebalanceo, largo los ``legs`` activos con
-mejor retorno de los ultimos ``lookback`` dias y corto los ``legs`` peores,
-equiponderados y dollar-neutral.
-"""
+H3 pre-registration rule: on each rebalance, I long the active ``legs`` with
+best return of the last ``lookback`` days and short the worst ``legs``,
+equipoised and dollar-neutral."""
 
 from __future__ import annotations
 
@@ -19,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 COST_PER_LEG_SIDE = 0.0007  # 5 pb taker + 2 pb slippage
-RISK_FRACTION = 0.01  # 1 % del capital por operacion, declarado en H3
+RISK_FRACTION = 0.01  # 1% of operating capital, declared in H3
 
 
 @dataclass
@@ -80,13 +79,13 @@ def run_momentum(
     cost_per_leg_side: float = COST_PER_LEG_SIDE,
     funding_drag_daily: float = 0.0,
 ) -> MomentumResult:
-    """Ejecuta la regla congelada sobre el panel de cierres."""
+    """Run the frozen ruler on the closures panel."""
     closes = closes.sort_index().ffill()
     returns = closes.pct_change()
     dates = list(closes.index)
     result = MomentumResult()
 
-    # Lunes como ancla; para H=14 se toma uno de cada dos lunes. Asi el
+    # Monday as anchor; for H=14 it is taken every other Monday. So he
     # rebalanceo no cae en un dia arbitrario del calendario.
     monday_indices = [
         index
@@ -130,9 +129,9 @@ def run_momentum(
         portfolio.iloc[0] -= cost
         if funding_drag_daily:
             portfolio -= funding_drag_daily
-        # pandas dejara de ignorar las entradas vacias al concatenar: se
-        # descartan aqui para que el dtype del resultado no cambie al subir
-        # de version (FutureWarning en cada periodo hasta entonces).
+        # pandas will stop ignoring empty entries when concatenating:
+        # discarded here so that the dtype of the result does not change when uploading
+        # version (FutureWarning in each period until then).
         parts = [part for part in (result.daily, portfolio) if not part.empty]
         result.daily = pd.concat(parts)
 

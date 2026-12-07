@@ -32,18 +32,18 @@ from .indicators import atr, sma, stdev
 class FadeParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    period: int = Field(default=20, ge=5, le=300, description="Periodo de la media y la banda")
+    period: int = Field(default=20, ge=5, le=300, description="Mean and band period")
     sigma: float = Field(default=2.0, gt=0, le=6, description="Ancho de la banda en desviaciones")
     atr_period: int = Field(default=14, ge=2, le=200, description="Periodo del ATR")
-    stop_atr: float = Field(default=1.0, gt=0, le=10, description="Stop en múltiplos de ATR")
+    stop_atr: float = Field(default=1.0, gt=0, le=10, description="Stop on multiples of ATR")
     require_close_inside: bool = Field(
-        default=True, description="Exige que la vela cierre de vuelta dentro de la banda"
+        default=True, description="Requires the candle to close back within the band"
     )
 
 
 class FadeStrategy(BaseStrategy):
     id = "fade"
-    name = "Reversión a la media con bandas (sin validar)"
+    name = "Banded mean reversion (unvalidated)"
     version = "0.2.0"
     params_model = FadeParams
 
@@ -104,9 +104,9 @@ class FadeStrategy(BaseStrategy):
             above = above and inside_above
 
         side = "long" if below else "short" if above else None
-        # El objetivo es la media. Si el cierre ya la cruzó, el objetivo quedaría
-        # detrás de la entrada y la operación se cerraría sola en la primera vela:
-        # el motor la rechaza (invalid_target_side) y aquí se descarta antes.
+        # The goal is the average. If the closure has already crossed it, the objective would remain
+        # behind the entry and the trade would close itself on the first candle:
+        # the engine rejects it (invalid_target_side) and here it is discarded first.
         extreme = side
         if side == "long" and last.c >= middle:
             side = None
@@ -125,11 +125,11 @@ class FadeStrategy(BaseStrategy):
         phases.append(
             Phase(
                 key="trigger",
-                label="Reversión",
+                label="Reversion",
                 status="active" if side else "pending",
                 ts=last.t,
                 detail=(
-                    "extremo sin recorrido hasta la media"
+                    "extreme without path to the mean"
                     if extreme and side is None
                     else side or "sin extremo"
                 ),
@@ -198,7 +198,7 @@ class FadeStrategy(BaseStrategy):
             Zone(
                 id=f"risk-{_stamp(last.t)}",
                 kind="box",
-                label="Riesgo/objetivo",
+                label="Risk/objective",
                 from_ts=last.t,
                 price_low=min(stop_price, middle),
                 price_high=max(stop_price, middle),
@@ -213,7 +213,7 @@ class FadeStrategy(BaseStrategy):
                 price=last.c,
                 kind="entry",
                 side=side,
-                label=f"Reversión {side}",
+                label=f"Reversion{side}",
             )
         )
         return output

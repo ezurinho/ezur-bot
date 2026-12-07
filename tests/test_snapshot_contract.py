@@ -67,7 +67,7 @@ def test_stopped_engine_keeps_the_configured_strategy_label(settings):
     snapshot = SnapshotBuilder(settings).build(_state(), None)
     strategy = snapshot["data"]["strategy"]
     assert strategy["state"] == "idle"
-    assert strategy["state_label"] == "Motor detenido"
+    assert strategy["state_label"] == "Engine stopped"
 
 
 def test_running_engine_with_a_position_is_not_stopped(settings):
@@ -80,7 +80,7 @@ def test_running_engine_with_a_position_is_not_stopped(settings):
     strategy = snapshot["data"]["strategy"]
 
     assert strategy["state"] == "in_position"
-    assert strategy["state_label"] == "En posición"
+    assert strategy["state_label"] == "in position"
 
 
 def test_open_position_outranks_the_strategy_evaluation_label(settings):
@@ -97,8 +97,8 @@ def test_open_position_outranks_the_strategy_evaluation_label(settings):
     strategy = SnapshotBuilder(settings).build(state, output)["data"]["strategy"]
 
     assert strategy["state"] == "in_position"
-    assert strategy["state_label"] == "En posición"
-    # Las fases siguen siendo las de la estrategia; no se inventa una fase.
+    assert strategy["state_label"] == "in position"
+    # The phases remain those of the strategy; A phase is not invented.
     assert strategy["phases"][0]["key"] == "warmup"
 
 
@@ -210,7 +210,7 @@ def test_snapshot_has_no_strategy_specific_keys(settings):
         "id",
         "name",
         "version",
-        "timeframe",  # marco del motor, no del plugin
+        "timeframe",  # engine framework, not plugin
         "state",
         "state_label",
         "phases",
@@ -323,7 +323,7 @@ def test_risk_limits_use_the_same_wall_as_the_engine(settings):
     snapshot = SnapshotBuilder(settings).build(_state(), None)
     limits = snapshot["data"]["risk"]["limits"]
     expected = settings.risk.initial_capital * settings.risk.max_daily_loss_pct / 100
-    # risk.py rechaza sobre initial_capital; la UI no puede inventar otro muro.
+    # risk.py rejects on initial_capital; the UI cannot invent another wall.
     assert limits["daily_loss_limit"] == expected
     assert limits["initial_capital"] == settings.risk.initial_capital
     if settings.risk.soft_brakes:

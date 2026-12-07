@@ -1,11 +1,10 @@
-"""Paridad backtest ↔ motor vivo sobre las mismas velas.
+"""Backtest parity ↔ live engine on the same sails.
 
-Nautilus insiste en «identical strategy implementations between research and live
-deployment»; la única forma de afirmarlo es ejecutar los dos caminos con el mismo
-input y comparar los fills. Aquí el «vivo» es el motor en modo paper consumiendo
-el mismo CSV: si los resultados difieren, la diferencia está en el motor, no en
-el mercado.
-"""
+Nautilus insists on «identical strategy implementations between research and live
+deployment»; The only way to affirm it is to execute both paths with the same
+input and compare the fills. Here the "live" is the engine in paper mode consuming
+the same CSV - if the results differ, the difference is in the engine, not in
+the market."""
 
 from __future__ import annotations
 
@@ -129,7 +128,7 @@ def test_pnl_totals_match_to_the_cent(tmp_path: Path):
 
 
 def test_parity_holds_with_the_signal_price_fill_model(tmp_path: Path):
-    """El modelo de fill también tiene que ser el mismo en los dos caminos."""
+    """The fill model also has to be the same in both paths."""
     settings = _settings()
     settings.execution.fill_model = "signal_price"
     path = _dataset(tmp_path / "bars.csv", settings, ["PRIMARY", "CTX_A"], bars=180)
@@ -178,7 +177,7 @@ def test_the_fill_model_actually_reaches_the_backtest():
     if not dataset.exists():
         import pytest
 
-        pytest.skip("dataset real no disponible")
+        pytest.skip("real dataset not available")
 
     next_open = run_backtest(
         btc_settings("next_open"), dataset, resolve_strategy("reference", None)

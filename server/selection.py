@@ -9,14 +9,14 @@ the runner (and the backtest) can then consume.
 
 What it computes, and how:
 
-  PBO   Probability of Backtest Overfitting by CSCV (Bailey, Borwein,
+  PBO Probability of Backtest Overfitting by CSCV (Bailey, Borwein,
         Lopez de Prado & Zhu, 2015): split the daily return matrix into S
         contiguous blocks, take every combination of S/2 blocks as in-sample,
         pick the config with the best in-sample Sharpe, and record its
         out-of-sample rank. PBO is the share of splits where that config lands
         at or below the OOS median (logit <= 0).
 
-  DSR   Deflated Sharpe Ratio: the observed Sharpe is compared with the
+  DSR Deflated Sharpe Ratio: the observed Sharpe is compared with the
         expected maximum Sharpe of N independent trials, then mapped through
         the skew/kurtosis-adjusted normal CDF. Computed per search-space group.
 
@@ -24,7 +24,7 @@ What it computes, and how:
         best Sharpe of N trials to be distinguishable from noise,
         ~2*ln(N)/SR_best^2.
 
-  WFA   Walk-forward: K expanding windows. For each fold the config with the
+  WFA Walk-forward: K expanding windows. For each fold the config with the
         best in-sample profit factor is traded out-of-sample; the gate asks for
         at least 30 trades per fold.
 
@@ -35,8 +35,7 @@ Usage (as CLI):
 
 Usage (as library):
     from server.selection import run_selection_cycle
-    result = run_selection_cycle(cycle_id="CYCLE-2026-11", blocks=10, folds=5)
-"""
+    result = run_selection_cycle(cycle_id="CYCLE-2026-11", blocks=10, folds=5)"""
 
 from __future__ import annotations
 
@@ -95,8 +94,8 @@ def sharpe_daily(r: np.ndarray) -> float:
 
 def _sr_from_sums(s: np.ndarray, ss: np.ndarray, n: float) -> np.ndarray:
     """Daily Sharpe from running sums, vectorised over configs."""
-    # n puede ser 1 en una partición degenerada: el aviso de numpy no aporta
-    # nada y ensuciaría el log del ciclo.
+    # n can be 1 on a degenerate partition: numpy warning does not provide
+    # nothing and it would dirty the cycle log.
     with np.errstate(divide="ignore", invalid="ignore"):
         mean = s / n
         var = (ss - s * s / n) / (n - 1.0)
@@ -187,7 +186,7 @@ def deflated_sharpe(best_returns: np.ndarray, all_sr_daily: np.ndarray) -> dict:
     trials = float(all_sr_daily.size)
     gamma = 0.5772156649015329  # Euler-Mascheroni
     if var_sr <= 0 or trials < 2:
-        return {"dsr": None, "reason": "sin dispersión entre trials"}
+        return {"dsr": None, "reason": "without dispersion between trials"}
     sr0 = math.sqrt(var_sr) * ((1 - gamma) * norm_ppf(1 - 1 / trials)
                                + gamma * norm_ppf(1 - 1 / (trials * math.e)))
 
@@ -289,7 +288,7 @@ def walk_forward(trade_log: dict[str, pd.DataFrame], folds: int = 5,
     counts = [f["oos_trades"] for f in out if f["chosen"]]
     agg = pd.concat(oos_all, ignore_index=True) if oos_all else pd.DataFrame(columns=["r_net"])
 
-    # Serie OOS unida: cada día suma el r_net del config congelado en ese fold.
+    # Joined OOS series: each day add the r_net of the frozen config in that fold.
     daily_by_config = {}
     for name, table in trade_log.items():
         if table.empty:
@@ -392,7 +391,7 @@ def cpcv(daily: pd.DataFrame, blocks: int = 10, test_blocks: int = 2,
         chosen.append(cols[best])
 
     if not oos_sr:
-        return {"paths": 0, "reason": "sin combinaciones válidas"}
+        return {"paths": 0, "reason": "no valid combinations"}
 
     ranks = np.array(oos_rank)
     srs = np.array(oos_sr)
@@ -433,7 +432,7 @@ def probabilistic_sharpe(returns: np.ndarray, sr0_daily: float = 0.0) -> dict:
         "sharpe_annual": round(sr * math.sqrt(TRADING_DAYS), 4),
         "sr0_annual": round(sr0_daily * math.sqrt(TRADING_DAYS), 4),
         "observations": int(n),
-        "method": "PSR (Bailey & Lopez de Prado 2012), sin ajuste por multiplicidad",
+        "method": "PSR (Bailey & Lopez de Prado 2012), without adjustment for multiplicity",
     }
 
 
@@ -458,8 +457,8 @@ def load_universe_specs(
     for spec_path in paths:
         if spec_path.exists():
             spec = load_spec_file(spec_path)
-            # El motor resuelve la estrategia por id: sin registrar la spec, el
-            # backtest responde ERROR y el ciclo no mide nada.
+            # The engine resolves the strategy by id: without registering the spec, the
+            # backtest responds ERROR and the loop measures nothing.
             registry.register_spec(spec.id, spec_path)
             specs.append(spec)
         elif not all_specs:
@@ -475,8 +474,8 @@ def run_universe(specs: list[StrategySpec], df5: pd.DataFrame, quiet: bool = Fal
 
     for spec in specs:
         name = spec.label
-        # El motor determinista es el mismo que mide el terminal; antes se le
-        # pasaba el DataFrame a `run_backtest`, que espera una ruta y reventaba.
+        # The deterministic engine is the same one that measures the terminal; before
+        # passed the DataFrame to `run_backtest`, which waited for a route and burst.
         trade_df, _equity, metrics = run_backtest_for_spec(spec, df5, quiet=quiet)
         if trade_df.empty:
             if not quiet:
@@ -611,22 +610,21 @@ def run_backtest_for_spec(
 ) -> tuple[pd.DataFrame, list, dict]:
     """Run backtest for a single spec using the deterministic engine.
 
-    Con `base`, mandan los límites y costes del perfil; la spec solo aporta la
-    estrategia y sus parámetros. Sin `base` se usan los límites de investigación.
-    Con `cost_multiplier` se re-ejecuta el mismo backtest con comisión, fees,
-    medio spread y slippage multiplicados (el estrés de costes).
+    With `base`, they control the limits and costs of the profile; the spec only provides the
+    strategy and its parameters. Without `base` the research limits are used.
+    With `cost_multiplier` the same backtest is re-executed with commission, fees,
+    half spread and slippage multiplied (cost stress).
 
-    Returns (trades_df, equity_curve, metrics_dict) or (empty_df, [], {}) if no trades.
-    """
+    Returns (trades_df, equity_curve, metrics_dict) or (empty_df, [], {}) if no trades."""
     from .backtest import run_backtest
 
     tf = spec.timeframe_signal
     name = spec.label
 
     if base is not None:
-        # Los límites del perfil mandan: capital, riesgo por operación, topes de
-        # unidades, stop, operaciones/día, drawdown y costes reales. De la spec
-        # solo salen la estrategia y el símbolo que casa con el CSV.
+        # The limits of the profile rule: capital, risk per operation, limits of
+        # units, stops, operations/day, drawdown and real costs. of the spec
+        # Only the strategy and the symbol that matches the CSV appear.
         settings = base.model_copy(deep=True)
         settings.strategy.id = spec.id
         settings.strategy.timeframe = tf
@@ -641,7 +639,7 @@ def run_backtest_for_spec(
             None,
         )
         if primary is None:
-            raise ValueError("el perfil no declara el instrumento primario")
+            raise ValueError("the profile does not declare the primary instrument")
         item = primary.model_copy(deep=True)
         item.symbol = spec.instrument
         settings.instruments.items = [item]
@@ -670,7 +668,7 @@ def run_backtest_for_spec(
         if not trades:
             return pd.DataFrame(), [], {}
 
-        # Mismo agregado que el CLI: los consumidores leen `metrics["closed"]`.
+        # Same addition as the CLI: consumers read `metrics["closed"]`.
         from .stats import aggregate
         metrics = aggregate(
             trades, settings.risk.initial_capital, timezone_name="UTC"
@@ -709,7 +707,7 @@ def run_backtest_for_spec(
         if diagnostics is not None:
             diagnostics["error"] = str(e)
         if not quiet:
-            print(f"  {name:26s} ERROR: {e}")
+            print(f"  {name:26s}MISTAKE:{e}")
         return pd.DataFrame(), [], {}
     finally:
         # Clean up temp file
@@ -717,19 +715,19 @@ def run_backtest_for_spec(
         try:
             os.unlink(csv_path)
         except OSError:
-            # El temporal ya no está (o nunca llegó a escribirse): limpiar no
-            # puede tumbar el ciclo.
+            # The temporary is no longer there (or was never written): clean no
+            # can overturn the cycle.
             pass
 
 
 def _iso_day(value: str) -> datetime:
-    """Fecha ISO del CLI; sin zona se asume UTC, como el resto del motor."""
+    """CLI ISO date; without zone UTC is assumed, like the rest of the engine."""
     parsed = datetime.fromisoformat(value)
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
 
 def _bars_for_benchmark(df5: pd.DataFrame, timeframe: str) -> pd.DataFrame:
-    """Velas del marco de señal para el benchmark de entradas aleatorias."""
+    """Signal frame candles for the random inputs benchmark."""
     frame = df5.copy()
     stamps = (
         pd.to_datetime(frame["ts"], utc=True)
@@ -748,7 +746,7 @@ def _bars_for_benchmark(df5: pd.DataFrame, timeframe: str) -> pd.DataFrame:
 
 
 def _profile_spec(specs: list[StrategySpec], base: Settings | None) -> StrategySpec | None:
-    """Spec del ciclo que coincide con la configuración que opera el perfil."""
+    """Spec of the loop that matches the configuration that the profile operates on."""
     if base is None:
         return None
     params = base.strategy.params or {}
@@ -771,7 +769,7 @@ def _profile_spec(specs: list[StrategySpec], base: Settings | None) -> StrategyS
 def _window(
     df: pd.DataFrame, start: datetime | None, end: datetime | None
 ) -> pd.DataFrame:
-    """Recorta el dataset congelado a [start, end); sin fechas, no toca nada."""
+    """Trim the frozen dataset to [start, end); Without dates, nothing matters."""
     if start is None and end is None:
         return df
     stamps = pd.to_datetime(df["ts"], utc=True)
@@ -891,15 +889,14 @@ def run_selection_cycle(
 ) -> dict:
     """Run the full selection cycle and return the payload.
 
-    Con `base_settings`, cada backtest usa los límites y costes de ese perfil en
-    vez de los de investigación: el ciclo mide el bot que va a operar.
-    Con `stress_multiplier > 1`, cada configuración se re-ejecuta con los costes
-    multiplicados y el resultado queda en `payload["stress"]`.
-    Con `dataset_path`, el ciclo usa ese pickle de 5m en lugar del congelado; la
-    ruta y su hash quedan en el artefacto y en el trial ledger.
-    Con `random_iterations`, el bloque `random_entries` compara al candidato con
-    entradas aleatorias que conservan stop, objetivo, tamaño y filtros de entrada.
-    """
+    With `base_settings`, each backtest uses the limits and costs of that profile in
+    instead of research ones: the cycle measures the bot that is going to operate.
+    With `stress_multiplier > 1`, each configuration is re-executed with the costs
+    multiplied and the result is `payload["stress"]`.
+    With `dataset_path`, the cycle uses that 5m pickle instead of the frozen one; the
+    The route and its hash remain in the artifact and in the trial ledger.
+    With `random_iterations`, the `random_entries` block compares the candidate with
+    Random entries retaining stop, target, size and entry filters."""
     root = Path(ROOT)
     if spec_dir is None:
         spec_dir = root / "data" / "specs"
@@ -916,7 +913,7 @@ def run_selection_cycle(
         )
     df5 = _window(df5, start, end)
     if df5.empty:
-        raise ValueError(f"la ventana pedida no deja velas en {dataset_path}")
+        raise ValueError(f"the requested window does not leave candles in{dataset_path}")
 
     specs = load_universe_specs(spec_dir, all_specs=all_specs)
     if not specs:
@@ -1065,10 +1062,10 @@ def run_selection_cycle(
             dsr={"dsr": None},
             dsr_config=None,
         )
-        raise SystemExit("universo insuficiente: se necesitan al menos 3 configuraciones con trades")
+        raise SystemExit("insufficient universe: at least 3 setups with trades needed")
 
     if not quiet:
-        print(f"matriz diaria {matrix.shape[0]} días × {matrix.shape[1]} configuraciones")
+        print(f"matriz diaria {matrix.shape[0]}days ×{matrix.shape[1]} configuraciones")
 
     pbo = cscv_pbo(matrix, blocks=blocks)
     sr_daily = {c: sharpe_daily(matrix[c].to_numpy()) for c in matrix.columns}
@@ -1105,8 +1102,8 @@ def run_selection_cycle(
     cp = cpcv(matrix, blocks=blocks, test_blocks=test_blocks, purge=purge)
     psr = probabilistic_sharpe(matrix[best].to_numpy())
 
-    # El benchmark sigue al candidato del perfil si el ciclo se lanzó con sus
-    # límites; sin perfil, sigue al ganador del universo por Sharpe.
+    # The benchmark follows the profile candidate if the cycle was launched with their
+    # boundaries; no profile, follow the universe winner by Sharpe.
     random_spec = _profile_spec(specs, base_settings) or next(
         (spec for spec in specs if spec.label == best), None
     )
@@ -1115,7 +1112,7 @@ def run_selection_cycle(
     if random_spec is None or random_label not in trade_log:
         random_block = {
             "available": False,
-            "reason": "no hay una configuración con operaciones detalladas para el benchmark",
+            "reason": "there is no configuration with detailed operations for the benchmark",
         }
     else:
         from .random_entries import random_entry_benchmark
@@ -1134,7 +1131,7 @@ def run_selection_cycle(
         if missing:
             random_block = {
                 "available": False,
-                "reason": "faltan columnas de operación: " + ", ".join(sorted(missing)),
+                "reason": "missing operation columns:" + ", ".join(sorted(missing)),
             }
         else:
             benchmark_risk = (
@@ -1202,10 +1199,10 @@ def run_selection_cycle(
                     half_spread_bps=benchmark_exec.half_spread_bps,
                     commission_per_unit_side=benchmark_exec.commission_per_unit_side,
                 )
-            except Exception as error:  # un benchmark opcional no puede tumbar el ciclo
+            except Exception as error:  # an optional benchmark cannot break the cycle
                 random_block = {
                     "available": False,
-                    "reason": f"el benchmark falló: {error}",
+                    "reason": f"the benchmark failed:{error}",
                 }
     random_block["scope"] = "perfil" if base_settings is not None else "seleccion"
 
@@ -1316,32 +1313,32 @@ def run_selection_cycle(
             },
         },
         "caveats": [
-            "La procedencia (estrategia, dataset y candidato) forma parte del artefacto: "
-            "la puerta rechaza un ciclo que no mida la misma estrategia y la misma fuente "
-            "que la evidencia del perfil.",
-            "PBO y DSR son propiedades de este universo, no de una configuración suelta.",
-            "El DSR de la puerta se calcula dentro del grupo de variantes de cada "
-            "hipótesis (el espacio de búsqueda real); el valor agrupado se incluye "
-            "solo como contexto y suele ser más severo porque suma familias con "
+            "The provenance (strategy, dataset and candidate) is part of the artifact:"
+            "the gate rejects a cycle that does not measure the same strategy and the same source"
+            "than profile evidence.",
+            "PBO and DSR are properties of this universe, not of a loose configuration.",
+            "The DSR of the door is calculated within the variant group of each"
+            "hypothesis (the actual search space); the grouped value is included"
+            "only as context and is usually more severe because it includes families with"
             "signo opuesto.",
-            "El universo son vecindades paramétricas de las specs de referencia: si el "
-            "investigador probó otras variantes fuera de esta lista, el PBO real es peor.",
-            "WFA elige de nuevo en cada fold, así que mide el procedimiento de selección, "
-            "no la config ganadora del ciclo.",
-            "El PSR se reporta contra cero y sin deflactar: mide si hay habilidad, no si "
-            "sobrevive a la multiplicidad. Por construcción es mayor que el DSR; no "
+            "The universe is parametric neighborhoods of the reference specs: if the"
+            "researcher tested other variants outside of this list, the real PBO is worse.",
+            "WFA chooses again on each fold, so measure the selection procedure,"
+            "not the cycle winning config.",
+            "The PSR is reported against zero and without deflation: it measures whether there is ability, not whether"
+            "survives multiplicity. By construction it is greater than the DSR; No"
             "sustituye a la puerta.",
-            "La puerta de meseta (±20%) es un heurístico, no un test calibrado: la "
-            "literatura reciente encuentra que la geometría de la meseta es un diagnóstico "
-            "débil frente al PSR (Plateaus, Peaks and the PBO, 2025).",
-            "El estrés de costes re-ejecuta cada configuración con comisión, fees, "
-            "medio spread y slippage multiplicados; no se estima desde el PnL base.",
-            "El trial ledger guarda cada spec, dataset, semilla y descarte; su "
-            "reconstrucción vuelve a calcular PBO y DSR desde las series diarias y "
-            "debe coincidir con las cifras de este artefacto. No cambia ninguna puerta.",
-            "La prueba de entradas aleatorias conserva stop, objetivo, unidades, número "
-            "de operaciones y filtros de entrada; no simula los frenos de cuenta, que "
-            "dependen de la secuencia. Es un contraste descriptivo, no una puerta.",
+            "The plateau gate (±20%) is a heuristic, not a calibrated test: the"
+            "Recent literature finds that plateau geometry is diagnostic"
+            "weak against PSR (Plateaus, Peaks and the PBO, 2025).",
+            "Cost stress re-runs each configuration with commission, fees,"
+            "half spread and slippage multiplied; It is not estimated from the base PnL.",
+            "The trial ledger saves each spec, dataset, seed and discard; his"
+            "reconstruction recalculates PBO and DSR from the daily series and"
+            "must match the figures on this artifact. It doesn't change any doors.",
+            "Random Entry Test preserves stop, target, units, number"
+            "of operations and input filters; does not simulate account brakes, which"
+            "They depend on the sequence. It is a descriptive contrast, not a door.",
         ],
     }
 
@@ -1355,7 +1352,7 @@ def main() -> None:
         "--ledger",
         type=Path,
         default=None,
-        help="ruta del trial ledger; por defecto data/validation/<cycle>.trials.jsonl",
+        help="trial ledger route; by default data/validation/<cycle>.trials.jsonl",
     )
     ap.add_argument(
         "--dataset",
@@ -1372,18 +1369,18 @@ def main() -> None:
         "--config",
         type=Path,
         default=Path("profiles/okx/config.json"),
-        help="perfil cuyos límites y costes usa el ciclo",
+        help="profile whose limits and costs use the cycle",
     )
     ap.add_argument(
         "--all-specs",
         action="store_true",
-        help="carga todos los .json del directorio, no solo el universo por defecto",
+        help="loads all .json from the directory, not just the default universe",
     )
     ap.add_argument(
         "--stress-multiplier",
         type=float,
         default=2.0,
-        help="multiplicador de costes del estrés; 1 lo apaga",
+        help="stress cost multiplier; 1 turns it off",
     )
     ap.add_argument(
         "--random-iterations",
@@ -1395,13 +1392,13 @@ def main() -> None:
         "--from",
         dest="date_from",
         default=None,
-        help="primer día ISO (AAAA-MM-DD), incluido; sin esto, desde el inicio",
+        help="first ISO day (YYYY-MM-DD), included; without this, from the beginning",
     )
     ap.add_argument(
         "--to",
         dest="date_to",
         default=None,
-        help="día ISO (AAAA-MM-DD) de corte, excluido; sin esto, hasta el final",
+        help="ISO day (YYYY-MM-DD) cut-off, excluded; without this, until the end",
     )
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args()
@@ -1414,9 +1411,9 @@ def main() -> None:
         if Path(args.config).is_file():
             base_settings = load_settings(args.config)
             if not args.quiet:
-                print(f"límites del perfil: {args.config}")
+                print(f"profile limits:{args.config}")
         elif not args.quiet:
-            print(f"Aviso: no encuentro {args.config}; uso los límites de investigación")
+            print(f"Notice: I can't find{args.config}; use research limits")
 
     payload = run_selection_cycle(
         cycle_id=args.cycle,
@@ -1459,7 +1456,7 @@ def main() -> None:
                 f"(p={random.get('p_value')}, n={random.get('trades')})"
             )
         else:
-            print(f"entradas aleatorias: no disponibles ({random.get('reason', 'sin datos')})")
+            print(f"random entries: not available ({random.get('reason', 'no data')})")
 
 
 if __name__ == "__main__":

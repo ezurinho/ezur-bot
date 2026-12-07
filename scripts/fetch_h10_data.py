@@ -1,24 +1,23 @@
-"""Descarga y congela el panel de H10 (carry cross-sectional en el tramo largo).
+"""Unload and freeze the H10 panel (cross-sectional carry in the long section).
 
-Universo: perpetuos USD-M con liquidación en USDT, fuera de los 20 mayores de H5,
-con datos entre 2023-01 y 2026-10. Incluye los deslistados: el símbolo entra en
-su primer mes con datos y sale en el último, sin usar el exchangeInfo de hoy.
+Universe: USD-M perpetuals with USDT settlement, outside the top 20 of H5,
+with data between 2023-01 and 2026-10. Includes those not listed: the symbol enters
+its first month with data and leaves in the last, without using today's exchangeInfo.
 
-Fuentes públicas y gratuitas de Binance Vision, cada ZIP verificado contra su
-``.CHECKSUM`` mensual:
+Binance Vision public and free sources, each ZIP verified against its
+``.CHECKSUM`` monthly:
 
 - ``futures/um/monthly/fundingRate/<SYM>``
 - ``futures/um/monthly/klines/<SYM>/1d``
 
-Salidas en ``data/h10/``: ``funding_daily.csv``, ``perp_daily.csv`` y
-``freeze.json`` con SHA-256, conteo de filas y cobertura por símbolo. El panel se
-escribe antes de cualquier cribado o medida y no se recalcula después de ver un
-resultado.
+Outputs in ``data/h10/``: ``funding_daily.csv``, ``perp_daily.csv`` and
+``freeze.json`` with SHA-256, row count and coverage per symbol. The panel is
+written before any screening or measurement and is not recalculated after viewing a
+result.
 
-Uso:
+Usage:
     python scripts/fetch_h10_data.py --workers 12
-    python scripts/fetch_h10_data.py --symbols BTCUSDT,ICXUSDT   # prueba
-"""
+    python scripts/fetch_h10_data.py --symbols BTCUSDT,ICXUSDT # test"""
 
 from __future__ import annotations
 
@@ -80,7 +79,7 @@ def months(start: str = START, end: str = END) -> list[str]:
 
 
 def list_symbols() -> list[str]:
-    """Símbolos con fundingRate mensual en Vision."""
+    """Symbols with monthly fundingRate in Vision."""
     found: list[str] = []
     marker = ""
     prefix = "data/futures/um/monthly/fundingRate/"
@@ -108,7 +107,7 @@ def _kline_url(symbol: str, month: str) -> str:
 
 
 def fetch_one(kind: str, symbol: str, month: str) -> tuple[str, str, str | None]:
-    """Descarga (o reutiliza) y verifica un ZIP. Devuelve (estado, ruta, error)."""
+    """Download (or reuse) and verify a ZIP. Returns (status, path, error)."""
     target = CACHE / kind / f"{symbol}-{month}.zip"
     missing = CACHE / kind / f"{symbol}-{month}.missing"
     if target.is_file() and target.stat().st_size > 0:
@@ -132,7 +131,7 @@ def fetch_one(kind: str, symbol: str, month: str) -> tuple[str, str, str | None]
             return "missing", "", None
         return "error", "", f"{symbol} {month}: HTTP {error.code}"
     except UnicodeEncodeError:
-        # Un símbolo fuera de ASCII no tiene URL válida: no existe como perpetuo.
+        # A non-ASCII symbol has no valid URL: it does not exist as a perpetual.
         missing.parent.mkdir(parents=True, exist_ok=True)
         missing.write_bytes(b"")
         return "missing", "", None
@@ -192,7 +191,7 @@ def build(symbols: list[str], workers: int) -> dict:
     month_list = months()
     jobs = [(kind, symbol, month) for symbol in symbols for month in month_list
             for kind in ("funding", "klines")]
-    print(f"{len(symbols)} símbolos × {len(month_list)} meses × 2 series = {len(jobs)} ficheros",
+    print(f"{len(symbols)}symbols ×{len(month_list)} meses × 2 series = {len(jobs)} ficheros",
           flush=True)
 
     stats = {"downloaded": 0, "cached": 0, "missing": 0, "badsum": 0, "error": 0}
@@ -234,7 +233,7 @@ def build(symbols: list[str], workers: int) -> dict:
     funding = pd.DataFrame(funding_rows)
     perp = pd.DataFrame(perp_rows)
     if funding.empty or perp.empty:
-        raise RuntimeError("el panel quedó vacío")
+        raise RuntimeError("the panel was empty")
 
     funding["dt"] = pd.to_datetime(funding["dt"], utc=True).dt.floor("D")
     perp["dt"] = pd.to_datetime(perp["dt"], utc=True).dt.floor("D")
@@ -270,7 +269,7 @@ def build(symbols: list[str], workers: int) -> dict:
 
     freeze = {
         "source": "data.binance.vision futures/um monthly fundingRate + klines 1d",
-        "universe": "perpetuos USD-M en USDT fuera de los 20 mayores de H5, con deslistados",
+        "universe": "USD-M perpetuals in USDT outside the top 20 of H5, with delistings",
         "excluded_majors": sorted(MAJORS),
         "period": {"start": f"{START}-01", "end": f"{END}-31", "end_exclusive": False},
         "symbols": len(coverage),
@@ -293,9 +292,9 @@ def build(symbols: list[str], workers: int) -> dict:
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(description="Panel de H10 con deslistados")
+    parser = argparse.ArgumentParser(description="H10 panel with listings")
     parser.add_argument("--workers", type=int, default=12)
-    parser.add_argument("--symbols", default="", help="lista separada por comas (prueba)")
+    parser.add_argument("--symbols", default="", help="comma separated list (test)")
     args = parser.parse_args()
 
     if args.symbols:
@@ -309,9 +308,9 @@ def main() -> int:
         ascii_only = [s for s in symbols if s.isascii() and s.isalnum()]
         dropped = len(symbols) - len(ascii_only)
         if dropped:
-            print(f"  {dropped} símbolos fuera de [A-Z0-9] descartados", flush=True)
+            print(f"  {dropped}symbols outside [A-Z0-9] discarded", flush=True)
         symbols = ascii_only
-        print(f"{len(everything)} símbolos en Vision; {len(symbols)} en el universo H10", flush=True)
+        print(f"{len(everything)}symbols in Vision;{len(symbols)} en el universo H10", flush=True)
 
     build(symbols, args.workers)
     return 0

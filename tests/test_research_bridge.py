@@ -1,4 +1,4 @@
-"""El puente al motor: descubre, ejecuta, deduplica y para cuando toca."""
+"""The bridge to the engine: discover, execute, deduplicate and stop when it's time."""
 from __future__ import annotations
 
 import json
@@ -59,7 +59,7 @@ def test_research_home_encuentra_el_runner(tmp_path, monkeypatch):
 
 def test_research_home_falla_con_mensaje_util(tmp_path, monkeypatch):
     monkeypatch.delenv("EZUR_RESEARCH_HOME", raising=False)
-    monkeypatch.setattr(research, "DEFAULT_HOME", tmp_path / "sin-motor")
+    monkeypatch.setattr(research, "DEFAULT_HOME", tmp_path / "without-motor")
     with pytest.raises(research.ResearchUnavailable):
         research.research_home(tmp_path / "no-existe")
 
@@ -112,7 +112,7 @@ def test_las_semillas_nuevas_cumplen_el_esquema():
         assert research.LABEL_PATTERN.fullmatch(doc["label"])
         assert doc["validation"]["trials_declared"] == 1
         assert doc["params"] == blueprints[[b["id"] for b in blueprints].index(doc["id"])]["params"]
-    # Sin cifras de rendimiento inventadas para una familia que nunca se midió.
+    # No made up performance numbers for a family that was never measured.
     assert all("expected" not in doc for doc in docs)
 
 
@@ -120,11 +120,11 @@ def test_orb_solo_se_siembra_en_el_marco_que_el_motor_cierra():
     orb = [b for b in research.seed_blueprints() if b["rule"] == "orb_session"]
 
     assert orb
-    # `_orb` cierra la sesión a 96 barras fijas: en 1h serían cuatro días. Y el
-    # marco tiene que ser 5m porque pandas 3 rechaza los alias "15m"/"30m" que
-    # el esquema del motor sí admite; el resample reventaría antes de medir.
+    # `_orb` closes the session at 96 fixed bars: in 1 hour it would be four days. and the
+    # frame has to be 5m because pandas 3 rejects the "15m"/"30m" aliases that
+    # the engine diagram does support; the resample would burst before measuring.
     assert all(b["timeframe_signal"] == "5m" for b in orb)
-    assert all(b["params"]["range_bars"] == 12 for b in orb)  # una hora de 5m
+    assert all(b["params"]["range_bars"] == 12 for b in orb)  # one hour of 5m
 
 
 def test_las_sesiones_de_una_semilla_viajan_como_dato():
@@ -160,7 +160,7 @@ def test_las_variantes_no_repiten_la_semilla():
     assert all(research.LABEL_PATTERN.fullmatch(variant["label"]) for variant in out)
     assert all(variant["parent_version"] == "1.4.0" for variant in out)
     assert all(set(variant["params"]) == set(spec["params"]) for variant in out)
-    # El esquema del motor prohíbe campos extra: solo estos pueden aparecer.
+    # The engine schematic prohibits extra fields: only these can appear.
     assert all(
         set(variant) - set(spec) <= {"params", "id", "label", "parent_version"}
         for variant in out
@@ -238,7 +238,7 @@ def test_el_informe_sin_ledger_no_falla(tmp_path, capsys, monkeypatch):
     code = research.main(["--home", str(home), "--report", "--ledger", str(tmp_path / "nada.jsonl")])
 
     assert code == 0
-    assert "ledger vacío" in capsys.readouterr().out
+    assert "empty ledger" in capsys.readouterr().out
 
 
 def test_run_spec_lee_el_veredicto(tmp_path):
@@ -266,7 +266,7 @@ def test_run_spec_no_acepta_un_artefacto_viejo(tmp_path):
 
 
 def test_run_spec_pasa_una_ruta_absoluta(tmp_path, monkeypatch):
-    """El runner corre en su árbol: el relativo del bot no le sirve."""
+    """The runner runs in his tree: the bot's relative does not work for him."""
     body = (
         "import pathlib, sys\n"
         "spec = pathlib.Path(sys.argv[sys.argv.index('--spec') + 1])\n"
@@ -304,7 +304,7 @@ def test_run_spec_pasa_el_ciclo_de_validacion_explicito(tmp_path, monkeypatch):
 
 def test_run_cycle_escribe_el_artefacto_y_lee_sus_numeros(tmp_path, monkeypatch):
     home = _fake_home(tmp_path)
-    monkeypatch.chdir(tmp_path)  # los ciclos se guardan en el bot, no en el motor
+    monkeypatch.chdir(tmp_path)  # cycles are saved in the bot, not in the engine
     script = home / "runner" / "selection_cycle.py"
     script.write_text(
         "import json, pathlib, sys\n"
@@ -382,7 +382,7 @@ def test_el_bucle_para_tras_tres_fallos(tmp_path, monkeypatch):
     assert len(ledger.read_text(encoding="utf-8").strip().splitlines()) == 3
 
 
-# ---- el veredicto es un dato del artefacto, no una línea de log -------------
+# ---- the verdict is artifact data, not a log line -------------
 
 
 def _spec_with_version(tmp_path: Path, version: str = "1.0.0") -> Path:

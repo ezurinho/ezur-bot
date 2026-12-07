@@ -89,8 +89,8 @@ def test_backtest_run_records_an_experiment(app_client):
     assert payload["trades"] > 0
     assert payload["verdict"] == "RECHAZADA"
     assert len(payload["dataset_id"]) == 64
-    # Con cero operaciones hace falta saber si la regla no disparó o si el
-    # riesgo las descartó: el diagnóstico viaja con la corrida.
+    # With zero operations it is necessary to know if the rule did not fire or if the
+    # risk ruled them out: the diagnosis travels with the bullfight.
     assert isinstance(payload["diagnostics"]["rejections"], dict)
 
     ledger = client.get("/api/experiments").json()
@@ -204,7 +204,7 @@ def test_backtest_run_rejects_an_empty_window(app_client):
         },
     )
     assert response.status_code == 422
-    assert response.json()["detail"] == "start debe ser anterior a end"
+    assert response.json()["detail"] == "start must be before end"
 
 
 def test_backtest_uses_the_saved_profile_not_the_reduced_effective_copy(app_client):

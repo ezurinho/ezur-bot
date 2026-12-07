@@ -1,15 +1,14 @@
-"""Sensibilidad de coste de las familias archivadas con el coste medido.
+"""Cost sensitivity of archived families with the measured cost.
 
-Aplica el *fallback* declarado en `docs/PRE-REGISTRO-COSTE.md` §6 —medianas
-empíricas por cubeta y tamaño, con interpolación log-log entre tamaños medidos—
-porque el ajuste `a + b·sqrt(S/ADV)` no pasó sus puertas (G2 y G5).
+Apply the *fallback* declared in `docs/PRE-REGISTRO-COSTE.md` §6 —medians
+empirical tests by bucket and size, with log-log interpolation between measured sizes—
+because the `a + b·sqrt(S/ADV)` fit did not pass its gates (G2 and G5).
 
-No re-ejecuta ningún simulador: re-expresa el coste de cada familia, que es lineal
-en el nocional, sobre los componentes ya publicados en sus archivos.
+It does not re-execute any simulator: it re-expresses the cost of each family, which is linear
+in the notional, on the components already published in their files.
 
-Uso:
-    python scripts/cost_sensitivity.py
-"""
+Usage:
+    python scripts/cost_sensitivity.py"""
 
 from __future__ import annotations
 
@@ -23,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MODEL = ROOT / "data" / "cost" / "model.json"
 R_USD = 250.0
 
-# Componentes publicados en cada archivo; el coste declarado va en pb por lado.
+# Components published in each file; The declared cost is in bp per side.
 FAMILIES = [
     {"name": "H5 candidata (Q20-Z90-W)", "file": "ARCHIVO-H5", "price": 6672.63,
      "funding": 856.80, "costs": 1500.00, "ops": 800, "notional": 3125.0,
@@ -37,17 +36,17 @@ FAMILIES = [
     {"name": "H9 basis spot-perp", "file": "ARCHIVO-H9", "price": 18.39,
      "funding": 122.37, "costs": 192.50, "ops": 44, "notional": 3125.0,
      "declared_bp": 10.0, "buckets": ["C4 20-100M", "C5 >100M"]},
-    {"name": "H10 quintil (k=9)", "file": "MEDICION-H5-PANEL-H10", "price": 9563.23,
+    {"name": "H10 quintil (k=9)", "file": "MEASUREMENT-H5-PANEL-H10", "price": 9563.23,
      "funding": 7533.23, "costs": 1502.03, "ops": 9404, "notional": 1389.0,
      "declared_bp": 10.0, "buckets": ["C3 5-20M"]},
-    {"name": "H10 k=4 (extremo)", "file": "MEDICION-H5-PANEL-H10", "price": 7165.68,
+    {"name": "H10 k=4 (extremo)", "file": "MEASUREMENT-H5-PANEL-H10", "price": 7165.68,
      "funding": 33894.44, "costs": 2190.00, "ops": 1168, "notional": 3125.0,
      "declared_bp": 10.0, "buckets": ["C3 5-20M", "C4 20-100M"]},
 ]
 
 
 def cost_at(bucket: dict, size: float) -> float:
-    """Interpolación log-log sobre las medianas medidas (None si falta el tamaño)."""
+    """Log-log interpolation over median measurements (None if size is missing)."""
     points = []
     for key, value in bucket.items():
         if not key.startswith("coste_"):
@@ -67,7 +66,7 @@ def main() -> int:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     model = json.loads(MODEL.read_text(encoding="utf-8"))
     if not all(model["puertas"].values()):
-        print("modelo NO usable (fallan puertas): se aplica el fallback declarado\n")
+        print("NOT usable model (doors fail): the declared fallback \n is applied")
 
     out = []
     for family in FAMILIES:

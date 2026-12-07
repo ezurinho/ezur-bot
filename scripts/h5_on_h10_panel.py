@@ -1,34 +1,33 @@
-"""H5 re-hecho sobre el panel congelado de H10, con sus reglas intactas.
+"""H5 re-made on the frozen panel of H10, with its rules intact.
 
-SUPERADO. Este motor cierra y reabre la posición cada semana, mientras H5 la
-mantiene abierta mientras siga en la cartera. Validado contra
-`server/funding_xs.py`, esa diferencia parte la esperanza por dos (0,0155 R frente
-a 0,0301 R en los majors de H5), así que **sus cifras no se usan**. El motor
-validado y los números vigentes están en `scripts/validate_h5_engine.py` y
-`docs/MEDICION-H5-PANEL-H10.md`. Se conserva por trazabilidad.
+OVERCOMED. This engine closes and reopens the position every week, while H5
+Keeps it open as long as it is in the wallet. Validated against
+`server/funding_xs.py`, that difference splits hope by two (0.0155 R versus
+to 0.0301 R in H5 majors), so **their figures are not used**. The engine
+validated and the current numbers are in `scripts/validate_h5_engine.py` and
+`docs/MEDICION-H5-PANEL-H10.md`. It is kept for traceability.
 
-H5 pre-registró sus reglas sobre 20 perpetuos elegidos por liquidez de 2026, un
-sesgo de supervivencia que su archivo declara. El panel de H10 corrige justo eso
-(887 símbolos, deslistados dentro, liquidez punto en tiempo), así que este script
-aplica las reglas de H5 tal como están escritas —señal z90 de 7 días, quintil,
-dollar-neutral, 25.000 USD de bruto, 6 pb por posición y lado, rebalanceo
-semanal— cambiando sólo el universo por el del panel.
+H5 pre-registered its rules on 20 liquidity-elected perpetuals from 2026, a
+survival bias that your file declares. The H10 panel corrects just that
+(887 symbols, listed within, point-in-time liquidity), so this script
+applies the H5 rules as written—7-day z90 signal, quintile,
+dollar-neutral, $25,000 gross, 6 bps per position per side, rebalancing
+weekly—changing only the universe for that of the panel.
 
-Dos geometrías, porque H5 no las separa y aquí importan:
+Two geometries, because H5 does not separate them and they matter here:
 
-- `quintil`: `k = round(n/5)` por lado, la fórmula del pre-registro. Con ~180
-  elegibles son ~36 posiciones por lado de ~347 USD.
-- `k4`: 4 por lado, que es lo que daba la fórmula con los 20 majors de H5 y la
-  única geometría comparable con su resultado publicado.
+- `quintil`: `k = round(n/5)` per side, the pre-registration formula. With ~180
+  Eligible positions are ~36 positions per side of ~347 USD.
+- `k4`: 4 per side, which is what the formula gave with the 20 majors of H5 and the
+  only geometry comparable to its published result.
 
-Las puertas de H5 están en R y en dólares, no en pb, así que se aplican sin
-tocar. La ventana es la de validación de H5 (2025-01-01/2026-10-31, recortada al
-panel): es una ventana ya gastada, así que un resultado positivo no confirmaría
-nada; sólo el fallo es informativo.
+H5 gates are in R and dollars, not pb, so they apply without
+touch. The window is the validation window for H5 (2025-01-01/2026-10-31, cropped to
+panel): it is an already worn window, so a positive result would not confirm
+nothing; only the ruling is informative.
 
-Uso:
-    python scripts/h5_on_h10_panel.py
-"""
+Usage:
+    python scripts/h5_on_h10_panel.py"""
 
 from __future__ import annotations
 
@@ -129,7 +128,7 @@ def run(rate: pd.DataFrame, close: pd.DataFrame, quote: pd.DataFrame,
 
     frame = pd.DataFrame(episodes)
     if frame.empty:
-        raise SystemExit("sin episodios: revisa la ventana y la elegibilidad")
+        raise SystemExit("no episodes: check window and eligibility")
 
     operations = 2 * len(frame)
     net = float(frame["net"].sum())
@@ -175,13 +174,13 @@ def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     rate, close, quote = load_panels()
-    print(f"panel: {close.shape[1]} símbolos, {len(close)} días "
+    print(f"panel:{close.shape[1]}symbols,{len(close)}days"
           f"({close.index.min().date()} / {close.index.max().date()})")
     results = {}
     configs = (
         ("quintil sin filtro de liquidez", None, 0.0),
-        ("quintil con el filtro del panel (5 M USD)", None, 5_000_000.0),
-        ("k=4 sobre el panel filtrado", 4, 5_000_000.0),
+        ("quintile with panel filter (5 M USD)", None, 5_000_000.0),
+        ("k=4 on the filtered panel", 4, 5_000_000.0),
     )
     for label, per_side, min_adv in configs:
         results[label] = run(rate, close, quote, per_side, min_adv)

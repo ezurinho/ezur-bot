@@ -1,18 +1,17 @@
-"""Simulador de ejecución sobre velas de 1 minuto.
+"""Execution simulator on 1 minute candles.
 
-Las medianas de coste por cubeta son un supuesto; esto lo mide sobre el libro que
-no tenemos (sólo velas) con una regla explícita: ejecutar como máximo el 10 % del
-volumen de cada minuto, pagando el precio típico del minuto, hasta completar el
-nocional. El resultado es el deslizamiento medio contra el precio de llegada.
+The median cost per bucket is an assumption; This is measured on the book that
+we do not have (only candles) with an explicit rule: execute at most 10% of the
+volume of each minute, paying the typical price per minute, until completing the
+notional. The result is the average slippage against the arrival price.
 
-Con velas no se modela la selección adversa ni el impacto permanente; es una cota
-inferior del coste, no una medida completa. Sirve para comprobar que un coste
-declarado (p. ej. 1,33 pb en la cubeta líquida) es alcanzable con el tamaño real.
+Adverse selection and permanent impact are not modeled with candles; it is a dimension
+lower cost, not a complete measure. It serves to verify that a cost
+declared (e.g. 1.33 bp in the liquid bucket) is achievable with the actual size.
 
-Uso:
+Usage:
     python scripts/fill_simulator.py --size-usd 3125 --side buy
-    python scripts/fill_simulator.py --csv data/BTC_1m.csv --size-usd 25000 --participation 0.05
-"""
+    python scripts/fill_simulator.py --csv data/BTC_1m.csv --size-usd 25000 --participation 0.05"""
 
 from __future__ import annotations
 
@@ -30,7 +29,7 @@ def simulate(frame: pd.DataFrame, size_usd: float, side: str,
              participation: float = 0.10) -> dict:
     frame = frame.sort_values("ts").reset_index(drop=True)
     arrival = float((frame.loc[0, "o"] + frame.loc[0, "c"]) / 2.0)
-    remaining = size_usd / arrival  # en unidades del activo
+    remaining = size_usd / arrival  # in units of the asset
     notional = 0.0
     quantity = 0.0
     bars = 0
@@ -47,7 +46,7 @@ def simulate(frame: pd.DataFrame, size_usd: float, side: str,
         if remaining <= 1e-12:
             break
     if quantity <= 0:
-        raise SystemExit("no se ejecutó nada: sin volumen en la serie")
+        raise SystemExit("nothing was executed: no volume in the series")
     average = notional / quantity
     slip_bp = (average - arrival) / arrival * 1e4
     if side == "sell":
@@ -67,7 +66,7 @@ def simulate(frame: pd.DataFrame, size_usd: float, side: str,
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(description="Simulador de ejecución con 1m")
+    parser = argparse.ArgumentParser(description="Running simulator with 1m")
     parser.add_argument("--csv", default=str(ROOT / "data" / "BTC_1m.csv"))
     parser.add_argument("--size-usd", type=float, default=3125.0)
     parser.add_argument("--side", choices=("buy", "sell"), default="buy")
@@ -77,7 +76,7 @@ def main() -> int:
 
     path = Path(args.csv)
     if not path.is_file():
-        raise SystemExit(f"falta {path}: el simulador necesita velas de 1 minuto")
+        raise SystemExit(f"falta {path}: the simulator needs 1 minute candles")
     frame = pd.read_csv(path, parse_dates=["ts"])
     result = simulate(frame, args.size_usd, args.side, args.participation)
     result.update({"csv": path.name, "lado": args.side,

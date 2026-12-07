@@ -18,7 +18,7 @@ class NullParams(BaseModel):
 
 class NullStrategy(BaseStrategy):
     id = "null"
-    name = "Estrategia pendiente"
+    name = "Pending strategy"
     version = "0.0.0"
     params_model = NullParams
 
@@ -29,4 +29,4 @@ class NullStrategy(BaseStrategy):
         return Warmup(bars={}, session_ready=False)
 
     def evaluate(self, md: MarketData) -> StrategyOutput:
-        return StrategyOutput(state="disabled", state_label="Sin estrategia")
+        return StrategyOutput(state="disabled", state_label="No strategy")

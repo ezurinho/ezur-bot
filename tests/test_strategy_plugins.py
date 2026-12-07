@@ -161,16 +161,16 @@ def test_fade_requires_the_close_to_come_back_inside_when_configured():
 
 
 def test_fade_does_not_emit_a_target_behind_the_entry():
-    """La media es el objetivo: si el cierre ya la cruzó, no hay recorrido."""
+    """The average is the objective: if the closure has already crossed it, there is no path."""
     strategy = FadeStrategy({"period": 10, "sigma": 1.5, "atr_period": 5})
 
-    # Pincha la banda inferior y vuelve a cerrar dentro, pero por encima de la media.
+    # Click the lower band and close again within, but above the average.
     below_the_mean = _flat_bars(20) + _bars([(100.0, 100.6, 96.0, 100.5)])
     long_side = strategy.evaluate(_market(below_the_mean))
     assert long_side.signal is None
     assert long_side.state == "scanning"
 
-    # Espejo: pincha la banda superior y cierra por debajo de la media.
+    # Mirror: pinch the top band and close below the middle.
     above_the_mean = _flat_bars(20) + _bars([(100.0, 104.0, 99.4, 99.5)])
     short_side = strategy.evaluate(_market(above_the_mean))
     assert short_side.signal is None
@@ -257,7 +257,7 @@ def test_trend_only_enters_with_the_tide():
     strategy = TrendStrategy({"fast": 3, "slow": 8, "trend": 40, "atr_period": 8,
                               "stop_atr": 6.0, "rr": 1.2})
     found = _signals(strategy, bars)
-    assert found, "la caminata debe producir algún cruce alineado"
+    assert found, "the walk must produce some aligned crossing"
     for _ts, side, close, tide in found:
         if side == "long":
             assert close >= tide

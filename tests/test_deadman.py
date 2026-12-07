@@ -1,4 +1,4 @@
-"""Latido dead-man: un fallo de red no bloquea ni tumba al vigilante."""
+"""Dead-man heartbeat: a network failure does not block or knock down the guard."""
 
 from __future__ import annotations
 
@@ -111,7 +111,7 @@ def test_la_vuelta_a_2xx_registra_la_recuperacion(caplog):
     assert heartbeat.send_once() is True
 
     messages = [record.getMessage() for record in caplog.records]
-    assert any("falló" in message for message in messages)
+    assert any("failed" in message for message in messages)
     assert any("recuperado" in message for message in messages)
 
 

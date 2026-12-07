@@ -1,4 +1,4 @@
-"""La cuenta de papel tiene que poder leerse aunque el bot esté parado."""
+"""The paper account must be able to be read even if the bot is stopped."""
 from __future__ import annotations
 
 import json
@@ -32,23 +32,23 @@ def test_el_dia_sin_tope_lo_dice():
         books_state={"day": {"trades": 3, "pnl": 120.0, "consecutive_losses": 0}},
         health={"max_daily_trades": 0},
     )
-    assert "día: 3 ops (sin tope)" in text
+    assert "day: 3 ops (no limit)" in text
 
 
 def test_el_resumen_dice_si_gana_o_pierde():
     text = paper.render(SUMMARY, 25_000.0, "db")
 
-    assert "resultado -643.59" in text
+    assert "result -643.59" in text
     assert "equity 24 356.41" in text
-    assert "factor de beneficio 0.14" in text
-    assert "comisiones 205.80 (47 % del bruto)" in text
-    assert "acierto 14.3 %" in text
+    assert "profit factor 0.14" in text
+    assert "fees 205.80 (47 % of gross)" in text
+    assert "win rate 14.3 %" in text
 
 
 def test_sin_operaciones_no_inventa_cifras():
     text = paper.render({"closed": {"trades": 0}}, 25_000.0, "db")
 
-    assert "sin operaciones cerradas" in text
+    assert "no operations closed yet" in text
     assert "factor de beneficio" not in text
 
 
@@ -56,7 +56,7 @@ def test_sin_base_avisa_y_sale_con_error(tmp_path, capsys):
     code = paper.main(["--db", str(tmp_path / "nada.db")])
 
     assert code == 1
-    assert "no hay base" in capsys.readouterr().out
+    assert "there is no basis" in capsys.readouterr().out
 
 
 def test_el_perfil_aporta_su_capital(tmp_path):
@@ -148,7 +148,7 @@ def test_una_base_sin_operaciones_se_lee_sin_romperse(tmp_path, capsys):
 def test_avisa_si_la_curva_o_el_estado_no_cuadran():
     text = paper.render(SUMMARY, 25_000.0, "db", {"curve": 24_210.09, "state": 24_210.09})
 
-    assert "NO cuadra con el libro" in text
+    assert "Does NOT fit the book" in text
 
 
 def test_confirma_cuando_los_libros_cuadran():
@@ -160,7 +160,7 @@ def test_confirma_cuando_los_libros_cuadran():
         {"curve": expected, "state": expected, "rows": 7},
     )
 
-    assert "cuadra con el libro" in text
+    assert "fits with the book" in text
     assert "NO cuadra" not in text
 
 
@@ -173,8 +173,8 @@ def test_no_cuadra_si_la_curva_tiene_filas_de_mas():
         {"curve": expected, "state": expected, "rows": 8},
     )
 
-    assert "NO cuadra con el libro" in text
-    assert "filas de curva: 8 para 7 operaciones cerradas" in text
+    assert "Does NOT fit the book" in text
+    assert "curve rows: 8 for 7 closed operations" in text
 
 
 def _trade(
@@ -271,25 +271,25 @@ def test_el_informe_enseña_exposicion_libro_roto_y_puerta():
         },
         promotion={
             "passed": False,
-            "reason": "pf con coste duplicado",
+            "reason": "PF with doubled cost",
             "mode": "reduce",
             "size_factor": 0.25,
         },
     )
 
-    assert "nocional máximo 18 000.00 (0.7× el capital)" in text
-    assert "mediana 0.7×" in text
-    assert "2 cierres anteriores a la apertura" in text
-    assert "P&L -27.91 incluido" in text
-    assert "equity sin ellas 24 515.67" in text
-    assert "PF sin ellas 0.245" in text
-    assert "puerta: no promovida (pf con coste duplicado) · modo reduce al 25 %" in text
+    assert "maximum notional 18 000.00 (0.7× the capital)" in text
+    assert "median 0.7×" in text
+    assert "2 closes before the open" in text
+    assert "P&L -27.91 included" in text
+    assert "equity without them 24 515.67" in text
+    assert "PF without them 0.245" in text
+    assert "gate: not promoted (PF with doubled cost) · mode reduce at 25 %" in text
 
 
 def test_la_puerta_promovida_lo_dice():
     text = paper.render(SUMMARY, 25_000.0, "db", promotion={"passed": True})
 
-    assert "puerta: promovida · riesgo completo" in text
+    assert "door: promoted · full risk" in text
 
 
 def test_el_perfil_sin_puerta_no_enseña_estado(tmp_path):
@@ -408,7 +408,7 @@ def test_el_informe_dice_el_estado_del_bot():
         },
     )
 
-    assert "estado: drawdown 1.96 % · parada dura al 10.00 % · latido hace 4 s" in text
+    assert "state: drawdown 1.96 % · hard stop at 10.00 % · heartbeat 4 s ago" in text
 
 
 def test_el_informe_avisa_de_parada_dura_y_emergencia():
@@ -425,8 +425,8 @@ def test_el_informe_avisa_de_parada_dura_y_emergencia():
         },
     )
 
-    assert "parada dura al 10.00 % ACTIVA" in text
-    assert "emergencia activa" in text
+    assert "hard stop at 10.00 % ACTIVE" in text
+    assert "emergency active" in text
 
 
 def test_sin_latido_lo_dice():
@@ -443,7 +443,7 @@ def test_sin_latido_lo_dice():
         },
     )
 
-    assert "sin latido" in text
+    assert "no heartbeat" in text
 
 
 def test_health_state_lee_el_perfil_y_el_libro(tmp_path):
@@ -510,8 +510,8 @@ def test_la_puerta_paper_no_pasa_sin_muestra():
 
     assert result["status"] == "pendiente"
     assert result["passed"] is False
-    assert "faltan 93" in result["reason"]
-    assert "puerta paper: PENDIENTE" in paper.render_gate(result)
+    assert "missing 93" in result["reason"]
+    assert "paper gate: PENDING" in paper.render_gate(result)
 
 
 def _complete_sample(**overrides):
@@ -551,7 +551,7 @@ def test_la_puerta_paper_falla_por_el_peor_dia():
     result = paper.gate(summary, 25_000.0)
 
     assert result["status"] == "falla"
-    assert result["reason"] == "peor día"
+    assert result["reason"] == "worst day"
 
 
 def test_la_puerta_paper_no_aprueba_con_muestra_corta_a_las_doce_semanas():
@@ -561,7 +561,7 @@ def test_la_puerta_paper_no_aprueba_con_muestra_corta_a_las_doce_semanas():
 
     assert result["status"] == "muestra_insuficiente"
     assert result["passed"] is False
-    assert "30 operaciones" in result["reason"]
+    assert "30 operations" in result["reason"]
 
 
 def test_el_coste_se_mide_en_r_y_en_puntos_basicos():
@@ -576,7 +576,7 @@ def test_el_coste_se_mide_en_r_y_en_puntos_basicos():
     assert info["within_limit"] is True
 
 
-def test_el_coste_avisa_si_supera_el_limite_del_perfil():
+def test_el_coste_avisa_si_exceeds_el_limite_del_perfil():
     info = paper.costs(
         [_trade(pnl_net=-100.0, fees=30.0, r_multiple=-1.0)], 0.001, 0.25
     )
@@ -616,10 +616,10 @@ def test_el_informe_muestra_la_posicion_abierta_el_coste_y_la_puerta():
         },
     )
 
-    assert "posición abierta: long BTC 256 u · nocional 15 360.00 (0.61× el capital)" in text
-    assert "coste medio 0.100 R · máximo 0.100 R (límite 0.25 R)" in text
-    assert "2.78 pb" in text
-    assert "puerta paper: PENDIENTE" in text
+    assert "open position: long BTC 256 u notional 15 360.00 (0.61× the capital)" in text
+    assert "average cost 0.100 R · maximum 0.100 R (limit 0.25 R)" in text
+    assert "2.78 bps" in text
+    assert "paper gate: PENDING" in text
 
 
 def test_el_informe_muestra_el_dia_de_la_sesion():
@@ -633,7 +633,7 @@ def test_el_informe_muestra_el_dia_de_la_sesion():
         },
     )
 
-    assert "día: 3 ops · P&L 153.90 · racha 0 · sesión 2026-11-24:CRYPTO24" in text
+    assert "day: 3 ops · P&L 153.90 · streak 0 · session 2026-11-24:CRYPTO24" in text
 
 def test_el_dia_ensena_los_topes_del_perfil():
     text = paper.render(
@@ -647,16 +647,16 @@ def test_el_dia_ensena_los_topes_del_perfil():
         health={"drawdown_pct": 1.96, "daily_loss_limit": -750.0, "max_daily_trades": 3},
     )
 
-    assert "día: 3/3 ops · P&L 153.90 de -750.00 · racha 0" in text
+    assert "day: 3/3 ops · P&L 153.90 from -750.00 · streak 0" in text
 
 
 def test_strict_marca_parada_y_latido_viejo():
     assert paper.alarms(
         {"halted": True, "emergency": False, "heartbeat_s": 3.0}, None, {}
-    ) == ["parada dura"]
+    ) == ["hard stop"]
     assert paper.alarms(
         {"halted": False, "emergency": False, "heartbeat_s": 3_600.0}, None, {}
-    ) == ["latido viejo"]
+    ) == ["stale heartbeat"]
 
 
 def test_strict_no_marca_una_puerta_que_solo_frena():
@@ -669,4 +669,4 @@ def test_strict_no_marca_una_puerta_que_solo_frena():
         {"halted": False, "emergency": False, "heartbeat_s": 30.0},
         {"passed": False, "mode": "block"},
         {},
-    ) == ["sin promoción"]
+    ) == ["no promotion"]

@@ -1,4 +1,4 @@
-"""Una migración que falla a mitad no puede dejar trabajo a medias."""
+"""A migration that fails halfway cannot leave work half done."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ def test_a_failed_migration_leaves_nothing_behind(tmp_path, monkeypatch):
 
         assert "half_done" not in _tables(conn)
         assert 99 not in migrations.applied_versions(conn)
-        # Y la base sigue usable: no queda una transacción abierta.
+        # And the base is still usable: there is no open transaction left.
         assert conn.execute("SELECT COUNT(*) FROM trades").fetchone()[0] == 0
     finally:
         conn.close()

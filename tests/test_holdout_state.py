@@ -74,7 +74,7 @@ def test_un_sello_posterior_no_abre_el_estudio(holdout_env):
         _begin(dataset, settings, strategy)
 
     assert error.value.code == "HO-003"
-    assert "pre-registro" in str(error.value)
+    assert "pre-registration" in str(error.value)
 
 
 def test_la_atestacion_no_vale_con_un_sello_posterior(holdout_env):
@@ -94,7 +94,7 @@ def test_la_atestacion_no_vale_con_un_sello_posterior(holdout_env):
 
     assert verified["ok"] is False
     assert verified["checks"]["holdout_atestacion"]["pass"] is False
-    assert "pre-registro" in verified["reasons"][0]
+    assert "pre-registration" in verified["reasons"][0]
 
 
 def test_el_estudio_pasa_de_ready_a_running_y_se_consume_una_vez(holdout_env):
@@ -123,9 +123,9 @@ def test_el_estudio_pasa_de_ready_a_running_y_se_consume_una_vez(holdout_env):
     )
     assert verified["ok"] is True, verified["reasons"]
 
-    with pytest.raises(HoldoutSealed, match="consumido"):
+    with pytest.raises(HoldoutSealed, match="consumed"):
         _begin(dataset, settings, strategy)
-    with pytest.raises(HoldoutSealed, match="consumido"):
+    with pytest.raises(HoldoutSealed, match="consumed"):
         permit_from_id(permit.permit_id)
 
 
@@ -133,17 +133,17 @@ def test_un_fallo_despues_de_reclamar_es_terminal(holdout_env):
     dataset, settings, strategy = holdout_env
     permit = _begin(dataset, settings, strategy)
 
-    fail_study(permit.permit_id, "fallo de prueba")
+    fail_study(permit.permit_id, "test failure")
 
     assert status()["state"] == "FAILED"
-    with pytest.raises(HoldoutSealed, match="falló"):
+    with pytest.raises(HoldoutSealed, match="failed"):
         _begin(dataset, settings, strategy)
 
 
 def test_un_ledger_roto_no_se_ignora(holdout_env):
     dataset, settings, strategy = holdout_env
     _begin(dataset, settings, strategy)
-    holdout.EVENTS_FILE.write_text("no es json\n", encoding="utf-8")
+    holdout.EVENTS_FILE.write_text("it is not json\n", encoding="utf-8")
 
     assert status()["state"] == "QUARANTINED"
     assert status()["ledger_ok"] is False

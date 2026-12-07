@@ -10,16 +10,16 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-# Tickers del bot original. En mayúsculas a propósito: `es` español no es `ES`.
+# Tickers of the original bot. In capital letters on purpose: Spanish `es` is not `ES`.
 BANNED = re.compile(r"\b(MNQ|NQ|ES|ORB|SMT)\b")
-# Conceptos de estrategia que no deben vivir en la infraestructura, en cualquier caja.
+# Strategy concepts that should not live in the infrastructure, in any box.
 STRATEGY_LEAKS = re.compile(
     r"(orb_session|opening_range|opening-range|smt_divergence|breakout_retest|order_block|fair_value_gap)",
     re.IGNORECASE,
 )
 
 SERVER_DIRS = [ROOT / "server"]
-# `strategy` es donde viven los conceptos de estrategia; tiene su propio guard
+# `strategy` is where strategy concepts live; has its own guard
 # de imports y no es infraestructura.
 EXCLUDED_FROM_SERVER = {"market", "strategy"}  # adapters may name contract families
 FRONTEND = ROOT / "frontend" / "src"
@@ -56,13 +56,13 @@ def test_no_hardcoded_instruments_or_strategy_concepts_in_source():
 
 
 def test_the_guard_catches_the_lowercase_leaks_that_slipped_through():
-    # El caso real: `orb_session` en research.py pasaba el guard por la caja.
+    # The real case: `orb_session` in research.py ​​passed the guard through the box.
     assert STRATEGY_LEAKS.search("if blueprint['rule'] == 'orb_session':")
     assert STRATEGY_LEAKS.search("document['entry']['opening_range']")
     assert not STRATEGY_LEAKS.search("session_ready")
-    # `ES` mayúsculas es un ticker; `es` minúsculas es español y no debe saltar.
+    # `ES` uppercase is a ticker; Lowercase `es` is Spanish and should not jump.
     assert BANNED.search("MNQ")
-    assert not BANNED.search("esto es una prueba")
+    assert not BANNED.search("this is a test")
 
 
 def test_strategy_package_does_not_import_infrastructure():

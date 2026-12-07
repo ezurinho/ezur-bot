@@ -1,14 +1,13 @@
-"""Descarga y congela el panel spot/perp de H9 (basis spot-perp).
+"""Download and freeze the H9 spot/perp panel (basis spot-perp).
 
-Fuentes públicas y gratuitas:
-- Spot: klines diarias de Binance Vision (``spot/monthly/klines/<SYM>/1d``),
-  verificadas contra el ``.CHECKSUM`` mensual publicado por Binance.
-- Perpetuo: ``data/funding_xs/perp_1d_panel.csv`` (panel H5, ya congelado).
-- Funding: ``data/funding_xs/funding_panel.csv``, sumado por día UTC.
+Public and free sources:
+- Spot: Binance Vision daily klines (``spot/monthly/klines/<SYM>/1d``),
+  verified against the monthly ``.CHECKSUM`` published by Binance.
+- Perpetual: ``data/funding_xs/perp_1d_panel.csv`` (panel H5, already frozen).
+- Funding: ``data/funding_xs/funding_panel.csv``, summed by UTC day.
 
-El corte es 2026-11-01 exclusive: no se descarga ni se usa el holdout. El panel
-se escribe antes de ejecutar el simulador; ``freeze.json`` guarda los hashes.
-"""
+The cut is 2026-11-01 exclusive: no download or holdout is used. The panel
+is written before running the simulator; ``freeze.json`` saves the hashes."""
 
 from __future__ import annotations
 
@@ -90,7 +89,7 @@ def _download(symbol: str, month: str, cache: Path, retries: int = 5) -> Path:
             with urllib.request.urlopen(request, timeout=60) as response:
                 payload = response.read()
             if not payload:
-                raise ValueError("Binance devolvió un fichero vacío")
+                raise ValueError("Binance returned an empty file")
             expected = _checksum(symbol, month)
             digest = hashlib.sha256(payload).hexdigest()
             if expected and digest != expected:
@@ -108,7 +107,7 @@ def _closes(path: Path, start: pd.Timestamp, end: pd.Timestamp) -> dict[pd.Times
     with zipfile.ZipFile(path) as archive:
         names = [name for name in archive.namelist() if name.lower().endswith(".csv")]
         if not names:
-            raise ValueError(f"{path.name}: el ZIP no trae CSV")
+            raise ValueError(f"{path.name}: the ZIP does not include CSV")
         with archive.open(names[0]) as raw:
             frame = pd.read_csv(io.TextIOWrapper(raw, encoding="utf-8"), header=None)
     # open_time, open, high, low, close, volume, close_time, ...
@@ -166,7 +165,7 @@ def build(start: str, end: str, out_dir: Path) -> dict:
     )
 
     if spot.empty or perp.empty or funding.empty:
-        raise RuntimeError("el panel quedó vacío")
+        raise RuntimeError("the panel was empty")
 
     out_dir.mkdir(parents=True, exist_ok=True)
     spot_path = out_dir / "spot_daily.csv"
@@ -210,7 +209,7 @@ def build(start: str, end: str, out_dir: Path) -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Descarga el panel spot/perp de H9")
+    parser = argparse.ArgumentParser(description="Download the H9 spot/perp panel")
     parser.add_argument("--start", default=START)
     parser.add_argument("--end", default=END)
     parser.add_argument("--out", default=str(OUT_DIR))

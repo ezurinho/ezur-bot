@@ -17,9 +17,9 @@ from pydantic import BaseModel
 
 NOW = datetime(2026, 1, 15, 15, 0, tzinfo=timezone.utc)
 
-# Los tests crean sellos reales, pero no pueden depender del reloj: después del
-# 2026-12-01 un sello nuevo ya no autoriza el holdout. La suite los firma antes
-# de esa fecha y el test del corte los reescribe a propósito.
+# The tests create real seals, but they cannot depend on the clock: after the
+# 2026-12-01 a new seal no longer authorizes holdout. The suite signs them before
+# from that date and the cut test rewrites them on purpose.
 _SEAL_TEST_TIME = datetime(2026, 11, 30, 12, 0, tzinfo=timezone.utc)
 
 
@@ -41,7 +41,7 @@ def make_bar(**overrides) -> Bar:
 
 @pytest.fixture(autouse=True)
 def _seal_test_clock(monkeypatch):
-    """Fija solo el reloj de `seal_holdout`; el resto de la app usa el real."""
+    """Set only the `seal_holdout` clock; the rest of the app uses the real one."""
     monkeypatch.setattr("server.confirmatory.datetime", _SealTestDatetime)
 
 
@@ -64,8 +64,8 @@ def engine(settings: Settings, store: Store) -> TradingEngine:
 
 @pytest.fixture
 def client(tmp_path: Path):
-    # Los tests deciden cuándo arranca el motor: el arranque automático tiene su
-    # propio archivo (test_auto_start.py) y aquí solo ensuciaría el estado inicial.
+    # The tests decide when the engine starts: automatic starting has its
+    # own file (test_auto_start.py) and here it would only mess up the initial state.
     config = tmp_path / "config.json"
     config.write_text('{"auto_start": false}', encoding="utf-8")
     app = create_app(config_path=config, db_path=tmp_path / "api.db")
@@ -121,7 +121,7 @@ def portfolio() -> PortfolioState:
 
 @pytest.fixture
 def synthetic_csv(settings: Settings):
-    """Fábrica de una sesión sintética con la que el backtest sí opera."""
+    """Factory of a synthetic session with which the backtest does operate."""
 
     def build(path: Path, day: str = "2026-01-15", bars: int = 390) -> Path:
         from datetime import date

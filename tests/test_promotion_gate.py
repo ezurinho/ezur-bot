@@ -1,4 +1,4 @@
-"""La promoción es una puerta del arranque, no un informe que se ignora."""
+"""Promotion is a starting point, not a report that is ignored."""
 from __future__ import annotations
 
 import asyncio
@@ -63,7 +63,7 @@ def _write(path: Path, payload: dict) -> str:
 
 
 def _with_consumed_holdout(tmp_path: Path, monkeypatch, evidence: dict) -> dict:
-    """Atestación real para probar la puerta de promoción sin leer el holdout."""
+    """Actual attestation to test the promotion gate without reading the holdout."""
     monkeypatch.setenv(holdout.SEAL_ENV, "1")
     monkeypatch.setattr(holdout, "PREREG_FILE", tmp_path / "PREREGISTRO.sha256")
     monkeypatch.setattr(holdout, "LOCK_FILE", tmp_path / "lock.json")
@@ -259,7 +259,7 @@ def test_el_ciclo_con_estres_insuficiente_no_promueve():
     check = _stress_check(verdict)
     assert check["pass"] is False
     assert check["source"] == "ciclo"
-    assert "coste duplicado (ciclo)" in check["reason"]
+    assert "doubled cost (cycle)" in check["reason"]
     assert verdict["passed"] is False
 
 
@@ -328,14 +328,14 @@ def test_sin_promocion_en_modo_reduce_arranca_a_menor_tamano(tmp_path, monkeypat
     assert configured == 1.0
     assert app.state.settings.risk.risk_per_trade_pct == 0.25
     assert app.state.configured_settings.risk.risk_per_trade_pct == 1.0
-    # El motor tiene que nacer con la copia efectiva: si el RiskManager se
-    # construye antes de la reducción, el snapshot miente y el tamaño real
+    # The engine has to be born with the effective copy: if the RiskManager is
+    # builds before shrinking, snapshot lies and actual size
     # sigue siendo el configurado.
     assert app.state.engine.risk.config.risk_per_trade_pct == 0.25
     assert app.state.engine.builder.settings.risk.risk_per_trade_pct == 0.25
-    # El evento debe contar 1,00 -> 0,25, no 0,25 -> 0,06: si se redacta
-    # después de mutar la configuración, el diagnóstico confunde la causa.
-    assert any("riesgo 1.00 % -> 0.25 %" in message for message in promotion_events)
+    # Event should count 1.00 -> 0.25, not 0.25 -> 0.06: if written
+    # after mutating the configuration, the diagnosis confuses the cause.
+    assert any("risk 1.00% -> 0.25%" in message for message in promotion_events)
 
 
 def test_guardar_config_no_compone_la_reduccion_por_promocion(tmp_path, monkeypatch):
@@ -367,7 +367,7 @@ def test_guardar_config_no_compone_la_reduccion_por_promocion(tmp_path, monkeypa
         assert saved["risk"]["risk_per_trade_pct"] == 1.0
         assert saved["risk"]["max_trades_per_day"] == 4
 
-        # Un segundo guardado tampoco puede convertir 0,25 en el nuevo 1,0.
+        # A second save also cannot convert 0.25 to the new 1.0.
         second = client.put("/api/config", json={"patch": {"risk": {"max_trades_per_day": 5}}})
         assert second.status_code == 200
         saved = json.loads(config.read_text(encoding="utf-8"))
@@ -408,7 +408,7 @@ def test_cambiar_el_riesgo_configurado_reduce_sobre_el_nuevo_valor(tmp_path, mon
     assert app.state.engine.risk.config.risk_per_trade_pct == 0.5
 
 
-# --- huella de investigación vs huella del perfil ---------------------------
+# --- investigation fingerprint vs profile fingerprint ---------------------------
 
 
 def test_ajustar_un_freno_no_cambia_la_huella_de_investigacion():
@@ -434,8 +434,8 @@ def test_la_puerta_exige_la_investigacion_y_deja_escritos_los_frenos():
     medido = {"max_drawdown_pct": 5.0, "max_trades_per_day": 8}
     eviden = {
         **EVIDENCE,
-        # La huella vieja ya no manda: si la investigación coincide, el ajuste
-        # de frenos no invalida la evidencia.
+        # The old footprint no longer rules: if the research coincides, the adjustment
+        # de frenos no invalida the evidence.
         "config_hash": "0" * 16,
         "research_hash": research_fingerprint(settings),
         "profile_hash": "f" * 16,
@@ -486,4 +486,4 @@ def test_la_evidencia_vieja_sigue_comparando_la_huella_completa():
         if item["name"] == "evidencia_de_la_configuracion"
     )
     assert check["pass"] is False
-    assert "anterior a la separación" in check["reason"]
+    assert "prior to the separation" in check["reason"]

@@ -1,4 +1,4 @@
-"""El nombre cambió: EZUR_* manda, TERMINAL_* sigue funcionando."""
+"""Name changed: EZUR_* rules, TERMINAL_* still works."""
 
 from __future__ import annotations
 

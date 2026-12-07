@@ -1,13 +1,12 @@
-"""Genera `installer/ezur.ico` con la geometría del logo de la app.
+"""Generate `installer/ezur.ico` with the geometry of the app logo.
 
-Misma placa redondeada y mismas tres barras que `frontend/src/components/Logo.tsx`,
-medidas sobre el viewBox de 48 y dibujadas a la resolución de cada tamaño. Se
-escriben los seis tamaños que Windows usa de verdad (16 en la barra de título,
-256 en el explorador) como PNG dentro del contenedor ICO: así el icono de 16 px
-no es una reducción del de 256, que es donde la E se cerraría.
+Same rounded plate and same three bars as `frontend/src/components/Logo.tsx`,
+measured on the 48 viewBox and drawn at the resolution of each size. If
+write the six sizes that Windows actually uses (16 in the title bar,
+256 in the explorer) as PNG inside the ICO container: thus the 16 px icon
+It is not a reduction from 256, which is where the E would close.
 
-    python installer/make_icon.py
-"""
+    python installer/make_icon.py"""
 
 from __future__ import annotations
 
@@ -25,7 +24,7 @@ ACCENT_TOP = "#5cf0e2"
 ACCENT_BOTTOM = "#23c8ba"
 CUT = "#070b11"
 
-# Geometría del SVG (viewBox 48): placa 1.5..46.5 r=12, barras de 6.5.
+# SVG geometry (viewBox 48): plate 1.5..46.5 r=12, bars 6.5.
 PLATE = (1.5, 1.5, 46.5, 46.5)
 RADIUS = 12.0
 BARS = [
@@ -40,7 +39,7 @@ def render(size: int) -> Image.Image:
     scale = size / 48.0
     plate = Image.new("RGBA", (size, size), (0, 0, 0, 0))
 
-    # Degradado vertical del acento, recortado por la placa redondeada.
+    # Vertical accent gradient, trimmed by the rounded plate.
     gradient = ImageOps.colorize(
         Image.linear_gradient("L").resize((size, size)),
         black=ACCENT_BOTTOM,
@@ -74,7 +73,7 @@ def render(size: int) -> Image.Image:
 
 
 def write_ico(path: Path, frames: list[Image.Image]) -> None:
-    """Contenedor ICO con un PNG por tamaño (Vista y posteriores)."""
+    """ICO container with a PNG per size (Vista and later)."""
     blobs: list[bytes] = []
     for frame in frames:
         buffer = BytesIO()
@@ -104,7 +103,7 @@ def write_ico(path: Path, frames: list[Image.Image]) -> None:
 def main() -> None:
     frames = [render(size) for size in SIZES]
     write_ico(OUT, frames)
-    print(f"{OUT} · {OUT.stat().st_size} bytes · {len(SIZES)} tamaños {SIZES}")
+    print(f"{OUT} · {OUT.stat().st_size} bytes · {len(SIZES)}sizes{SIZES}")
 
 
 if __name__ == "__main__":

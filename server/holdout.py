@@ -1,15 +1,14 @@
-"""Candado del holdout, aplicado al runner y no solo a los scripts de research.
+"""Holdout lock, applied to the runner and not only to the research scripts.
 
-El tramo 2026-12-01/2027-05-31 es evidencia de una sola vez. Un backtest que
-lo toque sin pre-registro ni sello reproducible debe fallar antes de ejecutar
-el motor, no después de mirar el resultado.
+The section 2026-12-01/2027-05-31 is one-time evidence. A backtest that
+touch it without pre-registration or reproducible stamp should fail before running
+the engine, not after looking at the result.
 
-El sello usa las mismas piezas que `confirmatory.seal_holdout`: hash del CSV,
-de la identidad de la estrategia y de la configuración que define el estudio.
-La configuración sellada excluye `execution` a propósito: el estrés de costes
-duplica comisiones y slippage, y debe poder correr sobre el mismo holdout sin
-considerarse otro estudio.
-"""
+The seal uses the same parts as `confirmatory.seal_holdout`: CSV hash,
+of the identity of the strategy and the configuration that defines the study.
+Sealed configuration excludes `execution` on purpose – cost stress
+doubles commissions and slippage, and must be able to run on the same holdout without
+be considered another study."""
 
 from __future__ import annotations
 
@@ -28,8 +27,8 @@ from .confirmatory import canonical_hash, file_hash, seal_holdout, verify_seal
 from .paths import app_dir
 
 HOLDOUT_START = datetime(2026, 12, 1, tzinfo=timezone.utc)
-# El final documentado es inclusivo (23:59:59); para comparar ventanas
-# semiaabiertas se usa el comienzo del día siguiente.
+# The documented ending is inclusive (23:59:59); to compare windows
+# semi-open the beginning of the next day is used.
 HOLDOUT_END = datetime(2027, 5, 31, 23, 59, 59, tzinfo=timezone.utc)
 HOLDOUT_END_EXCLUSIVE = datetime(2027, 6, 1, tzinfo=timezone.utc)
 SEAL_ENV = "EZUR_HOLDOUT_UNSEAL"
@@ -37,9 +36,9 @@ SEAL_ENV = "EZUR_HOLDOUT_UNSEAL"
 DATA_DIR = app_dir() / "data" / "holdout"
 PREREG_FILE = DATA_DIR / "PREREGISTRO.sha256"
 LOCK_FILE = DATA_DIR / "lock.json"
-# El ledger y las atestaciones son la fuente de verdad del consumo. Viven
-# separados del sello: el sello dice qué estudio se autorizó; el ledger, qué
-# pasó con él.
+# The ledger and attestations are the source of truth of consumption. They live
+# separated from the seal: the seal says which study was authorized; the ledger, what
+# happened with him.
 EVENTS_FILE = DATA_DIR / "events.jsonl"
 ATTESTATION_DIR = DATA_DIR / "attestations"
 PERMIT_TTL_SECONDS = 5 * 60
@@ -50,12 +49,11 @@ _LEDGER_LOCK = threading.RLock()
 
 
 class HoldoutSealed(RuntimeError):
-    """Se intentó usar el holdout sin autorización registrada.
+    """Attempted to use holdout without registered authorization.
 
-    El mensaje sigue siendo legible para la CLI; los campos estructurados
-    permiten que la API devuelva código, estado e incidente sin inventarlos a
-    partir del texto.
-    """
+    The message is still readable to the CLI; structured fields
+    allow the API to return code, status, and incident without inventing them
+    from the text."""
 
     def __init__(
         self,
@@ -69,8 +67,8 @@ class HoldoutSealed(RuntimeError):
         super().__init__(message)
         self.code = code
         self.state = state
-        # Un identificador estable permite citar el intento aunque el evento
-        # no se pueda persistir; el ledger añade el suyo cuando sí se escribe.
+        # A stable identifier allows the attempt to be cited even if the event
+        # cannot persist; the ledger adds its own when it is written.
         self.incident_id = incident_id or (
             "hoi_" + hashlib.sha256(f"{code}:{message}".encode("utf-8")).hexdigest()[:20]
         )
@@ -87,7 +85,7 @@ class HoldoutSealed(RuntimeError):
 
 @dataclass(frozen=True)
 class HoldoutPermit:
-    """Permiso de estudio; las sub-corridas de estrés comparten este permiso."""
+    """Study permit; stress sub-runs share this permission."""
 
     permit_id: str
     surface: str
@@ -127,7 +125,7 @@ def effective_window(
     start: datetime | None,
     end: datetime | None,
 ) -> tuple[datetime, datetime] | None:
-    """Intersección real entre el CSV y la ventana pedida (fin exclusivo)."""
+    """Actual intersection between the CSV and the requested window (exclusive end)."""
     if dataset_first is None or dataset_last is None:
         return None
     first = _aware(dataset_first)
@@ -144,12 +142,11 @@ def overlaps_holdout(first: datetime, last: datetime) -> bool:
 
 
 def holdout_config(settings) -> dict[str, Any]:
-    """Parte del perfil que no puede cambiar entre el sello y la corrida.
+    """Part of the profile that cannot change between the seal and the run.
 
-    `execution` queda fuera porque el test de costes duplicados es una
-    sensibilidad del mismo estudio, no un estudio nuevo. `risk` sí entra: un
-    cambio de riesgo cambia qué operaciones sobreviven al holdout.
-    """
+    `execution` is left out because the duplicate costs test is a
+    sensitivity of the same study, not a new study. `risk` does enter: a
+    risk change changes which trades survive the holdout."""
     payload = settings.model_dump(mode="json")
     return {
         "strategy": payload["strategy"],
@@ -170,7 +167,7 @@ def strategy_payload(strategy) -> dict[str, Any]:
 
 
 def _prereg_digest() -> str | None:
-    """SHA-256 declarado en el pre-registro, si es verificable."""
+    """SHA-256 declared in pre-registration, if verifiable."""
     if not PREREG_FILE.is_file():
         return None
     try:
@@ -181,20 +178,19 @@ def _prereg_digest() -> str | None:
 
 
 def _seal_time_error(sealed_ts: Any) -> str | None:
-    """Un sello posterior al inicio del holdout firma después de ver los datos.
+    """A stamp after the start of the holdout signs after viewing the data.
 
-    El corte es estricto: el sello tiene que existir antes de
-    ``2026-12-01T00:00:00Z``. Un sello exactamente en el inicio ya no puede
-    demostrar que el pre-registro se congeló antes de que el tramo existiera.
-    """
+    The cut is strict: the seal has to exist before
+    ``2026-12-01T00:00:00Z``. A stamp exactly at the beginning can no longer
+    demonstrate that the pre-registration was frozen before the tranche existed."""
     sealed_at = _instant(sealed_ts)
     if sealed_at is None:
-        return "el sello no tiene una fecha de creación válida"
+        return "the stamp does not have a valid creation date"
     if sealed_at >= HOLDOUT_START:
         return (
-            f"el sello se creó el {sealed_at.isoformat()}, después de que empezara "
-            f"el holdout ({HOLDOUT_START.isoformat()}); el pre-registro debe ser "
-            "anterior a los datos"
+            f"The seal was created on{sealed_at.isoformat()}, after it started"
+            f"el holdout ({HOLDOUT_START.isoformat()}); pre-registration must be"
+            "prior to data"
         )
     return None
 
@@ -202,21 +198,21 @@ def _seal_time_error(sealed_ts: Any) -> str | None:
 def _check_pre_registration() -> str:
     if os.environ.get(SEAL_ENV) != "1":
         raise HoldoutSealed(
-            f"el holdout {HOLDOUT_START.date()}/{HOLDOUT_END.date()} está sellado; "
-            f"define {SEAL_ENV}=1 y un pre-registro firmado para abrirlo",
+            f"el holdout {HOLDOUT_START.date()}/{HOLDOUT_END.date()}is sealed;"
+            f"define {SEAL_ENV}=1 and a signed pre-registration to open it",
             code="HO-001",
             state="SEALED",
         )
     if not PREREG_FILE.is_file():
         raise HoldoutSealed(
-            f"{SEAL_ENV}=1 pero falta {PREREG_FILE}: sin pre-registro firmado no se abre",
+            f"{SEAL_ENV}=1 pero falta {PREREG_FILE}: without signed pre-registration it does not open",
             code="HO-002",
             state="SEALED",
         )
     digest = _prereg_digest()
     if digest is None:
         raise HoldoutSealed(
-            f"{PREREG_FILE} no contiene un SHA-256 válido; el pre-registro no es verificable",
+            f"{PREREG_FILE}does not contain a valid SHA-256; pre-registration is not verifiable",
             code="HO-002",
             state="SEALED",
         )
@@ -233,7 +229,7 @@ def guard_window(
     config: dict[str, Any],
     strategy: dict[str, Any],
 ) -> dict[str, Any]:
-    """Autoriza o aborta el tramo solicitado. Devuelve la traza para el informe."""
+    """Authorizes or aborts the requested section. Returns the trace for the report."""
     window = effective_window(dataset_first, dataset_last, start=start, end=end)
     if window is None:
         return {"overlaps": False, "authorized": False, "window": None}
@@ -247,24 +243,24 @@ def guard_window(
         trace["overlaps"] = False
         return trace
 
-    # El estado terminal manda sobre el entorno: si ya se consumió, no se
-    # vuelve a abrir aunque alguien deje el flag puesto o lo quite.
+    # The terminal state rules over the environment: if it has already been consumed, it is not
+    # It reopens even if someone leaves the flag on or removes it.
     current = status()
     if current["state"] == "CONSUMED":
         raise HoldoutSealed(
-            "el holdout ya fue consumido; no hay una segunda lectura",
+            "the holdout has already been consumed; there is no second reading",
             code="HO-005",
             state="CONSUMED",
         )
     if current["state"] == "FAILED":
         raise HoldoutSealed(
-            "el estudio de holdout falló y no se reintenta",
+            "holdout study failed and is not retried",
             code="HO-006",
             state="FAILED",
         )
     if current["state"] == "QUARANTINED":
         raise HoldoutSealed(
-            "el ledger del holdout está en cuarentena",
+            "the holdout ledger is in quarantine",
             code="HO-011",
             state="QUARANTINED",
             status_code=500,
@@ -277,10 +273,10 @@ def guard_window(
         strategy=strategy,
     )
     if not verdict["ok"]:
-        reasons = "; ".join(verdict["reasons"]) or "sello ausente o inválido"
+        reasons = "; ".join(verdict["reasons"]) or "missing or invalid seal"
         raise HoldoutSealed(
-            f"el tramo {HOLDOUT_START.date()}/{HOLDOUT_END.date()} no tiene un sello "
-            f"válido en {LOCK_FILE}: {reasons}",
+            f"el tramo {HOLDOUT_START.date()}/{HOLDOUT_END.date()}does not have a seal"
+            f"valid in{LOCK_FILE}: {reasons}",
             code="HO-003",
             state="SEALED",
         )
@@ -299,7 +295,7 @@ def seal_run(
     *,
     protocol: str = "holdout 2026-12-01/2027-05-31",
 ) -> dict[str, Any]:
-    """Crea el sello único para este dataset, perfil y estrategia."""
+    """Creates the unique seal for this dataset, profile, and strategy."""
     return seal_holdout(
         LOCK_FILE,
         dataset_path=dataset_path,
@@ -310,7 +306,7 @@ def seal_run(
 
 
 # ---------------------------------------------------------------------------
-# Estado persistido, permiso de estudio y atestación
+# Persistent status, study permit and attestation
 # ---------------------------------------------------------------------------
 
 TERMINAL_STATES = {"CONSUMED", "FAILED", "QUARANTINED"}
@@ -327,7 +323,7 @@ def _chain_hash(previous: str, body: dict[str, Any]) -> str:
 
 
 def _read_events() -> list[dict[str, Any]]:
-    """Ledger verificado; una línea rota no se ignora nunca."""
+    """Verified Ledger; a broken line is never ignored."""
     target = Path(EVENTS_FILE)
     if not target.is_file():
         return []
@@ -337,7 +333,7 @@ def _read_events() -> list[dict[str, Any]]:
         lines = target.read_text(encoding="utf-8").splitlines()
     except OSError as error:
         raise HoldoutSealed(
-            f"no se puede leer el ledger del holdout: {error}",
+            f"cannot read the holdout ledger:{error}",
             code="HO-011",
             state="QUARANTINED",
             status_code=500,
@@ -350,21 +346,21 @@ def _read_events() -> list[dict[str, Any]]:
             event = json.loads(line)
         except json.JSONDecodeError as error:
             raise HoldoutSealed(
-                f"ledger del holdout corrupto en la línea {index}: {error}",
+                f"corrupt holdout ledger on the line{index}: {error}",
                 code="HO-011",
                 state="QUARANTINED",
                 status_code=500,
             ) from error
         if not isinstance(event, dict):
             raise HoldoutSealed(
-                f"ledger del holdout corrupto en la línea {index}: no es un objeto",
+                f"corrupt holdout ledger on the line{index}: not an object",
                 code="HO-011",
                 state="QUARANTINED",
                 status_code=500,
             )
         if event.get("prev_hash", "") != previous:
             raise HoldoutSealed(
-                f"ledger del holdout roto en la línea {index}: prev_hash no coincide",
+                f"holdout ledger broken on line{index}: prev_hash no coincide",
                 code="HO-011",
                 state="QUARANTINED",
                 status_code=500,
@@ -372,7 +368,7 @@ def _read_events() -> list[dict[str, Any]]:
         body = {key: value for key, value in event.items() if key != "chain_hash"}
         if event.get("chain_hash") != _chain_hash(previous, body):
             raise HoldoutSealed(
-                f"ledger del holdout roto en la línea {index}: chain_hash no corresponde",
+                f"holdout ledger broken on line{index}: chain_hash no corresponde",
                 code="HO-011",
                 state="QUARANTINED",
                 status_code=500,
@@ -391,7 +387,7 @@ def _append_event(
     code: str = "",
     **fields: Any,
 ) -> dict[str, Any]:
-    """Append con fsync. Si no se puede escribir, la operación no continúa."""
+    """Append with fsync. If it cannot be written, the operation does not continue."""
     with _LEDGER_LOCK:
         events = _read_events()
         previous = str(events[-1]["chain_hash"]) if events else ""
@@ -418,7 +414,7 @@ def _append_event(
                 os.fsync(handle.fileno())
         except OSError as error:
             raise HoldoutSealed(
-                f"no se puede escribir el ledger del holdout: {error}",
+                f"cannot write holdout ledger:{error}",
                 code="HO-011",
                 state="QUARANTINED",
                 status_code=500,
@@ -467,7 +463,7 @@ def _instant(value: Any) -> datetime | None:
 
 
 def status() -> dict[str, Any]:
-    """Estado derivado del ledger; nunca desbloquea ni lee el dataset."""
+    """Derived state of the ledger; it never unlocks or reads the dataset."""
     prereg = _prereg_digest()
     sealed = LOCK_FILE.is_file()
     try:
@@ -554,9 +550,9 @@ def begin_study(
     window: tuple[datetime, datetime],
     request_id: str | None = None,
 ) -> HoldoutPermit:
-    """Autoriza y reclama un estudio. Solo hay un estudio vivo a la vez."""
+    """Authorize and claim a study. There is only one studio alive at a time."""
     if surface not in {"runner", "api", "cli"}:
-        raise ValueError(f"superficie de holdout inválida: {surface}")
+        raise ValueError(f"invalid holdout surface:{surface}")
     with _LEDGER_LOCK:
         prereg = _check_pre_registration()
         seal = verify_seal(
@@ -566,10 +562,10 @@ def begin_study(
             strategy=strategy_payload(strategy),
         )
         if not seal["ok"]:
-            reasons = "; ".join(seal["reasons"]) or "sello ausente o inválido"
+            reasons = "; ".join(seal["reasons"]) or "missing or invalid seal"
             raise HoldoutSealed(
-                f"el tramo {HOLDOUT_START.date()}/{HOLDOUT_END.date()} no tiene un sello "
-                f"válido en {LOCK_FILE}: {reasons}",
+                f"el tramo {HOLDOUT_START.date()}/{HOLDOUT_END.date()}does not have a seal"
+                f"valid in{LOCK_FILE}: {reasons}",
                 code="HO-003",
                 state="SEALED",
             )
@@ -580,37 +576,37 @@ def begin_study(
         state, active, _reason = _state_from_events(events)
         if state == "CONSUMED":
             raise HoldoutSealed(
-                "el holdout ya fue consumido; no hay una segunda lectura",
+                "the holdout has already been consumed; there is no second reading",
                 code="HO-005",
                 state=state,
             )
         if state == "FAILED":
             raise HoldoutSealed(
-                "el estudio de holdout falló y no se reintenta",
+                "holdout study failed and is not retried",
                 code="HO-006",
                 state=state,
             )
         if state == "QUARANTINED":
             raise HoldoutSealed(
-                "el ledger del holdout está en cuarentena",
+                "the holdout ledger is in quarantine",
                 code="HO-011",
                 state=state,
                 status_code=500,
             )
         if state in {"AUTHORIZED", "RUNNING"}:
             raise HoldoutSealed(
-                "ya hay un permiso de holdout vivo; no se puede abrir otro",
+                "there is already a live holdout permit; cannot open another",
                 code="HO-008",
                 state=state,
             )
         if state == "SEALED":
             raise HoldoutSealed(
-                f"el holdout {HOLDOUT_START.date()}/{HOLDOUT_END.date()} está sellado",
+                f"el holdout {HOLDOUT_START.date()}/{HOLDOUT_END.date()}is sealed",
                 code="HO-001",
                 state=state,
             )
         if active is not None and active.get("event") in {"authorized", "claimed"}:
-            # El estado ya es READY por TTL; se deja constancia sin reutilizar el permiso.
+            # The status is already READY by TTL; It is recorded without reusing the permit.
             _append_event(
                 "expired",
                 state_before="AUTHORIZED" if active.get("event") == "authorized" else "RUNNING",
@@ -685,7 +681,7 @@ def _permit_from_event(event: dict[str, Any]) -> HoldoutPermit:
 
 
 def permit_from_id(permit_id: str) -> HoldoutPermit:
-    """Carga un permiso vivo. Un permiso consumido/fallido no se reabre."""
+    """Carga un permiso vivo. Un permiso consumed/fallido no se reabre."""
     events = _read_events()
     matching = [event for event in events if event.get("permit_id") == permit_id]
     if not matching:
@@ -697,13 +693,13 @@ def permit_from_id(permit_id: str) -> HoldoutPermit:
     last = matching[-1]
     if last.get("event") == "consumed":
         raise HoldoutSealed(
-            "el permiso ya fue consumido",
+            "the permit has already been consumed",
             code="HO-005",
             state="CONSUMED",
         )
     if last.get("event") == "failed":
         raise HoldoutSealed(
-            "el permiso ya falló",
+            "the permit has already failed",
             code="HO-006",
             state="FAILED",
         )
@@ -721,7 +717,7 @@ def permit_from_id(permit_id: str) -> HoldoutPermit:
             severity="warn",
             code="HO-007",
             permit_id=permit_id,
-            message="permiso expirado antes de terminar el estudio",
+            message="permission expired before completing the study",
         )
         raise HoldoutSealed(
             "el permiso de holdout expirado",
@@ -730,7 +726,7 @@ def permit_from_id(permit_id: str) -> HoldoutPermit:
         )
     if state != "RUNNING" or active is None or active.get("permit_id") != permit_id:
         raise HoldoutSealed(
-            "el permiso de holdout no está vivo",
+            "holdout permission is not live",
             code="HO-007",
             state=state,
         )
@@ -743,7 +739,7 @@ def permit_from_id(permit_id: str) -> HoldoutPermit:
             severity="warn",
             code="HO-007",
             permit_id=permit_id,
-            message="permiso expirado antes de terminar el estudio",
+            message="permission expired before completing the study",
         )
         raise HoldoutSealed(
             "el permiso de holdout expirado",
@@ -760,18 +756,18 @@ def verify_permit(
     study_hash: str,
     strategy_hash: str,
 ) -> HoldoutPermit:
-    """La identidad de cada sub-corrida debe ser la del permiso."""
+    """The identity of each sub-run must be that of the permit."""
     resolved = permit_from_id(permit) if isinstance(permit, str) else permit
     mismatches = []
     if resolved.dataset_id != dataset_id:
         mismatches.append("dataset")
     if resolved.study_hash != study_hash:
-        mismatches.append("configuración")
+        mismatches.append("configuration")
     if resolved.strategy_hash != strategy_hash:
-        mismatches.append("estrategia")
+        mismatches.append("strategy")
     if mismatches:
         raise HoldoutSealed(
-            "el estudio no coincide con el permiso sellado: " + ", ".join(mismatches),
+            "the study does not match the stamped permit:" + ", ".join(mismatches),
             code="HO-004",
             state="RUNNING",
             status_code=403,
@@ -791,7 +787,7 @@ def _write_attestation(permit_id: str, payload: dict[str, Any]) -> Path:
         os.replace(temporary, target)
     except OSError as error:
         raise HoldoutSealed(
-            f"no se puede escribir la atestación del holdout: {error}",
+            f"cannot write holdout attestation:{error}",
             code="HO-012",
             state="FAILED",
         ) from error
@@ -799,7 +795,7 @@ def _write_attestation(permit_id: str, payload: dict[str, Any]) -> Path:
 
 
 def _evidence_payload(evidence: dict[str, Any]) -> dict[str, Any]:
-    """Copia canónica sin los bloques que la propia atestación modifica."""
+    """Canonical copy without the blocks that the attestation itself modifies."""
     payload = {key: value for key, value in evidence.items() if key != "holdout"}
     diagnostics = payload.get("diagnostics")
     if isinstance(diagnostics, dict):
@@ -815,7 +811,7 @@ def consume_study(
     *,
     request_id: str | None = None,
 ) -> dict[str, Any]:
-    """Cierra el estudio con una atestación ligada al contenido de la evidencia."""
+    """Close the study with an attestation linked to the content of the evidence."""
     permit = permit_from_id(permit_id)
     payload = _evidence_payload(evidence)
     evidence_sha256 = canonical_hash(payload)
@@ -872,7 +868,7 @@ def fail_study(
     code: str = "HO-012",
     request_id: str | None = None,
 ) -> dict[str, Any] | None:
-    """Cierra un estudio fallido; es terminal y no se reintenta."""
+    """Closes a failed study; It is terminal and is not retried."""
     try:
         events = _read_events()
     except HoldoutSealed:
@@ -903,7 +899,7 @@ def verify_consumed(
     strategy_hash: str | None = None,
     window: tuple[str, str] | None = None,
 ) -> dict[str, Any]:
-    """Verifica la atestación contra el ledger, no solo contra el JSON."""
+    """Verify the attestation against the ledger, not just the JSON."""
     block = evidence.get("holdout")
     checks: dict[str, dict[str, Any]] = {}
     reasons: list[str] = []
@@ -914,9 +910,9 @@ def verify_consumed(
             reasons.append(reason)
 
     if not isinstance(block, dict):
-        reason = "no hay holdout consumido"
+        reason = "no holdout consumed"
         for name in (
-            "holdout_consumido",
+            "holdout_consumed",
             "holdout_atestacion",
             "holdout_identidad",
             "holdout_ventana",
@@ -937,8 +933,8 @@ def verify_consumed(
         ),
         None,
     )
-    check("holdout_consumido", block.get("state") == "CONSUMED" and consumed is not None, "no hay holdout consumido")
-    check("holdout_unico", state == "CONSUMED", "el ledger no está en CONSUMED")
+    check("holdout_consumed", block.get("state") == "CONSUMED" and consumed is not None, "no holdout consumed")
+    check("holdout_unico", state == "CONSUMED", "the ledger is not in CONSUMED")
 
     payload = _evidence_payload(evidence)
     digest = canonical_hash(payload)
@@ -958,7 +954,7 @@ def verify_consumed(
     seal_time_error = (
         _seal_time_error(seal_payload.get("sealed_ts"))
         if isinstance(seal_payload, dict)
-        else "no se puede leer la fecha del sello"
+        else "cannot read the date stamp"
     )
     check(
         "holdout_atestacion",
@@ -968,7 +964,7 @@ def verify_consumed(
         and consumed.get("attestation_sha256") == block.get("attestation_sha256")
         and stored_ok
         and seal_time_error is None,
-        seal_time_error or "la evidencia no coincide con la atestación",
+        seal_time_error or "the evidence does not match the attestation",
     )
     expected_dataset = (
         dataset_id
@@ -991,7 +987,7 @@ def verify_consumed(
         )
     else:
         identity_ok = False
-    check("holdout_identidad", identity_ok, "la identidad del holdout no coincide")
+    check("holdout_identidad", identity_ok, "holdout identity does not match")
     expected_window = list(window) if window else block.get("window")
     check(
         "holdout_ventana",
@@ -999,7 +995,7 @@ def verify_consumed(
         and list(block.get("window") or []) == list(expected_window)
         and bool(consumed)
         and list(consumed.get("window") or []) == list(expected_window),
-        "la ventana de la evidencia no es la del holdout",
+        "the evidence window is not the holdout window",
     )
     critical = [
         event
@@ -1007,7 +1003,7 @@ def verify_consumed(
         if event.get("severity") == "critical"
         and event.get("event") not in {"consumed", "failed"}
     ]
-    check("holdout_sin_incidentes", not critical, "hay incidentes críticos abiertos")
+    check("holdout_sin_incidentes", not critical, "there are open critical incidents")
     return {
         "ok": not reasons,
         "reasons": reasons,
@@ -1026,7 +1022,7 @@ def attestation_for(permit_id: str) -> dict[str, Any] | None:
 
 
 def assert_no_compare(dataset_path: str | Path, symbols: list[str]) -> None:
-    """Comparar estrategias sobre holdout es selección: se rechaza siempre."""
+    """Comparing holdout strategies is selection: it is always rejected."""
     from .market.csv_data import validate_dataset
 
     report = validate_dataset(dataset_path, symbols)
@@ -1034,7 +1030,7 @@ def assert_no_compare(dataset_path: str | Path, symbols: list[str]) -> None:
         return
     if overlaps_holdout(report.first_ts, report.last_ts):
         raise HoldoutSealed(
-            "comparar estrategias sobre el holdout es selección sobre la muestra final",
+            "comparing strategies on holdout is selection on the final sample",
             code="HO-009",
             state=status()["state"],
         )

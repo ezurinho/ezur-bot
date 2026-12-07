@@ -31,11 +31,11 @@ from .indicators import atr, sma  # re-exported for backwards compatibility
 class ReferenceParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    fast: int = Field(default=9, ge=2, le=200, description="Periodo de la media rápida")
-    slow: int = Field(default=21, ge=3, le=500, description="Periodo de la media lenta")
+    fast: int = Field(default=9, ge=2, le=200, description="Fast Average Period")
+    slow: int = Field(default=21, ge=3, le=500, description="Slow average period")
     atr_period: int = Field(default=14, ge=2, le=200, description="Periodo del ATR")
-    stop_atr: float = Field(default=1.5, gt=0, le=10, description="Stop en múltiplos de ATR")
-    rr: float = Field(default=1.5, gt=0, le=10, description="Objetivo en múltiplos del riesgo")
+    stop_atr: float = Field(default=1.5, gt=0, le=10, description="Stop on multiples of ATR")
+    rr: float = Field(default=1.5, gt=0, le=10, description="Objective in multiples of risk")
 
     @model_validator(mode="after")
     def _ordered_periods(self) -> "ReferenceParams":
@@ -141,7 +141,7 @@ class ReferenceStrategy(BaseStrategy):
                 format="price",
             ),
             "spread": Metric(
-                label="Separación",
+                label="Separation",
                 value=round(fast - slow, 4),
                 format="price",
                 tone="good" if fast > slow else "bad" if fast < slow else "neutral",
@@ -153,7 +153,7 @@ class ReferenceStrategy(BaseStrategy):
 
         output = StrategyOutput(
             state="armed" if (crossed_up or crossed_down) else "scanning",
-            state_label="Señal lista" if (crossed_up or crossed_down) else "Buscando",
+            state_label="Ready signal" if (crossed_up or crossed_down) else "Buscando",
             phases=phases,
             metrics=metrics,
         )
@@ -195,7 +195,7 @@ class ReferenceStrategy(BaseStrategy):
             Zone(
                 id=f"risk-{_stamp(last.t)}",
                 kind="box",
-                label="Riesgo/objetivo",
+                label="Risk/objective",
                 from_ts=last.t,
                 price_low=min(stop_price, target_price),
                 price_high=max(stop_price, target_price),
@@ -210,7 +210,7 @@ class ReferenceStrategy(BaseStrategy):
                 price=last.c,
                 kind="entry",
                 side=side,
-                label=f"Señal {side}",
+                label=f"Sign{side}",
             )
         )
         return output

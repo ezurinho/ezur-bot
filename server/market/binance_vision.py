@@ -1,20 +1,19 @@
-"""Velas históricas de Binance Vision: el pasado largo que la API no entrega.
+"""Binance Vision Historical Candles: The Long Past Not Delivered by the API.
 
-La API de OKX da 600 velas y se acabó. Para validar una tendencia diaria hacen
-falta años, y eso solo está en los ficheros mensuales públicos de Binance
-(`data.binance.vision`), que no piden clave ni tienen cuota.
+The OKX API gives 600 candles and that's it. To validate a daily trend do
+It's missing years, and that's only in Binance's public monthly files
+(`data.binance.vision`), which do not ask for a password nor have a fee.
 
-Origen: un ZIP por mes con un CSV sin cabecera:
+Origin: one ZIP per month with a CSV without header:
 
     open_time_ms,open,high,low,close,volume,close_time,quote_volume,trades,...
 
-Destino: el CSV del bot, ``ts,symbol,o,h,l,c,v``, más antiguo primero.
+Destination: The CSV of the bot, ``ts,symbol,o,h,l,c,v``, oldest first.
 
-Descargar y convertir están separados a propósito. El ZIP se guarda y se
-verifica contra el ``.CHECKSUM`` del propio Binance; reconstruir el CSV no
-vuelve a pedir ochenta ficheros a la red, y un mes corrupto se detecta al
-bajarlo, no tres pasos después.
-"""
+Download and convert are separated on purpose. The ZIP is saved and
+check against Binance's own ``.CHECKSUM``; rebuild the CSV no
+requests eighty files from the network again, and a corrupt month is detected at the
+lower it, not three steps later."""
 
 from __future__ import annotations
 
@@ -54,8 +53,8 @@ def _parse_month(value: str) -> tuple[int, int]:
         year, month = value.split("-")
         parsed = int(year), int(month)
     except (AttributeError, ValueError) as error:
-        raise ValueError(f"mes inválido: {value!r} (se espera YYYY-MM)") from error
-    # 2020-13 se convertiría en 2021-01 dentro del bucle y duplicaría el mes.
+        raise ValueError(f"invalid month:{value!r} (se espera YYYY-MM)") from error
+    # 2020-13 would become 2021-01 within the loop and double the month.
     if not 1 <= parsed[1] <= 12:
         raise ValueError(f"mes fuera de rango: {value!r}")
     return parsed
@@ -81,7 +80,7 @@ def download(
     timeout: float = 60.0,
     verify: bool = True,
 ) -> tuple[Path, str]:
-    """Descarga (o reutiliza) el ZIP del mes. Devuelve (ruta, estado)."""
+    """Download (or reuse) the ZIP of the month. Returns (path, state)."""
     target = Path(cache) / f"{symbol}-{interval}-{month}.zip"
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.is_file() and target.stat().st_size > 0:
@@ -94,12 +93,12 @@ def download(
     with urllib.request.urlopen(request, timeout=timeout) as response:
         payload = response.read()
     if not payload:
-        raise ValueError(f"{month}: Binance devolvió un fichero vacío")
+        raise ValueError(f"{month}: Binance returned an empty file")
 
     target.write_bytes(payload)
     if verify and not verify_checksum(target, month, symbol=symbol, interval=interval, market=market, timeout=timeout):
         target.unlink(missing_ok=True)
-        raise ValueError(f"{month}: el sha256 no coincide con el .CHECKSUM de Binance")
+        raise ValueError(f"{month}: sha256 does not match Binance .CHECKSUM")
     return target, "downloaded"
 
 
@@ -112,14 +111,14 @@ def verify_checksum(
     market: str = "spot",
     timeout: float = 60.0,
 ) -> bool:
-    """Compara con el ``.CHECKSUM`` publicado. Sin fichero de control, no verifica."""
+    """Compare with the published ``.CHECKSUM``. Without a control file, it does not verify."""
     url = url_for(month, symbol=symbol, interval=interval, market=market) + ".CHECKSUM"
     try:
         request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
         with urllib.request.urlopen(request, timeout=timeout) as response:
             text = response.read().decode("utf-8", "replace")
     except (urllib.error.URLError, OSError):
-        return True  # sin checksum publicado no se puede acusar al fichero
+        return True  # Without a published checksum, the file cannot be accused
     expected = text.split()[0].strip().lower() if text.split() else ""
     if not expected:
         return True
@@ -128,11 +127,11 @@ def verify_checksum(
 
 
 def rows(zip_path: Path) -> Iterator[tuple[str, str, str, str, str, str]]:
-    """Filas (ts, o, h, l, c, v) del CSV dentro del ZIP, sin cargar todo en RAM."""
+    """Rows (ts, o, h, l, c, v) of the CSV inside the ZIP, without loading everything in RAM."""
     with zipfile.ZipFile(zip_path) as archive:
         names = [name for name in archive.namelist() if name.lower().endswith(".csv")]
         if not names:
-            raise ValueError(f"{zip_path.name}: el ZIP no trae CSV")
+            raise ValueError(f"{zip_path.name}: the ZIP does not include CSV")
         with archive.open(names[0]) as raw:
             stream = io.TextIOWrapper(raw, encoding="utf-8")
             reader = csv.reader(stream)
@@ -141,9 +140,9 @@ def rows(zip_path: Path) -> Iterator[tuple[str, str, str, str, str, str]]:
                     continue
                 if row[0].lower() in {"open_time", "open_time_ms", "open_time_us"}:
                     continue  # algunos meses traen cabecera
-                # Hasta 2024 el open_time viene en milisegundos; desde 2025-01,
+                # Until 2024 the open_time comes in milliseconds; from 2025-01,
                 # Binance publica microsegundos. Confundirlos no da error: da
-                # fechas del año 56000, y Windows se niega a convertirlas.
+                # dates from the year 56000, and Windows refuses to convert them.
                 raw = int(row[0])
                 micros = raw > 100_000_000_000_000  # 1e14: ms en 1973, µs en 1973
                 seconds = raw / 1_000_000 if micros else raw / 1_000
@@ -162,7 +161,7 @@ def build(
     market: str = "spot",
     report: callable | None = None,
 ) -> dict[str, object]:
-    """Convierte los ZIP mensuales en un CSV único del bot, en streaming."""
+    """Convert monthly ZIPs into a unique CSV of the bot, in streaming."""
     target = Path(out)
     target.parent.mkdir(parents=True, exist_ok=True)
     total = 0
@@ -176,7 +175,7 @@ def build(
             try:
                 path, state = download(month, cache, symbol=symbol, interval=interval, market=market)
             except Exception as error:  # noqa: BLE001 - el mes que falla debe salir en el mensaje
-                raise ValueError(f"{month}: no se pudo preparar el mes: {error}") from error
+                raise ValueError(f"{month}: could not prepare the month:{error}") from error
             downloaded += 1 if state == "downloaded" else 0
             count = 0
             for stamp, o, h, low, c, v in rows(path):

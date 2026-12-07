@@ -1,10 +1,9 @@
-"""Ningún plugin puede mirar el futuro ni recordar lo que ya vio.
+"""No plugin can look into the future or remember what it has already seen.
 
-El contrato promete «sólo velas cerradas, sin lookahead, sin estado oculto» y
-nada lo comprobaba. Desde fuera sólo se puede verificar una cosa, pero es la que
-importa: la misma historia tiene que dar siempre la misma respuesta, aunque el
-plugin haya visto antes velas posteriores o sea otra instancia.
-"""
+The contract promises "only closed candles, no lookahead, no hidden state" and
+nothing proved it. From the outside you can only verify one thing, but it is what
+matters: the same story must always give the same answer, even if the
+plugin has seen later candles before or is another instance."""
 
 from __future__ import annotations
 
@@ -27,7 +26,7 @@ def _session() -> SessionInfo:
 
 
 def _series(count: int = 170) -> list[Bar]:
-    """Determinista, con tendencia y oscilación: hay cruces y rupturas."""
+    """Deterministic, with trend and oscillation: there are crossovers and breakouts."""
     bars: list[Bar] = []
     price = 100.0
     for index in range(count):
@@ -63,10 +62,10 @@ def test_the_same_history_gives_the_same_answer(strategy_id):
     for cut in CUTS:
         prefix = bars[:cut]
         first = strategy.evaluate(_market(prefix))
-        # El plugin ve el futuro y vuelve al mismo punto: si guardara algo, cambiaría.
+        # The plugin sees the future and comes back to the same point: if you saved something, it would change.
         strategy.evaluate(_market(bars))
         again = strategy.evaluate(_market(prefix))
-        assert first == again, f"{strategy_id} cambió su salida en la vela {cut}"
+        assert first == again, f"{strategy_id}changed his departure in sailing{cut}"
 
 
 @pytest.mark.parametrize("strategy_id", PLUGINS)
@@ -78,7 +77,7 @@ def test_a_fresh_plugin_gives_the_same_answer(strategy_id):
 
 
 def test_the_series_actually_produces_signals():
-    """Sin señales, los dos tests anteriores pasarían sin comprobar nada."""
+    """Without signals, the two previous tests would pass without checking anything."""
     bars = _series()
     outputs = [
         resolve_strategy(strategy_id, {}).evaluate(_market(bars[:cut]))

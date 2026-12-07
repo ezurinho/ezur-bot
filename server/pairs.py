@@ -1,10 +1,9 @@
-"""Reversion de pares spot contra BTC, simulador determinista.
+"""Reversal of spot pairs against BTC, deterministic simulator.
 
-Regla del pre-registro H4: z-score del logaritmo del par contra su media y
-desviacion de ``lookback`` dias; se entra cuando ``|z| > threshold`` y se sale
-cuando ``|z| < exit_z`` o tras ``max_hold`` dias. Ejecucion al cierre del dia
-siguiente, costes por pata y lado, cartera dollar-neutral repartida en 6 pares.
-"""
+Pre-registration rule H4: z-score of the logarithm of the pair against its mean and
+deviation of ``lookback`` days; is entered when ``|z| > threshold`` and exit
+when ``|z| < exit_z`` or after ``max_hold`` days. Execution at the end of the day
+Next, costs per leg and side, dollar-neutral portfolio divided into 6 pairs."""
 
 from __future__ import annotations
 
@@ -108,8 +107,8 @@ def run_pairs(
                 position["direction"] * (price / previous - 1.0) * leg_notional / capital
             )
             held = index - position["entry_index"]
-            # La senal de salida es la del cierre anterior: se ejecuta hoy, no
-            # con el mismo cierre que la genera.
+            # The exit signal is that of the previous close: it is executed today, not
+            # with the same closure that generates it.
             z = zscores[symbol].iloc[index - 1]
             if (np.isfinite(z) and abs(z) < exit_z) or held >= max_hold:
                 gross = position["direction"] * (price / position["entry_price"] - 1.0)

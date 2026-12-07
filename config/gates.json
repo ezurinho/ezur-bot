@@ -1,7 +1,7 @@
 {
   "version": "1.0",
   "updated": "2026-11-24",
-  "note": "Fuente única de umbrales. La leen server/gates.py (bot) y runner/gates.py (motor de estrategias). Cambiar un valor aquí lo cambia en los dos; cada lado tiene un test que falla si su código deja de leer este fichero o si el documento no cuadra con lo que espera.",
+  "note": "Single source of thresholds. It is read by server/gates.py (bot) and runner/gates.py (strategy engine). Changing a value here changes it in both; Each side has a test that fails if its code stops reading this file or if the document does not match what it expects.",
   "bot": {
     "min_trades": 80,
     "min_trades_per_side": 20,

@@ -1,20 +1,19 @@
-"""Reconstruye la curva de equity desde el libro, que es la única verdad.
+"""Reconstruct the equity curve from the book, which is the only truth.
 
-La curva se escribía al cerrar cada operación con el equity que había en
-memoria. Un tick viejo podía cerrar dos veces la misma operación: el libro
-quedaba con una sola fila —`insert_trade_once` rechaza la repetida— pero la
-memoria sumaba el P&L dos veces, y esa desviación se guardaba en la curva y en
-el estado del motor. Resultado: el panel enseñaba 24.210,09 y el libro decía
-24.356,41.
+The curve was written when closing each operation with the equity that was in
+memory. An old tick could close the same operation twice: the book
+was left with a single row—`insert_trade_once` rejects the repeated one—but the
+memory added the P&L twice, and that deviation was stored in the curve and in
+the state of the engine. Result: the panel showed 24,210.09 and the book said
+24,356.41.
 
-Reconstruir desde las operaciones devuelve las tres cosas a la misma cifra:
+Rebuilding from operations returns all three things to the same figure:
 
-    python -m server.equity --profile profiles/okx           # enseña, no toca
-    python -m server.equity --profile profiles/okx --apply   # reescribe con copia
+    python -m server.equity --profile profiles/okx # teach, don't touch
+    python -m server.equity --profile profiles/okx --apply # rewrite with copy
 
-`--apply` hace una copia de la base antes de tocar nada y es idempotente: dos
-pasadas seguidas dejan exactamente la misma tabla.
-"""
+`--apply` makes a copy of the base before touching anything and is idempotent: two
+consecutive passes leave exactly the same table."""
 from __future__ import annotations
 
 import argparse
@@ -32,7 +31,7 @@ EQUITY_TOLERANCE = 0.01
 
 
 def _instant(value: Any) -> datetime:
-    """Texto ISO a instante: ordenar por texto miente si hay desfases distintos."""
+    """Instant ISO Text: Sorting by text lies if there are different offsets."""
     text = str(value).strip()
     if text.endswith("Z"):
         text = text[:-1] + "+00:00"
@@ -61,9 +60,9 @@ def load_trades(db_path: Path, mode: str | None = "paper") -> list[dict[str, Any
 
 
 def _net(trade: dict[str, Any]) -> float:
-    """P&L neto desde sus componentes, no desde la copia que se pueda haber
-    quedado atrás. Las filas anteriores a la columna `funding` no tienen
-    componentes y conservan su `pnl_net` guardado; no se inventa nada."""
+    """Net P&L from its components, not from the copy that may have been
+    left behind. Rows before column `funding` do not have
+    components and keep your `pnl_net` saved; nothing is invented."""
     gross = float(trade.get("pnl_gross") or 0.0)
     fees = float(trade.get("fees") or 0.0)
     funding = float(trade.get("funding") or 0.0)
@@ -74,7 +73,7 @@ def _net(trade: dict[str, Any]) -> float:
 
 
 def curve(trades: list[dict[str, Any]], initial: float) -> list[dict[str, Any]]:
-    """Un punto por operación cerrada, en orden de cierre, acumulando el P&L neto."""
+    """One point per closed transaction, in closing order, accumulating the net P&L."""
     running = float(initial)
     points: list[dict[str, Any]] = []
     for trade in trades:
@@ -84,7 +83,7 @@ def curve(trades: list[dict[str, Any]], initial: float) -> list[dict[str, Any]]:
 
 
 def day_stats(trades: list[dict[str, Any]]) -> dict[str, Any]:
-    """El resumen del último día con operaciones, como lo lleva el motor."""
+    """The summary of the last day with operations, as carried out by the engine."""
     if not trades:
         return {"trades": 0, "wins": 0, "losses": 0, "pnl": 0.0, "consecutive_losses": 0}
     session = str(trades[-1]["closed_ts"])[:10]
@@ -105,12 +104,11 @@ def day_stats(trades: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def engine_alive(db_path: Path, *, window_s: float = 120.0) -> bool:
-    """¿Hay un motor escribiendo en esta base ahora mismo?
+    """Is there a writing engine on this base right now?
 
-    Se apoya en el latido que deja `_persist` en cada vela. Reescribir la curva
-    con el motor vivo es una carrera perdida: la siguiente vela vuelve a
-    escribir desde su memoria y deshace el trabajo.
-    """
+    It relies on the beat that `_persist` leaves in each candle. Rewrite the curve
+    with the engine alive it is a lost race: the next sail returns
+    Write from your memory and undo the work."""
     try:
         conn = sqlite3.connect(f"file:{db_path.resolve().as_posix()}?mode=ro", uri=True)
         try:
@@ -131,7 +129,7 @@ def engine_alive(db_path: Path, *, window_s: float = 120.0) -> bool:
 
 
 def current(db_path: Path) -> dict[str, Any]:
-    """Lo que hay guardado ahora: última fila de la curva y equity del estado."""
+    """What's in store now: last row of the curve and state equity."""
     conn = sqlite3.connect(f"file:{db_path.resolve().as_posix()}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
     try:
@@ -153,7 +151,7 @@ def current(db_path: Path) -> dict[str, Any]:
 
 
 def stored_curve(db_path: Path) -> list[dict[str, Any]]:
-    """La curva guardada completa, en el orden en que se escribió."""
+    """The entire saved curve, in the order it was written."""
     conn = sqlite3.connect(f"file:{db_path.resolve().as_posix()}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
     try:
@@ -164,12 +162,11 @@ def stored_curve(db_path: Path) -> list[dict[str, Any]]:
 
 
 def audit(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str, Any]:
-    """¿Coinciden libro, curva y estado guardados?
+    """Do saved book, curve and state match?
 
-    No solo la última cifra: una curva desplazada puede terminar en el número
-    correcto y aun así contar operaciones que ya no están en el libro. Se
-    comparan todos los puntos, el número de filas y el estado de `kv`.
-    """
+    Not just the last figure: a shifted curve can end in the number
+    correct and still count operations that are no longer in the book. If
+    They compare all points, the number of rows and the status of `kv`."""
     planned = plan(db_path, initial, mode)
     stored = current(db_path)
     points = stored_curve(db_path)
@@ -179,8 +176,8 @@ def audit(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str
     state = stored["kv_equity"]
     last = stored["last_equity"]
 
-    # Una base recién creada no tiene copias guardadas: el libro es la verdad y
-    # no hay contradicción que bloquear.
+    # A newly created database has no saved copies: the book is the truth and
+    # there is no contradiction to block.
     if state is None and not points:
         return {
             "ok": True,
@@ -252,7 +249,7 @@ def plan(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str,
         "trades": len(trades),
         "curve": points,
         "last_equity": points[-1]["equity"] if points else float(initial),
-        # El pico es lo que mide el drawdown: también se reconstruye.
+        # The peak is what measures the drawdown: it is also reconstructed.
         "peak_equity": max([float(initial)] + [p["equity"] for p in points]),
         "gross": round(sum(float(t.get("pnl_gross") or 0.0) for t in trades), 8),
         "fees": round(sum(float(t.get("fees") or 0.0) for t in trades), 8),
@@ -278,17 +275,16 @@ def apply(
     backup_dir: Path | None = None,
     mode: str | None = "paper",
 ) -> Path:
-    """Reescribe `equity`, `kv` y el `pnl_net` derivado desde el libro.
+    """Rewrites `equity`, `kv` and the `pnl_net` derived from the book.
 
-    Es idempotente: dos pasadas dejan exactamente la misma curva, el mismo
-    estado y el mismo pico. La copia se hace antes de tocar nada.
-    """
+    It is idempotent: two passes leave exactly the same curve, the same
+    state and the same peak. The copy is made before touching anything."""
     ensure_schema(db_path)
     planned = plan(db_path, initial, mode)
     trades = load_trades(db_path, mode)
     stored_peak = current(db_path)["kv_peak"]
-    # El pico guardado puede ser más alto que la curva (se escribe por vela):
-    # bajarlo sin más debilitaría el freno duro. Para bajarlo está --reset-peak.
+    # The saved peak may be higher than the curve (it is written per candle):
+    # Simply lowering it would weaken the hard brake. To lower it there is --reset-peak.
     peak = max(planned["peak_equity"], float(stored_peak or 0.0))
     backup_dir = backup_dir or Path(".build") / "books-backup"
     backup_dir.mkdir(parents=True, exist_ok=True)
@@ -326,9 +322,9 @@ def apply(
                     "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                     (json.dumps(planned["last_exit_ts"]),),
                 )
-            # `pnl_net` es una copia derivada: si no coincide con sus
-            # componentes, se corrige en la misma transacción. No se toca
-            # `r_multiple` porque no se puede reconstruir sin el riesgo original.
+            # `pnl_net` is a derived copy: if it does not match its
+            # components, is corrected in the same transaction. It is not touched
+            # `r_multiple` because it cannot be reconstructed without the original risk.
             for trade in trades:
                 net = _net(trade)
                 if abs(net - float(trade.get("pnl_net") or 0.0)) > 1e-9:
@@ -344,7 +340,7 @@ def apply(
                         datetime.now(timezone.utc).isoformat(),
                         "warn",
                         "maintenance",
-                        f"{repaired} operación(es): pnl_net corregido desde gross - fees + funding",
+                        f"{repaired}operation(s): pnl_net corrected from gross - fees + funding",
                         json.dumps({"repaired": repaired}),
                     ),
                 )
@@ -359,12 +355,11 @@ def reset_peak(
     backup_dir: Path | None = None,
     mode: str | None = "paper",
 ) -> dict[str, Any]:
-    """Pone el pico en la equity del libro: la salida de una parada dura.
+    """It puts the peak in the equity of the book: the exit of a hard stop.
 
-    El freno duro bloquea para siempre porque, sin operar, la equity no puede
-    volver al pico. Esto no cambia el riesgo: deja constancia —evento y copia—
-    de que alguien aceptó la pérdida y vuelve a medir el drawdown desde aquí.
-    """
+    The hard brake blocks forever because, without operating, equity cannot
+    return to the peak. This does not change the risk: it leaves a record—event and copy—
+    that someone accepted the loss and remeasures the drawdown from here."""
     planned = plan(db_path, initial, mode)
     before = current(db_path)
     backup_dir = backup_dir or Path(".build") / "books-backup"
@@ -387,7 +382,7 @@ def reset_peak(
                     now,
                     "warn",
                     "risk",
-                    "pico reiniciado a la equity del libro: "
+                    "peak reset to book equity:"
                     f"{before['kv_peak']} -> {planned['last_equity']}",
                     json.dumps(
                         {
@@ -410,25 +405,25 @@ def _resolve(args: argparse.Namespace) -> Path:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Reconstruye la equity desde el libro")
-    parser.add_argument("--db", default=None, help="base de datos (por defecto data/terminal.db)")
+    parser = argparse.ArgumentParser(description="Rebuild equity from the book")
+    parser.add_argument("--db", default=None, help="database (default data/terminal.db)")
     parser.add_argument("--profile", default=None, help="perfil, p. ej. profiles/okx")
     parser.add_argument("--capital", type=float, default=25000.0, help="capital inicial")
     parser.add_argument(
         "--mode",
         default="paper",
-        help="modo del libro a reconstruir (paper por defecto; 'all' para todos)",
+        help="mode of the book to rebuild (paper by default; 'all' for all)",
     )
-    parser.add_argument("--apply", action="store_true", help="reescribe la base (con copia)")
+    parser.add_argument("--apply", action="store_true", help="rewrite the base (with copy)")
     parser.add_argument(
         "--force",
         action="store_true",
-        help="reescribe aunque el motor siga vivo (se deshace en la próxima vela)",
+        help="rewrites even if the engine is still alive (it falls apart on the next candle)",
     )
     parser.add_argument(
         "--reset-peak",
         action="store_true",
-        help="pone el pico en la equity del libro (salida explícita de una parada dura)",
+        help="puts the peak in book equity (explicit exit from a hard stop)",
     )
     parser.add_argument("--json", action="store_true", help="salida en JSON")
     args = parser.parse_args(argv)
@@ -437,13 +432,13 @@ def main(argv: list[str] | None = None) -> int:
 
     db_path = _resolve(args) if (args.db or args.profile) else Path("data/terminal.db")
     if not db_path.is_file():
-        print(f"no existe {db_path}", flush=True)
+        print(f"does not exist {db_path}", flush=True)
         return 1
 
     if (args.apply or args.reset_peak) and not args.force and engine_alive(db_path):
         print(
-            "el motor está vivo en esta base: páralo o usa --force "
-            "(la próxima vela desharía el cambio)",
+            "the engine is alive in this base: stop it or use --force"
+            "(the next candle would undo the change)",
             flush=True,
         )
         return 2
@@ -451,7 +446,7 @@ def main(argv: list[str] | None = None) -> int:
     mode = None if args.mode == "all" else args.mode
     if args.reset_peak:
         result = reset_peak(db_path, args.capital, mode=mode)
-        print(f"pico reiniciado: {result['before']} -> {result['after']}", flush=True)
+        print(f"peak reset: {result['before']} -> {result['after']}", flush=True)
         print(f"copia: {result['backup']}", flush=True)
         return 0
 
@@ -489,35 +484,35 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
         print(f"base: {db_path} · modo: {args.mode}")
-        print(f"operaciones en el libro: {planned['trades']}")
+        print(f"operations in the book:{planned['trades']}")
         print(
             f"componentes: bruto {planned['gross']}, fees {planned['fees']}, "
             f"funding {planned['funding']}, neto {planned['net']}"
         )
         print(
-            f"antes: curva {before['rows']} filas, última {before['last_equity']}, "
-            f"estado {before['kv_equity']}, día {before['kv_day_stats']}"
+            f"antes: curva {before['rows']}rows, last{before['last_equity']}, "
+            f"estado {before['kv_equity']}, day{before['kv_day_stats']}"
         )
         print(
-            "auditoría antes: "
+            "audit before:"
             + ("cuadra" if audit_before["ok"] else "NO cuadra")
             + (f" · {', '.join(audit_before['issues'])}" if audit_before["issues"] else "")
         )
         print(
-            f"después: curva {len(planned['curve'])} filas, última {planned['last_equity']}, "
+            f"after: curve{len(planned['curve'])}rows, last{planned['last_equity']}, "
             f"estado {planned['last_equity']}, pico {effective_peak}, "
-            f"día {planned['day_stats']}"
+            f"day{planned['day_stats']}"
         )
         if report["after"]["peak_kept"]:
             print(
-                f"pico conservado en {effective_peak}: la curva no lo supera "
+                f"pico conservado en {effective_peak}: the curve does not exceed it"
                 "(para bajarlo, --reset-peak)"
             )
         if args.apply:
             print(f"copia: {report['backup']}")
             after_audit = report["audit_after"]
             print(
-                "auditoría después: "
+                "audit after:"
                 + ("cuadra" if after_audit["ok"] else "NO cuadra")
                 + (f" · {', '.join(after_audit['issues'])}" if after_audit["issues"] else "")
             )

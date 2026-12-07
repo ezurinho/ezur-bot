@@ -24,20 +24,20 @@ def test_rechaza_atribucion_de_codebuff(line: str) -> None:
 
 def test_permite_un_asunto_que_menciona_codebuff() -> None:
     assert not offending_lines(
-        "Rechaza en local los commits con Co-Authored-By de Codebuff."
+        "Reject Codebuff Co-Authored-By commits locally."
     )
 
 
 def test_permite_un_mensaje_normal() -> None:
     assert not offending_lines(
-        "Cierra el hueco que dejaba pasar la línea de generación.\n\n"
-        "El hook revisa el mensaje antes de crear el commit."
+        "Closes the gap that allowed the generation line to pass.\n\n"
+        "The hook checks the message before creating the commit."
     )
 
 
 def test_informa_la_linea_exacta() -> None:
     offences = offending_lines(
-        "Asunto del cambio\n\n"
+        "Change subject\n\n"
         "Cuerpo.\n"
         "Co-Authored-By: Codebuff <noreply@codebuff.com>\n"
         "Generated with Codebuff\n"
@@ -76,8 +76,8 @@ def test_permite_el_coautor_de_la_cuenta(line: str) -> None:
 
 def test_permite_una_linea_que_menciona_la_ia_sin_atribuir() -> None:
     assert not offending_lines(
-        "Rechaza en local los commits con Co-Authored-By de Codebuff.\n"
-        "El script nombra Cursor y Copilot en su lista de herramientas."
+        "Reject Co-Authored-By commits from Codebuff.\n locally"
+        "The script names Cursor and Copilot in its tools list."
     )
 
 
@@ -124,7 +124,7 @@ def test_check_commits_rechaza_un_autor_ajeno(tmp_path, monkeypatch) -> None:
     problems = check_commits("HEAD")
 
     assert problems
-    assert any("autor:" in problem and "no es ezurinho" in problem for problem in problems)
+    assert any("author:" in problem and "it's not ezurinho" in problem for problem in problems)
 
 
 def test_check_commits_acepta_el_autor_de_la_cuenta(tmp_path, monkeypatch) -> None:
@@ -146,8 +146,8 @@ def test_check_commits_rechaza_un_committer_ajeno(tmp_path, monkeypatch) -> None
     problems = check_commits("HEAD")
 
     assert problems
-    assert any("committer:" in problem and "no es ezurinho" in problem for problem in problems)
-    assert not any("autor:" in problem for problem in problems)
+    assert any("committer:" in problem and "it's not ezurinho" in problem for problem in problems)
+    assert not any("author:" in problem for problem in problems)
 
 
 def test_check_commits_rechaza_autor_y_committer_ajenos(tmp_path, monkeypatch) -> None:
@@ -161,14 +161,14 @@ def test_check_commits_rechaza_autor_y_committer_ajenos(tmp_path, monkeypatch) -
 
     problems = check_commits("HEAD")
 
-    assert any("autor:" in problem for problem in problems)
+    assert any("author:" in problem for problem in problems)
     assert any("committer:" in problem for problem in problems)
 
 
 def test_identity_problems_no_lee_el_entorno(monkeypatch) -> None:
     monkeypatch.setenv("GITHUB_BASE_REF", "main")
-    # El predicado recibe la propuesta, no la lee: el hook y el job pueden
-    # decidirla cada uno con su propio dato.
+    # The predicate receives the proposal, it does not read it: the hook and the job can
+    # decide each one with their own data.
     assert identity_problems(
         "dependabot[bot]", "49699333+dependabot[bot]@users.noreply.github.com"
     )
@@ -191,9 +191,9 @@ def test_check_commits_acepta_un_bot_de_dependencias_en_una_propuesta(
     monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("GITHUB_BASE_REF", raising=False)
 
-    # La rama por defecto sigue estricta: GitHub como committer vale, el bot no.
+    # The default branch is still strict: GitHub as a committer is fine, the bot is not.
     problems = check_commits("HEAD")
-    assert any("autor:" in problem for problem in problems)
+    assert any("author:" in problem for problem in problems)
     assert not any("committer:" in problem for problem in problems)
 
     monkeypatch.setenv("GITHUB_BASE_REF", "main")
@@ -212,7 +212,7 @@ def test_check_commits_rechaza_a_una_persona_en_una_propuesta(tmp_path, monkeypa
 
     problems = check_commits("HEAD")
 
-    assert any("autor:" in problem for problem in problems)
+    assert any("author:" in problem for problem in problems)
 
 
 def test_check_commits_acepta_el_committer_de_la_cuenta(tmp_path, monkeypatch) -> None:

@@ -1,4 +1,4 @@
-"""Persistir el estado en cada vela solo tiene sentido si algo puede reiniciar."""
+"""Persisting the state on each candle only makes sense if something can reset."""
 from __future__ import annotations
 
 from server.backtest import run_backtest
@@ -12,8 +12,8 @@ def test_el_backtest_no_escribe_estado_en_cada_vela(settings, dataset_path, monk
 
     result = run_backtest(settings, dataset_path, NullStrategy())
 
-    # Una sola escritura, la del arranque; con 60 velas serían 61 si se
-    # persistiera en cada una.
+    # A single writing, the starting one; with 60 candles it would be 61 if
+    # persisted in each one.
     assert len(calls) == 1
     assert result.metrics["trades"] == 0
 

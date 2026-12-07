@@ -1,4 +1,4 @@
-"""Al arrancar manda el libro: la copia en `kv` puede estar contaminada."""
+"""When booting, the book is sent: the copy in `kv` may be contaminated."""
 from __future__ import annotations
 
 from datetime import datetime, timezone

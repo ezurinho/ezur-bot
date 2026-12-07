@@ -1,13 +1,12 @@
-"""Cruce de medias filtrado por la marea de fondo.
+"""Media crossing filtered by the bottom tide.
 
-La hipótesis: un cruce solo tiene ventaja si el fondo acompaña. La referencia
-compra cruces dentro de tendencias bajistas y vende dentro de alcistas; el
-filtro de media larga descarta justo esas operaciones, que son las que
-convierten un sistema de tendencia en una máquina de perder.
+The hypothesis: a cross only has an advantage if the fund supports it. The reference
+buy crosses within bearish trends and sell within bullish ones; the
+long average filter discards just those operations, which are the ones that
+They turn a trend system into a losing machine.
 
-Sin validar. Su veredicto sale del backtest con split fuera de muestra y de la
-puerta de promoción, no de este docstring.
-"""
+Not validated. Its verdict comes from the backtest with an out-of-sample split and the
+promotion gate, not this docstring."""
 
 from __future__ import annotations
 
@@ -31,14 +30,14 @@ from .indicators import atr, sma
 class TrendParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    fast: int = Field(default=9, ge=2, le=200, description="Periodo de la media rápida")
-    slow: int = Field(default=21, ge=3, le=500, description="Periodo de la media lenta")
+    fast: int = Field(default=9, ge=2, le=200, description="Fast Average Period")
+    slow: int = Field(default=21, ge=3, le=500, description="Slow average period")
     trend: int = Field(
-        default=200, ge=5, le=1000, description="Media larga que define la marea"
+        default=200, ge=5, le=1000, description="Long mean that defines the tide"
     )
     atr_period: int = Field(default=14, ge=2, le=200, description="Periodo del ATR")
-    stop_atr: float = Field(default=1.5, gt=0, le=10, description="Stop en múltiplos de ATR")
-    rr: float = Field(default=1.5, gt=0, le=10, description="Objetivo en múltiplos del riesgo")
+    stop_atr: float = Field(default=1.5, gt=0, le=10, description="Stop on multiples of ATR")
+    rr: float = Field(default=1.5, gt=0, le=10, description="Objective in multiples of risk")
 
     @model_validator(mode="after")
     def _ordered_periods(self) -> "TrendParams":
@@ -51,7 +50,7 @@ class TrendParams(BaseModel):
 
 class TrendStrategy(BaseStrategy):
     id = "trend"
-    name = "Cruce filtrado por tendencia (sin validar)"
+    name = "Cross filtered by trend (not validated)"
     version = "0.1.0"
     params_model = TrendParams
 
@@ -152,13 +151,13 @@ class TrendStrategy(BaseStrategy):
                 format="price",
             ),
             "distance": Metric(
-                label="Precio vs marea",
+                label="Price vs tide",
                 value=round((last.c / tide_value - 1) * 100, 4) if tide_value else 0.0,
                 format="pct",
                 tone="good" if last.c >= tide_value else "bad",
             ),
             "spread": Metric(
-                label="Separación",
+                label="Separation",
                 value=round(fast - slow, 4),
                 format="price",
                 tone="good" if fast > slow else "bad" if fast < slow else "neutral",
@@ -217,7 +216,7 @@ class TrendStrategy(BaseStrategy):
             Zone(
                 id=f"risk-{_stamp(last.t)}",
                 kind="box",
-                label="Riesgo/objetivo",
+                label="Risk/objective",
                 from_ts=last.t,
                 price_low=min(stop_price, target_price),
                 price_high=max(stop_price, target_price),

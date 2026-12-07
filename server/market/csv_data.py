@@ -80,7 +80,7 @@ def validate_dataset(
                 if symbol not in seen_unknown:
                     seen_unknown.add(symbol)
                     errors.append(
-                        ValidationIssue("unknown_symbol", f"símbolo no configurado: {symbol}", index)
+                        ValidationIssue("unknown_symbol", f"symbol not set:{symbol}", index)
                     )
                 continue
             try:
@@ -94,13 +94,13 @@ def validate_dataset(
                 low = float(row["l"])
                 close = float(row["c"])
             except (TypeError, ValueError):
-                errors.append(ValidationIssue("invalid_bar", "valores no numéricos", index))
+                errors.append(ValidationIssue("invalid_bar", "non-numeric values", index))
                 continue
             if not all(
                 math.isfinite(value) for value in (open_, high, low, close)
             ) or low <= 0:
-                # `nan`/`inf` pasan cualquier comparación (nan < low es falso) y
-                # un precio no positivo rompe los indicadores que dividen.
+                # `nan`/`inf` pass any comparison (nan < low is false) and
+                # a non-positive price breaks the dividing indicators.
                 errors.append(
                     ValidationIssue("invalid_bar", "precio no finito o no positivo", index)
                 )
@@ -112,10 +112,10 @@ def validate_dataset(
     for symbol in instruments:
         values = stamps[symbol]
         if not values:
-            errors.append(ValidationIssue("empty_symbol", f"sin datos para {symbol}"))
+            errors.append(ValidationIssue("empty_symbol", f"no data for{symbol}"))
             continue
         if values != sorted(values):
-            errors.append(ValidationIssue("unsorted", f"{symbol} no está ordenado"))
+            errors.append(ValidationIssue("unsorted", f"{symbol}it is not ordered"))
         if len(values) != len(set(values)):
             errors.append(ValidationIssue("duplicate_ts", f"{symbol} tiene timestamps duplicados"))
 
@@ -138,8 +138,8 @@ def validate_dataset(
         symbols=[symbol for symbol in instruments if stamps[symbol]],
         rows=rows,
         sessions=sessions,
-        # La ventana real del CSV permite comprobar el candado del holdout sin
-        # releer el fichero: el validador ya pasó por todas las filas.
+        # The actual CSV window allows you to check the holdout lock without
+        # reread the file: the validator has already gone through all the rows.
         first_ts=min(all_stamps) if all_stamps else None,
         last_ts=max(all_stamps) if all_stamps else None,
         errors=errors,

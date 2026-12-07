@@ -1,12 +1,11 @@
-"""Spread de funding entre venues, simulador determinista de H8.
+"""Funding spread between venues, deterministic H8 simulator.
 
-Regla del pre-registro H8: para cada activo se ordenan los venues por la media
-del funding diario de los ultimos ``lookback`` dias. Si el spread anualizado
-supera ``entry``, se compra el perp del venue barato y se vende el del caro,
-delta-neutral y con el mismo notional. Se sale cuando el spread cae por debajo
-de ``exit``, cambia el par extremo o se cumple ``max_hold_days``. El P&L separa
-precio, funding y costes.
-"""
+H8 pre-registration rule: for each asset, the venues are ordered by the average
+of the daily funding of the last ``lookback`` days. If the annualized spread
+exceeds ``entry``, the perp of the cheap venue is bought and the perp of the expensive one is sold,
+delta-neutral and with the same notional. Exit when spread falls below
+of ``exit``, the extreme torque changes or ``max_hold_days`` is satisfied. The P&L separates
+price, funding and costs."""
 
 from __future__ import annotations
 
@@ -189,7 +188,7 @@ def run_spread(
     rebalances = 0
 
     for index, date in enumerate(eval_dates):
-        # 1) Marcar la cartera que ya estaba abierta al cierre anterior.
+        # 1) Mark the portfolio that was already open at the previous closing.
         if index > 0:
             previous = eval_dates[index - 1]
             for asset, position in list(positions.items()):

@@ -1,4 +1,4 @@
-"""La config de validación conserva la estrategia y separa los frenos."""
+"""The validation config preserves the strategy and separates the brakes."""
 
 from pathlib import Path
 from types import SimpleNamespace
@@ -28,12 +28,11 @@ def test_la_config_de_validacion_quita_el_freno_y_conserva_lo_demas():
 
 
 def test_apretar_el_tope_de_operaciones_no_cambia_lo_que_se_mide():
-    """El tope es freno, no investigación. No se fija su valor aquí.
+    """The limit is a brake, not an investigation. Its value is not set here.
 
-    Si mañana se baja a 1-2 ops/día, la muestra OOS se recortaría en silencio:
-    que el tope viva en el perfil y no en la huella de investigación es el
-    aviso. El valor concreto lo manda el perfil y puede cambiar sin re-medir.
-    """
+    If tomorrow it is lowered to 1-2 ops/day, the OOS sample would be silently trimmed:
+    that the stop lives in the profile and not in the research footprint is the
+    notice. The specific value is sent by the profile and can change without re-measurement."""
     valid = load_settings(ROOT / "config/okx-validation.json")
     apretado = valid.model_copy(deep=True)
     apretado.risk.max_trades_per_day = 1
@@ -43,11 +42,10 @@ def test_apretar_el_tope_de_operaciones_no_cambia_lo_que_se_mide():
 
 
 def test_el_tope_de_unidades_se_cuenta_con_trades_sinteticos():
-    """`trades_at_cap` es el tope de tamaño (`max_units_per_trade`), no el diario.
+    """`trades_at_cap` is the size cap (`max_units_per_trade`), not the journal.
 
-    Se comprueba siempre, sin depender de artefactos en `data/`: dos trades y
-    uno de ellos con las unidades al tope.
-    """
+    It is always checked, without depending on artifacts in `data/`: two trades and
+    one of them with the units at their maximum."""
     metrics = cost_metrics(
         [_trade(300), _trade(150)], EXECUTION, budget=300.0, max_units=300
     )
@@ -71,7 +69,7 @@ def test_el_tope_diario_sale_de_los_rechazos_no_del_tamano():
 
 
 def test_la_config_de_validacion_solo_cambia_el_freno():
-    """Si el perfil vivo cambia, la validación debe actualizarse con él."""
+    """If the live profile changes, the validation must be updated with it."""
     live = load_settings(ROOT / "profiles/okx/config.json")
     valid = load_settings(ROOT / "config/okx-validation.json")
 

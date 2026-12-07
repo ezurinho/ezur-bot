@@ -1,23 +1,22 @@
 #!/usr/bin/env python3
-"""H12 pre-flight: paridad de venue, 25 M ajustado y simulación de gates.
+"""H12 pre-flight: venue parity, 25 M adjusted and gate simulation.
 
-Solo usa el CSV de 30 días que ya existe. No compra datos, no usa L2, no
-calcula P&L y no toca el holdout.
+Just use the 30-day CSV that already exists. It doesn't buy data, it doesn't use L2, it doesn't
+calculates P&L and does not touch the holdout.
 
-Qué hace:
-  1. Cuenta el trigger del charter por venue (Binance, Bybit, OKX), BTC/ETH:
-     1m >= 5 M, 5m >= 10 M, >=5 prints, separación de 30 min.
-  2. Separa clusters brutos y efectivos (misma semana ISO y misma dirección).
-  3. Recalcula el único evento de 25 M con los ratios de sesgo del cross-check
-     de Tardis (0,807 ETH; 0,815 BTC; 0,855 total; 0,949 ventana del evento).
-  4. Simula la probabilidad de pasar los gates de 10 eventos y 20 fills con la
-     tasa observada y con sensibilidades de 0,5/1/2 eventos por 30 días.
+What it does:
+  1. Count the charter trigger by venue (Binance, Bybit, OKX), BTC/ETH:
+     1m >= 5 M, 5m >= 10 M, >=5 prints, 30 min separation.
+  2. Separates raw and effective clusters (same ISO week and same address).
+  3. Recalculate the single 25 M event with the cross-check bias ratios
+     from Tardis (0.807 ETH; 0.815 BTC; 0.855 total; 0.949 event window).
+  4. Simulates the probability of passing the gates of 10 events and 20 fills with the
+     observed rate and with sensitivities of 0.5/1/2 events per 30 days.
 
-Uso:
+Usage:
     python scripts/h12_free_checks.py \
         --liquidations data/h12/audit/liquidations_full_20260807.csv \
-        --outdir data/h12/free_checks
-"""
+        --outdir data/h12/free_checks"""
 
 from __future__ import annotations
 
@@ -40,9 +39,9 @@ EVENT_THRESHOLD = 10
 FILL_THRESHOLD = 20
 ORDERS_PER_EVENT = 4
 
-# Ratios Tardis/colector del cross-check del 2026-08-01.
-# Para Binance: 0,807 ETH, 0,815 BTC, 0,855 total del día.
-# La ventana del evento del 18:30 fue 10,983/10,420 = 1,054 -> 0,949.
+# Tardis/collector ratios from the cross-check of 2026-08-01.
+# For Binance: 0.807 ETH, 0.815 BTC, 0.855 total for the day.
+# The 18:30 event window was 10.983/10.420 = 1.054 -> 0.949.
 BIAS_FACTORS = {
     "binance_eth_daily": 0.807,
     "binance_btc_daily": 0.815,
@@ -99,7 +98,7 @@ def build_catalog(
     min_prints: int = MIN_PRINTS,
     separation: int = SEPARATION_MIN,
 ) -> list[dict]:
-    """Trigger del charter, un evento por minuto-disparo y clustering posterior."""
+    """Charter trigger, one event per minute-trigger and subsequent clustering."""
     candidates: dict[int, list[dict]] = defaultdict(list)
     for symbol, minutes in venue_data.items():
         for minute, agg in minutes.items():
@@ -139,8 +138,8 @@ def build_catalog(
         chosen["utc"] = utc(minute)
         events.append(chosen)
 
-    # Misma lógica que el estudio: el reloj se actualiza con cada disparo,
-    # no solo con el primario. Un segundo disparo reinicia la separación.
+    # Same logic as the study: the clock is updated with each shot,
+    # not only with the primary. A second shot restarts the separation.
     cluster_id = None
     cluster_last = None
     for event in events:
@@ -158,7 +157,7 @@ def build_catalog(
 
 
 def effective_clusters(primary: list[dict]) -> int:
-    """Colapsa clusters brutos de la misma semana ISO y misma dirección."""
+    """Collapses raw clusters of the same ISO week and same address."""
     keys = set()
     for event in primary:
         dt = datetime.fromtimestamp(event["minute"] * 60, tz=timezone.utc)
@@ -235,7 +234,7 @@ def binomial_percentile(n: int, p: float, q: float) -> int:
 
 
 def gate_probabilities(rate_per_30d: float, fill_rate: float) -> dict:
-    """P(E>=10 y F>=20) para una tasa de eventos y una tasa de fill."""
+    """P(E>=10 and F>=20) for an event rate and a fill rate."""
     lam = rate_per_30d * 365.0 / 30.0
     p_event = poisson_sf(EVENT_THRESHOLD, lam)
     p_fill_given_10 = binomial_sf(
@@ -335,7 +334,7 @@ def main() -> int:
             }
         )
 
-    # Simulación exacta de los gates.
+    # Exact simulation of the gates.
     simulation = []
     for rate in (0.0, 0.5, 1.0, 2.0):
         row = {"rate_per_30d": rate, "by_fill_rate": {}}

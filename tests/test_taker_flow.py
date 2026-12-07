@@ -1,4 +1,4 @@
-"""El flujo de taker compra el flujo alto y vende el bajo, después de costes."""
+"""The taker flow buys the high flow and sells the low, after costs."""
 
 import numpy as np
 import pandas as pd

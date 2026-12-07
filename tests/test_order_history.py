@@ -1,4 +1,4 @@
-"""El histórico de órdenes se acota: viaja entero en cada snapshot."""
+"""The order history is limited: it travels in its entirety in each snapshot."""
 from __future__ import annotations
 
 from datetime import datetime, timezone

@@ -1,10 +1,9 @@
-"""TSMOM long-only en perpetuos, simulador determinista.
+"""TSMOM long-only in perpetual,deterministic simulator.
 
-Regla del pre-registro H6: senal de retorno de ``lookback`` dias al cierre del
-lunes; se entra al cierre del martes solo si la senal es positiva, equal-weight
-o inverso a volatilidad, rebalanceo semanal y costes por posicion. El resumen
-compara contra BTC buy-and-hold porque una estrategia long-only puede ser beta.
-"""
+Pre-registration rule H6: return signal of ``lookback`` days at the close of the
+Monday; The Tuesday close is entered only if the signal is positive, equal-weight
+or inverse to volatility, weekly rebalancing and position costs. The summary
+compare against BTC buy-and-hold because a long-only strategy can be beta."""
 
 from __future__ import annotations
 
@@ -108,7 +107,7 @@ def run_tsmom(
     for index, date in enumerate(dates):
         if index == 0:
             continue
-        # P&L de precio de la cartera abierta.
+        # Open portfolio price P&L.
         for symbol, position in list(positions.items()):
             price = float(prices[symbol].iloc[index])
             previous = float(prices[symbol].iloc[index - 1])
@@ -118,7 +117,7 @@ def run_tsmom(
             position.price_pnl += pnl
             daily.iloc[index] += pnl / capital
 
-        # Rebalanceo: senal del cierre anterior, ejecucion al cierre de hoy.
+        # Rebalancing: signal from the previous close, execution at today's close.
         if date.weekday() != 1:  # martes
             continue
         if last_rebalance is not None and index - last_rebalance < rebalance_days:

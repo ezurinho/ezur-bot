@@ -70,11 +70,11 @@ SNAPSHOT_MIN_INTERVAL_S = 0.1
 RESTART_PAUSE_S = 0.5
 
 MAX_BARS = 500
-# Las claves de señal vistas se guardan acotadas: la lista crece una por vela
-# armada y solo interesa el tramo reciente para no rearmar un cruce.
+# The signal keys seen are saved limited: the list grows one per candle
+# armed and only the recent section is of interest so as not to rearrange a crossing.
 SEEN_SIGNAL_LIMIT = 500
-# El chart puede mirar más atrás que la estrategia: 500 velas de 30m
-# necesitan 15.000 velas de 1m. Este buffer no viaja en el snapshot.
+# The chart can look further back than the strategy: 500 30m candles
+# They need 15,000 1m candles. This buffer does not travel in the snapshot.
 CHART_MAX_BARS = 16_000
 WATCHDOG_INTERVAL_S = 30
 PENDING_ORDER_TTL_S = 120
@@ -139,7 +139,7 @@ class TradingEngine:
         self._bars: dict[str, list[Bar]] = {
                     symbol: [] for symbol in settings.instruments.symbols
         }
-        # Última quote por instrumento; vacía en replay/simulador.
+        # Last quote by instrument; empty in replay/simulator.
         self._quotes: dict[str, Quote] = {}
         self._chart_bars: list[Bar] = []
         self._chart_symbol: str | None = None
@@ -159,36 +159,36 @@ class TradingEngine:
         self._lifecycle_lock = asyncio.Lock()
         self.last_exit_ts: datetime | None = None
         self._previous_tick_ts: datetime | None = None
-        # Última calidad del feed que ya se anunció; evita repetir el aviso en
-        # cada vuelta del watchdog mientras la situación no cambia.
+        # Latest feed quality that was already announced; avoid repeating the notice in
+        # each turn of the watchdog while the situation does not change.
         self._last_feed_quality = "unknown"
-        # Calidad de la que sí se avisó. La primera lectura solo fija la línea
-        # base: una recuperación de esa lectura no es un aviso real.
+        # Quality that was warned about. The first read only fixes the line
+        # basis: a recall of that reading is not a real warning.
         self._feed_alerted_quality: str | None = None
-        # Frontera de la corrida: las velas anteriores son backfill de arranque,
-        # no datos vivos que deban generar una alerta operativa.
+        # Run boundary: the above candles are bootstrap backfill,
+        # not live data that should generate an operational alert.
         self._run_started_at: datetime | None = None
-        # Primera vela aceptada de un tick vivo. El backfill del feed no cuenta:
-        # readiness no debe declarar el feed operativo solo por su historia.
+        # First accepted candle of a live tick. Feed backfill does not count:
+        # readiness should not declare the feed operational just because of its history.
         self._first_live_bar_ts: datetime | None = None
-        # Motivo por el que el arranque automático no dejó el motor operativo.
-        # Es una parada deliberada: el watchdog avisa, pero no reinicia.
+        # Reason why the automatic start did not leave the engine operational.
+        # It is a deliberate stop: the watchdog warns, but does not restart.
         self.startup_block: dict[str, str] | None = None
-        # Última sesión que el motor ha resuelto. Se persiste para poder cerrar
-        # su resumen si el cambio de sesión ocurrió con el motor detenido.
+        # Last session that the engine has resolved. It is persisted to be able to close
+        # your summary if the session change occurred with the engine stopped.
         self._last_known_session: SessionInfo | None = None
         self._summaries_from: datetime | None = None
-        # Barrera del backfill: velas anteriores a la posición restaurada no se
-        # procesan (cerrarían la operación antes de que existiera).
+        # Backfill barrier: candles prior to the restored position are not
+        # process (they would close the operation before it existed).
         self._replay_barrier: datetime | None = None
         self._last_publish_at = 0.0
         self._stats_cache: dict[str, Any] | None = None
         self._rejections: dict[str, dict[str, object]] = {}
-        # Acumulado de toda la corrida: `_rejections` se vacía en cada sesión y
-        # en un backtest de años solo quedaría el último día.
+        # Accumulated of the entire run: `_rejections` is emptied in each session and
+        # In a backtest of years only the last day would remain.
         self._rejection_totals: dict[str, int] = {}
-        # Últimas señales rechazadas con su línea legible: el panel no tiene
-        # que adivinar por qué la puerta dijo que no.
+        # Last rejected signals with their line readable: the panel has no
+        # You guess why the door said no.
         self._rejection_recent: list[dict[str, Any]] = []
         self._restore()
         self._last_known_session = self._stored_session()
@@ -202,16 +202,15 @@ class TradingEngine:
         if not self.equity_audit["ok"]:
             self.state.block_reason = "equity_mismatch"
             logger.error(
-                "equity no cuadra con el libro: %s",
+                "equity doesn't fit the book: %s",
                 ", ".join(self.equity_audit["issues"]),
             )
 
     def _refresh_edge_guard(self) -> None:
-        """Mide la ventaja contra el coste una vez por arranque.
+        """Measures benefit versus cost once per startup.
 
-        Solo paper/live: un backtest es la medición y no puede vetarse con su
-        propio resultado. Sin evidencia no hay guarda, no se inventa una.
-        """
+        Only paper/live: a backtest is the measurement and cannot be vetoed with its
+        own result. Without evidence there is no guard, one is not invented."""
         guard = (
             measure_path(self.settings.promotion.evidence, self.settings)
             if self.mode in {"paper", "live"}
@@ -227,12 +226,11 @@ class TradingEngine:
 
     # --- lifecycle --------------------------------------------------------
     def _equity_snapshot(self) -> dict[str, Any]:
-        """El guard solo aplica a motores con una base persistente.
+        """The guard only applies to engines with a persistent base.
 
-        Backtest, simulaciones y walk-forward usan `:memory:`: ahí no hay una
-        curva guardada que pueda contradecir al libro, y abrir el path como
-        fichero fallaría. El paper real sí se audita.
-        """
+        Backtest, simulations and walk-forward use `:memory:`: there is no
+        saved curve that can contradict the book, and open the path as
+        file would fail. The real paper is audited."""
         if self.mode not in {"paper", "live"} or str(self.store.path) == ":memory:":
             return {
                 "ok": True,
@@ -245,12 +243,11 @@ class TradingEngine:
         )
 
     def _require_reconciled_equity(self) -> None:
-        """El arranque no puede operar sobre una curva o un estado desviados.
+        """The starter cannot operate on a deviated curve or state.
 
-        Se recalcula en cada intento: si alguien corrigió la base con
-        `python -m server.equity --apply` mientras el proceso estaba parado,
-        el siguiente arranque debe poder continuar sin reiniciar el proceso.
-        """
+        It is recalculated with each attempt: if someone corrected the base with
+        `python -m server.equity --apply` while the process was stopped,
+        the next boot should be able to continue without restarting the process."""
         self.equity_audit = self._equity_snapshot()
         if self.equity_audit["ok"]:
             return
@@ -260,23 +257,22 @@ class TradingEngine:
         self._event(
             "error",
             "accounting",
-            "arranque bloqueado: la equity no cuadra con el libro",
+            "blocked start: equity doesn't fit the book",
             {
                 "issues": self.equity_audit["issues"],
                 "differences": self.equity_audit["differences"],
             },
         )
         raise RuntimeError(
-            "equity no cuadra con el libro ("
+            "equity does not fit the book ("
             f"{detail}); ejecuta python -m server.equity --apply y vuelve a arrancar"
         )
 
     def mark_startup_blocked(self, code: str, message: str) -> None:
-        """Deja constancia de un arranque bloqueado sin convertirlo en caída.
+        """It records a blocked start without turning it into a crash.
 
-        Se conserva el primer motivo: si config y equity fallan a la vez, el
-        operador ve la causa raíz y no una cadena de síntomas.
-        """
+        The first reason remains: if config and equity fail at the same time, the
+        operator sees the root cause and not a chain of symptoms."""
         if self.startup_block is None:
             self.startup_block = {"code": code, "message": message}
 
@@ -305,7 +301,7 @@ class TradingEngine:
     def stop(self) -> None:
         self.invalidate_publish()
         self.state.status = "stopped"
-        self._event("info", "engine", "motor detenido")
+        self._event("info", "engine", "engine stopped")
         self._persist()
 
     def emergency_on(self) -> None:
@@ -341,12 +337,12 @@ class TradingEngine:
             old_primary = self.settings.instruments.primary
             if missing or settings.instruments.primary != old_primary:
                 raise ValueError(
-                    "no se puede cambiar el instrumento principal ni retirar uno con exposición"
+                    "cannot change the main instrument or remove one with exposure"
                 )
 
         next_calendar = Calendar.from_config(settings.calendar)
-        # Construir antes de tocar estado: si el feed o el plugin rechazan la
-        # configuración, el motor sigue con la última que sí era válida.
+        # Build before touching status: If the feed or plugin rejects the
+        # configuration, the engine continues with the last one that was valid.
         next_strategy_key = _strategy_key(settings)
         next_strategy = (
             self.strategy_factory(settings)
@@ -390,8 +386,8 @@ class TradingEngine:
             self._bars.setdefault(symbol, [])
         minutes = next_timeframe
         if minutes != self._aggregated_minutes:
-            # Otro marco es otro sistema: no se mezclan buckets del anterior
-            # con los nuevos, y la estrategia vuelve a calentar.
+            # Another framework is another system: buckets from the previous one are not mixed
+            # with the new ones, and the strategy heats up again.
             self._aggregated_minutes = minutes
             self._aggregated = self._aggregators_for(settings)
         if next_feed is not None and self.feed is not None:
@@ -502,7 +498,7 @@ class TradingEngine:
                 if self._check_live_freshness():
                     await self._publish()
             except Exception:
-                logger.exception("watchdog de frescura falló; continúa vigilando")
+                logger.exception("freshness watchdog failed; continue watching")
 
     def _cancel_stale_pending(self) -> None:
         if self.state.block_reason != "stale_data":
@@ -515,12 +511,12 @@ class TradingEngine:
         self._event(
             "warn",
             "risk",
-            "orden pendiente cancelada por datos obsoletos",
+            "pending order canceled due to obsolete data",
             {"cancelled": cancelled},
         )
 
     def _check_live_freshness(self, tick_ts: datetime | None = None) -> bool:
-        """Envejece datos live y cancela entradas pendientes incluso sin ticks."""
+        """Aging live data and canceling pending entries even without ticks."""
         if self.mode not in {"paper", "live"} or self.state.provider not in {"okx", "live"}:
             return False
         stamp = tick_ts or self.state.last_bar_ts
@@ -546,7 +542,7 @@ class TradingEngine:
                 self._event(
                     "warn",
                     "execution",
-                    "orden pendiente cancelada por señal antigua",
+                    "pending order canceled due to old signal",
                     {"expired": expired},
                 )
         self._announce_feed_quality(age_ms, stamp)
@@ -558,7 +554,7 @@ class TradingEngine:
         if quality == previous:
             return
         self._last_feed_quality = quality
-        # La primera lectura solo fija la línea base: al arrancar con una vela
+        # The first reading only fixes the baseline: when starting with a candle
         # vieja no se grita "obsoleto" antes de haber visto un tick fresco.
         if previous == "unknown":
             return
@@ -574,7 +570,7 @@ class TradingEngine:
             self._event(
                 "error",
                 "feed",
-                f"feed obsoleto: última vela hace {minutes:.0f} min; entradas bloqueadas",
+                f"outdated feed: last candle {minutes:.0f} min ago; entries blocked",
                 meta,
                 force=True,
             )
@@ -583,7 +579,7 @@ class TradingEngine:
             self._event(
                 "warn",
                 "feed",
-                f"feed con retraso: última vela hace {minutes:.0f} min",
+                f"delayed feed: last candle ago{minutes:.0f} min",
                 meta,
                 force=True,
             )
@@ -594,7 +590,7 @@ class TradingEngine:
             self._event(
                 "info",
                 "feed",
-                "feed recuperado: datos frescos de nuevo",
+                "feed recovered: fresh data again",
                 meta,
                 force=True,
             )
@@ -619,8 +615,8 @@ class TradingEngine:
         self._require_reconciled_equity()
         self._run_started_at = now_utc()
         self._first_live_bar_ts = None
-        # Cada consumidor empieza con historia vacía: un replay o backfill no
-        # duplica velas que ya estaban en el chart.
+        # Each consumer starts with an empty history: a replay or backfill does not
+        # duplicates candles that were already on the chart.
         self._bars = {symbol: [] for symbol in self.settings.instruments.symbols}
         self._chart_bars = []
         self._chart_symbol = None
@@ -646,14 +642,13 @@ class TradingEngine:
 
     # --- cycle ------------------------------------------------------------
     def _ingest_bars(self, tick: Tick) -> None:
-        """Agrega velas a los buffers sin ejecutar ni evaluar.
+        """Adds candles to buffers without executing or evaluating.
 
-        El backfill de un reinicio trae la historia que la estrategia necesita
-        para salir de ``warmup``. Antes se descartaba entera para no cerrar la
-        posición restaurada con velas anteriores a su entrada, y el bot se
-        quedaba calentando durante horas. Ahora esas velas alimentan solo los
-        indicadores; la ejecución sigue empezando en la barrera de la posición.
-        """
+        The backfill of a reset brings the story the strategy needs
+        to exit ``warmup``. Before, it was discarded entirely so as not to close the
+        position restored with candles prior to its entry, and the bot
+        It stayed warm for hours. Now those candles feed only the
+        indicators; the execution continues starting at the position barrier."""
         primary = self.settings.instruments.primary
         needed = max(self.strategy.warmup_requirements().bars.values(), default=0)
         bar_limit = max(MAX_BARS, needed + 1)
@@ -661,8 +656,8 @@ class TradingEngine:
             if symbol not in self._bars:
                 continue
             self._bars[symbol].append(bar)
-            # Una estrategia con warmup mayor que el tope general nunca podría
-            # salir de calentamiento. El límite crece solo lo que ella declara.
+            # A strategy with warmup greater than the general cap could never
+            # exit warm-up. The limit grows only what she declares.
             del self._bars[symbol][:-bar_limit]
             if symbol == primary:
                 if self._chart_symbol != primary:
@@ -680,9 +675,9 @@ class TradingEngine:
                 sig_aggregator.add(bar)
 
     def _process(self, tick: Tick) -> None:
-        # Un feed con backfill repite velas anteriores a la posición restaurada.
-        # Esas velas sí alimentan los indicadores, pero no la ejecución: usarlas
-        # para gestionar la posición la cerraría «en el pasado».
+        # A backfilled feed repeats previous candles to the restored position.
+        # Those candles do feed the indicators, but not the execution: use them
+        # to manage the position I would close it “in the past”.
         barrier = self._replay_barrier
         if barrier is not None and tick.ts < barrier:
             self._ingest_bars(tick)
@@ -696,14 +691,14 @@ class TradingEngine:
             self._event(
                 "info",
                 "engine",
-                "el mercado alcanzó la posición restaurada",
+                "the market reached the restored position",
                 {"desde": barrier.isoformat()},
             )
 
-        # El feed puede repetir o entregar fuera de orden una vela ya procesada
-        # (backfill que solapa con el sondeo, reconexión). Ejecutarla cerraría
-        # una posición con una barra vieja y el libro acabaría con una salida
-        # anterior a la entrada, que es una fila imposible.
+        # The feed can repeat or deliver out of order an already processed candle
+        # (backfill that overlaps with polling, reconnection). Running it would close
+        # a position with an old bar and the book would end with an exit
+        # prior to the entrance, which is an impossible line.
         previous = self._previous_tick_ts
         if previous is not None and tick.ts <= previous:
             return
@@ -715,8 +710,8 @@ class TradingEngine:
 
         self._ingest_bars(tick)
 
-        # El spread medido se fija antes de ejecutar: la misma vela que dispara
-        # una orden usa el bid/ask de ese tick, no el de la vela anterior.
+        # The measured spread is set before executing: the same candle that triggers
+        # An order uses the bid/ask of that tick, not the previous candle.
         self._quotes = dict(tick.quotes)
         self.execution.set_quotes(tick.quotes)
 
@@ -752,7 +747,7 @@ class TradingEngine:
                 self._event(
                     "info",
                     "execution",
-                    "orden ejecutada",
+                    "order executed",
                     {"symbol": event.symbol, "price": event.price, "units": event.units},
                     notify=False,
                 )
@@ -764,7 +759,7 @@ class TradingEngine:
                 self._event(
                     "warn",
                     "execution",
-                    "orden no ejecutada",
+                    "order not executed",
                     {
                         "symbol": event.symbol,
                         "units": event.units,
@@ -788,25 +783,24 @@ class TradingEngine:
         if self.state.status == "running":
             self._evaluate(tick, session)
         for reason in execution_rejections:
-            # Si la evaluación de esta vela ya contó el mismo motivo, no duplicar.
+            # If the evaluation of this candle already counted the same reason, do not duplicate.
             if self._rejection_totals.get(reason, 0) == rejections_before.get(reason, 0):
-                self._note_rejection(reason, "orden no ejecutada", tick.ts)
+                self._note_rejection(reason, "order not executed", tick.ts)
 
-        # En un backtest el estado vive en memoria y nadie reinicia a mitad: no
-        # hay nada que restaurar. Persistirlo en cada vela son ~250.000
-        # escrituras por corrida que solo cuestan tiempo (17,9 s -> 13,1 s).
+        # In a backtest the state lives in memory and no one restarts halfway: no
+        # there is nothing to restore. Persist it in each candle is ~250,000
+        # writes per run that only cost time (17.9 s -> 13.1 s).
         if self.mode != "backtest":
             self._persist()
         self._update_open_risk()
         self._record_equity_point(tick.ts)
 
     def _record_equity_point(self, stamp: datetime) -> None:
-        """Marca a mercado mientras hay posición.
+        """Brand to market while there is a position.
 
-        Va a `equity_marks`, no a la curva auditada: esa curva tiene una fila
-        por operación cerrada. Mezclar marcas con cierres dejó 463 filas frente
-        a 14 trades, desvió el último punto y bloqueó el arranque.
-        """
+        Goes to `equity_marks`, not the audited curve: that curve has a row
+        by closed operation. Mixing brands with closures left 463 rows in front
+        At 14 trades, he deflected the last point and blocked the start."""
         if self.execution.position is None:
             return
         self.store.append_equity_mark(
@@ -814,13 +808,12 @@ class TradingEngine:
         )
 
     def _update_trailing_stop(self) -> None:
-        """Sube el stop de la posición abierta con el máximo desde la entrada.
+        """Raise the stop of the open position with the maximum from the entry.
 
-        Solo actúa si la spec declara `trail_atr_k`; sin esa clave el motor no
-        toca el stop. Se ejecuta después de procesar la vela, así que el nivel
-        nuevo rige desde la siguiente y nunca usa el recorrido de la vela que
-        todavía se está evaluando.
-        """
+        It only acts if the spec declares `trail_atr_k`; Without that key the engine will not
+        hit the stop. It is executed after processing the candle, so the level
+        new rules from the next and never uses the sail path that
+        It is still being evaluated."""
         position = self.execution.position
         if position is None:
             return
@@ -888,7 +881,7 @@ class TradingEngine:
         }
 
     def _bar_source(self) -> dict[str, list[Bar]]:
-        """Lo que lee la estrategia: buckets cerrados del timeframe de señal."""
+        """What the strategy reads: closed buckets of the signal timeframe."""
         # Use signal timeframe aggregators if available
         if self._signal_aggregated:
             return {
@@ -904,12 +897,11 @@ class TradingEngine:
         return self._bars
 
     def _strategy_bars(self, clock: datetime) -> dict[str, list[Bar]]:
-        """Velas de la estrategia: agrega el feed al marco configurado.
+        """Strategy Candles – Adds the feed to the configured frame.
 
-        OKX entrega 1m. Una estrategia de 15m no puede mirar la vela de 1m: se
-        agrupa por cubo UTC y se descarta el cubo todavía abierto, para que la
-        señal use el mismo cierre que el backtest.
-        """
+        OKX delivers 1m. A 15m strategy cannot look at the 1m candle: it
+        grouped by UTC cube and the still open cube is discarded, so that the
+        signal use the same closure as the backtest."""
         minutes = _timeframe_minutes(self.settings.strategy.timeframe)
         if minutes <= 1:
             return {symbol: list(values) for symbol, values in self._bars.items()}
@@ -960,8 +952,8 @@ class TradingEngine:
         bars = {symbol: list(values) for symbol, values in self._bar_source().items()}
         if not bars.get(primary):
             return
-        # Una vela de senal nueva por evaluacion: con ejecucion de 5 m, la misma
-        # vela de 1 h llegaba doce veces y repetia la entrada y el trailing.
+        # A new signal sail for evaluation: with 5 m version, the same
+        # 1 hour sail arrived twelve times and repeated the entry and trailing.
         signal_ts = bars[primary][-1].t
         if signal_ts == self._last_signal_ts:
             return
@@ -991,8 +983,8 @@ class TradingEngine:
             output, bar_ts=signal_ts, bar_minutes=self._signal_minutes
         )
         if output.signal is None:
-            # Un veto de geometría/tamaño pertenece a la señal anterior; sin
-            # señal nueva no puede seguir presentándose como bloqueo actual.
+            # A geometry/size veto belongs to the previous signal; without
+            # new signal can no longer be presented as current blocking.
             if self.state.block_reason in {
                 "risk_per_trade",
                 "stop_too_wide",
@@ -1007,27 +999,27 @@ class TradingEngine:
                 self.state.block_count = 0
             return
         if self.execution.seen_signal(output.signal.key):
-            # `arm` descarta una clave repetida; evaluarla antes de riesgo
-            # contaba un rechazo que nunca podía convertirse en orden.
+            # `arm` discards a repeated key; evaluate it before risk
+            # It told of a rejection that could never become order.
             return
         if not session.is_open:
             self.state.block_reason = "outside_window"
-            self._note_rejection("outside_window", "la sesión está cerrada", tick.ts)
+            self._note_rejection("outside_window", "the session is closed", tick.ts)
             return
         if (
             self.mode in {"paper", "live"}
             and self.state.provider in {"okx", "live"}
             and self.state.quality == "stale"
         ):
-            # Una conexión viva no basta: sin velas frescas no se autoriza una
-            # entrada nueva. El feed puede seguir gestionando la posición.
+            # A living connection is not enough: without fresh candles a connection is not authorized.
+            # new entry. The feed can continue to manage the position.
             self.state.block_reason = "stale_data"
-            self._note_rejection("stale_data", "el feed está obsoleto", tick.ts)
+            self._note_rejection("stale_data", "the feed is stale", tick.ts)
             return
         guard = self.edge_guard
         if guard is not None and guard.passes is False:
-            # Sin ventaja medida por encima del coste no se abre nada: acertar
-            # más de lo que se pierde no basta si el peaje se come la ventaja.
+            # Without an advantage measured above the cost, nothing opens up: getting it right
+            # More than what is lost is not enough if the toll eats up the advantage.
             self.state.block_reason = "edge_below_cost"
             self._note_rejection("edge_below_cost", guard.detail(), tick.ts)
             return
@@ -1048,9 +1040,9 @@ class TradingEngine:
             has_pending_order=self.execution.has_pending(),
             last_price=last_price,
         )
-        # Peaje real de ida y vuelta por unidad. Riesgo lo compara con lo que se
-        # pierde en el stop: si la comisión se come una parte grande del riesgo,
-        # la señal no tiene edge aunque acierte.
+        # Actual round trip toll per unit. Risk compares it with what is
+        # loses at the stop: if the commission eats a large part of the risk,
+        # The signal has no edge even if it is right.
         fee_per_unit = (
             self.execution.round_trip_fee_per_unit(primary, last_price)
             if last_price
@@ -1072,10 +1064,10 @@ class TradingEngine:
             live = self.mode in {"paper", "live"} and self.state.provider in {"okx", "live"}
             clock = now_utc() if live else tick.ts
             if _aware(clock) > _aware(output.signal.valid_until):
-                # Riesgo ya evaluó el estado duro para no enmascarar un muro
-                # activo; la caducidad veta antes de crear cualquier orden.
+                # Risk has already evaluated the hard state so as not to mask a wall
+                # asset; expiry veto before creating any order.
                 self.state.block_reason = "stale_signal"
-                self._note_rejection("stale_signal", "la señal venció", clock)
+                self._note_rejection("stale_signal", "the signal expired", clock)
                 return
 
         prior_block = self.state.block_reason
@@ -1095,7 +1087,7 @@ class TradingEngine:
             self._event(
                 "info",
                 "execution",
-                "orden armada",
+                "armed order",
                 {"symbol": primary, "units": decision.units, "side": output.signal.side},
             )
         elif prior_block == "stale_order" or prior_block in EXECUTION_REJECTIONS:
@@ -1106,7 +1098,7 @@ class TradingEngine:
             self.state.block_count = 0
 
     def _expire_blocks(self, clock: datetime) -> None:
-        """Un bloqueo caduca cuando su condición deja de cumplirse, no solo al reevaluar."""
+        """A lock expires when its condition is no longer met, not just on reassessment."""
         reason = self.state.block_reason
         if reason is None:
             return
@@ -1144,15 +1136,15 @@ class TradingEngine:
             self.state.block_count = 0
 
     def rejection_totals(self) -> dict[str, int]:
-        """Señales rechazadas en toda la corrida, por código de riesgo."""
+        """Signals rejected throughout the run, by risk code."""
         return dict(self._rejection_totals)
 
     def refusal_recent(self) -> list[dict[str, Any]]:
-        """Las últimas señales rechazadas, con la línea que las explica."""
+        """The last rejected signals, with the line that explains them."""
         return list(self._rejection_recent)
 
     def rejection_window(self, now: datetime | None = None) -> int:
-        """Rechazos en las últimas 24 h, desde el libro guardado."""
+        """Rejections in the last 24 hours, from the saved book."""
         try:
             entries = self.store.kv_get(REJECTION_LEDGER_KEY) or []
         except Exception:  # noqa: BLE001 - a missing kv row is zero, not a crash
@@ -1162,13 +1154,12 @@ class TradingEngine:
     def _record_rejection(
         self, code: str, when: datetime
     ) -> dict[str, Any] | None:
-        """Anota el rechazo una vez en el libro y devuelve su entrada.
+        """Note the rejection once in the book and return your entry.
 
-        El evento de consola sale una vez por ventana; este libro guarda cada
-        rechazo para que el panel pueda contar 24 h sin inflar los eventos. Solo
-        corre en paper/live: un backtest no debe ensuciar la cuenta real. El
-        panel y la cuenta leen la misma entrada que devuelve esta llamada.
-        """
+        The console event is output once per window; this book saves every
+        rejection so that the panel can count 24 h without inflating events. alone
+        runs on paper/live: a backtest should not dirty the real account. The
+        panel and account read the same entry that this call returns."""
         if self.mode not in {"paper", "live", "dry_run"}:
             return None
         try:
@@ -1176,15 +1167,15 @@ class TradingEngine:
             if not isinstance(entries, list):
                 entries = []
             saved, entry = record_rejection(entries, code, _aware(when))
-            # El libro se guarda con su tope; la ventana la decide el lector.
+            # The book is stored with its cover; the window is decided by the reader.
             self.store.kv_set(REJECTION_LEDGER_KEY, saved)
             return entry
         except Exception:  # noqa: BLE001 - a blocked kv must not stop trading
-            logger.warning("no se pudo guardar el libro de rechazos", exc_info=True)
+            logger.warning("could not save reject book", exc_info=True)
             return None
 
     def _is_startup_backfill(self, when: datetime) -> bool:
-        """¿La vela es historia del arranque, anterior a esta corrida?"""
+        """Is sailing the story of the start, prior to this bullfight?"""
         if self._run_started_at is None:
             return False
         if self.mode not in {"paper", "live"} or self.state.provider not in {"okx", "live"}:
@@ -1198,12 +1189,11 @@ class TradingEngine:
         when: datetime,
         facts: object | None = None,
     ) -> None:
-        """Cuenta cada rechazo y registra el primero más uno por ventana.
+        """Count each rejection and record the first plus one per window.
 
-        Una estrategia que dispara en cada vela no debe enterrar la consola. Un
-        rechazo por datos viejos de backfill sigue contando y bloqueando, pero
-        se guarda como información: no es un problema operativo del feed vivo.
-        """
+        A strategy that fires on every candle should not bury the console. A
+        reject for old backfill data still counts and blocks, but
+        It is saved as information: it is not an operational problem of the live feed."""
         entry = self._rejections.setdefault(
             code, {"count": 0, "last": None, "message": message}
         )
@@ -1212,8 +1202,8 @@ class TradingEngine:
         moment = _aware(when)
         recorded = self._record_rejection(code, moment)
         if recorded is not None:
-            # El libro decide: un aviso futuro o roto no cuenta en el panel ni en
-            # los totales si la ventana de 24 h lo ignora.
+            # The book decides: a future or broken notice does not count in the panel or in
+            # the totals if the 24h window ignores it.
             entry["count"] = int(entry["count"]) + 1
             self._rejection_totals[code] = self._rejection_totals.get(code, 0) + 1
             self.state.block_count = int(entry["count"])
@@ -1227,13 +1217,13 @@ class TradingEngine:
             if value:
                 meta[name] = value
         if recorded is None and self.mode in {"paper", "live", "dry_run"}:
-            # Una marca rota o futura no anuncia nada ni mueve el reloj de
-            # deduplicacion: el siguiente aviso real no puede quedar callado.
+            # A broken or future brand does not announce anything or move the clock.
+            # deduplication: the following real warning cannot remain silent.
             return
         startup = code == "stale_data" and self._is_startup_backfill(when)
         if startup:
-            # El backfill tiene su propia ventana: no debe consumir la de los
-            # avisos vivos y tapar un rechazo real que llegue justo después.
+            # The backfill has its own window: it should not consume the one of the
+            # live notices and cover up a real rejection that comes right after.
             previous = entry.get("startup_last")
             entry["startup_last"] = when
             if previous is not None and (when - previous).total_seconds() < REJECTION_LOG_INTERVAL_S:
@@ -1241,7 +1231,7 @@ class TradingEngine:
             self._event(
                 "info",
                 "risk",
-                f"señal rechazada: {message}",
+                f"rejected signal: {message}",
                 {**meta, "startup_backfill": True},
                 notify=False,
             )
@@ -1254,19 +1244,18 @@ class TradingEngine:
         self._event(
             "warn" if first else "info",
             "risk",
-            f"señal rechazada: {message}",
+            f"rejected signal: {message}",
             meta,
         )
 
     def _session_close_deadline(self, session: SessionInfo) -> datetime | None:
-        """Instante del cierre preventivo, anclado a la ventana del calendario.
+        """Moment of preventive closure, anchored to the calendar window.
 
-        El borde de la sesión lo decide el calendario (festivos y cierres
-        tempranos incluidos); ``session_close_time`` solo aporta el margen
-        previo. Comparar la hora del reloj contra ese margen cerraba la
-        posición recién abierta en una sesión nocturna: a las 23:01 ya era
-        "más tarde" que las 05:55, aunque la sesión siguiera abierta.
-        """
+        The session border is decided by the calendar (holidays and closures
+        early included); ``session_close_time`` only contributes the margin
+        prior. Comparing the clock time against that margin closed the
+        newly opened position in a night session: at 23:01 it was already
+        "later" than 05:55, even if the session was still open."""
         if session.close_ts is None:
             return None
         template = self.settings.instruments.template_for(self.settings.instruments.primary)
@@ -1275,8 +1264,8 @@ class TradingEngine:
         margin = timedelta(
             minutes=(normal.hour * 60 + normal.minute) - (close_h * 60 + close_m)
         )
-        # Un margen negativo (cierre pedido después del borde) no puede
-        # retrasar el cierre: el borde de la sesión es el último instante útil.
+        # A negative margin (close order after border) cannot
+        # delay closing: the session edge is the last useful moment.
         if margin < timedelta(0):
             margin = timedelta(0)
         return _aware(session.close_ts) - margin
@@ -1290,23 +1279,21 @@ class TradingEngine:
             self._on_trade_closed(trade)
 
     def _session_at(self, clock: datetime) -> SessionInfo:
-        """La sesión vigente, con los festivos y cierres del perfil.
+        """The current session, with holidays and profile closures.
 
-        Antes el motor llamaba a ``session_for`` y no podía ver un festivo ni
-        un cierre temprano: operaba un día en que el mercado estaba cerrado.
-        """
+        Before the engine called ``session_for`` and I couldn't see a holiday or
+        an early closing: it operated on a day when the market was closed."""
         primary = self.settings.instruments.primary
         template = self.settings.instruments.template_for(primary)
         return self.calendar.session(clock, template)
 
     def _stored_session(self) -> SessionInfo | None:
-        """Recupera la última sesión que el motor dejó guardada.
+        """Recovers the last session that the engine saved.
 
-        El resumen necesita las horas de apertura y cierre, no solo el id: si
-        el proceso estuvo apagado en el cambio de sesión, `session_id` ya no
-        alcanza para reconstruir la ventana. Las bases anteriores a
-        `last_session` se migran a partir de ese id.
-        """
+        The summary needs the opening and closing times, not just the id: yes
+        the process was turned off at the session change, `session_id` no longer
+        enough to rebuild the window. The bases prior to
+        `last_session` are migrated from that id."""
         raw = self.store.kv_get("last_session")
         if isinstance(raw, dict):
             try:
@@ -1327,8 +1314,8 @@ class TradingEngine:
             day = date.fromisoformat(day_text)
         except ValueError:
             return None
-        # Una hora dentro de la sesión: +1 minuto desde la apertura también
-        # funciona con las sesiones que cruzan la medianoche.
+        # One hour into the session: +1 minute from opening too
+        # works with sessions that cross midnight.
         probe = self._session_at(
             session_open_utc(template, day) + timedelta(minutes=1)
         )
@@ -1338,13 +1325,13 @@ class TradingEngine:
         return probe
 
     def _summary_due(self, session: SessionInfo) -> bool:
-        """El resumen no puede adelantarse a sesiones viejas del backfill."""
+        """The digest cannot preempt old backfill sessions."""
         if self._summaries_from is None or session.close_ts is None:
             return True
         return _aware(session.close_ts) >= self._summaries_from
 
     def _advance_last_session(self, session: SessionInfo) -> None:
-        """Guarda la sesión resuelta sin dejar que un backfill la retroceda."""
+        """Saves the resolved session without letting a backfill roll it back."""
         known = self._last_known_session
         if (
             known is not None
@@ -1358,14 +1345,13 @@ class TradingEngine:
         self._last_known_session = session
 
     def _catch_up_daily_summary(self) -> None:
-        """Envía el resumen que quedó pendiente si el motor estaba parado.
+        """Sends the summary that was pending if the engine was stopped.
 
-        El cambio normal de sesión lo cubre ``_on_new_session``. Si el proceso
-        estaba detenido en ese instante no hubo vela que lo disparara: al
-        arrancar se compara la última sesión guardada con la actual y se envía
-        una sola vez. La marca ``daily_summary:<id>`` evita repetirlo en cada
-        reinicio.
-        """
+        The normal session change is covered by ``_on_new_session``. If the process
+        He was stopped at that moment, there was no candle that would trigger him: at
+        boot compares the last saved session with the current one and sends
+        just once. The ``daily_summary:<id>`` flag avoids repeating it in each
+        reboot."""
         now = now_utc()
         current = self._session_at(now)
         previous = self._last_known_session
@@ -1384,12 +1370,11 @@ class TradingEngine:
             self._advance_last_session(current)
 
     def _restore_day_stats(self) -> None:
-        """Reconstruye el día desde el libro, nunca desde una caché que puede quedar a medias.
+        """Reconstruct the day from the book, never from a cache that may be left half done.
 
-        El cierre de una operación y su `kv` no son una sola transacción: si el
-        proceso muere entre ambos, confiar en `day_stats` haría que el límite
-        diario contara menos de lo que realmente ocurrió.
-        """
+        The closing of a transaction and its `kv` are not a single transaction: if the
+        process dies between them, relying on `day_stats` would make the limit
+        diary will tell less than what really happened."""
         current = self.state.session
         self.state.day_stats = DayStats()
         if current is None:
@@ -1404,10 +1389,10 @@ class TradingEngine:
         for trade in closed:
             self.state.day_stats.trades += 1
             self.state.day_stats.pnl += trade.pnl_net
-            # Un cierre plano no es una pérdida: `_on_trade_closed` tampoco la
-            # cuenta en vivo. Contarla aquí solo al reconstruir el día hacía que
+            # A flat seal is not a loss: neither is `_on_trade_closed` the
+            # live account. Telling it here only when reconstructing the day made it
             # un reinicio convirtiera un empate en una racha perdedora y
-            # recortara el tamaño por un hecho que no ocurrió.
+            # cut the size due to an event that did not occur.
             if trade.pnl_net > 0:
                 self.state.day_stats.wins += 1
                 self.state.day_stats.consecutive_losses = 0
@@ -1422,19 +1407,19 @@ class TradingEngine:
         settled = previous is None
         advanced = previous is None
         if previous is not None and previous.id != session.id:
-            # Un backfill que cruza la medianoche puede entregar una vela de la
-            # sesión anterior después de una de la actual. Ese orden no
-            # convierte la sesión en curso en una sesión terminada: solo se
-            # resume lo que ya cerró antes de que abra la nueva.
+            # A backfill that crosses midnight can deliver a candle of the
+            # previous session after one of the current one. That order is not
+            # converts the current session to a finished session: only
+            # summarizes what you already closed before you open the new one.
             if (
                 previous.close_ts is None
                 or session.open_ts is None
                 or _aware(previous.close_ts) <= _aware(session.open_ts)
             ):
                 advanced = True
-                # El cierre por margen depende de que llegue un tick; si la
-                # sesión terminó en un hueco de datos, la posición seguía
-                # abierta hasta el cierre del día siguiente.
+                # Closing on margin depends on a tick arriving; if the
+                # session ended in a data gap, the position was still
+                # open until closing the next day.
                 if self.settings.risk.close_at_session_end:
                     self._flatten_after_session_end(previous)
                     self._cancel_pending_session_orders()
@@ -1448,7 +1433,7 @@ class TradingEngine:
         self._rejections.clear()
         self.state.block_count = 0
         if session.is_open:
-            self._event("info", "session", f"nueva sesión {session.id}", {"session": session.id})
+            self._event("info", "session", f"new session{session.id}", {"session": session.id})
             self.store.kv_set("session_id", session.id)
         else:
             self._cancel_pending_session_orders()
@@ -1456,8 +1441,8 @@ class TradingEngine:
             self._advance_last_session(session)
 
     def _cancel_pending_session_orders(self) -> None:
-        """Una orden pendiente no puede cruzar el cierre: se ejecutaría con una
-        señal vieja en la primera vela de la sesión siguiente."""
+        """A pending order cannot cross the close: it would be executed with a
+        old signal on the first candle of the next session."""
         pending = [order for order in self.execution.orders if order.status == "pending"]
         if not pending:
             return
@@ -1465,17 +1450,16 @@ class TradingEngine:
         self._event(
             "info",
             "execution",
-            f"{len(pending)} orden(es) pendiente(s) cancelada(s) al cerrar la sesión",
+            f"{len(pending)}Pending order(s) canceled upon logout",
         )
 
     def _flatten_after_session_end(self, previous: SessionInfo) -> None:
-        """Plana una posición que sobrevivió al borde de su sesión.
+        """Flat a position that survived the edge of your session.
 
-        ``_maybe_close_at_session_end`` solo actúa cuando llega un tick dentro
-        del margen; un hueco de datos (fin de semana, reconexión) dejaba la
-        posición abierta hasta el cierre del día siguiente. El cierre se ancla
-        al borde de la sesión anterior, que es cuando debió ocurrir.
-        """
+        ``_maybe_close_at_session_end`` only acts when a tick arrives inside
+        from the margin; a data gap (weekend, reconnection) left the
+        Open position until the close of the next day. The closure is anchored
+        at the edge of the previous session, which is when it should have happened."""
         if self.execution.position is None or previous.close_ts is None:
             return
         trade = self.execution.close("session_close", when=previous.close_ts)
@@ -1486,23 +1470,23 @@ class TradingEngine:
         try:
             trade_id, is_new = self.store.insert_trade_once(trade)
         except ValueError as error:
-            # Un cierre imposible (salida antes de la entrada) no se guarda ni
-            # se suma: no ocurrió. Queda el evento para poder reconstruir qué
-            # barra lo provocó.
-            logger.error("operación descartada: %s", error)
+            # An impossible closure (exit before entry) is not saved or
+            # It adds up: it didn't happen. The event remains to be able to reconstruct what
+            # bar provoked it.
+            logger.error("discarded operation: %s", error)
             self._event(
                 "error",
                 "execution",
-                "operación descartada: cierre anterior a la apertura",
+                "discarded trade: close before opening",
                 {"opened_ts": trade.opened_ts.isoformat(), "closed_ts": trade.closed_ts.isoformat()},
             )
             self.state.position = None
             return
         if not is_new:
-            # La fila ya estaba en el libro: sumarla otra vez contaría dos veces el
-            # mismo P&L en la equity, el día y la curva (reinicio con backfill,
-            # reintento, replay). El registro es el mismo, así que la cuenta también.
-            logger.warning("operación %s ya registrada; no se contabiliza otra vez", trade_id)
+            # The row was already in the book: adding it again would count the number twice.
+            # same P&L in equity, day and curve (reset with backfill,
+            # retry, replay). The registration is the same, so is the account.
+            logger.warning("operation %s already registered; is not counted again", trade_id)
             self.state.position = None
             return
         self.invalidate_stats()
@@ -1522,7 +1506,7 @@ class TradingEngine:
         self._event(
             "info",
             "execution",
-            f"operación cerrada ({trade.exit_reason})",
+            f"closed operation ({trade.exit_reason})",
             {"pnl_net": trade.pnl_net, "r": trade.r_multiple},
             notify=False,
         )
@@ -1530,19 +1514,18 @@ class TradingEngine:
 
     # --- persistence ------------------------------------------------------
     def _load_chart_seed(self) -> None:
-        """Da contexto al gráfico aunque el paper esté parado.
+        """Gives context to the graph even if the paper is stopped.
 
-        El feed solo llena ``_bars`` cuando corre el motor; con el motor
-        detenido el dashboard se quedaba sin velas. Se usan las últimas velas
-        de 1m ya descargadas, solo como historial de chart: no se arranca el
-        feed ni el paper.
+        The feed only fills ``_bars`` when the motor runs; with the engine
+        stopped, the dashboard ran out of sails. The last candles are used
+        of 1m already downloaded, only as chart history: the
+        feed nor the paper.
 
-        El seed toca **solo** el gráfico. ``_bars`` es la entrada de la
-        estrategia y ``last_bar_ts`` es la salud del feed; sembrarlos con un CSV
-        viejo hacía que la terminal anunciara un mercado que llevaba semanas sin
-        llegar (y que la estrategia pudiera evaluar velas de octubre mezcladas
-        con las de hoy). Un historial de chart no es un tick.
-        """
+        The seed touches **only** the chart. ``_bars`` is the input of the
+        strategy and ``last_bar_ts`` is the health of the feed; seed them with a CSV
+        old man made the terminal announce a market that had been without for weeks
+        arrive (and that the strategy could evaluate October candles mixed
+        with those of today). A chart history is not a tick."""
         if self.settings.feed.provider != "okx":
             return
         path = Path("data/recent_1m.csv")
@@ -1591,9 +1574,9 @@ class TradingEngine:
         self.state.emergency = bool(self.store.kv_get("emergency") or False)
         if self.state.emergency:
             self.state.block_reason = "emergency_active"
-        # El equity se recalcula desde el libro. La copia en `kv` puede venir de
-        # un cierre contado dos veces (pasó: 24.210,09 guardados frente a
-        # 24.356,41 reales) y entonces el panel miente hasta que alguien
+        # The equity is recalculated from the book. The copy in `kv` may come from
+        # a closing counted twice (passed: 24,210.09 saved vs.
+        # 24,356.41 reais) and then the panel lies until someone
         # reconstruya a mano.
         computed = self.settings.risk.initial_capital + self.store.realized_pnl(mode=self.mode)
         saved = self.store.kv_get("equity")
@@ -1604,19 +1587,19 @@ class TradingEngine:
                 computed,
             )
         self.state.equity = computed
-        # El pico es lo que mide el drawdown: si no se guarda, cada reinicio
-        # devuelve el freno a tamaño completo como si no hubiera pasado nada.
+        # The peak is what measures the drawdown: if it is not saved, each restart
+        # returns the brake to full size as if nothing had happened.
         saved_peak = self.store.kv_get("peak_equity")
         if saved_peak is not None:
             try:
                 self.peak_equity = max(float(saved_peak), self.state.equity)
             except (TypeError, ValueError):
                 logger.warning("discarded unreadable peak equity")
-        # Sin copia (o ilegible), el capital inicial no es el pico de una cuenta
-        # que ya ganó: el pico nunca puede quedar por debajo de la equity.
+        # Without copy (or illegible), the initial capital is not the peak of an account
+        # that has already won: the peak can never be below equity.
         self.peak_equity = max(self.peak_equity, self.state.equity)
-        # La pausa tras una racha se cuenta desde la última salida: sin esto, un
-        # reinicio del proceso dejaría el bloqueo sin fecha y sin final.
+        # The break after a streak is counted from the last start: without this, a
+        # Restarting the process would leave the block dateless and without end.
         last_exit = self.store.kv_get("last_exit_ts")
         if last_exit:
             try:
@@ -1635,12 +1618,11 @@ class TradingEngine:
         self._restore_orders()
 
     def _restore_orders(self) -> None:
-        """Recupera órdenes y claves de señal que sobrevivieron al proceso.
+        """Recovers commands and signal keys that survived the process.
 
-        Un reinicio entre la señal y la vela siguiente descartaba la orden
-        pendiente y el panel perdía el historial; además, el mismo cruce podía
-        volver a armarse porque las claves vistas solo vivían en memoria.
-        """
+        A reset between the signal and the next candle discarded the order
+        pending and the panel lost the history; Furthermore, the same crossing could
+        put back together because the keys seen only lived in memory."""
         raw_orders = self.store.kv_get("orders")
         orders: list[Order] = []
         if isinstance(raw_orders, list):
@@ -1662,8 +1644,8 @@ class TradingEngine:
         self.store.kv_set("emergency", self.state.emergency)
         self.store.kv_set("equity", self.state.equity)
         self.store.kv_set("peak_equity", self.peak_equity)
-        # Latido para que las herramientas de mantenimiento sepan que la base
-        # está viva y no la reescriban bajo un motor que sigue operando.
+        # Heartbeat to let maintenance tools know that the base
+        # It is alive and do not rewrite it under an engine that continues to operate.
         self.store.kv_set("heartbeat", datetime.now(timezone.utc).isoformat())
         if self.last_exit_ts is not None:
             self.store.kv_set("last_exit_ts", self.last_exit_ts.isoformat())
@@ -1797,8 +1779,8 @@ class TradingEngine:
 
     def snapshot(self, stats: dict[str, Any] | None = None) -> dict[str, Any]:
         primary = self.settings.instruments.primary
-        # Con el motor parado no hay velas de estrategia: el gráfico sigue
-        # mostrando el historial ya descargado, que es lo único que existe.
+        # With the engine stopped there are no strategy candles: the chart continues
+        # showing the history already downloaded, which is the only thing that exists.
         candles = self._bars.get(primary) or (
             self._chart_bars[-MAX_BARS:] if self._chart_symbol == primary else []
         )
@@ -1875,7 +1857,7 @@ class TradingEngine:
         self.notifier.enqueue(
             "info",
             "position",
-            f"Posición abierta: {position.symbol} {_side_label(position.side)} "
+            f"Open position:{position.symbol} {_side_label(position.side)} "
             f"{position.units} u a {position.entry_price:.2f}. "
             f"Stop {position.stop_price:.2f}; objetivo {target}.",
             {
@@ -1897,15 +1879,15 @@ class TradingEngine:
             "stop": "stop",
             "target": "objetivo",
             "manual": "cierre manual",
-            "session_close": "cierre de sesión",
-            "end_of_data": "fin de datos",
-            "risk": "riesgo",
+            "session_close": "logout",
+            "end_of_data": "end of data",
+            "risk": "risk",
         }
         reason = reasons.get(trade.exit_reason, trade.exit_reason or "cierre")
         self.notifier.enqueue(
             "info",
             "position",
-            f"Posición cerrada: {trade.symbol} {_side_label(trade.side)} "
+            f"Closed position:{trade.symbol} {_side_label(trade.side)} "
             f"{trade.units} u, salida {trade.exit_price:.2f} ({reason}). "
             f"P&L neto {trade.pnl_net:+.2f}.",
             {
@@ -1922,12 +1904,11 @@ class TradingEngine:
         )
 
     def _send_daily_summary(self, session: SessionInfo) -> bool:
-        """Envía el cierre de una sesión y dice si quedó resuelto.
+        """Sends the closure of a session and says if it was resolved.
 
-        Devuelve ``True`` cuando no hay nada pendiente (alertas apagadas o el
-        aviso ya estaba marcado) y también cuando el canal lo aceptó. Solo un
-        rechazo real del notifier deja el resumen para otro intento.
-        """
+        Returns ``True`` when nothing is pending (alerts off or the
+        notice was already marked) and also when the channel accepted it. Just one
+        actual rejection of the notifier leaves the summary for another attempt."""
         if self.notifier is None or not self.settings.alerts.daily_summary:
             return True
         key = f"daily_summary:{session.id}"
@@ -1941,20 +1922,20 @@ class TradingEngine:
                 f"{losses} perdedoras), P&L {pnl:+.2f}"
             )
         else:
-            result = "sin operaciones cerradas"
+            result = "no closed operations"
         if position is not None:
             where = (
-                f"posición abierta {position.symbol} {_side_label(position.side)} "
+                f"open position{position.symbol} {_side_label(position.side)} "
                 f"{position.units} u"
             )
-            following = "cerrar la posición abierta"
+            following = "close open position"
         else:
-            where = "sin posición abierta"
+            where = "no open position"
             pending = any(order.status == "pending" for order in self.execution.orders)
             following = (
-                "esperar que se ejecute la orden pendiente"
+                "wait for the pending order to be executed"
                 if pending
-                else "esperar la próxima señal"
+                else "wait for the next signal"
             )
         message = (
             f"Resumen diario {session.id}: {result}; {where}; "
@@ -1980,12 +1961,11 @@ class TradingEngine:
         return bool(accepted)
 
     def _session_closed_stats(self, session: SessionInfo) -> tuple[int, int, int, float]:
-        """Cierra el resumen desde el libro, no desde una caché del proceso.
+        """Close the summary from the workbook, not from a process cache.
 
-        Tras un reinicio, ``day_stats`` puede pertenecer ya al día nuevo. El
-        libro conserva la sesión anterior y permite enviar el resumen correcto
-        sin contarla dos veces.
-        """
+        After a restart, ``day_stats`` may already belong to the new day. The
+        book preserves the previous session and allows the correct summary to be sent
+        without counting it twice."""
         if session.open_ts is None or session.close_ts is None:
             stats = self.state.day_stats
             return stats.trades, stats.wins, stats.losses, stats.pnl
@@ -2032,5 +2012,5 @@ def _timeframe_minutes(timeframe: str) -> int:
     Returning 1m candles labelled as "7m" would make the chart lie.
     """
     if timeframe not in TIMEFRAMES:
-        raise ValueError(f"timeframe inválido: {timeframe!r}; válidos {TIMEFRAMES}")
+        raise ValueError(f"invalid timeframe:{timeframe!r}; valid{TIMEFRAMES}")
     return int(timeframe.rstrip("m"))

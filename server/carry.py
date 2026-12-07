@@ -1,14 +1,13 @@
-"""Carry delta-neutral de funding, simulador determinista.
+"""Delta-neutral carry funding, deterministic simulator.
 
-No usa el motor de órdenes: el carry no tiene stop ni una sola pata, y meterlo
-en el engine de spot daría un P&L falso. Este modulo mide la prima de funding y
-el basis con datos congelados y costes explicitos.
+It does not use the order engine: the carry does not have a single stop, and putting it
+in the spot engine it would give a false P&L. This module measures the funding premium and
+the basis with frozen data and explicit costs.
 
-La regla es la del pre-registro H2: media de los ultimos ``window`` pagos de
-funding; si supera ``threshold`` se entra largo spot / corto perpetuo, y se sale
-cuando la media cae por debajo de cero. La entrada y la salida se ejecutan en el
-siguiente pago (rejilla de 8 h), con el cierre de esa vela.
-"""
+The rule is the pre-registration H2: average of the last ``window`` payments of
+funding; If it exceeds ``threshold``, you enter long spot/perpetual short, and exit
+when the mean falls below zero. Input and output are executed in the
+next payment (8h grid), with the closing of that candle."""
 
 from __future__ import annotations
 
@@ -18,8 +17,8 @@ from pathlib import Path
 
 import pandas as pd
 
-# Un movimiento adverso de basis del 1,5 % del nocional es la unidad de riesgo
-# declarada para comparar con las puertas en R; el carry no tiene stop.
+# An adverse basis movement of 1.5% of the notional is the unit of risk
+# declared to compare with R doors; The carry has no stop.
 RISK_FRACTION = 0.015
 
 
@@ -116,7 +115,7 @@ def run_carry(
     cost_round_trip: float = 0.0025,
     notional: float | None = None,
 ) -> CarryResult:
-    """Ejecuta la regla congelada y devuelve los episodios cerrados."""
+    """Runs the frozen rule and returns closed episodes."""
     notional = notional or capital
     grid = funding.index
     spot_8h = spot.resample("8h").last().reindex(grid).ffill()
@@ -132,7 +131,7 @@ def run_carry(
             continue
         if not position and value > threshold:
             position = True
-            entry_index = index + 1  # se ejecuta en el siguiente pago
+            entry_index = index + 1  # runs on next payment
         elif position and value < 0 and entry_index is not None:
             exit_index = index + 1
             if exit_index <= entry_index:
@@ -141,10 +140,10 @@ def run_carry(
             spot_exit = float(spot_8h.iloc[exit_index])
             perp_entry = float(perp_8h.iloc[entry_index])
             perp_exit = float(perp_8h.iloc[exit_index])
-            # Nocional constante: el carry se rebalancea para no convertirse en
-            # un apalancamiento creciente cuando BTC sube. El funding se cobra
-            # sobre el nocional fijo; el basis es la unica parte de precio que
-            # no cancela entre la pata larga de spot y la corta de perpetuo.
+            # Constant notional: the carry is rebalanced so as not to become
+            # increasing leverage when BTC rises. Funding is charged
+            # on the fixed notional; the basis is the only part of the price that
+            # It does not cancel between the long leg of spot and the short leg of perpetual.
             quantity = notional / spot_entry
             basis = quantity * (
                 (perp_entry - spot_entry) - (perp_exit - spot_exit)

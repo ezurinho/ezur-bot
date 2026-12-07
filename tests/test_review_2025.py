@@ -66,7 +66,7 @@ def _write_fixture(tmp_path: Path) -> None:
     with dataset.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
         writer.writerow(["ts", "symbol", "o", "h", "l", "c", "v"])
-        # La última vela está fuera de la ventana y no debe alterar el corte.
+        # The last candle is outside the window and should not disturb the cut.
         writer.writerows(
             [
                 ["2025-01-01T00:00:00+00:00", "BTC", 100, 101, 99, 100, 1],
@@ -123,7 +123,7 @@ def test_sin_curva_guardada_no_se_inventan_puntos(tmp_path: Path) -> None:
     review = review_2025(tmp_path, initial_capital=10_000.0)
 
     assert review["equity"]["points"] == []
-    assert "sin curva" in review["equity"]["note"]
+    assert "no curve" in review["equity"]["note"]
 
 
 def test_faltan_artefactos_no_se_inventa_la_vista(tmp_path: Path) -> None:
@@ -138,5 +138,5 @@ def test_ventanas_distintas_se_rechazan(tmp_path: Path) -> None:
     cost["window"] = {"from": "2025-01-01", "to": "2025-01-04"}
     cost_path.write_text(json.dumps(cost), encoding="utf-8")
 
-    with pytest.raises(ReviewUnavailable, match="misma ventana"):
+    with pytest.raises(ReviewUnavailable, match="same window"):
         review_2025(tmp_path)

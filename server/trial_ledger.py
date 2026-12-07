@@ -63,12 +63,12 @@ class TrialLedger:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         if self.path.exists():
             raise TrialLedgerError(
-                f"el ledger {self.path} ya existe; usa otro cycle_id o bórralo "
-                "conscientemente antes de repetir la búsqueda"
+                f"el ledger {self.path}already exists; use another cycle_id or delete it"
+                "consciously before repeating the search"
             )
-        # Se crea en modo exclusivo y se cierra: cada línea se añade después
-        # con un append atómico, sin dejar un descriptor abierto durante los
-        # backtests. Así una excepción no deja el fichero bloqueado en Windows.
+        # Created in exclusive mode and closed: each line is added after
+        # with an atomic append, without leaving a descriptor open during the
+        # backtests. Thus an exception does not leave the file locked in Windows.
         with self.path.open("x", encoding="utf-8"):
             pass
         self._write(
@@ -81,8 +81,8 @@ class TrialLedger:
                 "dataset": dataset,
                 "specs_hash": specs_hash,
                 "method": (
-                    "un trial por spec; serie diaria de R para reconstruir "
-                    "CSCV PBO y DSR con las mismas funciones del ciclo"
+                    "one trial per spec; R daily series to rebuild"
+                    "CSCV PBO and DSR with the same cycle functions"
                 ),
             }
         )
@@ -112,7 +112,7 @@ class TrialLedger:
         stress: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         if status not in {"evaluated", "discarded"}:
-            raise ValueError(f"estado de trial inválido: {status}")
+            raise ValueError(f"invalid trial status:{status}")
         return self._write(
             {
                 "kind": "trial",
@@ -165,7 +165,7 @@ class TrialLedger:
 def _read_entries(path: str | Path, *, verify: bool = True) -> list[dict[str, Any]]:
     target = Path(path)
     if not target.exists():
-        raise TrialLedgerError(f"no existe el ledger {target}")
+        raise TrialLedgerError(f"the ledger does not exist{target}")
     entries: list[dict[str, Any]] = []
     for index, raw in enumerate(target.read_text(encoding="utf-8").splitlines()):
         line = raw.strip()
@@ -174,14 +174,14 @@ def _read_entries(path: str | Path, *, verify: bool = True) -> list[dict[str, An
         try:
             entry = json.loads(line)
         except json.JSONDecodeError as error:
-            raise TrialLedgerError(f"línea {index + 1} no es JSON válido: {error}") from error
+            raise TrialLedgerError(f"line{index + 1}not valid JSON:{error}") from error
         if not isinstance(entry, dict):
-            raise TrialLedgerError(f"línea {index + 1} no contiene un objeto JSON")
+            raise TrialLedgerError(f"line{index + 1} no contiene un objeto JSON")
         entries.append(entry)
     if not entries:
-        raise TrialLedgerError(f"el ledger {target} está vacío")
+        raise TrialLedgerError(f"el ledger {target}is empty")
     if entries[0].get("kind") != "ledger":
-        raise TrialLedgerError("el ledger no empieza por la cabecera")
+        raise TrialLedgerError("the ledger does not start at the header")
     if verify:
         result = verify_chain(entries)
         if not result["ok"]:
@@ -199,7 +199,7 @@ def verify_chain(entries: list[dict[str, Any]]) -> dict[str, Any]:
                 "ok": False,
                 "entries": len(entries),
                 "broken_at": index,
-                "reason": "prev_hash no coincide con la entrada anterior",
+                "reason": "prev_hash does not match previous entry",
             }
         stored = entry.get("chain_hash")
         if not isinstance(stored, str) or _chain_hash(previous, entry) != stored:
@@ -256,19 +256,19 @@ def _matrix_from_trials(
         series: dict[date, float] = {}
         for point in daily:
             if not isinstance(point, dict):
-                raise TrialLedgerError(f"{label}: punto diario inválido")
+                raise TrialLedgerError(f"{label}: invalid daily point")
             try:
                 day = date.fromisoformat(str(point["date"]))
                 value = float(point["r_net"])
             except (KeyError, TypeError, ValueError) as error:
-                raise TrialLedgerError(f"{label}: punto diario inválido: {error}") from error
+                raise TrialLedgerError(f"{label}: invalid daily point:{error}") from error
             if day in series:
-                raise TrialLedgerError(f"{label}: fecha diaria duplicada {day}")
+                raise TrialLedgerError(f"{label}: fecha diaria duplicate {day}")
             series[day] = value
         points[label] = series
 
     if not labels:
-        raise TrialLedgerError("no hay trials evaluados para reconstruir PBO/DSR")
+        raise TrialLedgerError("There are no evaluated trials to reconstruct PBO/DSR")
     days = sorted({day for series in points.values() for day in series})
     matrix = pd.DataFrame(
         {
@@ -293,12 +293,12 @@ def reconstruct_ledger(
         (entry for entry in entries if entry.get("kind") == "selection"), None
     )
     if not trials:
-        raise TrialLedgerError("el ledger no tiene trials")
+        raise TrialLedgerError("the ledger does not have trials")
 
     matrix, labels = _matrix_from_trials(trials)
     blocks = int(manifest.get("blocks") or 10)
     if blocks < 2:
-        raise TrialLedgerError(f"bloques inválidos en la cabecera: {blocks}")
+        raise TrialLedgerError(f"invalid blocks in header:{blocks}")
 
     pbo = cscv_pbo(matrix, blocks=blocks)
     sr_daily = {column: sharpe_daily(matrix[column].to_numpy()) for column in matrix.columns}
@@ -419,11 +419,11 @@ def _force_utf8_stdout() -> None:
 
 def main(argv: Iterable[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Reconstruye PBO/DSR desde el trial ledger de una selección"
+        description="Rebuild PBO/DSR from the trial ledger of a selection"
     )
     parser.add_argument("--ledger", required=True)
-    parser.add_argument("--artifact", default=None, help="artefacto del ciclo para contrastar")
-    parser.add_argument("--out", default=None, help="escribe el informe JSON en esta ruta")
+    parser.add_argument("--artifact", default=None, help="cycle artifact to contrast")
+    parser.add_argument("--out", default=None, help="write the JSON report to this path")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(list(argv) if argv is not None else None)
 

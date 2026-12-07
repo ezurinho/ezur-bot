@@ -51,8 +51,8 @@ def seal_holdout(
     payload["seal_sha256"] = canonical_hash(payload)
     target.parent.mkdir(parents=True, exist_ok=True)
     try:
-        # Crear en modo exclusivo: `exists()` + `write_text` deja una ventana en
-        # la que dos corridas sellan a la vez y la segunda pisa la primera.
+        # Create in exclusive mode: `exists()` + `write_text` leaves a window in
+        # which two runs seal at the same time and the second steps on the first.
         with target.open("x", encoding="utf-8") as handle:
             handle.write(json.dumps(payload, indent=2, sort_keys=True))
     except FileExistsError as error:

@@ -104,12 +104,12 @@ def test_sin_holdout_la_promocion_no_pasa(holdout_promotion):
     verdict = _evaluate({**EVIDENCE, "strategy": {"id": "null", "version": "0.0.0"}}, holdout_promotion)
 
     assert verdict["passed"] is False
-    assert "holdout_consumido" in verdict["failed"]
+    assert "holdout_consumed" in verdict["failed"]
     assert verdict["holdout"]["state"] is None
-    assert verdict["holdout"]["checks"]["holdout_consumido"] is False
+    assert verdict["holdout"]["checks"]["holdout_consumed"] is False
 
 
-def test_con_holdout_consumido_y_atestacion_valida_promueve(holdout_promotion):
+def test_con_holdout_consumed_y_atestacion_valida_promueve(holdout_promotion):
     evidence = _consumed(
         {**EVIDENCE, "strategy": {"id": "null", "version": "0.0.0"}},
         holdout_promotion,

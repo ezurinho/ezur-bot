@@ -1,4 +1,4 @@
-"""La puerta de promoción: cuatro criterios, todos obligatorios."""
+"""The promotion door: four criteria, all mandatory."""
 from __future__ import annotations
 
 import json
@@ -37,7 +37,7 @@ EXECUTION = {
 
 
 def _evaluate(*args, **kwargs):
-    """La puerta exige el modelo del perfil: sin él, el coste no es verificable."""
+    """The door requires the profile model: without it, the cost is not verifiable."""
     kwargs.setdefault("execution", EXECUTION)
     return promotion.evaluate(*args, **kwargs)
 
@@ -110,7 +110,7 @@ def test_la_evidencia_tiene_que_ser_de_la_estrategia_configurada():
     )
 
     assert verdict["passed"] is False
-    assert verdict["failed"] == ["evidencia_de_la_estrategia"]
+    assert verdict["failed"] == ["evidence_of_strategy"]
     assert "donchian@0.1.0" in verdict["reason"]
     assert "reference@0.1.0" in verdict["reason"]
 
@@ -124,7 +124,7 @@ def test_un_ciclo_de_otra_estrategia_no_promueve():
     )
 
     assert verdict["passed"] is False
-    assert "ciclo_de_la_estrategia" in verdict["failed"]
+    assert "strategy_cycle" in verdict["failed"]
     assert "donchian@0.1.0" in verdict["reason"]
 
 
@@ -236,7 +236,7 @@ def test_el_informe_dice_de_que_corrida_sale_el_veredicto(tmp_path, capsys):
 
     assert code == 1
     out = capsys.readouterr().out
-    assert "evidencia: reference@0.1.0 · data/BTC_1h_binance.csv" in out
+    assert "evidence: reference@0.1.0 · data/BTC_1h_binance.csv" in out
     assert "corte 2024-01-01T00:00:00+00:00" in out
     assert "169 ops OOS" in out
 
@@ -308,7 +308,7 @@ def test_el_cli_no_oculta_la_evidencia_de_otra_configuracion(tmp_path, capsys):
     assert code == 1
     out = capsys.readouterr().out
     assert "evidencia_de_la_configuracion" in out
-    assert "se midio con otra configuracion" in out
+    assert "it was measured with another configuration" in out
 
 
 def test_el_estres_del_ciclo_sigue_al_candidato_declarado():
@@ -349,7 +349,7 @@ def test_el_estres_del_ciclo_sigue_al_candidato_declarado():
 
     assert stress["value"] == 0.91
     assert stress["pass"] is False
-    assert "coste duplicado (ciclo)" in stress["reason"]
+    assert "doubled cost (cycle)" in stress["reason"]
 
 
 def test_una_evidencia_con_texto_no_tumba_la_puerta():
@@ -374,7 +374,7 @@ def test_una_evidencia_con_texto_no_tumba_la_puerta():
         "pbo_del_ciclo",
         "dsr_del_ciclo",
     ]
-    assert verdict["reason"] == "sin PF fuera de muestra, o por debajo de 1"
+    assert verdict["reason"] == "no PF out of sample, or below 1"
 
 def test_la_puerta_avisa_si_la_corrida_termino_antes_del_corte():
 
@@ -390,8 +390,8 @@ def test_la_puerta_avisa_si_la_corrida_termino_antes_del_corte():
         {"id": "reference", "version": "0.1.0"},
     )
 
-    assert "corrida_completa_hasta_el_corte" in verdict["failed"]
-    assert "antes del corte" in verdict["reason"]
+    assert "complete_run_until_the_cut" in verdict["failed"]
+    assert "before the cut" in verdict["reason"]
 
 
 def test_la_puerta_prioriza_la_muestra_cuando_es_numerica():
@@ -412,7 +412,7 @@ def test_la_puerta_prioriza_la_muestra_cuando_es_numerica():
     )
 
     assert "operaciones_fuera_de_muestra" in verdict["failed"]
-    assert verdict["reason"] == "muestra fuera de muestra insuficiente: 4 < 100"
+    assert verdict["reason"] == "out-of-sample sample insuficiente: 4 < 100"
 
 
 def test_la_puerta_no_usa_un_pbo_de_otro_marco():
@@ -444,7 +444,7 @@ def test_la_puerta_no_usa_un_pbo_de_otro_marco():
 
     assert verdict["passed"] is False
     assert "pbo_del_ciclo" in verdict["failed"]
-    assert verdict["reason"] == "el ciclo mide 1d, no 1h: PBO no comparable"
+    assert verdict["reason"] == "el ciclo mide 1d, no 1h: PBO not comparable"
 
 
 def test_el_marco_del_dataset_se_lee_con_punto_o_guion_bajo():
@@ -461,7 +461,7 @@ def test_la_puerta_no_acepta_un_ciclo_sin_marco():
     verdict = _evaluate(EVIDENCE, STRESS, {"pbo": {"pbo": 0.01}})
 
     assert "pbo_del_ciclo" in verdict["failed"]
-    assert verdict["reason"] == "el ciclo no declara marco: no se puede verificar el PBO"
+    assert verdict["reason"] == "loop does not declare framework: cannot verify PBO"
 
 
 def test_la_puerta_no_acepta_una_evidencia_sin_dataset():
@@ -470,7 +470,7 @@ def test_la_puerta_no_acepta_una_evidencia_sin_dataset():
     verdict = _evaluate(evidence, STRESS, CYCLE)
 
     assert "pbo_del_ciclo" in verdict["failed"]
-    assert "no declara dataset" in verdict["reason"]
+    assert "does not declare a dataset" in verdict["reason"]
 
 
 def test_un_pf_con_coste_duplicado_bajo_lo_dice():
@@ -480,11 +480,11 @@ def test_un_pf_con_coste_duplicado_bajo_lo_dice():
     )
 
     assert verdict["failed"] == ["pf_con_coste_duplicado"]
-    assert verdict["reason"] == "PF con coste duplicado 0.9 ≤ 1"
+    assert verdict["reason"] == "PF with doubled cost 0.9 ≤ 1"
 
 
 def test_un_dsr_bajo_no_promueve():
-    """El ciclo ya medía el DSR; la puerta lo ignoraba."""
+    """The cycle already measured the DSR; the door ignored him."""
     verdict = _evaluate(EVIDENCE, STRESS, {**CYCLE, "dsr": {"dsr": 0.0933}})
 
     assert verdict["passed"] is False
@@ -500,7 +500,7 @@ def test_un_ciclo_sin_dsr_no_se_puede_promover():
     )
 
     assert verdict["failed"] == ["dsr_del_ciclo"]
-    assert "no declara DSR" in verdict["reason"]
+    assert "does not declare DSR" in verdict["reason"]
 
 
 def test_los_umbrales_de_seleccion_salen_del_contrato(tmp_path, monkeypatch):

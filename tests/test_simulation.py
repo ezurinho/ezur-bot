@@ -37,7 +37,7 @@ def test_simulated_ticks_stop_at_an_early_close():
     settings.calendar.early_closes = {date(2026, 1, 16): time(13, 0)}
     days = trading_days(settings, 1, end=date(2026, 1, 16))
     ticks = simulated_ticks(settings, days, bars=390)
-    assert len(ticks) == 210  # 09:30 -> 13:00, no la sesión completa
+    assert len(ticks) == 210  # 09:30 -> 13:00, not the full session
     last = ticks[-1].bars["PRIMARY"].t.astimezone(ZoneInfo("America/New_York"))
     assert (last.hour, last.minute) == (12, 59)
 
@@ -110,7 +110,7 @@ def test_simulation_is_deterministic():
 def test_simulation_reports_that_data_is_synthetic():
     result = run_simulation(_settings(), days=1, bars=60)
     assert result["simulation"]["data_source"] == "synthetic"
-    assert "sintéticos" in result["simulation"]["note"]
+    assert "synthetic data" in result["simulation"]["note"]
 
 
 def test_simulation_with_null_strategy_has_no_trades():

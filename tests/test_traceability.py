@@ -1,4 +1,4 @@
-"""Trazabilidad de corridas y comparación de estrategias sobre el mismo dataset."""
+"""Traceability of runs and comparison of strategies on the same dataset."""
 
 from __future__ import annotations
 
@@ -78,8 +78,8 @@ def test_compare_endpoint_returns_one_row_per_strategy(app_client):
     for row in payload["rows"]:
         assert row["verdict"] in {"APROBADA", "RECHAZADA", "INCONCLUSA"}
         assert "outcomes" in row["gates"]
-        # La tabla no puede enseñar PF sin el IC80 ni el coste: sin ellos una
-        # esperanza de +0.02 R parece ventaja y no paga ni la comisión.
+        # The table cannot teach PF without the IC80 or the cost: without them a
+        # hope of +0.02 R seems like an advantage and doesn't even pay the commission.
         assert row["metrics"]["expectancy_ci80_low"] is not None
         assert row["metrics"]["fees"] is not None
         assert row["metrics"]["pnl_net"] is not None
@@ -92,10 +92,10 @@ def test_compare_sorts_by_expectancy(app_client):
         "/api/backtest/compare", json={"dataset_path": str(path)}
     ).json()
 
-    # Primero las que operaron; dentro de esas, por esperanza. Una estrategia
-    # sin operaciones no encabeza un ranking: 0.00 R no es mérito.
+    # First those that operated; within those, for hope. A strategy
+    # without operations it does not top a ranking: 0.00 R is not merit.
     trading = [row for row in payload["rows"] if row["trades"] > 0]
-    assert trading  # el dataset de prueba sí produce operaciones
+    assert trading  # the test dataset does produce operations
     expectancies = [row["metrics"]["expectancy_r"] for row in trading]
     assert expectancies == sorted(expectancies, reverse=True)
     assert all(row["trades"] == 0 for row in payload["rows"][len(trading) :])

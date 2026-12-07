@@ -1,4 +1,4 @@
-"""Primitivas de indicadores: las comparten todos los plugins."""
+"""Indicator primitives: Shared by all plugins."""
 from __future__ import annotations
 
 import pytest

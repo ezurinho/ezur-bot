@@ -1,13 +1,12 @@
-"""La cuenta de papel, sin arrancar el servidor.
+"""The paper account, without starting the server.
 
-    python -m server.paper                          # data/terminal.db
-    python -m server.paper --profile profiles/okx   # el perfil que opera
-    python -m server.paper --json                   # para engancharlo a algo
+    python -m server.paper # data/terminal.db
+    python -m server.paper --profile profiles/okx # the profile that operates
+    python -m server.paper --json # to hook it to something
 
-Lee la base en solo lectura: si el bot está parado, la cuenta sigue ahí. Cada
-operación cerrada se inserta una sola vez (`insert_trade_once`), así que un
-reinicio con backfill no duplica el histórico ni falsea el resultado.
-"""
+Read the base in read-only: if the bot is stopped, the account is still there. Each
+closed operation is inserted only once (`insert_trade_once`), so a
+Restart with backfill does not duplicate the history or falsify the result."""
 from __future__ import annotations
 
 import argparse
@@ -63,7 +62,7 @@ def _parse_instant(value: Any) -> datetime | None:
 
 
 def gate(summary: dict[str, Any], capital: float) -> dict[str, Any]:
-    """Evalúa la puerta paper del plan, no la promoción de la estrategia."""
+    """Evaluate the paper of the plan, not the promotion of the strategy."""
     closed = summary.get("closed") or {}
     trades = int(closed.get("trades") or 0)
     pf = float(closed.get("profit_factor") or 0.0)
@@ -112,7 +111,7 @@ def gate(summary: dict[str, Any], capital: float) -> dict[str, Any]:
             "threshold": PAPER_GATE["max_drawdown_pct"],
         },
         {
-            "name": "peor día",
+            "name": "worst day",
             "passed": worst_day_pct is not None
             and worst_day_pct >= -PAPER_GATE["max_daily_loss_pct"],
             "value": worst_day_pct,
@@ -120,24 +119,24 @@ def gate(summary: dict[str, Any], capital: float) -> dict[str, Any]:
         },
     ]
     if capital <= 0:
-        status, reason = "falla", "capital inválido"
+        status, reason = "falla", "invalid capital"
     elif trades == 0:
-        status, reason = "pendiente", "sin operaciones cerradas"
+        status, reason = "pendiente", "no closed operations"
     elif trades < PAPER_GATE["min_trades"] and weeks < PAPER_GATE["max_weeks"]:
         missing = int(PAPER_GATE["min_trades"] - trades)
         status = "pendiente"
         reason = (
-            f"faltan {missing} operaciones o "
-            f"{PAPER_GATE['max_weeks'] - weeks:.1f} semanas"
+            f"missing {missing} operations or "
+            f"{PAPER_GATE['max_weeks'] - weeks:.1f} weeks"
         )
     elif trades < PAPER_GATE["min_trades"]:
         status = "muestra_insuficiente"
-        reason = f"{trades} operaciones en {weeks:.1f} semanas"
+        reason = f"{trades} operations in {weeks:.1f} weeks"
     else:
         failed = [item for item in criteria if not item["passed"]]
         status = "falla" if failed else "pasa"
         reason = (
-            failed[0]["name"] if failed else "todas las métricas dentro de la puerta"
+            failed[0]["name"] if failed else "all metrics inside the door"
         )
     return {
         "status": status,
@@ -164,21 +163,21 @@ def gate(summary: dict[str, Any], capital: float) -> dict[str, Any]:
 
 def render_gate(result: dict[str, Any]) -> str:
     title = {
-        "pasa": "PASA",
-        "falla": "FALLA",
-        "pendiente": "PENDIENTE",
-        "muestra_insuficiente": "MUESTRA INSUFICIENTE",
+        "pasa": "PASS",
+        "falla": "FAIL",
+        "pendiente": "PENDING",
+        "muestra_insuficiente": "INSUFFICIENT SAMPLE",
     }.get(str(result.get("status")), str(result.get("status")))
     lines = [
-        f"puerta paper: {title} — {result.get('reason')}",
-        f"muestra: {int(result.get('trades') or 0)}/100 ops · "
-        f"{float(result.get('weeks') or 0):.1f}/12 semanas",
+        f"paper gate: {title} — {result.get('reason')}",
+        f"sample: {int(result.get('trades') or 0)}/100 ops · "
+        f"{float(result.get('weeks') or 0):.1f}/12 weeks",
     ]
     for item in result.get("criteria") or []:
-        mark = "cumple" if item.get("passed") else "no cumple"
+        mark = "passes" if item.get("passed") else "fails"
         lines.append(
             f"  - {item.get('name')}: {item.get('value')} "
-            f"(umbral {item.get('threshold')}) {mark}"
+            f"(threshold {item.get('threshold')}) {mark}"
         )
     return "\n".join(lines)
 
@@ -190,11 +189,10 @@ def _instant(value: datetime) -> datetime:
 def exposure(
     trades: list[TradeRecord], capital: float, contract_size: float | None = None
 ) -> dict[str, Any]:
-    """Cuántas veces el capital se movió en cada operación (nocional).
+    """How many times the capital was moved in each operation (notional).
 
-    El tamaño de contrato sale de `tick_value / tick_size` del perfil. Sin ese
-    dato no se inventa la escala BTC: los múltiplos quedan sin medir.
-    """
+    The contract size comes from `tick_value / tick_size` of the profile. Without that
+    The BTC scale is not invented: the multiples remain unmeasured."""
     if not trades:
         return {"trades": 0, "max_multiple": None, "median_multiple": None, "max_notional": None}
     if contract_size is None or not math.isfinite(contract_size) or contract_size <= 0:
@@ -227,7 +225,7 @@ def costs(
     contract_size: float | None = None,
     limit_r: float | None = None,
 ) -> dict[str, Any]:
-    """Cuánto pesa la fricción frente al riesgo asumido en cada operación."""
+    """How much friction weighs against the risk assumed in each operation."""
     if not trades:
         return {
             "trades": 0,
@@ -269,12 +267,11 @@ def costs(
 
 
 def impossible(trades: list[TradeRecord], capital: float) -> dict[str, Any]:
-    """Operaciones que salieron antes de entrar: el libro las cuenta igual.
+    """Operations that exited before entering: the book counts them the same.
 
-    No se corrigen desde aquí —una fila del libro solo se toca con una decisión
-    explícita—, pero el informe tiene que decir cuánto pesan y cuál sería la
-    equity sin ellas, para que la diferencia no se descubra por sorpresa.
-    """
+    They are not corrected from here—a row in the book is only touched with a decision
+    explicit—but the report has to say how much they weigh and what the
+    equity without them, so that the difference is not discovered by surprise."""
     broken = [
         trade for trade in trades if _instant(trade.closed_ts) < _instant(trade.opened_ts)
     ]
@@ -299,7 +296,7 @@ def impossible(trades: list[TradeRecord], capital: float) -> dict[str, Any]:
 
 
 def promotion_state(profile: Path) -> dict[str, Any] | None:
-    """La puerta tal como la aplica el arranque, sin arrancar el servidor."""
+    """The door as applied by the boot, without booting the server."""
     config = profile / "config.json"
     if not config.is_file():
         return None
@@ -453,7 +450,7 @@ def open_exposure(
     contract_size: float | None,
     capital: float,
 ) -> dict[str, Any] | None:
-    """Nocional de la posición viva, medida contra la equity inicial."""
+    """Notional of the live position, measured against the initial equity."""
     if not isinstance(position, dict) or not contract_size or capital <= 0:
         return None
     units = _number(position.get("units"))
@@ -495,7 +492,7 @@ def _heartbeat_age(value: Any) -> float | None:
 def health_state(
     profile: Path, capital: float, pnl: float, books_state: dict[str, Any]
 ) -> dict[str, Any]:
-    """Salud operativa: drawdown, parada dura, latido y emergencia."""
+    """Operational health: drawdown, hard stop, heartbeat and emergency."""
     risk = _profile_risk(profile)
     peak = _number(books_state.get("peak"))
     equity = float(capital) + float(pnl)
@@ -513,7 +510,7 @@ def health_state(
         "daily_loss_limit": (
             -abs(float(capital) * loss_pct / 100) if loss_pct else None
         ),
-        # Misma codificacion que el snapshot: 0 es el tope apagado.
+        # Same encoding as the snapshot: 0 is the off limit.
         "max_daily_trades": int(max_trades) if max_trades is not None else None,
         "halt_at_pct": halt_at,
         "halted": bool(
@@ -524,7 +521,7 @@ def health_state(
     }
 
 
-# Un latido más viejo que esto ya no es una pausa normal del mercado.
+# One beat older than this is no longer a normal market pause.
 STALE_SECONDS = 600.0
 
 
@@ -533,37 +530,36 @@ def alarms(
     promotion: dict[str, Any] | None,
     stored: dict[str, Any],
 ) -> list[str]:
-    """Lo que un operador debe mirar sin leer el informe entero."""
+    """What an operator should look at without reading the entire report."""
     problems: list[str] = []
     if health:
         if health.get("halted"):
-            problems.append("parada dura")
+            problems.append("hard stop")
         if health.get("emergency"):
-            problems.append("emergencia")
+            problems.append("emergency")
         age = health.get("heartbeat_s")
     else:
         age = _heartbeat_age(stored.get("heartbeat"))
     if age is None:
-        problems.append("sin latido")
+        problems.append("no heartbeat")
     elif float(age) > STALE_SECONDS:
-        problems.append("latido viejo")
+        problems.append("stale heartbeat")
     if promotion is not None and not promotion.get("passed"):
         if (promotion.get("mode") or "block") == "block":
-            problems.append("sin promoción")
+            problems.append("no promotion")
     return problems
 
 
 def books(db_path: Path) -> dict[str, Any]:
-    """Lo guardado aparte del libro: última fila de la curva y equity del estado.
+    """What was kept apart from the book: last row of the curve and equity of the state.
 
-    Si estos números y el libro no coinciden, el panel enseña una cifra y la
-    cuenta de papel otra. Se leen aquí para poder avisar sin abrir el servidor.
-    """
+    If these numbers and the book do not match, the panel shows a figure and the
+    another paper account. They are read here to be able to notify without opening the server."""
     conn = sqlite3.connect(f"file:{db_path.resolve().as_posix()}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
     try:
-        # Una base a medio crear puede no tener aún curva ni estado: se avisa
-        # con `None`, no se rompe la lectura del libro.
+        # A half-created base may not yet have a curve or state: be warned
+        # with `None`, the reading of the book is not interrupted.
         try:
             row = conn.execute("SELECT equity FROM equity ORDER BY id DESC LIMIT 1").fetchone()
             curve_rows = int(conn.execute("SELECT COUNT(*) FROM equity").fetchone()[0])
@@ -602,19 +598,19 @@ def _times(value: Any) -> str:
 
 
 def _gate_line(info: dict[str, Any]) -> str:
-    status = str(info.get("status") or "?").upper()
+    status = {"pasa": "PASS", "falla": "FAIL", "pendiente": "PENDING", "muestra_insuficiente": "INSUFFICIENT SAMPLE"}.get(str(info.get("status") or "?"), str(info.get("status") or "?").upper())
     return (
-        f"puerta paper: {status} — {info.get('reason')} · "
+        f"paper gate: {status} — {info.get('reason')} · "
         f"{int(info.get('trades') or 0)}/100 ops · "
-        f"{float(info.get('weeks') or 0):.1f}/12 semanas"
+        f"{float(info.get('weeks') or 0):.1f}/12 weeks"
     )
 
 
 def _open_line(info: dict[str, Any]) -> str:
     return (
-        f"posición abierta: {info.get('side')} {info.get('symbol')} "
-        f"{_times(info.get('units'))} u · nocional {_money(info.get('notional'))} "
-        f"({float(info.get('multiple') or 0):.2f}× el capital)"
+        f"open position: {info.get('side')} {info.get('symbol')} "
+        f"{_times(info.get('units'))} u notional {_money(info.get('notional'))} "
+        f"({float(info.get('multiple') or 0):.2f}× the capital)"
     )
 
 
@@ -633,9 +629,9 @@ def render(
 ) -> str:
     closed = summary.get("closed") or {}
     trades = int(closed.get("trades") or 0)
-    lines = [f"cuenta de papel · {label}", ""]
+    lines = [f"paper account{label}", ""]
     if not trades:
-        lines.append(f"capital {capital:,.2f} · sin operaciones cerradas todavía".replace(",", " "))
+        lines.append(f"capital {capital:,.2f} · no operations closed yet".replace(",", " "))
         if open_info:
             lines.append(_open_line(open_info))
         if gate_info is not None:
@@ -647,71 +643,71 @@ def render(
     gross = pnl + fees
     share = (fees / abs(gross) * 100) if gross else 0.0
     lines += [
-        f"capital inicial {_money(capital)} · resultado {_money(pnl)} · "
+        f"initial capital {_money(capital)} · result {_money(pnl)} · "
         f"equity {_money(capital + pnl)}",
-        f"{trades} cerradas · {int(closed.get('wins') or 0)} ganadas · "
-        f"{int(closed.get('losses') or 0)} perdidas · "
-        f"acierto {float(closed.get('win_rate') or 0) * 100:.1f} %",
-        f"factor de beneficio {float(closed.get('profit_factor') or 0):.2f} · "
-        f"esperanza {float(closed.get('expectancy_r') or 0):+.3f} R",
-        f"bruto {_money(gross)} · comisiones {_money(fees)} "
-        f"({share:.0f} % del bruto)",
-        f"peor racha {int(closed.get('max_loss_streak') or 0)} · "
-        f"mejor operación {_money(closed.get('best_trade'))} · "
-        f"peor {_money(closed.get('worst_trade'))}",
+        f"{trades} closed · {int(closed.get('wins') or 0)} wins · "
+        f"{int(closed.get('losses') or 0)} losses · "
+        f"win rate {float(closed.get('win_rate') or 0) * 100:.1f} %",
+        f"profit factor {float(closed.get('profit_factor') or 0):.2f} · "
+        f"expectancy {float(closed.get('expectancy_r') or 0):+.3f} R",
+        f"gross {_money(gross)} · fees {_money(fees)} "
+        f"({share:.0f} % of gross)",
+        f"worst streak {int(closed.get('max_loss_streak') or 0)} · "
+        f"best operation {_money(closed.get('best_trade'))} · "
+        f"worst {_money(closed.get('worst_trade'))}",
     ]
     if exposure_info and exposure_info.get("max_multiple") is not None:
         lines.append(
-            f"exposición: nocional máximo {_money(exposure_info.get('max_notional'))} "
-            f"({_times(exposure_info['max_multiple'])}× el capital) · "
-            f"mediana {_times(exposure_info.get('median_multiple') or 0)}×"
+            f"exposure: maximum notional {_money(exposure_info.get('max_notional'))} "
+            f"({_times(exposure_info['max_multiple'])}× the capital) · "
+            f"median {_times(exposure_info.get('median_multiple') or 0)}×"
         )
     if open_info:
         lines.append(_open_line(open_info))
     if cost_info and cost_info.get("avg_cost_r") is not None:
         detail = (
-            f"coste medio {float(cost_info['avg_cost_r']):.3f} R · "
-            f"máximo {float(cost_info.get('max_cost_r') or 0):.3f} R"
+            f"average cost {float(cost_info['avg_cost_r']):.3f} R · "
+            f"maximum {float(cost_info.get('max_cost_r') or 0):.3f} R"
         )
         if cost_info.get("limit_r") is not None:
-            detail += f" (límite {float(cost_info['limit_r']):.2f} R)"
+            detail += f" (limit {float(cost_info['limit_r']):.2f} R)"
             if cost_info.get("within_limit") is False:
-                detail += " SUPERADO"
+                detail += " EXCEEDED"
         if cost_info.get("avg_fee_bps") is not None:
-            detail += f" · {float(cost_info['avg_fee_bps']):.2f} pb"
+            detail += f" · {float(cost_info['avg_fee_bps']):.2f} bps"
         lines.append(detail)
     if anomalies and int(anomalies.get("trades") or 0):
         pf_without = anomalies.get("pf_without")
         pf_text = "—" if pf_without is None else f"{float(pf_without):.3f}"
         lines.append(
-            f"libro: {int(anomalies['trades'])} cierres anteriores a la apertura · "
-            f"P&L {_money(anomalies.get('pnl_net'))} incluido · "
-            f"equity sin ellas {_money(anomalies.get('equity_without'))} · "
-            f"PF sin ellas {pf_text}"
+            f"book: {int(anomalies['trades'])} closes before the open · "
+            f"P&L {_money(anomalies.get('pnl_net'))} included · "
+            f"equity without them {_money(anomalies.get('equity_without'))} · "
+            f"PF without them {pf_text}"
         )
     if promotion is not None:
         if promotion.get("passed"):
-            lines.append("puerta: promovida · riesgo completo")
+            lines.append("door: promoted · full risk")
         else:
             size = promotion.get("size_factor")
             brake = (
-                f" · modo {promotion.get('mode')} al {float(size) * 100:.0f} %"
+                f" · mode {promotion.get('mode')} at {float(size) * 100:.0f} %"
                 if size is not None and float(size) < 1
-                else f" · modo {promotion.get('mode')}"
+                else f" · mode {promotion.get('mode')}"
             )
-            lines.append(f"puerta: no promovida ({promotion.get('reason')}){brake}")
+            lines.append(f"gate: not promoted ({promotion.get('reason')}){brake}")
     if health is not None and health.get("drawdown_pct") is not None:
         parts = [f"drawdown {float(health['drawdown_pct']):.2f} %"]
         if health.get("halt_at_pct") is not None:
             parts.append(
-                f"parada dura al {float(health['halt_at_pct']):.2f} %"
-                + (" ACTIVA" if health.get("halted") else "")
+                f"hard stop at {float(health['halt_at_pct']):.2f} %"
+                + (" ACTIVE" if health.get("halted") else "")
             )
         age = health.get("heartbeat_s")
-        parts.append(f"latido hace {_ago(age)}" if age is not None else "sin latido")
+        parts.append(f"heartbeat {_ago(age)} ago" if age is not None else "no heartbeat")
         if health.get("emergency"):
-            parts.append("emergencia activa")
-        lines.append("estado: " + " · ".join(parts))
+            parts.append("emergency active")
+        lines.append("state: " + " · ".join(parts))
     day = (books_state or {}).get("day")
     if isinstance(day, dict) and day.get("trades") is not None:
         session = (books_state or {}).get("session")
@@ -721,18 +717,18 @@ def render(
         if max_trades:
             ops = f"{trades}/{max_trades} ops"
         elif max_trades == 0:
-            ops = f"{trades} ops (sin tope)"
+            ops = f"{trades} ops (no limit)"
         else:
             ops = f"{trades} ops"
         pnl_text = f"P&L {_money(day.get('pnl'))}"
         if limit is not None:
-            pnl_text += f" de {_money(limit)}"
+            pnl_text += f" from {_money(limit)}"
         detail = (
-            f"día: {ops} · {pnl_text} · "
-            f"racha {int(day.get('consecutive_losses') or 0)}"
+            f"day: {ops} · {pnl_text} · "
+            f"streak {int(day.get('consecutive_losses') or 0)}"
         )
         if session:
-            detail += f" · sesión {session}"
+            detail += f" · session {session}"
         lines.append(detail)
     if books_state:
         expected = capital + pnl
@@ -747,12 +743,12 @@ def render(
             and (rows is None or int(rows) == closed_trades)
         )
         lines.append(
-            f"curva {_money(curve)} · estado {_money(state)} · "
-            + ("cuadra con el libro" if agree else "NO cuadra con el libro")
+            f"curve {_money(curve)} · state {_money(state)} · "
+            + ("fits with the book" if agree else "Does NOT fit the book")
         )
         if rows is not None and int(rows) != closed_trades:
             lines.append(
-                f"filas de curva: {int(rows)} para {closed_trades} operaciones cerradas"
+                f"curve rows: {int(rows)} for {closed_trades} closed operations"
             )
     if gate_info is not None:
         lines.append(_gate_line(gate_info))
@@ -792,9 +788,9 @@ def _profile_contract_size(profile: Path | None) -> float | None:
             return None
         size = item.get("contract_size")
         if "contract_size" in item and size is None:
-            # Un null explícito significa «escala desconocida»: no se inventa a
-            # partir de tick_value / tick_size. La ausencia de la clave sí
-            # conserva la derivación legacy para perfiles antiguos.
+            # An explicit null means "unknown scale": it is not invented
+            # starting from tick_value / tick_size. The absence of the key yes
+            # preserves legacy bypass for old profiles.
             return None
         if size is None:
             tick_size = float(item.get("tick_size") or 0)
@@ -809,20 +805,20 @@ def _profile_contract_size(profile: Path | None) -> float | None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Resumen de la cuenta de papel")
+    parser = argparse.ArgumentParser(description="Paper Account Summary")
     parser.add_argument("--db", default=None, help="base SQLite a leer")
-    parser.add_argument("--profile", default=None, help="carpeta del perfil")
-    parser.add_argument("--capital", type=float, default=None, help="capital inicial")
+    parser.add_argument("--profile", default=None, help="profile folder")
+    parser.add_argument("--capital", type=float, default=None, help="initial capital")
     parser.add_argument("--json", action="store_true", help="salida en JSON")
     parser.add_argument(
         "--gate",
         action="store_true",
-        help="aplica la puerta paper y sale 1 si todavía no pasa",
+        help="apply the paper gate and get 1 if it still doesn't pass",
     )
     parser.add_argument(
         "--strict",
         action="store_true",
-        help="sale 1 si hay parada, emergencia, latido viejo o puerta bloqueada",
+        help="exit 1 on a hard stop, emergency, stale heartbeat or blocked gate",
     )
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
@@ -837,7 +833,7 @@ def main(argv: list[str] | None = None) -> int:
         capital = args.capital
 
     if not db.is_file():
-        print(f"no hay base en {db}: el bot no ha operado todavía", flush=True)
+        print(f"there is no basis in{db}: the bot has not operated yet", flush=True)
         return 1
 
     trades = read_trades(db)

@@ -17,8 +17,8 @@ def _engine(*, slippage: int = 0, commission: float = 0.0, model: str = "next_op
     settings.execution.max_slippage_ticks = slippage
     settings.execution.commission_per_unit_side = commission
     settings.execution.fill_model = model
-    # Estos oráculos aíslan el fill/precio; el coste de bolsa se prueba en
-    # test_execution.py con el modelo de costes completo.
+    # These oracles isolate the fill/price; the stock cost is tested in
+    # test_execution.py with the complete cost model.
     settings.execution.fee_maker_bps = 0.0
     settings.execution.fee_taker_bps = 0.0
     settings.execution.half_spread_bps = 0.0
@@ -99,7 +99,7 @@ def test_manual_close_oracle_applies_adverse_slippage():
     engine.on_bar({"PRIMARY": make_bar(o=100.0, h=100.4, l=99.8)})
     trade = engine.close("manual", when=NOW + timedelta(minutes=1))
     assert trade is not None
-    # Entrada y salida pagan el mismo tick adverso: 100.25 -> 100.25.
+    # Entry and exit pay the same adverse tick: 100.25 -> 100.25.
     assert trade.exit_price == pytest.approx(100.25)
     assert trade.pnl_net == pytest.approx(0.0)
 

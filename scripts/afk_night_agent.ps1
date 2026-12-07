@@ -26,7 +26,7 @@ $lock = $null
 try {
     $cutoff = (Get-Date).Date.AddHours(8)
     if ((Get-Date) -ge $cutoff) {
-        Write-RunLog 'Fuera de la ventana nocturna; no se ejecuta.'
+        Write-RunLog 'Outside the night window; is not executed.'
         exit 0
     }
 
@@ -44,7 +44,7 @@ try {
         )
     }
     catch {
-        Write-RunLog 'Otra corrida sigue activa; se omite esta ventana.'
+        Write-RunLog 'Another bullfight is still active; This window is skipped.'
         exit 0
     }
 
@@ -53,17 +53,17 @@ try {
         $copilot = (Get-Command copilot -ErrorAction SilentlyContinue).Source
     }
     if (-not $copilot -or -not (Test-Path $copilot)) {
-        Write-RunLog 'No se encontró el ejecutable de GitHub Copilot CLI.'
+        Write-RunLog 'GitHub Copilot CLI executable not found.'
         exit 1
     }
 
     $prompt = Get-Content -Path $promptPath -Raw
     if ([string]::IsNullOrWhiteSpace($prompt)) {
-        Write-RunLog 'El prompt está vacío; se aborta.'
+        Write-RunLog 'The prompt is empty; is aborted.'
         exit 1
     }
 
-    Write-RunLog "Inicio del turno. Copilot: $copilot"
+    Write-RunLog "Start of shift. Copilot: $copilot"
     if ($DryRun) {
         Write-RunLog 'Dry run correcto; no se invoca a Copilot.'
         exit 0
@@ -102,7 +102,7 @@ try {
     else {
         $fails++
         Set-Content -Path $failPath -Value "$fails" -Encoding ASCII
-        Write-RunLog "Copilot falló con código $exitCode; fallos consecutivos: $fails."
+        Write-RunLog "Copilot failed with code $exitCode; consecutive failures: $fails."
         if ($fails -ge 3) {
             try {
                 Disable-ScheduledTask -TaskName 'ezur-night-agent' -ErrorAction Stop | Out-Null
@@ -116,7 +116,7 @@ try {
 
     $lastText = ($output | Select-Object -Last 160) -join "`n"
     if ([string]::IsNullOrWhiteSpace($lastText)) {
-        $lastText = '(El agente no dejó mensaje final.)'
+        $lastText = '(The agent did not leave a final message.)'
     }
 
     $summary = @"
@@ -134,11 +134,11 @@ $lastText
     Set-Content -Path (Join-Path $stateDir 'latest.md') -Value $summary -Encoding UTF8
     Add-Content -Path (Join-Path $stateDir 'history.md') -Value $summary -Encoding UTF8
 
-    Write-RunLog "Fin del turno con código $exitCode."
+    Write-RunLog "End of shift with code $exitCode."
     exit $exitCode
 }
 catch {
-    Write-RunLog "Error no controlado: $($_.Exception.Message)"
+    Write-RunLog "Unhandled error: $($_.Exception.Message)"
     exit 1
 }
 finally {

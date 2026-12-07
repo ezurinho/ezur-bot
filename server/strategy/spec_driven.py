@@ -35,9 +35,9 @@ class DonchianBreakoutParams(BaseModel):
 
     N: int = Field(ge=2, le=300, description="Velas del canal")
     atr_period: int = Field(default=14, ge=2, le=200, description="Periodo del ATR")
-    atr_k: float = Field(gt=0, le=10, description="Stop en múltiplos de ATR")
-    tp_r: float = Field(gt=0, le=10, description="Objetivo en múltiplos del riesgo")
-    stop_floor_frac: float = Field(default=0.0, ge=0, le=0.2, description="Suelo del stop como fracción del precio")
+    atr_k: float = Field(gt=0, le=10, description="Stop on multiples of ATR")
+    tp_r: float = Field(gt=0, le=10, description="Objective in multiples of risk")
+    stop_floor_frac: float = Field(default=0.0, ge=0, le=0.2, description="Stop floor as a fraction of the price")
 
 
 class DonchianBreakoutStrategy(BaseStrategy):
@@ -114,7 +114,7 @@ class DonchianBreakoutStrategy(BaseStrategy):
                 format="price",
             ),
             "position": Metric(
-                label="Posición en el canal",
+                label="Channel position",
                 value=round(max(0.0, min(1.0, position_in_channel)) * 100, 2),
                 format="pct",
                 tone="good" if position_in_channel > 0.8 else "bad" if position_in_channel < 0.2 else "neutral",
@@ -164,7 +164,7 @@ class DonchianBreakoutStrategy(BaseStrategy):
             Zone(
                 id=f"risk-{_stamp(last.t)}",
                 kind="box",
-                label="Riesgo/objetivo",
+                label="Risk/objective",
                 from_ts=last.t,
                 price_low=min(stop_price, target_price),
                 price_high=max(stop_price, target_price),
@@ -204,12 +204,11 @@ class DonchianTrendParams(BaseModel):
 
 
 class DonchianTrendStrategy(BaseStrategy):
-    """Ruptura de canal con filtro de tendencia y salida por trailing.
+    """Channel breakout with trend filter and trailing output.
 
-    Long-only: el spot no se vende en corto. El trailing lo aplica el motor al
-    cerrar cada vela, con el máximo desde la entrada; la señal solo fija el
-    stop inicial y un objetivo tan lejano que no interviene.
-    """
+    Long-only: the spot is not sold short. Trailing is applied by the motor to the
+    close each candle, with the maximum from the entry; the signal only fixes the
+    initial stop and a target so distant that it does not intervene."""
 
     id = "donchian_trend"
     name = "Donchian Trend long-only (spec-driven)"
@@ -217,8 +216,8 @@ class DonchianTrendStrategy(BaseStrategy):
     params_model = DonchianTrendParams
 
     def __init__(self, params: dict | None = None) -> None:
-        # El registro fusiona los params de la spec con los de la llamada y
-        # deja en None los campos de otras reglas; se descartan antes de validar.
+        # The registry merges the params of the spec with those of the call and
+        # leaves fields in other rules set to None; They are discarded before validating.
         clean = {key: value for key, value in (params or {}).items() if value is not None}
         self.params = DonchianTrendParams.model_validate(clean)
 
@@ -325,12 +324,12 @@ class EMAStateParams(BaseModel):
     """Parameters matching strategy_spec schema for ema_state rule."""
     model_config = ConfigDict(extra="forbid")
 
-    fast: int = Field(ge=2, le=200, description="EMA rápida")
+    fast: int = Field(ge=2, le=200, description="Fast EMA")
     slow: int = Field(ge=3, le=500, description="EMA lenta")
     atr_period: int = Field(default=14, ge=2, le=200, description="Periodo del ATR")
-    atr_k: float = Field(gt=0, le=10, description="Stop en múltiplos de ATR")
-    tp_r: float = Field(gt=0, le=10, description="Objetivo en múltiplos del riesgo")
-    stop_floor_frac: float = Field(default=0.0, ge=0, le=0.2, description="Suelo del stop como fracción del precio")
+    atr_k: float = Field(gt=0, le=10, description="Stop on multiples of ATR")
+    tp_r: float = Field(gt=0, le=10, description="Objective in multiples of risk")
+    stop_floor_frac: float = Field(default=0.0, ge=0, le=0.2, description="Stop floor as a fraction of the price")
 
     @model_validator(mode="after")
     def _ordered(self) -> "EMAStateParams":
@@ -416,7 +415,7 @@ class EMAStateStrategy(BaseStrategy):
                 format="price",
             ),
             "spread": Metric(
-                label="Separación",
+                label="Separation",
                 value=round(fast_ema - slow_ema, 4),
                 format="price",
                 tone="good" if fast_ema > slow_ema else "bad" if fast_ema < slow_ema else "neutral",
@@ -466,7 +465,7 @@ class EMAStateStrategy(BaseStrategy):
             Zone(
                 id=f"risk-{_stamp(last.t)}",
                 kind="box",
-                label="Riesgo/objetivo",
+                label="Risk/objective",
                 from_ts=last.t,
                 price_low=min(stop_price, target_price),
                 price_high=max(stop_price, target_price),
@@ -495,12 +494,12 @@ class SMAStateParams(BaseModel):
     """Parameters matching strategy_spec schema for sma_state rule."""
     model_config = ConfigDict(extra="forbid")
 
-    fast: int = Field(ge=2, le=200, description="SMA rápida")
+    fast: int = Field(ge=2, le=200, description="fast SMA")
     slow: int = Field(ge=3, le=500, description="SMA lenta")
     atr_period: int = Field(default=14, ge=2, le=200, description="Periodo del ATR")
-    atr_k: float = Field(gt=0, le=10, description="Stop en múltiplos de ATR")
-    tp_r: float = Field(gt=0, le=10, description="Objetivo en múltiplos del riesgo")
-    stop_floor_frac: float = Field(default=0.0, ge=0, le=0.2, description="Suelo del stop como fracción del precio")
+    atr_k: float = Field(gt=0, le=10, description="Stop on multiples of ATR")
+    tp_r: float = Field(gt=0, le=10, description="Objective in multiples of risk")
+    stop_floor_frac: float = Field(default=0.0, ge=0, le=0.2, description="Stop floor as a fraction of the price")
 
     @model_validator(mode="after")
     def _ordered(self) -> "SMAStateParams":
@@ -510,7 +509,7 @@ class SMAStateParams(BaseModel):
 
 
 class SMAStateStrategy(BaseStrategy):
-    """Replica la estrategia `reference` dentro del contrato de specs."""
+    """Replicates the `reference` strategy within the specs contract."""
 
     id = "sma_state"
     name = "SMA State (spec-driven)"
@@ -597,7 +596,7 @@ class SMAStateStrategy(BaseStrategy):
                 format="price",
             ),
             "spread": Metric(
-                label="Separación",
+                label="Separation",
                 value=round(fast_sma - slow_sma, 4),
                 format="price",
                 tone="good" if fast_sma > slow_sma else "bad" if fast_sma < slow_sma else "neutral",
@@ -635,7 +634,7 @@ class SMAStateStrategy(BaseStrategy):
             Zone(
                 id=f"risk-{_stamp(last.t)}",
                 kind="box",
-                label="Riesgo/objetivo",
+                label="Risk/objective",
                 from_ts=last.t,
                 price_low=min(stop_price, target_price),
                 price_high=max(stop_price, target_price),
@@ -664,11 +663,11 @@ class ZScoreFadeParams(BaseModel):
     """Parameters matching strategy_spec schema for zscore_fade rule."""
     model_config = ConfigDict(extra="forbid")
 
-    N: int = Field(ge=5, le=500, description="Ventana para media/desviación")
+    N: int = Field(ge=5, le=500, description="Window for mean/deviation")
     z: float = Field(default=2.0, gt=0, le=5, description="Umbral de z-score")
     atr_period: int = Field(default=14, ge=2, le=200, description="Periodo del ATR")
-    atr_k: float = Field(default=1.0, gt=0, le=10, description="Stop en múltiplos de ATR")
-    tp_r: float = Field(default=2.0, gt=0, le=10, description="Objetivo en múltiplos del riesgo")
+    atr_k: float = Field(default=1.0, gt=0, le=10, description="Stop on multiples of ATR")
+    tp_r: float = Field(default=2.0, gt=0, le=10, description="Objective in multiples of risk")
     stop_floor_frac: float = Field(default=0.0, ge=0, le=0.2, description="Suelo del stop")
 
 
@@ -764,7 +763,7 @@ class ZScoreFadeStrategy(BaseStrategy):
 
         output = StrategyOutput(
             state="armed" if side else "scanning",
-            state_label="Fade detectado" if side else "Esperando desviación",
+            state_label="Fade detectado" if side else "Waiting deviation",
             phases=phases,
             metrics=metrics,
             zones=[
@@ -816,7 +815,7 @@ class ZScoreFadeStrategy(BaseStrategy):
             Zone(
                 id=f"risk-{_stamp(last.t)}",
                 kind="box",
-                label="Riesgo/objetivo",
+                label="Risk/objective",
                 from_ts=last.t,
                 price_low=min(stop_price, target_price),
                 price_high=max(stop_price, target_price),
@@ -847,9 +846,9 @@ class ORBSessionParams(BaseModel):
 
     range_bars: int = Field(ge=1, le=120, description="Barras del rango de apertura")
     atr_period: int = Field(default=14, ge=2, le=200, description="Periodo del ATR")
-    atr_k: float = Field(default=1.0, gt=0, le=10, description="Stop en múltiplos de ATR")
-    tp_r: float = Field(default=2.0, gt=0, le=10, description="Objetivo en múltiplos del riesgo")
-    stop_floor_frac: float = Field(default=0.0, ge=0, le=0.2, description="Suelo del stop como fracción del precio")
+    atr_k: float = Field(default=1.0, gt=0, le=10, description="Stop on multiples of ATR")
+    tp_r: float = Field(default=2.0, gt=0, le=10, description="Objective in multiples of risk")
+    stop_floor_frac: float = Field(default=0.0, ge=0, le=0.2, description="Stop floor as a fraction of the price")
 
 
 class ORBSessionStrategy(BaseStrategy):
@@ -928,15 +927,15 @@ class ORBSessionStrategy(BaseStrategy):
             (last.c - range_low) / (range_high - range_low) if range_high > range_low else 0.5
         )
         metrics = {
-            "range_high": Metric(label="Alto del rango", value=round(range_high, 4), format="price"),
-            "range_low": Metric(label="Bajo del rango", value=round(range_low, 4), format="price"),
+            "range_high": Metric(label="High of range", value=round(range_high, 4), format="price"),
+            "range_low": Metric(label="Low of range", value=round(range_low, 4), format="price"),
             "atr": Metric(
                 label=f"ATR({self.params.atr_period})",
                 value=round(atr_val, 4),
                 format="price",
             ),
             "position": Metric(
-                label="Posición en el rango",
+                label="Position in range",
                 value=round(max(0.0, min(1.0, position_in_range)) * 100, 2),
                 format="pct",
                 tone="good" if position_in_range > 0.8 else "bad" if position_in_range < 0.2 else "neutral",
@@ -987,7 +986,7 @@ class ORBSessionStrategy(BaseStrategy):
             Zone(
                 id=f"risk-{_stamp(last.t)}",
                 kind="box",
-                label="Riesgo/objetivo",
+                label="Risk/objective",
                 from_ts=last.t,
                 price_low=min(stop_price, target_price),
                 price_high=max(stop_price, target_price),

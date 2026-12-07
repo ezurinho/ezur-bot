@@ -45,13 +45,13 @@ DEFAULT_ALERTS_PATH = "data/alerts.jsonl"
 DEDUPE_EXEMPT_CATEGORIES = frozenset({"system", "feed"})
 
 _CATEGORY_TITLES = {
-    "position": "posición",
+    "position": "position",
     "daily": "resumen diario",
-    "risk": "riesgo",
-    "execution": "ejecución",
+    "risk": "risk",
+    "execution": "execution",
     "alerts": "alertas",
     "system": "sistema",
-    "feed": "datos",
+    "feed": "data",
 }
 
 
@@ -215,7 +215,7 @@ class WebhookNotifier:
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         if min_level not in LEVELS:
-            raise ValueError(f"min_level inválido: {min_level!r}")
+            raise ValueError(f"invalid min_level:{min_level!r}")
         self.url = url
         self.local_path = Path(local_path) if local_path else None
         self._local_sink = (
@@ -289,8 +289,8 @@ class WebhookNotifier:
             self.stats["filtered"] += 1
             return False
         key = f"{level}|{category}|{message}"
-        # Una transición de sistema o feed puede repetir el mismo texto tras
-        # una recuperación. Es un evento nuevo, no ruido de un motor bloqueado.
+        # A system or feed transition can repeat the same text after
+        # a recovery. It is a new event, not the noise of a blocked engine.
         if category not in DEDUPE_EXEMPT_CATEGORIES and self._is_duplicate(key):
             self.stats["deduped"] += 1
             return False
@@ -389,9 +389,9 @@ class WebhookNotifier:
     ) -> str | None:
         failed: list[str] = []
         if local_ok is False:
-            failed.append("el canal local no pudo escribir la alerta")
+            failed.append("local channel could not write alert")
         if webhook_ok is False:
-            failed.append("el webhook no respondió correctamente")
+            failed.append("webhook did not respond correctly")
         if not failed:
             return None
         prefix = "entrega parcial: " if (local_ok or webhook_ok) else ""
@@ -421,12 +421,11 @@ class WebhookNotifier:
     def _deliver(
         self, alert: Alert
     ) -> tuple[bool, bool | None, bool | None]:
-        """Intenta cada destino; uno caído no cancela el otro.
+        """Try each destination; one fallen does not cancel the other.
 
-        ``sent`` cuenta la alerta si al menos un canal la recibió y ``failed``
-        si al menos uno falló; ambos pueden subir en una entrega parcial. Los
-        contadores por canal dicen cuál falló.
-        """
+        ``sent`` counts the alert if at least one channel received it and ``failed``
+        if at least one failed; both can go up in a partial delivery. The
+        counters per channel tell which one failed."""
         payload = alert.payload()
         local_ok = (
             self._deliver_channel("local", self._local_sink, payload)
@@ -459,7 +458,7 @@ class WebhookNotifier:
             status = getattr(response, "status", 200)
             if status >= 400:
                 raise urllib.error.HTTPError(
-                    self.url or "", status, "webhook rechazó la alerta", None, None
+                    self.url or "", status, "webhook rejected the alert", None, None
                 )
 
 

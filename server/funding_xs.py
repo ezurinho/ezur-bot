@@ -1,10 +1,9 @@
-"""Carry cross-sectional de funding en perpetuos, simulador determinista.
+"""Carry cross-sectional funding in perpetual, deterministic simulator.
 
-Regla del pre-registro H5: cada lunes se ordenan los perpetuos por la media de
-funding de 7 dias estandarizada contra 90 dias; largo del quintil inferior,
-corto del superior, dollar-neutral, rebalanceo semanal y costes por posicion.
-El P&L separa precio, funding y costes para no confundir carry con beta.
-"""
+Pre-registration rule H5: every Monday the perpetuals are ordered by the average of
+standardized 7-day funding versus 90 days; throughout the bottom quintile,
+short top, dollar-neutral, weekly rebalancing and position costs.
+The P&L separates price, funding and costs so as not to confuse carry with beta."""
 
 from __future__ import annotations
 
@@ -121,7 +120,7 @@ def run_funding_xs(
         if index == 0:
             continue
 
-        # 1) P&L de precio y funding de la cartera que ya estaba abierta.
+        # 1) P&L for price and funding of the portfolio that was already open.
         for symbol, position in list(positions.items()):
             if symbol not in prices.columns:
                 continue
@@ -158,7 +157,7 @@ def run_funding_xs(
                     if symbol not in target:
                         position = positions.pop(symbol)
                         close_cost = cost_per_side * position.notional
-                        # El precio ya se devengo dia a dia; solo falta el coste de cierre.
+                        # The price has already accrued day by day; The only thing missing is the closing cost.
                         position.costs += close_cost
                         daily.iloc[index] -= close_cost / capital
                         result.episodes.append(
@@ -210,7 +209,7 @@ def run_funding_xs(
                     positions[symbol] = position
                 result.weeks += 1
 
-    # 3) Cierra la cartera al final de la ventana para realizar el P&L.
+    # 3) Close the portfolio at the end of the window to perform the P&L.
     final_date = dates[-1]
     for symbol, position in list(positions.items()):
         price = float(prices[symbol].iloc[-1])

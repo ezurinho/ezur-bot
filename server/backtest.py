@@ -82,17 +82,16 @@ class Dataset:
         return cls(path=target, dataset_id=digest.hexdigest(), symbols=list(symbols))
 
 
-# Campos que no pueden mover un P&L. Si entran en el hash, cambiar el tema de
-# la interfaz invalida la comparabilidad de dos corridas identicas.
+# Fields that cannot move a P&L. If they get into the hash, change the theme
+# The interface invalidates the comparability of two identical runs.
 NON_ECONOMIC_SECTIONS = ("ui", "alerts", "live", "promotion")
 
 
 def config_fingerprint(settings: Settings) -> str:
-    """Hash de lo que puede cambiar un resultado, no de todo el perfil.
+    """Hash of what can change a result, not the entire profile.
 
-    El tema, el webhook de alertas o el auto-arranque no tocan una operacion:
-    incluirlos hacia que dos corridas comparables dejaran de serlo.
-    """
+    The theme, the alert webhook or the auto-start do not touch an operation:
+    Including them made two comparable runs stop being so."""
     from .confirmatory import canonical_hash
 
     payload = settings.model_dump(mode="json")
@@ -102,15 +101,15 @@ def config_fingerprint(settings: Settings) -> str:
     return canonical_hash(payload)[:16]
 
 
-# Lo que puede mover el resultado de una medición. El bloque `risk` no está
-# aquí a propósito: un drawdown más conservador cambia cuánto se arriesga, no
-# qué se mide. Meterlo obligaba a repetir once meses cada vez que se apretaba
-# un freno, y la puerta rechazaba por hash como si hubiera cambiado la estrategia.
+# What can move the result of a measurement. The `risk` block is not
+# here on purpose: a more conservative drawdown changes how much you risk, not
+# what is measured. Putting it in forced you to repeat eleven months every time you tightened it
+# a brake, and the door rejected by hash as if the strategy had changed.
 MEASUREMENT_SECTIONS = ("strategy", "instruments", "execution")
 
 
 def research_fingerprint(settings: Settings) -> str:
-    """Huella de la investigación: estrategia, instrumentos, coste y marco."""
+    """Research footprint: strategy, instruments, cost and framework."""
     from .confirmatory import canonical_hash
 
     payload = settings.model_dump(mode="json")
@@ -118,14 +117,14 @@ def research_fingerprint(settings: Settings) -> str:
 
 
 def profile_fingerprint(settings: Settings) -> str:
-    """Huella de los frenos con los que se opera, separada de la medición."""
+    """Trace of the brakes with which it is operated, separate from the measurement."""
     from .confirmatory import canonical_hash
 
     return canonical_hash({"risk": settings.model_dump(mode="json")["risk"]})[:16]
 
 
 def risk_brakes(settings: Settings) -> dict[str, Any]:
-    """Los frenos tal cual, para que la evidencia diga con qué se midió."""
+    """The brakes as is, so that the evidence shows what it was measured with."""
     return settings.risk.model_dump(mode="json")
 
 
@@ -150,9 +149,9 @@ def run_backtest(
     engine_strategy = strategy or resolve_strategy(
         settings.strategy.id, settings.strategy.params
     )
-    # El candado se comprueba antes de abrir el motor. La ventana efectiva es
-    # la intersección del CSV con `start`/`end`, no el rango entero del fichero:
-    # un backtest que termina en noviembre no toca el holdout de diciembre.
+    # The lock is checked before opening the engine. The effective window is
+    # the intersection of the CSV with `start`/`end`, not the entire range of the file:
+    # a backtest that ends in November does not touch the December holdout.
     holdout = guard_window(
         report.first_ts,
         report.last_ts,
@@ -171,7 +170,7 @@ def run_backtest(
             window = holdout.get("window") or []
             if len(window) != 2:
                 raise HoldoutSealed(
-                    "no se pudo fijar la ventana efectiva del holdout",
+                    "Could not set effective holdout window",
                     code="HO-003",
                 )
             permit = begin_study(
@@ -202,7 +201,7 @@ def run_backtest(
         holdout["expires_at"] = permit.expires_at
     elif holdout_permit is not None:
         raise HoldoutSealed(
-            "el permiso de holdout no corresponde a una ventana que lo toque",
+            "holdout permission does not correspond to a window that touches it",
             code="HO-004",
             state="RUNNING",
             status_code=403,
@@ -228,11 +227,11 @@ def run_backtest(
         pending_count = len(engine.execution.pending_orders())
     except Exception as error:
         if permit is not None:
-            # Una vez reclamado, el estudio no se reintenta. Se cierra FAILED
-            # antes de devolver el error original.
+            # Once claimed, the study is not retried. FAILED closes
+            # before returning the original error.
             fail_study(
                 permit.permit_id,
-                f"fallo al ejecutar el estudio: {type(error).__name__}",
+                f"error when running the study:{type(error).__name__}",
                 code="HO-012",
             )
         raise
@@ -244,8 +243,8 @@ def run_backtest(
         trades, initial_equity=settings.risk.initial_capital, equity=equity
     )
     result = BacktestResult(
-        # El hash del dataset identifica los datos; el run_id, esta ejecución.
-        # Antes eran lo mismo y dos estrategias sobre el mismo CSV no se podían
+        # The dataset hash identifies the data; the run_id, this run.
+        # Before they were the same and two strategies on the same CSV could not be
         # distinguir en un informe.
         run_id=uuid.uuid4().hex[:12],
         dataset_id=dataset.dataset_id,
@@ -264,20 +263,20 @@ def run_backtest(
             "rows": report.rows,
             "holdout": holdout,
             "rejections": engine.rejection_totals(),
-            # La curva se marca a mercado: mientras hay posicion abierta, cada
-            # vela anota una marca intradía (engine._record_equity_point); la
-            # curva auditada solo recibe una fila al cerrar cada operación.
-            # y cada cierre anota el realizado. Se declara para que nadie lea un
-            # drawdown abierto como si la cuenta solo existiera en los cierres.
+            # The curve is marked to the market: while there is an open position, each
+            # candle marks an intraday mark (engine._record_equity_point); the
+            # audited curve only receives one row when closing each operation.
+            # and each closure writes down what was done. It is declared so that no one reads a
+            # open drawdown as if the account only existed in the closures.
             "open_position": open_position.model_dump(mode="json") if open_position else None,
             "pending_orders": pending_count,
             "marked_to_market": True,
         },
     )
     if owned_permit and not holdout_study:
-        # Una corrida suelta consume el estudio al terminar. Las corridas de
-        # CLI/API piden `holdout_study=True` para que estrés y G2 compartan el
-        # mismo permiso y solo se cierre cuando exista el informe completo.
+        # A loose run consumes the study at the end. The runs of
+        # CLI/API request `holdout_study=True` so that stress and G2 share the
+        # same permission and is only closed when the complete report exists.
         attestation = consume_study(
             permit.permit_id,
             result.model_dump(mode="json"),
@@ -310,57 +309,57 @@ def _trade_row(row: dict[str, Any]) -> dict[str, Any]:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Backtest sobre un dataset CSV")
+    parser = argparse.ArgumentParser(description="Backtest on a CSV dataset")
     parser.add_argument("--dataset", required=True)
     parser.add_argument("--config", default=None, help="config.json del perfil")
-    parser.add_argument("--strategy", default=None, help="id de estrategia")
-    parser.add_argument("--params", default=None, help="parámetros en JSON")
+    parser.add_argument("--strategy", default=None, help="strategy id")
+    parser.add_argument("--params", default=None, help="parameters in JSON")
     parser.add_argument(
         "--commission-per-unit",
         type=float,
         default=None,
-        help="comisión por unidad y lado (moneda de cotización); pisa la del perfil",
+        help="commission per unit and side (quotation currency); step on the profile",
     )
     parser.add_argument(
         "--gates",
         action="store_true",
-        help="evalúa todas las puertas medibles (incluye G8/G2 con dos corridas extra)",
+        help="evaluates all measurable gates (includes G8/G2 with two extra runs)",
     )
     parser.add_argument(
         "--no-stress",
         action="store_true",
-        help="con --gates, no repite la corrida con costes duplicados ni mide G2",
+        help="with --gates, it does not repeat the run with duplicate costs nor does it measure G2",
     )
     parser.add_argument(
         "--seal-holdout",
         action="store_true",
         help=(
-            "crea data/holdout/lock.json con el dataset, perfil y estrategia; "
-            "no ejecuta el backtest"
+            "create data/holdout/lock.json with the dataset, profile and strategy;"
+            "does not run the backtest"
         ),
     )
     parser.add_argument(
         "--protocol",
         default="holdout 2026-12-01/2027-05-31",
-        help="texto libre que queda dentro del sello del holdout",
+        help="free text left inside the holdout stamp",
     )
     parser.add_argument(
         "--split",
         default=None,
-        help="fecha ISO (AAAA-MM-DD): lo cerrado antes es in-sample, lo demás out-of-sample",
+        help="ISO date (YYYY-MM-DD): what was closed before is in-sample, the rest is out-of-sample",
     )
     parser.add_argument(
         "--years",
         action="store_true",
-        help="desglose por año natural de cierre (un total puede esconder años perdedores)",
+        help="breakdown by closing calendar year (a total can hide losing years)",
     )
     parser.add_argument(
         "--max-stop-ticks",
         type=int,
         default=None,
         help=(
-            "tope de stop en ticks para esta corrida; el perfil intradía rechaza "
-            "las señales de velas grandes por stop_too_wide (0 = sin tope)"
+            "stop stop in ticks for this run; intraday profile rejects"
+            "large candle signals by stop_too_wide (0 = no stop)"
         ),
     )
     parser.add_argument(
@@ -368,8 +367,8 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=None,
         help=(
-            "mínimo de stop en ticks para esta corrida; recorta la cola de "
-            "señales con coste alto (0 = sin filtro)"
+            "minimum stop in ticks for this run; trim the tail"
+            "signals with high cost (0 = no filter)"
         ),
     )
     parser.add_argument(
@@ -377,37 +376,37 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=None,
         help=(
-            "tope de operaciones diarias para esta corrida; el perfil rechaza "
-            "las siguientes por max_trades_reached (0 = sin tope)"
+            "daily trading limit for this run; the profile rejects"
+            "the following by max_trades_reached (0 = uncapped)"
         ),
     )
     parser.add_argument(
         "--from",
         dest="date_from",
         default=None,
-        help="primer día ISO (AAAA-MM-DD), incluido; sin esto, desde el inicio",
+        help="first ISO day (YYYY-MM-DD), included; without this, from the beginning",
     )
     parser.add_argument(
         "--to",
         dest="date_to",
         default=None,
-        help="día ISO (AAAA-MM-DD) de corte, excluido; sin esto, hasta el final",
+        help="ISO day (YYYY-MM-DD) cut-off, excluded; without this, until the end",
     )
-    parser.add_argument("--json", action="store_true", help="imprime el resultado como JSON")
-    parser.add_argument("--out", default=None, help="escribe ese JSON en una ruta")
+    parser.add_argument("--json", action="store_true", help="print the result as JSON")
+    parser.add_argument("--out", default=None, help="write that JSON to a path")
     parser.add_argument(
         "--audit-candles",
         default=None,
         help=(
-            "CSV de velas de 1 m para comprobar que cada fill cae dentro de su "
-            "vela; úsalo con una corrida de 1 m para que el timestamp coincida"
+            "CSV of 1m sails to check that each fill falls within its"
+            "candle; use it with a 1m run so the timestamp matches"
         ),
     )
     return parser
 
 
 def apply_cli_overrides(settings: Settings, args: argparse.Namespace) -> None:
-    """Aplica los flags que pisan el perfil; None deja el perfil como esta."""
+    """Applies the flags that step on the profile; None leaves the profile as is."""
     if args.strategy:
         settings.strategy.id = args.strategy
     if args.params:
@@ -423,11 +422,10 @@ def apply_cli_overrides(settings: Settings, args: argparse.Namespace) -> None:
 
 
 def main() -> None:
-    """Corre una estrategia sobre un CSV con el motor real, desde la terminal.
+    """Run a strategy on a CSV with the real engine, from the terminal.
 
-    Es el mismo `run_backtest` que usa el Laboratorio: si el resultado de aquí y
-    el de la UI difieren, es un bug, no dos motores.
-    """
+    It is the same `run_backtest` that the Laboratory uses: if the result here and
+    The one about the UI differs, it is a bug, not two engines."""
     from .config import load_settings
     from .gates import evaluate_gates
     from .stats import aggregate
@@ -449,7 +447,7 @@ def main() -> None:
         print(f"holdout sellado: {seal['sealed_ts']} · {seal['seal_sha256'][:16]}")
         return
     try:
-        # El CLI abre el estudio y lo cierra al escribir el informe. Así las
+        # The CLI opens the study and closes it when writing the report. Thus the
         # corridas extra de G8/G2 no se interpretan como lecturas distintas.
         result = run_backtest(
             settings,
@@ -496,10 +494,10 @@ def main() -> None:
     if start or end:
         print(
             "ventana   {} -> {}".format(
-                start.date() if start else "inicio", end.date() if end else "fin"
+                start.date() if start else "start", end.date() if end else "fin"
             )
         )
-    print(f"estrategia {result.strategy_id} v{result.strategy_version}")
+    print(f"strategy{result.strategy_id} v{result.strategy_version}")
     print(f"hash      {result.dataset_id[:16]}  config {result.config_hash}")
     print(
         "ops {trades} · acierto {win:.1%} · PF {pf:.3f} · esperanza {exp:+.3f} R "
@@ -523,7 +521,7 @@ def main() -> None:
     if args.gates:
         from .stress import measure_gates
 
-        # El CLI mide lo mismo que la API: G8 y G2 no se estiman desde una sola
+        # The CLI measures the same thing as the API: G8 and G2 are not estimated from a single
         # corrida. `--no-stress` deja constancia de que quedan sin medir.
         try:
             measured = (
@@ -558,20 +556,20 @@ def main() -> None:
 
 
 def _iso_day(value: str) -> datetime:
-    """Fecha ISO del CLI; sin zona se asume UTC, como el resto del motor."""
+    """CLI ISO date; without zone UTC is assumed, like the rest of the engine."""
     parsed = datetime.fromisoformat(value)
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
 
 def _print_years(trades) -> None:
-    """Un año por línea, con bruto y fees: el total agregado puede esconder que
-    un solo año carga el resultado y los demás pierden."""
+    """One year per line, with gross and fees: the aggregate total can hide that
+    A single year carries the result and the others lose."""
     from .stats import compute_stats
 
     years: dict[int, list[Any]] = {}
     for trade in trades:
         years.setdefault(trade.closed_ts.year, []).append(trade)
-    print("año     ops   PF     IC80 R   neto      bruto     fees")
+    print("year ops PF IC80 R net gross fees")
     for year in sorted(years):
         stats = compute_stats(years[year])
         print(
@@ -582,7 +580,7 @@ def _print_years(trades) -> None:
 
 
 def partition_by_split(trades, cut):
-    """Parte por fecha de cierre: antes del corte es in-sample, el resto OOS."""
+    """Part by closing date: before the cut is in-sample, the rest OOS."""
     inside = [trade for trade in trades if trade.closed_ts < cut]
     outside = [trade for trade in trades if trade.closed_ts >= cut]
     return inside, outside
@@ -596,11 +594,10 @@ def _report_run(
     report,
     fill_audit: dict[str, object] | None = None,
 ) -> None:
-    """Lo que hace falta para juzgar una corrida: rechazos, coste real y IS/OOS.
+    """What it takes to judge a run: rejections, real cost and IS/OOS.
 
-    Sin esto, una corrida con un stop que rechaza 180 de 181 señales se lee como
-    "el bot da una operación" y el número de operaciones no explica nada.
-    """
+    Without this, a run with a stop that rejects 180 of 181 signals is read as
+    "the bot gives a trade" and the number of trades explains nothing."""
     from .gates import evaluate_gates
     from .stats import aggregate
 
@@ -615,8 +612,8 @@ def _report_run(
         if cut.tzinfo is None:
             cut = cut.replace(tzinfo=timezone.utc)
         inside, outside = partition_by_split(result.trades, cut)
-    # La puerta mide PF y operaciones fuera de muestra: el coste tiene que
-    # medirse sobre la misma muestra, no sobre el total que mezcla IS y OOS.
+    # The gate measures PF and out-of-sample operations: the cost has to
+    # be measured on the same sample, not on the total that mixes IS and OOS.
     cost_trades = outside if args.split else result.trades
     cost = cost_metrics(
         cost_trades,
@@ -638,18 +635,18 @@ def _report_run(
         )
         if blockers:
             print(
-                "  aviso: el perfil bloqueó "
-                f"{blockers} señales antes de operar; repite con --max-stop-ticks 0 "
-                "para medir sin el tope del perfil"
+                "notice: profile blocked"
+                f"{blockers}signals before trading; repeat with --max-stop-ticks 0"
+                "to measure without the profile stop"
             )
     if cost_r is not None:
-        scope = "fuera de muestra" if args.split else "toda la corrida"
+        scope = "out of sample" if args.split else "toda la corrida"
         print(
-            f"coste     {cost_r:.3f} R ponderado (fees totales / riesgo total, {scope})"
+            f"coste     {cost_r:.3f}Weighted R (total fees / total risk,{scope})"
         )
         if cost_r_simple is not None:
             print(
-                f"  simple  {cost_r_simple:.3f} R (media por operación; distribución)"
+                f"  simple  {cost_r_simple:.3f}R (mean per operation; distribution)"
             )
         if cost_r_nominal is not None:
             print(
@@ -695,8 +692,8 @@ def _report_run(
             result.diagnostics.get("rejections")
         ),
         "cap_rate": cost["cap_rate"],
-        # El JSON del CLI lleva el informe completo, no solo el veredicto: sin
-        # los outcomes no se puede auditar qué se midió y qué quedó abierto.
+        # The CLI JSON carries the entire report, not just the verdict: without
+        # In outcomes, it is not possible to audit what was measured and what was left open.
         "gates": report.model_dump(mode="json") if report else None,
     }
 
@@ -724,15 +721,15 @@ def _report_run(
         if blocks["in_sample"]["trades"] and blocks["out_of_sample"]["trades"]:
             base = blocks["in_sample"]["profit_factor"]
             ratio = blocks["out_of_sample"]["profit_factor"] / base if base else 0.0
-            print(f"degradación   PF fuera / dentro {ratio:.2f}×")
+            print(f"PF degradation out/in{ratio:.2f}×")
         payload["split"] = {"at": cut.isoformat(), **blocks}
 
     permit_id = (result.diagnostics.get("holdout") or {}).get("permit_id")
     if permit_id:
         from .holdout import consume_study
 
-        # La evidencia se hashea antes de añadir el bloque de atestación; el
-        # bloque es lo que promoción verifica contra el ledger.
+        # The evidence is hashed before the attestation block is added; he
+        # block is what promotion verifies against the ledger.
         attestation = consume_study(permit_id, payload)
         payload["holdout"] = attestation
         payload["diagnostics"]["holdout"] = {

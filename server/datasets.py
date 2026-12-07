@@ -41,14 +41,13 @@ def _bucket(stamp: datetime, rule: str) -> datetime:
 
 
 def resample(source: Path | str, output: Path | str, rule: str = "1D") -> dict[str, Any]:
-    """Agrega velas por cubo UTC: un cubo por (símbolo, intervalo).
+    """Add candles per bucket UTC: one bucket per (symbol, interval).
 
-    El fichero puede traer los símbolos intercalados vela a vela —es lo que
-    escribe `write_dataset`—, así que comparar con la fila anterior no agrega
-    nada: cada fila sería su propio cubo. Se acumula un cubo por clave y se
-    vuelca al final; para 1 m a 1 h o 1 D son decenas de miles de claves, no
-    millones de velas.
-    """
+    The file can have the symbols interspersed candle by candle—this is what
+    writes `write_dataset`—, so comparing with the previous row does not add
+    nothing: each row would be its own cube. One cube per key is accumulated and
+    overturns at the end; for 1 m to 1 h or 1 D are tens of thousands of keys, not
+    million candles"""
     src = Path(source)
     dst = Path(output)
     dst.parent.mkdir(parents=True, exist_ok=True)
@@ -131,7 +130,7 @@ def pull(
     """Fetch `bars` one-minute candles for every enabled instrument."""
     instruments = list(settings.instruments.enabled)
     if not instruments:
-        raise ValueError("el perfil no tiene instrumentos habilitados")
+        raise ValueError("the profile does not have instruments enabled")
     symbols = {item.symbol: item.venue_symbol or item.symbol for item in instruments}
     feed = OKXFeed(symbols, bars=min(bars, MAX_LIMIT))
 
@@ -148,7 +147,7 @@ def pull(
         cursor = str(int(oldest.timestamp() * 1000))
         remaining -= max(len(rows) for rows in chunk.values())
 
-    # De-duplicar por minuto: la paginación de OKX repite el borde.
+    # De-duplicate per minute: OKX pagination repeats the border.
     deduped: dict[str, list[Bar]] = {}
     for symbol, rows in collected.items():
         seen: dict[Any, Bar] = {bar.t: bar for bar in rows}
@@ -184,18 +183,18 @@ def pull(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Datasets de velas para backtest")
+    parser = argparse.ArgumentParser(description="Candlestick datasets for backtest")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    pull_cmd = sub.add_parser("pull", help="descarga velas 1m del venue del perfil")
+    pull_cmd = sub.add_parser("pull", help="download 1m candles from the venue profile")
     pull_cmd.add_argument("--bars", type=int, default=600)
-    pull_cmd.add_argument("--out", default=None, help="ruta del CSV de salida")
+    pull_cmd.add_argument("--out", default=None, help="output CSV path")
     pull_cmd.add_argument("--config", default=None, help="config.json alternativo")
 
-    list_cmd = sub.add_parser("list", help="lista los CSV disponibles")
+    list_cmd = sub.add_parser("list", help="list available CSVs")
     list_cmd.add_argument("--dir", default=None)
 
-    vision_cmd = sub.add_parser("vision", help="descarga velas históricas de Binance Vision")
+    vision_cmd = sub.add_parser("vision", help="download Binance Vision historical candles")
     vision_cmd.add_argument("--symbol", default="BTCUSDT")
     vision_cmd.add_argument("--bot-symbol", default="BTC")
     vision_cmd.add_argument("--interval", default="1m")

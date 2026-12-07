@@ -66,7 +66,7 @@ class Phase(_Model):
     status: PhaseStatus = "pending"
     ts: datetime | None = None
     detail: str | None = None
-    # Condición que falta para que la fase avance; la redacta el plugin.
+    # Missing condition for the phase to advance; it is written by the plugin.
     missing: str | None = None
 
 

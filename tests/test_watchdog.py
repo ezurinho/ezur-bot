@@ -1,4 +1,4 @@
-"""El watchdog no puede correr dos veces sobre el mismo perfil."""
+"""The watchdog cannot run on the same profile twice."""
 
 import importlib.util
 import io
@@ -67,7 +67,7 @@ def test_el_watchdog_no_crea_canal_si_las_alertas_estan_apagadas(monkeypatch):
 def test_el_watchdog_usa_el_archivo_local_si_el_perfil_es_invalido(monkeypatch, tmp_path):
     watchdog = _watchdog()
     bad = tmp_path / "config.json"
-    bad.write_text("{esto no es json", encoding="utf-8")
+    bad.write_text("{this is not json", encoding="utf-8")
     monkeypatch.setattr(watchdog, "PROFILE", bad)
 
     notifier = watchdog.build_alerts()
@@ -146,9 +146,9 @@ def test_los_avisos_del_watchdog_son_de_sistema_y_no_los_filtra_el_nivel():
     watchdog = _watchdog()
     notifier = _FakeNotifier()
 
-    assert watchdog.notify(notifier, "warn", "falló el servidor", {"detail": "x"}) is True
+    assert watchdog.notify(notifier, "warn", "server failed", {"detail": "x"}) is True
     assert notifier.calls == [
-        ("warn", "system", "falló el servidor", {"detail": "x"}, True)
+        ("warn", "system", "server failed", {"detail": "x"}, True)
     ]
     assert watchdog.notify(None, "warn", "sin canal") is False
 
@@ -169,7 +169,7 @@ def test_la_gracia_de_arranque_no_cuenta_como_caida(monkeypatch):
         "ready": False,
         "engine": {"status": "running"},
         "reasons": ["waiting_first_bar"],
-        "message": "esperando la primera vela viva",
+        "message": "waiting for the first live candle",
         "startup": {"in_grace": True},
     }
     monkeypatch.setattr(
@@ -187,7 +187,7 @@ def test_sin_primera_vela_tras_la_gracia_si_es_un_fallo(monkeypatch):
         "ready": False,
         "engine": {"status": "running"},
         "reasons": ["feed_no_data"],
-        "message": "el feed no entregó la primera vela viva",
+        "message": "the feed did not deliver the first live candle",
         "startup": {"in_grace": False},
     }
     monkeypatch.setattr(
@@ -198,7 +198,7 @@ def test_sin_primera_vela_tras_la_gracia_si_es_un_fallo(monkeypatch):
 
     assert watchdog.readiness_fault() == (
         True,
-        "el feed no entregó la primera vela viva",
+        "the feed did not deliver the first live candle",
     )
 
 
@@ -251,11 +251,11 @@ def test_wait_ready_deja_vivo_un_arranque_bloqueado(monkeypatch):
     monkeypatch.setattr(
         watchdog,
         "readiness_state",
-        lambda: ("blocked", "la equity no cuadra con el libro"),
+        lambda: ("blocked", "equity doesn't fit the book"),
     )
     monkeypatch.setattr(watchdog.time, "sleep", lambda _: None)
 
-    assert watchdog.wait_ready(5) == ("blocked", "la equity no cuadra con el libro")
+    assert watchdog.wait_ready(5) == ("blocked", "equity doesn't fit the book")
 
 
 def test_el_watchdog_avisa_un_bloqueo_sin_reiniciar(monkeypatch, tmp_path):
@@ -273,12 +273,12 @@ def test_el_watchdog_avisa_un_bloqueo_sin_reiniciar(monkeypatch, tmp_path):
     monkeypatch.setattr(
         watchdog,
         "readiness_state",
-        lambda: ("blocked", "configuración inválida en config.json"),
+        lambda: ("blocked", "invalid configuration in config.json"),
     )
     monkeypatch.setattr(
         watchdog,
         "start_server",
-        lambda: (_ for _ in ()).throw(AssertionError("no debe reiniciar")),
+        lambda: (_ for _ in ()).throw(AssertionError("should not restart")),
     )
 
     def stop(_seconds):
@@ -291,8 +291,8 @@ def test_el_watchdog_avisa_un_bloqueo_sin_reiniciar(monkeypatch, tmp_path):
         (
             "warn",
             "system",
-            "watchdog: motor parado sin reiniciar (configuración inválida en config.json)",
-            {"detail": "configuración inválida en config.json", "restart": False},
+            "watchdog: engine stopped without restart (invalid configuration in config.json)",
+            {"detail": "invalid configuration in config.json", "restart": False},
             True,
         )
     ]

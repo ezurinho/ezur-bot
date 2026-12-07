@@ -56,10 +56,10 @@ class SnapshotBuilder:
         # strategy that is actually running, not just what the config claims.
         self.strategy_meta: dict[str, str] | None = None
         self.store = store
-        # Lo fija el motor con la medición de ventaja contra coste del perfil.
+        # It is set by the engine with the measurement of advantage versus cost of the profile.
         self.edge_guard = None
-        # La puerta se evalúa al leer el ciclo del perfil, no en cada vela:
-        # el motor la refresca al arrancar y al guardar la configuración.
+        # The gate is evaluated by reading the profile cycle, not on each candle:
+        # The engine refreshes it when starting and saving the configuration.
         self.promotion: dict[str, Any] | None = None
         self.phase_tracker = PhaseTracker()
 
@@ -94,7 +94,7 @@ class SnapshotBuilder:
         bar_ts: datetime | None,
         bar_minutes: int,
     ) -> None:
-        """Registra una evaluación; el motor lo llama una vez por vela de señal."""
+        """Register an evaluation; The engine calls it once per signal candle."""
         if output is None:
             return
         self.phase_tracker.observe(
@@ -102,7 +102,7 @@ class SnapshotBuilder:
         )
 
     def reset_phase_tracking(self) -> None:
-        """Olvida la edad cuando cambia la estrategia, el marco o el replay."""
+        """Forget the age when the strategy, framework or replay changes."""
         self.phase_tracker.reset()
 
     def _phases(self, output: StrategyOutput | None) -> list[PhaseModel]:
@@ -211,8 +211,8 @@ class SnapshotBuilder:
         strategy_name = meta.get("name", cfg.id)
         strategy_version = meta.get("version", cfg.version)
         if output is None:
-            # El motor detenido no es «sin estrategia»: el perfil sigue cargado.
-            # Solo el NullStrategy real (id "null") no tiene regla que aplicar.
+            # The stopped engine is not "without strategy": the profile is still loaded.
+            # Only the actual NullStrategy (id "null") has no rule to apply.
             pending = strategy_id == "null"
             in_position = (
                 engine_state is not None
@@ -220,16 +220,16 @@ class SnapshotBuilder:
                 and engine_state.position is not None
             )
             if pending:
-                state_code, state_label = "disabled", "Sin estrategia"
+                state_code, state_label = "disabled", "No strategy"
             elif in_position:
-                # Al reiniciar, el motor puede tener una posición restaurada
-                # antes de la primera evaluación. No está detenido: la gestiona.
-                state_code, state_label = "in_position", "En posición"
+                # Upon restart, the motor may have a restored position
+                # before the first evaluation. He is not detained: he manages it.
+                state_code, state_label = "in_position", "in position"
             elif engine_state is not None and engine_state.status == "running":
-                # Sin posición y sin evaluación todavía: arrancando, no parado.
+                # No position and no evaluation yet: starting, not stopping.
                 state_code, state_label = "starting", "Iniciando"
             else:
-                state_code, state_label = "idle", "Motor detenido"
+                state_code, state_label = "idle", "Engine stopped"
             return StrategyBlock(
                 id=strategy_id,
                 name=strategy_name,
@@ -261,10 +261,10 @@ class SnapshotBuilder:
             name=strategy_name,
             version=strategy_version,
             timeframe=cfg.timeframe,
-            # Con una posición viva la tarjeta habla de gestión, aunque la
-            # estrategia siga calentando o buscando otra entrada.
+            # With a live position the card speaks of management, although the
+            # strategy keep warming up or look for another entry.
             state="in_position" if managing else output.state,
-            state_label="En posición" if managing else output.state_label,
+            state_label="in position" if managing else output.state_label,
             phases=self._phases(output),
             metrics=dict(self._metric(key, metric) for key, metric in output.metrics.items()),
             signal=signal,
@@ -303,14 +303,13 @@ class SnapshotBuilder:
         )
 
     def _block_reason(self, state: EngineState) -> str | None:
-        """El motivo del último rechazo, salvo que el propio estado lo desmienta.
+        """The reason for the last rejection, unless the state itself denies it.
 
-        `block_reason` se queda pegado hasta el siguiente rechazo o el cambio de
-        sesión. Tras un replay puede decir «posición abierta» cuando la posición
-        ya se cerró, y tras subir un límite en Ajustes puede seguir diciendo
-        «máximo de operaciones» cuando ya no lo es: el snapshot no puede afirmar
-        un bloqueo que sus propios datos contradicen.
-        """
+        `block_reason` stays stuck until the next rejection or change of
+        session. After a replay you can say "open position" when the position
+        It has already been closed, and after raising a limit in Settings it can continue saying
+        “maximum operations” when it is no longer: the snapshot cannot affirm
+        a blockade that its own data contradicts."""
         reason = state.block_reason
         if reason is None:
             return None
@@ -324,7 +323,7 @@ class SnapshotBuilder:
             not cfg.daily_cap_enabled
             or state.day_stats.trades < cfg.max_trades_per_day
         ):
-            # Con el tope apagado (0) el aviso viejo ya no es cierto.
+            # With the stop off (0) the old warning is no longer true.
             return None
         loss_wall = -abs(cfg.initial_capital * cfg.max_daily_loss_pct / 100)
         if reason == "daily_loss_limit" and state.day_stats.pnl > loss_wall:
@@ -336,8 +335,8 @@ class SnapshotBuilder:
         ):
             return None
         if reason == "consecutive_losses" and not cfg.loss_streak_cooldown_min:
-            # Con minutos de pausa el motivo caduca por tiempo y aquí no se
-            # sabe cuándo fue la última salida; sin pausa, la racha es el dato.
+            # With minutes of pause the reason expires by time and here it is not
+            # knows when the last departure was; without pause, the streak is the data.
             if not cfg.no_trade_after_consecutive_losses:
                 return None
             if state.day_stats.consecutive_losses < cfg.no_trade_after_consecutive_losses:
@@ -356,24 +355,24 @@ class SnapshotBuilder:
         edge = guard.as_dict() if guard is not None else None
         block_detail = None
         if guard is not None and guard.passes is False:
-            # La guarda es del motor, no de la última vela: aunque el estado se
-            # haya limpiado, el panel sigue diciendo por qué no se abre nada.
+            # The guard is of the engine, not of the last candle: although the state
+            # has been cleaned, the panel keeps saying why nothing opens.
             if reason is None:
                 reason = "edge_below_cost"
             if reason == "edge_below_cost":
                 block_detail = guard.detail()
-        # El motor aplica el límite sobre el capital inicial configurado, no
-        # sobre la equity actual. Si la UI lo calcula por su cuenta con la
-        # equity del día, anuncia un muro que no es el que después aplica.
+        # The engine applies the limit on the configured initial capital, not
+        # on current equity. If the UI calculates it on its own with the
+        # equity of the day, announces a wall that is not the one that later applies.
         daily_loss_limit = cfg.initial_capital * cfg.max_daily_loss_pct / 100
         limits = {
             "risk_per_trade_pct": cfg.risk_per_trade_pct,
             "max_daily_loss_pct": cfg.max_daily_loss_pct,
             "daily_loss_limit": daily_loss_limit,
-            # Sin el capital inicial la UI no puede decir «vas −2 % desde el
-            # arranque» sin adivinar contra qué comparar.
+            # Without the initial capital the UI cannot say “you are going −2% from the
+            # start» without guessing what to compare against.
             "initial_capital": cfg.initial_capital,
-            # 0 = sin tope; la UI decide como mostrarlo con countCap.
+            # 0 = no cap; the UI decides how to display it with countCap.
             "max_trades_per_day": float(cfg.max_trades_per_day),
             "loss_streak_cooldown_min": float(cfg.loss_streak_cooldown_min),
             "no_trade_after_consecutive_losses": float(
@@ -381,7 +380,7 @@ class SnapshotBuilder:
             ),
         }
         if cfg.soft_brakes:
-            # Mismo umbral que server/risk.py: al 80 % del muro, media máquina.
+            # Same threshold as server/risk.py: 80% of wall, half machine.
             limits["soft_brake_at"] = daily_loss_limit * 0.8
         return RiskModel(
             equity=state.equity,
@@ -414,10 +413,10 @@ class SnapshotBuilder:
     ) -> dict[str, Any]:
         public_settings = self.settings.model_dump(mode="json")
         if public_settings["alerts"]["webhook_url"]:
-            # El snapshot viaja por WebSocket: no lleva credenciales de alertas.
+            # The snapshot travels via WebSocket: it does not carry alert credentials.
             public_settings["alerts"]["webhook_url"] = "••••••"
         if public_settings["alerts"]["deadman_url"]:
-            # La URL de ping también lleva el token del dead-man.
+            # The ping URL also carries the dead-man token.
             public_settings["alerts"]["deadman_url"] = "••••••"
         quality = state.quality
         staleness_ms = state.staleness_ms
@@ -426,9 +425,9 @@ class SnapshotBuilder:
             and state.provider in {"okx", "live"}
             and state.last_bar_ts is not None
         ):
-            # Sin ticks nuevos el motor no puede envejecer su calidad: el
-            # snapshot sí puede, usando el reloj de pared. Un replay histórico
-            # conserva su calidad para no marcarse obsoleto por ser viejo.
+            # Without new ticks the engine cannot age its quality: the
+            # snapshot yes you can, using the wall clock. A historical replay
+            # It retains its quality so as not to become obsolete due to being old.
             age_s = (
                 _now() - (state.last_bar_ts if state.last_bar_ts.tzinfo else state.last_bar_ts.replace(tzinfo=timezone.utc))
             ).total_seconds()

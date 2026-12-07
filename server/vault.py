@@ -1,12 +1,11 @@
-"""Vault de Markdown con la memoria de la investigación.
+"""Markdown Vault with research memory.
 
-Un artefacto del motor, una nota: cifras, puertas y procedencia, enlazadas desde
-un índice, su familia y su marco. El vault se genera desde los JSON del motor,
-así que no inventa ninguna cifra y se puede borrar y volver a crear entero.
+An engine artifact, a note: figures, doors and provenance, linked from
+an index, its family and its framework. The vault is generated from the engine's JSON,
+so it does not invent any figures and it can be deleted and recreated entirely.
 
-    python -m server.research --vault        # escribe data/research/vault
-    python -m server.research --vault-lint   # enlaces rotos y notas huérfanas
-"""
+    python -m server.research --vault # write data/research/vault
+    python -m server.research --vault-lint # broken links and orphaned notes"""
 from __future__ import annotations
 
 import json
@@ -33,7 +32,7 @@ def _num(value: Any, digits: int = 2) -> str:
     if value is None:
         return "—"
     if isinstance(value, bool):
-        return "sí" if value else "no"
+        return "Yeah" if value else "no"
     if isinstance(value, int):
         return f"{value:,}".replace(",", ".")
     if isinstance(value, float):
@@ -82,7 +81,7 @@ def _read_ledger(path: Path) -> list[dict[str, Any]]:
 
 
 def spec_note(artifact: dict[str, Any]) -> tuple[str, str]:
-    """La nota de un artefacto: qué midió, qué puertas falló y de dónde sale."""
+    """The note of an artifact: what it measured, what doors it failed and where it comes from."""
     ident = _name(artifact.get("spec_id"))
     version = str(artifact.get("version") or "0.0.0")
     title = f"{ident}-v{version}"
@@ -129,9 +128,9 @@ def spec_note(artifact: dict[str, Any]) -> tuple[str, str]:
         f"> [!{_CALLOUT.get(verdict, 'warning')}] {verdict}",
         f"> {summary}",
         "",
-        "## Números",
+        "## Numbers",
         "",
-        "| métrica | todas | fuera de muestra |",
+        "| metric | all | out of sample |",
         "| --- | --- | --- |",
     ]
     for key, label in (
@@ -140,7 +139,7 @@ def spec_note(artifact: dict[str, Any]) -> tuple[str, str]:
         ("pf_net", "PF neto"),
         ("exp_net_r", "esperanza neta (R)"),
         ("sharpe", "Sharpe"),
-        ("mdd", "DD máximo"),
+        ("mdd", "maximum DD"),
         ("t_stat", "t"),
     ):
         lines.append(f"| {label} | {_num(metrics.get(key), 3)} | {_num(oos.get(key), 3)} |")
@@ -150,18 +149,18 @@ def spec_note(artifact: dict[str, Any]) -> tuple[str, str]:
     stress = artifact.get("stress") or {}
     lines += [
         "",
-        "## Coste y referencia",
+        "## Cost and benchmark",
         "",
-        f"- coste ida y vuelta: {_num(costs.get('rt_bps'), 2)} pb "
-        f"({_num(costs.get('cost_r_mean'), 4)} R por operación)",
-        f"- CAGR de la estrategia: {_num(benchmark.get('strategy_cagr'), 4)} "
-        f"frente a {_num(benchmark.get('bh_cagr'), 4)} de comprar y mantener",
-        f"- alfa anual: {_num(benchmark.get('alpha_annual'), 4)}",
-        f"- coste de equilibrio: {_num(stress.get('breakeven_rt_bps'), 2)} pb",
+        f"- round-trip cost: {_num(costs.get('rt_bps'), 2)} bps "
+        f"({_num(costs.get('cost_r_mean'), 4)}R per operation)",
+        f"- strategy CAGR: {_num(benchmark.get('strategy_cagr'), 4)} "
+        f"versus {_num(benchmark.get('bh_cagr'), 4)}buy and hold",
+        f"- annual alpha: {_num(benchmark.get('alpha_annual'), 4)}",
+        f"- breakeven cost: {_num(stress.get('breakeven_rt_bps'), 2)} bps",
         "",
-        "## Puertas",
+        "## Gates",
         "",
-        "| puerta | valor | umbral | pasa |",
+        "| gate | value | threshold | passes |",
         "| --- | --- | --- | --- |",
     ]
     for name in sorted(gates):
@@ -181,7 +180,7 @@ def spec_note(artifact: dict[str, Any]) -> tuple[str, str]:
         f"- barras: {_num(data.get('bars_signal'))} de {timeframe}, "
         f"{data.get('start')} → {data.get('end')}",
         f"- spec: `{identity_path(artifact)}`",
-        f"- hora de la corrida: {artifact.get('generated_at') or '—'}",
+        f"- time of the run:{artifact.get('generated_at') or '—'}",
     ]
     return title, "\n".join(lines) + "\n"
 
@@ -191,11 +190,10 @@ _LARGER_BETTER = {"≥", ">=", ">"}
 
 
 def gate_margin(gate: dict[str, Any]) -> float | None:
-    """Cuánto le faltó a una puerta para pasar, en fracción de su umbral.
+    """How much distance did a door need to pass, in fraction of its threshold.
 
-    Positivo = se quedó corta. Cada puerta mide cosas distintas, así que esto
-    sirve para ordenar dentro de una puerta, no para comparar su gravedad.
-    """
+    Positive = fell short. Each door measures different things, so this
+    It is used to organize inside a door, not to compare its gravity."""
     value, threshold = gate.get("value"), gate.get("threshold")
     op = str(gate.get("op") or "").strip()
     if value is None or threshold is None or isinstance(value, bool):
@@ -215,12 +213,12 @@ def gate_margin(gate: dict[str, Any]) -> float | None:
 
 
 def constant_gates(artifacts: list[dict[str, Any]]) -> set[str]:
-    """Puertas que dan el mismo valor en todas las specs: no ordenan nada."""
+    """Doors that give the same value in all specs: they do not order anything."""
     return {entry["gate"] for entry in gate_audit(artifacts) if entry["constant"]}
 
 
 def closeness(artifact: dict[str, Any], ignore: set[str] | None = None) -> dict[str, Any]:
-    """Cuántas puertas pasó y cuál fue su obstáculo más pequeño."""
+    """How many doors he passed and what was his smallest obstacle."""
     ignored = ignore or set()
     gates = {
         name: gate
@@ -245,12 +243,11 @@ def closeness(artifact: dict[str, Any], ignore: set[str] | None = None) -> dict[
 
 
 def gate_audit(artifacts: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Puertas que no distinguen una spec de otra.
+    """Doors that do not distinguish one spec from another.
 
-    Una puerta que da el mismo valor en todas las corridas —o que no la pasa
-    ninguna— no informa: si además está en el camino crítico, ninguna spec
-    puede aprobar jamás.
-    """
+    A door that gives the same value in all runs - or that does not pass
+    none—does not inform: if it is also on the critical path, no spec
+    can ever approve."""
     stats: dict[str, dict[str, Any]] = {}
     for artifact in artifacts:
         for name, gate in (artifact.get("gates") or {}).items():
@@ -281,7 +278,7 @@ def gate_audit(artifacts: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def ranking(
     artifacts: list[dict[str, Any]], ignore: set[str] | None = None
 ) -> list[dict[str, Any]]:
-    """Ordena por cercanía a pasar: menos puertas falladas y obstáculo menor."""
+    """Sort by proximity to pass: fewer failed doors and minor obstacle."""
     rows: list[dict[str, Any]] = []
     for artifact in artifacts:
         metrics = (artifact.get("metrics") or {}).get("all") or {}
@@ -307,11 +304,10 @@ def ranking(
 
 
 def grouped_ranking(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Una fila por familia y marco: cuántas specs y cuál es la mejor de ellas.
+    """One row per family and frame: how many specs and which is the best of them.
 
-    Sin agrupar, el podio lo copan veinte variantes del mismo barrido, que son
-    la misma hipótesis contada veinte veces.
-    """
+    Without grouping, the podium is occupied by twenty variants of the same sweep, which are
+    the same hypothesis told twenty times."""
     groups: dict[tuple[str, str], dict[str, Any]] = {}
     for row in rows:
         key = (row["family"], row["timeframe"])
@@ -345,20 +341,20 @@ def ranking_note(artifacts: list[dict[str, Any]]) -> str:
     lines = [
         _frontmatter({"tipo": "ranking", "specs": len(rows), "tags": ["ranking"]}),
         "",
-        "# Ranking por cercanía",
+        "# Ranking by proximity",
         "",
-        "> [!warning] Es una heurística de triaje, no una probabilidad",
-        "> Ordena por puertas superadas y, a igualdad, por lo que le faltó a la más",
-        "> cercana en fracción de su umbral. Cada puerta mide cosas distintas: que",
-        "> una quede a un 5 % no significa que sea más fácil de arreglar que otra al",
-        "> 40 %. Sirve para decidir qué mirar primero. Índice: [[index]].",
+        "> [!warning] It's a triage heuristic, not a probability",
+        "> Sort by doors surpassed and, equally, by what was missing from the most",
+        "> close in fraction of its threshold. Each door measures different things:",
+        "> one is at 5% does not mean that it is easier to fix than another at",
+        "> 40%. It helps you decide what to look at first. Index: [[index]].",
     ]
     if ignored:
         lines += [
             "",
             f"> [!note] Fuera del margen: {', '.join(sorted(ignored))}",
-            "> Valen lo mismo en todas las specs, así que no ordenan ninguna: se",
-            "> cuentan arriba como sospechosas y no como obstáculo.",
+            "> They have the same value in all specs, so they do not order any: they",
+            "> they count above as suspicious and not as an obstacle.",
         ]
     audit = gate_audit(artifacts)
     if audit:
@@ -366,18 +362,18 @@ def ranking_note(artifacts: list[dict[str, Any]]) -> str:
         for entry in audit:
             if entry["constant"]:
                 lines.append(
-                    f"> `{entry['gate']}` da el mismo valor ({entry['value']}) en las "
+                    f"> `{entry['gate']}` gives the same value ({entry['value']}) en las "
                     f"{entry['specs']} specs: no distingue nada."
                 )
             else:
                 lines.append(
-                    f"> `{entry['gate']}` no la pasó ninguna de las {entry['specs']} specs."
+                    f"> `{entry['gate']}`none of the{entry['specs']} specs."
                 )
     lines += [
         "",
         "## Por familia y marco",
         "",
-        "| familia | marco | specs | mejor pasó | obstáculo | margen | la mejor |",
+        "| family | frame | specs | better happened | obstacle | margin | the best |",
         "| --- | --- | --- | --- | --- | --- | --- |",
     ]
     for group in grouped_ranking(rows):
@@ -390,9 +386,9 @@ def ranking_note(artifacts: list[dict[str, Any]]) -> str:
         )
     lines += [
         "",
-        "## Las veinte más cercanas",
+        "## The twenty closest",
         "",
-        "| # | spec | marco | veredicto | pasó | falló | obstáculo | margen |",
+        "| # | spec | frame | verdict | happened | failed | obstacle | margin |",
         "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for position, row in enumerate(rows[:20], start=1):
@@ -418,7 +414,7 @@ def family_note(family: str, artifacts: list[dict[str, Any]]) -> tuple[str, str]
         "",
         f"# {title}",
         "",
-        f"{len(artifacts)} especificaciones medidas. Índice: [[index]].",
+        f"{len(artifacts)}measured specifications. Index: [[index]].",
         "",
         "| spec | marco | veredicto | PF neto | operaciones |",
         "| --- | --- | --- | --- | --- |",
@@ -441,7 +437,7 @@ def frame_note(frame: str, artifacts: list[dict[str, Any]]) -> tuple[str, str]:
         "",
         f"# {title}",
         "",
-        f"{len(artifacts)} especificaciones medidas en este marco. Índice: [[index]].",
+        f"{len(artifacts)}specifications measured in this framework. Index: [[index]].",
         "",
         "| spec | familia | veredicto | PF neto |",
         "| --- | --- | --- | --- |",
@@ -467,10 +463,10 @@ def index_note(
     lines = [
         _frontmatter({"tipo": "indice", "specs": len(artifacts), "corridas": len(records), "tags": ["indice"]}),
         "",
-        "# Memoria de la investigación",
+        "# Research report",
         "",
-        "Una nota por artefacto del motor, agrupada por familia y por marco. "
-        "Las cifras salen de los JSON del motor: este vault no calcula nada.",
+        "One note per engine device, grouped by family and by frame."
+        "The figures come from the JSON of the engine: this vault does not calculate anything.",
         "",
         "## Veredictos",
         "",
@@ -486,9 +482,9 @@ def index_note(
     for frame, count in sorted(frames.items()):
         lines.append(f"- [[Marco - {frame}]] — {count} specs")
     if artifacts:
-        lines += ["", "## Ranking", "", "- [[Ranking]] — qué spec está más cerca de pasar y en qué puerta"]
+        lines += ["", "## Ranking", "", "- [[Ranking]] — which spec is closest to passing and in which door"]
     if days:
-        lines += ["", "## Bitácora", ""]
+        lines += ["", "## Log", ""]
         for day in days[-10:]:
             lines.append(f"- [[Bitacora - {day}]] — {len([r for r in records if str(r.get('ts') or '')[:10] == day])} corridas")
     lines += [
@@ -562,9 +558,9 @@ def write_vault(
         files["Ranking.md"] = ranking_note(artifacts)
     files["index.md"] = index_note(artifacts, records, sorted(days))
 
-    # El vault se regenera entero: una nota de un artefacto que ya no existe
-    # quedaría huérfana y el índice no la enlazaría. Se borran solo las .md que
-    # esta corrida no escribió; lo demás (adjuntos) se respeta.
+    # The entire vault regenerates: a note from an artifact that no longer exists
+    # it would be orphaned and the index would not link to it. Only the .md files that are
+    # This bullfight he did not write; the rest (attachments) are respected.
     for path in out_dir.rglob("*.md"):
         if path.relative_to(out_dir).as_posix() not in files:
             path.unlink(missing_ok=True)
@@ -588,7 +584,7 @@ def lint_vault(out_dir: Path = VAULT) -> list[str]:
     """Lo que rompe un wiki cuando crece: enlaces muertos y notas sueltas."""
     notes = {path.stem.lower(): path for path in out_dir.rglob("*.md")}
     if not notes:
-        return [f"vault vacío: {out_dir}"]
+        return [f"empty vault:{out_dir}"]
     linked: set[str] = set()
     problems: list[str] = []
     for _stem, path in notes.items():
@@ -601,5 +597,5 @@ def lint_vault(out_dir: Path = VAULT) -> list[str]:
                 linked.add(key)
     for stem, path in notes.items():
         if stem != "index" and stem not in linked:
-            problems.append(f"nota huérfana: {path.relative_to(out_dir)}")
+            problems.append(f"orphan note:{path.relative_to(out_dir)}")
     return problems

@@ -152,5 +152,5 @@ def test_no_se_puede_reutilizar_el_ledger_de_un_ciclo(tmp_path):
     with TrialLedger(path, cycle_id="CYCLE-TEST", blocks=6, dataset=DATASET):
         pass
 
-    with pytest.raises(TrialLedgerError, match="ya existe"):
+    with pytest.raises(TrialLedgerError, match="already exists"):
         TrialLedger(path, cycle_id="CYCLE-TEST", blocks=6, dataset=DATASET)

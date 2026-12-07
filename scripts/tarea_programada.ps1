@@ -40,10 +40,10 @@ $watchdog = Join-Path $raiz 'scripts\watchdog.py'
 $usuario = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
 
 if (-not (Test-Path $bat)) {
-    throw "No encuentro $bat; ejecuta el script desde el repo."
+    throw "I can't find $bat; run the script from the repo."
 }
 if (-not (Test-Path $pythonw)) {
-    throw "No encuentro $pythonw; crea el entorno con start.bat."
+    throw "I can't find $pythonw; create the environment with start.bat."
 }
 if (-not (Test-Path $watchdog)) {
     throw "No encuentro $watchdog."
@@ -53,9 +53,9 @@ if (-not (Test-Path $watchdog)) {
 # del reloj del vigilante: lo relanza cada 5 minutos y el lock del propio
 # watchdog decide si la instancia nueva hace algo o sale.
 $tareas = @(
-    @{ Nombre = 'ezur-paper';              Ejecutable = $bat;     Argumentos = '';        Retraso = 'PT30S'; CadaMinutos = 0; Descripcion = 'Motor ezur en paper, sin ventana' },
-    @{ Nombre = 'ezur-watchdog';           Ejecutable = $pythonw; Argumentos = $watchdog; Retraso = 'PT1M';  CadaMinutos = 0; Descripcion = 'Vigila /api/ready y relanza el servidor si el motor esta running y no responde' },
-    @{ Nombre = 'ezur-watchdog-keepalive'; Ejecutable = $pythonw; Argumentos = $watchdog; Retraso = $null;   CadaMinutos = 5; Descripcion = 'Relanza el watchdog cada 5 minutos; el lock evita duplicados' }
+    @{ Nombre = 'ezur-paper';              Ejecutable = $bat;     Argumentos = '';        Retraso = 'PT30S'; CadaMinutos = 0; Descripcion = 'ezur motor in paper, without window' },
+    @{ Nombre = 'ezur-watchdog';           Ejecutable = $pythonw; Argumentos = $watchdog; Retraso = 'PT1M';  CadaMinutos = 0; Descripcion = 'Monitor /api/ready and restart the server if the engine is running and not responding' },
+    @{ Nombre = 'ezur-watchdog-keepalive'; Ejecutable = $pythonw; Argumentos = $watchdog; Retraso = $null;   CadaMinutos = 5; Descripcion = 'Relaunch the watchdog every 5 minutes; the lock prevents duplicates' }
 )
 
 if ($Borrar) {
@@ -119,7 +119,7 @@ foreach ($t in $tareas) {
     $comando = "$($accionRegistrada.Execute)".Trim()
     $argumentos = "$($accionRegistrada.Arguments)".Trim()
     if ($comando -ne $t.Ejecutable) {
-        throw "la tarea '$($t.Nombre)' apunta a '$comando' y no a '$($t.Ejecutable)'; no la des por buena."
+        throw "task '$($t.Name)' points to '$command' and not '$($t.Runnable)'; Don't take it for granted."
     }
     if ($t.Argumentos -and $argumentos -notlike "*$($t.Argumentos)*") {
         throw "la tarea '$($t.Nombre)' no pasa '$($t.Argumentos)' (argumentos: '$argumentos')."
@@ -131,12 +131,12 @@ foreach ($t in $tareas) {
             $_.Repetition -and "$($_.Repetition.Interval)" -eq $intervalo
         })
         if (-not $repite) {
-            throw "la tarea '$($t.Nombre)' se creo sin repeticion $intervalo; no la des por buena."
+            throw "task '$($t.Name)' was created without repetition $interval; Don't take it for granted."
         }
     } elseif ($t.Retraso) {
         $logon = @($registrada.Triggers)[0]
         if ("$($logon.Delay)" -ne $t.Retraso) {
-            throw "la tarea '$($t.Nombre)' no conserva el retraso $($t.Retraso); no la des por buena."
+            throw "task '$($t.Name)' does not preserve delay $($t.Delay); Don't take it for granted."
         }
     }
 
@@ -144,9 +144,9 @@ foreach ($t in $tareas) {
 }
 
 Write-Host ""
-Write-Host "  motor:     $bat (30 s tras iniciar sesion; corre sin ventana)"
+Write-Host "engine: $bat (30 s after login; runs without window)"
 Write-Host "  vigilante: $pythonw $watchdog (60 s tras iniciar sesion)"
-Write-Host "  keepalive: $pythonw $watchdog (cada 5 min; el lock evita duplicados)"
+Write-Host "keepalive: $pythonw $watchdog (every 5 min; lock prevents duplicates)"
 Write-Host "  logs:      data\run\start_paper.log, data\run\engine.log, data\watchdog.log"
 Write-Host ""
 foreach ($t in $tareas) {

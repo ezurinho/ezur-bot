@@ -1,19 +1,18 @@
-"""Validación cruzada del motor de la re-medición de H5.
+"""H5 re-measurement engine cross-validation.
 
-Compara `scripts/h5_on_h10_panel.py` con `server/funding_xs.py` sobre los mismos
-20 majors y la misma ventana OOS, y atribuye cada diferencia a una convención:
+Compare `scripts/h5_on_h10_panel.py` with `server/funding_xs.py` on the same
+20 majors and the same OOS window, and attributes each difference to a convention:
 
-- episodio semanal forzado (mi motor) frente a posición persistente que sólo se
-  cierra cuando sale de la cartera (el suyo);
-- precio tal cual frente a `ffill`;
-- señal con 60 días mínimos frente a exigir 90 filas de historia;
-- funding diario ya sumado frente a `rate × 8 / interval_h` sumado por día;
-- deslistado: cierre al último precio disponible frente a dejar la posición
-  abierta sin coste de salida.
+- forced weekly episode (my engine) versus persistent position that only
+  closes when it comes out of the wallet (yours);
+- price as is vs. `ffill`;
+- signal with 60 days minimum versus requiring 90 rows of history;
+- daily funding already added versus `rate × 8 / interval_h` added per day;
+- unlisted: close at last available price vs leaving position
+  open with no exit cost.
 
-Uso:
-    python scripts/validate_h5_engine.py
-"""
+Usage:
+    python scripts/validate_h5_engine.py"""
 
 from __future__ import annotations
 
@@ -66,12 +65,11 @@ def load_h10(min_adv: float = 0.0, folder: str = "h10",
 def signal_at(funding: pd.DataFrame, date: pd.Timestamp, lookback: int = 90,
               strict: bool = True, min_periods: int = 60,
               min_week_coverage: float | None = None) -> pd.Series:
-    """Señal de funding con la historia estrictamente anterior.
+    """Funding signal with strictly previous history.
 
-    `min_week_coverage` implementa la regla de H11: un símbolo sólo entra si al
-    menos esa fracción de los últimos 7 días tiene funding. Con `None` (el
-    defecto, y lo que usan H5 y H10) se promedian los días no nulos.
-    """
+    `min_week_coverage` implements the H11 rule: a symbol only enters if at
+    unless that fraction of the last 7 days has funding. With `None` (the
+    default, and what H5 and H10 use) non-null days are averaged."""
     history = funding[funding.index < date]
     window = history.tail(lookback)
     if strict:
@@ -100,11 +98,11 @@ def replay(funding: pd.DataFrame, prices: pd.DataFrame, *, persistent: bool,
     dates = list(prices.index)
     positions: dict[str, dict] = {}
     episodes: list[dict] = []
-    # Curva diaria para el neto compuesto (la convención de funding_xs).
+    # Daily curve for compound net (the funding_xs convention).
     daily = pd.Series(0.0, index=dates)
 
     def close(symbol: str, date: pd.Timestamp, price: float) -> None:
-        # El precio ya se devengó día a día; aquí sólo se paga el coste de salida.
+        # The price has already accrued day by day; Here you only pay the exit cost.
         position = positions.pop(symbol)
         cost = cost_side * position["notional"]
         position["costs"] += cost
@@ -121,7 +119,7 @@ def replay(funding: pd.DataFrame, prices: pd.DataFrame, *, persistent: bool,
     for index, date in enumerate(dates):
         if index == 0:
             continue
-        # P&L de la cartera abierta, día a día (la convención de funding_xs).
+        # P&L of the open portfolio, day by day (the funding_xs convention).
         for symbol, position in list(positions.items()):
             price = frame.at[date, symbol]
             previous = frame.at[dates[index - 1], symbol]
@@ -176,7 +174,7 @@ def replay(funding: pd.DataFrame, prices: pd.DataFrame, *, persistent: bool,
             }
             daily.iloc[index] -= cost_side * notional / CAPITAL
 
-    # Cierre final: lo que quede abierto se liquida al último precio disponible.
+    # Final closing: whatever remains open is settled at the last available price.
     for symbol in list(positions):
         last = prices[symbol].dropna()
         close(symbol, dates[-1], float(last.iloc[-1]))
@@ -218,9 +216,9 @@ def replay(funding: pd.DataFrame, prices: pd.DataFrame, *, persistent: bool,
     }
 
 
-# Control publicado de H5 sobre los 20 majors: si el motor deja de reproducirlo,
-# ninguna cifra derivada vale. `neto` es la suma de patas y `neto_compuesto` la
-# curva capitalizada; el documento publica las dos.
+# H5 published control over the 20 majors: if the engine stops playing it,
+# no derived figure is valid. `neto` is the sum of legs and `neto_compuesto` is the
+# capitalized curve; the document publishes both.
 CONTROL_H5 = {
     "episodios": (400, 0.0),
     "operaciones": (800, 0.0),
@@ -234,7 +232,7 @@ CONTROL_H5 = {
 
 
 def check_control(result: dict) -> tuple[bool, list[str]]:
-    """Compara una corrida con el control publicado de H5."""
+    """Compare a run to the published control of H5."""
     wrong = []
     for field, (expected, tolerance) in CONTROL_H5.items():
         value = result.get(field)
@@ -248,7 +246,7 @@ def main() -> int:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
     funding, prices = load_h5()
-    print(f"H5: {prices.shape[1]} símbolos, {len(prices)} días "
+    print(f"H5: {prices.shape[1]}symbols,{len(prices)}days"
           f"({prices.index.min().date()}/{prices.index.max().date()})")
 
     published = {"episodios": 400, "operaciones": 800, "pf": 1.1114, "esperanza_R": 0.0301,
@@ -277,21 +275,21 @@ def main() -> int:
     print(f"\nCONTROL H5 a 6 pb: {'PASA' if control_ok else 'FALLA'}"
           + ("" if control_ok else " · " + "; ".join(mismatches)))
 
-    # El coste es un parámetro: a 10 pb el precio y el funding no se mueven, los
-    # episodios tampoco, y los costes suben de 1.500 a 2.500 USD (800 operaciones
-    # × 3,125 USD). Si esto falla, el parámetro no llega al motor.
+    # The cost is a parameter: at 10 bp the price and the funding do not move, the
+    # episodes either, and the costs rise from 1,500 to 2,500 USD (800 operations
+    # × 3,125 USD). If this fails, the parameter does not reach the motor.
     cost10 = replay(funding, prices, persistent=True, ffill=True, strict=True,
                     cost_side=0.001)
     cost_ok = (cost10["episodios"] == 400 and cost10["operaciones"] == 800
-               and abs(cost10["precio"] - 6672.63) < 0.01
+               and abs(cost10["price"] - 6672.63) < 0.01
                and abs(cost10["funding"] - 856.80) < 0.01
                and abs(cost10["costes"] - 2500.0) < 0.01)
     print(f"CONTROL H5 a 10 pb: {'PASA' if cost_ok else 'FALLA'} · "
           f"costes {cost10['costes']} (esperado 2.500) · "
           f"neto patas {cost10['neto']} (esperado 5.029,43)")
 
-    # El filtro de cobertura de H11 tiene que estar cableado sin alterar a los
-    # majors, que tienen funding todos los días: mismo control con el filtro.
+    # The H11 coverage filter must be wired without disturbing the
+    # majors, which have funding every day: same control with the filter.
     coverage = replay(funding, prices, persistent=True, ffill=True, strict=True,
                       min_week_coverage=0.8)
     coverage_ok = (coverage["episodios"] == 400 and coverage["operaciones"] == 800
@@ -299,7 +297,7 @@ def main() -> int:
     print(f"CONTROL H5 con cobertura 80 %: {'PASA' if coverage_ok else 'FALLA'} · "
           f"episodios {coverage['episodios']} (esperado 400)")
 
-    # El motor validado, sobre el panel de H10.
+    # The engine validated, on the H10 panel.
     rate, close, quote, _ = load_h10()
     adv = quote.rolling(30, min_periods=20).median().shift(1)
     h10 = {}

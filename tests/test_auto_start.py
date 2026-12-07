@@ -1,4 +1,4 @@
-"""Arranque automático: el motor no espera a que alguien pulse «empezar»."""
+"""Automatic start: the engine does not wait for someone to press "start"."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from server.models import TradeRecord
 
 
 def _config(tmp_path: Path, auto_start: bool) -> Path:
-    """Perfil mínimo propio, no una copia de `profiles/` (que muta con la operación)."""
+    """Own minimal profile, not a copy of `profiles/` (which mutates with the operation)."""
     payload = Settings(auto_start=auto_start).model_dump(mode="json")
     payload["promotion"]["required"] = False
     path = tmp_path / "config.json"
@@ -35,7 +35,7 @@ def test_auto_start_is_read_from_the_profile(tmp_path):
 
 
 def test_boot_starts_the_engine_without_a_human(tmp_path, monkeypatch):
-    """El lifespan arranca el motor; se espía la llamada en vez de esperar ticks."""
+    """The lifespan starts the engine; the call is eavesdropped instead of waiting for ticks."""
     started: list[bool] = []
     monkeypatch.setattr(TradingEngine, "start_task", lambda self: asyncio.sleep(0, result=started.append(True)))
 
@@ -95,7 +95,7 @@ def test_auto_start_se_bloquea_si_la_equity_no_cuadra(tmp_path):
         assert status in {"stopped", "error"}
         assert app.state.engine.startup_block["code"] == "equity_mismatch"
         events = app.state.store.list_events()
-    assert any("equity no cuadra" in event["message"] for event in events)
+    assert any("equity doesn't fit the book" in event["message"] for event in events)
 
 
 def test_la_promocion_bloqueada_queda_visible_sin_arrancar(tmp_path, monkeypatch):
@@ -108,7 +108,7 @@ def test_la_promocion_bloqueada_queda_visible_sin_arrancar(tmp_path, monkeypatch
     from server import promotion
 
     def fake_effective(settings, config_hash=None):
-        return settings, {"passed": False, "reason": "PF fuera de muestra 0.4 ≤ 1"}
+        return settings, {"passed": False, "reason": "PF out of sample 0.4 ≤ 1"}
 
     monkeypatch.setattr(promotion, "effective_settings_and_verdict", fake_effective)
     app = server_main.create_app(
@@ -123,7 +123,7 @@ def test_la_promocion_bloqueada_queda_visible_sin_arrancar(tmp_path, monkeypatch
         assert engine.startup_block["code"] == "promotion_blocked"
         body = client.get("/api/ready").json()
         assert body["startup_block"]["code"] == "promotion_blocked"
-        assert "promoción bloqueada" in body["message"]
+        assert "promotion blocked" in body["message"]
 
 
 def test_el_fallo_de_autoarranque_queda_visible(tmp_path, monkeypatch):
@@ -150,7 +150,7 @@ def test_un_perfil_ilegible_no_arranca_solo(tmp_path, monkeypatch):
     started: list[bool] = []
     monkeypatch.setattr(TradingEngine, "start_task", lambda self: asyncio.sleep(0, result=started.append(True)))
     bad = tmp_path / "config.json"
-    bad.write_text("{esto no es json", encoding="utf-8")
+    bad.write_text("{this is not json", encoding="utf-8")
     db = tmp_path / "roto.db"
 
     app = server_main.create_app(
@@ -173,4 +173,4 @@ def test_un_perfil_ilegible_no_arranca_solo(tmp_path, monkeypatch):
         events = store.list_events()
     finally:
         store.close()
-    assert any("config inválida" in event["message"] for event in events)
+    assert any("invalid config" in event["message"] for event in events)

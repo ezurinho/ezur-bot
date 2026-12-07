@@ -1,19 +1,18 @@
-"""¿Hay una versión más nueva que la que corre?
+"""Is there a newer version than the one running?
 
-Comprobar sí, instalar no. Este módulo no descarga ni ejecuta nada: lee un
-manifiesto JSON (o el endpoint de releases de GitHub) y dice qué versión hay
-publicada, dónde se bajaría y con qué notas. Reemplazar un ejecutable en
-caliente sin firma es exactamente la comodidad que un antivirus marca con razón,
-así que el paso de instalar sigue siendo del usuario.
+Check yes, install no. This module does not download or execute anything: it reads a
+JSON manifest (or the GitHub releases endpoint) and tells what version there is
+published, where it would be downloaded and with what notes. Replace an executable in
+hot without signature is exactly the convenience that an antivirus rightly marks,
+so the installation step remains up to the user.
 
-El canal se elige con `EZUR_UPDATE_URL` (https o file). Sin canal configurado no
-se sale a la red: la app solo muestra su versión. Formato mínimo del manifiesto:
+The channel is chosen with `EZUR_UPDATE_URL` (https or file). Without channel configured no
+goes out to the network: the app only shows its version. Minimum manifest format:
 
-    {"version": "0.2.0", "url": "https://.../ezur-setup-0.2.0.exe", "notes": "..."}
+    {"version": "0.2.0", "url": "ZPH0Z "notes": "..."}
 
-El fallo nunca es una excepción: si no hay red, el manifiesto está roto o la URL
-no existe, se devuelve `error` y la app sigue funcionando.
-"""
+Failure is never an exception: if there is no network, the manifest is broken or the URL
+does not exist, `error` is returned and the app continues working."""
 
 from __future__ import annotations
 
@@ -25,7 +24,7 @@ import urllib.request
 from datetime import datetime, timezone
 from typing import Any, Callable
 
-# Sin canal por defecto: el repositorio es privado y una URL que siempre da 404
+# No channel by default: the repository is private and a URL that always gives 404
 # solo genera ruido. Quien quiera avisos apunta EZUR_UPDATE_URL a su manifiesto.
 DEFAULT_URL = ""
 USER_AGENT = "ezur-update-check"
@@ -39,7 +38,7 @@ _LOCK = threading.Lock()
 
 
 def empty_status(current: str, error: str | None = None) -> dict[str, Any]:
-    """Respuesta sin comprobación: la misma forma que `check`, sin red."""
+    """Answer without checking: the same way as `check`, without network."""
     return {
         "current": current,
         "latest": None,
@@ -55,12 +54,12 @@ def parse_version(text: str) -> tuple[int, int, int]:
     """`v0.2.0` → (0, 2, 0). Acepta prefijo y sufijo; rechaza lo que no sea semver."""
     match = _VERSION_RE.search(text or "")
     if not match:
-        raise ValueError(f"versión no reconocida: {text!r}")
+        raise ValueError(f"unrecognized version:{text!r}")
     return tuple(int(part) for part in match.groups())  # type: ignore[return-value]
 
 
 def is_newer(latest: str, current: str) -> bool:
-    """Compara numéricamente: 0.10.0 es más nuevo que 0.9.0, que el texto no ve."""
+    """Compare numerically: 0.10.0 is newer than 0.9.0, which the text doesn't see."""
     try:
         return parse_version(latest) > parse_version(current)
     except ValueError:
@@ -68,7 +67,7 @@ def is_newer(latest: str, current: str) -> bool:
 
 
 def _manifest(payload: dict[str, Any] | list[Any]) -> dict[str, str]:
-    """Acepta el manifiesto propio, un release de GitHub o una lista de ellos."""
+    """Accept your own manifest, a GitHub release, or a list of them."""
     if isinstance(payload, list):
         payload = payload[0] if payload and isinstance(payload[0], dict) else {}
     if not isinstance(payload, dict):
@@ -94,7 +93,7 @@ def check(
     timeout: float = 3.0,
     fetch: Callable[[str, float], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Una comprobación, sin caché y sin excepciones."""
+    """One check, no cache and no exceptions."""
     result: dict[str, Any] = {
         "current": current,
         "latest": None,
@@ -107,7 +106,7 @@ def check(
     try:
         manifest = _manifest((fetch or _fetch)(url, timeout))
         if not manifest["version"]:
-            raise ValueError("el manifiesto no trae versión")
+            raise ValueError("the manifest does not include a version")
     except Exception as error:  # red, 404, JSON roto: la app no se entera
         result["error"] = f"{type(error).__name__}: {error}"[:200]
         return result
@@ -128,11 +127,10 @@ def check_cached(
     clock: Callable[[], float] | None = None,
     fetch: Callable[[str, float], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """Igual que `check`, pero sin golpear la red en cada carga de la UI.
+    """Same as `check`, but without hitting the network on every UI load.
 
-    Los fallos se cachean poco (dos minutos): un error de red no debe dejar la
-    app diciendo «sin actualizaciones» durante seis horas.
-    """
+    Failures are cached for a short time (two minutes): a network error should not leave the
+    app saying “no updates” for six hours."""
     now = (clock or time.time)()
     key = f"{url}|{current}"
     with _LOCK:
@@ -149,13 +147,13 @@ def check_cached(
 
 
 def current_status(url: str, current: str, **kwargs: Any) -> dict[str, Any]:
-    """El único punto de entrada: sin canal no se sale a la red."""
+    """The only entry point: without a channel you cannot access the network."""
     if not url:
         return empty_status(current, UNCONFIGURED)
     return check_cached(url, current, **kwargs)
 
 
 def reset_cache() -> None:
-    """Para los tests: cada caso parte de cero."""
+    """For the tests: each case starts from zero."""
     with _LOCK:
         _CACHE.update(key=None, at=0.0, payload=None)

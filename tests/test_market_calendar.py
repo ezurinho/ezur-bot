@@ -175,10 +175,10 @@ def test_una_hora_sin_zona_se_lee_como_utc(monkeypatch):
     import time as time_module
 
     if not hasattr(time_module, "tzset"):
-        pytest.skip("tzset no existe en esta plataforma")
-    # En una máquina en Nueva York, una hora sin zona se leía como hora local
-    # del equipo en el calendario y como UTC en `session_for`: la misma vela
-    # caía en sesiones distintas según qué función preguntara.
+        pytest.skip("tzset does not exist en esta plataforma")
+    # On a machine in New York, a time without a zone was read as local time
+    # of the team in the calendar and as UTC in `session_for`: the same candle
+    # It fell into different sessions depending on which function I asked.
     monkeypatch.setenv("TZ", "America/New_York")
     time_module.tzset()
     try:

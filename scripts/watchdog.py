@@ -1,14 +1,13 @@
-"""Watchdog del dashboard.
+"""Dashboard watchdog.
 
-Comprueba ``/health`` cada pocos segundos. Si el proceso deja de responder,
-mata solo el PID que ocupa el puerto 8765 y relanza ``run.py`` con el perfil
-``okx``. El watchdog nunca llama a ``/api/bot/start``: el paper se reanuda o no
-según el ``auto_start`` del perfil, que en ``okx`` está en ``true``.
+Checks ``/health`` every few seconds. If the process stops responding,
+kill only the PID that occupies port 8765 and relaunch ``run.py`` with the profile
+``okx``. Watchdog never calls ``/api/bot/start``: paper resumes or not
+based on the profile's ``auto_start``, which in ``okx`` is in ``true``.
 
-También puede enviar el latido dead-man configurado en ``alerts.deadman_url``.
-Ese latido va aquí, no en el motor: si el equipo, la red o el watchdog se caen,
-los pings dejan de llegar y el servicio externo alerta.
-"""
+You can also send the dead-man heartbeat configured in ``alerts.deadman_url``.
+That heartbeat goes here, not in the engine: if the equipment, the network or the watchdog goes down,
+The pings stop arriving and the external service alerts."""
 
 from __future__ import annotations
 
@@ -44,23 +43,22 @@ LOCK_PATH = ROOT / "data" / "watchdog.lock"
 CHECK_INTERVAL = 5.0
 FAILURES_BEFORE_RESTART = 3
 RESTART_COOLDOWN = 30.0
-# El arranque no está sano hasta que llega la primera vela viva. Se espera la
-# gracia completa más un margen para que el proceso y el primer sondeo cierren.
+# The start is not healthy until the first live candle arrives. It is expected
+# full grace plus a margin for the process and the first poll to close.
 START_TIMEOUT = STARTUP_GRACE_S + 30.0
 
 
 def instance_lock(path: str | Path | None = None) -> InstanceLock:
-    """Lock de instancia única: el segundo watchdog sale sin reiniciar nada."""
+    """Single instance lock: The second watchdog exits without restarting anything."""
     return InstanceLock(path or LOCK_PATH).acquire()
 
 
 def build_alerts() -> WebhookNotifier | None:
-    """El mismo canal local que usa el motor, con la ruta relativa al proyecto.
+    """The same local channel that the engine uses, with the path relative to the project.
 
-    Si el perfil es inválido, no se puede leer qué canal eligió el operador.
-    En ese caso se usa el archivo local por defecto: el aviso de configuración
-    inválida no puede depender de la configuración que está rota.
-    """
+    If the profile is invalid, you cannot read which channel the operator chose.
+    In that case the local file is used by default: the configuration notice
+    invalid cannot depend on the configuration that is broken."""
     try:
         invalid = False
 
@@ -88,20 +86,19 @@ def build_alerts() -> WebhookNotifier | None:
             on_failure=lambda reason: logging.error("alerta no entregada: %s", reason),
         )
         if notifier is None:
-            logging.warning("alertas activadas, pero el canal configurado no sirve")
+            logging.warning("alerts activated, but the configured channel does not work")
         return notifier
     except Exception:  # noqa: BLE001 - el watchdog debe seguir vigilando
-        logging.exception("no pude construir el canal de alertas del watchdog")
+        logging.exception("I couldn't build the watchdog alert channel")
         return None
 
 
 def build_deadman() -> DeadmanHeartbeat | None:
-    """Construye el latido externo si el perfil o el entorno dan una URL.
+    """Builds the external heartbeat if the profile or environment gives a URL.
 
-    Va en el watchdog, no en el motor: una caída del equipo, de la red o del
-    propio vigilante detiene los pings. El servidor caído ya lo cubre el
-    watchdog con su readiness; este canal cubre el silencio total.
-    """
+    It is in the watchdog, not in the engine: a crash of the equipment, the network or the
+    watchdog itself stops the pings. The downed server is already covered by
+    watchdog with its readiness; This channel covers total silence."""
     try:
         alerts = load_settings(PROFILE).alerts
         url = env("DEADMAN_URL") or getattr(alerts, "deadman_url", None)
@@ -115,7 +112,7 @@ def build_deadman() -> DeadmanHeartbeat | None:
                 interval = float(raw_interval)
             except ValueError:
                 logging.warning(
-                    "EZUR_DEADMAN_INTERVAL_S inválido; uso el intervalo del perfil"
+                    "invalid EZUR_DEADMAN_INTERVAL_S; I use the profile interval"
                 )
         heartbeat = DeadmanHeartbeat(
             url,
@@ -135,7 +132,7 @@ def notify(
     message: str,
     meta: dict | None = None,
 ) -> bool:
-    """Aviso de sistema, sin depender del nivel mínimo configurado."""
+    """System warning, without depending on the minimum configured level."""
     if notifier is None:
         return False
     try:
@@ -143,19 +140,19 @@ def notify(
             notifier.enqueue(level, "system", message, meta or {}, force=True)
         )
     except Exception:  # noqa: BLE001 - una alerta rota no puede tumbar el watchdog
-        logging.exception("no pude encolar la alerta del watchdog")
+        logging.exception("I couldn't queue the watchdog alert")
         return False
 
 
 def startup_in_progress(payload: dict) -> bool:
-    """La gracia de arranque no es un fallo, pero tampoco es readiness."""
+    """Boot grace is not a failure, but it is not readiness either."""
     startup = payload.get("startup") or {}
     reasons = {str(reason) for reason in (payload.get("reasons") or [])}
     return bool(startup.get("in_grace")) and reasons == {"waiting_first_bar"}
 
 
 def readiness_detail(payload: dict, fallback: str) -> str:
-    """Mensaje legible para el log y la alerta, sin perder los códigos."""
+    """Readable message for the log and alert, without losing the codes."""
     message = payload.get("message")
     if message:
         return str(message)
@@ -164,7 +161,7 @@ def readiness_detail(payload: dict, fallback: str) -> str:
 
 
 def payload_startup_block(payload: dict) -> dict | None:
-    """Bloqueo de arranque explícito; una parada deliberada, no una caída."""
+    """Explicit boot lock; a deliberate stop, not a fall."""
     block = payload.get("startup_block")
     return block if isinstance(block, dict) else None
 
@@ -174,16 +171,15 @@ def startup_block_detail(block: dict) -> str:
 
 
 def readiness_state() -> tuple[str, str]:
-    """Clasifica el proceso: ready, starting, idle, blocked o fault.
+    """Classifies the process: ready, starting, idle, blocked or fault.
 
-    `blocked` es una parada por configuración, equity, promoción o fallo de
-    autoarranque: se avisa una vez, pero no se reinicia. `idle` sigue siendo
-    una parada manual o `auto_start: false`: no se avisa ni se reinicia.
+    `blocked` is a stop by setup, equity, promotion or failure of
+    autostart: warns once, but does not restart. `idle` remains
+    a manual stop or `auto_start: false`: no warning or restart.
 
-    `fault` sí autoriza el reinicio: el motor dice `running` y no está listo,
-    o el proceso no responde. La gracia de arranque se devuelve como
-    `starting` para no confundirla con ninguno de los dos.
-    """
+    `fault` does authorize the reset: the motor says `running` and is not ready,
+    or the process does not respond. The boot grace is returned as
+    `starting` so as not to confuse it with either of the two."""
     try:
         with urllib.request.urlopen(READY_URL, timeout=2) as response:
             payload = json.loads(response.read().decode("utf-8"))
@@ -217,13 +213,13 @@ def readiness_state() -> tuple[str, str]:
 
 
 def readiness_fault() -> tuple[bool, str]:
-    """Compatibilidad: solo `fault` autoriza el reinicio."""
+    """Compatibility: Only `fault` authorizes reset."""
     state, detail = readiness_state()
     return state == "fault", detail
 
 
 def listening_pid() -> int | None:
-    """PID que escucha en el puerto, solo si es el listener TCP."""
+    """PID that listens on the port, only if it is the TCP listener."""
     try:
         result = subprocess.run(
             ["netstat", "-ano"],
@@ -251,7 +247,7 @@ def listening_pid() -> int | None:
 
 
 def stop_listener(pid: int) -> None:
-    logging.warning("matando el proceso %s que ocupa el puerto %s", pid, PORT)
+    logging.warning("killing process %s that occupies port %s", pid, PORT)
     if os.name == "nt":
         subprocess.run(
             ["taskkill", "/PID", str(pid), "/F"],
@@ -290,18 +286,17 @@ def start_server() -> subprocess.Popen[bytes]:
 
 
 def wait_ready(timeout: float) -> tuple[str, str]:
-    """Espera el arranque y devuelve el estado final, no solo un booleano.
+    """Waits for boot and returns the final state, not just a boolean.
 
-    Un `blocked` no es un timeout: el proceso hizo lo correcto al negarse a
-    operar, así que el watchdog debe alertar y dejarlo vivo.
-    """
+    A `blocked` is not a timeout: the process did the right thing by refusing to
+    operate, so the watchdog must alert and leave it alive."""
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         state, detail = readiness_state()
         if state in {"ready", "idle", "blocked"}:
             return state, detail
         if state == "starting":
-            # El proceso responde, pero todavía no llegó la primera vela.
+            # The process responds, but the first candle has not yet arrived.
             time.sleep(1)
             continue
         time.sleep(1)
@@ -319,7 +314,7 @@ def main() -> int:
     try:
         lock = instance_lock()
     except InstanceAlreadyRunning as error:
-        logging.warning("watchdog ya activo; no arranco otro: %s", error)
+        logging.warning("watchdog already active; I don't start another one: %s", error)
         return 0
     notifier = build_alerts()
     heartbeat = build_deadman()
@@ -343,7 +338,7 @@ def main() -> int:
                     notify(
                         notifier,
                         "info",
-                        "watchdog: el servidor volvió a responder",
+                        "watchdog: the server responded again",
                         {"detail": detail},
                     )
                 failures = 0
@@ -352,28 +347,28 @@ def main() -> int:
                 time.sleep(CHECK_INTERVAL)
                 continue
             if state == "starting":
-                # No es una caída, pero tampoco una recuperación: el feed
-                # todavía no demostró que entrega su primera vela viva.
+                # It's not a fall, but it's not a recovery either: the feed
+                # It has not yet demonstrated that it delivers its first live candle.
                 time.sleep(CHECK_INTERVAL)
                 continue
             if state == "blocked":
-                # El motor se negó a operar por una causa accionable. Reiniciar
-                # no la arregla y solo ocultaría el motivo: se avisa una vez.
+                # The engine refused to operate for an actionable cause. Reboot
+                # It does not fix it and would only hide the reason: it is notified once.
                 failures = 0
                 failed_restarts = 0
                 if detail != last_blocked:
-                    logging.error("motor parado sin reinicio: %s", detail)
+                    logging.error("engine stopped without restart: %s", detail)
                     notify(
                         notifier,
                         "warn",
-                        f"watchdog: motor parado sin reiniciar ({detail})",
+                        f"watchdog: engine stopped without restart ({detail})",
                         {"detail": detail, "restart": False},
                     )
                 last_blocked = detail
                 time.sleep(CHECK_INTERVAL)
                 continue
             if state == "idle":
-                # Parada manual o `auto_start: false`: no es un fallo.
+                # Manual stop or `auto_start: false`: not a fault.
                 failures = 0
                 failed_restarts = 0
                 last_blocked = None
@@ -382,7 +377,7 @@ def main() -> int:
             last_blocked = None
             failures += 1
             logging.warning(
-                "readiness falló (%s/%s): %s",
+                "readiness failed (%s/%s): %s",
                 failures,
                 FAILURES_BEFORE_RESTART,
                 detail,
@@ -391,7 +386,7 @@ def main() -> int:
                 notify(
                     notifier,
                     "warn",
-                    f"watchdog: el servidor no está listo ({detail})",
+                    f"watchdog: server is not ready ({detail})",
                     {"detail": detail},
                 )
             if failures < FAILURES_BEFORE_RESTART:
@@ -407,7 +402,7 @@ def main() -> int:
             notify(
                 notifier,
                 "warn",
-                "watchdog: reiniciando el servidor",
+                "watchdog: restarting the server",
                 {"detail": detail, "pid": pid},
             )
             if pid is not None:
@@ -418,40 +413,40 @@ def main() -> int:
             outcome, outcome_detail = wait_ready(START_TIMEOUT)
             if outcome == "ready":
                 failed_restarts = 0
-                logging.info("servidor sano de nuevo")
+                logging.info("server healthy again")
                 notify(
                     notifier,
                     "info",
-                    "watchdog: servidor sano de nuevo",
+                    "watchdog: server healthy again",
                     {"pid": process.pid},
                 )
             elif outcome == "idle":
                 failed_restarts = 0
-                logging.info("servidor arriba; motor detenido a propósito")
+                logging.info("server up; engine stopped on purpose")
             elif outcome == "blocked":
                 failed_restarts = 0
                 last_blocked = outcome_detail
-                logging.error("servidor arrancó parado sin reinicio: %s", outcome_detail)
+                logging.error("server started stopped without reboot: %s", outcome_detail)
                 notify(
                     notifier,
                     "warn",
-                    f"watchdog: motor parado sin reiniciar ({outcome_detail})",
+                    f"watchdog: engine stopped without restart ({outcome_detail})",
                     {"detail": outcome_detail, "pid": process.pid, "restart": False},
                 )
             else:
                 failed_restarts += 1
-                logging.error("el servidor no respondió tras %ss", START_TIMEOUT)
+                logging.error("the server did not respond after %ss", START_TIMEOUT)
                 notify(
                     notifier,
                     "error",
-                    f"watchdog: el servidor no arrancó tras {START_TIMEOUT:.0f} s",
+                    f"watchdog: the server did not start after{START_TIMEOUT:.0f} s",
                     {"pid": process.pid, "failed_restarts": failed_restarts},
                 )
                 if failed_restarts >= 2:
                     notify(
                         notifier,
                         "error",
-                        "watchdog: posible crash loop; revisa el log del servidor",
+                        "watchdog: possible crash loop; check the server log",
                         {"failed_restarts": failed_restarts},
                     )
                 if process.poll() is None:

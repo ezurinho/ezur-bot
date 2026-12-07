@@ -46,8 +46,8 @@ from .strategy.base import Signal
 
 ExitReason = Literal["stop", "target", "manual", "session_close", "cancel"]
 
-# El histórico viaja en cada snapshot: acotarlo evita que el estado que sirve
-# la API crezca con cada señal de una corrida de meses.
+# The history travels in each snapshot: limiting it prevents the state it serves
+# The API grows with each signal of a months-long run.
 MAX_ORDERS = 200
 
 
@@ -79,7 +79,7 @@ class ExecutionEngine:
         self._seen_signals: set[str] = set()
         self._armed_at: dict[str, datetime] = {}
         self._entry_bar_index: dict[str, int] = {}  # symbol -> bar index when armed
-        # Última quote real del feed. Sin quote se usa `half_spread_bps`.
+        # Last actual quote from the feed. Without quote `half_spread_bps` is used.
         self._quotes: dict[str, Quote] = {}
 
     # --- helpers ----------------------------------------------------------
@@ -87,7 +87,7 @@ class ExecutionEngine:
         return self.instruments[symbol]
 
     def set_quotes(self, quotes: Mapping[str, Quote] | None) -> None:
-        """Fija el bid/ask vigente; el feed la renueva antes de cada vela."""
+        """Set the current bid/ask; the feed renews it before each candle."""
         self._quotes = dict(quotes or {})
 
     def _half_spread_bps(self, symbol: str) -> float:
@@ -121,18 +121,17 @@ class ExecutionEngine:
         return 0.0
 
     def _slippage_ticks(self, units: int) -> float:
-        """Ticks de slippage: base más impacto lineal por tamaño, con tope."""
+        """Slippage ticks: base plus linear impact by size, with cap."""
         cfg = self.config
         ticks = cfg.slippage_ticks + cfg.slippage_ticks_per_100_units * max(units, 0) / 100.0
         return min(ticks, float(cfg.max_slippage_ticks))
 
     def _funding(self, position: Position, when: datetime, price: float) -> float:
-        """Funding acumulado de la posición, en divisa de cotización.
+        """Accumulated funding of the position, in quote currency.
 
-        Se cobra/paga en cada frontera de 8 h UTC (00, 08, 16) que la posición
-        cruza abierta. Tasa positiva = el largo paga; el corto cobra. Sin
-        `real_timestamps` o sin tasa, devuelve 0: no se inventa un cargo.
-        """
+        It is charged/paid at each 8h UTC border (00, 08, 16) that the position
+        open cross. Positive rate = the long pays; the short one charges. Without
+        `real_timestamps` or no rate, returns 0: a charge is not invented."""
         cfg = self.config
         if cfg.funding != "real_timestamps" or cfg.funding_rate_bps_8h == 0:
             return 0.0
@@ -193,21 +192,19 @@ class ExecutionEngine:
         return commission + notional * (extra_bps + impact_bps) * 1e-4
 
     def round_trip_fee_per_unit(self, symbol: str, price: float) -> float:
-        """Comisión y spread de ida y vuelta por unidad, en divisa de cotización.
+        """Commission and round trip spread per unit, in quote currency.
 
-        Es el peaje que paga una unidad de más. Riesgo lo compara con la
-        pérdida en el stop para no aceptar señales cuyo coste se coma el edge.
-        """
+        It is the toll that one extra unit pays. Risk compares it with
+        stop loss to not accept signals whose cost eats up the edge."""
         return 2 * self._fees(symbol, 1, price)
 
     def _risk_capped_units(self, order: Order, fill: float) -> int:
-        """Unidades que mantienen la pérdida en el stop dentro del presupuesto.
+        """Units that keep the stop loss within the budget.
 
-        El riesgo se decide con el precio de la señal; el fill puede quedar más
-        lejos del stop y la ida y vuelta paga comisiones y spread. Al conocer el
-        fill real se recalcula el tamaño para que el neto en el stop no supere
-        el presupuesto que aprobó riesgo.
-        """
+        The risk is decided by the signal price; the fill can be longer
+        far from the stop and the round trip pays commissions and spread. By knowing the
+        fill real the size is recalculated so that the net in the stop does not exceed
+        the budget that approved risk."""
         if order.stop_price is None or order.risk_budget <= 0:
             return order.units
         spec = self._instrument(order.symbol)
@@ -226,12 +223,11 @@ class ExecutionEngine:
         return min(order.units, units)
 
     def open_pnl(self, position: Position, price: float) -> float:
-        """Lo que dejaria la posicion si se cerrara ahora a `price`.
+        """Which would leave the position if it were closed now at `price`.
 
-        Cobra la comision de entrada ya pagada y la de salida: un
-        mark-to-market que solo mira el precio pinta un drawdown menor que el
-        que se llevaria la cuenta al cerrar.
-        """
+        Collect the entry fee already paid and the exit fee: a
+        mark-to-market that only looks at the price paints a lower drawdown than the
+        that would take the account at closing."""
         return (
             self._pnl(
                 position.symbol,
@@ -248,7 +244,7 @@ class ExecutionEngine:
         return any(order.status == "pending" for order in self.orders)
 
     def seen_signal(self, key: str) -> bool:
-        """La clave ya se armó: reevaluarla solo inflaría los rechazos."""
+        """The key has already been put together: reevaluating it would only inflate the rejections."""
         return key in self._seen_signals
 
     # --- lifecycle --------------------------------------------------------
@@ -463,7 +459,7 @@ class ExecutionEngine:
 
     def _entry_rejection(self, order: Order, bar: Bar) -> str | None:
         spec = self._instrument(order.symbol)
-        # El mismo slippage que paga el fill, tamano incluido: con el base, un
+        # The same slippage that pays the fill, size included: with the base, a
         # pedido grande pasaba el filtro y abria mas alla de su propio objetivo.
         slip = self._slippage_ticks(order.units) * spec.tick_size
         slipped = bar.o + slip if order.side == "long" else bar.o - slip
@@ -583,9 +579,9 @@ class ExecutionEngine:
             exit_price, slip = self._exit_slippage(position, exit_price)
             close_diagnostics["exit_slippage"] = slip
         pnl_gross = self._pnl(position.symbol, position.side, position.entry_price, exit_price, position.units)
-        # La entrada ya pagó el spread vigente al entrar; se conserva para no
-        # reescribir su coste con el spread de la salida. Las posiciones
-        # restauradas viejas sin `entry_fees` se recalculan como antes.
+        # The entry has already paid the current spread upon entry; is kept so as not to
+        # rewrite its cost with the exit spread. The positions
+        # Old restored ones without `entry_fees` are recalculated as before.
         entry_fees = position.entry_fees or self._fees(
             position.symbol, position.units, position.entry_price
         )
@@ -617,15 +613,15 @@ class ExecutionEngine:
 
     def _risk_per_unit(self, position: Position) -> float:
         spec = self._instrument(position.symbol)
-        # El trailing mueve el stop; el R de la operacion se mide contra el
-        # stop inicial o el denominador se encoge y el R se dispara.
+        # Trailing moves the stop; the R of the operation is measured against the
+        # initial stop or the denominator shrinks and the R shoots up.
         reference = position.initial_stop_price
         if reference is None:
             reference = position.stop_price
         return abs(position.entry_price - reference) / spec.tick_size * spec.tick_value
 
     def expire_pending(self, max_age_s: float, now: datetime) -> int:
-        """Cancela órdenes de entrada demasiado antiguas antes de poder rellenarse."""
+        """Cancels incoming orders that are too old before they can be filled."""
         if max_age_s <= 0:
             return 0
         stamp = now if now.tzinfo is not None else now.replace(tzinfo=timezone.utc)
@@ -641,7 +637,7 @@ class ExecutionEngine:
         return expired
 
     def _exit_slippage(self, position: Position, price: float) -> tuple[float, float]:
-        """Salida a mercado: siempre en contra, con el mismo tope que la entrada."""
+        """Exit to market: always against, with the same limit as the entry."""
         spec = self._instrument(position.symbol)
         slip = self._slippage_ticks(position.units) * spec.tick_size
         return (price - slip if position.side == "long" else price + slip), slip
@@ -660,12 +656,11 @@ class ExecutionEngine:
     def restore_state(
         self, orders: list[Order], seen_signals: Iterable[str] = ()
     ) -> None:
-        """Devuelve al motor las órdenes y las señales que ya se armaron.
+        """Returns the commands and signals that have already been set to the engine.
 
-        Sin esto, un reinicio entre la señal y la vela siguiente descartaba la
-        orden pendiente en silencio y el mismo cruce podía volver a armarse,
-        porque ``_seen_signals`` vive en memoria.
-        """
+        Without this, a reset between the signal and the next candle ruled out the
+        order pending in silence and the same crossing could be re-armed,
+        because ``_seen_signals`` lives in memory."""
         self.orders = list(orders)[-MAX_ORDERS:]
         self._seen_signals = set(seen_signals)
         for order in self.orders:

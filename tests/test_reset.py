@@ -1,4 +1,4 @@
-"""El reset archiva, y si no puede mover un archivo lo dice sin mentir."""
+"""The reset files, and if it cannot move a file it says so without lying."""
 from __future__ import annotations
 
 import sys
@@ -27,14 +27,14 @@ def test_run_reset_no_sigue_si_un_archivo_esta_abierto(tmp_path, monkeypatch):
     db.write_text("base", encoding="utf-8")
 
     def locked(source, target):
-        raise PermissionError(13, "el proceso no tiene acceso al archivo")
+        raise PermissionError(13, "the process does not have access to the file")
 
     monkeypatch.setattr(reset.shutil, "move", locked)
 
     result = reset.run_reset(db, tmp_path / "config.json", tmp_path / "backups", confirm=True)
 
     assert result["executed"] is False
-    assert "no se pudo mover terminal.db" in result["error"]
+    assert "could not mover terminal.db" in result["error"]
     assert result["moved"] == []
     assert db.exists()
 
@@ -44,7 +44,7 @@ def test_main_avisa_y_sale_1_cuando_no_pudo_archivar(tmp_path, monkeypatch, caps
     db.write_text("base", encoding="utf-8")
 
     def locked(source, target):
-        raise PermissionError(13, "el proceso no tiene acceso al archivo")
+        raise PermissionError(13, "the process does not have access to the file")
 
     monkeypatch.setattr(reset.shutil, "move", locked)
     monkeypatch.setattr(
@@ -63,4 +63,4 @@ def test_main_avisa_y_sale_1_cuando_no_pudo_archivar(tmp_path, monkeypatch, caps
     )
 
     assert reset.main() == 1
-    assert "Cierra el bot" in capsys.readouterr().err
+    assert "Close the bot" in capsys.readouterr().err

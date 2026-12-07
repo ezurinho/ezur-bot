@@ -1,4 +1,4 @@
-"""La retención de eventos conserva los últimos sin recorrer la tabla entera."""
+"""Event retention preserves the latest events without traversing the entire table."""
 from __future__ import annotations
 
 from server.db import EVENTS_RETENTION, Store

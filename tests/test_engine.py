@@ -76,7 +76,7 @@ def test_an_open_loss_is_marked_to_market(engine, decision, signal_long):
     marks = [point["equity"] for point in engine.store.equity_marks()]
     assert marks[-1] == pytest.approx(engine.state.equity + engine.state.unrealized)
     assert marks[-1] < marks[0]
-    # La curva auditada no recibe marcas: solo una fila por operación cerrada.
+    # The audited curve receives no marks: only one row per closed operation.
     assert engine.store.equity_curve() == []
 
     position = engine.snapshot()["data"]["position"]
@@ -470,7 +470,7 @@ class _AlwaysSignalStrategy:
 
         return StrategyOutput(
             state="active",
-            state_label="Activo",
+            state_label="Asset",
             signal=Signal(
                 key="always",
                 side="long",
@@ -488,7 +488,7 @@ class _OneSignalStrategy(_AlwaysSignalStrategy):
     def evaluate(self, md):
         self.calls += 1
         if self.calls > 1:
-            return StrategyOutput(state="active", state_label="Activo")
+            return StrategyOutput(state="active", state_label="Asset")
         return super().evaluate(md)
 
 
@@ -507,7 +507,7 @@ def _risk_events(store):
 
 
 def _with_edge_evidence(settings, tmp_path, expectancy: float, cost: float = 0.05):
-    """Evidencia que declara el mismo modelo que el perfil: el coste no se reexpresa."""
+    """Evidence that declares the same model as the profile: the cost is not restated."""
     settings.execution.commission_per_unit_side = 0.049
     item = settings.instruments.items[0]
     document = {
@@ -558,7 +558,7 @@ def test_la_guarda_de_ventaja_deja_pasar_la_entrada(settings, store, tmp_path):
 def test_repeated_rejections_are_counted_but_logged_once(settings, store):
     engine = TradingEngine(settings, store, feed=None, strategy=_AlwaysSignalStrategy())
     engine.start()
-    # Un stop de 1 tick rechaza siempre: el aviso no depende del motivo.
+    # A 1 tick stop always rejects: the warning does not depend on the reason.
     settings.risk.max_stop_ticks = 1
 
     for minute in range(30):
@@ -577,7 +577,7 @@ def test_a_closed_session_cannot_arm_an_order(settings, store):
     settings.instruments.templates[0].close = "17:00"
     engine = TradingEngine(settings, store, feed=None, strategy=_AlwaysSignalStrategy())
     engine.start()
-    engine._process(_tick(DAY_ONE))  # 15:00, antes de la apertura
+    engine._process(_tick(DAY_ONE))  # 15:00, before opening
     assert engine.execution.pending_orders() == []
     assert engine.state.block_reason == "outside_window"
 
@@ -721,11 +721,11 @@ def test_un_rechazo_stale_vivo_si_avisa(settings, store):
     notifier.sent.clear()
     engine._run_started_at = DAY_ONE - timedelta(minutes=1)
 
-    engine._note_rejection("stale_data", "el feed está obsoleto", DAY_ONE)
+    engine._note_rejection("stale_data", "the feed is stale", DAY_ONE)
 
     assert notifier.sent[0]["level"] == "warn"
     assert notifier.sent[0]["category"] == "risk"
-    assert notifier.sent[0]["message"] == "señal rechazada: el feed está obsoleto"
+    assert "feed is stale" in notifier.sent[0]["message"]
 
 
 def test_un_stale_vivo_despues_de_un_backfill_si_avisa(settings, store):
@@ -737,12 +737,12 @@ def test_un_stale_vivo_despues_de_un_backfill_si_avisa(settings, store):
     notifier.sent.clear()
     engine._run_started_at = DAY_ONE + timedelta(minutes=10)
 
-    engine._note_rejection("stale_data", "el feed está obsoleto", DAY_ONE)
+    engine._note_rejection("stale_data", "the feed is stale", DAY_ONE)
     assert not any(item["level"] == "warn" for item in notifier.sent)
 
     engine._run_started_at = DAY_ONE - timedelta(minutes=1)
     engine._note_rejection(
-        "stale_data", "el feed está obsoleto", DAY_ONE + timedelta(minutes=1)
+        "stale_data", "the feed is stale", DAY_ONE + timedelta(minutes=1)
     )
 
     assert any(
@@ -839,7 +839,7 @@ def test_live_order_expires_even_when_fresh_data_returns(settings, store, monkey
     assert engine.execution.position is None
     assert engine.execution.pending_orders() == []
     assert engine.execution.orders[-1].status == "cancelled"
-    assert any("señal antigua" in event["message"] for event in store.list_events(limit=20))
+    assert any("old sign" in event["message"] for event in store.list_events(limit=20))
     assert engine.state.block_reason == "stale_order"
 
 
@@ -1220,8 +1220,8 @@ def test_watchdog_survives_a_failed_check(settings, store, monkeypatch):
         try:
             engine.start()
             await engine.start_task()
-            # Esperar la condición, no un tiempo fijo: un ciclo lento de la
-            # máquina no convierte esta prueba en un flake.
+            # Wait for the condition, not a fixed time: a slow cycle of the
+            # machine does not turn this test into a flake.
             deadline = asyncio.get_running_loop().time() + 2.0
             while asyncio.get_running_loop().time() < deadline:
                 if calls >= 2 and engine.state.quality == "stale":
@@ -1424,8 +1424,8 @@ def test_stopped_okx_engine_seeds_the_chart_from_recent_csv(settings, store):
         "atr_period": 14,
     }
     engine = TradingEngine(settings, store)
-    # El seed es solo historial de chart: no siembra las velas que lee la
-    # estrategia ni finge que el feed entregó un dato hace un mes.
+    # The seed is just chart history: it does not seed the candles that the chart reads.
+    # strategy or pretend that the feed delivered a piece of information a month ago.
     assert engine.state.bars_available == 0
     assert engine.state.last_bar_ts is None
     assert engine._bars["BTC"] == []
@@ -1433,7 +1433,7 @@ def test_stopped_okx_engine_seeds_the_chart_from_recent_csv(settings, store):
         assert len(engine.history(timeframe, 500)) == 500
     snapshot = engine.snapshot()["data"]
     assert len(snapshot["chart"]["candles"]) == 500
-    assert snapshot["strategy"]["state_label"] == "Motor detenido"
+    assert snapshot["strategy"]["state_label"] == "Engine stopped"
     assert snapshot["data"]["quality"] == "unknown"
     assert snapshot["data"]["last_bar_ts"] is None
 

@@ -1,4 +1,4 @@
-"""El R de una operacion se mide contra el stop inicial, no contra el trailing."""
+"""The R of a trade is measured against the initial stop, not against the trailing."""
 
 from types import SimpleNamespace
 

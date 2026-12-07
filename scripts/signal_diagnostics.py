@@ -1,13 +1,12 @@
-"""Diagnóstico de señal de funding (ver docs/PRE-REGISTRO-SENAL.md).
+"""Funding signal diagnosis (see docs/PRE-REGISTRO-SENAL.md).
 
-Mide si la señal de H5/H10 —media de funding de 7 días, z-score de 90— predice el
-funding de las semanas siguientes, sin construir ninguna cartera: rank-IC
-transversal, decaimiento a 1/2/4 semanas, autocorrelación de la dispersión y
-estabilidad por régimen, en tres universos fijados de antemano.
+Measures whether the H5/H10 signal—7-day funding average, z-score of 90—predicts the
+funding for the following weeks, without building any portfolio: rank-IC
+cross-sectional, decay at 1/2/4 weeks, autocorrelation of dispersion and
+stability by regime, in three universes set in advance.
 
-Uso:
-    python scripts/signal_diagnostics.py
-"""
+Usage:
+    python scripts/signal_diagnostics.py"""
 
 from __future__ import annotations
 
@@ -34,7 +33,7 @@ END = pd.Timestamp("2026-10-31", tz="UTC")
 
 
 def load_h5():
-    """Los 20 majors: el panel de H10 los excluye por construcción."""
+    """The 20 majors: the H10 panel excludes them by construction."""
     funding = pd.read_csv(H5 / "funding_panel.csv", parse_dates=["dt"])
     prices = pd.read_csv(H5 / "perp_1d_panel.csv", parse_dates=["dt"])
     funding["rate_8h"] = funding["rate"] * 8.0 / funding["interval_h"].clip(lower=1)
@@ -118,7 +117,7 @@ def evaluate(rate: pd.DataFrame, close: pd.DataFrame, quote: pd.DataFrame,
 
     frame = pd.DataFrame(rows)
     if frame.empty or "date" not in frame.columns:
-        return {"universo": label, "simbolos": len(columns), "semanas": 0, "error": "sin semanas"}
+        return {"universo": label, "simbolos": len(columns), "semanas": 0, "error": "without weeks"}
     frame["year"] = frame["date"].str[:4]
     dispersion_series = pd.Series(dispersion)
 
@@ -189,19 +188,19 @@ def main() -> int:
     results = {}
     for label, (rate, close, quote), columns, min_adv in (
         ("U20 majors de H5", (rate_h5, close_h5, empty), list(close_h5.columns), 0.0),
-        ("ANCHO panel completo", (rate_h10, close_h10, quote_h10), list(close_h10.columns), 0.0),
+        ("WIDTH full panel", (rate_h10, close_h10, quote_h10), list(close_h10.columns), 0.0),
         ("FILTRADO ADV >= 5M", (rate_h10, close_h10, quote_h10), list(close_h10.columns), MIN_ADV_USD),
     ):
         summary = evaluate(rate, close, quote, columns, min_adv, label)
         summary["puertas"] = gates(summary)
         results[label] = summary
-        print(f"\n== {label} · {summary['simbolos']} símbolos · {summary['semanas']} semanas")
+        print(f"\n== {label} · {summary['simbolos']}symbols ·{summary['semanas']} semanas")
         print(f"  IC1 mediana {summary['ic1']['mediana']:+.4f} · positivas "
               f"{summary['ic1']['sem_semanas_positivas']:.1%} · IC2 {summary['ic2']['mediana']:+.4f}"
               f" · IC4 {summary['ic4']['mediana']:+.4f}")
-        print(f"  por año {[(y, v['ic1_mediana']) for y, v in summary['por_anio'].items()]}")
-        print(f"  por régimen {[(r, v['ic1_mediana']) for r, v in summary['por_regimen'].items()]}")
-        print(f"  dispersión {summary['dispersion']['mediana_bp']} pb · autocorr "
+        print(f"per year{[(y, v['ic1_mediana']) for y, v in summary['por_anio'].items()]}")
+        print(f"by regime{[(r, v['ic1_mediana']) for r, v in summary['por_regimen'].items()]}")
+        print(f"dispersion{summary['dispersion']['mediana_bp']} pb · autocorr "
               f"{summary['dispersion']['autocorr_lag1_4']} · nivel autocorr "
               f"{summary['nivel']['autocorr_lag1_4']}")
         print(f"  puertas {summary['puertas']}")

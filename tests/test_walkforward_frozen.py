@@ -1,4 +1,4 @@
-"""Walk-forward con el ganador congelado y PBO/DSR sobre la serie OOS unida."""
+"""Walk-forward with the frozen winner and PBO/DSR over the united OOS series."""
 
 import numpy as np
 import pandas as pd

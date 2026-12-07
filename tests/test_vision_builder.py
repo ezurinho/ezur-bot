@@ -1,4 +1,4 @@
-"""Constructor histórico: checksum estricto, CSV, manifiesto y trimestrales."""
+"""Historical builder: strict checksum, CSV, manifest and quarterly."""
 
 from __future__ import annotations
 
@@ -186,7 +186,7 @@ def test_rechaza_un_timestamp_duplicado(tmp_path, monkeypatch):
     )
     monkeypatch.setattr(vb, "_download_month", _fake_downloader({"2020-01": source}))
 
-    with pytest.raises(ValueError, match="duplicado o fuera de orden"):
+    with pytest.raises(ValueError, match="duplicate or out-of-order"):
         vb.build(_config(tmp_path), tmp_path / "bad.csv")
     assert not (tmp_path / "bad.csv").exists()
 
@@ -200,5 +200,5 @@ def test_ultimo_mes_cerrado_y_vencimiento():
     assert vb.last_closed_month(datetime(2026, 11, 28, tzinfo=timezone.utc)) == "2026-10"
     assert vb.last_closed_month(datetime(2026, 1, 1, tzinfo=timezone.utc)) == "2025-12"
     assert vb.contract_expiry("BTCUSDT_240329").isoformat() == "2024-03-29T08:00:00+00:00"
-    with pytest.raises(ValueError, match="último viernes"):
+    with pytest.raises(ValueError, match="last Friday"):
         vb.contract_expiry("BTCUSDT_240328")

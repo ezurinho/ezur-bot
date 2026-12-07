@@ -1,4 +1,4 @@
-"""El pairs entra en la desviación, sale en la reversión y paga costes."""
+"""The pair enters on the deviation, exits on the reversal and pays costs."""
 
 import numpy as np
 import pandas as pd

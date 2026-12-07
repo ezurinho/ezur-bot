@@ -1,10 +1,9 @@
-"""Vigilancia AFK de solo lectura para el bot en paper.
+"""Read-only AFK surveillance for the bot in paper.
 
-No decide, no opera y no toca la base: consulta los endpoints, comprueba el lock
-del watchdog y deja un snapshot JSONL + un resumen Markdown en `data/afk/`.
-Se puede ejecutar una vez (`--once`, para Task Scheduler) o en bucle
-(`--loop --interval 600`).
-"""
+It does not decide, it does not operate and it does not touch the base: it consults the endpoints, checks the lock
+from the watchdog and leaves a JSONL snapshot + a Markdown summary in `data/afk/`.
+Can be executed once (`--once`, for Task Scheduler) or in a loop
+(`--loop --interval 600`)."""
 
 from __future__ import annotations
 
@@ -33,7 +32,7 @@ LOG_LINES = 12
 
 
 def _fetch(url: str) -> dict[str, Any]:
-    """Devuelve status, payload y error sin lanzar por un 503 o una caída."""
+    """Returns status, payload and error without throwing a 503 or a crash."""
     try:
         with urllib.request.urlopen(url, timeout=TIMEOUT) as response:
             raw = response.read()
@@ -43,7 +42,7 @@ def _fetch(url: str) -> dict[str, Any]:
                 return {
                     "http": response.status,
                     "payload": None,
-                    "error": f"json inválido: {error}",
+                    "error": f"invalid json:{error}",
                 }
             return {"http": response.status, "payload": payload, "error": None}
     except urllib.error.HTTPError as error:
@@ -67,7 +66,7 @@ def _get(payload: Any, *keys: str) -> Any:
 
 
 def watchdog_state() -> dict[str, Any]:
-    """El lock es la verdad: un PID en un fichero puede quedar pegado."""
+    """The lock is the truth: a PID in a file can be stuck."""
     lock = InstanceLock(ROOT / "data" / "watchdog.lock")
     try:
         lock.acquire()
@@ -142,30 +141,30 @@ def _markdown(snapshot: dict[str, Any]) -> str:
     ready = snapshot["ready"].get("payload") or {}
     reasons = ", ".join(ready.get("reasons") or []) or "ninguno"
     position = bot.get("position")
-    position_text = "sin posición" if not position else json.dumps(position, ensure_ascii=False)
+    position_text = "no position" if not position else json.dumps(position, ensure_ascii=False)
 
     lines = [
         f"# Vigilancia AFK — {snapshot['ts']}",
         "",
-        "| Comprobación | Valor |",
+        "| Check | Value |",
         "|---|---|",
         f"| `/api/ready` | `{snapshot['ok']}` |",
         f"| Razones | {reasons} |",
         f"| Motor | `{engine.get('status')}` / `{engine.get('mode')}` |",
         f"| Feed | `{bot.get('provider')}` / `{bot.get('quality')}` |",
-        f"| Última vela | `{bot.get('last_bar_ts')}` (hace {bot.get('staleness_ms')} ms) |",
+        f"| Last candle | `{bot.get('last_bar_ts')}` (hace {bot.get('staleness_ms')} ms) |",
         f"| Bloqueo | `{bot.get('block_reason')}` |",
-        f"| Posición | {position_text} |",
-        f"| Órdenes | {bot.get('orders')} |",
+        f"| Position |{position_text} |",
+        f"| Orders |{bot.get('orders')} |",
         f"| Watchdog | `{watchdog.get('running')}` (pid {watchdog.get('pid')}) |",
         "",
-        "## Watchdog (últimas líneas)",
+        "## Watchdog (last lines)",
         "",
         "```text",
         *snapshot["logs"]["watchdog"],
         "```",
         "",
-        "## Motor (últimas líneas)",
+        "## Engine (last lines)",
         "",
         "```text",
         *snapshot["logs"]["engine"],
@@ -196,7 +195,7 @@ def main(argv: list[str] | None = None) -> int:
         "--interval",
         type=float,
         default=DEFAULT_INTERVAL,
-        help="segundos entre snapshots en modo bucle (mínimo 30)",
+        help="seconds between snapshots in loop mode (minimum 30)",
     )
     parser.add_argument(
         "--out",
@@ -209,7 +208,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.once and not args.loop:
         parser.error("usa --once o --loop")
     if args.interval < 30:
-        parser.error("--interval no puede ser menor de 30 segundos")
+        parser.error("--interval cannot be less than 30 seconds")
 
     while True:
         snapshot = collect()

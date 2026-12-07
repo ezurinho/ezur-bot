@@ -1,13 +1,12 @@
-"""Constructor verificable del dataset histórico de Binance Vision.
+"""Binance Vision historical dataset verifiable constructor.
 
-El conversor de ``binance_vision`` resuelve el formato; este módulo añade lo
-que hace falta para que el resultado sea evidencia: revalida la caché contra el
-``.CHECKSUM`` publicado, exige que no falte ningún mes, valida monotonicidad y
-OHLC, remuestrea y deja un manifiesto con URLs, hashes y cobertura.
+The ``binance_vision`` converter resolves the format; This module adds the
+what is needed for the result to be evidence: revalidate the cache against the
+``.CHECKSUM`` published, requires no missing month, validates monotonicity and
+OHLC, resamples and leaves a manifest with URLs, hashes and coverage.
 
-No toca el motor ni el feed vivo. ``data.provider=simulated`` sigue siendo el
-camino completo por defecto.
-"""
+It does not touch the motor or the live feed. ``data.provider=simulated`` is still the
+full path by default."""
 
 from __future__ import annotations
 
@@ -35,7 +34,7 @@ _CONTRACT_RE = re.compile(r"^[A-Z0-9]+_(\d{2})(\d{2})(\d{2})$")
 
 
 def last_closed_month(now: datetime | None = None) -> str:
-    """Último mes completo en UTC; nunca se pide el mes en curso."""
+    """Last full month in UTC; The current month is never requested."""
     stamp = now or datetime.now(timezone.utc)
     if stamp.tzinfo is None:
         stamp = stamp.replace(tzinfo=timezone.utc)
@@ -45,12 +44,12 @@ def last_closed_month(now: datetime | None = None) -> str:
 
 
 def market_path(market: str) -> str:
-    """Ruta de mercado en Vision para el contrato del bot."""
+    """Market path in Vision for the bot contract."""
     if market == "spot":
         return "spot"
     if market in {"um", "quarterly"}:
         return "futures/um"
-    raise ValueError(f"mercado no soportado: {market!r}")
+    raise ValueError(f"unsupported market:{market!r}")
 
 
 def default_output(data: DataConfig) -> Path:
@@ -59,19 +58,19 @@ def default_output(data: DataConfig) -> Path:
 
 
 def contract_expiry(symbol: str) -> datetime:
-    """Vencimiento del trimestral: último viernes del mes, 08:00 UTC."""
+    """Quarterly expiration: last Friday of the month, 08:00 UTC."""
     match = _CONTRACT_RE.fullmatch(symbol)
     if match is None:
-        raise ValueError(f"contrato trimestral inválido: {symbol!r}")
+        raise ValueError(f"invalid quarterly contract:{symbol!r}")
     year = 2000 + int(match.group(1))
     month = int(match.group(2))
     day = int(match.group(3))
     try:
         expiry = datetime(year, month, day, 8, tzinfo=timezone.utc)
     except ValueError as error:
-        raise ValueError(f"fecha de vencimiento inválida: {symbol!r}") from error
+        raise ValueError(f"invalid expiration date:{symbol!r}") from error
     if expiry.weekday() != 4 or (expiry + timedelta(days=7)).month == expiry.month:
-        raise ValueError(f"{symbol} no vence el último viernes de su mes")
+        raise ValueError(f"{symbol}does not expire on the last Friday of its month")
     return expiry
 
 
@@ -89,25 +88,25 @@ def _fetch_bytes(url: str, timeout: float) -> bytes:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             return response.read()
     except (urllib.error.URLError, OSError) as error:
-        raise ValueError(f"no se pudo descargar {url}: {error}") from error
+        raise ValueError(f"could not download{url}: {error}") from error
 
 
 def _read_checksum(url: str, timeout: float) -> str:
-    """Lee el ``.CHECKSUM`` publicado; su ausencia es un fallo, no un aviso."""
+    """Read the published ``.CHECKSUM``; Its absence is a failure, not a warning."""
     try:
         payload = _fetch_bytes(url, timeout).decode("utf-8", "replace")
     except ValueError as error:
-        raise ValueError(f"{url}: no se pudo leer .CHECKSUM: {error}") from error
+        raise ValueError(f"{url}: could not leer .CHECKSUM: {error}") from error
     for line in payload.splitlines():
         parts = line.split()
         if parts and _CHECKSUM_RE.fullmatch(parts[0]):
             return parts[0].lower()
-    raise ValueError(f"{url}: .CHECKSUM vacío o mal formado")
+    raise ValueError(f"{url}: .CHECKSUM empty or malformed")
 
 
 def _cache_dir(cache: Path, data: DataConfig) -> Path:
-    # El spot conserva la disposición plana que ya usaba el conversor; los
-    # futuros necesitan un subdirectorio para no colisionar con BTCUSDT spot.
+    # The spot retains the flat layout that the converter already used; the
+    # Futures need a subdirectory to not collide with BTCUSDT spot.
     if data.market == "spot":
         return cache
     return cache / data.market / data.symbol
@@ -120,7 +119,7 @@ def _download_month(
     *,
     timeout: float = 60.0,
 ) -> tuple[Path, str, str]:
-    """Devuelve ``(zip, sha256 esperado, estado)`` y revalida siempre la caché."""
+    """Returns ``(zip, expected sha256, status)`` and always revalidates the cache."""
     url = bv.url_for(
         month,
         symbol=data.symbol,
@@ -138,13 +137,13 @@ def _download_month(
 
     payload = _fetch_bytes(url, timeout)
     if not payload:
-        raise ValueError(f"{month}: Binance devolvió un ZIP vacío")
+        raise ValueError(f"{month}: Binance returned an empty ZIP")
     target.write_bytes(payload)
     actual = _sha256(target)
     if actual != expected:
         target.unlink(missing_ok=True)
         raise ValueError(
-            f"{month}: sha256 {actual} no coincide con el .CHECKSUM {expected}"
+            f"{month}: sha256 {actual}does not match the .CHECKSUM{expected}"
         )
     target.with_suffix(target.suffix + ".CHECKSUM").write_text(
         f"{expected}  {target.name}\n", encoding="utf-8"
@@ -158,16 +157,16 @@ def _iter_rows(path: Path, data: DataConfig) -> Iterator[tuple[str, str, str, st
         yield from rows
         return
 
-    # Los ZIP trimestrales siguen publicando barras planas con volumen 0
-    # después del vencimiento. Se corta en la última barra realmente negociada;
-    # no se inventa un final distinto ni se usa el final del ZIP como contrato.
+    # Quarterly ZIPs continue to publish flat bars with 0 volume
+    # after expiration. It is cut off at the last actually traded bar;
+    # A different ending is not invented nor is the ending of the ZIP used as a contract.
     collected = list(rows)
     last_traded: int | None = None
     for index, row in enumerate(collected):
         if float(row[5]) > 0:
             last_traded = index
     if last_traded is None:
-        raise ValueError(f"{path.name}: el contrato no tiene barras con volumen")
+        raise ValueError(f"{path.name}: the contract has no bars with volume")
     yield from collected[: last_traded + 1]
 
 
@@ -178,18 +177,17 @@ def _validate_row(stamp: str, open_: str, high: str, low: str, close: str, volum
     except ValueError as error:
         raise ValueError(f"fila mal formada en {stamp!r}: {error}") from error
     if h < low_value or not (low_value <= o <= h and low_value <= c <= h):
-        raise ValueError(f"OHLC inválido en {stamp}: {open_},{high},{low},{close}")
+        raise ValueError(f"Invalid OHLC in{stamp}: {open_},{high},{low},{close}")
     if v < 0:
-        raise ValueError(f"volumen negativo en {stamp}: {volume}")
+        raise ValueError(f"negative volume in{stamp}: {volume}")
     return parsed
 
 
 def _csv_stamp(stamp: str) -> str:
-    """UTC compacto y ordenable: ``2020-01-01T00:00Z``.
+    """Compact and sortable UTC: ``2020-01-01T00:00Z``.
 
-    La base es de minutos, así que los segundos siempre son ``:00``. Quitarlos
-    ahorra 3 bytes por fila sin cambiar el instante ni la zona.
-    """
+    The base is minutes, so seconds are always ``:00``. remove them
+    saves 3 bytes per row without changing the instant or the zone."""
     compact = stamp.replace("+00:00", "Z")
     if compact.endswith(":00Z"):
         compact = compact[:-4] + "Z"
@@ -197,7 +195,7 @@ def _csv_stamp(stamp: str) -> str:
 
 
 def _compact_number(value: str) -> str:
-    """Quita ceros decimales sin redondear ni cambiar el valor de Binance."""
+    """Removes decimal zeros without rounding or changing the Binance value."""
     text = value.strip()
     if "." in text:
         text = text.rstrip("0").rstrip(".")
@@ -228,9 +226,9 @@ def build(
     now: datetime | None = None,
     report: Callable[[str, int, int, str], None] | None = None,
 ) -> dict[str, Any]:
-    """Construye el CSV del bot y su manifiesto desde los ZIP mensuales."""
+    """Build the bot's CSV and its manifest from the monthly ZIPs."""
     if data.provider != "vision":
-        raise ValueError("data.provider debe ser 'vision' para construir el histórico")
+        raise ValueError("data.provider must be 'vision' to build the history")
 
     stamp = now or datetime.now(timezone.utc)
     if stamp.tzinfo is None:
@@ -248,7 +246,7 @@ def build(
             end_month = expiry_month
     month_list = bv.months(data.history_start, end_month)
     if not month_list:
-        raise ValueError("el rango no contiene ningún mes")
+        raise ValueError("the range does not contain any months")
 
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_name(target.name + ".tmp")
@@ -281,21 +279,21 @@ def build(
                         month, cache_dir, data, timeout=timeout
                     )
                 except Exception as error:  # noqa: BLE001 - el mes que falla debe salir en el mensaje
-                    raise ValueError(f"{month}: no se pudo preparar el mes: {error}") from error
+                    raise ValueError(f"{month}: could not prepare the month:{error}") from error
                 downloaded += int(state == "downloaded")
                 count = 0
                 for ts, o, h, low, c, v in _iter_rows(path, data):
                     parsed = _validate_row(ts, o, h, low, c, v)
                     if previous is not None:
                         if parsed <= previous:
-                            raise ValueError(f"{month}: timestamp duplicado o fuera de orden: {ts}")
+                            raise ValueError(f"{month}: duplicate or out-of-order timestamp: {ts}")
                         delta = int((parsed - previous).total_seconds() // 60)
                         if delta > 1:
                             gap_count += 1
                             missing_bars += delta - 1
                             max_gap_minutes = max(max_gap_minutes, delta)
                             if delta > 1440:
-                                raise ValueError(f"{month}: hueco de más de un día en {ts}")
+                                raise ValueError(f"{month}: gap of more than one day in{ts}")
                     csv_ts = _csv_stamp(ts)
                     writer.writerow(
                         [
@@ -315,7 +313,7 @@ def build(
                     previous = parsed
                     dates.add(csv_ts[:10])
                 if count == 0:
-                    raise ValueError(f"{month}: el mes no contiene barras")
+                    raise ValueError(f"{month}: month does not contain bars")
                 checksums[path.name] = digest
                 month_entries.append(
                     {
@@ -335,12 +333,12 @@ def build(
                     report(month, count, total, state)
 
         if total == 0:
-            raise ValueError("el dataset no contiene barras")
+            raise ValueError("the dataset does not contain bars")
         dataset_id = _sha256(tmp)
 
         derived: dict[str, Any] | None = None
         if daily_tmp is not None and daily_target is not None and resample_rule is not None:
-            # Se remuestrea el temporal: un fallo deja intacto el dataset anterior.
+            # The temporary is resampled: a failure leaves the previous dataset intact.
             result = resample(tmp, daily_tmp, resample_rule)
             derived_id = _sha256(daily_tmp)
             os.replace(tmp, target)
@@ -423,16 +421,16 @@ def build(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Construye el histórico verificable de Binance Vision")
+    parser = argparse.ArgumentParser(description="Build verifiable history of Binance Vision")
     parser.add_argument("--config", default=None, help="config.json alternativo")
     parser.add_argument("--market", choices=["spot", "um", "quarterly"], default=None)
-    parser.add_argument("--symbol", default=None, help="símbolo exacto del vendor")
+    parser.add_argument("--symbol", default=None, help="vendor's exact symbol")
     parser.add_argument("--start", default=None, help="primer mes YYYY-MM")
     parser.add_argument("--out", default=None, help="CSV de salida")
     parser.add_argument("--cache", default="data/vision")
-    parser.add_argument("--end", default=None, help="último mes YYYY-MM (por defecto, el último cerrado)")
-    parser.add_argument("--manifest", default=None, help="ruta del manifiesto")
-    parser.add_argument("--no-resample", action="store_true", help="no escribir el CSV diario")
+    parser.add_argument("--end", default=None, help="last month YYYY-MM (default last closed)")
+    parser.add_argument("--manifest", default=None, help="manifest route")
+    parser.add_argument("--no-resample", action="store_true", help="do not write the daily CSV")
     args = parser.parse_args()
 
     settings: Settings = load_settings(args.config) if args.config else Settings()

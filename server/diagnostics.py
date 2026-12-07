@@ -28,12 +28,11 @@ TABLES = (
 
 
 def _instant(value: Any) -> datetime | None:
-    """Texto ISO a instante con zona.
+    """Instant ISO text with zone.
 
-    Comparar las fechas como cadenas miente en cuanto se mezclan `Z` y
-    `+00:00`, o dos desfases distintos: `05:00+02:00` es anterior a
-    `04:05+00:00` y como texto parece posterior. Se comparan instantes.
-    """
+    Comparing dates as strings lies as soon as `Z` and
+    `+00:00`, or two different lags: `05:00+02:00` is before
+    `04:05+00:00` and as text it seems later. Moments are compared."""
     if value is None:
         return None
     text = str(value).strip()
@@ -47,12 +46,11 @@ def _instant(value: Any) -> datetime | None:
 
 
 def _ledger_anomalies(connection: sqlite3.Connection, tables: set[str]) -> dict[str, Any]:
-    """Filas que ningún veredicto debería haber producido.
+    """Rows that no verdict should have produced.
 
-    Una salida anterior a la entrada delata una barra vieja ejecutada sobre una
-    posición viva; dos filas con el mismo signal_key son la misma operación
-    contada dos veces. Se cuentan, no se corrigen: este comando es de lectura.
-    """
+    An exit prior to the entry betrays an old bar executed on a
+    living position; two rows with the same signal_key are the same operation
+    counted twice. They are counted, not corrected: this command is read."""
     if "trades" not in tables:
         return {"impossible": [], "duplicate_signals": [], "without_signal_key": 0}
     impossible = []
@@ -99,12 +97,12 @@ def _kv_number(connection: sqlite3.Connection, key: str) -> float | None:
 def _peak_reset(
     connection: sqlite3.Connection, tables: set[str]
 ) -> tuple[str, float] | None:
-    """Último reinicio manual del pico: (cuándo, pico nuevo), si lo hay."""
+    """Last manual peak reset: (when, new peak), if any."""
     if "events" not in tables:
         return None
     row = connection.execute(
         "SELECT ts, meta FROM events WHERE category = 'risk' "
-        "AND message LIKE 'pico reiniciado%' ORDER BY ts DESC, id DESC LIMIT 1"
+        "AND message LIKE 'peak reset%' ORDER BY ts DESC, id DESC LIMIT 1"
     ).fetchone()
     if row is None:
         return None
@@ -121,13 +119,12 @@ def _books(
     capital: float,
     limits: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Las tres copias de la verdad, comparadas: libro, curva y `kv`.
+    """The three copies of the truth, compared: book, curve and `kv`.
 
-    El libro manda. La curva y el estado se escriben desde memoria, y cuando esa
-    memoria sumó un cierre dos veces el panel enseñó 24.210,09 frente a
-    24.356,41 del libro. Este bloque dice cuál de las copias se desvió y por
-    cuánto, sin arreglar nada.
-    """
+    The book rules. The curve and the state are written from memory, and when that
+    memory added a close twice the panel showed 24,210.09 against
+    24,356.41 from the book. This block tells which of the copies was diverted and why
+    how much, without fixing anything."""
     if not {"trades", "equity", "kv"} <= tables:
         return {"checked": False, "reason": "faltan tablas", "differences": {}}
     trades = int(connection.execute("SELECT COUNT(*) AS c FROM trades").fetchone()["c"])
@@ -136,9 +133,9 @@ def _books(
     ).fetchone()
     rows = int(connection.execute("SELECT COUNT(*) AS c FROM equity").fetchone()["c"])
     last = connection.execute("SELECT ts, equity FROM equity ORDER BY ts DESC LIMIT 1").fetchone()
-    # Un reinicio manual del pico es legítimo: desde ahí se mide el drawdown, no
-    # desde el máximo histórico de la curva. Si no se tiene en cuenta, la
-    # auditoría señalaría como desviación una decisión deliberada.
+    # A manual reset of the peak is legitimate: from there the drawdown is measured, not
+    # from the historical maximum of the curve. If not taken into account, the
+    # audit would point out a deliberate decision as a deviation.
     reset = _peak_reset(connection, tables)
     if reset is not None:
         reset_at, base = reset
@@ -157,9 +154,9 @@ def _books(
     curve = float(last["equity"]) if last else None
     peak_expected = max(base, high) if high is not None else base
 
-    # La parada dura del riesgo deja el bot sin operar para siempre: sin
-    # operaciones la equity no vuelve al pico. Si está activa, el informe tiene
-    # que decirlo, no dejar que se descubra por la ausencia de operaciones.
+    # Hard risk stop leaves the bot out of trading forever: no
+    # operations the equity does not return to the peak. If active, the report has
+    # to say it, not let it be discovered by the absence of operations.
     drawdown_pct = (
         (peak_state - book) / peak_state * 100
         if peak_state and peak_state > 0
@@ -258,11 +255,11 @@ def diagnose(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Diagnóstico de solo lectura")
+    parser = argparse.ArgumentParser(description="Read-only diagnostics")
     parser.add_argument(
         "--db",
         default=None,
-        help="base SQLite; por defecto data/terminal.db, o <perfil>/terminal.db con --profile",
+        help="SQLite base; by default data/terminal.db, or <perfil>/terminal.db with --profile",
     )
     parser.add_argument(
         "--capital", type=float, default=25_000.0, help="capital inicial del libro"
@@ -270,12 +267,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--profile",
         default=None,
-        help="carpeta del perfil: toma capital y tope de drawdown de su config",
+        help="profile folder: takes capital and drawdown cap from your config",
     )
     parser.add_argument(
         "--strict",
         action="store_true",
-        help="sale con 1 si hay desviaciones, filas imposibles o parada dura",
+        help="comes out with 1 if there are deviations, impossible queues or hard stops",
     )
     args = parser.parse_args(argv)
 

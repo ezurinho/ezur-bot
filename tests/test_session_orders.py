@@ -1,4 +1,4 @@
-"""Las órdenes pendientes no sobreviven al cierre de la sesión."""
+"""Pending orders do not survive the close of the session."""
 from __future__ import annotations
 
 from datetime import datetime, timezone

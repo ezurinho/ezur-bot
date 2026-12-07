@@ -1,4 +1,4 @@
-"""El registro: plugins por id, specs por fichero, y nunca importar a mano."""
+"""The registry: plugins by id, specs by file, and never import by hand."""
 from __future__ import annotations
 
 import json
@@ -12,8 +12,8 @@ from server.strategy import registry, spec_driven
 from server.strategy.spec_schema import Params
 
 HYPOTHESIS = (
-    "Una ruptura del canal de 20 velas en 15 m conserva inercia suficiente para "
-    "pagar los costes del perpetual."
+    "A breakout of the 20-candle channel in 15m retains enough momentum to"
+    "pay the perpetual costs."
 )
 
 SPEC: dict = {
@@ -31,7 +31,7 @@ SPEC: dict = {
         "integrity": {"gaps": 0, "duplicates": 0, "timezone": "UTC"},
     },
     "entry": {"rule": "donchian_breakout", "long": "cierre > canal", "short": "cierre < canal"},
-    "exit": {"stop": "atr_k * atr", "target": "tp_r * riesgo", "time_stop_bars": 40},
+    "exit": {"stop": "atr_k * atr", "target": "tp_r * risk", "time_stop_bars": 40},
     "params": {"atr_k": 2.0, "tp_r": 2.0, "N": 20},
     "risk": {"sizing": "fixed_fractional", "risk_per_trade": 0.005, "max_mdd_budget": 0.2},
     "costs": {
@@ -54,7 +54,7 @@ SPEC: dict = {
 
 @pytest.fixture(autouse=True)
 def _clean_registry(monkeypatch):
-    """El registro es estado global: cada prueba lo deja como lo encontró."""
+    """The record is global state: each test leaves it as it found it."""
     monkeypatch.setattr(registry, "_SPECS_LOADED", True)
     monkeypatch.setattr(registry, "_SPEC_BUILDERS", dict(registry._SPEC_BUILDERS))
     monkeypatch.setattr(registry, "_SPEC_CACHE", dict(registry._SPEC_CACHE))
@@ -159,7 +159,7 @@ def test_una_regla_sin_implementacion_lo_dice():
 
 def test_un_spec_roto_no_tumba_el_registro(tmp_path, monkeypatch):
     broken = tmp_path / "roto.json"
-    broken.write_text("{ no es json", encoding="utf-8")
+    broken.write_text("{ is not json", encoding="utf-8")
     monkeypatch.setenv("EZUR_SPEC_DIR", str(tmp_path))
     monkeypatch.setattr(registry, "_SPECS_LOADED", False)
 

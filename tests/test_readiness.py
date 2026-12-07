@@ -1,4 +1,4 @@
-"""Readiness: motor en marcha, latido y feed frescos, sin reiniciar paradas."""
+"""Readiness: engine running, heartbeat and feed fresh, no restart stops."""
 
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -93,7 +93,7 @@ def test_un_motor_parado_no_esta_listo_pero_se_distingue():
 def test_un_arranque_bloqueado_no_esta_listo_y_expone_el_motivo():
     block = {
         "code": "config_invalid",
-        "message": "configuración inválida en config.json",
+        "message": "invalid configuration in config.json",
     }
     result = assess(
         fake_engine(status="stopped", startup_block=block),

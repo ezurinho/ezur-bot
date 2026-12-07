@@ -1,16 +1,15 @@
-"""Congela con hashes el panel base de H11, sin medir la estrategia.
+"""Freeze the H11 base panel with hashes, without measuring the strategy.
 
-H11 se evalúa en 2027-06-01/2028-05-31. Hoy el dato llega al 2026-10-31, así que
-lo que se puede congelar es la **base** y la **construcción**: los CSV del panel,
-el descargador y el motor, más el contrato pre-registrado. La rebanada de
-evaluación no existe todavía; cuando exista se descarga con el mismo fetcher y se
-hashea antes de la primera lectura, tal como exige `docs/PRE-REGISTRO-H11.md`.
+H11 is evaluated on 2027-06-01/2028-05-31. Today the data reaches 2026-10-31, so
+what can be frozen is the **base** and the **construction**: the CSVs of the panel,
+the unloader and the motor, plus the pre-registered contract. The slice of
+evaluation does not exist yet; When it exists, it is downloaded with the same fetcher and
+hash before the first read, as required by `docs/PRE-REGISTRO-H11.md`.
 
-No simula nada: sólo lee ficheros y calcula SHA-256.
+It does not simulate anything: it only reads files and calculates SHA-256.
 
-Uso:
-    python scripts/freeze_h11_panel.py
-"""
+Usage:
+    python scripts/freeze_h11_panel.py"""
 
 from __future__ import annotations
 
@@ -26,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "data" / "h10ext"
 OUT = ROOT / "data" / "h11"
 
-# Contrato y configuración congelados. Si cualquiera cambia, cambia el hash.
+# Frozen contract and configuration. If either changes, change the hash.
 CONFIG = {
     "k_por_lado": 4,
     "bruto_usd": 25_000.0,
@@ -34,8 +33,8 @@ CONFIG = {
     "coste_pb_por_lado": 10.0,
     "min_elegibles": 20,
     "min_adv_usd": 5_000_000.0,
-    "senal": "media de funding de 7 días, z-score de 90 días, shift(1)",
-    "rebalanceo": "lunes al cierre UTC, posición persistente",
+    "senal": "7-day funding average, 90-day z-score, shift(1)",
+    "rebalanceo": "Monday at UTC close, persistent position",
 }
 
 
@@ -56,7 +55,7 @@ def main() -> int:
     perp = BASE / "perp_daily.csv"
     funding_hash, perp_hash = sha256(funding), sha256(perp)
     if funding_hash != base_manifest["funding_sha256"] or perp_hash != base_manifest["perp_sha256"]:
-        print("FALLA: el panel base no coincide con su manifiesto; no se congela nada")
+        print("FAILURE: The base panel does not match its manifest; nothing freezes")
         return 1
 
     builders = {
@@ -65,15 +64,15 @@ def main() -> int:
         "validate_h5_engine.py": ROOT / "scripts" / "validate_h5_engine.py",
     }
     contracts = {
-        "PRE-REGISTRO-H11.md": ROOT / "docs" / "PRE-REGISTRO-H11.md",
-        "PRE-REGISTRO-H10.md": ROOT / "docs" / "PRE-REGISTRO-H10.md",
+        "PRE-REGISTRO-H11.md": ROOT / "docs" / "PRE-REGISTRATION-H11.md",
+        "PRE-REGISTRO-H10.md": ROOT / "docs" / "PRE-REGISTRATION-H10.md",
     }
 
     start = pd.Timestamp("2027-06-01", tz="UTC")
     first_signal = start + pd.Timedelta(days=90)
 
     manifest = {
-        "familia": "H11 · extremo del panel con tamaño fijo",
+        "familia": "H11 panel end with fixed size",
         "congelado": datetime.now(timezone.utc).isoformat(),
         "base": {
             "panel": "data/h10ext",
@@ -94,16 +93,16 @@ def main() -> int:
             "pre_registro": "2027-06-01/2028-05-31",
             "holdout_sellado": "2026-12-01/2027-05-31",
             "primera_senal_sin_holdout": first_signal.strftime("%Y-%m-%d"),
-            "nota": "el motor exige 90 filas de historia; usar el holdout como "
-                    "calentamiento sería usarlo. La ventana efectiva empieza en la "
-                    "primera señal, no el 2027-06-01.",
+            "nota": "the engine requires 90 rows of history; use holdout like"
+                    "warming would be to use it. The effective window begins at"
+                    "first sign, not 2027-06-01.",
         },
         "rebanada_evaluacion": {
             "estado": "pendiente",
-            "nota": "se descarga con fetch_h10_data.py al abrir la ventana y se "
-                    "hashea en este manifiesto antes de la primera lectura",
+            "nota": "It is downloaded with fetch_h10_data.py when opening the window and is"
+                    "hashea in this manifesto before the first reading",
         },
-        "ensayos": "no añade; H11 es el ensayo 54 y se lee una vez",
+        "ensayos": "does not add; H11 is essay 54 and is read once",
     }
 
     OUT.mkdir(parents=True, exist_ok=True)

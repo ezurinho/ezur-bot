@@ -197,8 +197,8 @@ def run_walk_forward(
         "combinations": [item.as_dict() for item in combinations],
         "ranking": [item.params for item in ranked],
         "note": (
-            "La tabla no elige ganador. Un máximo sobre datos de desarrollo no es "
-            "evidencia: el holdout se sella y se abre una vez."
+            "The table does not choose a winner. A maximum on development data is not"
+            "evidence: the holdout is sealed and opened once."
         ),
         "experiments": recorded,
     }
@@ -219,7 +219,7 @@ def format_report(report: dict[str, Any]) -> str:
             f"  W{window['window']}: {window['first_day']} .. {window['last_day']} ({window['days']} sesiones)"
         )
     lines.append("")
-    lines.append("PARÁMETROS                          VENTANAS  OPS   EXP MEDIA  PEOR P&L  CONSIST.")
+    lines.append("PARAMETERS WINDOWS OPS EXP AVERAGE WORST P&L CONSIST.")
     for combination in report["combinations"]:
         params = json.dumps(combination["params"], sort_keys=True)
         lines.append(
@@ -248,7 +248,7 @@ def main(argv: Iterable[str] | None = None) -> int:
         help="pares clave=a,b,c separados por punto y coma, p.ej. channel=10,20",
     )
     parser.add_argument("--windows", type=int, default=3)
-    parser.add_argument("--days", type=int, default=10, help="sesiones por ventana")
+    parser.add_argument("--days", type=int, default=10, help="sessions per window")
     parser.add_argument("--bars", type=int, default=390)
     parser.add_argument("--out", default="reports/backtest/walkforward.json")
     parser.add_argument("--ledger", default=str(DEFAULT_LEDGER))
@@ -291,7 +291,7 @@ def _parse_grid(text: str) -> dict[str, list[Any]]:
         if not chunk:
             continue
         if "=" not in chunk:
-            raise SystemExit(f"grid inválido: {chunk!r} (usa clave=a,b,c)")
+            raise SystemExit(f"invalid grid:{chunk!r} (usa clave=a,b,c)")
         key, values = chunk.split("=", 1)
         parsed: list[Any] = []
         for value in values.split(","):
@@ -306,7 +306,7 @@ def _parse_grid(text: str) -> dict[str, list[Any]]:
                 except ValueError:
                     parsed.append(value)
         if not parsed:
-            raise SystemExit(f"grid sin valores: {key!r}")
+            raise SystemExit(f"grid without values:{key!r}")
         grid[key.strip()] = parsed
     return grid
 

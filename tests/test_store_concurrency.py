@@ -1,10 +1,9 @@
-"""Un solo SQLite, varios hilos: las escrituras se serializan.
+"""Single SQLite, multiple threads: Writes are serialized.
 
-El motor escribe desde el bucle de eventos y la API desde el hilo de la
-petición. Sin bloqueo, dos `with conn:` solapados terminan en
-«cannot commit - no transaction is active» — un fallo real visto en
-/api/bot/start mientras el replay corría.
-"""
+The engine writes from the event loop and the API from the thread
+request. However, two overlapping `with conn:`s end in
+“cannot commit - no transaction is active” — a real bug seen in
+/api/bot/start while the replay was running."""
 
 from __future__ import annotations
 

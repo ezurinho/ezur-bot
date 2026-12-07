@@ -32,7 +32,7 @@ def session_start_utc(settings: Settings, day: date, *, bars_shift: int = 0) -> 
 
 
 def _calendar(settings: Settings) -> Calendar:
-    """El mismo calendario que usa el motor, para no medir otros días."""
+    """The same calendar that the engine uses, so as not to measure other days."""
     return Calendar.from_config(settings.calendar)
 
 
@@ -51,12 +51,11 @@ def trading_days(settings: Settings, count: int, *, end: date | None = None) -> 
 def session_bar_count(
     settings: Settings, day: date, bars: int, *, calendar: Calendar | None = None
 ) -> int:
-    """Velas de una sesión sintética, recortadas al cierre del calendario.
+    """Candles from a synthetic session, trimmed at the close of the calendar.
 
-    Un cierre temprano acorta la sesión: generar 390 velas desde las 09:30
-    metía al motor en horas en que el mercado ya estaba cerrado y la simulación
-    dejaba de parecerse a la sesión que el perfil opera.
-    """
+    An early close shortens the session: generate 390 candles from 09:30
+    put the engine in hours when the market was already closed and the simulation
+    It stopped resembling the session that the profile operates."""
     template = settings.instruments.template_for(settings.instruments.primary)
     view = calendar or _calendar(settings)
     start = session_open_utc(template, day)
@@ -123,7 +122,7 @@ def run_simulation(
     requested = list(calendar_days) if calendar_days else trading_days(settings, days)
     calendar = [day for day in requested if view.is_trading_day(day, template)]
     if not calendar:
-        raise ValueError("el calendario no deja ninguna sesión en los días pedidos")
+        raise ValueError("the calendar does not leave any sessions on the requested days")
     store = Store(db_path or ":memory:")
     strategy = resolve_strategy(settings.strategy.id, settings.strategy.params)
     engine = TradingEngine(settings, store, feed=None, strategy=strategy, mode="dry_run")
@@ -154,7 +153,7 @@ def run_simulation(
             "first_session": calendar[0].isoformat() if calendar else None,
             "last_session": calendar[-1].isoformat() if calendar else None,
             "data_source": "synthetic",
-            "note": "Resultados sobre datos sintéticos: validan la infraestructura, no una ventaja.",
+            "note": "Results on synthetic data: validate the infrastructure, not an advantage.",
         }
         report = evaluate_gates(
             stats,
@@ -200,7 +199,7 @@ def _result_key(result: dict) -> str:
 
 
 def _ticks_dataset_id(ticks: list[Tick]) -> str:
-    """Identidad de las velas generadas, independiente de la estrategia."""
+    """Identity of the generated candles, independent of the strategy."""
     digest = hashlib.sha256()
     for tick in ticks:
         payload = {
@@ -221,7 +220,7 @@ def _ticks_dataset_id(ticks: list[Tick]) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Simulación multi-sesión determinista")
+    parser = argparse.ArgumentParser(description="Deterministic multi-session simulation")
     parser.add_argument("--days", type=int, default=20)
     parser.add_argument("--bars", type=int, default=390)
     parser.add_argument("--strategy", default="reference")
@@ -232,20 +231,20 @@ def main() -> None:
         "--fill-model",
         choices=("next_open", "signal_price"),
         default=None,
-        help="Modelo de fill; por defecto el de la configuración",
+        help="fill model; default the configuration",
     )
     parser.add_argument(
         "--ledger",
         default=env("EXPERIMENT_LEDGER", "reports/experiments.jsonl"),
-        help="Ledger JSONL donde registrar el experimento",
+        help="Ledger JSONL where to register the experiment",
     )
     parser.add_argument(
-        "--no-ledger", action="store_true", help="No registrar el experimento"
+        "--no-ledger", action="store_true", help="Do not record the experiment"
     )
     parser.add_argument(
         "--no-stress",
         action="store_true",
-        help="No re-ejecutar para medir G8 (costes x2) y G2 (determinismo)",
+        help="Do not re-run to measure G8 (x2 costs) and G2 (determinism)",
     )
     args = parser.parse_args()
 
@@ -285,7 +284,7 @@ def main() -> None:
     if not args.no_ledger:
         from .experiments import record
 
-        # El efecto buscado es la fila del ledger; este script no usa el id.
+        # The desired effect is the ledger row; this script does not use the id.
         record(
             args.ledger,
             kind="simulation",
@@ -295,7 +294,7 @@ def main() -> None:
             config=settings.model_dump(mode="json"),
             metrics={k: v for k, v in result.items() if k != "trades"},
             verdict=result["validation"]["verdict"],
-            notes=f"sintético {args.days}d x {args.bars} velas",
+            notes=f"synthetic{args.days}d x {args.bars} velas",
         )
 
     closed = result["closed"]

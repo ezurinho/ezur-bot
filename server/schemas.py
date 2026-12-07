@@ -61,10 +61,10 @@ class PhaseModel(_Model):
     status: PhaseStatus = "pending"
     ts: datetime | None = None
     detail: str | None = None
-    # Condición que falta para avanzar, publicada por la estrategia.
+    # Missing condition to advance, published by the strategy.
     missing: str | None = None
-    # Inicio del estado actual y edad en velas de señal, medidos por el motor.
-    # `ts` sigue siendo la hora de la última vela, no la del cambio de estado.
+    # Start of current state and age in signal candles, measured by the engine.
+    # `ts` is still the time of the last candle, not the time of the state change.
     since: datetime | None = None
     age_bars: int | None = None
     changes: int = 0
@@ -153,9 +153,9 @@ class StrategyBlock(_Model):
     id: str
     name: str
     version: str
-    # Marco de velas que consume la estrategia. No es el del gráfico: el feed
-    # llega en 1 m y se agrupa antes de evaluar, así que la interfaz tiene que
-    # poder decir «esta señal se pensó con velas de 15 m».
+    # Candle frame consuming strategy. It's not the one on the graph: the feed
+    # arrives in 1m and is grouped before evaluating, so the interface has to
+    # to be able to say "this signal was designed with 15 m sails."
     timeframe: str = "1m"
     state: str
     state_label: str
@@ -163,9 +163,9 @@ class StrategyBlock(_Model):
     metrics: dict[str, KvEntryModel] = Field(default_factory=dict)
     signal: SignalModel | None = None
     rejection: dict[str, str] | None = None
-    # Señales descartadas en toda la corrida, por código de riesgo. El total
-    # sobrevive a los reinicios de sesión, así que sirve para explicar «por qué
-    # no entra» sin depender de la última vela.
+    # Signals discarded throughout the run, by risk code. The total
+    # survives session restarts, so it serves to explain "why
+    # does not enter" without depending on the last candle.
     rejections: dict[str, int] = Field(default_factory=dict)
 
 
@@ -221,14 +221,14 @@ class RiskModel(_Model):
     blocked: bool = False
     block_reason: str | None = None
     block_count: int = 0
-    # Frase con las cifras que explican el bloqueo (hoy, ventaja contra coste).
+    # Phrase with the figures that explain the blockade (today, advantage versus cost).
     block_detail: str | None = None
     edge: dict[str, Any] | None = None
     limits: dict[str, float] = Field(default_factory=dict)
-    # Últimas señales rechazadas con la ficha de la puerta (gate, límite y
-    # valor actual), ya explicadas para el panel.
+    # Last signals rejected with the gate token (gate, limit and
+    # current value), already explained for the panel.
     rejection_recent: list[dict[str, Any]] = Field(default_factory=list)
-    # Rechazos en las últimas 24 h, desde el libro que el motor guarda.
+    # Rejections in the last 24 hours, from the book that the engine keeps.
     rejection_window: int = 0
 
 
@@ -250,13 +250,13 @@ class SnapshotData(_Model):
     position: PositionModel | None = None
     orders: list[OrderModel] = Field(default_factory=list)
     risk: RiskModel
-    # Veredicto de promoción del perfil (PBO, DSR, WFA y puerta que bloquea).
-    # Es opcional: un perfil sin puerta no inventa un estado.
+    # Profile Promotion Verdict (PBO, DSR, WFA and Door Locking).
+    # It is optional: a profile without a door does not invent a state.
     promotion: dict[str, Any] | None = None
     stats: dict[str, Any] = Field(default_factory=dict)
     day_stats: dict[str, Any] = Field(default_factory=dict)
-    # Acumulado de la corrida: `risk.block_count` es la racha de la sesion y se
-    # reinicia con ella, asi que no sirve para auditar un backtest de anos.
+    # Accumulated of the run: `risk.block_count` is the streak of the session and is
+    # It restarts with it, so it is not useful for auditing a years-old backtest.
     rejections: dict[str, int] = Field(default_factory=dict)
     settings: dict[str, Any] = Field(default_factory=dict)
     ui: UIModel = Field(default_factory=UIModel)

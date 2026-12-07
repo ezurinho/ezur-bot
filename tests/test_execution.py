@@ -32,8 +32,8 @@ def test_025_budget_is_reapplied_to_the_real_fill_and_fees(
     execution.slippage_ticks = 0
     execution.max_slippage_ticks = 0
 
-    # Caso real id1: la señal se calculó con el cierre 61.123,41285, pero el
-    # fill fue 61.087,31. El stop y el objetivo son los de la operación.
+    # Real case id1: the signal was calculated with the closure 61.123.41285, but the
+    # fill was 61,087.31. The stop and the target are those of the operation.
     signal = signal_long.model_copy(
         update={"stop_price": 60697.5714, "target_price": 61549.2543}
     )
@@ -95,7 +95,7 @@ def test_target_exit(engine, decision, signal_long):
     assert events[-1].type == "exit"
     assert events[-1].reason == "target"
     assert events[-1].trade is not None
-    # El objetivo es una orden limite: se cobra el precio, sin slippage.
+    # The goal is a limit order: the price is charged, without slippage.
     assert events[-1].trade.exit_price == 102.25
     assert "exit_slippage" not in events[-1].diagnostics
 
@@ -192,8 +192,8 @@ def test_commission_applied_per_side(engine, decision, signal_long):
     assert trade is not None
     spec = engine.execution._instrument("PRIMARY")
     contract = spec.tick_value / spec.tick_size
-    # La comisión por unidad ya es la de bolsa: el modelo en pb no se suma otra
-    # vez. Sólo queda el medio spread.
+    # The commission per unit is already that of the stock market: the pb model does not add another
+    # time. Only the half spread remains.
     bps = 0.07
     expected = (
         2 * 0.62 * decision.units
@@ -207,7 +207,7 @@ def test_market_close_applies_adverse_slippage(engine, decision, signal_long):
     engine.execution.on_bar({"PRIMARY": make_bar(o=100.0, h=101.0, l=99.8)})
     trade = engine.execution.close("manual", when=NOW)
     assert trade is not None
-    # El último precio es 100.5 y el cierre a mercado paga un tick en contra.
+    # The last price is 100.5 and the market close pays a tick against.
     assert trade.exit_price == pytest.approx(100.25)
     assert trade.diagnostics["exit_slippage"] == pytest.approx(0.25)
 
@@ -226,8 +226,8 @@ def test_commission_can_be_a_percentage_of_notional(engine, decision, signal_lon
     trade = engine.execution.close("manual", price=100.5, when=NOW)
 
     assert trade is not None
-    # 10 pb de 100.25 al entrar y de 100.50 al salir, más el medio spread: el
-    # porcentaje ya es la comisión de bolsa y no se cobra dos veces.
+    # 10 bp of 100.25 at entry and 100.50 at exit, plus the half spread: the
+    # percentage is already the stock market commission and is not charged twice.
     bps = 0.07
     expected = decision.units * contract * (100.25 + 100.5) * (0.001 + bps * 1e-4)
     assert trade.fees == pytest.approx(expected)
@@ -236,8 +236,8 @@ def test_commission_can_be_a_percentage_of_notional(engine, decision, signal_lon
 def test_exchange_fee_is_charged_once(engine, decision, signal_long):
     from server.config import ExecutionConfig
 
-    # Comisión por unidad y, además, el modelo en pb por defecto: son la misma
-    # comisión de bolsa. Se cobra una vez.
+    # Commission per unit and, in addition, the model in pb by default: they are the same
+    # stock market commission. It is charged once.
     engine.execution.config = ExecutionConfig.model_validate(
         {
             **engine.execution.config.model_dump(),
@@ -388,8 +388,8 @@ def test_entry_bar_can_kill_the_trade_and_says_so(engine, decision, signal_long)
 def test_every_fill_model_rejects_an_entry_gap_through_the_stop(engine, decision, signal_long, model):
     _with_model(engine, model)
     engine.execution.arm(decision, signal_long, "PRIMARY", 100.0, NOW)
-    # Entrar con el stop por encima de la entrada convertiría el gap en un
-    # beneficio al cerrar inmediatamente: ningún modelo puede bookearlo.
+    # Entering with the stop above the entry would turn the gap into a
+    # benefit when closing immediately: no model can book it.
     events = engine.execution.on_bar({"PRIMARY": make_bar(o=99.0, h=99.4, l=98.6)})
     assert engine.execution.position is None
     assert [event.type for event in events] == ["cancel"]
@@ -430,7 +430,7 @@ def test_target_gap_fills_at_the_configured_target(engine, decision, signal_long
     trade = events[-1].trade
     assert trade is not None
     assert trade.exit_reason == "target"
-    # En un hueco no se inventa el mejor open: el objetivo límite cobra su nivel.
+    # The best open is not invented in a gap: the limit objective takes its level.
     assert trade.exit_price == pytest.approx(102.25)
 
 

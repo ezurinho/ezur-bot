@@ -1,4 +1,4 @@
-"""El carry cross-sectional cobra funding y no duplica el P&L de precio."""
+"""The cross-sectional carry charges funding and does not double the price P&L."""
 
 import numpy as np
 import pandas as pd

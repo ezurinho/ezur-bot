@@ -191,12 +191,12 @@ class StrategyConfig(_Model):
     id: str = "null"
     enabled: bool = True
     version: str = "0.0.0"
-    # Lo que ve la estrategia. El motor sigue ejecutando sobre cada vela del
-    # feed; esto solo agrega las que lee el plugin. Cambiarlo sin volver a
-    # medir no cambia de sistema: los parametros estan en velas de este marco.
+    # What the strategy sees. The engine continues to run on each candle of the
+    # feed; this only adds the ones that the plugin reads. Change it without going back
+    # measuring does not change the system: the parameters are in the sails of this framework.
     timeframe: str = "1m"
-    # Timeframe que ve la estrategia (signal timeframe). Si no se especifica,
-    # usa timeframe. Permite ejecutar riesgo/ejecucion en 1m y estrategia en 1h/4h/1d.
+    # Timeframe that sees the strategy (signal timeframe). If not specified,
+    # use timeframe. It allows you to execute risk/execution in 1m and strategy in 1h/4h/1d.
     timeframe_signal: str | None = None
     params: dict[str, Any] = Field(default_factory=dict)
 
@@ -223,13 +223,13 @@ class RiskConfig(_Model):
     max_trades_per_day: int = 3
     max_concurrent_positions: int = 1
     max_units_per_trade: int = 5
-    # 0 = sin tope; un perfil intradía lo acota para no operar velas enormes.
+    # 0 = no cap; An intraday profile limits it so as not to operate huge candles.
     max_stop_ticks: int = 200
     min_stop_ticks: int = 0
-    # Peaje de ida y vuelta máximo, en fracción del riesgo de la señal (1 R).
-    # 0 lo apaga. Un perfil que opera de verdad lo fija en el límite del
-    # estudio (0,25 R); los escenarios sintéticos con costes irreales lo dejan
-    # apagado para seguir midiendo la infraestructura.
+    # Maximum round trip toll, in fraction of the risk of the sign (1 R).
+    # 0 turns it off. A truly operating profile fixes you at the limit of
+    # study (0.25 R); synthetic scenarios with unrealistic costs leave it
+    # turned off to continue measuring the infrastructure.
     max_cost_r: float = 0.0
     trade_window_start: str = "09:00"
     trade_window_end: str = "15:30"
@@ -249,7 +249,7 @@ class RiskConfig(_Model):
     max_gross_leverage: float | None = Field(default=None, gt=0)
     max_mdd_budget: float = 0.0
     # Kelly sizing
-    kelly_fraction: float = Field(default=0.5, ge=0.0, le=1.0, description="Fracción de Kelly a usar (0.5 = half-Kelly)")
+    kelly_fraction: float = Field(default=0.5, ge=0.0, le=1.0, description="Kelly fraction to use (0.5 = half-Kelly)")
 
     @field_validator("soft_brake_floor")
     @classmethod
@@ -262,14 +262,14 @@ class RiskConfig(_Model):
     @classmethod
     def _halt_range(cls, value: float) -> float:
         if value < 1:
-            raise ValueError("soft_brake_halt_multiple no puede ser menor que 1")
+            raise ValueError("soft_brake_halt_multiple cannot be less than 1")
         return value
 
     @field_validator("loss_streak_cooldown_min")
     @classmethod
     def _cooldown_range(cls, value: int) -> int:
         if value < 0 or value > 1440:
-            raise ValueError("loss_streak_cooldown_min debe estar entre 0 y 1440")
+            raise ValueError("loss_streak_cooldown_min must be between 0 and 1440")
         return value
 
     @field_validator("max_drawdown_pct")
@@ -301,7 +301,7 @@ class RiskConfig(_Model):
 
     @property
     def daily_cap_enabled(self) -> bool:
-        """0 apaga el tope diario; motor y UI preguntan esto, no el cero."""
+        """0 turns off the daily cap; engine and UI ask this, not zero."""
         return self.max_trades_per_day > 0
 
     @field_validator(
@@ -310,7 +310,7 @@ class RiskConfig(_Model):
         "no_trade_after_consecutive_losses",
         "min_stop_ticks",
         "max_cost_r",
-        # 0 lo apaga: sirve para medir que bloqueo el tope diario.
+        # 0 turns it off: it is used to measure that I block the daily limit.
         "max_trades_per_day",
     )
     @classmethod
@@ -366,10 +366,10 @@ class ExecutionConfig(_Model):
     fee_maker_bps: float = 2.0
     fee_taker_bps: float = 5.0
     half_spread_bps: float = 0.07
-    # Funding de perpetuos cada 8 h, en bps sobre el nocional. Positivo = el
-    # largo paga. El perfil spot lo deja en 0; sin tasa no se inventa un cargo.
+    # Funding of perpetuals every 8 hours, in bps over the notional. Positive = the
+    # long pays. The spot profile leaves it at 0; Without a rate, a charge is not invented.
     funding_rate_bps_8h: float = 0.0
-    # Impacto por tamaño: ticks extra por cada 100 unidades, con tope en
+    # Impact by size: extra ticks per 100 units, capped at
     # `max_slippage_ticks`. Sin profundidad medida se queda en 0.
     slippage_ticks_per_100_units: float = 0.0
     assumed_fill: Literal["taker", "maker", "mixed"] = "taker"
@@ -419,33 +419,32 @@ class ExecutionConfig(_Model):
     @model_validator(mode="after")
     def _partial_fills_are_not_silently_ignored(self) -> "ExecutionConfig":
         if self.simulate_partial_fills:
-            raise ValueError("los fills parciales aún no están implementados")
+            raise ValueError("partial fills are not implemented yet")
         return self
 
     @model_validator(mode="after")
     def _inert_options_are_not_silently_ignored(self) -> "ExecutionConfig":
-        # `funding` y `slippage_ticks_per_100_units` ya cambian los fills; el
-        # único neutro que sigue sin implementarse es el suelo de stop.
+        # `funding` and `slippage_ticks_per_100_units` already change the fills; he
+        # The only neutral that remains not implemented is the stop floor.
         if self.stop_floor_frac != 0.0:
-            raise ValueError("stop_floor_frac no está implementado: solo se admite 0")
+            raise ValueError("stop_floor_frac is not implemented: only 0 is supported")
         return self
 
 
 class DataConfig(_Model):
-    """Contrato del dataset histórico; no cambia el feed vivo ni el motor.
+    """Historical dataset contract; it does not change the live feed or the engine.
 
-    ``symbol`` es el nombre exacto del vendor. El CSV del bot usa el símbolo
-    normalizado (``BTC-USDT``), de modo que el motor no aprende nombres de
-    exchange. ``provider=simulated`` sigue siendo el camino completo por
-    defecto; ``vision`` solo habilita el constructor de datos.
-    """
+    ``symbol`` is the exact name of the vendor. The bot's CSV uses the symbol
+    normalized (``BTC-USDT``), so the engine does not learn names of
+    exchange. ``provider=simulated`` is still the full path for
+    defect; ``vision`` only enables the data constructor."""
 
     provider: Literal["simulated", "vision"] = "simulated"
     market: Literal["spot", "um", "quarterly"] = "spot"
     symbol: str = "BTCUSDT"
     interval: Literal["1m"] = "1m"
     history_start: str = "2020-01"
-    # Opcional: sin él, el constructor usa el último mes cerrado.
+    # Optional: Without it, the builder uses the last closed month.
     history_end: str | None = None
     manifest: str = "data/vision/manifest.json"
 
@@ -453,7 +452,7 @@ class DataConfig(_Model):
     @classmethod
     def _valid_symbol(cls, value: str) -> str:
         if not _SYMBOL_RE.fullmatch(value):
-            raise ValueError("symbol debe ser un símbolo de Binance en mayúsculas")
+            raise ValueError("symbol must be an uppercase Binance symbol")
         return value
 
     @field_validator("history_start", "history_end")
@@ -467,7 +466,7 @@ class DataConfig(_Model):
     @classmethod
     def _manifest_is_not_empty(cls, value: str) -> str:
         if not value.strip():
-            raise ValueError("manifest no puede estar vacío")
+            raise ValueError("manifest cannot be empty")
         return value
 
     @model_validator(mode="after")
@@ -478,7 +477,7 @@ class DataConfig(_Model):
         if self.market != "quarterly" and contract:
             raise ValueError("un contrato con vencimiento exige market=quarterly")
         if self.history_end is not None and self.history_end < self.history_start:
-            raise ValueError("history_end no puede ser anterior a history_start")
+            raise ValueError("history_end cannot be earlier than history_start")
         return self
 
     @property
@@ -536,16 +535,16 @@ class AlertsConfig(_Model):
     enabled: bool = False
     channel: Literal["auto", "webhook", "file"] = "auto"
     webhook_url: str | None = None
-    # Latido dead-man que envía el watchdog a un endpoint externo. La URL
+    # Dead-man heartbeat that sends the watchdog to an external endpoint. The URL
     # contiene un token: no se publica en el snapshot.
     deadman_url: str | None = None
     deadman_interval_s: float = 60.0
-    # Registro local: JSONL durable y, en Windows, un aviso flotante. No usa
-    # ningún servicio externo ni credenciales.
+    # Local logging: Durable JSONL and, on Windows, a floating prompt. Does not use
+    # no external services or credentials.
     file_path: str = "data/alerts.jsonl"
     desktop_toast: bool = True
     min_level: Literal["warn", "error"] = "warn"
-    # Se envian con force=True: son el aviso operativo que el usuario pidio,
+    # They are sent with force=True: they are the operational notice that the user requested,
     # no el detalle tecnico que filtra min_level.
     position_events: bool = True
     daily_summary: bool = True
@@ -557,7 +556,7 @@ class AlertsConfig(_Model):
     @classmethod
     def _file_path_is_not_empty(cls, value: str) -> str:
         if not value.strip():
-            raise ValueError("file_path no puede estar vacío")
+            raise ValueError("file_path cannot be empty")
         return value
 
     @field_validator("deadman_url")
@@ -570,14 +569,14 @@ class AlertsConfig(_Model):
             return None
         parsed = urlsplit(value)
         if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
-            raise ValueError("deadman_url debe ser una URL http(s) con host")
+            raise ValueError("deadman_url must be an http(s) URL with host")
         return value
 
     @field_validator("deadman_interval_s")
     @classmethod
     def _deadman_interval_range(cls, value: float) -> float:
         if not 5 <= value <= 86_400:
-            raise ValueError("deadman_interval_s debe estar entre 5 y 86400 s")
+            raise ValueError("deadman_interval_s must be between 5 and 86400 s")
         return value
 
 
@@ -590,13 +589,12 @@ class UIConfig(_Model):
 
 
 class PromotionConfig(_Model):
-    """La puerta de promoción del estudio, aplicada antes de arrancar.
+    """The study promotion door, applied before starting.
 
-    Apagada por defecto: activarla es una decisión del perfil, no del código.
-    Con `mode="block"` una configuración sin promoción no arranca; con
-    `mode="reduce"` arranca con el riesgo por operación multiplicado por
-    `size_factor`, para seguir midiendo sin sangrar a tamaño completo.
-    """
+    Off by default: activating it is a profile decision, not the code.
+    With `mode="block"` a configuration without promotion does not start; with
+    `mode="reduce"` starts with the risk per trade multiplied by
+    `size_factor`, to continue measuring without bleeding at full size."""
 
     required: bool = False
     mode: Literal["block", "reduce"] = "block"
@@ -604,9 +602,9 @@ class PromotionConfig(_Model):
     evidence: str | None = None
     stress_evidence: str | None = None
     cycle: str | None = None
-    # La promoción no se conforma con un JSON que diga «passed»: exige una
-    # atestación CONSUMED del ledger del holdout. Se puede apagar solo para
-    # investigación explícita, nunca para operar.
+    # The promotion is not satisfied with a JSON that says "passed": it requires a
+    # CONSUMED holdout ledger attestation. It can be turned off alone
+    # explicit research, never to operate.
     require_holdout: bool = True
     holdout_evidence: str | None = None
 
@@ -619,11 +617,10 @@ class PromotionConfig(_Model):
 
 
 class CalendarConfig(_Model):
-    """Festivos y cierres tempranos del perfil: datos, nunca código.
+    """Holidays and early profile closings: data, never code.
 
-    El motor solo los mira si el perfil los declara; un perfil sin calendario
-    se comporta exactamente como antes.
-    """
+    The engine only looks at them if the profile declares them; a profile without a calendar
+    It behaves exactly as before."""
 
     holidays: list[date] = Field(default_factory=list)
     early_closes: dict[date, time] = Field(default_factory=dict)
@@ -654,26 +651,25 @@ def load_settings(
 ) -> Settings:
     """Load settings, archiving a corrupt file and falling back to a stopped profile.
 
-    El respaldo mantiene la interfaz en pie, pero es un perfil distinto: quien
-    llame puede pasarse ``on_error`` para dejar constancia en vez de que el
-    arranque parezca normal. Sin configuración válida el motor no arranca solo.
-    """
+    The support keeps the interface standing, but it is a different profile: whoever
+    call can be passed ``on_error`` to record instead of the
+    boot appears normal. Without valid configuration the engine will not start by itself."""
     target = Path(path) if path is not None else DEFAULT_CONFIG_PATH
     if not target.exists():
-        # Primer arranque sin perfil: la UI puede funcionar, pero el motor no
-        # arranca con límites que nadie ha confirmado.
+        # First boot without profile: UI can work, but engine doesn't
+        # It starts with limits that no one has confirmed.
         return Settings(auto_start=False)
     try:
         raw = json.loads(target.read_text(encoding="utf-8"))
         execution = raw.get("execution") if isinstance(raw, dict) else None
         if isinstance(execution, dict) and execution.get("fill_model") == "intrabar":
-            # Alias histórico: tenía el mismo comportamiento que next_open.
+            # Historical alias: had the same behavior as next_open.
             execution["fill_model"] = "next_open"
         return Settings.model_validate(raw)
     except (json.JSONDecodeError, ValueError) as error:
         shutil.copy2(target, target.with_suffix(target.suffix + ".broken"))
         if on_error is not None:
-            on_error(f"config inválida en {target}: {error}")
+            on_error(f"invalid config in{target}: {error}")
         return Settings(auto_start=False)
 
 

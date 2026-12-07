@@ -1,4 +1,4 @@
-"""El contador del día no debe sobrevivir a un reinicio del día siguiente."""
+"""The day counter must not survive a reset the next day."""
 from __future__ import annotations
 
 import json
@@ -18,16 +18,16 @@ YESTERDAY = "2020-01-01"
 
 @pytest.fixture(autouse=True)
 def _fixed_clock(monkeypatch):
-    """El reloj del motor se fija al mismo instante que la operación de prueba.
+    """The engine clock is set at the same time as the test operation.
 
-    Sin esto, si el módulo se importa un instante antes de medianoche UTC y el
-    motor arranca un instante después, la operación "de hoy" cae en el día
-    anterior y el test falla por el reloj, no por el código."""
+    Without this, if the module is imported a moment before midnight UTC and the
+    engine starts a moment later, "today's" operation falls on the day
+    above and the test fails because of the clock, not because of the code."""
     monkeypatch.setattr("server.engine.now_utc", lambda: NOW)
 
 
 def _settings() -> Settings:
-    """Sesión de 24 h en UTC, como el perfil que opera: el día es el día."""
+    """24 hour session in UTC, like the profile that operates: the day is the day."""
     return Settings(
         instruments=InstrumentsConfig(
             primary="BTC",
@@ -122,7 +122,7 @@ def test_la_cache_de_la_misma_sesion_no_gana_al_libro(tmp_path):
 
 
 def test_un_empate_no_cuenta_como_perdida_al_reconstruir_el_dia(tmp_path):
-    """El cierre plano no rompe la racha en vivo; reconstruirla no puede inventarla."""
+    """The flat close does not break the live streak; rebuilding it cannot invent it."""
     store = _store(tmp_path, [_trade(NOW, 0.0, "plano")])
     try:
         engine = TradingEngine(_settings(), store, feed=None)

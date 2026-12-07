@@ -1,4 +1,4 @@
-"""Estrategias spec-driven: las reglas del runner, enchufadas al motor."""
+"""Spec-driven strategies: the rules of the runner, plugged into the engine."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
@@ -124,7 +124,7 @@ def test_donchian_spec_respeta_el_suelo_del_stop():
     output = strategy.evaluate(_market(bars))
 
     assert output.signal is not None
-    # 2 % de 100,8 manda sobre un ATR de 1,0 por 0,1
+    # 2% of 100.8 rules over an ATR of 1.0 by 0.1
     assert output.signal.stop_price == pytest.approx(100.8 - 0.02 * 100.8, abs=1e-4)
 
 
@@ -186,11 +186,11 @@ def test_ema_spec_pide_calor_hasta_la_ema_lenta():
     assert strategy.evaluate(_market(_flat(5))).state == "warmup"
 
 
-# --- SMA state: adaptador canónico de `reference` --------------------------
+# --- SMA state: `reference` canonical adapter --------------------------
 
 
 def test_sma_state_replica_la_senal_de_la_estrategia_reference():
-    """El ciclo canónico no puede medir una EMA y llamarla `reference`."""
+    """The canonical cycle cannot measure an EMA and call it `reference`."""
     reference = ReferenceStrategy(
         {"fast": 3, "slow": 5, "atr_period": 2, "stop_atr": 10.0, "rr": 1.0}
     )

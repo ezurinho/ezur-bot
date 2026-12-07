@@ -78,30 +78,26 @@ MIGRATIONS: dict[int, list[str]] = {
             label TEXT
         )
         """,
-        """
-        CREATE TABLE IF NOT EXISTS backtest_results (
+        """CREATE TABLE IF NOT EXISTS backtest_results (
             run_id TEXT PRIMARY KEY,
             payload TEXT NOT NULL,
             FOREIGN KEY(run_id) REFERENCES backtest_runs(run_id) ON DELETE CASCADE
-        )
-        """,
-        """
-        CREATE TABLE IF NOT EXISTS backtest_ledger_outbox (
+        )""",
+        """CREATE TABLE IF NOT EXISTS backtest_ledger_outbox (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             run_id TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'pending',
-            error TEXT
-        )
-        """,
+            TEXT error
+        )""",
     ],
 }
 
 
-# v2: la misma operación cerrada no puede entrar dos veces. Un reinicio con
-# backfill insertó una fila idéntica y el P&L del día se contó dos veces; el
-# índice único es lo que garantiza el «una vez». La deduplicación va antes: el
-# índice no se puede crear sobre una tabla con repetidos, y borrar sin dejar
-# rastro de cuántas filas se tocaron sería otra forma de mentir.
+# v2: The same closed operation cannot enter twice. A reboot with
+# backfill inserted an identical row and the day's P&L was counted twice; he
+# Unique index is what guarantees the "once". Deduplication comes first:
+# index cannot be created on a table with repeated, and deleted without leaving
+# Tracking how many rows were touched would be another way of lying.
 MIGRATIONS[2] = [
     """
     CREATE TABLE IF NOT EXISTS trade_archive AS SELECT * FROM trades WHERE 0
@@ -128,11 +124,11 @@ MIGRATIONS[2] = [
                    entry_price, exit_price, units)""",
 ]
 
-# v3: una señal se ejecuta una sola vez, aunque la posición se cierre dos veces
-# (reinicio con posición restaurada, backfill fuera de orden). El índice por
-# precios y horas no lo veía porque el segundo cierre cambia hora y precio; el
-# signal_key sí es el mismo. Los cierres antiguos lo llevan vacío y quedan fuera
-# del índice parcial.
+# v3: a signal is executed only once, even if the position is closed twice
+# (reboot with position restored, backfill out of order). The index for
+# prices and hours I didn't see it because the second closing changes time and price; he
+# signal_key yes is the same. The old closures carry it empty and are left outside
+# of the partial index.
 MIGRATIONS[3] = [
     """
     INSERT INTO trade_archive
@@ -158,17 +154,17 @@ MIGRATIONS[3] = [
       WHERE signal_key <> ''""",
 ]
 
-# v4: el P&L neto tiene que poder reconstruirse desde sus componentes. El
-# funding se guarda por operación (positivo = cobrado, negativo = pagado); las
-# filas antiguas quedan a 0, que es el valor correcto para el histórico que no
-# lo registró. No se inventa un cargo que el motor de papel no haya medido.
+# v4: the net P&L must be reconstructable from its components. He
+# funding is saved per operation (positive = collected, negative = paid); the
+# old rows remain at 0, which is the correct value for the history that does not
+# registered it. A charge is not invented that the paper engine has not measured.
 MIGRATIONS[4] = [
     "ALTER TABLE trades ADD COLUMN funding REAL NOT NULL DEFAULT 0",
 ]
 
-# v5: la curva auditada es una fila por operación cerrada. Las marcas intradía
-# van a su propia tabla: mezclarlas hacía que la auditoría contara cientos de
-# filas contra 14 operaciones y bloqueara el arranque del motor.
+# v5: The audited curve is one row per closed operation. Intraday brands
+# they go to their own table: mixing them caused the audit to count hundreds of
+# rows against 14 operations and will block the engine from starting.
 MIGRATIONS[5] = [
     """
     CREATE TABLE IF NOT EXISTS equity_marks (
@@ -180,11 +176,11 @@ MIGRATIONS[5] = [
     "CREATE INDEX IF NOT EXISTS idx_equity_marks_ts ON equity_marks(ts)",
 ]
 
-# v6: una marca por minuto. El backfill profundo recalcula los mismos minutos
-# tras cada reinicio y los insertaba de nuevo, así que el gráfico acumulaba
-# puntos repetidos y la retención expulsaba historia por duplicados. El índice
-# único convierte el insert en un reemplazo; la deduplicación va antes porque el
-# índice no se puede crear sobre una tabla con timestamps repetidos.
+# v6: one mark per minute. Deep backfill recalculates the same minutes
+# after each restart and inserted them again, so the graph accumulated
+# repeated points and retention expelled history for duplicates. The index
+# unique converts the insert into a replacement; deduplication comes first because
+# Index cannot be created on a table with repeated timestamps.
 MIGRATIONS[6] = [
     """
     DELETE FROM equity_marks
@@ -250,9 +246,9 @@ def apply_migrations(conn: sqlite3.Connection) -> int:
             removed = int(conn.execute(DUPLICATE_SIGNAL_QUERY).fetchone()[0] or 0)
         elif version == 6:
             removed = int(conn.execute(DUPLICATE_MARK_QUERY).fetchone()[0] or 0)
-        # SAVEPOINT y no BEGIN: funciona igual si el llamante ya tenía una
-        # transacción abierta, y en este driver el DDL sólo entra en la transacción
-        # cuando se abre una de forma explícita.
+        # SAVEPOINT and not BEGIN: works the same if the caller already had a
+        # open transaction, and in this driver the DDL only enters the transaction
+        # when one is opened explicitly.
         savepoint = f"migration_{version}"
         conn.execute(f"SAVEPOINT {savepoint}")
         try:
@@ -266,9 +262,9 @@ def apply_migrations(conn: sqlite3.Connection) -> int:
                         "warn",
                         "maintenance",
                         (
-                            f"{removed} marca(s) de equity duplicada(s) eliminadas al crear el índice único"
+                            f"{removed}Duplicate equity flag(s) removed when creating unique index"
                             if version == 6
-                            else f"{removed} operación(es) duplicada(s) eliminadas al crear el índice único"
+                            else f"{removed} duplicate operation(s) removed when creating unique index"
                         ),
                         "{}",
                     ),
@@ -277,9 +273,9 @@ def apply_migrations(conn: sqlite3.Connection) -> int:
                 "INSERT INTO schema_migrations (version) VALUES (?)", (version,)
             )
         except sqlite3.Error:
-            # Media migración es peor que ninguna: la deduplicación sin su índice
-            # dejaría la tabla limpia y sin protección, y el commit posterior la
-            # consolidaría igual.
+            # Half a migration is worse than none: deduplication without your index
+            # would leave the table clean and unprotected, and the subsequent commit would
+            # would consolidate the same.
             conn.execute(f"ROLLBACK TO {savepoint}")
             conn.execute(f"RELEASE {savepoint}")
             raise

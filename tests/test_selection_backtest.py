@@ -1,4 +1,4 @@
-"""El ciclo de selección contra el motor real: specs, CSV temporal y universo."""
+"""The selection cycle against the real engine: specs, temporary CSV and universe."""
 from __future__ import annotations
 
 import json
@@ -25,8 +25,8 @@ def _spec_document(**changes) -> dict:
         "label": "trend_15m",
         "family": "trend",
         "hypothesis": (
-            "Una ruptura del canal de 20 velas en 15 m conserva inercia "
-            "suficiente para pagar los costes del perpetual."
+            "A 20-candle channel breakout in 15m preserves momentum"
+            "enough to pay the perpetual costs."
         ),
         "instrument": SYMBOL,
         "timeframe_signal": "15m",
@@ -40,7 +40,7 @@ def _spec_document(**changes) -> dict:
             "long": "cierre > canal",
             "short": "cierre < canal",
         },
-        "exit": {"stop": "atr_k * atr", "target": "tp_r * riesgo", "time_stop_bars": 40},
+        "exit": {"stop": "atr_k * atr", "target": "tp_r * risk", "time_stop_bars": 40},
         "params": {"atr_k": 2.0, "tp_r": 2.0, "N": 20},
         "risk": {"sizing": "fixed_fractional", "risk_per_trade": 0.005, "max_mdd_budget": 0.2},
         "costs": {
@@ -64,7 +64,7 @@ def _spec_document(**changes) -> dict:
 
 
 def _registered_spec(tmp_path: Path, monkeypatch, **changes):
-    """Registra la spec y aísla el registro para no ensuciar otros tests."""
+    """Register the spec and isolate the registration so as not to dirty other tests."""
     monkeypatch.setattr(registry, "_SPEC_BUILDERS", dict(registry._SPEC_BUILDERS))
     monkeypatch.setattr(registry, "_SPEC_CACHE", dict(registry._SPEC_CACHE))
     path = tmp_path / f"{SPEC_ID}.json"
@@ -150,7 +150,7 @@ def test_run_backtest_for_spec_sin_operaciones_devuelve_vacio(tmp_path, monkeypa
 
 
 def test_run_backtest_for_spec_sin_execution_ni_risk_usa_los_del_motor(monkeypatch):
-    """Una spec sin execution/costs/risk no revienta: cae a los valores por defecto."""
+    """A spec without execution/costs/risk does not break: it falls to the default values."""
     monkeypatch.setattr(registry, "_SPEC_BUILDERS", dict(registry._SPEC_BUILDERS))
     fake = SimpleNamespace(
         id="donchian",
@@ -184,7 +184,7 @@ def test_run_backtest_for_spec_con_estrategia_desconocida_no_tumba_el_ciclo(
     assert trades.empty
     assert equity == []
     assert metrics == {}
-    assert "ERROR" in capsys.readouterr().out
+    assert "MISTAKE" in capsys.readouterr().out
 
 
 # --- run_universe ------------------------------------------------------------
@@ -240,11 +240,11 @@ def test_cpcv_sin_combinaciones_validas_no_inventa_metricas():
     result = selection.cpcv(matrix, blocks=2, test_blocks=2, purge=0)
 
     assert result["paths"] == 0
-    assert "sin combinaciones" in result["reason"]
+    assert "no valid combinations" in result["reason"]
 
 
-# Los nombres de fichero son los que busca `load_universe_specs`; el contenido
-# va en 5m nativo porque el motor remuestrea a `timeframe_signal` y un 1d sobre
+# The file names are what `load_universe_specs` looks for; the content
+# it goes in native 5m because the engine resamples to `timeframe_signal` and a 1d about
 # velas de 5m produce stops de decenas de miles de ticks.
 UNIVERSE = [
     ("BTC-TREND-1D", "trend_n8", "5m", 8),
@@ -254,7 +254,7 @@ UNIVERSE = [
 
 
 def test_window_recorta_inclusivo_excluyente():
-    """--from entra y --to no: el corte de fin de año no debe colar la vela siguiente."""
+    """--from enters and --to does not: the year-end cut should not strain the following candle."""
     df = pd.DataFrame(
         {
             "ts": [
@@ -278,7 +278,7 @@ def test_window_recorta_inclusivo_excluyente():
 
 
 def test_run_selection_cycle_trae_operaciones_y_pf_reales(tmp_path, monkeypatch):
-    """El resumen del ciclo no puede salir a cero: ahí se perdía metrics["closed"]."""
+    """The cycle summary cannot return to zero: metrics["closed"] would be lost there."""
     monkeypatch.setattr(registry, "_SPEC_BUILDERS", dict(registry._SPEC_BUILDERS))
     monkeypatch.setattr(registry, "_SPEC_CACHE", dict(registry._SPEC_CACHE))
 
@@ -317,7 +317,7 @@ def test_run_selection_cycle_trae_operaciones_y_pf_reales(tmp_path, monkeypatch)
     summary = payload["universe"]
     assert {row["name"] for row in summary} == {"trend_n8", "trend_n12", "trend_n20"}
     for row in summary:
-        assert row["trades"] > 0, f"{row['name']} sin operaciones"
+        assert row["trades"] > 0, f"{row['name']}without operations"
         assert row["pf_net"] > 0, f"{row['name']} con PF cero"
         assert row["exp_r"] != 0.0
         assert row["days"] > 0
@@ -360,7 +360,7 @@ def test_con_perfil_no_construye_los_limites_de_investigacion(tmp_path, monkeypa
     monkeypatch.setattr(selection, "_research_settings", fail)
     trades, _, metrics = selection.run_backtest_for_spec(spec, df5, base=profile)
 
-    # Si el camino del perfil llamara al constructor de investigacion, fallaria.
+    # If the profile path called the investigation constructor, it would fail.
     assert isinstance(trades, pd.DataFrame)
     assert metrics is not None
 
@@ -404,7 +404,7 @@ def test_all_specs_carga_todos_los_json_del_directorio(tmp_path, monkeypatch):
 
 
 def test_momentos_degenerados_se_reportan_sin_numero(monkeypatch):
-    """Si el denominador del PSR no es positivo, se dice el motivo y no se inventa."""
+    """If the denominator of the PSR is not positive, the reason is stated and not invented."""
     monkeypatch.setattr(selection, "_psr_from", lambda *args: None)
     returns = np.linspace(-0.01, 0.01, 60)
 

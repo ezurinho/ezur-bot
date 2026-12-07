@@ -34,8 +34,8 @@ BASE_URL = "https://www.okx.com"
 CANDLES_PATH = "/api/v5/market/candles"
 TICKER_PATH = "/api/v5/market/ticker"
 MAX_LIMIT = 300
-# Techo de seguridad: más que esto multiplica peticiones sin que ninguna
-# estrategia lo necesite (23 velas de 15m son 345 minutos de 1m).
+# Security ceiling: more than this it multiplies requests without any
+# strategy needs it (23 15m candles are 345 1m minutes).
 MAX_BACKFILL = 1500
 
 
@@ -50,15 +50,15 @@ def parse_candles(payload: dict[str, Any]) -> list[Bar]:
     confirm]`` with millisecond timestamps as strings.
     """
     if payload.get("code") not in (None, "0"):
-        raise FeedError(f"OKX error {payload.get('code')}: {payload.get('msg')}")
+        raise FeedError(f"OKX error{payload.get('code')}: {payload.get('msg')}")
     rows = payload.get("data") or []
     bars: list[Bar] = []
     for row in rows:
         if len(row) < 6:
             continue
-        # La última vela llega en curso (`confirm = "0"`): su cierre todavía
-        # cambia. Colarla como cerrada fija un cierre parcial y, como la vela
-        # definitiva trae el mismo `t`, el motor ya no la procesa.
+        # The last candle arrives in progress (`confirm = "0"`): its close still
+        # changes. Casting it as closed sets a partial closure and, like the candle
+        # definitively brings the same `t`, the motor no longer processes it.
         if len(row) > 8 and str(row[8]) == "0":
             continue
         try:
@@ -74,22 +74,21 @@ def parse_candles(payload: dict[str, Any]) -> list[Bar]:
                 )
             )
         except (TypeError, ValueError) as error:
-            raise FeedError(f"vela inválida de OKX: {row!r}") from error
+            raise FeedError(f"OKX invalid candle:{row!r}") from error
     bars.sort(key=lambda bar: bar.t)
     return bars
 
 
 def parse_ticker(payload: dict[str, Any]) -> Quote:
-    """Bid/ask reales del ticker de OKX, con su timestamp.
+    """OKX ticker real bid/ask, with its timestamp.
 
-    El endpoint devuelve ``bidPx``/``askPx`` como strings; un instrumento sin
-    libro puede traerlos vacíos o en cero y no sirve para medir el coste.
-    """
+    The endpoint returns ``bidPx``/``askPx`` as strings; an instrument without
+    book can bring them empty or at zero and it is not useful to measure the cost."""
     if payload.get("code") not in (None, "0"):
-        raise FeedError(f"OKX error {payload.get('code')}: {payload.get('msg')}")
+        raise FeedError(f"OKX error{payload.get('code')}: {payload.get('msg')}")
     rows = payload.get("data") or []
     if not rows:
-        raise FeedError("OKX no devolvió ticker")
+        raise FeedError("OKX did not return ticker")
     row = rows[0]
     try:
         stamp_raw = row.get("ts")
@@ -101,7 +100,7 @@ def parse_ticker(payload: dict[str, Any]) -> Quote:
         last = float(row["last"]) if row.get("last") not in (None, "") else None
         return Quote(bid=float(row["bidPx"]), ask=float(row["askPx"]), last=last, ts=stamp)
     except (KeyError, TypeError, ValueError) as error:
-        raise FeedError(f"ticker inválido de OKX: {row!r}") from error
+        raise FeedError(f"invalid OKX ticker:{row!r}") from error
 
 
 def aligned_ticks(
@@ -111,7 +110,7 @@ def aligned_ticks(
 
     A context symbol with holes would otherwise produce a tick with a missing
     bar and silently drop the primary's candle. ``live=False`` marks the
-    startup history so readiness does not mistake it for the first live bar.
+    startup history so readiness does not error it for the first live bar.
     """
     if not series:
         return
@@ -139,7 +138,7 @@ class OKXFeed(MarketFeed):
         base_url: str = BASE_URL,
     ) -> None:
         if not symbol_map:
-            raise ValueError("symbol_map no puede estar vacío")
+            raise ValueError("symbol_map cannot be empty")
         self.symbol_map = dict(symbol_map)
         self.bars = max(2, min(int(bars), MAX_BACKFILL))
         self.poll_interval_s = max(0.0, poll_interval_s)
@@ -179,14 +178,13 @@ class OKXFeed(MarketFeed):
         return result
 
     def fetch_deep(self, limit: int) -> dict[str, list[Bar]]:
-        """Backfill de varias páginas cuando el calentamiento no cabe en una.
+        """Backfill of multiple pages when the warm-up does not fit on one.
 
-        El endpoint devuelve como mucho ``MAX_LIMIT`` velas por petición. Una
-        estrategia de 15m con 23 velas de calentamiento necesita 345 minutos;
-        con una sola página el motor arrancaba en ``warmup`` y no evaluaba
-        señales hasta que el reloj completaba el histórico. Si el límite cabe
-        en una página se mantiene el camino de siempre, una sola petición.
-        """
+        The endpoint returns at most ``MAX_LIMIT`` candles per request. one
+        15m strategy with 23 warm-up candles needs 345 minutes;
+        with a single page the engine started in ``warmup`` and did not evaluate
+        signals until the clock completed the history. If the limit fits
+        On one page the usual path is maintained, a single request."""
         if limit <= MAX_LIMIT:
             return self.fetch(limit)
         result: dict[str, list[Bar]] = {}
@@ -202,9 +200,9 @@ class OKXFeed(MarketFeed):
                 if not page:
                     break
                 collected = page + collected
-                # OKX pagina hacia atrás: `after` pide velas anteriores a ese
-                # timestamp. Se retrocede un milisegundo para no repetir la
-                # más vieja de la página anterior.
+                # OKX page back: `after` asks for candles before that
+                # timestamp. Go back one millisecond to avoid repeating the
+                # oldest from the previous page.
                 next_cursor = str(int(page[0].t.timestamp() * 1000) - 1)
                 if next_cursor == cursor:
                     break
@@ -214,14 +212,14 @@ class OKXFeed(MarketFeed):
         return result
 
     def fetch_quotes(self) -> dict[str, Quote]:
-        """Una quote por instrumento; es una petición extra por sondeo."""
+        """One quote per instrument; It is an extra request for polling."""
         return {
             internal: parse_ticker(self._ticker_request(inst_id))
             for internal, inst_id in self.symbol_map.items()
         }
 
     def _safe_quotes(self) -> dict[str, Quote]:
-        """Un ticker caído no puede tumbar las velas: se cae al spread fijo."""
+        """A fallen ticker cannot knock down the candles: it falls to the fixed spread."""
         try:
             quotes = self.fetch_quotes()
         except Exception as error:  # noqa: BLE001 - degradar es el contrato del feed
@@ -243,11 +241,11 @@ class OKXFeed(MarketFeed):
         except Exception as error:  # noqa: BLE001 - surfacing it as a stale feed is the point
             self.failures += 1
             self.last_error = str(error)
-            raise FeedError(f"backfill de OKX falló: {error}") from error
+            raise FeedError(f"OKX backfill failed:{error}") from error
 
-        # La quote es actual, no histórica: solo acompaña a la última vela del
-        # backfill, que es la más reciente. Las anteriores se reproducen sin
-        # quote y el motor cobra el spread configurado.
+        # The quote is current, not historical: it only accompanies the last candle of the
+        # backfill, which is the most recent. The previous ones are reproduced without
+        # quote and the engine charges the configured spread.
         backfill_ticks = list(aligned_ticks(backfill, live=False))
         quotes = await asyncio.to_thread(self._safe_quotes)
         if backfill_ticks and quotes:
@@ -262,8 +260,8 @@ class OKXFeed(MarketFeed):
 
         while True:
             await asyncio.sleep(self.poll_interval_s)
-            # Tras un fallo puede haber un hueco mayor que la ventana de 5
-            # velas: se pide el backfill entero para no perder minutos.
+            # After a failure there may be a gap larger than the 5-inch window.
+            # candles: the entire backfill is requested so as not to waste minutes.
             recovering = self.last_error is not None
             try:
                 batch = await asyncio.to_thread(
@@ -281,9 +279,9 @@ class OKXFeed(MarketFeed):
                 symbol: [bar for bar in bars if self._last_ts is None or bar.t > self._last_ts]
                 for symbol, bars in batch.items()
             }
-            # Un parón del proceso (no del HTTP) también deja huecos: si la
-            # ventana nueva empieza más de dos velas después de la última
-            # emitida, se pide el backfill para rellenarlos.
+            # A stoppage of the process (not the HTTP) also leaves gaps: if the
+            # new window starts more than two candles after the last one
+            # issued, the backfill is requested to fill them.
             if not recovering and self._last_ts is not None:
                 oldest = min((bars[0].t for bars in batch.values() if bars), default=None)
                 if oldest is not None and (oldest - self._last_ts).total_seconds() > 120:
@@ -299,8 +297,8 @@ class OKXFeed(MarketFeed):
             fresh_ticks = list(aligned_ticks(fresh))
             quotes = await asyncio.to_thread(self._safe_quotes)
             if fresh_ticks and quotes:
-                # Solo la última vela del lote es la actual; las anteriores son
-                # recuperación histórica y no deben heredar el spread de ahora.
+                # Only the last candle in the lot is the current one; the previous ones are
+                # historical recovery and should not inherit the current spread.
                 fresh_ticks[-1] = fresh_ticks[-1].model_copy(update={"quotes": quotes})
             for tick in fresh_ticks:
                 self._last_ts = tick.ts

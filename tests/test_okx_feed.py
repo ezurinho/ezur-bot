@@ -1,4 +1,4 @@
-"""Feed de OKX: parseo, alineado y stream asíncrono sin tocar la red."""
+"""OKX feed: parse, align and stream asynchronously without touching the network."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ def bar_row(ts_ms: str, close: float) -> list[str]:
 
 @pytest.fixture(autouse=True)
 def _quotes_sin_red(monkeypatch):
-    """Los tests del stream no pueden depender del ticker real de OKX."""
+    """Stream tests cannot depend on the actual OKX ticker."""
     monkeypatch.setattr(OKXFeed, "_safe_quotes", lambda self: {})
 
 
@@ -200,7 +200,7 @@ def test_a_failed_poll_is_counted_and_recovered(monkeypatch):
         if state["n"] == 1:
             return {"BTC": parse_candles(_payload(t1))}
         if state["n"] == 2:
-            raise OSError("venue caída")
+            raise OSError("venue fall")
         return {"BTC": parse_candles(_payload(t1, t2))}
 
     monkeypatch.setattr(OKXFeed, "fetch", fake_fetch)
@@ -212,12 +212,12 @@ def test_a_failed_poll_is_counted_and_recovered(monkeypatch):
     ticks = asyncio.run(collect())
     assert len(ticks) == 2
     assert feed.failures == 1
-    assert feed.last_error is None  # el último poll bueno limpia el error
+    assert feed.last_error is None  # the last good poll clears the error
 
 
 def test_backfill_failure_raises_feed_error(monkeypatch):
     def boom(self, limit, after=None):
-        raise OSError("sin red")
+        raise OSError("no network")
 
     monkeypatch.setattr(OKXFeed, "fetch", boom)
     feed = OKXFeed({"BTC": "BTC-USDT"})
@@ -301,7 +301,7 @@ def test_build_feed_pide_historico_para_el_calentamiento():
     feed = build_feed(settings)
 
     assert isinstance(feed, OKXFeed)
-    # 21 + 2 velas de 15m = 345 minutos de 1m; el backfill tiene que cubrirlos.
+    # 21 + 2 15m candles = 345 minutes of 1m; the backfill has to cover them.
     assert feed.bars >= 23 * 15
 
 
@@ -363,7 +363,7 @@ def test_tras_un_fallo_recupera_la_ventana_completa(monkeypatch):
         if len(limits) == 1:
             return {"BTC": parse_candles(_payload(t1))}
         if len(limits) == 2:
-            raise OSError("venue caída")
+            raise OSError("venue fall")
         return {"BTC": parse_candles(_payload(t1, t2))}
 
     monkeypatch.setattr(OKXFeed, "fetch", fake_fetch)
@@ -375,7 +375,7 @@ def test_tras_un_fallo_recupera_la_ventana_completa(monkeypatch):
     ticks = asyncio.run(collect())
 
     assert len(ticks) == 2
-    # backfill 3, primer poll 5, y tras el fallo la ventana entera otra vez.
+    # backfill 3, first poll 5, and after failure the entire window again.
     assert limits == [3, 5, 3]
 
 def test_un_hueco_sin_fallo_tambien_se_recupera(monkeypatch):
@@ -388,7 +388,7 @@ def test_un_hueco_sin_fallo_tambien_se_recupera(monkeypatch):
         if len(limits) == 1:
             return {"BTC": parse_candles(_payload(rows[0]))}
         if len(limits) == 2:
-            # La ventana normal empieza en el minuto 4: faltan 1, 2 y 3.
+            # The normal window starts at minute 4: 1, 2 and 3 are missing.
             return {"BTC": parse_candles(_payload(*rows[4:]))}
         return {"BTC": parse_candles(_payload(*rows))}
 
@@ -401,5 +401,5 @@ def test_un_hueco_sin_fallo_tambien_se_recupera(monkeypatch):
     ticks = asyncio.run(collect())
 
     assert [tick.bars["BTC"].c for tick in ticks] == [100.0, 101.0, 102.0]
-    # backfill 9, poll normal 5, y al ver el hueco el backfill otra vez.
+    # backfill 9, normal poll 5, and when you see the gap the backfill again.
     assert limits == [9, 5, 9]

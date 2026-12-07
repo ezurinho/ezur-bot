@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
-"""H12 paso 1: estudio tamaño-vs-reversión con datos gratuitos.
+"""H12 step 1: size-vs-reversal study with free data.
 
-Entrada: CSV de liquidaciones (Binance BTC/ETH) y klines 1m de Binance
-USDⓈ-M descargados de data.binance.vision.
+Input: Settlement CSV (Binance BTC/ETH) and Binance 1m klines
+USDⓈ-M downloaded from data.binance.vision.
 
-No es un backtest: no modela fills, no calcula P&L, no usa L2.
-Mide, para cada cascada, la excursión adversa y la reversión posterior
-desde el extremo. La reversión desde el extremo es una **cota superior**
-del edge pasivo: asume fill perfecto en el peor precio de la cascada.
+It is not a backtest: it does not model fills, it does not calculate P&L, it does not use L2.
+Measures, for each waterfall, the adverse excursion and subsequent reversal
+from the end. The reversal from the extreme is an **upper bound**
+of the passive edge: assumes perfect fill at the worst price of the cascade.
 
-Uso:
+Usage:
     python scripts/h12_size_reversion.py \
         --liquidations data/h12/audit/liquidations_full_20260807.csv \
-        --outdir data/h12/size_reversion
-"""
+        --outdir data/h12/size_reversion"""
 
 from __future__ import annotations
 
@@ -46,7 +45,7 @@ def utc(ms: int) -> str:
 
 
 def load_liquidations(path: Path) -> dict[str, dict[int, dict[str, float]]]:
-    """Minuto UTC -> agregados por símbolo (solo Binance BTC/ETH)."""
+    """UTC minute -> aggregated by symbol (Binance BTC/ETH only)."""
     per_symbol: dict[str, dict[int, dict[str, float]]] = {
         s: defaultdict(lambda: {"usd": 0.0, "n": 0, "long": 0.0, "short": 0.0})
         for s in SYMBOLS
@@ -100,9 +99,9 @@ def build_catalog(
                 }
             )
 
-    # Se conservan todos los minutos-disparo. El checkpoint provisional contaba
-    # 8; la separación de 30 min del charter los reduce a 5 clusters. Ocultar
-    # los anidados haría irreconciliable el conteo con el checkpoint.
+    # All shot-minutes are preserved. The provisional checkpoint had
+    # 8; The 30-minute separation of the charter reduces them to 5 clusters. Disguise
+    # nested ones would make the count irreconcilable with the checkpoint.
     events: list[dict] = []
     for minute in sorted(candidates):
         t0_ms = minute * 60_000
@@ -122,8 +121,8 @@ def build_catalog(
             chosen["utc"] = utc(t0_ms)
             events.append(chosen)
 
-    # Cluster temporal: eventos de cualquier símbolo a <=30 min. El primero
-    # del cluster es el primario; los siguientes son segundas oleadas.
+    # Temporal cluster: events of any symbol at <=30 min. The first
+    # of the cluster is the primary one; the following are second waves.
     events.sort(key=lambda e: (e["t0_ms"], -e["usd_5m"]))
     cluster_id = None
     cluster_last = None
@@ -200,9 +199,9 @@ def measure(
     metrics: dict[str, float] = {}
     extremes: dict[int, float] = {}
 
-    # Cota superior autoconsistente: peor precio de las barras [t0, t0+h) y
-    # salida al cierre de t0+h. Asume fill perfecto en el extremo; no hay
-    # look-ahead más allá del propio horizonte.
+    # Self-consistent upper bound: worst price of bars [t0, t0+h) and
+    # output at the close of t0+h. Assumes perfect fill at the end; there is no
+    # look-ahead beyond one's own horizon.
     for h in HORIZONS_MIN:
         window = [bars[minute + k] for k in range(h)]
         extreme_h = (
@@ -239,7 +238,7 @@ def measure(
         if is_buy
         else (extreme - ref_open) / ref_open * 10_000
     )
-    # Diagnóstico: última impresión >= 1 M dentro de los 60 min posteriores.
+    # Diagnosis: last impression >= 1 M within 60 min.
     last_ge_1m = 0
     for k in range(0, 61):
         agg = minutes.get(minute + k)

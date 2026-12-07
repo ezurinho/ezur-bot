@@ -1,19 +1,18 @@
-"""¿Cuántos nombres capturan el carry y cuánto capital absorbe?
+"""How many names capture the carry and how much capital does it absorb?
 
-El top-5 es lo que tumbó a H5 raw y a H10 con k = 4: el resultado depende de
-cuatro operaciones. Este script mide si esa concentración es estructural o
-episódica, y añade la capacidad —el nocional que cabe sin mover el libro— porque
-un edge que no escala tampoco es desplegable.
+The top-5 is what knocked down H5 raw and H10 with k = 4: the result depends on
+four operations. This script measures whether that concentration is structural or
+episodic, and adds the capacity—the notional that fits without moving the book—because
+an edge that does not scale is also not deployable.
 
-Para cada ventana de 7 días replica la cartera del cribado y reparte el
-diferencial capturado entre sus miembros: contribución de un corto = su funding
-menos la media de los largos; de un largo, la media de los cortos menos el suyo.
-La suma de las contribuciones dividida por k es el `captured_bp` del cribado.
+For each 7-day window it replicates the screening portfolio and distributes the
+differential captured between its members: contribution of a short = its funding
+minus the average of the lengths; of a length, the average of the short ones minus yours.
+The sum of the contributions divided by k is the `captured_bp` of the screening.
 
-Uso:
+Usage:
     python scripts/carry_concentration.py --start 2025-01-01
-    python scripts/carry_concentration.py --panel-dir data/h10
-"""
+    python scripts/carry_concentration.py --panel-dir data/h10"""
 
 from __future__ import annotations
 
@@ -30,13 +29,13 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import screen_h10_dispersion as screen_mod  # noqa: E402
 
-PARTICIPATION = 0.01  # 1 % del volumen mediano diario por posición
+PARTICIPATION = 0.01  # 1% of median daily volume per position
 
 
 def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    parser = argparse.ArgumentParser(description="Concentración y capacidad del carry")
+    parser = argparse.ArgumentParser(description="Concentration and carry capacity")
     parser.add_argument("--panel-dir", default=str(ROOT / "data" / "h10ext"))
     parser.add_argument("--start", default="2025-01-01")
     parser.add_argument("--end", default="2026-11-01")
@@ -116,7 +115,7 @@ def main() -> int:
         })
 
     if not rows:
-        raise SystemExit("sin ventanas: revisa la ventana o el panel")
+        raise SystemExit("no windows: check the window or panel")
 
     frame = pd.DataFrame(rows)
     summary = {

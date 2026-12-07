@@ -1,8 +1,7 @@
-"""Binance Vision y el resample: formato, unidades de tiempo y agregación.
+"""Binance Vision and the resample: format, time units and aggregation.
 
-Sin red: los ZIP se fabrican en memoria y el CSV de entrada es de tres líneas.
-Lo que se prueba es la conversión, que es donde se rompió la primera vez.
-"""
+No network: ZIPs are made in memory and the input CSV is three lines.
+What is tested is the conversion, which is where it broke the first time."""
 
 from __future__ import annotations
 
@@ -62,7 +61,7 @@ def test_rows_acepta_milisegundos_de_2020():
 
 
 def test_rows_acepta_microsegundos_de_2025():
-    # Binance cambió la unidad en 2025: 1,735,689,600,000,000 µs = 2025-01-01.
+    # Binance changed unit in 2025: 1,735,689,600,000,000 µs = 2025-01-01.
     path = _zip_with(
         [
             "1735689600000000,94000.00,94100.00,93900.00,94050.00,12.5,1735689659999999,0,0,0,0,0"
@@ -144,7 +143,7 @@ def test_resample_rechaza_una_regla_que_no_existe(tmp_path):
         datasets.resample(source, tmp_path / "x.csv", "7D")
 
 
-# --- descarga y verificación ------------------------------------------------
+# --- download and verification ------------------------------------------------
 
 
 class _Response:
@@ -166,7 +165,7 @@ def test_download_reutiliza_el_zip_cacheado(tmp_path, monkeypatch):
     cached.write_bytes(b"zip")
 
     def explode(*args, **kwargs):
-        raise AssertionError("no debe tocar la red si el fichero ya está")
+        raise AssertionError("It should not touch the network if the file is already")
 
     monkeypatch.setattr(bv.urllib.request, "urlopen", explode)
 
@@ -188,7 +187,7 @@ def test_download_guarda_el_zip_sin_verificar(tmp_path, monkeypatch):
 def test_download_rechaza_un_fichero_vacio(tmp_path, monkeypatch):
     monkeypatch.setattr(bv.urllib.request, "urlopen", lambda *a, **k: _Response(b""))
 
-    with pytest.raises(ValueError, match="vacío"):
+    with pytest.raises(ValueError, match="empty"):
         bv.download("2020-01", tmp_path, verify=False)
 
 
@@ -225,7 +224,7 @@ def test_verify_checksum_no_acusa_sin_fichero_de_control(tmp_path, monkeypatch):
     target.write_bytes(b"contenido")
 
     def offline(*args, **kwargs):
-        raise bv.urllib.error.URLError("sin red")
+        raise bv.urllib.error.URLError("no network")
 
     monkeypatch.setattr(bv.urllib.request, "urlopen", offline)
     assert bv.verify_checksum(target, "2020-01") is True
@@ -274,11 +273,11 @@ def test_build_convierte_los_zip_en_un_csv_del_bot(tmp_path, monkeypatch):
 
 def test_build_explica_que_mes_fallo(tmp_path, monkeypatch):
     def broken(*args, **kwargs):
-        raise OSError("sin red")
+        raise OSError("no network")
 
     monkeypatch.setattr(bv, "download", broken)
 
-    with pytest.raises(ValueError, match="2020-01: no se pudo preparar el mes"):
+    with pytest.raises(ValueError, match="2020-01: could not prepare the month"):
         bv.build(tmp_path / "out.csv", tmp_path / "cache", ["2020-01"])
 
 
@@ -287,5 +286,5 @@ def test_un_zip_sin_csv_lo_dice(tmp_path):
     with zipfile.ZipFile(path, "w") as archive:
         archive.writestr("LEEME.txt", "nada")
 
-    with pytest.raises(ValueError, match="no trae CSV"):
+    with pytest.raises(ValueError, match="does not include CSV"):
         list(bv.rows(path))

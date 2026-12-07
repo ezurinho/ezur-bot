@@ -55,7 +55,7 @@ def test_walk_forward_reports_every_window_and_combination(settings):
     assert report["windows"][0]["days"] == 2
     assert report["combinations"][0]["windows"] == 2
     assert report["combinations"][0]["trades"] == 0
-    assert "no elige ganador" in report["note"]
+    assert "does not choose a winner" in report["note"]
 
 
 def test_walk_forward_is_deterministic(settings):

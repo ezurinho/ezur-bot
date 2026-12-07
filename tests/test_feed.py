@@ -259,5 +259,5 @@ def test_csv_feed_rejects_an_unsorted_dataset(tmp_path):
         ],
     )
 
-    with pytest.raises(ValueError, match="no ordenado"):
+    with pytest.raises(ValueError, match="not sorted"):
         list(CSVFeed(path, ["AAA"]).iter_ticks())

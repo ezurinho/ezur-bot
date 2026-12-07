@@ -1,4 +1,4 @@
-"""La ventana de sesión, también cuando cruza la medianoche."""
+"""The session window, also when it crosses midnight."""
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -44,7 +44,7 @@ def test_la_sesion_del_viernes_sigue_viva_el_sabado():
 
     saturday = session_for(_at("2026-11-28T02:00"), template)
 
-    # 2026-11-27 es viernes: la sesión abrió el viernes y cierra el sábado.
+    # 2026-11-27 is Friday: the session opened on Friday and closes on Saturday.
     assert saturday.id == "2026-11-27:noc"
     assert saturday.is_open is True
 
@@ -78,5 +78,5 @@ def test_la_fase_de_cierre_existe_aunque_el_cierre_caiga_a_las_23():
     assert closing.is_open is False
     assert closing.phase == "close"
     assert last_minute.phase == "close"
-    # Pasada la medianoche manda la sesión del día nuevo, todavía en "pre".
+    # After midnight the session of the new day begins, still in "pre".
     assert next_day.phase == "pre"

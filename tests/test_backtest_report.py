@@ -50,7 +50,7 @@ def test_el_cli_puede_apagar_el_tope_diario(settings):
     )
     assert settings.risk.max_trades_per_day == 0
 
-    # Sin el flag, el perfil se queda como esta: no se resetea solo.
+    # Without the flag, the profile remains as is: it does not reset itself.
     apply_cli_overrides(settings, parser.parse_args(["--dataset", "x.csv"]))
     assert settings.risk.max_trades_per_day == 0
 
@@ -61,15 +61,15 @@ def test_el_backtest_expone_los_rechazos(settings, dataset_path):
 
 
 def test_los_rechazos_se_acumulan_entre_sesiones(engine, settings):
-    """`_rejections` se vacía cada sesión; el total de la corrida no."""
+    """`_rejections` is flushed every session; the total of the run no."""
     from server.timeutil import now_utc, session_for
 
     when = now_utc()
-    engine._note_rejection("stop_too_wide", "stop fuera de límite", when)
-    engine._note_rejection("stop_too_wide", "stop fuera de límite", when)
+    engine._note_rejection("stop_too_wide", "stop out of limit", when)
+    engine._note_rejection("stop_too_wide", "stop out of limit", when)
     template = settings.instruments.template_for(settings.instruments.primary)
     engine._on_new_session(session_for(when, template))
-    engine._note_rejection("stop_too_wide", "stop fuera de límite", when)
+    engine._note_rejection("stop_too_wide", "stop out of limit", when)
     engine._note_rejection("max_drawdown_reached", "drawdown", when)
 
     assert engine.rejection_totals() == {
@@ -139,7 +139,7 @@ def test_el_coste_del_json_se_mide_en_el_fuera_de_muestra(
 def test_el_cli_mide_g8_y_g2_igual_que_la_api(
     settings, tmp_path, synthetic_csv, monkeypatch
 ):
-    """El CLI no puede declarar INCONCLUSO por puertas que la API sí mide."""
+    """The CLI cannot declare UNFINISHED for doors that the API does measure."""
     target = tmp_path / "gates.json"
     path = synthetic_csv(tmp_path / "gates.csv", bars=120)
     monkeypatch.setattr(
@@ -167,8 +167,8 @@ def test_el_cli_mide_g8_y_g2_igual_que_la_api(
 
 
 def test_el_informe_declara_la_curva_marcada_a_mercado(settings, dataset_path):
-    # El motor anota equity + P&L no realizado en cada vela con posicion. Si el
-    # informe dijera lo contrario, el drawdown de una posicion abierta se leeria
-    # como si la cuenta solo existiera en los cierres.
+    # The engine scores equity + unrealized P&L on each candle with position. If he
+    # report said otherwise, the drawdown of an open position would be read
+    # as if the account only existed in the closures.
     result = run_backtest(settings, dataset_path, NullStrategy())
     assert result.diagnostics["marked_to_market"] is True

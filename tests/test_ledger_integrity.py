@@ -1,4 +1,4 @@
-"""El libro no puede contener operaciones imposibles ni contar una dos veces."""
+"""The book cannot contain impossible operations or count once twice."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def _engine(store: Store, settings) -> TradingEngine:
 
 
 def test_an_out_of_order_tick_cannot_close_a_live_position(store, settings):
-    """Un backfill que repite una vela vieja no puede tocar una posición viva."""
+    """A backfill that repeats an old candle cannot touch a live position."""
     engine = _engine(store, settings)
     primary = settings.instruments.primary
     engine.execution.restore(
@@ -97,14 +97,14 @@ def test_close_persists_the_signal_key(store, settings):
 def test_insert_rejects_a_close_before_the_open(store):
     impossible = _trade(closed=STAMP - timedelta(minutes=57), exit_price=99.0)
 
-    with pytest.raises(ValueError, match="antes de abrir"):
+    with pytest.raises(ValueError, match="before opening"):
         store.insert_trade_once(impossible)
 
     assert store.count_trades() == 0
 
 
 def test_the_second_close_of_the_same_signal_is_dropped(store):
-    """Misma señal, dos cierres distintos: el segundo no entra ni se suma."""
+    """Same signal, two different closures: the second does not enter or add."""
     first = _trade(closed=STAMP + timedelta(minutes=3), exit_price=99.0, signal_key="sig-1")
     second = _trade(closed=STAMP + timedelta(minutes=45), exit_price=98.0, signal_key="sig-1")
 

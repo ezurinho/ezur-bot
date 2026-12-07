@@ -1,4 +1,4 @@
-"""Un cierre repetido no puede contarse dos veces, ni en la fila ni en la cuenta."""
+"""A repeated close cannot be counted twice, neither in the row nor in the count."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ def test_insert_trade_once_says_whether_the_row_was_new(tmp_path):
 
 
 def test_a_repeated_close_is_not_counted_twice_in_memory(engine):
-    """La fila era única desde el índice; la equity no lo era."""
+    """The row was unique from the index; equity was not."""
     trade = _trade()
 
     equity_before = engine.state.equity

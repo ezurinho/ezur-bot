@@ -1,4 +1,4 @@
-"""El TSMOM long-only entra en tendencia positiva y se queda fuera en negativa."""
+"""El TSMOM long-only entra en tendencia positive y se queda fuera en negativa."""
 
 import numpy as np
 import pandas as pd
@@ -18,7 +18,7 @@ def _prices(up: bool = True, days: int = 160) -> pd.DataFrame:
     return pd.DataFrame({"UP": falling, "DOWN": falling * 0.9}, index=dates)
 
 
-def test_entra_en_tendencia_positiva():
+def test_entra_en_tendencia_positive():
     result = run_tsmom(_prices(up=True), lookback=28)
     assert result.episodes
     assert result.summary()["net_usd"] > 0

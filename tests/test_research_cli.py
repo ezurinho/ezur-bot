@@ -1,4 +1,4 @@
-"""El patrón de la CLI del motor: plantilla, ledger, veredictos y subcomandos."""
+"""The engine CLI pattern: template, ledger, verdicts and subcommands."""
 from __future__ import annotations
 
 import hashlib
@@ -40,7 +40,7 @@ def _template(tmp_path: Path) -> dict:
     }
 
 
-# --- intérprete -------------------------------------------------------------
+# --- interpreter -------------------------------------------------------------
 
 
 def test_el_interprete_respeta_la_variable_de_entorno(tmp_path, monkeypatch):
@@ -83,7 +83,7 @@ def test_un_motor_sin_specs_lo_dice(tmp_path):
     home = tmp_path / "vacio"
     (home / "runner" / "specs").mkdir(parents=True)
 
-    with pytest.raises(research.ResearchUnavailable, match="no hay specs"):
+    with pytest.raises(research.ResearchUnavailable, match="there are no specs"):
         research._base_template(home)
 
 
@@ -190,7 +190,7 @@ def test_el_artefacto_valido_entrega_las_huellas_del_ledger(tmp_path):
                 "verdict": "APPROVED",
                 "artifacts": {
                     "spec_hash": f"sha256:{digest}",
-                    "data_hash": "sha256:datos",
+                    "data_hash": "sha256:data",
                     "code_sha": "sha256:codigo",
                 },
             }
@@ -201,7 +201,7 @@ def test_el_artefacto_valido_entrega_las_huellas_del_ledger(tmp_path):
     evidence = research._artifact_evidence(tmp_path, spec, 0.0)
 
     assert evidence["verdict"] == "APPROVED"
-    assert evidence["data_hash"] == "sha256:datos"
+    assert evidence["data_hash"] == "sha256:data"
     assert evidence["code_sha"] == "sha256:codigo"
 
 
@@ -275,7 +275,7 @@ def test_run_spec_copia_las_huellas_del_artefacto_al_ledger(tmp_path, monkeypatc
                 "verdict": "APPROVED",
                 "artifacts": {
                     "spec_hash": f"sha256:{digest}",
-                    "data_hash": "sha256:datos",
+                    "data_hash": "sha256:data",
                     "code_sha": "sha256:codigo",
                 },
             }
@@ -290,7 +290,7 @@ def test_run_spec_copia_las_huellas_del_artefacto_al_ledger(tmp_path, monkeypatc
 
     record = research.run_spec(home, "python", spec, out_dir=out, timeout=5)
 
-    assert record["data_hash"] == "sha256:datos"
+    assert record["data_hash"] == "sha256:data"
     assert record["code_sha"] == "sha256:codigo"
     assert record["datasets"] == ["klines_1d"]
 
@@ -320,7 +320,7 @@ def test_run_cycle_registra_el_timeout_y_un_artefacto_ilegible(tmp_path, monkeyp
 
 
 def test_sin_motor_el_cli_sale_con_2(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(research, "DEFAULT_HOME", tmp_path / "no-hay")
+    monkeypatch.setattr(research, "DEFAULT_HOME", tmp_path / "there is no")
     monkeypatch.delenv("EZUR_RESEARCH_HOME", raising=False)
 
     code = research.main(["--home", str(tmp_path / "tampoco"), "--list"])
@@ -335,7 +335,7 @@ def test_el_cli_sin_accion_imprime_la_ayuda(tmp_path, capsys):
     code = research.main(["--home", str(home)])
 
     assert code == 0
-    assert "Puente único" in capsys.readouterr().out
+    assert "Single bridge" in capsys.readouterr().out
 
 
 def test_el_cli_siembra_en_el_motor(tmp_path, capsys):
@@ -350,7 +350,7 @@ def test_el_cli_siembra_en_el_motor(tmp_path, capsys):
 
 def test_el_cli_genera_variantes(tmp_path, capsys, monkeypatch):
     home = _home(tmp_path, {"a": {"id": "A", "label": "a", "version": "1.0.0", "params": {"N": 40}}})
-    # La carpeta por defecto se fija al importar el módulo: se cambia el cwd.
+    # The default folder is set when importing the module: the cwd is changed.
     monkeypatch.chdir(tmp_path)
 
     code = research.main(["--home", str(home), "--generate"])
@@ -382,7 +382,7 @@ def test_el_cli_cycle_sin_spec_base_devuelve_1(tmp_path, capsys, monkeypatch):
     code = research.main(["--home", str(home), "--cycle"])
 
     assert code == 1
-    assert "no encuentro la spec base" in capsys.readouterr().out
+    assert "I can't find the base spec" in capsys.readouterr().out
 
 
 def test_el_cli_cycle_resume_lo_medido(tmp_path, capsys, monkeypatch):
@@ -434,7 +434,7 @@ def test_el_cli_cycle_fallido_devuelve_1(tmp_path, capsys, monkeypatch):
     code = research.main(["--home", str(home), "--cycle", "--cycle-spec", "A"])
 
     assert code == 1
-    assert "el ciclo falló" in capsys.readouterr().out
+    assert "cycle failed" in capsys.readouterr().out
 
 
 def test_el_cli_rank_sin_artefactos(tmp_path, capsys, monkeypatch):
@@ -451,12 +451,12 @@ def test_el_cli_rank_sin_artefactos(tmp_path, capsys, monkeypatch):
 
 def test_el_cli_vault_lint_informa(tmp_path, capsys, monkeypatch):
     home = _home(tmp_path)
-    monkeypatch.setattr(research, "lint_vault", lambda path: ["nota huérfana"])
+    monkeypatch.setattr(research, "lint_vault", lambda path: ["orphan note"])
 
     code = research.main(["--home", str(home), "--vault-lint", "--vault-dir", str(tmp_path)])
 
     assert code == 1
-    assert "nota huérfana" in capsys.readouterr().out
+    assert "orphan note" in capsys.readouterr().out
 
 
 def test_el_cli_vault_escribe_la_memoria(tmp_path, capsys, monkeypatch):

@@ -30,7 +30,7 @@ GATES_ENV = "EZUR_GATES_FILE"
 
 
 def _default_path() -> Path:
-    """Empaquetado: el contrato viaja junto al .exe; en fuentes, en la raíz."""
+    """Packaging: the contract travels together with the .exe; in sources, in the root."""
     return app_dir() / "config" / "gates.json"
 
 
@@ -68,7 +68,7 @@ def load_document(path: Path | str | None = None) -> dict[str, Any]:
     with target.open(encoding="utf-8") as handle:
         document = json.load(handle)
     if not isinstance(document, dict):
-        raise ValueError(f"{target}: el contrato de puertas debe ser un objeto JSON")
+        raise ValueError(f"{target}: The doors contract must be a JSON object")
     return document
 
 
@@ -77,7 +77,7 @@ def load_thresholds(path: Path | str | None = None) -> GateThresholds:
     document = load_document(path)
     section = document.get("bot")
     if not isinstance(section, dict):
-        raise ValueError(f"{gates_path()}: falta la sección 'bot'")
+        raise ValueError(f"{gates_path()}: 'bot' section missing")
     return GateThresholds.model_validate({**section, "version": str(document.get("version", ""))})
 
 
@@ -85,7 +85,7 @@ def research_thresholds(path: Path | str | None = None) -> dict[str, float]:
     """The research section, for whoever wants to show both contracts together."""
     section = load_document(path).get("research")
     if not isinstance(section, dict):
-        raise ValueError(f"{gates_path()}: falta la sección 'research'")
+        raise ValueError(f"{gates_path()}: 'research' section is missing")
     return section
 
 
@@ -133,11 +133,11 @@ def _gate_sample(ctx: _Context) -> GateOutcome:
     )
     return GateOutcome(
         id="G4",
-        description="Muestra mínima y por dirección",
+        description="Minimum sample and per address",
         status="pass" if ok else "fail",
         measured=float(trades),
-        threshold=f">= {ctx.thresholds.min_trades} ops, >= {ctx.thresholds.min_trades_per_side} por dirección",
-        detail=f"{trades} ops, mínimo por dirección {smallest}",
+        threshold=f">= {ctx.thresholds.min_trades} ops, >= {ctx.thresholds.min_trades_per_side}by address",
+        detail=f"{trades}ops, minimum per direction{smallest}",
     )
 
 
@@ -177,7 +177,7 @@ def _gate_concentration(ctx: _Context) -> GateOutcome:
     ok = without_top5 > 0 and share <= ctx.thresholds.max_top5_share
     return GateOutcome(
         id="G9/G10",
-        description="Concentración del beneficio",
+        description="Profit concentration",
         status="pass" if ok else "fail",
         measured=round(share, 4),
         threshold=f"P&L sin top-5 > 0 y top-5 <= {ctx.thresholds.max_top5_share:.0%}",
@@ -193,7 +193,7 @@ def _gate_bootstrap(ctx: _Context) -> GateOutcome:
         description="Significancia (IC bootstrap 80 %)",
         status="pass" if ok else "fail",
         measured=round(low, 4),
-        threshold=f"límite inferior > {ctx.thresholds.min_bootstrap_low}",
+        threshold=f"lower limit >{ctx.thresholds.min_bootstrap_low}",
         detail=f"IC80 inferior {low:+.4f} R",
     )
 
@@ -218,7 +218,7 @@ def _gate_not_measured(gate_id: str, description: str, why: str) -> GateOutcome:
         id=gate_id,
         description=description,
         status="not_measured",
-        threshold="requiere datos reales",
+        threshold="requires real data",
         detail=why,
     )
 
@@ -236,23 +236,23 @@ GATE_BUILDERS = (
 OPTIONAL_GATES: tuple[tuple[str, str, str], ...] = (
     (
         "G1/G3/G14",
-        "Integridad del dataset y de los rolls",
+        "Dataset and roll integrity",
         "requiere dataset real validado y hash reproducible",
     ),
     (
         "G8",
-        "Costes duplicados",
-        "requiere re-ejecución con el doble de comisión y slippage",
+        "Doubled costs",
+        "requires re-execution with double commission and slippage",
     ),
     (
         "G2",
         "Determinismo",
-        "lo verifica el golden test del backtest, no las estadísticas",
+        "It is verified by the golden test of the backtest, not the statistics",
     ),
     (
         "H1-H5",
         "Holdout",
-        "sellado: solo se abre si todas las puertas de desarrollo pasan",
+        "sealed: only opens if all development gates pass",
     ),
 )
 

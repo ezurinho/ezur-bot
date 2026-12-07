@@ -1,4 +1,4 @@
-"""Spread real: quote de OKX en el coste de ejecución y en el snapshot."""
+"""Real spread: OKX quote in the execution cost and in the snapshot."""
 
 from __future__ import annotations
 
@@ -77,7 +77,7 @@ def test_el_cierre_conserva_el_coste_de_entrada_medido():
     position = engine.position
     assert position is not None
     entry_fees = position.entry_fees
-    # El spread se ensancha después de entrar: la entrada no se reescribe.
+    # The spread widens after entering: the entry is not rewritten.
     engine.set_quotes({SYMBOL: Quote(bid=99.0, ask=101.0)})
     trade = engine.close("manual", price=100.0, when=STAMP)
 

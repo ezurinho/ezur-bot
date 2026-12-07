@@ -1,27 +1,26 @@
-"""Canarios de look-ahead y baseline nulo del cribado.
+"""Canaries of look-ahead and null baseline screening.
 
-Tres pruebas que el archivo necesita para que «no hay look-ahead» sea una
-comprobación y no una frase:
+Three tests that the file needs for "no look-ahead" to be a
+verification and not a sentence:
 
-1. **Canario de señal**: se envenena la fila del día de evaluación (multiplicarla
-   por 100) y se recalcula la señal. Si la señal del propio día cambia, el
-   `shift(1)` no está haciendo su trabajo. Debe ser idéntica.
-2. **Canario de ruido**: con un pago simulado de ruido puro, la mediana capturada
-   debe quedar alrededor de cero. Si no, el motor tiene un sesgo estructural.
-3. **Baseline nulo**: se baraja el pago dentro de cada símbolo (se destruye el
-   emparejamiento señal-pago y se conserva la distribución marginal) y se mide la
-   distribución de la mediana capturada bajo esa nulidad. El percentil de la
-   cifra real es la respuesta a «¿es sorprendente 80,51 pb?».
+1. **Signal canary**: the evaluation day row is poisoned (multiply it
+   by 100) and the signal is recalculated. If the sign of the day itself changes, the
+   `shift(1)` is not doing its job. It must be identical.
+2. **Noise Canary**: With a simulated pure noise payoff, the captured median
+   It should be around zero. If not, the engine has a structural bias.
+3. **Baseline null**: the payment is shuffled within each symbol (the
+   signal-payment pairing and the marginal distribution is preserved) and the
+   distribution of the median captured under that null. The percentile of the
+   real figure is the answer to “is 80.51 bp surprising?”
 
-Se baraja el pago y **no** la serie de retornos de la estrategia: el Sharpe y la
-mediana son invariantes al orden de los retornos, así que ese null sería
-degenerado (Aronson, *Monte-Carlo Evaluation of Trading Systems*, 2006; §6 del
-informe de práctica estadística).
+The payment is shuffled and **not** the series of returns of the strategy: the Sharpe and the
+median are invariant to the order of the returns, so that null would be
+degenerate (Aronson, *Monte-Carlo Evaluation of Trading Systems*, 2006; §6 of the
+statistical practice report).
 
-Uso:
+Usage:
     python scripts/validation_suite.py --panel-dir data/h10 --permutations 50
-    python scripts/validation_suite.py --panel-dir data/h10ext --start 2020-04-01
-"""
+    python scripts/validation_suite.py --panel-dir data/h10ext --start 2020-04-01"""
 
 from __future__ import annotations
 
@@ -46,13 +45,12 @@ def load_panels(panel_dir: Path):
 
 
 def canary_signal(rate: pd.DataFrame, stride: int = 10) -> dict:
-    """La señal de t no puede depender de la fila de t.
+    """The signal of t cannot depend on the row of t.
 
-    Se envenena **una sola fila** por prueba y se compara la señal de ese mismo
-    día: debe ser idéntica. Como control de mutación se comprueba que la señal
-    del día siguiente sí cambia — si no cambiara, el veneno no estaría haciendo
-    nada y la prueba no valdría.
-    """
+    **A single row** is poisoned per test and the signal of that same row is compared.
+    day: must be identical. As a mutation control, it is verified that the signal
+    the next day does change — if it didn't change, the poison wouldn't be doing
+    nothing and the test would be worthless."""
     base = screen_mod.signal_frame(rate)
     mondays = [d for d in rate.index if d.weekday() == 0][::stride]
     same_day: list[float] = []
@@ -85,7 +83,7 @@ def _max_abs(left: pd.Series, right: pd.Series) -> float:
 
 
 def shuffled_payoff(rate: pd.DataFrame, rng: np.random.Generator) -> pd.DataFrame:
-    """Baraja cada columna en el tiempo: misma marginal, cero timing."""
+    """Shuffle each column in time: same marginal, zero timing."""
     arr = rate.to_numpy(dtype=float, copy=True)
     for column in range(arr.shape[1]):
         values = arr[:, column]
@@ -98,7 +96,7 @@ def shuffled_payoff(rate: pd.DataFrame, rng: np.random.Generator) -> pd.DataFram
 
 
 def noise_payoff(rate: pd.DataFrame, rng: np.random.Generator) -> pd.DataFrame:
-    """Ruido de 5 pb alrededor de cero, con la forma del panel."""
+    """5 pb noise around zero, with the shape of the panel."""
     shape = rate.shape
     return pd.DataFrame(rng.normal(0.0, 5e-4, size=shape),
                         index=rate.index, columns=rate.columns)
@@ -129,9 +127,9 @@ def main() -> int:
     print(f"observado: mediana {observed:.2f} pb")
 
     canary_a = canary_signal(rate)
-    print(f"canario de señal: {canary_a['dias_comprobados']} lunes, "
-          f"mismo día {canary_a['max_diferencia_mismo_dia']:.2e}, "
-          f"día siguiente {canary_a['max_diferencia_dia_siguiente']:.2e} → "
+    print(f"signal canary:{canary_a['dias_comprobados']} lunes, "
+          f"same day{canary_a['max_diferencia_mismo_dia']:.2e}, "
+          f"day after{canary_a['max_diferencia_dia_siguiente']:.2e} → "
           f"{'PASA' if canary_a['pasa'] else 'FALLA'}")
 
     noise = median_of(rate, close, quote, cap, args.start, args.end,
@@ -145,7 +143,7 @@ def main() -> int:
                           shuffled_payoff(rate, rng))
         nulls.append(value)
         if (index + 1) % 10 == 0:
-            print(f"  permutación {index + 1}/{args.permutations}", flush=True)
+            print(f"permutation{index + 1}/{args.permutations}", flush=True)
 
     null = np.array(nulls)
     p_value = (1 + int((null >= observed).sum())) / (len(null) + 1)
