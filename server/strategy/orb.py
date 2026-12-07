@@ -27,12 +27,12 @@ from .indicators import atr
 class ORBParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    range_bars: int = Field(default=12, ge=1, le=120, description="Barras del rango de apertura")
+    range_bars: int = Field(default=12, ge=1, le=120, description="Opening range bars")
     sessions: list[str] = Field(
         default_factory=lambda: ["13:30", "20:00"],
         description="UTC session starts as HH:MM (e.g. NY open, Asia open)",
     )
-    atr_period: int = Field(default=14, ge=2, le=200, description="Periodo del ATR")
+    atr_period: int = Field(default=14, ge=2, le=200, description="ATR period")
     stop_atr: float = Field(default=1.0, gt=0, le=10, description="Stop on multiples of ATR")
     rr: float = Field(default=2.0, gt=0, le=10, description="Objective in multiples of risk")
     stop_floor_frac: float = Field(
@@ -52,7 +52,7 @@ class ORBParams(BaseModel):
 
 class ORBStrategy(BaseStrategy):
     id = "orb"
-    name = "Opening Range Breakout (sin validar)"
+    name = "Opening Range Breakout (unvalidated)"
     version = "0.1.0"
     params_model = ORBParams
 
@@ -69,18 +69,18 @@ class ORBStrategy(BaseStrategy):
         phases = [
             Phase(
                 key="warmup",
-                label="Calentamiento",
+                label="Warmup",
                 status="done" if len(bars) >= needed else "active",
                 ts=bars[-1].t if bars else None,
-                detail=f"{len(bars)}/{needed} velas",
+                detail=f"{len(bars)}/{needed} candles",
             )
         ]
         if len(bars) < needed:
             return StrategyOutput(
                 state="warmup",
-                state_label="Calentando",
+                state_label="Warming up",
                 phases=phases,
-                metrics={"bars": Metric(label="Velas", value=len(bars), format="number", unit="barras")},
+                metrics={"bars": Metric(label="Bars", value=len(bars), format="number", unit="bars")},
             )
 
         # Current session info
@@ -93,13 +93,13 @@ class ORBStrategy(BaseStrategy):
         atr_val = atr(bars, self.params.atr_period)
 
         if atr_val is None or atr_val <= 0:
-            return StrategyOutput(state="warmup", state_label="Calentando", phases=phases)
+            return StrategyOutput(state="warmup", state_label="Warming up", phases=phases)
 
         # Simple ORB: track the first N bars of each session
         # This is a simplified version; the full runner uses timestamps
         range_n = self.params.range_bars
         if len(bars) < range_n + 1:
-            return StrategyOutput(state="warmup", state_label="Calentando", phases=phases)
+            return StrategyOutput(state="warmup", state_label="Warming up", phases=phases)
 
         # Get range from first N bars of the most recent session
         # (In production, use actual session boundaries from md.session)
@@ -115,7 +115,7 @@ class ORBStrategy(BaseStrategy):
         phases.append(
             Phase(
                 key="range",
-                label="Rango de apertura",
+                label="Opening range",
                 status="done",
                 ts=last.t,
                 detail=f"{range_low:.2f} – {range_high:.2f}",
@@ -127,7 +127,7 @@ class ORBStrategy(BaseStrategy):
                 label="Breakout",
                 status="active" if side else "pending",
                 ts=last.t,
-                detail=side or "sin ruptura",
+                detail=side or "no breakout",
             )
         )
 
@@ -152,14 +152,14 @@ class ORBStrategy(BaseStrategy):
 
         output = StrategyOutput(
             state="armed" if side else "scanning",
-            state_label="Breakout detectado" if side else "Esperando breakout",
+            state_label="Breakout detected" if side else "Waiting for breakout",
             phases=phases,
             metrics=metrics,
             zones=[
                 Zone(
                     id=f"orb-range-{session.id}",
                     kind="band",
-                    label="Rango ORB",
+                    label="ORB range",
                     from_ts=last.t,
                     price_low=round(range_low, 4),
                     price_high=round(range_high, 4),

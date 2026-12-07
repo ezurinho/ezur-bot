@@ -323,7 +323,7 @@ def test_orb_spec_ruptura_alcista_del_rango():
     assert output.signal is not None and output.signal.side == "long"
     assert output.signal.reason == "ORB breakout rango 5"
     assert output.markers[0].label == "ORB long"
-    assert output.zones[0].label == "Rango ORB(5)"
+    assert output.zones[0].label == "ORB range(5)"
 
 
 def test_orb_spec_ruptura_bajista_y_suelo_de_stop():

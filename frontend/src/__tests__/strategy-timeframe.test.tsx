@@ -8,11 +8,11 @@ import { StrategyPanel } from "../components/StrategyPanel";
 function strategy(timeframe?: string): StrategyBlock {
   return {
     id: "reference",
-    name: "Referencia",
+    name: "Reference",
     version: "0.1.0",
     timeframe,
     state: "warmup",
-    state_label: "Calentando",
+    state_label: "Warming up",
     phases: [],
     metrics: {},
     signal: null,
@@ -34,6 +34,6 @@ describe("strategy candle frame", () => {
   it("a frameless snapshot does not break the panel", () => {
     render(<StrategyPanel strategy={strategy(undefined)} />);
     expect(screen.queryByText(/candles/)).toBeNull();
-    expect(screen.getByText(/Referencia · v0.1.0/)).toBeInTheDocument();
+    expect(screen.getByText(/Reference · v0.1.0/)).toBeInTheDocument();
   });
 });

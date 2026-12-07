@@ -10,15 +10,15 @@ describe("StrategyStatusCard", () => {
       status: "running",
       strategy: {
         id: "reference",
-        name: "Referencia",
+        name: "Reference",
         version: "0.1.0",
         timeframe: "15m",
         state: "scanning",
-        state_label: "Buscando",
+        state_label: "Searching",
         phases: [
           {
             key: "warmup",
-            label: "Calentamiento",
+            label: "Warmup",
             status: "done",
             ts: "2026-11-28T15:00:00Z",
             detail: "29/23 candles",

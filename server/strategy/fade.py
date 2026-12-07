@@ -33,8 +33,8 @@ class FadeParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     period: int = Field(default=20, ge=5, le=300, description="Mean and band period")
-    sigma: float = Field(default=2.0, gt=0, le=6, description="Ancho de la banda en desviaciones")
-    atr_period: int = Field(default=14, ge=2, le=200, description="Periodo del ATR")
+    sigma: float = Field(default=2.0, gt=0, le=6, description="Band width in standard deviations")
+    atr_period: int = Field(default=14, ge=2, le=200, description="ATR period")
     stop_atr: float = Field(default=1.0, gt=0, le=10, description="Stop on multiples of ATR")
     require_close_inside: bool = Field(
         default=True, description="Requires the candle to close back within the band"
@@ -60,19 +60,19 @@ class FadeStrategy(BaseStrategy):
         phases = [
             Phase(
                 key="warmup",
-                label="Calentamiento",
+                label="Warmup",
                 status="done" if len(bars) >= needed else "active",
                 ts=bars[-1].t if bars else None,
-                detail=f"{len(bars)}/{needed} velas",
+                detail=f"{len(bars)}/{needed} candles",
             )
         ]
         if len(bars) < needed:
             return StrategyOutput(
                 state="warmup",
-                state_label="Calentando",
+                state_label="Warming up",
                 phases=phases,
                 metrics={
-                    "bars": Metric(label="Velas", value=len(bars), format="number", unit="barras")
+                    "bars": Metric(label="Bars", value=len(bars), format="number", unit="bars")
                 },
             )
 
@@ -88,7 +88,7 @@ class FadeStrategy(BaseStrategy):
             or volatility is None
             or volatility <= 0
         ):
-            return StrategyOutput(state="warmup", state_label="Calentando", phases=phases)
+            return StrategyOutput(state="warmup", state_label="Warming up", phases=phases)
 
         upper = middle + self.params.sigma * deviation
         lower = middle - self.params.sigma * deviation
@@ -116,7 +116,7 @@ class FadeStrategy(BaseStrategy):
         phases.append(
             Phase(
                 key="band",
-                label="Banda",
+                label="Band",
                 status="done",
                 ts=last.t,
                 detail=f"{lower:.2f} – {upper:.2f}",
@@ -131,7 +131,7 @@ class FadeStrategy(BaseStrategy):
                 detail=(
                     "extreme without path to the mean"
                     if extreme and side is None
-                    else side or "sin extremo"
+                    else side or "no extreme"
                 ),
             )
         )
@@ -139,8 +139,8 @@ class FadeStrategy(BaseStrategy):
         zscore = (last.c - middle) / deviation
         metrics = {
             "middle": Metric(label=f"SMA({self.params.period})", value=round(middle, 4), format="price"),
-            "upper": Metric(label="Banda superior", value=round(upper, 4), format="price"),
-            "lower": Metric(label="Banda inferior", value=round(lower, 4), format="price"),
+            "upper": Metric(label="Upper band", value=round(upper, 4), format="price"),
+            "lower": Metric(label="Lower band", value=round(lower, 4), format="price"),
             "z": Metric(
                 label="Z-score",
                 value=round(zscore, 2),
@@ -154,14 +154,14 @@ class FadeStrategy(BaseStrategy):
 
         output = StrategyOutput(
             state="armed" if side else "scanning",
-            state_label="Extremo detectado" if side else "Dentro de la banda",
+            state_label="Extreme detected" if side else "Inside the band",
             phases=phases,
             metrics=metrics,
             zones=[
                 Zone(
                     id=f"bands-{md.session.id}",
                     kind="band",
-                    label="Bandas",
+                    label="Bands",
                     from_ts=last.t,
                     price_low=round(lower, 4),
                     price_high=round(upper, 4),
@@ -171,7 +171,7 @@ class FadeStrategy(BaseStrategy):
                 Zone(
                     id=f"mean-{md.session.id}",
                     kind="line",
-                    label="Media",
+                    label="Mean",
                     from_ts=last.t,
                     price_low=round(middle, 4),
                     price_high=round(middle, 4),
@@ -188,7 +188,7 @@ class FadeStrategy(BaseStrategy):
         output.signal = Signal(
             key=f"{md.session.id}:{side}:{_stamp(last.t)}",
             side=side,
-            reason=f"extremo en banda {self.params.sigma}σ",
+            reason=f"extreme at band {self.params.sigma}σ",
             ts=last.t,
             stop_price=round(stop_price, 4),
             target_price=round(middle, 4),

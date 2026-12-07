@@ -66,4 +66,4 @@ def test_snapshot_reports_the_resolved_plugin_not_the_config(settings, store):
     strategy = engine.snapshot()["data"]["strategy"]
     assert strategy["id"] == "reference"
     assert strategy["version"] == "0.1.0"
-    assert strategy["name"] == "Referencia (sin validar)"
+    assert strategy["name"] == "Reference (unvalidated)"

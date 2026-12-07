@@ -33,7 +33,7 @@ class ReferenceParams(BaseModel):
 
     fast: int = Field(default=9, ge=2, le=200, description="Fast Average Period")
     slow: int = Field(default=21, ge=3, le=500, description="Slow average period")
-    atr_period: int = Field(default=14, ge=2, le=200, description="Periodo del ATR")
+    atr_period: int = Field(default=14, ge=2, le=200, description="ATR period")
     stop_atr: float = Field(default=1.5, gt=0, le=10, description="Stop on multiples of ATR")
     rr: float = Field(default=1.5, gt=0, le=10, description="Objective in multiples of risk")
 
@@ -46,7 +46,7 @@ class ReferenceParams(BaseModel):
 
 class ReferenceStrategy(BaseStrategy):
     id = "reference"
-    name = "Referencia (sin validar)"
+    name = "Reference (unvalidated)"
     version = "0.1.0"
     params_model = ReferenceParams
 
@@ -66,21 +66,21 @@ class ReferenceStrategy(BaseStrategy):
         phases = [
             Phase(
                 key="warmup",
-                label="Calentamiento",
+                label="Warmup",
                 status="done" if len(bars) >= needed else "active",
                 ts=bars[-1].t if bars else None,
-                detail=f"{min(len(bars), needed)}/{needed} velas",
+                detail=f"{min(len(bars), needed)}/{needed} candles",
             )
         ]
 
         if len(bars) < needed:
             return StrategyOutput(
                 state="warmup",
-                state_label="Calentando",
+                state_label="Warming up",
                 phases=phases,
                 metrics={
                     "bars": Metric(
-                        label="Velas", value=len(bars), format="number", unit="barras"
+                        label="Bars", value=len(bars), format="number", unit="bars"
                     )
                 },
             )
@@ -90,7 +90,7 @@ class ReferenceStrategy(BaseStrategy):
         slow = sma(closes, slow_period)
         volatility = atr(bars, self.params.atr_period)
         if fast is None or slow is None or volatility is None or volatility <= 0:
-            return StrategyOutput(state="warmup", state_label="Calentando", phases=phases)
+            return StrategyOutput(state="warmup", state_label="Warming up", phases=phases)
 
         previous = (sma(closes[:-1], fast_period), sma(closes[:-1], slow_period))
         crossed_up = (
@@ -110,7 +110,7 @@ class ReferenceStrategy(BaseStrategy):
         phases.append(
             Phase(
                 key="bias",
-                label="Sesgo",
+                label="Bias",
                 status="done",
                 ts=bars[-1].t,
                 detail=f"{bias} ({fast:.2f} vs {slow:.2f})",
@@ -122,11 +122,11 @@ class ReferenceStrategy(BaseStrategy):
                 label="Disparo",
                 status="active" if (crossed_up or crossed_down) else "pending",
                 ts=bars[-1].t,
-                detail="cruce" if (crossed_up or crossed_down) else "sin cruce",
+                detail="cross" if (crossed_up or crossed_down) else "no cross",
                 missing=(
                     None
                     if (crossed_up or crossed_down)
-                    else f"cruce SMA{fast_period}/SMA{slow_period}"
+                    else f"SMA{fast_period}/SMA{slow_period} cross"
                 ),
             )
         )
@@ -147,13 +147,13 @@ class ReferenceStrategy(BaseStrategy):
                 tone="good" if fast > slow else "bad" if fast < slow else "neutral",
             ),
             "bias": Metric(
-                label="Sesgo", value=bias, format="text", tone="neutral"
+                label="Bias", value=bias, format="text", tone="neutral"
             ),
         }
 
         output = StrategyOutput(
             state="armed" if (crossed_up or crossed_down) else "scanning",
-            state_label="Ready signal" if (crossed_up or crossed_down) else "Buscando",
+            state_label="Ready signal" if (crossed_up or crossed_down) else "Searching",
             phases=phases,
             metrics=metrics,
         )
@@ -163,7 +163,7 @@ class ReferenceStrategy(BaseStrategy):
                 Zone(
                     id=f"band-{md.session.id}",
                     kind="band",
-                    label="Rango ATR",
+                    label="ATR range",
                     from_ts=bars[-1].t,
                     price_low=round(last.c - volatility, 4),
                     price_high=round(last.c + volatility, 4),
@@ -184,7 +184,7 @@ class ReferenceStrategy(BaseStrategy):
         signal = Signal(
             key=f"{md.session.id}:{side}:{_stamp(last.t)}",
             side=side,
-            reason=f"cruce SMA{fast_period}/SMA{slow_period}",
+            reason=f"SMA{fast_period}/SMA{slow_period} cross",
             ts=last.t,
             stop_price=round(stop_price, 4),
             target_price=round(target_price, 4),

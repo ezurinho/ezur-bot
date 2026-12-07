@@ -554,8 +554,8 @@ class TradingEngine:
         if quality == previous:
             return
         self._last_feed_quality = quality
-        # The first reading only fixes the baseline: when starting with a candle
-        # vieja no se grita "obsoleto" antes de haber visto un tick fresco.
+        # The first reading only fixes the baseline: starting with an old candle
+        # must not report "stale" before a fresh tick arrives.
         if previous == "unknown":
             return
         minutes = age_ms / 60_000
@@ -962,8 +962,8 @@ class TradingEngine:
         if not ready:
             self._output = StrategyOutput(
                 state="warmup",
-                state_label="Calentando",
-                phases=[Phase(key="warmup", label="Calentamiento", status="active", detail=detail)],
+                state_label="Warming up",
+                phases=[Phase(key="warmup", label="Warmup", status="active", detail=detail)],
             )
             self.builder.observe_phases(
                 self._output, bar_ts=signal_ts, bar_minutes=self._signal_minutes
@@ -1389,10 +1389,10 @@ class TradingEngine:
         for trade in closed:
             self.state.day_stats.trades += 1
             self.state.day_stats.pnl += trade.pnl_net
-            # A flat seal is not a loss: neither is `_on_trade_closed` the
-            # live account. Telling it here only when reconstructing the day made it
-            # un reinicio convirtiera un empate en una racha perdedora y
-            # cut the size due to an event that did not occur.
+            # A flat close is not a loss, and `_on_trade_closed` does not run for
+            # the live account. Handling it only here when rebuilding the day could
+            # turn a tie into a losing streak after a restart and cut size for an
+            # event that never happened.
             if trade.pnl_net > 0:
                 self.state.day_stats.wins += 1
                 self.state.day_stats.consecutive_losses = 0

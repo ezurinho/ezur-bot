@@ -26,7 +26,7 @@ function snap(patch: Record<string, unknown> = {}): SnapshotData {
       name: "Donchian",
       version: "1.0.0",
       state: "scanning",
-      state_label: "Esperando ruptura",
+      state_label: "Waiting for breakout",
       phases: [],
       metrics: {},
       signal: null,
@@ -222,7 +222,7 @@ describe("buildReasoning", () => {
       snap({
         strategy: {
           state: "armed",
-          state_label: "Ruptura detectada",
+          state_label: "Breakout detected",
           signal: {
             key: "k1",
             side: "long",

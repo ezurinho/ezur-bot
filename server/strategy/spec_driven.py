@@ -33,8 +33,8 @@ class DonchianBreakoutParams(BaseModel):
     """Parameters matching strategy_spec schema for donchian_breakout rule."""
     model_config = ConfigDict(extra="forbid")
 
-    N: int = Field(ge=2, le=300, description="Velas del canal")
-    atr_period: int = Field(default=14, ge=2, le=200, description="Periodo del ATR")
+    N: int = Field(ge=2, le=300, description="Channel bars")
+    atr_period: int = Field(default=14, ge=2, le=200, description="ATR period")
     atr_k: float = Field(gt=0, le=10, description="Stop on multiples of ATR")
     tp_r: float = Field(gt=0, le=10, description="Objective in multiples of risk")
     stop_floor_frac: float = Field(default=0.0, ge=0, le=0.2, description="Stop floor as a fraction of the price")
@@ -59,18 +59,18 @@ class DonchianBreakoutStrategy(BaseStrategy):
         phases = [
             Phase(
                 key="warmup",
-                label="Calentamiento",
+                label="Warmup",
                 status="done" if len(bars) >= needed else "active",
                 ts=bars[-1].t if bars else None,
-                detail=f"{len(bars)}/{needed} velas",
+                detail=f"{len(bars)}/{needed} candles",
             )
         ]
         if len(bars) < needed:
             return StrategyOutput(
                 state="warmup",
-                state_label="Calentando",
+                state_label="Warming up",
                 phases=phases,
-                metrics={"bars": Metric(label="Velas", value=len(bars), format="number", unit="barras")},
+                metrics={"bars": Metric(label="Bars", value=len(bars), format="number", unit="bars")},
             )
 
         last = bars[-1]
@@ -79,7 +79,7 @@ class DonchianBreakoutStrategy(BaseStrategy):
         lower = lowest(history, self.params.N)
         volatility = atr(bars, self.params.atr_period)
         if upper is None or lower is None or volatility is None or volatility <= 0:
-            return StrategyOutput(state="warmup", state_label="Calentando", phases=phases)
+            return StrategyOutput(state="warmup", state_label="Warming up", phases=phases)
 
         broke_up = last.c > upper
         broke_down = last.c < lower
@@ -88,7 +88,7 @@ class DonchianBreakoutStrategy(BaseStrategy):
         phases.append(
             Phase(
                 key="channel",
-                label="Canal Donchian",
+                label="Donchian channel",
                 status="done",
                 ts=last.t,
                 detail=f"{lower:.2f} – {upper:.2f}",
@@ -97,17 +97,17 @@ class DonchianBreakoutStrategy(BaseStrategy):
         phases.append(
             Phase(
                 key="trigger",
-                label="Ruptura",
+                label="Breakout",
                 status="active" if side else "pending",
                 ts=last.t,
-                detail=side or "sin ruptura",
+                detail=side or "no breakout",
             )
         )
 
         position_in_channel = (last.c - lower) / (upper - lower) if upper > lower else 0.5
         metrics = {
-            "upper": Metric(label="Banda superior", value=round(upper, 4), format="price"),
-            "lower": Metric(label="Banda inferior", value=round(lower, 4), format="price"),
+            "upper": Metric(label="Upper band", value=round(upper, 4), format="price"),
+            "lower": Metric(label="Lower band", value=round(lower, 4), format="price"),
             "atr": Metric(
                 label=f"ATR({self.params.atr_period})",
                 value=round(volatility, 4),
@@ -123,14 +123,14 @@ class DonchianBreakoutStrategy(BaseStrategy):
 
         output = StrategyOutput(
             state="armed" if side else "scanning",
-            state_label="Ruptura detectada" if side else "Esperando ruptura",
+            state_label="Breakout detected" if side else "Waiting for breakout",
             phases=phases,
             metrics=metrics,
             zones=[
                 Zone(
                     id=f"channel-{md.session.id}",
                     kind="band",
-                    label=f"Canal Donchian({self.params.N})",
+                    label=f"Donchian channel({self.params.N})",
                     from_ts=last.t,
                     price_low=round(lower, 4),
                     price_high=round(upper, 4),
@@ -154,7 +154,7 @@ class DonchianBreakoutStrategy(BaseStrategy):
         output.signal = Signal(
             key=f"{md.session.id}:{side}:{_stamp(last.t)}",
             side=side,
-            reason=f"ruptura canal {self.params.N}",
+            reason=f"channel breakout {self.params.N}",
             ts=last.t,
             stop_price=round(stop_price, 4),
             target_price=round(target_price, 4),
@@ -179,7 +179,7 @@ class DonchianBreakoutStrategy(BaseStrategy):
                 price=last.c,
                 kind="entry",
                 side=side,
-                label=f"Ruptura {side}",
+                label=f"Breakout {side}",
             )
         )
         return output
@@ -194,12 +194,12 @@ class DonchianTrendParams(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    N: int = Field(ge=2, le=300, description="Velas del canal")
-    trend_sma: int = Field(default=200, ge=10, le=2000, description="Filtro de tendencia")
-    atr_period: int = Field(default=14, ge=2, le=200, description="Periodo del ATR")
+    N: int = Field(ge=2, le=300, description="Channel bars")
+    trend_sma: int = Field(default=200, ge=10, le=2000, description="Trend filter")
+    atr_period: int = Field(default=14, ge=2, le=200, description="ATR period")
     atr_k: float = Field(gt=0, le=10, description="Stop inicial en ATR")
     trail_atr_k: float = Field(gt=0, le=10, description="Trailing en ATR")
-    tp_r: float = Field(default=100.0, gt=0, le=1000, description="Objetivo en R; alto = desactivado")
+    tp_r: float = Field(default=100.0, gt=0, le=1000, description="Target in R; high = disabled")
     stop_floor_frac: float = Field(default=0.0, ge=0, le=0.2)
 
 
@@ -231,18 +231,18 @@ class DonchianTrendStrategy(BaseStrategy):
         phases = [
             Phase(
                 key="warmup",
-                label="Calentamiento",
+                label="Warmup",
                 status="done" if len(bars) >= needed else "active",
                 ts=bars[-1].t if bars else None,
-                detail=f"{len(bars)}/{needed} velas",
+                detail=f"{len(bars)}/{needed} candles",
             )
         ]
         if len(bars) < needed:
             return StrategyOutput(
                 state="warmup",
-                state_label="Calentando",
+                state_label="Warming up",
                 phases=phases,
-                metrics={"bars": Metric(label="Velas", value=len(bars), format="number", unit="barras")},
+                metrics={"bars": Metric(label="Bars", value=len(bars), format="number", unit="bars")},
             )
 
         last = bars[-1]
@@ -251,7 +251,7 @@ class DonchianTrendStrategy(BaseStrategy):
         trend = sma([bar.c for bar in history], self.params.trend_sma)
         volatility = atr(bars, self.params.atr_period)
         if upper is None or trend is None or volatility is None or volatility <= 0:
-            return StrategyOutput(state="warmup", state_label="Calentando", phases=phases)
+            return StrategyOutput(state="warmup", state_label="Warming up", phases=phases)
 
         touched = last.c > upper
         aligned = last.c > trend
@@ -260,7 +260,7 @@ class DonchianTrendStrategy(BaseStrategy):
         phases.append(
             Phase(
                 key="channel",
-                label="Canal Donchian",
+                label="Donchian channel",
                 status="done",
                 ts=last.t,
                 detail=f"{upper:.2f} superior · SMA{self.params.trend_sma} {trend:.2f}",
@@ -269,20 +269,20 @@ class DonchianTrendStrategy(BaseStrategy):
         phases.append(
             Phase(
                 key="trigger",
-                label="Ruptura con tendencia",
+                label="Breakout with trend",
                 status="active" if side else "pending",
                 ts=last.t,
-                detail="larga" if side else ("sin tendencia" if touched else "sin ruptura"),
+                detail="long" if side else ("no trend" if touched else "no breakout"),
             )
         )
         metrics = {
-            "upper": Metric(label="Banda superior", value=round(upper, 4), format="price"),
+            "upper": Metric(label="Upper band", value=round(upper, 4), format="price"),
             "trend": Metric(label=f"SMA({self.params.trend_sma})", value=round(trend, 4), format="price"),
             "atr": Metric(label=f"ATR({self.params.atr_period})", value=round(volatility, 4), format="price"),
         }
         output = StrategyOutput(
             state="armed" if side else "scanning",
-            state_label="Ruptura con tendencia" if side else "Esperando ruptura",
+            state_label="Breakout with trend" if side else "Waiting for breakout",
             phases=phases,
             metrics=metrics,
         )
@@ -297,7 +297,7 @@ class DonchianTrendStrategy(BaseStrategy):
         output.signal = Signal(
             key=f"{md.session.id}:{side}:{_stamp(last.t)}",
             side=side,
-            reason=f"ruptura canal {self.params.N} con SMA{self.params.trend_sma}",
+            reason=f"channel breakout {self.params.N} with SMA{self.params.trend_sma}",
             ts=last.t,
             stop_price=round(stop_price, 4),
             target_price=round(target_price, 4),
@@ -310,7 +310,7 @@ class DonchianTrendStrategy(BaseStrategy):
                 price=last.c,
                 kind="entry",
                 side=side,
-                label="Ruptura con tendencia",
+                label="Breakout with trend",
             )
         )
         return output
@@ -326,7 +326,7 @@ class EMAStateParams(BaseModel):
 
     fast: int = Field(ge=2, le=200, description="Fast EMA")
     slow: int = Field(ge=3, le=500, description="EMA lenta")
-    atr_period: int = Field(default=14, ge=2, le=200, description="Periodo del ATR")
+    atr_period: int = Field(default=14, ge=2, le=200, description="ATR period")
     atr_k: float = Field(gt=0, le=10, description="Stop on multiples of ATR")
     tp_r: float = Field(gt=0, le=10, description="Objective in multiples of risk")
     stop_floor_frac: float = Field(default=0.0, ge=0, le=0.2, description="Stop floor as a fraction of the price")
@@ -358,18 +358,18 @@ class EMAStateStrategy(BaseStrategy):
         phases = [
             Phase(
                 key="warmup",
-                label="Calentamiento",
+                label="Warmup",
                 status="done" if len(bars) >= needed else "active",
                 ts=bars[-1].t if bars else None,
-                detail=f"{len(bars)}/{needed} velas",
+                detail=f"{len(bars)}/{needed} candles",
             )
         ]
         if len(bars) < needed:
             return StrategyOutput(
                 state="warmup",
-                state_label="Calentando",
+                state_label="Warming up",
                 phases=phases,
-                metrics={"bars": Metric(label="Velas", value=len(bars), format="number", unit="barras")},
+                metrics={"bars": Metric(label="Bars", value=len(bars), format="number", unit="bars")},
             )
 
         closes = [bar.c for bar in bars]
@@ -377,7 +377,7 @@ class EMAStateStrategy(BaseStrategy):
         slow_ema = ema(closes, self.params.slow)
         volatility = atr(bars, self.params.atr_period)
         if fast_ema is None or slow_ema is None or volatility is None or volatility <= 0:
-            return StrategyOutput(state="warmup", state_label="Calentando", phases=phases)
+            return StrategyOutput(state="warmup", state_label="Warming up", phases=phases)
 
         prev_fast = ema(closes[:-1], self.params.fast)
         prev_slow = ema(closes[:-1], self.params.slow)
@@ -399,10 +399,10 @@ class EMAStateStrategy(BaseStrategy):
         phases.append(
             Phase(
                 key="trigger",
-                label="Cruce EMA",
+                label="EMA cross",
                 status="active" if side else "pending",
                 ts=last.t,
-                detail=side or "sin cruce",
+                detail=side or "no cross",
             )
         )
 
@@ -424,7 +424,7 @@ class EMAStateStrategy(BaseStrategy):
 
         output = StrategyOutput(
             state="armed" if side else "scanning",
-            state_label="Cruce EMA" if side else "Esperando cruce",
+            state_label="EMA cross" if side else "Waiting for cross",
             phases=phases,
             metrics=metrics,
             zones=[
@@ -455,7 +455,7 @@ class EMAStateStrategy(BaseStrategy):
         output.signal = Signal(
             key=f"{md.session.id}:{side}:{_stamp(last.t)}",
             side=side,
-            reason=f"cruce EMA{self.params.fast}/EMA{self.params.slow}",
+            reason=f"EMA{self.params.fast}/EMA{self.params.slow} cross",
             ts=last.t,
             stop_price=round(stop_price, 4),
             target_price=round(target_price, 4),
@@ -496,7 +496,7 @@ class SMAStateParams(BaseModel):
 
     fast: int = Field(ge=2, le=200, description="fast SMA")
     slow: int = Field(ge=3, le=500, description="SMA lenta")
-    atr_period: int = Field(default=14, ge=2, le=200, description="Periodo del ATR")
+    atr_period: int = Field(default=14, ge=2, le=200, description="ATR period")
     atr_k: float = Field(gt=0, le=10, description="Stop on multiples of ATR")
     tp_r: float = Field(gt=0, le=10, description="Objective in multiples of risk")
     stop_floor_frac: float = Field(default=0.0, ge=0, le=0.2, description="Stop floor as a fraction of the price")
@@ -529,18 +529,18 @@ class SMAStateStrategy(BaseStrategy):
         phases = [
             Phase(
                 key="warmup",
-                label="Calentamiento",
+                label="Warmup",
                 status="done" if len(bars) >= needed else "active",
                 ts=bars[-1].t if bars else None,
-                detail=f"{len(bars)}/{needed} velas",
+                detail=f"{len(bars)}/{needed} candles",
             )
         ]
         if len(bars) < needed:
             return StrategyOutput(
                 state="warmup",
-                state_label="Calentando",
+                state_label="Warming up",
                 phases=phases,
-                metrics={"bars": Metric(label="Velas", value=len(bars), format="number", unit="barras")},
+                metrics={"bars": Metric(label="Bars", value=len(bars), format="number", unit="bars")},
             )
 
         closes = [bar.c for bar in bars]
@@ -548,7 +548,7 @@ class SMAStateStrategy(BaseStrategy):
         slow_sma = sma(closes, self.params.slow)
         volatility = atr(bars, self.params.atr_period)
         if fast_sma is None or slow_sma is None or volatility is None or volatility <= 0:
-            return StrategyOutput(state="warmup", state_label="Calentando", phases=phases)
+            return StrategyOutput(state="warmup", state_label="Warming up", phases=phases)
 
         prev_fast = sma(closes[:-1], self.params.fast)
         prev_slow = sma(closes[:-1], self.params.slow)
@@ -580,10 +580,10 @@ class SMAStateStrategy(BaseStrategy):
         phases.append(
             Phase(
                 key="trigger",
-                label="Cruce SMA",
+                label="SMA cross",
                 status="active" if side else "pending",
                 ts=last.t,
-                detail=side or "sin cruce",
+                detail=side or "no cross",
             )
         )
 
@@ -605,7 +605,7 @@ class SMAStateStrategy(BaseStrategy):
 
         output = StrategyOutput(
             state="armed" if side else "scanning",
-            state_label="Cruce SMA" if side else "Esperando cruce",
+            state_label="SMA cross" if side else "Waiting for cross",
             phases=phases,
             metrics=metrics,
         )
@@ -624,7 +624,7 @@ class SMAStateStrategy(BaseStrategy):
         output.signal = Signal(
             key=f"{md.session.id}:{side}:{_stamp(last.t)}",
             side=side,
-            reason=f"cruce SMA{self.params.fast}/SMA{self.params.slow}",
+            reason=f"SMA{self.params.fast}/SMA{self.params.slow} cross",
             ts=last.t,
             stop_price=round(stop_price, 4),
             target_price=round(target_price, 4),
@@ -665,10 +665,10 @@ class ZScoreFadeParams(BaseModel):
 
     N: int = Field(ge=5, le=500, description="Window for mean/deviation")
     z: float = Field(default=2.0, gt=0, le=5, description="Umbral de z-score")
-    atr_period: int = Field(default=14, ge=2, le=200, description="Periodo del ATR")
+    atr_period: int = Field(default=14, ge=2, le=200, description="ATR period")
     atr_k: float = Field(default=1.0, gt=0, le=10, description="Stop on multiples of ATR")
     tp_r: float = Field(default=2.0, gt=0, le=10, description="Objective in multiples of risk")
-    stop_floor_frac: float = Field(default=0.0, ge=0, le=0.2, description="Suelo del stop")
+    stop_floor_frac: float = Field(default=0.0, ge=0, le=0.2, description="Stop floor")
 
 
 class ZScoreFadeStrategy(BaseStrategy):
@@ -690,24 +690,24 @@ class ZScoreFadeStrategy(BaseStrategy):
         phases = [
             Phase(
                 key="warmup",
-                label="Calentamiento",
+                label="Warmup",
                 status="done" if len(bars) >= needed else "active",
                 ts=bars[-1].t if bars else None,
-                detail=f"{len(bars)}/{needed} velas",
+                detail=f"{len(bars)}/{needed} candles",
             )
         ]
         if len(bars) < needed:
             return StrategyOutput(
                 state="warmup",
-                state_label="Calentando",
+                state_label="Warming up",
                 phases=phases,
-                metrics={"bars": Metric(label="Velas", value=len(bars), format="number", unit="barras")},
+                metrics={"bars": Metric(label="Bars", value=len(bars), format="number", unit="bars")},
             )
 
         closes = [bar.c for bar in bars]
         atr_val = atr(bars, self.params.atr_period)
         if atr_val is None or atr_val <= 0:
-            return StrategyOutput(state="warmup", state_label="Calentando", phases=phases)
+            return StrategyOutput(state="warmup", state_label="Warming up", phases=phases)
 
         last = bars[-1]
         history = closes[:-1]
@@ -718,7 +718,7 @@ class ZScoreFadeStrategy(BaseStrategy):
         sd = statistics.stdev(window) if len(window) > 1 else 0
 
         if sd <= 0:
-            return StrategyOutput(state="warmup", state_label="Calentando", phases=phases)
+            return StrategyOutput(state="warmup", state_label="Warming up", phases=phases)
 
         z_score = (last.c - ma) / sd
         faded_up = z_score > self.params.z
@@ -740,7 +740,7 @@ class ZScoreFadeStrategy(BaseStrategy):
                 label="Fade",
                 status="active" if side else "pending",
                 ts=last.t,
-                detail=side or f"z={z_score:.2f} dentro de banda",
+                detail=side or f"z={z_score:.2f} inside band",
             )
         )
 
@@ -763,14 +763,14 @@ class ZScoreFadeStrategy(BaseStrategy):
 
         output = StrategyOutput(
             state="armed" if side else "scanning",
-            state_label="Fade detectado" if side else "Waiting deviation",
+            state_label="Fade detected" if side else "Waiting deviation",
             phases=phases,
             metrics=metrics,
             zones=[
                 Zone(
                     id=f"zscore-band-{md.session.id}",
                     kind="band",
-                    label=f"Banda ±{self.params.z}σ",
+                    label=f"Band ±{self.params.z}σ",
                     from_ts=last.t,
                     price_low=round(ma - self.params.z * sd, 4),
                     price_high=round(ma + self.params.z * sd, 4),
@@ -844,8 +844,8 @@ class ORBSessionParams(BaseModel):
     """Parameters matching strategy_spec schema for orb_session rule."""
     model_config = ConfigDict(extra="forbid")
 
-    range_bars: int = Field(ge=1, le=120, description="Barras del rango de apertura")
-    atr_period: int = Field(default=14, ge=2, le=200, description="Periodo del ATR")
+    range_bars: int = Field(ge=1, le=120, description="Opening range bars")
+    atr_period: int = Field(default=14, ge=2, le=200, description="ATR period")
     atr_k: float = Field(default=1.0, gt=0, le=10, description="Stop on multiples of ATR")
     tp_r: float = Field(default=2.0, gt=0, le=10, description="Objective in multiples of risk")
     stop_floor_frac: float = Field(default=0.0, ge=0, le=0.2, description="Stop floor as a fraction of the price")
@@ -870,18 +870,18 @@ class ORBSessionStrategy(BaseStrategy):
         phases = [
             Phase(
                 key="warmup",
-                label="Calentamiento",
+                label="Warmup",
                 status="done" if len(bars) >= needed else "active",
                 ts=bars[-1].t if bars else None,
-                detail=f"{len(bars)}/{needed} velas",
+                detail=f"{len(bars)}/{needed} candles",
             )
         ]
         if len(bars) < needed:
             return StrategyOutput(
                 state="warmup",
-                state_label="Calentando",
+                state_label="Warming up",
                 phases=phases,
-                metrics={"bars": Metric(label="Velas", value=len(bars), format="number", unit="barras")},
+                metrics={"bars": Metric(label="Bars", value=len(bars), format="number", unit="bars")},
             )
 
         highs = [bar.h for bar in bars]
@@ -889,11 +889,11 @@ class ORBSessionStrategy(BaseStrategy):
         atr_val = atr(bars, self.params.atr_period)
 
         if atr_val is None or atr_val <= 0:
-            return StrategyOutput(state="warmup", state_label="Calentando", phases=phases)
+            return StrategyOutput(state="warmup", state_label="Warming up", phases=phases)
 
         range_n = self.params.range_bars
         if len(bars) < range_n + 1:
-            return StrategyOutput(state="warmup", state_label="Calentando", phases=phases)
+            return StrategyOutput(state="warmup", state_label="Warming up", phases=phases)
 
         range_start = len(bars) - range_n - 1
         range_high = max(highs[range_start:range_start + range_n])
@@ -907,7 +907,7 @@ class ORBSessionStrategy(BaseStrategy):
         phases.append(
             Phase(
                 key="range",
-                label="Rango de apertura",
+                label="Opening range",
                 status="done",
                 ts=last.t,
                 detail=f"{range_low:.2f} – {range_high:.2f}",
@@ -919,7 +919,7 @@ class ORBSessionStrategy(BaseStrategy):
                 label="Breakout",
                 status="active" if side else "pending",
                 ts=last.t,
-                detail=side or "sin ruptura",
+                detail=side or "no breakout",
             )
         )
 
@@ -944,14 +944,14 @@ class ORBSessionStrategy(BaseStrategy):
 
         output = StrategyOutput(
             state="armed" if side else "scanning",
-            state_label="Breakout detectado" if side else "Esperando breakout",
+            state_label="Breakout detected" if side else "Waiting for breakout",
             phases=phases,
             metrics=metrics,
             zones=[
                 Zone(
                     id=f"orb-range-{md.session.id}",
                     kind="band",
-                    label=f"Rango ORB({range_n})",
+                    label=f"ORB range({range_n})",
                     from_ts=last.t,
                     price_low=round(range_low, 4),
                     price_high=round(range_high, 4),

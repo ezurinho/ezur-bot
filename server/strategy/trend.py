@@ -1,9 +1,9 @@
-"""Media crossing filtered by the bottom tide.
+"""Moving-average cross filtered by the underlying trend.
 
-The hypothesis: a cross only has an advantage if the fund supports it. The reference
-buy crosses within bearish trends and sell within bullish ones; the
-long average filter discards just those operations, which are the ones that
-They turn a trend system into a losing machine.
+The hypothesis: a cross only has an advantage if the trend supports it. The reference
+buys crosses within bearish trends and sells within bullish ones; the long-term
+average filter discards exactly those trades, which are the ones that turn a trend
+system into a losing machine.
 
 Not validated. Its verdict comes from the backtest with an out-of-sample split and the
 promotion gate, not this docstring."""
@@ -35,7 +35,7 @@ class TrendParams(BaseModel):
     trend: int = Field(
         default=200, ge=5, le=1000, description="Long mean that defines the tide"
     )
-    atr_period: int = Field(default=14, ge=2, le=200, description="Periodo del ATR")
+    atr_period: int = Field(default=14, ge=2, le=200, description="ATR period")
     stop_atr: float = Field(default=1.5, gt=0, le=10, description="Stop on multiples of ATR")
     rr: float = Field(default=1.5, gt=0, le=10, description="Objective in multiples of risk")
 
@@ -50,7 +50,7 @@ class TrendParams(BaseModel):
 
 class TrendStrategy(BaseStrategy):
     id = "trend"
-    name = "Cross filtered by trend (not validated)"
+    name = "Cross filtered by trend (unvalidated)"
     version = "0.1.0"
     params_model = TrendParams
 
@@ -68,19 +68,19 @@ class TrendStrategy(BaseStrategy):
         phases = [
             Phase(
                 key="warmup",
-                label="Calentamiento",
+                label="Warmup",
                 status="done" if len(bars) >= needed else "active",
                 ts=bars[-1].t if bars else None,
-                detail=f"{len(bars)}/{needed} velas",
+                detail=f"{len(bars)}/{needed} candles",
             )
         ]
         if len(bars) < needed:
             return StrategyOutput(
                 state="warmup",
-                state_label="Calentando",
+                state_label="Warming up",
                 phases=phases,
                 metrics={
-                    "bars": Metric(label="Velas", value=len(bars), format="number", unit="barras")
+                    "bars": Metric(label="Bars", value=len(bars), format="number", unit="bars")
                 },
             )
 
@@ -90,7 +90,7 @@ class TrendStrategy(BaseStrategy):
         tide = sma(closes, params.trend)
         volatility = atr(bars, params.atr_period)
         if fast is None or slow is None or tide is None or volatility is None:
-            return StrategyOutput(state="warmup", state_label="Calentando", phases=phases)
+            return StrategyOutput(state="warmup", state_label="Warming up", phases=phases)
 
         previous = (sma(closes[:-1], params.fast), sma(closes[:-1], params.slow))
         crossed_up = (
@@ -120,7 +120,7 @@ class TrendStrategy(BaseStrategy):
                 label="Marea",
                 status="done",
                 ts=last.t,
-                detail=f"media {params.trend} en {tide_value:.2f}",
+                detail=f"mean {params.trend} at {tide_value:.2f}",
             )
         )
         phases.append(
@@ -132,9 +132,9 @@ class TrendStrategy(BaseStrategy):
                 detail=(
                     side
                     if side
-                    else "cruce contra la marea"
+                    else "cross against trend"
                     if blocked
-                    else "sin cruce"
+                    else "no cross"
                 ),
             )
         )
@@ -162,12 +162,12 @@ class TrendStrategy(BaseStrategy):
                 format="price",
                 tone="good" if fast > slow else "bad" if fast < slow else "neutral",
             ),
-            "bias": Metric(label="Sesgo", value=bias, format="text", tone="neutral"),
+            "bias": Metric(label="Bias", value=bias, format="text", tone="neutral"),
         }
 
         output = StrategyOutput(
             state="armed" if side else "scanning",
-            state_label="Cruce con marea" if side else "Buscando",
+            state_label="Cross with trend" if side else "Searching",
             phases=phases,
             metrics=metrics,
         )
@@ -188,7 +188,7 @@ class TrendStrategy(BaseStrategy):
                 Zone(
                     id=f"band-{md.session.id}",
                     kind="band",
-                    label="Rango ATR",
+                    label="ATR range",
                     from_ts=last.t,
                     price_low=round(last.c - volatility, 4),
                     price_high=round(last.c + volatility, 4),
@@ -206,7 +206,7 @@ class TrendStrategy(BaseStrategy):
         output.signal = Signal(
             key=f"{md.session.id}:{side}:{_stamp(last.t)}",
             side=side,
-            reason=f"cruce SMA{params.fast}/SMA{params.slow} con marea SMA{params.trend}",
+            reason=f"SMA{params.fast}/SMA{params.slow} cross with SMA{params.trend} trend",
             ts=last.t,
             stop_price=round(stop_price, 4),
             target_price=round(target_price, 4),

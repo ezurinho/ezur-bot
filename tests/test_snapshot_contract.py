@@ -90,8 +90,8 @@ def test_open_position_outranks_the_strategy_evaluation_label(settings):
     state.position = _position()
     output = StrategyOutput(
         state="warmup",
-        state_label="Calentando",
-        phases=[Phase(key="warmup", label="Calentamiento", status="active")],
+        state_label="Warming up",
+        phases=[Phase(key="warmup", label="Warmup", status="active")],
     )
 
     strategy = SnapshotBuilder(settings).build(state, output)["data"]["strategy"]
@@ -179,7 +179,7 @@ def test_metrics_are_rendered_from_backend_hints(settings):
         state_label="Estado",
         metrics={
             "atr_14": Metric(label="ATR(14)", value=12.5, format="price", unit="pts", tone="neutral"),
-            "bias": Metric(label="Sesgo", value="neutral", format="text", tone="warn"),
+            "bias": Metric(label="Bias", value="neutral", format="text", tone="warn"),
         },
     )
     snapshot = SnapshotBuilder(settings).build(_state(), output)
@@ -373,7 +373,7 @@ def test_phase_snapshot_carries_optional_missing(settings):
                 status="pending",
                 missing="cruce SMA9/SMA21",
             ),
-            Phase(key="bias", label="Sesgo", status="done"),
+            Phase(key="bias", label="Bias", status="done"),
         ],
     )
     snapshot = builder.build(_state(), output)

@@ -28,8 +28,8 @@ class ZScoreParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     N: int = Field(default=20, ge=5, le=500, description="Window for mean/deviation")
-    z: float = Field(default=2.0, gt=0, le=5, description="Umbral de z-score para entrada")
-    atr_period: int = Field(default=14, ge=2, le=200, description="Periodo del ATR")
+    z: float = Field(default=2.0, gt=0, le=5, description="Z-score threshold for entry")
+    atr_period: int = Field(default=14, ge=2, le=200, description="ATR period")
     stop_atr: float = Field(default=1.0, gt=0, le=10, description="Stop on multiples of ATR")
     rr: float = Field(default=2.0, gt=0, le=10, description="Objective in multiples of risk")
     stop_floor_frac: float = Field(
@@ -56,25 +56,25 @@ class ZScoreStrategy(BaseStrategy):
         phases = [
             Phase(
                 key="warmup",
-                label="Calentamiento",
+                label="Warmup",
                 status="done" if len(bars) >= needed else "active",
                 ts=bars[-1].t if bars else None,
-                detail=f"{len(bars)}/{needed} velas",
+                detail=f"{len(bars)}/{needed} candles",
             )
         ]
         if len(bars) < needed:
             return StrategyOutput(
                 state="warmup",
-                state_label="Calentando",
+                state_label="Warming up",
                 phases=phases,
-                metrics={"bars": Metric(label="Velas", value=len(bars), format="number", unit="barras")},
+                metrics={"bars": Metric(label="Bars", value=len(bars), format="number", unit="bars")},
             )
 
         closes = [bar.c for bar in bars]
         atr_val = atr(bars, self.params.atr_period)
 
         if atr_val is None or atr_val <= 0:
-            return StrategyOutput(state="warmup", state_label="Calentando", phases=phases)
+            return StrategyOutput(state="warmup", state_label="Warming up", phases=phases)
 
         last = bars[-1]
         history = closes[:-1]
@@ -86,7 +86,7 @@ class ZScoreStrategy(BaseStrategy):
         sd = statistics.stdev(window) if len(window) > 1 else 0
 
         if sd <= 0:
-            return StrategyOutput(state="warmup", state_label="Calentando", phases=phases)
+            return StrategyOutput(state="warmup", state_label="Warming up", phases=phases)
 
         z_score = (last.c - ma) / sd
         faded_up = z_score > self.params.z
@@ -108,7 +108,7 @@ class ZScoreStrategy(BaseStrategy):
                 label="Fade",
                 status="active" if side else "pending",
                 ts=last.t,
-                detail=side or f"z={z_score:.2f} dentro de banda",
+                detail=side or f"z={z_score:.2f} inside band",
             )
         )
 
@@ -135,14 +135,14 @@ class ZScoreStrategy(BaseStrategy):
 
         output = StrategyOutput(
             state="armed" if side else "scanning",
-            state_label="Fade detectado" if side else "Waiting deviation",
+            state_label="Fade detected" if side else "Waiting deviation",
             phases=phases,
             metrics=metrics,
             zones=[
                 Zone(
                     id=f"zscore-band-{md.session.id}",
                     kind="band",
-                    label=f"Banda ±{self.params.z}σ",
+                    label=f"Band ±{self.params.z}σ",
                     from_ts=last.t,
                     price_low=round(ma - self.params.z * sd, 4),
                     price_high=round(ma + self.params.z * sd, 4),

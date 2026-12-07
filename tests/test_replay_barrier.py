@@ -88,7 +88,7 @@ def test_restored_position_warmup_uses_history_without_managing_it(tmp_path, set
 
         def evaluate(self, md) -> StrategyOutput:  # type: ignore[no-untyped-def]
             self.calls += 1
-            return StrategyOutput(state="scanning", state_label="Buscando")
+            return StrategyOutput(state="scanning", state_label="Searching")
 
     settings = settings.model_copy(deep=True)
     settings.strategy.timeframe = "1m"

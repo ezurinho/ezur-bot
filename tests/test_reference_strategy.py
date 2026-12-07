@@ -68,7 +68,7 @@ def test_trigger_publishes_what_is_missing_without_a_signal():
     output = strategy.evaluate(_market_data(_bars([100.0 + index for index in range(20)])))
     trigger = next(phase for phase in output.phases if phase.key == "trigger")
     assert trigger.status == "pending"
-    assert trigger.missing == "cruce SMA3/SMA5"
+    assert trigger.missing == "SMA3/SMA5 cross"
 
 
 def test_crossover_emits_a_signal_with_brackets():

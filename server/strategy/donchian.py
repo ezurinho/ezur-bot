@@ -34,8 +34,8 @@ from .indicators import atr, highest, lowest
 class DonchianParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    channel: int = Field(default=20, ge=5, le=300, description="Velas del canal")
-    atr_period: int = Field(default=14, ge=2, le=200, description="Periodo del ATR")
+    channel: int = Field(default=20, ge=5, le=300, description="Channel bars")
+    atr_period: int = Field(default=14, ge=2, le=200, description="ATR period")
     stop_atr: float = Field(default=1.2, gt=0, le=10, description="Stop on multiples of ATR")
     rr: float = Field(default=2.0, gt=0, le=10, description="Objective in multiples of risk")
     buffer_ticks: float = Field(
@@ -45,7 +45,7 @@ class DonchianParams(BaseModel):
 
 class DonchianStrategy(BaseStrategy):
     id = "donchian"
-    name = "Ruptura de canal Donchian (sin validar)"
+    name = "Donchian channel breakout (unvalidated)"
     version = "0.1.0"
     params_model = DonchianParams
 
@@ -62,19 +62,19 @@ class DonchianStrategy(BaseStrategy):
         phases = [
             Phase(
                 key="warmup",
-                label="Calentamiento",
+                label="Warmup",
                 status="done" if len(bars) >= needed else "active",
                 ts=bars[-1].t if bars else None,
-                detail=f"{len(bars)}/{needed} velas",
+                detail=f"{len(bars)}/{needed} candles",
             )
         ]
         if len(bars) < needed:
             return StrategyOutput(
                 state="warmup",
-                state_label="Calentando",
+                state_label="Warming up",
                 phases=phases,
                 metrics={
-                    "bars": Metric(label="Velas", value=len(bars), format="number", unit="barras")
+                    "bars": Metric(label="Bars", value=len(bars), format="number", unit="bars")
                 },
             )
 
@@ -84,7 +84,7 @@ class DonchianStrategy(BaseStrategy):
         lower = lowest(history, self.params.channel)
         volatility = atr(bars, self.params.atr_period)
         if upper is None or lower is None or volatility is None or volatility <= 0:
-            return StrategyOutput(state="warmup", state_label="Calentando", phases=phases)
+            return StrategyOutput(state="warmup", state_label="Warming up", phases=phases)
 
         tick_size = md.context.get("tick_size")
         buffer = (
@@ -99,7 +99,7 @@ class DonchianStrategy(BaseStrategy):
         phases.append(
             Phase(
                 key="channel",
-                label="Canal",
+                label="Channel",
                 status="done",
                 ts=last.t,
                 detail=f"{lower:.2f} – {upper:.2f}",
@@ -108,17 +108,17 @@ class DonchianStrategy(BaseStrategy):
         phases.append(
             Phase(
                 key="trigger",
-                label="Ruptura",
+                label="Breakout",
                 status="active" if side else "pending",
                 ts=last.t,
-                detail=side or "sin ruptura",
+                detail=side or "no breakout",
             )
         )
 
         position_in_channel = (last.c - lower) / (upper - lower) if upper > lower else 0.5
         metrics = {
-            "upper": Metric(label="Banda superior", value=round(upper, 4), format="price"),
-            "lower": Metric(label="Banda inferior", value=round(lower, 4), format="price"),
+            "upper": Metric(label="Upper band", value=round(upper, 4), format="price"),
+            "lower": Metric(label="Lower band", value=round(lower, 4), format="price"),
             "atr": Metric(
                 label=f"ATR({self.params.atr_period})",
                 value=round(volatility, 4),
@@ -134,14 +134,14 @@ class DonchianStrategy(BaseStrategy):
 
         output = StrategyOutput(
             state="armed" if side else "scanning",
-            state_label="Ruptura detectada" if side else "Esperando ruptura",
+            state_label="Breakout detected" if side else "Waiting for breakout",
             phases=phases,
             metrics=metrics,
             zones=[
                 Zone(
                     id=f"channel-{md.session.id}",
                     kind="band",
-                    label="Canal Donchian",
+                    label="Donchian channel",
                     from_ts=last.t,
                     price_low=round(lower, 4),
                     price_high=round(upper, 4),
@@ -163,7 +163,7 @@ class DonchianStrategy(BaseStrategy):
         output.signal = Signal(
             key=f"{md.session.id}:{side}:{_stamp(last.t)}",
             side=side,
-            reason=f"ruptura canal {self.params.channel}",
+            reason=f"channel breakout {self.params.channel}",
             ts=last.t,
             stop_price=round(stop_price, 4),
             target_price=round(target_price, 4),
@@ -188,7 +188,7 @@ class DonchianStrategy(BaseStrategy):
                 price=last.c,
                 kind="entry",
                 side=side,
-                label=f"Ruptura {side}",
+                label=f"Breakout {side}",
             )
         )
         return output

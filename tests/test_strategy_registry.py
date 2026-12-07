@@ -18,7 +18,7 @@ HYPOTHESIS = (
 
 SPEC: dict = {
     "id": "BTC-TREND-15M",
-    "name": "Ruptura de canal 15 m",
+    "name": "Donchian channel 15m",
     "version": "1.0.0",
     "label": "trend_15m",
     "family": "trend",

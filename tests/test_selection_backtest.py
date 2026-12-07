@@ -20,7 +20,7 @@ SYMBOL = "BTCUSDT_PERP"
 def _spec_document(**changes) -> dict:
     document = {
         "id": SPEC_ID,
-        "name": "Ruptura de canal 15 m",
+        "name": "Donchian channel 15m",
         "version": "1.0.0",
         "label": "trend_15m",
         "family": "trend",

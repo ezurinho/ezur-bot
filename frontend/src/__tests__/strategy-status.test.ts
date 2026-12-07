@@ -20,7 +20,7 @@ function snap(
       name: "Strategy de prueba",
       version: "1.0.0",
       state: "scanning",
-      state_label: "Buscando",
+      state_label: "Searching",
       phases: [],
       metrics: {},
       signal: null,
@@ -45,10 +45,10 @@ describe("buildStrategyStatus", () => {
   it("paints the phases of each strategy, without shared fixed steps", () => {
     const reference = buildStrategyStatus(
       snap({
-        name: "Referencia",
+        name: "Reference",
         phases: [
-          phase("warmup", "Calentamiento", "29/23 candles"),
-          phase("bias", "Sesgo", "short (59315.20 vs 59418.93)"),
+          phase("warmup", "Warmup", "29/23 candles"),
+          phase("bias", "Bias", "short (59315.20 vs 59418.93)"),
           phase("trigger", "Disparo", "without crossing", "pending"),
         ],
       }),
@@ -58,16 +58,16 @@ describe("buildStrategyStatus", () => {
       snap({
         name: "Donchian",
         phases: [
-          phase("warmup", "Calentamiento", "80/55 candles"),
+          phase("warmup", "Warmup", "80/55 candles"),
           phase("range", "Opening range", "59,000.00 – 59,500.00"),
-          phase("trigger", "Ruptura", "without break", "pending"),
+          phase("trigger", "Breakout", "without break", "pending"),
         ],
       }),
     );
 
     expect(reference.steps.map((step) => [step.key, step.title, step.detail])).toEqual([
-      ["warmup", "Calentamiento", "29/23 candles"],
-      ["bias", "Sesgo", "short (59315.20 vs 59418.93)"],
+      ["warmup", "Warmup", "29/23 candles"],
+      ["bias", "Bias", "short (59315.20 vs 59418.93)"],
       ["trigger", "Disparo", "without crossing"],
     ]);
     expect(reference.steps.map((step) => step.tone)).toEqual(["done", "done", "waiting"]);
@@ -77,9 +77,9 @@ describe("buildStrategyStatus", () => {
     expect(reference.steps[0].history).toEqual([]);
 
     expect(donchian.steps.map((step) => [step.key, step.title, step.detail])).toEqual([
-      ["warmup", "Calentamiento", "80/55 candles"],
+      ["warmup", "Warmup", "80/55 candles"],
       ["range", "Opening range", "59,000.00 – 59,500.00"],
-      ["trigger", "Ruptura", "without break"],
+      ["trigger", "Breakout", "without break"],
     ]);
 
     // The bias is from the reference; the rank, from Donchian. If the card
@@ -109,7 +109,7 @@ describe("buildStrategyStatus", () => {
           phase("trigger", "Disparo", "without crossing", "pending", {
             missing: "SMA9/SMA21 cross",
           }),
-          phase("bias", "Sesgo", "flat", "done"),
+          phase("bias", "Bias", "flat", "done"),
         ],
       }),
     );
@@ -122,7 +122,7 @@ describe("buildStrategyStatus", () => {
     const result = buildStrategyStatus(
       snap({
         phases: [
-          { ...phase("warmup", "Calentamiento", "29/23 candles"), ts: "2026-11-28T14:00:00Z" },
+          { ...phase("warmup", "Warmup", "29/23 candles"), ts: "2026-11-28T14:00:00Z" },
           { ...phase("trigger", "Disparo", "without crossing", "pending"), ts: "2026-11-28T15:30:00Z" },
         ],
       }),
@@ -162,8 +162,8 @@ describe("buildStrategyStatus", () => {
     const result = buildStrategyStatus(
       snap({
         phases: [
-          phase("warmup", "Calentamiento", "29/23 candles"),
-          phase("trigger", "Ruptura", "without break", "pending"),
+          phase("warmup", "Warmup", "29/23 candles"),
+          phase("trigger", "Breakout", "without break", "pending"),
         ],
         rejection: { code: "stop_too_wide", message: "stop de 3.2 ATR" },
       }),

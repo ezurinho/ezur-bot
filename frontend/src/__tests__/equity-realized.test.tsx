@@ -67,7 +67,7 @@ function snapshot(withPosition: boolean): SnapshotData {
       name: "Donchian",
       version: "1.0.0",
       state: "scanning",
-      state_label: "Esperando",
+      state_label: "Waiting",
       phases: [],
       metrics: {},
       signal: null,
