@@ -31,6 +31,8 @@ validar, no una ventaja de mercado.
 ```bash
 python -m pip install -r requirements.txt
 cd frontend ; npm install ; npm run build ; cd ..
+python run.py --help        # flags and defaults, without starting the server
+python run.py --profile profiles/demo
 python run.py
 ```
 

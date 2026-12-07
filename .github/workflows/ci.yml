@@ -51,9 +51,9 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
-          # v5+ enciende la caché sola; aquí se apaga para no cambiar el
-          # comportamiento del job sin pedirlo.
-          package-manager-cache: false
+          cache: npm
+          # The lockfile lives in frontend/, not at the repository root.
+          cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       # Backend audits the installed Python packages; the frontend had no
       # audit at all. `--omit=dev` keeps it to the shipped tree, so a
