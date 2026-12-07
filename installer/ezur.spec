@@ -1,31 +1,33 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller onedir para ezur.
+"""PyInstaller one-file build for ezur.
 
-Un solo árbol de carpetas (`dist_exe/ezur/`), no un `.exe` que se descomprime en
-%TEMP% en cada arranque: onedir arranca más rápido y es lo que menos falsos
-positivos de antivirus levanta. El instalador de Inno Setup empaqueta este árbol
-tal cual.
+The result is a single ``ezur.exe``. PyInstaller's bootstrap extracts the
+read-only payload to a temporary folder for each start; ``server.paths`` copies
+the UI, gates contract and default profiles to ``%LOCALAPPDATA%\\ezur`` the
+first time it runs, so settings and the paper database survive an upgrade.
 
-Lo que entra:
-* `desktop.py` como punto de entrada (ventana + servidor local).
-* `frontend/dist` — la UI compilada, que `server.main` busca relativa al CWD.
-* `profiles/{demo,okx}/config.json` y los CSV de `data/` para que el
-  Laboratorio y los perfiles funcionen recién instalado.
+What is embedded:
+* ``desktop.py`` as the entry point (window + local server).
+* ``frontend/dist`` - the compiled dashboard.
+* ``config/gates.json`` - the validation contract, data rather than code.
+* ``profiles/{demo,okx}/config.json`` - default profiles, seeded as
+  ``config.default.json`` so an existing user config is never overwritten.
+* ``data/BTC_1m.csv`` and the demo profile as the default data config.
 
-Lo que no entra: el motor ni la lógica de trading se tocan; se importan igual
-que en `run.py`.
+Trading logic is untouched: the same modules run from source and from the exe.
 """
 
-import sys
 from pathlib import Path
 
-ROOT = Path(SPECPATH).resolve().parent  # installer/ -> raíz del repo
+ROOT = Path(SPECPATH).resolve().parent  # installer/ -> repository root
 
-# Nada aquí: en onedir, PyInstaller 6 deja los `datas` en `_internal/`, y el
-# servidor resuelve `frontend/dist`, `data/` y `profiles/` desde el directorio de
-# trabajo (la carpeta del .exe). Lo que la app lee del disco se copia al lado del
-# ejecutable en el paso final, no dentro de `_internal/`.
-DATAS: list[tuple[str, str]] = []
+DATAS = [
+    (str(ROOT / "frontend" / "dist"), "frontend/dist"),
+    (str(ROOT / "config" / "gates.json"), "config"),
+    (str(ROOT / "data" / "BTC_1m.csv"), "data"),
+    (str(ROOT / "profiles" / "demo" / "config.json"), "seed_profiles/demo"),
+    (str(ROOT / "profiles" / "okx" / "config.json"), "seed_profiles/okx"),
+]
 
 HIDDEN = [
     "server.main",
@@ -45,8 +47,8 @@ HIDDEN = [
     "pythonnet",
 ]
 
-# Otros backends de pywebview (arrastra Qt aunque uses WebView2) y lo que solo
-# usa el desarrollo: nada de esto se importa en tiempo de ejecución.
+# Other pywebview backends pull in Qt even when WebView2 is used, and these
+# modules belong to development only. None of them is imported at runtime.
 EXCLUDES = [
     "tkinter",
     "PyQt5",
@@ -79,8 +81,9 @@ pyz = PYZ(a.pure)
 exe = EXE(
     pyz,
     a.scripts,
+    a.binaries,
+    a.datas,
     [],
-    exclude_binaries=True,
     name="ezur",
     debug=False,
     bootloader_ignore_signals=False,
@@ -90,37 +93,3 @@ exe = EXE(
     disable_windowed_traceback=False,
     icon=str(ROOT / "installer" / "ezur.ico"),
 )
-
-coll = COLLECT(
-    exe,
-    a.binaries,
-    a.datas,
-    strip=False,
-    upx=False,
-    upx_exclude=[],
-    name="ezur",
-)
-
-
-# --- lo que la app abre en tiempo de ejecución, junto al .exe ---------------
-import shutil
-
-OUT = Path(DISTPATH) / "ezur"
-shutil.copytree(ROOT / "frontend" / "dist", OUT / "frontend" / "dist", dirs_exist_ok=True)
-for profile in ("demo", "okx"):
-    dest = OUT / "profiles" / profile
-    dest.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(ROOT / "profiles" / profile / "config.json", dest / "config.json")
-(OUT / "data").mkdir(parents=True, exist_ok=True)
-for csv_name in ("BTC_1m.csv",):
-    shutil.copy2(ROOT / "data" / csv_name, OUT / "data" / csv_name)
-
-# El contrato de umbrales es dato, no código: la app lo lee de `config/` al
-# lado del .exe. Sin él, `server.gates` no puede evaluar ninguna estrategia.
-(OUT / "config").mkdir(parents=True, exist_ok=True)
-shutil.copy2(ROOT / "config" / "gates.json", OUT / "config" / "gates.json")
-
-# Configuración por defecto del ejecutable: el perfil demo (estrategia
-# `reference` sobre datos simulados). Sin esto, una instalación recién hecha
-# arrancaría con `strategy.id = "null"` y Reanudar no tendría nada que evaluar.
-shutil.copy2(ROOT / "profiles" / "demo" / "config.json", OUT / "data" / "config.json")

@@ -74,79 +74,80 @@ EZUR_PROFILE_DIR=profiles/demo python run.py          # Windows: $env:EZUR_PROFI
 
 ## Windows download
 
-GitHub Releases carries `ezur-0.1.6-windows-x64.zip`, `SHA256SUMS.txt` and
-the release notes. The zip is a PyInstaller onedir build: extract the whole
-folder and run `ezur\ezur.exe`. A bare `ezur.exe` is not enough because the
-same folder holds the dashboard, profiles and default configuration. The app
-opens a local WebView2 window and needs Windows 10 or 11 with WebView2
-(included in current Windows builds). It is unsigned, so SmartScreen may warn;
-verify the download against `SHA256SUMS.txt`. The app is paper-only and never
-places real orders.
+GitHub Releases carries `ezur.exe`, `SHA256SUMS.txt` and the release notes. It
+is a single-file PyInstaller build: download `ezur.exe` and run it directly,
+with no zip and no sidecar files. On first start it copies the dashboard,
+the gates contract and the default profiles to `%LOCALAPPDATA%\ezur`; settings,
+logs and the paper database stay there across upgrades. The app opens a local
+WebView2 window and needs Windows 10 or 11 with WebView2 (included in current
+Windows builds). It is unsigned, so SmartScreen may warn; verify the download
+against `SHA256SUMS.txt`. The app is paper-only and never places real orders.
 
 ### Upgrade and rollback
 
 The update check is check-only and disabled without `EZUR_UPDATE_URL`; it never
-downloads or replaces the executable. To upgrade, close the app, unzip the
-newer release over a fresh folder, and keep the existing `data/` and `profiles/`
-folders (they hold the registry, paper state and your configuration). The
-packaged demo profile is only for a first run; do not copy it over your own
-profile. Check the release against `SHA256SUMS.txt` before opening it.
+downloads or replaces the executable. To upgrade, close the app, replace
+`ezur.exe`, and keep `%LOCALAPPDATA%\ezur` (it holds the registry, paper state,
+settings and logs). The embedded demo profile is only a first-run default; it
+never overwrites an existing active profile. Check the release against
+`SHA256SUMS.txt` before opening it.
 
-To roll back, keep the previous extracted folder or download the previous
-release and point it at the same `data/` and `profiles/`. Database migrations
-are one-way: if the newer build changed the schema, restore the backup taken
-before the first start. The maintainer's rollback is to mark the bad GitHub
-release as a pre-release, restore the previous asset set, and keep the update
-manifest (when one is configured) on the previous version.
+To roll back, keep the previous `ezur.exe` or download the previous release;
+both use the same per-user folder. Database migrations are one-way: if the
+newer build changed the schema, restore the backup taken before the first
+start. The maintainer's rollback is to mark the bad GitHub release as a
+pre-release, restore the previous asset set, and keep the update manifest
+(when one is configured) on the previous version.
 
-## Aplicación de escritorio (.exe)
+## Desktop app (.exe)
 
-Ventana nativa (WebView2) sobre el mismo servidor local. El motor, el riesgo y
-las estrategias no cambian: `desktop.py` arranca el mismo `server.main:app`.
+A native WebView2 window over the same local server. The engine, risk and
+strategies do not change: `desktop.py` starts the same `server.main:app`.
 
 ```bat
 python -m pip install -r requirements.txt pyinstaller pywebview
 cd frontend ; npm run build ; cd ..
 python installer\make_icon.py
 pyinstaller installer\ezur.spec --noconfirm --distpath dist_exe --workpath .build\pyi
-dist_exe\ezur\ezur.exe
+dist_exe\ezur.exe
 ```
 
-`desktop.py` levanta `server.main:app` en `127.0.0.1` con un puerto libre, espera
-a que `/api/status` responda y abre la ventana. Se coloca en la carpeta del
-ejecutable **antes** de importar el servidor, porque `frontend/dist`, `data/` y
-`profiles/` se resuelven desde el directorio de trabajo.
+`desktop.py` starts `server.main:app` on a free loopback port, waits for
+`/api/health`, and opens the window. Before importing the server it prepares
+`%LOCALAPPDATA%\ezur` from the one-file bundle, so `frontend/dist`, `data/` and
+`profiles/` are resolved from the per-user folder rather than the temporary
+PyInstaller directory.
 
-| Pieza | Qué hace |
+| Piece | What it does |
 |---|---|
-| `desktop.py` | lanzador: servidor en un hilo + ventana; `--self-test`, `--no-window`, `--port` |
-| `installer/ezur.spec` | PyInstaller **onedir**; copia la UI, los perfiles y los CSV junto al `.exe` |
-| `installer/make_icon.py` | genera `ezur.ico` con la geometría del logo a 7 tamaños |
-| `installer/ezur.iss` | Inno Setup, instalación por usuario en `%LOCALAPPDATA%\ezur` |
+| `desktop.py` | launcher: server thread + window; `--self-test`, `--no-window`, `--port` |
+| `installer/ezur.spec` | PyInstaller **onefile**; embeds the UI, default profiles and gates contract |
+| `installer/make_icon.py` | generates `ezur.ico` from the logo at 7 sizes |
+| `installer/ezur.iss` | optional Inno Setup, per-user install in `%LOCALAPPDATA%\ezur` |
 
-Logs en `%LOCALAPPDATA%\ezur\logs\desktop.log`. En modo ventana no hay consola,
-así que `sys.stdout` y `sys.stderr` se redirigen a ese fichero: un traceback no
-se pierde. Las preferencias de la UI (tema, acento, tipo de gráfico) persisten en
-`%LOCALAPPDATA%\ezur\webview` porque la ventana arranca con `private_mode=False`.
+Logs live in `%LOCALAPPDATA%\ezur\logs\desktop.log`. A windowed build has no
+console, so `sys.stdout` and `sys.stderr` are redirected there and a traceback
+is not lost. UI preferences (theme, accent, chart type) persist in
+`%LOCALAPPDATA%\ezur\webview` because the window starts with
+`private_mode=False`.
 
-La configuración que trae el ejecutable es el perfil `demo` (estrategia
-`reference`, datos simulados): recién instalado arranca solo y tiene algo que
-evaluar. Sin eso, `strategy.id = "null"` dejaría Reanudar sin efecto.
+The embedded default is the `demo` profile (reference strategy, simulated
+data): a first run starts with something to evaluate. Without it,
+`strategy.id = "null"` would leave Resume with nothing to do.
 
-Instalador (requiere Inno Setup 6):
+Optional installer (requires Inno Setup 6):
 
 ```bat
 winget install --id JRSoftware.InnoSetup -e
 "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" installer\ezur.iss
 ```
 
-El `winget` instala Inno Setup por usuario en `%LOCALAPPDATA%\Programs`; si lo
-instalas para todos los usuarios, el compilador está en
-`C:\Program Files (x86)\Inno Setup 6\ISCC.exe`.
-
-Deja `dist_installer\ezur-setup-0.1.6.exe`. No se firma: un instalador sin
-firma dispara SmartScreen y algunos antivirus marcan el bootloader de
-PyInstaller; para distribuirlo fuera de tu máquina hace falta un certificado.
+`winget` installs Inno Setup per user under `%LOCALAPPDATA%\Programs`; a
+machine-wide install uses `C:\Program Files (x86)\Inno Setup 6\ISCC.exe`.
+It leaves `dist_installer\ezur-setup-0.1.7.exe`. Neither the installer nor the
+exe is signed: Windows SmartScreen may warn, and some antivirus products flag
+the PyInstaller bootloader. Distributing outside your own machine needs a code
+signing certificate.
 
 ## Aviso de versión nueva
 

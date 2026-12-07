@@ -38,7 +38,7 @@ jobs:
         run: |
           npm ci
           npm run build
-      - name: Build the onedir executable and run its self-test
+      - name: Build the single-file executable and unpack it
         shell: pwsh
         run: |
           $version = (Select-String -Path server/__init__.py -Pattern '__version__ = "([^"]+)"').Matches.Groups[1].Value
@@ -47,62 +47,68 @@ jobs:
           }
           python installer/make_icon.py
           pyinstaller installer/ezur.spec --noconfirm --distpath dist_exe --workpath .build/pyi
-          if (-not (Test-Path "dist_exe/ezur/ezur.exe")) { throw "Missing dist_exe/ezur/ezur.exe" }
-          $proc = Start-Process -FilePath "dist_exe/ezur/ezur.exe" -ArgumentList "--self-test" -Wait -PassThru
+          if (-not (Test-Path "dist_exe/ezur.exe")) { throw "Missing dist_exe/ezur.exe" }
+          if (Test-Path "dist_exe/ezur") { throw "the build is still onedir" }
+
+          $userRoot = Join-Path $env:RUNNER_TEMP "ezur-user"
+          Remove-Item $userRoot -Recurse -Force -ErrorAction SilentlyContinue
+          $env:LOCALAPPDATA = $userRoot
+          $proc = Start-Process -FilePath "dist_exe/ezur.exe" -ArgumentList "--self-test" -Wait -PassThru
           if ($proc.ExitCode -ne 0) { throw "ezur.exe --self-test failed with exit $($proc.ExitCode)" }
-      - name: Drop runtime state left by the self-test
+
+          $home = Join-Path $userRoot "ezur"
+          foreach ($path in @(
+            "frontend/dist/index.html",
+            "config/gates.json",
+            "data/config.default.json",
+            "data/BTC_1m.csv",
+            "profiles/demo/config.default.json",
+            "profiles/okx/config.default.json"
+          )) {
+            if (-not (Test-Path (Join-Path $home $path))) { throw "first run did not unpack $path" }
+          }
+          foreach ($path in @("data/config.json", "profiles/demo/config.json", "profiles/okx/config.json")) {
+            if (-not (Test-Path (Join-Path $home $path))) { throw "first run did not seed $path" }
+          }
+      - name: Launch the exe and hit /api/health
         shell: pwsh
         run: |
-          $data = "dist_exe/ezur/data"
-          foreach ($name in @("terminal.db", "terminal.db-wal", "terminal.db-shm", "terminal.lock", "terminal.lock.owner")) {
-            Remove-Item (Join-Path $data $name) -Force -ErrorAction SilentlyContinue
+          $local = Join-Path $env:RUNNER_TEMP "ezur-user"
+          $env:LOCALAPPDATA = $local
+          $port = 18765
+          $proc = Start-Process -FilePath "dist_exe/ezur.exe" `
+            -ArgumentList "--no-window", "--port", "$port" -PassThru
+          try {
+            $response = $null
+            for ($attempt = 0; $attempt -lt 90; $attempt++) {
+              Start-Sleep -Milliseconds 500
+              try {
+                $response = Invoke-WebRequest -UseBasicParsing `
+                  -Uri "http://127.0.0.1:$port/api/health" -TimeoutSec 2
+                if ($response.StatusCode -eq 200) { break }
+              } catch { }
+            }
+            if ($null -eq $response -or $response.StatusCode -ne 200) {
+              throw "ezur.exe did not answer /api/health"
+            }
+            $health = $response.Content | ConvertFrom-Json
+            if ($health.status -ne "ok") {
+              throw "unexpected /api/health payload: $($response.Content)"
+            }
+          } finally {
+            if ($null -ne $proc -and -not $proc.HasExited) {
+              Stop-Process -Id $proc.Id -Force
+            }
           }
-          Remove-Item (Join-Path $data "run") -Recurse -Force -ErrorAction SilentlyContinue
-          $left = Get-ChildItem $data -Filter "terminal.*" -ErrorAction SilentlyContinue
-          if ($left) { throw "runtime files survived the cleanup: $($left.Name -join ', ')" }
-          if (Test-Path (Join-Path $data "run")) { throw "runtime logs survived the cleanup" }
-          Move-Item (Join-Path $data "config.json") (Join-Path $data "config.default.json") -Force
-          foreach ($profile in @("demo", "okx")) {
-            $dir = "dist_exe/ezur/profiles/$profile"
-            Move-Item (Join-Path $dir "config.json") (Join-Path $dir "config.default.json") -Force
-          }
-          if (Test-Path (Join-Path $data "config.json")) { throw "the archive still has an active data config" }
-          if (-not (Test-Path (Join-Path $data "config.default.json"))) { throw "the archive is missing the data config default" }
       - name: Package and checksum
         shell: pwsh
         run: |
-          $version = (Select-String -Path server/__init__.py -Pattern '__version__ = "([^"]+)"').Matches.Groups[1].Value
-          $zip = "dist/ezur-$version-windows-x64.zip"
           New-Item -ItemType Directory -Force dist | Out-Null
-          Compress-Archive -Path "dist_exe/ezur" -DestinationPath $zip
-          $check = Join-Path $env:RUNNER_TEMP "ezur-zip-check"
-          Remove-Item $check -Recurse -Force -ErrorAction SilentlyContinue
-          Expand-Archive $zip $check -Force
-          $bad = Get-ChildItem (Join-Path $check "ezur/data") -Filter "terminal.*" -ErrorAction SilentlyContinue
-          if ($bad) { throw "release zip carries runtime database files: $($bad.Name -join ', ')" }
-          if (Test-Path (Join-Path $check "ezur/data/run")) { throw "release zip carries runtime logs" }
-          if (Test-Path (Join-Path $check "ezur/data/config.json")) { throw "release zip carries the active data config" }
-          if (Test-Path (Join-Path $check "ezur/profiles/demo/config.json")) { throw "release zip carries the active demo config" }
-          if (Test-Path (Join-Path $check "ezur/profiles/okx/config.json")) { throw "release zip carries the active okx config" }
-          if (-not (Test-Path (Join-Path $check "ezur/data/config.default.json"))) { throw "release zip is missing the data config default" }
-          Remove-Item $check -Recurse -Force
-          $lines = @(
-            (Get-FileHash $zip -Algorithm SHA256)
-          ) | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" }
-          $lines | Set-Content -Encoding ascii "dist/SHA256SUMS.txt"
-      - name: Prove a fresh package seeds its configs
-        shell: pwsh
-        run: |
-          $version = (Select-String -Path server/__init__.py -Pattern '__version__ = "([^"]+)"').Matches.Groups[1].Value
-          $fresh = Join-Path $env:RUNNER_TEMP "ezur-fresh"
-          Remove-Item $fresh -Recurse -Force -ErrorAction SilentlyContinue
-          Expand-Archive "dist/ezur-$version-windows-x64.zip" $fresh -Force
-          $root = Join-Path $fresh "ezur"
-          $proc = Start-Process -FilePath (Join-Path $root "ezur.exe") -ArgumentList "--self-test" `
-            -WorkingDirectory $root -Wait -PassThru
-          if ($proc.ExitCode -ne 0) { throw "fresh package self-test failed with exit $($proc.ExitCode)" }
-          foreach ($path in @("data/config.json", "profiles/demo/config.json", "profiles/okx/config.json")) {
-            if (-not (Test-Path (Join-Path $root $path))) { throw "fresh package did not seed $path" }
+          Copy-Item "dist_exe/ezur.exe" "dist/ezur.exe" -Force
+          $hash = (Get-FileHash "dist/ezur.exe" -Algorithm SHA256).Hash.ToLower()
+          "$hash  ezur.exe" | Set-Content -Encoding ascii "dist/SHA256SUMS.txt"
+          if ((Get-FileHash "dist/ezur.exe" -Algorithm SHA256).Hash.ToLower() -ne $hash) {
+            throw "checksum changed while packaging"
           }
       - name: Write the release notes
         shell: pwsh
@@ -111,15 +117,22 @@ jobs:
           @"
           ezur bot $version
 
-          The zip contains the desktop app as an onedir PyInstaller build: ezur.exe
-          plus the files it needs. Extract the whole folder and run ezur\ezur.exe.
-          Active config files are not in the zip; the app seeds missing ones from
-          data/config.default.json and profiles/*/config.default.json on first start.
-          A bare ezur.exe is not enough.
+          Download ezur.exe and run it directly. This is a real single-file
+          PyInstaller build: there is no zip and no sidecar folder.
 
-          The app is paper-only and listens on 127.0.0.1. It does not place real orders.
-          Windows SmartScreen may warn because the binary is unsigned. Verify the download
-          against SHA256SUMS.txt.
+          On first start the exe copies the dashboard, config/gates.json and the
+          default demo/OKX profiles to %LOCALAPPDATA%\ezur, then seeds the active
+          configs from those defaults. Settings, logs and the paper database live
+          in that per-user folder and survive an upgrade.
+
+          To upgrade, close the app and replace ezur.exe; keep %LOCALAPPDATA%\ezur.
+          To roll back, run the previous ezur.exe against the same folder. Database
+          migrations are one-way, so restore the pre-upgrade backup if the schema
+          changed.
+
+          The app is paper-only and listens on 127.0.0.1. It does not place real
+          orders. Windows SmartScreen may warn because the binary is unsigned.
+          Verify the download against SHA256SUMS.txt.
           "@ | Set-Content -Encoding utf8 "dist/RELEASE_NOTES.txt"
       - name: Publish the unsigned Windows preview
         shell: pwsh
@@ -129,7 +142,7 @@ jobs:
           $version = (Select-String -Path server/__init__.py -Pattern '__version__ = "([^"]+)"').Matches.Groups[1].Value
           $tag = "v$version"
           $files = @(
-            "dist/ezur-$version-windows-x64.zip",
+            "dist/ezur.exe",
             "dist/SHA256SUMS.txt",
             "dist/RELEASE_NOTES.txt",
             "LICENSE"
@@ -139,4 +152,9 @@ jobs:
             gh release edit $tag --title "ezur bot $version (unsigned Windows preview)" --notes-file dist/RELEASE_NOTES.txt
           } else {
             gh release create $tag $files --title "ezur bot $version (unsigned Windows preview)" --notes-file dist/RELEASE_NOTES.txt
+          }
+          $legacy = gh release view $tag --json assets --jq '.assets[].name' |
+            Where-Object { $_ -like "*.zip" }
+          foreach ($asset in $legacy) {
+            gh release delete-asset $tag $asset --yes
           }

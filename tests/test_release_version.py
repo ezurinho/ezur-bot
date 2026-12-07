@@ -35,8 +35,8 @@ def test_readme_names_the_current_release_assets() -> None:
     # The update-manifest example uses its own version; only prose asset names
     # describe what this release actually ships.
     readme = re.sub(r"```.*?```", "", readme, flags=re.DOTALL)
-    zips = set(re.findall(r"ezur-(\d+\.\d+\.\d+)-windows-x64\.zip", readme))
     installers = set(re.findall(r"ezur-setup-(\d+\.\d+\.\d+)\.exe", readme))
 
-    assert zips == {__version__}, f"README zip names: {sorted(zips)}"
+    assert "`ezur.exe`" in readme, "README must name the single-file download"
+    assert "windows-x64.zip" not in readme, "the zip is no longer a release asset"
     assert installers == {__version__}, f"README installer names: {sorted(installers)}"

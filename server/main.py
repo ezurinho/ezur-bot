@@ -24,7 +24,7 @@ from .env import env
 from .instance_lock import InstanceAlreadyRunning, InstanceLock
 from .market.feed import CSVFeed, LiveFeed, MarketFeed, SimulatedFeed
 from .market.okx import OKXFeed
-from .paths import app_dir
+from .paths import app_dir, prepare_frozen_home
 from .resample import timeframe_minutes
 from .strategy.registry import resolve_strategy
 from .timeutil import session_open_utc
@@ -186,6 +186,7 @@ def create_app(
     db_path: Path | str | None = None,
     experiment_ledger: Path | str | None = None,
 ) -> FastAPI:
+    prepare_frozen_home()
     seed_shipped_configs()
     default_config, default_db = resolve_paths()
     config_path = Path(config_path) if config_path else default_config

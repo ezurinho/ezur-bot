@@ -7,9 +7,9 @@ datos siguen siendo los mismos objetos: esto es solo otro envoltorio.
 
 Dos detalles que sí importan para un ejecutable:
 
-* El servidor resuelve `frontend/dist`, `data/` y `profiles/` **relativo al
-  directorio de trabajo**, así que el lanzador se coloca en la carpeta del
-  ejecutable antes de importar `server.main`.
+* The server resolves `frontend/dist`, `data/` and `profiles/` **relative to
+the working directory**, so the launcher unpacks and enters the per-user
+folder before importing `server.main`.
 * En modo ventana no hay consola: si algo falla, el motivo va a
   `%LOCALAPPDATA%\\ezur\\logs\\desktop.log`. Un cierre silencioso sin rastro es
   el peor fallo posible en una app de escritorio.
@@ -37,7 +37,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from server.paths import app_dir
+from server.paths import prepare_frozen_home, user_data_dir
 
 APP_NAME = "ezur"
 WINDOW_TITLE = "ezur bot · trading terminal"
@@ -49,8 +49,7 @@ def is_frozen() -> bool:
 
 
 def state_dir() -> Path:
-    base = os.getenv("LOCALAPPDATA") or str(Path.home())
-    path = Path(base) / APP_NAME
+    path = user_data_dir()
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -115,7 +114,8 @@ def start_server(port: int) -> tuple[object, threading.Thread]:
 
 
 def self_test(base_url: str) -> int:
-    """Arranque real sin ventana: API, snapshot y assets de la UI."""
+    """Real start without a window: health, snapshot, and UI assets."""
+    health_status, health_body = fetch(f"{base_url}/api/health")
     status, body = fetch(f"{base_url}/api/status")
     payload = json.loads(body.decode("utf-8"))
     data = payload.get("data", payload)
@@ -123,6 +123,8 @@ def self_test(base_url: str) -> int:
     html_text = html.decode("utf-8", "replace")
     report = {
         "url": base_url,
+        "health_status": health_status,
+        "health": json.loads(health_body.decode("utf-8")),
         "api_status": status,
         "engine_status": data.get("status"),
         "strategy": (data.get("strategy") or {}).get("id"),
@@ -132,22 +134,33 @@ def self_test(base_url: str) -> int:
         "ui_bytes": len(html),
     }
     print(json.dumps(report, ensure_ascii=False, indent=2))
-    ok = status == 200 and html_status == 200 and report["ui_has_root"]
+    ok = (
+        health_status == 200
+        and status == 200
+        and html_status == 200
+        and report["ui_has_root"]
+    )
     return 0 if ok else 3
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog=APP_NAME, description=__doc__)
     parser.add_argument("--port", type=int, default=0, help="puerto fijo (0 = libre)")
-    parser.add_argument("--self-test", action="store_true", help="arranca, comprueba y sale")
+    parser.add_argument(
+        "--self-test", action="store_true", help="arranca, comprueba y sale"
+    )
     parser.add_argument("--no-window", action="store_true", help="servidor sin ventana")
-    parser.add_argument("--check-update", action="store_true", help="comprueba si hay versión nueva y sale")
+    parser.add_argument(
+        "--check-update",
+        action="store_true",
+        help="comprueba si hay versión nueva y sale",
+    )
     parser.add_argument("--auto-close", type=float, default=0.0, help=argparse.SUPPRESS)
     parser.add_argument("--debug", action="store_true")
     args = parser.parse_args(argv)
 
-    root = app_dir()
-    # Antes de importar `server.main`: resuelve dist/, data/ y profiles/ desde aquí.
+    root = prepare_frozen_home()
+    # Before importing `server.main`: resolve dist/, data/ and profiles/ here.
     os.chdir(root)
     log_file = setup_logging(args.debug)
     LOGGER.info("arranque dir=%s frozen=%s log=%s", root, is_frozen(), log_file)
@@ -163,7 +176,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if not (root / "frontend" / "dist" / "index.html").is_file():
         LOGGER.error("falta frontend/dist/index.html en %s", root)
-        print(f"falta la interfaz compilada en {root / 'frontend' / 'dist'}", file=sys.stderr)
+        print(
+            f"falta la interfaz compilada en {root / 'frontend' / 'dist'}",
+            file=sys.stderr,
+        )
         return 3
 
     port = args.port or free_port()

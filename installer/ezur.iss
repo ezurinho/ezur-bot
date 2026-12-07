@@ -2,15 +2,15 @@
 ;
 ; Se compila con (winget lo instala por usuario, no en Program Files):
 ;   "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" installer\ezur.iss
-; y deja dist_installer\ezur-setup-0.1.6.exe
+; y deja dist_installer\ezur-setup-0.1.7.exe
 ;
-; Instalación por usuario en %LOCALAPPDATA%\ezur, sin privilegios de
-; administrador: la app escribe su base de datos, su configuración y sus logs
-; junto al ejecutable, así que instalarla en Program Files la dejaría sin
-; permisos de escritura.
+; Per-user install in %LOCALAPPDATA%\ezur, with no administrator rights. The
+; single-file exe also keeps settings, logs and the paper database in that
+; same per-user folder, so installing under Program Files would leave it
+; without write access.
 
 #define AppName "ezur"
-#define AppVersion "0.1.6"
+#define AppVersion "0.1.7"
 #define AppExe "ezur.exe"
 #define AppUrl "https://github.com/ezurinho"
 
@@ -34,7 +34,6 @@ UninstallDisplayIcon={app}\{#AppExe}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
-; El árbol onedir son ~80 MB comprimidos: avisar antes de empezar.
 ExtraDiskSpaceRequired=0
 
 [Languages]
@@ -44,13 +43,9 @@ Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "desktopicon"; Description: "Crear un acceso directo en el escritorio"; GroupDescription: "Accesos directos:"; Flags: unchecked
 
 [Files]
-; El árbol del programa, salvo lo que es del usuario: su configuración y su base
-; de datos. Eso va aparte, se instala solo si no existe y no se toca al
-; actualizar ni al desinstalar.
-Source: "..\dist_exe\ezur\*"; DestDir: "{app}"; Excludes: "data\config.json,data\*.db,data\*.db-wal,data\*.db-shm,profiles\demo\config.json,profiles\okx\config.json"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\dist_exe\ezur\data\config.json"; DestDir: "{app}\data"; Flags: onlyifdoesntexist uninsneveruninstall
-Source: "..\profiles\demo\config.json"; DestDir: "{app}\profiles\demo"; Flags: onlyifdoesntexist uninsneveruninstall
-Source: "..\profiles\okx\config.json"; DestDir: "{app}\profiles\okx"; Flags: onlyifdoesntexist uninsneveruninstall
+; The release is one file. It unpacks the UI and default configs into this
+; per-user folder on first start; the uninstaller leaves user data behind.
+Source: "..\dist_exe\ezur.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"
