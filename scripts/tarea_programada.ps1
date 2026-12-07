@@ -1,25 +1,26 @@
 <#
 .SYNOPSIS
-Registra las tareas programadas "ezur-paper", "ezur-watchdog" y
-"ezur-watchdog-keepalive": arrancan el motor, su vigilante y un relanzador
-del vigilante cada 5 minutos.
+Registers the scheduled tasks "ezur-paper", "ezur-watchdog" and
+"ezur-watchdog-keepalive": they start the engine, its watchdog and a watchdog
+relauncher every 5 minutes.
 
 .DESCRIPTION
-Las tareas viven fuera del repo (en el Programador de tareas de Windows), asi
-que mover la carpeta o reinstalar el sistema las pierde. Este script las vuelve
-a crear con las rutas de la copia actual, sin rutas fijas.
+The tasks live outside the repo (in Windows Task Scheduler), so moving the
+folder or reinstalling the system loses them. This script recreates them with
+the paths of the current copy, without hardcoded paths.
 
-"ezur-paper" lanza start_paper.bat (el motor, sin ventana con pythonw).
-"ezur-watchdog" lanza scripts\watchdog.py: si el motor deja de responder,
-mata solo el proceso que escucha en 8765 y lo relanza. "ezur-watchdog-keepalive"
-lo vuelve a lanzar cada 5 minutos: si el propio vigilante murio, el lock hace
-que la copia nueva arranque y las copias simultaneas salgan sin hacer nada.
+"ezur-paper" runs start_paper.bat (the engine, without a window via pythonw).
+"ezur-watchdog" runs scripts\watchdog.py: if the engine stops responding, it
+kills only the process listening on 8765 and relaunches it.
+"ezur-watchdog-keepalive" relaunches it every 5 minutes: if the watchdog itself
+died, the lock lets the new copy start and simultaneous copies exit without
+doing anything.
 
-Se usan las cmdlets Register-ScheduledTask en vez de `schtasks /TR`: la ruta
-completa de este repo puede superar el limite de 261 caracteres de esa opcion.
+The script uses the Register-ScheduledTask cmdlets instead of `schtasks /TR`:
+the full repo path can exceed the 261-character limit of that option.
 
 .PARAMETER Borrar
-Quita las tres tareas en vez de crearlas.
+Removes the three tasks instead of creating them.
 
 .EXAMPLE
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\tarea_programada.ps1
@@ -32,7 +33,7 @@ param([switch]$Borrar)
 
 $ErrorActionPreference = 'Stop'
 
-# Raiz del repo: este script vive en scripts\.
+# Repo root: this script lives in scripts\.
 $raiz = Split-Path $PSScriptRoot -Parent
 $bat = Join-Path $raiz 'start_paper.bat'
 $pythonw = Join-Path $raiz '.venv\Scripts\pythonw.exe'
@@ -46,14 +47,14 @@ if (-not (Test-Path $pythonw)) {
     throw "I can't find $pythonw; create the environment with start.bat."
 }
 if (-not (Test-Path $watchdog)) {
-    throw "No encuentro $watchdog."
+    throw "I cannot find $watchdog."
 }
 
-# El motor primero; el vigilante un minuto despues. El keepalive no depende
-# del reloj del vigilante: lo relanza cada 5 minutos y el lock del propio
-# watchdog decide si la instancia nueva hace algo o sale.
+# The engine first; the watchdog one minute later. The keepalive does not
+# depend on the watchdog clock: it relaunches it every 5 minutes and the
+# watchdog's own lock decides whether the new instance runs or exits.
 $tareas = @(
-    @{ Nombre = 'ezur-paper';              Ejecutable = $bat;     Argumentos = '';        Retraso = 'PT30S'; CadaMinutos = 0; Descripcion = 'ezur motor in paper, without window' },
+    @{ Nombre = 'ezur-paper';              Ejecutable = $bat;     Argumentos = '';        Retraso = 'PT30S'; CadaMinutos = 0; Descripcion = 'ezur engine in paper mode, without a window' },
     @{ Nombre = 'ezur-watchdog';           Ejecutable = $pythonw; Argumentos = $watchdog; Retraso = 'PT1M';  CadaMinutos = 0; Descripcion = 'Monitor /api/ready and restart the server if the engine is running and not responding' },
     @{ Nombre = 'ezur-watchdog-keepalive'; Ejecutable = $pythonw; Argumentos = $watchdog; Retraso = $null;   CadaMinutos = 5; Descripcion = 'Relaunch the watchdog every 5 minutes; the lock prevents duplicates' }
 )
@@ -62,11 +63,11 @@ if ($Borrar) {
     foreach ($t in $tareas) {
         $existente = Get-ScheduledTask -TaskName $t.Nombre -ErrorAction SilentlyContinue
         if (-not $existente) {
-            Write-Host "Tarea '$($t.Nombre)' no existe."
+            Write-Host "Task '$($t.Nombre)' does not exist."
             continue
         }
         Unregister-ScheduledTask -TaskName $t.Nombre -Confirm:$false
-        Write-Host "Tarea '$($t.Nombre)' borrada."
+        Write-Host "Task '$($t.Nombre)' deleted."
     }
     return
 }
@@ -110,19 +111,19 @@ foreach ($t in $tareas) {
         -Force | Out-Null
 }
 
-# No basta con que Register-ScheduledTask no lance: se lee la tarea registrada
-# y se compara la accion y el disparador con esta copia. Una tarea que arranca
-# otro fichero, o que se creo pero no repite, es peor que no tener tarea.
+# A successful Register-ScheduledTask call is not enough: read the task back
+# and compare its action and trigger with this copy. A task that starts another
+# file, or that was created but does not repeat, is worse than no task at all.
 foreach ($t in $tareas) {
     $registrada = Get-ScheduledTask -TaskName $t.Nombre -ErrorAction Stop
     $accionRegistrada = @($registrada.Actions)[0]
     $comando = "$($accionRegistrada.Execute)".Trim()
     $argumentos = "$($accionRegistrada.Arguments)".Trim()
     if ($comando -ne $t.Ejecutable) {
-        throw "task '$($t.Name)' points to '$command' and not '$($t.Runnable)'; Don't take it for granted."
+        throw "task '$($t.Name)' points to '$command' and not '$($t.Runnable)'; check the registration."
     }
     if ($t.Argumentos -and $argumentos -notlike "*$($t.Argumentos)*") {
-        throw "la tarea '$($t.Nombre)' no pasa '$($t.Argumentos)' (argumentos: '$argumentos')."
+        throw "task '$($t.Nombre)' does not pass '$($t.Argumentos)' (arguments: '$argumentos')."
     }
 
     if ($t.CadaMinutos -gt 0) {
@@ -131,21 +132,21 @@ foreach ($t in $tareas) {
             $_.Repetition -and "$($_.Repetition.Interval)" -eq $intervalo
         })
         if (-not $repite) {
-            throw "task '$($t.Name)' was created without repetition $interval; Don't take it for granted."
+            throw "task '$($t.Name)' was created without repetition $interval; check the registration."
         }
     } elseif ($t.Retraso) {
         $logon = @($registrada.Triggers)[0]
         if ("$($logon.Delay)" -ne $t.Retraso) {
-            throw "task '$($t.Name)' does not preserve delay $($t.Delay); Don't take it for granted."
+            throw "task '$($t.Name)' does not preserve delay $($t.Delay); check the registration."
         }
     }
 
-    Write-Host "Tarea '$($t.Nombre)' creada y verificada: $comando $argumentos"
+    Write-Host "Task '$($t.Nombre)' created and verified: $comando $argumentos"
 }
 
 Write-Host ""
 Write-Host "engine: $bat (30 s after login; runs without window)"
-Write-Host "  vigilante: $pythonw $watchdog (60 s tras iniciar sesion)"
+Write-Host "  watchdog:  $pythonw $watchdog (60 s after login)"
 Write-Host "keepalive: $pythonw $watchdog (every 5 min; lock prevents duplicates)"
 Write-Host "  logs:      data\run\start_paper.log, data\run\engine.log, data\watchdog.log"
 Write-Host ""

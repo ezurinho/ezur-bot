@@ -41,7 +41,7 @@
 - [MEDICIONES.md](MEDICIONES.md) - Mediciones fuera de muestra
 - [MEJORAS-2026-11.md](MEJORAS-2026-11.md) - The nine laboratory improvements
 - [OPERACION.md](OPERACION.md) - Operation
-- [PLAN-2027.md](PLAN-2027.md) - Plan calendarizado 2026-11 → 2027-09
+- [PLAN-2027.md](PLAN-2027.md) - Calendar plan 2026-11 to 2027-09
 - [POST-MORTEM-2026-11-27.md](POST-MORTEM-2026-11-27.md) - Post-mortem — seven families, 40 variants, no deployable edge
 - [PRE-REGISTRO-COSTE.md](PRE-REGISTRO-COSTE.md) - Pre-registration — actual execution cost model
 - [PRE-REGISTRO-H1.md](PRE-REGISTRO-H1.md) - Pre-registro H1 — tendencia BTC spot 1 h
