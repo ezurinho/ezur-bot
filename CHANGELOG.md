@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.4 - 2026-12-07
+
+- The installer metadata reports 0.1.4 instead of the stale 0.1.0, so Add/Remove
+  Programs, the release asset name and the app version agree.
+
 ## 0.1.3 - 2026-12-07
 
 - The packaged app reads its UI, gates and holdout files beside the executable,
