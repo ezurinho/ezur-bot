@@ -143,7 +143,7 @@ winget install --id JRSoftware.InnoSetup -e
 
 `winget` installs Inno Setup per user under `%LOCALAPPDATA%\Programs`; a
 machine-wide install uses `C:\Program Files (x86)\Inno Setup 6\ISCC.exe`.
-It leaves `dist_installer\ezur-setup-0.1.9.exe`. Neither the installer nor the
+It leaves `dist_installer\ezur-setup-0.1.10.exe`. Neither the installer nor the
 exe is signed: Windows SmartScreen may warn, and some antivirus products flag
 the PyInstaller bootloader. Distributing outside your own machine needs a code
 signing certificate.
