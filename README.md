@@ -74,7 +74,7 @@ EZUR_PROFILE_DIR=profiles/demo python run.py          # Windows: $env:EZUR_PROFI
 
 ## Windows download
 
-GitHub Releases carries `ezur-0.1.1-windows-x64.zip`, `SHA256SUMS.txt` and
+GitHub Releases carries `ezur-0.1.2-windows-x64.zip`, `SHA256SUMS.txt` and
 the release notes. The zip is a PyInstaller onedir build: extract the whole
 folder and run `ezur\ezur.exe`. A bare `ezur.exe` is not enough because the
 same folder holds the dashboard, profiles and default configuration. The app
@@ -128,7 +128,7 @@ El `winget` instala Inno Setup por usuario en `%LOCALAPPDATA%\Programs`; si lo
 instalas para todos los usuarios, el compilador está en
 `C:\Program Files (x86)\Inno Setup 6\ISCC.exe`.
 
-Deja `dist_installer\ezur-setup-0.1.1.exe`. No se firma: un instalador sin
+Deja `dist_installer\ezur-setup-0.1.2.exe`. No se firma: un instalador sin
 firma dispara SmartScreen y algunos antivirus marcan el bootloader de
 PyInstaller; para distribuirlo fuera de tu máquina hace falta un certificado.
 

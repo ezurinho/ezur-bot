@@ -112,7 +112,7 @@ for profile in ("demo", "okx"):
     dest.mkdir(parents=True, exist_ok=True)
     shutil.copy2(ROOT / "profiles" / profile / "config.json", dest / "config.json")
 (OUT / "data").mkdir(parents=True, exist_ok=True)
-for csv_name in ("BTC_1m.csv", "demo_bars.csv"):
+for csv_name in ("BTC_1m.csv",):
     shutil.copy2(ROOT / "data" / csv_name, OUT / "data" / csv_name)
 
 # El contrato de umbrales es dato, no código: la app lo lee de `config/` al

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2 - 2026-12-07
+
+- The Windows build installs the hashed requirements with a Windows marker for
+  uvloop, fails the step when pip fails, and no longer copies a CSV that is not
+  in the repository.
+- The packaged desktop app runs its self-test before the release is published.
+
 ## 0.1.1 - 2026-12-07
 
 - The desktop app publishes a tested Windows onedir build as a zip with its
