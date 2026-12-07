@@ -110,10 +110,10 @@ def check_registry(check: Check) -> Check:
 
 def check_gates(check: Check) -> Check:
     if not OUT_DIR.is_dir():
-        return check.fail("sin artefactos del runner")
+        return check.fail("without runner artifacts")
     files = sorted(OUT_DIR.glob("*.json"))
     if not files:
-        return check.fail("sin artefactos del runner")
+        return check.fail("without runner artifacts")
     missing, total = [], 0
     for path in files:
         try:
@@ -168,7 +168,7 @@ def check_cycle(check: Check) -> Check:
         return check.fail("falta runner/verification.json")
     ver = json.loads(VERIFICATION.read_text(encoding="utf-8"))
     if (ver.get("data_hash") or "") != data_hash:
-        return check.fail(f"la verificación usó {ver.get('data_hash')}")
+        return check.fail(f"verification used{ver.get('data_hash')}")
 
     # CPCV and PSR are reported next to the gate metrics. A missing CPCV block on
     # an artifact that predates it is tolerable; an inconsistent one is not.
@@ -208,9 +208,9 @@ def main() -> int:
     checks.append(check_syntax(Check("sintaxis")))
     checks.append(check_tests(Check("tests")))
     if args.quick:
-        checks.append(Check("registro").skip("omitido con --quick"))
+        checks.append(Check("record").skip("omitido con --quick"))
     else:
-        checks.append(check_registry(Check("registro")))
+        checks.append(check_registry(Check("record")))
     checks.append(check_gates(Check("puertas")))
     checks.append(check_cycle(Check("ciclo")))
 
@@ -228,7 +228,7 @@ def main() -> int:
     run = len(checks) - len(skipped)
     if skipped:
         print(f"{run} de {len(checks)} comprobaciones pasan · {len(skipped)} omitida(s) con --quick")
-        print("aviso: --quick no re-ejecutó las corridas registradas")
+        print("warning: --quick did not re-execute logged runs")
     else:
         print(f"{run} de {len(checks)} comprobaciones pasan")
     return 0

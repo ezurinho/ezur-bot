@@ -1,169 +1,169 @@
-# Investigación de fondo: qué dice la evidencia sobre el carry y dónde está el dinero
+# Background research: what the evidence says about carry and where the money is
 
-Revisión externa hecha el 2026-11-27 en cuatro frentes —literatura académica y de
+External review done on 2026-11-27 on four fronts—academic and
 industria sobre carry de funding, rendimientos reales de estrategias
-market-neutral, práctica estadística de validación y fuentes de datos
-disponibles— para contrastar el archivo del laboratorio contra lo publicado. No
-es una revisión sistemática: es una lectura con fuentes primarias siempre que
-existían, y con la procedencia marcada cuando no.
+market-neutral, statistical validation practice and data sources
+available—to contrast the laboratory file against what has been published. No
+It is a systematic review: it is a reading with primary sources as long as
+They existed, and with the provenance marked when they did not.
 
 ---
 
-## 1. La prima se comprimió a un T-bill
+## 1. The bonus was compressed to a T-bill
 
 | Fuente | Muestra | Resultado |
 |---|---|---|
-| Zetlin-Jones, *The Crypto Carry Trade* (CMU, 2022) | Binance 2020-08/2022-06, 8 h, sin costes | BTC **21,84 %/año, SR 11,47**; el funding aporta 21,3 de los 21,9 puntos; el último subperiodo cae a **7,63 %/año** |
-| He, Manela, Ross & von Wachter, *Fundamentals of Perpetual Futures* (arXiv 2212.06888) | Binance 2020-2024, con costes | Carry siempre activa: BTC **SR 2,24, 10,18 %/año, DD −5,33 %**; BNB **SR −0,66**. La variante con umbral: **SR 3,35, 12,96 %/año** |
-| Schmeling, Schrimpf & Todorov, *Crypto Carry*, BIS WP 1087 (rev. 2025) | BTC/ETH, CME + offshore | Carry medio **>10 %/año, hasta 60 %**; el carry alto **predice crashes**; lo explican la escasez de capital de arbitraje y las fricciones de margen |
+| Zetlin-Jones, *The Crypto Carry Trade* (CMU, 2022) | Binance 2020-08/2022-06, 8 hours, no costs | BTC **21.84%/year, SR 11.47**; funding contributes 21.3 of the 21.9 points; the last subperiod falls to **7.63%/year** |
+| He, Manela, Ross & von Wachter, *Fundamentals of Perpetual Futures* (arXiv 2212.06888) | Binance 2020-2024, with costs | Always-On Carry: BTC **SR 2.24, 10.18%/yr, DD −5.33%**; BNB **SR −0.66**. The threshold variant: **SR 3.35, 12.96%/year** |
+| Schmeling, Schrimpf & Todorov, *Crypto Carry*, BIS WP 1087 (rev. 2025) | BTC/ETH, CME + offshore | Average carry **>10%/year, up to 60%**; high carry **predicts crashes**; This is explained by the shortage of arbitrage capital and margin frictions |
 | Fluxy, *Perp Funding Almanac* (2026) | Suma de liquidaciones Binance BTC | 2021 **+30,6 %**, 2022 +4,2 %, 2023 +7,9 %, 2024 +12,0 %, 2025 **+5,1 %**, ene-ago 2026 **+1,7 %** |
-| Amberdata (oct-2025) | Basis a 30 días | Mínimo **1,17 %**, rebote a 4,46 %, **por debajo del 5 % de breakeven** |
+| Amberdata (Oct-2025) | Basis for 30 days | Low **1.17%**, bounce to 4.46%, **below 5% breakeven** |
 | CFTC COT (dic-2024 → nov-2026) | CME BTC, leveraged funds | Short bruto **26.850 → 7.705 contratos (−89 %)**; el trade se ha desmontado |
 
-**Lo que esto dice del laboratorio:** los Sharpe de dos dígitos que circulan son
-de 2020-2022, sin costes y sin margen. Netos y en 2025-2026, el carry de majors
+**What this says about the lab:** the two-digit Sharpes that are circulating are
+from 2020-2022, without costs and without margin. Net and in 2025-2026, the carry of majors
 paga lo que un T-bill. Que H2 (carry BTC) diera +2,35 % anual con 4 episodios y
-H5 midiera 0,0301 R no es un fallo del laboratorio: es el nivel que reporta la
-literatura cuando se restan los costes.
+H5 measuring 0.0301 R is not a laboratory failure: it is the level reported by the
+literature when costs are subtracted.
 
-## 2. El cambio de fórmula del 18-sep-2025 (lo más importante para nuestra medida)
+## 2. The formula change on September 18, 2025 (the most important for our measure)
 
-Binance cambió el cálculo del funding a
+Binance changed the funding calculation to
 
 ```
 F = [P + clamp(0,01 % − P, ±0,05 %)] / (8 / N)
 ```
 
-con N el intervalo en horas. Ejemplo oficial: para un contrato de 4 h,
-`F = [P + clamp(...)] / 2`. Antes de ese cambio, un contrato de 4 h imprimía el
-premium completo cada 4 h; después, imprime la mitad. Consecuencia directa: **el
-cash diario (suma de tasas) es la única medida invariante al intervalo**, y el
-equivalente a 8 h se obtiene multiplicando la tasa por `8/N` **sólo si ese
-`/N` no está ya aplicado** — que es exactamente lo que la fórmula nueva hace.
+with N the interval in hours. Official example: for a 4-hour contract,
+`F = [P + clamp(...)] / 2`. Before that change, a 4-hour contract printed the
+full premium every 4 hours; then print half. Direct consequence: **the
+daily cash (sum of rates) is the only interval-invariant measure**, and the
+equivalent to 8 h is obtained by multiplying the rate by `8/N` **only if that
+`/N` is no longer applied** — which is exactly what the new formula does.
 
-Junto a eso, la cronología que explica la serie: 12-oct-2023 quince perpetuos
-pasan a 4 h; 2-may-2025 un settlement que toca el cap pasa el contrato a **1 h**;
-1-sep-2025 vuelve a 4 h tras 36 ciclos con |funding| ≤ 0,002 %; 18-sep-2025 la
-fórmula de arriba.
+Along with that, the chronology that explains the series: October 12, 2023 perpetual fifteen
+they go to 4 hours; May 2, 2025 a settlement that touches the cap changes the contract to **1 hour**;
+1-Sep-2025 returns to 4 hours after 36 cycles with |funding| ≤ 0.002%; 18-Sep-2025
+formula above.
 
 **Lo que esto dice del laboratorio:**
 
-1. La convención del plan (cash diario) no es una preferencia: es la única que
-   sobrevive al cambio de fórmula. Nuestro `rate8h = rate × 8/intervalo` es
-   correcto como *tasa equivalente* pero **duplica** el cash al sumarlo por día.
-2. La explosión de dispersión de 2026 (**30,25 pb/día**, 309 pb por ventana) **no
-   es un artefacto de intervalo**: después de sep-2025 el cash diario ya es
-   invariante al intervalo por construcción, y aun así subió 3×.
-3. El pico de 2025-2026 coincide con el desmontaje del basis institucional
-   (−89 % de shorts en CME): es la prima residual de un trade que se cierra, no
-   un régimen nuevo y estable.
+1. The plan convention (daily cash) is not a preference: it is the only one that
+   survives the formula change. Our `rate8h = rate × 8/intervalo` is
+   correct as *equivalent rate* but **doubles** the cash when added per day.
+2. The 2026 dispersion burst (**30.25 bp/day**, 309 bp per window) **no
+   It is an interval artifact**: after Sep-2025 the daily cash is already
+   interval invariant by construction, and still rose 3×.
+3. The peak of 2025-2026 coincides with the dismantling of the institutional basis
+   (−89% shorts on CME): is the residual premium of a trade that is closed, not
+   a new and stable regime.
 
-## 3. H8 no es un outlier: es lo que encuentra la literatura
+## 3. H8 is not an outlier: it is what the literature finds
 
-El estudio más duro sobre arbitraje de funding entre venues (MDPI *Mathematics*
-14(2):346, 2026) usa 35,7 M de observaciones por minuto, 749 símbolos y 26
+The toughest study on funding arbitration between venues (MDPI *Mathematics*
+14(2):346, 2026) uses 35.7 M observations per minute, 749 symbols and 26
 exchanges: **17 % de las observaciones superan 20 pb** de spread (≈219 %
-anualizado), pero al simular carteras de 10.000 USD por pata con costes
-realistas, **8 de 20 son rentables, el P&L medio es +22 USD y el Sharpe medio
-−7,40**; el 95 % de las oportunidades se revierten y el coste de ida y vuelta en
-pares ilíquidos (~220 USD) tarda 3,7 días de funding en amortizarse.
+annualized), but when simulating portfolios of 10,000 USD per leg with costs
+Realistically, **8 out of 20 are profitable, the average P&L is +22 USD and the average Sharpe
+−7.40**; 95% of opportunities are reversed and the round trip cost in
+Illiquid pairs (~220 USD) take 3.7 days of funding to pay off.
 
 Nuestro H8: +0,32 %, PF 10,46, 17 episodios, 0,0094 R. Misma forma: la
-oportunidad existe, la muestra y el coste la hacen inejecutable.
+The opportunity exists, the sample and the cost make it unexecutable.
 
-## 4. La concentración que importa es la de la pata de precio
+## 4. The concentration that matters is that of the price leg
 
-El análisis de Hyperliquid (preprint 2026) documenta que **BTC/ETH/SOL cotizan
-cerca del 0 % anualizado mientras small caps y memecoins muestran primas
-estructurales de +6 % a +35 %**, y que el clamp de funding se ata el 96,8 % de
-las horas en AAVE frente al 6,4 % en BTC. La prima, por unidad de nocional, vive
-en los nombres pequeños; por dólar desplegable, sólo existe diversificando
+Hyperliquid analysis (preprint 2026) documents that **BTC/ETH/SOL are trading
+near 0% annualized as small caps and memecoins show premiums
+from +6% to +35%**, and that the funding clamp is tied 96.8% of
+hours in AAVE versus 6.4% in BTC. The premium, per notional unit, lives
+in small names; per drop down dollar, it only exists by diversifying
 docenas.
 
-Nuestra medición (`scripts/carry_concentration.py`, 95 semanas de 2025-2026):
+Our measurement (`scripts/carry_concentration.py`, 95 weeks of 2025-2026):
 
-- el nombre mayor aporta el **24,8 %** del diferencial, el top-3 el **47,3 %**,
-  el top-5 el **61,6 %**; hacen falta **9 nombres** para el 80 %; ninguna semana
-  con un solo nombre por encima del 50 %.
-- capacidad: **2,26 M USD** de bruto al 1 % del volumen mediano por posición.
+- the biggest name contributes **24.8%** of the differential, the top-3 the **47.3%**,
+  the top-5 **61.6%**; **9 names** are needed for 80%; no week
+  with a single name above 50%.
+- capacity: **2.26 M USD** gross at 1% of median volume per position.
 
-**Lo que esto dice:** el carry del tramo largo está razonablemente repartido. Lo
-que concentra el P&L de H5 no es el funding, es la **pata de precio** (H5 es
-largo de un quintil y corto de otro, no delta-neutral). Eso reencuadra el
-archivo: la familia que falló por top-5 falló por beta cruzada, no por carry.
+**What this says:** The carry of the long leg is reasonably distributed. It
+What concentrates the P&L of H5 is not the funding, it is the **price leg** (H5 is
+long of one quintile and short of another, not delta-neutral). That reframes the
+file: The family that failed by top-5 failed by cross-beta, not carry.
 
-## 5. Dónde está el dinero de verdad (y por qué no es una señal)
+## 5. Where the real money is (and why it's not a sign)
 
-El registro completo de Hyperliquid (729.540 carteras, 15 meses, AFT 2026):
+The full Hyperliquid record (729,540 wallets, 15 months, AFT 2026):
 
 | Grupo | P&L neto | Comisiones |
 |---|---:|---:|
-| Market makers algorítmicos | **+208 M USD** | 50 M (0,16 pb) |
-| Takers algorítmicos | ≈ 0 | 55 M (2,17 pb) |
+| Algorithmic market makers | **+208 M USD** | 50M (0.16 bp) |
+| Algorithmic takers | ≈ 0 | 55M (2.17 bp) |
 | Retail | **−1.110 M USD** | **725 M (2,99 pb)** |
 
-El retail pierde por **demandar inmediatez, cruzar el spread y pagar el tier de
-comisiones más caro**, no por información. En opciones, el mejor neto documentado
-(Anchorage, 37.000 backtests sobre Deribit, con 1 punto de slippage) es una
-covered call a 20 delta y 30 días: **+5,5 % neto** en el último año, **−0,5 % en
-el ciclo completo 2021-2026**, con profit factor 1,00. Ethena, el mejor
-experimento natural de basis a escala, pasó de **37,7 % APY en marzo de 2024 a
+Retail loses by demanding immediacy, crossing the spread and paying the tier of
+more expensive commissions**, not for information. In options, the best documented net
+(Anchorage, 37,000 backtests on Deribit, with 1 slippage point) is a
+Covered call at 20 delta and 30 days: **+5.5% net** in the last year, **−0.5% in
+the complete cycle 2021-2026**, with profit factor 1.00. Ethena, the best
+natural experiment on a scale basis, went from **37.7% APY in March 2024 to
 6,5 % en 2025 y 4,0 % en el primer trimestre de 2026**.
 
-**Lo que esto dice, sin adornos:** en 2026 el dinero de las estrategias
-market-neutral no está en una señal de funding que un laboratorio de 25.000 USD
-pueda capturar. Está en market making (donde la ventaja es el tier de comisiones
-y la latencia) y en vender volatilidad con filtros (donde el neto del ciclo es
-cero). Un edge de funding de 40 pb semanales sobre 25.000 USD son 100 USD por
-semana antes de costes: no es un negocio, es un ejercicio.
+**What this says, without embellishment:** in 2026 the money of the strategies
+market-neutral is not a sign of funding than a $25,000 lab
+can capture. It is in market making (where the advantage is the commission tier
+and latency) and in selling volatility with filters (where the net of the cycle is
+zero). A funding edge of 40 bp per week on 25,000 USD is 100 USD per
+week before costs: it is not a business, it is an exercise.
 
-## 6. Lo que la práctica estadística exige y el laboratorio ya puede hacer
+## 6. What statistical practice requires and the laboratory can already do
 
 - **Potencia primero**: `n ≈ (z_α + z_β)² / SR²`. Con α = 5 % y potencia 80 %,
-  detectar un SR anual de 0,5 exige **31 años**; 1,0, unos 8 años. Por eso H2
-  (4 episodios) y H8 (17) no eran medibles: no era un resultado, era un diseño
+  detecting an annual SR of 0.5 requires **31 years**; 1.0, about 8 years. That's why H2
+  (4 episodes) and H8 (17) were not measurable: it was not a result, it was a design
   inviable. Implementado en `scripts/power_gate.py`.
-- **DSR con el denominador honesto**: el número de ensayos es el dato que casi
-  nunca se publica y el que decide los casos límite (H5 raw, DSR 0,54).
+- **DSR with the honest denominator**: the number of trials is the data that almost
+  It is never published and the one who decides the borderline cases (H5 raw, DSR 0.54).
   Implementado en `scripts/lab_ledger.py` con cadena de hash.
-- **Baseline nulo por permutación**: hay que barajar el emparejamiento
-  señal-mercado, **no** la serie de retornos de la estrategia (el Sharpe es
-  invariante al orden: ese null es degenerado). Implementado en
-  `scripts/validation_suite.py`; sobre H10 la dispersión observada queda en el
+- **Baseline null due to permutation**: the pairing must be shuffled
+  signal-market, **not** the series of returns of the strategy (the Sharpe is
+  order invariant: that null is degenerate). Implemented in
+  `scripts/validation_suite.py`; on H10 the observed dispersion remains in the
   **percentil 100** de 50 permutaciones (p = 0,0196).
-- **PBO**: 0,5 es el baseline nulo, no un aprobado. Nuestro 0,4087 de la rejilla
-  SMA se lee como "no hay evidencia de sobreajuste", no como "está bien".
+- **PBO**: 0.5 is the null baseline, not a pass. Our 0.4087 grid
+  SMA is read as "no evidence of overfitting", not "okay".
 
-## 7. Datos que harían falta para una familia nueva
+## 7. Data that would be needed for a new family
 
-| Señal | Fuente gratuita | Desde |
+| Signal | Free font | From |
 |---|---|---|
-| Imbalance / profundidad L2 | Bybit (archivo público), OKX | 2023-01 / 2023-03 |
-| CVD / agresión de taker | Binance Vision `aggTrades` | 2017-08 |
-| Superficie de volatilidad, skew, DVOL | Deribit público | 2021 (DVOL) |
+| Imbalance / depth L2 | Bybit (public file), OKX | 2023-01 / 2023-03 |
+| CVD/taker aggression | Binance Vision `aggTrades` | 2017-08 |
+| Volatility surface, skew, DVOL | Public deribit | 2021 (DVOL) |
 | Funding cross-venue horario | Hyperliquid `fundingHistory` | 2023-05 |
 | Trades y OI de un venue nuevo | Lighter (AWS Open Data, parquet) | 2025-01 |
-| Liquidaciones con historia | **nada gratis** (CoinGlass 35 USD/mes a 4 h+) | — |
+| Liquidations with history | **nothing free** (CoinGlass 35 USD/month at 4 hours+) | — |
 
-Aviso de look-ahead en cada una: el funding de Hyperliquid es horario y se cobra
-al cerrar la hora (para señal hay que usar el *predicted funding*); los trades
-Block RFQ de Deribit se insertan retroactivamente; los agregados de liquidación
-son un mínimo, no un total.
+Look-ahead notice in each one: Hyperliquid funding is scheduled and charged
+at closing time (for signal you have to use *predicted funding*); the trades
+Deribit's Block RFQs are inserted retroactively; liquidation aggregates
+They are a minimum, not a total.
 
-## 8. Qué cambia para el laboratorio
+## 8. What changes for the laboratory
 
-1. **Nada del veredicto.** Diez familias archivadas, ninguna desplegable. La
+1. **Nothing from the verdict.** Ten families archived, none deployable. The
    literatura no ofrece ninguna que hayamos medido mal.
-2. **Se refuerza la convención de cash**: el cambio de fórmula del 18-sep-2025 la
+2. **The cash convention is reinforced**: the formula change on September 18, 2025
    hace obligatoria, no preferible.
-3. **Se reencuadra H5**: falló por la pata de precio, no por el carry; el carry
+3. **H5 is reframed**: it failed because of the price leg, not because of the carry; the carry
    estaba repartido en 9 nombres.
-4. **Se cierra la puerta del carry de majors con una razón externa**: es un trade
-   que se ha comprimido a T-bill y que se está desmontando.
-5. **Si algún día se reabre**, las tres únicas direcciones con datos gratuitos y
+4. **The door to carry majors is closed for an external reason**: it is a trade
+   which has been compressed to T-bill and is being disassembled.
+5. **If it ever reopens**, the only three addresses with free data and
    mecanismo plausible son microestructura (L2/CVD), volatilidad (Deribit) y
-   cross-venue con funding horario — y las tres necesitan la puerta de potencia
-   antes de tocar un backtest.
+   cross-venue with schedule funding — and all three need the power gate
+   before playing a backtest.
 
 ## Fuentes
 
@@ -177,8 +177,8 @@ son un mínimo, no un total.
 - MDPI *Mathematics* 14(2):346 (2026), funding cross-venue — mdpi.com/2227-7390/14/2/346
 - Jia, Moallemi et al., AFT 2026, Hyperliquid — drops.dagstuhl.de/.../LIPIcs.AFT.2026.36.pdf
 - Anchorage, covered calls — anchorage.com/insights/synthetic-yield-on-bitcoin...
-- Binance, anuncios de intervalo y fórmula — binance.com/en/support/announcement/detail/c00588a7e8504b3eb28d02a2da00530b (18-sep-2025); .../98d6b24d3e5c4f84a8ed04087997d8d0 (12-oct-2023); .../3243c81a35bd4f0c86a37315c3dc96cc (2-may-2025)
-- Bailey & López de Prado, PSR y DSR — davidhbailey.com/dhbpapers/sharpe-frontier.pdf ; .../deflated-sharpe.pdf
+- Binance, interval and formula announcements — binance.com/en/support/announcement/detail/c00588a7e8504b3eb28d02a2da00530b (Sep 18, 2025); .../98d6b24d3e5c4f84a8ed04087997d8d0 (Oct 12, 2023); .../3243c81a35bd4f0c86a37315c3dc96cc (May 2, 2025)
+- Bailey & López de Prado, PSR and DSR — davidhbailey.com/dhbpapers/sharpe-frontier.pdf ; .../deflated-sharpe.pdf
 - Bailey, Borwein, López de Prado & Zhu, PBO — davidhbailey.com/dhbpapers/backtest-prob.pdf
 - Aronson, *Monte-Carlo Evaluation of Trading Systems* — evidencebasedta.com/montedoc12.15.06.pdf
 - Fuentes de datos — bybit.com/derivatives/en/history-data ; github.com/binance/binance-public-data ; docs.deribit.com ; hyperliquid.gitbook.io/hyperliquid-docs/historical-data ; docs.lighter.xyz

@@ -1,9 +1,8 @@
-"""El runner mide con los umbrales del bot, no con literales suyos.
+"""The runner measures with the bot's thresholds, not with his own literals.
 
-Si alguien cambia `config/gates.json`, este test sigue verde y el
-comportamiento cambia; si alguien vuelve a escribir 0.20 dentro de
-`run_strategy.evaluate`, el test de mutación falla.
-"""
+If someone changes `config/gates.json`, this test remains green and the
+behavior changes; if someone rewrites 0.20 inside
+`run_strategy.evaluate`, mutation test fails."""
 
 from __future__ import annotations
 
@@ -66,7 +65,7 @@ class ContractTest(unittest.TestCase):
         self.assertIn("pbo", failed)
 
     def test_si_el_contrato_cambia_el_runner_obedece(self):
-        """La prueba de que no hay un 0.20 escondido en el código."""
+        """Proof that there is no 0.20 hidden in the code."""
         pbo = gc.MAX_PBO + 0.01
         _, failed, verdict = rs.evaluate(*_args(pbo=pbo))
         self.assertEqual(verdict, "REJECTED")
@@ -77,7 +76,7 @@ class ContractTest(unittest.TestCase):
         self.assertNotIn("pbo", failed)
 
     def test_menos_operaciones_del_contrato_es_inconcluso(self):
-        # `trades` es puerta blanda: no rechaza, pero impide aprobar.
+        # `trades` is a soft door: it does not reject, but it prevents approval.
         gates, _, verdict = rs.evaluate(*_args(trades=gc.MIN_TRADES - 50))
         self.assertEqual(verdict, "INCONCLUSIVE")
         self.assertIs(gates["trades"]["pass"], False)
@@ -94,7 +93,7 @@ class ContractTest(unittest.TestCase):
         self.assertIn("cost_stress_2x", failed)
 
     def test_minbtl_sin_cobertura_suficiente_es_inconcluso(self):
-        # 6,8 años disponibles frente a 14,55 que pide el Sharpe: no hay historia.
+        # 6.8 years available compared to 14.55 that the Sharpe asks for: there is no story.
         gates, _, verdict = rs.evaluate(*_args(coverage_years=6.8, minbtl_years=14.55))
         self.assertEqual(verdict, "INCONCLUSIVE")
         self.assertIs(gates["minbtl"]["pass"], False)

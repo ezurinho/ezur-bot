@@ -119,9 +119,9 @@
     "capacity_usd": 250000
   },
   "failure_modes": [
-    "si solo una longitud tenía edge, promediar cinco lo diluye y el ensemble rinde menos que el mejor componente",
-    "los cinco componentes abren en la misma ruptura en tendencias sostenidas: la diversificación es menor de lo que sugiere el número de componentes",
-    "el t-stat del flujo agregado sobreestima la potencia porque los trades de componentes distintos están correlacionados",
-    "gap de liquidación (2025-10-10): los cinco stops se ejecutan a la vez en el mismo hueco"
+    "If only one length had edge, averaging five dilutes it and the ensemble performs less than the best component",
+    "all five components open at the same break in sustained trends: diversification is less than the number of components suggests",
+    "the t-stat of the aggregate flow overestimates the power because the trades of different components are correlated",
+    "liquidation gap (2025-10-10): the five stops are executed at the same time in the same gap"
   ]
 }

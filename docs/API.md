@@ -1,76 +1,76 @@
 # API
 
-> El motor arranca solo cuando `config.auto_start` es `true` (por defecto). Con
-> `false`, `POST /api/bot/start` es el único camino a `running`.
+> The motor starts only when `config.auto_start` is `true` (default). With
+> `false`, `POST /api/bot/start` is the only path to `running`.
 
-Base: `http://127.0.0.1:8765/api`. Sin autenticación: la terminal es local y de
-un solo operador. Todos los cuerpos son JSON.
+Base: `http://127.0.0.1:8765/api`. No authentication: the terminal is local and
+a single operator. All bodies are JSON.
 
 ## Estado
 
-| Método | Ruta | Devuelve |
+| Method | Route | Returns |
 |---|---|---|
-| GET | `/health` | `{status, version}` y, si hay motor, `engine` con estado, modo, feed, edad de la última vela y sesión |
-| GET | `/ready` | readiness operativa; `200` solo con una vela viva reciente |
+| GET | `/health` | `{status, version}` and, if there is a motor, `engine` with status, mode, feed, age of the last candle and session |
+| GET | `/ready` | operational readiness; `200` alone with a recent live candle |
 | GET | `/status` | snapshot completo del contrato v1 |
 | GET | `/validation` | veredicto de puertas + detalle por puerta |
-| GET | `/holdout/status` | estado derivado del ledger del holdout; no autoriza ni consume |
+| GET | `/holdout/status` | state derived from the holdout ledger; does not authorize or consume |
 
-`/api/ready` devuelve `503` mientras el motor no esté `running`, falte el
-heartbeat o el feed no haya entregado una **vela viva**. El backfill inicial no
-cuenta: durante los primeros `120 s` de arranque la respuesta es
-`waiting_first_bar` y el watchdog no reinicia el proceso. Pasada la gracia, la
-ausencia se declara `feed_no_data`, con un `message` explícito que también usa
-la alerta del watchdog. El payload incluye `startup` con `in_grace`,
-`remaining_s` y `first_live_bar`, además de `limits_s`.
+`/api/ready` returns `503` as long as the motor is not `running`, the
+heartbeat or the feed has not delivered a **living candle**. The initial backfill does not
+note: during the first `120 s` boot the response is
+`waiting_first_bar` and the watchdog does not restart the process. Grace passed,
+absence is declared `feed_no_data`, with an explicit `message` that also uses
+the watchdog alert. The payload includes `startup` with `in_grace`,
+`remaining_s` and `first_live_bar`, in addition to `limits_s`.
 
-Si el autoarranque se niega a operar, el payload añade `startup_block` con
-`code` y `message`, y la razón `startup_blocked`. Los códigos son
+If the autostart refuses to operate, the payload adds `startup_block` with
+`code` and `message`, and the ratio `startup_blocked`. The codes are
 `config_invalid`, `equity_mismatch`, `promotion_blocked` y
-`auto_start_failed`. El watchdog trata estos casos como una parada deliberada:
-avisa una vez y **no reinicia** el proceso.
+`auto_start_failed`. The watchdog treats these cases as a deliberate stop:
+warns once and **does not restart** the process.
 
 ## Motor
 
-| Método | Ruta | Efecto |
+| Method | Route | Effect |
 |---|---|---|
-| POST | `/bot/start` | arranca el motor y el replay del feed |
-| POST | `/bot/pause` | deja de evaluar, mantiene posición y estado |
-| POST | `/bot/stop` | detiene el motor |
+| POST | `/bot/start` | starts the engine and replays the feed |
+| POST | `/bot/pause` | stops evaluating, maintains position and status |
+| POST | `/bot/stop` | stops the engine |
 | POST | `/emergency` | parada de emergencia persistente |
 | DELETE | `/emergency` | desactiva la emergencia |
 
-`POST /api/bot/{acción}` con una acción desconocida devuelve `404`.
+`POST /api/bot/{acción}` with an unknown action returns `404`.
 
-## Posición y órdenes
+## Position and orders
 
-| Método | Ruta | Efecto |
+| Method | Route | Effect |
 |---|---|---|
-| GET | `/orders` | órdenes conocidas con su estado y brackets |
-| POST | `/position/close` | cierra a mercado con el último precio conocido |
-| POST | `/orders/cancel` | cancela las órdenes pendientes |
+| GET | `/orders` | known orders with their status and brackets |
+| POST | `/position/close` | closes the market with the last known price |
+| POST | `/orders/cancel` | cancel pending orders |
 
-Cerrar posición durante una emergencia está permitido por diseño: la parada
+Closing position during an emergency is allowed by design: stop
 bloquea entradas, no salidas.
 
-## Configuración
+## Configuration
 
-| Método | Ruta | Efecto |
+| Method | Route | Effect |
 |---|---|---|
-| GET | `/config` | configuración viva validada |
-| PUT | `/config` | aplica un patch parcial; `422` si es inválido |
+| GET | `/config` | validated live configuration |
+| PUT | `/config` | applies a partial patch; `422` if invalid |
 | POST | `/config/reset` | vuelve a los defaults |
-| GET | `/strategy/schema` | lista de estrategias + esquema de parámetros del plugin |
+| GET | `/strategy/schema` | strategy list + plugin parameter scheme |
 
 `PUT /config` acepta `{"patch": {"risk": {"max_trades_per_day": 4}}}`. Cambiar
-`strategy.id` reconstruye el plugin en caliente; unos parámetros inválidos para
-ese plugin devuelven `422` y el motor sigue con la estrategia anterior. Un cambio
-de instrumentos reconstruye el feed y reinicia el replay para que el símbolo
-nuevo tenga datos; el histórico de velas en memoria se descarta.
+`strategy.id` rebuilds the plugin hot; some invalid parameters for
+that plugin returns `422` and the engine continues with the previous strategy. a change
+instrument rebuilds the feed and restarts the replay so that the symbol
+new have data; the history of candles in memory is discarded.
 
-## Historial
+## History
 
-| Método | Ruta | Parámetros |
+| Method | Route | Parameters |
 |---|---|---|
 | GET | `/trades` | `limit`, `offset`, `mode`, `side`, `start`, `end` |
 | GET | `/trades/export.csv` | los mismos filtros que `/trades` |
@@ -80,38 +80,38 @@ nuevo tenga datos; el histórico de velas en memoria se descarta.
 | POST | `/stats/reset` | `{include_backtests: bool}` |
 
 `/stats` devuelve `closed`, `by_hour`, `by_weekday`, `by_month`, `by_side`,
-`by_day`, `equity` y `equity_marks`. `equity` son los cierres auditados;
-`equity_marks` son marcas intradía y viajan como serie aparte, sin sumarse a la
-curva. Los desgloses usan la zona horaria de la sesión, y `closed` incluye
+`by_day`, `equity` and `equity_marks`. `equity` are the audited closures;
+`equity_marks` are intraday brands and travel as a separate series, without joining the
+curve. Breakdowns use the session time zone, and `closed` includes
 `r_median` y `r_distribution` con buckets fijos de R.
 
-## Datos y backtesting
+## Data and backtesting
 
-| Método | Ruta | Efecto |
+| Method | Route | Effect |
 |---|---|---|
-| GET | `/datasets` | CSV disponibles en el directorio de datos |
-| POST | `/data/validate` | valida alineación, huecos y símbolos; rechaza el tramo del holdout |
-| POST | `/backtest/run` | ejecuta un backtest, guarda resultado y registra experimento; `stress` comparte un solo permiso de holdout |
-| GET | `/backtest/runs` | listado con cursor (`has_more`, `next_cursor`) |
+| GET | `/datasets` | CSV available in data directory |
+| POST | `/data/validate` | validates alignment, gaps and symbols; rejects the holdout section |
+| POST | `/backtest/run` | run a backtest, save result and record experiment; `stress` shares a single holdout permission |
+| GET | `/backtest/runs` | listing with cursor (`has_more`, `next_cursor`) |
 | GET | `/experiments` | ledger de experimentos + resumen por veredicto |
-| GET | `/funnel` | embudo de evaluación: etapas, tasa de supervivencia y desglose |
+| GET | `/funnel` | Evaluation Funnel: Stages, Survival Rate and Breakdown |
 
 `POST /backtest/run` devuelve `run_id`, `metrics`, `trades`, `dataset_id`,
 `verdict`, `validation` (informe completo de puertas) y `experiment_id`.
 
-Por defecto (`"stress": true`) re-ejecuta el backtest dos veces más para medir
-G8 (costes ×2) y G2 (determinismo). Con `"save": true` guarda el resultado.
+By default (`"stress": true`) it re-runs the backtest two more times to measure
+G8 (costs ×2) and G2 (determinism). With `"save": true` save the result.
 
-Si el tramo solicitado solapa el holdout, hace falta `EZUR_HOLDOUT_UNSEAL=1`,
-un pre-registro válido y un sello reproducible. La corrida abre un único permiso
-y lo consume al terminar; la segunda corrida devuelve `409` con `code`
-`HO-005`. La respuesta incluye `holdout` con la atestación y
-`diagnostics.holdout`. Comparar estrategias sobre el holdout se rechaza siempre
-con `HO-009`, y `/data/validate` no devuelve el tramo sellado.
+If the requested leg overlaps the holdout, `EZUR_HOLDOUT_UNSEAL=1` is required,
+a valid pre-registration and a reproducible seal. The run opens a single permit
+and consumes it when finished; the second run returns `409` with `code`
+`HO-005`. The response includes `holdout` with the attestation and
+`diagnostics.holdout`. Comparing holdout strategies is always rejected
+with `HO-009`, and `/data/validate` does not return the sealed section.
 
-## Gráfico
+## Chart
 
-| Método | Ruta | Parámetros |
+| Method | Route | Parameters |
 |---|---|---|
 | GET | `/chart/history` | `tf` en `1m,5m,15m,30m`, `limit` |
 
@@ -119,9 +119,9 @@ con `HO-009`, y `/data/validate` no devuelve el tramo sellado.
 
 `WS /api/ws`
 
-- Al conectar envía un `{"type": "snapshot", ...}` inmediato.
-- Después reenvía cada snapshot emitido por el motor.
-- Una cola por cliente: un cliente lento no bloquea al motor ni a los demás.
+- When connected, it sends an immediate `{"type": "snapshot", ...}`.
+- Then it forwards each snapshot emitted by the engine.
+- One queue per customer: a slow customer does not block the engine or the others.
 
 ## Alertas
 
@@ -136,32 +136,32 @@ con `HO-009`, y `/data/validate` no devuelve el tramo sellado.
 ```
 
 Apagado devuelve `{"enabled": false, "reason": "alertas desactivadas",
-"config_enabled": false}`: apagado no es un error, pero el motivo es explícito.
-Con alertas activas el archivo local siempre recibe la alerta; si hay webhook,
-se entrega además a ese destino. `sent` cuenta la alerta si llegó al menos a un
-canal y `failed` si al menos uno falló; ambos pueden subir en una entrega
-parcial, y `local_failed`/`webhook_failed` dicen cuál falló. Las transiciones
-`system` y `feed` no pasan por la ventana de duplicados: un mismo texto tras una
-recuperación vuelve a entregarse.
+"config_enabled": false}`: shutdown is not an error, but the reason is explicit.
+With active alerts the local file always receives the alert; if there is webhook,
+It is also delivered to that destination. `sent` counts the alert if it reached at least one
+channel and `failed` if at least one failed; both can go up in one delivery
+partial, and `local_failed`/`webhook_failed` tell which one failed. The transitions
+`system` and `feed` do not go through the duplicate window: the same text after a
+recovery is delivered again.
 
 ## Errores
 
-| Código | Cuándo |
+| Code | When |
 |---|---|
-| `404` | acción de motor o estrategia inexistente |
-| `409` | arranque rechazado (emergencia activa, LIVE sin adaptador) o holdout sellado/consumido |
-| `422` | payload o configuración inválida |
+| `404` | non-existent motor action or strategy |
+| `409` | startup refused (emergency active, LIVE without adapter) or holdout sealed/consumed |
+| `422` | payload or invalid configuration |
 
 ## Laboratorio
 
-| Método | Ruta | Qué hace |
+| Method | Route | What does it do |
 |---|---|---|
 | GET | `/api/datasets` | CSV disponibles (`data/` o `EZUR_DATA_DIR`) |
-| GET | `/api/backtest/strategies` | plugins con versión y parámetros por defecto |
-| POST | `/api/backtest/run` | una corrida; `stress` mide G8 y G2 con dos corridas extra |
-| POST | `/api/backtest/compare` | mismo dataset, N estrategias, un veredicto por fila; nunca sobre el holdout |
-| GET | `/api/backtest/runs` | últimas corridas guardadas (resumen, no el payload entero) |
-| POST | `/api/alerts/test` | entrega una alerta y responde `sent` o el motivo |
+| GET | `/api/backtest/strategies` | plugins with default version and parameters |
+| POST | `/api/backtest/run` | a run; `stress` measures G8 and G2 with two extra runs |
+| POST | `/api/backtest/compare` | same dataset, N strategies, one verdict per row; never about holdout |
+| GET | `/api/backtest/runs` | last saved runs (summary, not the entire payload) |
+| POST | `/api/alerts/test` | delivers an alert and responds `sent` or the reason |
 
-`run_id` identifica **la ejecución** (uuid), `dataset_id` es el hash del CSV y
-`config_hash` el de los settings efectivos. `run_group` agrupa comparaciones.
+`run_id` identifies **the execution** (uuid), `dataset_id` is the hash of the CSV and
+`config_hash` the one with the effective settings. `run_group` groups comparisons.

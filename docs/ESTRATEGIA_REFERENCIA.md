@@ -1,44 +1,44 @@
-# Estrategia de referencia (sin validar)
+# Reference strategy (unvalidated)
 
-`server/strategy/reference.py` existe para probar la infraestructura, no para
-ganar dinero. Es un cruce de medias móviles con stop basado en ATR, la
-construcción más simple que produce señales deterministas con fases, métricas,
+`server/strategy/reference.py` exists to test the infrastructure, not to
+earn money. It is a crossing of moving averages with stops based on ATR, the
+simplest construction that produces deterministic signals with phases, metrics,
 zonas y marcadores.
 
-**No es una ventaja de mercado.** No ha pasado ninguna puerta de validación. No
+**Not a market advantage.** Has not passed any validation gate. No
 debe promoverse a LIVE.
 
 ## Reglas
 
-| Parámetro | Default | Qué hace |
+| Parameter | Default | What does it do |
 |---|---:|---|
-| `fast` | 9 | Media rápida |
-| `slow` | 21 | Media lenta (debe ser mayor que `fast`) |
+| `fast` | 9 | Quick Average |
+| `slow` | 21 | Slow medium (must be greater than `fast`) |
 | `atr_period` | 14 | Periodo del ATR |
-| `stop_atr` | 1.5 | Stop en múltiplos de ATR |
-| `rr` | 1.5 | Objetivo en múltiplos del riesgo |
+| `stop_atr` | 1.5 | Stop on ATR multiples |
+| `rr` | 1.5 | Objective in risk multiples |
 
-- **Entrada:** cruce al alza de `SMA(fast)` sobre `SMA(slow)` → largo; a la baja → corto.
+- **Entry:** bullish cross of `SMA(fast)` over `SMA(slow)` → long; down → short.
 - **Stop:** `close ∓ stop_atr × ATR`.
 - **Objetivo:** `close ± rr × distancia del stop`.
-- **Una entrada por señal**, identificada por `sesión + dirección + instante`.
-- **Filtros:** ninguno. Sin filtro de tendencia, sin filtro de volatilidad, sin
-  filtro horario más allá de la ventana de riesgo.
+- **One input per signal**, identified by `sesión + dirección + instante`.
+- **Filters:** none. No trend filter, no volatility filter, no
+  time filter beyond the risk window.
 
-## Fases expuestas al panel
+## Phases exposed to the panel
 
 | Fase | Significado |
 |---|---|
-| `warmup` | Faltan velas para calcular media lenta y ATR |
-| `bias` | Relación actual entre media rápida y lenta |
-| `trigger` | Cruce detectado en la última vela cerrada |
+| `warmup` | Candles missing to calculate slow average and ATR |
+| `bias` | Current relationship between fast and slow average |
+| `trigger` | Cross detected in the last closed candle |
 
 ## Resultado medido
 
-Simulación de **180 sesiones** sintéticas × 390 velas (70.200 ticks), una unidad
-por operación según el dimensionado de riesgo:
+Simulation of **180 synthetic sessions** × 390 candles (70,200 ticks), one unit
+per operation according to the risk dimension:
 
-| Métrica | Valor |
+| Metric | Value |
 |---|---:|
 | Operaciones | 540 |
 | Ganadoras / perdedoras | 212 / 328 |
@@ -47,55 +47,55 @@ por operación según el dimensionado de riesgo:
 | Expectativa | −0,58 R |
 | P&L neto | −4.868,11 USD |
 | Comisiones | 3.348,00 USD |
-| Drawdown máximo | 4.877,45 USD |
+| Maximum Drawdown | $4,877.45 |
 | Peor racha perdedora | 18 |
 | IC bootstrap 80 % (inferior) | −0,635 R |
-| P&L sin las 5 mejores | −5.060,86 USD |
-| Duración media | 9,8 min |
+| P&L without top 5 | −5,060.86 USD |
+| Average duration | 9.8 min |
 
-Origen: `reports/backtest/simulation-180d.json` (determinista: repetir el
-comando produce el mismo archivo).
+Origin: `reports/backtest/simulation-180d.json` (deterministic: repeat the
+command produces the same file).
 
 Desglose: largos 285 ops / −2.453,17 USD; cortos 255 ops / −2.414,95 USD. Los
-cinco días de la semana pierden, entre −716 y −1.349 USD. No hay un tramo que
-sostenga el resultado: no hay resultado que sostener.
+five days a week they lose, between −716 and −1,349 USD. There is no section that
+hold the result: there is no result to hold.
 
-Lectura honesta: sobre un paseo aleatorio sintético, un cruce de medias paga
-comisiones y se queda sin edge. El 69 % de la pérdida son costes. Además, el
-límite de tres operaciones diarias se alcanza todos los días, así que la muestra
-está truncada por el riesgo, no por la señal.
+Honest Read: On a Synthetic Random Walk, a Half Crossing Pays
+commissions and you are left without edge. 69% of the loss is costs. Furthermore, the
+limit of three daily trades is reached every day, so the sample
+It is truncated by risk, not by signal.
 
-## Veredicto automático
+## Automatic verdict
 
-`GET /api/validation` y el cierre de `server.simulation` evalúan las puertas
-medibles con los datos disponibles:
+`GET /api/validation` and `server.simulation` closure evaluate the doors
+measurable with the available data:
 
 | Puerta | Estado | Detalle |
 |---|---|---|
 | G4 muestra | Pasa | 540 ops, 285 largos / 255 cortos |
 | G5 edge | Falla | PF 0,34 < 1,25; expectativa −0,58 R < +0,10 R |
-| G6 riesgo | Falla | DD 4.877,45 = 19,5 % > 2 %; racha 18 > 8 |
-| G9/G10 concentración | Falla | P&L sin las 5 mejores −5.060,86 < 0 |
+| G6 risk | Failure | DD 4,877.45 = 19.5% > 2%; streak 18 > 8 |
+| G9/G10 concentration | Failure | P&L without top 5 −5,060.86 < 0 |
 | G11 significancia | Falla | IC80 inferior −0,635 R |
 | G13 barras ambiguas | Pasa | 0 % |
 | G1/G3/G14, G8, G2, H1–H5 | No medible | Requieren datos reales, costes duplicados, golden test y holdout |
 
-**Veredicto: RECHAZADA.** El sistema rechaza su propia estrategia de ejemplo.
-Eso es el protocolo funcionando.
+**Verdict: REJECTED.** The system rejects its own example strategy.
+That's the protocol working.
 
-## Por qué este resultado es útil
+## Why this result is useful
 
-1. El motor ejecuta, dimensiona, llena, aplica brackets y persiste de verdad.
-2. Las estadísticas son reales y auditables, no maquetas.
-3. El sistema **rechaza** la estrategia con los criterios del protocolo
-   (PF < 1,25, expectativa < +0,10 R, drawdown elevado). Eso es el sistema
+1. The motor truly runs, sizes, fills, brackets and persists.
+2. Statistics are real and auditable, not mockups.
+3. The system **rejects** the strategy with the protocol criteria
+   (PF < 1.25, expectation < +0.10 R, high drawdown). That's the system
    funcionando, no fallando.
 
-## Qué haría falta para que contara
+## What would it take for it to count?
 
-- Datos reales, no sintéticos.
-- Reconciliación de costes contra fills reales.
+- Real data, not synthetic.
+- Reconciliation of costs against actual fills.
 - Puertas G1–G14 en verde y holdout ejecutado una sola vez.
-- Una hipótesis económica explícita, no un cruce de medias.
+- An explicit economic hypothesis, not a crossing of averages.
 
-Ninguna de esas cuatro cosas está hecha.
+None of those four things are done.

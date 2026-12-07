@@ -1,15 +1,14 @@
-"""Congela BTCUSDT perpetuo 5m desde el caché de research.
+"""Freeze BTCUSDT perpetually 5m from research cache.
 
-El caché se alimenta de los archivos públicos de Binance Vision. Los mensuales
-solo existen cuando el mes ha terminado; para llegar al último día completo se
-completan los días que falten con los archivos diarios. El resultado se escribe
-en ``data/btc_5m.pkl`` con el formato que lee el motor y un manifiesto con
-filas, cobertura, huecos, duplicados y hashes.
+The cache is powered by Binance Vision public files. The monthly
+They only exist when the month is over; to reach the last full day
+Fill in the missing days with the daily files. The result is written
+in ``data/btc_5m.pkl`` with the format that the engine reads and a manifest with
+rows, coverage, gaps, duplicates and hashes.
 
-La escritura es atómica y solo ocurre si la validación pasa: un hueco o un
-duplicado no se tapan con una fila inventada ni se publican como si el dataset
-estuviera limpio.
-"""
+The write is atomic and only occurs if the validation passes: a gap or a
+duplicates are not covered with an invented row nor are they published as if the dataset
+was clean."""
 
 from __future__ import annotations
 
@@ -140,7 +139,7 @@ def _fetch_days(days: list[date]) -> list[pd.DataFrame]:
 
 
 def _collect(cache: pd.DataFrame, end: date) -> tuple[list[pd.DataFrame], list[str]]:
-    """Descarga lo que falte entre el final del caché y `end`."""
+    """Download whatever is missing between the end of the cache and `end`."""
     parts: list[pd.DataFrame] = []
     missing: list[str] = []
     last = (
@@ -174,7 +173,7 @@ def _collect(cache: pd.DataFrame, end: date) -> tuple[list[pd.DataFrame], list[s
 
 
 def _fill_gaps(frame: pd.DataFrame) -> tuple[pd.DataFrame, list[str], int]:
-    """Intenta recuperar huecos con el archivo diario, sin inventar velas."""
+    """Try to recover gaps with the daily file, without inventing candles."""
     attempted: set[date] = set()
     unrecovered: list[str] = []
     for _ in range(2):
@@ -285,15 +284,15 @@ def freeze(end: date, *, quiet: bool = False, dry_run: bool = False) -> int:
     if report["gaps"]:
         errors.append(f"{report['gaps']} huecos ({report['missing_bars']} velas)")
     if report["bad_ohlc"]:
-        errors.append(f"{report['bad_ohlc']} velas OHLC inválidas")
+        errors.append(f"{report['bad_ohlc']}invalid OHLC candles")
     if report["stale"]:
-        errors.append(f"el último dato {report['last']} no llega a {end}")
+        errors.append(f"the last data{report['last']} no llega a {end}")
     if errors:
-        log("ERROR: " + "; ".join(errors) + "; no se escribe el congelado", quiet=quiet)
+        log("MISTAKE:" + "; ".join(errors) + "; frozen is not written", quiet=quiet)
         return 1
 
     if dry_run:
-        log("dry-run: validación correcta, sin escribir", quiet=quiet)
+        log("dry-run: successful validation, no write", quiet=quiet)
         return 0
 
     _atomic_pickle(frame, CACHE)
@@ -323,7 +322,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--end",
         default=None,
-        help="último día completo UTC (YYYY-MM-DD); por defecto, ayer",
+        help="last full day UTC (YYYY-MM-DD); by default, yesterday",
     )
     parser.add_argument("--quiet", action="store_true")
     parser.add_argument("--dry-run", action="store_true")

@@ -1,6 +1,6 @@
 ---
 id: ui-cerebro-vista-basica
-title: "El cerebro de decisión vuelve a la vista básica"
+title: "The decision brain returns to basic view"
 category: decision
 status: active
 tags: [frontend, basico, brain, decision]
@@ -9,28 +9,28 @@ updated: "2026-11-30T20:49:07"
 ---
 
 <!-- compiled_truth -->
-- La vista básica vuelve a montar `DecisionNetwork` después de las tres tarjetas y antes de «Últimos cierres». Se había quitado durante la simplificación y el usuario lo reclamó.
-- El cerebro usa la misma traza determinista que la vista avanzada (`buildReasoning`): no añade datos, métricas ni cálculos nuevos.
-- El componente importa `neural-graph.css` y usa `public/brain-lateral.svg`, así que no depende de las otras capas CSS que siguen sin versionar.
-- No volver a quitar el cerebro de la vista básica sin un pedido explícito: es una pieza que el usuario quiere ver.
+- The basic view remounts `DecisionNetwork` after the three cards and before "Last Closings". It had been removed during streamlining and was claimed by the user.
+- The brain uses the same deterministic trace as the advanced view (`buildReasoning`): it does not add new data, metrics or calculations.
+- The component imports `neural-graph.css` and uses `public/brain-lateral.svg`, so it does not depend on the other CSS layers that remain unversioned.
+- Do not remove the brain from the basic view again without an explicit request: it is a piece that the user wants to see.
 
 
 ## Timeline
 
 - time: 2026-11-28T20:51:07
   kind: decision
-  summary: "Created this page: El cerebro de decisión vuelve a la vista básica"
-  source: "Petición del usuario: extrañaba el brain en el modo simple"
+  summary: "Created this page: The decision brain returns to the basic view"
+  source: "User request: I missed the brain in simple mode"
   affects: [ui-cerebro-vista-basica]
 
 - time: 2026-11-28T20:51:07
   kind: decision
   summary: Rewrote compiled_truth to the new best understanding
-  source: "Petición del usuario: extrañaba el brain en el modo simple"
+  source: "User request: I missed the brain in simple mode"
   affects: [ui-cerebro-vista-basica]
 
 - time: 2026-11-30T20:49:07
   kind: decision
-  summary: "Se quitó el estado ready de la red de decisión: StepStatus no lo define y el motor nunca lo emite, así que el build de TypeScript llevaba roto."
-  source: Aviso del job frontend en CI
+  summary: "The ready state was removed from the decision network: StepStatus does not define it and the engine never outputs it, so the TypeScript build was broken."
+  source: Frontend job notice in CI
   affects: [ui-cerebro-vista-basica]

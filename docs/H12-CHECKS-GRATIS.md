@@ -1,7 +1,7 @@
 # H12 — Checks gratis de pre-flight (2026-11-29)
 
-**Estado:** pre-flight descriptivo. **No es un backtest, no es un pre-registro y
-no compra datos.** No usa L2, no calcula P&L y no toca el holdout
+**Status:** descriptive pre-flight. **It is not a backtest, it is not a pre-registration and
+does not buy data.** Does not use L2, does not calculate P&L and does not touch holdout
 2026-12-01/2027-05-31.
 **Fuente:** `data/h12/audit/liquidations_full_20260807.csv`, cobertura
 2026-07-08/2026-08-06, SHA-256
@@ -11,176 +11,176 @@ no compra datos.** No usa L2, no calcula P&L y no toca el holdout
 
 ---
 
-## 1. Qué se ha ejecutado
+## 1. What has been executed
 
-Tres cálculos sobre el CSV de ~30 días que ya existía:
+Three calculations on the ~30 day CSV that already existed:
 
-1. **Paridad de venue:** el trigger del charter por Binance, Bybit y OKX, con
-   BTC/ETH, 1 min ≥5 M, 5 min ≥10 M, ≥5 prints, separación de 30 min y
-   deduplicación por semana ISO y dirección.
-2. **25 M ajustado:** el único evento de 25 M recalculado con los ratios de
-   sesgo del cross-check de Tardis (0,807 ETH; 0,815 BTC; 0,855 total;
-   0,949 ventana del evento).
-3. **Simulación de gates:** probabilidad de pasar 10 eventos y 20 fills con la
-   tasa observada y con sensibilidades de 0,5/1/2 eventos por 30 días, y con
+1. **Venue parity:** the charter trigger for Binance, Bybit and OKX, with
+   BTC/ETH, 1 min ≥5 M, 5 min ≥10 M, ≥5 prints, 30 min separation and
+   deduplication per week ISO and address.
+2. **25 M adjusted:** the only 25 M event recalculated with the
+   Tardis cross-check bias (0.807 ETH; 0.815 BTC; 0.855 total;
+   0.949 event window).
+3. **Gates simulation:** probability of passing 10 events and 20 fills with the
+   observed rate and with sensitivities of 0.5/1/2 events per 30 days, and with
    tasas de fill del 30/40/50 %.
 
 ## 2. Paridad de venue
 
-| Venue | Minutos-disparo | Clusters brutos | Clusters efectivos | Eventos 25 M | Máximo 5 min |
+| Venue | Minutes-shot | Raw Clusters | Effective clusters | Events 25 M | Maximum 5 min |
 |---|---:|---:|---:|---:|---:|
 | **Binance** | **8** | **5** | **4** | **1** | **26,78 M** (ETH, 07-15 12:53) |
 | Bybit | 0 | 0 | 0 | 0 | 8,40 M (BTC, 07-14 15:32) |
 | OKX | 0 | 0 | 0 | 0 | 4,43 M (BTC, 07-23 15:10) |
 
-**Solo Binance cruza el suelo de 10 M.** El máximo de Bybit son 8,40 M, un
-16 % por debajo del trigger; el de OKX, 4,43 M. En los 30 días, el venue del
-charter v1.0 —Bybit— tiene **cero** minutos-disparo y cero clusters.
+**Only Binance crosses the 10M floor.** Bybit's maximum is 8.40M, a
+16% below trigger; that of OKX, 4.43 M. In the 30 days, the venue of the
+charter v1.0 —Bybit— has **zero** shot-minutes and zero clusters.
 
-Los 5 clusters brutos de Binance se reducen a **4 efectivos** al colapsar la
-misma semana y dirección. Si la tasa se mantuviera 12 meses, la extrapolación
-sería ~60,8 brutos y ~48,7 efectivos al año: G4-F (≥50 y ≥30) pasaría, pero con
-un margen efectivo de 18,7, no holgado. La muestra es de un régimen tranquilo;
-no es una previsión.
+Binance's 5 raw clusters are reduced to **4 effective** as the
+same week and address. If the rate were maintained for 12 months, the extrapolation
+would be ~60.8 gross and ~48.7 effective per year: G4-F (≥50 and ≥30) would pass, but with
+an effective margin of 18.7, not loose. The sample is of a calm regime;
+It is not a forecast.
 
-**Consecuencia:** la v2.0 no puede congelar «venue Bybit» sin explicar que el
-único venue con eventos en la muestra es Binance. No es un detalle de fuente:
-cambia qué libro se compra y qué liquidaciones se usan.
+**Consequence:** v2.0 cannot freeze «venue Bybit» without explaining that the
+The only venue with events in the sample is Binance. Not a source detail:
+it changes which book is purchased and which clearances are used.
 
-## 3. El evento de 25 M y el sesgo del colector
+## 3. The 25 M event and collector bias
 
-El único evento de 25 M es **Binance ETH, 2026-07-15 12:53 UTC**: 26,78 M en
-5 min, 17,65 M en 1 min, 80 prints, liquidación de shorts, lado pasivo venta.
-Es el mismo evento del estudio de reversión.
+The only 25M event is **Binance ETH, 2026-07-15 12:53 UTC**: 26.78M in
+5 min, 17.65 M in 1 min, 80 prints, shorts liquidation, passive sell side.
+It is the same event as the reversal study.
 
-| Corrección | Factor | Notional ajustado |
+| Correction | Factor | adjusted notional |
 |---|---:|---:|
 | ETH, ratio diario del cross-check | 0,807 | **21,61 M** |
-| Total del día, cross-check | 0,855 | 22,90 M |
-| Ventana del evento (10,983/10,420) | 0,949 | **25,41 M** |
+| Total for the day, cross-check | 0.855 | 22.90M |
+| Event Window (10,983/10,420) | 0.949 | **25.41 M** |
 
-El evento **atraviesa el umbral de 25 M**: 21,61 M por la corrección más
-agresiva, 25,41 M por la más suave. La diferencia entre los dos extremos es el 15 % del mayor, y el evento está solo un 7,1 % por encima de 25 M en bruto.
+The event **crosses the 25 M threshold**: 21.61 M for the most
+aggressive, 25.41 M for the softest. The difference between the two extremes is 15% of the largest, and the event is only 7.1% above 25M raw.
 
-La sensibilidad por suelo lo confirma:
+The soil sensitivity confirms it:
 
-| Suelo de 5 min | Minutos-disparo | Clusters brutos | Eventos al suelo |
+| 5 min floor | Minutes-shot | Raw Clusters | Events on the ground |
 |---|---:|---:|---:|
 | 20 M | 1 | 1 | 1 |
 | 25 M | 1 | 1 | 1 |
 | 30 M | 0 | 0 | 0 |
 | 40 M | 0 | 0 | 0 |
 
-No hay ningún otro evento distinto del de 26,78 M entre 20 y 30 M. El 25 M no es un umbral con una
-distribución alrededor: es **un solo evento en el borde**. A 20 M sobrevive
-incluso con la corrección mínima (21,61 M); a 25 M depende de qué ratio de sesgo
-sea el correcto; a 30 M no hay nada.
+There is no event other than 26.78 M between 20 and 30 M. 25 M is not a threshold with a
+distribution around: it is **a single event on the edge**. At 20 M it survives
+even with the minimum correction (21.61 M); at 25 M depends on what bias ratio
+be the correct one; At 30 M there is nothing.
 
-La sensibilidad a prints únicos no añade eventos: el evento tiene 80 prints, así
-que quitar el filtro de ≥5 prints deja el mismo conteo (8 minutos-disparo, 5
-clusters, 1 a 25 M). En esta muestra, el trigger no se está perdiendo una
+Sensitivity to single prints does not add events: the event has 80 prints, so
+that removing the filter from ≥5 prints leaves the same count (8 shot-minutes, 5
+clusters, 1 to 25 M). In this sample, the trigger is not missing a
 cascada de un solo print.
 
-## 4. Simulación de los gates 10/20
+## 4. Simulation of the 10/20 gates
 
-El gate actual de G6-E exige **≥10 eventos de 25 M** y **≥20 fills** (2 por
-evento de media). Con 4 órdenes por evento y un fill del 50 %, 10 eventos
-producen 20 fills esperados. La distribución no es un punto:
+The current G6-E gate requires **≥10 25M events** and **≥20 fills** (2 per
+media event). With 4 orders per event and a fill of 50%, 10 events
+produce 20 expected fills. Distribution is not a point:
 
-- **Eventos:** 1 evento cada 30 días → 12,17/año; Poisson(12,17).
+- **Events:** 1 event every 30 days → 12.17/year; Poisson(12,17).
   P(≥10 eventos) = **0,772**.
-- **Fills:** con 10 eventos, 40 órdenes y 50 % de fill, Binomial(40; 0,5).
-  P(≥20 fills) = **0,563**. La mediana es 20 y el percentil 5 es **15**.
-  Con fill del 40 %, P(≥20) = 0,130; con 30 %, 0,006.
-- **Conjunta:** P(≥10 eventos y ≥20 fills) = **0,686** con fill del 50 %;
-  0,468 con 40 %; 0,173 con 30 %.
+- **Fills:** with 10 events, 40 orders and 50% fill, Binomial(40; 0.5).
+  P(≥20 fills) = **0.563**. The median is 20 and the 5th percentile is **15**.
+  With 40% fill, P(≥20) = 0.130; with 30%, 0.006.
+- **Joint:** P(≥10 events and ≥20 fills) = **0.686** with 50% fill;
+  0.468 with 40%; 0.173 with 30%.
 
-| Tasa de 25 M por 30 días | λ 12 meses | P(≥10 eventos) | P(≥20 fills \| 10) | P(conjunta), fill 50 % | fill 40 % | fill 30 % |
+| 25M rate for 30 days | λ 12 months | P(≥10 events) | P(≥20 fills \| 10) | P(joint), fill 50 % | fill 40% | fill 30% |
 |---:|---:|---:|---:|---:|---:|---:|
 | 0 | 0,0 | 0,000 | 0,563 | 0,000 | 0,000 | 0,000 |
 | 0,5 | 6,08 | 0,090 | 0,563 | 0,064 | 0,025 | 0,003 |
 | **1,0** | **12,17** | **0,772** | **0,563** | **0,686** | **0,468** | **0,173** |
 | 2,0 | 24,33 | 0,9997 | 0,563 | 0,999 | 0,990 | 0,911 |
 
-**Lectura:** incluso si la premisa es cierta —1 evento de 25 M cada 30 días y
-50 % de fill— el audit falla los gates de muestra el **31,4 %** de las veces.
-Con fill del 40 %, falla el 53,2 %. Y si el evento de 25 M no sobrevive al
-ajuste de sesgo (0/30 días), la probabilidad conjunta es **0**.
+**Reading:** even if the premise is true —1 25M event every 30 days and
+50% fill—the audit fails the sample gates **31.4%** of the time.
+With 40% fill, 53.2% fails. And if the 25M event does not survive the
+bias adjustment (0/30 days), the joint probability is **0**.
 
-El gate de **20 fills es la mediana del modelo, no un suelo conservador**: un
-modelo correcto con 50 % de fill lo falla el 43,7 % de las veces. El percentil 5
-es 15. Si se quiere un suelo de evaluabilidad, 15 es más coherente que 20; si se
-quiere conservar 20, hay que declarar el riesgo de falso negativo, no presentarlo
-como una puerta neutra.
+The gate of **20 fills is the median of the model, not a conservative floor**: a
+correct model with 50% fill fails 43.7% of the time. The 5th percentile
+is 15. If you want a floor of evaluability, 15 is more coherent than 20; yes
+want to keep 20, the risk of false negative must be declared, not presented
+like a neutral door.
 
 ## 5. Presupuesto y alcance
 
-CryptoStruct cobra **1 €/instrument-day** y el crédito incluye L2, trades y
-liquidaciones. El pack de 250 € da 375 días-instrumento; el de 500 € (2 × 250)
+CryptoStruct charges **€1/instrument-day** and the credit includes L2, trades and
+liquidations. The €250 pack gives 375 instrument days; the €500 one (2 × 250)
 da 750.
 
-| Compra | Días-instrumento | Coste | Clusters 10 M/año | Eventos 25 M/año | ¿Viable? |
+| Buy | Instrument-days | Cost | Clusters 10 M/year | Events 25 M/year | Viable? |
 |---|---:|---:|---:|---:|---|
 | BTC 12 m | 365 | 250 € | ~24 | ~0 | **No**: falla G4-F y no tiene prior de 25 M |
-| BTC + ETH 12 m | 730 | 500 € | ~61 brutos / ~49 efectivos | ~12 | **Sí, justo** |
+| BTC + ETH 12m | 730 | €500 | ~61 gross / ~49 effective | ~12 | **Yes, fair** |
 | BTC + ETH 6 m | 365 | 250 € | ~30 | ~6 | **No**: falla G6-E |
 
-El único evento de 25 M observado es **ETH**. Un audit BTC-only de 12 meses
-tendría que encontrar sus propios eventos de 25 M en BTC, donde la muestra de 30
-días no vio ninguno. Es una apuesta, no un plan.
+The only 25M event observed is **ETH**. A 12-month BTC-only audit
+you would have to find your own 25M BTC events, where the 30M sample
+days he didn't see any. It's a bet, not a plan.
 
-**La conclusión incómoda:** el tope de 250 € y el diseño v2.0 (10 eventos, 20
-fills, BTC+ETH) no son compatibles con la tasa observada. El mínimo viable son
-**500 €** para 12 meses de ambos símbolos. Las alternativas para quedarse en 250
-€ son BTC-only (probablemente falla G4-F y no tiene prior de 25 M), 6 meses
-(probablemente falla G6-E), o bajar los gates después de ver los datos, que es
-exactamente lo que el charter prohíbe.
+**The uncomfortable conclusion:** the €250 cap and the v2.0 design (10 events, 20
+fills, BTC+ETH) are not compatible with the observed rate. The minimum viable is
+**€500** for 12 months of both symbols. The alternatives to stay at 250
+€ are BTC-only (probably G4-F fails and does not have a 25M prior), 6 months
+(probably G6-E fails), or lower the gates after viewing the data, which is
+exactly what the charter prohibits.
 
 ## 6. Decisiones antes de congelar
 
 ### 6.1 Venue (bloqueante)
 
-- **A. Binance primario (recomendado).** Es el único venue con eventos en la
-  muestra; el único evento de 25 M es Binance; el cross-check ya cuantifica su
-  sesgo. La auditoría puede usar el ajuste como sensibilidad, no como verdad.
-- **B. Bybit primario.** Es el venue del v1.0, pero la muestra de 30 días tiene
-  cero minutos-disparo y cero clusters a 10 M. El conteo de 12 meses podría
-  encontrar eventos en un régimen de estrés, pero el prior es cero y el gate de
+- **TO. Primary Binance (recommended).** It is the only venue with events in the
+  sample; the only 25M event is Binance; cross-check already quantifies your
+  bias. The audit can use the fit as sensitivity, not truth.
+- **B. Primary Bybit.** It is the site of v1.0, but the 30-day sample has
+  zero trip-minutes and zero clusters at 10 M. The 12-month count could
+  find events in a stress regime, but the prior is zero and the gate of
   25 M es casi imposible. No recomendado.
-- **C. Binance señal + Bybit ejecución.** Es otra hipótesis (H13), con riesgo de
-  lead-lag y basis. No se mezcla con H12 sin un estudio propio.
+- **C. Binance signal + Bybit execution.** It is another hypothesis (H13), with risk of
+  lead-lag and basis. It is not mixed with H12 without its own study.
 
 ### 6.2 Presupuesto y alcance (bloqueante)
 
-- **500 €:** BTC+ETH 12 meses, el mínimo viable para el gate de 10 eventos.
-- **250 €:** BTC-only 12 meses o BTC+ETH 6 meses; ambos probablemente fallan.
+- **€500:** BTC+ETH 12 months, the minimum viable for the 10-event gate.
+- **250 €:** BTC-only 12 months or BTC+ETH 6 months; both probably fail.
 - **Tardis Academic 958 €:** si el hueco de CryptoStruct (Bybit/OKX, ago-sep 2026) toca
-  el venue elegido. Para Binance, verificar cobertura antes de pagar.
+  the chosen venue. For Binance, verify coverage before paying.
 
-### 6.3 El evento de 25 M (confirmación)
+### 6.3 The 25M event (confirmation)
 
-Antes de usar el 26,78 M como ancla de G6-E, hace falta una tercera fuente para
-2026-07-15. Tardis solo da gratis el primer día de cada mes; no cubre ese día.
-Si no se puede confirmar y la corrección diaria es la correcta (21,61 M), el
-conteo de 25 M de la muestra es **0**, no 1. Eso no invalida la hipótesis, pero
-sí impide calibrar el gate con esta muestra.
+Before using the 26.78 M as the G6-E anchor, a third source is needed to
+2026-07-15. Tardis only gives free on the first day of each month; does not cover that day.
+If it cannot be confirmed and the daily correction is correct (21.61 M), the
+25 M count of the sample is **0**, not 1. That does not invalidate the hypothesis, but
+It does prevent calibrating the gate with this sample.
 
-### 6.4 El suelo de fills (decisión de charter)
+### 6.4 The fill floor (charter decision)
 
-Mantener 20 fills es defendible si se declara que es la mediana y que el riesgo
-de falso negativo es del 43,7 % con el modelo del 50 %. Bajarlo a 15 (percentil
-5) o exigir ≥1 fill en 8/10 eventos es más coherente con un suelo de
-evaluabilidad. No lo cambio en el pre-flight: es una decisión que se firma antes
-de mirar la ventana de 12 meses.
+Maintaining 20 fills is defensible if you declare that it is the median and that the risk
+false negative rate is 43.7% with the 50% model. Lower it to 15 (percentile
+5) or requiring ≥1 fill in 8/10 events is more consistent with a floor of
+evaluability. I do not change it in the pre-flight: it is a decision that is signed before
+to look at the 12 month window.
 
-## 7. Qué no demuestra
+## 7. What it does not prove
 
-- 30 días de un régimen tranquilo no son 12 meses ni un régimen de estrés.
-- Los ratios de sesgo vienen de **un solo día** (2026-08-01) y pueden no aplicar
+- 30 days of a calm regime is not 12 months or a stress regime.
+- Bias ratios come from **a single day** (2026-08-01) and may not apply
   al 2026-07-15.
-- El evento de 25 M es **una observación**; no hay inferencia.
-- La simulación de gates es un cálculo de diseño, no evidencia de edge.
-- Sin L2, sin fills reales, sin fees y sin P&L.
+- The 25 M event is **an observation**; there is no inference.
+- Gate simulation is a design calculation, not edge evidence.
+- No L2, no real fills, no fees and no P&L.
 - No se toca el holdout ni `TRIALS.md`.
 
 ## 8. Reproducir
@@ -191,5 +191,5 @@ python scripts/h12_free_checks.py \
     --outdir data/h12/free_checks
 ```
 
-El JSON incluye el detalle por venue, la sensibilidad 20/25/30/40 M, la
-sensibilidad a prints únicos y la tabla completa de gates.
+The JSON includes the detail per venue, the 20/25/30/40 M sensitivity, the
+sensitivity to single prints and the complete gates table.

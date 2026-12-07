@@ -1,26 +1,26 @@
-# Archivo H5 — apuesta de precio con sesgo de funding
+# File H5 — price bet with funding bias
 
-*Pre-registrada como «carry cross-sectional de funding». La etiqueta cambió al
-medir la nulidad; el veredicto y las cifras no.*
+*Pre-registered as “carry cross-sectional funding”. The label changed to
+measure nullity; the verdict and the figures no.*
 
-**Veredicto:** archivada el 2026-11-27. La candidata pre-registrada falla
-esperanza y concentración top-5. Una variante secundaria (funding bruto, sin
-z-score) pasa las puertas simples en la ventana completa, pero **falla el DSR
-(0,54 con 30 ensayos) y el top-5 en cada subperiodo**, y su P&L es más precio
+**Verdict:** archived 2026-11-27. Pre-registered candidate fails
+hope and concentration top-5. A secondary variant (gross funding, without
+z-score) passes simple gates in full window, but **fails DSR
+(0.54 with 30 trials) and the top-5 in each subperiod**, and its P&L is more price
 que funding. No se despliega.
 
-## Qué se probó
+## What was tested
 
 20 perpetuos USD-M, 141.980 pagos de funding y 47.255 cierres diarios
 2020-2026 (SHA-256 funding `36956d1c…`, cierres `53c169aa…`). Cada lunes se
-ordenan por la media de funding de 7 días (z-score de 90 días o nivel bruto),
-largo del quintil inferior, corto del superior, dollar-neutral, 25.000 USD de
-bruto, 6 pb por posición y lado. Cinco variantes; candidata H5-Q20-Z90-W.
+ordered by the 7-day average funding (90-day z-score or raw level),
+long bottom quintile, short top quintile, dollar-neutral, $25,000
+gross, 6 bp per position and side. Five variants; candidate H5-Q20-Z90-W.
 
-Sesgo declarado: los 20 símbolos son los líquidos de 2026; no incluye
-perpetuos deslistados. El resultado está sesgado a favor, no en contra.
+Declared bias: the 20 symbols are the liquids of 2026; does not include
+perpetual delistings. The result is biased in favor, not against.
 
-## Desarrollo (2020-01-01 / 2025-01-01, 5,0 años)
+## Development (2020-01-01 / 2025-01-01, 5.0 years)
 
 | Variante | Episodios | Neto | PF | Esperanza | DD | Precio | Funding | Top-5 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -30,7 +30,7 @@ perpetuos deslistados. El resultado está sesgado a favor, no en contra.
 | Q20-Z90-D | 2.159 | +358,11 % | 1,1592 | 0,0400 R | -58,75 % | +41.471,88 | +10.123,93 | +66.659,64 |
 | Q20-Z30-W | 1.324 | -48,94 % | 0,9729 | -0,0116 R | -66,90 % | -7.363,99 | +4.976,95 | -31.646,59 |
 
-## Validación OOS (2025-01-01 / 2026-11-01, 1,83 años)
+## OOS Validation (2025-01-01 / 2026-11-01, 1.83 years)
 
 | Variante | Ops | Neto | PF | Esperanza | DD | Precio | Funding | Top-5 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -49,8 +49,8 @@ perpetuos deslistados. El resultado está sesgado a favor, no en contra.
 | Esperanza OOS | > 0,05 R | 0,0301 R | **falla** |
 | Coste ponderado | < 0,25 R | 0,0075 R | pasa |
 | P&L sin top-5 | > 0 | -1.863,63 | **falla** |
-| PBO | ≤ 0,20 | no ejecutado | la candidata ya falla |
-| DSR | ≥ 0,95 | no ejecutado | la candidata ya falla |
+| PBO | ≤ 0.20 | not executed | the candidate already fails |
+| DSR | ≥ 0.95 | not executed | the candidate already fails |
 
 ## La variante que casi pasa: Q20-RAW-W
 
@@ -63,73 +63,73 @@ perpetuos deslistados. El resultado está sesgado a favor, no en contra.
 | P&L sin top-5 | > 0 | +3.525,60 | pasa |
 | **DSR (30 ensayos)** | ≥ 0,95 | **0,5402** | **falla** |
 | DSR (5 variantes) | ≥ 0,95 | 0,7637 | **falla** |
-| Estrés 2× | PF > 1,00 | PF 1,1566; esperanza 0,0450 R | pasa PF, roza esperanza |
+| Stress 2× | PF > 1.00 | PF 1.1566; hope 0.0450 R | PF passes, it touches hope |
 | Top-5 por subperiodo | > 0 | 2025: -1.871,67; 2026: -3.657,15 | **falla** |
 | PBO | ≤ 0,20 | no ejecutado | — |
 | CPCV / entradas aleatorias | — | no ejecutado | — |
 
-**Por qué no se acepta:** se eligió después de ver los resultados (5 variantes,
-todas declaradas), su DSR no llega ni al 0,95 ni al 0,76, y en cada año por
-separado el P&L sin las cinco mejores operaciones es negativo. El +36 % de la
-ventana completa depende de que las mejores operaciones de 2025 y 2026 caigan
-en la misma muestra; no es una prima estable.
+**Why it is not accepted:** It was chosen after seeing the results (5 variants,
+all declared), its DSR does not reach either 0.95 or 0.76, and in each year for
+Separately, the P&L without the five best operations is negative. +36% of the
+Full window depends on the best trades of 2025 and 2026 falling
+in the same sample; It is not a stable premium.
 
-## Diagnóstico precio vs funding
+## Price vs funding diagnosis
 
-La literatura advierte que un "carry" puede ser funding positivo compensado por
-una pérdida de precio relativo. Aquí es al revés: el funding aporta
-+2.442,63 USD y el precio +7.092,37 USD en la variante raw; en la candidata, el
-funding solo +856,80 USD frente a +6.672,63 USD de precio. **No es un carry: es
-un long-short de momentum disfrazado de ordenación por funding.** Eso explica
-que funcione en la ventana completa y se rompa por subperiodos.
+The literature warns that a "carry" can be positive funding offset by
+a relative price loss. Here it is the other way around: funding provides
++2,442.63 USD and the price +7,092.37 USD in the raw variant; in the candidate, the
+funding only +856.80 USD vs. +6,672.63 USD price. **It is not a carry: it is
+a momentum long-short disguised as funding sorting.** That explains
+that works in the entire window and is broken by subperiods.
 
 ## Lectura
 
-- La candidata pre-registrada falla dos puertas: no hay hipótesis que archivar
+- The pre-registered candidate fails two doors: there is no hypothesis to file
   con honores.
-- La variante raw es el primer resultado del laboratorio que pasa PF,
-  esperanza, coste y top-5 en OOS, y aun así **no es desplegable**: DSR 0,54 y
-  concentración por año. El protocolo funcionó.
-- El funding no es la fuente del retorno; el precio relativo sí. Si se quiere
-  estudiar momentum de alts, es otra hipótesis, no un carry.
-- Sesgo de supervivencia: 20 nombres vivos. La corrección probablemente empeora
-  el resultado, no lo mejora.
+- The raw variant is the first laboratory result that passes PF,
+  hope, cost and top-5 in OOS, and yet **not deployable**: DSR 0.54 and
+  concentration per year. The protocol worked.
+- Funding is not the source of the return; the relative price yes. If you want
+  studying momentum of alts is another hypothesis, not a carry.
+- Survivorship bias: 20 living names. The correction probably gets worse
+  The result does not improve it.
 
-## Nulidad por permutación (2026-11-27, después de archivar)
+## Nullity due to permutation (2026-11-27, after archiving)
 
-Se pasó al motor la prueba que ya tenía el cribado (`scripts/engine_validation.py`,
-50 permutaciones del funding por símbolo, ventana OOS 2025-01/2026-11).
+The test that already had the screening (`scripts/engine_validation.py`,
+50 permutations of funding per symbol, OOS window 2025-01/2026-11).
 
 | | Esperanza |
 |---|---:|
 | Observado (Q20-Z90-W) | **+0,0301 R** |
 | Nulidad: mediana | −0,0034 R |
 | Nulidad: p95 | +0,0326 R |
-| Nulidad: máximo de 50 | +0,0676 R |
+| Nullity: maximum of 50 | +0.0676 R |
 | Percentil del observado | **94** (p = 0,0784) |
 
-**El resultado no sobrevive.** Cuatro de cada cincuenta barajados del funding
-producen una esperanza igual o mejor, y el p95 de la nulidad (+0,0326) está por
-encima del observado (+0,0301). No es distinguible del ruido.
+**The result does not survive.** Four out of fifty funding shuffles
+produce an equal or better expectation, and the p95 of the null (+0.0326) is about
+above the observed (+0.0301). It is not distinguishable from noise.
 
-**Y el motivo es el que el diagnóstico de precio ya apuntaba.** Aislando la pata
-de funding —precios constantes, mismo funding y mismos costes— el resultado es
-**−643,20 USD, −0,0032 R, PF 0,6301**: el carry por sí solo **no cubre los
-costes**, que son 1.500 USD. El neto del motor es **6.086,46 USD** (curva diaria
-compuesta); la suma de patas, 6.029,43, sale íntegramente de la de precio
-(+6.672,63), porque el carry aporta 856,80 y los costes restan 1.500.
+**And the reason is what the price diagnosis already pointed out.** Isolating the leg
+of funding—constant prices, same funding and same costs—the result is
+**−643.20 USD, −0.0032 R, PF 0.6301**: carry alone **does not cover the
+costs**, which are 1,500 USD. The net of the motor is **6,086.46 USD** (daily curve
+composite); The sum of legs, 6,029.43, comes entirely from the price
+(+6,672.63), because the carry contributes 856.80 and the costs subtract 1,500.
 
-Consecuencia: H5 no era un carry con exposición de precio; era una **apuesta de
-precio transversal** con un sesgo de funding, y el sesgo no pagaba. El archivo se
+Consequence: H5 was not a carry with price exposure; it was a **bet
+transversal price** with a funding bias, and the bias did not pay. The file is
 refuerza y la etiqueta cambia.
 
-Canarios del motor: la señal de un día de rebalanceo no cambia al envenenar su
-fila (diferencia 0,0), la del día siguiente sí (2,33), y los episodios cerrados
-antes del veneno son idénticos hasta el céntimo (1.626,79 USD).
+Engine canaries: the sign of a rebalancing day does not change when poisoning your
+row (difference 0.0), the next day yes (2.33), and the closed episodes
+before the poison they are identical down to the penny ($1,626.79).
 
 ## Artefactos
 
-- Pre-registro: `docs/PRE-REGISTRO-H5.md`.
+- Pre-registration: `docs/PRE-REGISTRO-H5.md`.
 - Simulador: `server/funding_xs.py`; pruebas: `tests/test_funding_xs.py`.
-- Datos: `data/funding_xs/funding_panel.csv`, `perp_1d_panel.csv` y `freeze.json`.
+- Data: `data/funding_xs/funding_panel.csv`, `perp_1d_panel.csv` and `freeze.json`.
 - Salidas: `data/h5_dev.txt`, `data/h5_val.txt`.

@@ -1,89 +1,89 @@
-# CONTINUACIÓN — ezur (bot de trading)
+# CONTINUED — ezur (trading bot)
 
-Pega este documento como primer mensaje del **segundo chat** del proyecto. El otro chat
-("Motor IA para Estrategias BTC") es el motor de investigación; este es el bot.
+Paste this document as the first message of the project's **second chat**. The other chat
+("AI Engine for BTC Strategies") is the research engine; this is the bot.
 
 ## 1. Los dos proyectos no se mezclan
 
-| Chat | Qué es | Dónde vive |
+| Chat | What is it | Where do you live |
 |---|---|---|
-| Motor IA para Estrategias BTC | Investigación: specs, runner determinista, 12 puertas, PBO/DSR. No opera. | `…\.deepai-code\scratch\2026-11-22-motor-ia-…` · repo privado `motor-ia-estrategias-btc` |
-| **ezur** (este) | Terminal de trading: motor determinista, riesgo, ejecución **paper**, SQLite WAL y dashboard. | `C:\Users\Administrator\Downloads\bot-base` · repo privado `ezur` |
+| AI Engine for BTC Strategies | Research: specs, deterministic runner, 12 doors, PBO/DSR. Does not operate. | `…\.deepai-code\scratch\2026-11-22-motor-ia-…` · private repo `motor-ia-estrategias-btc` |
+| **ezur** (this) | Trading terminal: deterministic engine, risk, **paper** execution, SQLite WAL and dashboard. | `C:\Users\Administrator\Downloads\bot-base` · private repo `ezur` |
 
-No importes el runner de investigación dentro del bot ni al revés. Comparten filosofía —medir
-antes de creer— pero son bases de código distintas.
+Do not import the research runner into the bot or the other way around. They share philosophy—measure
+before you believe—but they are different code bases.
 
 ## 2. Estado exacto, verificado hoy
 
-- Rama **`master`**, 25+ commits, **sin remoto** hasta ahora.
-- Último commit: `d2fa1bc docs: night report with the measured numbers`.
-- **Árbol sucio a propósito**: el trabajo se cortó a mitad de la *barrera temporal* (que tras un
-  reinicio el motor no pueda cerrar una posición con velas anteriores a su entrada).
+- Branch **`master`**, 25+ commits, **no remote** so far.
+- Last commit: `d2fa1bc docs: night report with the measured numbers`.
+- **Dirty tree on purpose**: the job was cut in the middle of the *time barrier* (which after a
+  restart the engine cannot close a position with candles prior to its entry).
   - Modificados: `server/db.py` (+43), `server/engine.py` (+21), `server/migrations.py` (+46),
     `tests/test_maintenance.py`, `tests/test_store.py`.
   - Sin trackear: `tests/test_replay_barrier.py`.
-- Última verificación conocida: **349 tests backend · 28 frontend · `tsc` limpio · build 358 kB ·
+- Last known verification: **349 backend tests · 28 frontend · `tsc` clean · build 358 kB ·
   cobertura 96 %**.
-- UI en `http://127.0.0.1:8765`, motor con `auto_start: true`.
-- **18 experimentos, 0 aprobados.** 9 de 10 puertas medidas; falta el holdout, y por diseño.
-- Las tres estrategias pierden y las **seis combinaciones** del walk-forward pierden en las tres
-  ventanas. Con datos sintéticos sin estructura **eso es lo correcto**: si alguna aprobara, el
-  problema sería el arnés.
+- UI in `ZPH0Z motor con `auto_start: true`.
+- **18 experiments, 0 approved.** 9 of 10 doors measured; The holdout is missing, and by design.
+- All three strategies lose and the **six combinations** of the walk-forward lose in all three
+  windows. With unstructured synthetic data **that is correct**: if any passed, the
+  problem would be the harness.
 
 ## 3. Arquitectura que no se toca sin ADR
 
-Motor (`TradingEngine`) totalmente separado de la UI · FastAPI con `/api/ws` (snapshots) y `/api/*`
-(REST) · SQLite en **WAL** con `trades`, `events`, `equity`, `kv`, `backtests`, más ledger encadenado
-· `RiskManager` con orden de comprobaciones y sizing · parada de emergencia persistente · triple
-condición de LIVE · secuencia **BACKTEST → DRY-RUN → LIVE** · 7 vistas en Avanzado y 4 en Básico ·
-contrato de snapshot **v1 agnóstico**: React no conoce activos ni estrategias, todo viene del backend
-· estrategia como plugin `BaseStrategy.evaluate(market_data)`.
+Engine (`TradingEngine`) completely separated from the UI · FastAPI with `/api/ws` (snapshots) and `/api/*`
+(REST) ​​· SQLite in **WAL** with `trades`, `events`, `equity`, `kv`, `backtests`, plus chained ledger
+· `RiskManager` with order of checks and sizing · persistent emergency stop · triple
+LIVE condition · sequence **BACKTEST → DRY-RUN → LIVE** · 7 views in Advanced and 4 in Basic ·
+snapshot contract **v1 agnostic**: React doesn't know assets or strategies, everything comes from the backend
+· strategy as `BaseStrategy.evaluate(market_data)` plugin.
 
 ## 4. Comandos
 
-| Comando | Qué hace |
+| Command | What does it do |
 |---|---|
 | `python -m pytest` | Suite del backend |
 | `cd frontend && npm run test` | Suite de componentes |
 | `cd frontend && npm run build` | `tsc --noEmit` + build de Vite |
 | `python run.py` | Servidor en `127.0.0.1:8765` |
-| `python -m server.simulation --days 60 --bars 390 --out reports/backtest/sim-60d.json` | Simulación multi-sesión |
-| `python -m server.funnel` | Embudo de evaluación del ledger |
-| `python -m server.walkforward` | Ventanas W1–W6 sobre una rejilla |
+| `python -m server.simulation --days 60 --bars 390 --out reports/backtest/sim-60d.json` | Multi-session simulation |
+| `python -m server.funnel` | Ledger evaluation funnel |
+| `python -m server.walkforward` | Windows W1–W6 on a grille |
 | `python -m server.experiments` | Ledger de experimentos con veredictos |
-| `python -m server.diagnostics` | Diagnóstico de SQLite en solo lectura |
+| `python -m server.diagnostics` | Read-only SQLite diagnostics |
 | `python -m server.reset --dry-run` / `--yes` | Previsualiza / ejecuta el reinicio operativo |
 
-El proyecto ya tiene su `.venv` con las dependencias (`requirements.txt`: fastapi, uvicorn, pydantic,
-pytest, httpx, tzdata). Los docs que mandan: `docs/OPERACION.md`, `docs/PROTOCOLO_BACKTEST.md`,
+The project already has its `.venv` with the dependencies (`requirements.txt`: fastapi, uvicorn, pydantic,
+pytest, httpx, tzdata). The docs that rule: `docs/OPERACION.md`, `docs/PROTOCOLO_BACKTEST.md`,
 `docs/DECISIONES.md`, `docs/COMO_ESCRIBIR_UNA_ESTRATEGIA.md`, `docs/API.md`.
 
 ## 5. Reglas de hierro
 
-- **Determinismo**: solo velas cerradas, sin lookahead, sin estado oculto, sin I/O en la estrategia.
-- El plugin **no manda órdenes ni gestiona riesgo**: devuelve `stop_price` obligatorio y el motor
+- **Determinism**: only closed candles, no lookahead, no hidden state, no I/O in the strategy.
+- The plugin **does not send orders or manage risk**: it returns mandatory `stop_price` and the engine
   decide.
-- **Nunca coronar una tabla perdedora.** Si el walk-forward pierde, se escribe que pierde.
-- Los datos sintéticos **no validan rentabilidad**. No presentar una simulación como edge.
-- Toda decisión de arquitectura va a `docs/DECISIONES.md` como ADR.
-- Tests y build en verde antes de cada commit; commits pequeños y en español.
-- **Paper only**: no hay ejecución real, no hay claves de exchange, no se añaden.
-- Si un cambio puede alterar el veredicto de una estrategia, se avisa antes de aplicarlo.
+- **Never crown a losing table.** If the walk-forward loses, it is written that he loses.
+- Synthetic data **does not validate profitability**. Do not present a simulation like edge.
+- All architectural decisions go to `docs/DECISIONES.md` as ADR.
+- Tests and build in green before each commit; small commits and in Spanish.
+- **Paper only**: no actual execution, no exchange keys, no appends.
+- If a change may alter the verdict of a strategy, it is notified before applying it.
 
-## 6. Lo que estaba en curso (empieza por aquí)
+## 6. What was in progress (start here)
 
-La **barrera temporal** post-reinicio. Los cambios están sin commitear y `tests/test_replay_barrier.py`
-no se ha ejecutado nunca. El primer trabajo es terminarla, correr la suite y commitear **solo si pasa**.
+The post-reboot **temporary barrier**. The changes are uncommitted and `tests/test_replay_barrier.py`
+It has never been executed. The first job is to finish it, run the suite and commit **only if it passes**.
 
 ## 7. Pendientes conocidos
 
-- Cerrar los ADR que quedaron abiertos en `docs/INFORME_NOCHE_2026-11-23.md`.
-- El **holdout**, la única puerta sin medir.
-- Comparación de variantes y curva contra buy & hold en la UI.
+- Close the ADRs that were left open in `docs/INFORME_NOCHE_2026-11-23.md`.
+- The **holdout**, the only unmeasured door.
+- Comparison of variants and curve against buy & hold in the UI.
 
 ## 8. Primer paso que te pido
 
-1. `git status` y `git diff` completos para ver el WIP.
-2. Activa el `.venv` y corre `python -m pytest`.
-3. Termina la barrera temporal y pasa la suite.
-4. Pégame la salida real y dime qué falta antes de commitear.
+1. Complete `git status` and `git diff` to view the WIP.
+2. Activate `.venv` and run `python -m pytest`.
+3. Finish the temporary barrier and pass the suite.
+4. Paste me the actual output and tell me what's missing before committing.

@@ -8,14 +8,14 @@ produces those four numbers from a declared universe of specs and writes
 
 What it computes, and how:
 
-  PBO   Probability of Backtest Overfitting by CSCV (Bailey, Borwein,
+  PBO Probability of Backtest Overfitting by CSCV (Bailey, Borwein,
         Lopez de Prado & Zhu, 2015): split the daily return matrix into S
         contiguous blocks, take every combination of S/2 blocks as in-sample,
         pick the config with the best in-sample Sharpe, and record its
         out-of-sample rank. PBO is the share of splits where that config lands
         at or below the OOS median (logit <= 0).
 
-  DSR   Deflated Sharpe Ratio: the observed Sharpe is compared with the
+  DSR Deflated Sharpe Ratio: the observed Sharpe is compared with the
         expected maximum Sharpe of N independent trials, then mapped through
         the skew/kurtosis-adjusted normal CDF.
 
@@ -23,15 +23,14 @@ What it computes, and how:
         best Sharpe of N trials to be distinguishable from noise,
         ~2*ln(N)/SR_best^2.
 
-  WFA   Walk-forward: K expanding windows. For each fold the config with the
+  WFA Walk-forward: K expanding windows. For each fold the config with the
         best in-sample profit factor is traded out-of-sample; the gate asks for
         at least 30 trades per fold.
 
 Usage:
-    python runner/selection_cycle.py                      # default universe
+    python runner/selection_cycle.py # default universe
     python runner/selection_cycle.py --folds 5 --blocks 10
-    python runner/selection_cycle.py --spec runner/specs/btc-trend-1d-donchian-40.json --neighbours 5
-"""
+    python runner/selection_cycle.py --spec runner/specs/btc-trend-1d-donchian-40.json --neighbours 5"""
 
 from __future__ import annotations
 
@@ -177,7 +176,7 @@ def probabilistic_sharpe(returns: np.ndarray, sr0_daily: float = 0.0) -> dict:
         "sharpe_annual": round(sr * math.sqrt(TRADING_DAYS), 4),
         "sr0_annual": round(sr0_daily * math.sqrt(TRADING_DAYS), 4),
         "observations": int(n),
-        "method": "PSR (Bailey & Lopez de Prado 2012), sin ajuste por multiplicidad",
+        "method": "PSR (Bailey & Lopez de Prado 2012), without adjustment for multiplicity",
     }
 
 
@@ -238,7 +237,7 @@ def cpcv(daily: pd.DataFrame, blocks: int = 10, test_blocks: int = 2,
         chosen.append(cols[best])
 
     if not oos_sr:
-        return {"paths": 0, "reason": "sin combinaciones válidas"}
+        return {"paths": 0, "reason": "no valid combinations"}
 
     ranks = np.array(oos_rank)
     srs = np.array(oos_sr)
@@ -281,7 +280,7 @@ def deflated_sharpe(best_returns: np.ndarray, all_sr_daily: np.ndarray) -> dict:
     trials = float(all_sr_daily.size)
     gamma = 0.5772156649015329  # Euler-Mascheroni
     if var_sr <= 0 or trials < 2:
-        return {"dsr": None, "reason": "sin dispersión entre trials"}
+        return {"dsr": None, "reason": "without dispersion between trials"}
     sr0 = math.sqrt(var_sr) * ((1 - gamma) * norm_ppf(1 - 1 / trials)
                                + gamma * norm_ppf(1 - 1 / (trials * math.e)))
 
@@ -505,7 +504,7 @@ def main() -> None:
     universe: list[dict] = []
     if args.from_registry:
         universe = registry_universe(args.db)
-        print(f"universo: {len(universe)} configuraciones registradas (espacio real de búsqueda)")
+        print(f"universo: {len(universe)}registered configurations (real search space)")
     elif args.spec:
         base = json.loads(args.spec.read_text(encoding="utf-8"))
         axis = args.param or "N"
@@ -521,9 +520,9 @@ def main() -> None:
     matrix, trade_log, summary = res["matrix"], res["trades"], res["summary"]
 
     if matrix.empty or matrix.shape[1] < 3:
-        raise SystemExit("universo insuficiente: se necesitan al menos 3 configuraciones con trades")
+        raise SystemExit("insufficient universe: at least 3 setups with trades needed")
 
-    print(f"matriz diaria {matrix.shape[0]} días × {matrix.shape[1]} configuraciones")
+    print(f"matriz diaria {matrix.shape[0]}days ×{matrix.shape[1]} configuraciones")
 
     pbo = cscv_pbo(matrix, blocks=args.blocks)
     sr_daily = {c: sharpe_daily(matrix[c].to_numpy()) for c in matrix.columns}
@@ -586,21 +585,21 @@ def main() -> None:
         "cpcv": cp,
         "psr": psr,
         "caveats": [
-            "PBO y DSR son propiedades de este universo, no de una configuración suelta.",
-            "El DSR de la puerta se calcula dentro del grupo de variantes de cada "
-            "hipótesis (el espacio de búsqueda real); el valor agrupado se incluye "
-            "solo como contexto y suele ser más severo porque suma familias con "
+            "PBO and DSR are properties of this universe, not of a loose configuration.",
+            "The DSR of the door is calculated within the variant group of each"
+            "hypothesis (the actual search space); the grouped value is included"
+            "only as context and is usually more severe because it includes families with"
             "signo opuesto.",
-            "El universo son vecindades paramétricas de las specs de referencia: si el "
-            "investigador probó otras variantes fuera de esta lista, el PBO real es peor.",
-            "WFA elige de nuevo en cada fold, así que mide el procedimiento de selección, "
-            "no la config ganadora del ciclo.",
-            "El PSR se reporta contra cero y sin deflactar: mide si hay habilidad, no si "
-            "sobrevive a la multiplicidad. Por construcción es mayor que el DSR; no "
+            "The universe is parametric neighborhoods of the reference specs: if the"
+            "researcher tested other variants outside of this list, the real PBO is worse.",
+            "WFA chooses again on each fold, so measure the selection procedure,"
+            "not the cycle winning config.",
+            "The PSR is reported against zero and without deflation: it measures whether there is ability, not whether"
+            "survives multiplicity. By construction it is greater than the DSR; No"
             "sustituye a la puerta.",
-            "La puerta de meseta (±20%) es un heurístico, no un test calibrado: la "
-            "literatura reciente encuentra que la geometría de la meseta es un diagnóstico "
-            "débil frente al PSR (Plateaus, Peaks and the PBO, 2025).",
+            "The plateau gate (±20%) is a heuristic, not a calibrated test: the"
+            "Recent literature finds that plateau geometry is diagnostic"
+            "weak against PSR (Plateaus, Peaks and the PBO, 2025).",
         ],
     }
 
@@ -617,13 +616,13 @@ def main() -> None:
     print(f"DSR     {f(dsr.get('dsr'))}  (≥ 0,95)  · {dsr.get('source')}: mejor SR anual "
           f"{f(dsr.get('sharpe_annual'), 2)} vs SR0 {f(dsr.get('sr0_annual'), 2)} en "
           f"{dsr.get('trials')} trials")
-    print(f"MinBTL  {f(mbtl.get('minbtl_years'), 1)} años (≤ {f(years, 1)} disponibles)")
-    print(f"WFA     {wfa.get('min_trades_per_fold')} trades/fold mínimo "
+    print(f"MinBTL  {f(mbtl.get('minbtl_years'), 1)}years (≤{f(years, 1)} disponibles)")
+    print(f"WFA     {wfa.get('min_trades_per_fold')}minimum trades/fold"
           f"({wfa.get('total_oos_trades')} OOS en {args.folds} folds, "
           f"PF agregado {f(wfa.get('oos_pf_aggregate'))})")
-    print(f"CPCV    {cp.get('paths')} caminos · elegido bajo la mediana OOS en "
+    print(f"CPCV    {cp.get('paths')}paths chosen under the median OOS in"
           f"{f(cp.get('share_below_median'))} de ellos · SR OOS medio "
-          f"{f(cp.get('mean_oos_sr_daily'), 4)}/día")
+          f"{f(cp.get('mean_oos_sr_daily'), 4)}/day")
     print(f"PSR     {f(psr.get('psr'))} contra cero (sin deflactar; SR anual "
           f"{f(psr.get('sharpe_annual'), 2)})  ·  DSR {f(dsr.get('dsr'))} con {dsr.get('trials')} trials")
     try:
@@ -634,7 +633,7 @@ def main() -> None:
 
     if args.register:
         reg = {
-            "id": args.cycle, "name": "Ciclo " + args.cycle.split("-")[-1] + " · selección 3 familias",
+            "id": args.cycle, "name": "Ciclo " + args.cycle.split("-")[-1] + "· selection 3 families",
             "pbo": pbo.get("pbo"), "dsr": dsr.get("dsr"),
             "minbtl_years": mbtl.get("minbtl_years"),
             "coverage_years": round(float(years), 2),
@@ -653,11 +652,11 @@ def main() -> None:
                                      headers={"Content-Type": "application/json"}, method="POST")
         try:
             with urllib.request.urlopen(req, timeout=15) as resp:
-                print("registro:", resp.status, json.loads(resp.read().decode("utf-8")))
+                print("record:", resp.status, json.loads(resp.read().decode("utf-8")))
         except urllib.error.HTTPError as exc:
-            print("registro rechazado:", exc.code, exc.read().decode("utf-8"))
+            print("rejected registration:", exc.code, exc.read().decode("utf-8"))
         except Exception as exc:  # noqa: BLE001
-            print("registro fallido:", exc)
+            print("failed registration:", exc)
 
 
 if __name__ == "__main__":

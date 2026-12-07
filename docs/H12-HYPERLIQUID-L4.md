@@ -1,30 +1,30 @@
-# H12 — Hyperliquid L4: acceso, tamaño, cobertura y muestra mínima
+#H12 — Hyperliquid L4: access, size, coverage and minimum sample
 
 **Fecha:** 2026-11-29
-**Estado:** verificación de datos y propuesta. **No se compró nada, no se usó
-L2 ni se calculó P&L.**
-**Objeto:** comprobar si el L4 gratuito de Hyperliquid y sus liquidaciones
-sirven para calibrar el modelo de fills de H12, y proponer la muestra mínima.
+**Status:** data verification and proposal. **Nothing was purchased, nothing was used
+L2 nor P&L was calculated.**
+**Object:** check if Hyperliquid's free L4 and its settlements
+They serve to calibrate the H12 fill model, and propose the minimum sample.
 
 ---
 
 ## 0. Veredicto corto
 
-- **Acceso:** sí. El release L4 de Zenodo (DOI `10.5281/zenodo.18184441`) es
-  abierto, CC BY 4.0, sin API key, con HTTP 200 y descarga por rangos (206).
-- **Tamaño:** **195,32 GB** en 15 ficheros. El núcleo L4 de BTC+ETH (órdenes
-  aceptadas + book diffs) son **80,94 GB**; el resto son rechazos, SOL y trades.
-- **Cobertura:** órdenes y book diffs de **diciembre 2025**, 744 ficheros
-  horarios por archivo, **sin huecos**, BTC/ETH/SOL. Trades de octubre 2025 a
-  enero 2026 con algunos huecos; diciembre está completo.
-- **Liquidaciones:** **no hay stream explícito**. Se identifican por
+- **Access:** yes. The L4 release of Zenodo (DOI `10.5281/zenodo.18184441`) is
+  open, CC BY 4.0, without API key, with HTTP 200 and download by ranges (206).
+- **Size:** **195.32 GB** in 15 files. The BTC+ETH L4 core (orders
+  accepted + book diffs) are **80.94 GB**; the rest are rejections, SOL and trades.
+- **Coverage:** orders and book diffs from **December 2025**, 744 files
+  schedules per file, **no gaps**, BTC/ETH/SOL. Trades from October 2025 to
+  January 2026 with some gaps; December is complete.
+- **Liquidations:** **there is no explicit stream**. They are identified by
   `tifId=5` (`LiquidationMarket`) y `statusId=16` (`liquidatedCanceled`) en las
-  órdenes, y se unen a los trades por `oid`. En la primera hora de BTC hay
-  **2.081 registros `tifId=5`**, con **621 en el minuto 4**.
-- **Problema duro:** el L4 de Zenodo son **diffs puros, sin snapshot inicial**.
-  No permite validar la cola absoluta de un modelo de fills desde cero. La
-  muestra mínima debe separar un pre-test barato (mecánica, cola acotada) de
-  una validación limpia con un nodo propio.
+  orders, and join the trades by `oid`. In the first hour of BTC there is
+  **2,081 `tifId=5` records**, with **621 at minute 4**.
+- **Hard problem:** Zenodo's L4 are **pure diffs, without initial snapshot**.
+  It does not allow validating the absolute queue of a fill model from scratch. The
+  minimum sample must separate a cheap pre-test (mechanical, bounded queue) from
+  a clean validation with your own node.
 
 ## 1. Acceso verificado
 
@@ -32,13 +32,13 @@ sirven para calibrar el modelo de fills de H12, y proponer la muestra mínima.
 
 - Registro: `https://zenodo.org/api/records/18184441`.
 - Licencia CC BY 4.0; `access_right: open`; 15 ficheros.
-- `curl` devuelve 200 y `content-length` correcto; las peticiones `Range`
-  devuelven 206 y permiten leer cabeceras y primeras líneas sin bajar 50 GB.
+- `curl` returns 200 and `content-length` correct; `Range` requests
+  They return 206 and allow you to read headers and first lines without downloading 50 GB.
 - Descargados y verificados: `README.md`, `SCHEMA.md`, `read_data.py`,
-  `mapdir.tar.xz`, la primera hora de BTC (`btc_00.data.gz`, 7.882.598
-  registros, gzip íntegro) y los primeros 4 MB del tar de book diffs.
-- El lector oficial `read_data.py` decodifica el binario de 54 bytes; el
-  registro de la primera hora se parsea sin errores.
+  `mapdir.tar.xz`, the first hour of BTC (`btc_00.data.gz`, 7,882,598
+  records, full gzip) and the first 4 MB of the book diffs tar.
+- The official `read_data.py` reader decodes the 54-byte binary; he
+  first hour record is parsed without errors.
 
 ### 1.2 S3 oficial de Hyperliquid
 
@@ -47,28 +47,28 @@ sirven para calibrar el modelo de fills de H12, y proponer la muestra mínima.
 - `s3://hl-mainnet-node-data` contiene `node_fills_by_block`, `node_fills`,
   `node_trades`, `replica_cmds`, `explorer_blocks` y `misc_events_by_block`;
   **no contiene raw book diffs ni order statuses**.
-- Ambos buckets son **requester-pays**. Sin credenciales AWS, la petición
-  anónima devuelve **403**: `Anonymous users cannot invoke requests against
+- Both buckets are **requester-pays**. Without AWS credentials, the request
+  anonymous returns **403**: `Anonymous users cannot invoke requests against
   Requester Pays buckets. Please authenticate.`
-- En esta máquina no hay AWS CLI ni credenciales, así que **no se listó ni se
-  descargó nada del S3 oficial**. Los tamaños de fills que se citan abajo son
-  el inventario publicado por Dwellir, no una medición propia.
+- There is no AWS CLI or credentials on this machine, so **not listed or
+  downloaded nothing from the official S3**. The fill sizes quoted below are
+  the inventory published by Dwellir, not its own measurement.
 
 ### 1.3 Alternativas
 
 - **Dwellir** tiene `node_raw_book_diffs_by_block` y
-  `node_order_statuses_by_block` desde 2026-01-22, más snapshots desde
-  2026-04-14, pero es un archivo **de pago** y no se usó.
+  `node_order_statuses_by_block` since 2026-01-22, more snapshots since
+  2026-04-14, but it is a **paid** file and was not used.
 - **Hydromancer Reservoir** es requester-pays y ofrece fills y L2, no L4.
-- **API de Hyperliquid**: solo da libros actuales y fills por wallet (máximo
-  10.000 recientes). No es una fuente histórica L4.
+- **Hyperliquid API**: only gives current books and fills per wallet (maximum
+  10,000 recent). It is not a historical L4 source.
 
-## 2. Tamaño
+## 2. Size
 
 | Fichero | GB |
 |---|---:|
-| `btc_orders_202512.tar.xz` (órdenes aceptadas BTC) | 19,27 |
-| `eth_orders_202512.tar.xz` (órdenes aceptadas ETH) | 12,12 |
+| `btc_orders_202512.tar.xz` (BTC orders accepted) | 19.27 |
+| `eth_orders_202512.tar.xz` (ETH orders accepted) | 12.12 |
 | `book_diffs_202512.tar` (diffs BTC/ETH/SOL) | 49,56 |
 | `btc_rejected_202512.tar.xz` | 46,04 |
 | `eth_rejected_202512.tar.xz` | 24,09 |
@@ -81,150 +81,150 @@ sirven para calibrar el modelo de fills de H12, y proponer la muestra mínima.
 | `mapdir.tar.xz` + docs | 0,01 |
 | **Total** | **195,32** |
 
-Tamaños por hora verificados en el tar:
+Sizes per hour verified in the tar:
 
-- BTC órdenes: **71,7 MB** comprimidos por hora.
-- ETH órdenes: **47,2 MB** por hora.
-- Book diffs: **76,1 MB** el primer fichero; **94,7 MB** el segundo.
-- Trades: **19,4 MB** la primera hora.
+- BTC orders: **71.7 MB** compressed per hour.
+- ETH orders: **47.2 MB** per hour.
+- Book diffs: **76.1 MB** the first file; **94.7 MB** the second.
+- Trades: **19.4 MB** the first hour.
 
-No hace falta descargar los 195 GB: para el modelo de fills bastan las órdenes
-aceptadas y los book diffs de BTC/ETH (80,94 GB), y de ahí solo las ventanas.
+There is no need to download the 195 GB: for the fills model, the commands are enough
+accepted and the BTC/ETH book diffs (80.94 GB), and from there only the windows.
 
 ## 3. Cobertura
 
 | Stream | Cobertura | Huecos |
 |---|---|---|
-| Order statuses | 2025-12-01/2025-12-31, BTC/ETH/SOL, 744 ficheros/horarios por archivo | Ninguno |
+| Order statuses | 2025-12-01/2025-12-31, BTC/ETH/SOL, 744 files/schedules per file | None |
 | Book diffs | 2025-12-01/2025-12-31, BTC/ETH/SOL, 744 ficheros/horarios | Ninguno |
 | Trades | 2025-10-01/2026-01-31, 250+ perpetuos | Oct 2 h, Nov 10 h, Dic 0, Ene 1 |
 
-Consecuencia: **el 10-oct-2025 no tiene L4** en este release; solo trades. El
-L4 disponible es diciembre 2025. El piloto debe abandonar la idea de
-reconstruir el 10-oct con L4 y elegir una cascada de diciembre.
+Consequence: **10-Oct-2025 does not have L4** in this release; just trades. He
+L4 available is December 2025. The pilot must abandon the idea of
+rebuild 10-Oct with L4 and choose a December waterfall.
 
 ## 4. Liquidaciones
 
-### 4.1 Qué hay y qué no
+### 4.1 What's there and what's not
 
-- No hay un fichero `liquidations`. El release no incluye el stream de fills.
-- Las órdenes de liquidación sí están marcadas:
-  - `tifId = 5` → `LiquidationMarket` (orden de mercado del motor de
+- There is no `liquidations` file. The release does not include the fill stream.
+- Liquidation orders are marked:
+  - `tifId = 5` → `LiquidationMarket` (motor market order)
     liquidación).
-  - `statusId = 16` → `liquidatedCanceled` (orden cancelada por liquidación).
-- El fill explícito de una liquidación solo está en el formato de fill de la
-  API: campo `liquidation` con `liquidatedUser`, `markPx` y `method`
-  (`market`/`backstop`). Ese formato es el de `node_fills_by_block`.
-- Para el release gratuito, la vía es: localizar `tifId=5` por `oid`, unir con
-  `trades.side_info[].oid` y obtener precio/tamaño ejecutados.
+  - `statusId = 16` → `liquidatedCanceled` (order canceled due to liquidation).
+- The explicit fill of a settlement is only in the fill format of the
+  API: `liquidation` field with `liquidatedUser`, `markPx` and `method`
+  (`market`/`backstop`). That format is `node_fills_by_block`.
+- For the free release, the way is: locate `tifId=5` by `oid`, join with
+  `trades.side_info[].oid` and get executed price/size.
 
-### 4.2 Verificación en la primera hora de BTC
+### 4.2 Verification in the first hour of BTC
 
 Fichero `20251201/btc_00.data.gz`:
 
 - 7.882.598 registros, de 2025-11-30 23:59:59.867 a 2025-12-01 00:59:59.775.
-- **2.081 registros con `tifId=5`**; 0 con `statusId=16`.
-- Reparto por minuto: **621 en el minuto 4**, 159 en el 33, 139 en el 6, 125
-  en el 8, 106 en el 32, 50 en el 51.
-- Es decir: la primera hora ya contiene un clúster de liquidación claro y un
-  segundo pulso independiente a 47 minutos (00:04 y 00:51), suficiente para
-  empezar a seleccionar eventos sin escanear todo el mes.
+- **2,081 records with `tifId=5`**; 0 with `statusId=16`.
+- Distribution per minute: **621 in minute 4**, 159 in minute 33, 139 in minute 6, 125
+  in 8, 106 in 32, 50 in 51.
+- That is: the first hour already contains a clear settlement cluster and a
+  second independent pulse at 47 minutes (00:04 and 00:51), enough to
+  Start selecting events without scanning the entire month.
 
-## 5. El problema del snapshot
+## 5. The snapshot problem
 
-El release son **diffs**, no un libro inicial:
+The release is **diffs**, not an initial book:
 
-- En los primeros 4 MB del primer fichero de book diffs hay 124.201 `new`,
+- In the first 4 MB of the first book diffs file there are 124,201 `new`,
   124.516 `remove` y 4.482 `update`: es un diff, no un snapshot.
-- Los registros de book diff **no tienen timestamp**: solo `user`, `oid`,
-  `coin`, `side`, `px` y `raw_book_diff`. El tiempo hay que recuperarlo
-  cruzando `oid` con órdenes y trades.
-- El primer fichero del tar es `20251201/ex22.gz` y el segundo `ex4.gz`: el
-  tar **no está en orden horario**. Para extraer una hora concreta hace falta
-  un índice de cabeceras por rangos (el tar no está comprimido, así que es
+- Book diff records **do not have timestamp**: only `user`, `oid`,
+  `coin`, `side`, `px` and `raw_book_diff`. Time must be recovered
+  crossing `oid` with orders and trades.
+- The first file on the tar is `20251201/ex22.gz` and the second `ex4.gz`:
+  tar **is not in time order**. To extract a specific time you need
+  a ranged header index (the tar is not compressed, so it is
   posible sin bajar 50 GB).
-- El stream de órdenes empieza con eventos, no con una foto del libro. Un
-  `oid` del primer book diff (`254938217710`, BTC) **no aparece** en la hora 0
-  de órdenes de BTC, lo que confirma que el primer fichero no es la hora 0.
+- The order stream starts with events, not with a photo of the book. A
+  `oid` of the first book diff (`254938217710`, BTC) **does not appear** at time 0
+  of BTC orders, which confirms that the first file is not time 0.
 
-Sin snapshot, la cola que había delante de una orden al empezar la ventana es
-desconocida. Reconstruir desde cero y usar las primeras horas introduce un
-sesgo: se subestima la cola y se sobreestima la tasa de fill. El proyecto
-`KimSoo7261/hyperliquid_microstructure` reconstruye el mes completo desde los
-mismos streams, recupera timestamps y resetea el libro en gaps >5 s, pero no
-publica el snapshot inicial; sirve como referencia de implementación, no como
-solución al dato que falta.
+Without snapshot, the queue that was in front of an order at the beginning of the window is
+unknown. Rebuilding from scratch and using the first few hours introduces a
+bias: the tail is underestimated and the fill rate is overestimated. The project
+`KimSoo7261/hyperliquid_microstructure` reconstructs the entire month from
+same streams, recover timestamps and reset the book in gaps >5 s, but not
+publishes the initial snapshot; serves as an implementation reference, not as
+solution to the missing data.
 
-**Conclusión:** el L4 gratuito sirve para un pre-test de mecánica y para una
-cola **acotada**, no para certificar la probabilidad absoluta de fill.
+**Conclusion:** The free L4 is used for a mechanics pre-test and for a
+tail **bounded**, not to certify the absolute probability of fill.
 
-## 6. Muestra mínima P0 — pre-test gratis
+## 6. Minimum sample P0 — free pre-test
 
-**Objetivo:** falsificar la mecánica del modelo (fill/no-fill, parciales,
-latencia, markout) con el menor volumen de datos posible. No certifica cola
+**Objective:** falsify the mechanics of the model (fill/no-fill, partials,
+latency, markout) with the lowest possible data volume. Does not certify tail
 absoluta.
 
-**Diseño:**
+**Design:**
 
-- Símbolos: BTC y ETH.
-- Día: 2025-12-01, primeras 6 horas UTC.
-- Eventos: 3 clústeres de liquidación con ≥30 min de separación, elegidos por
-  `tifId=5` (≥20 registros/min) y notional; el primero es el de 00:04 (621
-  registros) y el segundo el de 00:51. Si en 6 horas no hay tres, extender a
+- Symbols: BTC and ETH.
+- Day: 2025-12-01, first 6 hours UTC.
+- Events: 3 settlement clusters ≥30 min apart, chosen by
+  `tifId=5` (≥20 records/min) and notional; the first is at 00:04 (621
+  records) and the second one at 00:51. If there are not three in 6 hours, extend to
   12 horas (coste lineal).
-- Controles: 2 ventanas de 40 min sin burst de `tifId=5`, mismo símbolo y
+- Controls: 2 windows of 40 min without `tifId=5` burst, same symbol and
   franja horaria.
-- Ventana por evento: −5 a +15 min (20 min); la sonda de fills se cancela a
+- Window per event: −5 to +15 min (20 min); the fills probe is canceled at
   60 s, el markout se mide a 1/5/30 min.
-- Ficheros: órdenes de las 6 horas (BTC 6×71,7 MB + ETH 6×47,2 MB ≈ 713 MB),
-  book diffs de las 5 ventanas (5×~85 MB ≈ 425 MB) y trades de esas horas
-  (5×~19 MB ≈ 97 MB). **Total ≈ 1,2 GB comprimidos**, extraídos por rango del
-  tar y por streaming del `.tar.xz`.
-- Sin snapshot: la cola se calcula desde el primer `new` de cada orden y se
-  publica una banda con 0 %, 50 % y 100 % de la cola visible previa. No se
-  reporta una probabilidad puntual sin esa banda.
+- Files: 6 hour orders (BTC 6×71.7 MB + ETH 6×47.2 MB ≈ 713 MB),
+  book diffs of the 5 windows (5×~85 MB ≈ 425 MB) and trades of those hours
+  (5×~19 MB ≈ 97 MB). **Total ≈ 1.2 GB compressed**, extracted by range
+  tar and streaming from `.tar.xz`.
+- Without snapshot: the queue is calculated from the first `new` of each order and is
+  publishes a band with 0%, 50%, and 100% of the previous visible queue. I don't know
+  reports a point probability without that band.
 
-**Métricas:** tasa de fill por offset (0/2,5/5/10 pb), tiempo hasta fill,
-parciales, notional llenado, error de precio mediano/p95, markout 1/5/30 min,
+**Metrics:** fill rate per offset (0/2.5/5/10 bp), time to fill,
+partial, notional filling, median price error/p95, markout 1/5/30 min,
 sensibilidad a latencia ×2 y cola ×2.
 
-**Regla de decisión:** si el modelo no clasifica fills ni markouts dentro de
-las tolerancias del charter (§4.3: tasa ≤10 pp, precio mediano ≤1 tick, p95
-≤2 ticks, tamaño ≤20 %, cero sobrefills) ni con la cola acotada, **parar**.
+**Decision rule:** if the model does not classify fills or markouts within
+charter tolerances (§4.3: rate ≤10 pp, median price ≤1 tick, p95
+≤2 ticks, size ≤20%, zero overfills) or with the queue bounded, **stop**.
 No tiene sentido gastar infraestructura en P1.
 
 ## 7. Muestra limpia P1 — nodo propio, 0 coste de datos
 
-**Objetivo:** validar la cola absoluta y la liquidación real. Es la única vía
-sin comprar datos que resuelve el snapshot.
+**Goal:** validate the absolute queue and actual settlement. It's the only way
+without purchasing data that the snapshot solves.
 
-- Ejecutar un nodo no validador de Hyperliquid con
+- Run a non-validating Hyperliquid node with
   `--write-fills --write-order-statuses --write-raw-book-diffs` durante
-  **24-48 h** (mínimo 24 h; 48 h si no salen 3 clústeres).
-- Capturar un **snapshot L4** al inicio desde el estado ABCI y aplicar los
+  **24-48 h** (minimum 24 h; 48 h if 3 clusters do not come out).
+- Capture an **L4 snapshot** at startup from the ABCI state and apply the
   diffs posteriores.
-- Universo: BTC y ETH; 3 clústeres de liquidación + 2 controles, misma
-  geometría que P0.
-- Los fills del nodo traen `liquidation.liquidatedUser`, `markPx` y `method`;
-  esa es la etiqueta de liquidación sin ambigüedad.
-- Coste: infraestructura y ancho de banda, **no compra de datos**. El nodo
-  escribe del orden de 70-100 GB/día de logs (estimación a partir del
-  inventario de Dwellir: 18,56 TB de order statuses en ~250 días ≈ 74 GB/día,
-  más book diffs y fills); filtrado a BTC/ETH y comprimido, el piloto cabe en
-  ~20-30 GB (estimación). Disco temporal ~200 GB.
+- Universe: BTC and ETH; 3 settlement clusters + 2 controls, same
+  geometry than P0.
+- The node fills bring `liquidation.liquidatedUser`, `markPx` and `method`;
+  that is the liquidation label without ambiguity.
+- Cost: infrastructure and bandwidth, **no data purchase**. The node
+  writes on the order of 70-100 GB/day of logs (estimate from the
+  Dwellir inventory: 18.56 TB of order statuses in ~250 days ≈ 74 GB/day,
+  plus book diffs and fills); filtered to BTC/ETH and compressed, the pilot fits in
+  ~20-30 GB (estimate). Temporary disk ~200 GB.
 
-**Regla de decisión:** si P1 calibra el modelo (mismas tolerancias), el modelo
-se puede usar en un pre-registro con plan de calibración. Si no, se declara no
+**Decision rule:** If P1 calibrates the model (same tolerances), the model
+can be used in a pre-registration with a calibration plan. If not, it is declared no
 calibrado y H12 no se pre-registra.
 
-## 8. Límites de esta verificación
+## 8. Limits of this verification
 
-- No se descargó el release completo; se verificaron acceso, tamaños, formato
-  y una hora completa de BTC.
-- El S3 oficial no se pudo listar: requiere AWS y es requester-pays. Los
-  tamaños de `node_fills_by_block` (~294,58 GB y ~26 GB/mes hasta 2026-09-28)
-  son inventario de terceros, no medición propia.
-- El release L4 no tiene snapshot ni fill de liquidación explícito; P0 lo
+- The full release was not downloaded; access, sizes, format were verified
+  and a full hour of BTC.
+- Official S3 could not be listed: requires AWS and is requester-pays. The
+  `node_fills_by_block` sizes (~294.58 GB and ~26 GB/month until 2026-09-28)
+  They are third party inventory, not self-measurement.
+- The L4 release does not have a snapshot or explicit settlement fill; P0 it
   acota, P1 lo resuelve.
 - No se toca el holdout 2026-12-01/2027-05-31, no se usa L2 y no se calcula
   P&L.
@@ -233,6 +233,6 @@ calibrado y H12 no se pre-registra.
 
 - Zenodo: `https://zenodo.org/records/18184441` (CC BY 4.0).
 - Esquema de nodo: `https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/nodes/l1-data-schemas`.
-- Histórico oficial: `https://hyperliquid.gitbook.io/hyperliquid-docs/historical-data`.
-- Fills con liquidación: `https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/websocket/subscriptions`.
-- Reconstrucción de referencia: `https://github.com/KimSoo7261/hyperliquid_microstructure`.
+- Official history: `https://hyperliquid.gitbook.io/hyperliquid-docs/historical-data`.
+- Fills with settlement: `https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/websocket/subscriptions`.
+- Reference reconstruction: `https://github.com/KimSoo7261/hyperliquid_microstructure`.

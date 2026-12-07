@@ -1,10 +1,10 @@
-# Plan de construcción — terminal de trading agnóstica
+# Construction plan — agnostic trading terminal
 
 > **For agentic workers:** REQUIRED SUB-SKILL: use `subagent-driven-development` (recommended) or `executing-plans` to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Construir una terminal de trading local con motor determinista, riesgo, ejecución paper, persistencia y dashboard, cuya lógica de estrategia sea un plugin intercambiable que se valide con un protocolo que pueda rechazarla.
+**Goal:** Build a local trading terminal with a deterministic engine, risk, paper execution, persistence and dashboard, whose strategy logic is an interchangeable plugin that is validated with a protocol that can reject it.
 
-**Architecture:** Motor `TradingEngine` independiente de la UI, alimentado por un `MarketFeed` multi-serie; la estrategia es un plugin puro (`BaseStrategy.evaluate`) que devuelve señal, fases, métricas, zonas y marcadores; `RiskManager` y `ExecutionEngine` son los únicos autorizados a dimensionar y ejecutar; `SnapshotBuilder` compone un contrato v1 genérico que React renderiza sin conocer activos ni estrategia.
+**Architecture:** UI-independent `TradingEngine` engine, powered by a multi-series `MarketFeed`; the strategy is a pure plugin (`BaseStrategy.evaluate`) that returns signal, phases, metrics, zones and markers; `RiskManager` and `ExecutionEngine` are the only ones authorized to size and execute; `SnapshotBuilder` composes a generic v1 contract that React renders without knowing assets or strategy.
 
 **Tech Stack:** Python 3.12 · FastAPI · Pydantic v2 · SQLite (WAL) · pytest · React 18 · TypeScript 5 · Vite 5 · Lightweight Charts 4.2 · vitest
 
@@ -14,7 +14,7 @@
 
 ## Global Constraints
 
-- Contrato de snapshot `v: 1`; todo mapa de instrumentos usa `symbol` como clave.
+- `v: 1` snapshot contract; every instrument map uses `symbol` as a key.
 - `strategy.phases[].status ∈ {pending, active, done, failed, skipped}`.
 - `strategy.metrics.*.format ∈ {number, price, pct, ratio, text, duration, boolean}`.
 - `strategy.metrics.*.tone ∈ {neutral, good, bad, warn}`.
@@ -22,196 +22,196 @@
 - `chart.markers[].kind ∈ {entry, exit, phase, note, warning}`.
 - `chart.series[].mode ∈ {raw, normalized, percent}`, `axis ∈ {overlay, secondary}`.
 - `chart.timeframes = ["1m", "5m", "15m", "30m"]`.
-- Retención de `events`: 5.000 filas.
-- Historial: páginas de 25 filas; periodos `today | week | month | 30d | all`.
+- `events` retention: 5,000 rows.
+- History: pages of 25 rows; `today | week | month | 30d | all` periods.
 - Defaults de riesgo: `risk_per_trade_pct = 1.0`, `max_daily_loss_pct = 3.0`, `max_daily_profit_pct = 0.0`, `max_trades_per_day = 3`, `max_units_per_trade = 5`, `max_stop_ticks = 200`, `cooldown_minutes = 5`, `close_at_session_end = true`.
 - LIVE arranca solo si `adapter_implemented and live_enabled and live_confirmation`; si falta algo, `RuntimeError`.
-- Ningún identificador de activo ni nombre de estrategia en `server/` (salvo `server/market/`) ni en `frontend/src/`.
-- La estrategia no importa `db`, `engine`, `api` ni `execution`.
-- Toda escritura de configuración es atómica; configuración corrupta se archiva como `.json.broken` y se arranca con defaults.
-- Python: `ruff` + `mypy --strict` en `server/strategy`, `server/risk.py`, `server/schemas.py`. Frontend: `tsc --noEmit` sin `any` implícito.
+- No asset identifier or strategy name in `server/` (except `server/market/`) or `frontend/src/`.
+- The strategy does not matter `db`, `engine`, `api` or `execution`.
+- All configuration writing is atomic; Corrupt configuration is filed as `.json.broken` and boots with defaults.
+- Python: `ruff` + `mypy --strict` in `server/strategy`, `server/risk.py`, `server/schemas.py`. Frontend: `tsc --noEmit` without implicit `any`.
 
 ## Review Focus
 
-1. **Snapshot con instrumentos añadidos o quitados en caliente** — un símbolo nuevo en `InstrumentsConfig` aparece en `quotes`, `instruments` y `series` sin editar código; uno eliminado desaparece de las tres y no deja claves huérfanas.
-2. **Estrategia que devuelve `phases` vacío, 12 fases o un `kind` de zona desconocido** — la UI no lanza, no colapsa el layout y registra el `kind` no soportado.
-3. **Señal sin `stop_price`, con `units` calculadas < 1, o repetida con la misma `key`** — se rechaza con motivo explícito visible en `strategy.rejection` o `risk.block_reason`, nunca entra una segunda vez.
-4. **Vela ambigua (high y low tocan SL y TP en la misma barra)** — se resuelve SL primero, se registra diagnóstico auditable y el P&L del trade refleja esa decisión.
-5. **Reinicio con posición abierta y config corrupta a la vez** — la posición y su bracket se restauran desde `kv`, la config se archiva a `.broken`, el motor arranca con defaults y la equidad se reconstruye desde `trades` (nunca desde un saldo guardado).
+1. **Snapshot with hot added or removed instruments** — a new symbol in `InstrumentsConfig` appears in `quotes`, `instruments` and `series` without editing code; one removed disappears from the three and leaves no orphan keys.
+2. **Strategy that returns empty `phases`, 12 phases or an unknown zone `kind`** — the UI does not launch, does not collapse the layout and registers the unsupported `kind`.
+3. **Signal without `stop_price`, with calculated `units` < 1, or repeated with the same `key`** — is rejected with an explicit reason visible in `strategy.rejection` or `risk.block_reason`, never enters a second time.
+4. **Ambiguous candle (high and low touch SL and TP on the same bar)** — SL is resolved first, auditable diagnosis is recorded, and the trade's P&L reflects that decision.
+5. **Reboot with open position and corrupt config at the same time** — the position and its bracket are restored from `kv`, the config is archived to `.broken`, the engine starts with defaults and the equity is rebuilt from `trades` (never from a saved balance).
 
 ---
 
 # Parte A — Plan maestro por fases
 
-Cada fase termina en una **puerta** verificable por comando. No se avanza sin la puerta verde.
+Each phase ends in a command-verifiable **gate**. There is no progress without the green door.
 
-| Fase | Entregable | Duración | Puerta |
+| Phase | Deliverable | Duration | Door |
 |---|---|---:|---|
 | 0 | Decisiones congeladas | 1-2 d | `docs/DECISIONES.md` con 7 ADR firmados |
 | 1 | Esqueleto ejecutable | 5-7 d | 7 checks del checklist + `pytest -q` verde |
-| 2 | Datos y costes realistas | 3-5 d | Dataset validado + reconciliación de costes |
+| 2 | Realistic data and costs | 3-5 days | Validated dataset + cost reconciliation |
 | 3 | Estrategia v1 | 3-5 d | Determinismo + golden test |
-| 4 | Validación estadística | 5-10 d | Puertas G1–G14 |
-| 5 | DRY-RUN | 30 d calendario | Desviación vs backtest ≤ 10 % |
-| 6 | LIVE mínimo | continuo | Kill switch probado |
-| 7 | Operación y mejora | continuo | Re-validación completa por versión |
+| 4 | Statistical validation | 5-10 days | Doors G1–G14 |
+| 5 | DRY-RUN | 30 d calendar | Deviation vs backtest ≤ 10% |
+| 6 | LIVE minimum | continuous | Kill switch tested |
+| 7 | Operation and improvement | continuous | Full re-validation by version |
 
-Total hasta la primera decisión de capital real: **~6-8 semanas de trabajo efectivo + 30 días de calendario de dry-run.**
+Total until the first real capital decision: **~6-8 weeks of effective work + 30 calendar days of dry-run.**
 
 ## Fase 0 — Decisiones congeladas
 
-Nada de código. Se decide y se firma; cambiar esto después invalida validaciones.
+No code. It is decided and signed; changing this then invalidates validations.
 
-| ADR | Decisión | Criterio |
+| ADR | Decision | Criterion |
 |---|---|---|
-| 0.1 | Mercado e instrumentos (primario + contexto) | Al menos 12 meses de historia con volumen real |
-| 0.2 | Fuente de datos y su coste | Tick o 1m, con contrato/vencimiento documentado |
-| 0.3 | Broker o ejecución simulada | Si no hay adaptador, LIVE queda bloqueado por diseño |
-| 0.4 | Capital de referencia y tolerancia a drawdown | Número, no adjetivo |
-| 0.5 | Temporalidad de decisión y de contexto | Escritas en `FeedConfig` |
-| 0.6 | Costes: comisión, slippage, funding | Valores reales del broker, no estimaciones |
+| 0.1 | Market and instruments (primary + context) | At least 12 months of history with real volume |
+| 0.2 | Data source and its cost | Tick ​​or 1m, with documented contract/maturity |
+| 0.3 | Broker or mock execution | If there is no adapter, LIVE is blocked by design |
+| 0.4 | Reference capital and drawdown tolerance | Number, not adjective |
+| 0.5 | Decision and context temporality | Written in `FeedConfig` |
+| 0.6 | Costs: commission, slippage, funding | Broker's real values, not estimates |
 | 0.7 | Horario operativo y zona horaria | Con feriados y cierres anticipados |
 
-**Puerta P0:** los 7 ADR existen, cada uno con número, alternativa descartada y motivo. Sin esto, la Fase 4 no es válida: un holdout sobre criterios cambiantes no es un holdout.
+**Door P0:** the 7 ADRs exist, each one with a number, discarded alternative and reason. Without this, Phase 4 is invalid: a holdout on changing criteria is not a holdout.
 
 ## Fase 1 — Esqueleto ejecutable
 
-Detalle task-by-task en la Parte B. Construye todo con `NullStrategy`: el motor arranca detenido, sin señal, y el panel de Estado de Estrategia aparece vacío.
+Task-by-task detail in Part B. Build everything with `NullStrategy`: the engine starts stopped, without signal, and the Strategy Status panel appears empty.
 
-**Puerta P1 — comando único:**
+**Door P1 — single command:**
 
 ```bash
 python -m pytest -q && cd frontend && npm run build && cd .. && python run.py
 ```
 
-Verde si: `pytest` sin fallos, build sin errores de tipos, `GET /api/health` responde, `WS /api/ws` emite el primer snapshot con `strategy.signal = null`, y `tests/test_no_hardcoded_instruments.py` devuelve 0 coincidencias.
+Green if: `pytest` without errors, build without type errors, `GET /api/health` responds, `WS /api/ws` issues the first snapshot with `strategy.signal = null`, and `tests/test_no_hardcoded_instruments.py` returns 0 matches.
 
-## Fase 2 — Datos y costes realistas
+## Phase 2 — Realistic data and costs
 
-| Paso | Qué se hace | Verificación |
+| Step | What is done | Verification |
 |---|---|---|
-| 2.1 | Ingesta del proveedor elegido (ADR 0.2) | Mismo dataset descargado dos veces ⇒ hash idéntico |
-| 2.2 | Validación: alineación de series, huecos, sesiones, rolls, warmup | `POST /api/data/validate` sobre el dataset real ⇒ `ok` |
-| 2.3 | Calendario con feriados y cierres anticipados | Tests de DST y de sesión corta |
-| 2.4 | Costes reales por instrumento en `ExecutionConfig` | Comisión del broker = valor configurado |
-| 2.5 | Modelo de fill + slippage acotado + barras ambiguas | Reconciliación de 20 operaciones reales vs simuladas |
+| 2.1 | Chosen supplier intake (ADR 0.2) | Same dataset downloaded twice ⇒ identical hash |
+| 2.2 | Validation: series alignment, gaps, sessions, rolls, warmup | `POST /api/data/validate` on the real dataset ⇒ `ok` |
+| 23 | Calendar with holidays and early closures | DST and short session tests |
+| 2.4 | Actual costs per instrument in `ExecutionConfig` | Broker commission = configured value |
+| 2.5 | Fill model + bounded slippage + ambiguous bars | Reconciliation of 20 real vs. simulated operations |
 
-**Puerta P2:** sobre 20 operaciones ejecutadas (por el operador o tomadas del broker), la diferencia media de precio de fill simulada vs real es ≤ 1 tick y el P&L neto simulado está dentro de ±5 %. Si no se puede medir, se declara `[NO MEDIBLE]` y la Fase 6 no se autoriza.
+**Gate P2:** Out of 20 executed trades (by the trader or taken from the broker), the average simulated vs real fill price difference is ≤ 1 tick and the simulated net P&L is within ±5%. If it cannot be measured, `[NO MEDIBLE]` is declared and Phase 6 is not authorized.
 
-## Fase 3 — Estrategia v1
+## Phase 3 — Strategy v1
 
-Una sola hipótesis. Una. Nada de "probemos también".
+A single hypothesis. A. No "let's try it too."
 
 | Paso | Entregable |
 |---|---|
-| 3.1 | `docs/ESTRATEGIA.md`: hipótesis económica, por qué existe la ineficiencia, qué la rompería |
-| 3.2 | Reglas de entrada/salida en pseudocódigo con parámetros nombrados y valores por defecto |
+| 3.1 | `docs/ESTRATEGIA.md`: economic hypothesis, why inefficiency exists, what would break it |
+| 3.2 | Input/output rules in pseudocode with named parameters and default values ​​|
 | 3.3 | `server/strategy/<id>.py` con `params_model` y `evaluate()` |
-| 3.4 | `warmup_requirements()` coherente con el dataset |
+| 3.4 | `warmup_requirements()` consistent with the dataset |
 | 3.5 | Test unitario con fixture de velas congelado |
-| 3.6 | Golden test de backtest con hash reproducible |
+| 3.6 | Golden backtest test with reproducible hash |
 
-**Puerta P3:** mismo dataset ⇒ mismo hash en 3 ejecuciones; `evaluate()` no toca red, disco ni reloj del sistema (test con monkeypatch que lanza si se invoca); los 8 guardarraíles de la sección 16 del spec tienen test.
+**Port P3:** same dataset ⇒ same hash in 3 executions; `evaluate()` does not touch network, disk or system clock (test with monkeypatch that launches if invoked); All 8 guardrails of section 16 of the spec have testing.
 
-## Fase 4 — Validación estadística
+## Phase 4 — Statistical validation
 
-Protocolo pre-registrado **antes** de mirar resultados. Lock en `.lock.json`, congelado.
+Pre-registered protocol **before** looking at results. Lock on `.lock.json`, frozen.
 
 | Etapa | Regla | Rechazo |
 |---|---|---|
-| Desarrollo | Ventanas W1–W6 sobre el periodo de diseño | — |
+| Development | Windows W1–W6 over the design period | — |
 | Determinismo | W1 dos veces ⇒ mismo resultado | G2 falla |
 | Integridad | Dataset, rolls y series coherentes | G1/G3/G14 fallan |
-| Muestra | ≥ 80 operaciones, ≥ 20 por dirección | G4 falla |
+| Sample | ≥ 80 operations, ≥ 20 per direction | G4 fails |
 | Edge | PF ≥ 1.25 y expectativa ≥ +0.10 R | G5 falla |
-| Riesgo | DD ≤ 2 % del capital y peor racha ≤ 8 | G6 falla |
+| Risk | DD ≤ 2% of capital and worst streak ≤ 8 | G6 fails |
 | Consistencia | ≥ 4/6 bloques con PF > 1.0 | G7 falla |
 | Costes | PF ≥ 1.10 con costes duplicados | G8 falla |
-| Concentración | P&L > 0 sin las 5 mejores; top-5 ≤ 50 % | G9/G10 fallan |
+| Concentration | P&L > 0 without top 5; top-5 ≤ 50% | G9/G10 fail |
 | Significancia | IC bootstrap 80 % > 0 (10.000 remuestras, semilla fija) | G11 falla |
-| Simetría | Cortos con muestra y PF mínimos | G12 falla |
+| Symmetry | Shorts with minimum sample and PF | G12 fails |
 | Datos ambiguos | ≤ 5 % de barras ambiguas | G13 falla |
 | Holdout | Sellado; ≥ 18 ops, PF ≥ 1.00, DD ≤ 2.5 % | H1–H5 fallan |
 
-**Puerta P4:** las 14 puertas duras en verde **y** el holdout ejecutado una sola vez. Muestra insuficiente ⇒ `INCONCLUSO`, no aprobación. Un `pass` no autoriza LIVE.
+**Door P4:** the 14 hard doors in green **and** the holdout executed only once. Insufficient sample ⇒ `INCONCLUSO`, non-approval. A `pass` does not authorize LIVE.
 
 ## Fase 5 — DRY-RUN
 
-30 días de calendario mínimo con datos reales y fills simulados.
+30 minimum calendar days with real data and simulated fills.
 
-| Métrica de control | Umbral |
+| Control Metric | Threshold |
 |---|---|
-| Desviación de slippage vs backtest | ≤ 10 % |
-| Desviación de PF vs backtest | ≤ 10 % |
-| Señales perdidas por errores de feed | 0 no justificadas |
+| Slippage vs backtest deviation | ≤ 10% |
+| Deviation of PF vs backtest | ≤ 10% |
+| Signals lost due to feed errors | 0 not justified |
 | Divergencia de estado (snapshot vs `kv`) | 0 |
-| Uptime del motor en horario operativo | ≥ 99 % |
+| Engine uptime during operating hours | ≥ 99% |
 
-**Puerta P5:** las cinco métricas en rango y una revisión manual de todas las operaciones simuladas contra el gráfico. Cualquier desviación > 10 % devuelve a Fase 3, no a Fase 6.
+**Gate P5:** the five metrics in range and a manual review of all simulated trades against the chart. Any deviation > 10% returns to Phase 3, not Phase 6.
 
-## Fase 6 — LIVE mínimo
+## Phase 6 — LIVE minimum
 
-- 1 unidad por operación, independientemente de lo que diga el sizing.
-- Límite de pérdida diaria a la mitad del configurado.
+- 1 unit per operation, regardless of what the sizing says.
+- Daily loss limit at half of the configured one.
 - Kill switch probado en dry-run antes de usarlo en real.
-- Revisión semanal obligatoria; dos semanas con degradación ⇒ vuelta a Fase 5.
+- Mandatory weekly review; two weeks with degradation ⇒ return to Phase 5.
 
-**Puerta P6:** reconciliación diaria posición broker vs `kv` con diferencia 0, y un cierre de sesión completo sin intervención manual.
+**Gate P6:** daily reconciliation broker position vs `kv` with difference 0, and a complete session closure without manual intervention.
 
-## Fase 7 — Operación y mejora
+## Phase 7 — Operation and improvement
 
-- Detección de degradación: PF rodante de 20 operaciones por debajo de 1.0 durante 2 semanas ⇒ alerta y revisión.
-- Versionado semántico de la estrategia; ningún cambio de parámetros en caliente.
-- Cada cambio re-ejecuta Fase 4 completa. Sin excepciones.
+- Degradation detection: Rolling PF of 20 operations below 1.0 for 2 weeks ⇒ alert and review.
+- Semantic versioning of the strategy; no hot parameter changes.
+- Each change re-executes complete Phase 4. No exceptions.
 
-## Qué significa "super bueno" — y qué no
+## What "super good" means — and what it doesn't
 
-Lo que este plan **sí** garantiza, medible:
+What this plan **does** guarantee, measurable:
 
-| Propiedad | Cómo se mide |
+| Property | How to measure it |
 |---|---|
-| Determinismo | Mismo input ⇒ mismo hash de salida, 3 ejecuciones |
-| Ausencia de lookahead | Test que prohíbe indexar barras posteriores a `md.clock` |
-| Costes realistas | Reconciliación contra fills reales, ±1 tick |
+| Determinism | Same input ⇒ same output hash, 3 runs |
+| Absence of lookahead | Test that prohibits indexing bars after `md.clock` |
+| Realistic costs | Reconciliation against actual fills, ±1 tick |
 | Robustez fuera de muestra | Holdout sellado + walk-forward + Monte Carlo |
 | Rechazo de sobreajuste | Sensibilidad ±10 %/±20 % y costes ×2 |
-| Control de riesgo | Límites duros con test de cada uno |
+| Risk control | Hard limits with test for each one |
 
-Lo que este plan **no** garantiza: que la estrategia gane dinero. Ningún plan puede. Un sistema técnicamente perfecto sobre una hipótesis sin edge pierde dinero de forma muy ordenada. La Fase 4 existe para que se descubra antes de arriesgar capital.
+What this plan does **not** guarantee: that the strategy will make money. No plan can. A technically perfect system on a no-edge hypothesis loses money in a very orderly manner. Phase 4 exists to be discovered before risking capital.
 
 ## Criterios de muerte del proyecto
 
 Se detiene y se replantea cuando:
 
-1. Tres hipótesis distintas fallan G5 o G9 en la misma ventana de desarrollo.
-2. El holdout, ejecutado una vez, falla H3.
-3. El dry-run desvía > 10 % respecto al backtest en dos periodos consecutivos y la causa no es un bug reproducible.
-4. No se puede medir la reconciliación de costes (P2 no medible) y se pretende pasar a LIVE igualmente.
+1. Three different hypotheses fail G5 or G9 in the same development window.
+2. The holdout, executed once, fails H3.
+3. The dry-run deviates > 10% compared to the backtest in two consecutive periods and the cause is not a reproducible bug.
+4. Cost reconciliation cannot be measured (P2 not measurable) and the intention is to move to LIVE as well.
 
 ## Riesgos
 
-| Riesgo | Prob. | Impacto | Mitigación |
+| Risk | Prob. | Impact | Mitigation |
 |---|---|---|---|
-| Sobreajuste por iterar sobre el mismo periodo | Alta | Alto | Holdout sellado, protocolo con lock, criterios de muerte |
-| Datos con huecos o rolls mal resueltos | Media | Alto | Validador en P2 + hash de dataset en cada ejecución |
-| Costes subestimados | Media | Alto | P2 con fills reales; G8 con costes ×2 |
-| Acoplamiento accidental UI↔estrategia | Media | Medio | `test_no_hardcoded_instruments.py` en CI |
-| Recuperación tras reinicio inconsistente | Baja | Alto | Test de Fase 1 con posición abierta + config corrupta |
-| Deriva de parámetros durante dry-run | Media | Alto | Sin cambios en caliente; cada cambio re-valida |
+| Overfitting due to iterating over the same period | High | High | Sealed holdout, protocol with lock, death criteria |
+| Data with gaps or poorly resolved rolls | Medium | High | Validator in P2 + dataset hash in each execution |
+| Underestimated costs | Medium | High | P2 with real fills; G8 with costs ×2 |
+| Accidental docking UI↔strategy | Medium | Medium | `test_no_hardcoded_instruments.py` in IC |
+| Recovery after inconsistent reboot | Low | High | Phase 1 test with open position + corrupt config |
+| Parameter drift during dry-run | Medium | High | No hot shifting; each change re-validates |
 
 ---
 
-# Parte B — Implementación de la Fase 1 (task-by-task)
+# Part B — Implementation of Phase 1 (task-by-task)
 
-12 tareas. Cada una deja el repositorio verde y commiteable. Orden por dependencia de contratos.
+12 tasks. Each one leaves the repository green and commitable. Order by contract dependency.
 
 ## Ruta de trabajo
 
-`C:\Users\Administrator\Downloads\bot-base` (repositorio nuevo). La vía "copiar y limpiar" sustituye T1–T4 por la limpieza descrita en `CHECKLIST_ESQUELETO.md` §2–§4 y mantiene el resto idéntico.
+`C:\Users\Administrator\Downloads\bot-base` (new repository). The "copy and clean" path replaces T1–T4 with the cleanup described in `CHECKLIST_ESQUELETO.md` §2–§4 and keeps the rest identical.
 
 ---
 
-### Task 1: Arranque mínimo y healthcheck
+### Task 1: Minimum boot and healthcheck
 
 **Files:**
 - Create: `pyproject.toml`, `requirements.txt`, `.gitignore`, `run.py`, `server/__init__.py`, `server/main.py`, `tests/conftest.py`
@@ -237,7 +237,7 @@ Expected: FAIL — `ModuleNotFoundError: server.main`
 
 - [ ] **Step 3: Implementar `server/main.py` con `create_app() -> FastAPI` y montar `/api/health`**
 
-`app = create_app()` a nivel de módulo. `conftest.py` define el fixture `client` con `TestClient(app)`.
+`app = create_app()` at module level. `conftest.py` defines the fixture `client` with `TestClient(app)`.
 
 - [ ] **Step 4: Ejecutarlo y verlo pasar**
 
@@ -294,9 +294,9 @@ def test_registry_rejects_invalid_params():
 Run: `pytest tests/test_strategy_interface.py -v`
 Expected: FAIL — `ImportError: server.strategy.base`
 
-- [ ] **Step 3: Implementar los cuatro archivos con las firmas exactas del bloque Interfaces**
+- [ ] **Step 3: Implement the four files with the exact signatures of the Interfaces block**
 
-`BaseStrategy` como `Protocol` con `@runtime_checkable`. `null_strategy.py` no importa nada de `server/` salvo `base`.
+`BaseStrategy` as `Protocol` with `@runtime_checkable`. `null_strategy.py` does not import anything from `server/` except `base`.
 
 - [ ] **Step 4: Ejecutarlo y verlo pasar**
 
@@ -312,14 +312,14 @@ git commit -m "feat: add strategy protocol, null strategy and registry"
 
 ---
 
-### Task 3: Modelos, Settings y persistencia atómica
+### Task 3: Models, Settings and atomic persistence
 
 **Files:**
 - Create: `server/models.py`, `server/config.py`
 - Test: `tests/test_config.py`
 
 **Interfaces:**
-- Consumes: `Warmup` de Task 2 (solo para defaults de `warmup_bars`).
+- Consumes: `Warmup` of Task 2 (only for `warmup_bars` defaults).
 - Produces:
   - `models.py`: `Bar(t, o, h, l, c, v)`, `Tick(ts, bars: dict[str, Bar])`, `Position(symbol, side, units, entry_price, stop_price, target_price, opened_ts)`, `Order(id, symbol, side, units, kind, price, status)`, `TradeRecord(...)`.
   - `config.py`: `InstrumentsConfig`, `StrategyConfig`, `RiskConfig`, `ExecutionConfig`, `FeedConfig`, `LiveConfig`, `UIConfig`, `Settings`, `load_settings(path) -> Settings`, `save_settings(settings, path)`, `apply_settings(settings, patch) -> Settings`.
@@ -361,7 +361,7 @@ Expected: FAIL — `ImportError`
 
 - [ ] **Step 3: Implementar `models.py` y `config.py`**
 
-Escritura atómica vía `tmp` + `os.replace`. `model_config = ConfigDict(extra="forbid")` en todos los grupos.
+Atomic writing via `tmp` + `os.replace`. `model_config = ConfigDict(extra="forbid")` in all groups.
 
 - [ ] **Step 4: Verlo pasar**
 
@@ -386,7 +386,7 @@ git commit -m "feat: add domain models and validated settings with atomic persis
 **Interfaces:**
 - Consumes: `Bar`, `TradeRecord` de Task 3.
 - Produces:
-  - `db.py`: `Store(db_path)` con `insert_trade`, `list_trades(limit, offset, filters)`, `insert_event`, `list_events(limit, level)`, `count_events()`, `append_equity`, `equity_curve`, `kv_get(key)`, `kv_set(key, value)`, `save_backtest`, `list_backtest_runs(cursor, limit)`, `schema_version()`, `close()`, `SCHEMA_VERSION`.
+  - `db.py`: `Store(db_path)` with `insert_trade`, `list_trades(limit, offset, filters)`, `insert_event`, `list_events(limit, level)`, `count_events()`, `append_equity`, `equity_curve`, `kv_get(key)`, `kv_set(key, value)`, `save_backtest`, `list_backtest_runs(cursor, limit)`, `schema_version()`, `close()`, `SCHEMA_VERSION`.
   - `migrations.py`: `apply_migrations(conn)`, `CURRENT_VERSION = 1`.
 
 - [ ] **Step 1: Escribir el test que falla**
@@ -417,7 +417,7 @@ Expected: FAIL — `ImportError`
 
 - [ ] **Step 3: Implementar `db.py` y `migrations.py`**
 
-`PRAGMA journal_mode=WAL`, `synchronous=NORMAL`. Retención de `events` con `DELETE ... WHERE id NOT IN (SELECT id ORDER BY id DESC LIMIT 5000)` dentro de la misma transacción.
+`PRAGMA journal_mode=WAL`, `synchronous=NORMAL`. Retention of `events` with `DELETE ... WHERE id NOT IN (SELECT id ORDER BY id DESC LIMIT 5000)` within the same transaction.
 
 - [ ] **Step 4: Verlo pasar**
 
@@ -441,7 +441,7 @@ git commit -m "feat: add sqlite wal store with versioned migrations"
 
 **Interfaces:**
 - Consumes: `Settings` (T3), `Store` (T4), `StrategyOutput` (T2).
-- Produces: `SnapshotBuilder(settings, store).build(state: EngineState) -> dict`, y los modelos Pydantic `Snapshot`, `SnapshotData`, `StrategyBlock`, `PhaseModel`, `KvEntryModel`, `ZoneModel`, `MarkerModel`, `SeriesModel`, `QuoteModel`, `InstrumentModel`.
+- Produces: `SnapshotBuilder(settings, store).build(state: EngineState) -> dict`, and the Pydantic models `Snapshot`, `SnapshotData`, `StrategyBlock`, `PhaseModel`, `KvEntryModel`, `ZoneModel`, `MarkerModel`, `SeriesModel`, `QuoteModel`, `InstrumentModel`.
 
 - [ ] **Step 1: Escribir el test que falla**
 
@@ -483,7 +483,7 @@ Expected: FAIL — `ImportError`
 
 - [ ] **Step 3: Implementar `schemas.py` y `snapshot.py`**
 
-`schemas.py` usa `Literal` para todos los enums del bloque Global Constraints. `snapshot.py` itera `settings.instruments.items` para `quotes` e `instruments`; descarta y registra `kind` desconocidos.
+`schemas.py` uses `Literal` for all enums in the Global Constraints block. `snapshot.py` iterates `settings.instruments.items` for `quotes` and `instruments`; discards and registers unknown `kind`.
 
 - [ ] **Step 4: Verlo pasar**
 
@@ -545,9 +545,9 @@ def test_signal_without_stop_is_rejected():
 Run: `pytest tests/test_risk.py -v`
 Expected: FAIL — `ImportError`
 
-- [ ] **Step 3: Implementar `risk.py` en el orden exacto del spec (sección 10)**
+- [ ] **Step 3: Implement `risk.py` in the exact order of the spec (section 10)**
 
-`sizing = floor(equity * pct / 100 / risk_per_unit)`, capado por `max_units_per_trade`. Ventana semiabierta `[start, end)`.
+`sizing = floor(equity * pct / 100 / risk_per_unit)`, layered by `max_units_per_trade`. `[start, end)` semi-open window.
 
 - [ ] **Step 4: Verlo pasar**
 
@@ -607,7 +607,7 @@ Expected: FAIL — `ImportError`
 
 - [ ] **Step 3: Implementar `execution.py`**
 
-Convención conservadora ante ambigüedad: SL primero, con `diagnostics["ambiguous_bar"] = True`.
+Conservative convention in the face of ambiguity: SL first, with `diagnostics["ambiguous_bar"] = True`.
 
 - [ ] **Step 4: Verlo pasar**
 
@@ -630,8 +630,8 @@ git commit -m "feat: add execution engine with brackets and ambiguous bar diagno
 - Test: `tests/test_engine.py`
 
 **Interfaces:**
-- Consumes: todo lo anterior.
-- Produces: `TradingEngine(settings, store, feed, strategy)`, `EngineState(status, mode, session, strategy_output, position, orders, risk, day_stats)`, métodos `start()`, `pause()`, `stop()`, `emergency_on()`, `emergency_off()`, `_process(tick)`, `snapshot() -> dict`.
+- You consume: all of the above.
+- Produces: `TradingEngine(settings, store, feed, strategy)`, `EngineState(status, mode, session, strategy_output, position, orders, risk, day_stats)`, methods `start()`, `pause()`, `stop()`, `emergency_on()`, `emergency_off()`, `_process(tick)`, `snapshot() -> dict`.
 
 - [ ] **Step 1: Escribir el test que falla**
 
@@ -669,9 +669,9 @@ def test_restart_restores_position_and_bracket(store, settings):
 Run: `pytest tests/test_engine.py -v`
 Expected: FAIL — `ImportError`
 
-- [ ] **Step 3: Implementar `timeutil.py` (sesión, DST) y `engine.py` con el ciclo de 7 pasos del spec (sección 5)**
+- [ ] **Step 3: Implement `timeutil.py` (session, DST) and `engine.py` with the 7-step cycle of the spec (section 5)**
 
-El estado de emergencia se persiste en `kv["emergency"]`; la posición en `kv["position"]`.
+The state of emergency persists in `kv["emergency"]`; the position at `kv["position"]`.
 
 - [ ] **Step 4: Verlo pasar**
 
@@ -691,12 +691,12 @@ git commit -m "feat: add trading engine with session handling and crash recovery
 
 **Files:**
 - Create: `server/api.py`
-- Modify: `server/main.py` (montar router y lifespan del motor)
+- Modify: `server/main.py` (mount router and motor lifespan)
 - Test: `tests/test_api_contract.py`
 
 **Interfaces:**
 - Consumes: `TradingEngine` (T8), `Settings` (T3), `Store` (T4), `Snapshot` (T5).
-- Produces: router `/api` con los grupos de la sección 13 del spec, `WS /api/ws` con `{"type": "snapshot"|"event", "data": {...}}`, `GET /api/strategy/schema`.
+- Produces: router `/api` with spec section 13 groups, `WS /api/ws` with `{"type": "snapshot"|"event", "data": {...}}`, `GET /api/strategy/schema`.
 
 - [ ] **Step 1: Escribir el test que falla**
 
@@ -730,7 +730,7 @@ def test_ws_snapshot_has_no_strategy_specific_keys(client):
 Run: `pytest tests/test_api_contract.py -v`
 Expected: FAIL — 404 en rutas
 
-- [ ] **Step 3: Implementar `api.py` con `EventHub` (una `asyncio.Queue` por cliente) y el lifespan que arranca/detiene el motor**
+- [ ] **Step 3: Implement `api.py` with `EventHub` (one `asyncio.Queue` per client) and the lifespan that starts/stops the motor**
 
 - [ ] **Step 4: Verlo pasar**
 
@@ -746,15 +746,15 @@ git commit -m "feat: add rest and websocket api with snapshot contract"
 
 ---
 
-### Task 10: Backtest determinista y guardián de agnosticismo
+### Task 10: Deterministic backtest and agnosticism guardian
 
 **Files:**
 - Create: `server/backtest.py`, `tests/fixtures/dataset_min.csv`, `tests/test_backtest_golden.py`, `tests/test_no_hardcoded_instruments.py`
 - Test: los dos anteriores
 
 **Interfaces:**
-- Consumes: `TradingEngine` (T8), `CSVFeed` mínimo (T11, adelantado como stub en `tests/conftest.py`).
-- Produces: `run_backtest(settings, dataset, strategy) -> BacktestResult`, con `.metrics: dict`, `.equity: list[float]`, `.trades: list[TradeRecord]`, `.dataset_id: str`.
+- Consumption: `TradingEngine` (T8), minimum `CSVFeed` (T11, advanced as stub in `tests/conftest.py`).
+- You produce: `run_backtest(settings, dataset, strategy) -> BacktestResult`, with `.metrics: dict`, `.equity: list[float]`, `.trades: list[TradeRecord]`, `.dataset_id: str`.
 
 - [ ] **Step 1: Escribir el test que falla**
 
@@ -780,7 +780,7 @@ def test_no_hardcoded_instruments_in_source():
 Run: `pytest tests/test_backtest_golden.py tests/test_no_hardcoded_instruments.py -v`
 Expected: FAIL — `ImportError`
 
-- [ ] **Step 3: Implementar `backtest.py` reutilizando `TradingEngine` en modo `backtest` (mismo riesgo y ejecución, sin `asyncio`)**
+- [ ] **Step 3: Implement `backtest.py` reusing `TradingEngine` in `backtest` mode (same risk and execution, without `asyncio`)**
 
 - [ ] **Step 4: Verlo pasar**
 
@@ -796,7 +796,7 @@ git commit -m "feat: add deterministic backtest and agnosticism guard"
 
 ---
 
-### Task 11: Feed multi-serie y datos sintéticos
+### Task 11: Multi-series feed and synthetic data
 
 **Files:**
 - Create: `server/market/__init__.py`, `server/market/feed.py`, `server/market/csv_data.py`, `server/market/sessions.py`, `server/market/instruments.py`, `server/market/synthetic.py`
@@ -833,9 +833,9 @@ def test_live_feed_without_adapter_raises():
 Run: `pytest tests/test_feed.py tests/test_csv_data.py -v`
 Expected: FAIL — `ImportError`
 
-- [ ] **Step 3: Implementar los seis módulos**
+- [ ] **Step 3: Implement the six modules**
 
-`synthetic.py` usa RNG sembrado por fecha. `LiveFeed` sin adaptador lanza siempre.
+`synthetic.py` uses date-seeded RNG. `LiveFeed` without adapter always launches.
 
 - [ ] **Step 4: Verlo pasar**
 
@@ -851,7 +851,7 @@ git commit -m "feat: add multi-symbol feed, dataset validation and synthetic gen
 
 ---
 
-### Task 12: Frontend — 7 vistas y render dinámico
+### Task 12: Frontend — 7 views and dynamic rendering
 
 **Files:**
 - Create: `frontend/package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `src/main.tsx`, `src/App.tsx`, `src/types.ts`, `src/api.ts`, `src/store.tsx`, `src/utils.ts`, `src/components/{Sidebar,TopBar,KvPanel,PhaseTimeline,ZoneLayer,MarkerLayer,SymbolsTable,DynamicTable}.tsx`, `src/pages/{Dashboard,Chart,Operations,History,Stats,Config,Console}.tsx`
@@ -859,7 +859,7 @@ git commit -m "feat: add multi-symbol feed, dataset validation and synthetic gen
 
 **Interfaces:**
 - Consumes: contrato v1 del snapshot (T5, T9).
-- Produces: componentes con estas props exactas:
+- You produce: components with these exact props:
   - `KvPanel({ entries: Record<string, KvEntry> })`
   - `PhaseTimeline({ phases: Phase[] })`
   - `ZoneLayer({ zones: Zone[] })`, `MarkerLayer({ markers: Marker[] })`
@@ -895,11 +895,11 @@ it('renders SymbolsTable from instruments array', () => {
 - [ ] **Step 2: Verlo fallar**
 
 Run: `npm run test -- --run`
-Expected: FAIL — módulos no encontrados
+Expected: FAIL — modules not found
 
-- [ ] **Step 3: Implementar `types.ts` como espejo exacto de `schemas.py` y los componentes genéricos**
+- [ ] **Step 3: Implement `types.ts` as an exact mirror of `schemas.py` and the generic components**
 
-`types.ts` declara los `Literal` del bloque Global Constraints. Ningún componente recibe un nombre de activo como prop.
+`types.ts` declares the `Literal` of the Global Constraints block. No component is given an asset name like prop.
 
 - [ ] **Step 4: Verlo pasar**
 
@@ -909,7 +909,7 @@ Expected: 4 PASS
 - [ ] **Step 5: Verificar el build**
 
 Run: `npm run build`
-Expected: `tsc --noEmit` sin errores y bundle generado en `frontend/dist/`
+Expected: `tsc --noEmit` without errors and bundle generated in `frontend/dist/`
 
 - [ ] **Step 6: Commit**
 
@@ -920,7 +920,7 @@ git commit -m "feat: add frontend shell with dynamic snapshot rendering"
 
 ---
 
-## Verificación de la Fase 1
+## Phase 1 Verification
 
 ```bash
 python -m pytest -q                    # todo verde
@@ -929,12 +929,12 @@ python run.py                          # dashboard en http://127.0.0.1:8765
 python -m pytest -q tests/test_no_hardcoded_instruments.py   # 0 ofensores
 ```
 
-Manual, en el navegador: las 7 vistas cargan; el panel de Estado de Estrategia aparece vacío con `NullStrategy`; el gráfico no dibuja zonas; añadir un símbolo en Configuración lo hace aparecer en la tabla de cotizaciones sin tocar código.
+Manual, in the browser: all 7 views load; the Strategy Status panel appears empty with `NullStrategy`; the graph does not draw zones; Adding a symbol in Settings makes it appear in the quotes table without touching code.
 
 ---
 
 ## Handoff
 
-Tras `Task 12`, el repositorio es el esqueleto completo de la Fase 1. Lo siguiente es la Fase 0 (ADR) si no está hecha, y después la Fase 2 (datos y costes). La Fase 3 no empieza hasta que P2 esté verde: construir la estrategia sobre costes no reconciliados produce un backtest que miente.
+After `Task 12`, the repository is the complete skeleton of Phase 1. Next is Phase 0 (ADR) if it is not done, and then Phase 2 (data and costs). Phase 3 does not start until P2 is green: building the strategy on unreconciled costs produces a backtest that lies.
 
-Método de ejecución recomendado: **subagent-driven**. Las 12 tareas comparten contratos (`schemas.py` → `snapshot.py` → `types.ts`), así que un error de interfaz se propaga a tres capas y el coste de un fallo silencioso en riesgo o ejecución es capital real. Un revisor fresco por tarea sale más barato que depurar esa propagación después.
+Recommended execution method: **subagent-driven**. The 12 tasks share contracts (`schemas.py` → `snapshot.py` → `types.ts`), so an interface failure propagates to three layers and the cost of a silent failure in risk or execution is real capital. A fresh reviewer per task is cheaper than debugging that propagation later.

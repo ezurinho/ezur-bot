@@ -1,6 +1,6 @@
 ---
 id: readiness-primera-vela
-title: "Readiness exige la primera vela viva, no el backfill"
+title: "Readiness requires the first live candle, not the backfill"
 category: decision
 status: active
 tags: [readiness, feed, watchdog, paper]
@@ -9,30 +9,30 @@ updated: "2026-11-28T22:55:03"
 ---
 
 <!-- compiled_truth -->
-- `/api/ready` solo se declara listo con una **vela viva** posterior al arranque. El backfill inicial alimenta indicadores, pero no prueba que el feed esté entregando datos.
-- `OKXFeed` marca el backfill con `Tick.live=false`; el motor guarda `_first_live_bar_ts` solo cuando procesa un tick vivo como vela actual.
-- La gracia de arranque es `STARTUP_GRACE_S=120 s`. Mientras corre, `/api/ready` devuelve `503` con `waiting_first_bar`, `startup.in_grace=true` y `startup.remaining_s`; el watchdog no lo cuenta como caída.
-- Pasada la gracia sin primera vela, el motivo es `feed_no_data` y el `message` dice cuánto se esperó. El watchdog cuenta el fallo y puede reiniciar tras tres comprobaciones.
-- Tras la primera vela vuelve el límite normal de frescura: `feed_stale` si la última vela supera `FEED_MAX_S` (30 min).
-- El watchdog espera la gracia completa más 30 s al relanzar (`START_TIMEOUT`), porque `wait_ready` distingue `starting` de `ready`; un `/api/ready` en gracia no es un proceso sano.
+- `/api/ready` is only declared ready with a **live candle** post-boot. The initial backfill feeds indicators, but does not prove that the feed is delivering data.
+- `OKXFeed` marks the backfill with `Tick.live=false`; the engine saves `_first_live_bar_ts` only when processing a live tick as the current candle.
+- The starting grace is `STARTUP_GRACE_S=120 s`. While running, `/api/ready` returns `503` with `waiting_first_bar`, `startup.in_grace=true` and `startup.remaining_s`; the watchdog does not count it as a fall.
+- Once grace has passed without the first candle, the reason is `feed_no_data` and `message` tells how long you waited. The watchdog counts the fault and can restart after three checks.
+- After the first candle the normal freshness limit returns: `feed_stale` if the last candle exceeds `FEED_MAX_S` (30 min).
+- The watchdog waits for full grace plus 30 s when relaunching (`START_TIMEOUT`), because `wait_ready` distinguishes `starting` from `ready`; a `/api/ready` in grace is not a healthy process.
 
 
 ## Timeline
 
 - time: 2026-11-28T22:55:02
   kind: decision
-  summary: "Created this page: Readiness exige la primera vela viva, no el backfill"
-  source: "sesión 2026-11-29"
+  summary: "Created this page: Readiness requires the first live candle, not the backfill"
+  source: "session 2026-11-29"
   affects: [readiness-primera-vela]
 
 - time: 2026-11-28T22:55:03
   kind: decision
-  summary: Readiness exige una vela viva posterior al arranque y distingue gracia de arranque de feed sin datos.
-  source: "sesión 2026-11-29"
+  summary: Readiness requires a live post-boot candle and distinguishes boot grace from dataless feed.
+  source: "session 2026-11-29"
   affects: [readiness-primera-vela]
 
 - time: 2026-11-28T22:55:03
   kind: decision
   summary: "Implementa primera vela viva, gracia de 120 s, feed_no_data y tolerancia del watchdog."
-  source: "sesión 2026-11-29"
+  source: "session 2026-11-29"
   affects: [readiness-primera-vela]

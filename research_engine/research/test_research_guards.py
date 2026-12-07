@@ -1,9 +1,8 @@
-"""Los cargadores del motor fallan con un mensaje, no con un error de pandas.
+"""Engine chargers fail with a message, not a pandas error.
 
-Una maquina sin red salta cada mes: el codigo anterior le pasaba una lista
-vacia a pd.concat y lanzaba ValueError('No objects to concatenate') sin decir
-que paso. El cargador de funding tenia el mismo agujero.
-"""
+A machine without a network jumps every month: the previous code gave it a list
+empties pd.concat and throws ValueError('No objects to concatenate') without saying
+What happened? The funding charger had the same hole."""
 
 from __future__ import annotations
 
@@ -52,7 +51,7 @@ def test_the_klines_loader_names_the_failure(monkeypatch, tmp_path):
 
 
 def test_the_pbo_needs_enough_observations():
-    # Con 4 filas y 10 bloques hay bloques vacios: idxmax devuelve NaN y el
+    # With 4 rows and 10 blocks there are empty blocks: idxmax returns NaN and the
     # indice lanzaba KeyError: nan en vez de decir que falta muestra.
     import numpy as np
 
@@ -62,8 +61,8 @@ def test_the_pbo_needs_enough_observations():
 
 
 def test_an_empty_month_does_not_poison_the_concat(monkeypatch, tmp_path):
-    # Sin el filtro, pd.concat([vacio, barras]) emite el FutureWarning que la
-    # suite convierte en error; el test pasa solo si el mes vacio se descarta.
+    # Without the filter, pd.concat([empty, bars]) emits the FutureWarning that the
+    # suite becomes error; The test passes only if the empty month is discarded.
     empty, bars = load_multi.months("2026-01", "2026-02")
     monkeypatch.setattr(load_multi, "CACHE", tmp_path)
     monkeypatch.setattr(

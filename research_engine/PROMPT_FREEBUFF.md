@@ -1,40 +1,40 @@
-# CONTINUACIÓN — Motor IA para Estrategias BTC
+# CONTINUED — AI Engine for BTC Strategies
 
-Pega este documento como primer mensaje del chat nuevo. Está escrito para que no tengas que
-reconstruir nada: el estado, los números y las trampas ya están verificados.
+Paste this document as the first message of the new chat. It is written so that you do not have to
+rebuild nothing - status, numbers and cheats are already verified.
 
-## 1. Qué es este proyecto (y qué no es)
+## 1. What this project is (and what it is not)
 
-Motor de investigación quant para **BTCUSDT perpetuo (Binance USDⓈ-M)**: specs ejecutables,
-runner determinista, registro auditable en SQLite y una UI local. Nació de auditar el prompt
-«Elite Quant V3» y acabó siendo un pipeline con 12 puertas de aprobación.
+Quant research engine for **BTCUSDT perpetual (Binance USDⓈ-M)**: executable specs,
+Deterministic runner, auditable logging in SQLite and a local UI. It was born from auditing the prompt
+"Elite Quant V3" and ended up being a pipeline with 12 approval gates.
 
-**No es un bot que manda órdenes.** No hay claves de exchange, no hay ejecución en vivo, no hay
-conexión a la API de trading. Es un banco de pruebas de costes y potencia estadística. Si en algún
-momento hace falta ejecución real, eso es un proyecto aparte y se decide explícitamente.
+**It is not a bot that sends orders.** There are no exchange keys, there is no live execution, there is no
+connection to the trading API. It is a testbed of cost and statistical power. If in any
+moment real execution is needed, that is a separate project and is explicitly decided.
 
-## 2. Dónde está
+## 2. Where is it
 
-| Qué | Dónde |
+| What | Where |
 |---|---|
-| Código (copia original de DeepAI Code) | `C:\Users\Administrator\.deepai-code\scratch\2026-11-22-motor-ia-para-estrategias-btc-a2100b36` |
+| Code (original copy of DeepAI Code) | `C:\Users\Administrator\.deepai-code\scratch\2026-11-22-motor-ia-para-estrategias-btc-a2100b36` |
 | Repo privado | `github.com/ezurinho/motor-ia-estrategias-btc` |
-| Documentos de diseño previos | `C:\Users\Administrator\Downloads\bot\` (`BOT_TRADING_PROMPT_BASE.md`, `ARQUITECTURA.md`, prompt V3) |
+| Previous design documents | `C:\Users\Administrator\Downloads\bot\` (`BOT_TRADING_PROMPT_BASE.md`, `ARQUITECTURA.md`, prompt V3) |
 
-## 3. Estado verificado — cítalo, no lo re-derives
+## 3. Verified status — cite it, don't re-fer it
 
-- **24 corridas**: 21 reconstruibles + 3 con registro defectuoso documentado.
-- **Veredicto: 0 APPROVED · 7 INCONCLUSIVE · 13 REJECTED.** El resultado negativo *es* el resultado.
-- **Gate**: `python runner/verify_all.py` → **5 de 5** (sintaxis, tests, 19/19 corridas reproducen al dígito, 36 puertas evaluadas, ciclo coherente con su `data_hash`).
+- **24 runs**: 21 rebuildable + 3 with documented defective registration.
+- **Verdict: 0 APPROVED · 7 INCONCLUSIVE · 13 REJECTED.** The negative result *is* the result.
+- **Gate**: `python runner/verify_all.py` → **5 out of 5** (syntax, tests, 19/19 runs reproduce the digit, 36 gates evaluated, cycle consistent with its `data_hash`).
 - **Datos**: 718.848 barras de 5m, 2020-01-01 → 2026-10-31, **0 gaps, 0 duplicados**, `data_hash 80d6a6014eb92b23`.
-- **Multi-activo**: BTC, ETH, BNB, XRP, SOL; ventana común 2020-02-10 → 2026-10-31 (6,72 años), 0 gaps.
+- **Multi-asset**: BTC, ETH, BNB, XRP, SOL; common window 2020-02-10 → 2026-10-31 (6.72 years), 0 gaps.
 
-Números que no se pueden contradecir sin un artefacto nuevo:
+Numbers that cannot be contradicted without a new artifact:
 
 | Dato | Valor |
 |---|---|
 | 1d Donchian 40 | PF neto 1,683 · 58 trades · t 1,60 |
-| MinBTL vs historia | 14,6 años necesarios vs 6,8 disponibles |
+| MinBTL vs history | 14.6 years needed vs 6.8 available |
 | PBO del ciclo | 0,238 (umbral ≤ 0,20 → falla) |
 | DSR del ciclo | 0,792 (umbral ≥ 0,95 → falla) |
 | WFA | 6 trades por fold (umbral ≥ 30 → falla) |
@@ -42,90 +42,90 @@ Números que no se pueden contradecir sin un artefacto nuevo:
 | Contra buy & hold | 0 de 19 baten · alpha 1d D40 = −72,8% |
 | Coste en 5m | 0,18–0,36 R por trade; expectativa bruta ≈ 0 |
 
-**Discrepancia abierta**: el gate reporta 66 tests, `PLAN_MEJORA.md` dice 77. Hay que resolverlo
-antes de citar cualquiera de los dos números.
+**Open discrepancy**: the gate reports 66 tests, `PLAN_MEJORA.md` says 77. It must be resolved
+before quoting either number.
 
 ## 4. Entorno: esto te va a morder
 
-- Python por defecto: **3.14.6**. Y **no hay numpy ni pandas en 3.14, 3.12 ni 3.11**. Los scripts
-  de `research/` no arrancan sin reponer el entorno:
+- Default Python: **3.14.6**. And **there is no numpy or pandas in 3.14, 3.12 or 3.11**. The scripts
+  of `research/` do not boot without resetting the environment:
   ```
   python -m venv .venv
   .venv\Scripts\activate
   pip install numpy pandas
   ```
   Versiones probadas: numpy 2.5.5, pandas 3.1.1, Python 3.14. Semilla 7 en las simulaciones.
-- `runner/` **no** es stdlib: `runner/test_runner.py` importa pandas en la línea 19, así que los tests tampoco corren sin dependencias. Solo `app/server.py` es stdlib puro. En esta máquina hay un `.venv` ya creado con numpy 2.5.5 y pandas 3.1.1.
-- `fapi.binance.com` devuelve **HTTP 451** desde este entorno: no hay datos en vivo. Todo sale de
-  `data.binance.vision` y de los cachés de `research/cache/`.
-- `research/cache/` pesa 602 MB y está ignorado en git (`*.pkl`, `*.parquet`). Sí están versionados
-  los JSON de resultados, `multi_manifest.json`, `registry_seed.json` y `chart_data.json`.
+- `runner/` is **not** stdlib: `runner/test_runner.py` imports pandas on line 19, so the tests do not run without dependencies either. Only `app/server.py` is ​​pure stdlib. On this machine there is a `.venv` already created with numpy 2.5.5 and pandas 3.1.1.
+- `fapi.binance.com` returns **HTTP 451** from this environment: no live data. Everything comes from
+  `data.binance.vision` and `research/cache/` caches.
+- `research/cache/` is 602 MB and is ignored in git (`*.pkl`, `*.parquet`). Yes they are versioned
+  the results JSON, `multi_manifest.json`, `registry_seed.json` and `chart_data.json`.
 
-## 5. Documentos que mandan (en este orden)
+## 5. Documents they send (in this order)
 
-1. **`PROMPT_V4.md`** — la ley: contrato de `strategy_spec`, modelo de ejecución, 12 puertas,
-   prohibiciones (§10) y checklist de autoaditoría (§12).
-2. **`INFORME_AUDITORIA.md`** (1.028 líneas) — evidencias E1–E21, tabla de veredictos y anexo
-   matemático. Toda cifra citada sale de aquí o de un artefacto.
-3. **`PLAN_MEJORA.md`** — fases 1–6, con estado y resultado de cada una. **Fase 6 parcial.**
+1. **`PROMPT_V4.md`** — the law: `strategy_spec` contract, execution model, 12 doors,
+   prohibitions (§10) and self-additory checklist (§12).
+2. **`INFORME_AUDITORIA.md`** (1,028 lines) — evidence E1–E21, verdict table and annex
+   mathematical. Every figure cited comes from here or from an artifact.
+3. **`PLAN_MEJORA.md`** — phases 1–6, with status and result of each one. **Partial Phase 6.**
 4. **`README.md`** — mapa de archivos, comandos, API y hashes.
 
 ## 6. Reglas de hierro (heredadas, no negociables)
 
-- **La IA no produce números**: los produce el runner y la IA los cita con ruta
+- **The AI ​​does not produce numbers**: the runner produces them and the AI ​​quotes them with a route
   (`result.json#/metrics/oos/...`).
-- **Spec-first**: primero la spec validada contra `runner/strategy_spec.schema.json`, después la
-  ejecución. Nunca al revés.
-- **Nada de `APPROVED` sin las 12 puertas.** Si faltan PBO, DSR, MinBTL o WFA, el veredicto es
+- **Spec-first**: first the spec validated against `runner/strategy_spec.schema.json`, then the
+  execution. Never the other way around.
+- **No `APPROVED` without the 12 doors.** If PBO, DSR, MinBTL or WFA are missing, the verdict is
   `INCONCLUSIVE` y se listan en `missing_artifacts`. No se inventa la cifra.
-- **Cambiar una regla del motor = bump de versión.** Añadir una regla nueva también.
-- **No se suben umbrales ni se relajan puertas** para que algo apruebe. No se elige el método de
-  validación que da el número favorable.
+- **Change an engine rule = version bump.** Add a new rule too.
+- **Thresholds are not raised or doors relaxed** for something to pass. The method is not chosen
+  validation that gives the favorable number.
 - **No se declara rentabilidad futura.**
 - Antes de citar cualquier cifra: `python runner/verify_all.py --quick`.
-- Todo en español, directo, sin relleno.
+- All in Spanish, direct, without filler.
 
-## 7. Trampas conocidas — no las repitas
+## 7. Known traps — don't repeat them
 
-- **E15**: el registro declaraba `atr_k = 2.0` y el motor ejecutaba **1,5 × ATR(14)**. Las métricas
-  son correctas; el metadato era el que mentía. El verificador expone `atr_k_executed`.
-- **E18**: la segmentación por regímenes usaba `>= q1` en vez de `>= q2` y se llevaba dos tercios de
+- **E15**: The register declared `atr_k = 2.0` and the engine executed **1.5 × ATR(14)**. The metrics
+  are correct; the metadata was what lied. The verifier exposes `atr_k_executed`.
+- **E18**: the segmentation by regimes used `>= q1` instead of `>= q2` and took two thirds of
   la muestra.
-- **PBO = 0,000 con las 19 corridas es un artefacto**, no robustez: nueve configuraciones pierden en
-  todos los bloques. Vive en `runner/validation/sensitivity/`, fuera del glob que consume el runner.
-- **`verifyCard` hacía `r.diffs.join(...)`** y tiraba la vista Runner entera con 23 corridas.
-  Arreglado con `(r.diffs || [])` y estado `omite` para `ok === null`.
-- **En 5m el coste es la estrategia**: expectativa bruta ≈ 0, neta −0,10 a −0,52 R. No busques edge
-  ahí sin un modelo de costes nuevo.
-- **Más activos no compran potencia** (E21): t agregado 2,85 → 1,67 al descontar correlación 0,644.
-- **El spread supuesto es correcto en calma y 19× corto en crisis** (hasta 1,30 bp el 2025-10-10).
+- **PBO = 0.000 with the 19 runs is an artifact**, not robustness: nine configurations lose in
+  all blocks. It lives in `runner/validation/sensitivity/`, outside the glob that the runner consumes.
+- **`verifyCard` did `r.diffs.join(...)`** and threw the entire Runner view with 23 runs.
+  Fixed with `(r.diffs || [])` and `omite` status for `ok === null`.
+- **In 5m the cost is the strategy**: gross expectation ≈ 0, net −0.10 to −0.52 R. Don't look for edge
+  there without a new cost model.
+- **More assets do not buy power** (E21): aggregate t 2.85 → 1.67 when discounting correlation 0.644.
+- **The assumed spread is correct in calm and 19× short in crisis** (up to 1.30 bp on 10-10-2025).
 
-## 8. Qué está pendiente
+## 8. What is pending
 
-**Fase 6 (cerrar):**
-1. Comparación de variantes v1.0.0 → v1.4.0 en la UI.
-2. Curva de la estrategia contra buy & hold en la UI.
+**Phase 6 (close):**
+1. Comparison of v1.0.0 → v1.4.0 variants in the UI.
+2. Strategy curve against buy & hold in the UI.
 
 **Inmediato:**
-3. Reponer el venv con numpy y pandas.
-4. Correr el gate completo y pegar la salida real.
+3. Replenish venv with numpy and pandas.
+4. Run the complete gate and paste the real output.
 5. Resolver la discrepancia 66 vs 77 tests.
 
-**Después:** proponer Fase 7, pero **primero la hipótesis y el criterio de falsación**, y sólo con
-aprobación explícita. El plan prohíbe abrir frentes para “mejorar el número”.
+**Then:** propose Phase 7, but **first the hypothesis and the falsification criterion**, and only with
+explicit approval. The plan prohibits opening fronts to “improve numbers.”
 
-## 9. Cómo trabajar conmigo
+## 9. How to work with me
 
-- Antes de tocar código: qué cambias, en qué archivo y **qué comando lo verifica**.
-- Después: pega la salida real del comando, no un resumen.
-- Si el gate está en rojo, no está hecho.
-- Commits pequeños y en español. El repo es **privado**: no se publica, no se hace release, no se
+- Before touching code: what you change, in what file and **which command verifies it**.
+- After: Paste the actual output of the command, not a summary.
+- If the gate is red, it is not done.
+- Small commits and in Spanish. The repo is **private**: it is not published, it is not released, it is not
   hace push a otro remoto.
-- Si una decisión cambia el veredicto de una estrategia, párate y pregúntame.
+- If a decision changes the verdict of a strategy, stop and ask me.
 
 ## 10. Primer paso que te pido
 
 1. Abre el repo y lee `PROMPT_V4.md` §0, §6 y §10.
-2. Usa el `.venv` del proyecto (numpy 2.5.5, pandas 3.1.1); si falta, créalo e instala.
+2. Use the `.venv` of the project (numpy 2.5.5, pandas 3.1.1); if it is missing, create it and install.
 3. Corre `python runner/verify_all.py` **completo** y pega la salida.
-4. Dime el estado real antes de proponer una sola línea de código.
+4. Tell me the actual status before proposing a single line of code.

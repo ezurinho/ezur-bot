@@ -1,9 +1,9 @@
-# H12 — Estudio tamaño-vs-reversión (paso 1)
+#H12 — Size-vs-reversal study (step 1)
 
 **Fecha:** 2026-11-29
-**Estado:** resultado descriptivo. **No es un backtest, no es un pre-registro
+**Status:** descriptive result. **It is not a backtest, it is not a pre-registration
 y no mide P&L.**
-**Datos:** liquidaciones Binance BTC/ETH del checkpoint A
+**Data:** Binance BTC/ETH settlements from checkpoint A
 (`data/h12/audit/liquidations_full_20260807.csv`, SHA-256
 `c07351b498ea8cbe6e3255cff25f9d5bafd1b48c54019bd67ddeda7d2dc853c8`) y klines
 1m de Binance USDⓈ-M (`data.binance.vision`).
@@ -12,30 +12,30 @@ y no mide P&L.**
 
 ---
 
-## 1. Qué se mide
+## 1. What is measured
 
-Para cada cascada se toma el minuto del trigger (`t0`) y se calcula, con
+For each cascade, the trigger minute (`t0`) is taken and calculated, with
 klines de 1 minuto:
 
-- **Excursión adversa:** desde el open de `t0` hasta el peor precio de los
-  primeros 60 minutos, en la dirección del flujo forzado.
-- **Reversión a h minutos:** desde el peor precio de las barras
-  `[t0, t0+h)` hasta el cierre de `t0+h`. Para liquidación de longs el lado
-  pasivo es compra; para shorts, venta.
-- **Cota superior:** se asume fill perfecto en el peor precio. No hay cola,
-  latencia, fees ni fills parciales. Si esta cota no supera el listón, ninguna
-  ejecución real lo hará.
+- **Adverse excursion:** from the `t0` open to the worst price of the
+  first 60 minutes, in the direction of forced flow.
+- **Reversal to h minutes:** from the worst price of the bars
+  `[t0, t0+h)` until the closure of `t0+h`. For liquidation of longs the side
+  passive is purchase; for shorts, sale.
+- **Upper bound:** perfect fill is assumed at the worst price. There is no queue,
+  latency, fees or partial fills. If this level does not exceed the bar, none
+  actual execution will do it.
 
-El listón es **100 pb**. Se añade el horizonte de **1 minuto** porque la sonda
-del charter (§4.1) cancela a los 60 segundos; 5/30/60 min son markout, no el
-tiempo de vida de la orden.
+The bar is **100 bp**. The **1 minute** horizon is added because the probe
+of the charter (§4.1) cancels after 60 seconds; 5/30/60 min are markout, not the
+order life time.
 
 ## 2. Conteo: 8 minutos-disparo, 5 clusters
 
-El checkpoint A reportó 8 eventos Binance a 10 M, pero ese número era de
-**minutos-disparo**, no de clusters tras la separación de 30 min del charter.
-La regla del charter deja **5 clusters**; los otros 3 son segundas oleadas
-dentro del mismo cluster:
+Checkpoint A reported 8 Binance events at 10M, but that number was
+**shot-minutes**, no clusters after 30 min separation from the charter.
+The charter rule leaves **5 clusters**; the other 3 are second waves
+within the same cluster:
 
 | Cluster | Eventos | Segunda oleada |
 |---|---|---|
@@ -45,14 +45,14 @@ dentro del mismo cluster:
 | 2026-07-31 14:06 BTC | 1 | — |
 | 2026-08-01 18:30 ETH | 2 | 18:31 |
 
-Sensibilidad del conteo (misma ventana): 8/1/0 minutos-disparo y 5/1/0
+Counting sensitivity (same window): 8/1/0 minute-shot and 5/1/0
 clusters para suelos de 10/25/50 M.
 
-## 3. Resultados por evento
+## 3. Results by event
 
 `P` = primario del cluster; `n` = segunda oleada. `rev` en pb.
 
-| t0 UTC | Símbolo | | Lado pasivo | 5m USD | Adv | rev1 | rev5 | rev30 | rev60 |
+| t0 UTC | Symbol | | Passive side | 5m USD | Adv | rev1 | rev5 | rev30 | rev60 |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|
 | 07-15 12:53 | ETH | P | venta | 26,78 M | 167,9 | −3,3 | 19,4 | 38,9 | **146,7** |
 | 07-15 13:02 | ETH | n | venta | 12,92 M | 82,8 | 15,8 | 53,8 | 33,1 | 86,6 |
@@ -74,9 +74,9 @@ clusters para suelos de 10/25/50 M.
 | 30 min | 58,3 | 68,3 | 1/5 |
 | 60 min | 99,99 | 89,9 | 2/5 |
 
-El evento de 25 M (26,78 M a 5 min) es el mejor a 60 min (146,7 pb), pero su
-reversión a 1 min es **−3,3 pb** y a 5 min 19,4 pb. El de 07-20 es el que
-roza el listón a 60 min con 99,99 pb, no 100,0.
+The 25 M event (26.78 M at 5 min) is the best at 60 min (146.7 bp), but its
+reversal at 1 min is **−3.3 bp** and at 5 min 19.4 bp. The one from 07-20 is the one that
+It touches the bar at 60 min with 99.99 bp, not 100.0.
 
 ### 8 minutos-disparo (incluye anidadas)
 
@@ -87,42 +87,42 @@ roza el listón a 60 min con 99,99 pb, no 100,0.
 | 30 min | 67,7 | 1/8 |
 | 60 min | 89,2 | 2/8 |
 
-### Tamaño vs reversión
+### Size vs rollback
 
 - Clusters primarios: Spearman 5m-USD vs rev60 = **0,30** (n=5).
-- Los 8 minutos: **0,17** (n=8).
-- Con 5 observaciones no hay inferencia posible; el signo es descriptivo y
-  el evento de 25 M es una sola observación.
+- The 8 minutes: **0.17** (n=8).
+- With 5 observations there is no inference possible; the sign is descriptive and
+  the 25 M event is a single observation.
 
 ## 5. Veredicto
 
-**La reversión no cubre el listón de 100 pb en el horizonte de la sonda.**
+**The reversal does not cover the 100 bp bar on the probe horizon.**
 
-- A 1 minuto —el tiempo de vida real de la orden— la cota superior perfecta
+- At 1 minute—the real life time of the order—the perfect upper bound
   es **1,1 pb de mediana** y **0/5** eventos llegan a 100 pb.
 - A 5 minutos: 19,4 pb, 0/5.
 - A 30 minutos: 58,3 pb, 1/5.
-- Solo a 60 minutos la mediana toca **99,99 pb** y **2/5** eventos superan
-  100 pb. Eso es 60 veces el horizonte de la sonda y depende de deriva
-  posterior al evento, no de capturar el impacto.
+- Only at 60 minutes the median touches **99.99 bp** and **2/5** events exceed
+  100 bp. That is 60 times the probe horizon and depends on drift
+  after the event, not capturing the impact.
 
-La conclusión práctica es que la premisa económica de H12 **no se sostiene
-para una sonda pasiva de 60 segundos** en esta muestra. No autoriza a comprar
-L2. Si el conteo de 12 meses confirmara este régimen, H12 solo podría
-replantearse con un horizonte de salida de decenas de minutos, lo que cambia
-la estrategia, el riesgo y el pre-registro; no es el H12 del charter.
+The practical conclusion is that the economic premise of H12 **does not hold
+for a 60 second passive probe** in this sample. Does not authorize to buy
+L2. If the 12-month count confirmed this regime, H12 could only
+rethink with an exit horizon of tens of minutes, which changes
+strategy, risk and pre-registration; It is not the H12 of the charter.
 
-## 6. Límites
+## 6. Limits
 
-- 30 días de un régimen tranquilo; no incluye el 10-oct-2025 ni 12 meses.
-- 5 clusters primarios; potencia estadística nula.
-- Klines de 1 minuto: el extremo y el cierre tienen resolución de minuto.
-- La reversión desde el extremo es una **cota superior**; el fill real sería
-  peor por cola, latencia y tamaño.
-- Sin L2, sin modelo de fills, sin fees, sin P&L y sin número de ensayo.
-- Fuente de liquidaciones de un colector tercero. Como control de alineación,
-  los 142 prints de liquidación de las ventanas caen dentro del rango
-  high/low de su kline de 1 minuto (0 fuera por más de 5 pb).
+- 30 days of a calm regime; does not include 10-Oct-2025 or 12 months.
+- 5 primary clusters; zero statistical power.
+- 1 minute Klines: the end and the close have minute resolution.
+- The reversal from the extreme is an **upper bound**; the actual fill would be
+  worse for queue, latency and size.
+- Without L2, without fills model, without fees, without P&L and without trial number.
+- Source of settlements from a third party collector. As an alignment check,
+  all 142 window clearance prints fall within the range
+  high/low of your 1 minute kline (0 off by more than 5 bp).
 - No se toca el holdout 2026-12-01/2027-05-31 ni `TRIALS.md`.
 
 ## 7. Reproducir

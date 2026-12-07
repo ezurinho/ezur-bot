@@ -1,20 +1,20 @@
 # Archivo H6 — TSMOM long-only en 20 perpetuos
 
-**Veredicto:** archivada el 2026-11-27. La candidata pierde -40,8 % en OOS
-frente a -18,0 % de BTC, con peor drawdown (-68,7 % vs -53,0 %). Las variantes
-60/90 baten a BTC en neto, pero con peor drawdown y P&L sin top-5 negativo. Es
+**Verdict:** archived 2026-11-27. The candidate loses -40.8% in OOS
+compared to -18.0% of BTC, with worse drawdown (-68.7% vs -53.0%). The variants
+60/90 beat BTC on net, but with worse drawdown and P&L without negative top-5. Is
 beta de alts, no una ventaja independiente.
 
-## Qué se probó
+## What was tested
 
 20 perpetuos USD-M, cierres diarios 2020-2026 (47.255 filas, SHA-256
-`53c169aa…`). Señal de retorno de `L` días al cierre del lunes; entrada al
-cierre del martes solo si la señal es positiva; equal-weight o inverso a
-volatilidad; rebalanceo semanal o bisemanal; 7 pb por posición y lado. Cinco
+`53c169aa…`). `L` return signal days to Monday close; entrance to
+Tuesday close only if the signal is positive; equal-weight or inverse of
+volatility; weekly or biweekly rebalancing; 7 sc per position and side. Five
 variantes; candidata H6-28-EW. Puerta adicional pre-registrada: batir a BTC
 buy-and-hold en neto **y** en drawdown.
 
-## Desarrollo (2020-01-01 / 2025-01-01, 5,0 años)
+## Development (2020-01-01 / 2025-01-01, 5.0 years)
 
 | Variante | Episodios | Neto | PF | Esperanza | DD | Top-5 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -25,11 +25,11 @@ buy-and-hold en neto **y** en drawdown.
 | 28-BI | 384 | +3.181,97 % | 2,7599 | 0,6646 R | -88,35 % | +757.136 |
 | BTC B&H | — | +1.199,73 % | — | — | -76,67 % | — |
 
-El desarrollo es un artefacto de beta: una cesta equal-weight de 20 alts en
-2020-2021 multiplica el capital con drawdowns del 90 %. No es una ventaja
-estable; es el mercado con más volatilidad.
+The development is a beta artifact: an equal-weight basket of 20 alts in
+2020-2021 multiplies capital with drawdowns of 90%. It is not an advantage
+stable; It is the market with the most volatility.
 
-## Validación OOS (2025-01-01 / 2026-11-01, 1,83 años)
+## OOS Validation (2025-01-01 / 2026-11-01, 1.83 years)
 
 | Variante | Ops | Neto | PF | Esperanza | DD | Top-5 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -49,38 +49,38 @@ estable; es el mercado con más volatilidad.
 | Esperanza OOS | > 0,05 R | -0,0497 R | **falla** |
 | Coste ponderado | < 0,25 R | 0,0090 R | pasa |
 | P&L sin top-5 | > 0 | -22.364,94 | **falla** |
-| Neto > BTC B&H | sí | -40,84 % vs -18,04 % | **falla** |
-| DD < DD de BTC | sí | -68,72 % vs -52,98 % | **falla** |
-| PBO / DSR / estrés / CPCV / aleatorias | — | no ejecutado | la candidata ya falla |
+| Net > BTC B&H | yes | -40.84% ​​vs -18.04% | **glitch** |
+| DD < DD of BTC | yes | -68.72% vs -52.98% | **glitch** |
+| PBO / DSR / stress / CPCV / random | — | not executed | the candidate already fails |
 
-## La mejor variante no basta
+## The best variant is not enough
 
-H6-60-EW es la única que bate a BTC en neto (+0,13 % vs -18,04 %) y pasa PF,
-esperanza y coste. Pero su drawdown es **peor** que el de BTC (-61,72 % vs
--52,98 %), su P&L sin las cinco mejores operaciones es **-20.400,17** y no se
-ejecutaron DSR ni PBO porque la puerta de drawdown ya la elimina. Batir a BTC
-en un bear market quedándose con más riesgo no es una ventaja.
+H6-60-EW is the only one that beats BTC in net (+0.13% vs -18.04%) and passes PF,
+hope and cost. But its drawdown is **worse** than that of BTC (-61.72% vs.
+-52.98%), your P&L without the five best operations is **-20,400.17** and is not
+They did not run DSR or PBO because the drawdown gate already eliminates it. Beat BTC
+In a bear market, staying with more risk is not an advantage.
 
 ## Lectura
 
-- El TSMOM long-only funciona en el papel porque compra beta de alts en un
-  mercado alcista; en OOS 2025-2026 esa beta fue negativa y el resultado también.
-- La evidencia de Han et al. (Sharpe 1,51 neto) usa una cesta amplia de todas
-  las monedas líquidas y 2013-2023; no se replica con 20 majors en 2025-2026.
-- La puerta de benchmark hizo su trabajo: sin ella, el +14.802 % de desarrollo
-  habría parecido una estrategia ganadora.
-- La pata corta no se probó aquí; H3 ya mostró que el momentum cross-sectional
-  pierde en OOS y que la pata corta es la que sufre.
+- The TSMOM long-only works on paper because it buys alts beta in a
+  bull market; in OOS 2025-2026 that beta was negative and so was the result.
+- The evidence from Han et al. (Sharpe 1.51 net) uses a broad basket of all
+  liquid currencies and 2013-2023; It is not replicated with 20 majors in 2025-2026.
+- The benchmark gate did its job: without it, +14.802% development
+  It would have seemed like a winning strategy.
+- The short leg was not tested here; H3 already showed that the cross-sectional momentum
+  loses in OOS and that the short leg is the one that suffers.
 
-## Nulidad por permutación (2026-11-27)
+## Nullity due to permutation (2026-11-27)
 
 `python scripts/permutation_families.py --family H6` baraja los retornos diarios
-de cada símbolo y reconstruye el precio (50 permutaciones, semilla 20261127): la
-tendencia desaparece y la distribución marginal se conserva, **incluido el drift
-de cada símbolo**. Eso deja la nulidad centrada en −0,1292 R, así que comparar
-niveles no es limpio. La comparación correcta es la **diferencia**, que cancela el
-drift por construcción porque los dos brazos comparten la misma distribución de
-mercado.
+of each symbol and reconstructs the price (50 permutations, seed 20261127): the
+trend disappears and the marginal distribution is preserved, **including drift
+of each symbol**. That leaves the null centered at −0.1292 R, so compare
+levels is not clean. The correct comparison is the **difference**, which cancels the
+drift by construction because the two arms share the same distribution of
+market.
 
 | | Esperanza |
 |---|---:|
@@ -90,26 +90,26 @@ mercado.
 | Nulidad, p5 / p95 | −0,2161 / −0,0230 R |
 | Diferencia observado − nulidad | **+0,0715 R** |
 
-El observado supera al **88 %** de las permutaciones: p unilateral **0,14** (con la
-corrección de +1 sobre 50 permutaciones; la proporción de permutaciones peores,
-0,88, no es un p-valor). El timing añade unos 0,07 R por episodio —17,9 USD, unos
-3.400 USD en los 192 episodios— frente a una entrada al azar con la misma
-exposición, y **no alcanza significación** con 50 permutaciones. Lo que sí queda claro es que el −40,8 % es
-drift, no una señal invertida: la tendencia evita parte de la caída y aun así
+The observed one exceeds **88%** of the permutations: one-sided p **0.14** (with the
+correction of +1 out of 50 permutations; the proportion of worst permutations,
+0.88, not a p-value). Timing adds about R0.07 per episode—17.9 USD, about
+$3,400 across all 192 episodes—versus a random entry with the same
+exposure, and **does not reach significance** with 50 permutations. What is clear is that −40.8% is
+drift, not an inverted signal: the trend avoids part of the decline and still
 pierde.
 
-**Por qué no se neutraliza el drift en el precio.** Se probó: restar el retorno
-aritmético de cada símbolo antes de barajar deja esperanza cero pero el precio
-compuesto se hunde por arrastre de varianza —mediana −0,0608 R por episodio, 6,8
-veces el coste de 0,009, reproducible con `--diagnostico-demean 50`—; en
-log-retornos el artefacto se invierte y la nulidad gana. Cualquier demeaning
-fabrica un drift distinto del real, así que el test es de diferencia y no de
+**Why the drift in the price is not neutralized.** It was tested: subtract the return
+arithmetic of each symbol before shuffling leaves zero hope but the price
+composite sinks due to variance carryover—median −0.0608 R per episode, 6.8
+times the cost of 0.009, reproducible with `--diagnostico-demean 50`—; in
+log-returns the artifact is reversed and null wins. Any meaning
+manufactures a drift different from the real one, so the test is one of difference and not of
 nivel. El veredicto no cambia: pierde 40,8 %, peor que BTC, y
 el timing no compensa coste ni beta negativa.
 
 ## Artefactos
 
-- Pre-registro: `docs/PRE-REGISTRO-H6.md`.
+- Pre-registration: `docs/PRE-REGISTRO-H6.md`.
 - Simulador: `server/tsmom.py`; pruebas: `tests/test_tsmom.py`.
-- Datos: `data/funding_xs/perp_1d_panel.csv` (hash `53c169aa…`).
+- Data: `data/funding_xs/perp_1d_panel.csv` (`53c169aa…` hash).
 - Salidas: `data/h6_dev.txt`, `data/h6_val.txt`.

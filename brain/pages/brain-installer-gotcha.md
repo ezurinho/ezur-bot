@@ -9,9 +9,9 @@ updated: "2026-11-27T16:08:23"
 ---
 
 <!-- compiled_truth -->
-`brain-install.js` escribe su MANIFEST en la raíz del proyecto, e incluye su propio `package.json`, `LICENSE` y `README.md`. Ejecutarlo directamente sobre un repo existente los reemplaza.
+`brain-install.js` writes its MANIFEST to the project root, and includes its own `package.json`, `LICENSE`, and `README.md`. Running it directly on an existing repo replaces them.
 
-Procedimiento seguro: correrlo en un directorio temporal y copiar sólo `BRAIN.md`, `bin/`, `brain/` y `skills/`. Comprobar después que el `build.files` del proyecto no incluya esas rutas.
+Safe procedure: run it in a temporary directory and copy only `BRAIN.md`, `bin/`, `brain/` and `skills/`. Then check that the `build.files` of the project does not include those routes.
 
 
 ## Timeline
@@ -24,6 +24,6 @@ Procedimiento seguro: correrlo en un directorio temporal y copiar sólo `BRAIN.m
 
 - time: 2026-11-27T16:08:23
   kind: decision
-  summary: "Aviso sobre la instalación del toolkit"
+  summary: "Notice about installing the toolkit"
   source: brain update-truth
   affects: [brain-installer-gotcha]

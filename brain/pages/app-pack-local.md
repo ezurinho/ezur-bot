@@ -9,11 +9,11 @@ updated: "2026-11-27T16:08:22"
 ---
 
 <!-- compiled_truth -->
-Cualquier cambio que afecte a la aplicación (main.js, preload.js, src/**, renderer/**, assets/**, package.json) termina refrescando la copia desempaquetada en `%USERPROFILE%\Downloads\ezuryseth`.
+Any changes that affect the application (main.js, preload.js, src/**, renderer/**, assets/**, package.json) end up refreshing the unpacked copy in `%USERPROFILE%\Downloads\ezuryseth`.
 
-Secuencia obligatoria: `npm test`, `npm run lint`, `npm run pack`. `pack` acaba ejecutando `scripts/publish-local.js`, que copia el build, verifica el hash del ejecutable copiado y corre el smoke test del paquete; si algo falla, conserva la copia anterior. `npm run publish:local` sólo recopia sin reconstruir.
+Mandatory sequence: `npm test`, `npm run lint`, `npm run pack`. `pack` ends up executing `scripts/publish-local.js`, which copies the build, verifies the hash of the copied executable and runs the package smoke test; If something fails, it keeps the previous copy. `npm run publish:local` only rebuilds without rebuilding.
 
-Es una copia local sin firmar. No se crean releases, instaladores ni se sube la versión salvo que el usuario lo pida.
+It is an unsigned local copy. No releases, installers are created, nor are the versions uploaded unless the user requests it.
 
 
 ## Timeline

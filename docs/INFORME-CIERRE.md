@@ -1,152 +1,152 @@
-# Informe de cierre de la puerta de investigación (2027-02-26)
+# Investigation door closure report (2027-02-26)
 
-**Adelantado al 2026-11-27.** La puerta sigue formalmente abierta hasta el
-2027-02-26, pero no queda familia que medir en el espacio permitido: H10 era la
-última y se archivó sin backtest. Este documento es el entregable de esa puerta,
-escrito antes de la fecha para que la decisión no se tome con prisa.
+**Fast forward to 2026-11-27.** The door remains formally open until
+2027-02-26, but there is no family left to measure in the allowed space: H10 was the
+last and was archived without backtest. This document is the deliverable of that door,
+written before the date so that the decision is not made in a hurry.
 
-**Regla aplicada:** la 3 del plan —sin backtest que pase todas las puertas al
-2027-02-26, se detiene la búsqueda de precio/funding, se escribe este informe y
+**Rule applied:** 3 of the plan —without backtest that passes all the doors to the
+2027-02-26, price/funding search is stopped, this report is written and
 **no se pone capital real**—.
 
 ---
 
-## 1. El resultado en una línea
+## 1. The result in one line
 
-Diez familias, **53 variantes medidas**, ninguna supera las diez puertas duras en
-OOS. `live_enabled=false`, cero capital desplegado, cero operaciones reales. El
-laboratorio encontró un casi-éxito (H5 raw), cinco familias que pierden por
-coste o por magnitud (H1, H3 y H4 por coste; H8 y H9 por magnitud), tres que
-fallan por concentración o muestra (H2, H6 y H7) y una que sólo paga en el último
-año y medio de siete de muestra (H10).
+Ten families, **53 measured variants**, none exceeds ten hard doors in
+OOS. `live_enabled=false`, zero capital deployed, zero actual operations. He
+laboratory found a near-success (H5 raw), five families losing by
+cost or by magnitude (H1, H3 and H4 for cost; H8 and H9 for magnitude), three that
+fail by concentration or sample (H2, H6 and H7) and one that only pays in the last
+year and a half out of seven sample (H10).
 
 ## 2. Las diez familias
 
-| # | Familia | Hipótesis | Veredicto | Cifra que lo decide |
+| # | Family | Hypothesis | Verdict | Figure that decides it |
 |---|---|---|---|---|
 | H1 | Donchian 1 h | Ruptura de 20/55 velas en 20 majors | **Falla** | PF 0,7529 · esperanza −0,0436 R · P&L −545 USD |
-| H2 | Carry BTC | Funding de BTC como renta | **Falla** | 4 episodios · +2,35 % anual · IC80 1,85-6,75 % (no es muestra) |
+| H2 | Carry BTC | BTC funding as income | **Fail** | 4 episodes · +2.35% annually · IC80 1.85-6.75% (not sample) |
 | H3 | Momentum cross-sectional | Ganadores de 7 d siguen ganando | **Falla** | PF 0,7046 · esperanza −0,0447 R · P&L −30,9 % |
-| H4 | Pares spot contra BTC | Cointegración de 20 alts con BTC | **Falla** | PF 0,9235 · esperanza −0,0044 R · P&L −2,75 % |
-| H5 | Apuesta de precio con sesgo de funding | Largo del quintil de menor funding, 20 majors; el P&L fue precio y la pata de funding pierde por sí sola | **Falla** | candidata PF 1,1114 · 0,0301 R (puerta 0,05) · top-5 −1.864; raw PF 1,1849 pero **DSR 0,54** |
-| H6 | TSMOM long-only | Momentum de 60 d en 20 perpetuos | **Falla** | −40,8 % OOS · PF 0,8766 · peor DD que BTC · top-5 −22.364 (candidata); la 60-EW bate a BTC con top-5 −20.400 |
-| H7 | Flujo de taker | Order flow agresivo a 3 días | **Falla** | −27,3 % OOS · PF 0,9355 · top-5 −11.152; ninguna de las 5 variantes pasa |
-| H8 | Spread de funding entre venues | Binance contra Hyperliquid | **Falla** | +0,32 % · PF 10,46 · 0,0094 R · **17 episodios / 34 ops**; ninguna variante llega a 100 ops |
+| H4 | Spot pairs against BTC | 20 alts cointegration with BTC | **Fail** | PF 0.9235 · hope −0.0044 R · P&L −2.75 % |
+| H5 | Price bet with funding bias | Throughout the lowest funding quintile, 20 majors; the P&L was priced and the funding leg loses on its own | **Fail** | candidate PF 1.1114 · 0.0301 R (gate 0.05) · top-5 −1.864; raw PF 1.1849 but **DSR 0.54** |
+| H6 | TSMOM long-only | Momentum of 60 d in 20 perpetuals | **Fail** | −40.8% OOS · PF 0.8766 · worse DD than BTC · top-5 −22,364 (candidate); 60-EW beats BTC with top-5 −20,400 |
+| H7 | Taker flow | Aggressive order flow in 3 days | **Fail** | −27.3% OOS · PF 0.9355 · top-5 −11,152; none of the 5 variants passes |
+| H8 | Funding spread between venues | Binance against Hyperliquid | **Fail** | +0.32% · PF 10.46 · 0.0094 R · **17 episodes / 34 ops**; no variant reaches 100 ops |
 | H9 | Basis spot-perp | Spot contra perp en 20 alts | **Falla** | −0,21 % · PF 0,1356 · −0,0047 R · 22 episodios; las 5 variantes pierden |
-| H10 | Carry en el tramo largo | Extensión de H5 a 30-60 nombres con deslistados | **Falla el cribado, sin backtest** | **80,51 pb** de dispersión mediana frente a los **240 pb** de su geometría (k = 8) |
+| H10 | Carry in the long stretch | Extension of H5 to 30-60 names with delisting | **Screening fails, no backtest** | **80.51 bp** of median dispersion compared to **240 bp** of its geometry (k = 8) |
 
-Antes de H1, la rejilla canónica de SMA 15 m (5 variantes) quedó en PF 0,9763 y
-0,0252 R con PBO 0,4087 y DSR 0,0912: el punto de partida ya avisaba de que el
+Before H1, the canonical SMA 15 m grid (5 variants) remained at PF 0.9763 and
+0.0252 R with PBO 0.4087 and DSR 0.0912: the starting point already warned that the
 espacio estaba agotado.
 
-**Cómo fallan, agrupadas:**
+**How ​​they fail, grouped together:**
 
-- **Por magnitud** (H8, H9): la señal existe pero el edge por operación es
-  demasiado pequeño frente a la puerta o frente al coste.
-- **Por ruido** (H5): su pata de carry pierde y lo que quedaba de precio no se
-  distingue de una permutación del funding (p = 0,078).
-- **Por concentración** (H5 raw, H6, H7): el resultado depende de cuatro o cinco
-  operaciones; el top-5 se come el P&L en cada año.
+- **By magnitude** (H8, H9): the signal exists but the edge per operation is
+  too small in front of the door or in front of the cost.
+- **Due to noise** (H5): your carry leg loses and what was left of the price is not
+  differs from a permutation of funding (p = 0.078).
+- **By concentration** (H5 raw, H6, H7): the result depends on four or five
+  operations; the top-5 eats up the P&L in each year.
 - **Por muestra** (H2, H8): cuatro o diecisiete episodios no sostienen nada.
-- **Por coste** (H1, H3, H4): el bruto no cubre la fricción de rotar 20 nombres.
+- **By cost** (H1, H3, H4): the gross does not cover the friction of rotating 20 names.
 
-Ninguna falló por un bug de implementación: el motor del carry se validó contra
+None failed due to an implementation bug: the carry engine was validated against
 `server/funding_xs.py` y las cifras publicadas se reprodujeron de forma
 independiente.
 
 ### 2.1 Las cinco nulidades
 
-Cada familia con motor pasó una prueba de permutación sobre lo que hace de señal
-(50 permutaciones, semilla 20261127). La pregunta no era si gana —ninguna gana—
-sino si el veredicto se distingue del ruido.
+Each motor family passed a permutation test on what acts as a signal
+(50 permutations, seed 20261127). The question was not whether he wins—no one wins—
+but whether the verdict is distinguished from the noise.
 
-| Familia | Observado | Nulidad, mediana | p | Qué concluye |
+| Family | Observed | Nullity, median | p | What concludes |
 |---|---:|---:|---:|---|
-| H5 | +0,0301 R | −0,0034 R | 0,078 (una cola) | No alcanza significación; su pata de funding aislada pierde (−0,0032 R) |
-| H6 | −0,0497 R | −0,1292 R | 0,14 (una cola) | El timing supera al azar (+0,07 R) sin significación; el −40,8 % es drift |
-| H7 | −0,0111 R | −0,0089 R | 0,37 (dos colas) | Indistinguible del ruido: se archiva por la puerta, no por daño demostrado |
-| H8 | +0,0094 R | −0,0036 R | 0,020 (dos colas) | La señal distingue; falla por muestra (17) y magnitud (0,0094 R) |
-| H9 | −0,0047 R | −0,0104 R | 0,020 (una cola) | La ordenación informa; 22 episodios y 28 pb de coste no la vuelven edge |
+| H5 | +0.0301 R | −0.0034 R | 0.078 (one tailed) | It does not reach significance; its isolated funding leg loses (−0.0032 R) |
+| H6 | −0.0497 R | −0.1292 R | 0.14 (one tail) | Timing exceeds chance (+0.07 R) without significance; −40.8% is drift |
+| H7 | −0.0111 R | −0.0089 R | 0.37 (two-tailed) | Indistinguishable from noise: Filed out the door, not because of proven damage |
+| H8 | +0.0094 R | −0.0036 R | 0.020 (two-tailed) | The sign distinguishes; failure per sample (17) and magnitude (0.0094 R) |
+| H9 | −0.0047 R | −0.0104 R | 0.020 (one tail) | Ordination informs; 22 episodes and 28 bp cost do not make it edge |
 
-Los p no son homogéneos, y por eso va la dirección: en H5, H6 y H9 la hipótesis
-es «mejor que la permutación»; en H7 y H8, «distinto de ella». En H6 la nulidad
-conserva el drift de cada símbolo (−0,13 R de centro), así que el contraste válido
-es la diferencia observado − nulidad (+0,0715 R), no el nivel. Con 50
-permutaciones el p mínimo alcanzable es 0,02, que es lo que marcan H8 y H9: allí
-la señal sí distingue, y el archivo se sostiene en magnitud y muestra, no en la
+The p are not homogeneous, and that is why the direction goes: in H5, H6 and H9 the hypothesis
+is "better than the permutation"; in H7 and H8, "different from her." In H6 the nullity
+preserves the drift of each symbol (−0.13 R center), so the valid contrast
+is the observed difference − null (+0.0715 R), not the level. With 50
+permutations the minimum achievable p is 0.02, which is what H8 and H9 indicate: there
+the signal does distinguish, and the file is sustained in magnitude and sample, not in the
 nulidad.
 
-Leídas juntas dicen lo mismo con dos acentos: **señal sí, edge no**. En H5 y H7
-el veredicto ni siquiera depende de este test; en H8 y H9 confirma que hay
-información donde no hay dinero. H10 no aparece porque se archivó en el cribado,
-sin backtest.
+Read together they say the same thing with two accents: **signal yes, edge no**. In H5 and H7
+the verdict does not even depend on this test; in H8 and H9 confirms that there are
+information where there is no money. H10 does not appear because it was archived in screening,
+without backtest.
 
 Reproducible con `python scripts/permutation_families.py --permutations 50`
 (H6-H9) y `python scripts/engine_validation.py --permutations 50` (H5).
 
-## 3. Las dos convenciones que corrigen la medida
+## 3. The two conventions that correct the measurement
 
-Estas dos reglas no cambian ningún veredicto, pero cambian lo que se mide. Se
+These two rules do not change any verdict, but they change what is measured. HE
 aplican a cualquier familia futura.
 
-### 3.1 Esperanza en pb del nocional, no en R por operación
+### 3.1 Expectation in bp of the notional, not in R per operation
 
-La puerta antigua pedía `esperanza > 0,05 R` por operación con R = 250 USD fijo.
-En pb del nocional eso es `125.000 / nocional`: 40 pb con posiciones de 3.125 USD,
-90 pb con 1.389 y 450 pb con 278. La barra medía la amplitud de la cartera, no el
-edge: con 9 posiciones por lado exigía un 0,9 % semanal por nombre cuando el
-diferencial entero del quintil son 44-98 pb.
+The old gate asked for `esperanza > 0,05 R` per trade with R = 250 USD fixed.
+In notional bp that is `125.000 / nocional`: 40 bp with positions of 3,125 USD,
+90 bp with 1,389 and 450 bp with 278. The bar measured the breadth of the portfolio, not the
+edge: with 9 positions per side it demanded 0.9% weekly per name when the
+entire quintile differential is 44-98 bp.
 
-**La convención:**
+**The convention:**
 
 ```
 esperanza_bp = neto / (operaciones × nocional) × 10.000  ≥  40 pb
 ```
 
-40 pb es el 0,05 R antiguo sobre la posición de referencia de 3.125 USD: la
+40 bp is the old R0.05 on the reference position of USD 3,125: the
 puerta conserva su contenido y deja de moverse con `k`. **R = 250 USD se queda
-para dimensionar y para la regla 10**; las puertas operativas (paper, micro-live,
-live) siguen en R, porque allí R es el riesgo asumido, no una unidad de medida.
+for sizing and for rule 10**; the operational doors (paper, micro-live,
+live) continue in R, because there R is the risk assumed, not a unit of measurement.
 
-Comprobado sobre las seis familias con geometría publicada: **0 de 6 cambian de
+Checked on the six families with published geometry: **0 of 6 change
 veredicto** (`scripts/expectancy_convention.py`).
 
-### 3.2 Funding en cash diario, nunca por evento
+### 3.2 Daily cash funding, never by event
 
-El funding se mide como **suma de las tasas del día**, que es lo que la posición
-paga. Multiplicar por `8/intervalo` —la convención de H5— duplica el funding de
-un símbolo con intervalo de 4 h (multiplica cada evento por 2 cuando además hay
-el doble de eventos) y lo sextuplica con 1 h.
+Funding is measured as **sum of the day's rates**, which is what the position
+pay. Multiplying by `8/intervalo`—the H5 convention—doubles the funding of
+a symbol with an interval of 4 hours (multiplies each event by 2 when there is also
+twice as many events) and six times it with 1 hour.
 
-En 2026 el 70 % de los símbolos cotiza en intervalos cortos. La dispersión
-transversal en cash es **30,25 pb/día**; con la convención de 8 h sale **189,49**,
-6,3 veces más, y casi todo el exceso es aritmética. El grupo corto no tiene más
-prima media (0,3 % de la varianza entre grupos) pero concentra el 96,8 % de la
-varianza: **es un marcador de estrés, no un multiplicador**.
+In 2026, 70% of symbols are trading on short intervals. The dispersion
+transversal in cash is **30.25 bp/day**; with the 8 hour convention it comes out **189.49**,
+6.3 times more, and almost all the excess is arithmetic. The short group has no more
+average premium (0.3% of the variance between groups) but accounts for 96.8% of the
+variance: **is a stress marker, not a multiplier**.
 
-El cribado de H10 ya medía cash; el panel de H5 es 99,9 % a 8 h y sus 856,80 USD
+H10 screening already measured cash; the H5 panel is 99.9% at 8 hours and its 856.80 USD
 de funding son correctos.
 
-## 4. Lo que el método también corrigió
+## 4. What the method also fixed
 
-- **El modelo de coste `a + b·sqrt(S/ADV)` se rechazó por sus propios datos**
-  (R² 0,187, Spearman 0,231) y se aplicó el fallback pre-registrado: medianas
-  empíricas. Coste medido de 1,33 pb (C5, 3.125 USD) a 31,25 pb (C1).
-- **La señal de funding predice pero no discrimina.** IC1 de +0,1023 (U20),
-  +0,1245 (ANCHO) y +0,1350 (FILTRADO), con F1-F4 en verde en los tres paneles.
-  Entra como **diagnóstico obligatorio**, no como puerta: predecir el signo del
-  funding no es ganar dinero con él.
-- **La regla 10 pasó a derivarse de la geometría**: `B ≥ 0,1 R + 2C` por
-  posición, que en pb es `30 × k`. Con k = 37 la barra son 1.110 pb y comparar
-  contra 120 es un error de unidades, no un cribado.
+- **Cost model `a + b·sqrt(S/ADV)` was rejected based on its own data**
+  (R² 0.187, Spearman 0.231) and the pre-registered fallback was applied: medians
+  empirical. Cost measured from 1.33 bp (C5, $3,125) to 31.25 bp (C1).
+- **The funding signal predicts but does not discriminate.** IC1 of +0.1023 (U20),
+  +0.1245 (WIDE) and +0.1350 (FILTERED), with F1-F4 in green in all three panels.
+  Enter as a **mandatory diagnosis**, not as a door: predict the sign of the
+  funding is not making money with it.
+- **Rule 10 became derived from geometry**: `B ≥ 0,1 R + 2C` by
+  position, which in pb is `30 × k`. With k = 37 the bar is 1,110 bp and compare
+  against 120 is a unit error, not a screening.
 
-## 5. El hallazgo de régimen de H10
+## 5. The finding of H10 regime
 
-Al ampliar el panel a 2020-2026 con el mismo descargador y las mismas reglas
-(899 símbolos, 887 con datos en la ventana, 642.189 velas, 0 checksums fallidos),
-el cribado da una mediana de **44,66 pb** en 311 ventanas:
+By expanding the panel to 2020-2026 with the same downloader and the same rules
+(899 symbols, 887 with data in the window, 642,189 candles, 0 failed checksums),
+The screening gives a median of **44.66 bp** in 311 windows:
 
-| Año | Mediana | Ventanas | Sobre la barra |
+| Year | Medium | Windows | Over the bar |
 |---|---:|---:|---:|
 | 2020 (desde abril) | 29,28 pb | 7 | 0,0 % |
 | 2021 | 40,81 pb | 52 | 1,9 % |
@@ -156,119 +156,119 @@ el cribado da una mediana de **44,66 pb** en 311 ventanas:
 | 2025 | 114,82 pb | 52 | 19,2 % |
 | 2026 (hasta octubre) | **309,42 pb** | 43 | **55,8 %** |
 
-**Sólo 2026 cruza los 240 pb.** La ventana con la que se archivó H10 (2023-2026,
-80,51 pb) era más generosa que el histórico, no más dura. El carry no es una
-ventaja estable que estuviera ahí y no se viera: es una prima que aparece cuando
-el mercado paga por estar corto de alts, y sólo el último año y medio de siete la
+**Only 2026 crosses 240 bp.** The window with which H10 was filed (2023-2026,
+80.51 bp) was more generous than the historical figure, not harsher. The carry is not a
+stable advantage that was there and not seen: it is a bonus that appears when
+the market pays for being short alts, and only the last year and a half of seven
 cruza.
 
-Esto **refuerza el archivo** y a la vez dice lo que hay que decir: la familia no
-falló por poco en un mercado representativo, falló en un mercado que ya la
-favorecía. Un carry que sólo paga en el 55,8 % de las ventanas de un año
-excepcional no es desplegable con la confianza de que seguirá.
+This **reinforces the file** and at the same time says what needs to be said: the family does not
+narrowly failed in a representative market, it failed in a market that already
+favored A carry that only pays in 55.8% of one-year windows
+exceptional is not deployable with the confidence that it will continue.
 
-El monitor pre-registrado de ese régimen (`docs/PRE-REGISTRO-MONITOR-REGIMEN.md`)
-cerró **INACTIVE** al corte del 2026-11-30: mediana de 13 semanas de 160,82 pb,
-última semana 119,69 pb. Estuvo activo 31 semanas desde el 19-ene-2026 y se apagó
-antes de que este informe se escribiera. El régimen del que dependía la familia
-ya no estaba.
+The pre-registered monitor of that regime (`docs/PRE-REGISTRO-MONITOR-REGIMEN.md`)
+closed **INACTIVE** at the cutoff of 2026-11-30: 13-week median of 160.82 bp,
+last week 119.69 bp. It was active for 31 weeks from January 19, 2026 and turned off
+before this report was written. The regime on which the family depended
+It was no longer there.
 
-## 6. Decisión
+## 6. Decision
 
 **No se despliega nada.** `live_enabled=false`, cero capital, cero operaciones
-reales. La puerta del 2027-02-26 se resuelve con este informe y no con otra
+real. The door of 2027-02-26 is resolved with this report and not with another
 medida.
 
-Lo que **sí** queda:
+What **does** remain:
 
-- La infraestructura de paper, el adaptador, el kill switch y las puertas
+- The paper infrastructure, the adapter, the kill switch and the doors
   operativas, listos y probados. No se tiran.
-- El método: pre-registro, hash, congelación, DSR sobre 53 ensayos, coste medido,
+- The method: pre-registration, hashing, freezing, DSR over 53 trials, measured cost,
   convenciones de esperanza y funding, cribado antes de simular.
-- El panel 2020-2026 y la caché completa, para que una familia futura no vuelva a
+- The 2020-2026 panel and the complete cache, so that a future family does not return
   pagar la descarga.
-- Un registro de diez familias que dicen **dónde no está el edge**, que es el
-  activo más útil que produce un laboratorio que no gana.
+- A record of ten families that say **where the edge is not**, which is the
+  most useful asset produced by a laboratory that does not earn.
 
-Lo que **no** se hace: reabrir H5 con la barra más baja, probar otro `k` en H10,
-quedarse con 2026, abrir el holdout para mirar, o poner dinero para «ver si
-funciona». Cada una de esas es la regla 1 disfrazada.
+What you **don't** do: reopen H5 with the lower bar, try another `k` on H10,
+stay with 2026, open the holdout to watch, or put money in to "see if
+works". Each of those is Rule 1 in disguise.
 
-## 7. Qué haría falta para reabrir la búsqueda
+## 7. What would it take to reopen the search
 
-Reabrir no es reintentar. Hacen falta las cuatro cosas, en este orden:
+Reopening is not retrying. All four things are needed, in this order:
 
-1. **Un mecanismo, no una correlación.** La familia tiene que explicar **por qué**
-   alguien paga esa prima y por qué no desaparece al competir. H10 mostró una
-   prima que aparece en tensión; el mecanismo sería un precio por riesgo de cola
-   al que se le puede poner cobertura, no un número que se repite.
-2. **Una muestra que no sea el régimen que la favorece.** Con H10 eso significa
-   datos posteriores al holdout (desde 2027-06) o una regla de régimen
-   pre-registrada **antes** de ver el año que la cumple. Usar 2026 porque pasa es
-   exactamente el sesgo que este laboratorio existe para no cometer.
-3. **Una solución a la concentración.** El top-5 hunde a H5 raw y a H10 k = 4 en
-   cada año. Sin un límite de exposición por nombre que no sea un ajuste
-   posterior, cualquier PF alto es cuatro operaciones con suerte.
-4. **Pasar las diez puertas con el denominador declarado en 53 ensayos**, y con
-   el holdout abierto una sola vez, con la familia ya congelada.
+1. **A mechanism, not a correlation.** The family has to explain **why**
+   Someone pays that premium and why it doesn't disappear when competing. H10 showed a
+   cousin that appears in tension; The mechanism would be a price for tail risk
+   to which you can put coverage, not a repeating number.
+2. **A sample other than the regime that favors it.** With H10 that means
+   post-holdout data (since 2027-06) or a regime rule
+   pre-registered **before** seeing the year of completion. Use 2026 because it happens
+   exactly the bias that this laboratory exists to avoid committing.
+3. **A solution to the concentration.** The top-5 sinks H5 raw and H10 k = 4 in
+   every year. No exposure limit per name other than a setting
+   Subsequently, any high PF is four operations lucky.
+4. **Pass the ten doors with the declared denominator in 53 trials**, and with
+   the holdout opened only once, with the family already frozen.
 
-Si en la revisión de diseño no aparece nada que cumpla 1-3, la búsqueda **no se
-reabre**: el laboratorio queda como infraestructura y archivo, y este informe
-sigue siendo su conclusión. Eso también es un resultado válido: diez familias
-descartadas con números es más de lo que tiene la mayoría.
+If nothing matching 1-3 appears in the design review, the search **does not occur.
+reopens**: the laboratory remains as infrastructure and archive, and this report
+remains its conclusion. That is also a valid result: ten families
+discarded with numbers is more than most have.
 
 ## 8. Reproducibilidad
 
-| Qué | Dónde |
+| What | Where |
 |---|---|
 | Registro de ensayos (53) | `docs/TRIALS.md` y `data/lab_ledger.jsonl` |
 | Plan, puertas y convenciones | `docs/PLAN-2027.md` |
-| Archivos por familia | `docs/ARCHIVO-H1.md` … `ARCHIVO-H10.md` |
+| Files by family | `docs/ARCHIVO-H1.md` … `ARCHIVO-H10.md` |
 | Cribado de H10 y ventana | `scripts/screen_h10_dispersion.py`, `data/h10ext/screen_2020_2026.json` |
-| Esperanza por convención | `scripts/expectancy_convention.py` |
+| Hope by convention | `scripts/expectancy_convention.py` |
 | Coste medido | `docs/MEDICION-COSTE.md`, `docs/PRE-REGISTRO-COSTE.md` |
-| Señal | `docs/MEDICION-SENAL.md` |
+| Signal | `docs/MEDICION-SENAL.md` |
 | Intervalos y cash | `docs/MEDICION-INTERVALOS.md` |
 
-**Nota de fuente (auditoría del 2026-11-27, resuelta).** `data/h5_val.txt` guarda
+**Source note (audit of 2026-11-27, resolved).** `data/h5_val.txt` saves
 `net_usd 6086,46` y `data/h5_engine_validation.json` 6.029,43. Reejecutado
-`server/funding_xs.py --from 2025-01-01 --to 2026-11-01` sobre el panel congelado,
-el motor devuelve **6.086,46**: ese es el neto, porque `net_usd` sale de la curva
-diaria compuesta (`(1+daily).prod()−1` por 25.000 USD) y es lo que vería la
-cuenta. Los 6.029,43 son la **suma aritmética de las patas** (6.672,63 + 856,80 −
-1.500), que sirve para atribuir el resultado pero no compone; la diferencia son
-57,03 USD (0,94 %). Ninguna de las dos es un error: son dos cuentas distintas, y
-el neto del laboratorio es el del motor.
+`server/funding_xs.py --from 2025-01-01 --to 2026-11-01` on the frozen panel,
+the motor returns **6,086.46**: that is the net, because `net_usd` leaves the curve
+daily compound (`(1+daily).prod()−1` for 25,000 USD) and this is what the
+account. The 6,029.43 are the **arithmetic sum of the legs** (6,672.63 + 856.80 −
+1,500), which serves to attribute the result but does not compose; the difference is
+$57.03 (0.94%). Neither of them is an error: they are two different accounts, and
+the net of the laboratory is that of the engine.
 
-Todo lo publicado se midió sobre datos con hash y se commiteó con su pre-registro
-antes de ver el resultado. Ningún número de este informe se ajustó después.
+Everything published was measured on hashed data and committed with its pre-registration
+before seeing the result. No numbers in this report were later adjusted.
 
 ## 9. Contraste externo
 
-Después de escribir el informe se contrastó el archivo contra la literatura y la
-industria (`docs/DEEP-RESEARCH-2026-11.md`). **No cambia ningún veredicto**, y sí
-la lectura de por qué:
+After writing the report, the file was compared against the literature and
+industry (`docs/DEEP-RESEARCH-2026-11.md`). **Does not change any verdict**, and yes
+reading why:
 
-- El carry de majors se ha comprimido a un T-bill: BTC pagó **+1,7 % en los ocho
-  primeros meses de 2026** y el basis a 30 días llegó a **1,17 %** frente a un
-  breakeven del 5 %. Nuestro H2 (+2,35 % anual con 4 episodios) estaba en el
-  nivel de la literatura, no por debajo.
-- El basis institucional se está desmontando: **−89 % de shorts netos en CME**
-  desde diciembre de 2024. La dispersión de 2026 es la prima residual de ese
-  desmontaje, no un régimen nuevo y estable.
-- El arbitraje de funding entre venues da **8 carteras rentables de 20 y un
-  Sharpe medio de −7,40** en el mejor estudio disponible (MDPI 2026): H8 no es un
-  outlier, es la forma que tiene ese trade.
-- La corrección de lectura sobre H5 es más dura de lo que decía este informe:
-  con los precios constantes, su pata de funding da **−0,0032 R y PF 0,6301**
-  (el carry no cubre los 1.500 USD de costes) y los 6.086 USD de neto compuesto
-  salen del precio: 6.672,63 de la pata de precio contra 1.500 de costes y
-  −643,20 del carry. Además, la prueba de permutación sobre el motor deja el resultado en
+- Major carry has compressed to a T-bill: BTC paid **+1.7% in all eight
+  first months of 2026** and the 30-day basis reached **1.17%** compared to a
+  5% breakeven. Our H2 (+2.35% annually with 4 episodes) was in the
+  level of literature, not below.
+- The institutional basis is being dismantled: **−89% of net shorts on CME**
+  since December 2024. The 2026 dispersion is the residual premium for that
+  dismantling, not a new and stable regime.
+- Funding arbitrage between venues gives **8 profitable portfolios of 20 and one
+  Mean Sharpe of −7.40** in the best available study (MDPI 2026): H8 is not a
+  outlier, is the form that that trade has.
+- The reading correction on H5 is harsher than this report said:
+  with constant prices, its funding leg gives **−0.0032 R and PF 0.6301**
+  (the carry does not cover the USD 1,500 costs) and the USD 6,086 net compound
+  come out of the price: 6,672.63 of the price leg against 1,500 of costs and
+  −643.20 carry. Furthermore, the permutation test on the engine leaves the result in
   **p = 0,0784** (percentil 94 de 50 barajados): no distinguible del ruido. H5
-  no era un carry; era una apuesta de precio con sesgo de funding.
-- Binance reformuló el funding el 18-sep-2025 (`F = [P + clamp]/(8/N)`), lo que
-  confirma que el cash diario es la única medida válida y que la dispersión de
+  It wasn't a carry; It was a price bet with a funding bias.
+- Binance reformulated the funding on 18-Sep-2025 (`F = [P + clamp]/(8/N)`), which
+  confirms that the daily cash is the only valid measure and that the dispersion of
   2026 no es un artefacto de intervalo.
 
-El contraste tampoco ofrece una familia que no hayamos medido: ofrece una razón
-externa para que la puerta siga cerrada.
+The contrast also does not offer a family that we have not measured: it offers a reason
+external so that the door remains closed.

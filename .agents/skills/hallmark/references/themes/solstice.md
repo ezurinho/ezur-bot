@@ -45,7 +45,7 @@ The signal is vermilion at hue 24, a red with warmth in it that sits with the go
 
 - **Display:** Yeseva One 400, roman, line-height 1.0, `--tracking-display`, one colour per head; big figures take it too.
 - **Body:** Archivo 400 and 500, 16 to 17px, line-height 1.55, in `--color-ink-2`.
-- **Small print:** Archivo Narrow 600 at 12.5 to 13.5px, sentence case, untracked, the outlier, for dates, months, captions under a photograph and axis labels. Meta and table heads: Archivo 500 a step smaller, sentence case. No mono.
+- **Small print:** File Narrow 600 at 12.5 to 13.5px, sentence case, untracked, the outlier, for dates, months, captions under a photograph and axis labels. Meta and table heads: File 500 a step smaller, sentence case. Not cute.
 
 ## Surfaces
 

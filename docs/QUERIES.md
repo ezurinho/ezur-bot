@@ -1,25 +1,25 @@
 # Consultas exploratorias
 
-Aquí se apunta cada pregunta que se hizo a los datos **sin** pre-registro: las
-que informaron una decisión de diseño, las que descartaron una idea antes de
-medirla y las que se hicieron después de archivar para entender un resultado.
-No son ensayos —no producen una variante con veredicto— pero consumen
-presupuesto de búsqueda y el DSR debe poder declararlas.
+Here is noted each question that was asked of the data **without** pre-registration:
+that informed a design decision, those that discarded an idea before
+measure it and those that were done after archiving to understand a result.
+They are not trials—they do not produce a variant with a verdict—but they consume
+search budget and the DSR must be able to declare them.
 
-Regla: se añade una línea por consulta, con fecha, pregunta y respuesta en una
-línea. No se borran. El recuento lo lee `scripts/lab_ledger.py`.
+Rule: one line is added per query, with date, question and answer in a
+line. They are not erased. The count is read by `scripts/lab_ledger.py`.
 
 ## 2026-11-27
 
-- ¿El modelo de coste `a + b·sqrt(S/ADV)` explica el coste medido? **No** (R² 0,187, Spearman 0,231) → fallback de medianas empíricas.
-- ¿La señal de funding predice el funding futuro? **Sí** (IC1 +0,1023/+0,1245/+0,1350) → diagnóstico obligatorio, no puerta.
-- ¿La convención de esperanza en R por operación cambia algún veredicto archivado? **No**, 0 de 6.
-- ¿Cuánto de la dispersión de 2026 es artefacto del intervalo? **Nada en cash**; 6,3× con la convención de 8 h.
-- ¿El cribado de H10 depende de la ventana 2023-2026? **Sí**: mediana larga 44,66 pb, sólo 2026 cruza la barra.
-- ¿El carry se concentra en pocos nombres? **No**: 9 nombres para el 80 % del diferencial; la concentración que mata a H5 es la pata de precio.
-- ¿Cuánto capital absorbe el carry en el tramo largo? **~2,26 M USD** de bruto al 1 % del volumen mediano.
-- ¿El `shift(1)` de la señal lee el día de evaluación? **No**: envenenar la fila de t deja la señal de t idéntica y cambia la de t+1.
-- ¿La dispersión observada de H10 es distinguible de una nulidad sin señal? **Sí**: percentil 100 frente a 50 permutaciones (p = 0,0196).
-- ¿El motor de H5 lee el día de rebalanceo? **No**: la señal de ese día no cambia al envenenarlo; la del día siguiente sí.
-- ¿H5 sobrevive a 50 permutaciones del funding? **No**: p = 0,0784, percentil 94.
-- ¿Cuánto de H5 es carry y cuánto precio? **Todo precio**: con precios constantes la pata de funding da −0,0032 R y no cubre 1.500 USD de costes.
+- Does the `a + b·sqrt(S/ADV)` cost model explain the measured cost? **No** (R² 0.187, Spearman 0.231) → fallback of empirical medians.
+- Does the funding signal predict future funding? **Yes** (IC1 +0.1023/+0.1245/+0.1350) → mandatory diagnosis, not gate.
+- Does the hope convention in R per operation change any archived verdict? **No**, 0 of 6.
+- How much of the 2026 dispersion is interval artifact? **Nothing in cash**; 6.3× with the 8 h convention.
+- Does H10 screening depend on the 2023-2026 window? **Yes**: long median 44.66 bp, only 2026 crosses the bar.
+- Is the carry concentrated in a few names? **No**: 9 names for 80% of the spread; the concentration that kills H5 is the price leg.
+- How much capital does the carry absorb in the long term? **~$2.26M** gross at 1% median volume.
+- Does the `shift(1)` of the signal read the evaluation day? **No**: Poisoning the row of t leaves the signal of t identical and changes the signal of t+1.
+- Is the observed scatter of H10 distinguishable from a null with no signal? **Yes**: 100th percentile versus 50 permutations (p = 0.0196).
+- Does the H5 engine read the rebalancing day? **No**: the sign of that day does not change when poisoned; the next day yes.
+- Does H5 survive 50 funding permutations? **No**: p = 0.0784, 94th percentile.
+- How much of H5 is carry and how much price? **All price**: with constant prices the funding leg gives −0.0032 R and does not cover 1,500 USD of costs.

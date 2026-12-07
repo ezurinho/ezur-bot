@@ -52,11 +52,11 @@ class MakerFillConfig:
         if not 0.0 <= self.queue_fraction < 1.0:
             raise ValueError("queue_fraction debe estar en [0, 1)")
         if self.order_notional_usd <= 0:
-            raise ValueError("order_notional_usd debe ser positivo")
+            raise ValueError("order_notional_usd must be positive")
         if self.max_wait_bars < 1:
-            raise ValueError("max_wait_bars debe ser >= 1")
+            raise ValueError("max_wait_bars must be >= 1")
         if self.adverse_rebound_bps < 0:
-            raise ValueError("adverse_rebound_bps no puede ser negativo")
+            raise ValueError("adverse_rebound_bps cannot be negative")
         if not 0.0 <= self.rebound_penalty <= 1.0:
             raise ValueError("rebound_penalty debe estar en [0, 1]")
         if not 0.0 < self.min_fill_fraction <= 1.0:
@@ -100,13 +100,13 @@ def try_maker_fill(
     slippage is invented.
     """
     if side not in ("long", "short"):
-        raise ValueError("side debe ser 'long' o 'short'")
+        raise ValueError("side must be 'long' or 'short'")
     if limit_price <= 0:
-        raise ValueError("limit_price debe ser positivo")
+        raise ValueError("limit_price must be positive")
     required = {"ts", "open", "high", "low", "close", "volume", "taker_buy_volume"}
     missing = required - set(exec_bars.columns)
     if missing:
-        raise ValueError(f"faltan columnas de ejecución: {sorted(missing)}")
+        raise ValueError(f"missing execution columns:{sorted(missing)}")
 
     start = _timestamp(start_ts)
     end = start + pd.Timedelta(hours=config.max_wait_bars)

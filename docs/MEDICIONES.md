@@ -1,26 +1,26 @@
 # Mediciones fuera de muestra
 
-Cada fila sale de un backtest con `--split 2024-01-01` sobre datos Binance y de
-la puerta de promoción (`python -m server.promotion`). Se guardan todas las
-mediciones, incluidas las que pierden: si una idea se descarta, queda el número
-que la descartó.
+Each row comes from a backtest with `--split 2024-01-01` on Binance data and from
+the promotion gate (`python -m server.promotion`). All are saved
+measurements, including those that lose: if an idea is discarded, the number remains
+who discarded it.
 
-Regla de lectura: **ninguna configuración se promueve** hasta cumplir, a la vez,
-PF fuera de muestra > 1 con 100+ operaciones, coste ponderado < 0,25 R
-(fees totales / riesgo total), PF > 1 con coste duplicado, PBO ≤ 0,2 y
-DSR ≥ 0,95 en su ciclo. PBO y DSR salen de `config/gates.json`, el mismo
-fichero que lee el motor de estrategias.
+Reading rule: **no configuration is promoted** until meeting, at the same time,
+Out-of-sample PF > 1 with 100+ operations, weighted cost < 0.25 R
+(total fees / total risk), PF > 1 with duplicate cost, PBO ≤ 0.2 and
+DSR ≥ 0.95 in its cycle. PBO and DSR come out of `config/gates.json`, the same
+file that the strategy engine reads.
 
-El perfil que opera aplica además `risk.max_cost_r = 0,25`: una señal cuyo peaje
-de ida y vuelta (comisión + spread) se coma más de un cuarto del riesgo no se
-abre, aunque el backtest la hubiera dado por buena.
+The operating profile also applies `risk.max_cost_r = 0,25`: a signal whose toll
+round trip (commission + spread) eats more than a quarter of the risk is not
+opens, even though the backtest would have deemed it good.
 
-Las filas de 1 h y 1 d se midieron con el **coste nominal** de entonces
-(fees / operaciones / presupuesto), no con el ponderado por riesgo real que
-aplica hoy la puerta. El nominal subestima el coste cuando el stop real es más
-estrecho que el presupuesto: 0,052 R nominal no es comparable con el 0,4635 R
-ponderado del perfil de papel. Las conclusiones de esta tabla sobre coste son
-históricas; para un veredicto actual hay que re-medir con `--split`.
+The 1h and 1d rows were measured with the **nominal cost** of that time
+(fees / operations / budget), not with the real risk weighted one that
+apply the door today. The nominal underestimates the cost when the real stop is more
+narrower than the budget: 0.052 R nominal is not comparable with the 0.4635 R
+weighted paper profile. The conclusions from this cost table are
+historical; For a current verdict you have to re-measure with `--split`.
 
 ## 1 h · BTC
 
@@ -38,7 +38,7 @@ históricas; para un veredicto actual hay que re-medir con `--split`.
 | fade | p20 · s2.5 · sa1.5 | 1126 | 0.435 | 180 | 0.586 | −0.222 R | — |
 
 El mejor candidato de 1 h (ch20 · sa2.5 · rr1.5) **no se promueve**. Salida
-histórica de la puerta de entonces, que medía el coste nominal:
+history of the door at that time, which measured the nominal cost:
 
 ```
 pf_fuera_de_muestra             1.014          > 1.0  si
@@ -55,46 +55,46 @@ pbo_del_ciclo                   0.976         <= 0.2  NO
 | ch20 · sa1.5 · rr2.0 | 66 | 1.293 | 51 | 0.947 | −0.014 R | 0.030 R |
 | ch40 · sa1.5 · rr2.0 | 52 | 1.141 | 36 | **1.134** | +0.069 R | 0.028 R |
 
-El diario reduce el coste a la mitad y el PF fuera de muestra mejora, pero
-**36 operaciones no demuestran nada** y el PBO del ciclo 1d es 0,976. La puerta
-lo rechaza por muestra, no por rentabilidad: para juntar 100 operaciones fuera
-de muestra en diario harían falta más de diez años.
+The diary reduces the cost by half and the out-of-sample PF improves, but
+**36 trades prove nothing** and the PBO for cycle 1d is 0.976. The door
+rejects it for sample, not for profitability: to gather 100 operations outside
+sample in a diary would take more than ten years.
 
 ## 15 m · BTC · ciclo actual y candidato del perfil
 
 El ciclo actual `CYCLE-BOT-15M` barre cinco variantes de `fast` (4, 5, 7, 10 y
-14) sobre el universo de 15 m. Sus cifras actuales son:
+14) over the universe of 15 m. Its current figures are:
 
-- **PBO 0,782** para la selección sobre las cinco variantes.
-- **DSR 0,020** para la mejor variante del ciclo (`fast5`). El perfil que opera
-  es `fast7`, cuyo DSR específico es **0,0006**.
-- **Estrés 2x 0,827** para `fast5`; para `fast7` es **0,7606**. Ninguna de las
+- **PBO 0.782** for the selection on the five variants.
+- **DSR 0.020** for the best variant of the cycle (`fast5`). The profile that operates
+  is `fast7`, whose specific DSR is **0.0006**.
+- **Stress 2x 0.827** for `fast5`; for `fast7` it is **0.7606**. None of the
   cinco variantes sobrevive al coste duplicado.
 
-Fuente: `data/research/cycles/CYCLE-BOT-15M.json`. El PBO mide el universo; el
-DSR y el estrés del perfil se miden sobre su candidato fijo, `fast7`.
+Source: `data/research/cycles/CYCLE-BOT-15M.json`. The PBO measures the universe; he
+DSR and profile stress are measured on its fixed candidate, `fast7`.
 
 ### Ciclo extendido a 2026-11-24
 
-El 2026-11-26 se repitió el ciclo con `data/btc_5m.pkl` hasta 2026-11-24
-(`CYCLE-BOT-15M-2026-11-24`). El PBO baja a **0,7262** y el DSR de la mejor
-variante (`fast5`) sube a **0,0161**, pero sigue lejos de 0,20/0,95; el estrés
-2x de `fast5` es **0,8255**, el WFA agrega 501 operaciones OOS con PF **0,8581**
-y el CPCV deja **82,22 %** de caminos OOS negativos. No cambia el veredicto.
-Ese ciclo usa futuros (`btc_5m.pkl`) y su `candidate` es `null`; no debe
-sustituir al ciclo activo sin emparejar estrategia y fuente.
+On 2026-11-26 the cycle was repeated with `data/btc_5m.pkl` until 2026-11-24
+(`CYCLE-BOT-15M-2026-11-24`). The PBO drops to **0.7262** and the DSR of the best
+variant (`fast5`) rises to **0.0161**, but still far from 0.20/0.95; stress
+2x of `fast5` is **0.8255**, WFA adds 501 OOS operations with PF **0.8581**
+and the CPCV leaves **82.22%** of negative OOS paths. It doesn't change the verdict.
+That cycle uses futures (`btc_5m.pkl`) and its `candidate` is `null`; should not
+replace the active cycle without matching strategy and source.
 
-El perfil actual `profiles/okx/config.json` es `reference v0.1.0` en 15 m,
+The current `profiles/okx/config.json` profile is `reference v0.1.0` at 15m,
 `fast7`/`slow21`, stop 10 ATR, `rr 1.0`, con
-`config_hash 6a599496fbf3a324`. Su evidencia activa es
-`data/research/promotion/profile-15m-2026-11-24.json`; no es la corrida antigua
+`config_hash 6a599496fbf3a324`. Your active evidence is
+`data/research/promotion/profile-15m-2026-11-24.json`; It's not the old bullfight
 de 105 operaciones.
 
-### Re-medida de la evidencia activa (2026-11-26)
+### Re-measurement of active evidence (2026-11-26)
 
-La evidencia que usa la puerta se regeneró con las huellas nuevas, sin
-promocionar nada. Primero se midió con el modelo de ejecución completo y
-después se dejó el slippage por tamaño en 0 (ver más abajo); esta es la corrida
+The evidence using the door was regenerated with the new footprints, without
+promote nothing. It was first measured with the complete execution model and
+then the slippage by size was left at 0 (see below); this is the run
 que queda activa:
 
 ```
@@ -106,54 +106,54 @@ python -m server.backtest --dataset data/BTC_15m_2025_20261124.csv \
 - `research_hash 27cfe57836921488`, `profile_hash 01c86ce397b02642`,
   `config_hash bfebe1755b9d51a1`.
 - 241 operaciones totales, PF 1,024; **109 OOS, PF 1,053, esperanza +0,0347 R,
-  P&L +163,70, DD 440,66 y coste 0,047 R**. Las cifras son las mismas que con
-  `slippage_ticks_per_100_units = 0.25`: a 1 unidad el término añadía 0,0025
-  ticks (0,000025 USD), por debajo de la precisión del fill. El PF OOS baja
-  frente a 1,068, pero esa caída no es atribuible al término por tamaño: con 0
-  y con 0,25 sale la misma cifra. El bloque de noviembre ya documentado (10
-  operaciones, PF 0,365) sigue siendo la explicación registrada del deterioro
-  anterior; este cambio no añade una causa nueva.
-- La puerta ya no rechaza por formato (`evidencia_de_la_configuracion` deja de
-  fallar) y sigue **RECHAZADA** por rendimiento: PF con coste ×2 0,7606, PBO
+  P&L +163.70, DD 440.66 and cost R0.047**. The figures are the same as with
+  `slippage_ticks_per_100_units = 0.25`: to 1 unit the term added 0.0025
+  ticks (0.000025 USD), below the fill precision. PF OOS drops
+  compared to 1,068, but that drop is not attributable to the size term: with 0
+  and with 0.25 the same figure comes out. The November block already documented (10
+  operations, PF 0.365) remains the recorded explanation for the deterioration
+  former; This change does not add a new cause.
+- The door no longer rejects by format (`evidencia_de_la_configuracion` stops rejecting
+  fail) and remains **REJECTED** for performance: PF with cost ×2 0.7606, PBO
   0,782 y DSR 0,0006. Modo `reduce` y factor 0,25 intactos.
-- Cero rechazos por `max_trades_reached` y cero operaciones topadas por
+- Zero rejections by `max_trades_reached` and zero operations stopped by
   unidades.
 
-El artefacto activo (`profile-15m-2026-11-24.json`) se sobrescribió con esta
-corrida; la versión anterior a esta re-medida quedó en
-`.build/evidence-backup/profile-15m-2026-11-24.pre-slippage0.json`, y la de la
+The active artifact (`profile-15m-2026-11-24.json`) was overwritten with this
+run; The version prior to this re-measurement remained in
+`.build/evidence-backup/profile-15m-2026-11-24.pre-slippage0.json`, and that of the
 re-medida previa, en
 `.build/evidence-backup/profile-15m-2026-11-24.pre-remesa.json`.
 
-### Modelo de ejecución: fees, spread, slippage por tamaño y funding
+### Execution model: fees, spread, slippage by size and funding
 
-El perfil de papel cobra `commission_per_unit_side = 0.049` por lado (taker),
+The paper profile charges `commission_per_unit_side = 0.049` per side (taker),
 `half_spread_bps = 0.07` y un slippage de **1 tick base**, con tope de 5 ticks.
-El componente por tamaño (`slippage_ticks_per_100_units`) está en **0**: no hay
-profundidad histórica de OKX spot en el repo —la API pública solo sirve libro
-vivo y el histórico L2 de OKX es para VIP y futuros/perpetuos—, así que 0,25
+The component by size (`slippage_ticks_per_100_units`) is at **0**: there is no
+OKX spot historical depth in repo — public API only serves book
+live and OKX historical L2 is for VIP and futures/perpetuals—so 0.25
 ticks/100 u era un supuesto sin calibrar. A 1 unidad aportaba 0,0025 ticks
-(0,000025 USD), por debajo de la precisión del fill. Se activará solo cuando
-exista un artefacto de calibración con tbbo/mbp-1 y tamaños comparables a los
-del bot; hasta entonces, 0. El impacto de libro (`impact_model`) sigue en
-`none`: sin profundidad medida, inventar una curva sería precisión falsa.
+(0.000025 USD), below the fill precision. It will be activated only when
+there is a calibration artifact with tbbo/mbp-1 and sizes comparable to those
+from the bot; until then, 0. The book impact (`impact_model`) remains at
+`none`: Without measured depth, inventing a curve would be false precision.
 
-El funding de perpetuos ya se modela (`funding_rate_bps_8h`, positivo = el largo
-paga) en cada frontera de 8 h UTC. El perfil activo es **spot**, así que
+Perpetual funding is already modeled (`funding_rate_bps_8h`, positive = the length
+pays) at each border of 8 h UTC. The active profile is **spot**, so
 `funding = "none"` y tasa 0: no se cobra un funding que el instrumento no
-tiene. Cuando se mida un perpetual, se activa sin tocar el resto. Los supuestos
-están en el hash de investigación: cambiar cualquiera exige re-medir, no
+has. When a perpetual is measured, it is activated without touching the rest. The assumptions
+are in the research hash: changing any requires re-measuring, not
 re-interpretar.
 
-### Histórico: 105 / 1,308 / 0,049 no es evidencia del perfil actual
+### Historical: 105 / 1.308 / 0.049 is not evidence of the current profile
 
-La tabla siguiente es histórica. Sale de
+The following table is historical. leaves
 `data/research/promotion/reference-15m-paper-regime-rr10-stop10.json`, medido
-con el hash **`5b125857cfeb46f2`**, no con el perfil actual
-(**`6a599496fbf3a324`**). La puerta evalúa
-`evidencia_de_la_configuracion` y la rechaza por ese hash: **105 operaciones,
-PF 1,308 y coste 0,049 R no son válidos para justificar el perfil actual** y no
-se usan para promoverlo. Tampoco son la evidencia activa del panel.
+with the hash **`5b125857cfeb46f2`**, not with the current profile
+(**`6a599496fbf3a324`**). The door evaluates
+`evidencia_de_la_configuracion` and rejects it for that hash: **105 operations,
+PF 1.308 and cost 0.049 R are not valid to justify the current profile** and are not
+They are used to promote it. Nor are they the active evidence of the panel.
 
 Esa corrida antigua usaba `config/okx-15m-paper-regime.json`, no
 `profiles/okx/config.json`:
@@ -164,13 +164,13 @@ Esa corrida antigua usaba `config/okx-15m-paper-regime.json`, no
 | fuera de muestra | 105 | — | 1,308 | +0,132 R | — | — | — | — |
 | fuera de muestra, coste ×2 | 105 | — | 1,184 | — | — | — | — | — |
 
-El histograma de resultados de esas 233 operaciones explica por qué el corte no
-basta: caen en dos barras, 132 cerca de +0,95 R y 101 cerca de −1,03 R. Es una
-apuesta 1:1 con un 56,7 % de acierto cuando el empate está en 52,6 % (coste
-incluido); con 233 tiradas la diferencia es z ≈ 1,4, y el IC80 de la esperanza
-(0,007 R) roza el cero. **No se distingue del ruido.**
+The histogram of results of those 233 operations explains why the cut did not
+enough: they fall in two bars, 132 near +0.95 R and 101 near −1.03 R. It is a
+bet 1:1 with a 56.7% success rate when the tie is 52.6% (cost
+including); with 233 throws the difference is z ≈ 1.4, and the IC80 of the expectation
+(0.007 R) is close to zero. **Indistinguishable from noise.**
 
-Se reprodujo con el motor de entonces:
+It was reproduced with the engine of that time:
 
 ```
 python -m server.backtest --dataset data/BTC_15m_2025.csv \
@@ -178,123 +178,123 @@ python -m server.backtest --dataset data/BTC_15m_2025.csv \
     --out data/research/promotion/reference-15m-paper-regime-rr10-stop10.json
 ```
 
-Ese ciclo de selección solo se pudo medir en su propio marco cuando `bars_for`
-aprendió a resamplear a 15 m (pandas 3 retiró el alias de minutos); antes no
-existía. Su PBO 0,441 corresponde a una regeneración anterior del ciclo, no al
+That selection cycle could only be measured in its own frame when `bars_for`
+learned to resample to 15m (pandas 3 removed the minutes alias); not before
+existed. Its PBO 0.441 corresponds to a previous regeneration of the cycle, not to the
 0,782 que manda hoy.
 
-La evidencia activa del perfil (`profile-15m-2026-11-24.json`) tampoco está
-promovida: tiene 109 operaciones OOS, PF 1,053 y coste 0,047 R (re-medida el
-2026-11-26). Ya supera la
-muestra mínima de 100, pero sigue rechazada por el PBO 0,782, el DSR 0,0006 y
-el estrés 0,7606. El perfil usa
-`"mode": "reduce"` con `"size_factor": 0.25`, no `"mode": "block"`; el bot corre
-en paper con el riesgo reducido.
+The active evidence of the profile (`profile-15m-2026-11-24.json`) is also not
+promoted: has 109 OOS operations, PF 1.053 and cost 0.047 R (re-measured on
+2026-11-26). It already exceeds
+minimum sample of 100, but still rejected by the PBO 0.782, the DSR 0.0006 and
+stress 0.7606. The profile uses
+`"mode": "reduce"` with `"size_factor": 0.25`, not `"mode": "block"`; the bot runs
+in paper with reduced risk.
 
-### Tope de 4 operaciones diarias: no recorta la muestra
+### Cap of 4 daily trades: does not trim the sample
 
 `config/okx-validation.json` y el perfil de papel fijan `max_trades_per_day = 4`.
-La corrida de 15 m con ese perfil de validación da **109 operaciones OOS y
-ningún rechazo `max_trades_reached`** en `diagnostics.rejections`: ninguna señal
-se quedó fuera por el tope diario, así que el límite no truncó la muestra ni
-explica su tamaño. Subirlo tampoco añade operaciones —con 8 al día salen las
-mismas 109— y bajarlo solo recortaría días que hoy no existen. Quien quiera
-mover este número debe traer una corrida que muestre rechazos por ese código;
-hoy no hay ninguno.
+The 15 m run with that validation profile gives **109 OOS operations and
+no rejection `max_trades_reached`** on `diagnostics.rejections`: no signal
+was left out by the daily limit, so the limit did not truncate the sample or
+explains its size. Increasing it does not add operations either - with 8 a day the
+same 109—and lowering it would only cut days that do not exist today. whoever wants
+moving this number should bring a run showing rejections for that code;
+today there are none.
 
-Cuidado con el nombre: `trades_at_cap: 0`/`cap_rate: 0.0` **no** miden el tope
-diario, sino las operaciones cuyo tamaño tocó `max_units_per_trade` (300
+Be careful with the name: `trades_at_cap: 0`/`cap_rate: 0.0` **do not** measure the stop
+daily, but the operations whose size touched `max_units_per_trade` (300
 unidades). El artefacto de referencia
 (`data/research/promotion/profile-15m-2025-2026-years.json`, `config_hash
-6a599496fbf3a324`, sobre `data/BTC_15m_2025.csv`) también los deja en 0, pero eso
-habla del tope de tamaño. El tope diario se expone como
-`trades_blocked_by_daily_cap` y su cómputo se prueba con rechazos sintéticos,
+6a599496fbf3a324`, sobre `data/BTC_15m_2025.csv`) also leaves them at 0, but that
+talks about the size cap. The daily limit is set out as
+`trades_blocked_by_daily_cap` and its computation is tested with synthetic rejections,
 sin depender de `data/`.
 
-La caída del PF OOS de **1,18198 a 1,06750** se explica por las 10 operaciones
+The fall of the PF OOS from **1.18198 to 1.06750** is explained by the 10 operations
 cerradas en noviembre: 3 ganadoras y 7 perdedoras, PF **0,3651**, esperanza
-**−0,4578 R**, P&L **−276,23** y DD local **277,49**. El DD máximo OOS no cambia
-(**440,16**): el bloque nuevo diluye el PF, no empeora el drawdown. Detalle:
+**−0.4578 R**, P&L **−276.23** and local DD **277.49**. OOS maximum DD does not change
+(**440,16**): The new block dilutes the PF, it does not worsen the drawdown. Detail:
 `data/validation/profile-15m-2026-11-nov-trades.json`.
 
-La puerta de promoción falla estrés, PBO y DSR. En el bloque OOS también fallan
-G5, G9/G10 y G11. El G6 que aparece en el `gates` del artefacto es de la corrida
+Promotion gate fails stress, PBO and DSR. They also fail in the OOS block
+G5, G9/G10 and G11. The G6 that appears in the `gates` of the artifact is from the run
 completa (DD 947,26), no del OOS (DD 440,16).
 
-## El stop mínimo, medido en 1 m
+## The minimum stop, measured in 1 m
 
-`risk.min_stop_ticks` rechaza una señal cuyo stop quede más cerca que N ticks de
-la entrada (0 = apagado, el valor por defecto). Sobre las velas de 1 m, con
+`risk.min_stop_ticks` rejects a signal whose stop is closer than N ticks to
+the input (0 = off, the default value). About the 1 m sails, with
 15.000 ticks (150 $ con tick de 0,01):
 
 | corrida | ops | acierto | PF | P&L neto | P&L bruto | fees | peor racha |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | 1 m base | 5.149 | 42,2 % | 0,476 | −144.328,79 | +7.051,81 | 151.380,60 | 27 |
-| 1 m con mínimo 15.000 ticks | 4.769 | 45,5 % | 0,512 | −139.734,55 | +474,05 | 140.208,60 | 11 |
+| 1 m with minimum 15,000 ticks | 4,769 | 45.5% | 0.512 | −139,734.55 | +474.05 | 140,208.60 | 11 |
 
-El filtro quita las señales con el stop más pegado, que es justo lo que el ruido
-barre, y mejora PF y racha. Pero **el coste sigue siendo la estrategia**: las
+The filter removes the signals with the closest stop, which is exactly what the noise
+sweeps, and improves PF and streak. But **the cost is still the strategy**: the
 comisiones (151.381 y 140.209) se comen un bruto que era positivo. En 1 m no hay
-borde que pague operar; el freno se queda como parámetro, no como rescate.
-## Lo que dicen los números juntos
+edge that pays to operate; The brake remains as a parameter, not as a rescue.
+## What the numbers together say
 
-- El coste no es el asesino principal: bajarlo de 0,05 R a 0,03 R no cambia la
-  conclusión.
-- Ninguna familia de señal de precio probada gana fuera de muestra con muestra
+- Cost is not the main killer: lowering it from 0.05 R to 0.03 R does not change the
+  conclusion.
+- No proven price signal family wins out of sample with sample
   suficiente.
-- Tocar parámetros sobre las mismas señales solo produce candidatos que mueren
-  al duplicar el coste o al mirar su PBO.
+- Touching parameters on the same signals only produces candidates that die
+  by doubling the cost or looking at your PBO.
 
-La siguiente idea tendría que ser otra fuente de señal, no otra rejilla.
+The next idea would have to be another signal source, not another grid.
 
-## La configuración que opera, medida
+## The configuration that operates, measured
 
-`profiles/okx/config.json` opera `reference v0.1.0` con **velas de 15 m**: el
-feed de OKX llega en 1 m (`bar=1m`) y el motor lo agrupa antes de evaluar
-(`strategy.timeframe`). El perfil **no está promovido**: su evidencia activa
-tiene 109 operaciones OOS, PF 1,053 y coste 0,047 R (re-medida el 2026-11-26
-con el modelo de ejecución actual). Pasa la muestra mínima
-de 100, pero falla el PBO 0,782, el DSR 0,0006 y el estrés 0,7606. Por eso usa
-`"mode": "reduce"` con `"size_factor": 0.25` y el bot corre en paper con el
-riesgo reducido; no está en `"mode": "block"`. La medición con el perfil
-anterior de 1 minuto:
+`profiles/okx/config.json` operates `reference v0.1.0` with **15 m sails**: the
+OKX feed arrives in 1 m (`bar=1m`) and the engine groups it before evaluating
+(`strategy.timeframe`). The profile **is not promoted**: its active evidence
+has 109 OOS operations, PF 1.053 and cost 0.047 R (re-measured on 2026-11-26
+with the current execution model). Pass the minimum sample
+of 100, but the PBO 0.782, the DSR 0.0006 and the stress 0.7606 fail. That's why use
+`"mode": "reduce"` with `"size_factor": 0.25` and the bot runs on paper with the
+reduced risk; is not in `"mode": "block"`. Measurement with profile
+previous 1 minute:
 
 | dataset | IS ops | IS PF | OOS ops | OOS PF | coste |
 |---|---|---|---|---|---|
 | BTC 1 m 2025-01..2026-10, corte 2026-01-01 | 234 | 0.447 | 0 | — | 0.038 R |
-| el mismo con coste ×2 | 139 | 0.219 | 0 | — | 0.073 R |
+| the same with cost ×2 | 139 | 0.219 | 0 | — | 0.073 R |
 
 ```
 python -m server.backtest --dataset data/BTC_1m_2025.csv   --config profiles/okx/config.json --split 2026-01-01   --out data/research/promotion/reference-1m-1x.json
 ```
 
-No hay operaciones fuera de muestra porque **no llega**: el freno duro de
-drawdown (5 % × 2 = 10 %) se dispara dentro de la muestra y, al no abrir más
-operaciones, la equity no puede recuperarse. Quedan 51.858 rechazos por
-`max_drawdown_reached` y la corrida termina ahí. En 1 h la config tampoco es
-evaluable: el tope `max_stop_ticks 40000` (400 USD fijos, no escala con el
-precio) rechaza 3.108 señales y deja 1 operación fuera de muestra.
+There are no out-of-sample operations because **it does not arrive**: the hard brake of
+drawdown (5% × 2 = 10%) is triggered within the sample and, by no longer opening
+operations, equity cannot be recovered. There are 51,858 rejections left
+`max_drawdown_reached` and the run ends there. In 1 hour the config is not either
+evaluable: cap `max_stop_ticks 40000` ($400 fixed, does not scale with
+price) rejects 3,108 signals and leaves 1 operation out of sample.
 
-Conclusión de aquella corrida: en 1 m la config perdía 0,404 R por operación y
-el freno duro de drawdown necesitaba reiniciarse a mano con
+Conclusion of that run: in 1 m the config lost 0.404 R per operation and
+the hard drawdown brake needed to be reset by hand with
 `python -m server.equity --profile profiles/okx --reset-peak` (con copia y
-evento), o el bot se quedaba parado para siempre en cuanto lo tocaba. El perfil
-actual ataca las dos causas por otra vía: `max_stop_ticks` a 400.000 (cuatro mil
-dólares, que ya escala con el precio), `min_stop_ticks` a 0 y `soft_brakes: true`,
-que recorta el tamaño al tocar el drawdown (100 % → 25 % → parada dura al doble)
-en vez de cerrar la puerta tras la primera pérdida.
+event), or the bot would freeze forever as soon as you touched it. The profile
+current attacks the two causes by another means: `max_stop_ticks` at 400,000 (four thousand
+dollars, which already scales with the price), `min_stop_ticks` to 0 and `soft_brakes: true`,
+which cuts the size when touching the drawdown (100% → 25% → double hard stop)
+instead of closing the door after the first loss.
 
-## 2025 completo · el perfil de OKX, con la comisión cobrada una vez
+## 2025 complete OKX profile, with commission charged once
 
-Las mediciones anteriores de este documento tienen dos defectos de método: el
-perfil de OKX pagaba la comisión de bolsa dos veces por lado (~10,6 pb en vez de
-~5,6, ver ADR 0.16) y las corridas no registraban el intervalo ni los overrides,
-así que no se podían repetir. Esta tabla se midió con el coste corregido y deja
-las entradas por escrito.
+The previous measurements in this paper have two method flaws: the
+OKX profile paid the stock commission twice per side (~10.6 bps instead of
+~5.6, see ADR 0.16) and the runs did not record the interval or overrides,
+so they could not be repeated. This table was measured with the corrected cost and leaves
+written entries.
 
 Perfil `profiles/okx/config.json`, velas de Binance Vision 2025-01 → 2025-12,
 corte IS/OOS 2025-07-01 y `strategy.timeframe` fijado en los overrides. Lanzada
-con el workflow `backtest` el 25 nov 2026 sobre el commit `de56339b`.
+with workflow `backtest` on Nov 25, 2026 on commit `de56339b`.
 
 | marco | ops | PF | bruto | fees | neto | DD | coste | IS ops | IS PF | OOS ops | OOS PF |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -302,25 +302,25 @@ con el workflow `backtest` el 25 nov 2026 sobre el commit `de56339b`.
 | 15 m | 132 | 1,030 | +361,84 | 254,22 | +107,61 | 947,26 | 0,037 R | 67 | 0,786 | 65 | 1,451 |
 | 1 h | 41 | 0,612 | −527,70 | 84,42 | −612,12 | 616,13 | 0,039 R | 19 | 0,691 | 22 | 0,544 |
 
-Identidad de los datos (`dataset_id` del informe): 1 m
+Data identity (report `dataset_id`): 1 m
 `4fbd7c9349d2e93f…`, 15 m `8b5808d2a4364da9…`, 1 h `46a740f54f7d8497…`.
 Filas: 525.600, 35.040 y 8.760; 365 sesiones en los tres casos.
 
-La comisión ya se cobra una vez: una unidad paga 0,0496 USD al entrar (0,049 de
-comisión más medio spread), 5,6 pb sobre un nocional de 88.300 USD por unidad.
+The commission is already charged once: a unit pays 0.0496 USD upon entry (0.049 of
+commission plus half spread), 5.6 bp on a notional of 88,300 USD per unit.
 Antes pagaba 0,0941 USD, 10,6 pb.
 
-**Qué dicen estas filas.**
+**What do these rows say?**
 
-- En 1 m las comisiones (2.547) multiplican por seis el bruto (418). Ningún
-  arreglo de infraestructura cambia el signo: ese marco no paga el peaje.
-- En 15 m el neto es positivo y el fuera de muestra también, pero son 65
-  operaciones fuera de muestra con un PF dentro de muestra de 0,786. Es una
-  corrida, no un candidato: faltan el PBO de su ciclo y el coste duplicado.
-- En 1 h la muestra (41 operaciones) no permite concluir nada. El PF 0,612
+- In 1 m the commissions (2,547) multiply the gross (418) by six. No
+  infrastructure arrangement changes the sign: that framework does not pay the toll.
+- In 15 m the net is positive and the out of sample too, but it is 65
+  out-of-sample operations with an in-sample PF of 0.786. It is a
+  run, not a candidate: the PBO of your cycle and the duplicate cost are missing.
+- In 1 hour the sample (41 operations) does not allow us to conclude anything. The PF 0.612
   describe esta corrida.
-- **Ninguna fila es comparable con las de arriba.** Aquellas no registraron
-  overrides y el motor cambió desde entonces (tope de coste por operación,
-  presupuesto de riesgo reaplicado al fill real). Que el PF de 1 h pase de
-  1,183 a 0,612 no mide el efecto de la comisión: mide dos configuraciones
+- **No row is comparable to the ones above.** Those did not register
+  overrides and the engine changed since then (cost cap per operation,
+  risk budget reapplied to actual fill). That the PF of 1 h exceeds
+  1.183 to 0.612 does not measure the effect of the commission: it measures two configurations
   distintas.

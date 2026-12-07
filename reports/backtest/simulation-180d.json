@@ -7004,7 +7004,7 @@
     "first_session": "2026-03-16",
     "last_session": "2026-11-20",
     "data_source": "synthetic",
-    "note": "Resultados sobre datos sint\u00e9ticos: validan la infraestructura, no una ventaja."
+    "note": "Results on synthetic data: validate the infrastructure, not an advantage."
   },
   "validation": {
     "verdict": "RECHAZADA",
@@ -7012,11 +7012,11 @@
     "outcomes": [
       {
         "id": "G4",
-        "description": "Muestra m\u00ednima y por direcci\u00f3n",
+        "description": "Minimum sample and per address",
         "status": "pass",
         "measured": 540.0,
-        "threshold": ">= 80 ops, >= 20 por direcci\u00f3n",
-        "detail": "540 ops, m\u00ednimo por direcci\u00f3n 255"
+        "threshold": ">= 80 ops, >= 20 per direction",
+        "detail": "540 ops, minimum per direction 255"
       },
       {
         "id": "G5",
@@ -7036,7 +7036,7 @@
       },
       {
         "id": "G9/G10",
-        "description": "Concentraci\u00f3n del beneficio",
+        "description": "Profit concentration",
         "status": "fail",
         "measured": 0.0755,
         "threshold": "P&L sin top-5 > 0 y top-5 <= 50%",
@@ -7047,7 +7047,7 @@
         "description": "Significancia (IC bootstrap 80 %)",
         "status": "fail",
         "measured": -0.6351,
-        "threshold": "l\u00edmite inferior > 0.0",
+        "threshold": "lower limit > 0.0",
         "detail": "IC80 inferior -0.6351 R"
       },
       {
@@ -7060,10 +7060,10 @@
       },
       {
         "id": "G1/G3/G14",
-        "description": "Integridad del dataset y de los rolls",
+        "description": "Dataset and roll integrity",
         "status": "not_measured",
         "measured": null,
-        "threshold": "requiere datos reales",
+        "threshold": "requires real data",
         "detail": "requiere dataset real validado y hash reproducible"
       },
       {
@@ -7071,24 +7071,24 @@
         "description": "Costes duplicados",
         "status": "not_measured",
         "measured": null,
-        "threshold": "requiere datos reales",
-        "detail": "requiere re-ejecuci\u00f3n con el doble de comisi\u00f3n y slippage"
+        "threshold": "requires real data",
+        "detail": "requires re-execution with double commission and slippage"
       },
       {
         "id": "G2",
         "description": "Determinismo",
         "status": "not_measured",
         "measured": null,
-        "threshold": "requiere datos reales",
-        "detail": "lo verifica el golden test del backtest, no las estad\u00edsticas"
+        "threshold": "requires real data",
+        "detail": "It is verified by the golden test of the backtest, not the statistics"
       },
       {
         "id": "H1-H5",
         "description": "Holdout",
         "status": "not_measured",
         "measured": null,
-        "threshold": "requiere datos reales",
-        "detail": "sellado: solo se abre si todas las puertas de desarrollo pasan"
+        "threshold": "requires real data",
+        "detail": "sealed: only opens if all development gates pass"
       }
     ],
     "failed": [

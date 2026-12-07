@@ -9,9 +9,9 @@ updated: "2026-11-27T19:39:08"
 ---
 
 <!-- compiled_truth -->
-El holdout 2026-12-01/2027-05-31 está sellado: no se abre para explorar, sólo para el contraste final ya pre-registrado. Toda familia se pre-registra antes de medirse; los pre-registros archivados no se editan.
+The holdout 2026-12-01/2027-05-31 is sealed: it is not opened for exploration, only for the final contrast already pre-registered. Every family pre-registers before being measured; archived pre-records are not edited.
 
-El denominador del DSR es 53 ensayos: 50 de las diez familias archivadas (5 variantes cada una) más 3 re-mediciones de H5 sobre el panel de H10. Las 5 variantes de H10 no cuentan porque H10 se descartó en el cribado económico, sin backtest; el pre-registro decía 55 asumiendo que llegaría a medirse.
+The denominator of the DSR is 53 trials: 50 of the ten archived families (5 variants each) plus 3 re-measurements of H5 on the H10 panel. The 5 variants of H10 do not count because H10 was discarded in the economic screening, without backtest; The pre-registration said 55 assuming it would be measured.
 
 
 ## Timeline
@@ -24,12 +24,12 @@ El denominador del DSR es 53 ensayos: 50 de las diez familias archivadas (5 vari
 
 - time: 2026-11-27T16:08:22
   kind: decision
-  summary: Registra el holdout y el denominador del DSR
+  summary: Record the holdout and denominator of the DSR
   source: brain update-truth
   affects: [lab-holdout-y-ensayos]
 
 - time: 2026-11-27T19:39:08
   kind: decision
-  summary: "El holdout se abre con un permiso de estudio y se cierra con una atestación CONSUMED; la promoción exige ese consumo y el ledger encadenado impide una segunda lectura."
-  source: "sesión 2026-11-28, mejora 1"
+  summary: "The holdout is opened with a study permit and closed with a CONSUMED attestation; the promotion requires that consumption and the chained ledger prevents a second reading."
+  source: "session 2026-11-28, improvement 1"
   affects: [lab-holdout-y-ensayos]

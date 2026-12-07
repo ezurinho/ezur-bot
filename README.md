@@ -4,29 +4,29 @@
 
 [![CI](https://github.com/ezurinho/ezur-bot/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/ezurinho/ezur-bot/actions/workflows/ci.yml)
 
-**Terminal local de trading algorítmico.** Motor determinista, riesgo explícito,
-puertas de validación versionadas y ejecución paper. El nombre visible es
-**ezur bot**; el prefijo técnico `EZUR_*` se mantiene para no romper perfiles,
+**Local algorithmic trading terminal.** Deterministic engine, explicit risk,
+versioned validation gates and paper execution. The display name is
+**ezurbot**; the technical prefix `EZUR_*` is maintained so as not to break profiles,
 variables de entorno ni tareas instaladas.
 
 **English summary.** A local algorithmic trading terminal with a deterministic
 engine, explicit risk, versioned validation gates and a paper execution path.
 The bundled strategy is a reference, not a validated edge; every report says so.
 
-El estado se guarda en SQLite en modo WAL; un dashboard web lo muestra. La lógica
-de estrategia es un plugin intercambiable: la infraestructura no conoce activos
+The state is saved in SQLite in WAL mode; a web dashboard shows it. The logic
+strategy is an interchangeable plugin: the infrastructure does not know assets
 ni reglas de entrada.
 
-- **Rejection counterfactual (CLI):** repite la corrida con `--max-trades-per-day 0`
-  o `--max-stop-ticks 0` y compara los `--out`: así se ve que habrían hecho las
-  señales que el tope diario o el ancho de stop bloquearon. Sigue pendiente
-  replayar del ledger guardado cada señal bloqueada una por una.
+- **Rejection counterfactual (CLI):** repeat the run with `--max-trades-per-day 0`
+  or `--max-stop-ticks 0` and compare the `--out`: this is how you can see what the
+  signals that the daily stop or stop width blocked. Still pending
+  replay each blocked signal from the saved ledger one by one.
 
-**Estado:** esqueleto operativo (Fase 1) con simulación multi-sesión y
-veredicto de validación automático. La estrategia incluida es una referencia sin
-validar, no una ventaja de mercado.
+**Status:** operational skeleton (Phase 1) with multi-session simulation and
+automatic validation verdict. The included strategy is a reference without
+validate, not a market advantage.
 
-## Arranque rápido
+## Fast boot
 
 ```bash
 python -m pip install -r requirements.txt
@@ -36,37 +36,37 @@ python run.py --profile profiles/demo
 python run.py
 ```
 
-Con el perfil que opera (datos reales, ejecución en papel) y su arranque propio:
+With the operating profile (real data, paper execution) and its own startup:
 
 ```bash
 start_paper.bat          # o: EZUR_PROFILE_DIR=profiles/okx python run.py
 python -m server.paper --profile profiles/okx   # la cuenta, también con el bot parado
 ```
 
-La cuenta vive en `profiles/okx/terminal.db`, no en el proceso: parar y arrancar
-no borra el histórico, y cada operación cerrada se inserta una sola vez aunque
-el backfill la vuelva a ver.
+The account lives in `profiles/okx/terminal.db`, not in the process: stop and start
+does not delete the history, and each closed operation is inserted only once although
+the backfill will see it again.
 
-Panel en `http://127.0.0.1:8765`. El motor arranca **solo** (`auto_start`):
-consume el feed y evalúa la estrategia sin intervención. Con
-`"auto_start": false` en el perfil queda `idle` hasta `POST /api/bot/start`.
+Panel in `ZPH0Z El motor arranca **solo** (`auto_start`):
+consume the feed and evaluate the strategy without intervention. With
+`"auto_start": false` in the profile is `idle` to `POST /api/bot/start`.
 
-### Arranque al iniciar sesión (Windows)
+### Boot on login (Windows)
 
-La tarea `ezur-paper` lanza `start_paper.bat` 30 s después de entrar en la sesión.
-El servidor corre con `pythonw`, sin ventana, y la consola del `.bat` se cierra en
-cuanto termina; el motor arranca solo con el `auto_start` del perfil. La tarea vive en el
-Programador de tareas, fuera del repo: si mueves la carpeta o reinstalas Windows
-se pierde, y se recrea desde la copia actual sin tocar rutas a mano:
+Task `ezur-paper` launches `start_paper.bat` 30 s after entering the session.
+The server runs with `pythonw`, without a window, and the `.bat` console closes in
+how much it ends; the motor starts only with the `auto_start` of the profile. The task lives in the
+Task scheduler, out of repo: if you move the folder or reinstall Windows
+is lost, and recreated from the current copy without touching routes by hand:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\tarea_programada.ps1
 ```
 
-Se quita añadiendo `-Borrar` al final. La salida del arranque sin ventana queda en
+It is removed by adding `-Borrar` at the end. The windowless boot output remains at
 `data\run\start_paper.log` (decisiones) y `data\run\engine.log` (motor).
 
-Con datos sintéticos y la estrategia de referencia:
+With synthetic data and the reference strategy:
 
 ```bash
 EZUR_PROFILE_DIR=profiles/demo python run.py          # Windows: $env:EZUR_PROFILE_DIR="profiles/demo"
@@ -149,16 +149,16 @@ exe is signed: Windows SmartScreen may warn, and some antivirus products flag
 the PyInstaller bootloader. Distributing outside your own machine needs a code
 signing certificate.
 
-## Aviso de versión nueva
+## New version notice
 
-`GET /api/update` compara la versión instalada con un manifiesto JSON y la UI lo
-enseña en un chip junto al selector de tema. Comprueba y avisa; **no descarga ni
-ejecuta nada**. Sin firma, reemplazar el `.exe` en caliente es justo lo que un
-antivirus marca con razón, así que instalar sigue siendo cosa tuya.
+`GET /api/update` compares the installed version with a JSON manifest and the UI
+It shows on a chip next to the theme selector. Check and notify; **does not download or
+executes nothing**. Without signature, hot replacing the `.exe` is just what a
+antivirus brands rightly, so installing is still up to you.
 
-Sin canal configurado no se sale a la red: el chip solo dice la versión. Para
-activarlo, publica este JSON donde la app pueda leerlo (un release de GitHub, tu
-servidor, una carpeta compartida) y apunta la variable de entorno:
+Without a configured channel, it is not output to the network: the chip only says the version. For
+activate it, publish this JSON where the app can read it (a GitHub release, you
+server, a shared folder) and point to the environment variable:
 
 ```json
 {"version": "0.2.0", "url": "https://.../ezur-setup-0.2.0.exe", "notes": "arregla X"}
@@ -169,44 +169,44 @@ set EZUR_UPDATE_URL=https://mi-servidor/ezur/update.json
 ezur.exe
 ```
 
-`EZUR_UPDATE_CHECK=0` lo apaga. La respuesta se cachea seis horas y los fallos
-dos minutos, para no golpear la red en cada recarga. También se puede consultar
-sin abrir la ventana:
+`EZUR_UPDATE_CHECK=0` turns it off. The response is cached for six hours and the errors
+two minutes, so as not to hit the net with each reload. You can also consult
+without opening the window:
 
 ```bat
 ezur.exe --check-update
 ```
 
-## Simulación multi-sesión
+## Multi-session simulation
 
 ```bash
 python -m server.simulation --days 60 --bars 390 --out reports/backtest/simulation-60d.json
 ```
 
-Ejecuta el motor real sobre sesiones sintéticas deterministas y escribe
-estadísticas completas: global, por dirección, por hora, por día de la semana,
-por mes y curva de equidad. Sirve para verificar la infraestructura; los datos
-sintéticos no validan rentabilidad.
+Run the real engine over deterministic synthetic sessions and write
+Complete statistics: global, by address, by hour, by day of the week,
+per month and equity curve. It is used to verify the infrastructure; the data
+Synthetics do not validate profitability.
 
 ## Comandos
 
-| Comando | Qué hace |
+| Command | What does it do |
 |---|---|
 | `python -m pytest` | Suite del backend |
-| `python -m server.paper --profile profiles/okx` | Cuenta de papel: gana o pierde, sin arrancar el servidor |
-| `docs/ESTUDIO-2026-11-24.md` | Qué dice la evidencia sobre bots de trading con LLM, medida propia y calificación |
-| `docs/REVIEW-2026-11-26.md` | Review integral: evidencia, calificación, comparación externa y mejoras priorizadas |
+| `python -m server.paper --profile profiles/okx` | Paper account: win or lose, without starting the server |
+| `docs/ESTUDIO-2026-11-24.md` | What the evidence says about trading bots with LLM, own measurement and qualification |
+| `docs/REVIEW-2026-11-26.md` | Comprehensive review: evidence, qualification, external comparison and prioritized improvements |
 | `cd frontend && npm run test` | Suite de componentes |
 | `cd frontend && npm run build` | `tsc --noEmit` + build de Vite |
-| `python -m server.simulation --days 20` | Simulación multi-sesión |
-| `python -m server.funnel` | Embudo de evaluación del ledger |
-| `python -m server.walkforward` | Ventanas W1–W6 sobre una rejilla de parámetros |
+| `python -m server.simulation --days 20` | Multi-session simulation |
+| `python -m server.funnel` | Ledger evaluation funnel |
+| `python -m server.walkforward` | Windows W1–W6 on a parameter grid |
 | `python -m server.experiments` | Ledger de experimentos con veredictos |
-| `python -m server.diagnostics` | Diagnóstico de SQLite en solo lectura; con `--profile` usa `<perfil>/terminal.db` y añade drawdown y parada dura; `--strict` sale con 1 si algo no cuadra |
+| `python -m server.diagnostics` | SQLite diagnostics read-only; with `--profile` use `<perfil>/terminal.db` and add drawdown and hard stop; `--strict` outputs 1 if something doesn't add up |
 | `python -m server.reset --dry-run` | Previsualiza el reinicio operativo |
 | `python -m server.reset --yes` | Archiva estado y deja todo limpio |
-| `python -m server.promotion --evidence bt.json --stress bt2x.json --cycle ciclo.json` | Decide si una configuración puede operar (sale con 1 si no) |
-| `python -m server.equity --profile profiles/okx` | Compara la curva guardada con el libro; `--apply` la reconstruye con copia previa; `--reset-peak` reanuda tras una parada dura, con copia y evento |
+| `python -m server.promotion --evidence bt.json --stress bt2x.json --cycle ciclo.json` | Decides if a configuration can operate (exits 1 if not) |
+| `python -m server.equity --profile profiles/okx` | Compare the saved curve with the book; `--apply` rebuilds it with previous copy; `--reset-peak` resumes after a hard stop, with copy and event |
 
 ## Estructura
 
@@ -240,119 +240,119 @@ frontend/src/      React 18 + TypeScript + Lightweight Charts
 docs/              arquitectura, plugins, UI, protocolo, operación, competencia
 ```
 
-## Reglas que el código hace cumplir
+## Rules that the code enforces
 
-- Ningún nombre de activo en `server/` (salvo `server/market/`) ni en
+- No asset name in `server/` (except `server/market/`) or
   `frontend/src/`: lo verifica `tests/test_no_hardcoded_instruments.py`.
-- La estrategia no importa base de datos, motor, API ni ejecución.
-- Una señal se ejecuta una sola vez; no hay segunda entrada con posición abierta.
-- Una operación cerrada se guarda una sola vez: índice único parcial por señal.
-- La curva de equity se reconstruye desde el libro y coincide con la cuenta de papel.
-- El stop es obligatorio: sin `stop_price` no hay señal válida.
-- Ante una vela que toca stop y objetivo, gana el stop, con diagnóstico auditable.
-- LIVE exige adaptador implementado + `live_enabled` + confirmación explícita.
+- The strategy does not matter database, engine, API or execution.
+- A signal is executed only once; there is no second entry with an open position.
+- A closed operation is saved only once: partial unique index per signal.
+- The equity curve is reconstructed from the book and coincides with the paper account.
+- The stop is mandatory: without `stop_price` there is no valid signal.
+- When faced with a candle that touches stop and target, the stop wins, with an auditable diagnosis.
+- LIVE requires implemented adapter + `live_enabled` + explicit confirmation.
 - Un `kind` de zona o marcador desconocido se descarta y se registra.
-- Los desgloses por hora y por día usan la zona horaria de la sesión, no UTC.
-- Un replay terminado deja el motor en `stopped`; no finge seguir corriendo.
-- El marco de la estrategia (`strategy.timeframe`) es del motor y no del gráfico:
-  agrupa el feed de 1 m en velas cerradas de 5, 15 o 30 m antes de evaluar, la
-  vela abierta no cuenta y el snapshot publica el marco en uso.
+- Hourly and daily breakdowns use the session time zone, not UTC.
+- A finished replay leaves the engine at `stopped`; He doesn't pretend to keep running.
+- The strategy framework (`strategy.timeframe`) is from the engine and not from the chart:
+  groups the 1 m feed into closed 5, 15 or 30 m sails before evaluating, the
+  open candle does not count and the snapshot publishes the frame in use.
 
-## La puerta de promoción
+## The promotion gate
 
-Ganar un backtest no demuestra nada. Antes de operar, una configuración pasa
-por la misma vara que el estudio:
+Winning a backtest proves nothing. Before operating, a configuration passes
+by the same standards as the study:
 
 | criterio | umbral |
 |---|---|
 | PF fuera de muestra | > 1 |
 | operaciones fuera de muestra | >= 100 |
-| coste ponderado por operación (fees totales / riesgo total) | < 0,25 R |
-| PF con el coste duplicado | > 1 |
-| PBO de su ciclo de selección | <= 0,2 |
+| weighted cost per operation (total fees / total risk) | < 0.25 R |
+| PF with double cost | > 1 |
+| PBO of your selection cycle | <= 0.2 |
 
 ```bash
 python -m server.promotion --config profiles/okx/config.json --evidence bt.json --stress bt-2x.json --cycle CYCLE-BOT-1D.json
 ```
 
-El ciclo debe declarar `strategy`, `candidate` e `inputs.dataset.dataset_id`; la puerta rechaza un artefacto de otra estrategia, otra fuente o sin candidato, aunque su PBO/DSR parezcan buenos. El coste se mide con la comisión y el `tick_value` del perfil que va a operar: `--config` es obligatorio, y una evidencia que no declara su modelo de ejecución no supera ese criterio. El número que decide es el **ponderado** (fees totales / riesgo total) y se mide sobre el mismo tramo fuera de muestra que el PF; la media simple por operación (fees/riesgo) se publica como distribución (mediana, p90, p99) y no aprueba nada. Sale con 1 si no está promovida. El ciclo publica además `random_entries` junto a PBO/DSR: un contraste de entradas aleatorias con el mismo stop, objetivo, tamaño, número de operaciones y filtros de entrada. Es informativo, no una puerta: no simula los frenos de cuenta que dependen de la secuencia. En el perfil, `"promotion": {"required": true,
+The loop must declare `strategy`, `candidate` and `inputs.dataset.dataset_id`; the gate rejects an artifact from another strategy, another source, or no candidate, even if its PBO/DSR looks good. The cost is measured with the commission and the `tick_value` of the profile that is going to operate: `--config` is mandatory, and evidence that does not declare its execution model does not pass that criterion. The number that you decide is the **weighted** (total fees / total risk) and is measured on the same out-of-sample stretch as the PF; The simple average per operation (fees/risk) is published as a distribution (median, p90, p99) and does not approve anything. Comes out with 1 if she is not promoted. The cycle also publishes `random_entries` together with PBO/DSR: a contrast of random entries with the same stop, target, size, number of trades and entry filters. It is informational, not a gate: it does not simulate sequence-dependent counting brakes. In the profile, `"promotion": {"required": true,
 "evidence": "...", "stress_evidence": "...", "cycle": "..."}` con
-`"mode": "block"` impide arrancar, tanto por `auto_start` como a mano; con
-`"mode": "reduce"` arranca, pero multiplica el riesgo efectivo por `size_factor`
-y deja un evento con el criterio que falló. La reducción no se
-escribe en `config.json`: el valor configurado se conserva y Ajustes y
-Configuración muestran el efectivo. Apagada por defecto: encenderla es decisión
+`"mode": "block"` prevents starting, both by `auto_start` and by hand; with
+`"mode": "reduce"` starts, but multiplies the effective risk by `size_factor`
+and leaves an event with the criteria that failed. The reduction is not
+writes to `config.json`: the configured value is retained and Settings and
+Settings show cash. Off by default: turning it on is a decision
 del perfil.
 
 ## Libros que cuadran
 
-- `python -m server.equity --profile profiles/okx` enseña la diferencia entre la
-  curva guardada y el libro; `--apply` la reescribe con copia previa. Es
+- `python -m server.equity --profile profiles/okx` teaches the difference between
+  saved curve and the book; `--apply` rewrites it with a previous copy. Is
   idempotente: dos pasadas dejan lo mismo.
-- El contador del día se reconstruye al arrancar con las operaciones cerradas
-  dentro de la sesión actual: un reinicio no arrastra el límite de ayer.
-- Con `soft_brakes` los frenos recortan tamaño en vez de cerrar la puerta: 100 %
-  hasta medio límite de drawdown, 25 % al límite y parada dura al doble. La
-  racha de pérdidas baja a la mitad; el límite diario sigue siendo un muro.
+- The day counter is rebuilt at startup with operations closed
+  within the current session: a restart does not carry over yesterday's limit.
+- With `soft_brakes` the brakes cut size instead of closing the door: 100%
+  up to half limit drawdown, 25% limit and double hard stop. The
+  losing streak halved; the daily limit is still a wall.
 
-## Qué está medido y qué no
+## What is measured and what is not
 
 | Hecho | Evidencia |
 |---|---|
-| Motor determinista | Mismo dataset ⇒ mismo hash de backtest |
+| Deterministic engine | Same dataset ⇒ same backtest hash |
 | Snapshot conforme al contrato | Suites de backend y frontend, `tsc` limpio y build de Vite |
-| Pipeline completo con trades reales | `reports/backtest/simulation-180d.json` |
-| Ninguna rejilla de parámetros se salva | `reports/backtest/walkforward-reference.json` (6 combinaciones × 3 ventanas, todas negativas) |
-| Estrategia de referencia rentable | **No.** Veredicto automático: RECHAZADA |
-| Perfil 15 m activo (`reference`, stop 10 ATR) | 109 ops OOS, PF 1,068, coste 0,047 R; rechazado por PBO 0,782, DSR 0,0006 y estrés 0,7606 (`CYCLE-BOT-15M`) |
-| Veredicto reproducible | `GET /api/validation` evalúa G4–G13 y nombra lo no medible |
+| Complete pipeline with real trades | `reports/backtest/simulation-180d.json` |
+| No parameter grid is saved | `reports/backtest/walkforward-reference.json` (6 combinations × 3 windows, all negative) |
+| Profitable referral strategy | **No.** Automatic verdict: REJECTED |
+| Profile 15 m active (`reference`, stop 10 ATR) | 109 ops OOS, PF 1.068, cost 0.047 R; rejected by PBO 0.782, DSR 0.0006 and stress 0.7606 (`CYCLE-BOT-15M`) |
+| Reproducible verdict | `GET /api/validation` evaluates G4–G13 and names what is not measurable |
 | Costes, determinismo e integridad medidos | G8, G2 y G1/G3/G14 se re-ejecutan, no se estiman |
-| Única puerta abierta en un backtest | H1-H5 (holdout sellado), por diseño |
+| Only open door in a backtest | H1-H5 (sealed holdout), by design |
 
-Ver `docs/INVESTIGACION_COMPETENCIA.md` para la comparación medida con Freqtrade,
-Nautilus, LEAN y compañía, `docs/UI.md` para el sistema visual,
-`docs/ESTRATEGIA_REFERENCIA.md` para los números y por qué no cuenta como
-ventaja, `docs/COMO_ESCRIBIR_UNA_ESTRATEGIA.md` para el contrato de plugin,
-`docs/PROTOCOLO_BACKTEST.md` para las puertas, `docs/OPERACION.md` para el día a
-día y `docs/DECISIONES.md` para lo que falta decidir antes de la Fase 4.
-`docs/INFORME_NOCHE_2026-11-23.md` recoge la sesión real del 22–23 de noviembre:
-números medidos, comparación de estrategias y por qué ninguna se aprueba.
+See `docs/INVESTIGACION_COMPETENCIA.md` for comparison measured with Freqtrade,
+Nautilus, LEAN and company, `docs/UI.md` for the visual system,
+`docs/ESTRATEGIA_REFERENCIA.md` for numbers and why it doesn't count as
+advantage, `docs/COMO_ESCRIBIR_UNA_ESTRATEGIA.md` for plugin contract,
+`docs/PROTOCOLO_BACKTEST.md` for doors, `docs/OPERACION.md` for day to day
+day and `docs/DECISIONES.md` for what remains to be decided before Phase 4.
+`docs/INFORME_NOCHE_2026-11-23.md` picks up the actual session from November 22–23:
+numbers measured, comparison of strategies and why none are approved.
 
 ## Siguiente
 
-1. Cerrar los 7 ADR de `docs/DECISIONES.md` (los valores por defecto del código
-   ya están documentados allí para que cerrar cada ADR sea confirmarlos).
-2. Datos reales y reconciliación de costes (Fase 2).
-3. Escribir la estrategia candidata en `server/strategy/` y validarla con el
+1. Close the 7 ADRs of `docs/DECISIONES.md` (the default values ​​of the code
+   They are already documented there so that closing each ADR is confirming them).
+2. Actual data and cost reconciliation (Phase 2).
+3. Write the candidate strategy in `server/strategy/` and validate it with the
    protocolo de puertas antes de arriesgar capital.
 
 ## Piezas tomadas de otros proyectos
 
-`docs/INVESTIGACION_IA_TRADING.md` compara 33 repositorios con datos reales de
-GitHub, papers y documentación. De ahí salieron, entre otras, dos piezas ya en
-el código: el guardián de drawdown sobre el pico de capital (lección de
-Freqtrade) y la cadena de hashes del ledger de experimentos (lección de
+`docs/INVESTIGACION_IA_TRADING.md` compares 33 repositories with real data from
+GitHub, papers and documentation. From there came, among others, two pieces already in
+the code: the drawdown keeper over capital spike (lesson
+Freqtrade) and the experiment ledger hash chain (lesson
 ai-hedge-fund).
 
-## Datos reales
+## Actual data
 
 ```bash
 EZUR_PROFILE_DIR=profiles/okx python run.py    # Windows: $env:EZUR_PROFILE_DIR="profiles/okx"
 ```
 
-Velas de 1 minuto de BTC-USDT desde la API pública de OKX, sin claves y sin
-broker: paper trading con precios reales, backfill de 4 horas y sondeo cada 5 s.
-El gráfico se redibuja cuando llega una vela nueva. Ver `docs/OPERACION.md`.
+BTC-USDT 1 minute candles from OKX public API, no keys and no
+broker: paper trading with real prices, 4-hour backfill and polling every 5 seconds.
+The chart is redrawn when a new candle arrives. See `docs/OPERACION.md`.
 
-![Inicio con datos reales](docs/img/live-dashboard.png)
-![Gráfico con velas de OKX](docs/img/live-chart.png)
+![Start with real data](docs/img/live-dashboard.png)
+![Candlestick chart by OKX](docs/img/live-chart.png)
 
-## Datos largos (Binance Vision)
+## Long Data (Binance Vision)
 
-La API de OKX da 600 velas; para validar una tendencia diaria hacen falta años.
-El constructor de Binance Vision descarga los ficheros mensuales, revalida
-siempre su `.CHECKSUM`, escribe el CSV del bot y deja un manifiesto con URLs,
-hashes y cobertura. El esquema está en
+OKX API gives 600 candles; It takes years to validate a daily trend.
+Binance Vision Builder downloads monthly files, revalidates
+always its `.CHECKSUM`, write the CSV of the bot and leave a manifest with URLs,
+hashes and coverage. The scheme is in
 [`docs/ADR-0.2-MANIFIESTO.md`](docs/ADR-0.2-MANIFIESTO.md).
 
 ```bash
@@ -366,24 +366,24 @@ python -m server.backtest --dataset data/vision/BTC-USDT.spot.1m.1D.csv \
     --params '{"channel":40,"atr_period":14,"stop_atr":1.5,"rr":2.0}' --gates
 ```
 
-`data.provider=vision` solo activa este constructor; el feed vivo y el motor
-no cambian, y `simulated` sigue siendo el valor por defecto. El manifiesto
+`data.provider=vision` only activates this constructor; the live feed and the engine
+they do not change, and `simulated` remains the default value. The manifesto
 declara `rolls: []` y el estado de funding (`not_included` en UM/trimestral,
-`not_applicable` en spot): los trimestrales continuos y el funding son fases
-posteriores, no se simulan aquí.
+`not_applicable` in spot): continuous quarterly and funding are phases
+later, they are not simulated here.
 
-`config/okx-daily.json` es el perfil de **validación**, no el que opera: mismo
-instrumento, capital 1 M para que el 1 % de riesgo dé unidades reales,
-`tick_value` 0,01 (el precio de un tick; 1e-05 deja el tamaño en el tope de 300
-unidades y no cierra nada), `max_stop_ticks` sin tope y el freno por drawdown
-desactivado. Con `profiles/okx/config.json` el mismo comando devuelve **1
-operación**: el tope de 40.000 ticks rechaza 180 de las 181 señales diarias y el
-freno del 5 % corta la serie tras la primera pérdida. El perfil que opera no se
-toca; cambiarlo cambiaría el sizing en vivo.
+`config/okx-daily.json` is the **validation** profile, not the one that operates: same
+instrument, capital 1 M so that 1% risk gives real units,
+`tick_value` 0.01 (the price of a tick; 1e-05 leaves the size capped at 300
+units and does not close anything), `max_stop_ticks` without stop and the drawdown brake
+disabled. With `profiles/okx/config.json` the same command returns **1
+trade**: the 40,000 tick stop rejects 180 of the 181 daily signals and the
+5% brake stops the series after the first loss. The operating profile is not
+plays; changing it would change the live sizing.
 
 Medido el 2026-11-24: **3.591.915 velas de 1 m** (2020-01-01 → 2026-10-31) y
-**2.496 velas diarias**, sin un solo día ausente. Donchian sobre ese histórico,
-comisión 5 pb por lado, 1 % de riesgo:
+**2,496 candles daily**, without a single day absent. Donchian about that historical,
+commission 5 bp per side, 1% risk:
 
 | Canal | Ops | Acierto | PF | Esperanza | DD | Veredicto |
 |---|---|---|---|---|---|---|
@@ -391,70 +391,70 @@ comisión 5 pb por lado, 1 % de riesgo:
 | 40 | 88 | 37,5 % | 1,138 | +0,096 R | 10,65 % | RECHAZADA |
 | 60 | 70 | 40,0 % | 1,253 | +0,173 R | 6,04 % | RECHAZADA |
 
-La tendencia existe —PF > 1,1 y P&L positivo en los tres canales— pero falla
-G5/G6, G9/G10 (sin las cinco mejores operaciones el resultado es negativo) y G11
-(el IC80 de la esperanza toca cero). **Positivo no es lo mismo que distinguible
-del ruido**, y coincide con el laboratorio: t = 1,66 frente a 3,0.
+The trend exists—PF > 1.1 and positive P&L in all three channels—but it fails
+G5/G6, G9/G10 (without the five best operations the result is negative) and G11
+(the IC80 of hope touches zero). **Positive is not the same as distinguishable
+of noise**, and coincides with the laboratory: t = 1.66 versus 3.0.
 
-Un backtest diario con el perfil tal cual no mide la estrategia, mide la
-configuración: `max_stop_ticks` (40.000 ticks = 400 $) rechaza todo stop diario,
-el guardián de drawdown del 5 % detiene la serie tras la primera pérdida, y
-`tick_value` (1e-05 con tick 0,01 y 1 unidad = 1 BTC) hace que el tamaño salga
-en el tope de 300 unidades. El perfil de validación está en `config/okx-daily.json`
+A daily backtest with the profile as is does not measure the strategy, it measures the
+setup: `max_stop_ticks` (40,000 ticks = $400) rejects all daily stops,
+the 5% drawdown keeper stops the series after the first loss, and
+`tick_value` (1e-05 with tick 0.01 and 1 unit = 1 BTC) makes the size come out
+at the limit of 300 units. The validation profile is in `config/okx-daily.json`
 y no toca los perfiles que operan.
 
-### 15 m y 1 h: cuánto cuesta operar
+### 15 m and 1 h: how much does it cost to operate
 
-Misma ventana (2025-01 → 2026-10, 963.360 velas de 1 m), parámetros por defecto
-de cada estrategia, una operación diaria como tope, 5 pb por lado. Entre
-paréntesis, la misma corrida con comisión cero: la diferencia es el coste.
+Same window (2025-01 → 2026-10, 963,360 1 m candles), default parameters
+of each strategy, a daily operation as a limit, 5 bp per side. Between
+parentheses, the same run with zero commission: the difference is the cost.
 
-| Marco | reference | donchian | fade | coste por operación |
+| Frame | reference | donchian | fade | cost per operation |
 |---|---|---|---|---|
 | 1 h | −0,139 (+0,059) | −0,046 (+0,061) | −0,222 (−0,091) | 0,08–0,13 R |
 | 15 m | −0,232 (−0,036) | −0,367 (−0,111) | −0,364 (−0,067) | 0,20–0,30 R |
 | 1 m | −1,548 (+0,061) | −2,379 (+0,058) | −2,491 (+0,027) | 1,6–2,5 R |
 
-El coste cae veinte veces de 1 m a 1 h, como era de esperar: una comisión fija
-pesa menos cuanto más ancho es el stop. Estas cifras son nominales
-(fees / operaciones / presupuesto), la unidad de aquella medición; la puerta
-actual usa el ponderado por riesgo real, que con stops estrechos puede ser
-varias veces mayor. Pero **la señal no aparece**: sin
-comisión los tres marcos intraday están entre −0,11 y +0,06 R, y lo positivo de
-1 m es el artefacto del tope — una operación al día, la primera. Solo el diario
-da esperanza neta positiva (+0,096 R con las 2.496 velas).
+The cost drops twenty-fold from 1 m to 1 h, as expected: a fixed commission
+It weighs less the wider the stop. These figures are nominal
+(fees / operations / budget), the unit of that measurement; the door
+current uses real risk weighted, which with tight stops can be
+several times larger. But **the signal does not appear**: no
+commission the three intraday frames are between −0.11 and +0.06 R, and the positive of
+1 m is the artifact of the cap — one operation a day, the first. Just the diary
+gives positive net hope (+0.096 R with the 2,496 candles).
 
-En intraday el problema no es solo el coste: es que no hay borde que pagarlo.
-Subir de marco abarata operar; no crea señal.
+In intraday the problem is not only the cost: it is that there is no margin to pay for it.
+Going up the mark makes it cheaper to operate; does not create signal.
 
-### 15 m con stop ancho: el candidato que casi pasa
+### 15 m with wide stop: the candidate who almost passed
 
-Cambiar el marco a 15 m y dejar el stop en 10 ATR (objetivo 1 R) sobre
-`data/BTC_15m_2025.csv` (64.224 velas) da el mejor resultado medido hasta hoy:
-233 operaciones, 56,7 % de acierto, PF 1,204 y +0,092 R por operación. Fuera de
-muestra, 105 operaciones, PF 1,308, coste 0,049 R y PF 1,184 con el coste
+Change the frame to 15 m and leave the stop at 10 ATR (target 1 R) on
+`data/BTC_15m_2025.csv` (64,224 candles) gives the best result measured to date:
+233 operations, 56.7% success rate, PF 1.204 and +0.092 R per operation. Outside
+sample, 105 operations, PF 1.308, cost 0.049 R and PF 1.184 with the cost
 duplicado.
 
-La puerta lo rechaza por dos sitios: G5 (PF < 1,25 y esperanza < 0,10 R) y el
-PBO de su ciclo en 15 m (0,441 > 0,2). El histograma lo explica: todo el
-resultado son dos barras, +0,95 R y −1,03 R, o sea una apuesta 1:1 con 56,7 % de
-acierto cuando el empate está en 52,6 %. Con 233 tiradas eso es z ≈ 1,4, no una
-ventaja. `config/okx-15m-paper-regime.json` guarda esa corrida histórica. El
-perfil activo ya no usa esa evidencia: su corrida de 109 OOS tiene PF 1,068 y
-sigue rechazada por PBO 0,782, DSR 0,0006 y estrés 0,7606. No está bloqueado:
-usa `"mode": "reduce"` y arranca en paper al 25 % del riesgo (0,0625 %).
+The door rejects it in two places: G5 (PF < 1.25 and expectation < 0.10 R) and the
+PBO of its cycle in 15 m (0.441 > 0.2). The histogram explains it: all the
+The result is two bars, +0.95 R and −1.03 R, that is, a 1:1 bet with 56.7%
+correct when the tie is 52.6%. With 233 rolls that is z ≈ 1.4, not a
+advantage. `config/okx-15m-paper-regime.json` saves that historic run. He
+active profile no longer uses that evidence: his 109 OOS run has PF 1.068 and
+remains rejected by PBO 0.782, DSR 0.0006 and stress 0.7606. Not blocked:
+use `"mode": "reduce"` and start on paper at 25% risk (0.0625%).
 
-El otro freno nuevo, `risk.min_stop_ticks`, rechaza señales con el stop pegado a
-la entrada. En 1 m sube el PF de 0,476 a 0,512 y recorta la peor racha de 27 a
-11 pérdidas seguidas, pero el bruto del filtro (474 $) no paga sus comisiones
-(140.209 $): el mínimo no rescata el marco de 1 m. Ver `docs/MEDICIONES.md`.
+The other new brake, `risk.min_stop_ticks`, rejects signals with the stop attached to
+the entrance. In 1 m the PF increases from 0.476 to 0.512 and cuts the worst streak from 27 to
+11 losses in a row, but the filter gross ($474) does not pay its commissions
+($140,209): the minimum does not rescue the 1 m frame. See `docs/MEDICIONES.md`.
 
 ### Perfil agresivo
 
 `config/agresivo.json` (activarlo es `cp config/agresivo.json
-profiles/agresivo/config.json`): 5 % por operación, stop 3×ATR, sin freno de
-drawdown ni de racha, hasta 50 operaciones al día y 1.000 unidades. Medido sobre
-las 2.496 velas diarias con 5 pb por lado:
+profiles/aggressive/config.json`): 5% per operation, stop 3×ATR, no brake
+drawdown or streak, up to 50 operations per day and 1,000 units. Measured on
+the 2,496 daily candles with 5 bp per side:
 
 | Stop | Riesgo | Ops | Acierto | PF | Esperanza | P&L | DD |
 |---|---|---|---|---|---|---|---|
@@ -462,15 +462,15 @@ las 2.496 velas diarias con 5 pb por lado:
 | 3,0 ATR | 5 % | 45 | 51,1 % | 1,79 | +0,52 R | +1.793.957 | 42,9 % |
 | 3,0 ATR | 2 % | 45 | 51,1 % | 1,88 | +0,52 R | +469.868 | 9,9 % |
 
-El stop ancho es lo que mueve el resultado: el mismo Donchian pasa de 35 % a
-51 % de acierto y de PF 0,96 a 1,79, porque deja respirar la tendencia en vez de
-sacarlo por ruido. Pero 45 operaciones no llegan al mínimo de 80 (G4) y el 5 % de
-riesgo lleva el drawdown al 43 % (G6): el veredicto sigue siendo RECHAZADA. Al
-2 % el drawdown cae al 10 % sin tocar la esperanza por operación.
+The wide stop is what moves the result: Donchian himself goes from 35% to
+51% correct and PF 0.96 to 1.79, because it allows the trend to breathe instead of
+take it out due to noise. But 45 operations do not reach the minimum of 80 (G4) and 5% of
+risk takes the drawdown to 43% (G6): the verdict is still REJECTED. To the
+2% the drawdown falls to 10% without touching the hope per operation.
 
-Con 25.000 de capital el perfil no puede abrir ni una unidad: un stop diario de
-3 ATR vale unos 2.000 $ y una unidad es 1 BTC, así que el perfil usa 1 M. Para
-operar BTC con 25.000 haría falta tamaño fraccionario, que el motor no modela.
+With 25,000 capital the profile cannot open a single unit: a daily stop of
+3 ATR is worth about $2,000 and one unit is 1 BTC, so the profile uses 1 M. For
+operating BTC with 25,000 would require fractional size, which the engine does not model.
 
 ### Juzgar una corrida: fuera de muestra, rechazos y JSON
 
@@ -481,34 +481,34 @@ python -m server.backtest --dataset data/BTC_1h_2025.csv \
     --split 2026-01-01 --gates --out .build/1h-donchian.json
 ```
 
-`--split` parte por fecha de cierre y mide dentro y fuera de muestra por
-separado, con la degradación entre ambos: sin eso, cualquier PF es in-sample.
-`--from` y `--to` acotan la ventana (ISO, `--to` excluido) sin copiar el CSV:
-`--from 2025-01-01 --to 2026-01-01` mide solo 2025. `--max-stop-ticks 0` quita el
-tope de stop del perfil y `--max-trades-per-day 0` el tope diario: la segunda
-corrida muestra que habrian hecho las señales que la primera descarta.
-`--out` guarda la corrida entera —identidad del dataset, hash de configuración,
-métricas, puertas y reparto— para comparar dos resultados sin volver a ejecutar.
+`--split` starts by closing date and measures in and out of sample by
+separately, with the degradation between both: without that, any PF is in-sample.
+`--from` and `--to` narrow the window (ISO, `--to` excluded) without copying the CSV:
+`--from 2025-01-01 --to 2026-01-01` measures only 2025. `--max-stop-ticks 0` removes the
+stop limit of the profile and `--max-trades-per-day 0` the daily stop: the second
+bullfight shows that they would have made the signals that the first one discards.
+`--out` saves the entire run—dataset identity, configuration hash,
+metrics, gates, and cast—to compare two results without rerunning.
 
-La línea `rechazos` explica por qué una corrida da pocas operaciones: en el
-ejemplo, 688 señales cayeron por el tope diario y 340 porque ya había posición
-abierta; no es que la estrategia no viera oportunidades. Y `coste` traduce las
-comisiones a R por operación, que es la cifra que decide si un marco es viable.
+The `rechazos` line explains why a run gives few operations: in the
+For example, 688 signals fell due to the daily limit and 340 because there was already a position
+open; It's not that the strategy didn't see opportunities. And `coste` translates the
+commissions at R per trade, which is the figure that decides whether a framework is viable.
 
 ## Umbrales: un solo fichero
 
-`config/gates.json` es la fuente única. Lo leen el bot (`server/gates.py`) y el
-motor de estrategias (`runner/gates.py`), y cada lado tiene un test que falla si
-su código deja de leerlo o si el documento no cuadra con lo que espera. Cambiar
-`min_profit_factor` una vez lo cambia en los dos, en vez de dejar que un
-veredicto dependa de qué copia se acuerde actualizar.
+`config/gates.json` is the sole source. It is read by the bot (`server/gates.py`) and the
+strategy engine (`runner/gates.py`), and each side has a test that fails if
+your code stops reading it or if the document does not match what you expect. Change
+`min_profit_factor` once changes it in both, instead of letting one
+verdict depends on which copy you agree to update.
 
 ## Calendario del perfil
 
-El motor decide la sesión con `server/timeutil.py` y, si el perfil declara un
-calendario, con `server/market/sessions.py`: los festivos y los cierres
-tempranos son datos, no código. Sin bloque `calendar` todo se comporta como
-antes (es lo que usa un perfil 24/7 como `profiles/okx`).
+The engine decides the session with `server/timeutil.py` and, if the profile declares a
+calendar, with `server/market/sessions.py`: holidays and closures
+Early is data, not code. Without `calendar` block everything behaves like
+before (this is what a 24/7 profile like `profiles/okx` uses).
 
 ```json
 "calendar": {
@@ -517,20 +517,20 @@ antes (es lo que usa un perfil 24/7 como `profiles/okx`).
 }
 ```
 
-Las fechas y la hora se leen en la zona del `session_template`, y la fecha de
-cada entrada es la del día en que abre la sesión: en una sesión nocturna, el
-festivo o el cierre se declara en la fecha de apertura, no en la del día
+The dates and time are read in the `session_template` zone, and the date of
+each entry is that of the day on which the session opens: in a night session, the
+holiday or closure is declared on the opening date, not on the day of
 natural en que termina. Un festivo no
-abre, y un cierre temprano adelanta el fin de la sesión y su resumen; el motor
-no espera a la hora de cierre normal para cerrar la ventana. El cierre temprano
-se ancla a la ventana (también en una sesión nocturna); si la hora no cae dentro,
-se usa el cierre normal en vez de inventar una ventana imposible.
+opens, and an early closing brings forward the end of the session and its summary; the engine
+it does not wait for the normal closing time to close the window. Early closing
+anchors to the window (also in a night session); If the hour does not fall within,
+Normal closing is used instead of inventing an impossible window.
 
-## Bot y motor, un solo mando
+## Bot and motor, a single control
 
-El motor de estrategias sigue en su árbol porque necesita pandas y su propio
-venv; meterlo en el .exe multiplicaría el instalador y duplicaría el motor. Lo
-que se une es el mando: un comando del bot lo descubre, lo ejecuta y guarda cada
+The strategy engine is still in its tree because it needs pandas and its own
+venv; Putting it in the .exe would multiply the installer and duplicate the engine. It
+that joins is the command: a command from the bot discovers it, executes it and saves each
 veredicto en `data/research/runs.jsonl`.
 
 ```bash
@@ -546,80 +546,80 @@ python -m server.research --vault     # memoria navegable en Markdown
 python -m server.research --vault-lint  # enlaces rotos y notas huérfanas
 ```
 
-`--seeds` escribe tres semillas nuevas heredando riesgo, costes y validación de
-una spec real del motor, a partir de `config/research_seeds.json` — en `server/`
-no se nombra ninguna estrategia, igual que con los umbrales: reversión z-score en 1 h y 4 h, y opening range
-breakout en 5 m. La tendencia lleva seis semillas y noventa y seis variantes sin
-pasar el filtro; probar el lado contrario y otro patrón no es más de lo mismo.
+`--seeds` writes three new seeds inheriting risk, costs and validation of
+a real engine spec, starting at `config/research_seeds.json` — at `server/`
+no strategy is named, the same as with the thresholds: z-score reversal at 1 h and 4 h, and opening range
+breakout in 5 m. The trend has six seeds and ninety-six variants without
+pass the filter; try the opposite side and another pattern is not more of the same.
 
-Dos límites del motor que conviene saber antes de sembrar: `orb_session` cierra
-la sesión a 96 barras fijas (en 1 h serían cuatro días, así que se mide en 5 m
-con la primera hora como rango) y pandas 3 rechaza los alias `15m`/`30m` aunque
-el esquema los admita, de modo que cualquier marco de minutos salvo 5 m revienta
+Two motor limits that should be known before sowing: `orb_session` closes
+the session at 96 fixed bars (in 1 hour it would be four days, so it is measured in 5 m
+with the first time as range) and pandas 3 rejects the `15m`/`30m` aliases even though
+the scheme supports them, so any minute frame except 5 m bursts
 al resamplear.
 
-`--generate` barre los parámetros que cada spec declara —`N` 20/40/60, `atr_k`
+`--generate` sweeps the parameters that each spec declares —`N` 20/40/60, `atr_k`
 1,2/2,0/3,0 y `tp_r` 2/4— y escribe las candidatas en `data/research/specs`.
-Solo se barre lo declarado (una spec sin `N` no recibe uno inventado), la
-combinación idéntica a la semilla se descarta y repetir el comando no duplica
+Only what is declared is swept away (a spec without `N` does not receive an invented one), the
+combination identical to the seed is discarded and repeating the command does not duplicate
 nada. De las seis semillas salen 96 candidatas.
 
-Cada spec se identifica por la huella de su JSON, así que reiniciar el bucle no
-repite lo ya medido; un fallo no marca la spec como medida y tres fallos seguidos
-paran el bucle para no quemar tiempo. La ruta del motor se toma de
-`EZUR_RESEARCH_HOME` (o de la ubicación por defecto) y su intérprete de
-`EZUR_RESEARCH_PYTHON` o del venv del propio motor.
+Each spec is identified by its JSON fingerprint, so restarting the loop does not
+repeat what has already been measured; one failure does not mark the spec as a measure and three failures in a row
+They stop the loop so as not to burn time. The motor route is taken from
+`EZUR_RESEARCH_HOME` (or default location) and its interpreter
+`EZUR_RESEARCH_PYTHON` or the venv of the engine itself.
 
-Los tres contratos compartidos: el fichero de umbrales, los datos de
+The three shared contracts: the threshold file, the
 `data/*.csv` que ambos leen y el ledger de veredictos.
 
-`--report` lee ese ledger y responde a la única pregunta que importa cuando el
-bucle lleva horas: cuántas specs se midieron por familia y marco, cuántas
-pasaron y cuáles. Sin él, cien corridas son cien líneas.
+`--report` reads that ledger and answers the only question that matters when the
+loop takes hours: how many specs were measured per family and framework, how many
+they passed and which ones. Without it, one hundred runs are one hundred lines.
 
-`--cycle` ataca la raíz del problema anterior: PBO, DSR, MinBTL y WFA no son
-propiedades de un backtest sino de una **selección**, y el motor los deja nulos
-en una corrida suelta. Su `selection_cycle` los calcula sobre un universo de
-vecinos y escribe un JSON que el runner sabe consumir; el bot lo lanza desde
-`--cycle` (por defecto sobre la mejor spec del ranking), lo guarda en
-`data/research/cycles` y lo pasa explícito con `--validation`, para que el
-ciclo de una familia no juzgue a otra por ser el más reciente del directorio.
+`--cycle` attacks the root of the above problem: PBO, DSR, MinBTL and WFA are not
+properties of a backtest but of a **selection**, and the engine leaves them null
+in a loose run. Your `selection_cycle` calculates them on a universe of
+neighbors and writes a JSON that the runner knows how to consume; the bot launches it from
+`--cycle` (by default on the best spec in the ranking), saves it in
+`data/research/cycles` and passes it explicitly with `--validation`, so that the
+cycle of one family do not judge another for being the most recent in the directory.
 
-`--rank` ordena los artefactos por cercanía a pasar: puertas superadas y, a
-igualdad, cuánto le faltó a la más cercana en fracción de su umbral. Es triaje,
-no una probabilidad —cada puerta mide otra cosa— y evita releer sesenta y nueve
-rechazos a mano para decidir qué mirar primero.
+`--rank` orders the artifacts by proximity to pass: passed doors and,
+equality, how much the closest one lacked in fraction of its threshold. It's triage,
+not a probability—each door measures something else—and avoid rereading sixty-nine
+rejections by hand to decide what to look at first.
 
-Antes de ordenar, audita las puertas: una que da el mismo valor en todas las
-specs no distingue nada y se queda fuera del margen (se sigue mostrando, como
-sospechosa). En este motor, PBO, DSR, CPCV y WFA vienen del ciclo de selección
-—su propio `note` lo dice— así que llegan idénticas a cada spec y no pueden
-ordenar ninguna. `--rank` enseña cuáles deja fuera y por qué.
+Before ordering, audit the doors: one that gives the same value in all
+specs does not distinguish anything and stays outside the margin (it is still displayed, like
+suspicious). In this engine, PBO, DSR, CPCV and WFA come from the selection cycle
+—its own `note` says so— so they arrive identical to each spec and cannot
+order none. `--rank` shows which ones it leaves out and why.
 
-`--vault` lleva eso un paso más allá: cada artefacto del motor se convierte en
-una nota de Markdown enlazada —cifras, puertas que fallaron con su valor y su
-umbral, y procedencia— agrupada por familia, por marco y por día. La idea es la
-de un segundo cerebro tipo Obsidian (el patrón de [claude-obsidian](https://github.com/AgriciDaniel/claude-obsidian):
-Markdown que tú posees, enlaces entre notas y un chequeo de salud), aplicada a
-lo que este bot ya mide. El vault se genera desde los JSON del motor, así que no
-inventa ni una cifra, y `--vault-lint` avisa de enlaces rotos y notas huérfanas
-antes de que el wiki se desordene.
+`--vault` takes that one step further: every engine artifact becomes
+a linked Markdown note—figures, doors that failed with their value and their
+threshold, and provenance—grouped by family, by frame and by day. The idea is
+of a second Obsidian-like brain (the pattern of [claude-obsidian](ZPH0Z):
+Markdown that you have, links between notes and a health check), applied to
+what this bot already measures. The vault is generated from the engine's JSON, so it is not
+invents not a single figure, and `--vault-lint` warns of broken links and orphaned notes
+before the wiki gets messed up.
 
 ## Alertas
 
-Las alertas se guardan siempre en `data/alerts.jsonl` y avisan en Windows; si
-hay URL se envían **además** como JSON a un webhook, en un hilo aparte y sin
-bloquear el motor. La deduplicación no se aplica a las transiciones `system` y
-`feed`, para no perder un fallo o una recuperación repetidos. Incluyen
-aperturas y cierres de posición y un resumen diario. Contadores en
+The alerts are always saved in `data/alerts.jsonl` and notified in Windows; Yeah
+URLs are **also** sent as JSON to a webhook, in a separate thread and without
+block the engine. Deduplication does not apply to transitions `system` and
+`feed`, so as not to miss a repeated crash or recovery. include
+position openings and closings and a daily summary. Accountants in
 `GET /api/alerts`. Apagadas por defecto.
 
-Además, el watchdog puede enviar un latido **dead-man** a un endpoint externo:
-un `GET` cada `alerts.deadman_interval_s` (60 s por defecto) a
+Additionally, the watchdog can send a **dead-man** heartbeat to an external endpoint:
+one `GET` each `alerts.deadman_interval_s` (60 s by default) to
 `alerts.deadman_url` (o `EZUR_DEADMAN_URL`). Es independiente de
-`alerts.enabled`: sirve para que un equipo o una red caídos no queden en
-silencio, y el servicio externo avisa cuando dejan de llegar pings. Sin URL no
-hay tráfico. La URL lleva el token y no se publica en el snapshot.
+`alerts.enabled`: serves to ensure that a downed computer or network is not left in
+silence, and the external service notifies when pings stop arriving. No URL no
+there is traffic. The URL carries the token and is not published in the snapshot.
 
 ## Laboratorio
 
@@ -627,29 +627,29 @@ hay tráfico. La URL lleva el token y no se publica en el snapshot.
 python -m server.datasets pull --config profiles/okx/config.json --bars 600 --out data/BTC_1m.csv
 ```
 
-En el panel: **Avanzado → Laboratorio**. Elige dataset, corre una estrategia o
-compara todas; cada fila trae su veredicto y las puertas que falla. Nada de eso
-toca el motor que está operando.
+In the panel: **Advanced → Laboratory**. Choose dataset, run a strategy or
+compare all; each row brings its verdict and the doors it fails. Nothing of the sort
+touches the engine that is operating.
 
 ## Interfaz
 
-HUD oscuro con un solo acento, cifras tabulares y tres medidores propios: curva
-de equidad, sparkline por KPI y arcos de uso de límites. Todo dibujado a mano en
-SVG salvo los dos gráficos de velas (`lightweight-charts`). Ver `docs/UI.md`.
+Dark HUD with a single accent, tabular figures and three own meters: curve
+equity, sparkline by KPI and limit usage arcs. All hand drawn on
+SVG except the two candlestick charts (`lightweight-charts`). See `docs/UI.md`.
 
-Dos densidades sobre el mismo snapshot: **Básico** (cuatro vistas, frases en vez
-de códigos, dinero en vez de R) y **Avanzado** (las siete vistas, fases,
-métricas, puertas y consola). El interruptor está en el HUD y se recuerda.
+Two densities on the same snapshot: **Basic** (four views, phrases instead
+of codes, money instead of R) and **Advanced** (the seven views, phases,
+metric, doors and console). The switch is on the HUD and is remembered.
 
-| Básico | Gráfico con capas | Laboratorio |
+| Basic | Layered graphic | Laboratory |
 |---|---|---|
-| ![Inicio básico](docs/img/basic-home.png) | ![Gráfico](docs/img/chart-layers.png) | ![Laboratorio](docs/img/lab.png) |
+| ![Basic Home](docs/img/basic-home.png) | ![](docs/img/chart-layers.png)Chart | ![Laboratory](docs/img/lab.png) |
 
 ## Tres estrategias, un motor
 
-El repositorio trae tres plugins con lógicas incompatibles entre sí. Ninguno se
-tocó fuera de `server/strategy/`: el motor, el snapshot, la API y la interfaz no
-saben cuál está corriendo.
+The repository brings three plugins with incompatible logics. No one
+touched outside of `server/strategy/`: the engine, snapshot, API and interface do not
+They know which one is running.
 
 | Estrategia | Ops | WR % | PF | Exp R | P&L neto | DD | Peor racha | Veredicto |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
@@ -657,10 +657,10 @@ saben cuál está corriendo.
 | `donchian` | 180 | 27.8 | 0.271 | -0.776 | -1998.18 | 1998.18 | 12 | RECHAZADA |
 | `fade` | 180 | 19.4 | 0.122 | -0.9 | -1910.5 | 1919.65 | 19 | RECHAZADA |
 
-Simulación de 60 sesiones × 390 velas sintéticas, dimensionado por riesgo
-(hasta 5 unidades por operación).
+Simulation of 60 sessions × 390 synthetic candles, sized by risk
+(up to 5 units per operation).
 Repetible con `python -m server.simulation --days 60 --bars 390 --strategy <id>`.
 
-Las tres pierden. Sobre un paseo aleatorio sin estructura, cualquier regla paga
-comisiones y se queda sin ventaja: eso es exactamente lo que el arnés debe decir.
-Si alguna hubiera aprobado en datos sintéticos, el problema sería el arnés.
+All three lose. On an unstructured random walk, any rule pays
+commissions and you are left without advantage: that is exactly what the harness should say.
+If any had passed on synthetic data, the problem would be the harness.

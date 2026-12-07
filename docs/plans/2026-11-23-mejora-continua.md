@@ -1,130 +1,130 @@
-# Plan de investigación y mejora continua — 23/11/2026
+# Research and continuous improvement plan — 11/23/2026
 
 Objetivo de la noche: convertir ezur de «terminal que funciona» en «terminal que
-se puede auditar y operar sin leer el código». Se trabaja por fases, cada una
-con criterio de aceptación medible y verificación ejecutada antes de decir que
-está hecha. Nada se marca hecho sin salida de comando que lo respalde.
+"it can be audited and operated without reading the code." We work in phases, each one
+with measurable acceptance criteria and verification executed before saying that
+It's done. Nothing is marked done without command output to support it.
 
 ## Reglas de la noche
 
-1. Un commit por fase cerrada; el árbol queda limpio entre fases.
-2. Toda función nueva entra con test. Si no se puede medir, se dice, no se estima.
-3. El contrato snapshot v1 no se rompe: campos nuevos son aditivos.
+1. One commit per closed phase; the tree is clean between phases.
+2. Every new function comes with a test. If it cannot be measured, it is said, it is not estimated.
+3. Snapshot v1 contract is not broken: new fields are additive.
 4. Cero referencias a instrumentos concretos en `server/` (salvo `server/market/`).
-5. La UI no inventa: si falta el dato, se enseña el hueco.
+5. The UI does not invent: if the data is missing, the gap is shown.
 
-## Fase 0 — Investigación (2 h)
+## Phase 0 — Research (2 h)
 
 Preguntas:
 
 | # | Pregunta | Fuente |
 |---|---|---|
-| R1 | ¿Qué hacen las terminales de trading open source mejor que ezur en interacción? | Freqtrade UI, Hummingbot, Jesse, OctoBot, Superalgos, Ghostfolio |
-| R2 | ¿Qué patrones de «laboratorio» (probar estrategia sin tocar el bot vivo) existen y cuáles son falsos? | Nautilus, vectorbt, QuantConnect LEAN, backtesting.py |
-| R3 | ¿Cómo presentan resultados para que un no experto entienda si algo sirve? | Informes de Freqtrade, QuantStats, OpenBB |
-| R4 | ¿Qué telemetría de estrategia es útil y cuál es ruido? | Documentación de las anteriores |
+| R1 | What do open source trading terminals do better than ezur in interaction? | Freqtrade UI, Hummingbot, Jesse, OctoBot, Superalgos, Ghostfolio |
+| R2 | What “lab” patterns (test strategy without touching the live bot) exist and which are false? | Nautilus, vectorbt, QuantConnect LEAN, backtesting.py |
+| R3 | How do you present results so that a non-expert understands if something is useful? | Reports from Freqtrade, QuantStats, OpenBB |
+| R4 | Which strategy telemetry is useful and which is noise? | Documentation of the previous ones |
 
-Entregable: `docs/INVESTIGACION_UI_2026-11-23.md` con datos reales de GitHub
-(estrellas, último push, licencia), tabla adoptar / evitar y destino en el repo.
+Deliverable: `docs/INVESTIGACION_UI_2026-11-23.md` with real data from GitHub
+(stars, last push, license), adopt/avoid table and target in the repo.
 
 ## Fase 1 — Trazabilidad de ejecuciones (backend)
 
-Problema: `run_id` era el prefijo del hash del dataset. Dos corridas del mismo
-CSV con distinta estrategia compartían identificador: no se puede citar «la
-corrida X» en una conversación.
+Problem: `run_id` was the dataset hash prefix. Two runs of the same
+CSV with different strategy shared identifier: you cannot cite "the
+run X» in a conversation.
 
-- `run_id` único por ejecución (uuid corto), `dataset_id` sigue siendo el hash.
-- `config_hash` (SHA-256 del JSON canónico de settings efectivos).
-- `run_group` para comparaciones: N estrategias sobre el mismo dataset.
+- `run_id` unique per execution (short uuid), `dataset_id` remains the hash.
+- `config_hash` (SHA-256 of the canonical JSON of effective settings).
+- `run_group` for comparisons: N strategies on the same dataset.
 - El ledger guarda `run_id`, `config_hash` y `dataset_id`; `--verify` sigue ok.
-- Aceptación: dos corridas del mismo CSV dan `dataset_id` igual y `run_id`
+- Acceptance: two runs of the same CSV give equal `dataset_id` and `run_id`
   distinto; el test lo fija.
 
 ## Fase 2 — Laboratorio de estrategias (backend + UI)
 
-Problema: para comparar estrategias había que usar la CLI. Un operador debe
-poder correr un backtest desde la terminal, ver el veredicto de puertas y
-comparar tres estrategias sin salir del navegador.
+Problem: to compare strategies you had to use the CLI. An operator must
+be able to run a backtest from the terminal, see the verdict of doors and
+Compare three strategies without leaving the browser.
 
 Backend:
 
-- `GET /api/backtest/strategies` — plugins instalados con versión y parámetros.
+- `GET /api/backtest/strategies` — installed plugins with version and parameters.
 - `POST /api/backtest/compare` — mismas velas, N estrategias, un `run_group`,
-  veredicto por estrategia, ranking explícito (no elige ganador: ordena por
-  esperanza y dice qué puertas falla cada una).
-- Aceptación: comparar 3 estrategias devuelve 3 filas con el mismo
+  verdict by strategy, explicit ranking (does not choose winner: orders by
+  hope and tells which doors each one fails).
+- Acceptance: compare 3 strategies returns 3 rows with the same
   `dataset_id`, `run_id` distintos y veredicto por fila.
 
-Frontend (vista nueva «Laboratorio», solo modo avanzado):
+Frontend (new “Lab” view, advanced mode only):
 
-- Selector de dataset (`/api/datasets`), de estrategia y de modelo de fill.
-- Botón Ejecutar con estado real (no spinner infinito), tarjetas de resultado,
-  lista de puertas con ✓/✗ y motivo, y tabla comparativa.
-- Historial de corridas (`/api/backtest/runs`) con veredicto.
-- Aceptación: correr desde la UI devuelve métricas idénticas a la CLI para el
-  mismo dataset y estrategia (comparación en el test de paridad).
+- Dataset selector (`/api/datasets`), strategy and fill model.
+- Run button with real state (not infinite spinner), result cards,
+  list of doors with ✓/✗ and motif, and comparison table.
+- Run history (`/api/backtest/runs`) with verdict.
+- Acceptance: running from the UI returns identical metrics to the CLI for the
+  same dataset and strategy (comparison in the parity test).
 
-## Fase 3 — Lectura de resultados para humanos (UI)
+## Phase 3 — Reading results for humans (UI)
 
-- Histograma de R con los buckets reales de `stats.r_distribution` (sin
-  inventar rangos en el cliente) en Estadísticas.
-- Curva de equidad con relleno y marca de máximo, para ver el drawdown.
-- Semáforo de calidad del dato en el gráfico cuando `staleness_ms` alto.
-- Aceptación: el histograma usa exactamente las claves del backend; test de
+- R histogram with the actual `stats.r_distribution` buckets (without
+  invent ranges on the client) in Statistics.
+- Equity curve with fill and maximum mark, to see the drawdown.
+- Data quality traffic light on the graph when `staleness_ms` high.
+- Acceptance: the histogram uses exactly the keys from the backend; test of
   contrato con un payload fijo.
 
-## Fase 4 — Interacción (UI)
+## Phase 4 — Interaction (UI)
 
-- Ayuda de atajos con `?` (teclas reales, leídas de una sola tabla).
+- Shortcut help with `?` (real keys, read from a single table).
 - Paleta de comandos: acciones nuevas (laboratorio, probar alerta, reset).
-- Aviso de alerta de prueba desde Configuración (`POST /api/alerts/test`).
+- Test alert notice from Settings (`POST /api/alerts/test`).
 
 ## Fase 5 — Cierre
 
 - `pytest`, `tsc`, `vitest`, `npm run build`, `experiments --verify`.
 - Docs: `docs/API.md`, `docs/UI.md`, `docs/DECISIONES.md` (ADR nuevos),
-  `README.md` y este plan con lo hecho y lo que quedó fuera.
+  `README.md` and this plan with what was done and what was left out.
 - Capturas nuevas en `docs/img/`.
 
-## Estado de ejecución
+## Execution status
 
 | Fase | Estado | Evidencia |
 |---|---|---|
-| 0 · Investigación | hecho | `docs/INVESTIGACION_UI_2026-11-23.md`, 15 repos con ★ y último push |
-| 1 · Trazabilidad | hecho | `run_id` único, `config_hash`, `run_group`; `tests/test_traceability.py` (8) |
-| 2 · Laboratorio | hecho | `GET /api/backtest/strategies`, `POST /api/backtest/compare`, vista `Lab`, `server/datasets.py` |
-| 3 · Lectura de resultados | hecho | histograma de R, bajo el agua, concentración top-5 con frase variable, chip de frescura |
-| 4 · Interacción | hecho | atajos con `?`, paleta con alerta de prueba y reinicio de estadísticas, banner «por qué no opera» |
+| 0 · Research | done | `docs/INVESTIGACION_UI_2026-11-23.md`, 15 repos with ★ and last push |
+| 1 · Traceability | done | single `run_id`, `config_hash`, `run_group`; `tests/test_traceability.py` (8) |
+| 2 · Laboratory | done | `GET /api/backtest/strategies`, `POST /api/backtest/compare`, view `Lab`, `server/datasets.py` |
+| 3 · Reading results | done | R histogram, underwater, top-5 concentration with variable phrase, freshness chip |
+| 4 · Interaction | done | shortcuts with `?`, palette with test alert and stat reset, “why not work” banner |
 | 5 · Cierre | hecho | 370 backend / 55 frontend, build 1,1 s, ledger verificado |
 
-### Lo que se encontró al ejecutar (no estaba en el plan)
+### What was found when executing (was not in the plan)
 
-| Fallo | Cómo se vio | Arreglo |
+| Failure | How it looked | Arrangement |
 |---|---|---|
-| Dos hilos escribían en la misma conexión SQLite | «cannot commit - no transaction is active» en `/api/bot/start` durante un replay | `_LockedConnection` con `RLock` + test de 4 hilos |
-| El estado tras un control podía quedar viejo en pantalla | botón decía «running», la UI seguía en «stopped» | `publish_now()` tras cada acción y estado capturado antes de ceder |
-| `/api/datasets` listaba junto al perfil | Laboratorio vacío con perfil `okx` | directorio `data/` + `EZUR_DATA_DIR` |
-| `run_id` repetido entre estrategias | informe ambiguo | uuid por ejecución |
-| `null` encabezaba el ranking con 0.00 R | lectura engañosa | las estrategias sin operaciones van al final |
-| `"es-ES"` en el gráfico | el guardián agnóstico lo leía como el símbolo ES | locale del navegador |
-| Activar alertas en Configuración no activaba nada | el botón de prueba decía «desactivadas» aunque la config dijera `enabled: true` | el notifier se reconstruye al guardar, con test |
-| El gráfico decía «en vivo» con datos de hace media hora | revisión del chip con la última vela | chip con edad real (en vivo / retrasado / parado / sin datos) |
-| «Falló varias veces, espera un poco» | nunca se desbloquea esperando: dura hasta la próxima sesión | frase corregida con el mecanismo real |
-| La tabla del laboratorio resaltaba a la «mejor» perdedora | comparación de 4 estrategias, todas en rojo | el resaltado exige esperanza > 0 |
-| `/api/health` respondía `ok` con el feed muerto | no se distinguía proceso vivo de motor vivo | `engine.status`, `feed` y `last_bar_age_s` |
+| Two threads were writing to the same SQLite connection | "cannot commit - no transaction is active" in `/api/bot/start` during a replay | `_LockedConnection` with `RLock` + 4-wire test |
+| The status after a control could remain old on the screen | button said "running", the UI was still "stopped" | `publish_now()` after each action and state captured before yielding |
+| `/api/datasets` listed next to the profile | Empty laboratory with `okx` profile | directory `data/` + `EZUR_DATA_DIR` |
+| `run_id` repeated between strategies | ambiguous report | uuid per execution |
+| `null` led the ranking with 0.00 R | misleading reading | no-trade strategies go to the end |
+| `"es-ES"` on the chart | the agnostic guardian read it as the symbol ES | browser locale |
+| Activating alerts in Settings did not activate anything | the test button said "disabled" even though the config said `enabled: true` | the notifier is rebuilt on save, with test |
+| The graph said “live” with data from half an hour ago | chip review with the last candle | chip with real age (live/delayed/stopped/no data) |
+| «It failed several times, wait a bit» | never unlocks by waiting - lasts until next session | corrected sentence with the real mechanism |
+| The laboratory table highlighted the "best" loser | comparison of 4 strategies, all in red | highlighting demands hope > 0 |
+| `/api/health` responded to `ok` with the dead feed | living process was not distinguished from living motor | `engine.status`, `feed` and `last_bar_age_s` |
 
-### Añadido después del plan
+### Added after plan
 
-| Pieza | Por qué |
+| Piece | Why |
 |---|---|
-| `tests/test_parity.py` | el mismo CSV por `run_backtest` y por el motor en paper: mismas operaciones, P&L al centavo, tres modelos de fill |
-| `BlockedBanner` | un código de bloqueo sin fecha ni salida parece un fallo transitorio |
-| Concentración top-5 | el resultado de esta estrategia viene de una sola operación; el panel lo dice con esos números |
-| `reasons.ts` | un solo mapa de códigos para los dos modos |
-| Memoria del gráfico | temporalidad y capas en `localStorage`: es preferencia de lectura, no estado del servidor |
+| `tests/test_parity.py` | the same CSV for `run_backtest` and for the engine in paper: same operations, P&L to the penny, three fill models |
+| `BlockedBanner` | a lock code without a date or exit seems like a temporary failure |
+| Top-5 concentration | The result of this strategy comes from a single operation; the panel says it with those numbers |
+| `reasons.ts` | a single code map for both modes |
+| Chart memory | temporality and layers in `localStorage`: it is reading preference, not server status |
 
 ## Fuera de alcance (declarado)
 
-- Ejecución real contra broker (ADR 0.3 sigue abierto).
-- Estrategia con edge: la noche mejora el instrumento de medida, no inventa alfa.
-- Multi-usuario, autenticación y despliegue remoto.
+- Actual execution against broker (ADR 0.3 is still open).
+- Strategy with edge: the night improves the measuring instrument, it does not invent alpha.
+- Multi-user, authentication and remote deployment.

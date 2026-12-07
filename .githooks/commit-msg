@@ -1,6 +1,6 @@
 #!/bin/sh
-# Rechaza coautores ajenos y atribución de IA (AGENTS.md, sección Commits).
-# Se activa con: git config core.hooksPath .githooks
+# Reject third-party co-authorship and AI attribution (AGENTS.md, Commits section).
+# Activated with: git config core.hooksPath .githooks
 root=$(git rev-parse --show-toplevel) || exit 1
 for candidate in python3 python; do
   if command -v "$candidate" >/dev/null 2>&1 &&
@@ -10,7 +10,7 @@ for candidate in python3 python; do
   fi
 done
 if [ -z "$python" ]; then
-  echo "commit-msg: no hay Python; el job de CI seguirá revisando la atribución." >&2
+  echo "commit-msg: no Python; CI job will still check attribution." >&2
   exit 0
 fi
 exec "$python" "$root/scripts/check_attribution.py" --message-file "$1"

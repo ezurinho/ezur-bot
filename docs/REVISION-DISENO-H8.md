@@ -1,76 +1,76 @@
-# Revisión de diseño H8 — spread de funding entre venues
+# H8 design review — funding spread between venues
 
 **Fecha:** 2026-11-27  
-**Adelanta** la revisión prevista para el 2026-12-04.  
-**Decisión:** H8 es el spread de funding del mismo activo entre Binance y
+**Advances** the review scheduled for 2026-12-04.
+**Decision:** H8 is the funding spread of the same asset between Binance and
 Hyperliquid. No se eligen opciones ni on-chain en esta ronda.
 
-## Por qué H8
+## Why H8
 
-Es la única familia del ranking post-H7 con evidencia fuera de muestra reciente
-y específica: Lau (2026, SSRN 6993978) documenta una prima de Hyperliquid sobre
-Binance/Bybit del 14,7 % anualizado en 2024 y del 4,6 % en 2025, con t HAC 4-8 y
-4-5 de 5 folds walk-forward. La posición es **el mismo activo en dos venues**,
-delta-neutral: no es el carry de nivel de H2, ni el cross-section de funding de
-H5, ni una apuesta direccional. Ataca una fuente de retorno distinta.
+It is the only family in the post-H7 ranking with evidence outside of a recent sample.
+and specific: Lau (2026, SSRN 6993978) documents a premium of Hyperliquid over
+Binance/Bybit of 14.7% annualized in 2024 and 4.6% in 2025, with t HAC 4-8 and
+4-5 of 5 walk-forward folds. The position is **the same asset in two venues**,
+delta-neutral: it is not the H2 level carry, nor the funding cross-section of
+H5, not a directional bet. Attack a different return source.
 
-La prima tiene una explicación económica concreta: el funding es el precio que
-pagan los apalancados de cada venue, y el capital arbitrajista no fluye libremente
-entre plataformas por riesgo de contraparte, latencia de transferencia, colateral
-fragmentado y límites operativos. Quien cobra la prima asume riesgo de venue y de
-ejecución, no riesgo de precio.
+The premium has a specific economic explanation: the funding is the price that
+The leveraged parties of each venue pay, and the arbitrage capital does not flow freely
+between platforms for counterparty risk, transfer latency, collateral
+fragmented and operational limits. Whoever collects the premium assumes risk of venue and
+execution, not price risk.
 
-## Por qué no las alternativas
+## Why not the alternatives
 
-- **Opciones (DVOL):** no hay ejecución de opciones en este bot, ni margen, ni
-  liquidación de volatilidad corta. Sería research, no una estrategia desplegable.
-- **On-chain de stablecoins:** el dato gratuito es oferta de stablecoins y TVL, no
-  netflows etiquetados de exchanges; la señal probable es un proxy de beta y la
-  historia útil es corta.
-- **Macro:** es timing de beta, no una prima market-neutral.
-- **Cascadas/OI:** el histórico público está truncado y el edge vive en minutos,
-  fuera del horizonte de este bot.
+- **Options (DVOL):** there is no options execution in this bot, no margin, no
+  short volatility liquidation. It would be research, not a deployable strategy.
+- **On-chain of stablecoins:** the free data is stablecoins and TVL offer, not
+  tagged netflows from exchanges; the probable signal is a proxy for beta and the
+  useful history is short.
+- **Macro:** is beta timing, not a market-neutral premium.
+- **Waterfalls/OI:** the public history is truncated and the edge lives in minutes,
+  outside the horizon of this bot.
 
-## Venues y datos
+## Venues and data
 
 - **Binance USD-M:** funding y cierres diarios ya congelados en
-  `data/funding_xs/` para 20 símbolos.
-- **Hyperliquid:** funding horario y velas diarias por API pública. El endpoint
-  devuelve como máximo 500 eventos por llamada; se pagina por `startTime`.
-- **OKX queda fuera:** se descargó, pero su API pública solo conserva 67 días de
-  funding (2026-08-26/2026-10-31), insuficiente para 2023-2026. Se excluye antes
-  de medir, sin usar un tramo parcial.
-- **Bybit queda fuera:** su API devuelve un bloqueo de CloudFront para esta
-  región. No se intenta eludir el bloqueo ni se usa un proxy. La ausencia se
-  declara como límite de cobertura, no como resultado.
+  `data/funding_xs/` for 20 symbols.
+- **Hyperliquid:** funding schedule and daily candles via public API. The endpoint
+  returns at most 500 events per call; is paged by `startTime`.
+- **OKX is out:** it was downloaded, but its public API only retains 67 days of
+  funding (2026-08-26/2026-10-31), insufficient for 2023-2026. It is excluded before
+  to measure, without using a partial section.
+- **Bybit is out:** your API returns a CloudFront lock for this
+  region. There is no attempt to bypass the block or use of a proxy. The absence is
+  declared as a coverage limit, not as a result.
 
-Universo: **BTC, ETH, SOL, XRP y DOGE**, los cinco mayores con historia común en
-los dos venues. La ventana común empieza el 2023-05-12 (primer funding de
-Hyperliquid). Se usa warmup desde esa fecha, desarrollo desde 2023-07-01 y
-validación hasta 2026-11-01. El holdout 2026-12-01/2027-05-31 no se toca.
+Universe: **BTC, ETH, SOL, XRP and DOGE**, the five largest with common history in
+the two venues. The common window starts on 05-2023-12 (first funding of
+Hyperliquid). Warmup has been used since that date, development since 2023-07-01 and
+validation until 2026-11-01. The holdout 2026-12-01/2027-05-31 is not touched.
 
-## Por qué puede fallar
+## Why it may fail
 
-- El spread de 2025-2026 puede estar comprimido por debajo de los costes, como
-  sugiere Talos. Si es así, se archiva; no se baja el umbral para rescatarlo.
-- Hyperliquid fuera de BTC/ETH tiene menos profundidad y riesgo de capacidad.
-- Solo hay dos venues: el spread es un único par por activo, sin una tercera
-  referencia que diversifique el riesgo de contraparte.
+- The 2025-2026 spread may be compressed below costs, as
+  Talos suggests. If so, it is archived; the threshold is not lowered to rescue him.
+- Hyperliquid outside of BTC/ETH has less capacity depth and risk.
+- There are only two venues: the spread is a single pair per asset, without a third
+  reference that diversifies counterparty risk.
 - Los intervalos de funding no coinciden (1 h frente a 8 h); se suman a diario,
-  pero el instante de pago y el mark de cada venue introducen ruido.
-- El riesgo de venue no es observable en un backtest: una quiebra o una retirada
-  bloqueada no aparece en el P&L histórico.
+  but the payment moment and the mark of each venue introduce noise.
+- Venue risk is not observable in a backtest: bankruptcy or withdrawal
+  blocked does not appear in the historical P&L.
 
 ## Criterio de parada
 
-Si el candidato no supera PF, esperanza, top-5 o muestra en OOS, se archiva el
-mismo día y se pasa a H9 (basis spot-perp). No se prueban umbrales adicionales
-después de ver los resultados. El pre-registro con las cinco variantes queda en
+If the candidate does not pass PF, hope, top-5 or sample in OOS, the
+same day and goes to H9 (spot-perp basis). No additional thresholds are tested
+after seeing the results. Pre-registration with the five variants remains in
 `docs/PRE-REGISTRO-H8.md`.
 
 ## Resultado (2026-11-27)
 
-Se midió y archivó el mismo día. La candidata H8-S7-W-12 ganó +0,32 % en OOS
-(PF 10,46), pero solo tuvo 17 episodios (34 operaciones) y 0,0094 R: falla
-muestra y esperanza. Ninguna de las cinco variantes llegó a 100 operaciones. El
-detalle está en `docs/ARCHIVO-H8.md`; el holdout no se abrió.
+It was measured and filed the same day. Candidate H8-S7-W-12 gained +0.32% on OOS
+(PF 10.46), but only had 17 episodes (34 operations) and 0.0094 R: failure
+sample and hope. None of the five variants reached 100 operations. He
+detail is in `docs/ARCHIVO-H8.md`; the holdout did not open.

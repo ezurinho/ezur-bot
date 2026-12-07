@@ -12,7 +12,7 @@ Loaded for forms and stateful controls. `craft.md` § 9 and gate 39a own the inp
 | Active | During press | A 1px drop or one step darker |
 | Disabled | Not interactive | Three channels together: `opacity: 0.55`, `cursor: not-allowed` and the native `disabled` attribute, or `aria-disabled="true"` where the control must stay focusable (39a) |
 | Loading | Processing | Inline progress; the label stays readable and the width does not jump |
-| Error | Failed | `--color-error` on the border, the message, `aria-invalid`; never colour alone |
+| Error | Failed | `--color-error` on the border, the message, `aria-invalid`; never color alone |
 | Success | Completed | The result itself, from the server's answer; an icon from the page's set at most; no toast (16); no success state where no request was made (70) |
 
 An element missing one of these is not finished.

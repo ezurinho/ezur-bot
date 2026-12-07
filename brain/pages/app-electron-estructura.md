@@ -9,15 +9,15 @@ updated: "2026-11-27T16:19:27"
 ---
 
 <!-- compiled_truth -->
-Ezuryseth es una app Electron de optimizacion de Windows. `main.js` (1441 lineas) es el proceso principal y registra todo el IPC; `preload.js` (81 lineas) expone `window.fps` por contextBridge; `renderer/` es HTML/CSS/JS estatico sin bundler; `src/` son unos 30 modulos CommonJS con la logica de sistema (optimizador, red, DNS, energia, GPU, servicios, rollback).
+Ezuryseth is an Electron Windows optimization app. `main.js` (1441 lines) is the main process and records the entire IPC; `preload.js` (81 lines) exposes `window.fps` by contextBridge; `renderer/` is static HTML/CSS/JS without bundler; `src/` are about 30 CommonJS modules with the system logic (optimizer, network, DNS, energy, GPU, services, rollback).
 
-La ventana se crea con `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` y `spellcheck: false`: el renderer no tiene Node, solo los metodos de `window.fps`.
+The window is created with `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` and `spellcheck: false`: the renderer does not have Node, only the `window.fps` methods.
 
-Todo el IPC de peticion pasa por un unico `handle()` que primero valida el remitente con `isTrustedIpcSender` (la URL debe ser `file:` apuntando exactamente a `renderer/index.html`, sin query ni hash, y desde el frame principal) y despues aplica el lock de operacion si el canal esta en `EXCLUSIVE_IPC_OPERATIONS`. Los controles de ventana (`window:minimize`, `window:toggle-maximize`, `window:close`) usan `ipcMain.on` y repiten la comprobacion.
+The entire request IPC goes through a single `handle()` that first validates the sender with `isTrustedIpcSender` (the URL must be `file:` pointing exactly to `renderer/index.html`, without query or hash, and from the main frame) and then applies the operation lock if the channel is in `EXCLUSIVE_IPC_OPERATIONS`. The window controls (`window:minimize`, `window:toggle-maximize`, `window:close`) use `ipcMain.on` and repeat the check.
 
-Instancia unica con `requestSingleInstanceLock()`, salvo en `--smoke-test`; el segundo lanzamiento enfoca la ventana existente. El estado vive en `app.getPath('userData')` con `src/store.js` (JSON, historial maximo 12) y migra desde los nombres legacy `FPS Booster Pro` y `fps-booster-pro`.
+Single instance with `requestSingleInstanceLock()`, except in `--smoke-test`; the second launch focuses the existing window. The state lives in `app.getPath('userData')` with `src/store.js` (JSON, maximum history 12) and migrates from the legacy names `FPS Booster Pro` and `fps-booster-pro`.
 
-Los tweaks que tocan Windows pasan por `runWithSnapshotGate`, que garantiza un punto de restauracion antes de aplicar; el rollback esta en `src/windows-rollback.js`.
+Tweaks that touch Windows go through `runWithSnapshotGate`, which guarantees a restore point before applying; the rollback is in `src/windows-rollback.js`.
 
 
 ## Timeline
@@ -30,6 +30,6 @@ Los tweaks que tocan Windows pasan por `runWithSnapshotGate`, que garantiza un p
 
 - time: 2026-11-27T16:19:27
   kind: decision
-  summary: Documenta la estructura y el modelo de confianza de la app
+  summary: Documents the structure and trust model of the app
   source: brain update-truth
   affects: [app-electron-estructura]

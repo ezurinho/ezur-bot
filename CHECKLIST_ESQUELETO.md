@@ -1,78 +1,78 @@
-# Checklist del esqueleto — repositorio nuevo
+# Skeleton checklist — new repository
 
-Objetivo: dejar un repositorio que **arranca, persiste, sirve el dashboard y pasa los tests** con una estrategia nula (`NullStrategy`), listo para recibir la estrategia real en `server/strategy/`.
+Objective: leave a repository that **boots, persists, serves the dashboard and passes the tests** with a null strategy (`NullStrategy`), ready to receive the real strategy in `server/strategy/`.
 
-Criterio de aceptación del esqueleto:
+Skeleton acceptance criteria:
 
-| # | Criterio | Verificación |
+| # | Criterion | Verification |
 |---|---|---|
 | 1 | Arranca y sirve el dashboard | `python run.py` → `http://127.0.0.1:8765` responde |
-| 2 | Arranque automático configurable | Con `auto_start: true` (por defecto) queda `running`; con `false`, `idle`/`stopped`. Sin señal, `strategy.signal = null` |
-| 3 | Snapshot conforme al contrato v1 | `pytest -q` sobre test de contrato |
+| 2 | Configurable auto start | With `auto_start: true` (default) `running` remains; with `false`, `idle`/`stopped`. No signal, `strategy.signal = null` |
+| 3 | Snapshot under contract v1 | `pytest -q` on contract test |
 | 4 | Persistencia operativa | Iniciar, generar eventos, reiniciar, estado restaurado |
-| 5 | Cero referencias a activos/estrategia en código de infra | `grep -rn` de tickers y nombres de estrategia = 0 resultados |
-| 6 | Frontend compila | `npm run build` sin errores de tipos |
-| 7 | Backtest determinista con estrategia nula | Golden test de hash |
+| 5 | Zero references to assets/strategy in infra code | `grep -rn` of tickers and strategy names = 0 results |
+| 6 | Frontend compiles | `npm run build` without type errors |
+| 7 | Deterministic backtest with null strategy | Golden hash test |
 
 ---
 
 ## 1. Crear (nuevo)
 
-### 1.1 Núcleo del motor
+### 1.1 Motor core
 
 | Archivo | Nota |
 |---|---|
 | `run.py` | Arranque; `*_HOST`, `*_PORT`, `*_OPEN`, `*_PROFILE_DIR`, `*_CONFIG_PATH`, `*_DB_PATH` |
 | `requirements.txt`, `pyproject.toml` | Dependencias fijadas |
 | `server/__init__.py` | — |
-| `server/main.py` | FastAPI, lifespan, estáticos de `frontend/dist` |
+| `server/main.py` | `frontend/dist` FastAPI, lifespan, statics |
 | `server/api.py` | REST + `WS /api/ws` |
 | `server/engine.py` | `TradingEngine`: estado, control, emergencia, bucle |
-| `server/snapshot.py` | **Nuevo**: `SnapshotBuilder` (contrato v1, todo dinámico) |
-| `server/config.py` | `Settings` con los 7 grupos de la sección 11 |
+| `server/snapshot.py` | **New**: `SnapshotBuilder` (contract v1, all dynamic) |
+| `server/config.py` | `Settings` with the 7 groups of section 11 |
 | `server/models.py` | `Bar`, `Tick`, `Signal`, `Position`, `Order`, `TradeRecord` |
 | `server/risk.py` | `RiskManager`, `RiskDecision` |
 | `server/execution.py` | `ExecutionEngine` (fills, brackets, SL/TP) |
 | `server/db.py` | `Store` sobre SQLite WAL |
 | `server/migrations.py` | Esquema versionado desde v1 |
 | `server/stats.py` | `compute_stats` |
-| `server/schemas.py` | Contratos Pydantic del snapshot y del backtest |
-| `server/timeutil.py` | Zonas horarias y sesión |
-| `server/funnel.py` | Embudo de evaluación |
-| `server/diagnostics.py` | Diagnóstico SQLite de solo lectura |
-| `server/reset.py` | Reinicio con archivo de backups |
+| `server/schemas.py` | Pydantic snapshot and backtest contracts |
+| `server/timeutil.py` | Time zones and session |
+| `server/funnel.py` | Evaluation funnel |
+| `server/diagnostics.py` | SQLite read-only diagnostics |
+| `server/reset.py` | Reboot with backup file |
 
-### 1.2 Bloque de estrategia (interfaz únicamente)
+### 1.2 Strategy Block (Interface Only)
 
 | Archivo | Nota |
 |---|---|
 | `server/strategy/__init__.py` | Exporta `BaseStrategy`, `MarketData`, `StrategyOutput` |
-| `server/strategy/base.py` | **Contratos de la sección 16 del documento**: `Warmup`, `MarketData`, `Signal`, `Phase`, `Zone`, `Marker`, `Metric`, `StrategyOutput`, `BaseStrategy` |
-| `server/strategy/registry.py` | `resolve_strategy(id)`, validación de `params` contra `params_model` |
-| `server/strategy/null_strategy.py` | `NullStrategy`: sin señal, `state="disabled"`, `metrics={}`, `phases=[]`. Placeholder explícito |
+| `server/strategy/base.py` | **Document Section 16 Contracts**: `Warmup`, `MarketData`, `Signal`, `Phase`, `Zone`, `Marker`, `Metric`, `StrategyOutput`, `BaseStrategy` |
+| `server/strategy/registry.py` | `resolve_strategy(id)`, validation of `params` against `params_model` |
+| `server/strategy/null_strategy.py` | `NullStrategy`: no signal, `state="disabled"`, `metrics={}`, `phases=[]`. explicit placeholder |
 
-### 1.3 Datos de mercado
+### 1.3 Market data
 
 | Archivo | Nota |
 |---|---|
 | `server/market/__init__.py` | — |
 | `server/market/feed.py` | `MarketFeed`, `SimulatedFeed`, `CSVFeed`, `LiveFeed` (sin adaptador) |
-| `server/market/csv_data.py` | Carga, alineación y validación multi-serie genérica |
+| `server/market/csv_data.py` | Generic multi-series loading, alignment and validation |
 | `server/market/sessions.py` | Calendario, feriados, cierres anticipados |
 | `server/market/instruments.py` | Especificaciones, vencimientos y rolls (antes `contracts.py`) |
-| `server/market/synthetic.py` | Generador sintético determinista |
+| `server/market/synthetic.py` | Deterministic synthetic generator |
 | `server/market/providers/` | Adaptadores de descarga, uno por proveedor |
 
-### 1.4 Backtesting y validación
+### 1.4 Backtesting and validation
 
 | Archivo | Nota |
 |---|---|
 | `server/backtest.py` | `prepare_dataset`, `run_backtest`, `run_variants`, presets |
 | `server/confirmatory.py` | Hashes, preflight, sello del holdout |
 | `server/experiments.py` | Identidad de experimentos y ledger JSONL |
-| `server/gates.py` | **Nuevo**: umbrales de validación como datos versionados (hoy dispersos) |
-| `research/validacion_bloques.py` | Diseño de validación por bloques, agnóstico |
-| `docs/PROTOCOLO_BACKTEST.md` + `.lock.json` | Protocolo y lock del proyecto nuevo |
+| `server/gates.py` | **New**: validation thresholds as versioned data (today dispersed) |
+| `research/validacion_bloques.py` | Block validation design, agnostic |
+| `docs/PROTOCOLO_BACKTEST.md` + `.lock.json` | Protocol and lock of the new project |
 
 ### 1.5 Frontend
 
@@ -80,114 +80,114 @@ Criterio de aceptación del esqueleto:
 |---|---|
 | `frontend/package.json`, `tsconfig.json`, `vite.config.ts`, `index.html` | Base del proyecto |
 | `frontend/src/main.tsx`, `App.tsx` | Rutas y las 7 vistas |
-| `frontend/src/types.ts` | **Espejo tipado del contrato v1**; sin uniones de tickers |
-| `frontend/src/api.ts` | Cliente REST + WebSocket con reconexión |
+| `frontend/src/types.ts` | **Typed mirror of contract v1**; no ticker unions |
+| `frontend/src/api.ts` | REST + WebSocket client with reconnection |
 | `frontend/src/store.tsx` | Estado global tipado |
-| `frontend/src/utils.ts` | Formato numérico por `format`/`decimals`/`currency` |
-| `frontend/src/components/Sidebar.tsx`, `TopBar.tsx` | Navegación y cabecera |
-| `frontend/src/components/KvPanel.tsx` | **Nuevo**: panel clave-valor genérico |
-| `frontend/src/components/PhaseTimeline.tsx` | **Nuevo**: fases dinámicas |
+| `frontend/src/utils.ts` | Number format by `format`/`decimals`/`currency` |
+| `frontend/src/components/Sidebar.tsx`, `TopBar.tsx` | Navigation and header |
+| `frontend/src/components/KvPanel.tsx` | **New**: Generic key-value panel |
+| `frontend/src/components/PhaseTimeline.tsx` | **New**: dynamic phases |
 | `frontend/src/components/ZoneLayer.tsx` | **Nuevo**: zonas (`band`/`line`/`box`/`region`) |
 | `frontend/src/components/MarkerLayer.tsx` | **Nuevo**: marcadores |
-| `frontend/src/components/SymbolsTable.tsx` | **Nuevo**: tabla de instrumentos desde `instruments[]` |
-| `frontend/src/components/DynamicTable.tsx` | Tablas de operaciones/órdenes |
+| `frontend/src/components/SymbolsTable.tsx` | **New**: instrument table from `instruments[]` |
+| `frontend/src/components/DynamicTable.tsx` | Operation/Order Tables |
 | `frontend/src/pages/Dashboard.tsx` | Inicio |
-| `frontend/src/pages/Chart.tsx` | Gráfico |
+| `frontend/src/pages/Chart.tsx` | Graphic |
 | `frontend/src/pages/Operations.tsx` | Operaciones |
 | `frontend/src/pages/History.tsx` | Historial |
-| `frontend/src/pages/Stats.tsx` | Estadísticas |
-| `frontend/src/pages/Config.tsx` | Configuración, incluida pestaña de estrategia generada desde `/api/strategy/schema` |
+| `frontend/src/pages/Stats.tsx` | Statistics |
+| `frontend/src/pages/Config.tsx` | Settings including strategy tab generated from `/api/strategy/schema` |
 | `frontend/src/pages/Console.tsx` | Consola |
 
 ### 1.6 Tests del esqueleto
 
 | Archivo | Cubre |
 |---|---|
-| `tests/conftest.py` | Fixtures de config, store temporal y dataset mínimo |
-| `tests/test_snapshot_contract.py` | Snapshot válido contra el esquema v1 con `NullStrategy` |
-| `tests/test_strategy_interface.py` | `NullStrategy` cumple el Protocol; params inválidos rechazados |
+| `tests/conftest.py` | config, temporary store and minimum dataset fixtures |
+| `tests/test_snapshot_contract.py` | Valid snapshot against schema v1 with `NullStrategy` |
+| `tests/test_strategy_interface.py` | `NullStrategy` complies with the Protocol; invalid params rejected |
 | `tests/test_dynamic_render_contract.py` | Zonas/marcadores/fases con `kind` desconocido no rompen |
 | `tests/test_risk.py` | Orden de comprobaciones, sizing, ventanas, cooldown |
 | `tests/test_execution.py` | Fills, brackets, slippage, barras ambiguas |
-| `tests/test_store.py` | Esquema, migraciones, recuperación |
+| `tests/test_store.py` | Scheme, migrations, recovery |
 | `tests/test_engine.py` | Ciclo de vela, control start/pause/stop, emergencia |
 | `tests/test_api_contract.py` | REST/OpenAPI y handshake WS |
-| `tests/test_backtest_golden.py` | Determinismo con `NullStrategy` |
-| `tests/test_no_hardcoded_instruments.py` | **Nuevo guardián**: el código de `server/` (salvo `market/`) y `frontend/src/` no contiene tickers ni nombres de estrategia |
+| `tests/test_backtest_golden.py` | Determinism with `NullStrategy` |
+| `tests/test_no_hardcoded_instruments.py` | **New Keeper**: `server/` (except `market/`) and `frontend/src/` code does not contain tickers or strategy names |
 
 ### 1.7 Infraestructura de repositorio
 
 | Archivo | Nota |
 |---|---|
-| `AGENTS.md` | Reglas del proyecto para agentes |
+| `AGENTS.md` | Project rules for agents |
 | `.gitignore` | `data/`, `backups/`, `frontend/node_modules`, `frontend/dist`, `__pycache__` |
 | `start.bat` | Crea `.venv` e instala dependencias (Windows) |
-| `data/.gitkeep`, `backups/.gitkeep`, `profiles/.gitkeep`, `reports/backtest/.gitkeep` | Estructura vacía versionada |
-| `profiles/backtest/config.json`, `profiles/dryrun/config.json` | Perfiles aislados con símbolos de ejemplo genéricos |
+| `data/.gitkeep`, `backups/.gitkeep`, `profiles/.gitkeep`, `reports/backtest/.gitkeep` | Versioned empty structure |
+| `profiles/backtest/config.json`, `profiles/dryrun/config.json` | Isolated profiles with generic example symbols |
 
 ---
 
-## 2. Copiar desde el repo actual (sin cambios de lógica)
+## 2. Copy from current repo (no logic changes)
 
 | Archivo | Ajuste |
 |---|---|
-| `server/models.py` | Renombrar `contracts` → `units` si aún dice `contracts` |
+| `server/models.py` | Rename `contracts` → `units` if it still says `contracts` |
 | `server/db.py` | Ninguno |
-| `server/migrations.py` | Resetear versión a v1 creando solo las 5 tablas base + índice de backtests |
+| `server/migrations.py` | Reset version to v1 creating only the 5 base tables + backtest index |
 | `server/timeutil.py` | Ninguno |
 | `server/diagnostics.py` | Ninguno |
 | `server/reset.py` | Ninguno |
-| `server/confirmatory.py` | Renombrar rutas de lock al proyecto nuevo |
+| `server/confirmatory.py` | Rename lock paths to new project |
 | `server/experiments.py` | Renombrar prefijo de IDs de experimento |
-| `research/validacion_bloques.py` | Ninguno (ya es genérico) |
+| `research/validacion_bloques.py` | None (already generic) |
 | `tests/test_validacion_bloques.py` | Ninguno |
 
 ---
 
 ## 3. Reescribir (copiar estructura, eliminar acoplamiento)
 
-| Archivo | Qué eliminar | Qué conservar |
+| Archive | What to delete | What to keep |
 |---|---|---|
-| `server/config.py` | `ORBConfig`, `SMTConfig` y cualquier grupo con nombre de estrategia | Estructura de grupos, validación Pydantic, guardado atómico, backup `.broken` |
-| `server/engine.py` | Llamadas a lógica de fases concretas; referencias a símbolos fijos | Ciclo de vela, cambio de sesión, control, emergencia, `kv` |
-| `server/api.py` | Endpoints con nombres de estrategia; payloads con campos fijos | Grupos de endpoints de la sección 13 + `GET /api/strategy/schema` |
-| `server/risk.py` | Umbrales con nombre de setup; supuestos de un solo instrumento | Orden de comprobaciones, sizing por especificación de instrumento, motivos de rechazo |
+| `server/config.py` | `ORBConfig`, `SMTConfig` and any group with strategy name | Group structure, Pydantic validation, atomic save, `.broken` backup |
+| `server/engine.py` | Calls to specific phase logic; references to fixed symbols | Sail cycle, session change, control, emergency, `kv` |
+| `server/api.py` | Endpoints with strategy names; payloads with fixed fields | Section 13 Endpoint Groups + `GET /api/strategy/schema` |
+| `server/risk.py` | Thresholds with setup name; single instrument assumptions | Order of checks, sizing by instrument specification, reasons for rejection |
 | `server/execution.py` | `tick_size`/`tick_value` hardcodeados | Fills, brackets, comisiones, slippage acotado, barras ambiguas |
-| `server/stats.py` | Agrupaciones por "tipo de señal" con valores fijos | Métricas de la sección 12; agrupación por `signal.key` como string |
-| `server/backtest.py` | Alineación de tres series fijas; presets con nombre de estrategia | `prepare_dataset`, `run_backtest`, `run_variants`, comparación |
+| `server/stats.py` | Groupings by "signal type" with fixed values ​​| Section 12 Metrics; grouping by `signal.key` as string |
+| `server/backtest.py` | Alignment of three fixed series; strategy named presets | `prepare_dataset`, `run_backtest`, `run_variants`, comparison |
 | `server/market/feed.py` | `{SYM_A, SYM_B, SYM_C}` en el tick | `bars: dict[symbol, Bar]` |
-| `server/market/csv_data.py` | Validación de columnas por ticker; exigencias de barras de apertura | Alineación por timestamp, huecos, sesiones, rolls, warmup configurable |
-| `server/market/instruments.py` | Wrappers por producto | Tabla de especificaciones dirigida por config |
-| `server/schemas.py` | `OpeningRange`, `Assessment` con campos de estrategia | Contrato v1 de la sección 7 |
+| `server/market/csv_data.py` | Column validation by ticker; opening bar requirements | Alignment by timestamp, gaps, sessions, rolls, configurable warmup |
+| `server/market/instruments.py` | Wrappers by product | config-driven specification table |
+| `server/schemas.py` | `OpeningRange`, `Assessment` with strategy fields | Section 7 Contract v1 |
 | `server/snapshot.py` | — | Construir todo iterando `settings.instruments` |
-| `frontend/src/types.ts` | Uniones con tickers; interfaces `OpeningRange`/`Assessment` | Tipos del contrato v1 |
-| `frontend/src/pages/Chart.tsx` | Capas dibujadas con lógica propia; colores por activo | Velas, series, `ZoneLayer`, `MarkerLayer`, timeframes |
-| `frontend/src/pages/Dashboard.tsx` | Widgets con nombres de fase fijos | KPIs, curva de equidad, `KvPanel`, posición |
-| `frontend/src/pages/Config.tsx` | Formulario de estrategia con campos hardcodeados | Pestañas y formulario generado desde `params_schema` |
-| `frontend/src/pages/Operations.tsx` | Supuestos de un solo contrato | Posición/órdenes/brackets genéricos |
-| `docs/ARQUITECTURA.md` | Contenido específico | Reemplazar por `ARQUITECTURA_BASE.md` |
+| `frontend/src/types.ts` | Unions with tickers; `OpeningRange`/`Assessment` interfaces | Contract types v1 |
+| `frontend/src/pages/Chart.tsx` | Layers drawn with their own logic; colors per asset | Candles, series, `ZoneLayer`, `MarkerLayer`, timeframes |
+| `frontend/src/pages/Dashboard.tsx` | Widgets with fixed phase names | KPIs, equity curve, `KvPanel`, position |
+| `frontend/src/pages/Config.tsx` | Strategy form with hardcoded fields | Tabs and form generated from `params_schema` |
+| `frontend/src/pages/Operations.tsx` | Single contract assumptions | Position/orders/generic brackets |
+| `docs/ARQUITECTURA.md` | Specific content | Replace with `ARQUITECTURA_BASE.md` |
 
 ---
 
-## 4. Eliminar del repo nuevo
+## 4. Delete from new repo
 
 | Elemento | Motivo |
 |---|---|
-| Todo módulo concreto en `server/strategy/` (fases, niveles, confirmaciones y cualquier regla propia del proyecto anterior) | Es la estrategia; se reemplaza por el bloque `# Aquí va la estrategia` |
-| `server/gates` o umbrales embebidos con criterios atados a la estrategia anterior | Pasan a `server/gates.py` como datos |
-| Datasets y CSV con tickers del proyecto anterior (`data/bars*.csv`, `data/real/*`) | Datos del proyecto viejo |
-| `reports/backtest/*` del proyecto anterior | Resultados no trasladables |
-| `profiles/backtest_real/` y `profiles/dryrun/` con configuración vieja | Se regeneran |
-| `docs/PROTOCOLO_BACKTEST.md`, `.lock.json`, informes de desarrollo, auditorías | Específicos de la estrategia anterior |
+| Any specific module in `server/strategy/` (phases, levels, confirmations and any rules specific to the previous project) | It is the strategy; is replaced by the `# Aquí va la estrategia` block |
+| `server/gates` or embedded thresholds with criteria tied to the previous strategy | Passed to `server/gates.py` as data |
+| Datasets and CSV with tickers from the previous project (`data/bars*.csv`, `data/real/*`) | Old project data |
+| `reports/backtest/*` from the previous project | Non-transferable results |
+| `profiles/backtest_real/` and `profiles/dryrun/` with old configuration | They regenerate |
+| `docs/PROTOCOLO_BACKTEST.md`, `.lock.json`, development reports, audits | Specific to the previous strategy |
 | `frontend/dist/` | Se regenera con `npm run build` |
 | `data/*.db`, `data/config.json`, `backups/*` | Estado local, nunca versionado |
-| `tests/*` que aserten fases, motivos o números de la estrategia anterior | Se sustituyen por los tests del esqueleto |
-| Scripts de descarga con tickers fijos | Parametrizar o eliminar |
+| `tests/*` that assert phases, reasons or numbers of the previous strategy | They are replaced by skeletal tests |
+| Download scripts with fixed tickers | Parameterize or delete |
 | Cualquier `AGENTS.md`/`CLAUDE.md` heredado | Se escribe uno nuevo |
 
 ---
 
-## 5. Verificación final del esqueleto
+## 5. Final skeleton check
 
 ```bash
 # 1. Backend
@@ -212,4 +212,4 @@ python run.py
 #    iniciar motor, generar eventos, reiniciar, comprobar restauración
 ```
 
-Criterio de "esqueleto listo": los 7 criterios de la tabla inicial pasan y `server/strategy/` contiene únicamente contratos, registro y `NullStrategy`.
+"Skeleton ready" criteria: All 7 criteria in the initial table pass and `server/strategy/` contains only contracts, registration and `NullStrategy`.

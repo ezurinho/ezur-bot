@@ -1,23 +1,23 @@
-# Investigación: dónde estamos frente al resto
+# Research: where we are compared to the rest
 
-Fecha: 2026-11-23. Revisión: 2026-11-28. Método: métricas de GitHub obtenidas en
-vivo de la API pública (estrellas, forks, último push, licencia, issues abiertos)
-y evaluación técnica de cada proyecto a partir de su documentación y su
-arquitectura. Lo que no pude verificar aparece marcado como tal. Ningún número de
-este documento es estimado a ojo: los de GitHub son los que devolvió la API ese
-día y los totales son la suma ponderada de la matriz.
+Date: 2026-11-23. Review: 2026-11-28. Method: GitHub metrics obtained in
+live public API (stars, forks, latest push, license, open issues)
+and technical evaluation of each project based on its documentation and its
+architecture. What I couldn't verify is marked as such. No number of
+This document is estimated by eye: those from GitHub are the ones returned by the API that
+day and the totals are the weighted sum of the matrix.
 
-La revisión de 2026-11-28 recalcula todos los totales con la ponderación declarada
-(antes no cuadraban), contrasta las notas propias con el código y corrige
-validación (9→8) y datos (3→5). Las notas por criterio de los competidores son
-las de la revisión original y no se re-auditaron; solo se corrigió su total.
-El cierre del mismo día devuelve validación a 9 al cablear el candado del holdout
-en el runner y unificar la medición de G8/G2/G1/G3/G14 entre CLI y API; el total
-propio se recalcula con esa nota. No se cambió ningún peso.
+The 2026-11-28 revision recalculates all totals with the stated weighting
+(they did not fit before), compare your own notes with the code and correct
+validation (9→8) and data (3→5). The marks by competitors' criteria are
+those of the original review and were not re-audited; only its total was corrected.
+Same day close returns validation to 9 when wiring holdout lock
+in the runner and unify the measurement of G8/G2/G1/G3/G14 between CLI and API; the total
+itself is recalculated with that note. No weight was changed.
 
-## 1. Qué hay ahí fuera (datos reales)
+## 1. What's out there (real data)
 
-| Proyecto | ★ | Forks | Último push | Lenguaje | Licencia | Issues |
+| Project | ★ | Forks | Last push | Language | License | Issues |
 |---|---:|---:|---|---|---|---:|
 | freqtrade/freqtrade | 57.171 | 11.802 | 2026-11-23 | Python | GPL-3.0 | 29 |
 | nautechsystems/nautilus_trader | 31.751 | 4.338 | 2026-11-22 | Rust | LGPL-3.0 | 130 |
@@ -33,77 +33,77 @@ propio se recalcula con esa nota. No se cambió ningún peso.
 | robswc/tradingview-webhooks-bot | 782 | 210 | 2024-02-29 | Python | GPL-3.0 | 18 |
 | **este repositorio** | — | — | — | Python + TS | — | — |
 
-Estrellas no es calidad: `backtrader` tiene 23.783 y lleva dos años sin commit;
-`hummingbot` tiene 21.356 y su backtester es prácticamente inexistente.
+Stars are not quality: `backtrader` has 23,783 and has not committed for two years;
+`hummingbot` has 21,356 and its backtester is practically nonexistent.
 
-## 2. Rúbrica
+## 2. Rubric
 
-Ocho criterios ponderados. La ponderación es una opinión explícita, no un hecho:
-pesa más lo que rompe cuentas (ejecución) y lo que produce falsos positivos
-(disciplina de validación).
+Eight weighted criteria. The weighting is an explicit opinion, not a fact:
+What breaks accounts (execution) and what produces false positives weighs more
+(validation discipline).
 
-| # | Criterio | Peso | Qué mide |
+| # | Criterion | Weight | What does it measure |
 |---|---|---:|---|
-| 1 | Ejecución en vivo | 25 % | Conectores reales, órdenes, reconciliación, reconexión |
-| 2 | Disciplina de validación | 20 % | Anti-sobreajuste: puertas, holdout, costes, determinismo |
+| 1 | Live performance | 25% | Real connectors, orders, reconciliation, reconnection |
+| 2 | Validation discipline | 20% | Anti-overfitting: gates, holdout, costs, determinism |
 | 3 | Backtesting realista | 15 % | Modelo de fill, costes, barras ambiguas, sesiones |
-| 4 | Gestión de riesgo | 10 % | Tamaño por riesgo, límites diarios, emergencia |
-| 5 | Interfaz y observabilidad | 10 % | UI, gráfico, estado en vivo, diagnóstico |
-| 6 | Extensibilidad y agnosticismo | 10 % | Añadir estrategia/activo sin tocar el núcleo |
-| 7 | Documentación | 5 % | Claridad, ejemplos, honestidad |
-| 8 | Datos de mercado | 5 % | Feeds, histórico, rolls, calidad |
+| 4 | Risk management | 10% | Size by risk, daily limits, emergency |
+| 5 | Interface and observability | 10% | UI, Chart, Live Status, Diagnostic |
+| 6 | Extensibility and agnosticism | 10% | Add strategy/asset without touching the core |
+| 7 | Documentation | 5% | Clarity, examples, honesty |
+| 8 | Market data | 5% | Feeds, history, rolls, quality |
 
 ## 3. Notas por proyecto
 
-**Freqtrade (7,0/10)** — El estándar de facto en cripto. `ccxt` le da 100+ exchanges,
-dry-run real, FreqUI es una UI web competente, Telegram, Docker. Su debilidad es
-la disciplina estadística: `hyperopt` optimiza in-sample con un sesgo conocido, y
-el análisis de *lookahead* avisa pero no impide. Riesgo por operación básico
-(stake fijo o tamaño por saldo), sin límite de pérdida diaria nativo.
+**Freqtrade (7.0/10)** — The de facto standard in crypto. `ccxt` gives you 100+ exchanges,
+real dry-run, FreqUI is a competent web UI, Telegram, Docker. Its weakness is
+the statistical discipline: `hyperopt` optimizes in-sample with a known bias, and
+*lookahead* analysis warns but does not prevent. Basic transaction risk
+(fixed stake or size per balance), no native daily loss limit.
 
-**NautilusTrader (7,0/10)** — Lo técnicamente mejor construido: núcleo Rust,
+**NautilusTrader (7.0/10)** — The best technically built: Rust core,
 event-driven, paridad backtest/live, nanosegundos, tipos de dominio serios. Cuesta
-entrar y no opina sobre validación: te da el motor, no el método. Sin UI propia.
+enter and does not comment on validation: it gives you the engine, not the method. No own UI.
 
 **QuantConnect LEAN (7,7/10)** — Institucional: datos, `alpha streams`, risk
 management integrado (`MaximumDrawdownPercentPerSecurity`, etc.), cloud. C#
-pesado para iterar, y el código del usuario vive dentro de su plataforma.
+heavy to iterate, and the user's code lives within your platform.
 
-**Hummingbot (6,0/10)** — Ejecución y market making de primera; backtesting casi
-nulo. Es una herramienta de ejecución, no de investigación.
+**Hummingbot (6.0/10)** — Top-notch execution and market making; almost backtesting
+null. It is an execution tool, not a research tool.
 
-**Jesse (6,4/10)** — API de backtest muy limpia, sintaxis agradable, buen
-`optimize` con advertencias. Solo cripto, live limitado a pocos exchanges, sin
-puertas de validación.
+**Jesse (6.4/10)** — Very clean backtest API, nice syntax, good
+`optimize` with warnings. Crypto only, live limited to few exchanges, no
+validation gates.
 
-**Backtrader (4,6/10)** — Motor de backtest excelente y flexible; muerto desde
-2024, sin live creíble, sin UI, sin validación.
+**Backtrader (4.6/10)** — Excellent and flexible backtest engine; dead since
+2024, no credible live, no UI, no validation.
 
-**Zipline (3,1/10)** — Histórico de acciones intradía/diario, ecosistema
+**Zipline (3.1/10)** — Intraday/daily stock history, ecosystem
 Quantopian desaparecido, proyecto congelado.
 
-**OctoBot (5,7/10)** — UI web muy buena, muchos exchanges, pero es un producto de
-automatización (DCA, grid) más que una plataforma de investigación.
+**OctoBot (5.7/10)** — Very good web UI, many exchanges, but it is a product of
+automation (DCA, grid) more than a research platform.
 
-**VectorBT (4,2/10)** — Insuperable para barridos masivos de parámetros; nada de
+**VectorBT (4.2/10)** — Unbeatable for massive parameter sweeps; nothing of
 live; invita al sobreajuste si no se pone disciplina encima.
 
 **Backtesting.py (3,4/10)** — Simple y honesto, con advertencias contra optimizar;
-sin live, sin riesgo, sin UI.
+no live, no risk, no UI.
 
-**Superalgos (4,9/10)** — Diseñador visual llamativo, rigor estadístico dudoso,
+**Superalgos (4.9/10)** — Striking visual designer, dubious statistical rigor,
 crypto solamente.
 
-**SaaS tipo 3Commas / Cryptohopper / Bitsgap (5,3/10)** — UI de 9, ejecución
-decente con claves de exchange, cero capacidad de investigación propia y cero
-auditoría del método.
+**SaaS type 3Commas / Cryptohopper / Bitsgap (5.3/10)** — UI of 9, execution
+decent with exchange keys, zero own research ability and zero
+method audit.
 
-**TradingView + Pine (4,3/10)** — El mejor gráfico del mercado (10/10) y el peor
-backtest de esta lista: repintado, fills idealizados, sin portfolio risk.
+**TradingView + Pine (4.3/10)** — The best chart on the market (10/10) and the worst
+backtest of this list: repainting, idealized fills, no portfolio risk.
 
 ## 4. Matriz de puntuaciones
 
-| Proyecto | Live | Valid. | Backtest | Riesgo | UI | Extend. | Docs | Datos | **Total** |
+| Project | Live | Valid. | Backtest | Risk | UI | Extend. | Docs | Data | **Total** |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | QuantConnect LEAN | 9 | 5 | 9 | 8 | 7 | 7 | 8 | 9 | **7,7** |
 | NautilusTrader | 9 | 4 | 9 | 7 | 3 | 8 | 7 | 8 | **7,0** |
@@ -112,7 +112,7 @@ backtest de esta lista: repintado, fills idealizados, sin portfolio risk.
 | **este repositorio** | **2** | **9** | **6** | **9** | **8** | **9** | **8** | **5** | **6,5** |
 | Hummingbot | 10 | 2 | 2 | 7 | 4 | 9 | 8 | 8 | **6,0** |
 | OctoBot | 8 | 2 | 4 | 5 | 9 | 6 | 7 | 6 | **5,7** |
-| SaaS (3Commas & cía.) | 9 | 1 | 3 | 6 | 9 | 2 | 7 | 6 | **5,3** |
+| SaaS (3Commas & co.) | 9 | 1 | 3 | 6 | 9 | 2 | 7 | 6 | **5.3** |
 | Superalgos | 6 | 2 | 4 | 4 | 8 | 6 | 6 | 5 | **4,9** |
 | Backtrader | 3 | 3 | 8 | 4 | 2 | 8 | 8 | 5 | **4,6** |
 | TradingView + Pine | 4 | 2 | 3 | 2 | 10 | 4 | 9 | 8 | **4,3** |
@@ -120,110 +120,110 @@ backtest de esta lista: repintado, fills idealizados, sin portfolio risk.
 | Backtesting.py | 1 | 4 | 6 | 2 | 2 | 5 | 7 | 4 | **3,4** |
 | Zipline | 1 | 2 | 6 | 2 | 2 | 5 | 6 | 6 | **3,1** |
 
-Totales = suma ponderada de las ocho notas con los pesos de la §2, redondeados a
-un decimal. LEAN queda primero por amplitud (datos, riesgo, UI), no porque su
-motor sea mejor que el de Nautilus.
+Totals = weighted sum of the eight notes with the weights of §2, rounded to
+a decimal. LEAN comes first because of breadth (data, risk, UI), not because its
+engine is better than that of Nautilus.
 
 ### Desglose de la nota propia
 
-| Criterio | Nota | Por qué |
+| Criterion | Note | Why |
 |---|---:|---|
-| Ejecución en vivo | 2 | No hay adaptador de broker: `LiveConfig.can_start()` exige `adapter_implemented`, `live_enabled`, confirmación y un broker distinto de `none`, y los valores por defecto lo bloquean. El motor paper y el feed OKX son reales, pero no hay órdenes reales. 2, no 1, por la paridad paper/backtest |
-| Disciplina de validación | 9 | Puertas G4–G13 con umbrales versionados; G8 (costes ×2)/G2 (determinismo) y la integridad G1/G3/G14 se miden en la ruta API y ahora también en el CLI `--gates`; el candado del holdout bloquea runner, API y CLI sin pre-registro y sello reproducible; IC bootstrap, concentración top-5, walk-forward, ledger append-only y promoción PBO/DSR. No llega a 10 porque G3 sigue sin poder verificar rolls en una serie continua: eso se penaliza en Datos (5), no se disfraza aquí |
-| Backtesting realista | 6 | `next_open`, comisión, slippage con tope, gana el stop en barra ambigua, coste de sesión. Falta modelo intrabar, funding/rolls y datos de futuros; el histórico spot real ya se usa |
-| Gestión de riesgo | 9 | Riesgo por operación, pérdida diaria, máximo de operaciones, cooldown, tope de stop, cierre de sesión y emergencia que veta entradas sin bloquear salidas (no aplana automáticamente). Límites sobre P&L realizado; el stop acota el riesgo abierto |
-| Interfaz | 8 | Contrato de snapshot agnóstico, siete vistas, HUD oscuro con un solo acento, sparklines y medidores de límite propios. Falta historial de snapshots y multi-ventana |
-| Extensibilidad | 9 | Tres plugins incompatibles sin tocar el núcleo; un test prohíbe nombres de activo en `server/` y `frontend/` |
-| Documentación | 8 | Arquitectura, protocolo, API, runbook, cómo escribir una estrategia, ADR con valores por defecto |
-| Datos | 5 | Feed OKX real en paper e histórico Binance Vision spot/UM con `.CHECKSUM` (3.591.915 velas 1 m medidas, 2.496 días sin huecos); sintético y CSV siguen disponibles. Falta integrar futuros/rolls/funding en el pipeline, manifiesto y reconciliación |
+| Live performance | 2 | There is no broker adapter: `LiveConfig.can_start()` requires `adapter_implemented`, `live_enabled`, confirmation and a broker other than `none`, and the defaults block this. The paper engine and the OKX feed are real, but there are no real orders. 2, not 1, by paper/backtest parity |
+| Validation discipline | 9 | Doors G4–G13 with versioned thresholds; G8 (×2 costs)/G2 (determinism) and G1/G3/G14 integrity are measured in the API route and now also in the `--gates` CLI; holdout lock blocks runner, API and CLI without pre-registration and reproducible seal; IC bootstrap, top-5 concentration, walk-forward, ledger append-only and PBO/DSR promotion. It does not reach 10 because G3 still cannot verify rolls in a continuous series: that is penalized in Data (5), it is not disguised here |
+| Realistic backtesting | 6 | `next_open`, commission, capped slippage, stop wins on ambiguous bar, session cost. Intrabar model, funding/rolls and futures data are missing; the historic real spot is already used |
+| Risk management | 9 | Risk per operation, daily loss, maximum of operations, cooldown, stop limit, session closure and emergency that vetoes entries without blocking exits (does not automatically flatten). Limits on realized P&L; the stop limits the open risk |
+| Interface | 8 | Snapshot agnostic contract, seven views, dark HUD with a single accent, sparklines and own limit meters. Snapshot history and multi-window missing |
+| Extensibility | 9 | Three incompatible plugins without touching the core; a test prohibits asset names in `server/` and `frontend/` |
+| Documentation | 8 | Architecture, protocol, API, runbook, how to write a strategy, ADR with default values ​​|
+| Data | 5 | Real OKX feed on paper and historical Binance Vision spot/UM with `.CHECKSUM` (3,591,915 candles 1 m measurements, 2,496 days without gaps); Synthetic and CSV are still available. Futures/rolls/funding need to be integrated into the pipeline, manifest and reconciliation |
 
-**6,5/10** (6,3 antes de cablear el holdout y las puertas del CLI, con las notas
-corregidas). Por debajo de LEAN (7,7), Nautilus (7,0) y Freqtrade (7,0), y por
+**6.5/10** (6.3 before wiring holdout and CLI gates, with notes
+corrected). Below LEAN (7.7), Nautilus (7.0) and Freqtrade (7.0), and by
 encima de Jesse (6,4), Hummingbot (6,0) y del resto; a 0,5 de Nautilus, no «lejos».
-Somos el mejor de la lista en lo que impide engañarse a uno mismo y estamos en el
-furgón de cola en ejecución real y por debajo de la media en datos. Ese es
-exactamente el perfil de un esqueleto de investigación serio con el motor de
-mercado pendiente.
+We are the best on the list in preventing self-deception and we are in the
+caboose in actual execution and below average in data. That's it
+exactly the profile of a serious research skeleton with the engine
+pending market.
 
-Un 6,5 con histórico spot real vale menos que uno con futuros, rolls y ejecución
-real: la nota mide capacidades, no resultados. Ninguno de estos proyectos tiene
+A 6.5 with real spot history is worth less than one with futures, rolls and execution
+real: the grade measures capabilities, not results. None of these projects have
 ventaja demostrada en su repositorio, y el nuestro tampoco.
 
-## 5. Lo que hay que copiar, por orden
+## 5. What to copy, in order
 
-1. **Integrar el histórico real en el pipeline (Nautilus/LEAN).** El ADR 0.2 ya
-   está cerrado y `binance_vision` descarga spot/UM con checksums; falta cablearlo
-   al estudio y al flujo de promoción, añadir funding/rolls y reconciliación. Sin
-   rolls, G3 puede pasar con «sin rolls que verificar»: la puerta necesita datos,
-   no solo un hash.
-2. **Adaptador de ejecución paper contra un broker real (Freqtrade).** `ccxt` o
-   el sandbox del broker: reconciliación de posiciones al arrancar, que es donde
-   todos los bots caseros fallan.
-3. **Modelo de fill intrabar (LEAN).** Nuestro `next_open` es conservador pero
-   pierde información; un modelo de tres precios (open/high/low) con volumen
-   daría backtests más cercanos a la realidad.
-4. **Reconexión y *heartbeat* de feed (Hummingbot).** Nosotros detectamos
-   frescura; ellos reconectan solos. Detectar sin actuar es media solución.
-5. **Paridad backtest/live (Nautilus).** Ya usamos el mismo motor, pero falta un
-   test que compare el mismo día en ambos modos y exija desviación cero en fills.
-6. **Datos de calidad y símbolos de referencia (LEAN).** Contratos, expiraciones y
-   rolls como datos, no como supuestos.
-7. **Multi-estrategia simultánea (LEAN alpha streams).** Hoy es una estrategia a
-   la vez; para cartera hace falta capital asignado por estrategia.
-8. **Alertas externas (freqtrade/Telegram).** Una parada de emergencia que solo
-   se ve en la pantalla que no estás mirando no sirve.
-9. **Exportación de resultados con esquema (LEAN).** Nuestro CSV es plano; un
-   JSON con esquema versionado permitiría análisis externo reproducible.
-10. **Reproducibilidad por contenedor.** Un `docker-compose` con la versión de
+1. **Integrate the real history into the pipeline (Nautilus/LEAN).** ADR 0.2 is already
+   is closed and `binance_vision` downloads spot/UM with checksums; it needs to be wired
+   to the study and promotion flow, add funding/rolls and reconciliation. Without
+   rolls, G3 can pass with "no rolls to check": the door needs data,
+   not just a hash.
+2. **Paper execution adapter against a real broker (Freqtrade).** `ccxt` or
+   the broker sandbox: reconciliation of positions at startup, which is where
+   all homemade bots fail.
+3. **Intrabar fill model (LEAN).** Our `next_open` is conservative but
+   loses information; a three-price model (open/high/low) with volume
+   would give backtests closer to reality.
+4. **Reconnection and feed *heartbeat* (Hummingbot).** We detect
+   freshness; they reconnect alone. Detecting without acting is half a solution.
+5. **Backtest/live parity (Nautilus).** We already use the same engine, but there is a missing
+   test that compares the same day in both modes and requires zero deviation in fills.
+6. **Quality data and reference symbols (LEAN).** Contracts, expirations and
+   rolls as data, not as assumptions.
+7. **Simultaneous multi-strategy (LEAN alpha streams).** Today it is a strategy to
+   the time; The portfolio requires capital allocated by strategy.
+8. **External alerts (freqtrade/Telegram).** An emergency stop that only
+   You see it on the screen that you're not looking at, it's useless.
+9. **Exporting results with schema (LEAN).** Our CSV is flat; a
+   JSON with versioned schema would allow reproducible external analysis.
+10. **Reproducibility per container.** A `docker-compose` with the version of
     Python y Node fijadas evita «en mi máquina funciona».
 
 ## 6. Lo que no hay que copiar
 
-- `hyperopt` sin holdout ni corrección por múltiples comparaciones.
-- Backtests con fills al cierre de la barra de la señal.
-- Bots que deciden en el cliente (el navegador) y ejecutan sin autorización del
+- `hyperopt` without holdout or correction for multiple comparisons.
+- Backtests with fills at the close of the signal bar.
+- Bots that decide in the client (the browser) and execute without authorization from the
   servidor.
-- Métricas sin intervalo de confianza presentadas como prueba.
-- Optimizadores que eligen el máximo de una rejilla y lo llaman estrategia.
+- Metrics without confidence interval presented as evidence.
+- Optimizers that choose the maximum of a grid and call it a strategy.
 
-## 7. Investigación de interfaz
+## 7. Interface research
 
-Referencias reales y qué se tomó de cada una:
+Real references and what was taken from each one:
 
-| Referencia | ★ | Qué aporta | Qué adoptamos |
+| Reference | ★ | What it contributes | What we adopt |
 |---|---:|---|---|
-| Grafana | 78.048 | Panel chrome, stat panels con sparkline, densidad | Tarjetas KPI con sparkline y etiqueta en versalitas |
+| Grafana | 78,048 | Chrome panel, stat panels with sparkline, density | KPI cards with sparkline and label in small caps |
 | Dear ImGui | 77.266 | Controles compactos, docking, cero adornos | Densidad, bordes de 1 px, sin sombras difusas |
 | emilk/egui | 32.439 | Paleta oscura moderna, foco claro | Fondo grafito, un solo acento |
 | lucide | 25.944 | Iconos de trazo consistentes | Set de iconos propio en SVG inline (sin dependencia) |
-| tradingview/lightweight-charts | 17.946 | Velas, ejes y crosshair | Ya en uso; tema alineado con los tokens |
-| Bloomberg Terminal | — | Monoespaciado, ámbar/cian sobre negro, cifras tabulares | `font-variant-numeric: tabular-nums` en toda cifra |
-| Linear / Vercel | — | Hairlines, gradientes sutiles, micro-etiquetas | Reglas de 1 px y gradiente superior por panel |
-| HUD cinematográfico | — | Esquinas, scanlines, glow | Esquinas de encuadre, línea de escaneo muy tenue, glow solo en estado vivo |
+| tradingview/lightweight-charts | 17,946 | Sails, shafts and crosshair | Already in use; theme aligned with tokens |
+| Bloomberg Terminal | — | Monospaced, amber/cyan on black, tabular figures | `font-variant-numeric: tabular-nums` in all figures |
+| Linear / Vercel | — | Hairlines, subtle gradients, micro-tags | 1 px and top gradient per panel rules |
+| Cinematic HUD | — | Corners, scanlines, glow | Framing corners, very faint scan line, glow only in live state |
 
-Reglas de diseño que se aplican en `frontend/src/styles.css`:
+Design rules that apply in `frontend/src/styles.css`:
 
-1. Un solo acento (cian `#37e0d0`); el ámbar solo para aviso y el rojo solo para
-   pérdida o fallo. Si todo brilla, nada destaca.
-2. Cifras siempre tabulares y monoespaciadas; el ojo compara columnas, no frases.
-3. Micro-etiquetas en versalitas de 11 px con `letter-spacing`: informan sin
-   competir con el dato.
-4. Glow y animación solo en elementos vivos (estado, última vela). Contenido
-   estático, quieto.
+1. Single accent (cyan `#37e0d0`); amber only for warning and red only for
+   loss or failure. If everything shines, nothing stands out.
+2. Always tabular and monospaced figures; the eye compares columns, not sentences.
+3. Micro-labels in 11 px small caps with `letter-spacing`: they inform without
+   compete with the data.
+4. Glow and animation only on live elements (state, last candle). Content
+   static, still.
 5. Movimiento respetando `prefers-reduced-motion`.
-6. Contraste mínimo AA sobre el fondo: `#e6edf3` sobre `#0a0e14`.
-7. Ningún icono sin `aria-hidden`, ningún botón sin `aria-pressed` cuando alterna.
+6. Minimum contrast AA on the background: `#e6edf3` on `#0a0e14`.
+7. No icon without `aria-hidden`, no button without `aria-pressed` when toggle.
 
 ## 8. Veredicto
 
-Nuestro punto fuerte no es el motor: es el método. La lista de arriba está llena
-de motores mejores con métodos peores, y por eso casi todos sus repositorios
-públicos no pueden demostrar que funcionan. Un 6,5 con la mejor disciplina de
-validación de la tabla es una base honesta; el histórico spot real ya se usa y el
-feed OKX alimenta el paper, pero todavía no hay ejecución real ni futuros/rolls.
+Our strong point is not the engine: it is the method. The list above is full
+of better engines with worse methods, and that is why almost all their repositories
+publics cannot prove that they work. A 6.5 with the best discipline of
+Table validation is an honest basis; the real historical spot is already used and the
+feed OKX feeds the paper, but there is no real execution or futures/rolls yet.
 
-La nota de interfaz subió de 6 a 8 al reescribir la capa visual: HUD oscuro con
-un solo acento, cifras tabulares en todo, sparkline por KPI y medidores de uso de
-límite dibujados a mano. Sigue faltando lo que separa un panel bonito de una
-herramienta profesional: historial de snapshots reproducible y comparación de
-varias ejecuciones en la misma pantalla.
+Interface score raised from 6 to 8 by rewriting the visual layer: Dark HUD with
+a single accent, tabular figures throughout, sparkline by KPI and usage meters
+hand drawn limit. What separates a beautiful panel from a beautiful one is still missing.
+professional tool: reproducible snapshot history and comparison
+multiple runs on the same screen.

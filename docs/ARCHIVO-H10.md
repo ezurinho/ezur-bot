@@ -1,48 +1,48 @@
-# Archivo H10 — carry cross-sectional en el tramo largo
+# File H10 — cross-sectional carry on the long stretch
 
-**Veredicto:** archivada el 2026-11-27, el mismo día del cribado y **sin
-backtest**. La dispersión mediana de funding fue **80,51 pb por posición y
-episodio** frente a los **240 pb** que la regla 10 exige con la geometría
-empleada; 120 pb es la barra de 4 posiciones por lado, no la del cribado. No se
-ejecutó el simulador, no hay P&L que discutir y el holdout no se abrió.
+**Verdict:** archived on 2026-11-27, the same day of the screening and **without
+backtest**. The median funding dispersion was **80.51 bp per position and
+episode** compared to the **240 bp** that rule 10 requires with geometry
+employee; 120 bp is the bar with 4 positions per side, not the screening one. I don't know
+ran the simulator, there is no P&L to discuss and the holdout did not open.
 
-## Qué se construyó
+## What was built
 
-Panel congelado de perpetuos USD-M fuera de los 20 mayores de H5, con los
+Frozen panel of USD-M perpetuals outside the top 20 of H5, with the
 deslistados dentro y filtro de liquidez punto en tiempo.
 
 | Dato | Valor |
 |---|---:|
-| Símbolos en el panel | 887 |
+| Symbols on the panel | 887 |
 | De ellos con velas diarias | 886 |
 | Ventana | 2023-01-01 / 2026-10-31 |
 | Filas de funding | 512.801 |
 | Filas de velas | 552.628 |
 | ZIP descargados y verificados | 35.790 |
 | Checksums que no cuadran | 0 |
-| Meses sin fichero (no listado o ya retirado) | 46.918 |
+| Months without file (not listed or already removed) | 46,918 |
 
-- **Universo:** 904 perpetuos con liquidación en USDT fuera de los 20 mayores;
-  899 tras descartar cinco nombres fuera de `[A-Z0-9]`; 887 con datos en la
+- **Universe:** 904 perpetuals with settlement in USDT outside the 20 largest;
+  899 after discarding five names outside of `[A-Z0-9]`; 887 with data in the
   ventana.
-- **Deslistados dentro:** ICXUSDT hasta 2026-08 y SXPUSDT hasta 2025-12, entre
-  otros. El sesgo de supervivencia que H5 declaró como límite queda corregido
-  aquí, y no fue la causa del fallo.
-- **Liquidez punto en tiempo:** mediana de 30 días del `quote_volume`, con datos
-  hasta t-1 y umbral de 5 M USD. Se usa el volumen que el símbolo tenía entonces.
-- **Hash:** `data/h10/freeze.json` con SHA-256 del funding
-  (`1b18cb96…`) y de las velas (`ae0db754…`), cobertura por símbolo y estadísticas
-  de descarga. El panel se cerró antes de mirar ninguna dispersión.
+- **Listed within:** ICXUSDT until 2026-08 and SXPUSDT until 2025-12, between
+  others. The survival bias that H5 declared as a limit is corrected
+  here, and was not the cause of the failure.
+- **Point-in-time liquidity:** 30-day median of `quote_volume`, with data
+  up to t-1 and threshold of 5 M USD. The volume that the symbol had then is used.
+- **Hash:** `data/h10/freeze.json` with SHA-256 from the funding
+  (`1b18cb96…`) and candlesticks (`ae0db754…`), coverage by symbol and statistics
+  download. The panel was closed before looking at any scatters.
 - **Fuente:** Binance Vision, `futures/um/monthly/fundingRate` y
   `futures/um/monthly/klines/1d`, cada ZIP contra su `.CHECKSUM` mensual.
 
 ## El cribado (regla 10)
 
-Ventanas no solapadas de 7 días desde cada lunes, con la misma elegibilidad que
-la cartera, los 8 nombres de funding más alto menos los 8 más bajo (ver el límite
-del tope más abajo), sólo funding y sin precios.
+Non-overlapping 7-day windows starting every Monday, with the same eligibility as
+the portfolio, the 8 highest funding names minus the 8 lowest (see limit
+of the cap below), only funding and without prices.
 
-| Métrica | Valor | Barra |
+| Metric | Value | Bar |
 |---|---:|---:|
 | Ventanas medidas | 187 | — |
 | **Mediana** | **80,51 pb** | ≥ 240 pb (k = 8) |
@@ -53,92 +53,92 @@ del tope más abajo), sólo funding y sin precios.
 | Ventanas ≥ su barra | 20,3 % | — |
 | Elegibles (mediana) | 183 | ≥ 20 |
 
-| Año | Ventanas | Mediana | ≥ barra | Margen mediano |
+| Year | Windows | Medium | ≥ bar | Medium margin |
 |---|---:|---:|---:|---:|
 | 2023 | 39 | 32,11 pb | 7,7 % | −207,89 pb |
 | 2024 | 53 | 29,43 pb | 1,9 % | −210,57 pb |
 | 2025 | 52 | 114,82 pb | 19,2 % | −125,18 pb |
 | 2026 | 43 | 309,42 pb | 55,8 % | +69,42 pb |
 
-## Límite del cribado: el tope de 8 posiciones por lado
+## Screening limit: maximum of 8 positions per side
 
-El cribado topó la cartera en **8 posiciones por lado**. Con 183 elegibles de
-mediana, la fórmula del pre-registro (`k = max(2, round(n/5))`) da **37**, y la
-tabla de reglas declara **4** posiciones por lado de 3.125 USD. Las tres cifras no
-coinciden: el pre-registro es inconsistente y el cribado resolvió a favor del
+The screening found the portfolio at **8 positions per side**. With 183 eligible from
+median, the pre-registration formula (`k = max(2, round(n/5))`) gives **37**, and the
+rules table declares **4** positions per side of 3,125 USD. The three figures are not
+coincide: the pre-registration is inconsistent and the screening resolved in favor of the
 tope de 8.
 
-Eso mide **la cola extrema** —8 de 183, el 4,3 % superior e inferior— y no el
-quintil. La consecuencia es numérica:
+That measures **the extreme tail**—8 out of 183, the top and bottom 4.3%—and not the
+quintile. The consequence is numerical:
 
-| Geometría | Posiciones por lado | Nocional por posición | Mediana capturada | Barra de la regla 10 |
+| Geometry | Positions by side | Notional per position | Captured median | Rule 10 Bar |
 |---|---:|---:|---:|---:|
-| Reglas del pre-registro | 4 | 3.125 USD | 82,75 pb | 120 pb |
+| Pre-registration rules | 4 | $3,125 | 82.75 bp | 120 bp |
 | **Cribado ejecutado (tope)** | **8** | **1.562,50 USD** | **80,51 pb** | **240 pb** |
-| Quintil de la fórmula | 37 | 337,84 USD | 28,86 pb | 1.110 pb |
+| Quintile of the formula | 37 | $337.84 | 28.86 bp | 1,110 bp |
 
 Dos efectos, y **los dos favorecen a H10**:
 
-1. **La cola extrema paga más que el quintil.** Pasar de 8 a 37 nombres baja la
-   mediana de 80,51 a 28,86 pb: el tope infla la dispersión medida unas 2,8
-   veces. Es decir, el cribado no fue más exigente que el quintil, fue más
+1. **The extreme tail pays more than the quintile.** Going from 8 to 37 names lowers the
+   median from 80.51 to 28.86 bp: the cap inflates the measured dispersion by about 2.8
+   times. That is, the screening was not more demanding than the quintile, it was more
    generoso.
-2. **La barra en pb depende del tamaño de posición.** Los 37,50 USD por posición
-   son 120 pb sobre 3.125, 240 sobre 1.562,50 y 1.110 sobre 337,84. El cribado
-   comparó la dispersión más ancha contra la barra más baja.
+2. **The bar in bp depends on the position size.** The $37.50 per position
+   They are 120 bp over 3,125, 240 over 1,562.50 and 1,110 over 337.84. screening
+   compared the widest dispersion against the lowest bar.
 
-Corregido en cualquier dirección el hueco se agranda: con el quintil puro la
-mediana es 28,86 pb frente a 1.110, y con 8 posiciones 80,51 frente a 240. **El
-fallo no depende del tope**; el tope sólo hacía que costara más verlo. Si el
-tope se hubiera aplicado con su propia barra (240 pb), H10 habría fallado por el
+Corrected in any direction the gap widens: with the pure quintile the
+median is 28.86 bp compared to 1,110, and with 8 positions 80.51 compared to 240. **The
+failure does not depend on the stop**; the cap only made it harder to see. If he
+had been applied with its own bar (240 bp), H10 would have failed by the
 triple.
 
-**Defecto del pre-registro, para la próxima familia.** `k` no puede depender de
-`n` y convivir con un nocional fijo por posición: si `k` crece, el nocional baja
-y la barra en pb sube. O se fija `k` y el nocional, o el umbral se declara en
-dólares por posición y se recalcula por geometría. Aquí quedó del lado generoso,
-que es el lado equivocado para fallar.
+**Pre-registration defect, for the next family.** `k` cannot depend on
+`n` and living with a fixed notional per position: if `k` grows, the notional falls
+and the bar in pb rises. Either `k` and the notional are set, or the threshold is declared in
+dollars per position and is recalculated by geometry. Here it was on the generous side,
+which is the wrong side to fail.
 
 ## Lectura
 
-- **Falla la mediana y pasa la media.** Es exactamente el caso para el que se
-  eligió la mediana: unas pocas semanas de 2026 (mediana de 309 pb) sostienen una
-  media de 149 mientras la mitad de las ventanas no llega a 81. Con la media,
-  H10 habría parecido viable y habría entrado a medirse con 60 pb de déficit.
-- **La prima es un fenómeno de 2025-2026, no una constante.** 32 pb en 2023, 29
-  en 2024, 115 en 2025 y 309 en 2026. El criterio declarado es la ventana
-  completa; quedarse con 2025-2026 ahora sería elegir la muestra después de ver
-  el resultado, que es justo lo que la regla prohíbe.
-- **El déficit es de dos tercios.** Con 80,5 pb la cartera no cubre 0,1 R + 2 ×
-  coste por posición: con 8 por lado necesitaba 240 pb y se quedó en un tercio de
-  esa cifra, un margen mediano de −159 pb. Incluso 2026, el único año con
-  dispersión alta, sólo supera la barra en el 55,8 % de sus ventanas y su margen
-  mediano (+69 pb) es el único positivo de la muestra. Ni el funding ni el filtro
+- **The median fails and the mean passes.** This is exactly the case for which
+  chose the median: a few weeks in 2026 (median 309 bp) support a
+  average of 149 while half of the windows do not reach 81. With the average,
+  H10 would have seemed viable and would have been measured with a 60 bp deficit.
+- **The premium is a phenomenon of 2025-2026, not a constant.** 32 bp in 2023, 29
+  in 2024, 115 in 2025 and 309 in 2026. The declared criterion is the window
+  complete; staying with 2025-2026 now would be choosing the sample after seeing
+  the result, which is just what the rule prohibits.
+- **The deficit is two-thirds.** With 80.5 bp the portfolio does not cover 0.1 R + 2 ×
+  cost per position: with 8 per side it needed 240 bp and it was a third of
+  that figure, a median margin of −159 bp. Even 2026, the only year with
+  high dispersion, it only exceeds the bar in 55.8% of its windows and its margin
+  medium (+69 bp) is the only positive in the sample. Neither the funding nor the filter
   de liquidez estaban mal: la magnitud no llega.
-- **No hay P&L que interpretar.** El cribado usa sólo funding y elegibilidad
-  sobre el panel congelado; no hay precio relativo, coste ni retorno. El resultado
-  no depende de un modelo de ejecución.
-- **El panel es el mejor que ha tenido el laboratorio.** 887 símbolos con
-  deslistados, 1400 días, checksums verificados y liquidez punto en tiempo. Que
-  aun así no llegue hace el fallo más informativo que el de H5, no menos.
+- **There is no P&L to interpret.** Screening uses only funding and eligibility
+  on the frozen panel; there is no relative price, cost or return. The result
+  It does not depend on an execution model.
+- **The panel is the best the laboratory has ever had.** 887 symbols with
+  delisted, 1400 days, verified checksums and point-in-time liquidity. That
+  Even so, it does not make the ruling more informative than that of H5, not less.
 
-**Alcance tras la nulidad de H5 (2026-11-27).** Este cribado mide sólo la pata de
-funding. La permutación del motor de H5 mostró que su edge realizado era precio y
-que su pata de carry pierde sola, así que este fallo descarta el carry en el
-tramo largo, **no** la apuesta de precio de H5 trasladada a 60 nombres, que no se
-midió. No es motivo para reabrir: la ventana está gastada y no hay pre-registro.
+**Scope after the nullity of H5 (2026-11-27).** This screening measures only the leg of
+funding. The H5 engine swap showed its realized edge was price and
+that his carry leg loses alone, so this ruling discards the carry in the
+long stretch, **not** the H5 price bet transferred to 60 names, which is not
+measured. This is no reason to reopen: the window is worn out and there is no pre-registration.
 
-## Dependencia de régimen (panel extendido 2020-2026)
+## Regime dependence (extended panel 2020-2026)
 
-Nota añadida el 2026-11-27, después de archivar, al ampliar el panel con el
-mismo descargador y las mismas reglas (`docs/PRE-REGISTRO-VENTANA-H10.md` y
+Note added on 2026-11-27, after archiving, when expanding the panel with the
+same downloader and same rules (`docs/PRE-REGISTRO-VENTANA-H10.md` and
 `data/h10ext/screen_2020_2026.json`). **No cambia el veredicto**: H10 sigue
 archivada.
 
-Sobre 2020-01/2026-10 la mediana del cribado es **44,66 pb** en 311 ventanas,
-por debajo de los 80,51 pb con los que se archivó. El año a año:
+On 2020-01/2026-10 the median of the screening is **44.66 bp** in 311 windows,
+below the 80.51 bp with which it was filed. Year by year:
 
-| Año | Mediana | Ventanas | Sobre la barra |
+| Year | Medium | Windows | Over the bar |
 |---|---:|---:|---:|
 | 2020 (desde abril) | 29,28 pb | 7 | 0,0 % |
 | 2021 | 40,81 pb | 52 | 1,9 % |
@@ -148,62 +148,62 @@ por debajo de los 80,51 pb con los que se archivó. El año a año:
 | 2025 | 114,82 pb | 52 | 19,2 % |
 | 2026 (hasta octubre) | **309,42 pb** | 43 | **55,8 %** |
 
-**Sólo 2026 cruza los 240 pb de su geometría.** Durante los cinco años
-anteriores la prima por ventana se queda entre 20 y 41 pb, entre seis y doce
-veces por debajo de la barra; 2025 la roza con 115 pb.
+**Only 2026 crosses the 240 bp of its geometry.** During the five years
+previous window premium remains between 20 and 41 bp, between six and twelve
+times below the bar; 2025 touches it with 115 bp.
 
-La lectura es incómoda y conviene dejarla escrita: el archivo se sostiene por la
-ventana completa, no porque la prima fuera estable y algo menor que la barra.
-2023-2026, el tramo con el que se midió, era **más generoso que el histórico**
-(80,51 frente a 44,66 pb), y el único periodo que paga es el último año y medio
-sobre siete de muestra. Eso es dependencia de régimen: un carry que aparece
-cuando el mercado paga por estar corto de alts, no una ventaja persistente que
-se pueda desplegar con la confianza de que seguirá ahí.
+Reading is uncomfortable and it is best to leave it written: the file is held by the
+full window, not because the premium was stable and somewhat lower than the bar.
+2023-2026, the section with which it was measured, was **more generous than the historical one**
+(80.51 compared to 44.66 bp), and the only period that pays is the last year and a half
+about seven sample. That is regime dependence: a carry that appears
+when the market pays for being short alts, not a persistent advantage that
+can be deployed with confidence that it will still be there.
 
-**El veredicto no se toca**, y no por comodidad:
+**The verdict is not touched**, and not for convenience:
 
-- La puerta se congeló sobre la ventana completa y la regla 1 prohíbe reabrir una
-  familia archivada con los mismos datos. Que 2026 aislado pase no es un pase:
-  elegir el subperiodo que cruza la barra es exactamente el sesgo que el
-  pre-registro existe para impedir.
-- No se ajusta ningún umbral ni se cambia la geometría. Los 240 pb siguen siendo
-  la barra con la que se archivó.
-- `TRIALS` sigue en **53**: es una lectura distinta de una medida ya archivada,
-  no una variante nueva.
+- The door was frozen over the entire window and rule 1 prohibits reopening one
+  family filed with the same data. That 2026 isolated pass is not a pass:
+  choosing the subperiod that crosses the bar is exactly the bias that the
+  pre-registration exists to prevent.
+- No threshold is adjusted or geometry changed. The 240 bp is still
+  the bar with which it was filed.
+- `TRIALS` is still at **53**: it is a different reading from an already archived measurement,
+  not a new variant.
 
-Lo que sí cambia es lo que hay que decir en el informe de cierre: la familia no
-falló por poco en un mercado representativo, falló en un mercado que ya la
-favorecía.
+What does change is what has to be said in the closing report: the family does not
+narrowly failed in a representative market, it failed in a market that already
+favored
 
-## Qué no se hizo
+## What was not done
 
-- No se ejecutó ningún simulador: no hay operaciones, PF, esperanza ni drawdown
+- No simulator was run: no operations, PF, hope or drawdown
   de H10.
 - **Las cinco variantes no se midieron.** `TRIALS.md` sigue en **50**, no en 55:
-  el pre-registro decía 55 asumiendo que se mediría, y la regla del registro es
-  que sólo cuentan las variantes que llegaron a medirse. El cribado no produce
-  estadístico de estrategia, así que el denominador del DSR no cambia.
-- No se abrió el holdout 2026-12-01/2027-05-31.
-- No se probó el decil, ni otra permanencia, ni un umbral más bajo. El
-  pre-registro lo prohibía antes de ver el resultado y se cumple.
+  the pre-registration said 55 assuming it would be measured, and the rule of record is
+  that only the variants that were measured count. Screening does not produce
+  strategy statistic, so the denominator of the DSR does not change.
+- The holdout was not opened 2026-12-01/2027-05-31.
+- The decile was not tested, nor another permanence, nor a lower threshold. He
+  Pre-registration prohibited it before seeing the result and it is fulfilled.
 
-## Consecuencia para el plan
+## Consequence for the plan
 
-H10 se archiva sin backtest por la regla 10. **No se reserva H11**: no queda
-familia en el espacio permitido —on-chain es filtro, macro es beta, opciones no
-son ejecutables, cascadas viven en minutos y cualquier rejilla nueva de
-precio/funding en los majors está prohibida por el post-mortem—. La puerta dura
-del 2027-02-26 se resuelve con el informe de cierre, no con otra medida.
+H10 is archived without backtest by rule 10. **H11 is not reserved**: it is not
+family in the allowed space —on-chain is filter, macro is beta, options are not
+are executable, waterfalls live in minutes and any new grid of
+price/funding in the majors is prohibited by the post-mortem. The hard door
+of 2027-02-26 is resolved with the closing report, not with another measure.
 
 ## Artefactos
 
-- Pre-registro: `docs/PRE-REGISTRO-H10.md`.
-- Revisión de diseño: `docs/REVISION-DISENO-H10.md` (§7.1, regla 10).
+- Pre-registration: `docs/PRE-REGISTRO-H10.md`.
+- Design review: `docs/REVISION-DISENO-H10.md` (§7.1, rule 10).
 - Descarga: `scripts/fetch_h10_data.py`.
-- Cribado: `scripts/screen_h10_dispersion.py`. La barra se deriva de la
-  geometría (`30 × k` pb), no es una constante, y el JSON publica la geometría,
-  la barra aplicada y el margen por ventana.
+- Screening: `scripts/screen_h10_dispersion.py`. The bar is derived from the
+  geometry (`30 × k` pb), is not a constant, and the JSON publishes the geometry,
+  the applied bar and the margin per window.
 - Datos: `data/h10/funding_daily.csv`, `perp_daily.csv`, `freeze.json` y
-  `screen.json`. Los CSV no se trackean; `freeze.json` sí, por los hashes.
+  `screen.json`. CSVs are not tracked; `freeze.json` yes, because of the hashes.
 - Sensibilidad del tope: `data/h10/screen_k4.json` y `screen_k37.json`
   (`--max-per-side`).

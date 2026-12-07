@@ -322,9 +322,9 @@
     "distinct_configs_chosen": 2
   },
   "caveats": [
-    "PBO y DSR son propiedades de este universo, no de una configuración suelta.",
-    "El DSR de la puerta se calcula dentro del grupo de variantes de cada hipótesis (el espacio de búsqueda real); el valor agrupado se incluye solo como contexto y suele ser más severo porque suma familias con signo opuesto.",
-    "El universo son vecindades paramétricas de las specs de referencia: si el investigador probó otras variantes fuera de esta lista, el PBO real es peor.",
-    "WFA elige de nuevo en cada fold, así que mide el procedimiento de selección, no la config ganadora del ciclo."
+    "PBO and DSR are properties of this universe, not of a loose configuration.",
+    "The DSR of the gate is calculated within the set of variants of each hypothesis (the actual search space); the grouped value is included only for context and is usually more severe because it adds families with opposite signs.",
+    "The universe is parametric neighborhoods of the reference specs: if the researcher tried other variants outside this list, the real PBO is worse.",
+    "WFA chooses again on each fold, so it measures the selection procedure, not the winning config of the cycle."
   ]
 }

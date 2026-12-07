@@ -1,191 +1,191 @@
-# Pre-registro H10 — carry cross-sectional en el tramo largo
+# Pre-registration H10 — carry cross-sectional in the long section
 
 **Fecha:** 2026-11-27
-**Estado:** congelado antes de descargar el panel y antes de medir.
-**Hipótesis:** la prima de funding que ya no paga en los 20 mayores sigue
-existiendo en los perpetuos pequeños, donde el capital de arbitraje no llega.
-Una cartera dollar-neutral larga del quintil de funding más bajo y corta del más
-alto cobra esa prima si el precio relativo no se mueve en contra más de lo que
+**Status:** frozen before downloading the panel and before measuring.
+**Hypothesis:** the funding premium that no longer pays in the 20 largest continues
+existing in the perpetual small ones, where arbitrage capital does not reach.
+A dollar-neutral portfolio long in the lowest funding quintile and short in the highest
+high charges that premium if the relative price does not move against it more than
 paga el funding.
 
-## Qué se hereda y qué cambia
+## What is inherited and what changes
 
-H10 es la **extensión de universo de H5**, no una familia nueva. Se copia la
-construcción de `docs/PRE-REGISTRO-H5.md` sin tocar nada y se cambian tres cosas:
+H10 is the **universe extension of H5**, not a new family. It copies the
+construction of `docs/PRE-REGISTRO-H5.md` without touching anything and three things are changed:
 
 | Elemento | H5 | H10 |
 |---|---|---|
-| Universo | 20 mayores, sólo vivos | 30-60 fuera de los mayores, **con deslistados** |
-| Coste | 6 pb por posición y lado | **10 pb** por posición y lado |
-| Panel | 20 nombres elegidos en 2026 | punto en tiempo, reconstruido por fecha |
+| Universe | 20 seniors, only alive | 30-60 outside of the elderly, **with unlisted** |
+| Cost | 6 sc per position and side | **10 bp** per position and side |
+| Dashboard | 20 names chosen in 2026 | point in time, reconstructed by date |
 
-El resto —señal, cartera, exposición, rebalanceo, ejecución, puertas— es
-idéntico. Si H10 cambiara también la señal, no se podría atribuir una diferencia
-al universo, que es la única razón declarada para volver a esta familia.
+The rest—signal, portfolio, exposure, rebalancing, execution, gates—is
+identical. If H10 also changed the signal, no difference could be attributed
+to the universe, which is the only stated reason for returning to this family.
 
-## Por qué existiría la ventaja
+## Why would there be an advantage?
 
-En los majors el funding de 2025-2026 rinde un 4 % anualizado frente a un 6,5 %
-de punto de equilibrio (H9), y el spread entre venues aparece 0,77 veces al mes
-(H8). Las dos primas existen y no pagan. En el tramo largo la mecánica es la
-misma pero la magnitud no: el perpetuo de un token pequeño lo mueve una base de
-traders apalancados mucho más estrecha, el creador de mercado cobra por el
-riesgo de inventario y el capital que cerraría el basis no entra porque no cabe
-o no quiere el riesgo de contraparte. Eso es exactamente un pago por iliquidez y
-por riesgo de deslistado, no una ley de precios.
+In the majors, the 2025-2026 funding yields 4% annualized compared to 6.5%
+break-even point (H9), and the spread between venues appears 0.77 times a month
+(H8). The two premiums exist and do not pay. In the long stretch the mechanics are the
+same but the magnitude is not: the perpetual of a small token is moved by a base of
+much narrower leveraged traders, the market maker charges for the
+inventory risk and the capital that would close the basis does not enter because there is no
+or you don't want the counterparty risk. That is exactly a payment for illiquidity and
+due to the risk of delisting, not a pricing law.
 
-**Por qué no es H5 otra vez.** H5 midió la misma señal en nombres donde la
-dispersión de funding ya está arbitrada; su variante que casi pasó tenía el 78 %
-del P&L en precio, es decir, era momentum disfrazado. H10 fuerza la prueba al
-sitio donde el funding tendría que ser la fuente, y la puerta de 120 pb está
-puesta precisamente para que no pueda pasar por precio.
+**Why isn't it H5 again.** H5 measured the same signal in names where the
+funding dispersion is already arbitrated; His variant that almost passed had 78%
+of the P&L in price, that is, it was momentum in disguise. H10 forces the test to
+site where funding would have to be the source, and the 120 bp gate is
+placed precisely so that it cannot be passed off as a price.
 
-## Datos
+## Data
 
 Comprobado el 2026-11-27 (`scripts/check_h10_funding_coverage.py`): Binance
-Vision conserva el funding de los perpetuos deslistados. De los símbolos con
-`fundingRate` mensual, 202 no tienen fichero de 2026-10 (deslistados o sin datos
-en octubre), **157 conservan 12 meses o más y 73 conservan 24 o más**. Seis ZIP
-descargados del último mes de cada uno pasan su `.CHECKSUM` y traen filas; el
-último mes de SXPUSDT tiene 14 filas y acaba el 2025-12-05, que es una baja y no
-un corte de publicación.
+Vision preserves the funding of those perpetually delisted. Of the symbols with
+`fundingRate` monthly, 202 do not have a file for 2026-10 (delisted or without data
+in October), **157 retain 12 months or more and 73 retain 24 or more**. Six ZIP
+downloaded from the last month of each one pass their `.CHECKSUM` and bring ranks; he
+last month of SXPUSDT has 14 rows and ends on 2025-12-05, which is a decline and not
+a publication break.
 
-| Dato | Fuente | Verificación |
+| Data | Source | Verification |
 |---|---|---|
 | Funding | `futures/um/monthly/fundingRate/<SYM>` | `.CHECKSUM` mensual |
 | Velas diarias | `futures/um/monthly/klines/<SYM>/1d` | `.CHECKSUM` mensual |
-| Lista de símbolos | listado S3 de `data.binance.vision` | censo del 2026-11-27 |
+| List of symbols | `data.binance.vision` listing S3 | 2026-11-27 census |
 
-El panel se construye **antes** de ejecutar el simulador y no cambia después de
-ver resultados. `data/h10/freeze.json` guardará SHA-256 de cada serie, el conteo
-de filas y la cobertura por símbolo y por mes.
+The panel is built **before** running the simulator and does not change after
+see results. `data/h10/freeze.json` will save SHA-256 of each series, the count
+of rows and coverage by symbol and by month.
 
-## Universo y construcción del panel
+## Universe and panel construction
 
 **Universo elegible en cada fecha t:**
 
-1. Perpetuos USD-M que **no** están en la lista de H5 (BTC, ETH, BNB, SOL, XRP,
+1. USD-M Perpetuals that are **not** listed on H5 (BTC, ETH, BNB, SOL, XRP,
    ADA, DOGE, AVAX, LINK, DOT, LTC, BCH, TRX, ATOM, NEAR, ETC, FIL, UNI, AAVE,
-   SAND). Los majors se excluyen por construcción: ya se midieron.
-2. Con al menos **90 días** de funding y de velas antes de t.
-3. Con **volumen medio diario ≥ 5 M USD** en los 30 días anteriores a t, medido
-   en `quote_volume` de sus propias velas. Es un filtro punto en tiempo: usa el
-   volumen que el símbolo tenía entonces, no el de hoy.
-4. Con precio y volumen **no nulos** el día de ejecución.
+   SAND). Majors are excluded by construction: they have already been measured.
+2. With at least **90 days** of funding and candles before t.
+3. With **average daily volume ≥ 5 M USD** in the 30 days prior to t, measured
+   in `quote_volume` of their own sails. It is a point-in-time filter: it uses the
+   volume that the symbol had then, not what it is today.
+4. With price and volume **not null** on the day of execution.
 
-**Punto en tiempo, con bajas.** Un símbolo entra en el panel en su primer mes con
-datos y sale en el último. No se usa el `exchangeInfo` de hoy, que sólo lista lo
-que cotiza. Los meses de alta y de baja están truncados: el mes incompleto se
-descarta de la serie de señal, no se prorratea.
+**Point in time, with casualties.** A symbol enters the panel in its first month with
+data and exits last. Today's `exchangeInfo` is not used, which only lists what
+that quotes. The high and low months are truncated: the incomplete month is
+discarded from the signal series, it is not prorated.
 
-**Tamaño de la cartera.** `k = max(2, round(n/5))` posiciones por lado, con `k`
-entre 2 y 8, donde `n` es el número de elegibles. Con `n < 10` no se opera y se
-mantiene la cartera anterior, igual que en H5. Si un símbolo deja de tener precio
-a mitad de semana, su posición se cierra a su **último cierre disponible** y
+**Portfolio size.** `k = max(2, round(n/5))` positions per side, with `k`
+between 2 and 8, where `n` is the number of eligible. With `n < 10` it is not operated and
+maintains the previous portfolio, the same as in H5. If a symbol stops having a price
+mid-week, your position is closed to its **last available close** and
 queda registrada; no se extrapola ni se rellena el hueco.
 
 ## Reglas exactas
 
 | Campo | Regla |
 |---|---|
-| Señal | media del funding diario de los últimos 7 días, estandarizada contra su media y desviación de 90 días |
-| Cobertura de señal | al menos 80 % de días no nulos en la ventana de 7 días |
-| Cartera | largo del quintil inferior de señal, corto del superior, mismo notional por posición |
-| Exposición | 25.000 USD de bruto (12.500 largo / 12.500 corto), dollar-neutral |
-| Rebalanceo | lunes al cierre UTC; se mantiene una semana (variantes: diario o dos semanas) |
-| Ejecución | al cierre del lunes, con la señal del domingo |
-| Instrumento | sólo perpetuos: no hay préstamo de spot ni pata larga de contado |
-| Funding | se cobra/paga en cada evento; el corto recibe funding positivo |
-| Costes | **10 pb por posición y lado** (4,5 pb taker + 5,5 pb spread e impacto) |
+| Signal | average of daily funding for the last 7 days, standardized against its 90-day average and deviation |
+| Signal coverage | at least 80% non-null days in the 7-day window |
+| Wallet | long the bottom quintile of signal, short the top, same notional by position |
+| Exhibition | 25,000 USD gross (12,500 long / 12,500 short), dollar-neutral |
+| Rebalancing | Monday at UTC close; stays for a week (variants: daily or two weeks) |
+| Execution | at the close of Monday, with the sign of Sunday |
+| Instrument | only perpetual: there is no spot loan or cash long leg |
+| Funding | is charged/paid at each event; the short receives positive funding |
+| Costs | **10 bp per position and side** (4.5 bp taker + 5.5 bp spread and impact) |
 | Capital | 25.000 USD; sin apalancamiento adicional |
 | R | **250 USD** (1 % del capital) |
 
-**Sobre R.** R = **250 USD**, verificado en el código y no deducido de una cifra
+**About R.** R = **250 USD**, verified in the code and not deducted from a figure
 redondeada: `server/funding_xs.py` fija `RISK_FRACTION = 0.01` sobre
 `CAPITAL = 25_000`, y `server/basis_carry.py` importa esa misma constante. Las
-dos esperanzas y los dos costes publicados se expresan **por operación**, y cada
-episodio de una posición cuenta **dos** operaciones (`operations = 2 * len(...)`).
-Por eso los 8,75 USD de coste de H9 salen como 0,0175 R: 8,75 / 2 = 4,375 USD por
-operación, y 4,375 / 250 = 0,0175. El pre-registro de H10 había escrito 500 USD
-por no dividir entre dos; queda corregido aquí y en §7.1 de la revisión.
+two expectations and the two published costs are expressed **per operation**, and each
+episode of a position counts **two** operations (`operations = 2 * len(...)`).
+That's why the $8.75 cost of H9 comes out as 0.0175 R: 8.75 / 2 = $4.375 per
+operation, and 4.375 / 250 = 0.0175. H10 pre-registration had written 500 USD
+for not dividing by two; It is corrected here and in §7.1 of the revision.
 
-**Coste en R.** 10 pb por lado sobre una posición de 3.125 USD son 6,25 USD de
-ida y vuelta (20 pb) y 3,125 USD por operación: **0,0125 R**, muy por debajo de
+**Cost in R.** 10 bp per side on a position of 3,125 USD is 6.25 USD of
+round trip (20 bp) and 3.125 USD per operation: **0.0125 R**, well below
 la puerta de 0,25 R.
 
-Las dos patas se abren con el mismo notional. Una posición abierta al cierre t no
-devenga el funding de t; empieza en t+1. El P&L separa precio, funding y costes,
-y publica además la beta residual de la cartera contra BTC.
+The two legs open with the same notional. A position open at closing t not
+accrues t funding; starts at t+1. The P&L separates price, funding and costs,
+and also publishes the residual beta of the portfolio against BTC.
 
-## Umbral mínimo de dispersión: 120 pb por episodio
+## Minimum dispersion threshold: 120 bp per episode
 
-Fijado según la **regla 10 de `docs/PLAN-2027.md`** (cribado económico previo) y
-desarrollado en `docs/REVISION-DISENO-H10.md` §7.1, antes de tocar el panel, y no
-se renegocia aquí. Un episodio es una posición: 20 pb de coste (6,25 USD) y dos
-operaciones, así que la puerta de 0,05 R por operación pide 25 USD netos, que
-sobre 3.125 son 80 pb:
+Set according to **`docs/PLAN-2027.md` rule 10** (prior economic screening) and
+developed in `docs/REVISION-DISENO-H10.md` §7.1, before touching the panel, and do not
+is renegotiated here. One episode is one position: 20 bp cost ($6.25) and two
+trades, so the R0.05 per trade gate asks for $25 net, which
+over 3,125 are 80 bp:
 
-| Requisito | Coste | Bruto mínimo |
+| Requirement | Cost | Minimum gross |
 |---|---:|---:|
 | Esperanza > 0,05 R/op | 20 pb | 100 pb |
-| Estrés 2× con el mismo margen | 40 pb | **120 pb** |
+| 2× stress with the same margin | 40 bp | **120 bp** |
 
-**Regla: bruto por posición ≥ 0,1 R + 2 × coste de ida y vuelta.** Con R = 250 y
+**Rule: gross per position ≥ 0.1 R + 2 × round trip cost.** With R = 250 and
 6,25 USD de coste, 25 + 12,5 = 37,50 USD = **120 pb** sobre 3.125.
 
-Con la permanencia de 7 días que fija este documento, 120 pb son **17,14 pb/día**
-o **62,6 % anualizado** de diferencial entre el quintil superior y el inferior.
-La fila de 7 días se añadió a la tabla de §7.1 al congelar la permanencia, antes
-de descargar un solo día, por la misma razón por la que se publicó la tabla: que
-nadie elija la duración después de ver el resultado.
+With the 7-day permanence established in this document, 120 bp is **17.14 bp/day**
+or **62.6% annualized** differential between the top and bottom quintile.
+The 7-day row was added to the table in §7.1 when freezing the permanence, before
+to download a single day, for the same reason why the table was published: that
+no one choose the duration after seeing the result.
 
-**Cómo se comprueba, sin estrategia.** Sobre el panel congelado y sólo con
-funding: en ventanas no solapadas de 7 días, media del quintil superior menos
-media del quintil inferior, con la misma elegibilidad que la cartera. Se publican mediana, p25 y proporción de ventanas ≥ 120 pb. **El criterio es la
-mediana**, no la media ni el máximo.
+**How ​​to check it, without strategy.** On the frozen panel and only with
+funding: in non-overlapping 7-day windows, average of the top quintile minus
+average of the lowest quintile, with the same eligibility as the portfolio. Median, p25 and proportion of windows ≥ 120 bp are published. **The criterion is the
+median**, not the mean or maximum.
 
-Si la mediana no llega a 120 pb, **H10 se archiva sin ejecutar el simulador**. No
-se baja el umbral, no se alarga la permanencia para maquillar el anualizado y no
-se prueba el decil «porque el quintil no daba».
+If the median does not reach 120 bp, **H10 is archived without running the simulator**. No
+the threshold is lowered, the stay is not extended to cover the annualized amount and
+the decile is tested "because the quintile did not work."
 
 ## Variantes pre-registradas (5)
 
-| ID | Señal | Cartera | Rebalanceo | Permanencia |
+| ID | Signal | Wallet | Rebalancing | Permanence |
 |---|---|---|---:|---:|
 | **H10-Q20-Z90-W** | z-score 90 d | quintil | semanal | 7 d |
 | H10-Q20-RAW-W | funding medio 7 d, sin z | quintil | semanal | 7 d |
 | H10-Q10-Z90-W | z-score 90 d | decil | semanal | 7 d |
 | H10-Q20-Z90-D | z-score 90 d | quintil | diario | 1 d |
-| H10-Q20-Z90-W2 | z-score 90 d | quintil | cada 2 semanas | 14 d |
+| H10-Q20-Z90-W2 | z-score 90 d | quintile | every 2 weeks | 14d |
 
-La candidata es **H10-Q20-Z90-W**: la misma construcción que la candidata de H5,
-para que la única diferencia sea el universo. Las otras cuatro prueban la
-transformación de la señal (raw), la profundidad del corte (decil), la frecuencia
-(diario) y el compromiso entre permanencia y muestra (dos semanas). Ninguna se
-añade después de ver resultados.
+The candidate is **H10-Q20-Z90-W**: the same construction as the H5 candidate,
+so that the only difference is the universe. The other four prove the
+signal transformation (raw), cutting depth (decile), frequency
+(daily) and the compromise between permanence and sample (two weeks). None
+add after seeing results.
 
-**Muestra esperada.** 22 meses son 96 semanas: la candidata rebalancea 96 veces
-con 8 posiciones, unas 768 operaciones OOS; el decil, unas 384; el diario, más de
-5.000. La puerta de 100 operaciones se puede cumplir en las cinco, al contrario
+**Expected sample.** 22 months are 96 weeks: the candidate rebalances 96 times
+with 8 positions, about 768 OOS operations; the decile, about 384; the newspaper, more than
+5,000. The gate of 100 operations can be fulfilled in five, on the contrary
 que en H8 y H9.
 
 ## Ventanas
 
 | Bloque | Periodo | Uso |
 |---|---|---|
-| Warmup | 2023-01-01 / 2023-07-01 | cubrir los 90 días de señal y el filtro de liquidez |
+| warmup | 2023-01-01 / 2023-07-01 | cover the 90 days of signal and the liquidity filter |
 | Desarrollo | 2023-07-01 / 2025-01-01 | PBO, DSR, estabilidad |
-| Validación | 2025-01-01 / 2026-11-01 | OOS real, una vez |
+| Validation | 2025-01-01 / 2026-11-01 | Real OOS, once |
 | Holdout | 2026-12-01 / 2027-05-31 | sellado, no se abre |
 
 No se descarga ni se usa nada posterior al 2026-10-31.
 
-## Puertas duras, en orden
+## Hard doors, in order
 
 | # | Criterio | Umbral |
 |---|---|---:|
-| 0 | Dispersión mediana por episodio | ≥ 120 pb |
-| 0b | Símbolos elegibles por fecha | ≥ 20 en la mediana |
+| 0 | Median dispersion per episode | ≥ 120 bp |
+| 0b | Eligible symbols by date | ≥ 20 in the median |
 | 1 | Operaciones OOS | ≥ 100 |
 | 2 | PF OOS | > 1,10 |
 | 3 | Esperanza OOS | > 0,05 R |
@@ -193,103 +193,103 @@ No se descarga ni se usa nada posterior al 2026-10-31.
 | 5 | P&L sin top-5 | > 0 |
 | 6 | PBO | ≤ 0,20 |
 | 7 | DSR (55 ensayos) | ≥ 0,95 |
-| 8 | Estrés 2× | PF > 1,00 |
+| 8 | Stress 2× | PF > 1.00 |
 | 9 | CPCV positivos | > 50 % |
 | 10 | Entradas aleatorias | p < 0,05 |
 
-Se aplican en orden. Las puertas 0 y 0b se evalúan **antes** de calcular P&L: si
-fallan, no hay medida que discutir. Si fallan 1-5, se archiva sin gastar tiempo
-en PBO/DSR y el archivo lo dice. Solo si pasan las simples se calculan las
+They are applied in order. Gates 0 and 0b are evaluated **before** calculating P&L: yes
+fail, there is no measure to discuss. If 1-5 fail, it is archived without spending time
+in PBO/DSR and the file says so. Only if the simple ones pass are the
 restantes, con **55 ensayos** (50 previos + 5 de H10).
 
 ## Controles de robustez
 
-- **PBO:** CSCV con 10 bloques sobre las cinco curvas diarias.
-- **DSR:** Sharpe anualizado de la candidata contra las 55 pruebas declaradas.
-- **CPCV:** bloques contiguos con purga de 7 días; fracción de caminos positivos.
-- **Aleatorias:** mismas fechas, mismo número de posiciones y duración, símbolos
-  elegidos al azar entre los elegibles de esa fecha; 1.000 réplicas.
-- **Estrés:** duplicar los costes (20 pb por posición y lado) sobre el mismo OOS.
+- **PBO:** CSCV with 10 blocks on the five daily curves.
+- **DSR:** Annualized Sharpe of the candidate against the 55 declared tests.
+- **CPCV:** contiguous blocks with 7-day purge; fraction of positive paths.
+- **Random:** same dates, same number of positions and duration, symbols
+  chosen at random from those eligible on that date; 1,000 replicas.
+- **Stress:** doubling the costs (20 bp per position and side) on the same OOS.
 - **Benchmark:** efectivo (0 %) y BTC buy-and-hold.
-- **Top-5 por subperiodo:** 2025 y 2026 por separado, no solo la ventana junta.
+- **Top-5 by subperiod:** 2025 and 2026 separately, not just the window together.
 
 ## Sesgos declarados
 
-- **Baja a mitad de posición.** Un símbolo deslistado se cierra a su último
-  cierre, no al precio de liquidación. Si la baja es desordenada, la pérdida real
-  sería mayor: el sesgo favorece al test.
-- **Supervivencia del precio.** El funding de los deslistados está, pero no se
-  puede saber si su último mes se publicó completo; esos días se descartan.
-- **Margen y liquidación.** No se modelan. Un short en un token pequeño puede
-  sufrir un squeeze que en el backtest sólo aparece como pérdida de precio.
-- **Topes de funding.** Binance recorta el funding en los extremos por intervalo,
-  justo donde vive esta familia: la dispersión medida es un límite inferior.
-- **Coste estimado.** 10 pb por lado es un supuesto declarado, no una medición.
-  No se revisa después de ver los fills de un backtest.
-- **Un solo régimen de desarrollo.** 2023-07/2025-01 no incluye la manía de alts
-  de 2021. Si la prima solo existe en manías, este test no la verá.
-- **Capacidad.** 1.562 USD por posición es pequeño; el resultado no prueba que
-  la prima aguante tamaño.
+- **Goes down to mid-position.** An unlisted symbol closes to its last
+  closing, not at the liquidation price. If the decline is disorderly, the real loss
+  would be greater: the bias favors the test.
+- **Survival of the price.** The funding of those delisted is there, but it is not
+  You can know if your last month was published in full; Those days are discarded.
+- **Margin and settlement.** They are not modeled. A short on a small token can
+  suffer a squeeze that only appears as a price loss in the backtest.
+- **Funding caps.** Binance cuts funding on extremes per interval,
+  right where this family lives: the measured spread is a lower limit.
+- **Estimated cost.** 10 bp per side is a stated assumption, not a measurement.
+  It is not reviewed after seeing the fills of a backtest.
+- **A single development regimen.** 2023-07/2025-01 does not include alts mania
+  of 2021. If the premium only exists in manias, this test will not see it.
+- **Capacity.** $1,562 per position is small; the result does not prove that
+  the premium hold size.
 
-## Qué la mataría
+## What would kill her
 
-Dispersión mediana por debajo de 120 pb; menos de 20 elegibles; menos de 100
-operaciones; PF ≤ 1,10; esperanza ≤ 0,05 R; P&L sin top-5 ≤ 0; DSR < 0,95;
-estrés 2× con PF ≤ 1,00; y —la más importante— que el neto sea mayoritariamente
-precio y no funding, en cuyo caso es H5 con otro nombre y se archiva igual.
+Median dispersion below 120 bp; less than 20 eligible; less than 100
+operations; PF ≤ 1.10; hope ≤ 0.05 R; P&L without top-5 ≤ 0; DSR < 0.95;
+2× stress with PF ≤ 1.00; and - the most important - that the net is mostly
+price and not funding, in which case it is H5 with another name and is filed the same.
 
-## Criterio de aceptación
+## Acceptance criteria
 
-Pre-registro en `master` antes de descargar el panel y medir; panel con hash;
-reglas y variantes congeladas; ninguna ejecución hasta cerrar este documento. La
-medida se hace el 2026-12-18, se archiva el mismo día y se actualiza
-`docs/TRIALS.md` a 55 variantes. Si falla, H11 no se reserva: la puerta dura del
-2027-02-26 se resuelve con el informe de cierre.
+Pre-registration in `master` before downloading the panel and measuring; hashed panel;
+frozen rules and variants; no execution until closing this document. The
+measurement is made on 2026-12-18, filed the same day and updated
+`docs/TRIALS.md` to 55 variants. If it fails, H11 is not reserved: the hard gate of the
+2027-02-26 is resolved with the closing report.
 
 ## Nota de cierre (2026-11-27) — k queda fijo en 4
 
-Las reglas de arriba **no se reescriben**: son las que se congelaron y las que se
-aplicaron. Esta nota sólo resuelve una contradicción que quedó dentro del
-documento y que el cribado encontró al ejecutarse.
+The rules above **are not rewritten**: they are the ones that were frozen and the ones that were
+they applied. This note only resolves a contradiction that remained within the
+document and that the screening found when it was run.
 
-**k = 4 posiciones por lado.** Es el valor que hace coherente la tabla de reglas y
-todo lo que depende de ella: 12.500 USD por lado entre 4 posiciones son los 3.125
-USD de nocional que usan el coste (6,25 USD de ida y vuelta), los 37,50 USD de la
-regla 10 y su traducción a 120 pb. Es también el número que da por supuesto el
-párrafo de R.
+**k = 4 positions per side.** It is the value that makes the rules table coherent and
+everything that depends on it: 12,500 USD per side between 4 positions is 3,125
+USD of notional that use the cost (6.25 USD round trip), the 37.50 USD of the
+rule 10 and its translation to 120 bp. It is also the number assumed by the
+paragraph by R.
 
-**El problema de la fórmula.** `k = max(2, round(n/5))`, en «Tamaño de la
-cartera», no puede convivir con ese nocional fijo. Con los 183 elegibles que
-resultaron en el panel da `round(183/5) = 37`, y 37 posiciones por lado dejan el
-nocional en 337,84 USD: entonces 37,50 USD por posición ya no son 120 pb sino
-1.110, y el coste de ida y vuelta deja de ser 0,0125 R para ser 0,0014 R. El tope
-«entre 2 y 8» tampoco lo salva, porque 8 tampoco es el 4 de la tabla. La fórmula
-escala con `n` y el nocional no; las dos cosas no pueden ser ciertas a la vez.
+**The problem of the formula.** `k = max(2, round(n/5))`, in «Size of the
+portfolio", cannot coexist with that fixed notional. With the 183 eligible
+resulted in the `round(183/5) = 37` panel, and 37 positions per side leave the
+notional at 337.84 USD: then 37.50 USD per position is no longer 120 bp but
+1,110, and the round trip cost stops being 0.0125 R and becomes 0.0014 R. The cap
+"between 2 and 8" does not save it either, because 8 is not 4 in the table either. The formula
+scale with `n` and the notional no; Both things cannot be true at the same time.
 
-**Qué se hizo.** El cribado se ejecutó con el tope de 8 por lado, que es la
-lectura más generosa que admite el documento, y falló igual: mediana de 80,51 pb
-frente a los 240 pb que exige su propia geometría. Los números, la sensibilidad
-con k = 4 y k = 37, y la corrección del script para que la barra salga de la
-geometría están en `docs/ARCHIVO-H10.md`.
+**What was done.** The screening was carried out with the limit of 8 per side, which is the
+most generous reading that the document allows, and it failed the same: median of 80.51 bp
+compared to the 240 bp required by its own geometry. The numbers, the sensitivity
+with k = 4 and k = 37, and the correction of the script so that the bar leaves the
+geometry are in `docs/ARCHIVO-H10.md`.
 
-**Fecha y registro.** El cribado se ejecutó el **2026-11-27**, no el 2026-12-18
-que fija «Criterio de aceptación»: el panel estaba congelado con hash y las reglas
-cerradas, así que adelantar la fecha no cambia nada de lo pre-registrado, sólo
-acerca la respuesta. Y `docs/TRIALS.md` sigue en **50** variantes, no en las 55 que
-anuncia ese mismo criterio, porque las cinco de H10 no llegaron a medirse y la
-regla del registro es que sólo cuentan las variantes medidas. Las dos cifras del
-criterio de aceptación quedan como estaban; esta nota es la que anota por qué el
-resultado no las siguió.
+**Date and registration.** Screening was carried out on **2026-11-27**, not 2026-12-18
+that sets «Acceptance Criterion»: the panel was frozen with hash and the rules
+closed, so advancing the date does not change anything that was pre-registered, only
+brings the answer closer. And `docs/TRIALS.md` is still in **50** variants, not the 55 that
+announces that same criterion, because the five of H10 were not measured and the
+Registry rule is that only measured variants count. The two figures of
+acceptance criteria remain as they were; This note is the one that notes why the
+result he did not follow them.
 
-**Lo que el resto del documento sigue diciendo.** Varios pasajes de arriba no
-coinciden con lo ejecutado y se dejan **como están**, por ser texto congelado: la
-puerta 0 pide «≥ 120 pb» y el párrafo de «Cómo se comprueba» habla de quintil y de
-ventanas ≥ 120 pb, cuando el cribado usó 8 por lado y su barra de 240 pb; y la
-puerta 7 (DSR), el párrafo de «cada variante» y el control de DSR dicen «55
-ensayos», cuando el denominador real es **50**. Leídos con esta nota no hay
-ambigüedad; reescritos, dejarían de ser el pre-registro que se congeló.
+**What the rest of the document continues to say.** Several passages above do not
+match what was executed and are left **as they are**, as they are frozen text: the
+Door 0 asks for "≥ 120 bp" and the "How to check" paragraph talks about quintile and
+windows ≥ 120 bp, when the screening used 8 per side and its bar of 240 bp; and the
+gate 7 (DSR), the “each variant” paragraph and the DSR control say “55
+trials", when the real denominator is **50**. Read with this note there is no
+ambiguity; rewritten, they would no longer be the pre-registration that was frozen.
 
-**Para la próxima familia.** O se fija `k` y el nocional, o el umbral se declara
-en dólares por posición y se recalcula por geometría. Las dos cosas a la vez
-producen un documento que se puede leer de dos maneras y un resultado que se puede
-comparar con la barra equivocada.
+**For the next family.** Either `k` and the notional are set, or the threshold is declared
+in dollars per position and is recalculated by geometry. Both things at the same time
+produce a document that can be read in two ways and a result that can be
+compare with the wrong bar.

@@ -7,7 +7,7 @@
     "bars_1h": 59904,
     "start": "2020-01-01 00:00:00+00:00",
     "end": "2026-10-31 23:00:00+00:00",
-    "basis": "1h resampleado del 5m BTCUSDT perp; no se mezcla el CSV spot de 1h"
+    "basis": "1h resampled from 5m BTCUSDT perp; 1h spot CSV is not mixed"
   },
   "strategy": {
     "rule": "donchian_breakout",
@@ -15,7 +15,7 @@
     "atr_k": 4.0,
     "tp_r": 2.0,
     "hold_hours": 240,
-    "entry": "limit maker en el cierre de la señal, ventana de 1 barra 1h",
+    "entry": "limit maker at signal close, 1 bar 1h window",
     "exit": "stop/target/time; target maker, stop/time taker"
   },
   "costs": {
@@ -527,5 +527,5 @@
       }
     }
   },
-  "note": "El modelo de cola usa volumen agresor y penetración del rango, no L2. El filtro de rebote usa el cierre de la vela de 5m para aproximar la selección adversa; es conservador y se contrasta con la variante sin filtro y con la variante optimista de 2 bps. Ninguna variante es una puerta de promoción."
+  "note": "The tail model uses aggressor volume and range penetration, not L2. The bounce filter uses the close of the 5m candle to approximate adverse selection; It is conservative and is contrasted with the unfiltered variant and with the optimistic 2 bps variant. No variant is a promotion gate."
 }

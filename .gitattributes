@@ -1,10 +1,10 @@
-# El parser de frontmatter del brain CLI compara la linea "---" exacta: con
-# finales CRLF no reconoce el bloque y las paginas quedan sin titulo ni
-# categoria. Estos archivos se guardan y se hacen checkout siempre en LF.
+# The brain CLI frontmatter parser compares the exact "---" line: with
+# finals CRLF does not recognize the block and the pages are left without title or
+# category. These files are always saved and checked out in LF.
 brain/** text eol=lf
 bin/** text eol=lf
 skills/** text eol=lf
 BRAIN.md text eol=lf
 CLAUDE.md text eol=lf
-# El hook se ejecuta con sh: un shebang con CRLF no arranca en Windows.
+# The hook is executed with sh: a shebang with CRLF does not start on Windows.
 .githooks/** text eol=lf

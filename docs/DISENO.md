@@ -1,16 +1,16 @@
-# Diseño: Hallmark como suelo, no como rediseño
+# Design: Hallmark as flooring, not redesign
 
 La skill [hallmark](https://github.com/nutlope/hallmark) (MIT, de Together AI)
-vive en `.agents/skills/hallmark`. No es un tema ni una librería: es un conjunto
-de reglas que impiden que una pantalla generada parezca generada — colores por
+lives in `.agents/skills/hallmark`. It is not a theme or a library: it is a set
+of rules that prevent a generated screen from looking generated — colors by
 token, nada de `transition: all`, `overflow-x: clip`, foco visible, movimiento
-reducido, ni una métrica inventada.
+reduced, nor an invented metric.
 
-Se instaló para que **lo que se construya a partir de ahora** pase ese suelo. La
-UI que ya existía no se rediseña por esto: la propia skill prohíbe tocar un
-diseño existente salvo que se pida con `/hallmark redesign <ruta>`.
+It was installed so that **whatever is built from now on** will pass that floor. The
+UI that already existed is not redesigned for this reason: the skill itself prohibits touching a
+existing design unless ordered with `/hallmark redesign <ruta>`.
 
-## Cómo se pasa
+## How to pass
 
 ```bash
 # el CSS construido (lo que se mide de verdad en una SPA)
@@ -20,63 +20,63 @@ node .agents/skills/hallmark/scripts/sloplint.mjs frontend/dist/assets/index-*.c
 node .agents/skills/hallmark/scripts/sloplint.mjs frontend/dist
 ```
 
-Sin `--render` hace análisis estático; con `--render` añade comprobaciones en
+Without `--render` it does static analysis; with `--render` adds checks in
 Chrome real y necesita `puppeteer-core`.
 
-Sobre `dist/index.html` el pase estático da un falso positivo: la página construida
-no lleva CSS (está en un asset aparte), así que avisa de que faltan reglas que sí
-están en la hoja. Por eso las cifras de abajo son las del CSS.
+On `dist/index.html` the static pass gives a false positive: the page constructed
+It does not have CSS (it is in a separate asset), so it warns that there are rules missing
+They are on the sheet. That is why the figures below are those of the CSS.
 
-## Medición del 24 de noviembre de 2026
+## Measurement on November 24, 2026
 
 Hoja construida: **99 FAIL, 145 REFLEX, 13 WARN**. Por regla:
 
-| Regla | Cuántas | Qué es |
+| Rule | How many | What is it |
 |---|---|---|
 | 48 | 68 | color o `font-family` fuera de `:root` |
-| 67 | 22 | etiqueta en mayúsculas espaciadas |
-| 10a | 4 | transición sobre `width` / `left` |
+| 67 | 22 | spaced uppercase label |
+| 10a | 4 | transition over `width` / `left` |
 | 34 | 2 | `100vw` en dos superposiciones fijas |
 | 56 | 1 | dos elementos `sticky top: 0` |
 | 62 | 1 | contenido que necesita JS para verse |
 | 20 | 1 | falta el sello de Hallmark |
 
-Y dos REFLEX de acabado: 134 medidas fuera de la retícula de 4 px (`24b`) y 11
+And two finishing REFLEX: 134 measurements outside the 4 px grid (`24b`) and 11
 etiquetas en mono (`64`).
 
-## Lo que se arregló
+## What was fixed
 
-- **34 (página)** — `overflow-x: clip` en `html` y `body`. `clip` no crea
-  contenedor de scroll: la página sigue scrolleando en vertical y deja de poder
-  abrir una barra horizontal.
-- **7a** — `::selection` usaba `#fff` puro; ahora usa `var(--text)`, que ya está
+- **34 (page)** — `overflow-x: clip` in `html` and `body`. `clip` does not believe
+  scroll container: page keeps scrolling vertically and stops power
+  open a horizontal bar.
+- **7a** — `::selection` used pure `#fff`; now use `var(--text)`, which is already
   tintado hacia el acento.
 
-## Lo que se deja como está, con motivo
+## What is left as is, with reason
 
-- **48 (68)** — tokenizar 68 literales de color es reescribir el sistema de color
-  de 3.724 líneas de CSS. Es un rediseño, no una corrección. Es la deuda real.
-- **67 (22) y 64 (11)** — etiquetas en mono, mayúsculas y espaciadas. En un
-  terminal de trading es la voz de la casa: cifras y rótulos comparten mono para
-  que el ojo alinee columnas. La regla existe para páginas de marketing.
+- **48 (68)** — tokenizing 68 color literals is rewriting the color system
+  of 3,724 lines of CSS. It's a redesign, not a fix. It is the real debt.
+- **67 (22) and 64 (11)** — labels in mono, uppercase and spaced. In a
+  trading terminal is the voice of the house: figures and labels share mono for
+  let the eye align columns. The rule exists for marketing pages.
 - **10a (4)** — `.simple-bar span`, `.concentration-track > span`,
-  `.conviction-fill` y `.trade-range-price` animan `width` o `left` con el valor
-  puesto desde el estado de React. Pasarlas a `transform: scaleX()` es correcto y
-  es trabajo de componente y CSS; se hace al tocar esos componentes.
+  `.conviction-fill` and `.trade-range-price` animate `width` or `left` with the value
+  put from the React state. Passing them to `transform: scaleX()` is correct and
+  it's component and CSS work; It is done by touching those components.
 - **34 (2)** — `.toast-stack` y `.palette` son `position: fixed` y se dimensionan
-  con `min(340px, calc(100vw - 36px))`. Ahí `width: 100%` no significa el hueco,
-  significa la pantalla; la corrección es reposicionarlas con `inset`, no un
-  cambio de una línea.
-- **56** — el `thead` pegajoso vive dentro de su propio contenedor con scroll, no
-  bajo la barra superior; desplazarlo lo rompería.
-- **62** — la app es una SPA de React: sin JS no hay nada, por construcción. La
-  regla apunta a páginas que deben leerse con el script apagado.
-- **20** — el sello de Hallmark va en la primera línea del CSS de una página
-  construida con Hallmark. Esta se construyó antes y con su propio sistema
-  (`:root` con nombres en español y comentarios de intención).
-- **24b (134)** — la retícula es de 2 px, no de 4. Cambiarla mueve cada margen del
-  producto para satisfacer una preferencia.
+  with `min(340px, calc(100vw - 36px))`. There `width: 100%` does not mean the gap,
+  means the screen; the correction is to reposition them with `inset`, not a
+  change of a line.
+- **56** — the sticky `thead` lives inside its own scrollable container, not
+  under the top bar; moving it would break it.
+- **62** — the app is a React SPA: without JS there is nothing, by construction. The
+  rule points to pages that should be read with the script turned off.
+- **20** — the Hallmark stamp goes on the first line of a page's CSS
+  built with Hallmark. This was built before and with its own system
+  (`:root` with names in Spanish and intention comments).
+- **24b (134)** — the grid is 2 px, not 4. Changing it moves each margin of the
+  product to satisfy a preference.
 
-El suelo que sí se cumple desde ya: sin `transition: all`, sin animar `top` ni
-`height`, foco visible, `prefers-reduced-motion`, nada de métricas inventadas —
-las cifras de la UI salen del backtest o del broker, nunca de un placeholder.
+The ground that is fulfilled from now on: without `transition: all`, without animating `top` or
+`height`, visible focus, `prefers-reduced-motion`, no invented metrics —
+The UI figures come from the backtest or the broker, never from a placeholder.

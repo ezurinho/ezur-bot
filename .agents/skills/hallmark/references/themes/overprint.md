@@ -41,7 +41,7 @@ Both passes are fills under ink type, never type, and the moss is what the multi
 
 - **Display:** Anybody 900, set wide (`--display-stretch`, 130 to 150%), uppercase, line-height 1.0 to 1.02, `--tracking-display`. Figures, times and prices take it at 150% with `tabular-nums`.
 - **Body:** Archivo 400 and 600, 16 to 17px, line-height 1.5, in ink.
-- **Small print:** Archivo Narrow 600 a step smaller, sentence case, untracked, for days, hours and table heads: the label face. Captions are Archivo. No mono.
+- **Small print:** File Narrow 600 a step smaller, sentence case, untracked, for days, hours and table heads: the label face. Captions are Archive. Not cute.
 
 ## Surfaces
 

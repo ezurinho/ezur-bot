@@ -9,9 +9,15 @@
   "timeframe_signal": "5m",
   "timeframe_context": "15m",
   "data_requirements": {
-    "datasets": ["klines_5m"],
+    "datasets": [
+      "klines_5m"
+    ],
     "min_coverage": "2020-01-01/2026-10-31",
-    "integrity": { "gaps": 0, "duplicates": 0, "timezone": "UTC" }
+    "integrity": {
+      "gaps": 0,
+      "duplicates": 0,
+      "timezone": "UTC"
+    }
   },
   "entry": {
     "rule": "ema_state",
@@ -57,8 +63,15 @@
     "trials_declared": 8,
     "is_oos_split": "0.60/0.20/0.20",
     "seed": 7,
-    "bootstrap": { "block": 5, "reps": 4000 },
-    "wfa": { "train_years": 2, "test_months": 6, "min_trades_per_fold": 30 }
+    "bootstrap": {
+      "block": 5,
+      "reps": 4000
+    },
+    "wfa": {
+      "train_years": 2,
+      "test_months": 6,
+      "min_trades_per_fold": 30
+    }
   },
   "expected": {
     "turnover_per_year": 2208,
@@ -66,8 +79,8 @@
     "capacity_usd": 250000
   },
   "failure_modes": [
-    "el coste en R es 0,52 con un stop mediano de 0,25%: la rotación se come cualquier deriva",
-    "los cruces en 5m son en su mayoría bid-ask bounce, no flujo informado",
-    "sin funding en la especificación: con 2.208 trades/año el funding es material y quedaría fuera del cálculo"
+    "the cost in R is 0.52 with a median stop of 0.25%: rotation eats any drift",
+    "crossings on 5m are mostly bid-ask bounce, not informed flow",
+    "without funding in the specification: with 2,208 trades/year the funding is material and would be left out of the calculation"
   ]
 }

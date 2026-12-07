@@ -1,98 +1,98 @@
 # Pre-registro H9 — basis spot-perp (cash-and-carry)
 
 **Fecha:** 2026-11-27  
-**Estado:** congelado antes de descargar el panel y antes de medir.  
-**Hipótesis:** el perpetuo cotiza por encima del spot porque la demanda de
-apalancamiento paga una prima; una posición larga en spot y corta en el perpetuo
-del mismo activo cobra esa convergencia y el funding, sin exposición direccional.
-El basis no es el funding de H5 ni el spread entre venues de H8: es el precio
-relativo de dos instrumentos del **mismo venue**.
+**Status:** frozen before downloading the panel and before measuring.
+**Hypothesis:** the perpetual is trading above the spot because the demand for
+leverage pays a premium; a long position in spot and short in the perpetual
+from the same asset it charges that convergence and the funding, without directional exposure.
+The basis is not the funding of H5 nor the spread between venues of H8: it is the price
+relative of two instruments from the **same venue**.
 
-## Por qué existiría la ventaja
+## Why would there be an advantage?
 
-El arbitrajista que compra spot y vende el perpetuo inmoviliza capital en spot,
-paga fees y asume margen y liquidación en la pata corta. Esa fricción impide que
-el basis se cierre del todo. Chi (2023) encuentra que el factor de basis es el
-predictor cross-sectional más fuerte (t=7,10); el BIS documenta un carry medio
-superior al 10 % anualizado. La prima no es una ley de precios: sube cuando el
-apalancamiento escasea y se comprime cuando el capital arbitrajista llega.
+The arbitrageur who buys spot and sells the perpetual immobilizes capital in spot,
+pays fees and assumes margin and settlement on the short leg. This friction prevents
+the basis is closed completely. Chi (2023) finds that the basis factor is the
+strongest cross-sectional predictor (t=7.10); the BIS documents an average carry
+greater than 10% annualized. The premium is not a price law: it rises when the
+Leverage is scarce and is compressed when arbitrage capital arrives.
 
 **Dato nuevo:** precios spot diarios de 20 alts de Binance, que no se usaron en
-H1-H8. El funding y el perpetuo ya existen, pero la señal es el premium
-spot-perp, no el nivel de funding ni el precio del perpetuo.
+H1-H8. The funding and the perpetual already exist, but the signal is the premium
+spot-perp, not the level of funding or the price of the perpetual.
 
-## Datos y ventanas
+## Data and windows
 
 | Bloque | Periodo | Uso |
 |---|---|---|
-| Warmup | 2023-05-12 / 2023-07-01 | cubrir lookbacks de 30 días |
+| warmup | 2023-05-12 / 2023-07-01 | cover 30 day lookbacks |
 | Desarrollo | 2023-07-01 / 2025-01-01 | PBO, DSR, estabilidad |
-| Validación | 2025-01-01 / 2026-11-01 | OOS real, una vez |
+| Validation | 2025-01-01 / 2026-11-01 | Real OOS, once |
 | Holdout | 2026-12-01 / 2027-05-31 | sellado, no se abre |
 
 - **Activos (20):** BTC, ETH, BNB, SOL, XRP, ADA, DOGE, AVAX, LINK, DOT, LTC,
-  BCH, TRX, ATOM, NEAR, ETC, FIL, UNI, AAVE, SAND. Son los 20 perpetuos del panel
+  BCH, TRX, ATOM, NEAR, ETC, FIL, UNI, AAVE, SAND. They are the perpetual 20 of the panel
   H5 con spot USDT en Binance.
 - **Spot:** klines diarias de Binance (`data.binance.vision`, mercado `spot`,
-  intervalo `1d`). Cierre UTC de cada día, verificado contra el `.CHECKSUM`
-  mensual. Es dato público y gratuito.
-- **Perpetuo:** `data/funding_xs/perp_1d_panel.csv`, ya congelado en H5.
-- **Funding:** `data/funding_xs/funding_panel.csv`, suma diaria de los eventos.
-- **Ventana del panel:** 2023-05-12 / 2026-11-01 exclusive. No se descarga ni se
+  interval `1d`). UTC close of each day, verified against `.CHECKSUM`
+  monthly. It is public and free data.
+- **Perpetual:** `data/funding_xs/perp_1d_panel.csv`, already frozen in H5.
+- **Funding:** `data/funding_xs/funding_panel.csv`, daily sum of events.
+- **Panel window:** 2023-05-12 / 2026-11-01 exclusive. It does not download or
   usa nada posterior al 2026-10-31.
 - **Hash:** `data/basis/freeze.json` guarda SHA-256 de `spot_daily.csv`,
-  `perp_daily.csv` y `funding_daily.csv`, el conteo de filas y la cobertura por
-  activo. El panel se completa **antes** de ejecutar el simulador y no cambia
-  después de ver resultados.
-- **Alineación:** spot y perpetuo usan velas diarias con el mismo `open_time`
-  (00:00 UTC); sus cierres son comparables sin interpolar. Si falta el cierre de
-  un activo, ese activo no entra ese día.
+  `perp_daily.csv` and `funding_daily.csv`, row count and coverage by
+  asset. The panel is populated **before** running the simulator and does not change
+  after seeing results.
+- **Alignment:** spot and perpetual use daily candles with the same `open_time`
+  (00:00 UTC); Their closures are comparable without interpolating. If the closure is missing
+  an asset, that asset does not enter that day.
 
 ## Reglas exactas
 
 | Campo | Regla |
 |---|---|
 | Basis diario | `perp_close / spot_close − 1` |
-| Funding diario | suma de los eventos de funding del día (decimal) |
-| Señal | media de basis y media de funding en `L` días, con datos hasta t-1 |
-| Cobertura de señal | al menos 80 % de días no nulos en la ventana `L` |
-| Score | `media_basis + media_funding`, carry esperado por día |
-| Anualizado | `score × 365` (solo para reportar) |
-| Entrada | score ≥ `entry` y el activo en el quintil superior (o decil, según variante) |
-| Salida | score < `exit`, caída fuera del 40 % superior, o `max_hold` cumplido |
-| Momento | señal con datos hasta t-1; ejecución al cierre de t |
-| Rebalanceo | semanal (lunes) o diario, según variante |
-| Posiciones | máximo 4 (Q20) o 2 (Q10), una por activo |
-| Tamaño | 25.000 USD de bruto por variante, repartido a partes iguales entre su máximo de posiciones: Q20 = 6.250 por posición (3.125 por pata); Q10 = 12.500 (6.250 por pata) |
-| Capital | 25.000 USD; spot pagado, perpetuo con colateral; sin apalancamiento adicional |
-| Costes | 7 pb por pata y lado (6 pb taker/slippage + 1 pb gestión de colateral) |
-| Funding | se cobra/paga cada día; corto en perpetuo recibe funding positivo |
+| Daily Funding | sum of the day's funding events (decimal) |
+| Signal | average basis and average funding in `L` days, with data up to t-1 |
+| Signal coverage | at least 80% non-null days in window `L` |
+| Score | `media_basis + media_funding`, expected carry per day |
+| Annualized | `score × 365` (reporting only) |
+| Entry | score ≥ `entry` and the asset in the top quintile (or decile, depending on the variant) |
+| Output | score < `exit`, drop out of top 40%, or `max_hold` met |
+| Moment | signal with data up to t-1; execution at the close of t |
+| Rebalancing | weekly (Monday) or daily, depending on variant |
+| Positions | maximum 4 (Q20) or 2 (Q10), one per asset |
+| Size | 25,000 USD gross per variant, divided equally among its maximum positions: Q20 = 6,250 per position (3,125 per leg); Q10 = 12,500 (6,250 per leg) |
+| Capital | 25,000 USD; spot paid, perpetual with collateral; no additional leverage |
+| Costs | 7 sc per leg and side (6 sc taker/slippage + 1 sc collateral management) |
+| Funding | is collected/paid every day; short in perpetual receives positive funding |
 | R | 1 % del capital = 250 USD |
 
-Las dos patas se abren con el mismo notional y **no se rebalancean a diario**; la
-deriva del delta es de segundo orden porque el basis es pequeño. Una posición
-abierta al cierre t no devenga el funding de t; empieza en t+1. El P&L separa
-precio, funding y costes. El precio se calcula con el retorno del spot menos el
-retorno del perpetuo; el funding se suma aparte.
+The two legs open with the same notional and are **not rebalanced daily**; the
+delta derivative is second order because the basis is small. a position
+open at closing t does not accrue funding from t; starts at t+1. The P&L separates
+price, funding and costs. The price is calculated with the spot return minus the
+return of the perpetual; The funding is added separately.
 
 ## Variantes pre-registradas (5)
 
-| ID | Lookback | Rebalanceo | Universo | Entrada | Salida | Máx. hold |
+| ID | Lookback | Rebalancing | Universe | Entry | Output | Max. hold |
 |---|---:|---|---:|---:|---:|---:|
-| **H9-C7-Q20-W-25** | 7 d | semanal | quintil (4) | 2,5 pb/día | 1,0 pb/día | 28 d |
-| H9-C30-Q20-W-25 | 30 d | semanal | quintil (4) | 2,5 pb/día | 1,0 pb/día | 28 d |
-| H9-C7-Q20-D-25 | 7 d | diario | quintil (4) | 2,5 pb/día | 1,0 pb/día | 28 d |
-| H9-C7-Q10-W-25 | 7 d | semanal | decil (2) | 2,5 pb/día | 1,0 pb/día | 28 d |
-| H9-C7-Q20-W-10 | 7 d | semanal | quintil (4) | 1,0 pb/día | 0,5 pb/día | 28 d |
+| **H9-C7-Q20-W-25** | 7d | weekly | quintile (4) | 2.5 bp/day | 1.0 bp/day | 28d |
+| H9-C30-Q20-W-25 | 30d | weekly | quintile (4) | 2.5 bp/day | 1.0 bp/day | 28d |
+| H9-C7-Q20-D-25 | 7d | diary | quintile (4) | 2.5 bp/day | 1.0 bp/day | 28d |
+| H9-C7-Q10-W-25 | 7d | weekly | decile (2) | 2.5 bp/day | 1.0 bp/day | 28d |
+| H9-C7-Q20-W-10 | 7d | weekly | quintile (4) | 1.0 bp/day | 0.5 bp/day | 28d |
 
-La candidata es **H9-C7-Q20-W-25**. Los umbrales salen del coste, no del
-resultado: un viaje completo cuesta 28 pb (4 lados × 7 pb), así que 2,5 pb/día
-recupera el coste en 11 días y deja margen para 28; 1,0 pb/día es exactamente el
-punto de equilibrio a 28 días y sirve de prueba de sensibilidad. El lookback de 7
-días captura el carry reciente sin reaccionar a un solo día; el semanal reduce
-churn; el quintil diversifica entre cuatro activos. No se eligió por P&L.
+The candidate is **H9-C7-Q20-W-25**. The thresholds come from the cost, not the
+result: a full trip costs 28 bp (4 sides × 7 bp), so 2.5 bp/day
+recover the cost in 11 days and leave margin for 28; 1.0 bp/day is exactly the
+equilibrium point at 28 days and serves as a sensitivity test. The lookback of 7
+days captures recent carry without reacting to a single day; the weekly reduces
+churn; the quintile diversifies between four assets. It was not chosen by P&L.
 
-## Puertas duras (las del plan, sin cambios)
+## Hard doors (those in the plan, unchanged)
 
 | Criterio | Umbral |
 |---|---:|
@@ -102,48 +102,48 @@ churn; el quintil diversifica entre cuatro activos. No se eligió por P&L.
 | Coste ponderado | < 0,25 R |
 | PBO | ≤ 0,20 |
 | DSR | ≥ 0,95 |
-| Estrés 2× | PF > 1,00 |
+| Stress 2× | PF > 1.00 |
 | CPCV positivos | > 50 % |
 | Entradas aleatorias | p < 0,05 |
 | P&L sin top-5 | > 0 |
 
-Se aplican en orden. Si la candidata falla muestra, PF, esperanza o top-5, se
-archiva sin gastar tiempo en PBO/DSR; el archivo debe decirlo. Si pasa las
-pruebas simples, se calculan PBO con las 5 variantes, DSR con **50 ensayos**
-(45 previos + 5 de H9), estrés 2×, CPCV, aleatorias y benchmark. No se cambia
-ningún umbral ni se añaden variantes después de ver resultados.
+They are applied in order. If the candidate fails sample, PF, hope or top-5,
+archive without spending time on PBO/DSR; the file should say so. If you pass the
+simple tests, PBO is calculated with the 5 variants, DSR with **50 trials**
+(45 priors + 5 from H9), 2× stress, CPCV, random and benchmark. It is not changed
+no threshold and no variants added after viewing results.
 
 ## Controles de robustez
 
-- **PBO:** CSCV con 10 bloques sobre las cinco curvas diarias.
-- **DSR:** Sharpe anualizado de la candidata contra las 50 pruebas declaradas.
-- **CPCV:** bloques contiguos con purga de 5 días; fracción de caminos con
+- **PBO:** CSCV with 10 blocks on the five daily curves.
+- **DSR:** Annualized Sharpe of the candidate against the 50 declared tests.
+- **CPCV:** contiguous blocks with 5-day purge; fraction of roads with
   retorno neto positivo.
-- **Aleatorias:** mismas fechas, mismo número de posiciones y duración, activos
-  elegidos al azar entre los disponibles; 1.000 réplicas.
-- **Estrés:** duplicar los costes (14 pb por pata y lado) sobre el mismo OOS.
-- **Benchmark:** efectivo (0 %) y BTC buy-and-hold; el carry debe ser positivo
-  después de costes, no solo batir a BTC.
+- **Random:** same dates, same number of positions and duration, assets
+  chosen at random from those available; 1,000 replicas.
+- **Stress:** double the costs (14 bp per leg and side) on the same OOS.
+- **Benchmark:** cash (0%) and BTC buy-and-hold; the carry must be positive
+  after costs, not only beat BTC.
 
 ## Sesgos declarados
 
-- Los 20 activos son los mayores con spot y perpetuo en Binance; no incluye
-  tokens deslistados. El sesgo de supervivencia favorece al test.
-- Un solo venue: no hay riesgo de transferencia entre exchanges, pero tampoco
-  diversificación de contraparte. Una caída de Binance no aparece en el P&L.
-- El spot se compra, no se toma prestado: la estrategia no explota basis
-  negativo (short spot / long perp), que exigiría préstamo.
-- No se modela margen, liquidación de la pata corta ni llamadas de garantía. El
+- The 20 assets are the largest with spot and perpetual on Binance; does not include
+  unlisted tokens. Survival bias favors the test.
+- A single venue: there is no risk of transfer between exchanges, but neither
+  counterparty diversification. A Binance crash does not appear in the P&L.
+- The spot is bought, not borrowed: the strategy does not exploit basis
+  negative (short spot / long perp), which would require a loan.
+- Margin, short leg liquidation or collateral calls are not modeled. He
   backtest asume colateral suficiente y preposicionado.
-- El cierre spot (23:59:59 UTC) y el del perpetuo pueden diferir en segundos; el
+- The spot close (23:59:59 UTC) and the perpetual close may differ in seconds; he
   basis diario absorbe ese ruido.
-- El funding se suma por día, no por evento; el instante exacto de pago no se
-  modela. El tamaño de 3.125-6.250 USD por pata es pequeño y no prueba capacidad.
+- Funding is added per day, not per event; the exact moment of payment is not
+  models. The size of 3,125-6,250 USD per leg is small and does not prove capacity.
 
-## Criterio de aceptación
+## Acceptance criteria
 
-Pre-registro en `master` antes de descargar el panel y medir; panel con hash;
-reglas y variantes congeladas; ninguna ejecución hasta cerrar este documento. La
-medida se hace el 2026-11-27, se archiva el mismo día y se actualiza
+Pre-registration in `master` before downloading the panel and measuring; hashedpanel;
+frozen rules and variants; no execution until closing this document. The
+measurement is made on 2026-11-27, filed the same day and updated
 `docs/TRIALS.md` a 50 variantes. Si falla, H10 (on-chain de stablecoins) queda
-como siguiente familia, sujeto a la revisión trimestral del 2027-01-08.
+as the next family, subject to the quarterly review on 01-08-2027.

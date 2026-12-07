@@ -347,14 +347,14 @@
     "sharpe_annual": 0.6102,
     "sr0_annual": 0.0,
     "observations": 2496,
-    "method": "PSR (Bailey & Lopez de Prado 2012), sin ajuste por multiplicidad"
+    "method": "PSR (Bailey & Lopez de Prado 2012), without adjustment for multiplicity"
   },
   "caveats": [
-    "PBO y DSR son propiedades de este universo, no de una configuración suelta.",
-    "El DSR de la puerta se calcula dentro del grupo de variantes de cada hipótesis (el espacio de búsqueda real); el valor agrupado se incluye solo como contexto y suele ser más severo porque suma familias con signo opuesto.",
-    "El universo son vecindades paramétricas de las specs de referencia: si el investigador probó otras variantes fuera de esta lista, el PBO real es peor.",
-    "WFA elige de nuevo en cada fold, así que mide el procedimiento de selección, no la config ganadora del ciclo.",
-    "El PSR se reporta contra cero y sin deflactar: mide si hay habilidad, no si sobrevive a la multiplicidad. Por construcción es mayor que el DSR; no sustituye a la puerta.",
-    "La puerta de meseta (±20%) es un heurístico, no un test calibrado: la literatura reciente encuentra que la geometría de la meseta es un diagnóstico débil frente al PSR (Plateaus, Peaks and the PBO, 2025)."
+    "PBO and DSR are properties of this universe, not of a loose configuration.",
+    "The DSR of the gate is calculated within the set of variants of each hypothesis (the actual search space); the grouped value is included only for context and is usually more severe because it adds families with opposite signs.",
+    "The universe is parametric neighborhoods of the reference specs: if the researcher tried other variants outside this list, the real PBO is worse.",
+    "WFA chooses again on each fold, so it measures the selection procedure, not the winning config of the cycle.",
+    "The PSR is reported against zero and without deflation: it measures whether there is ability, not whether it survives multiplicity. By construction it is greater than the DSR; It does not replace the door.",
+    "The plateau gate (±20%) is a heuristic, not a calibrated test: recent literature finds that plateau geometry is a weak diagnostic against PSR (Plateaus, Peaks and the PBO, 2025)."
   ]
 }

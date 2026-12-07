@@ -1,6 +1,6 @@
 ---
 id: app-gotchas
-title: "Gotchas de la app: carpeta bloqueada, smoke, asar y feed de updates"
+title: "App gotchas: locked folder, smoke, grill and updates feed"
 category: reference
 status: active
 tags: [electron, gotchas, pack, updates]
@@ -9,24 +9,24 @@ updated: "2026-11-27T16:19:28"
 ---
 
 <!-- compiled_truth -->
-- Si Ezuryseth esta abierto, `publish-local.js` no puede reemplazar `Downloads/ezuryseth`: reintenta el renombrado y, si sigue bloqueado, falla con "Close Ezuryseth if it is running" y deja la copia anterior intacta. No hay que borrar la carpeta a mano.
-- `FPSBOOSTER_SKIP_LOCAL_SMOKE=1` salta el smoke test del paquete. Es una salida de emergencia, no una forma de tapar un smoke que falla.
-- `--smoke-test` se salta el lock de instancia unica a proposito: durante el smoke pueden coexistir dos procesos.
-- `src/device-guard.vbs` esta en `asarUnpack`: si se mueve de sitio o se renombra, deja de quedar fuera del asar y la app empaquetada no lo encuentra.
-- El feed de actualizaciones exige HTTPS (HTTP solo en localhost, 127.0.0.1 o ::1), sin query ni hash, y debe apuntar a un directorio, nunca a `latest.yml`.
-- La raiz del workspace no es repo git: alli solo se versionan `AGENTS.md` y `CLAUDE.md` por lista blanca, asi que el codigo de la app no tiene historial. Ver tambien [[brain-installer-gotcha]].
+- If Ezuryseth is open, `publish-local.js` cannot replace `Downloads/ezuryseth`: retry the rename and, if it is still blocked, fail with "Close Ezuryseth if it is running" and leave the previous copy intact. There is no need to delete the folder by hand.
+- `FPSBOOSTER_SKIP_LOCAL_SMOKE=1` skips the package smoke test. It is an emergency exit, not a way to cover a failing smoke.
+- `--smoke-test` skips the single instance lock on purpose: during smoke two processes can coexist.
+- `src/device-guard.vbs` is in `asarUnpack`: if it is moved or renamed, it is no longer left out of the grid and the packaged app cannot find it.
+- The update feed requires HTTPS (HTTP only on localhost, 127.0.0.1 or ::1), no query or hash, and must point to a directory, never `latest.yml`.
+- The root of the workspace is not a git repo: only `AGENTS.md` and `CLAUDE.md` are whitelisted there, so the app code has no history. See also [[brain-installer-gotcha]].
 
 
 ## Timeline
 
 - time: 2026-11-27T16:19:28
   kind: decision
-  summary: "Created this page: Gotchas de la app: carpeta bloqueada, smoke, asar y feed de updates"
+  summary: "Created this page: App gotchas: locked folder, smoke, grill and updates feed"
   source: created via brain create-page
   affects: [app-gotchas]
 
 - time: 2026-11-27T16:19:28
   kind: decision
-  summary: Reune los fallos que no son obvios leyendo el codigo
+  summary: Gather bugs that are not obvious by reading the code
   source: brain update-truth
   affects: [app-gotchas]

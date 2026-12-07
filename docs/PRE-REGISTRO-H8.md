@@ -1,95 +1,95 @@
-# Pre-registro H8 — spread de funding entre venues
+# Pre-registration H8 — funding spread between venues
 
 **Fecha:** 2026-11-27  
-**Estado:** congelado antes de implementar el simulador y antes de medir.  
-**Hipótesis:** el funding del mismo activo difiere entre venues porque el capital
-arbitrajista está segmentado por riesgo de contraparte, colateral y latencia. Una
-posición delta-neutral, larga en el venue con funding bajo y corta en el venue con
-funding alto, cobra esa diferencia después de costes.
+**Status:** frozen before deploying the simulator and before measuring.
+**Hypothesis:** the funding of the same asset differs between venues because the capital
+arbitrageur is segmented by counterparty, collateral and latency risk. A
+delta-neutral position, long the venue with low funding and short the venue with
+high funding, charges that difference after costs.
 
-## Por qué existiría la ventaja
+## Why would there be an advantage?
 
-El funding es el precio que pagan los apalancados de cada libro. Si dos venues
-liquidan el mismo activo con primas distintas, un arbitrajista con capital en ambos
-puede cobrar la diferencia sin exposición direccional. La prima persiste porque
-transferir colateral entre venues tarda, cuesta y añade riesgo de contraparte; no
-es una ley de precios única. Lau (2026, SSRN 6993978) encuentra 14,7 % anualizado
+Funding is the price that those leveraged pay for each book. Yes two venues
+liquidate the same asset with different premiums, an arbitrageur with capital in both
+you can collect the difference without directional exposure. The premium persists because
+transferring collateral between venues takes time, costs and adds counterparty risk; No
+It is a unique pricing law. Lau (2026, SSRN 6993978) finds 14.7% annualized
 en 2024 y 4,6 % en 2025 con t HAC 4-8 y 4-5 folds walk-forward.
 
-**Dato nuevo:** funding y precios del mismo activo en **Binance y Hyperliquid**,
-no otra transformación de precio/funding de un solo venue.
+**New data:** funding and prices of the same asset on **Binance and Hyperliquid**,
+not another pricing/funding transformation of a single venue.
 
-## Datos y ventanas
+## Data and windows
 
 | Bloque | Periodo | Uso |
 |---|---|---|
-| Warmup | 2023-05-12 / 2023-07-01 | cubrir lookbacks de 30 días |
+| warmup | 2023-05-12 / 2023-07-01 | cover 30 day lookbacks |
 | Desarrollo | 2023-07-01 / 2025-01-01 | PBO, DSR, estabilidad |
-| Validación | 2025-01-01 / 2026-11-01 | OOS real, una vez |
+| Validation | 2025-01-01 / 2026-11-01 | Real OOS, once |
 | Holdout | 2026-12-01 / 2027-05-31 | sellado, no se abre |
 
 - **Activos:** BTC, ETH, SOL, XRP, DOGE.
 - **Venues:** Binance USD-M (`BTCUSDT`) y Hyperliquid (`BTC`).
-- **Funding:** suma diaria UTC de los eventos de cada venue. Hyperliquid paga cada
-  hora; Binance cada 8 h. Se guardan tasas por evento y agregados diarios.
-- **Precios:** cierre diario UTC de cada venue. Si falta el cierre de entrada o
-  salida, no se abre/cierra esa posición.
-- **Bybit:** excluido por bloqueo geográfico de su API; no se elude.
-- **OKX:** descargado y excluido antes de medir: su API pública solo conserva 67
-  días de funding (2026-08-26/2026-10-31). No se usa un tramo parcial.
-- **Hash:** `data/funding_spread/freeze.json` guarda SHA-256 de los CSV y el
+- **Funding:** UTC daily sum of the events of each venue. Hyperliquid pays every
+  hour; Binance every 8 hours. Event rates and daily aggregates are saved.
+- **Prices:** UTC daily closing of each venue. If the entrance closure is missing or
+  output, that position is not opened/closed.
+- **Bybit:** excluded by geo-blocking from its API; it is not avoided.
+- **OKX:** downloaded and excluded before measuring: your public API only keeps 67
+  funding days (2026-08-26/2026-10-31). A partial section is not used.
+- **Hash:** `data/funding_spread/freeze.json` saves SHA-256 of the CSV and the
   conteo de eventos. Funding `6dec74d1…`, precios `e594cd7e…`, eventos
-  `1169e72f…`. El panel tiene 168.144 eventos, 12.653 filas diarias de funding y
-  12.690 cierres. Se completa antes de ejecutar el simulador; las reglas de este
-  documento no cambian después.
+  `1169e72f…`. The panel has 168,144 events, 12,653 daily funding queues and
+  12,690 closures. It is completed before running the simulator; the rules of this
+  document do not change afterwards.
 
 ## Enmienda de cobertura (previa a la medida)
 
-El pre-registro original preveía tres venues. Al comprobar la cobertura, OKX
-resultó inutilizable para 2023-2026: su endpoint público devuelve solo 67 días y
-una consulta directa a 2025 devuelve vacío. Se excluye **antes de ejecutar el
-simulador y sin haber visto P&L**. La hipótesis, las reglas, las cinco variantes
-y las puertas no cambian; el panel usado es Binance + Hyperliquid. La evidencia
-de Lau compara Hyperliquid contra Binance/Bybit, así que el par Binance-HL sigue
-siendo el núcleo de la hipótesis, con menos diversificación de venue.
+The original pre-registration provided for three venues. When checking coverage, OKX
+turned out to be unusable for 2023-2026: your public endpoint returns only 67 days and
+a direct query to 2025 returns empty. Excludes **before running the
+simulator and without having seen P&L**. The hypothesis, the rules, the five variants
+and the doors do not change; The panel used is Binance + Hyperliquid. The evidence
+de Lau compares Hyperliquid against Binance/Bybit, so Binance-HL pair follows
+being the core of the hypothesis, with less venue diversification.
 
 ## Reglas exactas
 
 | Campo | Regla |
 |---|---|
-| Señal | media móvil del funding diario por venue en `L` días |
-| Cobertura de señal | al menos 80 % de días no nulos en la ventana `L` |
-| Spread | `(max(media) - min(media)) * 365`, anualizado |
-| Entrada | spread ≥ `entry`; largo en el venue de media mínima, corto en el máximo |
+| Signal | moving average of daily funding per venue in `L` days |
+| Signal coverage | at least 80% non-null days in window `L` |
+| Spread | `(max(media) - min(media)) * 365`, annualized |
+| Entry | spread ≥ `entry`; long at the minimum average venue, short at the maximum |
 | Salida | spread < `exit`, cambio de venue extremo, o `max_hold` cumplido |
-| Momento | señal con funding hasta t-1; ejecución al cierre de t |
-| Rebalanceo | semanal (lunes) o diario, según variante |
-| Tamaño | 25.000 USD de bruto; 5.000 USD por activo (2.500 por pata); en BTC-only, 25.000 USD en BTC |
-| Posiciones | máximo una por activo, máximo cinco |
+| Moment | signal with funding up to t-1; execution at the close of t |
+| Rebalancing | weekly (Monday) or daily, depending on variant |
+| Size | 25,000 USD gross; 5,000 USD per asset (2,500 per leg); in BTC-only, 25,000 USD in BTC |
+| Positions | maximum one per asset, maximum five |
 | Capital | 25.000 USD; sin apalancamiento; colateral preposicionado |
 | Costes | 7 pb por pata y lado (6 pb taker/slippage + 1 pb transferencia/colateral) |
 | Funding | se cobra/paga cada evento; corto recibe funding positivo |
 | R | 1 % del capital = 250 USD |
 
-La suma de funding se hace sobre eventos reales, no sobre una interpolación. El
-P&L separa precio, funding y costes. Una posición abierta al cierre t no devenga
+The sum of funding is done on real events, not on an interpolation. He
+P&L separates price, funding and costs. A position open at closing t does not accrue
 el funding de t; empieza en t+1.
 
 ## Variantes pre-registradas (5)
 
-| ID | Lookback | Rebalanceo | Entrada | Salida | Universo | Máx. hold |
+| ID | Lookback | Rebalancing | Entry | Output | Universe | Max. hold |
 |---|---:|---|---:|---:|---|---:|
-| **H8-S7-W-12** | 7 d | semanal | 12 % | 3 % | 5 activos | 4 semanas |
-| H8-S30-W-12 | 30 d | semanal | 12 % | 3 % | 5 activos | 4 semanas |
-| H8-S7-D-12 | 7 d | diario | 12 % | 3 % | 5 activos | 4 semanas |
-| H8-S7-W-8 | 7 d | semanal | 8 % | 3 % | 5 activos | 4 semanas |
-| H8-BTC-W-12 | 7 d | semanal | 12 % | 3 % | solo BTC | 4 semanas |
+| **H8-S7-W-12** | 7d | weekly | 12% | 3% | 5 assets | 4 weeks |
+| H8-S30-W-12 | 30d | weekly | 12% | 3% | 5 assets | 4 weeks |
+| H8-S7-D-12 | 7d | diary | 12% | 3% | 5 assets | 4 weeks |
+| H8-S7-W-8 | 7d | weekly | 8% | 3% | 5 assets | 4 weeks |
+| H8-BTC-W-12 | 7d | weekly | 12% | 3% | only BTC | 4 weeks |
 
-La candidata es **H8-S7-W-12**: 7 días capturan el funding reciente sin reaccionar
-a un solo pago; el rebalanceo semanal reduce costes; 12 % es el punto medio del
-rango 10-15 % de la literatura. No se eligió por resultado.
+The candidate is **H8-S7-W-12**: 7 days they capture the recent funding without reacting
+a single payment; weekly rebalancing reduces costs; 12% is the midpoint of the
+range 10-15% of the literature. It was not chosen based on results.
 
-## Puertas duras (las del plan, sin cambios)
+## Hard doors (those in the plan, unchanged)
 
 | Criterio | Umbral |
 |---|---:|
@@ -99,47 +99,47 @@ rango 10-15 % de la literatura. No se eligió por resultado.
 | Coste ponderado | < 0,25 R |
 | PBO | ≤ 0,20 |
 | DSR | ≥ 0,95 |
-| Estrés 2× | PF > 1,00 |
+| Stress 2× | PF > 1.00 |
 | CPCV positivos | > 50 % |
 | Entradas aleatorias | p < 0,05 |
 | P&L sin top-5 | > 0 |
 
-Se aplican en orden. Si la candidata falla PF, esperanza o top-5, se archiva sin
-gastar tiempo en PBO/DSR; el archivo debe decirlo. Si pasa las pruebas simples, se
-calculan PBO con las 5 variantes, DSR con **45 ensayos** (40 previos + 5 de H8),
-estrés 2×, CPCV, aleatorias y benchmark. No se cambia ningún umbral.
+They are applied in order. If the candidate fails PF, hope or top-5, it is archived without
+spend time on PBO/DSR; the file should say so. If you pass the simple tests, you will
+They calculate PBO with the 5 variants, DSR with **45 trials** (40 previous + 5 of H8),
+2× stress, CPCV, random and benchmark. No threshold is changed.
 
 ## Controles de robustez
 
-- **PBO:** CSCV con 10 bloques sobre las cinco curvas diarias.
-- **DSR:** Sharpe anualizado de la candidata contra las 45 pruebas declaradas.
-- **CPCV:** bloques contiguos con purga de 5 días; se reporta la fracción de
+- **PBO:** CSCV with 10 blocks on the five daily curves.
+- **DSR:** Annualized Sharpe of the candidate against the 45 declared tests.
+- **CPCV:** contiguous blocks with 5-day purge; the fraction of
   caminos con retorno neto positivo.
-- **Aleatorias:** mismas fechas, mismo número de posiciones y duración, pares de
-  venues elegidos al azar entre los disponibles; 1.000 réplicas.
-- **Estrés:** duplicar los costes (14 pb por pata y lado) sobre el mismo OOS.
-- **Benchmark:** efectivo (0 %) y BTC buy-and-hold; el carry debe ser positivo
-  después de costes, no solo batir a BTC.
+- **Random:** same dates, same number of positions and duration, pairs of
+  venues chosen at random from those available; 1,000 replicas.
+- **Stress:** double the costs (14 bp per leg and side) on the same OOS.
+- **Benchmark:** cash (0%) and BTC buy-and-hold; the carry must be positive
+  after costs, not only beat BTC.
 
 ## Sesgos declarados
 
-- Los cinco activos son los mayores y líquidos de 2023-2026; no incluye venues ni
-  tokens deslistados. El sesgo de supervivencia favorece al test.
-- Solo dos venues: el spread es un único par por activo, sin elección
+- The five assets are the largest and most liquid from 2023-2026; does not include venues or
+  unlisted tokens. Survival bias favors the test.
+- Only two venues: the spread is a single pair per asset, without choice
   cross-sectional de venues. El resultado depende de Binance y Hyperliquid, no
   de un consenso de tres bolsas.
-- Hyperliquid tiene menos profundidad fuera de BTC/ETH; el tamaño de 5.000 USD por
-  activo es pequeño, pero no prueba capacidad institucional.
-- No se modela el riesgo de quiebra, congelación de retiradas ni cambio de reglas
-  de funding de un venue. Es un riesgo cualitativo, no un número del backtest.
-- Los precios de cada venue pueden divergir; el P&L de precio lo recoge, pero el
+- Hyperliquid has less depth outside of BTC/ETH; the size of 5,000 USD per
+  asset is small, but does not demonstrate institutional capacity.
+- Risk of bankruptcy, withdrawal freeze or rule change is not modeled
+  funding of a venue. It is a qualitative risk, not a backtest number.
+- Prices for each venue may differ; the price P&L includes it, but the
   modelo no ejecuta transferencias ni llama a margen.
-- El funding de Hyperliquid es horario y el de Binance es de 8 h; la suma diaria
-  alinea el cash, no el instante exacto de pago. OKX queda fuera por cobertura.
+- Hyperliquid funding is hourly and Binance funding is 8 hours; the daily sum
+  align the cash, not the exact moment of payment. OKX is out due to coverage.
 
-## Criterio de aceptación
+## Acceptance criteria
 
-Pre-registro en `master` antes de implementar y medir; panel con hash; reglas y
-variantes congeladas; ninguna ejecución hasta cerrar este documento. La medida se
-hace el 2026-11-27, se archiva el mismo día y se actualiza `docs/TRIALS.md` a 45
-variantes. Si falla, H9 (basis spot-perp) es la siguiente familia.
+Pre-registration in `master` before implementing and measuring; hashed panel; rules and
+frozen variants; no execution until closing this document. The measure is
+ago 2026-11-27, archived the same day and updated `docs/TRIALS.md` to 45
+variants. If it fails, H9 (basis spot-perp) is the next family.

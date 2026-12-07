@@ -1,82 +1,82 @@
-# Registro de ensayos del laboratorio
+# Laboratory test record
 
-Este fichero existe para que el DSR y el PBO se calculen sobre **todos** los
-intentos, no solo sobre el que se enseña. Cada fila es una variante que llegó a
-medirse; las que se descartaron antes de medir no cuentan, pero se listan para
+This file exists so that the DSR and PBO are calculated on **all** the
+attempts, not just about what is taught. Each row is a variant that came to
+measure yourself; those that were discarded before measuring do not count, but are listed for
 que no haya dudas.
 
 ## Familias y variantes medidas
 
 | Familia | Variantes | Periodo de medida | Resultado OOS | Archivo |
 |---|---:|---|---|---|
-| SMA 15 m (rejilla canónica) | 5 | 2020-2026, WFA/CPCV | PF 0,9763, esperanza +0,0252 R, PBO 0,4087, DSR 0,0912 | `docs/ARCHIVO-SMA-15M.md` |
+| SMA 15 m (canonical grid) | 5 | 2020-2026, WFA/CPCV | PF 0.9763, expectation +0.0252 R, PBO 0.4087, DSR 0.0912 | `docs/ARCHIVO-SMA-15M.md` |
 | Donchian 1 h (H1) | 5 | 2025-01/2026-11 | PF 0,7529, esperanza -0,0436 R, P&L -545 USD | `docs/ARCHIVO-H1.md` |
 | Carry BTC (H2) | 5 | 2025-01/2026-11 | 4 episodios, +2,35 % anual, IC80 1,85-6,75 % | `docs/ARCHIVO-H2.md` |
 | Momentum cross-sectional (H3) | 5 | 2025-01/2026-11 | PF 0,7046, esperanza -0,0447 R, P&L -30,9 % | `docs/ARCHIVO-H3.md` |
 | Pares spot contra BTC (H4) | 5 | 2025-01/2026-11 | PF 0,9235, esperanza -0,0044 R, P&L -2,75 % | `docs/ARCHIVO-H4.md` |
-| Apuesta de precio con sesgo de funding (H5) | 5 | 2025-01/2026-11 | candidata PF 1,1114, esperanza 0,0301 R, top-5 -1.864; raw PF 1,1849 pero DSR 0,54 | `docs/ARCHIVO-H5.md` |
-| TSMOM long-only en 20 perpetuos (H6) | 5 | 2025-01/2026-11 | candidata -40,8 %, PF 0,8766; 60 d bate a BTC pero con peor DD y top-5 -20.400 | `docs/ARCHIVO-H6.md` |
-| Flujo de taker (H7) | 5 | 2025-01/2026-11 | candidata -27,3 %, PF 0,9355, top-5 -11.152; ninguna variante pasa | `docs/ARCHIVO-H7.md` |
-| Spread de funding entre venues (H8) | 5 | 2025-01/2026-11 | candidata +0,32 %, PF 10,46, esperanza 0,0094 R, 17 episodios/34 ops; ninguna variante llega a 100 ops | `docs/ARCHIVO-H8.md` |
-| Basis spot-perp (H9) | 5 | 2025-01/2026-11 | candidata -0,21 %, PF 0,1356, esperanza -0,0047 R, 22 episodios/44 ops; las cinco variantes pierden | `docs/ARCHIVO-H9.md` |
-| H5 re-hecho sobre el panel de H10 | 3 | 2025-01/2026-10 | motor validado contra funding_xs: la configuración fiel da 0,0066 R (falla 7,6×); k=4 pasa las simples pero falla top-5 en cada año | `docs/MEDICION-H5-PANEL-H10.md` |
+| Price bet with funding bias (H5) | 5 | 2025-01/2026-11 | candidate PF 1.1114, expectation 0.0301 R, top-5 -1.864; raw PF 1.1849 but DSR 0.54 | `docs/ARCHIVO-H5.md` |
+| TSMOM long-only in perpetual 20 (H6) | 5 | 2025-01/2026-11 | candidate -40.8%, PF 0.8766; 60 d beats BTC but with worse DD and top-5 -20,400 | `docs/ARCHIVO-H6.md` |
+| Taker flow (H7) | 5 | 2025-01/2026-11 | candidate -27.3%, PF 0.9355, top-5 -11,152; no variant passes | `docs/ARCHIVO-H7.md` |
+| Funding spread between venues (H8) | 5 | 2025-01/2026-11 | candidate +0.32%, PF 10.46, hope 0.0094 R, 17 episodes/34 ops; no variant reaches 100 ops | `docs/ARCHIVO-H8.md` |
+| Basis spot-perp (H9) | 5 | 2025-01/2026-11 | candidate -0.21%, PF 0.1356, hope -0.0047 R, 22 episodes/44 ops; all five variants lose | `docs/ARCHIVO-H9.md` |
+| H5 re-made on H10 panel | 3 | 2025-01/2026-10 | engine validated against funding_xs: faithful configuration gives 0.0066 R (failure 7.6×); k=4 passes the simple ones but fails top-5 in each year | `docs/MEDICION-H5-PANEL-H10.md` |
 
-**Total de variantes medidas:** 53. A ellas se suman las pruebas de viabilidad
+**Total variants measured:** 53. Viability tests are added to these
 exploratorias (umbrales de funding, ventanas de momentum) que no llegaron a
-pre-registro; no se usan para coronar nada, pero inflan el espacio de búsqueda.
-El DSR de cualquier hipótesis futura debe declarar al menos 53 ensayos, no 5.
+pre-registration; They are not used to crown anything, but they inflate the search space.
+The DSR of any future hypothesis must declare at least 53 trials, not 5.
 
 ## Descartadas antes de medir
 
 | Familia | Variantes declaradas | Estado |
 |---|---:|---|
-| Carry cross-sectional en el tramo largo (extensión de H5) | 5 | cribado económico fallido (80,51 pb frente a los 240 pb de su geometría); archivada sin backtest |
+| Cross-sectional carry on the long stretch (H5 extension) | 5 | failed economic screening (80.51 bp compared to 240 bp of its geometry); archived without backtest |
 
-Las cinco variantes de H10 están congeladas en `docs/PRE-REGISTRO-H10.md` y no se
-midieron. **No se suman al total**: sólo cuentan las variantes que llegaron a
-medirse, y el cribado económico no produce estadístico de estrategia. El DSR de
-cualquier hipótesis posterior declara **53 ensayos** —50 previos más las tres
-re-mediciones de H5 sobre el panel de H10— y no 55: el pre-registro decía 55
-asumiendo que H10 llegaría a medirse, y no se midió.
+The five H10 variants are frozen in `docs/PRE-REGISTRO-H10.md` and cannot be
+they measured. **They are not added to the total**: only the variants that reached
+be measured, and economic screening does not produce strategy statistics. The DSR of
+any subsequent hypothesis declares **53 trials** —50 previous ones plus the three
+re-measurements of H5 on the H10 panel—and not 55: the pre-registration said 55
+assuming that H10 would be measured, and it was not measured.
 
-## Lo que el registro ya dice
+## What the registry already says
 
-- Ninguna de las 50 variantes supera **todas** las puertas duras del plan en OOS.
-- La mejor expectativa OOS es la del carry (+2,35 % anual), pero con 4
-  episodios; no es una muestra.
+- None of the 50 variants pass **all** of the plan hard doors in OOS.
+- The best OOS expectation is that of carry (+2.35% annually), but with 4
+  episodes; It is not a sample.
 - El mejor PF de desarrollo (momentum 14/7, 1,3523) se convierte en 1,0468 en
-  OOS; el mejor PF OOS (carry, 34,33) es degenerado por tener un solo perdedor.
-- El patrón se repite: el bruto se desvanece al cambiar de régimen y el coste no
-  es la causa principal (0,006-0,03 R por operación, muy por debajo de 0,25 R).
-- La variante raw de H5 pasó PF, esperanza, coste y top-5 en la ventana
-  completa, pero cayó en DSR (0,54) y en el top-5 de cada año. Es el primer
-  casi-éxito y la mejor prueba de que el DSR y la concentración no son
-  decorativos. Su mecanismo era **precio, no carry**: aislada la pata de
+  OOS; the best PF OOS (carry, 34.33) is degenerate by having only one loser.
+- The pattern repeats itself: the gross price disappears when changing regimes and the cost does not
+  is the main cause (0.006-0.03 R per operation, well below 0.25 R).
+- H5 raw variant passed PF, hope, cost and top-5 in the window
+  complete, but fell in DSR (0.54) and in the top-5 of each year. It is the first
+  near-success and the best proof that DSR and concentration are not
+  decorative. Its mechanism was **price, not carry**: isolated the leg of
   funding, pierde sola (ver `docs/ARCHIVO-H5.md`).
-- El TSMOM long-only de H6 multiplicó por 148 en desarrollo con DD -89 % y
-  perdió -40,8 % en OOS con peor drawdown que BTC. La puerta de benchmark evitó
-  confundir beta de alts con una ventaja.
-- El flujo de taker de H7 pasó de +328,7 % en desarrollo a -27,3 % en OOS
-  con PF 0,9355; el coste (0,0075 R) no explica nada y la única variante que no
-  pierde es ruido plano. El order flow agregado no paga a 3 días en 20 majors.
-- El spread de funding de H8 gana +0,32 % en OOS con PF 10,46, pero solo 17
+- H6's long-only TSMOM multiplied by 148 in development with DD -89% and
+  lost -40.8% on OOS with worse drawdown than BTC. Benchmark gate avoided
+  confusing alts beta with an advantage.
+- H7 taker flow went from +328.7% in development to -27.3% in OOS
+  with PF 0.9355; the cost (0.0075 R) does not explain anything and the only variant that does not
+  loses is flat noise. The added order flow does not pay within 3 days in 20 majors.
+- H8 funding spread gains +0.32% in OOS with PF 10.46, but only 17
   episodios y 0,0094 R. Bajar la entrada a 8 % sube a 44 episodios y deja
-  0,0030 R; el problema es frecuencia y tamaño, no el umbral.
-- El basis spot-perp de H9 pierde -0,21 % en OOS con PF 0,1356 y 22 episodios.
-  El funding por episodio (5,56 USD) no cubre el coste (8,75 USD); las cinco
+  0.0030R; the problem is frequency and size, not the threshold.
+- H9's spot-perp basis loses -0.21% in OOS with PF 0.1356 and 22 episodes.
+  The funding per episode (5.56 USD) does not cover the cost (8.75 USD); five o'clock
   variantes pierden y el quintil superior acaba concentrado en BNB.
 
 ## Pre-registradas, sin medir
 
-- **H11 — extremo del panel con tamaño de posición fijo** (`docs/PRE-REGISTRO-H11.md`,
-  2026-11-27): una sola configuración, k = 4 por lado con nocional fijo de
-  3.125 USD, coste 10 pb. Cuenta como **ensayo 54** en cuanto se mida; el DSR de
-  esa familia se calcula con denominador 54, no 53. No entra en el total de
-  variantes medidas mientras no haya medición.
+- **H11 — end of panel with fixed position size** (`docs/PRE-REGISTRO-H11.md`,
+  2026-11-27): a single configuration, k = 4 per side with fixed notional of
+  3,125 USD, cost 10 bp. It counts as **trial 54** as soon as it is measured; the DSR of
+  that family is calculated with denominator 54, not 53. It does not enter into the total of
+  measured variants while there is no measurement.
 
 ## Regla de higiene
 
-Antes de medir una hipótesis nueva se añade aquí su familia y su número de
-variantes. Si el DSR se calcula sin este registro, el resultado no se acepta.
-No se borran filas: una hipótesis archivada sigue contando para el múltiple
+Before measuring a new hypothesis, its family and its number of
+variants. If the DSR is calculated without this record, the result is not accepted.
+Rows are not deleted: an archived hypothesis still counts towards the multiple
 testing.

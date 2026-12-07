@@ -134,7 +134,7 @@ def fill_gaps(df: pd.DataFrame, symbol: str) -> tuple[pd.DataFrame, list[str]]:
     merged = pd.concat([df, *extra]).drop_duplicates("ts").sort_values("ts").reset_index(drop=True)
     still = merged.index[merged["ts"].diff() > BAR]
     recovered = len(wanted) - len(still)
-    print(f"  {symbol}: {len(wanted)} días rellenados desde el archivo diario"
+    print(f"  {symbol}: {len(wanted)}days filled from daily file"
           f" ({recovered}/{len(wanted)})")
     return merged, [merged["ts"].iloc[i].strftime("%Y-%m-%d %H:%M") for i in still]
 
@@ -222,7 +222,7 @@ def main() -> int:
         if args.report:
             kpath = CACHE / f"{symbol}_5m.pkl"
             if not kpath.exists():
-                print(f"  {symbol:9s} sin caché")
+                print(f"  {symbol:9s}no cache")
                 continue
             df = pd.read_pickle(kpath)
             rows.append({"symbol": symbol, "klines": integrity(df),
@@ -250,12 +250,12 @@ def main() -> int:
 
     win = common_window(rows)
     if win:
-        print(f"\nventana común: {win['start'][:10]} → {win['end'][:10]} "
-              f"({win['years']} años, limita {win['binding_symbol']})")
+        print(f"\ncommon window:{win['start'][:10]} → {win['end'][:10]} "
+              f"({win['years']}years, limits{win['binding_symbol']})")
     bad = [r["symbol"] for r in rows if (r["klines"]["gaps"] or 0) > 0
            or (r["klines"]["duplicates"] or 0) > 0]
     if bad:
-        print(f"aviso: gaps o duplicados en {bad} — revisar antes de usarlos", file=sys.stderr)
+        print(f"warning: gaps or duplicates in{bad} — revisar antes de usarlos", file=sys.stderr)
 
     MANIFEST.write_text(json.dumps({
         "generated_at": pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%dT%H:%M:%SZ"),

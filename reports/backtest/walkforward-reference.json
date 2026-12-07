@@ -396,7 +396,7 @@
       "slow": 21
     }
   ],
-  "note": "La tabla no elige ganador. Un máximo sobre datos de desarrollo no es evidencia: el holdout se sella y se abre una vez.",
+  "note": "The table does not choose a winner. A maximum on development data is not evidence: the holdout is sealed and opened once.",
   "experiments": [
     "9a928554c460ea89",
     "1adcef37400d1d01",

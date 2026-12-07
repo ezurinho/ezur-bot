@@ -221,7 +221,7 @@ def compare(expected: dict, got: dict) -> list[str]:
 
 def load_rows(db: Path, filt: str | None) -> list[dict]:
     if not db.exists():
-        raise SystemExit(f"no existe la base de datos: {db}")
+        raise SystemExit(f"database does not exist:{db}")
     con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
     rows = []
@@ -239,7 +239,7 @@ def load_rows(db: Path, filt: str | None) -> list[dict]:
         msg = (e["message"] or "").lower()
         # The marker is fixed text the audit event must carry; matching only the
         # longer explanation would stop working the day the wording changes.
-        if e["run_id"] and ("registro defectuoso" in msg or "no reconstruible" in msg):
+        if e["run_id"] and ("faulty record" in msg or "no reconstruible" in msg):
             broken[e["run_id"]] = e["message"]
     con.close()
     for d in rows:
@@ -267,10 +267,10 @@ def main() -> int:
     if not rows:
         raise SystemExit("sin corridas que verificar")
 
-    print(f"verificando {len(rows)} corridas contra el motor\n")
+    print(f"verificando {len(rows)}runs against the engine\n")
     df5, data = rn.load_data()
     fund = fs.load_funding()
-    print(f"datos: {data['bars']} barras · sha {data['sha256'][:16]} · "
+    print(f"data:{data['bars']} barras · sha {data['sha256'][:16]} · "
           f"funding {len(fund)} eventos\n")
 
     report, failures = [], 0
@@ -279,7 +279,7 @@ def main() -> int:
         if row.get("defective"):
             # The log says this row cannot be rebuilt. Counting it as a reproduction
             # would be a lie and counting it as a failure would blame the engine.
-            print(f"  omite {row['id']:38s} registro defectuoso documentado")
+            print(f"  omite {row['id']:38s}documented defective record")
             report.append({"id": row["id"], "ok": None, "defective": row["defective"],
                            "registry_pf_net": row["metrics"].get("pf_net")})
             continue
@@ -311,9 +311,9 @@ def main() -> int:
               + ("" if ok else "   " + " · ".join(diffs)))
 
     print()
-    print(f"{len(rows) - failures}/{len(rows)} corridas reproducen al dígito")
+    print(f"{len(rows) - failures}/{len(rows)}cumshots play to the digit")
     if failures:
-        print(f"{failures} no reproducen: revisar antes de citar el registro")
+        print(f"{failures}do not reproduce: check before citing the record")
 
     measured = [r for r in report if r.get("alpha_verdict")]
     beat = [r for r in measured if r["alpha_verdict"] == "bate"]
@@ -358,7 +358,7 @@ def main() -> int:
 
     if args.record:
         recorded = record_measurements(args.record, report)
-        print(f"eventos anexados al registro: {recorded}")
+        print(f"events appended to the record:{recorded}")
 
     return 0 if failures == 0 else 1
 
@@ -378,7 +378,7 @@ def record_measurements(base_url: str, report: list[dict]) -> int:
     try:
         state = json.loads(urllib.request.urlopen(f"{base}/api/state", timeout=15).read())
     except Exception as exc:  # noqa: BLE001
-        print(f"aviso: no se pudo leer el registro ({exc}); no se anotan mediciones")
+        print(f"warning: could not read log ({exc}); no se anotan mediciones")
         return 0
     already = {e.get("run_id") for e in state.get("events", [])
                if e.get("type") == "audit" and str(e.get("message", "")).startswith("alpha medido")}
@@ -406,7 +406,7 @@ def record_measurements(base_url: str, report: list[dict]) -> int:
             urllib.request.urlopen(req, timeout=15).read()
             added += 1
         except urllib.error.HTTPError as exc:
-            print(f"aviso: {row['id']} no registrada ({exc.code}): "
+            print(f"warning:{row['id']} no registrada ({exc.code}): "
                   f"{exc.read().decode()[:120]}")
     return added
 

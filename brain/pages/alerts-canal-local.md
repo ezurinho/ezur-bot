@@ -1,6 +1,6 @@
 ---
 id: alerts-canal-local
-title: "Alertas locales: archivo JSONL y aviso de Windows"
+title: "Local Alerts: JSONL File and Windows Notice"
 category: decision
 status: active
 tags: [alertas, notifier, paper, okx]
@@ -9,85 +9,85 @@ updated: "2026-11-28T23:18:19"
 ---
 
 <!-- compiled_truth -->
-- Con alertas activas, el archivo local `data/alerts.jsonl` recibe siempre una línea JSON y, en Windows, un globo lanzado con PowerShell. No usa servicio externo ni credenciales.
-- Si hay `alerts.webhook_url` (o `EZUR_ALERT_WEBHOOK_URL`) y el canal es `auto` o `webhook`, la misma alerta se POSTea además. `channel=file` suprime solo el webhook; el archivo local sigue.
-- La entrega dual es independiente: un webhook caído no impide escribir el archivo y un archivo que falla no impide el webhook. `/api/alerts` expone `channel=dual`, `local_configured`, `url_configured`, `sent` (una vez si llegó al menos a un canal) y `local_failed`/`webhook_failed` para distinguir entregas parciales.
-- El globo es best-effort: si Windows lo bloquea, la línea JSONL es la entrega válida.
-- El perfil `okx` quedó con `alerts.enabled=true`, `channel=auto`, sin URL; el archivo es `data/alerts.jsonl`.
-- Un backfill que cruza la medianoche puede procesar una vela vieja después de una nueva. El resumen diario solo se envía si la sesión anterior cerró antes de que abra la nueva; sin esa guarda, cada reinicio resumía la sesión en curso y la marcaba como enviada.
-- El resumen se marca en `kv` como `daily_summary:<session_id>`; si se borra esa clave, el próximo cambio de sesión puede reenviarlo.
-- Si el motor estaba detenido en el cambio de sesión, `last_session` conserva la ventana completa de la última sesión y `_catch_up_daily_summary` envía su resumen al arrancar. La marca `daily_summary:<id>` lo hace idempotente; `_summaries_from` evita que el backfill resuma sesiones anteriores al arranque. Las bases viejas se migran desde `session_id`.
-- El watchdog construye el mismo notifier desde `profiles/okx/config.json` y resuelve `alerts.file_path` relativo a la raíz del proyecto. Avisa con categoría `system` y `force=True` en el primer fallo de `/api/ready`, el reinicio, la recuperación, el fallo tras el reinicio y el posible crash loop.
-- El motor avisa las transiciones del feed con categoría `feed`: `degraded` y `stale` una vez por cambio, y la vuelta a `ok` solo si antes se avisó del problema. `_last_feed_quality` evita repetir el mismo estado y `_feed_alerted_quality` impide que una línea base degradada al arrancar genere un falso aviso de recuperación.
-- Los avisos de feed y watchdog no dependen de `min_level`; el archivo local sigue siendo la entrega durable aunque el globo o el webhook fallen.
-- La deduplicación por `dedupe_window_s` sigue para el resto de categorías, pero `system` y `feed` están exentos: una transición con el mismo texto tras una recuperación es un evento nuevo y no se silencia.
-- En el arranque, un rechazo `stale_data` de una vela anterior a `_run_started_at` se registra como `info` con `startup_backfill=true` y `notify=False`; el bloqueo y el contador se mantienen. Un `stale_data` con una vela posterior al arranque sí avisa como `warn`. Las alertas de feed y watchdog no cambian.
+- With active alerts, the local `data/alerts.jsonl` file always receives a JSON line and, on Windows, a balloon launched with PowerShell. Does not use external service or credentials.
+- If there is `alerts.webhook_url` (or `EZUR_ALERT_WEBHOOK_URL`) and the channel is `auto` or `webhook`, the same alert is also POSTED. `channel=file` suppresses only the webhook; the local file follows.
+- Dual delivery is independent: a failed webhook does not prevent the file from being written, and a failed file does not prevent the webhook. `/api/alerts` exposes `channel=dual`, `local_configured`, `url_configured`, `sent` (once if it reached at least one channel), and `local_failed`/`webhook_failed` to distinguish partial deliveries.
+- The balloon is best-effort: if Windows blocks it, the JSONL line is the valid delivery.
+- Profile `okx` was left with `alerts.enabled=true`, `channel=auto`, without URL; the file is `data/alerts.jsonl`.
+- A backfill that crosses midnight can process an old candle after a new one. The daily summary is only sent if the previous session closed before the new one opens; without that save, each reboot resumed the current session and marked it as sent.
+- The summary is marked in `kv` as `daily_summary:<session_id>`; if that key is deleted, the next session change may resend it.
+- If the engine was stopped at the session change, `last_session` keeps the entire window of the last session and `_catch_up_daily_summary` sends its summary when starting. The `daily_summary:<id>` marking makes it idempotent; `_summaries_from` prevents the backfill from resuming pre-boot sessions. Old databases are migrated from `session_id`.
+- The watchdog builds the same notifier from `profiles/okx/config.json` and resolves `alerts.file_path` relative to the project root. Warns with category `system` and `force=True` on the first failure of `/api/ready`, the restart, the recovery, the failure after the restart and the possible crash loop.
+- The engine warns the transitions of the feed with category `feed`: `degraded` and `stale` once per change, and the return to `ok` only if the problem was previously reported. `_last_feed_quality` prevents repeating the same state and `_feed_alerted_quality` prevents a degraded baseline at boot from generating a false recovery warning.
+- Feed and watchdog notifications do not depend on `min_level`; The local file remains durable delivery even if the balloon or webhook fails.
+- Deduplication by `dedupe_window_s` continues for the rest of the categories, but `system` and `feed` are exempt: a transition with the same text after a recovery is a new event and is not silenced.
+- At startup, a `stale_data` rejection of a candle prior to `_run_started_at` is recorded as `info` with `startup_backfill=true` and `notify=False`; The lock and counter are maintained. A `stale_data` with a post-start candle does warn as `warn`. Feed and watchdog alerts do not change.
 
 
 ## Timeline
 
 - time: 2026-11-28T20:43:24
   kind: decision
-  summary: "Created this page: Alertas locales: archivo JSONL y aviso de Windows"
-  source: "sesión 2026-11-29"
+  summary: "Created this page: Local Alerts: JSONL File and Windows Notice"
+  source: "session 2026-11-29"
   affects: [alerts-canal-local]
 
 - time: 2026-11-28T20:43:24
   kind: decision
   summary: Rewrote compiled_truth to the new best understanding
-  source: "sesión 2026-11-29"
+  source: "session 2026-11-29"
   affects: [alerts-canal-local]
 
 - time: 2026-11-28T21:00:46
   kind: decision
-  summary: "El resumen diario pendiente se envía al arrancar aunque el motor estuviera detenido en el cambio de sesión."
-  source: "sesión 2026-11-29"
+  summary: "The pending daily summary is sent at startup even if the engine was stopped at the session change."
+  source: "session 2026-11-29"
   affects: [alerts-canal-local]
 
 - time: 2026-11-28T21:00:46
   kind: decision
-  summary: "Agregado el envío del resumen pendiente al arrancar, con marca persistente y corte para el backfill."
-  source: "sesión 2026-11-29"
+  summary: "Added sending of the pending summary at startup, with persistent marking and cutoff for backfill."
+  source: "session 2026-11-29"
   affects: [alerts-canal-local]
 
 - time: 2026-11-28T21:19:12
   kind: decision
-  summary: "Añade avisos del watchdog y transiciones del feed al mismo canal local."
-  source: "sesión 2026-11-29"
+  summary: "Adds watchdog notices and feed transitions to the same local channel."
+  source: "session 2026-11-29"
   affects: [alerts-canal-local]
 
 - time: 2026-11-28T21:19:12
   kind: decision
-  summary: "El watchdog y las transiciones del feed avisan por el canal local; el watchdog usa categoría system y el feed, feed."
-  source: "sesión 2026-11-29"
+  summary: "The watchdog and feed transitions report on the local channel; the watchdog uses system category and the feed, feed."
+  source: "session 2026-11-29"
   affects: [alerts-canal-local]
 
 - time: 2026-11-28T21:38:56
   kind: decision
-  summary: "La recuperación del feed solo se anuncia si antes se avisó del problema; una línea base degradada al arrancar no genera un falso aviso."
-  source: "sesión 2026-11-29"
+  summary: "Feed recovery is only announced if the problem was previously reported; a degraded baseline at startup does not generate a false warning."
+  source: "session 2026-11-29"
   affects: [alerts-canal-local]
 
 - time: 2026-11-28T21:38:56
   kind: decision
-  summary: "Una línea base degradada al arrancar ya no produce un falso aviso de recuperación; solo se anuncia la vuelta a ok si antes se avisó del problema."
-  source: "sesión 2026-11-29"
+  summary: "A degraded baseline at boot no longer produces a false recovery warning; a return to ok is only announced if the problem was previously reported."
+  source: "session 2026-11-29"
   affects: [alerts-canal-local]
 
 - time: 2026-11-28T22:03:08
   kind: decision
-  summary: "El rechazo stale del backfill de arranque se registra como info y no se envía; el bloqueo y el contador se mantienen, y un stale vivo posterior sí avisa."
-  source: "sesión 2026-11-29"
+  summary: "The stale rejection of the boot backfill is logged as info and is not sent; the lock and counter are held, and a subsequent live stale does warn."
+  source: "session 2026-11-29"
   affects: [alerts-canal-local]
 
 - time: 2026-11-28T23:18:19
   kind: decision
-  summary: "El archivo local es la entrega base y el webhook es adicional; system/feed no se deduplican."
-  source: "sesión 2026-11-29"
+  summary: "The local file is the base feed and the webhook is additional; system/feed are not deduplicated."
+  source: "session 2026-11-29"
   affects: [alerts-canal-local]
 
 - time: 2026-11-28T23:18:19
   kind: decision
-  summary: "La entrega dual escribe siempre el archivo local y añade el webhook cuando está configurado; system/feed quedan exentos de deduplicación para no perder transiciones."
-  source: "sesión 2026-11-29"
+  summary: "Dual feed always writes the local file and adds the webhook when configured; system/feed are exempt from deduplication to avoid losing transitions."
+  source: "session 2026-11-29"
   affects: [alerts-canal-local]

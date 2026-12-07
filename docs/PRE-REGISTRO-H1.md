@@ -1,67 +1,67 @@
 # Pre-registro H1 — tendencia BTC spot 1 h
 
 **Fecha:** 2026-11-27
-**Estado:** congelado antes de implementar y antes de ejecutar cualquier backtest.
-**Hipótesis:** el trend following en BTC spot a 1 h conserva una ventaja neta
-después de costes porque reduce la rotación 4× frente a 15 m sin perder la señal
+**Status:** frozen before deploying and before running any backtest.
+**Hypothesis:** the trend following in BTC spot at 1 hour maintains a net advantage
+after costs because it reduces the rotation 4× compared to 15 m without losing the signal
 de tendencia. Si falla una puerta dura, H1 se archiva y no se reajusta.
 
-## Corrección de viabilidad (antes de medir)
+## Feasibility correction (before measuring)
 
-El plan pedía 4 h y ≥100 operaciones OOS. El conteo de señales sobre el dataset
-canónico mostró que 4 h no puede cumplirlo en un solo par: con un canal de 55
-velas y filtro SMA200 hay 31 señales espaciadas 24 h en 2025; con 40 velas, 36;
-con 10 velas, 55. Aun sin ocupación de posición, ninguna llega a 100.
+The plan called for 4 h and ≥100 OOS operations. The count of signals on the dataset
+canonical showed that 4 h cannot be fulfilled in a single pair: with a channel of 55
+candles and SMA200 filter there are 31 signals spaced 24 hours apart in 2025; with 40 candles, 36;
+with 10 candles, 55. Even without position occupation, none reaches 100.
 
-Se corrige el marco a **1 h** antes de implementar o ejecutar nada, y se amplía
-la validación a 2025-01-01/2026-11-01 (22 meses, sin tocar el holdout de
-2026-12). Con 1 h y canal de 10-20 velas hay 121-150 señales espaciadas en 2025,
-suficientes para superar las 100 operaciones OOS tras descontar la ocupación.
-La corrección es de viabilidad muestral, no de resultados: no se ha corrido
-ningún backtest de H1 todavía.
+Fixes framework to **1 hr** before deploying or running anything, and extends
+validation to 2025-01-01/2026-11-01 (22 months, without touching the holdout of
+2026-12). With 1h and 10-20 candle channel there are 121-150 spaced signals in 2025,
+enough to exceed 100 OOS operations after deducting occupancy.
+The correction is for sample viability, not for results: it has not been run
+no H1 backtest yet.
 
-## Por qué existiría la ventaja
+## Why would there be an advantage?
 
-- **Rotación:** 15 m son 96 velas/día (35.040/año); 1 h son 24/día (8.760/año).
-  El presupuesto de fricción cae 4×. BLL (IRFA 2024) mide break-even costs de
-  4,21–6,10 % en diario frente a 0,58–0,98 % en 60 m: el coste se acerca al
-  bruto al bajar de frecuencia, pero 1 h sigue por encima del umbral.
-- **Quién paga:** infra-reacción a la información y efecto disposición en
-  tenedores de BTC (venden ganadores antes de tiempo), adopción extrapolativa
-  del retail tras las subidas (BIS WP 1049: 73–81 % del retail perdió en su
-  primera inversión) y longs apalancados que financian el basis. El trend
-  follower cobra la continuación; el funding es un coste de implementación, no
-  la fuente de la prima (BIS WP 1087).
-- **Stops:** la evidencia converge en 3–4 ATR como zona robusta y en que 8–12
-  ATR ya no es un stop, sino un stop de catástrofe que exige otra salida. Por
-  eso H1 usa 3 ATR y sale por trailing, no por objetivo fijo.
+- **Rotation:** 15 m is 96 candles/day (35,040/year); 1 hour is 24/day (8,760/year).
+  Friction budget drops 4×. BLL (IRFA 2024) measures break-even costs of
+  4.21–6.10% daily versus 0.58–0.98% 60 m: cost is close to
+  gross when lowering the frequency, but 1 h is still above the threshold.
+- **Who pays:** under-reaction to information and disposition effect on
+  BTC holders (sell winners early), extrapolative adoption
+  of retail after the increases (BIS WP 1049: 73–81% of retail lost in its
+  first investment) and leveraged longs that finance the basis. The trend
+  follower charges the continuation; funding is an implementation cost, not
+  the source of the bonus (BIS WP 1087).
+- **Stops:** the evidence converges on 3–4 ATR as a robust zone and that 8–12
+  ATR is no longer a stop, but a catastrophe stop that requires another exit. By
+  That's why H1 uses 3 ATR and leaves by trailing, not by fixed objective.
 
-**Límite honesto:** no hay estudio peer-reviewed de trend following BTC-only a
-1 h con retorno neto y drawdown. La evidencia de frecuencias altas es
-consistente en que el bruto existe y el coste decide; esta es una hipótesis
-pre-registrada, no una promesa.
+**Honest Limit:** There is no peer-reviewed study of trend following BTC-only a
+1 hour with net return and drawdown. The evidence of high frequencies is
+consisting of the fact that the gross exists and the cost decides; this is a hypothesis
+pre-registered, not a promise.
 
 ## Reglas exactas (congeladas)
 
 | Campo | Regla |
 |---|---|
-| Instrumento | BTC spot (`BTCUSDT_SPOT`), una sola posición, sin cortos, sin pirámide |
-| Marco de señal | 1 h, velas UTC agregadas desde el dataset de 5 m |
-| Entrada | cierre > máximo de las `N` velas de 1 h anteriores **y** cierre > SMA(200) de 1 h |
-| Ejecución | apertura de la vela siguiente (`next_open`), slippage y comisión del perfil |
+| Instrument | BTC spot (`BTCUSDT_SPOT`), single position, no shorts, no pyramid |
+| Sign frame | 1h, UTC candles added from 5m dataset |
+| Entry | close > high of previous 1h `N` candles **and** close > 1h SMA(200) |
+| Execution | opening of the next candle (`next_open`), slippage and profile commission |
 | Stop inicial | entrada − `k` × ATR(14) de 1 h |
-| Trailing | tras cada vela cerrada: stop = max(stop, máximo alto desde la entrada − `k_trail` × ATR(14)); nunca baja |
-| Objetivo | 100 R (desactivado a efectos prácticos; la salida es el trailing) |
+| Trailing | after each closed candle: stop = max(stop, high high from entry − `k_trail` × ATR(14)); never goes down |
+| Objective | 100 R (disabled for practical purposes; output is trailing) |
 | Time stop | 1.000.000 de velas (desactivado) |
-| Riesgo | 0,25 % del capital por operación; límites del perfil `okx` (1 posición, 4 operaciones/día, DD 2,5 %) |
-| Costes | perfil `okx`: comisión 0,049 por unidad y lado, medio spread 0,07 pb, slippage 1 tick, máximo 5 ticks |
+| Risk | 0.25% of capital per operation; profile limits `okx` (1 position, 4 trades/day, DD 2.5%) |
+| Costs | `okx` profile: commission 0.049 per unit per side, average spread 0.07 bp, slippage 1 tick, maximum 5 ticks |
 | Datos | `data/btc_5m_spot_canonical.pkl`, 718.386 velas, hash `90d33bd1…`, 2020-01-01/2026-10-31 |
 
-La entrada es a mercado en la apertura siguiente, no limit. El motor solo tiene
-`next_open` y `signal_price`; `signal_price` degrada a `next_open` cuando la vela
-no cruza el precio, así que usarla habría mezclado dos ejecuciones. Se elige la
-opción conservadora: pagar taker siempre. Queda declarado como desviación de la
-idea original («entrada limit») antes de medir, no después.
+Entry is to the market at the next opening, no limit. The engine only has
+`next_open` and `signal_price`; `signal_price` degrades to `next_open` when candled
+it doesn't cross the price, so using it would have mixed up two runs. You choose the
+Conservative option: always pay taker. It is declared as a deviation from the
+original idea ("limit input") before measuring, not after.
 
 ## Universo pre-registrado (5 variantes)
 
@@ -70,23 +70,23 @@ idea original («entrada limit») antes de medir, no después.
 | H1-10-3 | 10 | 3,0 | 3,0 | canal corto |
 | **H1-15-3** | **15** | **3,0** | **3,0** | **candidata a priori** |
 | H1-20-3 | 20 | 3,0 | 3,0 | canal largo |
-| H1-15-4 | 15 | 4,0 | 4,0 | stop más ancho |
-| H1-15-25 | 15 | 3,0 | 2,5 | salida más ajustada |
+| H1-15-4 | 15 | 4.0 | 4.0 | wider stop |
+| H1-15-25 | 15 | 3.0 | 2.5 | tighter output |
 
-La candidata es la del centro de la rejilla, elegida **antes** de ver resultados.
-No se elige la mejor variante del ciclo: el ciclo mide el procedimiento, no
-corona un ganador. No se añaden variantes después de esta fecha.
+The candidate is the one in the center of the grid, chosen **before** seeing results.
+The best variant of the cycle is not chosen: the cycle measures the procedure, not
+crown a winner. No variants are added after this date.
 
 ## Ventanas
 
 | Bloque | Periodo | Uso |
 |---|---|---|
-| Desarrollo | 2020-01-01 / 2025-01-01 | PBO, DSR, WFA, CPCV, estrés |
-| Validación | 2025-01-01 / 2026-11-01 | OOS real, una sola vez, reglas congeladas |
-| Holdout | 2026-12-01 / 2027-05-31 | sellado; no se abre con este pre-registro |
+| Development | 2020-01-01 / 2025-01-01 | PBO, DSR, WFA, CPCV, stress |
+| Validation | 2025-01-01 / 2026-11-01 | Real OOS, one time, frozen rules |
+| Holdout | 2026-12-01 / 2027-05-31 | sealed; does not open with this pre-registration |
 | No usado | — | no queda tramo sin asignar |
 
-## Puertas duras (las del plan, sin cambios)
+## Hard doors (those in the plan, unchanged)
 
 | Criterio | Umbral |
 |---|---:|
@@ -96,16 +96,16 @@ corona un ganador. No se añaden variantes después de esta fecha.
 | Coste ponderado | < 0,25 R |
 | PBO | ≤ 0,20 |
 | DSR | ≥ 0,95 |
-| Estrés 2× | PF > 1,00 |
+| Stress 2× | PF > 1.00 |
 | CPCV positivos | > 50 % |
 | Entradas aleatorias | p < 0,05 |
 | P&L sin top-5 | > 0 |
 
-Si falla una, H1 se archiva. No se reintenta con los mismos datos, no se cambia
-el umbral y no se abre el holdout.
+If one fails, H1 is archived. It is not retried with the same data, it is not changed
+the threshold and the holdout is not opened.
 
-## Criterio de aceptación de la Fase 1
+## Phase 1 acceptance criteria
 
-Pre-registro commiteado antes de implementar, dataset con hash, reglas y
-variantes congeladas, y ninguna ejecución de backtest hasta que este documento
-esté en `master`.
+Pre-registration committed before deploying, dataset with hash, rules and
+frozen variants, and no backtest execution until this document
+is at `master`.

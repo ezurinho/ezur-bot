@@ -3,10 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Auditoría del motor quant BTC — resumen</title>
-<style>
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: var(--font-sans, system-ui, sans-serif); color: var(--foreground); background: transparent; }
+<title>BTC quant engine audit — summary</title>
+<style>*{ box-sizing: border-box; }
+  bodysuit { margin: 0; font-family: var(--font-sans, system-ui, sans-serif); color: var(--foreground); background: transparent; }
   .wrap { width: 100%; display: flex; flex-direction: column; gap: 28px; }
   h1 { font-size: 22px; line-height: 1.25; margin: 0 0 6px; font-weight: 650; letter-spacing: -.01em; }
   .sub { color: var(--muted-foreground); font-size: 13px; line-height: 1.5; margin: 0; max-width: 70ch; }
@@ -30,35 +29,34 @@
   .pill { font-size: 10px; font-weight: 600; padding: 2px 6px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
   .foot { font-size: 11px; color: var(--muted-foreground); line-height: 1.6; border-top: 1px solid var(--border); padding-top: 14px; }
   code { font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px; }
-  @media (max-width: 620px) { .kpis { grid-template-columns: 1fr 1fr; } .grid2 { grid-template-columns: 1fr; } }
-</style>
+  @media (max-width: 620px) { .kpis { grid-template-columns: 1fr 1fr; } .grid2 { grid-template-columns: 1fr; } }</style>
 </head>
 <body>
 <div class="wrap">
 
   <header>
-    <h1>Qué falla en el prompt «Elite Quant V3» (y con qué números)</h1>
-    <p class="sub">BTCUSDT perpetuo · 2020-01-01 → 2026-10-31 · 718.848 barras de 5m, 0 gaps, 0 duplicados · fuente data.binance.vision · motor propio: fill al open siguiente, stop primero, gap al open, una posición a la vez, 0,5% de riesgo por trade.</p>
+    <h1>What is wrong with the “Elite Quant V3” prompt (and with what numbers)</h1>
+    <p class="sub">BTCUSDT perpetual · 2020-01-01 → 2026-10-31 · 718,848 5m bars, 0 gaps, 0 duplicates · source data.binance.vision · proprietary engine: fill at next open, stop first, gap at open, one position at a time, 0.5% risk per trade.</p>
   </header>
 
   <div class="kpis">
-    <div class="kpi"><div class="v bad">0,50</div><div class="l">PBO (CSCV) con 8 configuraciones. Umbral razonable ≤ 0,20. Elegir la mejor in-sample fue una moneda.</div></div>
-    <div class="kpi"><div class="v bad">0,58</div><div class="l">DSR del mejor sistema (Sharpe 0,61). Necesita ≥ 0,95: el «mejor de 8» no supera el ruido de la selección.</div></div>
-    <div class="kpi"><div class="v bad">0,49–0,75</div><div class="l">PF neto de las cuatro familias base en 5m con taker 10,14 bp round-trip. La expectativa bruta es ≈ 0.</div></div>
-    <div class="kpi"><div class="v warn">86%</div><div class="l">De los intervalos de funding fueron positivos (long paga). Media 0,0106% / 8h ≈ 11,6% anual sobre nocional.</div></div>
+    <div class="kpi"><div class="v bad">0,50</div><div class="l">PBO (CSCV) with 8 configurations. Reasonable threshold ≤ 0.20. Choosing the best in-sample was a coin.</div></div>
+    <div class="kpi"><div class="v bad">0,58</div><div class="l">DSR of the best system (Sharpe 0.61). Need ≥ 0.95: “best of 8” does not overcome selection noise.</div></div>
+    <div class="kpi"><div class="v bad">0,49–0,75</div><div class="l">Net PF of the four base families in 5m with taker 10.14 bp round-trip. The raw expectation is ≈ 0.</div></div>
+    <div class="kpi"><div class="v warn">86%</div><div class="l">The funding intervals were positive (long pays). Average 0.0106% / 8h ≈ 11.6% annual over notional.</div></div>
   </div>
 
   <div class="grid2">
     <section class="panel">
       <h2>5m: bruto vs. neto (Donchian 288)</h2>
-      <p class="cap">Misma señal, mismo motor. La curva bruta sube; la neta va a cero: el coste en R es 0,25 por trade y la rotación es de ~798 trades/año.</p>
+      <p class="cap">Same signal, same engine. The gross curve rises; the net goes to zero: the cost in R is 0.25 per trade and the turnover is ~798 trades/year.</p>
       <div id="c1"></div>
       <div class="legend"><span><i style="background:var(--chart-2)"></i>Bruto (0 bp)</span><span><i style="background:var(--destructive)"></i>Neto (10,14 bp RT)</span></div>
     </section>
 
     <section class="panel">
-      <h2>1d: fees y funding sobre la misma curva</h2>
-      <p class="cap">Donchian 40 días, 58 trades en 6,8 años. El funding resta más que las fees: 0,077R vs 0,018R por trade.</p>
+      <h2>1d: fees and funding on the same curve</h2>
+      <p class="cap">Donchian 40 days, 58 trades in 6.8 years. The funding subtracts more than the fees: 0.077R vs 0.018R per trade.</p>
       <div id="c2"></div>
       <div class="legend"><span><i style="background:var(--chart-2)"></i>Bruto</span><span><i style="background:var(--chart-3)"></i>+ fees</span><span><i style="background:var(--chart-1)"></i>+ funding</span></div>
     </section>
@@ -66,17 +64,17 @@
 
   <div class="grid2">
     <section class="panel">
-      <h2>PF por horizonte: el coste se diluye, la potencia no aparece</h2>
-      <p class="cap">El PF mejora al alejar el horizonte, pero el mejor caso tiene 58 trades: su IC95% del PF va de 0,91 a 2,67 e incluye 1,00.</p>
+      <h2>PF by horizon: the cost is diluted, the power does not appear</h2>
+      <p class="cap">The PF improves as the horizon zooms out, but the best case has 58 trades: its 95%CI of the PF ranges from 0.91 to 2.67 and includes 1.00.</p>
       <div id="c3"></div>
       <div class="legend"><span><i style="background:var(--muted-foreground)"></i>Bruto</span><span><i style="background:var(--chart-3)"></i>+ fees</span><span><i style="background:var(--chart-1)"></i>+ funding</span></div>
     </section>
 
     <section class="panel">
       <h2>Funding: suma anual de tasas (nocional)</h2>
-      <p class="cap">Un long de perpetuos mantenido todo el año pagó esto solo en funding. 2021: +30,6%. 2026 parcial (ene–oct).</p>
+      <p class="cap">A long perpetual held all year paid for this in funding alone. 2021: +30.6%. 2026 partial (Jan–Oct).</p>
       <div id="c4"></div>
-      <div class="legend"><span><i style="background:var(--warning)"></i>Σ tasas 8h del año</span></div>
+      <div class="legend"><span><i style="background:var(--warning)"></i>Σ rates 8 hours a year</span></div>
     </section>
   </div>
 
@@ -85,7 +83,7 @@
     <table>
       <thead><tr><th>Puerta</th><th class="n">Valor</th><th class="n">Umbral</th><th>Resultado</th></tr></thead>
       <tbody>
-        <tr><td>PBO (selección)</td><td class="n">0,50</td><td class="n">≤ 0,20</td><td><span class="pill bad">falla</span></td></tr>
+        <tr><td>PBO (selection)</td><td class="n">0,50</td><td class="n">≤ 0,20</td><td><span class="pill bad">falla</span></td></tr>
         <tr><td>DSR (deflactado)</td><td class="n">0,58</td><td class="n">≥ 0,95</td><td><span class="pill bad">falla</span></td></tr>
         <tr><td>t-stat OOS</td><td class="n">1,60</td><td class="n">≥ 3,0</td><td><span class="pill bad">falla</span></td></tr>
         <tr><td>Trades</td><td class="n">58</td><td class="n">≥ 300</td><td><span class="pill bad">falla</span></td></tr>
@@ -96,7 +94,7 @@
     </table>
   </section>
 
-  <p class="foot">El PF 1,68 es real y aun así el sistema no es aprobable: la puerta que falla no es la rentabilidad, es la evidencia. Ese es el hueco central del prompt V3, que solo exige PF/MDD/Sharpe y «>100 trades». Datos y scripts en <code>research/</code>; cifras completas en <code>INFORME_AUDITORIA.md</code>.</p>
+  <p class="foot">El PF 1,68 es real y aun así el sistema no es aprobable: la puerta que falla no es la rentabilidad, es la evidencia. Ese es el hueco central del prompt V3, que solo exige PF/MDD/Sharpe y «>100 trades. Data and scripts in<code>research/</code>; cifras completas en <code>INFORME_AUDITORIA.md</code>.</p>
 </div>
 
 <script>
@@ -131,11 +129,11 @@ function lineChart(host, series, opts) {
   const axis = cssVar("--border"), muted = cssVar("--muted-foreground");
   const ticks = opts.ticks || [1, 1.5, 2];
   ticks.forEach(t => {
-    if (lin ? (t < lo || t > hi) : (Math.log10(t) < lo || Math.log10(t) > hi)) return;
+    if (lin ? (t < lo || t > hi) : (Math.log10(t) < lo || Math.log10(t) >hi)) return;
     svg.appendChild(el("line", {x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), stroke: axis, "stroke-width": 1, "stroke-dasharray": "3 4", opacity: .7}));
     const tx = el("text", {x: m.l - 6, y: y(t) + 3.5, "text-anchor": "end", "font-size": 9, fill: muted}); tx.textContent = t.toFixed(1) + "×"; svg.appendChild(tx);
   });
-  for (let i = 0; i < series[0].v.length - 1; i += 12) {
+  for (let i = 0; i< series[0].v.length - 1; i += 12) {
     const yr = DATA.months[i].slice(0, 4);
     const tx = el("text", {x: x(i), y: H - 6, "text-anchor": "middle", "font-size": 9, fill: muted}); tx.textContent = yr; svg.appendChild(tx);
   }

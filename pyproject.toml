@@ -27,8 +27,8 @@ testpaths = ["tests"]
 addopts = "-q"
 filterwarnings = [
     "ignore::DeprecationWarning",
-    # Una deprecacion de pandas o numpy que cambia el resultado no puede
-    # pasar en silencio: la suite la convierte en fallo.
+    # A pandas or numpy deprecation that changes the result cannot
+    # pass silently: the suite turns it into a failure.
     "error::FutureWarning",
 ]
 
@@ -36,17 +36,17 @@ filterwarnings = [
 target-version = "py311"
 
 [tool.ruff.lint]
-# Puerta mínima: lo que rompe el código (nombres indefinidos, claves duplicadas,
-# sintaxis). El resto de familias (BLE, SIM, RUF...) se irá adoptando por
-# archivo; meterlas de golpe obligaría a un refactor masivo sin pruebas detrás.
+# Minimal gate: what breaks the code (undefined names, duplicate keys,
+# syntax). The rest of the families (BLE, SIM, RUF...) will be adopted by
+# archive; Putting them in at once would force a massive refactor with no evidence behind it.
 select = ["E4", "E7", "E9", "F", "W", "B"]
 
 [tool.ruff.lint.per-file-ignores]
-# `l` es el mínimo del OHLC en el contrato público (Bar y su esquema JSON).
+# `l` is the minimum of the OHLC in the public contract (Bar and its JSON schema).
 "server/models.py" = ["E741"]
 "server/schemas.py" = ["E741"]
-# Los fixtures de pytest se importan y se inyectan por nombre: ruff lo lee como
-# una redefinición del import.
+# pytest fixtures are imported and injected by name: ruff reads it as
+# a redefinition of the import.
 "tests/test_traceability.py" = ["F811"]
 
 [tool.coverage.run]

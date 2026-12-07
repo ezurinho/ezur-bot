@@ -279,7 +279,7 @@ class TestRegimes(unittest.TestCase):
         reg = regime_block(trades, df, r)
         for axis in ("volatility", "trend"):
             total = sum(b["n"] for b in reg[axis]["buckets"].values())
-            self.assertEqual(total, len(trades), f"{axis} no particiona los trades")
+            self.assertEqual(total, len(trades), f"{axis}does not partition trades")
 
     def test_cuts_are_ordered(self):
         from run_strategy import regime_block  # noqa: PLC0415
@@ -485,14 +485,14 @@ class ProjectIntegrity(unittest.TestCase):
                 continue
             with self.subTest(file=path.name):
                 self.assertEqual(art.get("cycle_id"), cited,
-                                 "el artefacto nombra un ciclo y cita otro")
+                                 "the artifact names one cycle and cites another")
 
     def test_event_endpoint_rejects_misspelled_type(self):
         """`kind` instead of `type` used to be silently stored as a note."""
         server = (self.ROOT / "app" / "server.py").read_text(encoding="utf-8")
         self.assertIn("campos desconocidos", server)
         self.assertIn("EVENT_TYPES", server)
-        self.assertIn("no 'kind'", server, "el mensaje debe nombrar el campo correcto")
+        self.assertIn("no 'kind'", server, "the message must name the correct field")
 
 
 class HealthPayload(unittest.TestCase):
@@ -511,7 +511,7 @@ class HealthPayload(unittest.TestCase):
         start = server.index("def health(")
         body = server[start:server.index("def runner_results(", start)]
         for forbidden in ("run_trades", "build_entries", "load_data"):
-            self.assertNotIn(forbidden, body, f"health no debe llamar a {forbidden}")
+            self.assertNotIn(forbidden, body, f"health should not call{forbidden}")
 
 
 class RecordMeasurements(unittest.TestCase):
@@ -683,7 +683,7 @@ class PortfolioAndSizing(unittest.TestCase):
         spec = self._spec(risk={"sizing": "vol_target", "target_vol_annual": 0.45,
                                 "max_gross_leverage": 2.0})
         trades = self._trades(quiet, spec)
-        self.assertGreater(len(trades), 0, "la serie sintética debe generar rupturas")
+        self.assertGreater(len(trades), 0, "the synthetic series must generate breaks")
         f = rs.vol_factors(quiet, trades, spec)
         self.assertGreater(float(np.median(f)), 1.0)
 
@@ -703,7 +703,7 @@ class PortfolioAndSizing(unittest.TestCase):
         after = rs.vol_factors(perturbed, trades, spec)
 
         self.assertAlmostEqual(float(before[k]), float(after[k]), places=12,
-                               msg="el tamaño no puede depender del cierre de la vela de entrada")
+                               msg="the size cannot depend on the closing of the entry candle")
 
     def test_carry_block_splits_by_funding_sign(self):
         r_net = np.array([0.5, -0.3, 1.0, -1.0, 0.2])
@@ -747,7 +747,7 @@ class MetricsCompleteness(unittest.TestCase):
         entries = rs.build_entries(self.bars, self.spec)
         trades = rs.run_trades(self.bars, entries, self.spec)
         if trades.empty:
-            self.skipTest("la fixture no generó trades")
+            self.skipTest("the fixture did not generate trades")
         n = len(trades)
         m = rs.metrics_block(trades, self.bars, np.full(n, 0.01), np.full(n, 0.01),
                              np.zeros(n), np.zeros(n), seed=1, block=5, reps=10)
@@ -758,7 +758,7 @@ class MetricsCompleteness(unittest.TestCase):
         entries = rs.build_entries(self.bars, self.spec)
         trades = rs.run_trades(self.bars, entries, self.spec)
         if trades.empty:
-            self.skipTest("la fixture no generó trades")
+            self.skipTest("the fixture did not generate trades")
         n = len(trades)
         m = rs.metrics_block(trades, self.bars, np.full(n, 0.01), np.full(n, 0.01),
                              np.zeros(n), np.zeros(n), seed=1, block=5, reps=10)

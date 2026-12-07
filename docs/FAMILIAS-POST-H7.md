@@ -1,237 +1,237 @@
-# Familias con dato nuevo después de H7
+# Families with new data after H7
 
 **Fecha:** 2026-11-27
-**Estado:** H8 y H9 medidas y archivadas el 2026-11-27. La revisión adelantada
-del 2026-11-27 (`docs/REVISION-DISENO-H10.md`) **descarta on-chain como familia**
-y fija H10 = extensión de universo de H5 al tramo largo. Cualquier ejecución
-futura empieza por un pre-registro con hash.
+**Status:** H8 and H9 measured and filed on 2026-11-27. The advance review
+from 2026-11-27 (`docs/REVISION-DISENO-H10.md`) **discards on-chain as a family**
+and sets H10 = universe extension of H5 to the long section. Any execution
+Future starts with a hashed pre-registration.
 
 ## Criterio de valor
 
-No ordeno por lo interesante que suena, sino por:
+I don't order by how interesting it sounds, but by:
 
-1. **Evidencia fuera de muestra con costes** (no solo contemporánea).
-2. **Dato realmente nuevo**, no otra transformación de precio/funding sobre los
+1. **Out-of-sample evidence with costs** (not just contemporaneous).
+2. **Really new data**, not another price/funding transformation on the
    mismos 20 nombres.
-3. **Desplegabilidad con este bot** (spot/perp en Binance; dos venues como
-   máximo razonable).
-4. **Relación esfuerzo/beneficio** y disponibilidad gratuita del dato.
+3. **Deployability with this bot** (spot/perp on Binance; two venues like
+   reasonable maximum).
+4. **Effort/benefit ratio** and free availability of data.
 
-Las 50 variantes ya medidas enseñan tres cosas que condicionan la lista:
-el carry de un solo venue está arbitrado (H2/H5), el momentum de precio es beta
-o está muerto (H3/H6), y el flujo de taker a 3 días se desvanece (H7). Una
-familia nueva tiene que ser **ortogonal** a esas tres.
+The 50 variants already measured teach three things that determine the list:
+single venue carry is arbitraged (H2/H5), price momentum is beta
+or it is dead (H3/H6), and the 3-day taker flow fades (H7). A
+new family has to be **orthogonal** to those three.
 
 ## Ranking original (2026-11-27, antes de medir H8 y H9)
 
-| # | Familia | Dato nuevo | Evidencia | Esfuerzo | ¿Desplegable? | Valor |
+| # | Family | New data | Evidence | Effort | Drop down? | Value |
 |---|---|---|---:|---:|---|---|
-| 1 | Spread de funding entre venues | Funding de Hyperliquid/Bybit/OKX, no solo Binance | Lau 2026: 4,6 % en 2025, t HAC 4-8, 4-5/5 folds | 2-3 semanas | Sí, dos venues | **Alto** |
-| 2 | Basis spot-perp en 20 alts | Precios spot de los alts; el basis no es funding | Chi 2023: t=7,10; BIS carry | 1-2 semanas | Sí, spot+perp | **Alto-medio** |
-| 3 | Flujos on-chain de stablecoins | Oferta de stablecoins, TVL, volumen DEX | JBF 2022 (reservas), Grobys 2026 (MVRV) | 1-2 semanas | Como filtro | **Medio** |
-| 4 | Liquidez macro | DXY, tipos reales, balance de la Fed, TGA | Mixta; es timing de beta | 1 semana | Como filtro | **Medio-bajo** |
-| 5 | Prima de volatilidad de opciones | DVOL/IV de Deribit | QF 2024, JEF 2023; decay 2024-2026 | 3-4 semanas | No sin opciones | **Medio (research)** |
-| 6 | Cascadas y open interest | OI y liquidaciones | Reversión real, no pagable | 2 semanas + bloqueo de datos | No | **Bajo** |
-| 7 | Sentimiento (Google/Twitter) | Términos de búsqueda, posts | Débil y ruidosa | 1-2 semanas | No | **Bajo** |
+| 1 | Funding spread between venues | Hyperliquid/Bybit/OKX funding, not just Binance | Lau 2026: 4.6% in 2025, t HAC 4-8, 4-5/5 folds | 2-3 weeks | Yes, two venues | **High** |
+| 2 | Basis spot-perp in 20 alts | Alts spot prices; the basis is not funding | Chi 2023: t=7.10; BIS carry | 1-2 weeks | Yes, spot+perp | **High-medium** |
+| 3 | Stablecoin on-chain flows | Stablecoin supply, TVL, DEX volume | JBF 2022 (reservations), Grobys 2026 (MVRV) | 1-2 weeks | As filter | **Medium** |
+| 4 | Macro liquidity | DXY, real rates, Fed balance sheet, TGA | Mixed; is beta timing | 1 week | As filter | **Medium-Low** |
+| 5 | Options Volatility Premium | DVOL/IV from Deribit | QF 2024, JEF 2023; decay 2024-2026 | 3-4 weeks | Not without options | **Medium (research)** |
+| 6 | Waterfalls and open interest | OI and settlements | Real reversal, not payable | 2 weeks + data lock | No | **Low** |
+| 7 | Sentiment (Google/Twitter) | Search terms, posts | Weak and noisy | 1-2 weeks | No | **Low** |
 
 ---
 
-## Ranking vigente (revisión del 2026-11-27)
+## Current ranking (revision of 2026-11-27)
 
-| # | Familia | Prima por episodio | ¿Falsable con las puertas? | ¿Desplegable? | Veredicto |
+| # | Family | Premium per episode | Fake with doors? | Drop down? | Verdict |
 |---|---|---:|---|---|---|
-| 1 | Carry cross-sectional en el tramo largo (extensión de H5) | Alta: la dispersión de funding crece al bajar capitalización | Sí | Sí, sólo perpetuos | **H10** |
-| 2 | Spread entre venues en el tramo largo | Alta | **No**: Hyperliquid no tiene historia de small caps | Sí | fuera por datos |
-| 3 | Flujos on-chain de stablecoins | Beta, no prima | **No**: ni 100 ops ni DD 2,5 % | Sólo filtro | descartada como familia |
-| 4 | Liquidez macro | Beta | Sí, pero es timing de un activo | Sí | descartada (ya H6) |
+| 1 | Cross-sectional carry on the long stretch (H5 extension) | High: funding dispersion grows as capitalization decreases | Yes | Yes, only perpetual | **H10** |
+| 2 | Spread between venues in the long stretch | High | **No**: Hyperliquid has no history of small caps | Yes | out for data |
+| 3 | Stablecoin on-chain flows | Beta, not prime | **No**: neither 100 ops nor DD 2.5% | Filter only | discarded as family |
+| 4 | Macro liquidity | Beta | Yes, but it is timing of an asset | Yes | discarded (already H6) |
 
-Opciones y cascadas siguen fuera por infraestructura y por histórico truncado.
-La justificación completa está en `docs/REVISION-DISENO-H10.md`.
+Options and waterfalls are still out due to infrastructure and truncated history.
+The full justification is in `docs/REVISION-DISENO-H10.md`.
 
 ---
 
-## 1. Spread de funding entre venues — la mejor apuesta
+## 1. Funding spread between venues — the best bet
 
-**Por qué.** Es el único carry que sobrevivió a un test OOS con costes en la
-investigación: Lau (2026, SSRN 6993978) encuentra que Hyperliquid paga 14,7 %
-anualizado más que Binance/Bybit en 2024 y 4,6 % en 2025, con t HAC 4-8 y 4-5 de
-5 folds walk-forward. No es el carry de nivel de H2 ni el cross-section de H5:
-es el **mismo activo en dos venues**, delta-neutral, sin exposición a la
-dirección del precio ni a la ordenación por momentum.
+**Why.** He is the only carry that survived an OOS test with costs in the
+research: Lau (2026, SSRN 6993978) finds that Hyperliquid pays 14.7%
+annualized more than Binance/Bybit in 2024 and 4.6% in 2025, with t HAC 4-8 and 4-5 of
+5 walk-forward folds. It is not the level carry of H2 nor the cross-section of H5:
+is the **same active in two venues**, delta-neutral, without exposure to
+price direction or momentum sorting.
 
-**Dato nuevo.** Funding histórico de Hyperliquid (`fundingHistory`) y Binance,
-más mark price de cada venue. Se comprobaron Bybit (bloqueo de CloudFront) y OKX
-(solo 67 días de historia); ambos quedaron fuera antes de medir. Todo público y
-gratis; el panel se congeló con hash.
+**New data.** Historical funding of Hyperliquid (`fundingHistory`) and Binance,
+more mark price of each venue. Bybit (CloudFront blocking) and OKX checked
+(only 67 days of history); both were left out before measuring. All public and
+free; froze with hash panel.
 
 **Esbozo de regla (no pre-registrada).** Spread anualizado = funding del venue
-caro − funding del barato. Entrar cuando el spread supere 10-15 % anualizado y
-haya liquidez; largo del perp en el venue barato, corto en el caro, mismo
-notional; salir cuando baje de 3 %. Costes 6 pb por pata y lado, más un coste de
+expensive − funding of the cheap. Enter when the spread exceeds 10-15% annualized and
+there is liquidity; long perp in the cheap venue, short in the expensive one, same
+notional; exit when it drops below 3%. Costs 6 bp per leg and side, plus a cost of
 transferencia declarado (no se transfiere en cada rebalanceo).
 
-**Qué la mataría.** Menos de 100 operaciones OOS; neto después de costes de
-transferencia por debajo de T-bill + 2 %; DSR < 0,95 con 45 ensayos; spread
+**Which would kill her.** Less than 100 OOS operations; net after costs
+transfer below T-bill + 2%; DSR < 0.95 with 45 trials; spread
 comprimido a <3 % en 2025-2026 (que es lo que sugiere Talos).
 
 **Resultado H8 (2026-11-27):** Binance + Hyperliquid, 5 majors, 17 episodios
 OOS (34 operaciones) y 0,0094 R. +0,32 % neto, PF 10,46, funding +179,90 USD y
-costes 119 USD. Falla muestra y esperanza; el spread existe pero es demasiado
-raro y pequeño. Archivada en `docs/ARCHIVO-H8.md`.
+costs 119 USD. Failure shows and hope; the spread exists but it is too much
+rare and small. Filed in `docs/ARCHIVO-H8.md`.
 
 **Riesgos.** Riesgo de venue (solvencia, retiradas), latencia de transferencia,
-desalineación de intervalos de funding, capacidad de Hyperliquid fuera de BTC y
-ETH. Es la familia con más partes móviles; también la que tiene la evidencia más
-reciente y específica.
+misalignment of funding intervals, Hyperliquid capacity outside of BTC and
+ETH. It is the family with the most moving parts; also the one with the most evidence
+recent and specific.
 
 ## 2. Basis spot-perp en 20 alts
 
-**Por qué.** Chi (2023) encuentra que el factor de basis es el predictor
-cross-sectional más fuerte (t=7,10, 305 % neto a 5 pb, holding de 1 día); el BIS
-documenta carry medio >10 %. H5 ordenó por **funding**, no por basis, y su pata
-corta era momentum. Aquí la posición es long spot / short perp por activo: no
-hay pata corta de precio, solo cobro de basis y funding.
+**Why.** Chi (2023) finds that the basis factor is the predictor
+strongest cross-sectional (t=7.10, 305% net at 5 bp, 1-day hold); the BIS
+documents average carry >10%. H5 ordered by **funding**, not by basis, and his paw
+short was momentum. Here the position is long spot / short perp per asset: no
+There is a short leg of price, only basis collection and funding.
 
-**Dato nuevo.** Precios spot diarios de los 20 alts (Binance Vision, gratis),
-que no se usaron en H1-H7; el basis se calcula contra el perp que ya tenemos.
-El funding sigue siendo insumo, pero la señal es el premium spot-perp.
+**New data.** Daily spot prices of the 20 alts (Binance Vision, free),
+which were not used in H1-H7; The basis is calculated against the perp that we already have.
+Funding continues to be an input, but the signal is the spot-perp premium.
 
-**Esbozo de regla.** Basis anualizado = (perp/spot − 1) × 365 / días de
-holding. Ordenar los 20 alts; long spot / short perp en el quintil superior;
-salir cuando el basis caiga por debajo del 3 %; rebalanceo semanal; 6 pb por
-pata y lado. Alternativa de un solo activo con umbral (solo cuando el basis
+**Rule sketch.** Annualized basis = (perp/spot − 1) × 365 / days of
+holding company. Sort the 20 alts; long spot / short perp in the top quintile;
+exit when the basis falls below 3%; weekly rebalancing; 6 bp per
+leg and side. Single asset alternative with threshold (only when the basis
 supere 10 %).
 
-**Qué la mataría.** Menos de 100 operaciones OOS (si se usa umbral alto); neto
-< T-bill + 2 %; PF < 1,10; DSR < 0,95. El basis de 2025-2026 está en 3-5 %:
-puede no haber episodios suficientes, y ese sería el resultado, no un fallo de
-implementación.
+**What would kill her.** Less than 100 OOS operations (if using high threshold); net
+< T-bill + 2%; PF < 1.10; DSR < 0.95. The 2025-2026 basis is 3-5%:
+there may not be enough episodes, and that would be the result, not a failure of
+implementation.
 
 **Riesgos.** Capacidad, fees, slippage en spot, funding que cambia, y solapamiento
-económico con H2/H5 (aunque la construcción es distinta). Es la familia más
-fácil de implementar y la que más rápido se puede descartar.
+economical with H2/H5 (although the construction is different). It is the most family
+easy to implement and the quickest to discard.
 
 **Resultado H9 (2026-11-27):** 20 alts, 22 episodios OOS (44 operaciones),
--0,21 %, PF 0,1356 y -0,0047 R. El funding por episodio (5,56 USD) no cubre el
-coste (8,75 USD); las cinco variantes pierden y el quintil superior se concentra
-en BNB (13 de 22 episodios). El score de entrada cae de 10,8 pb/día en
-desarrollo a 4,9 en OOS. Archivada en `docs/ARCHIVO-H9.md`; no se abre el
+-0.21%, PF 0.1356 and -0.0047 R. The funding per episode (5.56 USD) does not cover the
+cost ($8.75); the five variants lose and the top quintile concentrates
+on BNB (13 of 22 episodes). The entry score falls from 10.8 bp/day in
+development to 4.9 in OOS. Filed in `docs/ARCHIVO-H9.md`; does not open
 holdout.
 
 ## 3. Flujos on-chain de stablecoins
 
-**Por qué.** Es una clase de dato distinta: la oferta de stablecoins y el flujo
-hacia exchanges miden liquidez y apetito de riesgo, no precio. La literatura
+**Why.** It's a different kind of data: stablecoin supply and flow
+towards exchanges they measure liquidity and risk appetite, not price. literature
 encuentra que las reservas de exchanges predicen retornos y volatilidad
 (Journal of Banking & Finance 2022) y que MVRV/NUPL baten a buy-and-hold
-(Grobys et al. 2026), aunque con umbrales in-sample y pocos ciclos.
+(Grobys et al. 2026), although with in-sample thresholds and few cycles.
 
-**Dato nuevo.** DefiLlama (gratis): oferta de stablecoins por cadena, TVL, volumen
+**New data.** DefiLlama (free): stablecoin supply by chain, TVL, volume
 de DEX; complemento on-chain de USDT/USDC. Los flujos de exchange etiquetados
-siguen siendo de pago (CryptoQuant/Glassnode), así que la versión gratuita es
-más débil: oferta de stablecoins y TVL, no netflows de exchanges.
+They are still paid (CryptoQuant/Glassnode), so the free version is
+weaker: stablecoin and TVL supply, not exchange netflows.
 
-**Esbozo de regla.** Señal semanal: crecimiento de la oferta de stablecoins a 7 y
-30 días; long BTC/ETH cuando el crecimiento supere su mediana histórica, cash si
+**Rule outline.** Weekly signal: stablecoin supply growth to 7 and
+30 days; long BTC/ETH when growth exceeds its historical median, cash yes
 no. Puerta de benchmark obligatoria: batir a BTC buy-and-hold en neto y en DD.
 
-**Qué la mataría.** No batir a BTC en neto o tener peor DD; DSR < 0,95; que la
-señal sea solo un proxy de beta. Es probable que termine siendo un filtro de
-régimen, no una estrategia.
+**What would kill it.** Not beating BTC in net or having worse DD; DSR < 0.95; that the
+signal is just a proxy for beta. It will probably end up being a filter
+regime, not a strategy.
 
-**Riesgos.** Beta, confusión con el ciclo, revisiones de datos on-chain y
+**Risks.** Beta, confusion with the cycle, on-chain data revisions and
 historia corta de algunas cadenas.
 
 ## 4. Liquidez macro
 
-**Por qué.** El crypto es sensible a la liquidez global y a los tipos reales;
-FRED es gratis y diario/semanal. Puede reducir drawdowns de una exposición long
-BTC, aunque no genera una prima market-neutral.
+**Why.** Crypto is sensitive to global liquidity and real rates;
+FRED is free and daily/weekly. Can reduce drawdowns from long exposure
+BTC, although it does not generate a market-neutral premium.
 
-**Dato nuevo.** DXY, rendimiento real a 10 años (DFII10), balance de la Fed
-(WALCL), TGA (WTREGEN) y RRP (RRPONTSYD). Ninguno se usó en H1-H7.
+**New data.** DXY, 10-year real yield (DFII10), Fed balance sheet
+(WALCL), TGA (WTREGEN) and RRP (RRPONTSYD). None were used in H1-H7.
 
-**Esbozo de regla.** Risk-on cuando el rendimiento real baja o la liquidez se
+**Rule outline.** Risk-on when real yield falls or liquidity becomes
 expande; long BTC, cash si no. Rebalanceo semanal; benchmark BTC; 5 variantes.
 
-**Qué la mataría.** No batir a BTC en neto, o batirlo con peor DD; DSR < 0,95.
-Es una estrategia de timing: el riesgo de overfitting con 5 variables macro es
+**What would kill it.** Not beating BTC in net, or beating it with worse DD; DSR < 0.95.
+It is a timing strategy: the risk of overfitting with 5 macro variables is
 alto.
 
-**Riesgos.** Beta, régimen, revisión de datos y estacionalidad de la Fed. Valor
-medio-bajo; sirve más como filtro de otra estrategia que como familia propia.
+**Risks.** Beta, regime, data review and seasonality of the Fed. Value
+medium-low; It serves more as a filter for another strategy than as its own family.
 
 ## 5. Prima de volatilidad de opciones
 
-**Por qué.** La prima de riesgo de volatilidad en BTC es real y mayor que en el
+**Why.** The volatility risk premium in BTC is real and higher than in the
 S&P 500; vender volatilidad paga a largo plazo (Quantitative Finance 2024;
-Journal of Empirical Finance 2023). Es una clase de dato totalmente nueva.
+Journal of Empirical Finance 2023). It's a totally new kind of data.
 
-**Dato nuevo.** DVOL de Deribit y la cadena de opciones actual; el histórico de
-superficies ejecutables no se reconstruye gratis, así que el backtest sería con
-DVOL y realized variance, no con precios de opciones históricos.
+**New data.** Deribit DVOL and the current options chain; the history of
+executable surfaces are not rebuilt for free, so the backtest would be with
+DVOL and realized variance, not with historical option prices.
 
-**Problema.** Este bot es spot/perp: no hay ejecución de opciones, margen ni
-liquidación de opciones cortas. Sin esa infraestructura, la familia es research,
-no una estrategia desplegable. Además, el harvest se concentra en 2021-2023 y
-decae a ~0 en 2024-2026 según la evidencia no revisada.
+**Problem.** This bot is spot/perp: there is no option execution, margin or
+liquidation of short options. Without that infrastructure, the family is research,
+not a deployable strategy. In addition, the harvest is concentrated in 2021-2023 and
+declines to ~0 in 2024-2026 based on unreviewed evidence.
 
-**Qué la mataría.** No poder reconstruir una superficie ejecutable; neto negativo
-con costes conservadores; DSR < 0,95; dependencia del estimador de volatilidad.
+**Which would kill it.** Not being able to rebuild an executable surface; negative net
+with conservative costs; DSR < 0.95; dependence on the volatility estimator.
 
-**Riesgos.** Ejecución, margen, cola, y datos históricos incompletos.
+**Risks.** Incomplete execution, margin, queue, and historical data.
 
 ## 6. Cascadas y open interest
 
-**Por qué.** La reversión tras cascadas está bien documentada mecánicamente
-(autocorrelación negativa a 1-30 minutos; rebotes del 4 % en 24 h tras
-liquidaciones masivas). Pero el edge vive en minutos, el spread se multiplica
-×20 justo cuando quieres entrar y el histórico de `forceOrders` está truncado.
+**Why.** Reversal after cascades is mechanically well documented
+(negative autocorrelation at 1-30 minutes; rebounds of 4% in 24 hours after
+massive liquidations). But the edge lives in minutes, the spread multiplies
+×20 just when you want to enter and the `forceOrders` history is truncated.
 
-**Dato nuevo.** Open interest histórico y liquidaciones; el OI de Binance es
-gratis pero limitado a 30 días, y las liquidaciones completas no están
-disponibles por API pública.
+**New data.** Historical open interest and liquidations; Binance OI is
+free but limited to 30 days, and full settlements are not
+available via public API.
 
-**Qué la mataría.** No conseguir el histórico; coste > retorno esperado; spread
-de cascada; muestra insuficiente. Es la familia con peor relación
+**What would kill her.** Not getting the history; cost > expected return; spread
+waterfall; insufficient sample. It is the family with the worst relationship
 evidencia/disponibilidad para un bot lento.
 
 ## 7. Sentimiento (Google/Twitter)
 
-**Por qué.** Es dato nuevo y barato, pero la evidencia es débil y ruidosa; Google
-Trends tiene revisión y muestreo, y Twitter/X limita la API. El riesgo de data
-mining es alto.
+**Why.** It's new and cheap data, but the evidence is weak and noisy; Google
+Trends has review and sampling, and Twitter/X limits the API. The data risk
+mining is high.
 
-**Qué la mataría.** Falta de OOS, coste, y que la señal sea un proxy de atención
-que ya está en el precio. No la pondría por delante de las anteriores.
+**What would kill it.** Lack of OOS, cost, and the signal being a proxy for attention
+which is already in the price. I wouldn't put it ahead of the previous ones.
 
 ---
 
-## Lo que no hay que volver a probar
+## What not to try again
 
-- Otra variante de Donchian, SMA, momentum o funding sobre los mismos 20 nombres:
-  ya está en las 40 y solo infla el DSR.
-- Coinbase premium o flujos de ETF: la investigación muestra que el efecto se
-  desvanece al alinear timestamps y que los flujos no Granger-predicen retornos.
-- Estacionalidad intradía como señal de dirección: no es robusta; solo sirve
-  para ejecutar cuando el spread es menor.
-- Order flow a menos de 1 hora: el edge es del orden del coste y el bot no es de
+- Another variant of Donchian, SMA, momentum or funding on the same 20 names:
+  It's already in the 40s and only inflates the DSR.
+- Coinbase premium or ETF flows: research shows the effect is
+  vanishes by aligning timestamps and that flows do not Granger-predict returns.
+- Intraday seasonality as a directional signal: it is not robust; it only works
+  to execute when the spread is lower.
+- Order flow less than 1 hour: the edge is of the order of the cost and the bot is not of
   latencia.
-- Pares contra BTC: H4 mostró que los spreads tienden, no revierten, a 30 días.
+- Pairs against BTC: H4 showed that spreads trend, not revert, to 30 days.
 
-## Recomendación de secuencia
+## Sequence recommendation
 
-1. **H8: spread de funding entre venues.** Medida y archivada: falló por muestra
-   y esperanza, no por el signo del funding. No se reintenta con otro umbral.
-2. **H9: basis spot-perp.** Medida y archivada: falló por muestra, PF, esperanza
-   y top-5. El carry de 2025-2026 no cubre 28 pb de coste. No se reintenta con
+1. **H8: funding spread between venues.** Measured and archived: failed by sample
+   and hope, not because of the sign of funding. It is not retried with another threshold.
+2. **H9: basis spot-perp.** Measured and archived: failed by sample, PF, hope
+   and top-5. The 2025-2026 carry does not cover 28 bp of cost. No retry with
    otro umbral.
-3. **H10: no es on-chain.** La revisión adelantada del 2026-11-27 descarta
-   on-chain (no es falsable con estas puertas y es beta con otro nombre) y fija
-   H10 = extensión de universo de H5 al tramo largo de perpetuos. La pausa de dos
-   semanas se mantiene hasta el 2026-12-11; después, pre-registro, medida y
-   archivo. Si el panel no incluye los deslistados, H10 no se mide y se cierra
-   la búsqueda. Macro y opciones siguen descartadas.
+3. **H10: it is not on-chain.** The advance review of 2026-11-27 rules out
+   on-chain (it is not falsifiable with these gates and is beta with another name) and fixed
+   H10 = universe extension of H5 to the long section of perpetuals. The pause of two
+   weeks remains until 12-11-2026; then, pre-registration, measurement and
+   archive. If the panel does not include the listed ones, H10 is not measured and is closed
+   the search. Macro and options remain ruled out.
 
-Cada una empieza con pre-registro y hash, 5 variantes como máximo, las 10
-puertas del plan y la regla de archivo del mismo día. Sin excepciones.
+Each one starts with pre-registration and hash, 5 variants maximum, all 10
+plan doors and same day filing rule. No exceptions.

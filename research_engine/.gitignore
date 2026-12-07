@@ -1,4 +1,4 @@
-# Cachés binarios: 602 MB, se regeneran con research/load_data.py y research/load_multi.py
+# Binary caches: 602 MB, regenerated with research/load_data.py and research/load_multi.py
 *.pkl
 *.parquet
 
@@ -8,7 +8,7 @@ __pycache__/
 .venv/
 venv/
 
-# SQLite volátil (la BD se siembra desde research/cache/registry_seed.json)
+# Volatile SQLite (DB is seeded from research/cache/registry_seed.json)
 app/registry.db-shm
 app/registry.db-wal
 app/registry.db.bak-*

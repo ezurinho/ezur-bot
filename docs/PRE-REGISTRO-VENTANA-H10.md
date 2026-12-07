@@ -1,51 +1,51 @@
-# Pre-registro: ¿el cribado de H10 dependió de la ventana?
+# Pre-registration: was H10 screening dependent on the window?
 
-**Fecha:** 2026-11-27, escrito **antes** de correr la medida.
-**Naturaleza:** diagnóstico de robustez sobre una familia ya archivada. **No es
-una familia nueva y no produce veredicto.**
+**Date:** 2026-11-27, written **before** running the measure.
+**Nature:** robustness diagnosis on an already archived family. **It's not
+a new family and no verdict is produced.**
 
 ## La pregunta
 
-El cribado de H10 se midió sobre el panel congelado 2023-01/2026-10 y dio una
-dispersión mediana de **80,51 pb por posición y episodio** frente a los 240 pb
-que su geometría exigía (k = 8). El panel se amplió después a 2020-2022 con el
-mismo descargador y las mismas reglas. La pregunta es si esos 80,51 pb describen
-el mercado o sólo la ventana: 2023-2026 pudo ser un tramo de prima
-excepcionalmente baja, y entonces el archivo diría más del periodo que de la
+H10 screening was measured on frozen panel 2023-01/2026-10 and gave a
+Median dispersion of **80.51 bp per position and episode** compared to 240 bp
+that its geometry demanded (k = 8). The panel was later expanded to 2020-2022 with the
+same downloader and same rules. The question is whether those 80.51 bp describe
+the market or just the window: 2023-2026 could be a premium section
+exceptionally low, and then the file would say more about the period than the
 familia.
 
-## El diseño, fijado ahora
+## The design, fixed now
 
-- Se aplica **la misma** función de cribado archivada
-  (`scripts/screen_h10_dispersion.py`), sin tocar elegibilidad, señal, `k` ni
-  ventana de 7 días. Sólo cambia la ruta del panel.
-- Se corre sobre el panel extendido 2020-2026 (`data/h10ext/`, con klines
-  2020-2022 ya descargadas para que el filtro de liquidez sea el mismo).
-- Se publica la mediana por **año natural** y por **ventana móvil de 12 meses**,
-  con el número de episodios y de símbolos de cada tramo.
-- **Comprobación del motor:** la corrida restringida a 2023-01/2026-10 tiene que
-  reproducir **80,51 pb** exactos. Si no los reproduce, el diagnóstico se detiene
-  y se investiga la discrepancia antes de leer nada más.
+- **same** archived screening function applies
+  (`scripts/screen_h10_dispersion.py`), without touching eligibility, signal, `k` or
+  7 day window. Just change the path of the panel.
+- It is run on the extended panel 2020-2026 (`data/h10ext/`, with klines
+  2020-2022 already downloaded so that the liquidity filter is the same).
+- The median is published by **calendar year** and by **12-month moving window**,
+  with the number of episodes and symbols of each section.
+- **Engine check:** the run restricted to 2023-01/2026-10 must
+  reproduce **80.51 bp** exactly. If you don't play them, the diagnosis stops
+  and the discrepancy is investigated before reading anything else.
 
-## La regla, fijada ahora
+## The rule, set now
 
-1. **H10 sigue archivada diga lo que diga este diagnóstico.** La regla 1 del plan
-   prohíbe reintentar con los mismos datos y la 8 prohíbe medir sin congelar; el
-   veredicto se congeló el 2026-11-27 y no se reabre por un cambio de ventana.
-2. **No se ajusta ningún umbral.** Si 2020-2022 diera más dispersión, el 240 pb
-   sigue siendo la barra con la que se archivó; la nota dirá que el margen era
-   dependiente del régimen, no que H10 pase.
-3. **No cuenta como ensayo.** `TRIALS` se queda en 53: no hay hipótesis nueva ni
-   variante nueva, sólo una lectura distinta de una medida ya archivada.
-4. Si la corrida de control no reproduce 80,51 pb, **no se publica** el resto del
-   diagnóstico hasta entender por qué.
+1. **H10 remains on file no matter what this diagnosis says.** Rule 1 of the plan
+   prohibits retrying with the same data and 8 prohibits measuring without freezing; he
+   Verdict was frozen on 2026-11-27 and is not reopened due to a change in window.
+2. **No threshold is adjusted.** If 2020-2022 gave more dispersion, the 240 bp
+   it is still the bar it was filed with; the note will say that the margin was
+   dependent on the regime, not that H10 passes.
+3. **Does not count as a trial.** `TRIALS` remains at 53: there is no new hypothesis or
+   new variant, just a different reading of an already archived measure.
+4. If the control run does not reproduce 80.51 bp, the rest of the
+   diagnosis until you understand why.
 
-## Qué se va a poder decir después
+## What will be possible to say later
 
-- Si la mediana de 2020-2022 es parecida a la de 2023-2026: el archivo fue una
-  propiedad del mercado, no del tramo, y el cierre de la búsqueda gana un dato.
-- Si es mucho mayor: el mercado de 2020-2022 pagaba más prima por el mismo
-  riesgo de cola, y el archivo de H10 queda marcado como dependiente de régimen
-  —sin cambiar de veredicto—, lo que hay que decir en el informe de cierre.
-- Si es mucho menor: refuerza el archivo y sugiere que la prima se comprime con
-  la madurez del mercado.
+- If the median of 2020-2022 is similar to that of 2023-2026: the file was a
+  property of the market, not the section, and closing the search gains a piece of information.
+- If it is much higher: the 2020-2022 market paid a higher premium for the same
+  tail risk, and the H10 file is marked as regime dependent
+  —without changing the verdict—, what needs to be said in the closing report.
+- If it is much smaller: it reinforces the file and suggests that the premium is compressed with
+  the maturity of the market.

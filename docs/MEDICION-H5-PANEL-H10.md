@@ -1,131 +1,131 @@
-# H5 re-hecha sobre el panel congelado de H10
+#H5 re-made over frozen H10 panel
 
-*(H5 = apuesta de precio con sesgo de funding. Pre-registrada como carry; la
-etiqueta cambió al medir la nulidad del motor, no aquí: las cifras de este
-documento son las mismas que se publicaron.)*
+*(H5 = price bet with funding bias. Pre-registered as carry; the
+label changed when measuring the nullity of the engine, not here: the figures of this
+document are the same as those published.)*
 
-**Respuesta corta:** el veredicto no cambia, y el panel extendido lo refuerza. H5 sigue archivada. La configuración
-que respeta sus reglas sobre el panel falla la puerta de esperanza por un factor
-de 7,6. La corrección del sesgo de supervivencia no escondía un resultado
-desplegable, y la única configuración que pasa las puertas simples agregadas
-falla el top-5 **en cada año por separado** y depende de cinco operaciones. El
-panel extendido, que la primera versión daba por inalcanzable, añade PBO, DSR y
-CPCV (§3.1): el DSR de k = 4 con 54 ensayos es 0,08 en 2020-2024 y 0,21 en
+**Short answer:** The verdict doesn't change, and the extended panel reinforces it. H5 remains archived. The configuration
+that respects its rules on the panel fails the door of hope due to a factor
+of 7.6. Correction of survival bias did not hide a result
+drop-down, and the only configuration past the simple doors added
+fails the top-5 **in each year separately** and depends on five operations. He
+extended panel, which the first version considered unreachable, adds PBO, DSR and
+CPCV (§3.1): the DSR of k = 4 with 54 trials is 0.08 in 2020-2024 and 0.21 in
 2020-2026.
 
 **Fecha:** 2026-11-27. **Ventana:** 2025-01-01 / 2026-10-31.
 
-**Aviso de versión:** la primera versión de esta medición usaba un motor propio
+**Version notice:** The first version of this measurement used its own engine
 con episodios semanales forzados. Validado contra `server/funding_xs.py`, ese
-motor **infravaloraba** la esperanza a la mitad (0,0155 R frente a 0,0301 R en los
-majors de H5). Los números de abajo son los del motor validado; §1 documenta la
-reconciliación y §5 lo que la primera versión decía mal.
+engine **undervalued** hope by half (0.0155 R versus 0.0301 R in the
+H5 majors). The numbers below are those of the validated engine; §1 documents the
+reconciliation and §5 what the first version said wrong.
 
-## 1. Validación contra el simulador original
+## 1. Validation against the original simulator
 
-Antes de dar por buenos los números, se corrió `server/funding_xs.py` sobre los 20
-majors de H5 y la ventana OOS: reproduce lo publicado (400 episodios, 800
-operaciones, PF 1,1114, esperanza 0,0301 R, precio 6.672,63, funding 856,80). El
-panel y el código actuales son la referencia correcta.
+Before accepting the numbers as good, `server/funding_xs.py` was run over 20
+H5 majors and the OOS window: play what was published (400 episodes, 800
+operations, PF 1.1114, expectation 0.0301 R, price 6,672.63, funding 856.80). He
+current panel and code are the correct reference.
 
-Después se portó mi motor a las convenciones de H5 y se apagaron una a una:
+Then my engine was taken to the H5 conventions and they went out one by one:
 
-| Corrida | Episodios | Ops | PF | Esperanza | Precio | Funding | Sin top-5 |
+| Cumshot | Episodes | Ops | PF | Hope | Price | Funding | No top-5 |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | **Publicado (funding_xs)** | 400 | 800 | 1,1114 | 0,0301 | 6.672,63 | 856,80 | −1.863,63 |
 | **A · convenciones de H5** | 400 | 800 | **1,1114** | **0,0301** | **6.672,63** | **856,80** | −1.920,65 |
 | B · A con episodio semanal forzado | 656 | 1.312 | 1,0733 | 0,0155 | 6.672,63 | 856,80 | −2.180,85 |
-| C · A sin `ffill` (deslistado al último precio) | 400 | 800 | 1,1114 | 0,0301 | 6.672,63 | 856,80 | −1.920,65 |
-| D · A con señal de 60 días mínimos | 423 | 846 | 1,1223 | 0,0334 | 7.819,74 | 840,53 | −876,06 |
-| E · mi motor original (semanal, sin ffill, 60 mín.) | 696 | 1.392 | 1,0806 | 0,0174 | 7.819,74 | 840,53 | −1.200,01 |
+| C · A without `ffill` (delisted at last price) | 400 | 800 | 1.1114 | 0.0301 | 6,672.63 | 856.80 | −1,920.65 |
+| D · A with a minimum 60-day deposit | 423 | 846 | 1.1223 | 0.0334 | 7,819.74 | 840.53 | −876.06 |
+| E · my original engine (weekly, without ffill, 60 min.) | 696 | 1,392 | 1.0806 | 0.0174 | 7,819.74 | 840.53 | −1,200.01 |
 
 **A reproduce H5 exactamente** en episodios, operaciones, PF, esperanza, coste
-(0,0075 R), P&L de precio y de funding. El neto difiere 57,03 USD (0,9 %) porque
-`funding_xs` publica el capital compuesto de los retornos diarios
-(`(1+d).prod()−1`) mientras A suma los episodios; el top-5 difiere en los mismos
-57,02 USD. No es una discrepancia de motor, es de unidad de cuenta, y afecta
+(0.0075 R), price and funding P&L. The net difference is USD 57.03 (0.9%) because
+`funding_xs` publishes capital composite of daily returns
+(`(1+d).prod()−1`) while A adds up the episodes; the top-5 differs in the same
+$57.02. It is not a motor discrepancy, it is a unit of account, and it affects
 igual a las dos cifras.
 
-**Lo que cada convención mueve:**
+**What each convention moves:**
 
 - **Episodio persistente frente a semanal forzado: la diferencia grande.** H5
-  mantiene la posición abierta mientras el símbolo siga en la cartera; mi motor
-  la cerraba y reabría cada lunes. Eso duplica las operaciones (800 → 1.312) y
-  los costes (1.500 → 2.460) sin ganar P&L, y **parte la esperanza por dos**
+  keeps the position open as long as the symbol remains in the portfolio; my engine
+  He closed it and reopened it every Monday. That doubles the operations (800 → 1,312) and
+  the costs (1,500 → 2,460) without gaining P&L, and **splits hope by two**
   (0,0301 → 0,0155) y baja el PF (1,1114 → 1,0733).
-- **Señal con 60 días mínimos frente a 90 estrictos:** 23 episodios más y algo
-  más de esperanza (0,0334), porque entra antes en símbolos nuevos.
-- **`ffill` frente a cierre al último precio: sin efecto en los 20 majors.**
-  Ninguno se deslistó en la ventana, así que el majors no valida ese camino. Sí
-  importa en el panel de H10, donde los deslistados están dentro; el motor
-  validado cierra al último precio disponible y paga coste de salida.
-- **Funding:** el panel de H5 trae `rate` e `interval_h` y su motor normaliza a
-  8 h (`rate × 8 / interval`); el panel de H10 trae el funding diario ya sumado.
-  Con intervalos de 8, 4 y 2 h esa normalización no es inocua, pero el funding de
-  la candidata pesa poco (856 de 6.086) y no cambia ninguna conclusión. El neto de
-  H5 es 6.086,46 USD (curva diaria compuesta, lo que vería la cuenta); 6.029,43 es
-  la suma aritmética de sus patas —precio 6.672,63 + funding 856,80 − costes 1.500—,
-  que sirve para atribuir, no para contabilizar.
+- **Signal with 60 minimum days compared to 90 strict:** 23 more episodes and something
+  more hope (0.0334), because it enters new symbols sooner.
+- **`ffill` vs. close at last price: no effect on the 20 majors.**
+  None of them delisted in the window, so the majors do not validate that path. Yeah
+  import into the H10 panel, where the unlisted ones are inside; the engine
+  validated closes at the last available price and pays exit cost.
+- **Funding:** the H5 panel comes with `rate` and `interval_h` and its motor normalizes to
+  8h (`rate × 8 / interval`); The H10 panel shows the daily funding already added.
+  With intervals of 8, 4 and 2 hours, this normalization is not harmless, but the funding of
+  The candidate weighs little (856 out of 6,086) and does not change any conclusions. The net of
+  H5 is $6,086.46 (composite daily curve, what the account would see); 6,029.43 is
+  the arithmetic sum of its legs —price 6,672.63 + funding 856.80 − costs 1,500—,
+  which serves to attribute, not to count.
 
-## 2. Qué se cambió y qué no
+## 2. What was changed and what was not
 
 | Se cambia | Se mantiene intacto |
 |---|---|
-| El universo: 20 majors → el panel congelado | Señal: media de funding de 7 días, z-score de 90 |
+| The universe: 20 majors → the frozen panel | Signal: 7-day funding average, z-score of 90 |
 | | Cartera: quintil inferior largo, superior corto, dollar-neutral |
-| | Exposición: 25.000 USD de bruto, mismo nocional por posición |
-| | Rebalanceo: lunes al cierre UTC, semanal, **posición persistente** |
-| | Coste: 6 pb por posición y lado |
-| | R: 250 USD; puertas en R y en dólares, no en pb |
+| | Exposure: USD 25,000 gross, same notional per position |
+| | Rebalancing: Monday at UTC close, weekly, **persistent position** |
+| | Cost: 6 bp per position per side |
+| | A: 250 USD; doors in R and in dollars, not in pb |
 
-El panel congelado de H10 empieza el 2023-01-01, pero `data/h10ext` reconstruye
-el mismo panel desde 2020-01 con la misma construcción y hashes propios. Con él
-el bloque de desarrollo (2020-2024) **sí** se reproduce, y PBO, DSR y CPCV están
-calculados en §3.1; la versión anterior de este documento decía que no se podía.
-La ventana 2025-01/2026-10 ya la gastó H5: **nada de aquí puede confirmar una
-hipótesis**; sólo el fallo es informativo.
+H10 frozen panel starts on 2023-01-01, but `data/h10ext` rebuilds
+the same panel since 2020-01 with the same construction and own hashes. With the
+the development block (2020-2024) **does** reproduce, and PBO, DSR and CPCV are
+calculated in §3.1; The previous version of this document said that it could not be done.
+The window 2025-01/2026-10 has already been spent by H5: **nothing here can confirm a
+hypothesis**; only the ruling is informative.
 
-## 3. Resultados, con el motor validado
+## 3. Results, with the engine validated
 
-| Configuración | Por lado | Nocional | Ops | Neto (patas) | Compuesto | PF | Esperanza | Coste | Sin top-5 |
+| Settings | By side | Notional | Ops | Net (legs) | Composite | PF | Hope | Cost | No top-5 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | Quintil sin filtro de liquidez | 127 | 98 USD | 19.946 | +12.781 | +16.130 | 1,1427 | 0,0026 R | 0,0003 R | +9.388 |
-| **Quintil con el filtro del panel** | **9** | **1.389 USD** | **9.404** | **+15.594** | **+20.260** | **1,1575** | **0,0066 R** | 0,0006 R | +9.378 |
-| k = 4 sobre el panel filtrado | 4 | 3.125 USD | 1.168 | +38.870 | +24.590 | 1,2409 | 0,1331 R | 0,0075 R | +2.077 |
+| **Quintile with panel filter** | **9** | **1,389 USD** | **9,404** | **+15,594** | **+20,260** | **1.1575** | **0.0066 R** | 0.0006 R | +9,378 |
+| k = 4 on the filtered panel | 4 | $3,125 | 1,168 | +38,870 | +24,590 | 1.2409 | 0.1331 R | 0.0075 R | +2,077 |
 
-**Neto (patas)** es precio + funding − costes y sirve para atribuir de dónde sale
-el resultado; **compuesto** es la curva diaria capitalizada, la única cifra
-contable del laboratorio. Las puertas se miden en R por operación, así que no
-dependen de esta columna. La diferencia no va siempre en la misma dirección: en
-el quintil el compuesto supera a las patas y en k = 4 se queda muy por debajo
-(24.590 frente a 38.870), que es el arrastre de una cartera de 8 posiciones.
+**Net (legs)** is price + funding − costs and serves to attribute where it comes from
+the result; **composite** is the daily capitalized curve, the only figure
+laboratory accountant. Doors are measured in R per operation, so do not
+depend on this column. The difference does not always go in the same direction: in
+the quintile the compound exceeds the legs and at k = 4 it remains far below
+(24,590 versus 38,870), which is the carryover of a portfolio of 8 positions.
 
-| Puerta | Umbral | Sin filtro | **Filtro del panel** | k = 4 |
+| Door | Threshold | No filter | **Panel Filter** | k = 4 |
 |---|---:|---|---|---|
 | Operaciones | ≥ 100 | 19.946 ✔ | 9.404 ✔ | 1.168 ✔ |
 | PF | > 1,10 | 1,1427 ✔ | 1,1575 ✔ | 1,2409 ✔ |
 | Esperanza | > 0,05 R | 0,0026 ✘ | **0,0066 ✘** | 0,1331 ✔ |
 | Coste | < 0,25 R | 0,0003 ✔ | 0,0006 ✔ | 0,0075 ✔ |
-| Sin top-5 (total) | > 0 | +9.388 ✔ | +9.378 ✔ | +2.077 ✔ |
+| No top-5 (total) | > 0 | +9,388 ✔ | +9,378 ✔ | +2,077 ✔ |
 
-**La configuración fiel falla la esperanza por 7,6×** (0,0066 frente a 0,05). Las
-otras dos fallan por 19× y por ninguna.
+**Faithful configuration misses hope by 7.6×** (0.0066 vs. 0.05). The
+two others fail by 19× and by none.
 
-## 3.1 PBO, DSR y CPCV con el panel extendido
+## 3.1 PBO, DSR and CPCV with the extended panel
 
-La primera versión de este documento afirmaba que el bloque 2020-2024 no se podía
-reproducir y que por eso no había PBO, DSR ni CPCV. Era falso: `data/h10ext`
-cubre 2020-01/2026-10 con el mismo panel y el motor validado corre sobre él. El
-cálculo vive en `scripts/selection_h10ext.py` y su salida en
+The first version of this document stated that the 2020-2024 block could not be
+reproduce and that is why there was no PBO, DSR or CPCV. It was fake: `data/h10ext`
+covers 2020-01/2026-10 with the same panel and the validated engine runs on it. He
+calculation lives in `scripts/selection_h10ext.py` and its output in
 `data/h10ext/selection.json`.
 
-**Espacio de búsqueda:** las tres geometrías de §3, ni una más. No se añaden
-variantes para tener más columnas: eso sería una búsqueda nueva y otro ensayo.
-La matriz diaria es de 1.675 días (2020-2024) y 2.344 (2020-2026); CSCV con 10
+**Search space:** the three geometries of §3, not one more. are not added
+variants to have more columns: that would be a new search and another trial.
+The daily matrix is ​​1,675 days (2020-2024) and 2,344 (2020-2026); CSCV with 10
 bloques y 252 particiones; CPCV con 10 bloques, 2 de test y purga de 1, 45
-caminos; coste 6 pb, el de la medición.
+roads; cost 6 bp, that of measurement.
 
-| Ventana | Días | PBO (≤ 0,20) | CPCV bajo mediana | Rango OOS medio |
+| Window | Days | PBO (≤ 0.20) | CPCV low median | Medium OOS Range |
 |---|---:|---:|---:|---:|
 | 2020-04 / 2024-12 | 1.675 | 0,2063 | 4,4 % | 81 % |
 | 2020-04 / 2026-10 | 2.344 | 0,1825 | 11,1 % | 81 % |
@@ -136,127 +136,127 @@ caminos; coste 6 pb, el de la medición.
 | Quintil con filtro 5M | 14.104 | +68.108 | 1,1390 | 0,0100 R | +20.591 | 0,0787 | 0,9723 | 0,8284 |
 | k = 4 con filtro 5M | 2.794 | +12.944 | 1,0625 | 0,0275 R | **−4.130** | 0,0223 | 0,3210 | **0,0798** |
 
-Sobre 2020-2026 los DSR(54) son 0,9912, 0,9299 y **0,2080** en el mismo orden.
+Over 2020-2026 the DSR(54) are 0.9912, 0.9299 and **0.2080** in the same order.
 
-**DSR(3)** usa la dispersión empírica de las tres geometrías; **DSR(54)** usa el
-umbral de 54 ensayos bajo nulos independientes (Var(SR) = 1/T), que es el
-múltiplo del laboratorio. No son el mismo número: el segundo es más exigente y
+**DSR(3)** uses the empirical dispersion of the three geometries; **DSR(54)** uses the
+threshold of 54 trials under independent nulls (Var(SR) = 1/T), which is the
+laboratory multiple. They are not the same number: the second is more demanding and
 no se mezclan.
 
 **Lo que dicen.**
 
-- El PBO está en el borde: 0,2063 en el bloque de desarrollo —seis milésimas por
-  encima del umbral— y 0,1825 en el tramo completo. Con tres configuraciones esa
-diferencia es ruido; lo honesto es decir «en el borde», no aprobar ni suspender.
-- El CPCV es bajo (4,4 % y 11,1 % de caminos por debajo de la mediana, rango OOS
-  medio 81 %): la geometría elegida in-sample suele quedarse por encima de la
-  mediana out-of-sample. El espacio no es una máquina de sobreajuste.
-- Pero la geometría elegida **nunca es k = 4**: gana 1 de 45 caminos en el bloque
-  de desarrollo y 0 de 45 en el completo. Es la peor en Sharpe en las dos
-  ventanas y su DSR(54) es 0,0798 y 0,2080, lejos de 0,95 incluso antes de
-  deflactar por 54 ensayos. Su pase de puertas de 2025-2026 no sobrevive a la
-  ventana extendida, que es lo que el top-5 por año ya avisaba.
-- El quintil sí tiene un edge estadísticamente real sobre 2020-2026 (DSR(54)
-  0,96/0,99), pero su esperanza es 0,010-0,012 R por operación en el bloque de
-  desarrollo y 0,0026-0,0066 R en 2025-2026: entre 4 y 19 veces por debajo del
+- The PBO is on the edge: 0.2063 on the development block—six thousandths per
+  above the threshold—and 0.1825 in the entire section. With three configurations that
+difference is noise; The honest thing is to say "on the edge", not pass or fail.
+- The CPCV is low (4.4% and 11.1% of roads below the median, OOS range
+  medium 81%): the geometry chosen in-sample usually stays above the
+  median out-of-sample. Space is not an overfitting machine.
+- But the chosen geometry **is never k = 4**: it wins 1 of 45 paths in the block
+  development and 0 of 45 in the complete. It is the worst in Sharpe in both
+  windows and its DSR(54) is 0.0798 and 0.2080, far from 0.95 even before
+  deflate for 54 trials. Your 2025-2026 gate pass does not survive the
+  extended window, which is what the top-5 for the year already warned.
+- The quintile does have a statistically real edge over 2020-2026 (DSR(54)
+  0.96/0.99), but your hope is 0.010-0.012 R per trade on the block
+  development and 0.0026-0.0066 R in 2025-2026: between 4 and 19 times below the
   umbral de 0,05 R. Significativo no es desplegable.
 
-**Límites.** Tres configuraciones son un espacio pobre: el PBO y el CPCV son
-mucho más gruesos que con una rejilla, y por eso se reportan con su número de
-particiones. El bloque 2020-2024 comparte con el desarrollo de H5 los parámetros
-de la señal (7 días, z de 90) sobre otro universo, así que no es una muestra
-independiente al 100 %. Y el DSR(54) es un umbral bajo nulos, no la dispersión
-empírica del ledger de 54 ensayos, que no se guarda.
+**Limits.** Three configurations are a poor space: the PBO and the CPCV are
+much thicker than with a grid, and that is why they are reported with their number of
+partitions. The 2020-2024 block shares the parameters with the development of H5
+of the signal (7 days, z of 90) about another universe, so it is not a sample
+100% independent. And the DSR(54) is a threshold under nulls, not the dispersion
+empirical ledger of 54 trials, which is not saved.
 
-Estas tres métricas son diagnóstico de selección sobre familias ya archivadas:
-no añaden ensayos, no cambian veredictos y no tocan el holdout.
+These three metrics are a selection diagnosis on already archived families:
+They do not add trials, they do not change verdicts and they do not touch the holdout.
 
-## 4. Por qué falla la configuración fiel
+## 4. Why faithful configuration fails
 
-Por geometría, no por señal. La esperanza de H5 se mide **por operación y en R**,
-y R está fijado en 250 USD mientras el nocional por posición se divide entre `k`:
+By geometry, not by sign. The expectation of H5 is measured **per operation and in R**,
+and R is set at 250 USD while the notional per position is divided by `k`:
 
-- H5 original: 4 por lado de 20 → 3.125 USD por posición → 0,0301 R por operación.
-- Panel de H10, quintil: 9 por lado de 45 → 1.389 USD por posición → 0,0066 R.
+- Original H5: 4 per side of 20 → 3,125 USD per position → 0.0301 R per trade.
+- H10 panel, quintile: 9 per side of 45 → 1,389 USD per position → 0.0066 R.
 
-Para llegar a 0,05 R con posiciones de 1.389 USD haría falta un 0,9 % semanal por
-posición; el diferencial del quintil en 2025-2026 son 44-98 pb por semana. **La
-puerta es inalcanzable en cuanto la amplitud baja el nocional**, sin importar la
-calidad de la señal.
+To reach 0.05 R with positions of 1,389 USD it would take 0.9% weekly per
+position; the quintile differential in 2025-2026 is 44-98 bp per week. **The
+door is unreachable as soon as the amplitude drops the notional**, regardless of the
+signal quality.
 
-Esto no lo arregla la corrección del sesgo: los 20 majors no eran sólo una
-muestra sesgada, eran también la geometría que hacía medible la puerta de H5.
+This is not fixed by bias correction: the 20 majors were not just a
+skewed sample, were also the geometry that made the H5 gate measurable.
 
-## 5. La configuración que pasa y por qué no vale
+## 5. The configuration that happens and why it is not valid
 
-Con 4 posiciones por lado de 3.125 USD sobre el panel filtrado, H5 pasa PF
+With 4 positions per side of $3,125 on the filtered panel, H5 passes PF
 (1,2409), esperanza (0,1331 R), coste y **el top-5 agregado** (+2.077). Mi primera
-versión decía que fallaba top-5 con −7.161: eso era el motor semanal, y era
-erróneo. Con el motor validado el agregado pasa, pero al desglosarlo por año:
+version said that it failed top-5 with −7.161: that was the weekly engine, and it was
+wrong. With the engine validated the aggregate passes, but when broken down by year:
 
-| Año | Neto (patas) | Sin top-5 | Precio | Funding |
+| Year | Net (legs) | No top-5 | Price | Funding |
 |---|---:|---:|---:|---:|
 | 2025 | +30.074 | **−2.463** | +22.015 | +9.165 |
 | 2026 | +8.796 | **−9.237** | −14.849 | +24.729 |
 
-**Falla el top-5 en cada año por separado**, que es el estándar con el que se
-archivó la variante raw de H5 («top-5 negativo en cada subperiodo»). En 2026 el
-neto positivo depende de cinco operaciones que valen más que el año entero, con
-el precio relativo perdiendo 14.849 USD y el funding salvando la cuenta.
+**Fails the top-5 in each year separately**, which is the standard with which
+archived the raw variant of H5 (“negative top-5 in each subperiod”). In 2026 the
+positive net depends on five operations that are worth more than the entire year, with
+the relative price losing 14,849 USD and the funding saving the account.
 
-Y no es la geometría de H5: 4 de 45 elegibles es el 9 % de cada cola, no el
-quintil del 20 %. Es una apuesta al extremo del panel con el tamaño de posición
-de H5 — una hipótesis distinta, elegida **después** de ver que el quintil no
-llegaba, sobre una ventana ya gastada.
+And it's not the geometry of H5: 4 of 45 eligible is 9% of each queue, not the
+20% quintile. It's a bet at the end of the panel with position size
+of H5 — a different hypothesis, chosen **after** seeing that the quintile does not
+It arrived, on an already worn window.
 
-## 6. Lo que sí cambia con el panel
+## 6. What does change with the panel
 
-- **El sesgo de supervivencia no era la causa del fallo.** Corregido, el quintil
-  amplio gana más dólares en total: **20.260 compuesto** frente a los 6.086 de H5
-  en su OOS (o 15.594 de patas frente a 6.029), una ventaja de 14.174 USD con el
-  criterio contable del laboratorio. La versión anterior de esta frase restaba
+- **Survival bias was not the cause of the bug.** Corrected, the quintile
+  broad earns more dollars in total: **20,260 composite** compared to H5's 6,086
+  on its OOS (or 15,594 legs vs. 6,029), a lead of $14,174 with the
+  laboratory accounting criteria. The previous version of this phrase remained
   15.594 de patas a 6.086 compuesto y publicaba 9.508: eran unidades distintas.
-  Con cualquiera de las dos medidas, sigue sin llegar a la puerta por operación.
-- **En el tramo largo el funding manda.** En la configuración concentrada el
-  funding aporta 33.894 USD y el precio 7.166 (83 % del bruto), cuando en H5 el
-  precio era el 89 %. En **esa** configuración el diagnóstico «no es carry, es
-  momentum disfrazado» no se reproduce. Pero no es H5: 4 de 45 elegibles es el
-  9 % de cada cola, no su quintil, y es una cartera distinta. En **H5** la
-  permutación del motor confirmó lo contrario de lo que sugiere esta sección:
+  With either measure, you still don't reach the door per operation.
+- **In the long stretch the funding rules.** In the concentrated configuration the
+  funding contributes 33,894 USD and the price 7,166 (83% of the gross), when in H5 the
+  price was 89%. In **that** configuration the diagnosis "is not carry, it is
+  disguised momentum" does not play. But it is not H5: 4 of 45 eligible is the
+  9% of each tail, not their quintile, and it is a different portfolio. In **H5** the
+  Engine permutation confirmed the opposite of what this section suggests:
   con precios constantes su pata de funding pierde sola (ver
-  `docs/ARCHIVO-H5.md`). El carry aparece concentrado en pocas semanas, y ahí
+  `docs/ARCHIVO-H5.md`). The carry appears concentrated in a few weeks, and there
   falla.
-- Es lo mismo que dijo el cribado de la regla 10 —80,51 pb capturados frente a
-  240 exigidos—, ahora con P&L.
+- It's the same as what rule 10 screening said — 80.51 bp captured vs.
+  240 required—, now with P&L.
 
-## 7. ¿Merece la pena?
+## 7. Is it worth it?
 
-**Como resurrección, no.** La ventana está gastada, así que ningún resultado
-positivo sería admisible; la configuración fiel falla por 7,6×, y la que pasa las
-puertas simples falla el top-5 por año y no es la geometría de H5.
+**Like resurrection, no.** The window is worn out, so no results
+positive would be admissible; the faithful configuration fails by 7.6×, and the one that passes the
+Simple doors fail the top-5 per year and it is not the geometry of H5.
 
-**Como información, sí, y ya está pagada.** Cierra la duda del sesgo de
-supervivencia y deja medido que el problema del tramo largo es de **escala y
-concentración**, no de falta de funding.
+**As information, yes, and it is already paid for.** Close the doubt of the bias of
+survival and shows that the problem of the long stretch is of **scale and
+concentration**, not lack of funding.
 
-**Lo único que deja abierto** es una familia nueva, no H5: el extremo del panel
-con tamaño de posición fijo, que pasa PF, esperanza y coste y falla por
-concentración. Probaría con datos posteriores al 2026-10-31 y con pre-registro
-propio, contando el ensayo. No se reserva ahora ni se prueba sobre el holdout.
+**The only thing it leaves open** is a new family, not H5: the end of the panel
+with fixed position size, which passes PF, expectation and cost and fails by
+concentration. I would try with data after 2026-10-31 and with pre-registration
+own, counting the essay. It is not reserved now or tested on the holdout.
 
 ## 8. Contabilidad
 
-Tres configuraciones medidas (más las cinco corridas de validación, que no son
-variantes de estrategia sino el mismo motor con convenciones distintas).
-`docs/TRIALS.md` pasa de **50 a 53** ensayos. Ninguna es promocionable, pero
-contarlas evita que un día se elija la configuración que pasó PF sin decir que se
+Three measured configurations (plus the five validation runs, which are not
+strategy variants but the same engine with different conventions).
+`docs/TRIALS.md` goes from **50 to 53** trials. None are promotable, but
+counting them prevents one day from choosing the configuration that PF passed without saying that it was
 probaron tres.
 
 ## 9. Artefactos
 
-- Motor de la re-medición: `scripts/h5_on_h10_panel.py` (episodios semanales; se
-  conserva por trazabilidad, **sus números quedan sustituidos** por los de abajo).
-- Validación y motor persistente: `scripts/validate_h5_engine.py`.
+- Re-measurement engine: `scripts/h5_on_h10_panel.py` (weekly episodes;
+  preserved for traceability, **its numbers are replaced** by those below).
+- Validation and persistent engine: `scripts/validate_h5_engine.py`.
 - Salidas: `data/h10/validation_h5.json` y `.log`; `data/h10/h5_on_h10.json`.
-- Reglas originales: `docs/PRE-REGISTRO-H5.md`; archivo: `docs/ARCHIVO-H5.md`.
+- Original rules: `docs/PRE-REGISTRO-H5.md`; file: `docs/ARCHIVO-H5.md`.
 - Panel: `docs/ARCHIVO-H10.md`.

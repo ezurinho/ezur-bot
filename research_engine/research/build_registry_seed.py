@@ -136,7 +136,7 @@ def gates_for(m: dict, budget_mdd: float = 0.25) -> dict:
         "trades": {"value": m["n"], "threshold": 300, "op": ">=", "pass": m["n"] >= 300},
         "cost_stress_2x": {"value": m["pf_stress"], "threshold": 1.0, "op": ">", "pass": m["pf_stress"] > 1.0},
         "mdd_budget": {"value": m["mdd"], "threshold": budget_mdd, "op": ">=", "pass": m["mdd"] >= -budget_mdd},
-        "funding": {"value": "included" if m["funding_included"] else "n/a (intradía)",
+        "funding": {"value": "included" if m["funding_included"] else "n/a (intraday)",
                     "threshold": "required", "op": "=", "pass": True},
     }
     return g
@@ -159,29 +159,29 @@ def main() -> None:
     specs = [
         # strategy_id, name, family, tf, entries/exits builder, hypothesis, rules, risks
         ("BTC-TREND-5M", "Donchian breakout 5m", "trend", "5m",
-         "El flujo institucional fragmentado deja persistencia de retornos a escala de horas. Un canal de Donchian la captura con reglas causales.",
+         "The fragmented institutional flow leaves persistence of returns on an hourly scale. A Donchian channel captures it with causal rules.",
          "close[t] > max(high[t-N..t-1]) → long; close[t] < min(low[t-N..t-1]) → short. SL 1,5×ATR(14), TP 2R, time stop 288 barras.",
-         "En 5m el edge bruto es ≈0 y el coste en R es 0,23–0,35: la rotación domina. Riesgo de gap en eventos de liquidación."),
+         "At 5m the raw edge is ≈0 and the cost in R is 0.23–0.35: rotation dominates. Gap risk in settlement events."),
         ("BTC-MOM-5M", "EMA state momentum 5m", "momentum", "5m",
-         "Persistencia de corto plazo por ejecución de metaórdenes y reacción lenta del flujo pasivo.",
-         "Cruce EMA rápida/lenta → entrada en la dirección del estado. SL 1,5×ATR(14), TP 2R, time stop 288 barras.",
-         "Los cruces en 5m son ruido dominado por bid-ask bounce; 658–2.211 trades/año."),
+         "Short-term persistence due to meta-order execution and slow reaction of passive flow.",
+         "Fast/slow EMA crossing → entry in the direction of the state. SL 1.5×ATR(14), TP 2R, time stop 288 bars.",
+         "The crossovers at 5m are noise dominated by bid-ask bounce; 658–2,211 trades/year."),
         ("BTC-MR-5M", "Z-score mean reversion 5m", "mean_reversion", "5m",
-         "Sobre-reacción de participantes minoristas a shocks de precio, con reversión posterior hacia la media.",
+         "Overreaction of retail participants to price shocks, with subsequent reversion towards the mean.",
          "z = (close−SMA(N))/σ(N); z < −2 → long, z > 2 → short. SL 2×ATR(14), TP 1R, time stop 48 barras.",
-         "A este horizonte la reversión es microestructural; el coste supera la señal. 2.322–4.039 trades/año."),
+         "At this horizon the reversal is microstructural; The cost exceeds the signal. 2,322–4,039 trades/year."),
         ("BTC-ORB-5M", "Session opening-range breakout", "orb", "5m",
-         "Momentum intradía documentado en BTC: el retorno de la primera media hora predice el de la última (Shen et al. 2022).",
-         "Rango de apertura Londres 08:00 UTC y NY 13:30 UTC; primer cierre fuera del rango → entrada. SL = rango, TP 2R, salida al cierre de sesión.",
-         "Sesiones definidas en UTC: el DST desplaza la apertura real. En 5m el coste (0,14–0,24R) sigue dominando."),
+         "Documented intraday momentum in BTC: the return of the first half-hour predicts that of the last (Shen et al. 2022).",
+         "Opening range London 08:00 UTC and NY 13:30 UTC; first close out of range → entry. SL = range, TP 2R, exit at logout.",
+         "Sessions set to UTC: DST shifts the actual opening. At 5m the cost (0.14–0.24R) continues to dominate."),
         ("BTC-TREND-4H", "Donchian breakout 4h", "trend", "4h",
-         "Misma hipótesis de persistencia, con menos rotación: el coste por trade cae al 0,05R.",
+         "Same persistence hypothesis, with less rotation: the cost per trade falls to 0.05R.",
          "Donchian N∈{12,24,48} barras 4h. SL 2×ATR(14), TP 4R, time stop 20 barras.",
-         "358–836 trades en 6,8 años: el IC del PF sigue siendo ancho; el Sharpe no alcanza significancia."),
+         "358–836 trades in 6.8 years: PF CI remains wide; the Sharpe does not reach significance."),
         ("BTC-TREND-1D", "Donchian breakout 1d", "trend", "1d",
-         "Time-series momentum en cripto documentado a horizontes de días-semanas (Liu & Tsyvinski 2021).",
-         "Donchian N∈{10,20,40,55,100} días. SL 2×ATR(14), TP 4R, time stop 90 barras.",
-         "Con 39–89 trades ningún IC permite concluir; el funding pesa 3–5× más que las fees."),
+         "Time-series momentum in crypto documented at day-week horizons (Liu & Tsyvinski 2021).",
+         "Donchian N∈{10,20,40,55,100} days. SL 2×ATR(14), TP 4R, time stop 90 bars.",
+         "With 39–89 trades no IC allows to conclude; The funding weighs 3–5× more than the fees."),
     ]
 
     strategies, runs, events = [], [], []
@@ -267,8 +267,8 @@ def main() -> None:
         "wfa_min_trades": min(f["oos_trades"] for f in wfa), "wfa_folds": len(wfa),
         "wfa_total_trades": sum(f["oos_trades"] for f in wfa),
         "verdict": "REJECTED",
-        "notes": "PBO 0,50 > 0,20 y DSR 0,58 < 0,95: el ciclo no supera el control de selección múltiple. "
-                 "MinBTL 11,2 años > 6,8 disponibles. WFA con 11 trades OOS en 2 folds: sin potencia.",
+        "notes": "PBO 0.50 > 0.20 and DSR 0.58 < 0.95: The cycle fails the multiple choice check."
+                 "MinBTL 11.2 years > 6.8 available. WFA with 11 OOS trades in 2 folds: no power.",
     }
 
     seed = {

@@ -1,7 +1,7 @@
-# Cómo escribir una estrategia
+# How to write a strategy
 
-Todo lo que una estrategia puede decir vive en `server/strategy/`. El motor, el
-snapshot, la API y la interfaz no importan tu módulo: lo resuelven por `id`.
+Everything a strategy can say lives in `server/strategy/`. The engine, the
+snapshot, API and interface don't care about your module: they solve it for `id`.
 
 ## Contrato
 
@@ -16,20 +16,20 @@ class BaseStrategy(Protocol):
     def evaluate(self, md: MarketData) -> StrategyOutput: ...
 ```
 
-Tres obligaciones y ninguna libertad sobre el formato:
+Three obligations and no freedom over the format:
 
-| Devolución | Regla |
+| Return | Rule |
 |---|---|
-| `Warmup.bars` | mínimo de velas por símbolo; `"*"` = todos los configurados |
-| `StrategyOutput.phases` | 0..n fases con `status` del enum cerrado |
-| `StrategyOutput.metrics` | diccionario clave → `Metric` con `format` y `tone` del enum |
-| `StrategyOutput.signal` | `None` o una señal con `stop_price` obligatorio |
+| `Warmup.bars` | minimum number of candles per symbol; `"*"` = all configured |
+| `StrategyOutput.phases` | 0..n phases with `status` of the enum closed |
+| `StrategyOutput.metrics` | dictionary key → `Metric` with `format` and `tone` of the enum |
+| `StrategyOutput.signal` | `None` or a signal with mandatory `stop_price` |
 | `StrategyOutput.zones` / `markers` | opcionales, `kind` del enum cerrado |
 
-Si un valor no encaja en un enum, no lo emitas: el snapshot rechaza el mensaje y
-rompe el WebSocket. No hay texto libre en la parte visual.
+If a value does not fit into an enum, do not emit it: the snapshot rejects the message and
+breaks the WebSocket. There is no free text in the visual part.
 
-## Ejemplo mínimo
+## Minimal example
 
 ```python
 from pydantic import BaseModel, ConfigDict
@@ -71,7 +71,7 @@ class MyStrategy(BaseStrategy):
         )
 ```
 
-Registro en `server/strategy/registry.py`, una línea:
+Registration in `server/strategy/registry.py`, one line:
 
 ```python
 from .my_strategy import MyStrategy
@@ -82,26 +82,26 @@ _BUILDERS = {
 }
 ```
 
-Nada más. `GET /api/strategy/schema` lo lista, la pestaña de configuración
-muestra su esquema, `PUT /api/config` lo cambia en caliente y el gráfico dibuja
-sus zonas y marcadores sin tocar el frontend.
+Nothing else. `GET /api/strategy/schema` lists it, the settings tab
+shows its schematic, `PUT /api/config` hot swaps it and the graph draws
+your zones and markers without touching the frontend.
 
 ## Reglas que el revisor va a comprobar
 
-1. **Determinismo**: misma entrada, misma salida. Sin `random`, sin `now()`.
+1. **Determinism**: same input, same output. Without `random`, without `now()`.
    El tiempo viene en `md.clock`.
-2. **Sin estado oculto entre sesiones**: si guardas algo, límpialo cuando cambie
+2. **No hidden state between sessions**: If you save something, clear it when it changes
    `md.session.id`.
-3. **Sin excepciones por datos cortos**: comprueba `len(bars)` antes de indexar.
-4. **Parámetros validados**: `params_model` con `extra="forbid"` y rangos `ge/le`.
-5. **Sin imports de infraestructura**: nada de `db`, `engine`, `api`. El plugin
+3. **No short data exceptions**: Check `len(bars)` before indexing.
+4. **Validated parameters**: `params_model` with `extra="forbid"` and `ge/le` ranges.
+5. **No infrastructure imports**: no `db`, `engine`, `api`. The plugin
    no sabe que existe SQLite.
-6. **Costes asumidos**: la comisión y el slippage los aplica la ejecución; no los
-   descuentes dentro de la señal.
-7. **Stop obligatorio y positivo**: un stop al otro lado del precio es una señal
-   inválida y se rechaza.
-8. **Una señal por barra como máximo**, y una posición a la vez: el motor ignora
-   señales mientras haya posición u orden pendiente.
+6. **Assumed costs**: the commission and slippage are applied by the execution; not them
+   discounts within the signal.
+7. **Mandatory and positive stop**: a stop on the other side of the price is a signal
+   invalid and rejected.
+8. **Maximum one signal per bar**, and one position at a time: the motor ignores
+   signals while there is a pending position or order.
 
 ## Probar
 
@@ -117,14 +117,14 @@ python -m server.simulation --days 60 --bars 390 --strategy my_strategy \
 python -m server.funnel
 ```
 
-El resultado se registra en `reports/experiments.jsonl` con el hash del dataset
-y de la configuración. Sin esa línea no hay evidencia, solo una anécdota.
+The result is recorded in `reports/experiments.jsonl` with the hash of the dataset
+and configuration. Without that line there is no evidence, just an anecdote.
 
-## Lo que no debes hacer
+## What you should not do
 
-- Optimizar parámetros contra el holdout. Se sella una vez y no se toca.
-- Añadir un `if` con el nombre del instrumento. La terminal es agnóstica por
-  diseño y hay un test que lo impone.
-- Emitir métricas con `format` inventados: se rechazan.
-- Suponer que la estrategia corre sola: con `auto_start: true` (lo normal) el
-  motor evalúa desde el arranque; con `false`, alguien tiene que pulsar Iniciar.
+- Optimize parameters against holdout. It is sealed once and is not touched.
+- Add a `if` with the name of the instrument. The terminal is agnostic
+  design and there is a test that imposes it.
+- Issue metrics with invented `format`: they are rejected.
+- Assume that the strategy runs alone: ​​with `auto_start: true` (normal) the
+  engine evaluates from start; with `false`, someone has to press Start.

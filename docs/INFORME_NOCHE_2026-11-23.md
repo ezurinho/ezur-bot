@@ -1,36 +1,36 @@
 # Informe de la noche · 22–23 de noviembre de 2026
 
-Todo lo que sigue son números medidos en esta máquina, no proyecciones.
+Everything that follows are numbers measured on this machine, not projections.
 
-Perfil `profiles/okx`: BTC-USDT, feed OKX real, modo `paper`, comisión
-0,049 por lado, `fill_model=intrabar`, riesgo 0,75 % por operación, 12 ops/día,
-pausa de 45 min tras 3 pérdidas seguidas, guardián de drawdown 5 %.
+`profiles/okx` Profile: BTC-USDT, real OKX feed, `paper` mode, commission
+0.049 per side, `fill_model=intrabar`, risk 0.75% per trade, 12 ops/day,
+45 min break after 3 losses in a row, 5% drawdown guardian.
 
-## 1 · La sesión en vivo (datos reales de OKX)
+## 1 · The live session (real OKX data)
 
 | Dato | Valor |
 |---|---|
 | Operaciones cerradas | 7 |
 | Aciertos | 0 |
 | Todas cerradas por | `stop` |
-| P&L del día | −714,84 USD (−2,86 % del capital) |
+| P&L of the day | −714.84 USD (−2.86% of capital) |
 | Equity | 24 285,16 USD desde 25 000 |
-| Racha | 7 pérdidas seguidas |
-| Última vela | 06:30 UTC, 15 s de edad |
+| Streak | 7 losses in a row |
+| Last candle | 06:30 UTC, 15s old |
 
-El bot no está roto: está perdiendo exactamente como el arnés avisa que pierde.
-La pausa de racha hizo su trabajo dos veces. A las 05:41 UTC reanudó tras 45
-minutos, tomó una operación, la perdió y volvió a la pausa. Sin esa pausa
-configurable habría pasado 18 horas bloqueado sin mirar el mercado, o habría
+The bot is not broken: it is losing exactly as the harness warns it is losing.
+The streak break did its job twice. At 05:41 UTC resumed after 45
+minutes, took a trade, lost it and went back to the break. Without that pause
+configurable would have spent 18 hours stuck without looking at the market, or would have
 seguido martillando stops sin descanso.
 
-Límite diario de pérdida: 3 % = 750 USD. Con −714,84 el margen que queda es de
-35 USD: el siguiente stop cierra el día. Ese es el sistema de riesgo funcionando,
-no una avería.
+Daily Loss Limit: 3% = $750. With −714.84 the remaining margin is
+35 USD: the next stop closes the day. That is the risk system at work,
+not a breakdown.
 
-## 2 · Comparación de estrategias sobre el mismo CSV real
+## 2 · Comparison of strategies on the same real CSV
 
-`data/BTC_1m.csv` (600 velas de 1 m de OKX, dos sesiones), mismo motor, mismos
+`data/BTC_1m.csv` (600 OKX 1m sails, two sessions), same engine, same
 costes, ordenado por esperanza en R:
 
 | Estrategia | Ops | Acierto | PF | Esperanza | DD | Veredicto |
@@ -38,16 +38,16 @@ costes, ordenado por esperanza en R:
 | reference | 7 | 14 % | 0,05 | −1,94 R | 247,32 | RECHAZADA |
 | donchian | 6 | 0 % | 0,00 | −2,80 R | 254,06 | RECHAZADA |
 | fade | 6 | 0 % | 0,00 | −4,10 R | 143,37 | RECHAZADA |
-| null | 0 | — | — | sin operaciones | 0,00 | RECHAZADA |
+| null | 0 | — | — | without operations | 0.00 | REJECTED |
 
-Puertas que fallan en las tres: G4 (menos de 80 operaciones), G5 (PF < 1,25 y
-esperanza < +0,10 R), G6 (drawdown), G9/G10 (concentración), G11 (intervalo de
-confianza de la esperanza por debajo de cero) y G8 (costes ×2).
+Doors that fail in all three: G4 (less than 80 operations), G5 (PF < 1.25 and
+hope < +0.10 R), G6 (drawdown), G9/G10 (concentration), G11 (range
+confidence of hope below zero) and G8 (costs ×2).
 
-Que `null` también salga RECHAZADA es la prueba de que el arnés no aprueba por
-inercia: una estrategia que no opera no pasa el filtro de significancia.
+That `null` is also REJECTED is proof that the harness does not approve
+inertia: a strategy that does not operate does not pass the significance filter.
 
-## 3 · Simulación: 20 sesiones sintéticas × 300 velas
+## 3 · Simulation: 20 synthetic sessions × 300 candles
 
 | Estrategia | Fill | Ops | Acierto | PF | Esperanza | P&L | Puertas que fallan |
 |---|---|---|---|---|---|---|---|
@@ -60,33 +60,33 @@ inercia: una estrategia que no opera no pasa el filtro de significancia.
 
 Dos lecturas honestas:
 
-1. **Sobre datos sintéticos ninguna estrategia debe aprobar**, y ninguna aprueba.
-   Si alguna hubiera pasado G5 aquí, el problema sería el generador, no el genio.
-2. En esta simulación `next_open` e `intrabar` coinciden al céntimo. No es un
-   fallo del modelo de fill: `signal_price` sí cambia la entrada en el CSV real
-   (comprobado en `tests/test_parity.py`), pero con barras sintéticas sin huecos
-   ambas rutas ejecutan al mismo precio. El día que el generador produzca huecos,
-   la diferencia aparecerá; el test que exige que el ajuste cambie algo ya existe.
+1. **On synthetic data no strategy should approve**, and none does.
+   If any had passed G5 here, the problem would be the generator, not the genie.
+2. In this simulation `next_open` and `intrabar` coincide to the nearest cent. It is not a
+   fill model bug: `signal_price` does change the entry in the actual CSV
+   (tested in `tests/test_parity.py`), but with synthetic bars without gaps
+   Both routes run at the same price. The day the generator produces gaps,
+   the difference will appear; the test that requires the adjustment to change something already exists.
 
-## 4 · Lo que se arregló esta noche (y cómo se supo)
+## 4 · What was arranged tonight (and how it was found out)
 
-| Fallo | Cómo se vio | Estado |
+| Failure | How it looked | State |
 |---|---|---|
-| Activar alertas en la interfaz no activaba nada | la prueba contra un webhook local decía «desactivadas» con la config en `enabled: true` | notifier reconstruido al guardar |
-| «En vivo» con velas de hace horas | revisión del chip contra `last_bar_ts` | chip con edad real |
-| «Espera un poco» para una racha que duraba hasta la sesión siguiente | frase inventada | frase con el mecanismo real |
-| La pausa de racha no sobrevivía al reinicio | `last_exit_ts` solo en memoria: bloqueo sin fecha | persistido en `kv`, con test |
-| La tabla del laboratorio resaltaba a la «mejor» perdedora | comparación de 4 estrategias todas en rojo | el resaltado exige esperanza > 0 |
-| `/api/health` decía `ok` con el feed muerto | no distinguía proceso vivo de motor vivo | `status`, `feed`, `last_bar_age_s` |
-| Dos hilos escribiendo en la misma conexión SQLite | «cannot commit - no transaction is active» | `RLock` + test de concurrencia |
+| Activating alerts in the interface did not activate anything | the test against a local webhook said "disabled" with the config in `enabled: true` | notifier rebuilt on save |
+| «Live» with candles from hours ago | chip review against `last_bar_ts` | chip with real age |
+| “Wait a little” for a streak that lasted until the next session | invented phrase | phrase with the real mechanism |
+| Streak Pause Did Not Survive Reboot | `last_exit_ts` in memory only: undated lock | persisted in `kv`, with test |
+| The laboratory table highlighted the "best" loser | comparison of 4 strategies all in red | highlighting demands hope > 0 |
+| `/api/health` said `ok` with the dead feed | did not distinguish living process from living motor | `status`, `feed`, `last_bar_age_s` |
+| Two threads writing to the same SQLite connection | «cannot commit - no transaction is active» | `RLock` + concurrency test |
 
-## 5 · Conclusión
+##5 Conclusion
 
-El instrumento de medida está mejor: trazabilidad por corrida, comparación de
-estrategias con puertas a la vista, paridad backtest↔vivo, lecturas que no
-adulan. La estrategia sigue sin ventaja demostrable en BTC 1 m, y este informe lo
-dice con el mismo énfasis con el que diría lo contrario.
+The measuring instrument is better: traceability per run, comparison of
+strategies with doors in sight, backtest↔live parity, readings that do not
+they flatter The strategy remains without demonstrable advantage in BTC 1m, and this report
+he says with the same emphasis with which he would say the opposite.
 
-Lo siguiente con más probabilidad de cambiar el resultado no es más interfaz:
-es 5 m/15 m (menos ruido, costes menos brutales por operación) y una estrategia
-con hipótesis propia, medida con el mismo arnés.
+The next thing most likely to change the result is no more interface:
+is 5 m/15 m (less noise, less brutal costs per operation) and a strategy
+with own hypothesis, measured with the same harness.

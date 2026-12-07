@@ -4,7 +4,7 @@ import pathlib
 p = pathlib.Path("app/ui/app.js")
 s = p.read_text(encoding="utf-8")
 
-RESUMEN = r'''function viewResumen() {
+RESUMEN = r'''function viewSummary() {
   const d = S.data;
   const c = counts();
   const cycle = d.cycles[0] || {};
@@ -12,10 +12,10 @@ RESUMEN = r'''function viewResumen() {
   const failing = gates.filter(([, g]) => g.pass === false);
   const rows = d.runs.slice(0, 6);
   const fams = [...new Set(d.strategies.map((s) => s.family))];
-  const cycleName = cycle.name && !/^ciclo/i.test(cycle.name) ? ` · ${cycle.name}` : "";
+  const cycleName = cycle.name && !/^cycle/i.test(cycle.name) ? ` · ${cycle.name}`: "";
 
   const why = !gates.length
-    ? "Sin puertas registradas para este ciclo."
+    ? "No doors registered for this cycle."
     : !failing.length
       ? `Las ${gates.length} puertas del ciclo pasan.`
       : failing.length === gates.length
@@ -30,13 +30,7 @@ RESUMEN = r'''function viewResumen() {
     const rs = d.runs.filter((r) => sts.some((s) => s.id === r.strategy_id));
     const best = rs.slice().sort((a, b) => b.metrics.pf_net - a.metrics.pf_net)[0];
     const tfs = [...new Set(sts.map((s) => s.timeframe))].join("/");
-    return `<tr class="click" data-strategy="${esc(sts[0]?.id || "")}">
-      <td><span class="strong">${esc(fam)}</span></td>
-      <td class="mono faint">${esc(tfs)}</td>
-      <td class="num">${rs.length}</td>
-      <td class="num">${fnum(best?.metrics.pf_net, 3)}</td>
-      <td>${vtag(best ? best.verdict : "INCONCLUSIVE")}</td>
-    </tr>`;
+    return ZPH5Z;
   };
 
   return `
@@ -98,18 +92,18 @@ function pipelineSteps() {
   const gaps = d.project?.dataset?.gaps;
   const wfaOk = cyc.wfa_min_trades >= 30;
   return [
-    ["SPEC", "especificaciones válidas", "done"],
-    ["DATOS", gaps === 0 ? "integridad verificada" : `${fint(gaps)} gaps`, gaps === 0 ? "done" : "fail"],
-    ["COSTE", "fees + spread + funding en R", "done"],
+    ["SPEC", "valid specifications", "done"],
+    ["DATA", gaps === 0 ? "integrity checked" : `${fint(gaps)} gaps`, gaps === 0 ? "done" : "fail"],
+    ["COST", "fees + spread + funding in R", "done"],
     ["BACKTEST", `${d.runs.length} corridas`, "done"],
     ["PBO", `${fnum(cyc.pbo, 2)} vs 0,20`, cyc.pbo <= 0.2 ? "done" : "fail"],
     ["DSR", `${fnum(cyc.dsr, 2)} vs 0,95`, cyc.dsr >= 0.95 ? "done" : "fail"],
-    ["ROBUSTEZ", "sin artefacto de perturbación", "missing"],
-    ["MONTE CARLO", "bootstrap estacionario pendiente", "missing"],
-    ["REGÍMENES", "sin segmentación registrada", "missing"],
+    ["ROBUSTNESS", "no disturbance artifact", "missing"],
+    ["MONTE CARLO", "stationary bootstrap pending", "missing"],
+    ["REGIMES", "no registered segmentation", "missing"],
     ["WFA", `${cyc.wfa_folds || 0} folds · ${cyc.wfa_total_trades || 0} trades OOS`, wfaOk ? "done" : "partial"],
-    ["BENCHMARK", "alpha vs BTC pendiente", "missing"],
-    ["DRY-RUN", "no iniciado", "missing"],
+    ["BENCHMARK", "alpha vs BTC pending", "missing"],
+    ["DRY-RUN", "not started", "missing"],
   ];
 }
 
@@ -129,16 +123,14 @@ function pipelineBar() {
   </div>
   <div class="seg-legend">
     <span class="ok"><i></i>${n.done} hechos</span>
-    ${n.fail ? `<span class="bad"><i></i>${n.fail} fallan</span>` : ""}
-    ${n.partial ? `<span class="mid"><i></i>${n.partial} parcial</span>` : ""}
-    ${n.missing ? `<span class="none"><i></i>${n.missing} pendientes</span>` : ""}
+    ${n.fail ? `<span class="bad"><i></i>${n.fail} fail</span>` : ""}
+    ${n.partial ? `<span class="mid"><i></i>${n.partial} partial</span>` : ""}
+    ${n.missing ? `<span class="none"><i></i>${n.missing} earrings</span>` : ""}
   </div>
-  <p class="hint foot">${pending.length ? `Faltan: ${pending.join(", ")}.` : "Pipeline completo."}</p>`;
-}
+  <p class="hint foot">${pending.length ? `Missing: ${pending.join(", ")}.` : "Pipeline completo."}</p>`;
+}'''
 
-'''
-
-CORRIDA = r'''function viewCorrida(id) {
+CORRIDA = r'''function viewRun(id) {
   const r = S.data.runs.find((x) => x.id === id);
   if (!r) return `<div class="card empty-card">
     <p class="k">Corrida no registrada</p>
@@ -151,10 +143,10 @@ CORRIDA = r'''function viewCorrida(id) {
   const extras = [
     ["Sharpe", fnum(m.sharpe, 2)],
     ["Win rate", fpct(m.win)],
-    ["Años", fnum(m.years, 2)],
-    ["Stop mediano", fpct(m.stop_frac_median, 2)],
-    ["Expectativa", `${fsigned(m.exp_net_r, 3)} R`],
-    ["Con coste 2×", `${fsigned(m.exp_stress_r, 3)} R`],
+    ["Years", fnum(m.years, 2)],
+    ["Stop median", fpct(m.stop_frac_median, 2)],
+    ["Expectation", `${fsigned(m.exp_net_r, 3)} R`],
+    ["At 2× cost", `${fsigned(m.exp_stress_r, 3)} R`],
   ];
   return `
   <div class="detail-head">
@@ -196,9 +188,7 @@ CORRIDA = r'''function viewCorrida(id) {
     </div>
     ${r.notes ? `<p class="hint">${esc(r.notes)}</p>` : ""}
   </details>`;
-}
-
-'''
+}'''
 
 ESTRATEGIAS = r'''function viewEstrategias() {
   const rows = S.data.strategies.map((s) => {
@@ -218,15 +208,9 @@ ESTRATEGIAS = r'''function viewEstrategias() {
 
 '''
 
-CORRIDAS_ROWS = r'''  const rows = rs.map((r) => {
+CORRIDAS_ROWS = r'''const rows = rs.map((r) => {
     const m = r.metrics;
-    return `<tr class="click" data-run="${esc(r.id)}">
-      <td class="id"><span class="row-link">${esc(r.label)}</span><div class="sub">${esc(r.strategy_id)} · ${esc(r.params.bar)} · N=${esc(r.params.N ?? r.params.fast ?? r.params.range_bars ?? "—")}</div></td>
-      <td class="num">${fnum(m.pf_net, 3)}<div class="sub">${fnum(m.pf_ci95[0], 2)} – ${fnum(m.pf_ci95[1], 2)}</div></td>
-      <td class="num">${fsigned(m.t_stat, 2)}</td>
-      <td class="num">${fpct(m.mdd)}</td>
-      <td>${vtag(r.verdict)}</td>
-    </tr>`;
+    return ZPH0Z;
   }).join("");
   return `
   <div class="toolbar">
@@ -240,11 +224,9 @@ CORRIDAS_ROWS = r'''  const rows = rs.map((r) => {
   </div>
   <div class="card table-wrap"><table class="table">
     <thead><tr><th>Corrida</th><th class="num">PF neto · IC95%</th><th class="num">t-stat</th><th class="num">MDD</th><th>Veredicto</th></tr></thead>
-    <tbody>${rows || `<tr><td colspan="5" class="empty">Sin corridas con ese filtro</td></tr>`}</tbody>
+    <tbody>${rows || `<tr><td colspan="5" class="empty">No runs with that filter</td></tr>`}</tbody>
   </table></div>`;
-}
-
-'''
+}'''
 
 
 def swap(src, start_marker, end_marker, new_text):
@@ -264,17 +246,17 @@ s = swap(
 )
 
 s = s.replace(
-    '''  <div class="section"><h2>Contrato para el runner</h2><span class="meta">POST /api/runs</span></div>
+    '''<div class="section"><h2>Contract for the runner</h2><span class="meta">POST /api/runs</span></div>
   <section class="card">
     <pre class="code">''',
-    '''  <details class="fold">
-    <summary>Contrato para el runner · POST /api/runs</summary>
+    '''<details class="fold">
+    <summary>Contract for the runner · POST /api/runs</summary>
     <pre class="code">''',
 )
 s = s.replace(
-    '''    <p class="hint" style="margin-top:12px">El servidor recalcula las puertas y el veredicto: si el ciclo falla PBO/DSR, ninguna corrida puede quedar APROBADA. Duplicar un id devuelve 409: el registro es append-only.</p>
+    '''<p class="hint" style="margin-top:12px">The server recalculates the gates and the verdict: if the PBO/DSR cycle fails, no run can be PASSED. Duplicating an id returns 409: record is append-only.</p>
   </section>`;''',
-    '''    <p class="hint">El servidor recalcula las puertas y el veredicto: si el ciclo falla PBO/DSR, ninguna corrida puede quedar APROBADA. Duplicar un id devuelve 409: el registro es append-only.</p>
+    '''<p class="hint">The server recalculates the gates and the verdict: if the PBO/DSR cycle fails, no run can be PASSED. Duplicating an id returns 409: record is append-only.</p>
   </details>`;''',
 )
 s = s.replace(

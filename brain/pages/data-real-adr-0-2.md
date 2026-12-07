@@ -9,37 +9,37 @@ updated: "2026-11-27T18:38:56"
 ---
 
 <!-- compiled_truth -->
-# Decisión
+# Decision
 
-El ADR 0.2 quedó cerrado el 2026-11-27. El histórico largo sale de **Binance
-Vision** (`data.binance.vision`) y el papel sigue en **OKX**. La decisión
-completa, con la tabla de calidad y el plan en seis fases, está en
+ADR 0.2 was closed on 2026-11-27. Historical long leaves **Binance
+Vision** (`data.binance.vision`) and the paper is still **OKX**. The decision
+complete, with the quality table and the six-phase plan, is in
 `docs/DECISIONES.md` (ADR 0.2).
 
-# Por qué
+# Because
 
-`api.binance.com` responde 451/403 desde esta región y OKX no entrega años de
-1 m sin decenas de miles de peticiones. Vision publica ZIPs mensuales con
-`.CHECKSUM` para spot, UM y trimestrales, además de funding y mark price. Ya
-medido: 3.591.915 velas de 1 m (2020-01 → 2026-10) y 2.496 días diarios sin
+`api.binance.com` responds 451/403 from this region and OKX does not deliver years of
+1 m without tens of thousands of requests. Vision publishes monthly ZIPs with
+`.CHECKSUM` for spot, UM and quarterly, as well as funding and mark price. Already
+measured: 3,591,915 1 m sails (2020-01 → 2026-10) and 2,496 daily days without
 huecos.
 
 # Lo que fija
 
 - Base de 1 m; 15 m, 1 h, 4 h y 1 D por resample determinista.
-- Ventana canónica 2020-01-01 → presente; 2017-2019 solo contexto.
-- Símbolo del bot `BTC-USDT`; el símbolo del vendor vive en el manifiesto.
+- Canonical window 2020-01-01 → present; 2017-2019 context only.
+- `BTC-USDT` bot symbol; The vendor symbol lives in the manifest.
 - `dataset_id` = SHA-256 del CSV; `manifest_sha256` aparte.
-- Rolls con contratos reales y ledger explícito; la serie de señales va sin
+- Rolls with real contracts and explicit ledger; the series of signs goes without
   ajustar.
-- Calidad: checksums, OHLC, huecos, reconciliación Binance/OKX (mediana ≤ 5 pb,
+- Quality: checksums, OHLC, gaps, Binance/OKX reconciliation (median ≤ 5 bp,
   p99 ≤ 25 pb) y funding cada 8 h.
-- El adaptador no está implementado: `data.provider` sigue en `simulated`.
+- Adapter is not implemented: `data.provider` remains in `simulated`.
 
 # Consecuencia
 
-G1/G3/G14 pasan de «no medible» a medibles y la nota de datos debería subir de
-3 a 8–9. A cambio, descarga mensual, verificación de checksums y reconciliación.
+G1/G3/G14 go from “not measurable” to measurable and the data score should go up from
+3 to 8–9. In exchange, monthly download, checksum verification and reconciliation.
 
 
 ## Timeline
@@ -47,7 +47,7 @@ G1/G3/G14 pasan de «no medible» a medibles y la nota de datos debería subir d
 - time: 2026-11-27T18:04:59
   kind: decision
   summary: "Created this page: Fuente de datos reales (ADR 0.2)"
-  source: "sesión 2026-11-27"
+  source: "session 2026-11-27"
   affects: [data-real-adr-0-2]
 
 - time: 2026-11-27T18:05:10
@@ -58,6 +58,6 @@ G1/G3/G14 pasan de «no medible» a medibles y la nota de datos debería subir d
 
 - time: 2026-11-27T18:38:56
   kind: evidence
-  summary: "Prueba seca ADR 0.2: spot/UM/funding 2020-01..2026-10 con 82 meses y checksums OK; los trimestrales empiezan en 2021-02 (25 contratos) y sus ZIP incluyen barras planas con volumen 0 después del vencimiento."
+  summary: "ADR 0.2 dry test: spot/UM/funding 2020-01..2026-10 with 82 months and OK checksums; quarterly ones start in 2021-02 (25 contracts) and their ZIPs include flat bars with 0 volume after expiration."
   source: prueba seca local 2026-11-28
   affects: [data-real-adr-0-2]

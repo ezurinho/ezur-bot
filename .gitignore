@@ -13,7 +13,7 @@ frontend/coverage/
 coverage.xml
 htmlcov/
 data/*
-# El laboratorio necesita al menos un dataset para no abrir vacío.
+# The laboratory needs at least one dataset to avoid opening a void.
 !data/BTC_1m.csv
 backups/
 reports/backtest/*
@@ -40,13 +40,13 @@ dist_exe/
 dist_installer/
 *.spec.bak
 
-# Investigación: datos de mercado y artefactos voluminosos no van al repo.
+# Research: market data and bulky artifacts do not go to repo.
 research_engine/research/cache/*.pkl
 research_engine/research/cache/*.parquet
 research_engine/app/registry.db
 
-# Archivo del chat: capturas y repos de referencia. Mete un clon anidado
-# y ~97 MB; no es código del bot y no debe viajar con el repo.
+# Chat archive: screenshots and reference repos. Add a nested clone
+# and ~97 MB; It is not bot code and should not travel with the repo.
 _chat_archivo/
 
 !data/specs_h1/

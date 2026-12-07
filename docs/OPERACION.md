@@ -1,7 +1,7 @@
-# Operación
+# Operation
 
-Procedimientos para quien opera la terminal. El motor y la cuenta son locales;
-las alertas pueden salir a un webhook o a un dead-man externo.
+Procedures for whoever operates the terminal. The engine and account are local;
+alerts can go out to a webhook or an external dead-man.
 
 ## Arrancar
 
@@ -10,42 +10,42 @@ python run.py                                        # perfil por defecto
 $env:EZUR_PROFILE_DIR="profiles/demo"; python run.py     # perfil de ejemplo
 ```
 
-Queda en `http://127.0.0.1:8765`. Con el `auto_start` por defecto (`true` en
-`config.json`) el motor ya está `running` al abrir: consume el feed y evalúa la
-estrategia sin que nadie pulse nada. Para que espere órdenes explícitas,
+It remains in `ZPH0Z Con el `auto_start` por defecto (`true` in
+`config.json`) the motor is already `running` when opening: consumes the feed and evaluates the
+strategy without anyone pressing anything. To wait for explicit orders,
 `"auto_start": false` en el perfil.
 
-La interfaz tiene dos densidades —**Básico** y **Avanzado**— descritas en
-`docs/UI.md`; no cambian el comportamiento del motor, solo cuánto se enseña.
+The interface has two densities—**Basic** and **Advanced**—described in
+`docs/UI.md`; They don't change the behavior of the engine, just how much it is taught.
 
 ## Los cuatro controles
 
 | Control | Efecto | Estado persistido |
 |---|---|---|
-| Iniciar | vuelve a evaluar y a consumir el feed (con `auto_start` ya viene dado) | `running` |
-| Pausar | deja de evaluar; la posición y la orden pendiente siguen vivas | `paused` |
-| Detener | motor detenido; misma idea que pausa, distinto nombre de estado | `stopped` |
-| Emergencia | cancela órdenes pendientes y bloquea entradas nuevas | `paused` + `emergency` |
+| Start | re-evaluate and consume the feed (with `auto_start` it is already given) | `running` |
+| Pause | stop evaluating; position and pending order are still alive | `paused` |
+| Stop | engine stopped; same idea as pause, different state name | `stopped` |
+| Emergency | cancels pending orders and blocks new entries | `paused` + `emergency` |
 
-La emergencia **no** cierra una posición abierta: eso lo decide el operador con
-«Cerrar posición». Bloquear la salida junto con la entrada es cómo se pierde
-dinero por no poder salir.
+The emergency **does not** close an open position: that is decided by the operator with
+«Close position». Blocking the exit along with the entrance is how you get lost
+money for not being able to go out.
 
 ## Rutina diaria
 
-1. `GET /api/health` y mirar la barra superior: sesión, calidad del dato, modo.
-2. Si la calidad dice `degraded` o `stale`, revisar el feed antes de operar. La
-   frescura se mide entre ticks, no contra el reloj: un replay de ayer no es
-   «viejo», un feed parado sí.
-3. Iniciar y leer el panel de estrategia: fases, métricas y motivo de bloqueo.
-4. Al cerrar: Detener. Las posiciones abiertas se cierran solas a la hora
-   configurada si `close_at_session_end` está activo.
+1. `GET /api/health` and look at the top bar: session, data quality, mode.
+2. If the quality says `degraded` or `stale`, check the feed before operating. The
+   Freshness is measured between ticks, not against the clock: a replay from yesterday is not
+   "old", a stopped feed yes.
+3. Launch and read the strategy dashboard: phases, metrics and reason for blocking.
+4. When closing: Stop. Open positions close themselves on time
+   configured if `close_at_session_end` is active.
 
-## Puerta paper (no es la promoción)
+## Paper door (not the promotion)
 
-La promoción G5 decide si una estrategia puede arrancar a riesgo completo. La
-puerta paper responde otra pregunta: si la muestra ya alcanza para juzgar el
-paper. Se lee sin arrancar el servidor y sin tocar la base:
+The G5 promotion decides whether a strategy can start at full risk. The
+Puerta Paper answers another question: if the sample is already enough to judge the
+paper. It is read without starting the server and without touching the base:
 
 ```pwsh
 python -m server.paper --profile profiles/okx
@@ -53,29 +53,29 @@ python -m server.paper --profile profiles/okx --gate
 python -m server.paper --profile profiles/okx --json
 ```
 
-La puerta exige **100 operaciones cerradas o 12 semanas**, factor de beneficio
-> 1,10, esperanza > 0,05 R, drawdown máximo ≤ 2,5 % y peor día ≥ -1 %. Si a las
-12 semanas hay menos de 100 operaciones, el estado es `muestra_insuficiente`:
-no se aprueba por haber esperado. `--gate` sale con código 1 mientras el estado
-no sea `pasa`, para poder usarlo en una tarea programada. No cambia el riesgo ni
+Gate requires **100 closed trades or 12 weeks**, profit factor
+> 1.10, expectation > 0.05 R, maximum drawdown ≤ 2.5% and worst day ≥ -1%. Yes at
+12 weeks there are less than 100 operations, the status is `muestra_insuficiente`:
+It is not approved because you have waited. `--gate` exits with code 1 while the status
+other than `pasa`, to be able to use it in a scheduled task. It does not change the risk or
 autoriza LIVE.
 
-El informe añade la posición viva (nocional y veces el capital), el coste medio
-y máximo en R, los puntos básicos por lado y la puerta. El límite de coste sale
-de `risk.max_cost_r` del perfil; si se supera, la línea lo marca como
-`SUPERADO`. El `--json` publica los mismos datos en `paper_gate`, `costs` y
+The report adds the outstanding position (notional and times the capital), the average cost
+and maximum in R, the basic points per side and the door. The cost limit comes out
+profile `risk.max_cost_r`; If it is exceeded, the line marks it as
+`SUPERADO`. `--json` publishes the same data to `paper_gate`, `costs` and
 `open_position`.
 
 ## Replay en bucle
 
-Con `feed.loop_sessions: true` (el perfil demo lo trae activo) el replay vuelve a
-empezar la sesión al terminarla: se reconstruyen las velas y el historial sigue
-acumulando. Por eso el demo muestra operaciones repetidas con la misma hora —
-son pasadas distintas de la misma sesión sintética, no duplicados. Con
-`loop_sessions: false` el motor termina en `stopped` y el operador decide cuándo
+With `feed.loop_sessions: true` (the demo profile has it active) the replay starts again.
+start the session at the end: the candles are rebuilt and the history continues
+accumulating. That's why the demo shows repeated operations with the same time —
+They are different passes of the same synthetic session, not duplicates. With
+`loop_sessions: false` the motor ends at `stopped` and the operator decides when
 volver a empezar.
 
-## Diagnóstico
+## Diagnosis
 
 ```powershell
 python -m server.diagnostics --profile profiles/demo             # solo lectura; usa su terminal.db
@@ -84,13 +84,13 @@ python -m server.experiments                                     # ledger de exp
 curl http://127.0.0.1:8765/api/stats                              # estadísticas vivas
 ```
 
-| Síntoma | Dónde mirar |
+| Symptom | Where to watch |
 |---|---|
-| No entra en ninguna operación | panel de riesgo: `block_reason` y `block_count` |
-| El gráfico está vacío tras cambiar instrumentos | el feed se reconstruye y el replay reinicia; esperar unos segundos |
-| `quality: stale` | el feed dejó de emitir; revisar proveedor o CSV |
-| Consola llena de un solo mensaje | los rechazos repetidos se agrupan cada 120 s a propósito |
-| El veredicto no cambia | es correcto: la estrategia no tiene edge |
+| Does not enter any operation | risk panel: `block_reason` and `block_count` |
+| Chart is empty after changing instruments | the feed is rebuilt and the replay restarts; wait a few seconds |
+| `quality: stale` | the feed stopped broadcasting; review provider or CSV |
+| Console full of a single message | repeated rejections are grouped every 120 s on purpose |
+| The verdict does not change | is correct: the strategy has no edge |
 
 ## Reset operativo
 
@@ -99,136 +99,136 @@ python -m server.reset --dry-run     # qué se borraría
 python -m server.reset --yes         # archiva y limpia
 ```
 
-Archiva la base de datos en `backups/` antes de tocar nada y deja `trades`,
-`events`, `equity` y `kv` vacíos. Los backtests se conservan salvo que se pida
+Archive the database to `backups/` before touching anything and leave `trades`,
+`events`, `equity` and `kv` empty. Backtests are kept unless requested
 lo contrario (`POST /api/stats/reset` con `include_backtests: true`).
 
-## Cambiar de estrategia en caliente
+## Change strategy on the fly
 
 ```powershell
 curl -X PUT http://127.0.0.1:8765/api/config -H "Content-Type: application/json" `
   -d '{"patch": {"strategy": {"id": "donchian", "params": {"channel": 20}}}}'
 ```
 
-El plugin se reconstruye, el feed se rehace y el replay reinicia desde el
-principio de la sesión. Unos parámetros inválidos devuelven `422` y el motor
-sigue con la estrategia anterior: nunca se queda a medias.
+The plugin is rebuilt, the feed is remade and the replay restarts from the
+beginning of the session. Invalid parameters return `422` and the motor
+Continue with the previous strategy: it never stays halfway.
 
 ## Copias de seguridad
 
-| Qué | Dónde | Frecuencia |
+| What | Where | Frequency |
 |---|---|---|
 | Base de datos | `profiles/<perfil>/terminal.db` | diaria |
-| Configuración | `profiles/<perfil>/config.json` | al cambiarla |
+| Settings | `profiles/<perfil>/config.json` | when changing it |
 | Ledger de experimentos | `reports/experiments.jsonl` | nunca se borra |
-| Reportes de simulación | `reports/backtest/` | por corrida |
+| Simulation reports | `reports/backtest/` | per run |
 
-El ledger es append-only: es la única prueba de qué se probó y con qué veredicto.
-Perderlo convierte el historial de investigación en opiniones.
+The ledger is append-only: it is the only proof of what was tested and with what verdict.
+Losing it turns research history into opinions.
 
-## Mercado real (OKX, solo datos)
+## Real Market (OKX, data only)
 
-Perfil `profiles/okx`: velas de 1 minuto de BTC-USDT desde la API pública de OKX.
-No hay claves, no hay broker: es **paper** con precios reales.
+`profiles/okx` Profile: BTC-USDT 1-minute candles from the OKX public API.
+There are no keys, there is no broker: it is **paper** with real prices.
 
 ```pwsh
 $env:EZUR_PROFILE_DIR = "profiles/okx"
 python run.py
 ```
 
-Qué hace el feed:
+What the feed does:
 
 | Paso | Comportamiento |
 |---|---|
-| Backfill | Pide 240 velas de 1m (4 h) para que la estrategia tenga warmup real |
-| Poll | Cada `feed.poll_interval_s` (5 s) pide las últimas velas y solo emite las nuevas |
-| Alineado | Solo emite un tick cuando **todos** los instrumentos tienen esa vela |
-| Fallo | Cuenta `failures`, guarda `last_error` y reintenta con espera creciente; la calidad pasa a `stale` |
-| Bloqueo | Ninguno: el `GET` corre en un hilo (`asyncio.to_thread`), el websocket sigue publicando |
+| Backfill | Order 240 1m candles (4 hours) so that the strategy has a real warmup |
+| Poll | Every `feed.poll_interval_s` (5 s) requests the last candles and only emits the new ones |
+| Aligned | Only issues a tick when **all** instruments have that candle |
+| Failure | Count `failures`, save `last_error` and retry with increasing wait; quality goes to `stale` |
+| Lock | None: `GET` runs in a thread (`asyncio.to_thread`), websocket continues publishing |
 
 ### Readiness: la primera vela viva manda
 
-El backfill sirve para calentar indicadores, pero no demuestra que el feed esté
-entregando datos. `/api/ready` exige una vela posterior al arranque marcada como
-viva por el adaptador:
+The backfill serves to warm up indicators, but does not prove that the feed is
+delivering data. `/api/ready` requires a post-start candle marked
+hurray for the adapter:
 
-- Durante los primeros **120 s** devuelve `503` con `waiting_first_bar` y
-  `startup.in_grace=true`. El watchdog no lo cuenta como caída.
-- Pasada la gracia sin ninguna vela viva devuelve `503` con `feed_no_data` y un
-  `message` que dice cuánto se esperó. El watchdog empieza a contar fallos y
-  reinicia tras tres comprobaciones, como con un feed viejo.
-- Con la primera vela viva, la comprobación vuelve al límite normal de frescura
-  (`feed_stale` si la última vela supera 30 min).
+- During the first **120 s** it returns `503` with `waiting_first_bar` and
+  `startup.in_grace=true`. The watchdog does not count it as a fall.
+- Once grace has passed without any live candle, it returns `503` with `feed_no_data` and a
+  `message` that says how long was waited. The watchdog starts counting failures and
+  restarts after three checks, like with an old feed.
+- With the first live candle, the check returns to the normal freshness limit
+  (`feed_stale` if the last candle exceeds 30 min).
 
-Así un reinicio no se declara operativo solo porque el backfill trajo historia
-reciente; hace falta que el sondeo haya entregado al menos una vela nueva.
+Thus a reboot is not declared operational just because the backfill brought history
+recent; The survey must have delivered at least one new candle.
 
-Por qué OKX y no Binance: Binance devuelve **451** y Bybit **403** por región
-desde esta máquina; OKX responde sin clave. El adaptador es genérico: cualquier
-venue con velas REST entra por `server/market/` sin tocar el motor.
+Why OKX and not Binance: Binance returns **451** and Bybit **403** by region
+from this machine; OKX responds without a code. The adapter is generic: any
+venue with REST sails enters through `server/market/` without touching the engine.
 
-Límites reales a tener en cuenta: OKX permite 20 peticiones/2 s por IP para
-endpoints públicos; con 2 instrumentos cada 5 s se usa el 4 %. No subir
-`poll_interval_s` por debajo de 2 s sin mirar la cuota.
+Real limits to keep in mind: OKX allows 20 requests/2 s per IP for
+public endpoints; with 2 instruments every 5 s 4% is used. do not climb
+`poll_interval_s` below 2 s without looking at the quota.
 
-**Lo que este perfil no demuestra:** que la estrategia gane. La referencia es un
-cruce de medias sin validar y en 1m los costes se comen el movimiento. Es un
-banco de pruebas con precios de verdad, no una recomendación.
+**What this profile does not demonstrate:** that the strategy wins. The reference is a
+crossing of averages without validating and in 1m the costs eat up the movement. It's a
+test bench with real prices, not a recommendation.
 
 ## Alertas fuera de banda
 
-Si el bot corre de noche o en otra ventana, la pantalla no avisa. El notifier
-escribe el archivo local y, si hay webhook, entrega además por ese canal; ninguno
-bloquea el motor:
+If the bot runs at night or in another window, the screen does not warn. The notifier
+writes the local file and, if there is a webhook, also delivers through that channel; none
+blocks the engine:
 
-- **Archivo local, siempre**: cada alerta se agrega a `data/alerts.jsonl` como
-  una línea JSON y, en Windows, aparece un aviso flotante del sistema. No usa
+- **Local file, always**: each alert is added to `data/alerts.jsonl` as
+  a JSON line and on Windows a floating system prompt appears. Does not use
   servicios externos ni credenciales y no depende de que el webhook responda.
-- **Webhook adicional, si hay URL**: un POST con el mismo JSON a la URL
-  configurada. Un fallo del webhook no borra ni impide la línea local.
+- **Additional webhook, if there is a URL**: a POST with the same JSON to the URL
+  configured. A webhook failure does not delete or impede the local line.
 
-`alerts.channel` solo decide si se añade el webhook: `auto` y `webhook` lo usan
-cuando hay URL; `file` lo suprime aunque haya una URL configurada. El archivo se
-cambia con `alerts.file_path` y el aviso de Windows con `alerts.desktop_toast`.
-El watchdog lee el mismo bloque `alerts` del perfil y resuelve `file_path`
-relativo a la raíz del proyecto: una tarea programada no escribe las alertas en
-otra carpeta.
+`alerts.channel` only decides whether to add the webhook: `auto` and `webhook` use it
+when there is URL; `file` suppresses it even if a URL is configured. The file is
+changes with `alerts.file_path` and the Windows prompt with `alerts.desktop_toast`.
+The watchdog reads the same block `alerts` from the profile and resolves `file_path`
+relative to the project root: a scheduled task does not write alerts to
+another folder.
 
-Cada evento de nivel `warn` o `error` se entrega según `min_level` (parada de
-emergencia, límite de pérdida, rechazo repetido, caída de entrega). Además se envían siempre estos avisos operativos, sin depender de `min_level`:
+Each `warn` or `error` level event is delivered based on `min_level` (stop of
+emergency, stop loss, repeat rejection, delivery drop). In addition, these operational notices are always sent, without depending on `min_level`:
 
-- **Apertura y cierre de posición**, con símbolo, lado, unidades, precio, stop,
+- **Position opening and closing**, with symbol, side, units, price, stop,
   objetivo, motivo de salida y P&L neto.
-- **Resumen diario**, al cambiar de sesión (00:00 UTC en el perfil `okx`), con
-  operaciones cerradas, ganadoras, perdedoras, P&L, equity, posición abierta y
-  el siguiente paso.
-- **Transiciones del feed** (`category="feed"`): `degraded` y `stale` avisan una
-  vez por cambio, y la vuelta a `ok` avisa de la recuperación **solo si antes se
-  avisó del problema**. Una línea base degradada al arrancar no genera un aviso
-  falso de recuperación. No se repite el mismo estado en cada vuelta del
+- **Daily summary**, when changing sessions (00:00 UTC in profile `okx`), with
+  closed, winning, losing operations, P&L, equity, open position and
+  the next step.
+- **Feed transitions** (`category="feed"`): `degraded` and `stale` report a
+  once per change, and the return to `ok` warns of the recovery **only if the
+  reported the problem**. A degraded baseline at boot does not generate a warning
+  fake recovery. The same state is not repeated in each turn of the
   watchdog.
-- **Rechazo por datos viejos en el backfill**: una vela anterior al arranque
-  sigue bloqueando y contando la señal, pero se registra como `info` y no se
-  envía al canal de alertas. Un `stale_data` con una vela posterior al arranque
-  sí avisa como `warn`.
-- **Watchdog del proceso** (`category="system"`): primer fallo de `/api/ready`,
-  reinicio, recuperación, fallo tras el reinicio y posible crash loop. El
-  watchdog usa el mismo canal local; si las alertas están apagadas, solo queda
+- **Rejection due to old data in the backfill**: a candle before the start
+  it still blocks and counts the signal, but it registers as `info` and is not
+  sends to the alert channel. A `stale_data` with a post-start candle
+  Yes, it warns as `warn`.
+- **Process watchdog** (`category="system"`): first failure of `/api/ready`,
+  reboot, recovery, crash after reboot and possible crash loop. He
+  watchdog uses the same local channel; If the alerts are off, all that remains is
   `data/watchdog.log`.
-- **Paradas de arranque** (`category="system"`): si el motor no arranca por
-  configuración inválida, equity descuadrada, promoción bloqueada o fallo de
-  autoarranque, `/api/ready` publica `startup_block` y el watchdog avisa una
-  vez con `motor parado sin reiniciar`. No lo relanza: un reinicio no corrige
-  ninguna de esas causas. Si el perfil está corrupto, el watchdog usa el
-  archivo local `data/alerts.jsonl` como canal de emergencia para que el aviso
-  no dependa de la configuración rota.
+- **Starting stops** (`category="system"`): if the engine does not start for
+  invalid configuration, unbalanced equity, blocked promotion or failure of
+  autostart, `/api/ready` publishes `startup_block` and the watchdog reports a
+  once with `motor parado sin reiniciar`. Doesn't restart it: a reboot doesn't fix it
+  none of those causes. If the profile is corrupt, the watchdog uses the
+  local file `data/alerts.jsonl` as emergency channel so that the notice
+  Don't depend on broken configuration.
 
-Las aperturas/cierres y el resumen diario se apagan por separado con
+Openings/closings and daily summary are turned off separately with
 `alerts.position_events=false` y `alerts.daily_summary=false`. El resumen se
-marca en la base por sesión, así que un reinicio no lo repite. Un backfill que
-cruza la medianoche puede entregar velas fuera de orden; el resumen solo sale
-cuando la sesión anterior ya cerró, así que un reinicio no adelanta el de la
-sesión en curso.
+mark on a per-session basis, so a restart doesn't repeat it. A backfill that
+crosses midnight can deliver candles out of order; the summary only appears
+when the previous session has already closed, so a restart does not advance the
+session in progress.
 
 ```pwsh
 # Canal local: no necesita URL ni cuenta
@@ -243,16 +243,16 @@ Reglas que aplica el notificador:
 
 | Regla | Comportamiento |
 |---|---|
-| Canal | El archivo local siempre; `auto`/`webhook` añaden webhook si hay URL; `file` lo suprime |
-| Archivo local | `data/alerts.jsonl`; una línea JSON por alerta, rotada a `.1` al llegar a 2 MB |
-| Aviso Windows | Un globo del sistema por alerta con `desktop_toast=true`; si el sistema lo bloquea, la alerta igual queda en el archivo |
-| Nivel mínimo | `warn` por defecto; `error` para recibir solo lo grave. Las aperturas/cierres y el resumen diario son explícitos y no se filtran |
-| Posiciones | `position_events=true` por defecto: un aviso al abrir y otro al cerrar |
-| Resumen diario | `daily_summary=true` por defecto: una vez por sesión, al pasar a la siguiente |
-| Duplicados | El mismo mensaje se envía una vez cada 60 s; `system`/`feed` están exentos para no perder transiciones |
+| Channel | The local file always; `auto`/`webhook` add webhook if there is URL; `file` deletes it |
+| Local file | `data/alerts.jsonl`; one JSON line per alert, rotated to `.1` upon reaching 2 MB |
+| Windows Notice | One system globe per alert with `desktop_toast=true`; If the system blocks it, the alert still remains in the file |
+| Minimum level | `warn` by default; `error` to receive only the serious. Opens/closes and daily summary are explicit and are not filtered |
+| Positions | `position_events=true` by default: one warning when opening and another when closing |
+| Daily Summary | `daily_summary=true` default: once per session, when moving to the next |
+| Duplicates | The same message is sent once every 60 s; `system`/`feed` are exempt to avoid losing transitions |
 | Cola | 256 alertas; si se llena, se descartan y se cuentan |
-| Fallos | 3 intentos con espera creciente; una entrega parcial suma `failed` y el contador del canal que falló, y deja un evento en la consola |
-| Bloqueo | Nunca: el envío ocurre en un hilo aparte |
+| Failures | 3 attempts with increasing wait; a partial delivery adds `failed` and the counter of the channel that failed, and leaves an event on the console |
+| Lock | Never: submission occurs in a separate thread |
 
 Comprobar que funciona sin esperar a un desastre:
 
@@ -262,19 +262,19 @@ curl -s -X POST http://127.0.0.1:8765/api/alerts/test
 Get-Content data/alerts.jsonl -Tail 3
 ```
 
-`/api/alerts` debe decir `enabled:true`, `channel:"file"` o `"dual"` y el archivo debe
-terminar con la alerta de prueba (`category:"test"`). En Windows también
-aparece el globo; si no aparece, revisa Asistencia de concentración, pero la
-línea del archivo es la prueba de que la entrega ocurrió.
+`/api/alerts` must say `enabled:true`, `channel:"file"` or `"dual"` and the file must
+terminate test alert (`category:"test"`). On Windows too
+the balloon appears; If it doesn't appear, check Concentration Assist, but the
+file line is proof that the delivery occurred.
 
 ### Dead-man externo
 
-El notifier avisa cuando ocurre un evento. El dead-man avisa cuando **no ocurre
-nada**: si el equipo, la red o el propio watchdog se caen, dejan de llegar
-pings y el servicio externo alerta. No es un uptime check que entre desde
-fuera; es el watchdog quien hace un `GET` saliente, sin abrir puertos.
+The notifier notifies when an event occurs. The dead-man warns when it does not occur
+nothing**: if the equipment, the network or the watchdog itself goes down, they stop arriving
+pings and the external service alert. It is not an uptime check that enters from
+out; It is the watchdog who makes an outgoing `GET`, without opening ports.
 
-El latido se configura en el bloque `alerts` del perfil que opera:
+The heartbeat is configured in the `alerts` block of the operating profile:
 
 ```json
 "alerts": {
@@ -283,77 +283,77 @@ El latido se configura en el bloque `alerts` del perfil que opera:
 }
 ```
 
-- `deadman_url` es la URL única del check. Vacía o ausente significa apagado:
-  no se hace ninguna petición.
-- `deadman_interval_s` admite de 5 s a 24 h; 60 s es el valor recomendado.
-  El servicio externo debe tener un periodo de 1 minuto y una gracia mayor que
-  los 5 minutos del keepalive del watchdog; 10 minutos evita falsos positivos
-  mientras el keepalive relanza al vigilante.
-- Es independiente de `alerts.enabled` y del webhook: se puede tener solo el
+- `deadman_url` is the unique URL of the check. Empty or absent means off:
+  no request is made.
+- `deadman_interval_s` supports 5s to 24h; 60 s is the recommended value.
+  The external service must have a period of 1 minute and a grace period greater than
+  the 5 minutes of watchdog keepalive; 10 minutes avoids false positives
+  while the keepalive relaunches the watchman.
+- It is independent of `alerts.enabled` and the webhook: you can have only the
   dead-man, sin alertas locales.
-- En una prueba manual se puede usar `EZUR_DEADMAN_URL` y
-  `EZUR_DEADMAN_INTERVAL_S`, que tienen prioridad sobre el perfil. Para el
-  arranque automático conviene dejar la URL en el perfil: las tareas de SYSTEM
-  no heredan las variables de la sesión del usuario.
-- Cambiar estos valores exige reiniciar el watchdog; los lee una sola vez al
+- In a manual test you can use `EZUR_DEADMAN_URL` and
+  `EZUR_DEADMAN_INTERVAL_S`, which have priority over the profile. For him
+  automatic start it is advisable to leave the URL in the profile: SYSTEM tasks
+  They do not inherit variables from the user's session.
+- Changing these values ​​requires restarting the watchdog; read them only once a
   arrancar.
 
-El envío es un `GET`; cualquier respuesta `2xx` cuenta como entregado. Los
-fallos no se reintentan en bucle (el siguiente latido es el reintento) y no
-bloquean el watchdog. El primer fallo y la recuperación quedan en
-`data/watchdog.log`; la URL completa nunca se registra. Healthchecks.io es una
-opción gratuita y directa, pero sirve cualquier endpoint dead-man que acepte
+Shipping is a `GET`; any `2xx` response counts as delivered. The
+Failures are not retried in a loop (the next heartbeat is the retry) and are not
+They block the watchdog. The first failure and recovery are left in
+`data/watchdog.log`; the full URL is never logged. Healthchecks.io is a
+free and direct option, but any dead-man endpoint that accepts will work
 `GET` y alerte por silencio.
 
-## Racha de pérdidas: pausa o parada
+## Losing streak: pause or stop
 
-`no_trade_after_consecutive_losses` (N) bloquea nuevas entradas al llegar a N
-pérdidas seguidas. Qué pasa después lo decide `loss_streak_cooldown_min`:
+`no_trade_after_consecutive_losses` (N) blocks new entries upon reaching N
+consecutive losses. What happens next is up to `loss_streak_cooldown_min` to decide:
 
 | Valor | Comportamiento |
 |---|---|
-| `0` | el bloqueo dura hasta la próxima sesión (00:00 UTC del perfil) |
-| `> 0` | el bloqueo se levanta solo pasados esos minutos desde la última salida; cada pérdida nueva reinicia la pausa |
+| `0` | blocking lasts until next session (00:00 profile UTC) |
+| `> 0` | The blockade is lifted only after those minutes from the last departure; each new loss restarts the pause |
 
-El perfil `okx` usa `N=3` y 45 minutos: la serie de anoche acumuló 6 stops
-seguidos y con `0` el bot habría pasado el resto del día mirando la pared. La
-frase de la interfaz sale del mismo dato: si la pausa existe, dice cuántos
-minutos; si no, dice que dura hasta la próxima sesión.
+Profile `okx` uses `N=3` and 45 minutes: last night's series accumulated 6 stops
+in a row and with `0` the bot would have spent the rest of the day looking at the wall. The
+interface phrase comes from the same data: if the pause exists, it says how many
+minutes; If not, it says it lasts until the next session.
 
-## Configurar alertas desde la interfaz
+## Configure alerts from the interface
 
-Configuración → avanzado → **Alertas externas**: activar, URL opcional y nivel
-mínimo. Con la URL vacía se usa solo el archivo local; al escribir una URL se
-entrega también por webhook, sin dejar de escribir el archivo. Al guardar, el
-servidor reconstruye el notifier en caliente: no hace falta reiniciar. El botón
-**Enviar alerta de prueba** entrega una alerta de verdad e informa si llegó a
-algún canal o si la entrega fue parcial; un «encolada» no es una prueba.
+Settings → Advanced → **External Alerts**: Enable, Optional URL and Level
+minimum. With the empty URL only the local file is used; When you type a URL
+It also delivers by webhook, without stopping writing the file. When saving, the
+server rebuilds the notifier hot: no reboot required. The button
+**Send test alert** delivers a real alert and informs if it reached
+some channel or if the delivery was partial; a "queue" is not a test.
 
-La URL también se puede fijar con `EZUR_ALERT_WEBHOOK_URL`, que tiene prioridad
-sobre el archivo. Sin URL no hay nada que configurar: el perfil `okx` ya deja
-las alertas activas en el canal local.
+The URL can also be set with `EZUR_ALERT_WEBHOOK_URL`, which takes priority
+about the file. Without URL there is nothing to configure: the `okx` profile already leaves
+active alerts on the local channel.
 
-El dead-man no se edita desde esa tarjeta: va en `alerts.deadman_url` del
-perfil, porque lo envía el watchdog y no el servidor web.
+The dead-man is not edited from that card: it goes in `alerts.deadman_url` of the
+profile, because it is sent by the watchdog and not the web server.
 
 ## Variables de entorno
 
-El prefijo es `EZUR_`. Los nombres antiguos `TERMINAL_*` siguen funcionando para
-no romper scripts anteriores; si ambos están definidos, gana `EZUR_*`.
+The prefix is ​​`EZUR_`. The old `TERMINAL_*` names still work for
+do not break previous scripts; if both are defined, `EZUR_*` wins.
 
-| Variable | Para qué |
+| Variable | For what |
 |---|---|
-| `EZUR_PROFILE_DIR` | Carpeta con `config.json` y `terminal.db` (perfil) |
+| `EZUR_PROFILE_DIR` | Folder with `config.json` and `terminal.db` (profile) |
 | `EZUR_CONFIG_PATH` / `EZUR_DB_PATH` | Rutas sueltas, si no se usa perfil |
-| `EZUR_HOST` / `EZUR_PORT` | Dónde escucha `run.py` (por defecto `127.0.0.1:8765`) |
-| `EZUR_OPEN` | `1` abre el navegador al arrancar |
-| `EZUR_EXPERIMENT_LEDGER` | Ruta del ledger JSONL de experimentos |
-| `EZUR_ALERT_WEBHOOK_URL` | Webhook de alertas; definirlo ya las activa |
-| `EZUR_DEADMAN_URL` / `EZUR_DEADMAN_INTERVAL_S` | URL y periodo del latido dead-man; prevalecen sobre el perfil |
+| `EZUR_HOST` / `EZUR_PORT` | Where `run.py` listens (by default `127.0.0.1:8765`) |
+| `EZUR_OPEN` | `1` opens browser on startup |
+| `EZUR_EXPERIMENT_LEDGER` | Experiment JSONL ledger path |
+| `EZUR_ALERT_WEBHOOK_URL` | Alert webhook; defining it already activates them |
+| `EZUR_DEADMAN_URL` / `EZUR_DEADMAN_INTERVAL_S` | Dead-man heartbeat URL and period; prevail over the profile |
 
 ## Lo que no hace
 
-- No envía órdenes a un broker: no hay adaptador y LIVE está bloqueado por diseño.
-- No promete rentabilidad. La puerta G5 rechaza todo lo que no tenga expectativa
+- Does not send orders to a broker: there is no adapter and LIVE is blocked by design.
+- Does not promise profitability. The G5 gate rejects everything that does not have expectations
   positiva, y hoy rechaza las tres estrategias incluidas.
-- No autoajusta parámetros: cualquier cambio es explícito y queda registrado.
+- It does not auto-adjust parameters: any change is explicit and is recorded.

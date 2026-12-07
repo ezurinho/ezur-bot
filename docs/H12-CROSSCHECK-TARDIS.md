@@ -1,36 +1,36 @@
 # H12 — Cross-check del colector contra Tardis (2026-08-01)
 
 **Fecha:** 2026-11-29
-**Estado:** verificación de datos. **No es un backtest, no usa L2 y no mide
+**Status:** data verification. **It is not a backtest, it does not use L2 and it does not measure
 P&L.**
-**Fuente gratuita:** Tardis.dev, primer día de cada mes sin Data API key.
-**No se compró nada.** No se usó cuenta, trial ni tarjeta.
+**Free source:** Tardis.dev, first day of each month without Data API key.
+**Nothing was purchased.** No account, trial or card was used.
 
 ---
 
-## 1. Qué se cruzó
+## 1. What was crossed
 
-El dataset de liquidaciones de ~30 días
+The ~30-day settlement dataset
 (`data/h12/audit/liquidations_full_20260807.csv`, cobertura 2026-07-08/2026-08-06)
-contra los ficheros gratuitos de Tardis del **2026-08-01** para BTC/ETH en:
+against the free Tardis files from **2026-08-01** for BTC/ETH at:
 
-| Colector | Tardis exchange | Símbolo Tardis |
+| Collector | Tardis exchange | Tardis symbol |
 |---|---|---|
 | binance | `binance-futures` | `BTCUSDT`, `ETHUSDT` |
 | bybit | `bybit` | `BTCUSDT`, `ETHUSDT` |
 | okx | `okex-swap` | `BTC-USDT-SWAP`, `ETH-USDT-SWAP` |
 
 URLs: `https://datasets.tardis.dev/v1/{exchange}/liquidations/2026/08/01/{symbol}.csv.gz`.
-Responden 200 sin `Authorization`. Los ficheros quedan en
+200 respond without `Authorization`. The files remain in
 `data/h12/crosscheck_tardis/` (gitignored).
 
-Los importes de OKX se convierten de contratos a base con los multiplicadores
-del instrumento: BTC 0,01 y ETH 0,1. Sin esa conversión, el notional de OKX
+OKX amounts are converted from contracts to base with multipliers
+of the instrument: BTC 0.01 and ETH 0.1. Without that conversion, the OKX notional
 sale 100× inflado.
 
-## 2. Totales del día
+## 2. Totals for the day
 
-| Venue | Símbolo | Filas colector | USD colector | Filas Tardis | USD Tardis | Tardis/colector |
+| Venue | Symbol | Collector rows | USD collector | Tardis Rows | USD Tardis | Tardis/collector |
 |---|---|---:|---:|---:|---:|---:|
 | Binance | BTC | 368 | 13,501 M | 363 | 11,004 M | 0,815 |
 | Binance | ETH | 441 | 32,787 M | 434 | 26,472 M | 0,807 |
@@ -40,85 +40,85 @@ sale 100× inflado.
 | OKX | ETH | 245 | 1,460 M | 245 | 1,460 M | 1,000 |
 | **Total** | | **2.204** | **60,733 M** | **2.192** | **51,920 M** | **0,855** |
 
-Bybit y OKX coinciden **al céntimo** en filas y notional. Binance no: el
+Bybit and OKX match **to the penny** in rows and notional. Not Binance: the
 colector captura **+23,5 %** de notional.
 
-## 3. ¿El colector pierde filas de Tardis?
+## 3. Does the collector lose Tardis ranks?
 
-Cruce fila a fila en Binance por símbolo, lado, importe exacto y timestamp
-±3 s (el precio no se usa para emparejar porque las dos fuentes publican
-precios distintos para la misma liquidación).
+Cross row by row on Binance by symbol, side, exact amount and timestamp
+±3 s (price is not used for matching because both sources publish
+different prices for the same settlement).
 
-| Métrica | Valor |
+| Metric | Value |
 |---|---:|
 | Filas Tardis | 797 |
 | Filas Tardis emparejadas en el colector | **797 (100 %)** |
 | Filas solo en Tardis | **0** |
-| Filas solo en el colector | 12 |
-| Notional solo en el colector | 8,645 M |
+| Rows only in the collector | 12 |
+| Notional only on collector | 8,645M |
 | Notional emparejado, colector vs Tardis | 37,643 M vs 37,476 M (+0,45 %) |
 | Claves duplicadas exactas en el colector | 0 |
 
-Las 12 filas extra no son duplicados: no existe su importe en Tardis en todo
-el día. Están concentradas en la cascada de ETH de las 18:30–18:31 y son
-órdenes de venta (liquidación de longs), con importes como 1.075,083 ETH,
+The 12 extra rows are not duplicates: their amount does not exist in Tardis at all
+the day. They are concentrated in the ETH waterfall from 18:30–18:31 and are
+sell orders (liquidation of longs), with amounts such as 1,075.083 ETH,
 1.011,721 ETH, 517,975 ETH o 27,2 BTC.
 
-La explicación encaja con la propia documentación de Tardis: el stream
-`forceOrder` de Binance publica como máximo un snapshot por segundo. Varias
-órdenes de liquidación del mismo segundo se pierden en Tardis. El colector las
+The explanation fits with Tardis' own documentation: the stream
+Binance's `forceOrder` publishes at most one snapshot per second. Several
+Settlement orders of the same second are lost in Tardis. The collector
 conserva.
 
-## 4. Eventos del día
+## 4. Events of the day
 
-Mismo trigger del charter (1m ≥5 M, 5m ≥10 M, ≥5 prints, separación 30 min):
+Same charter trigger (1m ≥5 M, 5m ≥10 M, ≥5 prints, 30 min separation):
 
 | Fuente | Eventos 10 M | Evento | 5m USD | Prints 5m |
 |---|---:|---|---:|---:|
 | Colector | 1 | 2026-08-01 18:30 Binance ETH | 10,983 M | 17 |
 | Tardis | 1 | 2026-08-01 18:30 Binance ETH | 10,420 M | 16 |
 
-A 25 M y 50 M: **0/0 en ambas fuentes**. El máximo 5m del día es 19,90 M en el
+At 25 M and 50 M: **0/0 in both sources**. The maximum 5m of the day is 19.90 M in the
 colector y 13,76 M en Tardis, a las 18:34; ninguno llega a 25 M.
 
-No hay ningún bucket de 5 minutos en el que Tardis supere al colector por más
-del 5 %. El colector no solo no pierde el evento: lo ve con **5,4 % más** de
-notional en la ventana del trigger.
+There is no 5-minute bucket in which Tardis outperforms the collector by more
+of 5%. The collector not only does not miss the event: he sees it with **5.4% more**
+notional in the trigger window.
 
 ## 5. Veredicto
 
-**El 14/1/0 no está subcontado por pérdida de liquidaciones en el único día
+**1/14/0 is not undercounted due to loss of settlements on the single day
 solapado.** En 2026-08-01:
 
-- el colector contiene el **100 %** de las filas de Tardis;
-- añade 12 prints y 8,645 M que Tardis no tiene;
-- ambos detectan el mismo evento a 10 M y ninguno a 25/50 M;
-- Bybit y OKX son idénticos al céntimo.
+- the collector contains **100%** of the Tardis rows;
+- adds 12 prints and 8,645 M that Tardis does not have;
+- both detect the same event at 10 M and neither at 25/50 M;
+- Bybit and OKX are identical to the cent.
 
-Si el resto de los 30 días se comporta como este, el conteo no está
-infravalorado; si acaso, un conteo hecho con Tardis sería más bajo. La
-hipótesis de que el colector pierde cascadas queda descartada **para este día**,
-que es precisamente un día de cascada y el único solapamiento posible con la
+If the rest of the 30 days behave like this, the count is not
+underrated; If anything, a count done with Tardis would be lower. The
+hypothesis that the collector loses waterfalls is ruled out **for this day**,
+which is precisely a waterfall day and the only possible overlap with the
 muestra.
 
-Esto **no valida los otros 29 días** ni convierte el 14 en un número de
-clusters: la separación de 30 min del charter sigue reduciendo los 8
-minutos-disparo de Binance a 5. Pero ese posible sobreconteo es un problema
+This **does not validate the other 29 days** nor does it convert 14 into a number of
+clusters: the 30-minute separation of the charter continues to reduce the 8
+Binance's minute-shot to 5. But that possible overcounting is a problem
 distinto del subconteo que se preguntaba.
 
-## 6. Límites
+## 6. Limits
 
-- Un solo día gratuito; no es una muestra aleatoria de los 30 días.
-- 2026-08-01 tuvo una cascada, así que es el caso exigente, no el promedio.
-- Tardis no es un patrón oro para Binance: su `forceOrder` está limitado a un
-  snapshot por segundo. La comparación mide recall del colector, no calidad
+- A single day free; It is not a random sample of the 30 days.
+- 2026-08-01 had a waterfall, so it's the demanding case, not the average.
+- Tardis is not a gold standard for Binance: its `forceOrder` is limited to a
+  snapshot per second. Comparison measures collector recall, not quality
   absoluta de Tardis.
-- Sin L2, sin fills, sin fees y sin P&L.
+- No L2, no fills, no fees and no P&L.
 - No se toca el holdout 2026-12-01/2027-05-31 ni `TRIALS.md`.
 
 ## 7. Integridad de los ficheros
 
-| Venue | Símbolo | Bytes | SHA-256 |
+| Venue | Symbol | Bytes | SHA-256 |
 |---|---|---:|---|
 | binance | BTCUSDT | 6.201 | `6d2d4066440177d6dba4d1ca05cdaf2a5932141695f7266284788f626455df38` |
 | binance | ETHUSDT | 7.513 | `e3d5a6febaffeb5f4ffa941093fb74285b7e6851d439a8e9dfeb207536df38fc` |

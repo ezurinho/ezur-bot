@@ -1,54 +1,54 @@
-# Pre-registro: monitor de régimen del carry (H10)
+# Pre-registration: carry rate monitor (H10)
 
-**Fecha:** 2026-11-27, escrito **antes** de calcular el estado actual.
-**Naturaleza:** instrumento de observación. **No es una estrategia, no abre
-posiciones, no calcula P&L y no reabre nada por sí solo.**
+**Date:** 2026-11-27, written **before** calculating the current status.
+**Nature:** observation instrument. **It is not a strategy, it does not open
+positions, does not calculate P&L and does not reopen anything on its own.**
 
-## Por qué existe
+## Why does it exist
 
-El diagnóstico de ventana dejó un hecho: la dispersión del carry fue de 20-41 pb
-por ventana entre 2020 y 2024, 114,82 pb en 2025 y 309,42 pb en 2026. Sólo el
-último año y medio cruza los 240 pb de la geometría de H10. Si ese régimen es
-pasajero, el archivo de H10 es definitivo; si persiste, hay una familia que
-medir —pero sólo se puede medir con una regla fijada **antes** de ver el año que
+The window diagnosis left one fact: the carry dispersion was 20-41 bp
+per window between 2020 and 2024, 114.82 bp in 2025 and 309.42 bp in 2026. Only the
+last year and a half crosses the 240 bp of the H10 geometry. If that regime is
+passenger, the H10 file is final; If it persists, there is a family that
+measure—but you can only measure with a ruler set **before** seeing the year that
 la cumple.
 
-Este monitor es esa regla. Se escribe hoy, con el dato de 2026 ya visto —no hay
-forma de evitarlo—, y precisamente por eso la regla es mecánica y no discrecional:
-no permite elegir el umbral, la ventana ni el momento.
+This monitor is that rule. It is written today, with the data for 2026 already seen — there is no
+way to avoid it—and precisely that is why the rule is mechanical and not discretionary:
+It does not allow you to choose the threshold, the window or the moment.
 
-## La regla, fijada ahora
+## The rule, set now
 
-- **Medida:** la misma del cribado archivado, sin cambios: ventanas de 7 días
-  desde cada lunes, `k = max(2, round(n/5))` topado a 8 por lado, señal
-  estandarizada de 7 días contra 90, elegibilidad con 90 días de historia y
-  5 M USD de volumen mediano.
-- **Estadístico:** la mediana móvil de las **últimas 13 ventanas** de dispersión
-  capturada (pb del nocional por posición y episodio).
-- **Umbral:** **240 pb**, la barra de la regla 10 con k = 8. No se toca.
-- **Estado ACTIVE:** la mediana móvil de 13 semanas es ≥ 240 pb en la última
+- **Measurement:** the same as the archived screening, without changes: 7-day windows
+  since every Monday, `k = max(2, round(n/5))` capped at 8 per side, signal
+  standardized 7 days versus 90, eligibility with 90 days of history and
+  5M USD medium volume.
+- **Statistic:** the moving median of the **last 13 dispersion windows**
+  captured (pb of notional by position and episode).
+- **Threshold:** **240 bp**, the rule 10 bar with k = 8. It is not touched.
+- **ACTIVE status:** 13-week moving median is ≥ 240 bps in last
   semana cerrada.
 - **Estado INACTIVE:** < 240 pb.
-- Se publica también cuántas semanas lleva activo y el primer lunes activo de la
+- It is also published how many weeks it has been active and the first active Monday of the
   serie.
 
-## Qué permite y qué no
+## What it allows and what it doesn't
 
 **No** reabre H10 ni autoriza capital. **No** cambia el veredicto archivado.
 
-Sirve para una sola cosa: cuando exista muestra **posterior al holdout**
-(2027-06 en adelante), decidir si hay régimen que justifique un pre-registro
-nuevo. Ese pre-registro, si llega, tendrá que pasar además la puerta de potencia
-y explicar el mecanismo; el monitor sólo dice si el mercado sigue pagando.
+It serves only one purpose: when there is a sample **after the holdout**
+(2027-06 onwards), decide if there is a regime that justifies pre-registration
+new. This pre-registration, if it arrives, will also have to pass the power gate
+and explain the mechanism; the monitor only tells if the market continues paying.
 
 ## Reglas de higiene
 
-1. El monitor se ejecuta sobre datos **hasta 2026-11-30**, nunca dentro del
+1. The monitor runs on data **up to 2026-11-30**, never within the
    holdout (2026-12-01/2027-05-31), que sigue sellado.
-2. Se ejecuta como máximo **una vez por semana**, los lunes, y el resultado se
-   commitea. No se re-ejecuta hasta que cambie el estado.
-3. Si el estado cambia, se anota en `docs/TRIALS.md` como observación, no como
-   ensayo: no consume presupuesto de búsqueda.
-4. Cambiar el umbral, la ventana de 13 semanas o la definición de ACTIVE después
-   de ver la serie invalida el monitor y obliga a pre-registrarlo de nuevo con
+2. It is executed at most **once a week**, on Mondays, and the result is
+   commitea. It is not re-executed until the state changes.
+3. If the status changes, it is noted in `docs/TRIALS.md` as an observation, not as
+   trial: does not consume search budget.
+4. Change the threshold, 13-week window, or definition of ACTIVE after
+   watching the series invalidates the monitor and forces you to pre-register it again with
    otro nombre.

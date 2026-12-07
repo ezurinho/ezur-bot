@@ -1,20 +1,20 @@
 ---
 name: trading-validation-pipeline
-description: "Recorre la escalera de validación de ezur: dataset, backtest con puertas, walk-forward, holdout sellado, coste duplicado, promoción y dry-run. Incluye la puerta por hash de configuración y el puente al motor IA de estrategias. Úsala para decidir si una estrategia sirve, preparar evidencia de promoción, interpretar un veredicto o revisar un protocolo de backtest."
+description: "Walk through the ezur validation ladder: dataset, gated backtest, walk-forward, sealed holdout, double cost, promotion and dry-run. Includes the configuration hash gate and the bridge to the strategy AI engine. Use it to decide if a strategy is useful, prepare promotion evidence, interpret a verdict or review a backtest protocol."
 version: 1.1.0
 ---
 
-# Validación y promoción
+# Validation and promotion
 
-## Cuándo usarla
+## When to use it
 
-Antes de decir que una estrategia «funciona»; antes de subir tamaño o pasar a dry-run;
-cuando haya que interpretar `RECHAZADA`/`INCONCLUSO`/`APROBADA`; cuando se prepare el
-JSON de evidencia para la puerta de promoción.
+Before saying that a strategy "works"; before going up size or going to dry-run;
+when `RECHAZADA`/`INCONCLUSO`/`APROBADA` must be interpreted; when the
+Evidence JSON for promotion gate.
 
-Para escribir el plugin, usa `trading-strategy-plugin`. Para operar, `trading-bot-ops`.
-Para el motor de investigación con IA (spec, runner determinista, PBO/DSR/WFA), usa
-`trading-ai-strategy-engine`; sus números y puertas no son los del bot.
+To write the plugin, use `trading-strategy-plugin`. To operate, `trading-bot-ops`.
+For the AI ​​research engine (spec, deterministic runner, PBO/DSR/WFA), use
+`trading-ai-strategy-engine`; Their numbers and doors are not those of the bot.
 
 ## La escalera
 
@@ -23,8 +23,8 @@ dataset validado → backtest con puertas → walk-forward (W1-W6) → holdout (
 → coste x2 + determinismo → promoción → dry-run 30d → LIVE
 ```
 
-Ningún paso se salta. Ningún umbral se ajusta después de ver resultados. El holdout
-se sella antes de mirarlo y no se vuelve a abrir.
+No step is skipped. No threshold is adjusted after viewing results. The holdout
+It is sealed before looking at it and is not opened again.
 
 ## 0. Dataset
 
@@ -34,11 +34,11 @@ python -m server.datasets pull --profile profiles/okx --bars 5000
 python -m server.datasets resample --input data/dataset_1m.csv --output data/dataset_1h.csv --rule 1H
 ```
 
-El CSV que vale es `ts,symbol,o,h,l,c,v`, ordenado y alineado. Un dataset sintético
-sirve para probar el pipeline, no para validar rentabilidad. Guarda el SHA-256: la
+The valid CSV is `ts,symbol,o,h,l,c,v`, ordered and aligned. A synthetic dataset
+It is used to test the pipeline, not to validate profitability. Save the SHA-256:
 evidencia y el holdout lo referencian.
 
-## 1. Backtest con puertas
+## 1. Backtest with doors
 
 ```powershell
 python -m server.backtest --dataset data/dataset_1h.csv --config profiles/okx/config.json `
@@ -46,12 +46,12 @@ python -m server.backtest --dataset data/dataset_1h.csv --config profiles/okx/co
   --years --json --out reports/backtest/my_strategy-gates.json
 ```
 
-`--split` marca el corte in-sample/out-of-sample. `--gates` evalúa G4-G13 y deja el
-detalle por puerta en el JSON. `--years` enseña años perdedores que un total esconde.
+`--split` marks the in-sample/out-of-sample cut. `--gates` evaluates G4-G13 and leaves the
+detail per door in the JSON. `--years` shows losing years that a total hides.
 
-Lee el veredicto y, sobre todo, las puertas **no medibles**: un `INCONCLUSO` no es un
+Read the verdict and, above all, the **non-measurable** doors: a `INCONCLUSO` is not a
 aprobado. `tests/test_gates_contract.py` fija que los umbrales de `config/gates.json`
-y el modelo no se separen.
+and the model do not separate.
 
 ## 2. Walk-forward
 
@@ -60,9 +60,9 @@ python -m server.walkforward --strategy my_strategy --grid "period=10,20,40" `
   --windows 3 --days 20 --out reports/backtest/walkforward-my_strategy.json
 ```
 
-Devuelve una fila por combinación con expectativa media, peor ventana y consistencia.
-**No elige ganador**: ordenar por expectativa y quedarse con el primero es cómo se
-sobreajusta. La tabla sirve para descartar, no para coronar.
+Returns one row per join with average expectation, worst window, and consistency.
+**Does not choose winner**: ordering by expectation and taking the first is how
+overfits. The table is used to discard, not to crown.
 
 ## 3. Holdout: se sella una vez
 
@@ -78,9 +78,9 @@ seal_holdout(
 )
 ```
 
-El lock guarda hashes de dataset, configuración y estrategia. `verify_seal` detecta
-cambios posteriores y también la edición manual del lock. Un segundo `seal_holdout`
-lanza `HoldoutAlreadySealed`: no hay «segunda pasada» sin incidente registrado.
+The lock saves dataset, configuration and strategy hashes. `verify_seal` detects
+later changes and also manual editing of the lock. A second `seal_holdout`
+launches `HoldoutAlreadySealed`: there is no “second pass” without a recorded incident.
 
 ## 4. Coste duplicado y determinismo
 
@@ -89,12 +89,12 @@ python -m server.simulation --days 60 --bars 390 --strategy my_strategy `
   --out reports/backtest/sim-60d.json
 ```
 
-La simulación re-ejecuta por defecto para medir G8 (comisión y slippage x2) y G2
-(mismo fingerprint). `--no-stress` lo apaga: no lo uses para promocionar.
-`server/stress.py` hace la re-ejecución; `server/integrity.py` valida el dataset y su
+The simulation re-runs by default to measure G8 (commission and slippage x2) and G2
+(same fingerprint). `--no-stress` turns it off: Don't use it for promotion.
+`server/stress.py` does the re-execution; `server/integrity.py` validates the dataset and its
 hash.
 
-## 5. Promoción
+## 5. Promotion
 
 ```powershell
 python -m server.promotion --config profiles/okx/config.json `
@@ -106,19 +106,19 @@ python -m server.promotion --config profiles/okx/config.json `
 
 | Criterio | Umbral |
 |---|---|
-| Evidencia de la estrategia | `id@version` coincide |
+| Evidence of the strategy | `id@version` matches |
 | PF fuera de muestra | > 1,0 |
 | Operaciones OOS | >= 100 |
-| Coste medio por operación | < 0,25 R, recalculado con la comisión y el `tick_value` del perfil |
+| Average cost per operation | < 0.25 R, recalculated with the commission and `tick_value` of the profile |
 | PF con coste duplicado | > 1,0 |
 | PBO del ciclo | <= 0,2 |
-| Hash de configuración | `config_hash` de la evidencia == `config_fingerprint(settings)` (16 hex) |
+| Configuration Hash | Evidence `config_hash` == `config_fingerprint(settings)` (16 hex) |
 
-`--config` es obligatorio: el coste se mide con el perfil que va a operar. Una
-evidencia que no declara su modelo de ejecución no pasa. Además, `config_hash` debe
-coincidir con el fingerprint efectivo del perfil; una evidencia medida con otra
-configuración no promociona aunque su PF sea bueno. El comando sale con 1 si no
-está promovida; úsalo en CI o en un script, no lo ignores.
+`--config` is mandatory: the cost is measured with the profile that will operate. A
+Evidence that does not declare its execution model does not pass. Additionally, `config_hash` must
+match the effective fingerprint of the profile; one piece of evidence measured against another
+configuration does not promote even if your PF is good. The command exits with 1 if not
+is promoted; use it in CI or in a script, don't ignore it.
 
 En el perfil:
 
@@ -132,45 +132,45 @@ En el perfil:
 }
 ```
 
-`mode: "block"` no arranca sin promoción; `"reduce"` arranca con el riesgo por
-operación multiplicado por `size_factor`. Es una decisión del perfil, no del código.
+`mode: "block"` does not start without promotion; `"reduce"` starts with the risk for
+operation multiplied by `size_factor`. It's a profile decision, not a code decision.
 
 ## 6. Veredictos
 
-| Situación | Veredicto | Qué hacer |
+| Situation | Verdict | What to do |
 |---|---|---|
-| Alguna puerta dura falla | `RECHAZADA` | no promocionar; documentar el fallo |
-| Nada falla pero hay puertas no medibles | `INCONCLUSO` | medir lo que falta; no es aprobado |
-| Todas las medidas pasan y el holdout pasa | `APROBADA` | habilita dry-run, **no** LIVE |
+| Some hard door fails | `RECHAZADA` | not promote; document the failure |
+| Nothing fails but there are doors that cannot be measured | `INCONCLUSO` | measure what is missing; is not approved |
+| All measures pass and the holdout passes | `APROBADA` | enable dry-run, **no** LIVE |
 
-LIVE exige además adaptador implementado, `live_enabled` y confirmación explícita.
+LIVE also requires implemented adapter, `live_enabled` and explicit confirmation.
 
 ## 7. Dry-run
 
-Mínimo 30 días de calendario con datos reales y fills simulados. Se compara contra el
-backtest: slippage ≤10%, PF ≤10% de desviación, cero señales perdidas sin justificar,
+Minimum 30 calendar days with real data and simulated fills. It is compared against
+backtest: slippage ≤10%, PF ≤10% deviation, zero unjustified lost signals,
 cero divergencias snapshot/estado, uptime ≥99% en horario operativo.
 
-## Registro y honestidad
+## Registration and honesty
 
-Cada corrida escribe una línea en `reports/experiments.jsonl` con hashes de dataset y
-configuración, estrategia y veredicto. Sin esa línea hay anécdota, no evidencia.
+Each run writes a line to `reports/experiments.jsonl` with dataset hashes and
+setup, strategy and verdict. Without that line there is an anecdote, not evidence.
 
 ```powershell
 python -m server.experiments --verify
 python -m server.funnel
 ```
 
-`--verify` comprueba la cadena de hashes; si se rompe, no promociones nada hasta
-explicarlo. `funnel` enseña qué entró y qué sobrevivió.
+`--verify` checks the hash chain; If it breaks, don't promote anything until
+explain it. `funnel` shows what entered and what survived.
 
-Prohibido: optimizar contra el holdout, repetir el holdout, inventar métricas,
-presentar una simulación sintética como validación, o tocar umbrales después de ver
-resultados. El protocolo (`docs/PROTOCOLO_BACKTEST.md`) sigue en borrador hasta que
-los ADR estén cerrados; no lo presentes como congelado.
+Prohibited: optimize against holdout, repeat holdout, invent metrics,
+present a synthetic simulation as validation, or hit thresholds after seeing
+results. The protocol (`docs/PROTOCOLO_BACKTEST.md`) remains in draft until
+ADRs are closed; do not present it as frozen.
 
 ## Estado actual del repo
 
-Las estrategias incluidas (`reference`, `donchian`, `fade`, `trend`) están marcadas
-como no validadas. No afirmes que alguna tiene edge sin pasar esta escalera y enseñar
+The included strategies (`reference`, `donchian`, `fade`, `trend`) are marked
+as not validated. Do not claim that anyone has edge without passing this ladder and showing
 el veredicto real.

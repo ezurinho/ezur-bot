@@ -1,17 +1,17 @@
-# Post-mortem — siete familias, 40 variantes, ningún edge desplegable
+# Post-mortem — seven families, 40 variants, no deployable edge
 
-**Actualización 2026-11-27:** después de este texto se midió H8 (spread de
-funding Binance–Hyperliquid): 17 episodios OOS, +0,32 %, 0,0094 R; también falló
-por muestra y esperanza. Después se midió H9 (basis spot-perp): 22 episodios,
--0,21 %, PF 0,1356 y -0,0047 R; falló por muestra, PF, esperanza y top-5. El
-registro queda en 50 variantes.
+**Update 2026-11-27:** after this text H8 was measured (spread of
+funding Binance–Hyperliquid): 17 OOS episodes, +0.32%, 0.0094 R; also failed
+for sample and hope. Then H9 (spot-perp basis) was measured: 22 episodes,
+-0.21%, PF 0.1356 and -0.0047 R; failed by sample, PF, hope and top-5. He
+registration remains at 50 variants.
 
 **Fecha:** 2026-11-27
 **Alcance:** SMA 15 m, Donchian 1 h (H1), carry BTC (H2), momentum
-cross-sectional (H3), reversión de pares (H4). Todas pre-registradas, medidas y
-archivadas. Ninguna pasa las puertas duras en OOS.
+cross-sectional (H3), pair reversal (H4). All pre-registered, measured and
+archived. None pass the hard doors in OOS.
 
-## Qué se midió
+## What was measured
 
 | Familia | Variantes | Mejor OOS | Veredicto |
 |---|---:|---|---|
@@ -24,75 +24,75 @@ archivadas. Ninguna pasa las puertas duras en OOS.
 | TSMOM long-only | 5 | -40,8 %, peor que BTC | archivada |
 | Flujo de taker | 5 | -27,3 %, PF 0,9355 | archivada |
 
-**Total: 40 variantes medidas.** El registro está en `docs/TRIALS.md`.
+**Total: 40 measured variants.** The record is in `docs/TRIALS.md`.
 
-## El patrón
+## The pattern
 
-1. **El bruto se desvanece fuera de 2020-2021.** Las cuatro familias tienen su
-   mejor tramo en el ciclo de alt-season y tipos cero; 2025-2026 es negativo o
-   plano para todas. No es un problema de parámetros: es un cambio de régimen.
-2. **El coste no es el culpable.** El coste ponderado OOS está entre 0,006 y
-   0,03 R por operación, muy por debajo de la puerta de 0,25 R. Cuando la señal
-   existe, la fricción no se la come; cuando no existe, bajarla no la crea.
-3. **La concentración delata la falta de prima.** En H1 y H3, quitar cinco
-   operaciones/periodos convierte el beneficio en pérdida. Una ventaja estable
+1. **The gross fades out of 2020-2021.** The four families have their
+   best stretch in the alt-season cycle and zero rates; 2025-2026 is negative or
+   plan for everyone. It is not a problem of parameters: it is a change of regime.
+2. **Cost is not to blame.** The OOS weighted cost is between 0.006 and
+   0.03 R per operation, well below the gate of 0.25 R. When the signal
+   it exists, friction does not eat it; When it does not exist, downloading it does not create it.
+3. **Concentration reveals the lack of premium.** In H1 and H3, remove five
+   operations/periods convert profit into loss. A stable advantage
    no depende de cinco rachas.
-4. **El mejor resultado es el carry**, +2,35 % anual con 4 episodios: positivo,
-   pero indistinguible de la suerte y por debajo de una letra del Tesoro.
-5. **La muestra no es el problema principal.** H1, H3 y H4 tienen 227-728
-   operaciones OOS y pierden; el carry tiene 4 y gana poco. Más muestra no
-   arregla una señal que no está.
-6. **El primer casi-éxito lo mató el DSR, no el coste.** La variante de funding
-   bruto de H5 pasó PF, esperanza, coste y top-5 en la ventana completa
-   (+36,25 %, PF 1,1849), pero el DSR con 30 ensayos es 0,54 y el top-5 es
-   negativo en 2025 y en 2026 por separado. Además, el 78 % del P&L es precio,
-   no funding: era momentum de alts disfrazado de carry. Sin el DSR y el
-   análisis por subperiodos, se habría desplegado una ilusión.
-7. **El TSMOM long-only era beta, no alpha.** En desarrollo multiplicó por 148
-   con DD -89 %; en OOS perdió -40,8 % frente a -18,0 % de BTC y con peor
-   drawdown. La variante de 60 días batió a BTC en neto (+0,1 %) pero con DD
-   -61,7 % y P&L sin top-5 de -20.400: batir a BTC quedándose con más riesgo no
-   es una ventaja. La puerta de benchmark se añadió antes de medir y evitó el
-   autoengaño.
-8. **El flujo de taker tampoco paga a 3 días.** H7 pasó de +328,7 % en
-   desarrollo a -27,3 % en OOS (PF 0,9355). El coste es 0,0075 R: el bruto ya
-   es negativo. La única variante que no pierde (terciles) queda en -0,17 %,
-   ruido plano. Es la confirmación de que el order flow agregado tiene poder
-   explicativo contemporáneo, no una prima a este horizonte.
+4. **The best result is the carry**, +2.35% annually with 4 episodes: positive,
+   but indistinguishable from luck and below a Treasury bill.
+5. **The sample is not the main problem.** H1, H3 and H4 have 227-728
+   OOS trades and lose; The carry has 4 and earns little. More sample no
+   fix a signal that is not there.
+6. **The first near-success was killed by the DSR, not the cost.** The funding variant
+   H5 gross passed PF, hope, cost and top-5 in full window
+   (+36.25%, PF 1.1849), but the DSR with 30 trials is 0.54 and the top-5 is
+   negative in 2025 and in 2026 separately. Furthermore, 78% of the P&L is price,
+   no funding: it was alts momentum disguised as carry. Without the DSR and the
+   analysis by subperiods, an illusion would have been displayed.
+7. **The TSMOM long-only was beta, not alpha.** In development it multiplied by 148
+   with DD -89%; in OOS it lost -40.8% compared to -18.0% for BTC and with worse
+   drawdown. The 60-day variant beat BTC in net (+0.1%) but with DD
+   -61.7% and P&L without top-5 of -20,400: beat BTC while remaining with more risk no
+   It's an advantage. The benchmark gate was added before measuring and avoided the
+   self-deception.
+8. **Taker flow also does not pay in 3 days.** H7 went from +328.7% in
+   development to -27.3% in OOS (PF 0.9355). The cost is 0.0075 R: the gross already
+   It is negative. The only variant that does not lose (tertiles) remains at -0.17%,
+   flat noise. It is confirmation that the aggregated order flow has power
+   contemporary explanatory, not a premium to this horizon.
 
-## Lo que sí mejoró
+## What did improve
 
-- Pre-registro antes de medir, datos congelados con SHA-256 y variantes
+- Pre-registration before measuring, frozen data with SHA-256 and variants
   declaradas.
-- Corrección de un fallo real de medición: el R se calculaba contra el stop
-  trailed y amplificaba las pérdidas.
-- Registro de 25 ensayos para que el DSR no se calcule sobre la variante
+- Correction of a real measurement error: the R was calculated against the stop
+  trailed and amplified the losses.
+- Registration of 25 trials so that the DSR is not calculated on the variant
   conveniente.
-- Separación entre el motor de órdenes y los simuladores de investigación
-  (carry, momentum, pares), con pruebas propias.
+- Separation between the order engine and the research simulators
+  (carry, momentum, pairs), with own tests.
 
-## Lo que habría que cambiar (requiere decisión, no se aplica solo)
+## What should be changed (requires decision, does not apply alone)
 
-1. **Datos de otra clase:** flujo de órdenes, opciones (Deribit), on-chain
-   (MVRV, flujos de exchanges) o liquidaciones. Las cuatro familias usan precio
-   y funding; el filo puede estar en datos que el precio no contiene.
-2. **Universo:** salir de BTC-only y de los 7 grandes. El cross-section de
-   altcoins pequeñas tiene más dispersión, pero también más coste y más
+1. **Other class data:** order flow, options (Deribit), on-chain
+   (MVRV, exchange flows) or liquidations. The four families use price
+   and funding; The edge may be in data that the price does not contain.
+2. **Universe:** get out of BTC-only and the big 7. The cross-section of
+   Small altcoins have more dispersion, but also more cost and more
    supervivencia.
-3. **Puerta para baja rotación:** el carry no puede dar 100 operaciones en 22
-   meses. Si se quiere estudiar, necesita una puerta propia (episodios ≥ 30,
-   ≥ 5 años, neto > letra + 2 %, concentración top-5). Cambiarla sin declararlo
-   sería maquillar el resultado.
-4. **Ejecución multi-venue:** el carry y los pares viven del basis y del
-   funding; un modelo con un solo venue y un proxy de funding no basta para
+3. **Gate for low turnover:** the carry cannot give 100 operations in 22
+   months. If you want to study, you need your own door (episodes ≥ 30,
+   ≥ 5 years, net > letter + 2%, top-5 concentration). Change it without declaring it
+   It would be to disguise the result.
+4. **Multi-venue execution:** the carry and the pairs live off the basis and the
+   funding; A model with a single venue and a funding proxy is not enough to
    poner dinero.
 
-## Regla para la próxima sesión
+## Rule for next session
 
-No se ejecuta otra hipótesis de precio/funding sobre BTC o los 7 grandes sin
-declarar el ensayo en `docs/TRIALS.md` y sin una razón nueva (dato, universo o
-microestructura). Repetir la búsqueda con otro umbral no es una hipótesis nueva:
-es la misma prueba con otro nombre.
+No other price/funding hypothesis is executed on BTC or the Big 7 without
+declare the test in `docs/TRIALS.md` and without a new reason (data, universe or
+microstructure). Repeating the search with another threshold is not a new hypothesis:
+It is the same test with another name.
 
-**No se pone dinero real.** `live_enabled=false`; el laboratorio no tiene una
+**No real money is put in.** `live_enabled=false`; the laboratory does not have one
 ventaja que justifique capital.

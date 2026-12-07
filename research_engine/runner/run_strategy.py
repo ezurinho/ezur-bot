@@ -141,19 +141,19 @@ def load_spec(path: Path) -> dict:
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
     errors = validate(spec, schema)
     if errors:
-        raise SystemExit("spec inválida:\n  " + "\n  ".join(errors))
+        raise SystemExit("invalid spec:\n" + "\n  ".join(errors))
     split = spec["validation"]["is_oos_split"]
     if abs(sum(float(x) for x in split.split("/")) - 1.0) > 1e-9:
-        raise SystemExit(f"spec inválida: is_oos_split {split} no suma 1.00")
+        raise SystemExit(f"invalid spec: is_oos_split{split} no suma 1.00")
     if spec["entry"].get("cooldown_bars", 0):
-        raise SystemExit("spec inválida: cooldown_bars no está implementado en el motor 4.0.0")
+        raise SystemExit("invalid spec: cooldown_bars is not implemented in engine 4.0.0")
     rule = spec["entry"]["rule"]
     if rule in ("donchian_breakout", "zscore_fade") and "N" not in spec["params"]:
-        raise SystemExit(f"spec inválida: la regla {rule} requiere params.N")
+        raise SystemExit(f"invalid spec: the rule{rule} requiere params.N")
     if rule == "ema_state" and not {"fast", "slow"} <= set(spec["params"]):
-        raise SystemExit("spec inválida: la regla ema_state requiere params.fast y params.slow")
+        raise SystemExit("invalid spec: ema_state rule requires params.fast and params.slow")
     if rule == "orb_session" and not spec["entry"].get("sessions"):
-        raise SystemExit("spec inválida: la regla orb_session requiere entry.sessions")
+        raise SystemExit("invalid spec: orb_session rule requires entry.sessions")
     return spec
 
 
@@ -207,13 +207,12 @@ _RULE = re.compile(r"(\d+)([mhd])")
 
 
 def resample_rule(tf: str) -> str:
-    """Offset de pandas para un marco del esquema (`15m` -> `15min`).
+    """Pandas offset for a schematic frame (`15m` -> `15min`).
 
-    pandas 3 retiró los alias de minutos sin sufijo: `15m` se leía como
-    "15 meses" y el resample reventaba, así que ningún marco salvo 5 m se
-    podía medir. El esquema y el bot hablan en minutos; la traducción vive
-    aquí, en un sitio, y no repartida por cada llamada.
-    """
+    pandas 3 removed unsuffixed minute aliases: `15m` was read as
+    "15 months" and the resample was bursting, so no frame except 5 m was
+    could measure. The scheme and the bot talk in minutes; translation lives
+    here, in one place, and not distributed for each call."""
     match = _RULE.fullmatch(tf.strip())
     if match is None:
         raise SystemExit(f"marco no soportado: {tf!r} (usa 5m, 15m, 30m, 1h, 4h o 1d)")
@@ -375,8 +374,8 @@ def vol_factors(bars: pd.DataFrame, trades: pd.DataFrame, spec: dict) -> np.ndar
     out = np.ones(len(trades))
     for k, i in enumerate(entry):
         lo = max(int(i) - lookback, 1)
-        # `entry_i` es la vela de entrada: su retorno usa su cierre, que aún no
-        # existía cuando se decidió abrir en la siguiente apertura.
+        # `entry_i` is the entry candle: its return uses its close, which is not yet
+        # existed when it was decided to open in the next opening.
         window = ret[lo:int(i)]
         if window.size < 5:
             continue
@@ -709,7 +708,7 @@ def run_plateau(df5, spec, bars, fund, fee_rt_bps, seed, block, reps) -> dict:
     ok = [r for r in rows if r.get("pf_net") is not None]
     passed = bool(ok) and all(r["pf_net"] > gc.MIN_PLATEAU_PF for r in ok) and len(ok) == len(rows) and bool(rows)
     return {"points": rows, "pass": passed if rows else None,
-            "rule": f"PF neto > {gc.MIN_PLATEAU_PF:.2f} en todo el vecindario ±10% / ±20%"}
+            "rule": f"PF neto > {gc.MIN_PLATEAU_PF:.2f}throughout the neighborhood ±10% / ±20%"}
 
 
 # -------------------------------------------------------------------- funding
@@ -758,8 +757,8 @@ def evaluate(spec: dict, data: dict, all_m: dict, oos_m: dict, stress: dict,
                                 if bench.get("ci95") and bench["ci95"][0] is not None else None)
     g["mdd_budget"] = gate(all_m.get("mdd"), -budget, "≥",
                            (all_m.get("mdd") or 0) >= -budget if all_m.get("n") else None)
-    # MinBTL no es un umbral sobre una métrica sino sobre la cobertura: cuántos
-    # años hay frente a cuántos pide el Sharpe observado. Razón ≥ 1 = alcanza.
+    # MinBTL is not a threshold on a metric but on coverage: how many
+    # years there are compared to how many the observed Sharpe asks for. Ratio ≥ 1 = reaches.
     mbtl_years = (val.get("minbtl") or {}).get("minbtl_years")
     coverage_years = (val.get("inputs") or {}).get("coverage_years")
     coverage = (coverage_years / mbtl_years) if (mbtl_years and coverage_years) else None
@@ -782,19 +781,19 @@ def evaluate(spec: dict, data: dict, all_m: dict, oos_m: dict, stress: dict,
 
 
 REASONING = {
-    "data_integrity": "la serie no es auditable",
-    "pbo": "selección indistinguible del ruido",
-    "dsr": "el Sharpe no sobrevive al ajuste por múltiples pruebas",
-    "oos_t_stat": "sin significancia tras el haircut HLZ",
-    "oos_pf_ci_low": "el intervalo contiene 1,00: no concluyente",
-    "trades": "sin potencia estadística",
-    "wfa_min_trades": "sin potencia estadística por fold",
-    "minbtl": "la historia disponible no cubre los años que pide el Sharpe",
-    "cost_stress_2x": "el edge es de coste, no de mercado",
+    "data_integrity": "the series is not auditable",
+    "pbo": "selection indistinguishable from noise",
+    "dsr": "Sharpe does not survive adjustment by multiple tests",
+    "oos_t_stat": "no significance after HLZ haircut",
+    "oos_pf_ci_low": "interval contains 1.00: inconclusive",
+    "trades": "no statistical power",
+    "wfa_min_trades": "no statistical power per fold",
+    "minbtl": "The available history does not cover the years requested by Sharpe",
+    "cost_stress_2x": "the edge is cost, not market",
     "funding_included": "coste real desconocido sin funding",
     "plateau": "pico aislado: sobreajuste",
-    "benchmark_alpha": "no bate al benchmark",
-    "mdd_budget": "excede el riesgo declarado en la spec",
+    "benchmark_alpha": "does not beat the benchmark",
+    "mdd_budget": "exceeds the risk declared in the spec",
 }
 
 
@@ -823,22 +822,22 @@ def reason_line(name: str, g: dict, bench: dict) -> str:
         return f"{int(v or 0)} trades < {int(t)} → {tail}"
     if name == "wfa_min_trades":
         if v is None:
-            return f"sin WFA sobre esta spec ({int(t)} trades por fold exigidos) → {tail}"
-        return (f"{int(v)} trades por fold OOS en el ciclo < {int(t)} "
-                f"→ {tail} (el WFA mide el procedimiento de selección, no esta spec)")
+            return f"no WFA on this spec ({int(t)} trades por fold exigidos) → {tail}"
+        return (f"{int(v)}trades by fold OOS in the cycle <{int(t)} "
+                f"→ {tail}(the WFA measures the selection procedure, not this spec)")
     if name == "cost_stress_2x":
         return f"PF con coste 2× {es_num(v)} ≤ {es_num(t)} → {tail}"
     if name == "funding_included":
         return f"funding no aplicado con timestamps reales → {tail}"
     if name == "plateau":
-        return f"el vecindario ±10% / ±20% no es plano → {tail}"
+        return f"the neighborhood ±10% / ±20% is not flat →{tail}"
     if name == "benchmark_alpha":
         ci = (bench.get("ci95") or [0.0, 0.0])
         span = f"[{es_num(ci[0] * 100, 1, True)}%; {es_num(ci[1] * 100, 1, True)}%]"
         if ci[0] is not None and ci[1] is not None and ci[1] < 0:
-            why = "negativo y significativo: el benchmark gana en todo el intervalo"
+            why = "negative and significant: the benchmark wins over the entire interval"
         elif ci[0] is not None and ci[0] > 0:
-            why = "positivo y significativo: bate al benchmark en todo el intervalo"
+            why = "positive and significant: beats the benchmark throughout the entire range"
         else:
             why = "contiene 0: indistinguible del benchmark"
         return f"alpha {es_num(v * 100, 1, True)}% anual con IC95% {span} {why}"
@@ -900,15 +899,15 @@ def main() -> None:
         validation["_source"] = spec_path_display(Path(vpath))
         if validation.get("inputs", {}).get("data_hash") and \
                 validation["inputs"]["data_hash"] != data["sha256"][:16]:
-            print("aviso: el ciclo de validación se calculó con otro dataset; se ignora",
+            print("warning: validation cycle was calculated with another dataset; is ignored",
                   file=sys.stderr)
             validation = None
     elif not args.quiet:
-        print("aviso: sin artefacto de validación; PBO/DSR/WFA quedan sin dato", file=sys.stderr)
+        print("warning: no validation artifact; PBO/DSR/WFA remain without data", file=sys.stderr)
 
     trades, weights = run_portfolio(bars, spec, trades_of=run_trades, entries_of=build_entries)
     if trades.empty:
-        raise SystemExit("sin trades: la spec no opera en este dataset")
+        raise SystemExit("without trades: the spec does not operate on this dataset")
 
     fund_r = funding_in(spec, trades, bars, fund)
     d = trades["stop_dist_frac"].to_numpy()
@@ -964,16 +963,16 @@ def main() -> None:
     for name in failed + [k for k in INCONCLUSIVE_ON_FAIL if gates.get(k, {}).get("pass") is False]:
         reasoning.append(reason_line(name, gates[name], bench))
     if missing and verdict == "INCONCLUSIVE":
-        reasoning.append("faltan artefactos del ciclo de selección (" + ", ".join(missing)
-                         + "): sin PBO/DSR/WFA el veredicto no puede ser APPROVED")
+        reasoning.append("artifacts from the selection cycle are missing (" + ", ".join(missing)
+                         + "): without PBO/DSR/WFA the verdict cannot be APPROVED")
 
     # Traceability: the artifact must name the cycle that actually judged it, not
     # the label passed on the command line. Otherwise a run can claim one cycle
     # while citing another cycle's numbers.
     cycle_id = (validation or {}).get("cycle_id") or args.cycle
     if validation and cycle_id != args.cycle:
-        print(f"aviso: --cycle {args.cycle} no coincide con el artefacto de validación "
-              f"({cycle_id}); se registra el del artefacto", file=sys.stderr)
+        print(f"notice: --cycle{args.cycle}does not match validation artifact"
+              f"({cycle_id}); the artifact is recorded", file=sys.stderr)
 
     result = {
         "spec_id": spec["id"], "version": spec["version"], "name": spec["name"],
@@ -1020,12 +1019,12 @@ def main() -> None:
             "method_version": validation.get("method_version") if validation else None,
             "specs_hash": (validation.get("inputs") or {}).get("specs_hash") if validation else None,
             "universe_size": (validation.get("inputs") or {}).get("universe_size") if validation else None,
-            "note": ("PBO, DSR, CPCV y WFA provienen del ciclo de selección y describen el "
-                     "procedimiento, no esta configuración suelta. El PSR se reporta contra "
-                     "cero y sin deflactar: mide si hay habilidad, no si sobrevive al número "
+            "note": ("PBO, DSR, CPCV and WFA come from the selection cycle and describe the"
+                     "procedure, not this loose configuration. The PSR reports against"
+                     "zero and undeflated: measures whether there is skill, not whether it survives the number"
                      "de pruebas.") if validation else
-                    ("PBO/DSR/MinBTL/WFA requieren el ciclo de selección "
-                     "(runner/selection_cycle.py); sin él el veredicto no puede pasar de "
+                    ("PBO/DSR/MinBTL/WFA require selection cycle"
+                     "(runner/selection_cycle.py); without it the verdict cannot go beyond"
                      "INCONCLUSIVE."),
         },
         "gates": gates,
@@ -1106,11 +1105,11 @@ def main() -> None:
                                      headers={"Content-Type": "application/json"}, method="POST")
         try:
             with urllib.request.urlopen(req, timeout=15) as resp:
-                print("registro:", resp.status, json.loads(resp.read().decode("utf-8")))
+                print("record:", resp.status, json.loads(resp.read().decode("utf-8")))
         except urllib.error.HTTPError as exc:
-            print("registro rechazado:", exc.code, exc.read().decode("utf-8"))
+            print("rejected registration:", exc.code, exc.read().decode("utf-8"))
         except Exception as exc:  # noqa: BLE001
-            print("registro fallido:", exc)
+            print("failed registration:", exc)
 
 
 def executable_params(spec: dict, tf: str) -> dict:

@@ -380,7 +380,7 @@ def main() -> None:
     print(
         f"data 5m {len(df5):,} barras · 1h {len(bars):,} · {bars.ts.iloc[0]} -> {bars.ts.iloc[-1]}"
     )
-    print(f"señales Donchian {args.channel}: {len(entries)}")
+    print(f"Donchian signs{args.channel}: {len(entries)}")
 
     base_config = mf.MakerFillConfig(
         queue_fraction=args.queue_fraction,
@@ -472,7 +472,7 @@ def main() -> None:
             "bars_1h": int(len(bars)),
             "start": str(bars["ts"].iloc[0]),
             "end": str(bars["ts"].iloc[-1]),
-            "basis": "1h resampleado del 5m BTCUSDT perp; no se mezcla el CSV spot de 1h",
+            "basis": "1h resampled from 5m BTCUSDT perp; 1h spot CSV is not mixed",
         },
         "strategy": {
             "rule": "donchian_breakout",
@@ -480,7 +480,7 @@ def main() -> None:
             "atr_k": args.atr_k,
             "tp_r": args.tp_r,
             "hold_hours": args.hold_hours,
-            "entry": "limit maker en el cierre de la señal, ventana de 1 barra 1h",
+            "entry": "limit maker at signal close, 1 bar 1h window",
             "exit": "stop/target/time; target maker, stop/time taker",
         },
         "costs": {
@@ -492,11 +492,11 @@ def main() -> None:
         "signals": len(entries),
         "scenarios": results,
         "note": (
-            "El modelo de cola usa volumen agresor y penetración del rango, no L2. "
-            "El filtro de rebote usa el cierre de la vela de 5m para aproximar la "
-            "selección adversa; es conservador y se contrasta con la variante sin "
-            "filtro y con la variante optimista de 2 bps. Ninguna variante es una "
-            "puerta de promoción."
+            "The tail model uses aggressor volume and range penetration, not L2."
+            "The bounce filter uses the close of the 5m candle to approximate the"
+            "adverse selection; is conservative and is contrasted with the variant without"
+            "filter and with the optimistic variant of 2 bps. No variant is a"
+            "promotion gate."
         ),
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)

@@ -1,10 +1,10 @@
-# Protocolo de validación (pre-registro)
+# Validation protocol (pre-registration)
 
-> **Estado: BORRADOR.** Los umbrales están implementados en `server/gates.py` y
-> el sellado del holdout en `server/confirmatory.py`. Este documento se congela
-> (`PROTOCOLO_BACKTEST.lock.json`) solo cuando los siete ADR de
-> `docs/DECISIONES.md` estén cerrados. Un holdout evaluado con criterios que
-> después cambian no es un holdout.
+> **Status: DRAFT.** Thresholds are implemented in `server/gates.py` and
+> the sealing of the holdout in `server/confirmatory.py`. This document is frozen
+> (`PROTOCOLO_BACKTEST.lock.json`) only when the seven ADRs of
+> `docs/DECISIONES.md` are closed. A holdout evaluated with criteria that
+> after they change it is not a holdout.
 
 ## 1. Secuencia
 
@@ -12,29 +12,29 @@
 ADR (P0) → DESARROLLO (W1-W6) → PUERTAS G → HOLDOUT (una vez) → DRY-RUN 30d → LIVE
 ```
 
-Ningún paso se salta. Ningún umbral se ajusta después de ver resultados.
+No step is skipped. No threshold is adjusted after viewing results.
 
 ## 2. Ventanas
 
 | Bloque | Uso |
 |---|---|
-| W1–W6 | Desarrollo: seis bloques consecutivos de igual duración |
-| Holdout | Secreto hasta que todas las puertas duras de desarrollo pasen |
+| W1–W6 | Development: six consecutive blocks of equal duration |
+| Holdout | Secret until all the hard development doors pass |
 
-Los conteos de sesiones se derivan del calendario real, excluyendo sesiones de
-roll. El dataset, su hash y la configuración deben quedar registrados en
-`reports/experiments.jsonl` con cada ejecución.
+Session counts are derived from the actual calendar, excluding sessions from
+roll. The dataset, its hash and the configuration must be registered in
+`reports/experiments.jsonl` with each run.
 
-La rejilla de parámetros se evalúa con `server/walkforward.py`:
+The parameter grid is evaluated with `server/walkforward.py`:
 
 ```bash
 python -m server.walkforward --strategy donchian --grid "channel=10,20,40"   --windows 3 --days 20 --out reports/backtest/walkforward-donchian.json
 ```
 
-Devuelve una fila por combinación con expectativa media, peor ventana y
-consistencia (fracción de ventanas positivas). **No elige ganador**: ordenar por
-expectativa media y quedarse con el primero es exactamente cómo se sobreajusta
-un desarrollo. La tabla sirve para descartar, no para coronar.
+Returns one row per join with average expectation, worst window and
+consistency (fraction of positive windows). **Does not choose winner**: sort by
+average expectation and sticking with first is exactly how you overfit
+a development. The table is used to discard, not to crown.
 
 ## 3. Puertas de desarrollo
 
@@ -42,42 +42,42 @@ Implementadas y medibles con `server/gates.py`:
 
 | ID | Criterio | Umbral por defecto |
 |---|---|---|
-| G4 | Muestra | ≥ 80 operaciones y ≥ 20 por dirección |
+| G4 | Sample | ≥ 80 operations and ≥ 20 per direction |
 | G5 | Edge | PF ≥ 1,25 y expectativa ≥ +0,10 R |
-| G6 | Riesgo | DD ≤ 2 % del capital y peor racha ≤ 8 |
-| G9/G10 | Concentración | P&L sin las 5 mejores > 0 y top-5 ≤ 50 % del bruto |
+| G6 | Risk | DD ≤ 2% of capital and worst streak ≤ 8 |
+| G9/G10 | Concentration | P&L without top-5 > 0 and top-5 ≤ 50% of gross |
 | G11 | Significancia | IC bootstrap 80 % inferior > 0 |
 | G13 | Barras ambiguas | ≤ 5 % |
-| G8 | Costes duplicados | Re-ejecución con comisión y slippage ×2: PF ≥ 1,0 y expectativa > 0 |
-| G2 | Determinismo | Dos ejecuciones con el mismo fingerprint |
-| G1/G3/G14 | Integridad del dataset | Validador sin errores + hash reproducible |
+| G8 | Duplicate costs | Re-execution with commission and slippage ×2: PF ≥ 1.0 and expectation > 0 |
+| G2 | Determinism | Two executions with the same fingerprint |
+| G1/G3/G14 | Dataset integrity | Error-free validator + reproducible hash |
 
 G8, G2 y G1/G3/G14 se **miden**, no se estiman: `server/stress.py` re-ejecuta el
-backtest con el doble de costes y dos veces con los mismos parámetros, y
+backtest with double the costs and twice with the same parameters, and
 `server/integrity.py` valida el dataset y comprueba que su hash sea reproducible.
-En `POST /api/backtest/run` vienen activadas por defecto (`stress: true`) y en la
-simulación se controlan con `--no-stress`.
+In `POST /api/backtest/run` they are activated by default (`stress: true`) and in the
+simulation are controlled with `--no-stress`.
 
-Límite explícito de G3: la continuidad de rolls solo se puede verificar con datos
-de contratos reales. Sobre una serie continua el informe lo dice
-("sin rolls que verificar en este dataset") en vez de dar por bueno algo que no
-se comprobó.
+G3 explicit limit: roll continuity can only be verified with data
+of real contracts. The report says about a continuous series
+("no rolls to verify in this dataset") instead of accepting something that is not
+it was verified.
 
-Queda **una sola** fila no medible en un backtest completo:
+There remains **a single** non-measurable row in a full backtest:
 
-| ID | Por qué | Cómo se mide |
+| ID | Why | How to measure it |
 |---|---|---|
-| H1-H5 | Holdout | Sellado con `confirmatory.seal_holdout`, una sola vez |
+| H1-H5 | Holdout | Sealed with `confirmatory.seal_holdout`, one time only |
 
 ## 4. Holdout
 
 | ID | Criterio |
 |---|---|
-| H1 | Integridad del dataset del holdout |
+| H1 | Holdout Dataset Integrity |
 | H2 | ≥ 18 operaciones |
 | H3 | PF ≥ 1,00 y expectativa ≥ 0,00 R |
 | H4 | DD ≤ 2,5 % del capital |
-| H5 | Configuración, dataset y código idénticos a desarrollo |
+| H5 | Configuration, dataset and code identical to development |
 
 Sellado:
 
@@ -93,41 +93,41 @@ seal_holdout(
 )
 ```
 
-Un segundo `seal_holdout` sobre el mismo lock lanza `HoldoutAlreadySealed`.
-`verify_seal` detecta dataset, configuración o estrategia modificados después
-del sellado, y también la edición manual del propio lock.
+A second `seal_holdout` on the same lock launches `HoldoutAlreadySealed`.
+`verify_seal` detects modified dataset, configuration or strategy after
+of sealing, and also the manual editing of the lock itself.
 
-El holdout canónico de Income Lab está declarado, todavía sin abrir, en
+Income Lab's canonical holdout is declared, still unopened, in
 `data/research/holdouts/income-lab-2027.json` (2026-12-01 a 2027-05-31). No se
-descarga ni se mira hasta que el ciclo canónico pase las puertas de desarrollo:
-usarlo antes sería convertir el holdout en otra partición de entrenamiento.
+download or watch until the canon cycle passes the development gates:
+using it before would turn the holdout into another training partition.
 
 ## 5. Veredicto
 
-| Situación | Veredicto |
+| Situation | Verdict |
 |---|---|
 | Alguna puerta dura falla | `RECHAZADA` |
-| Ninguna falla pero hay puertas no medibles | `INCONCLUSO` |
-| Todas las puertas medidas pasan y el holdout pasa | `APROBADA` |
+| No failure but there are non-measurable doors | `INCONCLUSO` |
+| All measured doors pass and holdout passes | `APROBADA` |
 
-`APROBADA` no autoriza LIVE: habilita el dry-run. LIVE exige además adaptador
-implementado, `live_enabled` y confirmación explícita.
+`APROBADA` does not authorize LIVE: enable dry-run. LIVE also requires an adapter
+implemented, `live_enabled` and explicit confirmation.
 
 ## 6. Dry-run
 
-Mínimo 30 días de calendario con datos reales y fills simulados.
+Minimum 30 calendar days with real data and simulated fills.
 
 | Control | Umbral |
 |---|---|
-| Desviación de slippage vs backtest | ≤ 10 % |
-| Desviación de PF vs backtest | ≤ 10 % |
-| Señales perdidas por fallo de feed | 0 no justificadas |
+| Slippage vs backtest deviation | ≤ 10% |
+| Deviation of PF vs backtest | ≤ 10% |
+| Signals lost due to feed failure | 0 not justified |
 | Divergencia snapshot vs estado persistido | 0 |
 | Uptime en horario operativo | ≥ 99 % |
 
-## 7. Registro
+## 7. Registration
 
-Cada ejecución escribe una línea en `reports/experiments.jsonl`:
+Each execution writes a line to `reports/experiments.jsonl`:
 
 ```json
 {"experiment_id": "…", "kind": "backtest", "strategy": {"id": "…", "version": "…"},
@@ -135,78 +135,78 @@ Cada ejecución escribe una línea en `reports/experiments.jsonl`:
  "verdict": "RECHAZADA", "ts": "…"}
 ```
 
-Sin esa línea, el resultado es una descripción, no una validación.
+Without that line, the result is a description, not a validation.
 
-## Auditoría de fills contra 1 m
+## Fill audit against 1 m
 
-Un backtest puede dar por bueno un precio que la vela de 1 m nunca ofreció. El
-flag `--audit-candles` compara las dos patas de cada operación con la vela que
-contiene su timestamp y añade `fill_audit` al JSON:
+A backtest can approve a price that the 1 m sail never offered. He
+flag `--audit-candles` compares the two legs of each trade with the candle that
+contains its timestamp and adds `fill_audit` to the JSON:
 
 ```
 python -m server.backtest --dataset data/BTC_1m_2025.csv \
     --config profiles/okx/config.json --audit-candles data/BTC_1m_2025.csv
 ```
 
-El audit solo es exacto si la corrida usa velas de 1 m: con 15 m, el timestamp
-del fill es el inicio de la vela y la de 1 m no cubre todo su recorrido. La
-tolerancia sale de `execution.max_slippage_ticks`; un precio fuera del OHLC pero
-dentro de ese margen se cuenta como `tolerated`, no como imposible. Las
-operaciones con un fill imposible se eliminan y se comparan `pf_before` y
-`pf_after`; `pf_drop` mide cuánto baja el PF al quitarlas.
+The audit is only accurate if the run uses 1 m sails: with 15 m, the timestamp
+The fill is the beginning of the sail and the 1 m does not cover its entire length. The
+tolerance leaves `execution.max_slippage_ticks`; a price outside the OHLC but
+within that range it is counted as `tolerated`, not as impossible. The
+operations with an impossible fill are eliminated and `pf_before` and
+`pf_after`; `pf_drop` measures how much the PF drops when they are removed.
 
 ## Procedencia del ciclo
 
-El artefacto del ciclo declara `strategy` (id/version del perfil cuando se lanza
-con sus límites), `candidate` (la configuración que opera el perfil),
+The loop artifact declares `strategy` (profile id/version when launched
+with its limits), `candidate` (the configuration that operates the profile),
 `candidate_detail`, y `inputs.dataset.dataset_id`/`sha256`. El `method_version`
-se incrementó a `1.2.0`.
+was increased to `1.2.0`.
 
-La puerta de promoción comprueba tres cosas antes de aceptar el PBO/DSR:
+The promotion gate checks three things before accepting the PBO/DSR:
 
-- `ciclo_de_la_estrategia`: el ciclo mide la misma estrategia que la evidencia
+- `ciclo_de_la_estrategia`: the cycle measures the same strategy as the evidence
   y que el perfil.
-- `ciclo_del_dataset`: la ruta y, si existen, los hashes del dataset coinciden.
+- `ciclo_del_dataset`: the path and, if they exist, the hashes of the dataset match.
 - `ciclo_declarar_candidato`: el ciclo nombra un candidato y pertenece a su
   universo.
 
-Un ciclo antiguo, de otra implementación o de otra fuente queda rechazado. No
-se rellena el campo a mano para que pase: se vuelve a ejecutar el ciclo sobre la
-estrategia y el dataset que operan.
+An old cycle, from another implementation or from another source is rejected. No
+the field is filled in by hand so that it passes: the cycle is executed again on the
+strategy and the dataset they operate.
 
 ## Entradas aleatorias frente a PBO/DSR
 
-El ciclo publica `random_entries` junto a `pbo` y `dsr`. Compara el PF del
-candidato con una distribución de entradas aleatorias que conserva, por
-operación, la distancia de stop, la distancia de objetivo y las unidades; usa
-el mismo número de operaciones y replica los filtros de entrada (ventana,
-máximo diario, una posición, cooldown y topes de stop/unidades). Entra en la
-vela siguiente al hueco elegido y sale con la misma regla de stop/objetivo/tiempo.
+The cycle publishes `random_entries` along with `pbo` and `dsr`. Compare the PF of the
+candidate with a distribution of random inputs that preserves, for
+operation, stop distance, target distance and units; use
+the same number of operations and replicates the input filters (window,
+daily maximum, one position, cooldown and stop/unit limits). Enter the
+candle following the chosen gap and exits with the same stop/target/time rule.
 
 ```
 python -m server.selection --cycle CYCLE-... --random-iterations 200
 ```
 
-El bloque informa `actual_pf`, `random_pf_median`, el rango `p05..p95`, el
-percentil del candidato y un `p_value` de una cola. **No es una puerta**: una
-entrada aleatoria no reproduce los frenos de cuenta (drawdown, rachas, frenos
-suaves), que dependen de la secuencia de resultados. Sirve para responder si el
-PF observado se distingue de un null con el mismo riesgo, no para promover.
+The block reports `actual_pf`, `random_pf_median`, the `p05..p95` range, the
+candidate percentile and a one-tailed `p_value`. **Not a door**: a
+random input does not play account brakes (drawdown, streaks, brakes
+soft), which depend on the sequence of results. It serves to answer if the
+Observed PF is distinguished from a null with the same risk, not to promote.
 
-## Paridad backtest ↔ motor
+## Backtest parity ↔ engine
 
-`tests/test_parity.py` ejecuta el mismo CSV por los dos caminos: `run_backtest`
-y el motor en modo `paper` consumiendo `CSVFeed`. Compara símbolo, lado, entrada,
-salida, unidades, motivo y P&L neto de cada operación, y que el total cuadre al
+`tests/test_parity.py` executes the same CSV through both paths: `run_backtest`
+and the motor in `paper` mode consuming `CSVFeed`. Compare symbol, side, input,
+output, units, reason and net P&L of each operation, and that the total balances
 centavo. Con dos estrategias distintas (referencia y donchian).
 
-Si algún día la investigación y la operación divergen, este test es el que lo
+If one day the investigation and the operation diverge, this test is the one that will
 dice. No mide rentabilidad: mide que lo medido sea lo mismo.
 
-## Los umbrales viven fuera del código
+## Thresholds live outside the code
 
-Los números de estas puertas están en `config/gates.json`, sección `bot`. No se
-escriben aquí ni en `server/gates.py`: un test de contrato
-(`tests/test_gates_contract.py`) falla si el fichero y el modelo se separan, y el
-motor de estrategias lee la misma sección `research` del mismo fichero. Un
-veredicto no puede depender de qué copia se actualizó.
+The numbers for these doors are in `config/gates.json`, section `bot`. I don't know
+They write here or in `server/gates.py`: a contract test
+(`tests/test_gates_contract.py`) fails if the file and the model are separated, and the
+strategy engine reads the same `research` section of the same file. A
+verdict cannot depend on which copy was updated.

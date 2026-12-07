@@ -1,80 +1,80 @@
-# Charter de auditoría de datos — H12 (v2.0)
+# Data Audit Charter — H12 (v2.0)
 
-**Versión:** 2.0
+**Version:** 2.0
 **Fecha:** 2026-11-29
 **Estado:** **CONGELADO.** Sustituye al charter v1.0
-(`docs/AUDIT-H12-DATOS.md`), que no se edita y queda como versión histórica.
-**Familia:** H12 — liquidez pasiva en cascadas de liquidación forzada.
-**Ensayo:** ninguno. Este documento no asigna número de ensayo ni modifica
+(`docs/AUDIT-H12-DATOS.md`), which is not edited and remains as a historical version.
+**Family:** H12 — passive liquidity in forced liquidation cascades.
+**Essay:** none. This document does not assign a test number or modify
 `docs/TRIALS.md`.
 **Holdout:** 2026-12-01/2027-05-31, sellado. Este charter no lo usa, no lo mira
 y no lo descarga.
-**Pre-flight:** 2026-11-29, sobre los 30 días ya existentes. Hashes en §10.
+**Pre-flight:** 2026-11-29, over the existing 30 days. Hashes in §10.
 
-**Decisiones congeladas en esta versión:**
+**Decisions frozen in this version:**
 
-| Decisión | v2.0 |
+| Decision | v2.0 |
 |---|---|
 | Venue | **Binance USDⓈ-M perpetual (linear)** |
-| Símbolos | `BTCUSDT` y `ETHUSDT` |
-| Ventana | **2025-11-01/2026-10-31 UTC**, 12 meses continuos |
+| Symbols | `BTCUSDT` and `ETHUSDT` |
+| Window | **2025-11-01/2026-10-31 UTC**, 12 continuous months |
 | Presupuesto | **≤500 EUR de datos** y ≤40 h de trabajo |
 | Frecuencia | **G4-F** a 10 M: ≥50 clusters brutos y ≥30 efectivos |
-| Economía | **G6-E** a 25 M: ≥10 eventos y ≥20 fills conservadores |
-| Pase parcial | **No existe** GO CONDICIONAL; solo GO o NO GO |
-| Evento de 25 M | Observación **no confirmada**; no se usa como ancla |
+| Economy | **G6-E** at 25 M: ≥10 events and ≥20 conservative fills |
+| Partial pass | **Does not exist** GO CONDITIONAL; only GO or NO GO |
+| 25M event | Observation **unconfirmed**; not used as anchor |
 
 ---
 
-## 0. Qué decide este charter, y qué no
+## 0. What this charter decides, and what it doesn't
 
-Decide **si los datos disponibles permiten medir H12 sin inventar el libro, las
+Decide **whether the available data allow you to measure H12 without inventing the book, the
 liquidaciones ni los fills**. No decide si H12 gana.
 
-No es un pre-registro. No contiene reglas de entrada/salida de una estrategia,
+It is not a pre-registration. It does not contain entry/exit rules for a strategy,
 no calcula P&L, PF, DSR ni PBO, no ejecuta paper ni live y no pone capital.
 
-Un veredicto **GO** solo autoriza a escribir un pre-registro separado. Ese
-pre-registro, si se escribe, congelará la estrategia, la ventana de evaluación,
-las puertas y el número de ensayo. Nada de eso se hace aquí.
+A **GO** verdict only authorizes writing a separate pre-registration. That
+pre-registration, if written, will freeze the strategy, evaluation window,
+the doors and the test number. None of that is done here.
 
-**Este documento no inicia ninguna descarga.** La ejecución del audit requiere
-una autorización separada y empieza por el checkpoint barato de liquidaciones
+**This document does not initiate any downloads.** Running the audit requires
+a separate authorization and starts at the cheap settlement checkpoint
 (§2.4 y §8).
 
 ---
 
-## 1. Hipótesis y por qué existe la v2.0
+## 1. Hypothesis and why v2.0 exists
 
-Las cascadas de liquidación forzada generan un flujo agresor grande y poco
-elástico. Una orden límite pasiva, colocada en el lado contrario a ese flujo
-antes o durante la cascada, puede llenarse a un precio mejor que el mid
-posterior y capturar parte del impacto y de la reversión. El pagador es el
-liquidado y el motor de liquidación; el edge no es predecir la cascada, es
+Forced liquidation cascades generate a large offending flow and little
+elastic. A passive limit order, placed on the opposite side of that flow
+before or during the waterfall, can be filled at a better price than the mid
+later and capture part of the impact and reversal. The payer is the
+settled and the settlement engine; the edge is not predicting the cascade, it is
 proveer liquidez.
 
 El audit comprueba cuatro precondiciones:
 
-1. Las liquidaciones se pueden identificar con timestamp, lado, precio y tamaño.
-2. El libro L2 se puede reconstruir en la ventana del evento.
+1. Settlements can be identified with timestamp, side, price and size.
+2. The L2 book can be rebuilt in the event window.
 3. Un modelo de fills conservador produce fills verificables, no imaginarios.
-4. Hay suficientes episodios independientes, capacidad y régimen para que un
+4. There are enough independent episodes, capacity and regime for a
    pre-registro futuro no repita H2/H8.
 
-El v1.0 contaba los clusters con el suelo de 10 M y, con esa misma muestra,
+v1.0 counted the clusters with the floor of 10 M and, with that same sample,
 estimaba capacidad, coste y markout. Eso mezcla dos preguntas:
 
-1. **Frecuencia (10 M):** ¿hay suficientes cascadas independientes para medir?
-2. **Economía (25 M):** ¿la cascada grande paga el edge después de costes?
+1. **Frequency (10M):** Are there enough independent cascades to measure?
+2. **Economy (25 M):** Does the large waterfall pay the edge after costs?
 
-La v2.0 separa las puertas: **G4-F** decide si hay muestra; **G6-E** decide si
-la economía de los eventos ≥25 M paga. Ninguna sustituye a la otra y no hay
-compensación entre ellas.
+v2.0 separates the gates: **G4-F** decides if there is a sample; **G6-E** decides if
+event economy ≥25M pays. None replaces the other and there is no
+compensation between them.
 
-### 1.1 Evidencia de 30 días
+### 1.1 30-day evidence
 
-En la muestra descriptiva de 30 días (`docs/H12-ESTUDIO-REVERSION.md`), con el
-trigger del v1.0 y separación de 30 minutos:
+In the 30-day descriptive sample (`docs/H12-ESTUDIO-REVERSION.md`), with the
+v1.0 trigger and 30 minute separation:
 
 | Suelo de 5 min | Minutos-disparo | Clusters |
 |---|---:|---:|
@@ -82,68 +82,68 @@ trigger del v1.0 y separación de 30 minutos:
 | 25 M | 1 | 1 |
 | 50 M | 0 | 0 |
 
-Los 5 clusters de 10 M tienen una reversión mediana de **1,1 pb a 1 minuto**,
+The 5 10M clusters have a median reversal of **1.1 bp at 1 minute**,
 19,4 pb a 5 min, 58,3 pb a 30 min y 99,99 pb a 60 min; **0/5** llegan a 100 pb
-en el horizonte de la sonda. El único evento de 25 M (26,78 M a 5 min) es el
-mejor a 60 min (146,7 pb), pero su reversión a 1 min es **−3,3 pb** y a 5 min
+on the horizon of the probe. The only 25M event (26.78M at 5 min) is the
+better at 60 min (146.7 bp), but its reversion at 1 min is **−3.3 bp** and at 5 min
 19,4 pb.
 
-Eso no demuestra que la economía de 25 M falle: es una sola observación y no es
-un backtest. Lo que sí demuestra es que **el conteo de 10 M no informa sobre la
-economía de 25 M**. La v2.0 no puede usar los 5 clusters de 10 M como prueba de
-que los eventos grandes pagan, ni puede exigir 30 clusters de 25 M para
+That does not prove that the 25M economy fails: it is a single observation and is not
+a backtest. What it does show is that **the 10 M count does not inform about the
+economy of 25 M**. v2.0 cannot use the 5 10M clusters as proof of
+that large events pay, nor can it require 30 25M clusters to
 empezar a mirar.
 
 ### 1.2 Pre-flight 2026-11-29
 
-Se ejecutaron tres checks sobre el CSV de 30 días. El detalle está en
+Three checks were run on the 30-day CSV. The detail is in
 `docs/H12-CHECKS-GRATIS.md`.
 
-**Paridad de venue.** Solo Binance cruza el suelo de 10 M:
+**Venue parity.** Only Binance crosses the 10M floor:
 
-| Venue | Minutos-disparo | Clusters brutos | Efectivos | 25 M | Máximo 5 min |
+| Venue | Minutes-shot | Raw Clusters | Effective | 25M | Maximum 5 min |
 |---|---:|---:|---:|---:|---:|
 | **Binance** | **8** | **5** | **4** | **1** | **26,78 M** |
 | Bybit | 0 | 0 | 0 | 0 | 8,40 M |
 | OKX | 0 | 0 | 0 | 0 | 4,43 M |
 
-El venue del v1.0, Bybit, tiene **cero** eventos en la muestra. La v2.0 no
-hereda «venue Bybit»: el único venue con eventos es Binance. Binance señal más
-Bybit ejecución sería otra hipótesis (H13), con lead-lag y basis propios, y no
-se mezcla con este charter.
+The v1.0 venue, Bybit, has **zero** events in the sample. v2.0 does not
+inherits “venue Bybit”: the only venue with events is Binance. Binance signal plus
+Bybit execution would be another hypothesis (H13), with its own lead-lag and basis, and not
+is mixed with this charter.
 
-**25 M ajustado.** El único evento de la muestra es Binance ETH 2026-07-15
-12:53 UTC: 26,78 M en bruto. Con los ratios del cross-check (0,807 ETH; 0,855
-total; 0,949 ventana) queda en **21,61-25,41 M**:
+**25M adjusted.** The only event in the sample is Binance ETH 2026-07-15
+12:53 UTC: 26.78 M raw. With the cross-check ratios (0.807 ETH; 0.855
+total; 0.949 window) remains at **21.61-25.41 M**:
 
-| Corrección | Factor | Notional ajustado |
+| Correction | Factor | adjusted notional |
 |---|---:|---:|
 | ETH, ratio diario | 0,807 | **21,61 M** |
-| Total del día | 0,855 | 22,90 M |
-| Ventana del evento | 0,949 | **25,41 M** |
+| Total for the day | 0.855 | 22.90M |
+| Event window | 0.949 | **25.41 M** |
 
-A 20 M hay 1 evento; a 25 M, 1; a 30 M, 0. No hay otro evento distinto del de
-26,78 M entre 20 y 30 M. **Sin confirmación, el conteo de 25 M de la muestra no
-es 0: queda indeterminado entre 0 y 1. Solo es 0 si se aplica la corrección
-diaria de ETH (0,807 → 21,61 M); con el ratio total o el de la ventana sigue
-siendo 1.** Por eso el evento no se usa como ancla de calibración (§9).
+At 20 M there is 1 event; at 25M, 1; at 30 M, 0. There is no other event other than
+26.78 M between 20 and 30 M. **Without confirmation, the 25 M count of the sample does not
+is 0: remains indeterminate between 0 and 1. It is only 0 if the correction is applied
+daily ETH (0.807 → 21.61 M); with the total ratio or that of the window follows
+being 1.** That is why the event is not used as a calibration anchor (§9).
 
-**Gates 10/20.** Con 1 evento cada 30 días (12,17/año), P(≥10 eventos)=0,772.
-Con 10 eventos y 50 % de fill, P(≥20 fills)=0,563; la mediana es 20 y el
-percentil 5 es **15**. La probabilidad conjunta es **0,686** con fill del 50 %,
-0,468 con 40 % y 0,173 con 30 %. El gate de 20 fills es la mediana, no un suelo
-conservador: un modelo correcto lo falla el 43,7 % de las veces. Se mantiene 20
-y se declara el riesgo de falso negativo; no se presenta como una puerta neutra.
+**Gates 10/20.** With 1 event every 30 days (12.17/year), P(≥10 events)=0.772.
+With 10 events and 50% fill, P(≥20 fills)=0.563; the median is 20 and the
+5th percentile is **15**. The joint probability is **0.686** with 50% fill,
+0.468 with 40% and 0.173 with 30%. The 20 fill gate is the median, not a floor
+conservative: a correct model fails 43.7% of the time. It remains 20
+and the risk of false negative is declared; it does not present itself as a neutral door.
 
-**Presupuesto.** CryptoStruct cobra 1 EUR/instrument-day y el crédito incluye
-L2, trades y liquidaciones. 250 EUR = 375 días-instrumento; BTC 12 m = 365;
-BTC+ETH 12 m = 730 = **500 EUR**. El único evento de 25 M es ETH; BTC-only no
-tiene prior de 25 M. El mínimo viable para la v2.0 son **500 EUR**; 250 EUR solo
+**Quote.** CryptoStruct charges 1 EUR/instrument-day and the credit includes
+L2, trades and settlements. 250 EUR = 375 instrument-days; BTC 12m = 365;
+BTC+ETH 12m = 730 = **500 EUR**. The only 25M event is ETH; BTC-only no
+It has a prior of 25 M. The minimum viable for v2.0 is **500 EUR**; 250 EUR only
 cubre BTC 12 m o BTC+ETH 6 m, y ambos probablemente fallan.
 
-**Consecuencia:** la v2.0 se congela con Binance primario, 500 EUR para BTC+ETH
-12 m y el evento de 25 M como observación no confirmada. No se compra nada
-hasta que el audit tenga autorización de ejecución separada.
+**Consequence:** v2.0 freezes with primary Binance, 500 EUR for BTC+ETH
+12 m and the 25 M event as an unconfirmed observation. You don't buy anything
+until the audit has separate execution authorization.
 
 ---
 
@@ -152,213 +152,213 @@ hasta que el audit tenga autorización de ejecución separada.
 ### 2.1 Universo
 
 - **Un venue:** Binance USDⓈ-M perpetual (linear).
-- **Dos símbolos:** `BTCUSDT` y `ETHUSDT`.
-- **Sin alts, sin spot, sin COIN-M y sin un segundo venue.** Si el mecanismo
-  solo existe en alts, es otro audit, con otro presupuesto y otro charter. No se
-  añaden símbolos después de ver que faltan eventos.
-- **Sin Binance señal + Bybit ejecución.** Esa combinación es H13 y exige un
+- **Two symbols:** `BTCUSDT` and `ETHUSDT`.
+- **No alts, no spot, no COIN-M and no second venue.** If the mechanism
+  It only exists in alts, it is another audit, with another budget and another charter. I don't know
+  they add symbols after seeing that events are missing.
+- **Without Binance signal + Bybit execution.** That combination is H13 and requires a
   estudio de lead-lag y basis; no se mezcla con H12.
 
 ### 2.2 Ventana
 
-La ventana congelada es **2025-11-01 00:00 UTC a 2026-10-31 23:59:59 UTC**:
-los 12 meses completos anteriores a la congelación, dentro del máximo permitido.
+The frozen window is **2025-11-01 00:00 UTC to 2026-10-31 23:59:59 UTC**:
+the full 12 months prior to freezing, within the maximum allowed.
 
-- **Mínimo:** 12 meses continuos.
-- **Máximo permitido:** 2023-04-05/2026-10-31.
-- **Prohibido:** cualquier dato desde 2026-12-01. El holdout no se usa ni como
+- **Minimum:** 12 continuous months.
+- **Maximum allowed:** 2023-04-05/2026-10-31.
+- **Prohibited:** any data since 2026-12-01. The holdout is not used even as
   calentamiento ni como control.
-- La ventana se fija **antes** de contar eventos de 12 meses. Si el proveedor
-  primario no cubre esa ventana completa, el audit se detiene antes de comprar
-  o cambia de fuente dentro del presupuesto; **no se acorta la ventana después
+- The window is set **before** counting 12 month events. If the provider
+  primary does not cover that entire window, the audit stops before purchasing
+  or change sources within budget; **the window is not shortened afterwards
   de ver el conteo**.
 
 ### 2.3 Fuentes
 
 **Fuente primaria candidata:** CryptoStruct, 1 EUR/instrument-day, con L2,
-trades y liquidaciones. El pack de 500 EUR da 750 días-instrumento; se consumen
+trades and liquidations. The 500 EUR pack gives 750 instrument days; are consumed
 730 (BTC+ETH × 365) y quedan 20 de reserva.
 
-**Condición bloqueante:** antes de pagar, el source bake-off debe verificar que
-CryptoStruct cubre Binance para la ventana completa, con los campos y la
-calidad que exige G2. Si no la cubre, el audit se detiene; Tardis Academic
-(958 EUR) queda fuera del presupuesto de 500 EUR y no se usa sin una decisión
+**Blocking condition:** before paying, the source bake-off must verify that
+CryptoStruct covers Binance for the full window, with the fields and
+quality that G2 demands. If it is not covered, the audit stops; Tardis Academic
+(958 EUR) falls outside the budget of 500 EUR and is not used without a decision
 nueva.
 
-**Contraste:** Tardis.dev para L2/trades/liquidaciones y CoinGlass solo para
-agregados. CoinGlass no sirve para cronometrar una cascada: sus agregados de
-4 h no tienen la resolución del trigger.
+**Contrast:** Tardis.dev for L2/trades/settlements and CoinGlass only for
+aggregates. CoinGlass is not useful for timing a waterfall: its aggregates of
+4 h does not have the trigger resolution.
 
-**Source bake-off obligatorio:** comparar al menos dos candidatos en 5 días de
+**Source bake-off required:** compare at least two candidates within 5 days of
 evento sobre esquema, timestamps, huecos de secuencia, recall de liquidaciones y
-coste. Se elige **una** fuente primaria; las demás solo contrastan. No se
-mezclan timestamps de vendors distintos sin alineación documentada.
+cost. **one** primary source is chosen; the others only contrast. I don't know
+They mix timestamps from different vendors without documented alignment.
 
-La fuente primaria debe tener:
+The primary source must have:
 
-- timestamps de exchange y de recepción;
-- números de secuencia en el libro;
-- liquidaciones con timestamp, lado, precio y tamaño;
+- exchange and reception timestamps;
+- sequence numbers in the book;
+- settlements with timestamp, side, price and size;
 - esquema documentado, checksums y licencia/ToS;
-- cobertura verificable por día y símbolo.
+- verifiable coverage by day and symbol.
 
 ### 2.4 Presupuesto y checkpoint barato
 
-- **≤500 EUR de datos.** 730 días-instrumento para BTC+ETH 12 m; 20 de reserva.
+- **≤500 EUR data.** 730 instrument days for BTC+ETH 12 m; 20 reserve.
 - **≤40 horas de trabajo.**
 - **Primer checkpoint (etapa A):** solo liquidaciones, 4-6 h.
-- **No se compra L2** hasta que la etapa A pase G4-F: ≥50 clusters brutos,
-  ≥30 efectivos, ≥10/año, ≥3 trimestres, ≥25 % por dirección y top-5 ≤50 %.
-  No hay pase condicional por 30-49 clusters.
-- **Stop:** se supera el presupuesto o se compra L2 antes de saber si la etapa A
+- **L2 is not purchased** until stage A passes G4-F: ≥50 raw clusters,
+  ≥30 employees, ≥10/year, ≥3 quarters, ≥25% per direction and top-5 ≤50%.
+  There is no conditional pass for 30-49 clusters.
+- **Stop:** the budget is exceeded or L2 is purchased before knowing whether stage A
   pasa G4-F.
 
 ---
 
-## 3. Definición congelada de cascada
+## 3. Frozen definition of waterfall
 
-### 3.1 Términos
+### 3.1 Terms
 
-- **t0:** primer minuto en que se cruza el trigger.
-- **Registro de liquidación:** fila de la fuente con timestamp, símbolo, lado
-  (posición liquidada), precio y tamaño/notional.
-- **Flujo forzado:** si se liquidan longs, el flujo es de venta; si se liquidan
-  shorts, el flujo es de compra.
-- **Lado pasivo:** el contrario al flujo forzado. Con liquidación de longs, el
-  lado pasivo es compra; con liquidación de shorts, es venta.
-- **Profundidad a 10 pb:** para compra pasiva, suma de bids desde el mejor bid
-  hasta 10 pb por debajo del mid; para venta pasiva, suma de asks desde el mejor
-  ask hasta 10 pb por encima del mid. Se mide en USD y en t0.
-- **Cluster bruto:** evento con separación mínima de 30 minutos respecto del
-  anterior. Dos símbolos que caen dentro de 30 minutos forman **un cluster
+- **t0:** first minute in which the trigger is crossed.
+- **Settlement record:** Source row with timestamp, symbol, side
+  (settled position), price and size/notional.
+- **Forced flow:** if longs are liquidated, the flow is selling; if they are liquidated
+  shorts, the flow is buying.
+- **Passive side:** the opposite of forced flow. With longs liquidation, the
+  passive side is purchase; with shorts clearance, it's a sale.
+- **Depth at 10 bp:** for passive purchase, sum of bids from the best bid
+  up to 10 bp below mid; for passive sales, sum of asks from the best
+  ask up to 10 bp above the mid. It is measured in USD and in t0.
+- **Gross cluster:** event with a minimum separation of 30 minutes from the
+  former. Two symbols that fall within 30 minutes form **a cluster
   temporal**, no dos observaciones independientes.
-- **Cluster efectivo:** colapsar los clusters brutos de la misma semana
-  calendario y la misma dirección de liquidación en uno solo. Es la unidad
-  conservadora para el gate de muestra.
+- **Effective cluster:** collapse the raw clusters of the same week
+  calendar and the same settlement address in one. It is the unit
+  conservative for the sample gate.
 - **Evento de 25 M:** subconjunto de los clusters de 10 M cuyo notional
-  liquidado en 5 min es ≥25 M. No es un cluster nuevo ni se cuenta dos veces.
+  settled in 5 min is ≥25 M. It is not a new cluster nor is it counted twice.
 
 ### 3.2 Trigger primario
 
 Un evento existe cuando, en t0:
 
-1. El notional liquidado en el **último minuto** es **≥5 M USD**.
-2. El notional liquidado en los **últimos 5 minutos** es
+1. The notional settled at the **last minute** is **≥5M USD**.
+2. The notional settled in the **last 5 minutes** is
    **≥max(10 M USD, 0,5 × profundidad a 10 pb en t0)**.
-3. Hay **≥5 registros de liquidación** en la ventana de 5 minutos.
+3. There are **≥5 settlement records** in the 5-minute window.
 
-El evento termina tras **15 minutos sin un registro ≥1 M USD**. La ventana de
-5 minutos y el cierre por calma son reglas de catalogación; no se usan para
-decidir el fill, que solo puede usar información disponible en t0.
+The event ends after **15 minutes without a registration ≥1M USD**. The window of
+5 minutes and calm closing are cataloging rules; are not used for
+decide the fill, which can only use information available at t0.
 
-### 3.3 Selección en dos etapas
+### 3.3 Two-stage selection
 
 **Etapa A — solo liquidaciones (barata):**
 
 - Candidatos con 1 min ≥5 M y 5 min ≥10 M.
 - Al menos 5 registros.
-- De-duplicación por 30 minutos.
-- Esta etapa no usa libro ni precio posterior.
+- De-duplication for 30 minutes.
+- This stage does not use a book or subsequent price.
 
-**Etapa B — con L2 (después de descargar ventanas):**
+**Stage B — with L2 (after unloading windows):**
 
 - Aplicar el filtro de profundidad `5 min ≥0,5 × profundidad a 10 pb`.
-- El catálogo final es el de la etapa B.
-- El catálogo se congela **antes** de mirar la reversión o el markout.
+- The final catalog is that of stage B.
+- The catalog freezes **before** looking at the rollback or markout.
 
 **Regla de parada:** si la etapa A no alcanza 50 clusters brutos o 30 efectivos,
-o no cumple el resto de G4-F, el audit se detiene antes de comprar L2. Si la
-etapa B deja menos de 50 brutos o menos de 30 efectivos, se detiene después de
-L2. No se baja el umbral para llegar a 30.
+or does not meet the rest of G4-F, the audit stops before purchasing L2. If the
+stage B leaves less than 50 brutes or less than 30 troops, stops after
+L2. The threshold is not lowered to reach 30.
 
-El catálogo lleva dos banderas: `cluster_10m` y `event_25m`. `event_25m` es un
-subconjunto, nunca un cluster nuevo. Los conteos se publican separados, con
+The catalog carries two flags: `cluster_10m` and `event_25m`. `event_25m` is ​​a
+subset, never a new cluster. The counts are published separately, with
 fechas, direcciones y notionals.
 
 ### 3.4 Sensibilidad declarada, no rescatable
 
-Se reportan los conteos y la calidad para:
+Counts and quality are reported for:
 
-| Parámetro | Primario | Sensibilidad |
+| Parameter | Primary | Sensitivity |
 |---|---:|---|
 | Trigger de 1 minuto | 5 M USD | 2,5 / 5 / 10 M |
 | Suelo de 5 minutos | 10 M USD | 10 / 25 / 50 M |
 | Ratio de profundidad | 0,5× | 0,25 / 0,5 / 1,0× |
-| Separación entre eventos | 30 min | 15 / 30 / 60 min |
-| Bin de confirmación | 5 min | 1 / 5 / 15 min |
+| Separation between events | 30 min | 15 / 30 / 60 min |
+| Confirmation bin | 5 min | 1 / 5 / 15 min |
 
-La sensibilidad se publica para entender el régimen, **no para elegir después
-el umbral que da más eventos o mejor markout**. El primario es el de la tabla y
-se congela con este charter.
+Sensitivity is published to understand the regime, **not to choose later
+the threshold that gives more events or better markout**. The primary one is the one in the table and
+freezes with this charter.
 
 ---
 
 ## 4. Sonda de fills
 
-La sonda es un instrumento de medida, no una estrategia. Una sola regla para
-todos los eventos, sin búsqueda de parámetros.
+The probe is a measuring instrument, not a strategy. One rule for
+all events, without parameter search.
 
-### 4.1 Colocación
+### 4.1 Placement
 
 En t0, en el lado pasivo:
 
-| Offset desde el mejor precio | Precio de la orden |
+| Offset from the best price | Order price |
 |---:|---|
 | 0 pb | Mejor bid (compra) o mejor ask (venta) |
-| 2,5 pb | 2,5 pb por debajo del bid o por encima del ask |
-| 5 pb | 5 pb por debajo del bid o por encima del ask |
-| 10 pb | 10 pb por debajo del bid o por encima del ask |
+| 2.5 bp | 2.5 bp below the bid or above the ask |
+| 5 bp | 5 bp below the bid or above the ask |
+| 10 bp | 10 bp below the bid or above the ask |
 
-- Cuatro órdenes post-only por evento, **3.125 USD cada una**.
-- Precios redondeados al tick; nunca cruzar el spread.
-- Cancelar a los **60 segundos** o al cierre del evento, lo que ocurra antes.
-- Sin re-cotizar, sin perseguir el precio, sin aumentar tamaño, sin cambiar el
-  offset después de ver el resultado.
+- Four post-only orders per event, **3,125 USD each**.
+- Prices rounded to the tick; never cross the spread.
+- Cancel at **60 seconds** or at the close of the event, whichever comes first.
+- Without re-quoting, without chasing the price, without increasing size, without changing the
+  offset after seeing the result.
 
-Con 50 clusters y 4 órdenes por evento hay 200 órdenes potenciales. Con una
-tasa de fill del 50 % se llega a 100 fills; con 30 % solo a 60. El gate de fills
+With 50 clusters and 4 orders per event there are 200 potential orders. With a
+50% fill rate reaches 100 fills; with 30% only at 60. The fills gate
 (G5) exige **≥100 fills conservadores** en la muestra completa de 10 M, no un
 porcentaje aislado.
 
 ### 4.2 Modelo conservador
 
-- **Cola:** nuestra orden va detrás de todo el tamaño visible en su nivel en t0.
-- **Consumo:** un trade solo consume cola si se ejecuta a nuestro precio o peor.
-- **Sin fills imaginarios:** no se asume fill por cancelaciones, hidden
-  liquidity, órdenes iceberg ni prioridad de cola.
-- **Parciales:** proporcionales al volumen que consume la cola; se permiten
-  fills parciales, pero el gate de capacidad exige al menos un fill completo por
+- **Queue:** our order trails all the visible size at its level at t0.
+- **Consumption:** a trade only consumes queue if it is executed at our price or worse.
+- **No imaginary fills:** no fill is assumed for cancellations, hidden
+  liquidity, iceberg orders or queue priority.
+- **Partials:** proportional to the volume consumed by the queue; are allowed
+  partial fills, but the capacity gate requires at least one full fill per
   evento en el percentil 25.
-- **Latencia:** la orden llega con la latencia p95 medida en el audit o, si no
-  se puede medir, 500 ms. No se llena antes de llegar.
-- **Fees:** maker fee del nivel publicado; salida a taker o pasiva a los 60 s.
-- **Precio:** el fill se ejecuta a nuestro límite, nunca a un precio mejor.
+- **Latency:** the order arrives with the p95 latency measured in the audit or, otherwise
+  can be measured, 500 ms. It doesn't fill up before you arrive.
+- **Fees:** maker fee of the published level; exit to taker or passive at 60 s.
+- **Price:** the fill is executed at our limit, never at a better price.
 
-### 4.3 Calibración
+### 4.3 Calibration
 
 Si existe una muestra de fills reales de un piloto posterior:
 
 - ≥100 fills para calibrar.
 - Error de tasa de fill ≤10 pp.
-- Error absoluto mediano de precio ≤1 tick; p95 ≤2 ticks.
-- Error de tamaño ≤20 %; cero sobrefills.
+- Median absolute price error ≤1 tick; p95 ≤2 ticks.
+- Size error ≤20%; zero overfills.
 - Markout adverso p95 a 1/5/30 min ≤1 R.
 
-Si no existe esa muestra, el modelo se declara **no calibrado**. Un modelo no
-calibrado puede servir para un pre-registro con cota inferior conservadora, pero
-**no autoriza promoción a capital**. El pre-registro deberá incluir un plan de
-calibración explícito.
+If no such sample exists, the model is declared **uncalibrated**. A model does not
+calibrated can serve for a pre-registration with a conservative lower bound, but
+**does not authorize capital promotion**. Pre-registration must include a plan
+explicit calibration.
 
-**Decisión v2.0:** G6-E usa el mismo modelo conservador del §4.2, calibrado —si
-hay muestra real— sobre la muestra completa de 10 M. No se recalibra en los
-eventos de 25 M: son demasiado pocos y la extrapolación se declara. Si no hay
-muestra real, G6-E solo puede producir una cota inferior conservadora y no
+**Decision v2.0:** G6-E uses the same conservative model from §4.2, calibrated —if
+there is a real sample—on the complete sample of 10 M. It is not recalibrated in the
+25 M events: they are too few and extrapolation is declared. If there is not
+real sample, G6-E can only produce a conservative lower bound and not
 autoriza capital.
 
-### 4.4 Métricas que se publican
+### 4.4 Metrics that are published
 
-- Tasa de fill por offset y por tamaño.
-- Cola visible por delante y tiempo hasta el fill.
+- Fill rate by offset and by size.
+- Queue visible ahead and time until fill.
 - Notional llenado por evento (p25, mediana, p75).
 - Sensibilidad a latencia ×2 y cola ×2.
 - Markout a 1/5/30 min.
@@ -366,99 +366,99 @@ autoriza capital.
 
 ---
 
-## 5. Capacidad, coste y riesgo
+## 5. Capacity, cost and risk
 
 ### 5.1 Capacidad
 
-La capacidad no se mide con la sonda de 3.125 USD: se estima con la profundidad
-y el volumen agresor del evento.
+Capacity is not measured with the $3,125 probe: it is estimated with depth
+and the aggressive volume of the event.
 
 - **Bruto previsto del laboratorio:** 25.000 USD.
 - **Profundidad a 10 pb:** p25 ≥2× el bruto previsto (50.000 USD); mediana
   ≥5× (125.000 USD).
-- **Volumen agresor del evento:** p25 ≥1× el bruto previsto (25.000 USD).
-- **Concentración:** cada orden de la sonda ≤5 % del tamaño visible de su nivel
+- **Aggressor volume of the event:** p25 ≥1× the expected gross (25,000 USD).
+- **Concentration:** each probe command ≤5% of the visible size of its level
   en t0.
-- Si H12 se va a escalar por encima de 25.000 USD, el gate se recalcula al AUM
-  objetivo: 10× en el percentil 25, no 2×.
+- If H12 is to scale above $25,000, the gate is recalculated to AUM
+  target: 10× at the 25th percentile, not 2×.
 
-La capacidad se mide contra el bruto del laboratorio (25 k), no contra los 25 M
-del evento. Los 25 M seleccionan las cascadas grandes; no cambian el tamaño de
+Capacity is measured against lab gross (25k), not 25M
+of the event. The 25 M select the large waterfalls; they do not change the size of
 la sonda.
 
 ### 5.2 Coste
 
 - Coste all-in = maker fee + fee de salida + funding + slippage.
-- Debe ser **≤25 % del movimiento absoluto mediano a 5 minutos** durante los
+- Must be **≤25% of median absolute movement at 5 minutes** during the
   eventos.
-- Y **≤0,25 R por operación** (R = 250 USD).
-- Si el coste se come el movimiento típico, no hay estrategia que auditar.
+- AND **≤0.25 R per transaction** (R = 250 USD).
+- If the cost eats up the typical movement, there is no strategy to audit.
 
-### 5.3 Riesgo
+### 5.3 Risk
 
 - Markout adverso p95 ≤1 R a 1/5/30 min.
-- Margen y apalancamiento compatibles con no auto-liquidarse durante el evento.
-- Si el escenario adverso p95 supera 1 R, se reduce tamaño o se para.
+- Margin and leverage compatible with not self-liquidating during the event.
+- If the adverse scenario p95 exceeds 1 R, it is reduced in size or stopped.
 
 ---
 
 ## 6. Gates
 
-Cada gate es **pasa/no pasa**. No hay compensación entre gates: un fallo duro
+Each gate is **pass/fail**. No compensation between gates: a hard failure
 detiene el audit. No existe GO CONDICIONAL.
 
 ### G0. Alcance
 
-- Un venue (Binance USDⓈ-M), dos símbolos, ventana declarada, sin holdout, sin
+- One venue (Binance USDⓈ-M), two symbols, declared window, no holdout, no
   paper/live.
-- Charter congelado antes de la primera descarga.
-- **Stop:** se usa otro universo, se añade un símbolo después de ver eventos o
+- Charter frozen before first download.
+- **Stop:** another universe is used, a symbol is added after viewing events or
   se toca el holdout.
 
 ### G1. Procedencia e integridad
 
 - Manifiesto con fuente, licencia/ToS, fecha, SHA-256, esquema y zona horaria.
-- 100 % de los ficheros verificados por hash.
+- 100% of files verified by hash.
 - Duplicados de `(timestamp, secuencia)` <0,01 %.
-- ≥95 % de los días presentes.
-- Ningún hueco >5 minutos dentro de una ventana de evento.
+- ≥95% of days present.
+- No gap >5 minutes within an event window.
 - **Stop:** transformaciones no documentadas, fuente sin checksums, huecos >5 %
-  o mezcla de fuentes sin alineación.
+  or mixing of sources without alignment.
 
 ### G2. Liquidaciones
 
-- Fuente primaria con timestamp, lado, precio y tamaño; no solo agregado diario.
-- Contraste independiente en ≥30 días:
+- Primary font with timestamp, side, price and size; not just added daily.
+- Independent contrast in ≥30 days:
   - recall de eventos ≥90 %;
   - notional capturado ≥80 %;
   - offset de timestamp mediano ≤1 s y p95 ≤5 s;
-  - lado/precio/tamaño presentes en ≥99 % de los registros.
-- Linkage con trades: en ≥80 % de los eventos, el notional liquidado cae entre
-  0,5× y 2× el volumen agresor del mismo lado en la ventana.
+  - side/price/size present in ≥99% of records.
+- Linkage with trades: in ≥80% of events, the settled notional falls between
+  0.5× and 2× the aggressor volume on the same side in the window.
 - Mapeo de lado verificado a mano en 10 eventos: cero errores.
-- **Stop:** solo hay agregados de 4 h, recall <80 %, falta lado/tamaño o linkage
+- **Stop:** there are only 4 h aggregates, recall <80%, missing side/size or linkage
   <50 %.
 
 ### G3. Libro
 
-- ≥99 % de las ventanas de evento se reconstruyen sin huecos de secuencia.
+- ≥99% of event windows are reconstructed without sequence gaps.
 - ≤0,01 % de actualizaciones cruzadas tras 100 ms de gracia.
-- ≥95 % de las ventanas tienen profundidad no nula a 10 pb.
-- Tamaño del mejor bid/ask presente en el 100 % de los snapshots.
-- Intervalo mediano de actualización ≤100 ms; p99 ≤1 s.
-- Reconstrucción determinista desde snapshot + deltas; resnapshot obligatorio
+- ≥95% of windows have non-zero depth at 10 bp.
+- Size of the best bid/ask present in 100% of the snapshots.
+- Median update interval ≤100 ms; p99 ≤1 s.
+- Deterministic reconstruction from snapshot + deltas; mandatory resnapshot
   si hay hueco.
-- **Stop:** >1 % de ventanas con huecos, >0,1 % de libros cruzados o falta la
+- **Stop:** >1% of windows with gaps, >0.1% of crossed books or missing
   cola visible del mejor nivel.
 
 ### G4-F. Frecuencia (10 M)
 
-**Pregunta:** ¿hay suficientes clusters independientes a 10 M para medir?
+**Question:** Are there enough independent clusters at 10M to measure?
 
-**Definición de cluster:** la del §3.1. Un cluster de 10 M es un evento con 5 min
-≥10 M, ≥5 registros, separación mínima de 30 min respecto del anterior y
-deduplicación por semana y dirección. Los eventos de 25 M **no** se cuentan otra
-vez como clusters de 10 M: son el mismo cluster con una etiqueta mayor.
+**Definition of cluster:** that of §3.1. A 10M cluster is an event with 5 min
+≥10 M, ≥5 records, minimum separation of 30 min from the previous one and
+deduplication per week and direction. 25M events are **not** counted elsewhere
+time as 10M clusters: they are the same cluster with a larger label.
 
 **Criterios de pase:**
 
@@ -466,204 +466,204 @@ vez como clusters de 10 M: son el mismo cluster con una etiqueta mayor.
 |---|---:|
 | Clusters brutos | ≥50 |
 | Clusters efectivos | ≥30 |
-| Clusters por año | ≥10 |
+| Clusters by year | ≥10 |
 | Trimestres distintos | ≥3 |
-| Dirección larga / corta | ≥25 % cada una |
-| Top-5 sobre notional total | ≤50 % |
-| Órdenes potenciales | ≥200 (4 por cluster bruto; 50 × 4) |
+| Long/short address | ≥25% each |
+| Top-5 over notional total | ≤50% |
+| Potential orders | ≥200 (4 per raw cluster; 50 × 4) |
 | Ventanas de control | 20 |
 
-**El conteo es del venue elegido.** En la muestra de 30 días, Binance tiene 8
-minutos-disparo, 5 clusters brutos y 4 efectivos; Bybit y OKX tienen 0. G4-F no
-se puede evaluar «en general»: se evalúa sobre Binance, el venue congelado.
+**The count is from the chosen venue.** In the 30-day sample, Binance has 8
+minutes-shot, 5 raw and 4 effective clusters; Bybit and OKX have 0. G4-F does not
+It can be evaluated “in general”: it is evaluated on Binance, the frozen venue.
 
-**Qué autoriza:** solo el paso al siguiente tramo de datos (L2 de las ventanas
-de evento) y la evaluación económica. **No autoriza GO.**
-**Qué no hace:** no mide capacidad, coste, markout ni P&L; no dice que la
+**What authorizes:** only the passage to the next data section (L2 of the windows
+of event) and the economic evaluation. **Does not authorize GO.**
+**What it doesn't do:** It doesn't measure capacity, cost, markout or P&L; does not say that
 estrategia sea buena; no autoriza L2 si falla.
 
 ### G5. Modelo de fills
 
 - Modelo documentado, determinista y conservador (§4.2).
 - **≥100 fills conservadores** en la muestra completa de 10 M.
-- p25 del notional llenado por evento ≥1× el tamaño de la orden (3.125 USD).
-- Curva de fill por offset publicada; no se elige el mejor offset después.
-- Sensibilidad: latencia ×2 y cola ×2 no bajan la tasa de fill más de 10 pp.
-- Calibración: si hay fills reales, los errores de §4.3; si no, se declara no
-  calibrado y el pre-registro debe incluir plan de calibración.
-- **Stop:** <100 fills conservadores, p25 de notional llenado <1× la orden,
-  tasa de fill <10 % en todos los offsets, o el modelo solo funciona con cola
+- p25 of the notional filled per event ≥1× the order size (3,125 USD).
+- Published offset fill curve; the best offset is not chosen afterwards.
+- Sensitivity: latency ×2 and tail ×2 do not lower the fill rate more than 10 pp.
+- Calibration: if there are real fills, the errors of §4.3; if not, declare no
+  calibrated and the pre-registration must include a calibration plan.
+- **Stop:** <100 conservative fills, p25 of notional fill <1× the order,
+  fill rate <10% at all offsets, or the model only works with queue
   perfecta.
 
-### G6-E. Economía (25 M)
+### G6-E. Economy (25M)
 
-**Pregunta:** en las cascadas grandes, ¿la sonda pasiva gana después de costes
+**Question:** in large cascades, does the passive probe win after costs
 y aguanta el escenario adverso?
 
-**Definición de evento de 25 M:** subconjunto de los clusters de 10 M cuyo
-notional liquidado en 5 min es ≥25 M. Se aplican la misma separación de 30 min
-y la misma deduplicación; un evento de 25 M no se cuenta dos veces. Se usan
-**todos** los eventos de 25 M de la ventana, no el mejor.
+**Definition of 25M event:** subset of the 10M clusters whose
+notional liquidated in 5 min is ≥25 M. The same 30 min separation applies
+and the same deduplication; a 25M event is not counted twice. They are used
+**all** 25M window events, not the best.
 
-**Evidencia mínima:**
+**Minimum evidence:**
 
-| Condición | Umbral | Si no se cumple |
+| Condition | Threshold | If it is not fulfilled |
 |---|---:|---|
 | Eventos independientes de 25 M | ≥10 | <10: **NO EVALUABLE → NO GO** |
-| Fills conservadores en el subconjunto 25 M | ≥20, con ≥1 fill en la mitad de los eventos | **NO EVALUABLE → NO GO** |
-| Direcciones | ≥2 eventos por dirección | **NO GO**; se reporta |
-| Concentración | top-1 ≤50 % del notional 25 M | **NO GO**; se reporta |
+| Conservative fills in the 25 M subset | ≥20, with ≥1 fill in half of the events | **NOT EVALUABLE → NO GO** |
+| Directions | ≥2 events per address | **NO GO**; is reported |
+| Concentration | top-1 ≤50% of notional 25 M | **NO GO**; is reported |
 
-El mínimo de 10 eventos no es una puerta de frecuencia global: la frecuencia
-global se juzga en G4-F a 10 M. Es el mínimo para que la economía de 25 M no se
-decida con una sola cascada.
+The minimum of 10 events is not a global frequency gate: the frequency
+global is judged in G4-F at 10 M. It is the minimum so that the economy of 25 M does not
+decide with a single waterfall.
 
-**Regla de fills (explícita).** La sonda lanza 4 órdenes por evento, así que el
-máximo de fills de un tramo es `4 × eventos`. Con 5 eventos el máximo son 20
-órdenes y **30 fills es imposible**; con 9, el máximo son 36 órdenes y 30 fills
-exigiría un **83 % de fill**, muy por encima del 50 % que asume el modelo
-conservador. Por eso el suelo se expresa por evento y no como un absoluto:
+**Fills rule (explicit).** The probe launches 4 orders per event, so the
+maximum fills of a section is `4 × eventos`. With 5 events the maximum is 20
+orders and **30 fills is impossible**; with 9, the maximum is 36 orders and 30 fills
+would require **83% fill**, well above the 50% assumed by the model
+conservative. That is why the ground is expressed by event and not as an absolute:
 
-- **≥20 fills en total**; con 10 eventos equivale a 2 fills por evento de
-  media. Es la misma tasa del 50 % con la que el v1.0 llega a 100 fills con 200
-  órdenes.
-- **≥1 fill en al menos la mitad de los eventos**, para que el total no dependa
+- **≥20 fills in total**; with 10 events is equivalent to 2 fills per event
+  average. It is the same 50% rate with which v1.0 reaches 100 fills with 200
+  orders.
+- **≥1 fill in at least half of the events**, so that the total does not depend
   de una sola cascada.
 - **No hay tramo de 5-9 eventos ni GO CONDICIONAL.** Menos de 10 eventos o
-  menos de 20 fills es **NO EVALUABLE → NO GO**, no un pase parcial.
+  less than 20 fills is **NOT EVALUABLE → NO GO**, not a partial pass.
 
-**Riesgo de falso negativo.** Con la tasa observada y fill del 50 %, la
-probabilidad conjunta de pasar 10 eventos y 20 fills es **0,686**; con fill del
-40 %, 0,468; con 30 %, 0,173. El 20 es la mediana de Binomial(40; 0,5), no un
-percentil conservador; el percentil 5 es **15**. Mantener 20 exige declarar ese
-riesgo: la puerta puede fallar por muestreo aunque la premisa sea cierta.
+**Risk of false negative.** With the observed rate and fill of 50%, the
+joint probability of passing 10 events and 20 fills is **0.686**; with fill of
+40%, 0.468; with 30%, 0.173. The 20 is the median of Binomial(40; 0.5), not a
+conservative percentile; the 5th percentile is **15**. Maintaining 20 requires declaring that
+risk: the door can fail by sampling even if the premise is true.
 
-**Criterios económicos** (solo sobre el subconjunto de 25 M, con la sonda de
-3.125 USD y el modelo conservador):
+**Economic criteria** (only on the 25 M subassembly, with the
+3,125 USD and the conservative model):
 
 | Criterio | Umbral |
 |---|---:|
 | Profundidad a 10 pb en el lado pasivo | p25 ≥2× 25 k; mediana ≥5× 25 k |
-| Volumen agresor del evento | p25 ≥1× 25 k |
+| Aggressor volume of the event | p25 ≥1× 25 k |
 | Coste all-in | ≤25 % del movimiento absoluto mediano a 5 min y ≤0,25 R |
-| Markout neto mediano a 1 min | >0 después de costes |
+| Medium net markout at 1 min | >0 after costs |
 | Markout adverso p95 a 1/5/30 min | ≤1 R |
-| Modelo de fills | §4.2/§4.3: calibrado si hay muestra real; si no, no calibrado con cota inferior; latencia ×2 y cola ×2 no convierten la mediana en negativa; cero sobrefills |
+| Fills model | §4.2/§4.3: calibrated if there is real sample; if not, not calibrated with lower bound; latency ×2 and tail ×2 do not turn the median negative; zero overfills |
 
-**El markout que decide es el de 1 minuto**, que es la vida real de la sonda
-(§4.1). Los markouts a 5/30/60 min son diagnóstico y no rescatan la puerta: un
+**The markout that decides is 1 minute**, which is the real life of the probe
+(§4.1). The markouts at 5/30/60 min are diagnostic and do not rescue the door: a
 evento con 146,7 pb a 60 min y −3,3 pb a 1 min no pasa G6-E.
 
-**Qué autoriza:** solo el juicio de que la economía de los eventos ≥25 M es
-viable con el modelo conservador. **No autoriza GO por sí sola.**
-**Qué no hace:** no cuenta eventos de 25 M como frecuencia adicional; no baja el
+**What authorizes:** only the judgment that the economy of events ≥25 M is
+viable with the conservative model. **Does not authorize GO on its own.**
+**What it doesn't do:** Does not count 25M events as additional frequency; does not lower the
 suelo de 10 M; no usa el mejor evento; no autoriza capital.
 
 ### G7. Fuga y reproducibilidad
 
-- La detección del evento usa solo datos hasta t0; el fill usa el libro en la
-  llegada de la orden.
-- Prueba de futuro envenenado: desplazar datos posteriores +1 s no cambia el
-  catálogo ni las decisiones de fill.
-- Dos ejecuciones producen el mismo resultado.
-- Hashes de datos, catálogo, configuración y modelo.
+- Event detection uses only data up to t0; the fill uses the book in the
+  arrival of the order.
+- Poisoned Future Proof: Shifting subsequent data +1s does not change the
+  catalog or fill decisions.
+- Two executions produce the same result.
+- Data hashes, catalog, configuration and model.
 - **Stop:** cualquier look-ahead, resultado no determinista o ajuste manual no
   documentado.
 
 ### G8. Presupuesto
 
 - ≤40 horas de trabajo.
-- **≤500 EUR de datos.**
+- **≤500 EUR data.**
 - Primer checkpoint: solo liquidaciones, 4-6 h.
-- **Stop:** se supera el presupuesto o se compra L2 antes de saber si la etapa A
+- **Stop:** the budget is exceeded or L2 is purchased before knowing whether stage A
   pasa G4-F.
 
 ---
 
-## 7. Matriz de decisión
+## 7. Decision matrix
 
-| G4-F (frecuencia 10 M) | G6-E (economía 25 M) | Decisión |
+| G4-F (10M frequency) | G6-E (25M economy) | Decision |
 |---|---|---|
 | PASA | PASA | **GO**, sujeto a G0-G3, G5, G7 y G8 |
-| PASA | FALLA | **STOP**: hay frecuencia, pero la cascada grande no paga |
+| PASS | FAULT | **STOP**: there is frequency, but the large waterfall does not pay |
 | PASA | NO EVALUABLE (<10 eventos o <20 fills) | **NO GO**: no se puede concluir; no se promociona |
 | FALLA | PASA | **STOP**: pocos eventos no se compensan con unos pocos 25 M |
 | FALLA | FALLA / NO EVALUABLE | **STOP** |
 
 Reglas de la matriz:
 
-1. **No hay compensación.** Un pase en G4-F no tapa un fallo en G6-E; un pase en
+1. **There is no compensation.** A pass in G4-F does not cover a miss in G6-E; a pass in
    G6-E no tapa un fallo en G4-F.
-2. **No hay rebaja de umbral después de ver el conteo.** Si no hay 10 eventos de
+2. **There is no threshold reduction after viewing the count.** If there are not 10 events of
    25 M, no se baja a 20 M para llegar; se declara NO GO.
-3. **No hay GO CONDICIONAL.** Cada puerta pasa o no; la matriz solo devuelve GO
-   cuando G4-F y G6-E pasan. No existe un pase parcial por 5-9 eventos ni por
-   capacidad, fills o concentración.
-4. **Ampliación de ventana** solo se declara antes de mirar los resultados de
-   25 M; si se decide después, es look-ahead y la familia se archiva. Una
-   ventana ampliada no rebaja los mínimos: si sigue habiendo <10 eventos o <20
-   fills, es NO GO.
+3. **There is no CONDITIONAL GO.** Each door passes or not; array only returns GO
+   when G4-F and G6-E pass. There is no partial pass for 5-9 events or for
+   capacity, fills or concentration.
+4. **Window Enlargement** is only declared before looking at the results of
+   25M; If it is decided later, it is look-ahead and the family is archived. A
+   expanded window does not lower the minimums: if there are still <10 events or <20
+   fills, it's NO GO.
 
 ---
 
-## 8. Cómo se mide y artefactos
+## 8. How to measure and artifacts
 
-- El catálogo de eventos lleva dos banderas: `cluster_10m` y `event_25m`.
-  `event_25m` es un subconjunto, nunca un cluster nuevo.
-- Los conteos se publican separados: cuántos clusters de 10 M y cuántos eventos
-  de 25 M, con sus fechas, direcciones y notionals.
-- La ventana de 12 meses es obligatoria para G6-E. El checkpoint de 30 días solo
-  da un conteo preliminar; no puede cerrar G6-E.
-- El source bake-off y G2 siguen aplicando. Si a la fuente primaria le faltan
-  liquidaciones en los eventos de 25 M, G6-E es **NO EVALUABLE**, no un pase.
-- No se compra L2 antes de que G4-F pase. No se compra L2 para «encontrar»
-  eventos de 25 M: la detección es solo con liquidaciones.
-- La sonda sigue en 3.125 USD. Los 25 M son notional del evento, no tamaño de la
-  orden.
-- Sin P&L, sin paper, sin live y sin holdout.
+- The event catalog has two flags: `cluster_10m` and `event_25m`.
+  `event_25m` is a subset, never a new cluster.
+- Counts are published separately: how many 10M clusters and how many events
+  of 25 M, with their dates, addresses and notionals.
+- The 12 month window is mandatory for G6-E. The 30-day checkpoint only
+  gives a preliminary count; cannot close G6-E.
+- The source bake-off and G2 still apply. If the primary source is missing
+  settlements in 25M events, G6-E is **NOT EVALUABLE**, not a pass.
+- L2 is not purchased before G4-F passes. You don't buy L2 to "find"
+  25M events: detection is only with settlements.
+- The probe remains at 3,125 USD. The 25M are notional of the event, not size of the
+  order.
+- No P&L, no paper, no live and no holdout.
 
 Artefactos previstos (ninguno se genera en este charter):
 
 - `data/h12/audit/manifest.json` — fuentes, hashes, cobertura y esquema.
 - `data/h12/audit/event_catalog.parquet` — eventos, clusters y controles.
 - `data/h12/audit/book_quality.json` — huecos, cruces, profundidad y latencia.
-- `data/h12/audit/fill_model.json` — sonda, cola, fills, calibración y markout.
+- `data/h12/audit/fill_model.json` — probe, queue, fills, calibration and markout.
 - `data/h12/audit/capacity.json` — profundidad, volumen y coste.
-- `docs/AUDIT-H12-RESULTADO.md` — memo de una página con **STOP / NO GO / GO**
-  y la evidencia por gate.
+- `docs/AUDIT-H12-RESULTADO.md` — one page memo with **STOP / NO GO / GO**
+  and the evidence by gate.
 
 ---
 
-## 9. El evento de 25 M en esta versión
+## 9. The 25M event in this version
 
-El evento de Binance ETH 2026-07-15 12:53 UTC es una **observación del
+The Binance ETH event 2026-07-15 12:53 UTC is an **observation of the
 pre-flight**, no un ancla del charter:
 
 - 26,78 M en bruto; **21,61-25,41 M** tras el ajuste de sesgo.
-- Sin confirmación, el conteo de la muestra de 30 días es **indeterminado entre
-  0 y 1**. Solo es 0 si se aplica la corrección diaria de ETH (0,807 → 21,61 M);
-  con el ratio total (0,855 → 22,90 M) o el de la ventana (0,949 → 25,41 M)
+- Without confirmation, the 30-day sample count is **indeterminate between
+  0 and 1**. It is only 0 if the daily ETH correction is applied (0.807 → 21.61M);
+  with the total ratio (0.855 → 22.90 M) or that of the window (0.949 → 25.41 M)
   sigue siendo 1.
-- **No se usa como ancla de calibración** ni para fijar el prior de frecuencia
-  de 12 meses. La tasa de 1/30 días es una sensibilidad, no una promesa.
-- Antes de citarlo como ancla hace falta una tercera fuente independiente para
-  2026-07-15. Tardis gratis solo cubre el primer día de cada mes y no sirve para
-  ese día.
-- En la ventana de 12 meses, el conteo **no hereda** el 0-1 del pre-flight: se
-  cuenta con el notional de la fuente primaria y la calidad de G2. La corrección
-  de sesgo del colector se reporta como sensibilidad, no como valor oficial.
-- Si la fuente primaria no reproduce el evento o no pasa G2, no se cuenta y no
-  se usa para calibrar. Si el conteo de 12 meses queda por debajo de 10 eventos,
-  G6-E es NO EVALUABLE → NO GO; no se rellena con esta observación.
+- **Not used as a calibration anchor** or to set the frequency prior
+  of 12 months. The 1/30 day rate is a sensitivity, not a promise.
+- Before citing it as an anchor, a third independent source is needed to
+  2026-07-15. Free Tardis only covers the first day of each month and is not valid for
+  that day.
+- In the 12-month window, the count **does not inherit** the 0-1 from the pre-flight: it is
+  It features the primary source notional and quality of G2. The correction
+  Collector bias is reported as sensitivity, not as an official value.
+- If the primary source does not play the event or does not pass G2, it is not counted and does not
+  It is used to calibrate. If the 12-month count falls below 10 events,
+  G6-E is NOT EVALUABLE → NO GO; is not filled in with this observation.
 
 ---
 
-## 10. Congelación, sello y control de cambios
+## 10. Freeze, seal and change control
 
-**Congelado el 2026-11-29.** Esta es la versión 2.0. El v1.0
-(`docs/AUDIT-H12-DATOS.md`) **no se edita** y queda como la versión histórica
+**Frozen on 2026-11-29.** This is version 2.0. The v1.0
+(`docs/AUDIT-H12-DATOS.md`) **it is not edited** and remains as the historical version
 congelada. Cualquier cambio en definiciones, umbrales, sonda, gates o
-presupuesto crea una **v2.1 o v3.0** con hash nuevo.
+budget creates a **v2.1 or v3.0** with new hash.
 
 **Hashes de los artefactos citados:**
 
@@ -674,36 +674,36 @@ presupuesto crea una **v2.1 o v3.0** con hash nuevo.
 | `data/h12/audit/liquidations_full_20260807.csv` | `c07351b498ea8cbe6e3255cff25f9d5bafd1b48c54019bd67ddeda7d2dc853c8` |
 | `docs/AUDIT-H12-DATOS.md` (v1.0) | `bfc54b073d347b7f85abc96bf1dd2b8c8aa68a44ebb9ad0ec9bfe174e80edb20` |
 
-**Sello de este fichero:** el SHA-256 de `docs/AUDIT-H12-DATOS-v2.md` se calcula
-tras la escritura y se publica en el commit de congelación y en el informe de
-ejecución, igual que el v1.0. No se inserta en el cuerpo para no invalidar el
+**Stamp of this file:** the SHA-256 of `docs/AUDIT-H12-DATOS-v2.md` is calculated
+after the write and is published in the freeze commit and in the report
+execution, same as v1.0. It is not inserted into the body so as not to invalidate the
 sello.
 
 **Control de cambios:**
 
-- No se cambia un umbral después de ver el conteo de eventos, el libro o el
+- A threshold is not changed after viewing the event count, book, or
   markout. Si un gate resulta imposible, se declara **NO GO**; no se relaja.
-- Si se detecta un error después de empezar la descarga, se detiene el audit y
-  se escribe la enmienda antes de continuar. Los datos ya vistos no se usan para
-  elegir la regla nueva.
-- El pre-flight y el script citados quedan congelados por sus hashes. Si se
-  reejecutan y cambian, el charter no cambia: se reporta la nueva salida como
-  análisis separado.
+- If an error is detected after starting the download, the audit is stopped and
+  the amendment is written before continuing. The data already seen is not used to
+  choose the new rule.
+- The pre-flight and the script mentioned are frozen by their hashes. If
+  rerun and change, the charter does not change: the new output is reported as
+  separate analysis.
 
 ---
 
 ## 11. Lo que este charter no hace
 
-- No descarga ni compra datos. La ejecución requiere autorización separada.
+- Does not download or purchase data. Execution requires separate authorization.
 - No usa L2, no calcula P&L, PF, DSR ni PBO.
-- No usa el holdout 2026-12-01/2027-05-31.
-- No pre-registra H12, no le asigna número de ensayo y no modifica
+- Does not use the holdout 2026-12-01/2027-05-31.
+- It does not pre-register H12, it does not assign a trial number and it does not modify
   `docs/TRIALS.md`.
-- No elige entrada, salida, stop, tamaño ni horario de una estrategia.
-- No convierte un GO del audit en un pre-registro: eso sería un documento
+- You do not choose entry, exit, stop, size or schedule of a strategy.
+- It does not convert a GO from the audit into a pre-registration: that would be a document
   separado y posterior.
-- No sustituye la regla 10: cuando H12 se pre-registre, deberá declarar su bruto
-  mínimo por posición y pasarlo antes de cualquier backtest.
+- Does not replace rule 10: when H12 is pre-registered, you must declare your gross
+  minimum per position and pass it before any backtest.
 - No autoriza capital, paper ni live.
 
 ---
@@ -714,9 +714,9 @@ sello.
 - `docs/H12-CHECKS-GRATIS.md` — pre-flight del 2026-11-29; paridad de venue,
   25 M ajustado y gates 10/20.
 - `scripts/h12_free_checks.py` — script reproducible del pre-flight.
-- `docs/H12-ESTUDIO-REVERSION.md` — 5 clusters a 10 M, 1 a 25 M; reversión
+- `docs/H12-ESTUDIO-REVERSION.md` — 5 clusters at 10 M, 1 at 25 M; reversion
   descriptiva.
-- `docs/H12-CROSSCHECK-TARDIS.md` — cross-check del colector; 10 M sí, 25 M no
-  en el día solapado.
+- `docs/H12-CROSSCHECK-TARDIS.md` — collector cross-check; 10M yes, 25M no
+  on the sneaky day.
 - `docs/PLAN-2027.md` — regla 10 y presupuesto.
 - `docs/TRIALS.md` — registro de ensayos; no se modifica.

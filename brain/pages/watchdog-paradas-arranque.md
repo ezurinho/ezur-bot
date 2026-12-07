@@ -9,12 +9,12 @@ updated: "2026-11-28T23:06:49"
 ---
 
 <!-- compiled_truth -->
-- El motor expone `startup_block` con `code` y `message` cuando el autoarranque no lo deja operativo. Códigos: `config_invalid`, `equity_mismatch`, `promotion_blocked` y `auto_start_failed`.
-- `/api/ready` añade `startup_block` y la razón `startup_blocked`; el mensaje lleva el motivo legible.
-- El watchdog clasifica ese payload como `blocked`: avisa una vez por motivo con “motor parado sin reiniciar” y deja el proceso vivo. No lo confunde con `idle` (parada manual o `auto_start: false`), que sigue sin alerta ni reinicio.
-- Tras un reinicio del watchdog, `wait_ready` devuelve `blocked` y tampoco termina el proceso; solo un timeout real se trata como fallo de arranque.
-- Si el perfil está corrupto, el notifier del watchdog cae al archivo local `data/alerts.jsonl` con aviso de Windows, porque no puede depender de la configuración que está rota.
-- La primera causa se conserva si coinciden varias; `start()` limpia el bloqueo cuando un arranque manual sí completa.
+- The motor exposes `startup_block` with `code` and `message` when the autostart does not leave it operational. Codes: `config_invalid`, `equity_mismatch`, `promotion_blocked` and `auto_start_failed`.
+- `/api/ready` adds `startup_block` and the reason `startup_blocked`; The message has the legible motif.
+- The watchdog classifies this payload as `blocked`: it warns once for a reason with “engine stopped without restarting” and leaves the process alive. Do not confuse it with `idle` (manual stop or `auto_start: false`), which continues without alert or reset.
+- After a watchdog reset, `wait_ready` returns `blocked` and does not terminate the process either; only an actual timeout is treated as a boot failure.
+- If the profile is corrupt, the watchdog notifier drops to the local file `data/alerts.jsonl` with Windows warning, because it cannot depend on the configuration that is broken.
+- The first cause is preserved if several coincide; `start()` clears the lock when a manual start does complete.
 
 
 ## Timeline
@@ -22,17 +22,17 @@ updated: "2026-11-28T23:06:49"
 - time: 2026-11-28T23:06:48
   kind: decision
   summary: "Created this page: Watchdog: alertar paradas de arranque sin reiniciar"
-  source: "sesión 2026-11-29"
+  source: "session 2026-11-29"
   affects: [watchdog-paradas-arranque]
 
 - time: 2026-11-28T23:06:48
   kind: decision
-  summary: El watchdog alerta una vez las paradas de arranque accionables y no reinicia el proceso.
-  source: "sesión 2026-11-29"
+  summary: The watchdog alerts actionable startup stops once and does not restart the process.
+  source: "session 2026-11-29"
   affects: [watchdog-paradas-arranque]
 
 - time: 2026-11-28T23:06:49
   kind: decision
-  summary: "Implementa startup_block y el estado blocked del watchdog: alerta sin reiniciar y canal local de emergencia."
-  source: "sesión 2026-11-29"
+  summary: "Implements startup_block and blocked watchdog state: alert without reboot and local emergency channel."
+  source: "session 2026-11-29"
   affects: [watchdog-paradas-arranque]

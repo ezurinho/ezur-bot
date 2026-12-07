@@ -1,40 +1,40 @@
-# Revisión de diseño H7-H9 → decisión de H10
+# H7-H9 design review → H10 decision
 
 **Fecha:** 2026-11-27
-**Adelanta** la revisión que la regla 2 del plan exige tras tres familias
-consecutivas fallidas (H7, H8, H9), prevista para el 2027-01-08.
-**Decisión:** **H10 no es on-chain.** Es la extensión de universo de H5 al tramo
+**Advances** the review that rule 2 of the plan requires after three families
+consecutive failed (H7, H8, H9), scheduled for 01-08-2027.
+**Decision:** **H10 is not on-chain.** It is the universe extension of H5 to the section
 largo de perpetuos. Las diez puertas no se tocan y no se reserva H11.
-**Alcance:** no se descarga, no se mide y no se añaden variantes. `TRIALS.md`
-sigue en 50. (Después del archivo, y fuera de esta revisión, se rehicieron tres
-configuraciones de H5 sobre el panel: el registro está en **53**.)
+**Scope:** it is not downloaded, it is not measured and no variants are added. `TRIALS.md`
+is still at 50. (After the archive, and outside of this review, three were redone
+H5 settings on the panel: the record is at **53**.)
 
-## 1. Qué se decide aquí y qué no
+## 1. What is decided here and what is not
 
-Esta revisión no elige la variante que hay que probar: decide **qué familia se
-pre-registra**, con qué condiciones de viabilidad y qué se descarta. El
-pre-registro con las cinco variantes congeladas es un documento aparte y no se
-escribe antes del 2026-12-11, cuando termina la pausa de dos semanas.
+This review does not choose which variant to try: it decides **which family to choose.
+pre-register**, with what viability conditions and what is discarded. He
+pre-registration with the five frozen variants is a separate document and is not
+write before 12-11-2026, when the two-week break ends.
 
-No se ejecutó ningún backtest para escribir esto. Todo lo que sigue sale de
-`ARCHIVO-H7.md`, `ARCHIVO-H8.md`, `ARCHIVO-H9.md`, `TRIALS.md` y la aritmética
+No backtest was run to write this. Everything that follows comes from
+`ARCHIVO-H7.md`, `ARCHIVO-H8.md`, `ARCHIVO-H9.md`, `TRIALS.md` and arithmetic
 de sus propias cifras.
 
-## 2. La aritmética que comparten los tres fallos
+## 2. The arithmetic shared by the three failures
 
 | | H7 flujo de taker | H8 spread entre venues | H9 basis spot-perp |
 |---|---:|---:|---:|
 | Ventana OOS | 1,83 a | 1,83 a | 1,83 a |
 | Operaciones | 2.652 | 34 | 44 |
 | Episodios | — | 17 | 22 |
-| Episodios por mes | — | 0,77 | 1,00 |
+| Episodes per month | — | 0.77 | 1.00 |
 | Bruto (USD) | negativo | +199,10 | +140,76 |
 | Costes (USD) | 0,0075 R/op | 119,00 | 192,50 |
-| Neto (USD) | −2.224 precio | +80,10 | −51,74 |
+| Net (USD) | −2,224 price | +80.10 | −51.74 |
 | Neto (%) | −27,33 | +0,32 | −0,21 |
 | Anual sobre 25.000 | −15,9 % | +0,18 % | −0,11 % |
 
-La misma cuenta por episodio, que es donde se ve la causa:
+The same account per episode, which is where the cause is seen:
 
 | | H8 spread | H9 basis |
 |---|---:|---:|
@@ -42,333 +42,333 @@ La misma cuenta por episodio, que es donde se ve la causa:
 | Coste por episodio | 28 pb | 28 pb |
 | Neto por episodio | +18,8 pb | −7,5 pb |
 | Bruto / coste | 1,67 | 0,73 |
-| Episodios para 50 (100 ops) | 65 meses | 50 meses |
+| Episodes for 50 (100 ops) | 65 months | 50 months |
 
 Y el carry realizado de H9 frente a su punto de equilibrio:
 
 - Coste de ida y vuelta: 4 lados × 7 pb = **28 pb** por episodio.
-- Permanencia media: 15,6 días → **1,79 pb/día = 6,55 % anualizado** sólo para
+- Average permanence: 15.6 days → **1.79 bp/day = 6.55% annualized** only for
   empatar.
-- Funding cobrado: 122,37 / (22 × 3.125) = 17,8 pb en 15,6 días →
-  **1,14 pb/día = 4,16 % anualizado**.
+- Funding collected: 122.37 / (22 × 3,125) = 17.8 bp in 15.6 days →
+  **1.14 bp/day = 4.16% annualized**.
 - Basis (precio): +18,39 USD en 68.750 USD-nocional-episodio = 2,7 pb. Ruido.
 
-**Aun con coste cero, el 4,16 % de H9 no bate una letra del Tesoro.** Ése es el
-dato que cambia la lectura del laboratorio: en las tres últimas familias el
-problema no fue la implementación, ni el coste, ni el tamaño de la muestra.
+**Even at zero cost, 4.16% of H9 doesn't beat a Treasury bill.** That's the
+data that changes the laboratory reading: in the last three families the
+The problem was not the implementation, nor the cost, nor the sample size.
 
-## 3. Tres causas distintas, un mismo diagnóstico
+## 3. Three different causes, the same diagnosis
 
-- **H7 — dato nuevo, horizonte equivocado.** Tenía la muestra más grande de
-  todas (2.652 operaciones) y el coste más bajo (0,0075 R). El bruto ya era
-  negativo. El flujo de taker explica el precio de forma contemporánea; a tres
-  días se invierte o se desvanece. Ninguna rejilla de z arregla eso.
+- **H7 — new data, wrong horizon.** Had the largest sample of
+  all (2,652 operations) and the lowest cost (0.0075 R). The brute was already
+  negative. The taker flow explains the price contemporaneously; to three
+  days reverses or fades away. No z grid fixes that.
 - **H8 — la prima era real y era rara.** 12-41 % anualizado de spread, +199 USD
-  brutos, 1,67 veces el coste. Pero 0,77 episodios al mes: para 100 operaciones
-  hacían falta 65 meses. La puerta de muestra era inalcanzable por construcción.
-- **H9 — la prima estaba donde se buscaba, pero ya no paga.** El score de
-  entrada cayó de 10,8 a 4,9 pb/día entre desarrollo y OOS; el funding por
-  episodio (5,56 USD) quedó por debajo del coste (8,75 USD). Bajar el umbral
-  sólo repartió el mismo coste entre un carry menor.
+  gross, 1.67 times the cost. But 0.77 episodes per month: for 100 operations
+  65 months were needed. The sample door was unreachable by construction.
+- **H9 — the bonus was where it was wanted, but it no longer pays.** The score of
+  entry fell from 10.8 to 4.9 bp/day between development and OOS; the funding by
+  episode ($5.56) was below cost ($8.75). Lower the threshold
+  it only spread the same cost among a smaller carry.
 
-**Diagnóstico común.** Las tres cobran una prima de carry en nombres líquidos y
-esas primas están, tras 2024-2026, en el tipo libre de riesgo o por debajo de la
-fricción. Diez familias y 50 variantes después, la conclusión no es «falta el
-parámetro»: es «el sitio donde buscábamos ya no paga».
+**Common diagnosis.** All three charge a carry premium in liquid names and
+These premiums are, after 2024-2026, at the risk-free rate or below the
+friction. Ten families and 50 variants later, the conclusion is not "the
+parameter": is "the site where we were looking no longer pays."
 
-## 4. Lo que el laboratorio tiene que corregir (y no es la hipótesis)
+## 4. What the laboratory has to correct (and it is not the hypothesis)
 
-1. **Una sola ventana OOS y un solo régimen.** El desarrollo ya no informa: H9
+1. **A single OOS window and a single regime.** Development no longer reports: H9
    pasa de PF 8,24 a 0,1356 y H7 de +328,7 % a −27,3 %. El tramo 2020-2024
-   premia cualquier señal que compre riesgo; 2025-2026 no.
-2. **Diversificación falsa.** El quintil superior de H9 fue BNB en 13 de 22
-   episodios; en H5 el 78 % del P&L era precio y no funding; en H7 la cesta
-   dollar-neutral de alts siguió siendo beta. «20 nombres» no es una cartera.
-3. **Puertas calibradas para H1/H3.** 100 operaciones en 22 meses son 2,3 al
-   mes. Tres familias murieron ahí (H2 con 4, H8 con 17, H9 con 22) y dos de
-   ellas con bruto positivo. **No se cambian las puertas**: si el tramo largo no
-   da 100 operaciones, se archiva como las demás.
-4. **El coste no es el enemigo.** H9 pagó 0,0175 R por operación, catorce veces
-   por debajo del límite de 0,25 R. Bajar el peaje no crea una prima.
+   rewards any signal that buys risk; 2025-2026 no.
+2. **False diversification.** The top quintile of H9 was BNB in ​​13 of 22
+   episodes; in H5 78% of the P&L was price and not funding; in H7 the basket
+   alts dollar-neutral remained beta. "20 names" is not a portfolio.
+3. **Doors calibrated for H1/H3.** 100 operations in 22 months are 2.3 per
+   month. Three families died there (H2 with 4, H8 with 17, H9 with 22) and two of
+   them with positive gross. **The doors are not changed**: if the long section is not
+   gives 100 operations, it is archived like the others.
+4. **Cost is not the enemy.** H9 paid R0.0175 per operation, fourteen times
+   below the limit of 0.25 R. Lowering the toll does not create a premium.
 
-## 5. Por qué H10 no sigue siendo on-chain
+## 5. Why H10 is not still on-chain
 
-Era la propuesta del ranking. Se descarta como **familia** por cuatro razones,
-en este orden:
+It was the ranking proposal. It is ruled out as **family** for four reasons,
+in this order:
 
-1. **No es falsable con nuestras puertas.** Un long BTC/cash con señal semanal:
-   (i) no llega a 100 operaciones en 22 meses —los cambios de régimen se cuentan
-   por decenas, no por centenas—; (ii) un DD ≤ 2,5 % es imposible manteniendo
-   BTC; (iii) si se queda fuera del mercado la mayor parte del tiempo para
-   proteger el DD, falla el benchmark de batir a BTC en neto. La familia no
-   puede pasar ni fallar: produce un informe que no decide nada, y el
-   laboratorio ya sabe lo que es eso (H2: +2,35 % con 4 episodios).
-2. **No es dato nuevo, es beta con otro nombre.** La oferta de stablecoins crece
-   con el colateral y el apalancamiento, que crecen con el precio. Es
-   coincidente o retardada. H6 ya enseñó el coste de confundir beta con prima:
+1. **It is not falsifiable with our doors.** A long BTC/cash with a weekly signal:
+   (i) does not reach 100 operations in 22 months — regime changes are counted
+   by tens, not by hundreds—; (ii) a DD ≤ 2.5% is impossible while maintaining
+   BTC; (iii) if you stay out of the market most of the time to
+   protect the DD, the benchmark of beating BTC in net fails. The family does not
+   can pass or fail: it produces a report that decides nothing, and the
+   laboratory already knows what that is (H2: +2.35% with 4 episodes).
+2. **It is not new data, it is beta with another name.** The supply of stablecoins grows
+   with collateral and leverage, which grow with the price. Is
+   coincident or delayed. H6 already showed the cost of confusing beta with premium:
    +148× en desarrollo y −40,8 % en OOS con peor drawdown que BTC.
-3. **Endogeneidad y revisiones.** Las series por cadena de DefiLlama se
+3. **Endogeneity and revisions.** The series by DefiLlama chain are
    reconstruyen (quiebre de UST en 2022, cambios de supply puenteado). Un
-   crecimiento a 7/30 días es sensible a esas revisiones.
-4. **La evidencia citada no usa el dato gratis.** El paper de reservas de
+   Growth at 7/30 days is sensitive to these revisions.
+4. **The evidence cited does not use the free data.** The reservation paper
    exchange (JBF 2022) usa clustering propietario de CryptoQuant; la parte
-   gratuita —oferta agregada y TVL— es justo la que el paper no midió.
+   free—aggregate offer and TVL—is exactly what the paper did not measure.
 
-**Conclusión:** on-chain queda como posible **filtro de régimen** de otra
-estrategia, nunca como familia propia. No se pre-registra.
+**Conclusion:** on-chain remains a possible **regime filter** from another
+strategy, never as your own family. There is no pre-registration.
 
-## 6. Las alternativas, con los criterios del propio ranking
+## 6. The alternatives, with the criteria of the ranking itself
 
-| Familia | Prima por episodio | ¿Falsable con las puertas? | ¿Desplegable? | Riesgo no medible | Veredicto |
+| Family | Premium per episode | Fake with doors? | Drop down? | Non-measurable risk | Verdict |
 |---|---|---:|---|---|---|
-| Carry cross-sectional en el tramo largo (ext. H5) | Alta: la dispersión crece al bajar capitalización | Sí | Sí, sólo perpetuos | Deslistado, liquidez | **elegida (H10)** |
-| Spread entre venues en el tramo largo | Alta | **No**: Hyperliquid no tiene historia de small caps | Sí | Venue | fuera por datos |
-| Flujos on-chain de stablecoins | Beta, no prima | **No** | Sólo filtro | Endogeneidad | descartada como familia |
-| Liquidez macro | Beta | Sí, pero es timing de un activo | Sí | Régimen | descartada (ya H6) |
+| Cross-sectional carry in the long section (ext. H5) | High: dispersion increases as capitalization decreases | Yes | Yes, only perpetual | Delisting, liquidity | **elected (H10)** |
+| Spread between venues in the long stretch | High | **No**: Hyperliquid has no history of small caps | Yes | Venue | out for data |
+| Stablecoin on-chain flows | Beta, not prime | **No** | Filter only | Endogeneity | discarded as family |
+| Macro liquidity | Beta | Yes, but it is timing of an asset | Yes | Regime | discarded (already H6) |
 | Prima de volatilidad de opciones | Real | **No**: sin superficie ejecutable gratis | No | Cola | descartada |
-| Cascadas y open interest | Real | **No**: histórico truncado | No (minutos) | Latencia | descartada |
-| Otra rejilla de precio/funding en majors | Ninguna | Sí | Sí | — | **prohibida** por el post-mortem |
+| Waterfalls and open interest | Real | **No**: truncated history | No (minutes) | Latency | discarded |
+| Another price/funding grid in majors | None | Yes | Yes | — | **prohibited** by post-mortem |
 
-No queda una familia con prima propia, test falsable y ejecución disponible que
-no sea el tramo largo.
+There is no family left with their own cousin, falsifiable test and execution available that
+It's not the long stretch.
 
-## 7. La decisión: H10 = H5 en el tramo largo
+## 7. The decision: H10 = H5 in the long run
 
-**Qué es.** El mismo motor cross-sectional de funding de H5 —dollar-neutral,
-señal con datos hasta t-1, quintiles o deciles, coste por pata y lado— sobre un
-universo de **30-60 perpetuos USD-M fuera de los 20 mayores**, con filtro de
-liquidez calculado punto en tiempo y un panel que **incluye los símbolos
+**What it is.** The same cross-sectional funding engine as H5—dollar-neutral,
+signal with data up to t-1, quintiles or deciles, cost per leg and side—on a
+universe of **30-60 USD-M perpetuals outside the top 20**, with filter
+liquidity calculated point in time and a panel that **includes the symbols
 deslistados**.
 
-**Por qué es legítimo y no «otra variante más».** El post-mortem admite tres
-razones nuevas para volver a una familia: dato, universo o microestructura. Aquí
-la razón es el universo, y la restricción que mató a H8 y H9 —prima por episodio
-del orden del coste, un episodio al mes— es exactamente la que cambia al bajar de
-capitalización: la dispersión de funding es mucho mayor y los extremos son
-frecuentes. No se toca la construcción ni ningún umbral.
+**Why it is legitimate and not "just another variant".** The post-mortem admits three
+new reasons to return to a family: data, universe or microstructure. Here
+the reason is the universe, and the restriction that killed H8 and H9—bonus per episode
+order of cost, one episode per month—is exactly what changes when you go down
+capitalization: the dispersion of funding is much greater and the extremes are
+frequent. The construction or any threshold is not touched.
 
-**Se declara como extensión de universo de H5**, no como familia nueva. El DSR
-de H10 contará las 50 variantes anteriores, no cinco.
+**It is declared as a universe extension of H5**, not as a new family. The DSR
+of H10 will count the previous 50 variants, not five.
 
-**Condición de viabilidad, antes de pre-registrar.** El panel tiene que incluir
-los perpetuos que Binance deslistó, con su funding. Si Binance Vision no permite
-reconstruir el funding de un contrato deslistado, H10 no se puede medir sin
-sesgo de supervivencia —y el sesgo es justo el que hace que el tramo largo
-parezca rentable— así que **no se pre-registra**: se escribe el informe de
-cierre. Esta comprobación es de disponibilidad de datos, no una medida.
+**Viability condition, before pre-registering.** The panel must include
+the perpetual ones that Binance delisted, with its funding. If Binance Vision does not allow
+reconstruct the funding of a delisted contract, H10 cannot be measured without
+survivorship bias—and the bias is exactly what makes the long stretch
+seems profitable—so **it is not pre-registered**: the financial report is written
+closing. This check is a data availability check, not a measurement.
 
-**Comprobado el 2026-11-27: la condición se cumple.**
+**Checked on 2026-11-27: condition is met.**
 
-Censo sobre el listado público de Binance Vision (`scripts/check_h10_funding_coverage.py`,
-salida en `data/h10_coverage.json`): de los símbolos con `fundingRate` mensual,
-**202 no tienen fichero de 2026-10** —deslistados o sin datos en octubre— y de
-ellos **157 conservan 12 meses o más de funding y 73 conservan 24 o más**. La
-muestra con más historia llega a 72 meses (ICXUSDT, STORJUSDT). Las velas
-diarias del mismo símbolo también están en el archivo, así que hay precio y
-volumen para el filtro de liquidez.
+Binance Vision Public Listing Census (`scripts/check_h10_funding_coverage.py`,
+output in `data/h10_coverage.json`): of the symbols with monthly `fundingRate`,
+**202 do not have a file for 2026-10** —delisted or without data in October— and
+**157 of them retain 12 months or more of funding and 73 retain 24 or more**. The
+sample with more history reaches 72 months (ICXUSDT, STORJUSDT). The candles
+daily of the same symbol are also in the file, so there is price and
+volume for the liquidity filter.
 
-No basta con que el fichero exista: se descargaron seis ZIP del último mes de
-cada símbolo y se verificaron contra su `.CHECKSUM`. Los seis pasan y traen
-filas reales. La prueba de que la serie termina en la baja y no en un corte de
-publicación es **SXPUSDT**: su último mes es 2025-12 y sólo tiene **14 filas**,
-que acaban el 2025-12-05; un símbolo vivo no deja un mes truncado. ICXUSDT y
-STORJUSDT acaban el 2026-08-27, también a mitad de mes.
+It is not enough that the file exists: six ZIPs from the last month of
+each symbol and were verified against its `.CHECKSUM`. The six pass and bring
+real rows. Proof that the series ends in a downturn and not in a cut
+publication is **SXPUSDT**: its last month is 2025-12 and it only has **14 rows**,
+that end on 2025-12-05; a living symbol does not leave a truncated month. ICXUSDT and
+STORJUSDT ends on 2026-08-27, also in the middle of the month.
 
-**Consecuencia:** el panel de H10 se puede construir punto en tiempo con los
-deslistados dentro. El sesgo de supervivencia del tramo largo —el que habría
-hecho parecer rentable la familia por construcción— queda cerrado por
-disponibilidad de datos, no por una suposición.
+**Consequence:** the H10 panel can be built point in time with the
+listed within. The long-range survival bias—which would
+made the family by construction seem profitable—is closed by
+availability of data, not by assumption.
 
-Lo que la comprobación **no** resuelve, y el pre-registro debe declarar:
+What the check **doesn't** solve, and the pre-registration must declare:
 
-- El universo de cada fecha se reconstruye con el primer y el último mes de cada
-  símbolo, no con el `exchangeInfo` de hoy, que sólo lista lo que cotiza.
-- Los meses de alta y de baja están truncados; se descartan o se prorratean, y
-  la regla se fija antes de medir.
-- Hay símbolos con funding y sin velas, o al revés; el panel es la intersección.
-- El funding de un contrato deslistado no dice nada de su liquidez en vida: el
-  filtro se calcula con el volumen de sus propias velas, no con el de hoy.
+- The universe of each date is reconstructed with the first and last month of each
+  symbol, not with today's `exchangeInfo`, which only lists what it quotes.
+- The high and low months are truncated; are discarded or prorated, and
+  The ruler is set before measuring.
+- There are symbols with funding and without candles, or the other way around; the panel is the intersection.
+- The funding of a delisted contract says nothing about its liquidity during life: the
+  filter is calculated with the volume of your own candles, not with today's.
 
-**Coste declarado.** 10 pb por pata y lado (40 pb ida y vuelta), por encima de
-los 7 pb de los majors, porque el spread es más ancho. Se declara en el
-pre-registro, no se ajusta después de ver el resultado.
+**Declared cost.** 10 sc per leg and side (40 sc round trip), above
+the 7 bp of the majors, because the spread is wider. It is declared in the
+pre-registration, it is not adjusted after seeing the result.
 
-**Puertas.** Las diez del plan, sin cambios: ≥ 100 operaciones OOS, PF > 1,10,
+**Doors.** The ten of the plan, unchanged: ≥ 100 OOS operations, PF > 1.10,
 esperanza > 0,05 R, coste < 0,25 R, P&L sin top-5 > 0, PBO ≤ 0,20, DSR ≥ 0,95,
-estrés 2× con PF > 1,00, CPCV y entradas aleatorias.
+2× stress with PF > 1.00, CPCV and random inputs.
 
-### 7.1 Umbral mínimo de dispersión, fijado antes de medir
+### 7.1 Minimum dispersion threshold, set before measuring
 
-Este número se declara aquí, con el coste ya escrito y sin haber consultado un
-solo día del panel. No es un filtro de entrada: es la condición económica que
-H10 debe cumplir para que medirla tenga sentido. Si el panel no la cumple, la
+This number is declared here, with the cost already written and without having consulted a
+panel day only. It is not an entry filter: it is the economic condition that
+H10 must be met for measuring it to make sense. If the panel does not comply, the
 familia se archiva **sin calcular P&L**.
 
 **Unidad.** 25.000 USD brutos: 4 posiciones largas y 4 cortas de 3.125 USD cada
-una. **Un episodio es una posición**, de entrada a salida, y son **dos
-operaciones**; así las cuenta el simulador (`operations = 2 * len(episodes)`).
+a. **An episode is a position**, from entry to exit, and there are **two
+operations**; This is how the simulator counts them (`operations = 2 * len(episodes)`).
 R = **250 USD**: `RISK_FRACTION = 0.01` sobre `CAPITAL = 25_000` en
 `server/funding_xs.py`, constante que importa `server/basis_carry.py`.
 
-Una posición paga 10 pb al abrir y 10 al cerrar: **20 pb = 6,25 USD** de ida y
-vuelta. La puerta de esperanza pide 0,05 R **por operación** = 12,5 USD; un
-episodio son dos operaciones, así que necesita **25 USD netos**, que sobre 3.125
+A position pays 10 bp on opening and 10 on closing: **20 bp = $6.25** round trip
+lap. Hope Gate asks for R0.05 **per trade** = $12.5; a
+episode are two operations, so you need **25 USD net**, which is about 3,125
 de nocional son **80 pb**.
 
-**Corrección del mismo día.** La primera versión decía R = 500 USD y 100 pb,
-deducidos de dos atajos: dividir el coste del episodio de H9 entre R sin
-repartirlo entre sus dos operaciones, y tratar el episodio como el par completo
-(40 pb) cuando el simulador cuenta una posición (20 pb). Con el código delante,
-8,75 / 2 / 250 = 0,0175 R, que es exactamente lo que publica H9. **El umbral
+**Same day correction.** The first version said R = 500 USD and 100 bp,
+deduced from two shortcuts: divide the cost of the H9 episode by R without
+split it between your two operations, and treat the episode as the complete pair
+(40 bp) when the simulator counts one position (20 bp). With the code in front,
+8.75 / 2 / 250 = 0.0175 R, which is exactly what H9 publishes. **The threshold
 queda en 120 pb, no en 100.**
 
-**De dónde sale el número.** Cada puerta impone un bruto mínimo distinto:
+**Where does the number come from?** Each door imposes a different minimum gross:
 
-| Requisito | Coste por posición | Bruto mínimo | Neto que deja |
+| Requirement | Cost per position | Minimum gross | Net leaving |
 |---|---:|---:|---:|
 | Supervivencia (break-even) | 20 pb | 20 pb | 0 |
 | PF > 1,10 | 20 pb | 22 pb | 2 pb |
 | Esperanza > 0,05 R/op | 20 pb | 100 pb | 80 pb = 25 USD |
-| Estrés 2× (PF > 1,00) | 40 pb | 40 pb | 0 |
-| **Estrés 2× con el mismo margen** | 40 pb | **120 pb** | 80 pb = 0,05 R/op |
+| Stress 2× (PF > 1.00) | 40 bp | 40 bp | 0 |
+| **2× stress with the same margin** | 40 bp | **120 bp** | 80 bp = 0.05 R/op |
 
-**Umbral declarado: 120 pb de dispersión capturada por posición y episodio**,
-37,50 USD. La regla que se lleva al pre-registro es una suma, no un múltiplo:
+**Declared threshold: 120 bps of dispersion captured per position and episode**,
+$37.50. The rule that applies to pre-registration is a sum, not a multiple:
 
-> bruto por posición ≥ 0,1 R + 2 × coste de ida y vuelta
+> gross per position ≥ 0.1 R + 2 × round trip cost
 
-Con R = 250 y 6,25 USD de coste: 25 + 12,5 = 37,50 USD = 120 pb sobre 3.125. El
-coste duplicado ya está dentro de la fórmula, así que el umbral no es «lo mínimo
-para empatar» sino lo mínimo para seguir cobrando 0,05 R por operación cuando el
+With R = 250 and 6.25 USD cost: 25 + 12.5 = 37.50 USD = 120 bp over 3,125. He
+duplicate cost is already in the formula, so the threshold is not "the minimum
+to tie" but the minimum to continue charging 0.05 R per operation when the
 peaje se duplica.
 
-**Por qué no 100 pb.** 100 pb es justo el punto en que la esperanza toca 0,05 R
-con coste normal: cero margen, y la puerta pide «>». Con 120 pb el margen
-sobrevive al estrés 2×, que es la prueba que más debería exigir.
+**Why not 100 bp.** 100 bp is just the point where hope touches 0.05 R
+with normal cost: zero margin, and the door asks ">". With 120 bp the margin
+survives 2× stress, which is the test that should require the most.
 
-**La cifra en pb no es universal.** 0,1 R son dólares fijos y el nocional por
-posición no: con 2 posiciones por lado (6.250 cada una) los mismos 37,50 USD son
-60 pb, y con 8 por lado (1.562,50) son 240 pb. Por eso el pre-registro fija el
-umbral en **dólares por posición** y publica 120 pb como su equivalente para la
-geometría de la candidata. Comparar variantes de distinta amplitud por bp sería
-comparar dos cosas distintas; entre variantes se compara en R, como siempre.
+**The figure in pb is not universal.** 0.1 R are fixed dollars and the notional per
+position no: with 2 positions per side (6,250 each) the same 37.50 USD are
+60 bp, and with 8 per side (1,562.50) it is 240 bp. That is why pre-registration sets the
+threshold in **dollars per position** and publishes 120 bp as its equivalent for the
+candidate geometry. Comparing variants of different amplitude per bp would be
+compare two different things; between variants is compared in R, as always.
 
-**En el tiempo.** El umbral es por episodio; la permanencia la congela el
-pre-registro. La conversión, publicada ahora para que nadie elija la permanencia
-después de ver el resultado:
+**Over time.** The threshold is per episode; permanence freezes
+pre-registration. The conversion, published now so that no one chooses to remain
+after seeing the result:
 
-| Permanencia | pb por día | Anualizado | Ventanas no solapadas en 22 meses |
+| Permanence | bp per day | Annualized | Non-overlapping windows in 22 months |
 |---:|---:|---:|---:|
-| 7 días | 17,14 | 62,6 % | 96 |
-| 14 días | 8,57 | 31,3 % | 48 |
-| 21 días | 5,71 | 20,9 % | 32 |
-| 28 días | 4,29 | 15,6 % | 24 |
-| 42 días | 2,86 | 10,4 % | 16 |
+| 7 days | 17.14 | 62.6% | 96 |
+| 14 days | 8.57 | 31.3% | 48 |
+| 21 days | 5.71 | 20.9% | 32 |
+| 28 days | 4.29 | 15.6% | 24 |
+| 42 days | 2.86 | 10.4% | 16 |
 
-La última columna es la otra cara del umbral: cuanto más larga la permanencia,
-menos ventanas independientes hay para calcular la mediana (96 con 7 días, 16
-con 42) y más frágil es el cribado. La muestra de operaciones no limita en
-ninguna: con 8 posiciones por rebalanceo, la puerta de 100 operaciones se cubre
+The last column is the other side of the threshold: the longer the stay,
+There are fewer independent windows to calculate the median (96 with 7 days, 16
+with 42) and the screening is more fragile. The sample of operations does not limit
+none: with 8 positions per rebalance, the 100 trade gate is covered
 en siete semanas.
 
-La fila de 7 días se añadió el mismo 2026-11-27, al congelar la permanencia en
-`docs/PRE-REGISTRO-H10.md`, y antes de descargar un solo día del panel. Se deja
-anotado para que la tabla no parezca ajustada a posteriori: la fórmula no cambió,
-sólo se publicó la fila que el pre-registro necesitaba.
+The 7-day queue was added on 2026-11-27, by freezing the stay in
+`docs/PRE-REGISTRO-H10.md`, and before downloading a single day of the panel. It is left
+noted so that the table does not appear adjusted after the fact: the formula did not change,
+Only the row that the pre-registration needed was published.
 
-**Cómo se mide, sin estrategia.** Sobre el panel congelado, sólo funding y sin
-precios: en ventanas no solapadas de la permanencia declarada, la media de los `k`
-nombres con señal más alta menos la de los `k` más baja. Se publican mediana, p25
-y proporción de ventanas ≥ la barra de su geometría (`30 × k` pb: 120 con 4 por
+**How ​​to measure it, without strategy.** On the frozen panel, only funding and without
+prices: in non-overlapping windows of the declared permanence, the average of the `k`
+names with the highest signal except the lowest `k`. Medium is published, p25
+and proportion of windows ≥ the bar of its geometry (`30 × k` pb: 120 with 4 by
 lado, 240 con 8).
 
-**El criterio es la mediana, no la media.** El gate de top-5 ya castiga la
-concentración; usar la media aquí dejaría que una semana de 400 pb pagase
-cuarenta planas. Si la mediana no llega, H10 no es viable aunque la media sí.
+**The criterion is the median, not the mean.** The top-5 gate already punishes the
+concentration; using the average here would let a week of 400 bp pay
+forty flat. If the median does not arrive, H10 is not viable although the mean is.
 
-**Es dispersión de funding, no de precio.** Si el umbral sólo se alcanza cuando
-se suma el precio, la familia es H5 otra vez y se archiva. El P&L de precio se
-mide aparte y no cuenta para este número.
+**It is dispersion of funding, not price.** If the threshold is only reached when
+the price is added, the family is H5 again and it is filed. The price P&L is
+Measure separately and do not count towards this number.
 
-**Si no llega.** Se archiva. No se baja el umbral, no se alarga la permanencia
-para mejorar el anualizado, no se cambia de decil y no se prueba un quintil
-«porque el decil no daba muestra». Si llega a 60-99 pb, el resultado esperado es
-el de H8 —positivo y por debajo de la puerta— y se archiva igual.
+**If it does not arrive.** It is archived. The threshold is not lowered, the stay is not extended
+to improve the annualized, the decile is not changed and a quintile is not tested
+"because the decile did not show signs." If it reaches 60-99 bp, the expected result is
+that of H8—positive and below the door—and is filed the same.
 
-**Si el coste real sube.** La regla se aplica al coste declarado: a 15 pb por
-pata y lado el coste por posición sería 9,375 USD y el umbral 43,75 USD = 140 pb.
-El coste declarado no se revisa después de ver los fills de un backtest.
+**If the actual cost rises.** The rule applies to the declared cost: at 15 bp per
+leg and side the cost per position would be 9.375 USD and the threshold 43.75 USD = 140 bp.
+The declared cost is not revised after viewing the fills of a backtest.
 
-**Resultado del cribado (2026-11-27).** Se ejecutó sobre el panel congelado y
-**no pasó**: 187 ventanas, mediana **80,51 pb**, p25 21,01, p75 187,61, 20,3 % de
-ventanas por encima de la barra de su geometría (240 pb), margen mediano de
-−159 pb. La media (149,30) sí pasaba, que es exactamente el
-motivo por el que el criterio es la mediana. H10 quedó archivada sin backtest en
+**Screening result (2026-11-27).** It was executed on the frozen panel and
+**did not pass**: 187 windows, median **80.51 bp**, p25 21.01, p75 187.61, 20.3%
+windows above the bar of its geometry (240 bp), median margin of
+−159 bp. The average (149.30) did pass, which is exactly the
+which is why the criterion is the median. H10 was archived without backtest in
 `docs/ARCHIVO-H10.md`.
 
-**Qué pasa con las esperanzas ya publicadas.** Nada: no se recalculan. H5
-(0,0301 R) y H9 (−0,0047 R) salieron del mismo código con R = 250 y por
-operación, así que ya estaban bien. La comprobación cierra por los dos lados:
-0,0301 × 250 × 800 operaciones ≈ 6.020 USD, frente a los 6.087 USD del +24,35 %
-sobre 25.000 de H5; y −0,0047 × 250 × 44 = −51,7 USD, que es el neto de H9. El
-error era mío en esta sección, no en los archivos.
+**What happens to the hopes already published.** Nothing: they are not recalculated. H5
+(0.0301 R) and H9 (−0.0047 R) came out of the same code with R = 250 and by
+operation, so they were fine. The verification closes on both sides:
+0.0301 × 250 × 800 trades ≈ $6,020, up from $6,087 at +24.35%
+about 25,000 of H5; and −0.0047 × 250 × 44 = −51.7 USD, which is the net of H9. He
+mistake was mine in this section, not in the files.
 
-**Beta.** Se publica el P&L de precio y el de funding por separado, y la beta
-residual de la cartera contra BTC. Si el neto es mayoritariamente precio, se
-archiva: sería H5 otra vez, con más ruido.
+**Beta.** The price P&L and the funding P&L are published separately, and the beta
+portfolio residual against BTC. If the net is mostly price,
+archive: it would be H5 again, with more noise.
 
-**Qué la mataría.** Menos de 100 operaciones; supervivencia no resuelta; neto
-explicado por precio; DSR por debajo de 0,95; top-5 que cambie el signo; y una
-dispersión mediana por episodio por debajo de la barra de su geometría —240 pb con
-8 por lado, 120 con 4— (§7.1).
+**What would kill her.** Less than 100 operations; unresolved survival; net
+explained by price; DSR below 0.95; top-5 that changes the sign; and one
+median dispersion per episode below the bar of its geometry —240 bp with
+8 per side, 120 with 4— (§7.1).
 
-**Qué significaría un éxito.** Que la prima del tramo largo existe y es el pago
-por iliquidez y riesgo de deslistado. Eso es un riesgo que este backtest no
-puede suscribir: el resultado se documenta como hallazgo y **tampoco va a
-paper**. No se convierte un premium de iliquidez en una estrategia de 25.000 USD
-sin haber medido ese riesgo, y no se mide con datos gratuitos.
+**What would success mean?** That the long-term premium exists and is the payment
+due to illiquidity and risk of delisting. That is a risk that this backtest does not
+can subscribe: the result is documented as a finding and **will not be
+paper**. An illiquidity premium does not become a $25,000 strategy
+without having measured that risk, and it is not measured with free data.
 
-## 8. Lo que no se hace en esta revisión
+## 8. What is not done in this review
 
-- No se abre el holdout 2026-12-01/2027-05-31.
+- Holdout does not open 2026-12-01/2027-05-31.
 - No se toca `live_enabled` (sigue en `false`).
-- No se mide nada ni se añaden variantes de H10: `TRIALS.md` sigue en 50. El
-  paso a 53 viene de rehacer H5 sobre el panel, que no añade ninguna variante a
+- Nothing is measured nor are H10 variants added: `TRIALS.md` is still at 50. The
+  step to 53 comes from redoing H5 on the panel, which does not add any variants to
   esta familia ni cambia su veredicto.
-- No se cambian las puertas, los costes ni los veredictos de H7-H9.
+- H7-H9 doors, costs and verdicts are not changed.
 - No se reserva H11. Si H10 falla, no queda familia en el espacio permitido y
-  la puerta del 2027-02-26 se resuelve con el informe de cierre.
+  The door of 2027-02-26 is resolved with the closing report.
 
 ## 9. Calendario
 
 | Fecha | Hito | Entregable |
 |---|---|---|
-| **2026-11-27** | Esta revisión | `docs/REVISION-DISENO-H10.md` |
+| **2026-11-27** | This review | `docs/REVISION-DISENO-H10.md` |
 | ~~2026-12-11~~ **2026-11-27** | H10 pre-registrada (adelantada) | `docs/PRE-REGISTRO-H10.md`: 5 variantes y 120 pb congelados |
-| ~~2026-12-18~~ **2026-11-27** | H10 archivada sin backtest | `docs/ARCHIVO-H10.md`; cribado 80,51 pb frente a 240 pb |
-| **2027-02-26** | Puerta dura de investigación | sin cambios |
+| ~~2026-12-18~~ **2026-11-27** | H10 archived without backtest | `docs/ARCHIVO-H10.md`; screening 80.51 bp vs 240 bp |
+| **2027-02-26** | Research hard door | no changes |
 
-La pausa de dos semanas se cerró el **2026-11-27** al escribir el pre-registro,
-por indicación explícita y no por conveniencia del calendario. Se mantiene lo
-que la pausa protegía: la medida se hizo con las reglas ya congeladas y el panel
-cerrado con hash antes de mirar ninguna dispersión, y entre el pre-registro y el
-cribado no se tocó ningún umbral ni se añadieron variantes. Lo que no se mantuvo
-fue la separación de fechas —las dos cayeron el mismo 2026-11-27, tres semanas
-antes del 2026-12-18 previsto—; lo que se gana son semanas de margen antes de la
-puerta dura, no semanas más de búsqueda.
+The two-week break closed on **2026-11-27** upon writing pre-registration,
+by explicit indication and not by convenience of the calendar. It maintains what
+that the pause protected: the measure was made with the rules already frozen and the panel
+hashed closed before looking at any scatter, and between pre-registration and
+No thresholds were touched during screening and no variants were added. What was not maintained
+was the separation of dates —both fell on the same 2026-11-27, three weeks
+before the planned 2026-12-18—; what you gain is weeks of margin before the
+hard door, no more weeks of searching.
 
-## 10. Anexo — de dónde salen los números
+## 10. Annex — where the numbers come from
 
 - Coste de ida y vuelta de H9: 2 patas × 2 lados × 7 pb = 28 pb sobre 3.125 USD
-  = 8,75 USD por episodio. 22 episodios × 8,75 = 192,50 USD, que coincide con
-  el archivo.
-- Punto de equilibrio: 28 pb / 15,6 días = 1,795 pb/día; × 365 = 6,55 %
+  = $8.75 per episode. 22 episodes × 8.75 = $192.50, which matches
+  the file.
+- Breakeven point: 28 bp / 15.6 days = 1.795 bp/day; × 365 = 6.55%
   anualizado.
-- Carry realizado: 122,37 USD / (22 × 3.125) = 17,8 pb en 15,6 días =
-  1,14 pb/día = 4,16 % anualizado.
-- H8: (179,90 + 19,20) / 17 = 11,71 USD por episodio sobre 2.500 USD por pata =
+- Carry made: 122.37 USD / (22 × 3,125) = 17.8 bp in 15.6 days =
+  1.14 bp/day = 4.16% annualized.
+- H8: (179.90 + 19.20) / 17 = 11.71 USD per episode over 2,500 USD per leg =
   46,8 pb; coste 119/17 = 7,00 USD = 28 pb.
-- Anualización sobre capital: H8 +0,32 % / 1,83 a = +0,18 %/año; H9 −0,21 % /
-  1,83 a = −0,11 %/año. El capital está ocioso la mayor parte del tiempo; el
-  retorno por unidad de nocional desplegado es mejor que el del capital, y aun
-  así H9 no cubre costes.
+- Annualization on capital: H8 +0.32% / 1.83 a = +0.18%/year; H9 −0.21% /
+  1.83 a = −0.11%/year. Capital is idle most of the time; he
+  return per unit of notional deployed is better than that of capital, and even
+  thus H9 does not cover costs.

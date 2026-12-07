@@ -1,24 +1,24 @@
 # Pre-registro H3 — momentum cross-sectional en perpetuos
 
 **Fecha:** 2026-11-27
-**Estado:** congelado antes de implementar el simulador y antes de medir.
-**Hipótesis:** dentro de los perpetuos líquidos, los activos con mejor retorno
-de las últimas 2-8 semanas siguen superando a los peores; un long-short
-dollar-neutral captura esa continuación después de costes.
+**Status:** frozen before deploying the simulator and before measuring.
+**Hypothesis:** within liquid perpetuals, the assets with the best return
+from the last 2-8 weeks they continue to outperform the worst; a long-short
+dollar-neutral captures that continuation after costs.
 
-## Por qué existiría la ventaja
+## Why would there be an advantage?
 
-La literatura de cripto encuentra continuación de retornos a horizontes de
-1-4 semanas (Liu, Tsyvinski y Wu, 2022; Liu y Tsyvinski, 2021): la atención
-limitada y la adopción escalonada hacen que las noticias se incorporen despacio,
-y el flujo retail refuerza a los ganadores. Es una prima de riesgo de atención,
-no una profecía: puede desaparecer cuando el mercado madura o cuando el coste
-de rotación supera la continuación.
+Crypto literature finds continuation of returns to horizons of
+1-4 weeks (Liu, Tsyvinski, & Wu, 2022; Liu & Tsyvinski, 2021): attention
+limited and staggered adoption mean that news is incorporated slowly,
+and the retail flow reinforces the winners. It is an attention risk premium,
+not a prophecy: it may disappear when the market matures or when the cost
+of rotation exceeds the continuation.
 
-**Datos nuevos:** esta hipótesis no usa el dataset de BTC de H1/H2. Usa un panel
+**New data:** This hypothesis does not use the H1/H2 BTC dataset. Use a panel
 de 7 perpetuos USDT de Binance (BTC, ETH, BNB, XRP, ADA, LTC, LINK), 17.363
 cierres diarios 2020-01-01/2026-10-31, SHA-256 `c31a916a…`. El universo se fija
-por liquidez de 2020, no por los supervivientes de 2026; aun así hay sesgo de
+for 2020 liquidity, not for the survivors of 2026; even so there is bias
 supervivencia y se declara.
 
 ## Reglas exactas
@@ -26,38 +26,38 @@ supervivencia y se declara.
 | Campo | Regla |
 |---|---|
 | Universo | 7 perpetuos USDT: BTC, ETH, BNB, XRP, ADA, LTC, LINK |
-| Señal | retorno close-to-close de los últimos `L` días en la fecha de rebalanceo |
-| Cartera | largo los 2 mejores, corto los 2 peores, equiponderados; dollar-neutral |
-| Exposición | 1× bruto: 12,5 % del capital por pata, 50 % largo + 50 % corto |
-| Rebalanceo | cada `H` días (lunes 00:00 UTC), con el cierre del día de señal |
-| Ejecución | al cierre del día siguiente (`t+1`), nunca con el precio de la señal |
-| Costes | 7 pb por pata y lado: 5 pb taker + 2 pb slippage; se cobran sobre el turnover |
-| Funding | no se modela en la base; se estresa con 2 pb/día sobre el bruto |
-| Capital | 25.000 USD; sin apalancamiento adicional, sin pirámide |
-| Filtro | si un activo no tiene `L+1` cierres, queda fuera ese rebalanceo |
+| Signal | close-to-close return of the last `L` days on the rebalancing date |
+| Wallet | long the 2 best, short the 2 worst, equal weighted; dollar-neutral |
+| Exhibition | 1× gross: 12.5% ​​of capital per leg, 50% long + 50% short |
+| Rebalancing | every `H` days (Monday 00:00 UTC), with closing signal day |
+| Execution | at the close of the next day (`t+1`), never with the signal price |
+| Costs | 7 sc per leg and side: 5 sc taker + 2 sc slippage; are charged on turnover |
+| Funding | it is not modeled on the base; is stressed with 2 bp/day on the gross |
+| Capital | 25,000 USD; no additional leverage, no pyramid |
+| Filter | If an asset does not have `L+1` closures, this rebalancing is excluded |
 
 ## Universo pre-registrado (5 variantes)
 
-| ID | L (días) | H (días) | Patas | Papel |
+| ID | L (days) | H (days) | Legs | Paper |
 |---|---:|---:|---:|---|
-| H3-14-7 | 14 | 7 | 2/2 | señal corta |
+| H3-14-7 | 14 | 7 | 2/2 | short signal |
 | **H3-28-7** | **28** | **7** | **2/2** | **candidata a priori** |
-| H3-56-7 | 56 | 7 | 2/2 | señal larga |
-| H3-28-14 | 28 | 14 | 2/2 | menos rotación |
-| H3-28-7-3 | 28 | 7 | 3/3 | más diversificación |
+| H3-56-7 | 56 | 7 | 2/2 | long signal |
+| H3-28-14 | 28 | 14 | 2/2 | less rotation |
+| H3-28-7-3 | 28 | 7 | 3/3 | more diversification |
 
-La candidata H3-28-7 es la mediana de la literatura (4 semanas de formación,
-1 semana de mantenimiento) y la que menos parámetros añade.
+Candidate H3-28-7 is the median of the literature (4 weeks of training,
+1 week of maintenance) and the one that adds the fewest parameters.
 
 ## Ventanas
 
 | Bloque | Periodo | Uso |
 |---|---|---|
 | Desarrollo | 2020-01-01 / 2025-01-01 | PBO, DSR, estabilidad |
-| Validación | 2025-01-01 / 2026-11-01 | OOS real, una vez, reglas congeladas |
+| Validation | 2025-01-01 / 2026-11-01 | Real OOS, once, frozen rules |
 | Holdout | 2026-12-01 / 2027-05-31 | sellado |
 
-## Puertas duras (las del plan, sin cambios)
+## Hard doors (those in the plan, unchanged)
 
 | Criterio | Umbral |
 |---|---:|
@@ -67,19 +67,19 @@ La candidata H3-28-7 es la mediana de la literatura (4 semanas de formación,
 | Coste ponderado | < 0,25 R |
 | PBO | ≤ 0,20 |
 | DSR | ≥ 0,95 |
-| Estrés 2× | PF > 1,00 |
+| Stress 2× | PF > 1.00 |
 | CPCV positivos | > 50 % |
 | Entradas aleatorias | p < 0,05 |
 | P&L sin top-5 | > 0 |
 
-**Unidad de operación:** cada pata abierta o cerrada en un rebalanceo cuenta
-como una operación; con 4 patas y 52 rebalanceos al año hay ~200 al año, muy por
-encima de 100 en 22 meses. **Unidad de R:** 1 % del capital (250 USD); se declara
-porque la cartera no tiene stop por operación.
+**Unit of operation:** each open or closed leg in a rebalance counts
+like an operation; with 4 legs and 52 rebalances a year there are ~200 a year, very much
+over 100 in 22 months. **Unit of R:** 1% of capital ($250); is declared
+because the portfolio has no stop per operation.
 
-## Criterio de aceptación
+## Acceptance criteria
 
-Pre-registro en `master` antes de implementar, datos con hash, reglas y
-variantes congeladas, ninguna ejecución de backtest hasta cerrar este documento.
-El simulador es determinista y separado del motor de órdenes; no toca
+Pre-register in `master` before deploying, hashed data, rules and
+frozen variants, no backtest execution until closing this document.
+The simulator is deterministic and separate from the command engine; does not touch
 `live_enabled` ni el holdout.

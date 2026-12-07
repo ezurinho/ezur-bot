@@ -1,24 +1,24 @@
 ---
 name: trading-afk
-description: "Deja ezur en paper desatendido sin convertirlo en un bucle ciego: preflight, tareas de Windows, watchdog con keepalive, research acotado, vigilancia, paradas duras y handoff. Úsala cuando se pida full automation, full AFK, no stop, dejar el bot solo o una sesión larga sin intervención."
+description: "Leave ezur on paper unattended without turning it into a blind loop: preflight, Windows tasks, watchdog with keepalive, bounded research, surveillance, hard stops and handoff. Use it when full automation, full AFK, no stop, leave the bot alone or a long session without intervention is requested."
 version: 1.0.0
 ---
 
-# Operación AFK
+#Operation AFK
 
-## Qué significa aquí
+## What does it mean here
 
-AFK es **paper desatendido**: el motor sigue con datos y reglas reales mientras nadie
-mira la pantalla. «No stop» significa no interrumpirlo mientras está sano; **no**
+AFK is **paper unattended**: the engine continues with real data and rules while no one
+look at the screen. "No stop" means do not interrupt it while it is healthy; **No**
 significa mantener vivo un proceso roto, saltarse una parada deliberada ni encender
 LIVE.
 
-LIVE sigue prohibido: `live_enabled` se queda en `false`. Una sesión AFK no promociona
-una estrategia, no cambia umbrales y no convierte un backtest en una orden.
+LIVE is still prohibited: `live_enabled` stays at `false`. An AFK session does not promote
+a strategy, does not change thresholds and does not convert a backtest into an order.
 
 ## Preflight
 
-Ejecuta esto antes de dejar la máquina sola. Si algo falla, no arranques el modo AFK.
+Run this before leaving the machine alone. If something goes wrong, don't start AFK mode.
 
 ```powershell
 # 1. El perfil que va a correr no está en live y no bloquea el arranque por sorpresa.
@@ -42,33 +42,33 @@ schtasks.exe /Query /TN ezur-watchdog /FO LIST /V
 schtasks.exe /Query /TN ezur-watchdog-keepalive /FO LIST /V
 ```
 
-Si faltan las tareas, se recrean desde el repo:
+If tasks are missing, they are recreated from the repo:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\tarea_programada.ps1
 ```
 
-El script verifica la acción registrada de cada tarea. Si una apunta a otra carpeta,
+The script checks the registered action of each task. If one points to another folder,
 falla en vez de dar por bueno un arranque que no existe.
 
-Antes de irte, comprueba también:
+Before you go, also check:
 
-- `data/watchdog.log` existe y la última línea no es un error repetido.
-- Hay espacio libre suficiente para `profiles/okx/terminal.db` y sus backups.
-- Si hay webhook de alertas, una alerta de prueba llega de verdad; sin él, nadie se
+- `data/watchdog.log` exists and the last line is not a repeated error.
+- There is enough free space for `profiles/okx/terminal.db` and its backups.
+- If there is an alert webhook, a test alert actually arrives; without it, no one
   entera de una parada de madrugada.
-- No hay otro proceso escuchando en `8765` ni otro watchdog con el mismo lock.
+- There is no other process listening on `8765` nor another watchdog with the same lock.
 
 ## Arranque
 
-Las tareas `ezur-paper` y `ezur-watchdog` se disparan al iniciar sesión (30 y 60 s).
-`ezur-watchdog-keepalive` vuelve a lanzar el vigilante cada 5 minutos. Si el vigilante
-murió, la copia nueva arranca; si sigue vivo, el lock de instancia única la hace salir
-sin tocar el motor.
+Tasks `ezur-paper` and `ezur-watchdog` are triggered at login (30 and 60 s).
+`ezur-watchdog-keepalive` recasts the watchman every 5 minutes. If the watchman
+died, the new copy starts; if still alive, single instance lock makes it exit
+without touching the engine.
 
-Las tareas `ezur-paper` y `ezur-watchdog` no se ejecutan hasta el próximo inicio de
-sesión; el keepalive empieza un minuto después de registrarse y luego repite cada 5
-minutos. Para arrancar ya, usa el camino manual y deja que las tareas cubran el
+Tasks `ezur-paper` and `ezur-watchdog` are not executed until the next startup.
+session; the keepalive starts one minute after registering and then repeats every 5
+minutes. To get started now, use the manual route and let the tasks cover the
 siguiente reinicio:
 
 ```powershell
@@ -76,13 +76,13 @@ Start-Process -FilePath ".\start_paper.bat" -WindowStyle Hidden
 Start-Process -FilePath ".venv\Scripts\pythonw.exe" -ArgumentList "scripts\watchdog.py" -WindowStyle Hidden
 ```
 
-No lances un segundo motor ni un segundo watchdog «por si acaso»: el lock por cuenta y
-el lock del watchdog existen para que la copia extra salga sin duplicar operaciones.
+Do not launch a second engine or a second watchdog "just in case": the lock on your own
+The watchdog lock exists so that the extra copy can be output without duplicating operations.
 
 ### Research desatendido
 
-El bot y el motor de research son procesos separados. Si hay una cola pendiente y
-quieres medirla mientras el paper corre:
+The bot and the research engine are separate processes. If there is a pending queue and
+you want to measure it while the paper runs:
 
 ```powershell
 New-Item -ItemType Directory -Force data\research | Out-Null
@@ -95,15 +95,15 @@ $p = Start-Process -FilePath ".venv\Scripts\python.exe" `
 $p.Id | Set-Content data\research\afk.pid
 ```
 
-El bucle es **finito**: cuando no quedan specs pendientes, termina. No lo reinicies
-generando variantes sin fin para mantenerlo ocupado; repetir búsquedas sobre el mismo
-dato es sobreajuste, no productividad. `--seeds` y `--generate` son actos explícitos,
-no pasos automáticos de cada arranque. Tres fallos seguidos paran el bucle: investiga
+The loop is **finite**: when there are no pending specs left, it ends. Don't restart it
+generating endless variants to keep you busy; repeat searches on it
+data is overfitting, not productivity. `--seeds` and `--generate` are explicit acts,
+no automatic steps every boot. Three failures in a row stop the loop: investigate
 antes de relanzarlo.
 
 ## Vigilancia
 
-Cada 5 minutos, mientras estés despierto o desde otra máquina:
+Every 5 minutes, while awake or from another machine:
 
 ```powershell
 curl.exe -s http://127.0.0.1:8765/api/ready
@@ -112,18 +112,18 @@ schtasks.exe /Query /TN ezur-watchdog-keepalive /FO LIST
 Get-Content data\watchdog.log -Tail 30
 ```
 
-Cada 30 minutos, mira lo que un 200 no cuenta:
+Every 30 minutes, see what a 200 doesn't count:
 
-| Campo | Sano | Problemático |
+| Field | Healthy | Problematic |
 |---|---|---|
 | `/api/ready` | `ready: true` | `feed_stale`, `heartbeat_stale`, `engine_*` |
 | `engine.status` | `running` | `stopped`, `paused`, `error` |
 | `data.data.quality` | `ok` | `degraded` (>180 s), `stale` (>900 s) |
 | `data.risk.block_reason` | `null` o una pausa explicada | `equity_mismatch`, `stale_data`, `loss_streak` |
-| tareas | las tres existen y su acción apunta al repo | tarea desaparecida o ruta vieja |
-| `data/research/runs.jsonl` | crece si hay cola | bucle parado con cola pendiente |
+| tasks | all three exist and their action points to the repo | missing task or old route |
+| `data/research/runs.jsonl` | grows if there is a queue | standing loop with pending tail |
 
-Cada día, además:
+Every day, in addition:
 
 ```powershell
 python -m server.diagnostics --profile profiles/okx --strict
@@ -134,44 +134,44 @@ Get-ChildItem profiles\okx\backups | Sort-Object LastWriteTime -Descending | Sel
 
 ## Paradas duras
 
-Detén el motor (`POST /api/bot/stop` o el control de la interfaz) y pasa a
+Stop the engine (`POST /api/bot/stop` or interface control) and go to
 `trading-incident-triage` si aparece cualquiera de estas:
 
-- `live_enabled` pasó a `true` o alguien intentó habilitar LIVE.
+- `live_enabled` moved to `true` or someone tried to enable LIVE.
 - `equity_mismatch` persiste tras `server.equity`.
-- `server.experiments --verify` falla, hay un trade duplicado o una posición fantasma.
-- El feed lleva más de 15 minutos `stale`; el watchdog del proceso no arregla al
+- `server.experiments --verify` fails, there is a duplicate trade or a ghost position.
+- Feed takes more than 15 minutes `stale`; process watchdog does not fix
   proveedor.
-- El watchdog se reinicia tres veces en 15 minutos o el keepalive encuentra un fallo
-  que no se explica. No desactives la tarea a ciegas: primero captura el estado.
-- El disco se está quedando sin espacio o la base no se puede copiar.
+- The watchdog restarts three times in 15 minutes or the keepalive encounters a fault
+  that is not explained. Don't blindly disable the task: capture the state first.
+- The disk is running out of space or the database cannot be copied.
 - El bucle de research acumula tres fallos seguidos.
 
-Para una parada deliberada, para el motor y **no** borres las tareas: el watchdog de
-readiness no reinicia un motor `stopped`/`paused` a propósito. Si hace falta quitar el
-keepalive durante un mantenimiento, deshabilita solo esa tarea y vuelve a habilitarla
+For a deliberate stop, stop the engine and **do not** delete the tasks: the watchdog
+readiness does not reset a `stopped`/`paused` motor on purpose. If it is necessary to remove the
+keepalive during a maintenance, disables only that task and re-enables it
 al terminar.
 
-## Qué no hace
+## What it doesn't do
 
 - No enciende LIVE ni firma promociones.
-- No reinicia el feed ni cambia de estrategia por su cuenta.
-- No borra la base, el ledger ni los backups.
-- No garantiza arranque sin sesión iniciada: las tareas son del usuario actual. Un
-  servicio de Windows con credenciales es otra decisión y no se simula desde aquí.
-- No convierte «no stop» en un bucle infinito de generación de estrategias.
+- Does not restart the feed or change strategies on its own.
+- Does not delete the database, the ledger or the backups.
+- Does not guarantee startup without a session started: the tasks are for the current user. A
+  Windows service with credentials is another decision and is not simulated from here.
+- Does not turn "no stop" into an infinite strategy generation loop.
 
 ## Handoff
 
-Al terminar una sesión AFK, deja un reporte breve con: hora, perfil, estado de las tres
-tareas, PIDs, `/api/ready`, última vela, `block_reason`, número de trades, equity,
-verificación del ledger, últimas líneas de `data/watchdog.log` y de
-`data/research/afk.err.log`, y cualquier incidente. Sin esas cifras no hay sesión AFK
-verificada, solo una máquina encendida.
+At the end of an AFK session, leave a brief report with: time, profile, status of the three
+tasks, PIDs, `/api/ready`, last candle, `block_reason`, number of trades, equity,
+ledger verification, last lines of `data/watchdog.log` and
+`data/research/afk.err.log`, and any incident. Without those figures there is no AFK session
+verified, just one machine on.
 
 ## Skills relacionadas
 
 - `trading-bot-ops`: arranque, controles y watchdog en detalle.
-- `trading-incident-triage`: qué hacer cuando la parada dura ya ocurrió.
-- `trading-ai-strategy-engine`: qué mide el bucle de research y qué no se puede afirmar.
-- `trading-validation-pipeline`: promoción y holdout; nunca se automatizan aquí.
+- `trading-incident-triage`: what to do when the hard stop already happened.
+- `trading-ai-strategy-engine`: what the research loop measures and what cannot be stated.
+- `trading-validation-pipeline`: promotion and holdout; They are never automated here.

@@ -1,86 +1,86 @@
-# Pre-registro — diagnóstico de señal de funding
+# Pre-registration — funding signal diagnosis
 
 **Fecha:** 2026-11-27.
-**Estado:** congelado y commiteado **antes** de calcular ningún IC.
-**Qué es:** el paso que el laboratorio se saltó en las diez familias. Antes de
-construir una cartera, comprobar si la señal predice lo que la cartera necesita
-cobrar. No produce P&L, no añade ensayos (`TRIALS.md` sigue en 53) y no puede
+**Status:** frozen and committed **before** any CI was calculated.
+**What it is:** the step that the laboratory skipped in the ten families. Before
+build a portfolio, check if the signal predicts what the portfolio needs
+charge. It does not produce P&L, it does not add tests (`TRIALS.md` is still at 53) and it cannot
 promocionar nada.
 
 ## 1. La pregunta
 
-Los diez simuladores asumen que ordenar por funding de los últimos 7 días ordena
-el funding de la semana siguiente. Eso es una hipótesis **medible sin cartera**:
-si la señal no predice el funding futuro, ninguna construcción la va a arreglar, y
-si lo predice pero la cartera pierde, el problema es de economía, no de señal.
+The ten simulators assume that sorting by funding from the last 7 days sorts
+the funding for the following week. That is a hypothesis **measurable without portfolio**:
+If the signal does not predict future funding, no construction is going to fix it, and
+If you predict it but the portfolio loses, the problem is economics, not signal.
 
 ## 2. Universos
 
-Tres, sobre el panel congelado de H10 y la misma rejilla semanal (lunes):
+Three, on the frozen H10 panel and the same weekly grid (Monday):
 
-| Universo | Definición | Para qué |
+| Universe | Definition | For what |
 |---|---|---|
-| **U20** | los 20 majors de H5 (lista de `data/funding_xs`) | decir qué habría dicho de H5 |
-| **ANCHO** | todo el panel con ≥ 90 días de historia | el tramo largo sin filtro |
-| **FILTRADO** | ANCHO con ADV ≥ 5 M USD | el universo real de H10 |
+| **U20** | H5's 20 majors (`data/funding_xs` list) | say what I would have said about H5 |
+| **WIDTH** | entire panel with ≥ 90 days of history | the long stretch without filter |
+| **LEAKED** | WIDTH with ADV ≥ 5 M USD | the real universe of H10 |
 
-Ventana: 2023-01-01 / 2026-10-31, la del panel. **No se puede reproducir el
-desarrollo 2020-2024 de H5**, y se declara: lo que se diga de H5 es sobre 2023-2026.
+Window: 2023-01-01 / 2026-10-31, the one on the panel. **Cannot play
+2020-2024 development of H5**, and it is declared: whatever is said about H5 is about 2023-2026.
 
-## 3. Métricas, definidas antes de mirar
+## 3. Metrics, defined before looking
 
-**Señal** en la fecha `t` (lunes): media del funding diario de los 7 días
-anteriores a `t`, estandarizada contra su media y desviación de 90 días. Idéntica
+**Signal** on date `t` (Monday): average of daily funding for the 7 days
+prior to `t`, standardized against its 90-day mean and deviation. Identical
 a la de H5 y H10.
 
-**Objetivo** a horizonte `h` semanas: media del funding diario de los días
-`(t, t + 7h]` — el funding que la cartera cobraría si abriera al cierre de `t`.
+**Target** horizon `h` weeks: average of daily funding of the days
+`(t, t + 7h]` — the funding that the wallet would collect if it opened at the close of `t`.
 
-**Rank-IC:** Spearman transversal entre señal y objetivo, por semana, sobre los
-símbolos elegibles (≥ 90 días de historia, precio > 0, y ADV ≥ 5 M en FILTRADO).
+**Rank-IC:** Spearman transversal between signal and target, by week, over the
+eligible symbols (≥ 90 days of history, price > 0, and ADV ≥ 5M in FILTERED).
 
-Se publican por universo: mediana, media, **proporción de semanas con IC > 0** y
-la serie por año. Para `h > 1` las ventanas se solapan y el t de la media está
-inflado: **el criterio es la mediana y la proporción de semanas positivas**, no el
+They are published by universe: median, mean, **proportion of weeks with CI > 0** and
+the series per year. For `h > 1` the windows overlap and the t of the mean is
+inflated: **the criterion is the median and the proportion of positive weeks**, not the
 t.
 
-**Decaimiento:** el mismo IC a `h = 1, 2, 4` semanas.
+**Decay:** the same IC at `h = 1, 2, 4` weeks.
 
-**Autocorrelación de la dispersión:** desviación transversal del funding medio de
-7 días, por semana; autocorrelación a retardos 1-4. Se publica también la del
-nivel (mediana transversal). Mide si el régimen de dispersión persiste, que es lo
+**Autocorrelation of dispersion:** cross-sectional deviation of the mean funding of
+7 days, per week; autocorrelation at lags 1-4. Also published is the
+level (cross-sectional median). It measures whether the dispersion regime persists, which is what
 que hace explotable un carry transversal.
 
-**Estabilidad por régimen:** IC mediano por año y por tercil de dispersión
-(baja/media/alta, cortes calculados sobre la propia serie).
+**Stability by regimen:** Median CI by year and by dispersion tertile
+(low/medium/high, cuts calculated on the series itself).
 
 ## 4. Puertas, declaradas antes de medir
 
 | # | Puerta | Umbral |
 |---|---|---:|
 | F1 | Rank-IC mediano a 1 semana | ≥ 0,05 |
-| F2 | Semanas con IC > 0 | ≥ 60 % |
+| F2 | Weeks with IC > 0 | ≥ 60% |
 | F3 | Rank-IC mediano a 4 semanas | ≥ 0,03 |
-| F4 | Años con IC mediano > 0 | ≥ 3 de 4 |
+| F4 | Years with median CI > 0 | ≥ 3 out of 4 |
 
-Se evalúan por universo. **Un universo que no pase F1 y F2 no debería haber
-llegado a simulador**: la señal no ordena el funding futuro lo suficiente como
-para que la cartera cobre.
+They are evaluated by universe. **A universe that does not pass F1 and F2 should not have
+reached simulator**: signal does not order future funding enough
+so that the portfolio collects.
 
-## 5. Regla para el protocolo, declarada aquí
+## 5. Rule for protocol, stated here
 
-Si el diagnóstico se confirma útil, entra en `docs/PLAN-2027.md` como **puerta
--1**, antes del cribado económico y antes de escribir un simulador: ninguna
-familia pasa a backtest con rank-IC mediano < 0,05 o menos del 60 % de semanas
-positivas en su universo. Se evalúa sobre el panel congelado, sin costes y sin
+If the diagnosis is confirmed useful, enter `docs/PLAN-2027.md` as **gate
+-1**, before economic screening and before writing a simulator: none
+family passes to backtest with median rank-CI < 0.05 or less than 60% of weeks
+positive in their universe. It is evaluated on the frozen panel, without costs and without
 precios.
 
-## 6. Qué no se hace
+## 6. What is not done
 
-- No se construye ninguna cartera ni se calcula P&L.
+- No portfolio is constructed nor P&L calculated.
 - No se cambian H5, H10 ni sus veredictos.
-- No se toca el holdout ni se descargan datos nuevos.
-- No se elige el universo después de ver el IC: los tres están fijados arriba.
+- The holdout is not touched or new data is downloaded.
+- The universe is not chosen after seeing the IC: all three are set above.
 
 ## 7. Artefactos previstos
 

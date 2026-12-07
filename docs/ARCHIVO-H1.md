@@ -1,36 +1,36 @@
 # Archivo H1 — tendencia BTC spot 1 h
 
-**Veredicto:** archivada el 2026-11-27. La validación OOS pierde en las cinco
-variantes pre-registradas; no se abre el holdout ni se reajusta la regla.
+**Verdict:** archived 2026-11-27. OOS validation loses in all five
+pre-registered variants; The holdout is not opened or the rule is readjusted.
 
-## Qué se probó
+## What was tested
 
-Ruptura del máximo de `N` velas de 1 h con filtro SMA(200), long-only, stop
-inicial de `k` ATR(14), trailing de `k_trail` ATR sobre el máximo desde la
-entrada, objetivo 100 R (desactivado) y ejecución a la apertura siguiente.
-Cinco variantes congeladas antes de medir: N=10/15/20 con k=3, N=15 con k=4 y
+Breakout of the high of `N` 1h candles with SMA(200) filter, long-only, stop
+initial `k` ATR(14), trailing `k_trail` ATR on the high from the
+entry, target 100 R (off) and run to the next aperture.
+Five variants frozen before measuring: N=10/15/20 with k=3, N=15 with k=4 and
 N=15 con trailing 2,5. Candidata a priori: N=15, k=3.
 
-El marco se corrigió de 4 h a 1 h **antes de implementar** porque 4 h no llega a
-100 operaciones OOS en un solo par: con N=55 y filtro SMA200 hay 31 señales
-espaciadas 24 h en 2025; con N=10, 55. A 1 h hay 121-150, suficiente para el
-mínimo del plan.
+The framework was fixed from 4h to 1h **before deploying** because 4h falls short of
+100 OOS trades in a single pair: with N=55 and SMA200 filter there are 31 signals
+spaced 24 hours apart in 2025; with N=10, 55. At 1 hour there are 121-150, enough for the
+plan minimum.
 
-## Implementación
+## Implementation
 
 - `server/strategy/spec_driven.py`: `DonchianTrendStrategy`, long-only, filtro
   SMA200 y stop inicial ATR.
-- `server/engine.py`: trailing al cierre de vela (`_update_trailing_stop`) y una
-  sola evaluación por vela de señal. Antes, con ejecución de 5 m, la misma vela
-  de 1 h se evaluaba doce veces y repetía la entrada.
-- `tests/test_donchian_trend.py`: señal long-only, ausencia de señal sin
-  ruptura, trailing que sube y no baja, y ausencia de trailing sin parámetro.
-- Specs en `data/specs_h1/`, pre-registro en `docs/PRE-REGISTRO-H1.md`.
+- `server/engine.py`: trailing at the close of the candle (`_update_trailing_stop`) and a
+  single evaluation per signal candle. Before, with 5 m execution, the same sail
+  of 1 h was evaluated twelve times and the entry was repeated.
+- `tests/test_donchian_trend.py`: long-only signal, absence of signal without
+  break, trailing that goes up and not down, and absence of trailing without parameter.
+- Specs in `data/specs_h1/`, pre-registration in `docs/PRE-REGISTRO-H1.md`.
 
-## Validación OOS (2025-01-01 / 2026-11-01, perfil OKX)
+## OOS Validation (2025-01-01 / 2026-11-01, OKX profile)
 
-Capital 25.000 USD, riesgo 0,25 % por operación, comisión y spread del perfil,
-sin cortos ni pirámide. 22 meses, una posición a la vez.
+Capital 25,000 USD, risk 0.25% per operation, commission and profile spread,
+without shorts or pyramid. 22 months, one position at a time.
 
 | Variante | Ops | PF | Esperanza | Acierto | DD USD | PnL USD |
 |---|---:|---:|---:|---:|---:|---:|
@@ -41,8 +41,8 @@ sin cortos ni pirámide. 22 meses, una posición a la vez.
 | 1h_20_3_t3 | 209 | 0,7384 | -0,0664 R | 34,0 % | 839,34 | -599,89 |
 
 Candidata: 227 operaciones, PF 0,7529, esperanza -0,0436 R, PnL -545,21 USD
-(-2,2 %), DD 871,29 USD (3,5 %), sin topes de 5 operaciones: -1.022,89 USD.
-Coste: 388,76 USD de fees, 0,0274 R por operación.
+(-2.2%), DD $871.29 (3.5%), no 5-trade caps: -$1,022.89.
+Cost: 388.76 USD fees, 0.0274 R per operation.
 
 ## Puertas
 
@@ -55,50 +55,50 @@ Coste: 388,76 USD de fees, 0,0274 R por operación.
 | P&L sin top-5 | > 0 | -1.022,89 | **falla** |
 | PBO | ≤ 0,20 | no ejecutado | puerta anterior fallida |
 | DSR | ≥ 0,95 | no ejecutado | puerta anterior fallida |
-| Estrés 2× | PF > 1,00 | no ejecutado | puerta anterior fallida |
+| Stress 2× | PF > 1.00 | not executed | previous door failed |
 | CPCV positivos | > 50 % | no ejecutado | puerta anterior fallida |
 | Entradas aleatorias | p < 0,05 | no ejecutado | puerta anterior fallida |
 
-El protocolo archiva al fallar una puerta dura; PBO/DSR/CPCV no se calcularon
-porque el PF OOS ya está por debajo de 1 y la esperanza es negativa. No se
-corrió el holdout.
+The protocol archives upon failure of a hard gate; PBO/DSR/CPCV were not calculated
+because the PF OOS is already below 1 and the hope is negative. I don't know
+the holdout ran.
 
-**Corrección de medición (2026-11-27):** el `r_multiple` se calculaba contra el
-stop já trailed, no contra el stop inicial; el trailing encogía el denominador
-y amplificaba el R. Se corrigió en `server/execution.py` y se añadió
-`tests/test_r_multiple.py`. La tabla usa el R corregido. El PF, el PnL y el
-coste no cambian; la esperanza de la candidata pasó de -0,6034 R (inflada) a
--0,0436 R. La conclusión es la misma: el PF está por debajo de 1 y la cola de
-ganadores es demasiado corta. La corrección no afecta al archivo SMA 15 m,
+**Measurement correction (2026-11-27):** `r_multiple` was calculated against
+stop já trailed, not against the initial stop; trailing shrank the denominator
+and amplified the R. It was corrected in `server/execution.py` and added
+`tests/test_r_multiple.py`. The table uses the corrected R. The PF, the PnL and the
+cost does not change; the candidate's hope went from -0.6034 R (inflated) to
+-0.0436 A. The conclusion is the same: the PF is below 1 and the tail of
+winners is too short. The fix does not affect the SMA 15m file,
 porque aquella familia no usaba trailing.
 
 ## Lectura
 
-- **El coste no es la causa.** 0,0274 R por operación está muy por debajo del
-  umbral de 0,25 R. El bruto también pierde (-156,45 USD): la señal y la salida
-  no generan prima, no es que la fricción se la coma.
-- **El trailing corta la cola.** La distribución de R tiene mediana -0,086 y
-  máximo 2,51; sin operaciones de 5-10 R, el sistema no paga las pérdidas. Un
-  trailing de 3 ATR sobre velas de 1 h devuelve el beneficio en cada rango.
-- **El filtro SMA200 no salva la muestra.** A 1 h hay suficientes operaciones,
-  pero la mayoría de las rupturas alineadas con la tendencia fallan; el acierto
-  del 34,8 % con ganancias medias ~1 R no compensa.
-- **La familia trend-following BTC-only queda cerrada.** Primero la SMA 15 m
-  (604 ops, PF 0,9763) y ahora la Donchian 1 h (227 ops, PF 0,7529). Dos
-  implementaciones, dos marcos y dos décadas de datos no muestran ventaja neta.
+- **Cost is not the cause.** R0.0274 per operation is well below the
+  threshold of 0.25 R. The gross also loses (-156.45 USD): the signal and the exit
+  They do not generate premium, it is not that friction eats it up.
+- **Trailing cuts the tail.** The distribution of R has a median -0.086 and
+  maximum 2.51; without 5-10 R trades, the system does not pay losses. A
+  trailing 3 ATR on 1h candles returns profit in each range.
+- **The SMA200 filter does not save the sample.** At 1 h there are enough operations,
+  but most trend-aligned breakouts fail; the success
+  34.8% with average earnings ~1 R is not worth it.
+- **The trend-following BTC-only family is closed.** First the SMA 15 m
+  (604 ops, PF 0.9763) and now the Donchian 1 h (227 ops, PF 0.7529). Two
+  implementations, two frameworks, and two decades of data show no net advantage.
 
-## Divulgación
+## Disclosure
 
-La validación se observó durante el diagnóstico de implementación (lote
-fraccionario y evaluación por vela), antes de la corrida formal. No fue un
-tiro único: se repitió con el motor corregido y el resultado negativo se
-mantuvo en las cinco variantes. El sesgo de haber mirado antes habría sido
-optimista, no pesimista; aun así, H1 no pasa.
+Validation was observed during the implementation diagnosis (batch
+fractional and candle evaluation), before the formal bullfight. It was not a
+single shot: it was repeated with the corrected engine and the negative result was
+remained in the five variants. The bias of having looked before would have been
+optimistic, not pessimistic; Even so, H1 does not pass.
 
 ## Artefactos
 
-- Pre-registro: `docs/PRE-REGISTRO-H1.md` (commits `d709e59` y anteriores).
+- Pre-registration: `docs/PRE-REGISTRO-H1.md` (commits `d709e59` and earlier).
 - Specs: `data/specs_h1/`.
-- Implementación: `server/strategy/spec_driven.py`, `server/engine.py`,
+- Implementation: `server/strategy/spec_driven.py`, `server/engine.py`,
   `server/strategy/registry.py`, `tests/test_donchian_trend.py`.
-- Conteo de validación: `data/h1_validation_counts.txt`.
+- Validation count: `data/h1_validation_counts.txt`.

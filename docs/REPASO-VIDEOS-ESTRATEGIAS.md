@@ -1,171 +1,171 @@
-# Repaso de seis vídeos de estrategias
+# Review of six strategy videos
 
-> **Qué es este documento.** Una herramienta de triaje, no una validación de
-> rentabilidad. Resume qué promete cada vídeo, qué evidencia enseña y si merece
-> la pena convertirlo en una hipótesis medible. Ninguna de las seis estrategias
-> se ha probado en este repo; los veredictos son sobre la evidencia del vídeo.
+> **What is this document.** A triage tool, not a validation of
+> profitability. Summarize what each video promises, what evidence it teaches, and whether it deserves
+> worth turning it into a measurable hypothesis. None of the six strategies
+> has been tested in this repo; verdicts are on video evidence.
 >
 > **Fecha:** 2026-11-25.
 >
 > **Fuente:** transcripciones locales en `data/tmp_transcripts/<id>.wrapped.txt`
-> (ignoradas por git) y metadatos públicos de YouTube cuando estaban
-> disponibles. Dos IDs no devolvieron título en oEmbed; se identifican por ID.
-> Cuatro de los seis IDs comparten el mismo mecanismo de arbitraje on-chain y se
-> revisan por separado porque el encargo es de seis vídeos.
+> (ignored by git) and public YouTube metadata when they were
+> available. Two IDs did not return title in oEmbed; They are identified by ID.
+> Four of the six IDs share the same on-chain arbitration mechanism and are
+> review separately because the order is for six videos.
 
-## Cómo usar este documento
+## How to use this document
 
-Antes de escribir una estrategia, abrir el laboratorio o copiar una regla:
+Before writing a strategy, opening the lab, or copying a rule:
 
-1. Rellenar las siete preguntas de abajo con datos, no con impresiones.
-2. Si falla cualquiera de las cuatro primeras, **descartar**: no hay nada que
-   medir todavía.
-3. Si las cuatro primeras pasan pero fallan las tres últimas, queda como
-   **hipótesis para research**, nunca como candidata a paper.
-4. Solo si las siete tienen respuesta se convierte en una spec y se pasan las
-   puertas del repo (`docs/PROTOCOLO_BACKTEST.md` y `docs/MEDICIONES.md`).
+1. Fill out the seven questions below with data, not impressions.
+2. If any of the first four fail, **discard**: there is nothing to
+   measure yet.
+3. If the first four pass but the last three fail, it remains as
+   **hypothesis for research**, never as a candidate for a paper.
+4. Only if all seven have an answer does it become a spec and the
+   repo doors (`docs/PROTOCOLO_BACKTEST.md` and `docs/MEDICIONES.md`).
 5. En este repo, “probar” significa **paper trading**. `live_enabled` sigue en
-   `false`; ninguna idea de un vídeo cambia eso.
+   `false`; no idea of ​​a video changes that.
 
 ## El checklist de 7 preguntas
 
-| # | Pregunta | Evidencia mínima que exigir | Si la respuesta es no |
+| # | Question | Minimum evidence to require | If the answer is no |
 |---|---|---|---|
-| 1 | **¿De dónde sale la ganancia?** | Un mecanismo concreto: arbitraje, MEV, tendencia, reversión, prima de riesgo, flujo de órdenes… y quién paga esa ganancia. | “La IA lo encuentra” no es un mecanismo. Descartar. |
-| 2 | **¿Por qué sigue existiendo y por qué te deja participar?** | Competencia, capacidad, latencia, barreras de entrada y selección adversa. Si el edge es público, explicar por qué no se agota. | Si no hay una razón defendible, es marketing. Descartar. |
-| 3 | **¿Qué evidencia hay, con qué muestra y fuera de muestra?** | Dataset, periodo, número de operaciones, corte IS/OOS o holdout, benchmark y drawdown. Una sesión de 24 h o 45 operaciones no es una muestra. | Sin muestra y OOS no hay veredicto. Descartar. |
-| 4 | **¿Se puede reproducir?** | Código o contrato auditable, datos, comisiones, slippage, fills y logs. No un enlace, un Telegram o una caja negra. | Si no se puede repetir, no es evidencia. Descartar. |
-| 5 | **¿Se corrigió el sesgo de selección?** | Número de variantes probadas, pre-registro, PBO ≤ 0,2 y DSR ≥ 0,95 en el ciclo de selección. No elegir la mejor después de ver los resultados. | Si probó veinte y enseña la mejor, el número está contaminado. Solo research. |
-| 6 | **¿Sobrevive a costes, liquidez y tamaño?** | Comisiones, gas, spread, funding, borrow, capacidad, tamaño de posición y drawdown/ruina; PF con coste duplicado > 1. | Si el edge desaparece al pagar costes, no hay edge. Solo research o descartar. |
-| 7 | **¿Qué pasa en el peor caso y quién responde?** | Custodia, contrato/bróker/plataforma, retiradas, regulación, legalidad, incentivos del promotor y pérdida máxima. | Si no sabes dónde está el dinero ni quién responde, no se prueba. Descartar. |
+| 1 | **Where does the profit come from?** | A specific mechanism: arbitrage, MEV, trend, reversal, risk premium, order flow... and who pays that profit. | “AI finds it” is not a mechanism. Rule out. |
+| 2 | **Why does it still exist and why does it let you participate?** | Competition, capacity, latency, barriers to entry and adverse selection. If the edge is public, explain why it is not exhausted. | If there is no defensible reason, it is marketing. Rule out. |
+| 3 | **What evidence is there, with what sample and out of sample?** | Dataset, period, number of operations, IS/OOS cut or holdout, benchmark and drawdown. A session of 24 hours or 45 operations is not a sample. | Without sample and OOS there is no verdict. Rule out. |
+| 4 | **Can it be reproduced?** | Auditable code or contract, data, commissions, slippage, fills and logs. Not a link, a Telegram or a black box. | If it cannot be repeated, it is not evidence. Rule out. |
+| 5 | **Selection bias corrected?** | Number of variants tested, pre-registration, PBO ≤ 0.2 and DSR ≥ 0.95 in the selection cycle. Don't choose the best one after seeing the results. | If you tried twenty and show the best one, the number is contaminated. Just research. |
+| 6 | **Does it survive costs, liquidity and size?** | Commissions, gas, spread, funding, borrowing, capacity, position size and drawdown/ruin; PF with duplicate cost > 1. | If the edge disappears by paying costs, there is no edge. Just investigate or discard. |
+| 7 | **What happens in the worst case and who responds?** | Custody, contract/broker/platform, withdrawals, regulation, legality, promoter incentives and maximum loss. | If you don't know where the money is or who answers, it's not proven. Rule out. |
 
-### Regla de decisión
+### Decision rule
 
 - **1–4 fallan:** descartar. No gastar tiempo en backtest.
-- **1–4 pasan, 5–7 fallan:** guardar como hipótesis; medir antes de creer.
-- **Las siete pasan:** escribir la spec y aplicar las puertas del repo.
-- **Ninguna de las seis cumple las siete.** La única que deja una hipótesis
-  testeable es la de breakout de Minara; las otras cinco no pasan del triaje.
+- **1–4 pass, 5–7 fail:** save as hypothesis; measure before you believe.
+- **The seven pass:** write the spec and apply the repo gates.
+- **None of the six meets the seven.** The only one that leaves a hypothesis
+  testable is Minara's breakout; the other five do not pass triage.
 
-## Señales de alarma
+## Warning signs
 
-| Señal | Por qué es una alarma | Dónde aparece |
+| Signal | Why is it an alarm | Where does it appear |
 |---|---|---|
-| Retornos de 100–5.700 % anual, o 500 → 2.922 en 14 minutos | Sin drawdown, sin muestra y sin costes no es una estrategia; es una captura de pantalla. | Minara y opciones binarias |
-| “24 horas” o “una sesión” como prueba | Una muestra de un día no distingue habilidad de suerte; menos aún con apalancamiento. | Los cuatro de arbitraje y binarias |
-| 80 % de acierto sin enseñar el pago medio | El win rate no dice nada si la pérdida media es mayor que la ganancia media. | Binarias |
-| Pérdida media 151 frente a ganancia media 105; una stake casi el 40 % del saldo | Con esa asimetría, una racha mala se lleva la cuenta. El propio vídeo dice que puede ir al revés. | Binarias |
-| “14 victorias seguidas” o “nunca tres pérdidas seguidas” en 45 operaciones | Una racha no es evidencia de edge; es lo que produce el azar en muestras pequeñas. | Binarias |
-| “La IA escribió el código; no necesitas entenderlo” | Sin auditoría no sabes qué firma el contrato ni qué permisos pide la wallet. | Arbitraje on-chain |
-| Guía, enlace o Telegram en la descripción | El incentivo del vídeo es el embudo, no tu rentabilidad. | Arbitraje on-chain y binarias |
-| Fondear 0,5–20 ETH en un contrato sin auditoría | Riesgo de contrato, de retirada y de contraparte; verificar el owner no es auditar. | Arbitraje on-chain |
-| “Es open source” sin revisión independiente | Código abierto no significa código seguro ni ejecución reproducible. | Arbitraje on-chain |
-| Estrategias del marketplace con 26.000 operaciones y solo 3 meses OOS | Supervivencia y selección: se enseña la que ganó, no el universo que se probó. | Minara |
-| El promotor revela una colaboración o partnership con la plataforma | El análisis deja de ser independiente; hay que descontar el incentivo. | Minara |
-| “Resultados variables”, “solo educativo”, “no es asesoramiento” después de prometer rentabilidad | El descargo contradice la promesa; no sustituye la evidencia. | Todos |
-| Backtest sin corte IS/OOS, o solo in-sample | Es una curva ajustada al pasado, no una predicción. | Minara |
-| Apalancamiento 3×/5× y stop al 50 % del principal | El riesgo de ruina se dispara; el stop no protege de un gap o de un mal fill. | Minara |
-| No hay comisiones, slippage, funding ni drawdown en el balance | La contabilidad está incompleta; el número no es neto. | Todos |
+| Returns of 100–5,700% per year, or 500 → 2,922 in 14 minutes | Without drawdown, without sample and without costs it is not a strategy; It's a screenshot. | Minara and binary options |
+| “24 hours” or “one session” as proof | A one-day sample does not distinguish skill from luck; even less with leverage. | The four of arbitrage and binaries |
+| 80% correct without showing the average payment | The win rate says nothing if the average loss is greater than the average profit. | Binary |
+| Average loss 151 vs. average gain 105; a stake almost 40% of the balance | With that asymmetry, a bad streak takes the count. The video itself says that it can go the other way around. | Binary |
+| “14 wins in a row” or “never three losses in a row” in 45 operations | A streak is not evidence of edge; This is what chance produces in small samples. | Binary |
+| “AI wrote the code; you don't need to understand it” | Without an audit you do not know who signs the contract or what permissions the wallet requests. | On-chain arbitrage |
+| Guide, link or Telegram in the description | The incentive of the video is the funnel, not your profitability. | On-chain and binary arbitrage |
+| Fund 0.5–20 ETH in a contract without audit | Contract, withdrawal and counterparty risk; verifying the owner is not auditing. | On-chain arbitrage |
+| “It is open source” without independent review | Open source does not mean secure code or reproducible execution. | On-chain arbitrage |
+| Marketplace strategies with 26,000 operations and only 3 months OOS | Survival and selection: the one that won is taught, not the universe that was tested. | Minara |
+| The promoter reveals a collaboration or partnership with the platform | The analysis is no longer independent; You have to discount the incentive. | Minara |
+| “Variable results”, “educational only”, “not advice” after promising profitability | The release contradicts the promise; It is not a substitute for evidence. | All |
+| Backtest without IS/OOS cut, or only in-sample | It is a curve fitted to the past, not a prediction. | Minara |
+| Leverage 3×/5× and stop at 50% of principal | The risk of ruin skyrockets; The stop does not protect against a gap or a bad fill. | Minara |
+| There are no commissions, slippage, funding or drawdown on the balance sheet | The accounting is incomplete; the number is not net. | All |
 
-## Veredicto de los seis vídeos
+## Verdict of the six videos
 
-| ID | Título / canal | Qué promete | Veredicto |
+| ID | Title / channel | What does it promise | Verdict |
 |---|---|---|---|
-| `5i5lkg1vhlE` | Título no disponible en oEmbed | Bot on-chain de arbitraje en Ethereum; 24 h; mínimo 1 ETH; guía en la descripción | **DESCARTAR** |
-| `a2fCgb0wJag` | *AI Trading: Build Your Own Trading Bot with Claude AI - Live AI Trading Bot Strategy: Full Guide* — David Web3Developer | El mismo mecanismo on-chain; 24 h; 2–20 ETH; código en la descripción | **DESCARTAR** |
-| `atW53M8223I` | *Day Trading with Claude AI Trading Agents (full tutorial)* — Peter Rush | El mismo mecanismo on-chain en español; 24 h; 2–20 ETH | **DESCARTAR** |
-| `rN7pXgjnam0` | *Full Guide to Building an AI Trading Bot with ChatGPT AI Agents* — Peter Rush | El mismo mecanismo on-chain en español; 24 h; 0,5–4 ETH | **DESCARTAR** |
-| `qklXQosyZKI` | *I Did It! I Finally Found The #1 AI Trading Bot (we're early)* — Miles Deutscher Finance | Marketplace de estrategias, backtests y ejecución; ventana de 5.700 / 750 / 570 (unidad no aclarada) y 5.500 % total | **OBSERVAR** (herramienta, no estrategia) |
-| `wYmr5mKeUGo` | Título no disponible en oEmbed | Bot de opciones binarias; 500 → 2.922 en 14 minutos; 45 operaciones; 80 % de acierto | **DESCARTAR** |
+| `5i5lkg1vhlE` | Title not available in oEmbed | On-chain arbitrage bot on Ethereum; 24 hours; minimum 1 ETH; guide in description | **DISCARD** |
+| `a2fCgb0wJag` | *AI Trading: Build Your Own Trading Bot with Claude AI - Live AI Trading Bot Strategy: Full Guide* — David Web3Developer | The same on-chain mechanism; 24 hours; 2–20 ETH; code in description | **DISCARD** |
+| `atW53M8223I` | *Day Trading with Claude AI Trading Agents (full tutorial)* — Peter Rush | The same on-chain mechanism in Spanish; 24 hours; 2–20 ETH | **DISCARD** |
+| `rN7pXgjnam0` | *Full Guide to Building an AI Trading Bot with ChatGPT AI Agents* — Peter Rush | The same on-chain mechanism in Spanish; 24 hours; 0.5–4 ETH | **DISCARD** |
+| `qklXQosyZKI` | *I Did It! I Finally Found The #1 AI Trading Bot (we're early)* — Miles Deutscher Finance | Marketplace of strategies, backtests and execution; 5,700 / 750 / 570 window (unclarified unit) and 5,500 % total | **OBSERVE** (tool, not strategy) |
+| `wYmr5mKeUGo` | Title not available in oEmbed | Binary Options Bot; 500 → 2,922 in 14 minutes; 45 operations; 80% correct | **DISCARD** |
 
-### Los cuatro vídeos de arbitraje on-chain
+### The four on-chain arbitrage videos
 
-`5i5lkg1vhlE`, `a2fCgb0wJag`, `atW53M8223I` y `rN7pXgjnam0` enseñan el mismo
-mecanismo con distinto idioma, canal y cantidad mínima:
+`5i5lkg1vhlE`, `a2fCgb0wJag`, `atW53M8223I` and `rN7pXgjnam0` teach the same
+mechanism with different language, channel and minimum quantity:
 
 - Se observa el mempool de un DEX.
-- Al detectar una compra grande pendiente, se envía otra transacción con más gas
+- When a large pending purchase is detected, another transaction with more gas is sent
   para adelantarse.
-- Después se vende y se captura la diferencia de precio.
+- It is then sold and the price difference is captured.
 
-**Lo que muestran:** un contrato desplegado, una wallet conectada, el bot en la
-nube durante 24 horas y un saldo al volver. En algunas versiones se enseña el
-retiro; en ninguna se enseña un estado de resultados con comisiones, gas,
+**What they show:** a deployed contract, a connected wallet, the bot in the
+cloud for 24 hours and a balance upon return. In some versions the
+withdrawal; None of them show an income statement with commissions, gas,
 operaciones fallidas, drawdown o benchmark.
 
-**Lo que falta:** no hay serie de operaciones, ni comparación con un periodo
-anterior, ni análisis de competencia. El mecanismo es una carrera de gas y
-latencia contra otros bots; que el vídeo lo llame “arbitraje” no lo convierte en
-una ventaja estable para un retail. Además, el contrato no está auditado en el
-vídeo, la wallet firma permisos y el dinero queda en el contrato.
+**What is missing:** there is no series of operations, nor comparison with a period
+above, nor competition analysis. The mechanism is a gas stroke and
+latency against other bots; The fact that the video calls it “arbitration” does not make it
+a stable advantage for a retailer. Furthermore, the contract is not audited in the
+video, the wallet signs permissions and the money remains in the contract.
 
-**Veredicto: DESCARTAR los cuatro.** No es una estrategia para este motor:
-requiere datos de mempool, ejecución on-chain y un contrato auditado; nada de eso
-está en el repo. El único aprendizaje transferible es que la ejecución y los
+**Verdict: DISCARD all four.** Not a strategy for this engine:
+requires mempool data, on-chain execution, and an audited contract; Nothing of the sort
+It's in repo. The only transferable learning is that the execution and
 costes importan, no que el bot gane.
 
 ### Minara: marketplace de estrategias
 
-`qklXQosyZKI` no enseña un bot propio: enseña **Minara**, una plataforma con
-marketplace, “strategy studio”, backtests y ejecución. Las cifras que aparecen
-son afirmaciones del vídeo, no mediciones independientes:
+`qklXQosyZKI` does not teach its own bot: it teaches **Minara**, a platform with
+marketplace, “strategy studio”, backtests and execution. The figures that appear
+These are statements from the video, not independent measurements:
 
-- estrategias con retornos de ventana de 5.700, 750 y 570 (el vídeo no aclara
-  la unidad de los dos primeros);
-- una estrategia destacada con 5.500 % total, 105 % anual y 79 % de alfa;
-- la mejor con casi 26.000 operaciones;
-- el propio autor reconoce que la estrategia solo lleva **tres meses** fuera de
-  muestra y que no hay datos suficientes para juzgarla;
-- el autor declara una colaboración/partnership con la plataforma.
+- strategies with window returns of 5,700, 750 and 570 (the video does not clarify
+  the unity of the first two);
+- an outstanding strategy with 5,500% total, 105% annual and 79% alpha;
+- the best with almost 26,000 operations;
+- the author himself acknowledges that the strategy has only been out of print for **three months**
+  sample and that there is not enough data to judge it;
+- the author declares a collaboration/partnership with the platform.
 
-**Lo que falta:** el universo de estrategias que se probaron antes de enseñar
-esas tres, el detalle de comisiones y slippage, la independencia del backtest y
-una muestra OOS suficiente. Un marketplace que ordena por retorno es una
-fábrica de sesgo de supervivencia.
+**What is missing:** the universe of strategies that were tested before teaching
+those three, the details of commissions and slippage, the independence of the backtest and
+a sufficient OOS sample. A marketplace that orders by return is a
+survivorship bias factory.
 
-**Veredicto: OBSERVAR.** La plataforma puede servir para investigar, pero no es
-una estrategia ni una validación. Lo único que merece pasar al repo es la
-hipótesis que el autor prueba de pasada: **comprar la ruptura del máximo de 20
-días y salir bajo el mínimo de 10 días, long-only, sin apalancamiento**. Eso se
-puede medir aquí con datos diarios, costes, corte OOS y las puertas de selección;
-no se copia el resultado del vídeo ni se ejecuta su marketplace.
+**Verdict: OBSERVE.** The platform can be used for research, but it is not
+neither a strategy nor a validation. The only thing that deserves to go to repo is the
+hypothesis that the author tests in passing: **buy the breakout of the 20 high
+days and exit under the 10-day minimum, long-only, without leverage**. That is
+You can measure here with daily data, costs, OOS cut and selection gates;
+The result of the video is not copied nor is its marketplace executed.
 
 ### Opciones binarias: 500 → 2.922 en 14 minutos
 
-`wYmr5mKeUGo` enseña Pocket Option y “Tradeex AI” operando acciones (Tesla,
-Apple, Netflix, Boeing) en una cuenta real. Las cifras del propio vídeo:
+`wYmr5mKeUGo` teaches Pocket Option and “Tradeex AI” trading stocks (Tesla,
+Apple, Netflix, Boeing) on ​​a real account. The figures from the video itself:
 
 - 45 operaciones: 36 ganadas y 9 perdidas;
 - 80 % de acierto;
-- ganancia media 105 y pérdida media 151;
-- las nueve pérdidas costaron 1.356;
-- una stake fue casi el 40 % del saldo inicial;
-- “nunca tres pérdidas seguidas” en esa sesión;
-- el método se explica en Telegram;
-- el autor cierra diciendo que puede ir “al revés de la misma forma”.
+- average gain 105 and average loss 151;
+- the nine losses cost 1,356;
+- one stake was almost 40% of the initial balance;
+- “never three losses in a row” in that session;
+- the method is explained on Telegram;
+- the author closes by saying that it can go “the other way around in the same way.”
 
-La aritmética de la sesión cuadra: `36 × 105 − 9 × 151 = 2.421`, que lleva el
-saldo de 500 a 2.922. Pero el punto de equilibrio con esos pagos es
-`151 / (105 + 151) ≈ 59 %` de acierto; el 80 % observado es una sola sesión de
-45 operaciones, con una stake que puede liquidar la cuenta en una racha. No hay
-OOS, ni costes del bróker, ni auditoría de la “cuenta real”.
+The arithmetic of the session adds up: `36 × 105 − 9 × 151 = 2.421`, which carries the
+balance from 500 to 2,922. But the breakeven point with those payments is
+`151 / (105 + 151) ≈ 59 %` of success; 80% observed is a single session of
+45 operations, with a stake that can liquidate the account in a streak. There is no
+OOS, no broker costs, no “real account” audit.
 
-**Veredicto: DESCARTAR.** No es una estrategia validable en este repo: las
-opciones binarias tienen pago fijo y contraparte, y el tamaño de la stake es
-parte del problema, no un detalle. El vídeo lo dice al final: puede ir al revés.
+**Verdict: DISCARD.** It is not a validable strategy in this repo: the
+Binary options have fixed payout and counterparty, and the stake size is
+part of the problem, not a detail. The video says it at the end: it can go the other way around.
 
-## Qué se puede probar y qué no
+## What can be tested and what can't
 
-| Idea | ¿Se puede probar aquí? | Qué haría falta |
+| Idea | Can you try it here? | What would be needed |
 |---|---|---|
-| Arbitraje/MEV on-chain de los cuatro vídeos | **No** | Datos de mempool, RPC privado, modelo de gas, contrato auditado y revisión legal. Fuera del alcance del motor. |
-| Breakout 20/10 de Minara | **Sí, como research** | Datos diarios, costes, corte OOS, 100+ operaciones y ciclo de selección con PBO/DSR. No usar el backtest del marketplace como evidencia. |
-| Opciones binarias | **No** | No hay bróker ni payoff modelado; el riesgo de ruina y la contraparte no son compatibles con paper trading honesto. |
-| “La IA lo hace todo” | **No** | La IA no es un mecanismo; sin regla explícita no hay nada que medir. |
+| Arbitration/MEV on-chain of the four videos | **No** | Mempool data, private RPC, gas model, audited contract and legal review. Out of reach of the engine. |
+| Breakout 20/10 by Minara | **Yes, like research** | Daily data, costs, OOS cut, 100+ operations and selection cycle with PBO/DSR. Do not use the marketplace backtest as evidence. |
+| Binary options | **No** | There is no broker or payoff modeled; Ruin and counterparty risk are not compatible with honest paper trading. |
+| “AI does everything” | **No** | AI is not a mechanism; Without an explicit rule there is nothing to measure. |
 
-## Ficha rápida antes de probar
+## Quick tab before testing
 
-Copiar esta ficha y rellenarla; si falta una respuesta, no se abre el
+Copy this form and fill it out; If an answer is missing, the page is not opened.
 laboratorio.
 
 ```text
@@ -181,23 +181,23 @@ Vídeo/fuente:
 Veredicto: DESCARTAR / OBSERVAR / RESEARCH / PAPER
 ```
 
-## Anexo: las puertas del repo
+## Annex: the doors of the repo
 
-Una hipótesis que pase el checklist no está aprobada: tiene que pasar las mismas
-puertas que cualquier otra configuración.
+A hypothesis that passes the checklist is not approved: it has to pass the same
+doors than any other configuration.
 
 | Criterio | Umbral |
 |---|---|
 | PF fuera de muestra | > 1 |
 | Operaciones fuera de muestra | ≥ 100 |
-| Coste ponderado por operación | < 0,25 R |
+| Weighted cost per operation | < 0.25 R |
 | PF con coste duplicado | > 1 |
-| PBO del ciclo de selección | ≤ 0,2 |
-| DSR del ciclo de selección | ≥ 0,95 |
+| Selection Cycle PBO | ≤ 0.2 |
+| Selection Cycle DSR | ≥ 0.95 |
 
-Además, el protocolo de desarrollo exige muestra mínima, drawdown, significancia
-y concentración (`G4`, `G5`, `G6`, `G8`, `G11`). Si una idea no puede medir estas
-puertas, no se prueba: se queda en la lista de “interesante”, que no es una
-categoría operativa.
+Furthermore, the development protocol requires minimum sample, drawdown, significance
+and concentration (`G4`, `G5`, `G6`, `G8`, `G11`). If an idea cannot measure these
+doors, it is not tested: it remains on the “interesting” list, which is not a
+operational category.
 
 Referencias: `docs/PROTOCOLO_BACKTEST.md` y `docs/MEDICIONES.md`.

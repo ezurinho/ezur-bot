@@ -1,24 +1,24 @@
-# Archivo de la familia SMA 15m
+# SMA 15m family file
 
 **Fecha:** 2026-11-27
-**Veredicto:** la familia SMA 15m queda archivada como «sin ventaja». El ciclo
-canónico completo sobre 6,8 años de BTC spot repite el rechazo de la ventana
-2025 y ninguna de las cinco variantes sobrevive a las puertas. El holdout sigue
-sellado y no se abrió.
+**Verdict:** The SMA 15m family is filed as “no advantage”. The cycle
+full canonical over 6.8 years of BTC spot repeat window rejection
+2025 and none of the five variants survive the doors. The holdout continues
+sealed and not opened.
 
-## Qué se ejecutó
+## What was executed
 
-| Campo | Valor |
+| Field | Value |
 |---|---|
 | Ciclo | `CYCLE-BOT-15M-CANONICAL-FULL` (`method_version` 1.2.0) |
-| Estrategia | `reference@0.1.0`: SMA 7/21, stop 10 ATR, objetivo 1 R, sin time stop |
+| Strategy | `reference@0.1.0`: SMA 7/21, stop 10 ATR, target 1 R, no time stop |
 | Candidato | `15m_7_21_a10_ref7` |
 | Dataset | `data/btc_5m_spot_canonical.pkl`: 718.386 velas de 5m, 2020-01-01/2026-10-31, sha256 `90d33bd1cfb25d2a38e0d499501963eca93b7e06a835df078664d58a9a9d889b` |
-| Límites y costes | `profiles/okx/config.json` (paper, riesgo 0,25 %, freno de drawdown 2,5 %) |
+| Limits and costs | `profiles/okx/config.json` (paper, risk 0.25%, drawdown brake 2.5%) |
 | Universo | cinco variantes SMA pre-registradas |
-| Estrés | re-ejecución con costes ×2 |
-| Cobertura | 6,81 años; 958 días con operaciones |
-| Ejecución | 2026-11-27T05:28:02Z; 26 min 41 s |
+| Stress | re-execution with costs ×2 |
+| Coverage | 6.81 years; 958 days with operations |
+| Execution | 2026-11-27T05:28:02Z; 26 min 41 sec |
 | Artefacto | `data/research/cycles/CYCLE-BOT-15M-CANONICAL-FULL.json`, sha256 `1ed9f3fa8a1204fb22bd879f61921bc2bf2844d6754e054cd2d01d42a752f48a` |
 | Trial ledger | `data/research/cycles/CYCLE-BOT-15M-CANONICAL-FULL.trials.jsonl`, sha256 `8a8f10bbeca66de88c06e00060fc85a39b97eecf4546c95da12e8b8e569af5c8` |
 
@@ -30,21 +30,21 @@ python -m server.selection --cycle CYCLE-BOT-15M-CANONICAL-FULL \
   --blocks 10 --folds 5 --stress-multiplier 2.0 --random-iterations 50
 ```
 
-La reconstrucción del trial ledger vuelve a calcular PBO 0,4087 y DSR 0,0912
-desde las series diarias y coincide con el artefacto (`matches: true`).
+Trial ledger reconstruction recalculates PBO 0.4087 and DSR 0.0912
+from the daily series and coincides with the artifact (`matches: true`).
 
 ## Resultado por variante
 
-| Variante | Operaciones | PF | Esperanza | PF ×2 | ¿Sobrevive? | Días con operaciones |
+| Variant | Operations | PF | Hope | FP ×2 | Does it survive? | Days with operations |
 |---|---:|---:|---:|---:|---|---:|
 | 15m_5_21_a10_ref5 | 638 | 0,9071 | +0,0039 R | 0,8287 | no | 595 |
 | 15m_9_21_a10_ref9 | 645 | 0,9754 | +0,0373 R | 0,9039 | no | 595 |
-| **15m_7_21_a10_ref7** (canónica) | **604** | **0,9763** | **+0,0252 R** | **0,5425** | **no** | 556 |
+| **15m_7_21_a10_ref7** (canonical) | **604** | **0.9763** | **+0.0252 R** | **0.5425** | **no** | 556 |
 | 15m_7_34_a10_ref34 | 274 | 0,7112 | −0,1151 R | 0,7057 | no | 253 |
 | 15m_7_55_a10_ref55 | 442 | 0,8343 | −0,0556 R | 0,7545 | no | 426 |
 
-Ninguna variante llega a PF 1,00 después de costes y ninguna aguanta el estrés
-de costes ×2. La mejor por PF es la canónica, y aun así queda por debajo de 1.
+No variant reaches FP 1.00 after costs and none can withstand stress
+of costs ×2. The best for PF is the canonical one, and even so it is below 1.
 
 ## Puertas duras
 
@@ -53,72 +53,72 @@ de costes ×2. La mejor por PF es la canónica, y aun así queda por debajo de 1
 | Operaciones | ≥ 80 | 604 | pasa |
 | PF | ≥ 1,25 | 0,9763 | falla |
 | Esperanza | ≥ +0,10 R | +0,0252 R | falla |
-| PBO | ≤ 0,20 | 0,4087 (252 particiones, bloques de 95 días) | falla |
+| PBO | ≤ 0.20 | 0.4087 (252 partitions, 95-day blocks) | fails |
 | DSR | ≥ 0,95 | 0,0912 (Sharpe anual −0,1557) | falla |
-| Estrés ×2 | PF > 1,00 | 0,5425 | falla |
+| Stress ×2 | PF > 1.00 | 0.5425 | fails |
 | CPCV | > 50 % de caminos positivos | 40,0 % (60 % negativos, 45 caminos) | falla |
-| WFA OOS | PF > 1,10 | 1,0460 (495 operaciones OOS, mínimo 51 por fold) | falla |
-| Entradas aleatorias | p < 0,05 | no medible | limitación |
+| WFA OOS | PF > 1.10 | 1.0460 (495 OOS trades, minimum 51 per fold) | fails |
+| Random Entries | p < 0.05 | not measurable | limitation |
 | MinBTL | — | no calculable con Sharpe negativo | — |
 
-En el WFA el procedimiento elige `15m_9_21_a10_ref9` en los cinco folds, con PF
-OOS por fold de 1,205, 0,8373, 0,9452, 0,9641 y 1,2549. El agregado 1,0460
-queda por debajo del 1,10 de la puerta. El benchmark de entradas aleatorias no
-pudo colocarse (`una iteración no pudo colocar 604 operaciones`), así que esa
-puerta queda sin medir; no cambia el veredicto porque las demás fallan.
+In the WFA the procedure chooses `15m_9_21_a10_ref9` in the five folds, with PF
+OOS per fold of 1.205, 0.8373, 0.9452, 0.9641 and 1.2549. The aggregate 1.0460
+It is below the 1.10 of the door. The random input benchmark does not
+could be placed (`una iteración no pudo colocar 604 operaciones`), so that
+door remains unmeasured; The verdict does not change because the others fail.
 
 ## 2025 frente a la historia completa
 
-| Métrica | Ventana 2025 | 6,8 años |
+| Metric | Window 2025 | 6.8 years |
 |---|---:|---:|
 | Operaciones | 134 | 604 |
 | PF | 1,0016 | 0,9763 |
 | Esperanza | +0,0410 R | +0,0252 R |
-| Estrés ×2 (PF) | 0,9298 | 0,5425 |
+| Stress ×2 (PF) | 0.9298 | 0.5425 |
 | PBO | 0,631 | 0,4087 |
 | DSR | 0,1681 | 0,0912 |
 | WFA OOS (PF) | 0,8863 | 1,0460 |
 | CPCV negativos | 66,67 % | 60,0 % |
 
-El único año que parecía empatar (PF 1,0016) era ruido de una ventana: con
-2020-2024 y 2026 dentro, el PF cae por debajo de 1 y el estrés de costes baja a
-0,54. El PBO mejora de 0,631 a 0,409, pero sigue duplicando el máximo de 0,20;
-el DSR baja de 0,168 a 0,091. Más datos no rescatan la señal: la confirman como
-inexistente después de fricción.
+The only year that seemed to tie (PF 1.0016) was noise from a window: with
+2020-2024 and 2026 within, the PF falls below 1 and the cost stress drops to
+0.54. PBO improves from 0.631 to 0.409, but still double the high of 0.20;
+the DSR drops from 0.168 to 0.091. More data does not rescue the signal: it confirms it as
+non-existent after friction.
 
 ## Freno de drawdown en dos variantes
 
-`15m_7_34_a10_ref34` y `15m_7_55_a10_ref55` dejan de operar el 2023-10-01 y el
-2025-02-21. No es un hueco de datos: ambas alcanzan un drawdown cerrado de
-3,78 % y 3,79 % sobre el capital, justo el umbral de parada del perfil
-(2,5 % × 1,5 = 3,75 %), y el freno no se rearma porque, sin posición, el
-drawdown no vuelve por debajo del umbral. Sus series terminan ahí y el artefacto
-las trata con retorno cero desde entonces; por eso sus métricas no cubren los
-6,8 años.
+`15m_7_34_a10_ref34` and `15m_7_55_a10_ref55` stop operating on 2023-10-01 and
+2025-02-21. It is not a data gap: both reach a closed drawdown of
+3.78% and 3.79% on capital, just the profile stopping threshold
+(2.5% × 1.5 = 3.75%), and the brake does not reset because, without position, the
+drawdown does not return below threshold. Their series end there and the artifact
+treats them with zero return since then; That's why their metrics don't cover the
+6.8 years.
 
-La variante canónica 7/21 y las variantes 5/21 y 9/21 sí operan hasta 2026-10.
-El veredicto se apoya en la canónica, que tiene la muestra completa, y en que
-ninguna variante sobrevive al estrés. Cambiar el rearme del freno alteraría las
-reglas de riesgo y no se hace en este ciclo: queda registrado como
+The canonical variant 7/21 and variants 5/21 and 9/21 do operate until 2026-10.
+The verdict is based on the canonical, which has the complete sample, and on which
+no variant survives stress. Changing the brake reset would alter the
+risk rules and is not done in this cycle: it is recorded as
 comportamiento medido, no como dato faltante.
 
-## Nota de ejecución
+## Run Note
 
-El ciclo se relanzó con el arreglo de `server/db.py` (commit `f03f4e4`): la poda
-de `equity_marks` pasó de materializar 5.000 ids por vela a cortar por el último
-id insertado, conservando exactamente las mismas 5.000 marcas. La paridad se
-verificó sobre la ventana 2025: 134 operaciones, PF 1,0015857, esperanza
-0,0409625 y estrés PF 0,9297576, idénticos al artefacto
-`CYCLE-BOT-15M-CANONICAL-2025`. El arreglo no toca señales, costes ni puertas;
-solo evita que cada backtest sea O(velas × 5.000).
+The cycle was relaunched with the `server/db.py` fix (commit `f03f4e4`): pruning
+of `equity_marks` went from materializing 5,000 ids per candle to cutting for the last
+id inserted, keeping exactly the same 5,000 marks. The parity is
+verified over the 2025 window: 134 operations, PF 1.0015857, hope
+0.0409625 and PF stress 0.9297576, identical to the artifact
+`CYCLE-BOT-15M-CANONICAL-2025`. The arrangement does not touch signs, costs or doors;
+it just prevents each backtest from being O(candles × 5,000).
 
-## Decisión
+## Decision
 
-1. La familia SMA 15m se archiva como «sin ventaja». No se promociona ninguna
-   variante ni se añaden parámetros nuevos.
-2. El holdout `income-lab-2027` (2026-12-01/2027-05-31) sigue `sealed`, con
+1. The SMA 15m family is filed as “no lead.” None are promoted
+   variant nor are new parameters added.
+2. The holdout `income-lab-2027` (2026-12-01/2027-05-31) follows `sealed`, with
    `opened_by: null`. No se descarga ni se mira.
-3. La evidencia queda congelada en los dos ficheros de `data/research/cycles/`
-   con los hashes de arriba.
-4. La siguiente hipótesis del plan es H1 (tendencia BTC spot 4 h); este ciclo no
+3. The evidence is frozen in the two `data/research/cycles/` files
+   with the hashes above.
+4. The next hypothesis of the plan is H1 (4h BTC spot trend); this cycle is not
    la ejecuta.

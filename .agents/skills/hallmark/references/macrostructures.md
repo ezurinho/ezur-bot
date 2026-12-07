@@ -107,7 +107,7 @@ Three shapes from different families (grid-led, document-led, poster-led, produc
 | platform, infra, observability, B2B tool | Bento Grid · Workbench · Stat-Led |
 | agency, studio, case studies, portfolio | Portfolio Grid · Split Studio · Index-First |
 | personal one-pager, about-me, resume | Long Document · Letter · Index-First |
-| restaurant, café, bar, food, menu | Photographic · Long Document · Catalogue |
+| restaurant, cafe, bar, food, menu | Photographic · Long Document · Catalog |
 | fashion, apparel, beauty, lookbook | Photographic (with real photographs) · Catalogue · Marquee Hero |
 | fintech, banking, payments, trading | Stat-Led · Workbench · Long Document |
 | manifesto, campaign, cause, advocacy | Manifesto · Quote-Led · Stat-Led |

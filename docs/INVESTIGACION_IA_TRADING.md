@@ -1,21 +1,21 @@
-# Qué hacen los mejores, y qué copiamos
+# What the best do, and what we copy
 
-Investigación hecha el **23 de noviembre de 2026**. Datos de estrellas, forks,
-licencia y último push leídos en vivo de la API de GitHub ese día; el resto sale
-de los README, de la documentación oficial y de los papers citados. Nada de
+Research done on **November 23, 2026**. Star data, forks,
+license and last push read live from the GitHub API that day; the rest leaves
+from the READMEs, from the official documentation and from the cited papers. Nothing of
 memoria.
 
-La pregunta «¿cuál es el mejor bot de trading o bot de IA para trading ahora
-mismo?» no tiene una respuesta única, y quien la dé sin matices está vendiendo
-algo. Lo que sí tiene respuesta es **mejor en qué**: mejor motor, mejor
-validación, mejor ejecución, mejor investigación, mejor interfaz. Esta nota
-ordena el mercado por esas dimensiones y termina con lo que ezur debe copiar.
+The question “what is the best trading bot or AI bot for trading now?”
+same?" does not have a single answer, and whoever gives it without nuances is selling
+something. What does have an answer is **better in what**: better engine, better
+validation, better execution, better research, better interface. This note
+He orders the market by those dimensions and ends with what ezur must copy.
 
 ---
 
-## 1. Datos reales (API de GitHub, 2026-11-23)
+## 1. Real data (GitHub API, 2026-11-23)
 
-| Repositorio | ★ | Forks | Lenguaje | Licencia | Último push | Creado |
+| Repository | ★ | Forks | Language | License | Last push | Created |
 |---|---:|---:|---|---|---|---|
 | TauricResearch/TradingAgents | 123.521 | 23.659 | Python | Apache-2.0 | 2026-11-17 | 2024-12-28 |
 | OpenBB-finance/OpenBB | 75.651 | 7.894 | Python | AGPL/otra | 2026-11-18 | 2020-12-20 |
@@ -51,241 +51,241 @@ ordena el mercado por esas dimensiones y termina con lo que ezur debe copiar.
 | pipiku915/FinMem-LLM-StockTrading | 974 | 194 | Python | MIT | 2024-08-18 | 2023-12-01 |
 | gbeced/basana | 878 | 112 | Python | — | 2026-11-06 | 2023-03-04 |
 
-Lectura rápida: las estrellas miden atención, no dinero ganado. Cuatro de los
-cinco repositorios más populares son frameworks de **investigación** o de
-**infraestructura**; ninguno publica una curva de capital auditada. Los dos
-proyectos con más actividad nueva (`Vibe-Trading`, `QuantDinger`) nacieron en
-los últimos doce meses y son agentes LLM con ejecución real opcional.
+Quick read: stars measure attention, not money earned. Four of the
+five most popular repositories are **research** or
+**infrastructure**; none publishes an audited capital curve. Both
+projects with the most new activity (`Vibe-Trading`, `QuantDinger`) were born in
+the last twelve months and are LLM agents with optional real execution.
 
 ---
 
-## 2. Veredicto por categoría
+## 2. Verdict by category
 
-No hay «el mejor bot». Hay un mejor en cada eje, y elegir mal el eje es cómo se
+There is no “best bot.” There is a best in every axis, and choosing the wrong axis is how you
 pierde dinero.
 
-| Si lo que quieres es… | Elige | Por qué |
+| If what you want is… | Choose | Why |
 |---|---|---|
-| Motor de ejecución serio, backtest y live idénticos | **NautilusTrader** | Núcleo en Rust, determinista, mismo código en research y producción, multi-venue y multi-instrumento con resolución de nanosegundos |
-| Realismo de mercado institucional | **QuantConnect LEAN** | Modela relleno, slippage, comisiones, liquidación, buying power, margin calls, disponibilidad de cortos y dividendos como familias de modelos separadas |
-| Automatizar cripto en producción mañana | **Freqtrade** | 57k★, GPL, mantenido a diario, *protections*, dry-run, FreqAI, Telegram/REST |
-| Market making y liquidez en CEX/DEX | **Hummingbot** | Conectores, *controllers*, gestión de órdenes y de inventario pensada para market making |
-| Buscar alpha con ML de verdad | **Qlib** (+ RD-Agent) | Pipeline de datos → features → modelo → backtest → serving, módulos desacoplados, zoo de modelos con papers |
-| Investigación con RL | **FinRL** / **TradeMaster** | Entornos de trading estandarizados y *papers* reproducibles |
-| Framework de agentes LLM con más tracción | **TradingAgents** | 123k★, equipo de analistas + debate + gestor de riesgo, memoria de decisiones, backtest propio |
-| Arquitectura «agent-native» con procedencia | **Vibe-Trading** (arXiv 2611.24845) | Cada resultado conserva fuente, alcance temporal, configuración y ejecución; puerta de autoridad explícita para operar |
-| Órdenes gobernadas por un agente | **LangAlpha** | Consentimiento por conexión, aprobación por orden, token de ejecución de un solo uso atado a los argumentos, credenciales fuera del sandbox |
-| Aprender mirando código pequeño | **backtesting.py**, **vectorbt**, **Jesse** | API mínima, ejemplos claros, sin andamiaje empresarial |
-| Interfaz para no programadores | **OctoBot**, **Superalgos** | UI visual, estrategias por bloques |
-| Terminal de datos y research | **OpenBB** | Agregación de proveedores y workspace |
+| Serious execution engine, identical backtest and live | **NautilusTrader** | Rust core, deterministic, same code in research and production, multi-venue and multi-instrument with nanosecond resolution |
+| Institutional market realism | **QuantConnect LEAN** | Models fill, slippage, commissions, liquidation, buying power, margin calls, short availability and dividends as separate model families |
+| Automate crypto in production tomorrow | **Freqtrade** | 57k★, GPL, maintained daily, *protections*, dry-run, FreqAI, Telegram/REST |
+| Market making and liquidity in CEX/DEX | **Hummingbot** | Connectors, *controllers*, order and inventory management designed for market making |
+| Search alpha with real ML | **Qlib** (+ RD-Agent) | Data pipeline → features → model → backtest → serving, decoupled modules, model zoo with papers |
+| Research with RL | **FinRL** / **TradeMaster** | Standardized trading environments and reproducible *papers* |
+| LLM agent framework with more traction | **TradingAgents** | 123k★, team of analysts + debate + risk manager, decision memory, own backtest |
+| Agent-native architecture with provenance | **Vibe-Trading** (arXiv 2611.24845) | Each result preserves source, temporal scope, configuration, and execution; explicit authority door to operate |
+| Orders governed by an agent | **LangAlpha** | Per-connection consent, per-order approval, one-time execution token tied to arguments, non-sandbox credentials |
+| Learn by looking at small code | **backtesting.py**, **vectorbt**, **Jesse** | Minimal API, clear examples, no enterprise scaffolding |
+| Interface for non-programmers | **OctoBot**, **Superalgos** | Visual UI, block strategies |
+| Data and research terminal | **OpenBB** | Supplier and workspace aggregation |
 | Mercados chinos y futuros | **vnpy**, **rqalpha**, **StockSharp** | Gateways y reglas de mercado locales |
 
-Y los que están de facto congelados: `backtrader` (último push agosto 2024),
+And those that are de facto frozen: `backtrader` (last push August 2024),
 `zipline` original (sustituido por `zipline-reloaded`), `gekko` (2020),
-`zenbot` (2022), `FinMem` (2024). Siguen siendo útiles para leer, no para elegir.
+`zenbot` (2022), `FinMem` (2024). They are still useful for reading, not for choosing.
 
 ---
 
-## 3. Fichas: qué hace cada uno y qué se aprende
+## 3. Worksheets: what each one does and what is learned
 
-### NautilusTrader — el patrón «un solo runtime»
+### NautilusTrader — the “single runtime” pattern
 
-Núcleo en Rust con bindings de Python (PyO3), bus de mensajes y caché como
-piezas ensamblables, persistencia opcional en Redis, resolución de nanosegundos.
-Su tesis: *research* en Python vectorizado y *producción* en un lenguaje compilado
-son dos mundos, y el salto entre ellos es donde se pierde el edge.
+Rust kernel with Python bindings (PyO3), message bus and cache as
+Assembleable parts, optional persistence in Redis, nanosecond resolution.
+His thesis: *research* in vectorized Python and *production* in a compiled language
+They are two worlds, and the jump between them is where the edge is lost.
 
-**Lección para ezur:** el mismo `TradingEngine` ya corre replay y simulación, pero
-no hay un test que exija **paridad** entre el mismo día en backtest y en paper.
-Ese test es la versión barata de la promesa de Nautilus.
+**Lesson for ezur:** `TradingEngine` itself already runs replay and simulation, but
+There is no test that requires **parity** between the same day in backtest and in paper.
+That test is the cheap version of the Nautilus promise.
 
 ### QuantConnect LEAN — el realismo, descompuesto
 
-Su documentación de *reality modeling* separa familias de modelos: relleno
+Your *reality modeling* documentation separates model families: padding
 (immediate, latest price, equity, future, future option), slippage, comisiones,
-liquidación, buying power, margin calls, disponibilidad de cortos, tipo libre de
-riesgo, dividendos e interés de margen. Cada una se sustituye por separado.
+liquidation, buying power, margin calls, short availability, free rate
+risk, dividends and margin interest. Each one is replaced separately.
 
-**Lección para ezur:** nuestro `ExecutionConfig` mezcla relleno, comisión y
-slippage en un solo objeto. Los tres modelos de fill que acabamos de añadir van
-en esa dirección; el siguiente paso es separarlos en objetos con su propio
+**Lesson for ezur:** our `ExecutionConfig` mixes filling, commission and
+slippage on a single object. The three fill models that we just added are
+in that direction; The next step is to separate them into objects with their own
 contrato.
 
-### Freqtrade — las *protections* como ciudadanas de primera
+### Freqtrade — *protections* as first-class citizens
 
-Cuatro protecciones con ventana de lookback: `StoplossGuard` (N stops en un
+Four protections with lookback window: `StoplossGuard` (N stops in one
 periodo → parar), `MaxDrawdown` (con dos modos: *ratios* heredado y *equity*
-real), `LowProfitPairs` (pareja con beneficio por debajo del umbral → bloquear) y
-`CooldownPeriod` (espera tras salir). Todas con `only_per_pair`, `only_per_side`
+real), `LowProfitPairs` (pair with profit below threshold → block) and
+`CooldownPeriod` (wait after exit). All with `only_per_pair`, `only_per_side`
 y desbloqueo por tiempo.
 
-Detalle que vale oro: su propio documento advierte que el modo `ratios` **no es**
-el drawdown de la curva de capital. Una protección de drawdown que no mide el
+Detail that is worth gold: its own document warns that the `ratios` mode **is not**
+the drawdown of the capital curve. A drawdown protection that does not measure the
 drawdown es un adorno.
 
-**Lección para ezur:** tenemos racha de pérdidas y cooldown, pero no un guardián
-de drawdown sobre el pico de capital. Es la protección que más falta.
+**Lesson for ezur:** we have a losing streak and cooldown, but no keeper
+of drawdown on peak capital. It is the protection that is most lacking.
 
-### Hummingbot — conectores y órdenes, no señales
+### Hummingbot — connectors and commands, not signals
 
 Market making multi-exchange: conectores estandarizados, *controllers* con
-lógica de inventario, seguimiento de órdenes y presupuesto de inventario.
+inventory logic, order tracking and inventory budgeting.
 
-**Lección para ezur:** cuando llegue el adaptador real, el trabajo no es «enviar
-una orden», es reconciliar órdenes y posiciones contra el broker.
+**Lesson for ezur:** when the real adapter arrives, the job is not "send
+an order", is to reconcile orders and positions against the broker.
 
-### Qlib — módulos desacoplados y serving online
+### Qlib — decoupled modules and online serving
 
-Datos, features, modelos, estrategias, ejecución y reportes como piezas
-intercambiables; el mismo pipeline sirve en *offline* (research) y *online*
-(producción) sin reescribir. RD-Agent añade agentes LLM que proponen factores y
-los evalúan en bucle.
+Data, features, models, strategies, execution and reports as pieces
+interchangeable; the same pipeline works in *offline* (research) and *online*
+(production) without rewriting. RD-Agent adds LLM agents that propose factors and
+They evaluate them in a loop.
 
-**Lección para ezur:** separar «investigación de señal» de «ejecución» es lo que
-permite que el mismo artefacto se valide y luego se opere.
+**Lesson for ezur:** separating “signal investigation” from “execution” is what
+allows the same artifact to be validated and then operated.
 
 ### Vibe-Trading — procedencia y puerta de autoridad
 
-Tres ideas centrales, textuales del paper (arXiv 2611.24845, 18-nov-2026): cada
-resultado conserva **fuente, alcance temporal, configuración y ejecución que lo
-produjo**; el *grounding* de evidencia compartido permite verificar; y una
-**puerta de autoridad explícita** separa la investigación de la ejecución real.
-En la práctica: 28 fuentes de datos con cadenas de *fallback* deterministas,
-19 conectores de broker con perfiles read/sim/live, 478 alphas comparadas entre
-cinco librerías, cuentas «Shadow» para replicar tus propias reglas.
+Three central ideas, textual from the paper (arXiv 2611.24845, Nov 18, 2026): each
+result preserves **source, temporal scope, configuration and execution that
+produced**; shared evidence *grounding* allows verification; and one
+**explicit authority gate** separates research from actual execution.
+In practice: 28 data sources with deterministic *fallback* chains,
+19 broker connectors with read/sim/live profiles, 478 alphas compared between
+five libraries, “Shadow” accounts to replicate your own rules.
 
-**Lección para ezur:** nuestro ledger registra hash de configuración y de
-métricas, pero no el **hash del dataset** ni un `run_id` que agrupe la ejecución
-completa. Sin eso, un resultado no es reproducible, solo repetible.
+**Lesson for ezur:** our ledger records configuration hashes and
+metrics, but not the **dataset hash** nor a `run_id` that groups the execution
+complete. Without that, a result is not reproducible, only repeatable.
 
-### TradingAgents — el patrón multi-agente y su letra pequeña
+### TradingAgents — the multi-agent pattern and its fine print
 
-Analistas (fundamental, sentimiento, noticias, técnico) en paralelo, investigadores
-toro/oso debatiendo, *trader*, equipo de riesgo y gestor de cartera que aprueba o
-rechaza. Memoria en `trading_memory.md` que **liquida** cada decisión cuando vence
-su horizonte, calcula retorno y alpha contra el índice regional, y escribe una
-reflexión que el gestor lee en la siguiente ronda. Checkpoint por ticker para
-reanudar ejecuciones interrumpidas.
+Analysts (fundamental, sentiment, news, technical) in parallel, researchers
+bull/bear debating, *trader*, risk team and portfolio manager approving or
+rejects. Memory in `trading_memory.md` that **settles** each decision when it expires
+your horizon, calculate return and alpha against the regional index, and write a
+reflection that the manager reads in the next round. Checkpoint by ticker for
+resume interrupted executions.
 
-Su sección de reproducibilidad es honesta y merece copiarse entera: los LLM no
-son deterministas ni a temperatura fija; los datos vivos cambian entre
-ejecuciones; por eso el resultado de hoy no reproduce el de ayer. Su backtest
-(paper, §5.1) cubre **1-ene a 29-mar-2024**, cinco tecnológicas, contra cinco
-baselines (buy & hold, MACD, KDJ+RSI, ZMR, SMA), con la regla de entrar al primer
-cierre posterior a la decisión para no usar noticias posteriores al cierre.
+Its reproducibility section is honest and deserves to be copied in its entirety: LLMs do not
+They are neither deterministic nor at a fixed temperature; live data switches between
+executions; That is why today's result does not reproduce yesterday's. Your backtest
+(paper, §5.1) covers **Jan 1 to Mar 29, 2024**, five technological, against five
+baselines (buy & hold, MACD, KDJ+RSI, ZMR, SMA), with the first entry rule
+post-decision closing to not use post-closing news.
 
-**Lección para ezur:** la memoria que se liquida contra el resultado real es un
-mecanismo de aprendizaje barato y verificable. Y su ventana de evaluación —tres
-meses, cinco activos— es exactamente el tipo de muestra que nuestras puertas G4
-(mínimo 80 operaciones) rechazarían.
+**Lesson for ezur:** the memory that is settled against the real result is a
+cheap and verifiable learning mechanism. And its evaluation window—three
+months, five active—is exactly the type of sample that our G4 doors
+(minimum 80 operations) would reject.
 
 ### ai-hedge-fund — ledger encadenado y mandatos sin tickers
 
-Se declara explícitamente «educational», «the system does not actually make any
-trades», pero su ingeniería de producto es la más madura de los proyectos LLM:
-paper trading con **ledger encadenado por hash** por fondo, aprobación de la
-decisión exacta antes de ejecutar, *kill switch*, backtest contra benchmark y
-mandatos que definen estrategia y capital **sin** fijar tickers (el universo se
-elige por ejecución).
+It is explicitly declared “educational”, “the system does not actually make any
+trades", but its product engineering is the most mature of the LLM projects:
+paper trading with **hash-chained ledger** per fund, approval of the
+exact decision before executing, *kill switch*, backtest against benchmark and
+mandates that define strategy and capital **without** setting tickers (the universe is
+choose by execution).
 
-**Lección para ezur:** encadenar el ledger de experimentos con el hash anterior
-convierte una lista de líneas en una prueba de que nadie insertó un resultado en
-el medio. Es barato y es exactamente nuestro problema.
+**Lesson for ezur:** chain the experiment ledger with the previous hash
+turns a list of lines into proof that no one inserted a result into
+the middle. It's cheap and it's exactly our problem.
 
-### LangAlpha — órdenes gobernadas
+### LangAlpha — governed orders
 
-Consentimiento por conexión (grupos de capacidades), aprobación por orden,
-token de ejecución de un solo uso atado al intento, la herramienta y el hash de
-los argumentos; credenciales del broker fuera del sandbox; *reconciler* que
-cuadra las órdenes con los registros del broker; ledger de cada intento.
+Consent by connection (skill groups), approval by order,
+single-use execution token tied to the intent, tool, and hash
+the arguments; broker credentials outside the sandbox; *reconcile* that
+matches the orders with the broker's records; ledger of each attempt.
 
-**Lección para ezur:** es el diseño que debe tener nuestro ADR 0.3 cuando se
+**Lesson for ezur:** is the design that our ADR 0.3 should have when
 implemente el adaptador. Hoy `LiveConfig` exige `adapter_implemented` y
-confirmación explícita: la puerta existe, pero el mecanismo interno no.
+explicit confirmation: the door exists, but the internal mechanism does not.
 
 ### QuantDinger — filtro pre-trade y agentes por MCP
 
-Plataforma self-hosted: idea → código Python → backtest → paper/live →
-monitorización, con un **filtro de decisión pre-trade** opcional y agentes vía
-MCP. Su aviso es prudente: órdenes reales solo si se habilitan, empezar en paper,
+Self-hosted platform: idea → Python code → backtest → paper/live →
+monitoring, with an optional **pre-trade decision filter** and via agents
+MCP. His advice is prudent: real orders only if they are enabled, start on paper,
 claves restringidas.
 
-**Lección para ezur:** nuestro `RiskManager` ya es ese filtro; lo que falta es
-exponerlo con un contrato estable (MCP o HTTP) para que un agente lo consulte sin
-poder saltárselo.
+**Lesson for ezur:** our `RiskManager` is already that filter; what is missing is
+expose it with a stable contract (MCP or HTTP) for an agent to query without
+be able to skip it.
 
-### El resto, en una línea
+### The rest, in one line
 
 `OpenBB` agrega datos; `vnpy`, `rqalpha` y `StockSharp` cubren mercados y brokers
-que Occidente ignora; `OctoBot` y `Superalgos` enseñan que la UI vende; `Jesse`
-es el backtest cripto más limpio para leer; `vectorbt` y `backtesting.py` son la
+that the West ignores; `OctoBot` and `Superalgos` teach that the UI sells; `Jesse`
+It is the cleanest crypto backtest to read; `vectorbt` and `backtesting.py` are the
 mejor forma de entender equity curves sin infraestructura; `tensortrade`,
-`FinRL`, `TradeMaster`, `FinGPT` y `FinRobot` son material de investigación, no
+`FinRL`, `TradeMaster`, `FinGPT` and `FinRobot` are research material, not
 productos.
 
 ---
 
-## 4. La ola «AI trading agent»: qué es real
+## 4. The “AI trading agent” wave: what is real
 
 **Real:**
-- La descomposición por roles funciona para *producir informes* y para forzar
-  debate; es una técnica de razonamiento, no una fuente de edge.
-- La memoria liquidada contra resultados (TradingAgents) y el ledger encadenado
-  (ai-hedge-fund) son mecanismos verificables de mejora del proceso.
-- La puerta de autoridad y las órdenes gobernadas (Vibe-Trading, LangAlpha) son
-  la respuesta correcta al riesgo de dejar un LLM con una cuenta real.
-- La procedencia (fuente, fecha, configuración, run) es lo que separa un
-  resultado reproducible de una anécdota.
+- Role decomposition works to *produce reports* and to force
+  debate; It is a reasoning technique, not a source of edge.
+- The memory settled against results (TradingAgents) and the chained ledger
+  (ai-hedge-fund) are verifiable process improvement mechanisms.
+- Authority gate and governed orders (Vibe-Trading, LangAlpha) are
+  the right answer to the risk of leaving an LLM with a live account.
+- The provenance (source, date, configuration, run) is what separates a
+  reproducible result of an anecdote.
 
 **No real (o no demostrado):**
-- Que un LLM prediga precios con ventaja estable. Los propios frameworks lo
-  admiten: recomiendan investigación, avisan de no-determinismo y evalúan sobre
+- That an LLM predicts prices with a stable advantage. The frameworks themselves
+  admit: they recommend research, warn of non-determinism and evaluate on
   ventanas de meses.
 - Que las estrellas indiquen rentabilidad. `ai-hedge-fund` dice literalmente que
-  no opera; `TradingAgents` avisa de que el rendimiento varía con el modelo, la
+  does not operate; `TradingAgents` warns that performance varies with model,
   temperatura y el periodo.
-- Que un backtest de tres meses sobre cinco tecnológicas en un mercado alcista
+- Than a three-month backtest on five technology companies in a bull market
   demuestre algo. Con nuestras puertas, ese experimento ni se registra.
 
-**Conclusión honesta:** hoy el «mejor bot de IA» es el que **no deja que la IA
-toque el capital**. La IA aporta investigación, generación de hipótesis,
-explicación y operación; la ejecución debe seguir siendo determinista, con
-límites duros y auditoría.
+**Honest conclusion:** today the “best AI bot” is the one that **does not let the AI
+touch the capital**. AI provides research, hypothesis generation,
+explanation and operation; execution must remain deterministic, with
+hard limits and audit.
 
 ---
 
-## 5. Lo que ezur copia, por orden de valor
+## 5. What ezur copies, in order of value
 
-| # | Idea | Origen | Dónde va | Cómo se comprueba |
+| # | Idea | Origin | Where is it going | How to check |
 |---|---|---|---|---|
-| 1 | Guardián de drawdown sobre el pico de capital | Freqtrade (`MaxDrawdown` en modo equity) | `server/risk.py`, `RiskConfig.max_drawdown_pct` | test: equity cae 5 % desde el pico → entrada rechazada |
-| 2 | Ledger encadenado por hash | ai-hedge-fund | `server/experiments.py` (`prev_hash`, `chain_hash`, `verify_chain`) | test: editar una línea del medio rompe la cadena |
-| 3 | `dataset_hash` + `run_id` por ejecución | Vibe-Trading | `build_record`, informes de simulación | test: mismo dataset y config → mismo `run_id` |
-| 4 | Memoria de decisiones liquidada contra el resultado | TradingAgents | tabla `decisions` + job de liquidación | test: decisión vencida calcula retorno y alpha |
-| 5 | Órdenes gobernadas (token de un solo uso, args hash) | LangAlpha | `server/broker/` (futuro) | test de doble envío rechazado |
-| 6 | Paridad backtest/live del mismo día | Nautilus | `tests/test_parity.py` | mismo día, mismos fills, desviación 0 |
-| 7 | Realismo descompuesto en familias de modelos | LEAN | refactor de `ExecutionConfig` | tests por familia |
-| 8 | Cadenas de proveedores con `local:` sin fallback | Vibe-Trading | `server/market/` | test: `local:` nunca sale a la red |
+| 1 | Drawdown Guardian on Capital Peak | Freqtrade (`MaxDrawdown` in equity mode) | `server/risk.py`, `RiskConfig.max_drawdown_pct` | test: equity drops 5% from peak → entry rejected |
+| 2 | Hash Chained Ledger | ai-hedge-fund | `server/experiments.py` (`prev_hash`, `chain_hash`, `verify_chain`) | test: editing a middle line breaks the chain |
+| 3 | `dataset_hash` + `run_id` per run | Vibe-Trading | `build_record`, simulation reports | test: same dataset and config → same `run_id` |
+| 4 | Decision report settled against the result | TradingAgents | table `decisions` + settlement job | test: overdue decision calculates return and alpha |
+| 5 | Governed Orders (single-use token, hash args) | LangAlpha | `server/broker/` (future) | double submission test rejected |
+| 6 | Same day backtest/live parity | Nautilus | `tests/test_parity.py` | same day, same fills, deviation 0 |
+| 7 | Decomposed realism in model families | LEAN | `ExecutionConfig` refactor | tests per family |
+| 8 | Supplier chains with `local:` without fallback | Vibe-Trading | `server/market/` | test: `local:` never goes online |
 | 9 | Filtro pre-trade expuesto por contrato | QuantDinger | `server/api.py` | test de contrato |
-| 10 | Run directory con estrategia, trades y equity | Vibe-Trading | `reports/runs/<run_id>/` | test: artefactos presentes y hasheados |
+| 10 | Run directory with strategy, trades and equity | Vibe-Trading | `reports/runs/<run_id>/` | test: artifacts present and hashed |
 
 Lo que **no** copiamos: personas de inversores famosos como sustituto de un
-modelo (ai-hedge-fund), debate multi-agente como capa de decisión de capital
-(TradingAgents), telemetría infinita de UI (Superalgos), ni frameworks que no se
+model (ai-hedge-fund), multi-agent debate as capital decision layer
+(TradingAgents), infinite UI telemetry (Superalgos), or frameworks that are not
 actualizan desde 2024.
 
 ---
 
 ## 6. Cierre
 
-El mercado open source está maduro en **infraestructura** y joven en
-**validación**. Los mejores motores (Nautilus, LEAN) casi no hablan de
-rentabilidad; los proyectos más populares de IA (TradingAgents, ai-hedge-fund) se
-declaran investigación y admiten no operar o no ser deterministas. Esa asimetría
-es la oportunidad de ezur: no competir en estrellas ni en agentes, sino en la
-única cosa que nadie publica, **un resultado reproducible con su veredicto y su
+The open source market is mature in **infrastructure** and young in
+**validation**. The best engines (Nautilus, LEAN) hardly talk about
+profitability; the most popular AI projects (TradingAgents, ai-hedge-fund) are
+They declare research and admit not operating or not being deterministic. That asymmetry
+It is ezur's opportunity: not to compete in stars or agents, but in the
+The only thing that nobody publishes, **a reproducible result with its verdict and its
 cadena de custodia**.
 
-Fuentes: API de GitHub (2026-11-23), READMEs y documentación de cada proyecto,
-arXiv 2412.20138 (TradingAgents) y arXiv 2611.24845 (Vibe-Trading), documentación
+Sources: GitHub API (2026-11-23), READMEs and documentation for each project,
+arXiv 2412.20138 (TradingAgents) and arXiv 2611.24845 (Vibe-Trading), documentation
 de *reality modeling* de QuantConnect y de *protections* de Freqtrade.

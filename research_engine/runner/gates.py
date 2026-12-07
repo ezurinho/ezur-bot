@@ -1,15 +1,14 @@
-"""Umbrales del motor de estrategias, leídos del contrato del bot.
+"""Strategy engine thresholds, read from the bot contract.
 
-No hay copia local a propósito. Una copia es exactamente cómo dos proyectos
-acaban midiendo lo mismo con números distintos y ninguno sabe cuál creer: el
-bot dice PF 1,25 y el laboratorio dice 1,00, y los dos tienen tests verdes.
+No local copy on purpose. One copy is exactly like two projects
+They end up measuring the same thing with different numbers and no one knows which one to believe: the
+bot says PF 1.25 and the lab says 1.00, and they both have green tests.
 
-Si el fichero no está, este módulo falla al importarse. Un error de arranque es
-preferible a un umbral inventado.
+If the file is not there, this module fails to import. A boot error is
+preferable to an invented threshold.
 
-    EZUR_GATES_FILE   ruta explícita al contrato
-    EZUR_BOT_HOME     raíz del bot (por defecto, dos niveles sobre este fichero)
-"""
+    EZUR_GATES_FILE explicit path to contract
+    EZUR_BOT_HOME root of the bot (by default, two levels above this file)"""
 
 from __future__ import annotations
 
@@ -17,7 +16,7 @@ import json
 import os
 from pathlib import Path
 
-# research_engine/runner/gates.py → la raíz del repo que contiene config/gates.json.
+# research_engine/runner/gates.py → the root of the repo containing config/gates.json.
 BOT_HOME = Path(os.getenv("EZUR_BOT_HOME") or Path(__file__).resolve().parents[2])
 GATES_FILE = Path(os.getenv("EZUR_GATES_FILE") or (BOT_HOME / "config" / "gates.json"))
 
@@ -32,14 +31,14 @@ def load(path: Path | str | None = None) -> dict:
         )
     document = json.loads(target.read_text(encoding="utf-8"))
     if not isinstance(document, dict):
-        raise ValueError(f"{target}: el contrato debe ser un objeto JSON")
+        raise ValueError(f"{target}: The contract must be a JSON object")
     return document
 
 
 def research(path: Path | str | None = None) -> dict:
     section = load(path).get("research")
     if not isinstance(section, dict):
-        raise ValueError(f"{GATES_FILE}: falta la sección 'research'")
+        raise ValueError(f"{GATES_FILE}: 'research' section is missing")
     return section
 
 

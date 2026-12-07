@@ -1,14 +1,14 @@
-# Auditoría del prompt «AI Strategy Research Engine (BTC) — Elite Quant V3»
+# Audit of the “AI Strategy Research Engine (BTC) — Elite Quant V3” prompt
 
-**Fecha:** 2026-11-22 · **Activo auditado:** BTCUSDT perpetuo (Binance USDⓈ-M) · **Datos usados:** archivo público de Binance, 2020-01-01 → 2026-10-31 (718.848 barras de 5m, 0 gaps, 0 duplicados).
+**Date:** 2026-11-22 · **Audited asset:** BTCUSDT perpetual (Binance USDⓈ-M) · **Data used:** Binance public file, 2020-01-01 → 2026-10-31 (718,848 5m bars, 0 gaps, 0 duplicates).
 
 Este documento hace tres cosas:
 
-1. Audita el prompt adjunto contra literatura revisada por pares y contra datos reales.
-2. Muestra con números reproducibles dónde el prompt falla y por qué.
-3. Define el pipeline y los umbrales que sí se sostienen (implementados en `PROMPT_V4.md`).
+1. Audit the attached prompt against peer-reviewed literature and real data.
+2. Show with reproducible numbers where the prompt fails and why.
+3. Defines the pipeline and the thresholds that are supported (implemented in `PROMPT_V4.md`).
 
-Todo número de mercado de este informe sale de `research/` (scripts incluidos) o de una fuente citada con URL. Lo que no se pudo verificar está marcado `[DATA_UNAVAILABLE]` o en la sección 9.
+All market numbers in this report come from `research/` (scripts included) or from a source cited with URL. What could not be verified is marked `[DATA_UNAVAILABLE]` or in section 9.
 
 ---
 
@@ -16,48 +16,48 @@ Todo número de mercado de este informe sale de `research/` (scripts incluidos) 
 
 | # | Hallazgo | Evidencia |
 |---|---|---|
-| 1 | **El prompt confunde al LLM con un motor de cálculo.** Pide «investigar, generar, probar y evaluar» a un modelo que no ejecuta backtests: la única salida posible son métricas inventadas o copiadas. | El propio prompt exige «cero alucinaciones» y a la vez pide métricas que solo puede producir un runner. Contradicción estructural, no de redacción. |
-| 2 | **No hay control de selección múltiple.** Con 8 configuraciones probadas, el PBO (probabilidad de sobreajuste) medido fue **0,50** y el DSR **0,58** (< 0,95), aunque la mejor config tenía PF neto 1,68. | `cache/funding_results.json` → `_summary`. Método: Bailey et al. (CSCV) y Bailey & López de Prado (DSR). |
-| 3 | **En 5m el coste es la estrategia.** Las cuatro familias probadas tienen expectativa **bruta ≈ 0** y expectativa **neta entre −0,10R y −0,52R** con taker 5,07 bp/lado (las reglas base, −0,17R a −0,52R). El coste por trade en R es 0,10–0,40 R. | Sección 5.1. `cache/study_results.json`. |
-| 4 | **El funding no está modelado como coste real.** Media 0,0106% por intervalo de 8h, **86% de los intervalos positivos**, suma anual de hasta **+30,6%** sobre nocional (2021). En swings de días, el funding pesa 3–5× más que las fees. | Sección 5.3, datos `fundingRate` de Binance Vision. |
-| 5 | **Los umbrales de la §6 no son significancia.** Con 600 trades y PF real 1,0, el IC95% del PF es **[0,85; 1,17]**: el «PF OOS > 1,15» del prompt cabe dentro del ruido. Probar PF 1,15 exige ~900 trades. | Simulación propia, sección 5.5. |
-| 6 | **«WFA sobre el 20% de los datos» es estadísticamente vacío** en este histórico: el mejor sistema diario generó **58 trades en 6,8 años** y el walk-forward solo produjo **11 trades OOS** en 2 folds. | Sección 5.4. |
-| 7 | **«Slippage dinámico por ATR y OBI» no es un modelo de ejecución.** La evidencia es impacto lineal en OFI con pendiente ∝ 1/profundidad y ley de raíz cuadrada; para tamaño retail el impacto es ~0,2 bp, dos órdenes de magnitud por debajo de la fee taker. | Cont, Kukanov & Stoikov (2014); Tóth et al. (2011). |
-| 8 | **Faltan piezas de gobernanza que el prompt da por hechas:** benchmark, hashes de datos/código/seed, CI en cada métrica, capacidad, hora de la barra, orden SL/TP intrabar, DST de sesiones, y separación spec/runner. | Secciones 3, 6 y `PROMPT_V4.md`. |
-| 9 | **Cuadruplicar los activos no compró potencia.** El Donchian 1d tiene PF > 1,4 en BTC, ETH y BNB (XRP 1,00): el edge es transversal. Pero con correlación de mercado 0,644, el t agregado de 2,85 se queda en **1,67** al descontar la dependencia — el mismo 1,66 de BTC solo. | E21. `runner/out-universe/`. |
-| 10 | **El supuesto de spread es correcto en calma y 19× corto en crisis.** Medido con el estimador de Roll sobre `aggTrades`: 0,09-0,16 bp en días normales (supuesto 0,07) y hasta 1,30 bp el 2025-10-10. Impacto en R acotado a ~0,25 sobre 146; no cambia ningún veredicto. | E22. `research/cache/spread_results.json`. |
+| 1 | **The prompt confuses the LLM with a calculation engine.** It asks to "investigate, generate, test and evaluate" a model that does not execute backtests: the only possible output is invented or copied metrics. | The prompt itself demands "zero hallucinations" and at the same time asks for metrics that only a runner can produce. Structural contradiction, not editorial. |
+| 2 | **There is no multiple selection control.** With 8 configurations tested, the measured PBO (probability of overfitting) was **0.50** and DSR **0.58** (< 0.95), although the best config had net PF 1.68. | `cache/funding_results.json` → `_summary`. Method: Bailey et al. (CSCV) and Bailey & López de Prado (DSR). |
+| 3 | **In 5m the cost is the strategy.** The four tested families have **gross expectation ≈ 0** and **net expectation between −0.10R and −0.52R** with taker 5.07 bp/side (the base rules, −0.17R to −0.52R). The cost per trade in R is 0.10–0.40 R. | Section 5.1. `cache/study_results.json`. |
+| 4 | **Funding is not modeled as a real cost.** Average 0.0106% per 8h interval, **86% of positive intervals**, annual sum of up to **+30.6%** over notional (2021). In swings of days, the funding weighs 3–5× more than the fees. | Section 5.3, Binance Vision `fundingRate` data. |
+| 5 | **The thresholds in §6 are not significance.** With 600 trades and real PF 1.0, the 95%CI of the PF is **[0.85; 1.17]**: the “PF OOS > 1.15” from the prompt fits within the noise. Testing PF 1.15 requires ~900 trades. | Own simulation, section 5.5. |
+| 6 | **“WFA on 20% of the data” is statistically empty** in this history: the best daily system generated **58 trades in 6.8 years** and the walk-forward only produced **11 OOS trades** in 2 folds. | Section 5.4. |
+| 7 | **“Dynamic slippage by ATR and OBI” is not an execution model.** The evidence is linear impact on OFI with slope ∝ 1/depth and square root law; For retail size the impact is ~0.2 bp, two orders of magnitude below the fee taker. | Cont, Kukanov & Stoikov (2014); Tóth et al. (2011). |
+| 8 | **Governance pieces that the prompt takes for granted are missing:** benchmark, data/code/seed hashes, CI in each metric, capacity, bar time, intrabar SL/TP order, session DST, and spec/runner separation. | Sections 3, 6 and `PROMPT_V4.md`. |
+| 9 | **Quadrupling assets did not buy power.** The Donchian 1d has PF > 1.4 in BTC, ETH and BNB (XRP 1.00): the edge is transversal. But with market correlation 0.644, the aggregate t of 2.85 remains at **1.67** when discounting the dependency — the same 1.66 for BTC alone. | E21. `runner/out-universe/`. |
+| 10 | **The spread assumption is correct in calm and 19× short in crisis.** Measured with the Roll estimator on `aggTrades`: 0.09-0.16 bp on normal days (assumption 0.07) and up to 1.30 bp on 2025-10-10. Impact on R limited to ~0.25 out of 146; It doesn't change any verdict. | E22. `research/cache/spread_results.json`. |
 
-**Veredicto sobre el prompt V3: rechazado como especificación de investigación.** Sirve como declaración de intenciones (parsimonia, costes, OOS, Monte Carlo, versionado), pero no como sistema: no es ejecutable, no controla selección múltiple, y sus umbrales son incompatibles con la potencia estadística disponible.
+**Verdict on prompt V3: rejected as a research specification.** It serves as a statement of intent (parsimony, costs, OOS, Monte Carlo, versioning), but not as a system: it is not executable, it does not control multiple selection, and its thresholds are incompatible with the statistical power available.
 
-**Veredicto sobre las estrategias construidas después:** **0 aprobadas de 23 corridas** (13 rechazadas, 7 inconclusas). La línea de tendencia tiene un edge real y transversal (1d: PF neto 1,50 sobre 311 trades; 1d+vol targeting 1,50 con Sharpe 0,64) que no sobrevive a las puertas por falta de potencia, no por falta de señal: t 1,66 frente a 3,0, y MinBTL pide 14,6 años cuando hay 6,8. La evidencia externa acompaña al escepticismo: los crashes de momentum y el carry comprimido desde 2024 son consistentes con un edge que existe y es difícil de cobrar.
+**Verdict on the strategies built after:** **0 approved out of 23 runs** (13 rejected, 7 unfinished). The trend line has a real and transversal edge (1d: net PF 1.50 over 311 trades; 1d+vol targeting 1.50 with Sharpe 0.64) that does not survive the gates due to lack of power, not due to lack of signal: t 1.66 versus 3.0, and MinBTL asks for 14.6 years when there are 6.8. External evidence accompanies skepticism: momentum crashes and compressed carry since 2024 are consistent with an edge that exists and is difficult to collect.
 
 ---
 
 ## 1. Lo que el prompt hace bien
 
-No todo es descartable. Estas piezas se conservan en V4:
+Not everything is disposable. These parts are preserved in V4:
 
-- Exigir hipótesis económica antes de la regla (evita indicadorismo).
-- Prohibir lookahead y exigir diferenciación maker/taker y funding.
-- Pipeline IS/OOS con datos ciegos y perturbación de parámetros.
-- Monte Carlo para la peor racha y stress de costes.
-- Separación «la IA propone, el motor determinista ejecuta, el operador controla el capital».
-- Ficha técnica con riesgos residuales.
-- Secuencia BACKTEST → DRY-RUN → LIVE con apagado por defecto.
+- Require economic hypothesis before the rule (avoid indicatorism).
+- Ban lookahead and require maker/taker differentiation and funding.
+- IS/OOS pipeline with blind data and parameter disturbance.
+- Monte Carlo for the worst streak and cost stress.
+- Separation "the AI ​​proposes, the deterministic engine executes, the operator controls the capital."
+- Technical sheet with residual risks.
+- BACKTEST → DRY-RUN → LIVE sequence with default shutdown.
 
 ---
 
-## 2. El error de arquitectura (el más caro)
+## 2. The architectural error (the most expensive)
 
-El prompt asigna a la IA cuatro tareas incompatibles entre sí:
+The prompt assigns the AI ​​four incompatible tasks:
 
 ```
 investigar → generar → backtestear → evaluar
 ```
 
-Un LLM puede escribir la especificación de una estrategia y razonar sobre resultados. **No puede** calcular un Sharpe OOS, un PBO o un Monte Carlo sobre 718.848 barras, y cualquier prompt que se lo pida obtiene una de tres cosas: números inventados, números de otro activo/periodo, o una negativa. La instrucción «si falta un dato, declara `[DATA_UNAVAILABLE]`» no arregla nada: el modelo *no sabe* que le falta.
+An LLM can write the specification of a strategy and reason about results. You **can't** calculate a Sharpe OOS, a PBO, or a Monte Carlo on 718,848 bars, and any prompt that asks you to do so gets one of three things: made-up numbers, numbers from another asset/period, or a negative. The instruction “if a piece of data is missing, declare `[DATA_UNAVAILABLE]`” doesn't fix anything: the model *doesn't know* what it's missing.
 
-**Corrección (V4):** contrato de tres capas con artefactos verificables.
+**Fix (V4):** Three-layer contract with verifiable artifacts.
 
 ```
 [IA]  strategy_spec.yml  ──►  [RUNNER determinista]  ──►  result.json  ──►  [IA] auditoría
@@ -66,42 +66,42 @@ Un LLM puede escribir la especificación de una estrategia y razonar sobre resul
        requisitos de datos)         WFA, stress)              hashes)              por campo)
 ```
 
-Regla dura: **la IA no puede escribir un número que no exista como campo en `result.json`.** Si el campo no existe, escribe `[DATA_UNAVAILABLE]` y pide la ejecución. Esto convierte «cero alucinaciones» de intención en restricción verificable.
+Hard rule: **AI cannot write a number that does not exist as a field in `result.json`.** If the field does not exist, write `[DATA_UNAVAILABLE]` and request execution. This turns “zero hallucinations” of intention into verifiable restriction.
 
-Consecuencia práctica: la ficha técnica debe ser un JSON con esquema (más un render humano), no texto libre. Ver `PROMPT_V4.md` §1.
+Practical consequence: the technical sheet must be a JSON with a schema (plus a human render), not free text. See `PROMPT_V4.md` §1.
 
 ---
 
-## 3. Errores de especificación, uno por uno
+## 3. Specification errors, one by one
 
-### E1. «Sharpe / Sortino > 1,5 / > 2,0» sin decir cómo se anualiza
+### E1. «Sharpe / Sortino > 1.5 / > 2.0» without saying how it is annualized
 
-BTC cotiza 24/7/365. Anualizar con √252 subestima; con √365 es lo correcto bajo retornos iid. Pero Lo (2002, *Financial Analysts Journal* 58(4), 36–52) demuestra que **multiplicar por √k solo es válido bajo iid**: con autocorrelación positiva (frecuente en 5m por microestructura y en tendencias) el Sharpe anualizado está sobreestimado. Además, anualizar el Sharpe de barras de 5m con √105.120 viola la iid de forma brutal.
+BTC trades 24/7/365. Annualizing with √252 underestimates; with √365 is correct under iid returns. But Lo (2002, *Financial Analysts Journal* 58(4), 36–52) shows that **multiplying by √k is only valid under iid**: with positive autocorrelation (frequent in 5m by microstructure and in trends) the annualized Sharpe is overestimated. Furthermore, annualizing the Sharpe of 5m bars with √105,120 violates the iid in a brutal way.
 
-**Corrección V4:** calcular el Sharpe sobre **P&L agregado a diario** (o semanal), anualizar con √365, y reportar además el Sharpe con corrección de autocorrelación de primer orden y el número de observaciones. Nunca anualizar desde 5m.
+**Correction V4:** calculate the Sharpe on **P&L aggregated daily** (or weekly), annualize with √365, and also report the Sharpe with first-order autocorrelation correction and the number of observations. Never annualize from 5m.
 
-### E2. La validación «60/20/20» no controla el sobreajuste
+### E2. “60/20/20” validation does not control overfitting
 
-Bailey, Borwein, López de Prado & Zhu (*The Probability of Backtest Overfitting*, J. Computational Finance 2016; PDF en `davidhbailey.com/dhbpapers/backtest-prob.pdf`) demuestran que el hold-out **no puede** estimar el grado de sobreajuste porque ignora el número de intentos: «as long as the researcher tries more than one strategy configuration, overfitting is always present». Su método CSCV estima el PBO con S submatrices y las C(S, S/2) combinaciones (con S=16, 12.780 combinaciones).
+Bailey, Borwein, López de Prado & Zhu (*The Probability of Backtest Overfitting*, J. Computational Finance 2016; PDF in `davidhbailey.com/dhbpapers/backtest-prob.pdf`) demonstrate that the hold-out **cannot** estimate the degree of overfitting because it ignores the number of attempts: "as long as the researcher tries more than one strategy configuration, overfitting is always present." Their CSCV method estimates the PBO with S submatrices and C(S, S/2) combinations (with S=16, 12,780 combinations).
 
-Medición propia (sección 5.4): **PBO = 0,50** en una rejilla de 8 configuraciones de Donchian con PF neto 1,68 la mejor. Es decir: la probabilidad de que la config elegida in-sample quede por debajo de la mediana OOS es la de una moneda. Con el criterio del prompt («rankear por robustez OOS») se habría aprobado igualmente, porque el PF OOS puntual era alto.
+Own measurement (section 5.4): **PBO = 0.50** on a grid of 8 Donchian configurations with net PF 1.68 best. That is to say: the probability that the config chosen in-sample is below the OOS median is that of a coin. With the prompt criterion ("rank by OOS robustness") it would have been approved anyway, because the PF OOS on time was high.
 
-**Corrección V4:** PBO ≤ 0,20 obligatorio, con S=16 y registro del número real de trials.
+**V4 correction:** PBO ≤ 0.20 mandatory, with S=16 and registration of the real number of trials.
 
-### E3. «DSR» no aparece; sin él, el ranking es winner's curse
+### E3. "DSR" does not appear; without it, the ranking is winner's curse
 
-El *Deflated Sharpe Ratio* (Bailey & López de Prado, *JPM* 40(5), 94–107, 2014) ajusta el umbral de significancia por (a) número de trials, (b) longitud de la muestra, (c) asimetría y curtosis. Usa `E[max SR]` con la constante de Euler-Mascheroni. Sin esto, el mejor de N backtests tiene un Sharpe esperado positivo **aunque todos sean falsos**.
+The *Deflated Sharpe Ratio* (Bailey & López de Prado, *JPM* 40(5), 94–107, 2014) adjusts the significance threshold by (a) number of trials, (b) sample length, (c) skewness and kurtosis. Use `E[max SR]` with the Euler-Mascheroni constant. Without this, the best of N backtests have a positive expected Sharpe **even though they are all false**.
 
-En nuestro test, el mejor sistema (1d Donchian 40) tiene Sharpe 0,61, umbral deflactado SR₀ = 0,43 y **DSR = 0,58**: no se puede afirmar que su Sharpe sea > 0,43 con confianza. Además el *Minimum Backtest Length* es **11,2 años** y solo hay **6,8**.
+In our test, the best system (1d Donchian 40) has Sharpe 0.61, deflated threshold SR₀ = 0.43 and **DSR = 0.58**: its Sharpe cannot be said to be > 0.43 with confidence. Furthermore, the *Minimum Backtest Length* is **11.2 years** and there are only **6.8**.
 
 ### E4. «>100 trades» es un umbral mal puesto
 
-- En 5m, 100 trades se alcanzan en ~2 semanas: el umbral no filtra nada. Nuestros sistemas de 5m tienen 3.507–27.591 trades y **PF neto 0,48–0,86**.
-- En 1d, el mejor sistema del estudio tiene **58 trades en 6,8 años**: el umbral lo habría rechazado, y con razón, pero por el motivo equivocado (no por tener pocos trades, sino porque con 58 trades ningún IC permite concluir nada).
+- On 5m, 100 trades are reached in ~2 weeks: the threshold does not filter anything. Our 5m systems have 3,507–27,591 trades and **net PF 0.48–0.86**.
+- In 1d, the best system in the study has **58 trades in 6.8 years**: the threshold would have rejected it, and rightly so, but for the wrong reason (not because it has few trades, but because with 58 trades no CI allows us to conclude anything).
 
-**Corrección V4:** sustituir «>100 trades» por **potencia**: IC95% bootstrap de la expectativa y del PF, y mínimo de trades por fold WFA (≥30). Reportar siempre el IC, no el punto.
+**V4 correction:** replace ">100 trades" with **power**: CI95% bootstrap of the expectation and the PF, and minimum number of trades per fold WFA (≥30). Always report the IC, not the point.
 
-### E5. Costes: correcto en la intención, incompleto en la práctica
+### E5. Costs: correct in intention, incomplete in practice
 
 Tarifas reales verificadas (2026-11-22):
 
@@ -110,43 +110,43 @@ Tarifas reales verificadas (2026-11-22):
 | USDⓈ-M futuros, usuario regular | 0,0200% | 0,0500% | 10% |
 | Spot, usuario regular | 0,1000% | 0,1000% | 25% → 0,075% |
 
-Fuentes: `binance.com/en/fee/futureFee`, FAQ «Fee Structure on Binance», FAQ BNB 25%. La página de futuros muestra además promociones temporales (maker 0% para U-margined): **el modelo de costes no puede hardcodear una promo**.
+Sources: `binance.com/en/fee/futureFee`, FAQ “Fee Structure on Binance”, FAQ BNB 25%. The futures page also shows temporary promotions (maker 0% for U-margined): **the cost model cannot hardcode a promo**.
 
 Lo que falta en el prompt:
 
-1. **Modelo de fills maker.** «Diferenciar maker/taker» sin modelar la probabilidad de fill es ficción: una orden limit puede no ejecutarse y, si se ejecuta, selecciona flujo adverso. En V4: si se asume maker, se exige `fill_probability` calibrada con datos y un escenario con ejecución nula.
-2. **Funding como coste en R.** El prompt dice «descontar», pero no define la mecánica. Fórmula correcta y su impacto, en 3.3.
+1. **Model fills maker.** “Differentiating maker/taker” without modeling the probability of fill is fiction: a limit order may not be executed and, if executed, selects adverse flow. In V4: if maker is assumed, `fill_probability` calibrated with data and a scenario with null execution is required.
+2. **Funding as cost in R.** The prompt says "discount", but it does not define the mechanics. Correct formula and its impact, in 3.3.
 3. **Spread e impacto medidos, no inventados.** Ver E6.
-4. **Coste expresado en R, no en bps sueltos.** Un coste de 10,14 bp round-trip es el 0,25R de un stop de 0,40% y el 0,10R de un stop de 1%. Sin normalizar por la distancia del stop, el número no dice nada.
+4. **Cost expressed in R, not in single bps.** A cost of 10.14 bp round-trip is 0.25R of a 0.40% stop and 0.10R of a 1% stop. Without normalizing by the distance of the stop, the number says nothing.
 
-### E6. El modelo de slippage propuesto es el equivocado
+### E6. The proposed slippage model is the wrong one
 
-El prompt pide «slippage dinámico según ATR y Order Book Imbalance». La literatura:
+The prompt asks for “dynamic slippage according to ATR and Order Book Imbalance”. Literature:
 
-- **Cont, Kukanov & Stoikov (2014)**, *Journal of Financial Econometrics* 12(1), 47–88: el cambio de precio a corto plazo es **lineal en el OFI** (definido sobre bid/ask, incluyendo cancelaciones), con pendiente **inversamente proporcional a la profundidad**. El imbalance de trades sola explica menos.
-- **Tóth et al. (2011)**, *Phys. Rev. X* 1, 021006: la ley empírica de impacto es **Δ = Y·σ·√(Q/V)**, con Y ≈ 1, para metaórdenes; exponente 0,4–0,7 según mercado.
+- **Cont, Kukanov & Stoikov (2014)**, *Journal of Financial Econometrics* 12(1), 47–88: the short-term price change is **linear in the OFI** (defined on bid/ask, including cancellations), with slope **inversely proportional to depth**. Trade imbalance alone explains less.
+- **Tóth et al. (2011)**, *Phys. Rev. exponent 0.4–0.7 depending on market.
 
-Consecuencia cuantitativa para BTC retail: con σ diaria ~2%, V ~8–15 B USDT y Q = 10.000 USD, √(Q/V) ≈ 10⁻³ → impacto ≈ 0,2 bp. El tick es 0,10 USDT (≈0,13 bp a 77.000) y el medio spread ~0,07 bp. **El coste dominante es la fee taker (5 bp), no el impacto.** Modelar slippage proporcional a ATR añade ruido y, peor, duplica la volatilidad ya contenida en el precio.
+Quantitative consequence for BTC retail: with daily σ ~2%, V ~8–15 B USDT and Q = 10,000 USD, √(Q/V) ≈ 10⁻³ → impact ≈ 0.2 bp. The tick is 0.10 USDT (≈0.13 bp at 77,000) and the average spread ~0.07 bp. **The dominant cost is the fee taker (5 bp), not the impact.** Modeling slippage proportional to ATR adds noise and, worse, doubles the volatility already contained in the price.
 
-Además, los datos necesarios para un modelo OBI realista no están disponibles de forma continua en el archivo público: `bookDepth` existe **solo en granularidad diaria** (snapshots cada 30 s, bandas ±5%), y `bookTicker` mensual está disponible en algunos periodos (2023-06 y 2024-01 existen; 2025-01 y 2026-10 devuelven 404). Sin L2 completo no se puede reconstruir el libro para todo el histórico.
+Additionally, the data needed for a realistic OBI model is not continuously available in the public archive: `bookDepth` exists **only at daily granularity** (snapshots every 30 s, bands ±5%), and monthly `bookTicker` is available in some periods (2023-06 and 2024-01 exist; 2025-01 and 2026-10 return 404). Without complete L2 the book cannot be reconstructed for the entire history.
 
-**Corrección V4:** coste = fee + medio spread + impacto estimado por ley de raíz cuadrada con V y σ del propio activo, y **barrido de costes hasta break-even** (no sólo +50%). Si se usa OBI, se limita a la ventana donde existan datos y se reporta cobertura.
+**Correction V4:** cost = fee + half spread + impact estimated by square root law with V and σ of the asset itself, and **cost sweep until break-even** (not just +50%). If OBI is used, it is limited to the window where data exists and coverage is reported.
 
-### E7. El funding está infravalorado
+### E7. Funding is undervalued
 
-Fórmula vigente (Binance, actualización 2025-09-18):
+Current formula (Binance, update 2025-09-18):
 
 ```
 F = [ P_avg + clamp(interest − P_avg, +0,05%, −0,05%) ] / (8/N)
 ```
 
-con `interest = 0,01%` por intervalo de 8h por defecto (0,03%/día), `N` = horas del intervalo, y cap/floor de **±0,30%** por intervalo en BTCUSDT (intervalo 8h).
+with `interest = 0,01%` per 8h interval by default (0.03%/day), `N` = hours of the interval, and cap/floor of **±0.30%** per interval in BTCUSDT (8h interval).
 
 Datos reales 2020-01 → 2026-10 (7.488 eventos, `fundingRate` de Vision):
 
-| Métrica | Valor |
+| Metric | Value |
 |---|---|
-| Media por intervalo 8h | **+0,0106%** |
+| Average per 8h interval | **+0.0106%** |
 | Intervalos positivos (long paga) | **86,0%** |
 | Suma anual de tasas (nocional) 2020 | +17,2% |
 | 2021 | **+30,6%** |
@@ -156,113 +156,113 @@ Datos reales 2020-01 → 2026-10 (7.488 eventos, `fundingRate` de Vision):
 | 2025 | +5,1% |
 | 2026 (ene–oct) | +2,6% |
 
-Implicación: un long perpetuos mantenido un año pagó, de media, **≈11,6% del nocional** (0,0106% × 3 × 365) solo en funding. En el sistema 1d Donchian 40, el funding costó **0,077R por trade** frente a **0,018R de fees**: 4,3× más.
+Implication: a perpetual long held for one year paid, on average, **≈11.6% of the notional** (0.0106% × 3 × 365) only in funding. In the 1d Donchian 40 system, funding cost **R0.077 per trade** compared to **R0.018 fees**: 4.3× more.
 
-**Corrección V4:** `funding_in_R = side · Σ f_i / d_stop`, aplicado con timestamps reales, y reporte separado de fees y funding.
+**Correction V4:** `funding_in_R = side · Σ f_i / d_stop`, applied with real timestamps, and separate reporting of fees and funding.
 
-### E8. Kelly sin shrinkage es una receta de ruina
+### E8. Kelly without shrinkage is a recipe for ruin
 
-El prompt pide «Kelly con Half-Kelly». Dos problemas:
+The prompt asks "Kelly with Half-Kelly." Two problems:
 
-1. Kelly es óptimo **solo si μ y σ son conocidos**. Con μ estimado con error (y en 5m el error es enorme), el Kelly «estimado» sobreapuesta sistemáticamente. MacLean, Thorp & Ziemba (*Good and Bad Properties of the Kelly Criterion*) muestran que apostar 2× Kelly lleva la tasa de crecimiento a cero, y más allá produce crecimiento negativo; el Half-Kelly no es solo «la mitad de riesgo»: con utilidad lognormal, la fracción c de Kelly da ≈ c(2−c) del crecimiento con c·σ de volatilidad (c=0,5 → 75% del crecimiento, 50% de la volatilidad).
-2. El prompt no fija **cap de apalancamiento** ni límite por liquidez, y MDD < 20% con Kelly completo es incompatible en BTC (ver E10).
+1. Kelly is optimal **only if μ and σ are known**. With μ estimated with error (and at 5m the error is enormous), the “estimated” Kelly systematically overbets. MacLean, Thorp & Ziemba (*Good and Bad Properties of the Kelly Criterion*) show that betting 2× Kelly takes the growth rate to zero, and beyond produces negative growth; Half-Kelly is not just “half the risk”: with lognormal utility, the Kelly fraction c gives ≈ c(2−c) of the growth with c·σ of volatility (c=0.5 → 75% of the growth, 50% of the volatility).
+2. The prompt does not set **leverage cap** or liquidity limit, and MDD < 20% with full Kelly is incompatible in BTC (see E10).
 
-**Corrección V4:** `f = c · μ/σ²` con c ≤ 0,25–0,5, cap duro de notional, y sizing por volatilidad objetivo (p. ej. 15–25% anualizada) con presupuesto de MDD explícito.
+**V4 Correction:** `f = c · μ/σ²` with c ≤ 0.25–0.5, notional hard cap, and sizing by target volatility (e.g. 15–25% annualized) with explicit MDD budget.
 
 ### E9. Monte Carlo iid destruye justo lo que quiere medir
 
-«Remuestrear trades» (iid) rompe la autocorrelación de la serie de P&L y la clusterización de pérdidas, que es exactamente el riesgo de ruina que se quiere estimar. La herramienta correcta es **block bootstrap** o **stationary bootstrap** (Politis & Romano, *JASA* 89:1303–1313, 1994), que preserva dependencia débil.
+“Resampling trades” (iid) breaks the autocorrelation of the P&L series and the clustering of losses, which is exactly the risk of ruin that we want to estimate. The correct tool is **block bootstrap** or **stationary bootstrap** (Politis & Romano, *JASA* 89:1303–1313, 1994), which preserves weak dependency.
 
-Además, la racha perdedora no se estima remuestreando trades aislados: se estima remuestreando **bloques** de la curva de P&L y midiendo la distribución del máximo drawdown y del tiempo bajo el agua. Bailey et al. («triple penance rule») formalizan que el tiempo de recuperación esperado es ~3× el tiempo que tardó en formarse la pérdida máxima.
+Furthermore, the losing streak is not estimated by resampling isolated trades: it is estimated by resampling **blocks** of the P&L curve and measuring the distribution of maximum drawdown and time underwater. Bailey et al. (“triple penalty rule”) formalize that the expected recovery time is ~3× the time it took to form the maximum loss.
 
-### E10. MDD < 20% ignora el activo
+### E10. MDD < 20% ignores the asset
 
-Datos reales 2020-01 → 2026-10:
+Actual data 2020-01 → 2026-10:
 
-| Métrica BTCUSDT perp | Valor |
+| BTCUSDT perp metric | Value |
 |---|---|
 | Buy & hold CAGR | **+41,7%** |
 | Buy & hold Sharpe (diario, ×√365) | **0,89** |
 | Buy & hold MDD | **−76,7%** |
-| Volatilidad anualizada 5m por año | 97,6% – 214,0% |
+| Annualized volatility 5m per year | 97.6% – 214.0% |
 | Mayor movimiento 5m | **+16,09%** (2020-03-13) / −10,46% |
 | Mayor movimiento 1h | +34,34% (2020-03-13) |
 | Mayor movimiento 1d | +44,92% / **−50,85%** (2020-03) |
-| Rango 2025-10-09 → 10-11 | **21,89%** (5m mínimo −7,76%) |
+| Range 2025-10-09 → 10-11 | **21.89%** (5m minimum −7.76%) |
 
-Un MDD < 20% con estrategia long/short en BTC es posible, pero entonces el retorno esperado también baja; el prompt no reconcilia ambos umbrales. Y no hay benchmark: un Sharpe 1,5 con CAGR 12% es peor que buy & hold en retorno absoluto y mucho mejor en riesgo, pero eso solo se ve comparando.
+An MDD < 20% with a long/short strategy in BTC is possible, but then the expected return also drops; the prompt does not reconcile both thresholds. And there is no benchmark: a Sharpe 1.5 with a CAGR of 12% is worse than buy & hold in absolute return and much better in risk, but that can only be seen by comparison.
 
-**Corrección V4:** benchmark obligatorio (BTC buy & hold + T-bill), alpha con IC, y MDD presupuestado en función de la volatilidad objetivo, no un 20% universal.
+**V4 Correction:** Mandatory benchmark (BTC buy & hold + T-bill), alpha with IC, and MDD budgeted based on target volatility, not a universal 20%.
 
-### E11. El dry-run de 30 días no valida nada
+### E11. The 30-day dry-run validates nothing
 
-«Cualquier desviación > 10% en slippage o PF bloquea LIVE» no define:
+«Any deviation > 10% in slippage or PF blocks LIVE» does not define:
 
-- qué estimador de slippage (bps medios? mediana? p95? por lado?),
-- con qué potencia (30 días × 20 trades = 600 trades → IC95% del PF = [0,85; 1,17] bajo PF real 1,0; ver 5.5),
-- qué pasa con el funding y con los fees reales del periodo,
-- qué es «desviación»: diferencia de medias, de distribuciones, test.
+- what slippage estimator (mean bps? median? p95? per side?),
+- with what power (30 days × 20 trades = 600 trades → 95% CI of PF = [0.85; 1.17] under real PF 1.0; see 5.5),
+- what happens with the funding and with the real fees for the period,
+- what is «deviation»: difference of means, distributions, test.
 
-**Corrección V4:** el dry-run es un **smoke test operativo** (conectividad, fills, latencia, reconciliación) de 30 días *más* un test estadístico: comparar la distribución de slippage realizada contra el modelo (KS o Mann-Whitney con n≥100 fills), y exigir que el IC95% del PF realizado se solape con el del backtest. Si no se solapa, halt automático. La promoción a LIVE sigue siendo decisión humana explícita y por tamaño canario.
+**Correction V4:** the dry-run is an operational smoke test (connectivity, fills, latency, reconciliation) of 30 days *plus* a statistical test: compare the slippage distribution carried out against the model (KS or Mann-Whitney with n≥100 fills), and require that the 95% CI of the PF carried out overlaps with that of the backtest. If no overlap, automatic halt. Promotion to LIVE continues to be an explicit human decision and by canary size.
 
-### E12. Detalles de lookahead que el prompt no cubre y ocurren siempre
+### E12. Lookahead details that the prompt does not cover and always occur
 
-Lista de trampas reales, cada una capaz de inflar un backtest sin que se note:
+List of real cheats, each capable of inflating a backtest without being noticed:
 
-1. **Semántica de barra:** señal calculada con el `close` de la barra t y ejecutada al `close` de t. Correcto: ejecutar al `open` de t+1.
-2. **Indicadores recursivos:** EMA/RSI calculados con toda la serie en backtest vs. con `startup_candle_count` limitado en vivo (problema de *recursive bias*, ver `freqtrade recursive-analysis`).
-3. **Orden SL/TP intrabar:** si en la misma barra se tocan stop y target, elegir el target es lookahead. Asumir **stop primero** (nuestro motor lo hace).
-4. **Gaps:** si el open supera el stop, el fill es al open (peor), no al stop.
-5. **Sesiones y DST:** «Londres 08:00» y «NY 13:30» en UTC fijo cambian con el horario de verano; un ORB mal alineado mezcla sesiones.
-6. **Funding:** se cobra en el timestamp de funding, no «al final del día»; y el signo depende del lado.
-7. **Mark price vs last price:** las liquidaciones usan mark price; los stops por last. Modelar stops con mark price cambia resultados en eventos de desanclaje (2025-10-10 es el caso real).
-8. **Universo:** BTC solo no tiene survivorship, pero sí *listing bias* si se usan datos previos a 2020-01 para el perpetuo (no existen en el archivo: los ficheros de 2019 devuelven 404) y *régimen* distinto en spot.
-9. **Funding de spot margin / borrow:** no cubierto por el prompt.
-10. **Reloj y rate limits:** `recvWindow`, desfase de reloj, reconexión de WebSocket, pesos de endpoints.
+1. **Bar semantics:** signal calculated with the `close` of bar t and executed at `close` of t. Correct: execute to `open` of t+1.
+2. **Recursive indicators:** EMA/RSI calculated with the entire series in backtest vs. with `startup_candle_count` limited live (*recursive bias* problem, see `freqtrade recursive-analysis`).
+3. **Intrabar SL/TP order:** If stop and target touch on the same bar, choosing the target is lookahead. Assume **stop first** (our engine does this).
+4. **Gaps:** if the open exceeds the stop, the fill is at the open (worse), not at the stop.
+5. **Sessions and DST:** “London 08:00” and “NY 13:30” in fixed UTC change with daylight saving time; a misaligned ORB mixes sessions.
+6. **Funding:** is charged at the funding timestamp, not "at the end of the day"; and the sign depends on the side.
+7. **Mark price vs last price:** settlements use mark price; the stops for last. Modeling stops with mark price changes results in unpinning events (2025-10-10 is the real case).
+8. **Universe:** BTC alone does not have survivorship, but it does have *listing bias* if data prior to 2020-01 is used for the perpetual (they do not exist in the file: the 2019 files return 404) and a different *regime* in spot.
+9. **Spot margin / borrow funding:** not covered by the prompt.
+10. **Clock and rate limits:** `recvWindow`, clock offset, WebSocket reconnection, endpoint weights.
 
-Freqtrade ofrece `lookahead-analysis` y `recursive-analysis` (docs oficiales) y advierte explícitamente que **un resultado negativo no garantiza ausencia de sesgo**. Son un mínimo, no una garantía.
+Freqtrade offers `lookahead-analysis` and `recursive-analysis` (official docs) and explicitly warns that **a negative result does not guarantee absence of bias**. They are a minimum, not a guarantee.
 
-### E13. La «Ficha Técnica» no es integrable
+### E13. The "Technical Sheet" is not integrable
 
-Texto libre con etiquetas no se puede parsear. Un bot necesita un contrato estable: id, versión, hash, params tipados, costes, datos y veredicto con campos numéricos. Ver `PROMPT_V4.md` §1 y §11.
+Free text with tags cannot be parsed. A bot needs a stable contract: id, version, hash, typed params, costs, data and verdict with numeric fields. See `PROMPT_V4.md` §1 and §11.
 
 ### E14. Gobernanza incompleta
 
-«Hash y timestamp» sin decir de qué. Un artefacto reproducible exige: **hash del dataset** (o versión+fecha del archivo), **git SHA del código**, **hash de la spec**, **seed del RNG**, y **entorno** (versión de pandas/numpy). El histórico debe ser append-only (registry), no «no sobrescribir» como norma moral.
+"Hash and timestamp" without saying what. A reproducible artifact requires: **dataset hash** (or file version+date), **code git SHA**, **spec hash**, **RNG seed**, and **environment** (pandas/numpy version). The history must be append-only (registry), not "do not overwrite" as a moral norm.
 
 ---
 
-## 4. Tabla de veredictos sobre las afirmaciones del prompt
+## 4. Table of verdicts on the prompt statements
 
-| Afirmación del prompt V3 | Veredicto | Evidencia |
+| V3 Prompt Assertion | Verdict | Evidence |
 |---|---|---|
-| «Cero alucinaciones, si falta un dato `[DATA_UNAVAILABLE]`» | **No ejecutable tal como está** | El modelo no puede saber que un cálculo no se hizo; se arregla con contrato spec→runner (§2) |
-| «Slippage dinámico según ATR y OBI» | **Modelo incorrecto para retail** | OFI lineal ∝1/depth (Cont et al. 2014); Δ=Yσ√(Q/V) (Tóth et al. 2011); impacto ~0,2 bp vs fee 5 bp |
-| «Fees maker/taker diferenciadas» | **Correcto pero incompleto** | Falta probabilidad de fill maker; tarifas reales 0,02/0,05 (futuros) y 0,10/0,10 (spot) |
-| «Descontar funding» | **Correcto, infravalorado** | 86% intervalos positivos; +30,6% anual en 2021; 4,3× las fees en swings |
-| «Latencia de 1–2 ticks» | **Insuficiente** | En 5m, 1 barra; en 1d, el fill es al open siguiente. «Ticks» no está definido en un gráfico de barras |
-| «WFA sobre 20% de los datos» | **Sin potencia** | 11 trades OOS en 2 folds con datos diarios |
-| «Monte Carlo 1.000 iteraciones remuestreando trades» | **Método incorrecto** | IID rompe clustering; usar stationary bootstrap (Politis & Romano 1994) |
-| «Perturbar ±10/20% y ver si colapsa» | **Correcto, mal especificado** | Falta criterio de «colapso»: p. ej. PF sigue >1 y expectancy conserva signo en todo el vecindario |
-| «PF > 1,3 IS / > 1,15 OOS» | **No significativo** | IC95% del PF con 600 trades = [0,85; 1,17] |
-| «>100 trades» | **Umbral mal puesto** | 5m: 100 trades en 2 semanas; 1d: 58 trades en 6,8 años |
-| «Sharpe > 1,5, Sortino > 2, Calmar > 1, Recovery > 2» | **Arbitrario y contradictorio** | Calmar>1 + MDD<20% ⇒ CAGR>20%; Sharpe 1,5 en 5m neto no se observó en ninguna config |
-| «MDD < 20%» | **Sin contexto de activo** | BTC B&H MDD −76,7%; vol anual 98–214% |
+| «Zero hallucinations, if one piece of information is missing `[DATA_UNAVAILABLE]`» | **Not executable as is** | The model cannot know that a calculation was not done; fixed with spec→runner contract (§2) |
+| «Dynamic slippage according to ATR and OBI» | **Incorrect model for retail** | linear OFI ∝1/depth (Cont et al. 2014); Δ=Yσ√(Q/V) (Tóth et al. 2011); impact ~0.2 bp vs fee 5 bp |
+| «Differentiated maker/taker fees» | **Correct but incomplete** | Lack of fill maker probability; real rates 0.02/0.05 (futures) and 0.10/0.10 (spot) |
+| «Discount funding» | **Correct, underrated** | 86% positive intervals; +30.6% annual in 2021; 4.3× the fees on swings |
+| «1–2 tick latency» | **Insufficient** | In 5m, 1 bar; in 1d, the fill is to the next open. "Ticks" is not defined in a bar chart |
+| «WFA over 20% of the data» | **No power** | 11 OOS trades in 2 folds with daily data |
+| «Monte Carlo 1,000 iterations resampling trades» | **Wrong method** | IID breaks clustering; use stationary bootstrap (Politis & Romano 1994) |
+| «Disturb ±10/20% and see if it collapses» | **Correct, incorrectly specified** | “Collapse” criterion missing: p. e.g. PF remains >1 and expectancy remains sign throughout the neighborhood |
+| «PF > 1.3 IS / > 1.15 OOS» | **Not significant** | 95% CI of PF with 600 trades = [0.85; 1.17] |
+| «>100 trades» | **Threshold incorrectly set** | 5m: 100 trades in 2 weeks; 1d: 58 trades in 6.8 years |
+| «Sharpe > 1.5, Sortino > 2, Calmar > 1, Recovery > 2» | **Arbitrary and contradictory** | Calm>1 + MDD<20% ⇒ CAGR>20%; Sharpe 1.5 on 5m net was not observed in any config |
+| «MDD < 20%» | **No asset context** | BTC B&H MDD −76.7%; annual vol 98–214% |
 | «Rankear por robustez OOS» | **Winner's curse** | PBO 0,50 y DSR 0,58 en 8 configs |
-| «Dry-run 30 días, desviación >10% bloquea» | **Sin potencia ni métrica** | IC del PF a 600 trades ±17% |
-| «Versionado semántico con hash» | **Incompleto** | Falta data hash, código SHA, seed, entorno |
-| «La IA no toca controles en vivo» | **Correcto y se conserva** | — |
-| «La IA investiga y propone; el sistema verifica; el motor ejecuta» | **Correcto, pero el prompt no lo implementa** | El prompt pide a la IA verificar y ejecutar |
+| «Dry-run 30 days, deviation >10% blocks» | **No power or metric** | CI of PF at 600 trades ±17% |
+| «Semantic versioning with hash» | **Incomplete** | Missing data hash, SHA code, seed, environment |
+| «AI does not touch live controls» | **Correct and preserved** | — |
+| «AI investigates and proposes; the system verifies; the engine runs» | **Correct, but the prompt does not implement it** | The prompt asks the AI ​​to verify and execute |
 
 ---
 
-## 5. Resultados reales del estudio de referencia
+## 5. Actual results of the baseline study
 
-**Qué es y qué no es.** No es una estrategia para operar ni una búsqueda de rentabilidad. Es un banco de pruebas reproducible para medir dos cosas: (a) cuánto cuesta operar en 5m, (b) si los criterios del prompt V3 habrían aprobado algo. Motor: una posición a la vez, señal al cierre de t, fill al open de t+1, stop/target con high/low, stop primero en empate, gap al open, time-stop, riesgo 0,5% por trade, coste en R = coste_rt/distancia_stop.
+**What it is and what it is not.** It is not an operating strategy or a search for profitability. It is a reproducible testbed to measure two things: (a) how much it costs to operate on 5m, (b) whether the V3 prompt criteria would have passed something. Engine: one position at a time, signal at the close of t, fill at the open of t+1, stop/target with high/low, stop first in a tie, gap at open, time-stop, risk 0.5% per trade, cost in R = cost_rt/distance_stop.
 
-**Datos.** BTCUSDT perpetuo, klines 5m, 2020-01-01 → 2026-10-31: **718.848 barras, 0 gaps, 0 duplicados**, precio 3.621,81 → 77.522,60. Fuente: `data.binance.vision` (mensual, UM). Verificado además que los ficheros de 2019 **no existen** (404) y que spot 5m empieza en 2017-08.
+**Data.** BTCUSDT perpetual, klines 5m, 2020-01-01 → 2026-10-31: **718,848 bars, 0 gaps, 0 duplicates**, price 3,621.81 → 77,522.60. Source: `data.binance.vision` (monthly, UM). Also verified that the 2019 files **do not exist** (404) and that spot 5m starts in 2017-08.
 
-### 5.1 Cinco minutos: el coste se come todo
+### 5.1 Five minutes: cost eats everything
 
 Coste aplicado: taker 5,07 bp/lado (fee 5 bp + medio spread 0,07 bp) ⇒ **10,14 bp round-trip**.
 
@@ -273,11 +273,11 @@ Coste aplicado: taker 5,07 bp/lado (fee 5 bp + medio spread 0,07 bp) ⇒ **10,14
 | Mean reversion | z2 / 96 | 21.045 | 0,931 | **0,494** | −0,035 | **−0,338** | 0,23 |
 | ORB | 30 min (NY/Londres) | 4.461 | 1,047 | **0,710** | +0,028 | **−0,218** | 0,18 |
 
-Lectura: **la expectativa bruta es indistinguible de cero en las cuatro familias**. Con 5m no hay señal explotable en estas reglas simples; todo el resultado neto es coste. Y el coste no es un detalle: el Donchian 288 paga 798 trades/año × 0,25R = **~200R/año**; con riesgo 0,5% por R son **~100% del equity al año en costes**, antes de cualquier edge.
+Reading: **the raw expectation is indistinguishable from zero in all four families**. With 5m there is no exploitable signal in these simple rules; the entire net result is cost. And the cost is not a detail: the Donchian 288 pays 798 trades/year × 0.25R = **~200R/year**; with 0.5% risk per R are **~100% of the equity per year in costs**, before any edge.
 
-Sensibilidad (misma rejilla): con maker 2,07 bp/lado, el PF neto va de 0,72 a 0,90; con stress 7,6 bp/lado, de 0,33 a 0,66. Es decir: **ningún escenario de costes razonable salva las reglas de 5m probadas.**
+Sensitivity (same grid): with maker 2.07 bp/side, the net PF ranges from 0.72 to 0.90; with stress 7.6 bp/side, from 0.33 to 0.66. That is to say: **no reasonable cost scenario saves the proven 5m rules.**
 
-### 5.2 Por qué: coste en R ∝ 1/distancia de stop
+### 5.2 Why: cost in R ∝ 1/stop distance
 
 | Config | Stop mediano | Coste 10,14 bp en R |
 |---|---|---|
@@ -286,13 +286,13 @@ Sensibilidad (misma rejilla): con maker 2,07 bp/lado, el PF neto va de 0,72 a 0,
 | ORB 30 min | 0,562% | 0,18R |
 | Trend 576 + floor 100 bp | 1,000% | 0,10R |
 
-Un stop más ancho reduce el coste en R pero también la frecuencia y el tamaño de la posición. **No existe «mejor slippage» que arregle esto; se arregla con menos rotación o con mayor horizonte.**
+A wider stop reduces the cost in R but also the frequency and size of the position. **There is no "best slippage" that will fix this; It is fixed with less rotation or with a longer horizon.**
 
-### 5.3 Timeframes altos: el edge aparece y el funding pesa
+### 5.3 High timeframes: the edge appears and the funding weighs
 
-Mismo motor, datos remuestreados del mismo 5m. PF neto = fees taker (10,14 bp) **+ funding real**.
+Same motor, resampled data from the same 5m. Net PF = fees taker (10.14 bp) **+ real funding**.
 
-| TF | Config | Trades | PF bruto | PF con fees | **PF con fees+funding** | Sharpe | MDD | t-stat |
+| TF | Config | Trades | Gross PF | PF with fees | **PF with fees+funding** | Sharpe | MDD | t-stat |
 |---|---|---|---|---|---|---|---|---|
 | 4h | Donchian 24 | 524 | 1,155 | 1,072 | **1,055** | 0,19 | −15,3% | 0,50 |
 | 4h | Donchian 48 | 358 | 1,238 | 1,154 | **1,128** | 0,35 | −10,3% | 0,92 |
@@ -302,18 +302,18 @@ Mismo motor, datos remuestreados del mismo 5m. PF neto = fees taker (10,14 bp) *
 | 1d | Donchian 100 | 39 | 1,193 | 1,167 | **1,033** | 0,03 | −4,2% | 0,08 |
 | — | **BTC buy & hold** | — | — | — | — | **0,89** | **−76,7%** | — |
 
-Y aquí está el punto que el prompt V3 no puede ver: **ninguna de estas configuraciones pasaría un control de selección múltiple**, aunque su PF sea atractivo.
+And here's the point that the V3 prompt can't see: **none of these configurations would pass a multiple selection check**, even if their PF is attractive.
 
 | Test | Resultado | Umbral razonable | Veredicto |
 |---|---|---|---|
 | PBO (CSCV, 8 configs, S=10, 252 splits, ranking por Sharpe) | **0,50** | ≤ 0,20 | **Falla** |
 | DSR del mejor (Sharpe 0,61) | **0,58** | ≥ 0,95 | **Falla** |
-| SR₀ deflactado | 0,434 | — | El Sharpe 0,61 no supera el ruido de 8 trials |
-| MinBTL | **11,2 años** | ≤ 6,8 disponibles | **Falla** |
+| deflated SR₀ | 0.434 | — | The Sharpe 0.61 does not overcome the noise of 8 trials |
+| MinBTL | **11.2 years** | ≤ 6.8 available | **Fail** |
 | Hurdle Harvey-Liu-Zhu (t > 3) | SR > **1,147** | 0,61 observado | **Falla** |
 | Walk-forward (train 2a / test 6m) | **11 trades OOS** en 2 folds | ≥ 30/fold | **Falla** |
 
-Interpretación honesta: el estudio no demuestra que el trend-following diario en BTC no funcione. Demuestra que **con 6,8 años, 8 configuraciones y una regla ingenua, no se puede afirmar que funcione** — que es precisamente lo que el prompt V3 no distingue.
+Honest interpretation: the study does not prove that daily trend-following in BTC does not work. It shows that **with 6.8 years, 8 configurations and a naive rule, it cannot be said to work** — which is precisely what the V3 prompt does not distinguish.
 
 ### 5.4 Coste de funding medido
 
@@ -322,13 +322,13 @@ Interpretación honesta: el estudio no demuestra que el trend-following diario e
 | Fees por trade (en R) | 0,018 |
 | Funding por trade (en R) | **0,077** |
 | Funding / fees | **4,3×** |
-| Coste anualizado (8,5 trades/año) | ≈ 0,8R ≈ 0,4% del equity |
+| Annualized cost (8.5 trades/year) | ≈ 0.8R ≈ 0.4% of equity |
 
-En 5m el funding es irrelevante (posición intradía); en 1d–swing es el primer coste. **Un modelo que solo descuente fees aprueba estrategias que pierden por funding.**
+In 5m the funding is irrelevant (intraday position); in 1d–swing it is the first cost. **A model that only discounts fees approves strategies that lose due to funding.**
 
-### 5.5 Potencia estadística: el número que falta en el prompt V3
+### 5.5 Statistical power: the missing number in the V3 prompt
 
-Simulación de PF con payoff 1:1 y PF real 1,0 (20.000 réplicas por tamaño):
+Simulation of PF with payoff 1:1 and real PF 1.0 (20,000 replicas per size):
 
 | Trades | IC95% del PF |
 |---|---|
@@ -337,7 +337,7 @@ Simulación de PF con payoff 1:1 y PF real 1,0 (20.000 réplicas por tamaño):
 | 1.500 | [0,904; 1,107] |
 | 3.000 | [0,932; 1,075] |
 
-Trades necesarios para que el IC95% excluya PF = 1,0:
+Trades necessary for the 95%CI to exclude PF = 1.0:
 
 | PF real | Trades |
 |---|---|
@@ -345,21 +345,21 @@ Trades necesarios para que el IC95% excluya PF = 1,0:
 | 1,30 | 300 |
 | 1,50 | 200 |
 
-Conclusión: el umbral «PF OOS > 1,15» **no es verificable con menos de ~900 trades**, y un dry-run de 30 días con 20 trades/día (600 trades) tiene un IC de ±17% alrededor de 1,0. La regla de bloqueo por «>10% de desviación en PF» dispara con ruido puro.
+Conclusion: The “PF OOS > 1.15” threshold **is not verifiable with less than ~900 trades**, and a 30-day dry-run with 20 trades/day (600 trades) has a ±17% CI around 1.0. The blocking rule for “>10% deviation in PF” triggers with pure noise.
 
-### 5.6 Riesgo de cola
+### 5.6 Tail risk
 
-Los datos contienen lo que los backtests suelen suavizar:
+The data contains what backtests typically smooth out:
 
-- 2020-03-12/13: **−50,85% en 1 día**, **+16,09% en una barra de 5m**, **+34,34% en 1h**.
+- 2020-03-12/13: **−50.85% in 1 day**, **+16.09% in a 5m bar**, **+34.34% in 1h**.
 - 2021-05-19: −22,97% en 1h.
-- 2025-10-10: rango de **21,89%** en ~48h, mínimo de 5m −7,76%, en el mayor evento de liquidaciones de la historia (>19 B USD según CoinDesk/Reuters).
+- 2025-10-10: range of **21.89%** in ~48h, minimum of 5m −7.76%, in the largest liquidation event in history (>19 B USD according to CoinDesk/Reuters).
 
-Cualquier stop de 1–2% se ejecuta muy por debajo del nivel en estos episodios; el modelo de gap del motor (fill al open) es obligatorio, y aun así optimista frente a un libro que se vacía.
+Any 1–2% stops are executed well below the level in these episodes; The engine gap model (fill to open) is mandatory, and yet optimistic in the face of a book that empties.
 
 ---
 
-## 6. El pipeline que sí se sostiene
+## 6. The pipeline that does hold up
 
 ```
 0. SPEC         → YAML validado contra JSON Schema (params tipados, sin texto libre)
@@ -377,7 +377,7 @@ Cualquier stop de 1–2% se ejecuta muy por debajo del nivel en estos episodios;
 12. LIVE        → off por defecto, tamaño canario, kill-switch, decisión humana
 ```
 
-**Puertas de aprobación (todas obligatorias, ninguna sustituible por otra):**
+**Approval gates (all mandatory, none replaceable with another):**
 
 | Puerta | Umbral |
 |---|---|
@@ -388,35 +388,35 @@ Cualquier stop de 1–2% se ejecuta muy por debajo del nivel en estos episodios;
 | IC95% inferior del PF OOS | > 1,00 |
 | Trades totales / por fold WFA | ≥ 300 / ≥ 30 |
 | Stress de costes 2× | PF sigue > 1,00 |
-| Funding incluido | Sí, con timestamps reales |
-| Plateau de parámetros | PF > 1,00 en todo el vecindario ±20% |
+| Funding included | Yes, with real timestamps |
+| Parameter plateau | PF > 1.00 in the entire neighborhood ±20% |
 | Benchmark | Alpha > 0 con IC que excluya 0 |
 | MDD | ≤ presupuesto declarado (no un 20% universal) |
-| Veredicto | Aprobada / Rechazada / **Inconclusa** (esta última es válida y frecuente) |
+| Verdict | Approved / Rejected / **Unfinished** (the latter is valid and frequent) |
 
-La categoría **INCONCLUSA** es la novedad más importante frente a V3: permite decir «no hay datos suficientes» sin aprobar por omisión ni rechazar por prejuicio.
+The **UNFINISHED** category is the most important novelty compared to V3: it allows you to say "there is not enough data" without approving by omission or rejecting by bias.
 
 ---
 
 ## 7. Cambios concretos de V3 → V4
 
-| Área | V3 | V4 |
+| Area | V3 | V4 |
 |---|---|---|
-| Rol de la IA | Genera, prueba, evalúa | Genera **spec** y **audita** resultados del runner |
-| Métricas | Las escribe la IA | Solo campos de `result.json` con ruta citada |
-| Anti-overfit | IS/OOS/WFA + perturbación | + PBO, DSR, MinBTL, haircut HLZ, N de trials |
+| Role of AI | Generate, test, evaluate | Generate **spec** and **audit** runner results |
+| Metrics | They are written by AI | Only `result.json` fields with cited path |
+| Anti-overfit | IS/OOS/WFA + disturbance | + PBO, DSR, MinBTL, haircut HLZ, N of trials |
 | Costes | Fees + slippage ATR/OBI + funding | Fee real + spread + ley √(Q/V) + funding por timestamp, **en R** |
-| Frecuencia | 5m ejecución | 5m solo si `cost_R` y rotación lo permiten; por defecto 15m–4h para señal |
-| Potencia | «>100 trades» | IC bootstrap + mínimo por fold + veredicto INCONCLUSIVE |
-| Monte Carlo | IID sobre trades | Stationary bootstrap sobre bloques de P&L |
-| Sharpe | Sin definir anualización | Diario, ×√365, con nota de autocorrelación (Lo 2002) |
-| Dry-run | 30 días, 10% de PF | Smoke test + test de distribuciones + IC; promoción humana |
-| Versión | hash + timestamp | hash de datos, git SHA, hash de spec, seed, entorno |
+| Frequency | 5m run | 5m only if `cost_R` and rotation allow it; default 15m–4h for signal |
+| Power | «>100 trades» | IC bootstrap + minimum per fold + INCONCLUSIVE verdict |
+| Monte Carlo | IID on trades | Stationary bootstrap on P&L blocks |
+| Sharpe | Undefined annualization | Diary, ×√365, with autocorrelation note (Lo 2002) |
+| Dry-run | 30 days, 10% PF | Smoke test + distribution test + IC; human promotion |
+| Version | hash + timestamp | data hash, git SHA, spec hash, seed, environment |
 | Entrega | Texto libre | JSON Schema + render |
 
 ---
 
-## 8. Anexo matemático
+## 8. Mathematical annex
 
 **Coste en R**
 
@@ -459,7 +459,7 @@ DSR = Φ( (SR − SR₀)·√(T−1) / √(1 − γ₃·SR + ((γ₄−1)/4)·SR
 MinBTL ≈ 2·ln(N) / E[max SR]²   [años]
 ```
 
-**PBO/CSCV** (Bailey et al. 2016): partir la serie en S bloques; para cada combinación de S/2 bloques como IS, elegir la mejor config IS, calcular su rango OOS normalizado ω y el logit λ = ln(ω/(1−ω)); PBO = P(λ < 0).
+**PBO/CSCV** (Bailey et al. 2016): split the series into S blocks; for each combination of S/2 blocks as IS, choose the best IS config, calculate its normalized OOS range ω and the logit λ = ln(ω/(1−ω)); PBO = P(λ < 0).
 
 **Ley de impacto**
 
@@ -470,56 +470,56 @@ OFI: Δp ≈ (1/depth)·OFI
 
 ---
 
-## 9. Verificación con runner determinista (E15)
+## 9. Verification with deterministic runner (E15)
 
-El contrato de `PROMPT_V4` exige que ningún número de rendimiento lo produzca un modelo. Para
-comprobar que el contrato es ejecutable y no solo declarativo, se implementó el runner y se
-re-ejecutaron tres de las corridas ya registradas.
+`PROMPT_V4`'s contract requires that no performance number be produced by a model. For
+verify that the contract is executable and not just declarative, the runner was implemented and
+They re-executed three of the runs already recorded.
 
-### E15. El registro declaraba un `atr_k` que el motor no usaba
+### E15. The registry declared a `atr_k` that the engine did not use
 
-`research/study_costs.py` recibe la distancia de stop dentro de cada tupla de entrada
-(`(bar_index, side, stop_distance)`); el campo `Exit.k_atr` **no participa** en `run_trades`.
-Todas las corridas se generaron con `1,5 × ATR(14)`, pero `build_registry_seed.py` escribía
-`params.atr_k = 2.0` para las variantes 4h/1d.
+`research/study_costs.py` receives the stop distance within each input tuple
+(`(bar_index, side, stop_distance)`); field `Exit.k_atr` **does not participate** in `run_trades`.
+All runs were generated with `1,5 × ATR(14)`, but `build_registry_seed.py` wrote
+`params.atr_k = 2.0` for the 4h/1d variants.
 
-Consecuencia: las **métricas del registro son correctas** (corresponden a 1,5×ATR); lo que estaba
-mal era el metadato de parámetros, que es justo lo que un auditor usaría para re-ejecutar. Un
-registro con parámetros incorrectos es un registro que no se puede verificar.
+Consequence: the **registration metrics are correct** (correspond to 1.5×ATR); what was
+wrong was the parameters metadata, which is just what an auditor would use to re-execute. A
+record with incorrect parameters is a record that cannot be verified.
 
-Corrección: `build_registry_seed.py` declara `atr_k = 1.5` y `Exit(1.5, …)`; el hallazgo queda
-anotado como evento en el log del registro. No se reescribe ninguna corrida (append-only): los
-artefactos históricos conservan su metadato original y el runner documenta la diferencia.
+Correction: `build_registry_seed.py` declares `atr_k = 1.5` and `Exit(1.5, …)`; the discovery remains
+noted as an event in the registry log. No run is rewritten (append-only): the
+Historical artifacts retain their original metadata and the runner documents the difference.
 
-### Reproducción exacta
+### Exact reproduction
 
 | Spec ejecutada | Trades | PF bruto | PF neto | IC95% PF | MDD | Sharpe | Corrida registrada |
 |---|---|---|---|---|---|---|---|
-| `btc-trend-1d-donchian-40` | 58 | 1,877 | 1,683 | 0,912–2,685 | −4,6% | 0,64 | idéntica |
-| `btc-trend-4h-donchian-24` | 524 | 1,155 | 1,055 | 0,843–1,276 | −15,3% | 0,15 | idéntica |
-| `btc-mom-5m-ema-12-48` | 15.102 | 0,998 | 0,490 | 0,472–0,509 | −100,0% | −12,73 | idéntica |
+| `btc-trend-1d-donchian-40` | 58 | 1,877 | 1,683 | 0.912–2.685 | −4.6% | 0.64 | identical |
+| `btc-trend-4h-donchian-24` | 524 | 1,155 | 1,055 | 0.843–1.276 | −15.3% | 0.15 | identical |
+| `btc-mom-5m-ema-12-48` | 15.102 | 0.998 | 0.490 | 0.472–0.509 | −100.0% | −12.73 | identical |
 
-Única diferencia: `t-stat` del 1d sale 1,67 frente a 1,66 registrado, por redondeo del Sharpe en
-el cuarto decimal. Todo lo demás coincide al dígito.
+Only difference: `t-stat` of the 1d comes out 1.67 compared to 1.66 registered, due to Sharpe rounding in
+the fourth decimal. Everything else matches the digit.
 
-### Lo que el runner añade sobre el registro
+### What the runner adds about the record
 
-| Puerta de §6 | Registro SQLite | Runner |
+| Gate of §6 | SQLite Registry | Runner |
 |---|---|---|
-| Integridad de datos | declarada en la semilla | recalculada del fichero + `data_hash` |
-| t-stat OOS | no existía (todo era in-sample) | calculado sobre el 20% reservado |
-| IC95% del PF OOS | solo sobre el total | por tramo IS/OOS/reserva |
-| Stress 2× | sí | sí, más **break-even de coste** por bisección |
-| Plateau ±10%/±20% | no | sí, re-ejecutando la spec perturbada |
-| Alpha vs BTC con IC | no | sí, bootstrap de bloques del exceso diario |
-| MDD vs presupuesto | sí | sí |
-| PBO / DSR / MinBTL / WFA | sí (a nivel de ciclo) | `null` + `missing_artifacts` → INCONCLUSIVE |
+| Data integrity | declared in the seed | recalculated from file + `data_hash` |
+| t-stat OOS | did not exist (everything was in-sample) | calculated on the 20% reserved |
+| 95%CI of PF OOS | only on the total | per section IS/OOS/reserve |
+| Stress 2× | yes | yes, plus **break-even cost** per bisection |
+| Plateau ±10%/±20% | not | yes, re-executing the disturbed spec |
+| Alpha vs BTC with IC | not | yes, daily excess block bootstrap |
+| MDD vs budget | yes | yes |
+| PBO/DSR/MinBTL/WFA | yes (at cycle level) | `null` + `missing_artifacts` → INCONCLUSIVE |
 
-El runner **no** sustituye al ciclo: PBO, DSR, MinBTL y WFA requieren el conjunto de
-configuraciones, y por eso se reportan como ausentes en vez de estimarse con una sola spec. Un
+The runner **does not** replace the cycle: PBO, DSR, MinBTL and WFA require the set of
+configurations, and that is why they are reported as absent instead of being estimated with a single spec. A
 veredicto `APPROVED` sigue siendo imposible sin ellos.
 
-### Verificación de las tres specs
+### Verification of the three specs
 
 ```
 BTC-TREND-1D  n=58     PF neto 1,683  CI95 [0,912; 2,685]  MDD −4,6%   break-even 269,5 pb RT
@@ -527,55 +527,55 @@ BTC-TREND-4H  n=524    PF neto 1,055  CI95 [0,843; 1,276]  MDD −15,3%  break-e
 BTC-MOM-5M    n=15102  PF neto 0,490  CI95 [0,472; 0,509]  MDD −100,0% sin break-even
 ```
 
-Lectura económica de esos tres números: el 4h y el 5m mueren por coste (break-even 17,7 pb frente
-a los 10,14 pb pagados, y en 5m ni con coste cero llega a PF 1,00); el 1d tiene margen de coste
-amplio (269,5 pb) pero no potencia: 58 trades y 10 en OOS. Ninguno bate a BTC con significancia.
+Economic reading of these three numbers: 4h and 5m die due to cost (break-even 17.7 bp vs.
+at 10.14 bp paid, and in 5m it does not even reach PF 1.00 with zero cost); 1d has a cost margin
+wide (269.5 bp) but not powerful: 58 trades and 10 in OOS. None beats BTC with any significance.
 
-### E16. El registro y el runner podían dar veredictos distintos
+### E16. The registry and the runner could give different verdicts
 
-Al registrar una spec desde el runner apareció una incoherencia real: para
-`BTC-TREND-1D-v1.0.0-1d_40` el servidor devolvía `INCONCLUSIVE` y el runner `REJECTED`. No era un
-fallo de cálculo de ninguno de los dos: el registro solo evaluaba 7 puertas y la que tumba el 1d
-es el **alpha frente a buy & hold** (−72,8 % anual, IC95 % [−147,7 %; +11,4 %]), que el registro
-no conocía. Dos fuentes de verdad con veredictos distintos es exactamente el fallo que este
+When registering a spec from the runner a real inconsistency appeared: for
+`BTC-TREND-1D-v1.0.0-1d_40` the server returned `INCONCLUSIVE` and the runner `REJECTED`. It was not a
+calculation failure of either of them: the record only evaluated 7 doors and the one that knocks down the 1d
+is the **alpha versus buy & hold** (−72.8% annual, 95% CI [−147.7%; +11.4%]), which the record
+I didn't know. Two sources of truth with different verdicts is exactly the failure that this
 informe denuncia en el prompt original.
 
-Corrección, sin reescribir historia:
+Correction, without rewriting history:
 
-- `POST /api/runs` acepta `alpha_annual` y `plateau_pass`; con ellos el servidor añade las puertas
-  `benchmark_alpha` y `plateau` y aplica la misma regla de rechazo que el runner. Verificado: la
-  misma spec pasa de `INCONCLUSIVE` a `REJECTED` con razón «alpha nulo o negativo frente a buy &
+- `POST /api/runs` accepts `alpha_annual` and `plateau_pass`; with them the server adds the doors
+  `benchmark_alpha` and `plateau` and applies the same rejection rule as the runner. Verified: the
+  same spec goes from `INCONCLUSIVE` to `REJECTED` with reason «null or negative alpha vs buy &
   hold».
-- Si el veredicto enviado por el runner (`runner_verdict`) difiere del recalculado, el servidor
-  responde con `conflict` y escribe un evento `audit` en el log. Nada se corrige en silencio.
-- Las corridas históricas conservan su veredicto (append-only); la vista Runner marca la
-  discrepancia en pantalla con el motivo.
+- If the verdict sent by the runner (`runner_verdict`) differs from the recalculated one, the server
+  responds with `conflict` and writes an event `audit` to the log. Nothing is corrected in silence.
+- Historical runs retain their verdict (append-only); the Runner view marks the
+  discrepancy on screen with the reason.
 
 ```
 registro: 201 verdict=REJECTED reason="alpha nulo o negativo frente a buy & hold" conflict=None
           gates: 7 de registro + benchmark_alpha(-0,7284) + plateau(plano)
 ```
 
-### E17. Cuatro de las doce puertas no podían evaluarse nunca
+### E17. Four of the twelve doors could never be evaluated
 
 El runner dejaba PBO, DSR, MinBTL y WFA en `null` y anotaba `missing_artifacts`. Era honesto —no
-se inventaban cifras— pero dejaba el sistema en un callejón: **ninguna estrategia podía pasar de
-`INCONCLUSIVE`**, por muy buena que fuera, porque tres de esas cuatro puertas están en
-`REJECT_ON_FAIL` y su ausencia se registraba como dato faltante para siempre.
+figures were invented—but it left the system in an alley: **no strategy could go beyond
+`INCONCLUSIVE`**, no matter how good it was, because three of those four doors are in
+`REJECT_ON_FAIL` and its absence was recorded as missing data forever.
 
-Esas cuatro puertas no son propiedades de un backtest, son propiedades de una **selección**. Por
-eso no se pueden añadir al runner: hay que ejecutar el universo y medir cómo se eligió. Se
-implementó `runner/selection_cycle.py`:
+Those four doors are not properties of a backtest, they are properties of a **selection**. By
+That cannot be added to the runner: you have to run the universe and measure how it was chosen. HE
+implemented `runner/selection_cycle.py`:
 
-| Puerta | Método | Implementación |
+| Door | Method | Implementation |
 |---|---|---|
-| PBO | CSCV, Bailey-Borwein-López de Prado-Zhu (2015) | 15 configuraciones × 2.496 días → matriz diaria; 10 bloques; las 252 particiones 5+5; rango OOS de la ganadora IS |
-| DSR | Deflated Sharpe, Bailey & López de Prado (2014) | SR₀ con `Var({SRₙ})` de las 5 variantes de la misma hipótesis; ajuste por skew y kurtosis |
-| MinBTL | `2·ln(N)/SR²` | comparado con la cobertura real del dataset |
-| WFA | ventana expansiva con 30 % de calentamiento | 5 folds; en cada uno se elige por PF IS y se mide PF y trades OOS |
+| PBO | CSCV, Bailey-Borwein-López de Prado-Zhu (2015) | 15 configurations × 2,496 days → daily matrix; 10 blocks; the 252 5+5 partitions; OOS rank of IS winner |
+| DSR | Deflated Sharpe, Bailey & López de Prado (2014) | SR₀ with `Var({SRₙ})` of the 5 variants of the same hypothesis; skew and kurtosis adjustment |
+| MinBTL | `2·ln(N)/SR²` | compared to the actual coverage of the dataset |
+| WFA | expansive window with 30% heating | 5 folds; in each one it is chosen by PF IS and PF is measured and trades OOS |
 
-Universo: 5 vecindades paramétricas (×0,5 ×0,7 ×1,0 ×1,4 ×2,0) sobre el parámetro que se ajustó
-en cada familia — Donchian N en 1d y 4h, EMA lenta en 5m. 15 configuraciones, 2.496 días.
+Universe: 5 parametric neighborhoods (×0.5 ×0.7 ×1.0 ×1.4 ×2.0) on the parameter that was fitted
+in each family — Donchian N in 1d and 4h, slow EMA in 5m. 15 configurations, 2,496 days.
 
 **Resultado medido** (`runner/validation/CYCLE-2026-11-selection.json`, `specs_hash 87eea8aa…`):
 
@@ -583,36 +583,36 @@ en cada familia — Donchian N en 1d y 4h, EMA lenta en 5m. 15 configuraciones, 
 |---|---|---|---|
 | PBO | 0,238 | ≤ 0,20 | falla |
 | DSR | 0,792 | ≥ 0,95 | falla |
-| MinBTL | 14,6 años | ≤ 6,8 disponibles | falla |
+| MinBTL | 14.6 years | ≤ 6.8 available | fails |
 | Trades/fold | 6 | ≥ 30 | falla |
 
-Tres lecturas que el registro anterior no podía dar:
+Three readings that the previous record could not give:
 
-1. **El PBO mejora al ampliar el universo, y aun así falla.** Con las 8 configuraciones del
-   estudio 5m el PBO era 0,50; con las 15 de las tres familias baja a 0,238. Sigue por encima de
-   0,20: en el 24 % de las particiones, la configuración que gana in-sample queda por debajo de la
-   mediana out-of-sample. Más datos de selección ayudan, pero no lo arreglan.
-2. **El DSR dice que el Sharpe no sobrevive.** El mejor Sharpe anual del universo es 0,61 y el
-   máximo esperado por azar entre 5 variantes es 0,34. Con 58 trades, la probabilidad de que ese
-   Sharpe sea real es 0,792, por debajo de 0,95.
-3. **El walk-forward sí gana, y no basta.** El procedimiento de selección produce PF 1,387 sobre
-   43 trades fuera de muestra en 5 folds — la señal existe. Pero 6 trades por fold no permiten
-   afirmar nada: es el mismo problema de potencia que el resto del informe, visto por dentro.
+1. **PBO improves by expanding the universe, and still fails.** With the 8 configurations of the
+   study 5m the PBO was 0.50; with the 15 of the three families it drops to 0.238. Stay above
+   0.20: On 24% of partitions, the winning in-sample configuration falls below the
+   median out-of-sample. More selection data helps, but it doesn't fix it.
+2. **The DSR says that the Sharpe does not survive.** The best annual Sharpe in the universe is 0.61 and the
+   maximum expected by chance among 5 variants is 0.34. With 58 trades, the probability that that
+   Sharpe actual is 0.792, down from 0.95.
+3. **The walk-forward does win, and it is not enough.** The selection procedure produces PF 1.387 over
+   43 out-of-sample trades in 5 folds — the signal exists. But 6 trades per fold do not allow
+   affirm nothing: it is the same power problem as the rest of the report, seen from the inside.
 
-Efecto sobre las corridas: los tres specs pasan de `INCONCLUSIVE` a `REJECTED` con las 12 puertas
-evaluadas y cero datos faltantes. El ciclo se registró por `POST /api/cycles`, un endpoint nuevo
-que **no se cree las cifras**: exige el `validation_ref` del artefacto y devuelve `409` si algún
-número del payload no coincide con el fichero citado.
+Effect on runs: the three specs go from `INCONCLUSIVE` to `REJECTED` with the 12 doors
+evaluated and zero missing data. The cycle was recorded by `POST /api/cycles`, a new endpoint
+that **don't believe the figures**: requires the `validation_ref` of the artifact and returns `409` if any
+payload number does not match the cited file.
 
-### E18. La segmentación por regímenes no particionaba los trades
+### E18. Segmentation by regimes did not partition trades
 
-Al añadir el corte por régimen (volatilidad y tendencia en terciles) para cerrar el último paso
-pendiente del pipeline, el conteo delató el error: los tres tramos sumaban 20.136 trades sobre una
-corrida de 15.102. El tercer tramo usaba `values >= q1` en lugar de `values >= q2`, así que se
-llevaba también el tramo medio — dos tercios de la muestra etiquetados como "volatilidad alta".
+By adding the regime cutoff (volatility and trend in tertiles) to close the last step
+pending the pipeline, the count revealed the error: the three sections added up to 20,136 trades on a
+run of 15,102. The third leg used `values >= q1` instead of `values >= q2`, so
+also carried the middle bracket — two-thirds of the sample labeled “high volatility.”
 
-El PF por régimen de los tres specs estaba mal calculado. Corregido, y ahora hay un test que exige
-que los tres tramos de cada eje sumen exactamente el número de trades:
+The PF per regime of the three specs was incorrectly calculated. Corrected, and now there is a test that requires
+that the three sections of each axis add up to exactly the number of trades:
 
 ```
 BTC-MOM-5M    n 15102 | suma buckets 15102 | OK
@@ -620,9 +620,9 @@ BTC-TREND-1D  n    58 | suma buckets    58 | OK
 BTC-TREND-4H  n   524 | suma buckets   524 | OK
 ```
 
-### El régimen explica el 4h
+### The regime explains the 4h
 
-Con el corte corregido aparece un patrón que ninguna métrica agregada mostraba:
+With the corrected cut, a pattern appears that no aggregate metric showed:
 
 | Corrida | PF volatilidad baja / media / alta | PF quieto / deriva / tendencia |
 |---|---|---|
@@ -630,28 +630,28 @@ Con el corte corregido aparece un patrón que ninguna métrica agregada mostraba
 | 4h Donchian 24 | 1,07 / 1,09 / 1,00 | **0,73 / 0,81** / 1,83 |
 | 5m EMA 12/48 | 0,27 / 0,55 / 0,78 | 0,30 / 0,47 / 0,82 |
 
-El 4h es plano en volatilidad y **pierde dinero en mercado lateral** (PF 0,73 y 0,81) ganándolo
-todo en tendencia (1,83). Su PF neto agregado de 1,055 no es un edge débil: es un edge real
-compensado por dos regímenes en los que la regla no debería operar. El 5m, en cambio, pierde en
-todos los tramos: no hay régimen que lo salve, solo coste.
+The 4h is flat in volatility and **loses money in the lateral market** (PF 0.73 and 0.81) gaining it
+all in trend (1.83). His aggregate net PF of 1.055 is not a weak edge: it's a real edge
+offset by two regimes in which the rule should not operate. The 5m, on the other hand, loses in
+all sections: there is no regime that saves it, only cost.
 
-**Lo que no se hace con esto.** La tentación inmediata es añadir un filtro de tendencia al 4h y
-volver a medirlo. Sería data snooping: el régimen se identificó mirando los 6,8 años completos, así
-que un filtro construido ahora y validado sobre los mismos datos hereda el sesgo que este informe
-mide. La forma correcta es tratarlo como hipótesis nueva — spec `donchian` con condición de
-régimen, ciclo de selección propio, y datos posteriores a esta fecha como único juez. Queda
-anotado como línea de trabajo, no como resultado.
+**What you don't do with this.** The immediate temptation is to add a trend filter to the 4h and
+measure it again. It would be data snooping: the regime was identified by looking at the full 6.8 years, so
+that a filter built now and validated on the same data inherits the bias that this report
+measure. The correct way is to treat it as a new hypothesis — spec `donchian` with condition
+regime, own selection cycle, and data after this date as the sole judge. Is left over
+noted as a line of work, not as a result.
 
-### El registro entero se re-ejecutó: 19 de 19
+### The entire record was re-run: 19 of 19
 
-Las métricas del registro las escribieron los scripts de `research/`. El motor que las produce es
-una pieza distinta. Hasta ahora nadie había comprobado que coincidieran para las 19 corridas, solo
+The log metrics were written by `research/` scripts. The engine that produces them is
+a different piece. Until now, no one had verified that they coincided for the 19 runs, only
 para 3 specs de referencia.
 
-`runner/verify_registry.py` reconstruye cada corrida desde sus propios `params` — familia, marco
-temporal, regla, ATR, objetivo, time-stop, coste y funding — la re-ejecuta sobre el mismo dataset y
-compara contra lo almacenado. No lee `runner/out/` ni el artefacto del ciclo: parte de la base de
-datos y del motor, que es lo que hace la comprobación significativa.
+`runner/verify_registry.py` rebuilds each run from its own `params` — family, framework
+temporal, rule, ATR, objective, time-stop, cost and funding — re-executes it on the same dataset and
+compares against what is stored. Does not read `runner/out/` or the cycle artifact: part of the database
+data and engine, which is what makes the check meaningful.
 
 ```
 19/19 corridas reproducen al dígito   (n exacto · PF/MDD/t ±0,0015)
@@ -661,46 +661,46 @@ datos y del motor, que es lo que hace la comprobación significativa.
 |---|---|---|
 | Donchian (5m/4h/1d) | 10 | 0,643 – 1,683 |
 | EMA 12/48 – 48/192 | 3 | 0,490 – 0,530 |
-| Reversión z=2 (N 48/96/192) | 3 | 0,478 – 0,537 |
+| Reversal z=2 (N 48/96/192) | 3 | 0.478 – 0.537 |
 | ORB 15/30/60 min | 3 | 0,624 – 0,746 |
 
-Que todas reproduzcan no valida ninguna estrategia: valida el **instrumento**. Significa que las
-cifras de este informe salen de ejecutar el código, no de una transcripción, y que cualquiera
-puede llegar al mismo número desde la base de datos con un comando.
+Having them all reproduce does not validate any strategy: it validates the **instrument**. It means that the
+Figures in this report come from running the code, not from a transcription, and that anyone
+you can reach the same number from the database with one command.
 
-El verificador confirma además el diagnóstico E15 desde el otro lado: usa `1.5·ATR` porque es lo
-que el motor ejecutó, y deja el valor en el informe (`atr_k_executed`) para que la discrepancia con
+The verifier also confirms the E15 diagnosis from the other side: it uses `1.5·ATR` because it is
+that the engine ran, and leaves the value in the report (`atr_k_executed`) so that the discrepancy with
 el metadato de 4h/1d sea visible en lugar de silenciosa.
 
-### Prueba de sensibilidad: qué pasa si el universo son las 19 corridas
+### Sensitivity test: what happens if the universe is the 19 runs
 
-El ciclo canónico mide el PBO sobre vecindades paramétricas (15 configuraciones de 3 ejes). Pero
-el investigador miró más: también descartó momentum, reversión y ORB en 5m. Si el espacio de
-búsqueda real fue de 19 configuraciones, el PBO debería contarlas.
+The canonical cycle measures the PBO over parametric neighborhoods (15 3-axis configurations). But
+The researcher looked further: he also ruled out momentum, reversal and ORB in 5m. If the space of
+actual search was 19 configurations, the PBO should count them.
 
-Se puede medir: `selection_cycle.py --from-registry` reconstruye las 19 corridas registradas como
-specs ejecutables y repite las puertas sobre ese universo. El resultado desmonta una intuición.
+It can be measured: `selection_cycle.py --from-registry` reconstructs the 19 recorded runs as
+executable specs and repeat the gates on that universe. The result disproves an intuition.
 
-| Puerta | Canónico (15) | Registro (19) |
+| Door | Canonical (15) | Registration (19) |
 |---|---|---|
 | PBO | 0,238 | **0,000** |
 | DSR | 0,792 | 0,843 |
 | SR₀ anual | 0,34 | 0,28 |
-| MinBTL | 14,6 años | 15,8 años |
+| MinBTL | 14.6 years | 15.8 years |
 | Trades/fold | 6 | 6 |
 
-**El PBO de 0,000 no es robustez, es un artefacto.** Nueve de las 19 configuraciones pierden dinero
-en todos los bloques temporales, así que la ganadora in-sample (1d Donchian 40) gana también fuera
-de muestra por eliminación: el CSCV no tiene nada que discriminar. Un PBO bajo exige un universo
-**homogéneo**, donde todas las candidatas son plausibles. Mezclar familias con y sin edge hace que
-la métrica premie lo obvio.
+**The PBO of 0.000 is not robustness, it is an artifact.** Nine of the 19 configurations lose money
+in all time blocks, so the in-sample winner (1d Donchian 40) also wins outside
+sample by elimination: the CSCV has nothing to discriminate. A low PBO requires a universe
+**homogeneous**, where all candidates are plausible. Mixing families with and without edge makes
+the metric rewards the obvious.
 
-Por eso el ciclo canónico no adopta este universo. El experimento se conserva como
-`runner/validation/sensitivity/CYCLE-2026-11-full.json` (fuera del glob que consume el runner) y se
-muestra en la interfaz marcado como *prueba, no canónico*.
+That is why the canonical cycle does not adopt this universe. The experiment is preserved as
+`runner/validation/sensitivity/CYCLE-2026-11-full.json` (outside the glob consumed by the runner) and
+displayed in the interface marked *test, non-canonical*.
 
-Lo que sí aporta es el **DSR por grupo de hipótesis**, que ordena los marcos temporales sin
-ambigüedad:
+What it does provide is the **DSR by group of hypotheses**, which orders the time frames without
+ambiguity:
 
 | Familia | Trials | DSR | Sharpe anual vs SR₀ |
 |---|---|---|---|
@@ -711,26 +711,26 @@ ambigüedad:
 | MR-5M | 3 | 0,000 | −11,32 vs 2,49 |
 | ORB-5M | 3 | 0,000 | −3,26 vs 1,12 |
 
-Ninguna familia aprueba el 0,95, pero la distancia al umbral es informativa: el 1d está a 0,11, el
-4h a 0,38, y todo lo de 5m tiene Sharpe negativo — no es que no supere el ruido, es que pierde
-dinero antes de comparar. El coste por operación, con 4.000 a 27.000 operaciones, se come cualquier
-señal intradía de esta muestra.
+No family approves 0.95, but the distance to the threshold is informative: 1d is 0.11,
+4h at 0.38, and everything 5m has negative Sharpe — it's not that it doesn't overcome the noise, it's that it loses
+money before comparing. The cost per operation, with 4,000 to 27,000 operations, eats up any
+intraday signal of this sample.
 
-### Ninguna de las 19 bate a comprar y mantener
+### None of the 19 bats to buy and hold
 
-Un PF de 1,68 no dice nada sobre si convenía operar en lugar de comprar el activo y esperar. El
-verificador mide ahora ese exceso en el tramo fuera de muestra (60–80% del intervalo), con
+A PF of 1.68 says nothing about whether it was advisable to trade instead of buying the asset and waiting. He
+verifier now measures this excess in the out-of-sample section (60–80% of the interval), with
 bootstrap de bloques.
 
 ```
 0 baten · 6 sin concluir · 13 pierden
 ```
 
-El patrón no es accidental: los seis "sin concluir" son las tres variantes de 1d y las tres de 4h
-— las únicas con PF > 1 — y su intervalo roza el cero por arriba sin cruzarlo. Todo lo de 5m pierde
-con el intervalo entero en negativo.
+The pattern is not accidental: the six "unfinished" are the three variants of 1d and the three of 4h
+— the only ones with PF > 1 — and their interval touches zero above without crossing it. Everything 5m loses
+with the integer interval negative.
 
-| Configuración | α anual | IC95 | Veredicto |
+| Settings | annual α | IC95 | Verdict |
 |---|---|---|---|
 | 1d Donchian 55 | −63,1% | [−130%, +16%] | sin concluir |
 | 1d Donchian 40 | −72,8% | [−148%, +11%] | sin concluir |
@@ -739,55 +739,55 @@ con el intervalo entero en negativo.
 | ORB 60 min | −127,1% | [−211%, −43%] | pierde |
 | EMA 12/48 | −558,4% | [−671%, −447%] | pierde |
 
-**La comparación directa es injusta, y por eso se hace también igualada.** Una regla que arriesga
-0,5% por operación produce retornos pequeños por construcción: pierde frente a un activo que subió
-mucho por razones de tamaño de posición, no de edge. El verificador escala la serie diaria por
-σ(B&H)/σ(estrategia) y repite el cálculo:
+**The direct comparison is unfair, and that is why it is also made equal.** A rule that risks
+0.5% per trade produces small returns per construction: loses against an asset that rose
+a lot for reasons of position size, not edge. The verifier scales the daily series by
+σ(B&H)/σ(strategy) and repeat the calculation:
 
 ```
 a igual riesgo: 0 baten · 7 sin concluir · 12 pierden
 mejor caso: −28,6% anual con apalancamiento ×17,5
 ```
 
-Es decir: para igualar la volatilidad de comprar y mantener, la mejor configuración necesitaría
-apalancarse 17,5 veces y aun así quedaría 28,6% anual por debajo. El escalado es constante y no
-capitaliza el apalancamiento (que también multiplicaría el drawdown), así que el número es
-optimista para la estrategia, no pesimista.
+That is: to match the volatility of buy and hold, the best setup would need
+leveraged 17.5 times and would still be 28.6% annually below. The scaling is constant and not
+capitalizes the leverage (which would also multiply the drawdown), so the number is
+optimistic for the strategy, not pessimistic.
 
-La conclusión operativa de todo el informe cabe aquí: en esta muestra, ninguna de las 19
-configuraciones justifica operar en vez de mantener el activo.
+The operational conclusion of the entire report fits here: in this sample, none of the 19
+configurations justify trading rather than holding the asset.
 
-### E19. El gate encontró lo que nadie había mirado
+### E19. The gate found what no one had looked at
 
-`runner/verify_all.py` existe para responder una sola pregunta antes de citar cualquier cifra:
-¿sigue todo esto siendo cierto? En su primera ejecución encontró tres defectos reales.
+`runner/verify_all.py` exists to answer just one question before quoting any figures:
+Is all this still true? In its first run it found three real defects.
 
-**1. El script de la semilla no compilaba.** En `research/build_registry_seed.py` la lista de marcos
-temporales y el bucle `for` habían quedado en la misma línea, producto de una edición previa:
+**1. The seed script did not compile.** In `research/build_registry_seed.py` the list of frameworks
+Temporaries and the `for` loop had remained on the same line, as a result of a previous edition:
 
 ```python
 htf = [("4h", 12, 20), ..., ("1d", 100, 90)]    for rule, n, hold in htf:
 ```
 
-`ast.parse` falla. El registro existente se había generado antes de esa edición, así que nada se
-notó: el proyecto tenía un fichero que no se podía ejecutar y ningún proceso lo comprobaba. Es el
-tipo de error que solo aparece cuando alguien intenta reproducir el trabajo desde cero.
+`ast.parse` fails. The existing record had been generated before that edit, so nothing was
+noticed: the project had a file that could not be executed and no process checked it. It is the
+type of error that only appears when someone tries to reproduce the work from scratch.
 
-**2. Los artefactos citaban un ciclo y consumían otro.** Los tres `result.json` decían
-`cycle_id: CYCLE-2026-11` mientras sus cifras de PBO/DSR venían de `CYCLE-2026-11-selection`. El
-default de `--validation` era una ruta fija (`CYCLE-2026-11.json`) y la interfaz mostraba el
-artefacto más reciente del directorio; nadie comparaba ambas cosas. Un artefacto que nombra un
-ciclo distinto del que lo juzgó es un problema de trazabilidad, no de formato: invalida el campo
-`cycle_id` como prueba.
+**2. The artifacts quoted one cycle and consumed another.** The three `result.json` said
+`cycle_id: CYCLE-2026-11` while their PBO/DSR figures came from `CYCLE-2026-11-selection`. He
+`--validation`'s default was a fixed route (`CYCLE-2026-11.json`) and the interface showed the
+latest directory artifact; Nobody compared both things. An artifact that names a
+cycle different from the one that judged it is a traceability problem, not a format problem: it invalidates the field
+`cycle_id` as proof.
 
-Corrección: el default pasa a ser el directorio ("usa el más reciente", igual que la interfaz) y el
-`cycle_id` que se escribe **se lee del artefacto de validación consumido**, no de la línea de
-comandos. Si no coinciden, avisa por stderr y registra el real.
+Correction: the default becomes the directory ("use the most recent", the same as the interface) and the
+`cycle_id` that is written **is read from the consumed validation artifact**, not from the line
+commands. If they do not match, notify via stderr and record the real one.
 
 **3. Un tipo de evento mal escrito se degradaba en silencio.** `POST /api/events` aceptaba
-cualquier `type` y caía a `note` cuando faltaba. Tres auditorías entraron como `note` por enviar
-`kind` en lugar de `type`, y el log las mostraba como observaciones humanas, perdiendo su
-significado. Ahora el endpoint rechaza campos desconocidos, valida `type` contra
+any `type` and fell to `note` when it was missing. Three audits entered as `note` to send
+`kind` instead of `type`, and the log showed them as human observations, losing their
+meaning. Now the endpoint rejects unknown fields, validates `type` against
 `{run, audit, note, cycle}` y exige `run_id` en los eventos de tipo `run`:
 
 ```
@@ -797,10 +797,10 @@ run sin run_id   -> 400 un evento de tipo 'run' necesita run_id
 audit correcto   -> 201 {"id": 28, "type": "audit"}
 ```
 
-Los eventos 25–27 **no se reescribieron**: siguen en el log como `note` y el evento 28 documenta
-qué pasó. Reescribir historia es justo lo que este registro existe para impedir.
+Events 25–27 **were not rewritten**: they are still in the log as `note` and event 28 documents
+What happened. Rewriting history is just what this record exists to prevent.
 
-El gate queda como comando único, con código de salida para CI:
+The gate remains as a single command, with exit code for CI:
 
 ```
 $ python runner/verify_all.py
@@ -813,86 +813,86 @@ $ python runner/verify_all.py
 5 de 5 comprobaciones pasan
 ```
 
-Hay un tercer hallazgo implícito: **nada de esto lo detectaron los tests**. El test suite cubre el
-motor y las métricas, no el proyecto. Un fichero que no compila y un campo mal citado son fallos de
-integridad del repositorio, y para eso hace falta ejecutar el repositorio, no sus funciones.
+There is a third implicit finding: **none of this was detected by the tests**. The test suite covers the
+engine and metrics, not the project. A file that does not compile and a misquoted field are errors of
+integrity of the repository, and for that you need to execute the repository, not its functions.
 
 ---
 
-### E20. Dos métodos estándar no coinciden sobre el PBO, y uno de los míos estaba sesgado
+### E20. Two standard methods disagree on PBO, and one of mine was biased
 
-La revisión de literatura de 2024-2026 trajo tres correcciones que afectan al ciclo de selección.
+The 2024-2026 literature review brought three corrections that affect the selection cycle.
 
-**Primera: el PBO depende del método más de lo que el informe admitía.** El ciclo publicaba un
-único PBO de 0,238 medido con CSCV (particiones simétricas, mitad dentro y mitad fuera). Añadí
-CPCV —validación cruzada combinatoria con purga y embargo, el método que la literatura reciente
+**First: the PBO depends on the method more than the report allowed.** The cycle published a
+single PBO of 0.238 measured with CSCV (symmetric partitions, half in and half out). I added
+CPCV—combinatorial purge-and-seize cross-validation, the method that recent literature
 encuentra superior a walk-forward para controlar falsos descubrimientos (Knowledge-Based Systems,
-vol. 305, dic. 2024)— sobre el mismo universo y los mismos datos:
+vol. 305, Dec. 2024)—on the same universe and the same data:
 
-| Método | Valor | Umbral 0,20 | Caminos |
+| Method | Value | Threshold 0.20 | Paths |
 |---|---|---|---|
 | PBO · CSCV (S=10, 252 particiones) | 0,238 | falla | 252 |
 | PBO · CPCV (10 bloques, 2 de test, purga 1) | 0,156 | pasa | 45 |
 
-El umbral cae justo en medio. La conclusión honesta no es elegir el número que conviene: es que
-**con 15 configuraciones y 6,8 años, el PBO en este rango no distingue**, y sostener «la puerta PBO
-falla» como evidencia fuerte era más de lo que el dato aguanta. La puerta se sigue evaluando con
-CSCV por ser el método declarado y pre-registrado, y CPCV se publica al lado. El veredicto no cambia
-porque no depende de esta puerta: PF neto 1,683 sobre 58 trades, t OOS 1,66, MinBTL 14,6 años sobre
-6,8 disponibles y alpha negativo la rechazan por separado.
+The threshold falls right in the middle. The honest conclusion is not to choose the right number: it is that
+**with 15 configurations and 6.8 years, the PBO in this range does not distinguish**, and holding "the PBO gate
+"failure" as strong evidence was more than the data supports. The door continues to be evaluated with
+CSCV because it is the declared and pre-registered method, and CPCV is published alongside. The verdict does not change
+because it does not depend on this door: Net PF 1.683 on 58 trades, t OOS 1.66, MinBTL 14.6 years on
+6.8 available and negative alpha reject it separately.
 
-**Segunda: al implementar CPCV encontré un sesgo mío.** La primera versión descartaba toda
-partición en la que el lado de entrenamiento quedara por debajo de la mitad de los bloques. Como
-cada bloque de test prohíbe a sus vecinos por la purga, eso eliminaba sistemáticamente los caminos
-con bloques de test separados: reportaba 0,150 medido sobre 20 caminos de 45 posibles. Corregido a
-«al menos dos bloques de entrenamiento», el número es 0,156 sobre los 45 caminos completos. El sesgo
-no cambiaba la conclusión, pero medía una submuestra no aleatoria y lo presentaba como el total.
+**Second: when implementing CPCV I found a bias of mine.** The first version discarded all
+partition in which the training side was below half of the blocks. As
+each test block prohibits its neighbors by purging, which systematically eliminated the paths
+with separate test blocks: it reported 0.150 measured on 20 paths out of 45 possible. Corrected to
+“at least two training blocks”, the number is 0.156 over the 45 complete paths. The bias
+It didn't change the conclusion, but it measured a non-random subsample and presented it as the total.
 
-**Tercera: el PSR y el DSR responden preguntas distintas, y las dos importan.**
+**Third: the PSR and the DSR answer different questions, and both matter.**
 
-| Diagnóstico | Valor | Pregunta |
+| Diagnosis | Value | Question |
 |---|---|---|
-| PSR contra cero, sin deflactar | 0,968 | ¿hay señal, o esto es ruido? |
-| DSR con 5 pruebas, SR₀ 0,34 anual | 0,792 | ¿sobrevive esa señal a haber probado 5 variantes? |
+| PSR against zero, without deflation | 0.968 | Is there a signal, or is this noise? |
+| DSR with 5 tests, SR₀ 0.34 annually | 0.792 | Does that signal survive having tried 5 variants? |
 
-Ambos son ciertos a la vez: hay algo por encima de cero, y no alcanza para atribuirlo a la regla
-tras ajustar por multiplicidad. Presentar solo el DSR hacía parecer que no había nada; presentar
-solo el PSR habría sido una venta. La revisión independiente de la geometría de mesetas llega a la
-misma conclusión por otro camino: sobre 9.000 problemas de optimización simulados, el PSR simple
-resultó el mejor diagnóstico único y los umbrales fijos de «robustez de meseta» no están calibrados
-(*Plateaus, Peaks, and the Probability of Backtest Overfitting*, 2025). Por eso la puerta de meseta
-±20% queda declarada como heurístico, no como test: sigue en el pipeline porque detecta picos
-aislados evidentes, pero no se presenta como evidencia estadística.
+Both are true at the same time: there is something above zero, and it is not enough to attribute it to the rule
+after adjusting for multiplicity. Presenting only the DSR made it seem like there was nothing; introduce
+the PSR alone would have been a sale. The independent review of the geometry of plateaus reaches the
+same conclusion by another way: on 9,000 simulated optimization problems, the simple PSR
+was the best single diagnosis and fixed “plateau robustness” thresholds are not calibrated
+(*Plateaus, Peaks, and the Probability of Backtest Overfitting*, 2025). That's why the plateau door
+±20% is declared as a heuristic, not as a test: it is still in the pipeline because it detects peaks
+evident isolates, but not presented as statistical evidence.
 
 **Contexto de literatura que respalda el veredicto negativo.**
 
-- El momentum en cripto sufre crashes severos y un solo activo puede volver insignificante el
-  retorno del portafolio; el escalado por volatilidad mitiga el problema (Financial Markets and
+- Crypto momentum suffers severe crashes and a single asset can make the market insignificant.
+  portfolio return; volatility scaling mitigates the problem (Financial Markets and
   Portfolio Management, 2025; Finance Research Letters, vol. 85, 2025: Sharpe 1,12 → 1,42). Nuestro
-  4h pierde precisamente en los tramos de baja volatilidad (PF 0,73 en «quieto»), que es el régimen
-  donde el escalado ayudaría.
-- El carry de futuros perpetuo (largo spot, corto perp) fue muy rentable y **su rentabilidad se
-  comprimió con fuerza desde 2024** (BIS Working Paper 1087; *Cryptocurrency as an Investable Asset
-  Class*, arXiv 2510.14435, 2026). Esto importa para la puerta de funding: el signo del funding ya no
-es el de 2021, y una estrategia larga en perp paga un carry que dejó de ser marginal.
-- La evidencia de momentum en cripto es discutida: hay trabajos que lo encuentran robusto en
-  large-caps y otros que lo llaman ilusión (Grobys, *Cryptocurrency Momentum: Is It an Illusion?*,
-  International Journal of Finance & Economics, 2026). Un solo estudio no sostiene una estrategia.
+  4h loses precisely in the low volatility sections (PF 0.73 in "quiet"), which is the regime
+  where scaling would help.
+- The perpetual futures carry (long spot, short perp) was very profitable and **its profitability was
+  compressed strongly since 2024** (BIS Working Paper 1087; *Cryptocurrency as an Investable Asset
+  Class*, arXiv 2510.14435, 2026). This matters for the funding door: the funding sign no longer
+It is 2021, and a long perp strategy pays a carry that is no longer marginal.
+- The evidence of momentum in crypto is discussed: there are works that find it robust in
+  large-caps and others who call it illusion (Grobys, *Cryptocurrency Momentum: Is It an Illusion?*,
+  International Journal of Finance & Economics, 2026). A single study does not support a strategy.
 
 ---
 
-### E21. La diversificación entre activos cripto no compra potencia
+### E21. Diversification between crypto assets does not buy power
 
-El rechazo de la línea de tendencia nunca fue por rentabilidad: el ensemble 1d tiene PF neto 1,50
-sobre 311 trades. Fue por potencia. Con un solo activo y 6,8 años, la única salida era esperar una
-década, así que el paso siguiente fue ampliar el universo: BTC, ETH, BNB y XRP perpetuos, 5m desde
-2020, con la misma fuente y la misma validación de integridad.
+The rejection of the trend line was never for profitability: ensemble 1d has net PF 1.50
+over 311 trades. It was for power. With only one asset and 6.8 years, the only way out was to wait for a
+decade, so the next step was to expand the universe: BTC, ETH, BNB and XRP perpetual, 5m from
+2020, with the same source and the same integrity validation.
 
-**Integridad.** Cuatro activos, 0 gaps y 0 duplicados tras rellenar desde el archivo diario los
-huecos que los mensuales dejan a fin de mes (XRP tenía 72 h y 48 h ausentes en febrero y marzo de
-2022; los 7 días se recuperaron). Ventana común 2020-02-10 → 2026-10-31, 6,72 años, limitada por BNB.
+**Integrity.** Four assets, 0 gaps and 0 duplicates after filling in the daily file
+gaps that monthly ones leave at the end of the month (XRP had 72 hours and 48 hours absent in February and March of
+2022; 7 days recovered). Common window 2020-02-10 → 2026-10-31, 6.72 years, limited by BNB.
 
-**El edge es en parte transversal.**
+**The edge is partly transverse.**
 
 | Activo | Trades | PF neto | Sharpe | t | MDD |
 |---|---|---|---|---|---|
@@ -900,129 +900,129 @@ huecos que los mensuales dejan a fin de mes (XRP tenía 72 h y 48 h ausentes en 
 | ETHUSDT | 318 | 1,781 | 0,91 | 2,37 | −2,7% |
 | BNBUSDT | 308 | 1,635 | 0,72 | 1,86 | −2,6% |
 | XRPUSDT | 274 | 1,001 | −0,02 | −0,04 | −6,1% |
-| **Agregado (1/4 de riesgo cada uno)** | **1 211** | **1,489** | **1,10** | **2,85** | **−1,7%** |
+| **Added (1/4 risk each)** | **1 211** | **1,489** | **1.10** | **2.85** | **−1.7%** |
 
-Tres de cuatro activos tienen PF > 1,4 y XRP no tiene edge. Eso es un resultado real: la regla no
-está calibrada a BTC.
+Three out of four assets have PF > 1.4 and XRP has no edge. That is a real result: the rule does not
+It is calibrated to BTC.
 
-**Y sin embargo no gana potencia, que era el objetivo.** El t agregado de 2,85 trata 1 211 trades
-como independientes. No lo son. Hay tres correlaciones medibles entre los activos:
+**And yet it does not gain power, which was the goal.** The aggregate t of 2.85 deals 1,211 trades
+as independent. They are not. There are three measurable correlations between assets:
 
-| Correlación entre activos | Valor | Qué mide |
+| Correlation between assets | Value | What does it measure |
 |---|---|---|
-| De los retornos de la estrategia | 0,078 | Engaña: dos libros que no operan el mismo día no están correlacionados, solo desincronizados |
-| Condicional a que ambos libros estén dentro | 0,342 | La dependencia cuando de verdad hay exposición simultánea |
-| De los retornos diarios del activo | 0,644 | La dependencia real; es la que usaría un crítico |
+| Of the returns of the strategy | 0.078 | It deceives: two books that do not operate on the same day are not correlated, only desynchronized |
+| Conditional on both books being inside | 0.342 | Dependence when there really is simultaneous exposure |
+| Of the daily returns of the asset | 0.644 | The royal dependency; is what a critic would use |
 
-Con k activos y correlación media ρ, la potencia efectiva es ≈ n/(1+(k−1)ρ). Con ρ = 0,644 y k = 4,
-el factor es 0,341, y el t ajustado queda:
+With k assets and average correlation ρ, the effective power is ≈ n/(1+(k−1)ρ). With ρ = 0.644 and k = 4,
+the factor is 0.341, and the adjusted t is:
 
 | Ajuste | t | Pasa el umbral 3,0 |
 |---|---|---|
-| Bruto (activos independientes) | 2,85 | no |
-| Con correlación condicional 0,342 | 2,00 | no |
-| Con correlación de mercado 0,644 | **1,67** | no |
+| Gross (independent assets) | 2.85 | not |
+| With conditional correlation 0.342 | 2.00 | not |
+| With market correlation 0.644 | **1.67** | not |
 
-**1,67 frente al 1,66 de BTC solo.** Cuadruplicar el número de activos no movió la potencia: la
-ganancia bruta de 2,85 era la ilusión de contar el mismo movimiento cuatro veces. Para alcanzar
-t = 3 con esta correlación harían falta 21,8 años, más que los 22 que ya pedía un solo activo.
+**1.67 compared to 1.66 for BTC alone.** Quadrupling the number of assets did not move the power: the
+gross profit of 2.85 was the illusion of counting the same movement four times. To reach
+t = 3 with this correlation it would take 21.8 years, more than the 22 that a single asset already required.
 
-La misma prueba sobre el 4h da lo mismo con peor PF: agregado 1,127 con t ajustado 1,00.
+The same test on the 4h gives the same with worse PF: aggregate 1.127 with adjusted t 1.00.
 
-**Lo que sí mejoró.** El PF agregado (1,489) es más estable que cualquier activo suelto, el MDD
-cae a −1,7% y el stress de costes 2× sigue en 1,459. El universo ampliado no demuestra el edge,
-pero lo hace mucho más difícil de explicar por un artefacto de un solo instrumento.
+**What did improve.** The aggregate PF (1,489) is more stable than any loose asset, the MDD
+falls to −1.7% and the 2× cost stress remains at 1.459. The expanded universe does not show the edge,
+but it makes it much more difficult to explain by a single instrument artifact.
 
-**Consecuencia para el plan.** La vía de la potencia por número de activos está cerrada con
-evidencia. Quedan dos: subir el Sharpe por unidad de riesgo, o aceptar que la muestra disponible
-no alcanza y decirlo. Cualquier afirmación de que «con más activos el edge se confirma» es falsa
-con estos datos.
+**Consequence for the plan.** The path of power by number of assets is closed with
+evidence. There are two left: raise the Sharpe per unit of risk, or accept that the available sample
+It's not enough and say it. Any statement that "with more assets the edge is confirmed" is false
+with these data.
 
 ---
 
-### E22. El coste de spread está bien en calma y se multiplica por diez en las crisis
+### E22. The cost of spread is fine in calm and multiplies by ten in crises
 
-El informe declaraba que el slippage por fill no se midió. `aggTrades` permite medir el spread
-efectivo sin libro, con el estimador de Roll: con rebote bid-ask, los cambios de precio
-consecutivos están negativamente autocorrelacionados y el spread se recupera como
-2·√(−cov(Δp_t, Δp_t−1)). Cuatro días elegidos por régimen, ~1,2-6 millones de trades cada uno:
+The report stated that slippage per fill was not measured. `aggTrades` allows you to measure the spread
+cash without book, with Roll estimator: with bid-ask bounce, price changes
+consecutive are negatively autocorrelated and the spread recovers as
+2·√(−cov(Δp_t, Δp_t−1)). Four days chosen per regime, ~1.2-6 million trades each:
 
-| Día | Régimen | Spread medido | Medio spread | Veces el supuesto |
+| Day | Regime | Measured spread | Half spread | Times the assumption |
 |---|---|---|---|---|
 | 2026-06-15 | calma | 0,325 bp | 0,163 bp | ×2,3 |
 | 2026-06-16 | calma | 0,181 bp | 0,090 bp | ×1,3 |
 | 2024-08-05 | deshacer carry | 1,513 bp | 0,757 bp | ×10,8 |
-| 2025-10-10 | liquidación | 2,609 bp | 1,304 bp | ×18,6 |
+| 2025-10-10 | liquidation | 2,609 bp | 1,304 bp | ×18.6 |
 
-**El supuesto de 0,07 bp es correcto en régimen normal** (el medido está entre 0,09 y 0,16, es
-decir entre 1,3 y 2,3 veces lo asumido) **y se queda corto por un factor de 10 a 19 el día que más
-importa**. El modelo de costes aplica un medio spread constante y el stress del runner lo duplica;
-un 2× no representa un mercado donde el spread salta 19×.
+**The assumption of 0.07 bp is correct in normal regime** (the measured one is between 0.09 and 0.16, that is
+say between 1.3 and 2.3 times what was assumed) **and falls short by a factor of 10 to 19 on the day that most
+it matters**. The cost model applies a constant half spread and the runner's stress doubles it;
+a 2× does not represent a market where the spread jumps 19×.
 
-**Impacto acotado sobre el veredicto.** Para el 1d, con stop mediano del orden del 5%, un spread de
-1,3 bp en lugar de 0,07 añade ≈0,025 R por lado, 0,05 R por trade. Si 5 trades de 311 caen en días
-de crisis, son 0,25 R sobre un total de 146 R: no mueve ninguna puerta. El hallazgo no cambia el
-veredicto, cambia la confianza en el modelo de costes, que es otra cosa.
+**Limited impact on the verdict.** For 1d, with a median stop of around 5%, a spread of
+1.3 bp instead of 0.07 adds ≈0.025 R per side, 0.05 R per trade. If 5 trades out of 311 fall in days
+of crisis, they are 0.25 R out of a total of 146 R: it does not move any door. The finding does not change the
+verdict, it changes confidence in the cost model, which is something else.
 
-**Un error propio, y cómo se detectó.** La primera versión del estimador dividía el desequilibrio
-de flujo por el nocional y devolvía un spread de 808 pb — un 8%, unas 11 500 veces el coste
-modelado. Era imposible y aun así se imprimió. La versión corregida aplica el estimador de Roll y
-añade una cota de plausibilidad: si el spread estimado supera 100 pb, el script declara el
-día no fiable y no lo usa. Un estimador roto debe fallar en voz alta, no publicar un número.
+**An error of its own, and how it was detected.** The first version of the estimator divided the imbalance
+of flow for the notional and returned a spread of 808 bp — 8%, about 11,500 times the cost
+modeling. It was impossible and yet it was printed. The corrected version applies the Roll estimator and
+adds a level of plausibility: if the estimated spread exceeds 100 bp, the script declares the
+day unreliable and does not use it. A broken estimator should fail out loud, not post a number.
 
 ---
 
-## 10. Límites de este informe (lo que no se verificó)
+## 10. Limits of this report (what was not verified)
 
 
-- **No se ejecutó nada en vivo.** `fapi.binance.com` devuelve HTTP 451 desde este entorno (restricción geográfica de Binance), comprobado el 2026-11-22. Los datos vienen del archivo público `data.binance.vision`, no de la API de trading.
-- **No hay L2 completo del histórico.** El slippage realizado por fill no se midió; se modeló con tick, medio spread y ley de impacto. Un modelo OBI calibrado requiere `bookTicker`/`bookDepth`, cuya cobertura en el archivo es parcial (bookDepth solo diario cada 30 s; bookTicker con huecos).
-- **No se probaron estrategias de funding carry, basis, ni market making**, que son donde el coste de funding es ingreso y no gasto.
-- **Los resultados del estudio de referencia no son una recomendación de inversión** ni una estimación de rentabilidad futura. Son un test de admisión de costes y de potencia estadística.
-- **Las tarifas y fórmulas de Binance cambian** (la propia página de futuros muestra promociones temporales). Deben re-verificarse antes de cada ciclo.
-- **No se auditó el bot del usuario**, solo el prompt.
+- **Nothing ran live.** `fapi.binance.com` returns HTTP 451 from this environment (Binance geo-restriction), checked 2026-11-22. The data comes from the `data.binance.vision` public file, not from the trading API.
+- **There is no complete L2 of the history.** The slippage performed by fill was not measured; It was modeled with tick, half spread and impact law. A calibrated OBI model requires `bookTicker`/`bookDepth`, whose coverage in the file is partial (bookDepth only daily every 30 s; bookTicker with gaps).
+- **Funding carry, basis, or market making strategies were not tested**, which are where the cost of funding is income and not expense.
+- **The results of the reference study are not an investment recommendation** nor an estimate of future profitability. They are a test of admission of costs and statistical power.
+- **Binance rates and formulas change** (the futures page itself shows temporary promotions). They must be re-checked before each cycle.
+- **The user's bot was not audited**, only the prompt.
 
 ---
 
 ## 11. Fuentes
 
-| Fuente | Qué se usó | URL |
+| Source | What was used | URL |
 |---|---|---|
-| Bailey, Borwein, López de Prado & Zhu, *The Probability of Backtest Overfitting* (2016) | PBO, CSCV, crítica al hold-out, S=16 → 12.780 combinaciones | https://www.davidhbailey.com/dhbpapers/backtest-prob.pdf |
-| Bailey & López de Prado, *The Deflated Sharpe Ratio* (JPM 2014) | PSR/DSR, E[max SR], N de trials | https://www.davidhbailey.com/dhbpapers/deflated-sharpe.pdf |
+| Bailey, Borwein, López de Prado & Zhu, *The Probability of Backtest Overfitting* (2016) | PBO, CSCV, criticism of hold-out, S=16 → 12,780 combinations | https://www.davidhbailey.com/dhbpapers/backtest-prob.pdf |
+| Bailey & López de Prado, *The Deflated Sharpe Ratio* (JPM 2014) | PSR/DSR, E[max SR], N of trials | https://www.davidhbailey.com/dhbpapers/deflated-sharpe.pdf |
 | Bailey, Borwein, López de Prado & Zhu, *Pseudo-Mathematics and Financial Charlatanism* (Notices AMS 61(5), 2014) | MinBTL, 2·ln N / E[max SR]² | https://www.ams.org/notices/201405/rnoti-p458.pdf |
-| Harvey & Liu, *Backtesting* (JPM 2015) | Haircut del Sharpe; ejemplo SR 0,75 → 0,32 con N=200 | https://people.duke.edu/~charvey/Research/Published_Papers/P120_Backtesting.PDF |
+| Harvey & Liu, *Backtesting* (JPM 2015) | Sharpe's Haircut; example SR 0.75 → 0.32 with N=200 | https://people.duke.edu/~charvey/Research/Published_Papers/P120_Backtesting.PDF |
 | Harvey, Liu & Zhu, *…and the Cross-Section of Expected Returns* (RFS 2016) | t > 3,0 como hurdle | https://academic.oup.com/rfs/article/29/1/5/1843824 |
-| Lo, *The Statistics of Sharpe Ratios* (FAJ 2002) | Anualización √k solo bajo iid | https://www.tandfonline.com/doi/abs/10.2469/faj.v58.n4.2453 |
+| Lo, *The Statistics of Sharpe Ratios* (FAJ 2002) | Annualization √k only under iid | https://www.tandfonline.com/doi/abs/10.2469/faj.v58.n4.2453 |
 | Politis & Romano, *The Stationary Bootstrap* (JASA 1994) | Remuestreo con dependencia | https://www.tandfonline.com/doi/abs/10.1080/01621459.1994.10476870 |
 | Sullivan, Timmermann & White (JF 1999) | Data snooping; ~8.000 parametrizaciones | https://onlinelibrary.wiley.com/doi/abs/10.1111/0022-1082.00163 |
 | MacLean, Thorp & Ziemba, *Good and Bad Properties of the Kelly Criterion* | Kelly fraccional, overbet 2× → crecimiento 0 | https://www.stat.berkeley.edu/~aldous/157/Papers/Good_Bad_Kelly.pdf |
 | Cont, Kukanov & Stoikov (JFEc 2014) | OFI lineal, pendiente ∝ 1/profundidad | https://academic.oup.com/jfec/article-abstract/12/1/47/816163 |
-| Tóth et al. (PRX 2011) | Ley de raíz cuadrada Δ=Yσ√(Q/V) | https://arxiv.org/abs/1105.1694 |
-| Shen, Urquhart & Wang (Financial Review 2022) | Momentum intradía BTC: primera media hora predice la última, pendiente 0,968, t NW 4,38, R² 1,44% | https://centaur.reading.ac.uk/100181/3/21Sep2021Bitcoin%20Intraday%20Time-Series%20Momentum.R2.pdf |
-| Baltussen, Da, Lammers & Martens (JFE 2021) | Momentum intradía, últimos 30 min, 60+ futuros 1974–2020 | https://academicweb.nd.edu/~zda/intramom.pdf |
+| Tóth et al. (PRX 2011) | Square root law Δ=Yσ√(Q/V) | https://arxiv.org/abs/1105.1694 |
+| Shen, Urquhart & Wang (Financial Review 2022) | BTC intraday momentum: first half hour predicts last, slope 0.968, t NW 4.38, R² 1.44% | https://centaur.reading.ac.uk/100181/3/21Sep2021Bitcoin%20Intraday%20Time-Series%20Momentum.R2.pdf |
+| Baltussen, Da, Lammers & Martens (JFE 2021) | Intraday momentum, last 30 min, 60+ futures 1974–2020 | https://academicweb.nd.edu/~zda/intramom.pdf |
 | Liu & Tsyvinski (RFS 2021) | Time-series momentum en cripto | https://academic.oup.com/rfs/article-abstract/34/6/2689/5912024 |
 | Liu, Tsyvinski & Wu (JF 2022) | Factores market/size/momentum | https://onlinelibrary.wiley.com/doi/10.1111/jofi.13119 |
-| Makarov & Schoar (JFE 2020) | Arbitraje y dispersión entre exchanges | https://researchonline.lse.ac.uk/id/eprint/100409/1/Cryptocurrency_Markets_JFE_final_v4.pdf |
+| Makarov & Schoar (JFE 2020) | Arbitrage and dispersion between exchanges | https://researchonline.lse.ac.uk/id/eprint/100409/1/Cryptocurrency_Markets_JFE_final_v4.pdf |
 | Scaillet, Treccani & Trevisan (JFEc 2020) | Jumps frecuentes y clusterizados; OFI los predice | https://scaillet.ch/pdfs/bitcoin.pdf |
 | Zarattini, Pagani & Barbon, *Catching Crypto Trends* (SSRN 5209907, 2025) | Donchian ensemble: Sharpe 1,58, Sortino 2,03, alpha 10,8%, costes excluidos en Tabla 1 | https://papers.ssrn.com/sol3/papers.cfm?abstract_id=5209907 |
 | Knowledge-Based Systems, vol. 305 (2024) | CPCV supera a walk-forward y K-fold en PBO y DSR; WFA falla en prevenir falsos descubrimientos | https://dl.acm.org/doi/10.1016/j.knosys.2024.112477 |
-| *Plateaus, Peaks, and the PBO* (2025) | Sobre 9.000 optimizaciones: la geometría de meseta es diagnóstico débil; el PSR simple es el mejor diagnóstico único; umbrales fijos de robustez no calibrados | https://plateau.marketmaker.cc/paper.pdf |
-| Bailey & López de Prado, *The Deflated Sharpe Ratio* | DSR corrige selección bajo múltiples pruebas y no normalidad; base del PSR | https://www.davidhbailey.com/dhbpapers/deflated-sharpe.pdf |
-| Bailey, Borwein, López de Prado & Zhu, *The Probability of Backtest Overfitting* | Definición formal de PBO y CSCV | https://www.davidhbailey.com/dhbpapers/backtest-prob.pdf |
-| Schmeling, Schrimpf & Todorov, *Crypto Carry* (BIS WP 1087) | Carry de perpetuos: rentabilidades altas con skew muy negativo; base del trade largo spot / corto perp | https://www.bis.org/publications/working-paper-1087-crypto-carry.pdf |
-| *Cryptocurrency as an Investable Asset Class* (arXiv 2510.14435, 2026) | El carry de cripto se comprimió con fuerza desde 2024 | https://arxiv.org/abs/2510.14435 |
-| *Cryptocurrency momentum has (not) its moments* (FMPM, 2025) | El momentum cripto sufre crashes severos; un solo activo puede volverlo insignificante; el escalado por volatilidad lo mitiga | https://link.springer.com/article/10.1007/s11408-025-00474-9 |
-| *Cryptocurrency market risk-managed momentum* (Finance Research Letters, vol. 85, 2025) | Barroso–Santa-Clara en cripto: Sharpe 1,12 → 1,42, mejora por retorno y no solo por riesgo | https://ideas.repec.org/a/eee/finlet/v85y2025ipas1544612325011377.html |
-| Grobys, *Cryptocurrency Momentum: Is It an Illusion?* (IJFE, 2026) | Cuestiona la robustez del momentum cripto por dependencia de cola | https://onlinelibrary.wiley.com/doi/10.1002/ijfe.70036 |
-| Huang, Sangiorgi & Urquhart, *Cryptocurrency Volume-Weighted TSMOM* (SSRN 4825389, 2024) | TSMOM ponderado por volumen: 0,94%/día, Sharpe 2,17 (sin costes explícitos) | https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4825389 |
+| *Plateaus, Peaks, and the PBO* (2025) | Over 9,000 optimizations: plateau geometry is weak diagnostic; simple PSR is the best single diagnosis; uncalibrated fixed robustness thresholds | https://plateau.marketmaker.cc/paper.pdf |
+| Bailey & López de Prado, *The Deflated Sharpe Ratio* | DSR corrects for selection under multiple tests and non-normality; PSR base | https://www.davidhbailey.com/dhbpapers/deflated-sharpe.pdf |
+| Bailey, Borwein, López de Prado & Zhu, *The Probability of Backtest Overfitting* | Formal definition of PBO and CSCV | https://www.davidhbailey.com/dhbpapers/backtest-prob.pdf |
+| Schmeling, Schrimpf & Todorov, *Crypto Carry* (BIS WP 1087) | Perpetual carry: high returns with very negative skew; basis of long spot/short perp trade | https://www.bis.org/publications/working-paper-1087-crypto-carry.pdf |
+| *Cryptocurrency as an Investable Asset Class* (arXiv 2510.14435, 2026) | Crypto carry compressed strongly since 2024 | https://arxiv.org/abs/2510.14435 |
+| *Cryptocurrency momentum has (not) its moments* (FMPM, 2025) | Crypto momentum suffers severe crashes; a single asset can make you insignificant; volatility scaling mitigates it | https://link.springer.com/article/10.1007/s11408-025-00474-9 |
+| *Cryptocurrency market risk-managed momentum* (Finance Research Letters, vol. 85, 2025) | Barroso–Santa-Clara in crypto: Sharpe 1.12 → 1.42, improvement due to return and not only due to risk | https://ideas.repec.org/a/eee/finlet/v85y2025ipas1544612325011377.html |
+| Grobys, *Cryptocurrency Momentum: Is It an Illusion?* (IJFE, 2026) | Questions the robustness of crypto momentum due to tail dependence | https://onlinelibrary.wiley.com/doi/10.1002/ijfe.70036 |
+| Huang, Sangiorgi & Urquhart, *Cryptocurrency Volume-Weighted TSMOM* (SSRN 4825389, 2024) | Volume-weighted TSMOM: 0.94%/day, Sharpe 2.17 (no explicit costs) | https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4825389 |
 | Freqtrade docs | `lookahead-analysis`, `recursive-analysis`, advertencia de falsos negativos | https://www.freqtrade.io/en/stable/lookahead-analysis/ |
 | Binance — futuros fees | Maker 0,0200% / Taker 0,0500% regular; BNB 10% | https://www.binance.com/en/fee/futureFee |
 | Binance — spot fees | 0,1000% / 0,1000%; 0,0750% con BNB | https://www.binance.com/en/support/faq/fee-structure-on-binance-115000429332 |
-| Binance — funding | Fórmula actualizada 2025-09-18; 0,01% por 8h; cap ±0,30% BTCUSDT | https://www.binance.com/en/support/faq/introduction-to-binance-futures-funding-rates-360033525031 |
-| Binance — trading rules USDⓈ-M | Tick 0,10; mín. 0,001 BTC; price protection 3%; liquidation clearance fee 1,25%; mín. nocional 50 USDT | https://www.binance.com/en/futures/trading-parameters/perpetual |
+| Binance — funding | Formula updated 2025-09-18; 0.01% for 8h; cap ±0.30% BTCUSDT | https://www.binance.com/en/support/faq/introduction-to-binance-futures-funding-rates-360033525031 |
+| Binance — trading rules USDⓈ-M | Tick ​​0.10; min. 0.001 BTC; price protection 3%; liquidation clearance fee 1.25%; min. notional 50 USDT | https://www.binance.com/en/futures/trading-parameters/perpetual |
 | Binance Data Collection | Datasets y cobertura (klines, aggTrades, bookDepth, bookTicker, fundingRate, metrics) | https://data.binance.vision/ |
 | Binance Developer Docs | Base `fapi.binance.com`; testnet `demo-fapi.binance.com` | https://developers.binance.com/en/docs/products/derivatives-trading-usds-futures/general-info |
 | CoinDesk / Reuters (2025-10) | Liquidaciones >19 B USD el 2025-10-10 | https://www.coindesk.com/research/market-spotlight-the-19-billion-liquidation-that-shook-crypto |
 
-**Datos y reproducibilidad:** `research/load_data.py` (descarga + integridad), `research/study_costs.py` (5m, costes, PBO/DSR), `research/funding_study.py` (4h/1d, funding real, WFA), resultados en `research/cache/*.json`. Semilla fija (7) para las simulaciones de potencia.
+**Data and reproducibility:** `research/load_data.py` (download + integrity), `research/study_costs.py` (5m, costs, PBO/DSR), `research/funding_study.py` (4h/1d, actual funding, WFA), results in `research/cache/*.json`. Fixed seed (7) for power simulations.

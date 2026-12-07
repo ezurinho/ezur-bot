@@ -1,122 +1,122 @@
-# Las nueve mejoras del laboratorio
+# The nine laboratory improvements
 
-Implementadas el 2026-11-27, después del informe de cierre. **No cambian ningún
-veredicto ni desarchivan nada**: cambian lo que el laboratorio puede demostrar y
-lo que no dejará pasar la próxima vez.
+Implemented on 2026-11-27, after the closing report. **They do not change any
+verdict or unarchive anything**: they change what the laboratory can prove and
+which he won't let go next time.
 
-| # | Mejora | Dónde | Estado |
+| # | Improve | Where | State |
 |---|---|---|---|
-| 1 | Puerta de potencia en el pre-registro | `scripts/power_gate.py`, regla 11 del plan | hecha |
+| 1 | Power gate at pre-registration | `scripts/power_gate.py`, rule 11 of the plan | made |
 | 2 | Canarios de look-ahead | `scripts/validation_suite.py` | hecha y en verde |
 | 3 | Denominador honesto del DSR | `scripts/lab_ledger.py`, `docs/QUERIES.md` | hecho |
-| 4 | Baseline nulo por permutación | `scripts/validation_suite.py` | hecho |
-| 5 | Monitor de régimen pre-registrado | `scripts/regime_monitor.py`, `docs/PRE-REGISTRO-MONITOR-REGIMEN.md` | hecho |
-| 6 | Concentración y capacidad del carry | `scripts/carry_concentration.py` | hecho |
-| 7 | Verificación reproducible del archivo | `scripts/verify_archive.py` | hecha |
+| 4 | Baseline null by permutation | `scripts/validation_suite.py` | done |
+| 5 | Pre-registered regimen monitor | `scripts/regime_monitor.py`, `docs/PRE-REGISTRO-MONITOR-REGIMEN.md` | done |
+| 6 | Concentration and carry capacity | `scripts/carry_concentration.py` | done |
+| 7 | Reproducible file verification | `scripts/verify_archive.py` | made |
 | 8 | Candado del holdout | `scripts/holdout_guard.py` | hecho |
-| 9 | Simulador de ejecución con 1 m | `scripts/fill_simulator.py` | hecho, con límite de datos |
+| 9 | Running simulator with 1 m | `scripts/fill_simulator.py` | done, with data limit |
 
 ---
 
 ## 1. Puerta de potencia
 
-`python scripts/power_gate.py --table` da la tabla de episodios necesarios. Con
-σ = 81,3 pb (la dispersión semanal del cribado, estimada por el rango
-intercuartílico) detectar 40 pb exige **29 episodios**; con σ = 200 pb, 158; con
+`python scripts/power_gate.py --table` gives the table of necessary episodes. With
+σ = 81.3 bp (the weekly dispersion of screening, estimated by the range
+interquartile) detecting 40 bp requires **29 episodes**; with σ = 200 bp, 158; with
 σ = 400 pb, 621.
 
-Lo que habría bloqueado: H2 con 4 episodios y H8 con 17. Ahora el pre-registro se
-rechaza antes de medir, no después.
+What would have been blocked: H2 with 4 episodes and H8 with 17. Now the pre-registration is
+reject before measuring, not after.
 
 ## 2. Canarios de look-ahead
 
-Tres pruebas sobre el motor del cribado:
+Three tests on the screening engine:
 
-- **Señal**: se envenena una sola fila del día de evaluación y se compara la
-  señal de ese día. Resultado: **diferencia 0,0** en 20 lunes; la del día
-  siguiente cambia (3,48), lo que demuestra que el veneno actúa. El `shift(1)`
+- **Signal**: a single row on the evaluation day is poisoned and the
+  sign of that day. Result: **difference 0.0** on 20 Monday; the one of the day
+  next changes (3.48), which shows that the poison acts. The `shift(1)`
   hace su trabajo.
-- **Ruido**: con un pago de ruido puro la mediana capturada es **+0,70 pb**.
+- **Noise**: with a pure noise payment the median captured is **+0.70 bp**.
 - **Nulo**: ver punto 4.
 
-El primer intento de canario dio «falla» y era el test el que estaba mal escrito
-—envenenaba todos los lunes a la vez, así que la señal de un lunes cambiaba por
-los lunes anteriores de su ventana—. Queda escrito porque el episodio es la
-lección: un canario que falla hay que desmontarlo antes de creerlo.
+The first attempt at the canary failed and it was the test that was poorly written
+—poisoned all Mondays at once, so the sign of one Monday changed to
+the previous Mondays from his window. It is written because the episode is the
+lesson: a canary that fails must be dismantled before believing it.
 
-**También sobre el motor de H5** (`scripts/engine_validation.py`): la señal del
-día de rebalanceo no cambia al envenenarlo (0,0), la del día siguiente sí (2,33)
-y los episodios cerrados antes del veneno son idénticos al céntimo. La nulidad de
-50 permutaciones deja el resultado de H5 en **p = 0,0784** (percentil 94) y, con
-los precios constantes, la pata de funding da **−0,0032 R**: el carry no cubre
-los costes y todo el neto es precio. Ver `docs/ARCHIVO-H5.md`.
+**Also on the H5 engine** (`scripts/engine_validation.py`): the engine signal
+rebalancing day does not change when poisoned (0.0), the next day does (2.33)
+and the episodes closed before the poison are identical to the penny. The nullity of
+50 permutations leaves the result of H5 at **p = 0.0784** (94th percentile) and, with
+constant prices, the funding leg gives **−0.0032 R**: the carry does not cover
+the costs and all the net is price. See `docs/ARCHIVO-H5.md`.
 
 ## 3. Denominador del DSR
 
 `docs/TRIALS.md` → `data/lab_ledger.jsonl` con **cadena de hash**: 11 familias,
-**53 variantes**. `--verify` recalcula la cadena. `docs/QUERIES.md` declara las
-consultas exploratorias (8 hasta hoy) para que el escenario conservador del DSR
+**53 variants**. `--verify` recalculates the chain. `docs/QUERIES.md` declares the
+exploratory consultations (8 to date) so that the conservative DSR scenario
 sea 53 + 8 y no 53 a secas.
 
 ## 4. Baseline nulo
 
-50 permutaciones barajando el pago dentro de cada símbolo, conservando la
-marginal y destruyendo el emparejamiento señal-pago. Sobre el panel congelado:
+50 permutations shuffling the payout within each symbol, preserving the
+marginal and destroying the signal-payment pairing. About the frozen panel:
 
-- nulidad: media ≈ 0, p95 **9,62 pb**, máximo 9,75;
+- null: mean ≈ 0, p95 **9.62 bp**, maximum 9.75;
 - observado: **80,51 pb**, **percentil 100**, p = 0,0196.
 
-La dispersión del cribado no es lo que produce una cartera sin señal. Es la
-primera vez que el archivo tiene una prueba no paramétrica de que el estadístico
+Screening dispersion is not what produces a no-signal portfolio. It is the
+first time the file has a nonparametric test that the statistic
 mide algo real.
 
-## 5. Monitor de régimen
+## 5. Regime monitor
 
-Regla fijada antes de calcularla: mediana móvil de 13 semanas ≥ 240 pb. Estado
-al corte 2026-11-30: **INACTIVE**, mediana 160,82 pb, última semana 119,69 pb.
-Estuvo activo **31 semanas** desde el 19-ene-2026 y se apagó antes del corte.
+Rule set before calculation: 13-week moving median ≥ 240 bp. State
+at cut-off 2026-11-30: **INACTIVE**, median 160.82 bp, last week 119.69 bp.
+It was active **31 weeks** since Jan 19, 2026 and was turned off before the outage.
 
-Es el dato más incómodo del día: el régimen que justificaba reabrir el carry ya
-se estaba apagando cuando se escribió el informe.
+It is the most uncomfortable fact of the day: the regime that justified reopening the carry now
+It was going out when the report was written.
 
-## 6. Concentración y capacidad
+## 6. Concentration and ability
 
 95 semanas de 2025-2026: top-1 **24,8 %**, top-3 **47,3 %**, top-5 **61,6 %**,
-HHI 0,1175, **9 nombres** para el 80 %, ninguna semana con un nombre por encima
-del 50 %. Capacidad: **2,26 M USD** de bruto al 1 % del volumen mediano.
+HHI 0.1175, **9 names** for 80%, no week with one name above
+of 50%. Capacity: **2.26 M USD** gross at 1% of median volume.
 
-Conclusión: el carry está repartido; lo que concentra el P&L de H5 es la pata de
-precio, no el funding. Eso reencuadra el archivo (ver `DEEP-RESEARCH-2026-11.md`
+Conclusion: the carry is distributed; what concentrates the P&L of H5 is the leg of
+price, not funding. That reframes the file (see `DEEP-RESEARCH-2026-11.md`
 §4).
 
-## 7. Verificación del archivo
+## 7. File verification
 
-`python scripts/verify_archive.py` comprueba hashes de los dos paneles, el
-80,51 pb del cribado, los seis veredictos de la convención de esperanza, las
-cifras de dispersión de 2026 y la cadena del ledger. Falla con código distinto de
+`python scripts/verify_archive.py` checks hashes of the two panels, the
+80.51 bp of the screening, the six verdicts of the convention of hope, the
+2026 scatter figures and the ledger chain. Failure with code other than
 cero si algo deriva.
 
 ## 8. Candado del holdout
 
-`holdout_guard.guard(frame)` aborta si aparece una fecha entre 2026-12-01 y
+`holdout_guard.guard(frame)` aborts if a date appears between 2026-12-01 and
 2027-05-31, salvo que exista un pre-registro hasheado y `EZUR_HOLDOUT_UNSEAL=1`.
-No borra datos: impide el uso accidental y deja rastro. Probado con `--test`.
+Does not erase data: prevents accidental use and leaves a trace. Tested with `--test`.
 
-## 9. Simulador de ejecución
+## 9. Execution simulator
 
-Sobre velas de 1 minuto (BTC, 10 h de muestra): 3.125 USD ejecutados en 1 minuto
-al 10 % del volumen, deslizamiento **−1,13 pb** (favorable por azar del minuto).
-Es una **cota inferior**: con velas no se modela selección adversa ni impacto
-permanente, y sólo hay 1 m de BTC. Sirve para comprobar que el coste declarado de
-la cubeta líquida es alcanzable, no para sustituir la medición de coste.
+Over 1 minute candles (BTC, 10h sample): $3,125 executed in 1 minute
+at 10% of volume, slippage **−1.13 bp** (favorable by chance of the minute).
+It is a **lower bound**: with candles no adverse selection or impact is modeled
+permanent, and there is only 1m of BTC. It serves to verify that the declared cost of
+the liquid bucket is achievable, not to replace cost measurement.
 
 ---
 
 ## Lo que estas mejoras no hacen
 
-No generan retorno. Ninguna de las nueve crea un edge, y el laboratorio sigue sin
-nada desplegable. Lo que hacen es que el «no» sea defendible, que el próximo
-«sí» no sea un artefacto y que el dinero no se ponga donde la evidencia dice que
+They do not generate return. None of the nine create an edge, and the lab remains without
+nothing deployable. What they do is make the "no" defensible, that the next
+"yes" is not an artifact and that the money is not put where the evidence says it is
 se pierde.
 
 ## Reproducir todo
