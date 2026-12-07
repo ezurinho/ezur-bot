@@ -96,7 +96,7 @@ def fetch_tags(
     attempts: int = 2,
     pause: float = 1.0,
 ) -> "dict[str, set[str]] | None":
-    """Un fallo de red no decide una politica: se reintenta antes de fallar.
+    """A network failure does not decide policy: retry before failing.
 
     The door remains closed when the second attempt also fails to respond; which
     What is prevented is that a DNS flash turns a healthy repository red.
@@ -117,7 +117,7 @@ def tags(repo: str) -> "dict[str, set[str]] | None":
 def classify(
     ref: str, label: "str | None", resolve: Resolver, root: Path = Path(".")
 ) -> tuple[list[str], "str | None", "str | None"]:
-    """Los fallos de una referencia y, cuando la nombra, la accion y su commit.
+    """The failures for a reference and, when named, its action and commit.
 
     A single read: whoever needs the repository to verify that the same
     commit does not have two tags, you receive it here, without reinterpreting the
