@@ -259,10 +259,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--db",
         default=None,
-        help="SQLite base; by default data/terminal.db, or <perfil>/terminal.db with --profile",
+        help="SQLite database; by default data/terminal.db, or profiles/<profile>/terminal.db with --profile",
     )
     parser.add_argument(
-        "--capital", type=float, default=25_000.0, help="capital inicial del libro"
+        "--capital", type=float, default=25_000.0, help="initial book capital"
     )
     parser.add_argument(
         "--profile",

@@ -10,10 +10,10 @@ python run.py                                        # perfil por defecto
 $env:EZUR_PROFILE_DIR="profiles/demo"; python run.py     # perfil de ejemplo
 ```
 
-It remains in `ZPH0Z Con el `auto_start` por defecto (`true` in
-`config.json`) the motor is already `running` when opening: consumes the feed and evaluates the
+The UI is at `http://127.0.0.1:8765`. With the default `auto_start` (`true` in
+`config.json`), the engine is already `running` when you open it: it consumes the feed and evaluates the
 strategy without anyone pressing anything. To wait for explicit orders,
-`"auto_start": false` en el perfil.
+set `"auto_start": false` in the profile.
 
 The interface has two densities—**Basic** and **Advanced**—described in
 `docs/UI.md`; They don't change the behavior of the engine, just how much it is taught.
@@ -118,9 +118,9 @@ Continue with the previous strategy: it never stays halfway.
 
 | What | Where | Frequency |
 |---|---|---|
-| Base de datos | `profiles/<perfil>/terminal.db` | diaria |
-| Settings | `profiles/<perfil>/config.json` | when changing it |
-| Ledger de experimentos | `reports/experiments.jsonl` | nunca se borra |
+| Database | `profiles/<profile>/terminal.db` | daily |
+| Settings | `profiles/<profile>/config.json` | when changing it |
+| Experiment ledger | `reports/experiments.jsonl` | never deleted |
 | Simulation reports | `reports/backtest/` | per run |
 
 The ledger is append-only: it is the only proof of what was tested and with what verdict.

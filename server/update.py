@@ -9,7 +9,7 @@ so the installation step remains up to the user.
 The channel is chosen with `EZUR_UPDATE_URL` (https or file). Without channel configured no
 goes out to the network: the app only shows its version. Minimum manifest format:
 
-    {"version": "0.2.0", "url": "ZPH0Z "notes": "..."}
+    {"version": "0.2.0", "url": "https://example.com/ezur-setup-0.2.0.exe", "notes": "..."}
 
 Failure is never an exception: if there is no network, the manifest is broken or the URL
 does not exist, `error` is returned and the app continues working."""

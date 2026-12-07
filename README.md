@@ -6,7 +6,7 @@
 
 **Local algorithmic trading terminal.** The engine is deterministic, risk is
 explicit, validation gates are versioned and execution is paper-only. The
-display name is **ezurbot**; the technical prefix `EZUR_*` stays because
+display name is **ezur bot**; the technical prefix `EZUR_*` stays because
 renaming it would break profiles, environment variables and installed tasks.
 
 
@@ -45,7 +45,7 @@ The account lives in `profiles/okx/terminal.db`, not in the process. Stopping
 and starting does not erase history, and each closed operation is inserted only
 once even when the backfill sees it again.
 
-The dashboard starts in `ZPH0Z`. The engine starts **on its own**
+The dashboard starts at `http://127.0.0.1:8765`. The engine starts **on its own**
 (`auto_start`): it consumes the feed and evaluates the strategy without
 intervention. With `"auto_start": false` in the profile it stays `idle` until
 `POST /api/bot/start`.
@@ -166,7 +166,7 @@ release, your server, a shared folder) and point the environment variable at it:
 ```
 
 ```bat
-set EZUR_UPDATE_URL=https://mi-servidor/ezur/update.json
+set EZUR_UPDATE_URL=https://updates.example.com/ezur/update.json
 ezur.exe
 ```
 
@@ -203,7 +203,7 @@ profitability.
 | `python -m server.funnel` | Ledger evaluation funnel |
 | `python -m server.walkforward` | Windows W1–W6 on a parameter grid |
 | `python -m server.experiments` | Experiment ledger with verdicts |
-| `python -m server.diagnostics` | SQLite diagnostics read-only; with `--profile` use `<perfil>/terminal.db` and add drawdown and hard stop; `--strict` outputs 1 if something doesn't add up |
+| `python -m server.diagnostics` | SQLite diagnostics read-only; with `--profile` use `profiles/<profile>/terminal.db` and add drawdown and hard stop; `--strict` outputs 1 if something doesn't add up |
 | `python -m server.reset --dry-run` | Previews the operational reset |
 | `python -m server.reset --yes` | Archives state and leaves everything clean |
 | `python -m server.promotion --evidence bt.json --stress bt2x.json --cycle ciclo.json` | Decides if a configuration can operate (exits 1 if not) |
@@ -612,7 +612,7 @@ cannot order any of them. `--rank` shows which ones it leaves out and why.
 `--vault` goes one step further: every engine artifact becomes a linked Markdown
 note with figures, failed gates and their values and thresholds, and provenance,
 grouped by family, frame and day. The idea is a second Obsidian-like brain (the
-pattern of [claude-obsidian](ZPH0Z): Markdown you own, links between notes and a
+pattern of [claude-obsidian](https://github.com/AgriciDaniel/claude-obsidian): Markdown you own, links between notes and a
 health check), applied to what this bot already measures. The vault is generated
 from the engine's JSON, so it invents no figure, and `--vault-lint` warns about
 broken links and orphaned notes before the wiki gets messy.

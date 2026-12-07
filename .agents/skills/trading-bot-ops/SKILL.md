@@ -132,9 +132,9 @@ evidence by `config_hash`: not a promotion; re-validate before operating.
 
 | What | Where | When |
 |---|---|---|
-| Account | `profiles/<perfil>/terminal.db` | daily and before touching anything |
-| Config | `profiles/<perfil>/config.json` | al cambiarla |
-| Ledger | `reports/experiments.jsonl` | nunca se borra |
+| Account | `profiles/<profile>/terminal.db` | daily and before touching anything |
+| Config | `profiles/<profile>/config.json` | when changing it |
+| Ledger | `reports/experiments.jsonl` | never deleted |
 | Reports | `reports/backtest/` | per run |
 
 ```powershell

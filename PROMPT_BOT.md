@@ -24,7 +24,7 @@ before you believe—but they are different code bases.
   - Sin trackear: `tests/test_replay_barrier.py`.
 - Last known verification: **349 backend tests · 28 frontend · `tsc` clean · build 358 kB ·
   cobertura 96 %**.
-- UI in `ZPH0Z motor con `auto_start: true`.
+- UI at `http://127.0.0.1:8765`; the engine starts with `auto_start: true`.
 - **18 experiments, 0 approved.** 9 of 10 doors measured; The holdout is missing, and by design.
 - All three strategies lose and the **six combinations** of the walk-forward lose in all three
   windows. With unstructured synthetic data **that is correct**: if any passed, the

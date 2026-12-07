@@ -125,7 +125,7 @@ This also corrects the previous reading of the review: saying that `fast7` was â
 
 ## 4. YEDBot: process comparison
 
-YEDBot was analyzed from clone `ZPH0Z commit `fadf2ae` (2026-11-23). It is not a direct competitor: it operates another market, another schedule and another sample.
+YEDBot was analyzed from clone `https://github.com/yescobard76/YEDBot`, commit `fadf2ae` (2026-11-23). It is not a direct competitor: it operates another market, another schedule and another sample.
 
 | Dimension | ezur 2025 | YEDBot |
 |---|---|---|
