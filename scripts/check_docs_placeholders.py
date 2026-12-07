@@ -36,7 +36,7 @@ def main() -> int:
     for path in tracked_files():
         if path.suffix.lower() not in SUFFIXES:
             continue
-        if path.as_posix().startswith(SKIP_PREFIXES) or path.as_posix() == __file__:
+        if path.as_posix().startswith(SKIP_PREFIXES) or path.name == "check_docs_placeholders.py":
             continue
         try:
             text = path.read_text(encoding="utf-8")
