@@ -56,7 +56,7 @@ jobs:
           $proc = Start-Process -FilePath "dist_exe/ezur.exe" -ArgumentList "--self-test" -Wait -PassThru
           if ($proc.ExitCode -ne 0) { throw "ezur.exe --self-test failed with exit $($proc.ExitCode)" }
 
-          $home = Join-Path $userRoot "ezur"
+          $dataHome = Join-Path $userRoot "ezur"
           foreach ($path in @(
             "frontend/dist/index.html",
             "config/gates.json",
@@ -65,10 +65,10 @@ jobs:
             "profiles/demo/config.default.json",
             "profiles/okx/config.default.json"
           )) {
-            if (-not (Test-Path (Join-Path $home $path))) { throw "first run did not unpack $path" }
+            if (-not (Test-Path (Join-Path $dataHome $path))) { throw "first run did not unpack $path" }
           }
           foreach ($path in @("data/config.json", "profiles/demo/config.json", "profiles/okx/config.json")) {
-            if (-not (Test-Path (Join-Path $home $path))) { throw "first run did not seed $path" }
+            if (-not (Test-Path (Join-Path $dataHome $path))) { throw "first run did not seed $path" }
           }
       - name: Launch the exe and hit /api/health
         shell: pwsh
