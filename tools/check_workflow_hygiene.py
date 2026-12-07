@@ -85,7 +85,12 @@ def file_problems(path: Path) -> list[str]:
     if not blocks:
         found.append(f"{path}: no jobs")
     for name, block in blocks:
-        if any(REUSABLE.match(line) for line in block):
+        # A pure reusable-workflow job cannot carry timeout-minutes. A job that
+        # also has steps is a normal job and still needs one.
+        reusable_only = any(REUSABLE.match(line) for line in block) and not any(
+            line.strip() == "steps:" for line in block
+        )
+        if reusable_only:
             continue
         if not any(TIMEOUT.match(line) for line in block):
             found.append(f"{path}: job {name} has no timeout-minutes with a value")
@@ -168,6 +173,12 @@ def self_test() -> int:
             "  build:\n    runs-on: ubuntu-latest\n    timeout-minutes: 20\n"
             "    steps:\n" + checkout + with_token,
             0,
+        ),
+        (
+            "reusable workflow mixed with steps still needs a timeout",
+            "jobs:\n  check:\n    uses: ./.github/workflows/ci.yml\n"
+            "    steps:\n" + checkout + with_token,
+            1,
         ),
         (
             "actionlint without a version",
