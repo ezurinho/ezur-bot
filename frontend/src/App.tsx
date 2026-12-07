@@ -44,8 +44,8 @@ function Shell() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
-  // El reloj importa aunque no lleguen snapshots: es lo que convierte «la
-  // última vela es de hace 40 min» en un aviso sin esperar al siguiente tick.
+  // The clock matters even if snapshots don't arrive: it's what makes “the
+  // The last candle is from 40 minutes ago" in an alert without waiting for the next tick.
   const now = useClock(15_000);
   const linkTick = useClock(5_000);
   const link = linkBanner(connection, lastUpdate, linkTick.getTime());
@@ -65,9 +65,9 @@ function Shell() {
     if (notice) push({ ...notice, ttl: 8000 });
   }, [connection, push]);
 
-  // Un aviso al cerrar operación: el motor gana o pierde sin que nadie mire.
-  // Sin importe, porque el resultado aún no está en el snapshot en ese tick y
-  // un «+0,00» de relleno sería una cifra inventada.
+  // A warning when closing a trade: The engine wins or loses without anyone watching.
+  // No amount, because the result is not yet in the snapshot at that tick and
+  // A filler "+0.00" would be a made-up figure.
   const tradesSeen = useRef<number | null>(null);
   const tradesToday = snapshot?.risk.daily_trades ?? null;
   useEffect(() => {
@@ -77,8 +77,8 @@ function Shell() {
     if (previous === null || tradesToday <= previous) return;
     const closed = tradesToday - previous;
     push({
-      title: closed === 1 ? "Se cerró una operación" : `Se cerraron ${closed} operaciones`,
-      detail: "El resultado está en Inicio e Historial.",
+      title: closed === 1 ? "A transaction was closed" : `They are closed ${closed} operaciones`,
+      detail: "The result is in Home and History.",
       tone: "info",
       ttl: 8000,
     });
@@ -93,9 +93,9 @@ function Shell() {
     async (action: "start" | "pause" | "stop", label: string) => {
       try {
         await api.bot(action);
-        push({ title: label, tone: "good", detail: "El motor ha aceptado la orden." });
+        push({ title: label, tone: "good", detail: "The engine has accepted the command." });
       } catch (cause) {
-        push({ title: `${label}: no se pudo`, tone: "bad", detail: (cause as Error).message });
+        push({ title: `${label}Unable To`, tone: "bad", detail: (cause as Error).message });
       }
     },
     [push],
@@ -111,18 +111,18 @@ function Shell() {
       run: () => setView(item.id),
     }));
     const controls: PaletteItem[] = [
-      { id: "act-start", label: "Reanudar el motor", group: "Motor", hint: "running", run: () => void control("start", "Motor reanudado") },
-      { id: "act-pause", label: "Pausar el motor", group: "Motor", hint: "paused", run: () => void control("pause", "Motor en pausa") },
-      { id: "act-stop", label: "Detener el motor", group: "Motor", hint: "stopped", run: () => void control("stop", "Motor detenido") },
+      { id: "act-start", label: "Restart the engine", group: "Motor", hint: "running", run: () => void control("start", "Motor reanudado") },
+      { id: "act-pause", label: "Pause the motor", group: "Motor", hint: "paused", run: () => void control("pause", "Motor paused") },
+      { id: "act-stop", label: "Stop the engine.", group: "Motor", hint: "stopped", run: () => void control("stop", "Engine stopped") },
       {
         id: "act-mode",
-        label: isSimple ? "Cambiar a modo avanzado" : "Cambiar a modo básico",
+        label: isSimple ? "Cambiar a modo avanzado" : "Switch to Basic mode",
         group: "Interfaz",
         run: () => setMode(isSimple ? "advanced" : "simple"),
       },
       {
         id: "act-alert-test",
-        label: "Enviar alerta de prueba",
+        label: "Send test alert",
         hint: "webhook",
         group: "Alerta",
         keywords: "test webhook notificacion",
@@ -132,24 +132,24 @@ function Shell() {
             .then((result) =>
               push(
                 result.sent
-                  ? { title: "Alerta de prueba entregada", tone: "good" }
+                  ? { title: "Test alert delivered", tone: "good" }
                   : {
-                      title: "La alerta no salió",
-                      detail: result.reason ?? "sin motivo informado",
+                      title: "The alert did not go out",
+                      detail: result.reason ?? "no reason given",
                       tone: "warn",
                     },
               ),
             )
             .catch((cause: Error) =>
-              push({ title: "La alerta no salió", detail: cause.message, tone: "bad" }),
+              push({ title: "The alert did not go out", detail: cause.message, tone: "bad" }),
             );
         },
       },
       {
         id: "act-reset-stats",
-        label: "Reiniciar estadísticas…",
+        label: "Reset statistics?",
         hint: "borra operaciones",
-        group: "Datos",
+        group: "Data",
         keywords: "borrar limpiar reset",
         run: () => {
           void api
@@ -158,17 +158,17 @@ function Shell() {
               const ok = window.confirm(
                 `¿Borrar ${preview.trades} operación(es) y el historial de pruebas?
 ` +
-                  "Esto no se puede deshacer. El motor debe estar detenido y sin posición.",
+                  "This cannot be undone. The motor must be stopped and not in position.",
               );
               if (!ok) return;
               return api
                 .resetStats(false)
                 .then(() =>
-                  push({ title: "Estadísticas reiniciadas", detail: "El motor no se ha tocado.", tone: "good" }),
+                  push({ title: "Statistics reset", detail: "The engine has not been touched.", tone: "good" }),
                 );
             })
             .catch((cause: Error) =>
-              push({ title: "No se pudo reiniciar", detail: cause.message, tone: "bad" }),
+              push({ title: "Unable to Reset", detail: cause.message, tone: "bad" }),
             );
         },
       },

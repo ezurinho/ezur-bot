@@ -26,17 +26,17 @@ function snapshot(blocked: boolean, reason: string | null): SnapshotData {
 }
 
 describe("aviso de por qué no opera", () => {
-  it("tener una posición abierta no se pinta como bloqueo de riesgo", () => {
+  it("tener una posición abierta no se pinta como bloqueo de risk", () => {
     render(<BlockedBanner snapshot={snapshot(true, "position_open")} />);
     expect(screen.getByText("Sin entradas nuevas por ahora")).toBeInTheDocument();
-    expect(screen.queryByText("Bloqueo de riesgo activo")).not.toBeInTheDocument();
-    expect(screen.getByText(/operación abierta se cierre/)).toBeInTheDocument();
+    expect(screen.queryByText("Active risk lock")).not.toBeInTheDocument();
+    expect(screen.getByText(/open trade is closed/)).toBeInTheDocument();
     expect(document.querySelector('[data-why="hold"]')).not.toBeNull();
   });
 
-  it("un freno de verdad sí se anuncia como bloqueo de riesgo", () => {
+  it("un freno de verdad yes se anuncia como bloqueo de risk", () => {
     render(<BlockedBanner snapshot={snapshot(true, "daily_loss_limit")} />);
-    expect(screen.getByText("Bloqueo de riesgo activo")).toBeInTheDocument();
+    expect(screen.getByText("Active risk lock")).toBeInTheDocument();
     expect(document.querySelector('[data-why="blocked"]')).not.toBeNull();
   });
 
@@ -121,13 +121,13 @@ describe("aviso de por qué no opera", () => {
     expect(screen.queryByText(/last rejection:/)).not.toBeInTheDocument();
   });
 
-  it("una orden antigua cancelada no se pinta como alarma de riesgo", () => {
+  it("una orden antigua cancelada no se pinta como alarma de risk", () => {
     render(<BlockedBanner snapshot={snapshot(true, "stale_order")} />);
     expect(screen.getByText("Sin entradas nuevas por ahora")).toBeInTheDocument();
     expect(document.querySelector('[data-why="hold"]')).not.toBeNull();
   });
 
-  it("una señal vencida tampoco se pinta como alarma de riesgo", () => {
+  it("una sign vencida tampoco se pinta como alarma de risk", () => {
     render(<BlockedBanner snapshot={snapshot(true, "stale_signal")} />);
     expect(screen.getByText("Sin entradas nuevas por ahora")).toBeInTheDocument();
     expect(document.querySelector('[data-why="hold"]')).not.toBeNull();
@@ -151,7 +151,7 @@ describe("aviso de por qué no opera", () => {
       detail: "la esperanza medida no supera el coste por operación",
     };
     render(<BlockedBanner snapshot={snap} />);
-    expect(screen.getByText("Bloqueo de riesgo activo")).toBeInTheDocument();
+    expect(screen.getByText("Active risk lock")).toBeInTheDocument();
     expect(screen.getByText(/0\.030 R/)).toBeInTheDocument();
     expect(screen.getByText(/0\.049 R/)).toBeInTheDocument();
     expect(document.querySelector('[data-edge="blocked"]')).not.toBeNull();

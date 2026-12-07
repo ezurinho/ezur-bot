@@ -16,7 +16,7 @@ import { ToastProvider } from "../toast";
 function renderButton() {
   render(
     <ToastProvider>
-      <DispatchButton action="cancel" label="Cancelar órdenes" />
+      <DispatchButton action="cancel" label="Cancel orders" />
     </ToastProvider>,
   );
 }
@@ -25,24 +25,24 @@ beforeEach(() => {
   api.cancelOrders.mockReset();
 });
 
-describe("cancelar órdenes dice lo que pasó de verdad", () => {
+describe("cancelar orders dice lo que pasó de verdad", () => {
   it("con la cola vacía no anuncia una cancelación", async () => {
     api.cancelOrders.mockResolvedValue({ cancelled: false, count: 0 });
     renderButton();
-    fireEvent.click(screen.getByRole("button", { name: "Cancelar órdenes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel orders" }));
     await waitFor(() => {
-      expect(screen.getByText("No había órdenes pendientes")).toBeInTheDocument();
+      expect(screen.getByText("There were no pending orders")).toBeInTheDocument();
     });
-    expect(screen.queryByText("Órdenes canceladas")).not.toBeInTheDocument();
+    expect(screen.queryByText("Canceled orders")).not.toBeInTheDocument();
   });
 
   it("con una orden pendiente dice cuántas canceló", async () => {
     api.cancelOrders.mockResolvedValue({ cancelled: true, count: 2 });
     renderButton();
-    fireEvent.click(screen.getByRole("button", { name: "Cancelar órdenes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel orders" }));
     await waitFor(() => {
-      expect(screen.getByText("Órdenes canceladas")).toBeInTheDocument();
+      expect(screen.getByText("Canceled orders")).toBeInTheDocument();
     });
-    expect(screen.getByText("2 órdenes pendientes.")).toBeInTheDocument();
+    expect(screen.getByText("2 orders pendientes.")).toBeInTheDocument();
   });
 });

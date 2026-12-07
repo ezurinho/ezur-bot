@@ -24,7 +24,7 @@ function ago(iso: string | undefined, now: number): string | null {
 
 /**
  * Motivos que no son un freno: el motor sigue sano y simplemente no toca abrir
- * otra ahora. Pintarlos como «bloqueo de riesgo» en rojo convierte el estado
+ * otra ahora. Pintarlos como «bloqueo de risk» en rojo convierte el estado
  * normal de tener una operación viva en una alarma.
  */
 const ROUTINE_BLOCK = new Set([
@@ -59,8 +59,8 @@ export function BlockedBanner({ snapshot }: { snapshot: SnapshotData }) {
     }
     let cancelled = false;
     // Sin filtro de nivel: el motor registra el primer rechazo como `warn` y
-    // los siguientes como `info`, así que buscar solo en los avisos fechaba
-    // el bloqueo con la primera señal, no con la última.
+    // los siguientes como `info`, ayes que buscar solo en los avisos fechaba
+    // el bloqueo con la primera cue, no con la última.
     api
       .events({ limit: 60 })
       .then((rows) => {
@@ -83,8 +83,8 @@ export function BlockedBanner({ snapshot }: { snapshot: SnapshotData }) {
       <div className="why-strip why-ok" data-why="open">
         <span className="led led-live" aria-hidden="true" />
         <div>
-          <b>Puede operar.</b> No hay bloqueo activo ahora mismo: si llega una señal
-          que cumpla las reglas y los límites de sesión, se ejecutará.
+          <b>Puede operar.</b> No hay bloqueo activo ahora mismo: si llega una cue
+          que cumpla las reglas y los límites de session, se ejecutará.
         </div>
       </div>
     );
@@ -116,11 +116,11 @@ export function BlockedBanner({ snapshot }: { snapshot: SnapshotData }) {
     >
       <span className={`led ${routine ? "led-hold" : "led-stale"}`} aria-hidden="true" />
       <div>
-        <b>{routine ? "Sin entradas nuevas por ahora" : "Bloqueo de riesgo activo"}</b>
+        <b>{routine ? "Sin entradas nuevas por ahora" : "Active risk lock"}</b>
         <span className="why-meta">
           {risk.block_count > 0
-            ? `${risk.block_count} ${risk.block_count === 1 ? "señal rechazada" : "señales rechazadas"}`
-            : "sin señales rechazadas"}
+            ? `${risk.block_count} ${risk.block_count === 1 ? "cue rechazada" : "signals rechazadas"}`
+            : "no rejected signals"}
           {when ? ` · la última ${when}` : ""}
           {hint ? ` · ${hint}` : ""}
         </span>

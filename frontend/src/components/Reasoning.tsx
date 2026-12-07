@@ -13,7 +13,7 @@ const STATUS_WORD: Record<StepStatus, string> = {
   pass: "cumple",
   fail: "no cumple",
   warn: "a medias",
-  idle: "sin dato",
+  idle: "no data",
 };
 
 /** El badge base ya trae borde, fondo y tipografía; solo se le pone el tono. */
@@ -25,11 +25,11 @@ const TONE_BADGE: Record<ReasoningModel["tone"], string> = {
 };
 
 /**
- * La tarjeta de razonamiento: la decisión, el porqué y lo que no se hizo.
+ * La tarjeta de razonamiento: la decision, el porqué y lo que no se hizo.
  *
- * Es el patrón que usan los agentes que publican su traza —decisión, puerta de
- * riesgo con PASS/FAIL, veto explícito— con una diferencia deliberada: aquí no
- * hay ninguna frase generada. Cada línea se puede rastrear hasta un campo del
+ * Es el patrón que usan los agentes que publican su traza —decision, puerta de
+ * risk con PASS/FAIL, veto explícito— con una diferencia deliberada: aquí no
+ * hay ninguna frase generada. Cada line se puede rastrear hasta un campo del
  * snapshot, y por eso el sello dice «determinista» en vez de fingir un modelo.
  *
  * El texto del bloqueo vive aquí y no en el aviso de arriba: dos frases iguales
@@ -47,7 +47,7 @@ export function Reasoning({ snapshot }: { snapshot: SnapshotData }) {
           <span className={TONE_BADGE[tone]}>{headline}</span>
           <span
             className="badge"
-            title="Sin modelo de lenguaje: cada frase sale de un campo del snapshot"
+            title="No language model: each sentence comes from a snapshot field"
           >
             determinista
           </span>
@@ -60,7 +60,7 @@ export function Reasoning({ snapshot }: { snapshot: SnapshotData }) {
 
       {conviction ? (
         <div className="conviction" data-conviction={conviction.label}>
-          <span className="hud-label">convicción de la señal</span>
+          <span className="hud-label">convicción de la cue</span>
           <span className="conviction-track" aria-hidden="true">
             <span
               className="conviction-fill"

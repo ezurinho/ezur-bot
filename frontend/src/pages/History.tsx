@@ -15,17 +15,17 @@ type Period = (typeof PERIODS)[number];
 
 const PERIOD_WORDS: Record<Period, string> = {
   today: "hoy",
-  week: "7 días",
+  week: "7 days",
   month: "mes en curso",
-  "30d": "30 días",
+  "30d": "30 days",
   all: "todo",
 };
 
 const EXIT_WORD: Record<string, string> = {
-  stop: "saltó el stop",
+  stop: "the stop went off",
   target: "objetivo",
   manual: "a mano",
-  session_close: "fin del día",
+  session_close: "end of the day",
   cancel: "cancelada",
 };
 
@@ -38,10 +38,10 @@ const HISTORY_VIEWS: { id: HistoryView; label: string }[] = [
 
 /** Beginner columns: when, what, how much. No R, no prices, no diagnostics. */
 export const SIMPLE_COLUMNS: Column<Row>[] = [
-  { key: "closed_ts", header: "Cuándo", render: (row) => formatDateTime(String(row.closed_ts)) },
+  { key: "closed_ts", header: "When", render: (row) => formatDateTime(String(row.closed_ts)) },
   {
     key: "side",
-    header: "Qué hizo",
+    header: "What did he do?",
     render: (row) =>
       row.side === null || row.side === undefined ? (
         <span className="muted">—</span>
@@ -53,7 +53,7 @@ export const SIMPLE_COLUMNS: Column<Row>[] = [
     key: "pnl_net",
     header: "Resultado",
     render: (row) => {
-      // Un pnl_net ausente no es un empate: sin dato, «—».
+      // Un pnl_net ausente no es un empate: no data, «—».
       const value = toFinite(row.pnl_net);
       if (value === null) return <span className="muted">—</span>;
       return (
@@ -66,7 +66,7 @@ export const SIMPLE_COLUMNS: Column<Row>[] = [
   },
   {
     key: "exit_reason",
-    header: "Por qué cerró",
+    header: "Why did it close?",
     render: (row) => {
       if (row.exit_reason === null || row.exit_reason === undefined || row.exit_reason === "") {
         return <span className="muted">—</span>;
@@ -80,10 +80,10 @@ export const SIMPLE_COLUMNS: Column<Row>[] = [
 /**
  * Server-side range: a browser-side filter over 200 rows is a lie by omission.
  *
- * «Hoy» es el día de la sesión del motor, que con la plantilla de esta instancia
+ * «Hoy» es el día de la session del motor, que con la plantilla de esta instancia
  * empieza a las 00:00 UTC, no la medianoche del navegador: con otro huso,
- * Historial y la tarjeta «Hoy» del inicio contarían operaciones distintas con
- * la misma palabra. Si el snapshot trae la apertura real de la sesión, manda
+ * Record y la tarjeta «Hoy» del inicio contarían operaciones distintas con
+ * la misma palabra. Si el snapshot trae la apertura real de la session, manda
  * esa: una plantilla de Nueva York no abre a medianoche UTC.
  */
 export function periodStart(
@@ -110,7 +110,7 @@ export function periodStart(
 const COLUMNS: Column<Row>[] = [
   { key: "closed_ts", header: "Cierre", render: (row) => formatDateTime(String(row.closed_ts)) },
   { key: "symbol", header: "Instrumento" },
-  { key: "side", header: "Dirección" },
+  { key: "side", header: "Address" },
   { key: "units", header: "Unidades" },
   { key: "entry_price", header: "Entrada", render: (row) => formatValue(toFinite(row.entry_price), "price") },
   { key: "exit_price", header: "Salida", render: (row) => formatValue(toFinite(row.exit_price), "price") },
@@ -234,14 +234,14 @@ export function summaryEntries(summary: HistorySummary): Record<string, KvEntry>
     ),
     pf: entry(
       "Factor de beneficio",
-      pf === null ? (summary.grossWin > 0 ? "∞ (sin pérdidas)" : null) : pf,
+      pf === null ? (summary.grossWin > 0 ? "∞ (lossless)" : null) : pf,
       pf === null ? "text" : "ratio",
       pf === null ? "neutral" : pf >= 1 ? "good" : "bad",
     ),
-    avg_win: entry("Ganancia media", summary.avgWin, "price", "good"),
-    avg_loss: entry("Pérdida media", summary.avgLoss, "price", "bad"),
-    best: entry("Mejor operación", summary.best, "price", "good"),
-    worst: entry("Peor operación", summary.worst, "price", "bad"),
+    avg_win: entry("Average profit", summary.avgWin, "price", "good"),
+    avg_loss: entry("Average loss", summary.avgLoss, "price", "bad"),
+    best: entry("Best operation", summary.best, "price", "good"),
+    worst: entry("Worst operation", summary.worst, "price", "bad"),
     fees: entry("Comisiones", summary.fees, "price"),
     r_total: entry(
       "R acumulado",
@@ -269,7 +269,7 @@ function HistorySummaryView({
 }) {
   if (error) return <p className="empty">No se pudo cargar el resumen.</p>;
   if (!loaded) return <p className="empty">Leyendo operaciones…</p>;
-  if (rows.length === 0) return <p className="empty">Todavía no hay operaciones en este periodo.</p>;
+  if (rows.length === 0) return <p className="empty">There are no operations yet en este periodo.</p>;
 
   const summary = summarizeHistory(rows);
   const hasPnl = summary.priced > 0;
@@ -380,7 +380,7 @@ function HistorySummaryView({
           {summary.missing > 0 ? (
             <p className="muted small" data-summary-missing>
               {summary.missing === 1
-                ? "1 operación sin P&L no entra"
+                ? "1 operation without P&L does not enter"
                 : `${summary.missing} operaciones sin P&L no entran`}{" "}
               en los totales.
             </p>
@@ -419,7 +419,7 @@ export function HistoryPage() {
 
   const sessionOpen = snapshot?.session.open_ts ?? null;
   // El rango relativo se ancla a medianoche UTC y solo cambia al cambiar de
-  // día. Sin esta ancla, «7 días» se queda congelado en el instante en que se
+  // día. Sin esta ancla, «7 days» se queda congelado en el instante en que se
   // montó la página y ni «Actualizar» mueve la ventana.
   const clock = new Date();
   const rangeDay = Date.UTC(clock.getUTCFullYear(), clock.getUTCMonth(), clock.getUTCDate());
@@ -434,7 +434,7 @@ export function HistoryPage() {
     let cancelled = false;
     // Al cambiar de periodo las filas viejas ya no pertenecen a ese rango:
     // dejarlas puestas mientras llega la respuesta es enseñar otro periodo.
-    // Al refrescar el mismo periodo sí se quedan: borrarlas y volver a
+    // Al refrescar el mismo periodo yes se quedan: borrarlas y volver a
     // pintarlas solo produce un parpadeo.
     if (lastStart.current !== start) {
       lastStart.current = start;
@@ -462,7 +462,7 @@ export function HistoryPage() {
   return (
     <div className="page">
       <h2 className="page-title">
-        Historial
+        Record
         <span className="muted small">
           {/* Con el bot cerrando operaciones, una lista sin fecha de lectura
               se lee como «esto es todo lo que hay ahora mismo». */}
@@ -481,7 +481,7 @@ export function HistoryPage() {
         </button>
       </h2>
       <div className="history-controls">
-        <div className="button-row history-views" role="tablist" aria-label="Vista del historial">
+        <div className="button-row history-views" role="tablist" aria-label="History view">
           {HISTORY_VIEWS.map((item) => (
             <button
               key={item.id}
@@ -517,7 +517,7 @@ export function HistoryPage() {
       </div>
       {isSimple && view === "trades" ? (
         <p className="simple-lead">
-          Cada línea es una operación ya cerrada. El resultado es dinero, ya descontadas las comisiones.
+          Cada line es una operación ya cerrada. El resultado es dinero, ya descontadas las comisiones.
         </p>
       ) : null}
       {isSimple && view === "summary" ? (
@@ -527,7 +527,7 @@ export function HistoryPage() {
       ) : null}
       {period === "today" && snapshot?.session.label ? (
         <p className="muted small" data-today-session>
-          «Hoy» cuenta desde que abrió la sesión {snapshot.session.label}
+          «Hoy» cuenta desde que abrió la session {snapshot.session.label}
           {sessionOpen ? ` (${formatDateTime(sessionOpen)})` : ""}.
         </p>
       ) : null}
@@ -540,10 +540,10 @@ export function HistoryPage() {
             emptyLabel={
               loaded
                 ? isSimple
-                  ? "Todavía no hay operaciones"
-                  : "Sin operaciones registradas"
+                  ? "There are no operations yet"
+                  : "No registered operations"
                 : error
-                  ? "No se pudieron cargar las operaciones"
+                  ? "Operations could not be loaded"
                   : "Leyendo operaciones…"
             }
             rowKey={(row) =>

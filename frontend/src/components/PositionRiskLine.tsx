@@ -2,8 +2,8 @@ import { positionRiskView } from "../position-risk";
 import { formatValue } from "../utils";
 
 const COMPARISON_LABEL = {
-  below: "muy por debajo",
-  aligned: "en línea",
+  below: "far below",
+  aligned: "online",
   above: "por encima",
 } as const;
 
@@ -15,7 +15,7 @@ export interface PositionRiskLineProps {
 }
 
 /**
- * Una línea de lectura, no un control: dice cuánto arriesga de verdad la
+ * Una line de lectura, no un control: dice cuánto arriesga de verdad la
  * posición abierta y cuánto dice el perfil que debería arriesgar.
  */
 export function PositionRiskLine({
@@ -30,7 +30,7 @@ export function PositionRiskLine({
   const classes = [className, `tone-${view.tone}`].filter(Boolean).join(" ");
   return (
     <span className={classes}>
-      Riesgo real {formatValue(view.pct, "pct")} del equity
+      Risk real {formatValue(view.pct, "pct")} del equity
       {view.configuredPct !== null
         ? ` · configurado ${formatValue(view.configuredPct, "pct")}`
         : ""}

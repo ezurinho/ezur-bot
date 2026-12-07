@@ -43,6 +43,6 @@ describe("resumen del historial", () => {
     expect(summary.fees).toBe(0.2);
     expect(summary.winRate).toBe(1);
 
-    expect(summaryEntries(summary).pf?.value).toBe("∞ (sin pérdidas)");
+    expect(summaryEntries(summary).pf?.value).toBe("∞ (lossless)");
   });
 });

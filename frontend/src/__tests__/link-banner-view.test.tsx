@@ -12,8 +12,8 @@ describe("cartel de enlace caído en pantalla", () => {
     if (!info) throw new Error("el cartel debería existir");
     render(<LinkBanner info={info} onRetry={() => undefined} />);
     const status = screen.getByRole("status");
-    expect(status).toHaveTextContent("Sin conexión con ezur");
-    expect(status).toHaveTextContent("hace 10 s");
+    expect(status).toHaveTextContent("No connection to ezur");
+    expect(status).toHaveTextContent(/10 s ago/);
     expect(status).toHaveAttribute("data-link-tone", "bad");
   });
 

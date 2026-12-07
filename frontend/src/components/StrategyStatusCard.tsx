@@ -19,7 +19,7 @@ function ageLabel(step: StrategyStatusStep): string | null {
   const bars = Math.max(0, step.ageBars);
   if (bars === 0) {
     if (step.tone === "done") return "cumplido esta vela";
-    if (step.tone === "failed") return "sin cumplir esta vela";
+    if (step.tone === "failed") return "without fulfilling this candle";
     return `${STATUS_WORD[step.tone]} desde esta vela`;
   }
   const count = bars === 1 ? "1 vela" : `${bars} velas`;
@@ -29,20 +29,20 @@ function ageLabel(step: StrategyStatusStep): string | null {
 }
 
 function changesLabel(changes: number): string {
-  if (changes <= 0) return "sin cambios";
+  if (changes <= 0) return "no changes";
   return changes === 1 ? "1 cambio" : `${changes} cambios`;
 }
 
 interface Props {
   snapshot: SnapshotData;
-  /** La vista avanzada conserva las métricas de la estrategia. */
+  /** La vista avanzada conserva las metrics de la strategy. */
   showMetrics?: boolean;
 }
 
 /**
- * Una fila por fase publicada por la estrategia, con sus métricas al lado en
- * la vista avanzada. La tarjeta no repite los pasos de sesión, datos, riesgo
- * ni ejecución: eso ya lo cuenta la traza de decisión. El chip de validación
+ * Una fila por fase publicada por la strategy, con sus metrics al lado en
+ * la vista avanzada. La tarjeta no repite los pasos de session, data, risk
+ * ni execution: eso ya lo cuenta la traza de decision. El chip de validación
  * solo resume la puerta de evidencia y enlaza al desglose de promoción.
  */
 export function StrategyStatusCard({ snapshot, showMetrics = false }: Props) {
@@ -62,8 +62,8 @@ export function StrategyStatusCard({ snapshot, showMetrics = false }: Props) {
             <ShieldIcon />
           </span>
           <div className="strategy-status-titleblock">
-            <span className="strategy-status-kicker">motor de decisión</span>
-            <h3>Estado de la estrategia</h3>
+            <span className="strategy-status-kicker">motor de decision</span>
+            <h3>Estado de la strategy</h3>
             <p className="strategy-status-sub">
               {model.meta}
               {model.evaluated ? (
@@ -85,7 +85,7 @@ export function StrategyStatusCard({ snapshot, showMetrics = false }: Props) {
       {model.validation ? <ValidationChip validation={model.validation} /> : null}
 
       {showMetrics && metrics.length > 0 ? (
-        <div className="strategy-status-metrics" aria-label="Métricas de la estrategia">
+        <div className="strategy-status-metrics" aria-label="Strategy metrics">
           {metrics.map(([key, entry]) => {
             const toneClass =
               entry.tone === "good" || entry.tone === "bad" || entry.tone === "warn"
@@ -106,7 +106,7 @@ export function StrategyStatusCard({ snapshot, showMetrics = false }: Props) {
       ) : null}
 
       {model.steps.length > 0 ? (
-        <ol className="strategy-status-rail" aria-label="Fases de la estrategia">
+        <ol className="strategy-status-rail" aria-label="Strategy phases">
           {model.steps.map((step) => {
             const age = ageLabel(step);
             const changes = changesLabel(step.changes);
@@ -157,7 +157,7 @@ export function StrategyStatusCard({ snapshot, showMetrics = false }: Props) {
           })}
         </ol>
       ) : (
-        <p className="empty strategy-status-empty">La estrategia no publicó fases.</p>
+        <p className="empty strategy-status-empty">La strategy no publicó fases.</p>
       )}
 
       {model.notice ? (

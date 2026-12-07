@@ -95,7 +95,7 @@ describe("avisos", () => {
   function Trigger() {
     const { push } = useToast();
     return (
-      <button type="button" onClick={() => push({ title: "Motor detenido", tone: "good" })}>
+      <button type="button" onClick={() => push({ title: "Engine stopped", tone: "good" })}>
         lanzar
       </button>
     );
@@ -110,7 +110,7 @@ describe("avisos", () => {
     act(() => {
       screen.getByRole("button", { name: "lanzar" }).click();
     });
-    expect(screen.getByRole("status")).toHaveTextContent("Motor detenido");
+    expect(screen.getByRole("status")).toHaveTextContent("Engine stopped");
   });
 
   it("se cierra solo al terminar su tiempo", async () => {
@@ -141,7 +141,7 @@ describe("avisos", () => {
       screen.getByRole("button", { name: "lanzar" }).click();
     });
     act(() => {
-      screen.getByRole("button", { name: "Cerrar aviso" }).click();
+      screen.getByRole("button", { name: "Close notice" }).click();
     });
     expect(screen.queryAllByRole("status")).toHaveLength(0);
   });
@@ -193,24 +193,24 @@ describe("explicaciones", () => {
 
 describe("paleta de comandos", () => {
   const items: PaletteItem[] = [
-    { id: "a", label: "Inicio", group: "Vista", run: vi.fn() },
-    { id: "b", label: "Pausar el motor", group: "Motor", hint: "paused", run: vi.fn() },
+    { id: "a", label: "Start", group: "Vista", run: vi.fn() },
+    { id: "b", label: "Pause the engine", group: "Motor", hint: "paused", run: vi.fn() },
   ];
 
   it("filtra por subcadena", () => {
     render(<CommandPalette open items={items} onClose={() => undefined} />);
-    const input = screen.getByLabelText("Buscar vista o acción");
+    const input = screen.getByLabelText("Search view or action");
     fireEvent.change(input, { target: { value: "pau" } });
     expect(screen.getAllByRole("option")).toHaveLength(1);
-    expect(screen.getByText("Pausar el motor")).toBeInTheDocument();
+    expect(screen.getByText("Pause the engine")).toBeInTheDocument();
   });
 
   it("ejecuta la opción activa con Enter", () => {
     const run = vi.fn();
     render(
-      <CommandPalette open items={[{ id: "x", label: "Detener el motor", group: "Motor", run }]} onClose={() => undefined} />,
+      <CommandPalette open items={[{ id: "x", label: "stop the engine", group: "Motor", run }]} onClose={() => undefined} />,
     );
-    const input = screen.getByLabelText("Buscar vista o acción");
+    const input = screen.getByLabelText("Search view or action");
     act(() => {
       input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     });
@@ -277,21 +277,21 @@ describe("gráficos que explican", () => {
   it("sin objetivo lo dice en vez de dibujar una barra falsa", async () => {
     const { TradeRange } = await import("../components/TradeRange");
     render(<TradeRange side="long" entry={100} stop={95} target={null} price={101} />);
-    expect(screen.getByText(/Sin objetivo definido/)).toBeInTheDocument();
+    expect(screen.getByText(/No target defined/)).toBeInTheDocument();
   });
 
-  it("sin precio no culpa al objetivo", async () => {
+  it("priceless no culpa al objetivo", async () => {
     const { TradeRange } = await import("../components/TradeRange");
     render(<TradeRange side="long" entry={100} stop={95} target={110} price={null} />);
-    expect(screen.getByText(/Sin precio actual/)).toBeInTheDocument();
-    expect(screen.queryByText(/Sin objetivo definido/)).not.toBeInTheDocument();
+    expect(screen.getByText(/No current price/)).toBeInTheDocument();
+    expect(screen.queryByText(/No target defined/)).not.toBeInTheDocument();
   });
 });
 
-describe("resumen del día en modo básico", () => {
-  it("la línea de histórico del inicio no inventa ceros ni empates", async () => {
+describe("resumen del día en modo essential", () => {
+  it("la line de histórico del inicio no inventa ceros ni empates", async () => {
     const { historyFoot } = await import("../pages/Dashboard");
-    expect(historyFoot({ trades: 0 })).toContain("Sin cierres todavía");
+    expect(historyFoot({ trades: 0 })).toContain("No closures yet: no PF or hope to measure");
     expect(historyFoot({ trades: 4, wins: 4, losses: 0, profit_factor: 1, expectancy_r: 0.4 })).toBe(
       "Histórico (4 cierres): PF ∞ · 0.40 R",
     );
@@ -316,7 +316,7 @@ describe("resumen del día en modo básico", () => {
     expect(recap.mainReason).toBe("stop");
   });
 
-  it("sin operaciones no inventa un resumen", async () => {
+  it("without operations no inventa un resumen", async () => {
     const { summarize } = await import("../pages/SimpleDashboard");
     const recap = summarize([]);
     expect(recap.total).toBe(0);
@@ -336,7 +336,7 @@ describe("resumen del día en modo básico", () => {
     expect(today.map((trade) => trade.id)).toEqual([2, 3]);
   });
 
-  it("sin fecha de sesión no afirma «hoy»", async () => {
+  it("sin fecha de session no afirma «hoy»", async () => {
     const { tradesSince } = await import("../pages/SimpleDashboard");
     const trades = [{ id: 1, closed_ts: "2026-11-24T01:10:00Z", pnl_net: 12 }];
     expect(tradesSince(trades, null)).toEqual([]);
@@ -372,8 +372,8 @@ describe("por qué no entra", () => {
 
   it("un stop por debajo del mínimo se explica en palabras", async () => {
     const { plainReason, unblockHint } = await import("../reasons");
-    expect(plainReason("stop_too_tight")).toContain("más estrecho que el mínimo");
-    expect(unblockHint("stop_too_tight")).toContain("mínimo del perfil");
+    expect(plainReason("stop_too_tight")).toContain("The required stop is tighter than the minimum allowed: Market noise would sweep it away before the idea could be fulfilled.");
+    expect(unblockHint("stop_too_tight")).toContain("profile low");
   });
 
   it("un motivo con cero rechazos no cuenta", async () => {
@@ -382,14 +382,14 @@ describe("por qué no entra", () => {
   });
 });
 
-describe("corridas sin operaciones", () => {
-  it("separa «el riesgo las descartó» de «la regla no disparó»", async () => {
+describe("corridas without operations", () => {
+  it("separa «el risk las descartó» de «la regla no disparó»", async () => {
     const { explainEmptyRun } = await import("../pages/Lab");
     const rolled = explainEmptyRun(0, { stop_too_wide: 9, no_price: 1 });
-    expect(rolled).toContain("10 señales");
-    expect(rolled).toContain("stop necesario");
+    expect(rolled).toContain("Sin operaciones: el risk descart\u00f3 10 signals. La que m\u00e1s: The required stop is wider than the maximum allowed. (9 veces).");
+    expect(rolled).toContain("Sin operaciones: el risk descart\u00f3 10 signals. La que m\u00e1s: The required stop is wider than the maximum allowed. (9 veces).");
     const silent = explainEmptyRun(0, undefined);
-    expect(silent).toContain("no se cumplió");
+    expect(silent).toContain("No trades: The input rule was not satisfied on any candle in the dataset.");
     expect(silent).not.toContain("descartó");
   });
 
@@ -443,9 +443,9 @@ describe("frescura del gráfico", () => {
     expect(fresh.label).toContain("10 min");
   });
 
-  it("sin datos lo dice y no finge", async () => {
+  it("no data lo dice y no finge", async () => {
     const { marketFreshness } = await import("../utils");
-    expect(marketFreshness(null, now)).toEqual({ tone: "none", label: "sin datos" });
+    expect(marketFreshness(null, now)).toEqual({ tone: "none", label: "no data" });
   });
 
   it("una hora parado se cuenta en horas", async () => {
@@ -467,7 +467,7 @@ describe("avisos de caída y vuelta del feed", () => {
     const { stallNotice } = await import("../utils");
     const notice = stallNotice("live", "stale", "parado hace 20 min");
     expect(notice?.tone).toBe("bad");
-    expect(notice?.title).toBe("El mercado dejó de llegar");
+    expect(notice?.title).toBe("The market stopped coming");
     expect(notice?.detail).toContain("20 min");
   });
 
@@ -480,7 +480,7 @@ describe("avisos de caída y vuelta del feed", () => {
     const { stallNotice } = await import("../utils");
     const notice = stallNotice("stale", "live", "en vivo");
     expect(notice?.tone).toBe("good");
-    expect(notice?.title).toBe("El feed ha vuelto");
+    expect(notice?.title).toBe("The feed is back");
   });
 
   it("un retraso corto no es una caída", async () => {
@@ -491,42 +491,42 @@ describe("avisos de caída y vuelta del feed", () => {
 });
 
 describe("la frase de la racha depende de la pausa configurada", () => {
-  it("sin pausa dice que dura hasta la próxima sesión", async () => {
+  it("sin pausa dice que dura hasta la próxima session", async () => {
     const { plainReason, unblockHint } = await import("../reasons");
-    expect(plainReason("consecutive_losses", { lossStreakCooldownMin: 0 })).toContain("próxima sesión");
-    expect(unblockHint("consecutive_losses", { lossStreakCooldownMin: 0 })).toContain("próxima sesión");
+    expect(plainReason("consecutive_losses", { lossStreakCooldownMin: 0 })).toContain("next session starts");
+    expect(unblockHint("consecutive_losses", { lossStreakCooldownMin: 0 })).toContain("start of the next session");
   });
 
   it("con pausa dice cuántos minutos", async () => {
     const { plainReason, unblockHint } = await import("../reasons");
     const context = { lossStreakCooldownMin: 45 };
-    expect(plainReason("consecutive_losses", context)).toContain("45 minutos");
+    expect(plainReason("consecutive_losses", context)).toContain("It failed several times in a row and is now paused: check the market again 45 minutes after the last trade. Each new loss restarts the pause.");
     expect(unblockHint("consecutive_losses", context)).toContain("45 min");
   });
 
   it("un feed obsoleto se explica sin jerga técnica", async () => {
     const { plainReason, unblockHint } = await import("../reasons");
-    expect(plainReason("stale_data")).toContain("datos obsoletos");
-    expect(unblockHint("stale_data")).toContain("velas frescas");
+    expect(plainReason("stale_data")).toContain("The market has gone too long without delivering new candlesticks. It doesn't open trades with outdated data.");
+    expect(unblockHint("stale_data")).toContain("It will be unlocked when fresh candles arrive again.");
   });
 
-  it("una orden con señal antigua se explica sin jerga técnica", async () => {
+  it("una orden con sign antigua se explica sin jerga técnica", async () => {
     const { plainReason, unblockHint } = await import("../reasons");
-    expect(plainReason("stale_order")).toContain("señal antigua");
-    expect(unblockHint("stale_order")).toContain("nueva señal");
+    expect(plainReason("stale_order")).toContain("The pending order took too long and was canceled: It does not execute an old signal.");
+    expect(unblockHint("stale_order")).toContain("it unlocks with a new signal");
   });
 
-  it("una señal vencida se explica sin jerga técnica", async () => {
+  it("una sign vencida se explica sin jerga técnica", async () => {
     const { plainReason, unblockHint } = await import("../reasons");
-    expect(plainReason("stale_signal")).toContain("señal");
-    expect(plainReason("stale_signal")).toContain("venció");
-    expect(unblockHint("stale_signal")).toContain("nueva señal");
+    expect(plainReason("stale_signal")).toContain("The signal expired before reaching the risk level: Do not open a trade with an old entry.");
+    expect(plainReason("stale_signal")).toContain("The signal expired before reaching the risk level: Do not open a trade with an old entry.");
+    expect(unblockHint("stale_signal")).toContain("it unlocks with a new signal");
   });
 
   it("un rechazo por notional mínimo se explica sin jerga técnica", async () => {
     const { plainReason, unblockHint } = await import("../reasons");
-    expect(plainReason("below_min_notional")).toContain("valor mínimo");
-    expect(unblockHint("below_min_notional")).toContain("mayor tamaño");
+    expect(plainReason("below_min_notional")).toContain("The order does not meet the minimum value of the instrument and was rejected.");
+    expect(unblockHint("below_min_notional")).toContain("larger order");
   });
 
   it("ningún rechazo del motor cae en 'Motivo técnico'", async () => {
@@ -589,7 +589,7 @@ describe("los tramos del servidor no se pintan con claves internas", () => {
     expect(bucketLabel("long")).toBe("compra");
     expect(bucketLabel("short")).toBe("venta");
     expect(bucketLabel("Mon")).toBe("lunes");
-    expect(bucketLabel("mié")).toBe("miércoles");
+    expect(bucketLabel("mié")).toBe("Wednesday");
   });
 
   it("horas, meses y días ISO se dejan tal cual", async () => {
@@ -618,19 +618,19 @@ describe("la tarjeta de ventaja no convierte una media en una conclusión", () =
   it("solo canta ventaja si el suelo del IC80 supera cero", async () => {
     const { evidenceNote } = await import("../pages/Stats");
     const note = evidenceNote({ trades: 120, expectancy_r: 0.3, expectancy_ci80_low: 0.05 });
-    expect(note).toContain("señales de ventaja");
+    expect(note).toContain("signes de ventaja");
     expect(note).not.toContain("muestra es corta");
   });
 });
 
-describe("el «hoy» del historial usa el día de la sesión (UTC)", () => {
+describe("el «hoy» del historial usa el día de la session (UTC)", () => {
   it("corta a medianoche UTC aunque el navegador esté en otro huso", async () => {
     const { periodStart } = await import("../pages/History");
     const now = new Date("2026-11-24T05:00:00Z");
     expect(periodStart("today", now)).toBe("2026-11-24T00:00:00.000Z");
   });
 
-  it("si el motor abre a otra hora, «hoy» empieza en la apertura de su sesión", async () => {
+  it("si el motor abre a otra hora, «hoy» empieza en la apertura de su session", async () => {
     const { periodStart } = await import("../pages/History");
     const now = new Date("2026-11-24T15:00:00Z");
     expect(periodStart("today", now, "2026-11-24T14:30:00+00:00")).toBe(
@@ -643,7 +643,7 @@ describe("el «hoy» del historial usa el día de la sesión (UTC)", () => {
     expect(periodStart("all")).toBeUndefined();
   });
 
-  it("«mes en curso» empieza el día 1 y no son los últimos 30 días", async () => {
+  it("«mes en curso» empieza el día 1 y no son los últimos 30 days", async () => {
     const { periodStart } = await import("../pages/History");
     const now = new Date("2026-11-24T05:00:00Z");
     expect(periodStart("month", now)).toBe("2026-11-01T00:00:00.000Z");
@@ -659,7 +659,7 @@ describe("el onboarding describe el motor real", () => {
     expect(screen.getByText(/deja de abrir operaciones/)).toBeInTheDocument();
     expect(screen.queryByText(/se para/)).toBeNull();
     expect(screen.getByText(/no está validada/)).toBeInTheDocument();
-    expect(screen.getByText(/Estadísticas/)).toBeInTheDocument();
+    expect(screen.getByText(/Statistics/)).toBeInTheDocument();
   });
 });
 
@@ -674,7 +674,7 @@ describe("avisos de conexión con el servidor", () => {
     const { connectionNotice } = await import("../utils");
     const first = connectionNotice(false, "closed");
     expect(first.notice?.tone).toBe("bad");
-    expect(first.notice?.title).toContain("Sin conexión");
+    expect(first.notice?.title).toContain("No connection to ezur");
     expect(first.down).toBe(true);
 
     const retry = connectionNotice(first.down, "closed");
@@ -687,14 +687,14 @@ describe("avisos de conexión con el servidor", () => {
   it("al volver avisa en positivo y rearma el pestillo", async () => {
     const { connectionNotice } = await import("../utils");
     const back = connectionNotice(true, "open");
-    expect(back.notice?.title).toBe("Conexión restaurada con ezur");
+    expect(back.notice?.title).toBe("Connection restored with ezur");
     expect(back.notice?.tone).toBe("good");
     expect(back.down).toBe(false);
     expect(connectionNotice(back.down, "open").notice).toBeNull();
   });
 });
 
-describe("límites de riesgo legibles", () => {
+describe("límites de risk legibles", () => {
   it("traduce las claves del servidor y les pone unidad", async () => {
     const { limitEntries } = await import("../utils");
     const rows = limitEntries({
@@ -704,7 +704,7 @@ describe("límites de riesgo legibles", () => {
       max_trades_per_day: 3,
     });
     const byKey = Object.fromEntries(rows.map((row) => [row.key, row]));
-    expect(byKey.daily_loss_limit.label).toBe("Muro de pérdida diaria");
+    expect(byKey.daily_loss_limit.label).toBe("Daily loss wall");
     expect(byKey.daily_loss_limit.value).toBe("-22.50");
     expect(byKey.max_daily_loss_pct.value).toBe("3.00%");
     expect(byKey.loss_streak_cooldown_min.value).toBe("30 min");
@@ -720,8 +720,8 @@ describe("límites de riesgo legibles", () => {
       no_trade_after_consecutive_losses: 3,
     });
     const byKey = Object.fromEntries(rows.map((row) => [row.key, row]));
-    expect(byKey.loss_streak_cooldown_min.label).toBe("Duración del freno por racha");
-    expect(byKey.no_trade_after_consecutive_losses.label).toBe("Freno tras N pérdidas");
+    expect(byKey.loss_streak_cooldown_min.label).toBe("Duration of braking per gust");
+    expect(byKey.no_trade_after_consecutive_losses.label).toBe("Brake after N losses");
   });
 
   it("una clave nueva se muestra legible en vez de desaparecer", async () => {
@@ -789,7 +789,7 @@ describe("historial de laboratorio recortado", () => {
   });
 });
 
-describe("horario de sesión con dos husos", () => {
+describe("horario de session con dos husos", () => {
   it("da la ventana en UTC además de la hora del navegador", async () => {
     const { sessionWindow } = await import("../utils");
     const window = sessionWindow("2026-11-24T00:00:00Z", "2026-11-24T23:59:00Z");
@@ -810,7 +810,7 @@ describe("referencia de la curva de equidad", () => {
     expect(line).toEqual({ price: 25000, title: "capital inicial" });
   });
 
-  it("sin capital inicial dice qué es la línea", async () => {
+  it("sin capital inicial dice qué es la line", async () => {
     const { baselineLine } = await import("../components/EquityChart");
     expect(baselineLine([{ equity: 24400 }], null)).toEqual({
       price: 24400,
@@ -820,7 +820,7 @@ describe("referencia de la curva de equidad", () => {
   });
 });
 
-describe("ayuda del riesgo con capital real", () => {
+describe("ayuda del risk con capital real", () => {
   it("calcula el importe sobre el capital que llega, no sobre uno fijo", async () => {
     const { riskHelp } = await import("../pages/SimpleSettings");
     expect(riskHelp(1, 25000)).toContain("250.00");
@@ -844,7 +844,7 @@ describe("etiquetas del resumen", () => {
 });
 
 describe("unidades del resumen desplegado", () => {
-  it("el P&L sin las 5 mejores es dinero y la duración va en minutos", async () => {
+  it("el P&L without top 5 es dinero y la duración va en minutos", async () => {
     const { toEntries } = await import("../pages/Stats");
     const entries = toEntries({ pnl_without_top5: -702.3, avg_duration_minutes: 128, r_total: -4.98 });
     expect(entries.pnl_without_top5.format).toBe("price");
@@ -862,7 +862,7 @@ describe("unidades del resumen desplegado", () => {
   it("un profit factor sin pérdidas se dice infinito, no 1,00", async () => {
     const { toEntries } = await import("../pages/Stats");
     const entry = toEntries({ trades: 3, wins: 3, losses: 0, profit_factor: 1 }).profit_factor;
-    expect(entry.value).toBe("∞ (sin pérdidas)");
+    expect(entry.value).toBe("∞ (lossless)");
     expect(entry.format).toBe("text");
     // Con pérdidas reales el número del servidor manda tal cual.
     const normal = toEntries({ trades: 4, wins: 2, losses: 2, profit_factor: 1.5 }).profit_factor;
@@ -870,10 +870,10 @@ describe("unidades del resumen desplegado", () => {
     expect(normal.format).toBe("number");
   });
 
-  it("el laboratorio aplica la misma regla que Estadísticas", async () => {
+  it("el laboratorio aplica la misma regla que Statistics", async () => {
     const { pfText, pfTitle } = await import("../pages/Lab");
     expect(pfText({ wins: 5, losses: 0, profit_factor: 1 })).toBe("∞");
-    expect(pfTitle({ wins: 5, losses: 0, profit_factor: 1 })).toContain("denominador");
+    expect(pfTitle({ wins: 5, losses: 0, profit_factor: 1 })).toContain("No losses yet: the profit factor has no denominator");
     expect(pfText({ wins: 3, losses: 2, profit_factor: 1.37 })).toBe("1.37");
     expect(pfText({ wins: 0, losses: 0, profit_factor: 0 })).toBe("0.00");
     expect(pfTitle({ wins: 3, losses: 2, profit_factor: 1.37 })).toBeUndefined();

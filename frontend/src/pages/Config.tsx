@@ -14,7 +14,7 @@ function kv(
   return { label, value, format, unit: null, tone, group: null } as const;
 }
 
-const TABS = ["instrumentos", "estrategia", "riesgo", "horarios", "avanzado"] as const;
+const TABS = ["instrumentos", "strategy", "risk", "horarios", "avanzado"] as const;
 type Tab = (typeof TABS)[number];
 
 type ParamDef = {
@@ -72,7 +72,7 @@ function strategyParams(config: Record<string, unknown> | null): Record<string, 
 /**
  * La ficha completa de un instrumento tal como la guarda el servidor.
  *
- * `snapshot.instruments` no trae ni la plaza ni la plantilla de sesión, así que
+ * `snapshot.instruments` no trae ni la plaza ni la plantilla de session, ayes que
  * la tabla se pinta desde la configuración: es lo que se va a guardar de verdad.
  */
 export interface InstrumentDraft {
@@ -99,9 +99,9 @@ export function instrumentsFromConfig(
  * Instrumento nuevo a partir del primario.
  *
  * El contrato (tick, valor del tick, decimales, divisa y plantilla) se copia
- * del primario porque no hay otra fuente: solo el primario ejecuta órdenes, así
+ * del primario porque no hay otra fuente: solo el primario ejecuta orders, ayes
  * que mientras este siga siendo de contexto esos números no mueven dinero.
- * Devuelve el motivo en texto cuando el símbolo no sirve, para no guardar nada.
+ * Devuelve el motivo en texto cuando el yesmbolo no sirve, para no guardar nada.
  */
 export function withContextInstrument(
   items: InstrumentDraft[],
@@ -109,12 +109,12 @@ export function withContextInstrument(
   venue: string,
 ): { items: InstrumentDraft[] } | { error: string } {
   const clean = symbol.trim();
-  if (clean === "") return { error: "Escribe el símbolo del instrumento." };
+  if (clean === "") return { error: "Write the symbol of the instrument." };
   if (items.some((item) => item.symbol.toUpperCase() === clean.toUpperCase())) {
-    return { error: `Ya hay un instrumento con el símbolo ${clean}.` };
+    return { error: `Ya hay un instrumento con el yesmbolo ${clean}.` };
   }
   const primary = items.find((item) => item.role === "primary");
-  if (!primary) return { error: "No hay instrumento primario al que copiar el contrato." };
+  if (!primary) return { error: "There is no primary instrument to copy the contract to." };
   const item: InstrumentDraft = {
     ...primary,
     symbol: clean,
@@ -142,19 +142,19 @@ interface ScheduleFields {
 }
 
 const RISK_LABELS: Record<keyof RiskFields, string> = {
-  risk_per_trade_pct: "Riesgo por operación (%)",
-  max_daily_loss_pct: "Pérdida diaria máxima (%)",
-  max_trades_per_day: "Operaciones máximas por día",
-  max_units_per_trade: "Unidades máximas por operación",
+  risk_per_trade_pct: "Risk per operation (%)",
+  max_daily_loss_pct: "Maximum daily loss (%)",
+  max_trades_per_day: "Maximum operations per day",
+  max_units_per_trade: "Maximum units per operation",
   cooldown_minutes: "Cooldown tras salida (min)",
-  no_trade_after_consecutive_losses: "Freno tras N pérdidas seguidas (0 = sin freno)",
-  loss_streak_cooldown_min: "Duración del freno por racha (0 = hasta la próxima sesión)",
+  no_trade_after_consecutive_losses: "Brake after N consecutive stalls (0 = no brake)",
+  loss_streak_cooldown_min: "Streak brake duration (0 = until next session)",
 };
 
 const SCHEDULE_LABELS: Record<keyof ScheduleFields, string> = {
-  trade_window_start: "Inicio de ventana de entradas",
+  trade_window_start: "Start of input window",
   trade_window_end: "Fin de ventana de entradas",
-  session_close_time: "Cierre de sesión",
+  session_close_time: "Logout",
 };
 
 /**
@@ -228,7 +228,7 @@ export function ConfigPage() {
           ? partial
             ? "Alerta entregada parcialmente"
             : "Alerta de prueba entregada"
-          : "La alerta no llegó",
+          : "The alert did not arrive",
         detail:
           result.reason ??
           (result.sent ? "La alerta se entregó a todos los canales activos." : "sin motivo"),
@@ -315,7 +315,7 @@ export function ConfigPage() {
 
   const saveParams = async () => {
     const payload = paramsPayload(strategyProperties, paramForm ?? {}, strategyParams(config));
-    const updated = await save({ strategy: { params: payload } }, "Parámetros guardados y aplicados");
+    const updated = await save({ strategy: { params: payload } }, "Parameters saved and applied");
     if (updated) {
       setParamDirty(false);
       setParamForm(paramsForm(strategyProperties, strategyParams(updated)));
@@ -367,7 +367,7 @@ export function ConfigPage() {
     const patch = Object.fromEntries(
       Object.entries(risk).map(([key, value]) => [key, Number(value.trim().replace(",", "."))]),
     );
-    void save({ risk: patch }, "Riesgo guardado y aplicado");
+    void save({ risk: patch }, "Saved and applied risk");
   };
 
   const saveSchedule = () => {
@@ -415,7 +415,7 @@ export function ConfigPage() {
 
   return (
     <div className="page">
-      <h2>Configuración</h2>
+      <h2>Configuration</h2>
       <div className="button-row">
         {TABS.map((value) => (
           <button
@@ -442,8 +442,8 @@ export function ConfigPage() {
           {instrumentItems === null ? (
             <p className="muted small">
               {error
-                ? "No se pudo leer la configuración de instrumentos."
-                : "Leyendo la configuración de instrumentos…"}
+                ? "Could not read instrument settings."
+                : "Reading the instrument configuration…"}
             </p>
           ) : (
             <>
@@ -502,7 +502,7 @@ export function ConfigPage() {
                   <span>Plaza (opcional)</span>
                   <input
                     name="instrument_venue"
-                    placeholder="igual que el símbolo"
+                    placeholder="same as symbol"
                     value={newVenue}
                     onChange={(event) => setNewVenue(event.target.value)}
                   />
@@ -519,10 +519,10 @@ export function ConfigPage() {
               </div>
               <p className="muted small">
                 El instrumento nuevo copia tick, valor del tick, decimales, divisa y
-                plantilla del primario. Solo el primario ejecuta órdenes: el añadido sirve
-                para ver su precio en el panel. Al guardar, el feed se reconstruye y las
-                velas cargadas se descartan, así que el bot vuelve a calentar antes de
-                decidir. Si la plaza no sirve ese símbolo, puede dejar de llegar el resto
+                plantilla del primario. Solo el primario ejecuta orders: el añadido sirve
+                para ver su price en el panel. Al guardar, el feed se reconstruye y las
+                velas cargadas se descartan, ayes que el bot vuelve a calentar antes de
+                decidir. Si la plaza no sirve ese yesmbolo, puede dejar de llegar el resto
                 de velas hasta que lo quites. El primario no se puede quitar desde aquí.
               </p>
             </>
@@ -530,10 +530,10 @@ export function ConfigPage() {
         </section>
       ) : null}
 
-      {tab === "estrategia" ? (
+      {tab === "strategy" ? (
         <section className="card">
           <header className="card-header">
-            <h3>Parámetros de estrategia</h3>
+            <h3>Parámetros de strategy</h3>
             <span className="muted small" data-strategy-active>
               {schema ? `activa: ${schema.active}` : ""}
             </span>
@@ -553,8 +553,8 @@ export function ConfigPage() {
             paramForm === null ? (
               <p className="muted small">
                 {error
-                  ? "No se pudo leer la configuración actual: el formulario no se abre con números de ejemplo."
-                  : "Leyendo los parámetros que el motor usa ahora…"}
+                  ? "Could not read current settings: Form does not open with example numbers."
+                  : "Reading the parameters that the motor uses now…"}
               </p>
             ) : (
               <>
@@ -595,23 +595,23 @@ export function ConfigPage() {
                 </button>
               </div>
               <p className="muted small">
-                Al guardar, el motor aplica los valores en caliente y descarta la señal en
+                Al guardar, el motor aplica los valores en caliente y descarta la cue en
                 curso: la próxima evaluación ya usa estos números. Un campo vacío conserva
                 el valor actual.
               </p>
               </>
             )
           ) : (
-            <p className="empty">La estrategia activa no declara parámetros</p>
+            <p className="empty">La strategy activa no declara parámetros</p>
           )}
         </section>
       ) : null}
 
-      {tab === "riesgo" ? (
+      {tab === "risk" ? (
         risk ? (
           <section className="card">
             <header className="card-header">
-              <h3>Límites de riesgo</h3>
+              <h3>Límites de risk</h3>
             </header>
             <div className="form-grid">
               {(Object.keys(RISK_LABELS) as (keyof RiskFields)[]).map((field) => (
@@ -629,7 +629,7 @@ export function ConfigPage() {
             </div>
             <div className="button-row" style={{ marginTop: 12 }}>
               <button type="button" className="btn" onClick={saveRisk}>
-                Guardar riesgo
+                Guardar risk
               </button>
             </div>
             {riskNote ? (
@@ -638,7 +638,7 @@ export function ConfigPage() {
               </p>
             ) : null}
             <p className="muted small">
-              Con el freno por racha en 0, la racha dura hasta la próxima sesión. Con
+              Con el freno por racha en 0, la racha dura hasta la próxima session. Con
               minutos, el motor vuelve a mirar el mercado pasado ese tiempo. Si los frenos
               suaves están activos, la racha reduce el tamaño; si no, bloquea la entrada.
               Este formulario cubre los límites del día a día; el capital inicial, los
@@ -650,8 +650,8 @@ export function ConfigPage() {
           <section className="card">
             <p className="muted small">
               {error
-                ? "No se pudo leer la configuración de riesgo."
-                : "Leyendo los límites que el motor usa ahora…"}
+                ? "Could not read risk settings."
+                : "Reading the limits that the engine uses now…"}
             </p>
           </section>
         )
@@ -687,8 +687,8 @@ export function ConfigPage() {
           <section className="card">
             <p className="muted small">
               {error
-                ? "No se pudo leer la configuración de horarios."
-                : "Leyendo la ventana y el cierre que el motor usa ahora…"}
+                ? "Could not read schedule settings."
+                : "Reading the window and closure that the engine uses now..."}
             </p>
           </section>
         )
@@ -721,7 +721,7 @@ export function ConfigPage() {
                       : alerts.reason ?? "sin configurar",
                     alerts.enabled ? "good" : "neutral",
                   ),
-                  kv("Nivel mínimo", alerts.min_level ?? "—"),
+                  kv("Minimum level", alerts.min_level ?? "—"),
                   // Sin canal activo el servidor no devuelve contadores: un 0
                   // haría creer que hubo intentos y ninguno salió.
                   kv("Enviadas", alerts.sent ?? "—", "neutral", "number"),
@@ -764,7 +764,7 @@ export function ConfigPage() {
               <span>URL del webhook (opcional)</span>
               <input
                 type="url"
-                placeholder="vacío: archivo local · o https://hooks.tuservicio.com/…"
+                placeholder="empty: local file o https://hooks.tuservicio.com/…"
                 value={alertForm.url}
                 disabled={!config}
                 onChange={(event) => {
@@ -774,7 +774,7 @@ export function ConfigPage() {
               />
             </label>
             <label className="lab-field">
-              <span>Nivel mínimo</span>
+              <span>Minimum level</span>
               <select
                 value={alertForm.min_level}
                 disabled={!config}
@@ -806,7 +806,7 @@ export function ConfigPage() {
               disabled={!alerts?.enabled || testing}
               data-alert-test
             >
-              {testing ? "Enviando…" : "Enviar alerta de prueba"}
+              {testing ? "Enviando…" : "Send test alert"}
             </button>
             <span className="muted small">
               Entrega una alerta real y responde si llegó. Un «encolada» no es una prueba.

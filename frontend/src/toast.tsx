@@ -74,7 +74,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               type="button"
               className="toast-close"
               onClick={() => dismiss(toast.id)}
-              aria-label="Cerrar aviso"
+              aria-label="Close notice"
             >
               ×
             </button>

@@ -64,9 +64,9 @@ describe("StrategyStatusCard", () => {
       "is-neutral",
     );
 
-    const validation = screen.getByRole("link", { name: /Promoción rechazada/ });
+    const validation = screen.getByRole("link", { name: /Promotion rejected/ });
     expect(validation.getAttribute("href")).toBe("#promotion");
-    expect(validation.textContent).toContain("Promoción rechazada · riesgo ×0.25");
+    expect(validation.textContent).toContain("Promotion rejected · risk ×0.25");
 
     const metric = card.querySelector('[data-metric="spread"] b');
     expect(metric?.className).toContain("tone-bad");
@@ -88,9 +88,9 @@ describe("StrategyStatusCard", () => {
     expect(times[0].getAttribute("datetime")).toBe("2026-11-28T15:00:00Z");
     expect(card.textContent).toContain("evaluado 15:00 UTC");
 
-    // La tarjeta no reabre la traza: solo fases, métricas y la puerta.
-    expect(card.textContent).not.toContain("Sesión");
-    expect(card.textContent).not.toContain("Datos");
-    expect(card.textContent).not.toContain("Riesgo");
+    // La tarjeta no reabre la traza: solo fases, metrics y la puerta.
+    expect(card.textContent).not.toContain("Session");
+    expect(card.textContent).not.toContain("Data");
+    expect(card.textContent).not.toContain("Risk");
   });
 });

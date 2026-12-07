@@ -5,8 +5,8 @@ import type { Phase, SnapshotData, StrategyBlock } from "../types";
 
 /**
  * La tarjeta lee `status` y `strategy`, y opcionalmente `promotion` y
- * `risk.edge` para el chip de validación. No lee sesión, feed, posición ni
- * órdenes: el fixture parcial lo deja explícito.
+ * `risk.edge` para el chip de validación. No lee session, feed, posición ni
+ * orders: el fixture parcial lo deja explícito.
  */
 function snap(
   strategy: Partial<StrategyBlock>,
@@ -17,7 +17,7 @@ function snap(
     status,
     strategy: {
       id: "test",
-      name: "Estrategia de prueba",
+      name: "Strategy de prueba",
       version: "1.0.0",
       state: "scanning",
       state_label: "Buscando",
@@ -42,7 +42,7 @@ function phase(
 }
 
 describe("buildStrategyStatus", () => {
-  it("pinta las fases de cada estrategia, sin pasos fijos compartidos", () => {
+  it("pinta las fases de cada strategy, sin pasos fijos compartidos", () => {
     const reference = buildStrategyStatus(
       snap({
         name: "Referencia",
@@ -93,16 +93,16 @@ describe("buildStrategyStatus", () => {
     expect(reference.validation).toBeNull();
   });
 
-  it("con una posición abierta el badge dice En posición y no En espera", () => {
+  it("con una posición abierta el badge dice in position y no En espera", () => {
     const result = buildStrategyStatus(
-      snap({ state: "in_position", state_label: "En posición", phases: [] }),
+      snap({ state: "in_position", state_label: "In position", phases: [] }),
     );
 
-    expect(result.badge).toBe("En posición");
+    expect(result.badge).toBe("In position");
     expect(result.badgeTone).toBe("good");
   });
 
-  it("expone el faltante que publica la estrategia, sin inventarlo", () => {
+  it("expone el faltante que publica la strategy, sin inventarlo", () => {
     const result = buildStrategyStatus(
       snap({
         phases: [
@@ -171,7 +171,7 @@ describe("buildStrategyStatus", () => {
 
     expect(result.steps.map((step) => step.key)).toEqual(["warmup", "trigger"]);
     expect(result.notice).toBe(
-      "La estrategia descartó una señal: El stop necesario es más ancho del máximo permitido.",
+      "La strategy descartó una cue: The required stop is wider than the maximum allowed.",
     );
     expect(result.badgeTone).toBe("warn");
   });
@@ -209,7 +209,7 @@ describe("buildStrategyStatus", () => {
 
     expect(rejected.validation).toEqual({
       tone: "warn",
-      text: "Promoción rechazada · riesgo ×0.25",
+      text: "Promotion rejected · risk ×0.25",
       href: "#promotion",
     });
     expect(rejected.steps.map((step) => step.key)).toEqual(["trigger"]);
@@ -224,7 +224,7 @@ describe("buildStrategyStatus", () => {
 
     expect(edge.validation).toEqual({
       tone: "warn",
-      text: "Edge por debajo del coste",
+      text: "Edge below cost",
       href: null,
     });
   });

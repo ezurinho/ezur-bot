@@ -14,7 +14,7 @@ describe("reloj del desglose por hora", () => {
 
   it("sin zona no inventa una: solo dice de qué reloj habla", () => {
     const note = hourZoneNote(undefined);
-    expect(note).toContain("reloj de la sesión");
+    expect(note).toContain("The time, day, week and month sections go by the session clock, not by your team's clock.");
     expect(note).not.toContain("UTC");
   });
 });

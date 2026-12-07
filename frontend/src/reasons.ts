@@ -1,95 +1,95 @@
 /**
- * Los códigos del motor dichos en palabras.
+ * Engine codes spelled out.
  *
- * Un mismo mapa para los dos modos: el básico lo usa como frase y el avanzado
- * como explicación al lado del código. Si cada modo tuviera su copia, una de
- * las dos acabaría mintiendo.
+ * The same map for both modes: the basic mode uses it as a phrase and the advanced mode
+ * as an explanation next to the code. If each mode had its own copy, one of
+ * Both of them would end up lying.
  */
 
 const WORDS: Record<string, string> = {
-  position_open: "Ya tiene una operación abierta. Primero tiene que cerrarse.",
+  position_open: "You already have an open trade. You must close it first.",
   max_trades_reached:
-    "Ya hizo las operaciones máximas de hoy. El siguiente día de la sesión vuelve a empezar.",
+    "You have already carried out the maximum number of transactions for today. The next trading day starts over.",
   daily_loss_limit:
-    "Hoy ya perdió el máximo permitido. Deja de abrir operaciones hasta la próxima sesión.",
-  max_drawdown_reached: "La cuenta cayó demasiado desde su punto más alto. Se protege.",
+    "You have already lost the maximum allowed today. Stop opening trades until the next session.",
+  max_drawdown_reached: "The account has fallen too far from its highest point. It is being protected.",
   consecutive_losses:
-    "Falló varias veces seguidas y hoy ya no abre más. La racha se reinicia al empezar la próxima sesión, no esperando un rato.",
-  cooldown_active: "Acaba de cerrar una operación; espera un momento antes de abrir otra.",
-  emergency_active: "La parada de emergencia está activada. Desactívala para seguir.",
-  order_pending: "Hay una orden en camino; espera a que se ejecute.",
-  outside_window: "Está fuera del horario en el que se permite operar.",
-  excluded_window: "Está dentro de la franja horaria que el perfil excluye (por ejemplo, apertura de mercado).",
-  no_price: "Todavía no tiene precio de referencia del mercado.",
-  stale_data: "El mercado lleva demasiado tiempo sin entregar velas nuevas. No abre operaciones con datos obsoletos.",
-  stale_order: "La orden pendiente tardó demasiado y se canceló: no ejecuta una señal antigua.",
-  stale_signal: "La señal venció antes de llegar a riesgo: no abre una operación con una entrada antigua.",
-  below_min_notional: "La orden no alcanza el valor mínimo del instrumento y se rechazó.",
-  gap_through_stop: "La apertura ya atravesó el stop: la orden se rechaza en vez de abrir una operación inválida.",
-  gap_through_target: "La apertura ya alcanzó el objetivo: no abre una operación que nacería cerrada.",
-  no_signal: "El precio no cumple su regla de entrada ahora mismo.",
-  risk_per_trade: "La operación saldría demasiado grande para el riesgo permitido.",
-  stop_too_wide: "El stop necesario es más ancho del máximo permitido.",
+    "It failed several times in a row, and today it won't open anymore. The streak resets when the next session starts, not after waiting a while.",
+  cooldown_active: "You have just closed a trade. Please wait a moment before opening another one.",
+  emergency_active: "The emergency stop is activated. Deactivate it to continue.",
+  order_pending: "There is an order in progress; wait for it to be executed.",
+  outside_window: "It is outside the hours during which operation is permitted.",
+  excluded_window: "It is within the time slot that the profile excludes (e.g., market opening).",
+  no_price: "It still does not have a market reference price.",
+  stale_data: "The market has gone too long without delivering new candlesticks. It doesn't open trades with outdated data.",
+  stale_order: "The pending order took too long and was canceled: It does not execute an old signal.",
+  stale_signal: "The signal expired before reaching the risk level: Do not open a trade with an old entry.",
+  below_min_notional: "The order does not meet the minimum value of the instrument and was rejected.",
+  gap_through_stop: "The opening has already passed the stop: The order is rejected instead of opening an invalid trade.",
+  gap_through_target: "The opening has already achieved its goal: it does not open an operation that would be born closed.",
+  no_signal: "The price does not meet your entry rule right now.",
+  risk_per_trade: "The trade would be too large for the allowable risk.",
+  stop_too_wide: "The required stop is wider than the maximum allowed.",
   stop_too_tight:
-    "El stop necesario es más estrecho que el mínimo permitido: el ruido del mercado lo barrería antes de que la idea se cumpla.",
-  invalid_stop: "El stop de la señal cae justo sobre la entrada: no protegería nada.",
+    "The required stop is tighter than the minimum allowed: Market noise would sweep it away before the idea could be fulfilled.",
+  invalid_stop: "The stop for the signal falls right on the entry: it wouldn't protect anything.",
   daily_profit_limit:
-    "Hoy ya ganó el máximo configurado. Deja de abrir operaciones para no devolverlo.",
+    "You have already earned the maximum amount set today. Stop opening trades so as not to have to return it.",
   size_below_minimum:
-    "Con el riesgo y la cuenta actuales, la operación saldría por debajo de un lote. No merece la pena abrirla.",
+    "With the current risk and account, the trade would be less than one lot. It's not worth opening it.",
   invalid_stop_side:
-    "La señal pide el stop del lado equivocado: no protegería nada. Es un fallo de la estrategia, no del mercado.",
+    "The signal calls for the stop on the wrong side: it wouldn't protect anything. It's a flaw in the strategy, not in the market.",
   invalid_target_side:
-    "La señal pide el objetivo detrás de la entrada: se cerraría sola en la primera vela. Es un fallo de la estrategia.",
+    "The signal calls for the target behind the entry: it would close on its own on the first candlestick. It's a flaw in the strategy.",
   edge_below_cost:
-    "La esperanza medida del marco no supera el coste por operación: cada entrada pagaría más de lo que la ventaja aporta. El motor no abre hasta que la evidencia lo demuestre.",
+    "The expected value of the framework does not exceed the cost per trade: each entry would pay more than the benefit it provides. The engine does not open until the evidence proves it.",
 };
 
-/** Qué haría falta para desbloquearlo. Vacío = se desbloquea solo. */
+/** What would be needed to unlock it. Empty = unlocks automatically. */
 const UNLOCK: Record<string, string> = {
-  position_open: "se desbloquea cuando la operación abierta se cierre",
-  max_trades_reached: "se desbloquea en la próxima sesión",
-  daily_loss_limit: "se desbloquea en la próxima sesión",
-  daily_profit_limit: "se desbloquea en la próxima sesión",
-  max_drawdown_reached: "requiere revisar el riesgo o reiniciar la sesión de pruebas",
-  consecutive_losses: "se desbloquea al empezar la próxima sesión",
-  cooldown_active: "se desbloquea solo en unos minutos",
-  emergency_active: "necesita que alguien desactive la parada de emergencia",
-  order_pending: "se desbloquea cuando la orden se ejecute o se cancele",
-  outside_window: "se desbloquea cuando abra el mercado",
-  excluded_window: "se desbloquea al terminar la franja excluida",
-  no_price: "se desbloquea cuando llegue el primer precio",
-  stale_data: "se desbloquea cuando vuelvan a llegar velas frescas",
-  stale_order: "se desbloquea con una nueva señal",
-  stale_signal: "se desbloquea con una nueva señal",
-  below_min_notional: "se desbloquea con una orden de mayor tamaño",
-  gap_through_stop: "se desbloquea con una nueva señal",
-  gap_through_target: "se desbloquea con una nueva señal",
-  stop_too_tight: "se desbloquea cuando la volatilidad dé un stop más ancho o se baje el mínimo del perfil",
+  position_open: "It is unlocked when the open trade is closed.",
+  max_trades_reached: "unlocks in the next session",
+  daily_loss_limit: "unlocks in the next session",
+  daily_profit_limit: "unlocks in the next session",
+  max_drawdown_reached: "requires reviewing the risk or restarting the test session",
+  consecutive_losses: "unlocks at the start of the next session",
+  cooldown_active: "It unlocks by itself in just a few minutes.",
+  emergency_active: "You need someone to deactivate the emergency stop.",
+  order_pending: "it is unlocked when the order is executed or canceled",
+  outside_window: "It will be unlocked when the market opens.",
+  excluded_window: "unlocks at the end of the excluded time slot",
+  no_price: "unlocks when the first price arrives",
+  stale_data: "It will be unlocked when fresh candles arrive again.",
+  stale_order: "it unlocks with a new signal",
+  stale_signal: "it unlocks with a new signal",
+  below_min_notional: "unlocked with a larger order",
+  gap_through_stop: "it unlocks with a new signal",
+  gap_through_target: "it unlocks with a new signal",
+  stop_too_tight: "It is unlocked when volatility gives a wider stop or the profile low is lowered.",
   edge_below_cost:
-    "requiere una evidencia nueva con esperanza medida por encima del coste por operación",
+    "requires new evidence with expected value measured above the cost per transaction",
 };
 
 export interface ReasonContext {
-  /** minutos de pausa tras la racha; 0 = bloqueo hasta la próxima sesión */
+  /** minutes of pause after the streak; 0 = block until the next session */
   lossStreakCooldownMin?: number;
 }
 
 export function plainReason(code: string | null | undefined, context: ReasonContext = {}): string {
-  if (!code) return "Sin bloqueo: puede operar.";
+  if (!code) return "Unblocked: can operate.";
   const cooldown = context.lossStreakCooldownMin ?? 0;
   if (code === "consecutive_losses" && cooldown > 0) {
-    return `Falló varias veces seguidas y está en pausa: vuelve a mirar el mercado ${cooldown} minutos después de la última operación. Cada pérdida nueva reinicia la pausa.`;
+    return `It failed several times in a row and is now paused: check the market again ${cooldown} minutes after the last trade. Each new loss restarts the pause.`;
   }
-  return WORDS[code] ?? `Motivo técnico: ${code}`;
+  return WORDS[code] ?? `Technical reason: ${code}`;
 }
 
 /**
- * El motivo de riesgo que más veces ha frenado al bot, con su recuento.
+ * The risk reason that has most often stopped the bot, with its count.
  *
- * El estado del motor solo trae el último rechazo; los totales de la corrida
- * dicen cuál pesa de verdad. Sin esto, un `no_price` de hace diez minutos
- * taparía un `stop_too_wide` que se repite cien veces al día.
+ * The engine status only shows the last rejection; the run totals
+ * they say which one really weighs more. Without this, a `no_price` from ten minutes ago
+ * would hide a `stop_too_wide` that repeats itself a hundred times a day.
  */
 export function dominantRejection(
   counts: Record<string, number> | undefined,
@@ -110,7 +110,7 @@ export function unblockHint(
   if (!code) return null;
   const cooldown = context.lossStreakCooldownMin ?? 0;
   if (code === "consecutive_losses" && cooldown > 0) {
-    return `se desbloquea ${cooldown} min después de la última salida`;
+    return `unlocks ${cooldown} min after the last departure`;
   }
   return UNLOCK[code] ?? null;
 }

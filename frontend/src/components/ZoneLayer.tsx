@@ -6,9 +6,9 @@ interface Props {
 
 const ZONE_WORD: Record<string, string> = {
   band: "rango",
-  line: "línea",
+  line: "line",
   box: "caja",
-  region: "región",
+  region: "region",
 };
 
 /**

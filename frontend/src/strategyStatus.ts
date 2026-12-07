@@ -1,15 +1,15 @@
 /**
- * La tarjeta «Estado de la estrategia» es un espejo de `strategy.phases`:
+ * La tarjeta «Estado de la strategy» es un espejo de `strategy.phases`:
  * una fila por fase publicada, con su etiqueta, su detalle y su estado.
  *
  * No arma un guion fijo ni nombra reglas, medias o periodos propios: si el
- * perfil cambia de estrategia, cambian sus fases y la tarjeta cambia con
- * ellas. Los pasos de sesión, datos, riesgo y ejecución se dejan fuera a
- * propósito porque ya están en la traza de decisión (`buildReasoning`);
+ * perfil cambia de strategy, cambian sus fases y la tarjeta cambia con
+ * ellas. Los pasos de session, data, risk y execution se dejan fuera a
+ * propósito porque ya están en la traza de decision (`buildReasoning`);
  * repetirlos aquí sería mantener dos trazas que pueden desincronizarse.
  *
  * El chip de validación es la única lectura externa: resume `promotion` y
- * `risk.edge` para decir si la evidencia acompaña a la estrategia. No es un
+ * `risk.edge` para decir si la evidencia acompaña a la strategy. No es un
  * paso ni duplica el desglose de `PromotionCard`.
  */
 
@@ -30,7 +30,7 @@ export interface StrategyStatusStep {
   key: string;
   title: string;
   detail: string | null;
-  /** Condición publicada por la estrategia; null si no falta nada. */
+  /** Condición publicada por la strategy; null si no falta nada. */
   missing: string | null;
   tone: StrategyStepTone;
   since: string | null;
@@ -54,7 +54,7 @@ export interface StrategyStatusModel {
   evaluated: string | null;
   evaluatedIso: string | null;
   steps: StrategyStatusStep[];
-  /** Solo cuando la estrategia descartó una señal; el resto lo dice la traza. */
+  /** Solo cuando la strategy descartó una cue; el resto lo dice la traza. */
   notice: string | null;
   validation: StrategyValidation | null;
 }
@@ -103,7 +103,7 @@ function validationOf(snapshot: SnapshotData): StrategyValidation | null {
   // El edge es la causa más directa: si no cubre el coste, la promoción
   // tampoco puede sostenerlo. El desglose completo queda en PromotionCard.
   if (edge?.passes === false) {
-    return { tone: "warn", text: "Edge por debajo del coste", href };
+    return { tone: "warn", text: "Edge below cost", href };
   }
 
   if (required && promotion) {
@@ -113,13 +113,13 @@ function validationOf(snapshot: SnapshotData): StrategyValidation | null {
     if (promotion.passed === false) {
       return {
         tone: "warn",
-        text: reduced ? `Promoción rechazada · riesgo ×${factor}` : "Promoción rechazada",
+        text: reduced ? `Promotion rejected · risk ×${factor}` : "Promotion rejected",
         href,
       };
     }
 
     if (promotion.passed === true) {
-      return { tone: "good", text: "Promoción aprobada", href };
+      return { tone: "good", text: "Promotion approved", href };
     }
   }
 
@@ -195,7 +195,7 @@ export function buildStrategyStatus(snapshot: SnapshotData): StrategyStatusModel
     evaluatedIso: evaluated ? evaluatedIso : null,
     steps,
     notice: strategy.rejection
-      ? `La estrategia descartó una señal: ${plainReason(strategy.rejection.code)}`
+      ? `La strategy descartó una cue: ${plainReason(strategy.rejection.code)}`
       : null,
     validation: validationOf(snapshot),
   };

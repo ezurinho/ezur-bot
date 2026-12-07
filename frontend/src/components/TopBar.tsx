@@ -31,7 +31,7 @@ function PriceFlash({ price }: { price: number | undefined }) {
     previous === undefined || previous === price ? "" : price > previous ? "up" : "down";
   return (
     <div className="hud-group price-flash" data-price-flash>
-      <span className="hud-label">precio</span>
+      <span className="hud-label">price</span>
       <span key={price} className={`hud-value hud-price ${direction ? `flash-${direction}` : ""}`}>
         {price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
       </span>
@@ -72,19 +72,19 @@ export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
           </span>
         </div>
 
-        <div className="hud-group status-group" title={loaded ? undefined : "Esperando el primer estado del motor"}>
+        <div className="hud-group status-group" title={loaded ? undefined : "Waiting for the first state of the engine"}>
           <span className={`led${loaded ? ` led-${status}` : ""}`} aria-hidden="true" />
           <span className="hud-value">{loaded ? statusLabel(status) : "—"}</span>
         </div>
 
-        <span className="badge badge-mode" title={loaded ? `modo ${mode}` : "Esperando el primer estado del motor"}>
+        <span className="badge badge-mode" title={loaded ? `modo ${mode}` : "Waiting for the first state of the engine"}>
           {loaded ? mode : "—"}
         </span>
         <span className="hud-sep" aria-hidden="true" />
         <div className="hud-group">
           <span className="hud-label">equity</span>
           {equity === null ? (
-            <span className="hud-value hud-value-lg" title="Esperando el primer estado del motor">
+            <span className="hud-value hud-value-lg" title="Waiting for the first state of the engine">
               —
             </span>
           ) : (
@@ -97,7 +97,7 @@ export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
         <div className="hud-group">
           <span className="hud-label">p&amp;l día</span>
           {dailyPnl === null ? (
-            <span className="hud-value hud-value-lg" title="Esperando el primer estado del motor">
+            <span className="hud-value hud-value-lg" title="Waiting for the first state of the engine">
               —
             </span>
           ) : (
@@ -121,7 +121,7 @@ export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
             aria-pressed={isSimple}
             data-mode-option="simple"
           >
-            Básico
+            Essential
           </button>
           <button
             type="button"
@@ -142,9 +142,9 @@ export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
               : undefined
           }
         >
-          <span className="hud-label">sesión</span>
+          <span className="hud-label">session</span>
           <span className="hud-value">
-            {!loaded ? "—" : session ? `${session.label} · ${phaseLabel(session.phase)}` : "sin sesión"}
+            {!loaded ? "—" : session ? `${session.label} · ${phaseLabel(session.phase)}` : "No Session"}
           </span>
         </div>
         {!isSimple ? (
@@ -154,7 +154,7 @@ export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
             </span>
             <span
               className={`fresh-chip fresh-${fresh.tone}`}
-              title="Antigüedad de la última vela recibida del mercado"
+              title="Age of the last candle received from the market"
               data-freshness={fresh.tone}
             >
               {fresh.label}
@@ -166,7 +166,7 @@ export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
             className={`led led-${connection === "open" ? "running" : connection === "closed" ? "stopped" : "paused"}`}
             aria-hidden="true"
           />
-          {connection === "open" ? "en línea" : connection === "closed" ? "sin conexión" : "conectando"}
+          {connection === "open" ? "online" : connection === "closed" ? "sin conexión" : "conectando"}
         </span>
         {!isSimple ? (
           <>
@@ -178,7 +178,7 @@ export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
               type="button"
               className="icon-btn palette-trigger"
               onClick={onOpenPalette}
-              aria-label="Abrir paleta de comandos"
+              aria-label="Open command palette"
               title="Paleta de comandos (Ctrl+K)"
               data-palette-trigger
             >

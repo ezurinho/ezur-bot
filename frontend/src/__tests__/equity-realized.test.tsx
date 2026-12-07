@@ -149,9 +149,9 @@ describe("equidad realizada", () => {
       </ToastProvider>,
     );
     const tooltip = equityTooltip();
-    expect(tooltip).toHaveTextContent("operaciones cerradas");
-    expect(tooltip).toHaveTextContent("no calcula su resultado flotante");
-    expect(tooltip).not.toHaveTextContent("incluido lo que está en operaciones abiertas");
+    expect(tooltip).toHaveTextContent("closed operations");
+    expect(tooltip).toHaveTextContent("does not calculate its floating result");
+    expect(tooltip).not.toHaveTextContent("included in open operations");
     expect(screen.getByText("2 cierres · sin la abierta")).toBeInTheDocument();
   });
 
@@ -168,7 +168,7 @@ describe("equidad realizada", () => {
     expect(screen.queryByText("operaciones")).not.toBeInTheDocument();
   });
 
-  it("sin posición abierta el pie no sugiere que falte algo por sumar", () => {
+  it("no position abierta el pie no sugiere que falte algo por sumar", () => {
     store.snapshot = snapshot(false);
     render(
       <ToastProvider>

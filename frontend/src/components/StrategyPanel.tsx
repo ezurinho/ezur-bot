@@ -11,7 +11,7 @@ export function StrategyPanel({ strategy }: Props) {
   return (
     <section className="card strategy-panel" data-strategy-panel>
       <header className="card-header">
-        <h3>Estado de Estrategia</h3>
+        <h3>Estado de Strategy</h3>
         <span className="badge badge-state">
           {strategy.state_label || strategy.state}
         </span>
@@ -21,7 +21,7 @@ export function StrategyPanel({ strategy }: Props) {
         {strategy.timeframe ? " · velas de " + strategy.timeframe : ""}
       </p>
       <PhaseTimeline phases={strategy.phases} emptyLabel="Sin fases definidas" />
-      <KvPanel entries={strategy.metrics} emptyLabel="Sin métricas" />
+      <KvPanel entries={strategy.metrics} emptyLabel="No metrics" />
       {strategy.signal ? (
         <p className="signal" data-signal>
           {sideLabel(strategy.signal.side)} · {strategy.signal.reason ?? ""}

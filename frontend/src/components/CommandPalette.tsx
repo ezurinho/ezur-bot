@@ -34,7 +34,7 @@ function score(item: PaletteItem, query: string): number {
  *
  * The sidebar answers "where am I"; the palette answers "take me there" without
  * a mouse. Filtering is substring first, subsequence second, so a beginner can
- * type "para" and still hit "Pausar".
+ * type "para" and still hit "Pause".
  */
 export function CommandPalette({ open, items, onClose }: Props) {
   const [query, setQuery] = useState("");
@@ -82,7 +82,7 @@ export function CommandPalette({ open, items, onClose }: Props) {
           ref={inputRef}
           className="palette-input"
           value={query}
-          placeholder="Ir a… o escribe una acción (detener, reanudar, tema)"
+          placeholder="Go to… or type an action (stop, resume, topic)"
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Escape") {
@@ -101,10 +101,10 @@ export function CommandPalette({ open, items, onClose }: Props) {
               runAt(active);
             }
           }}
-          aria-label="Buscar vista o acción"
+          aria-label="Search view or action"
           data-palette-input
         />
-        <ul className="palette-list" role="listbox" aria-label="Resultados">
+        <ul className="palette-list" role="listbox" aria-label="Results">
           {results.length === 0 ? <li className="palette-empty">Nada coincide con «{query}»</li> : null}
           {results.map((item, index) => (
             <li key={item.id} role="option" aria-selected={index === active}>

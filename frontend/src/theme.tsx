@@ -27,13 +27,13 @@ export const THEMES: ThemeDefinition[] = [
   {
     id: "wraith",
     label: "Wraith",
-    hint: "esmeralda · por defecto",
+    hint: "emerald · default",
     swatch: ["#050806", "#35ea86", "#9bf7c5"],
   },
   {
     id: "hud",
     label: "HUD",
-    hint: "cian · clásico",
+    hint: "cyan · classic",
     swatch: ["#070b11", "#37e0d0", "#3ddc84"],
   },
   {
@@ -45,7 +45,7 @@ export const THEMES: ThemeDefinition[] = [
   {
     id: "ember",
     label: "Ember",
-    hint: "ámbar · cálido",
+    hint: "amber · warm",
     swatch: ["#0b0806", "#ff9f45", "#8fd66b"],
   },
   {
@@ -56,7 +56,7 @@ export const THEMES: ThemeDefinition[] = [
   },
   {
     id: "daylight",
-    label: "Día",
+    label: "Day",
     hint: "claro · oficina",
     swatch: ["#f4f6fa", "#0f9e8f", "#15803d"],
   },
@@ -67,7 +67,7 @@ export const ACCENT_PRESETS: { label: string; value: string }[] = [
   { label: "esmeralda", value: "#35ea86" },
   { label: "cian", value: "#37e0d0" },
   { label: "violeta", value: "#b07bff" },
-  { label: "ámbar", value: "#ff9f45" },
+  { label: "amber", value: "#ff9f45" },
   { label: "lima", value: "#a3e635" },
   { label: "azul", value: "#4c8dff" },
   { label: "rosa", value: "#ff5c9a" },

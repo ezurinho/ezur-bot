@@ -81,14 +81,14 @@ describe("barra superior sin primer estado", () => {
     renderBar(null);
     expect(screen.queryByText("stopped")).not.toBeInTheDocument();
     expect(screen.queryByText("paper")).not.toBeInTheDocument();
-    expect(screen.queryByText("sin sesión")).not.toBeInTheDocument();
+    expect(screen.queryByText("No Session")).not.toBeInTheDocument();
     expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(5);
   });
 
-  it("con estado recibido enseña el estado real y la ausencia de sesión", () => {
+  it("con estado recibido enseña el estado real y la ausencia de session", () => {
     renderBar(loaded());
     expect(screen.getByText("corriendo")).toBeInTheDocument();
     expect(screen.getByText("paper")).toBeInTheDocument();
-    expect(screen.getByText("sin sesión")).toBeInTheDocument();
+    expect(screen.getByText("No Session")).toBeInTheDocument();
   });
 });

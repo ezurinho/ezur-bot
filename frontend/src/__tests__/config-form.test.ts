@@ -14,7 +14,7 @@ const PROPERTIES = {
   stop_atr: { type: "number", title: "Stop Atr", default: 1.5 },
 };
 
-describe("formulario de parámetros de estrategia", () => {
+describe("formulario de parámetros de strategy", () => {
   it("se abre con lo que el motor usa, no con los defaults del esquema", () => {
     const form = paramsForm(PROPERTIES, { fast: 7, stop_atr: 6 });
     expect(form).toEqual({ fast: "7", stop_atr: "6" });
@@ -87,21 +87,21 @@ describe("lista de instrumentos", () => {
     expect(result.items[1].venue_symbol).toBe("ETH-USDT");
   });
 
-  it("rechaza símbolos vacíos o repetidos en vez de guardarlos", () => {
+  it("rechaza yesmbolos vacíos o repetidos en vez de guardarlos", () => {
     const blank = withContextInstrument([PRIMARY], "  ", "");
-    expect(blank).toEqual({ error: "Escribe el símbolo del instrumento." });
+    expect(blank).toEqual({ error: "Write the symbol of the instrument." });
     const duplicate = withContextInstrument([PRIMARY], "btc", "");
     expect("error" in duplicate).toBe(true);
     if ("error" in duplicate) expect(duplicate.error).toContain("btc");
   });
 });
 
-const RISK_LABELS = { risk_per_trade_pct: "Riesgo por operación (%)" };
+const RISK_LABELS = { risk_per_trade_pct: "Risk per operation (%)" };
 
 describe("guardas de los formularios avanzados", () => {
   it("un campo vacío no se guarda como cero", () => {
     expect(numericError({ risk_per_trade_pct: "" }, RISK_LABELS)).toContain(
-      "Riesgo por operación",
+      "Risk per operation",
     );
   });
 
@@ -115,7 +115,7 @@ describe("guardas de los formularios avanzados", () => {
   });
 
   it("una hora sin formato o imposible se para antes de guardar", () => {
-    const labels = { session_close_time: "Cierre de sesión" };
+    const labels = { session_close_time: "Logout" };
     expect(scheduleError({ session_close_time: "9" }, labels)).toContain("HH:MM");
     expect(scheduleError({ session_close_time: "25:00" }, labels)).toContain("hora válida");
     expect(scheduleError({ session_close_time: "23:59" }, labels)).toBeNull();

@@ -2,12 +2,12 @@ import type { Promotion, PromotionCheck } from "../types";
 import { formatDateTime } from "../utils";
 
 const GATE_LABELS: Record<string, string> = {
-  evidencia_de_la_estrategia: "Evidencia de la estrategia",
-  evidencia_de_la_configuracion: "Evidencia de la configuración",
-  corrida_completa_hasta_el_corte: "Corrida completa hasta el corte",
+  evidencia_de_la_strategy: "Evidence of the strategy",
+  evidencia_de_la_configuracion: "Configuration evidence",
+  corrida_completa_hasta_el_corte: "Full run until the cut",
   pf_fuera_de_muestra: "PF fuera de muestra",
   operaciones_fuera_de_muestra: "Operaciones fuera de muestra",
-  coste_por_operacion: "Coste por operación",
+  coste_por_operacion: "Cost per operation",
   pf_con_coste_duplicado: "PF con coste duplicado",
   pbo_del_ciclo: "PBO del ciclo",
   dsr_del_ciclo: "DSR del ciclo",
@@ -77,10 +77,10 @@ export function PromotionCard({
     typeof promotion.size_factor === "number" ? percent(promotion.size_factor * 100) : null;
 
   const statusText = promotion.passed
-    ? "La puerta está aprobada: el bot puede usar el riesgo completo."
+    ? "The door is approved: the bot can use the full risk."
     : reduced
-      ? `La puerta no está aprobada: el tamaño queda reducido al ${factor ?? "—"} del riesgo configurado.`
-      : "La puerta no está aprobada: el bot no arranca con este ciclo.";
+      ? `La puerta no está aprobada: el tamaño queda reducido al ${factor ?? "—"} del risk configurado.`
+      : "The door is not approved: the bot does not start with this cycle.";
 
   // La vista básica conserva la puerta y el motivo, no el desglose técnico:
   // PBO, DSR, WFA y el ciclo completo viven en la vista avanzada.
@@ -97,7 +97,7 @@ export function PromotionCard({
             <h3>Promoción</h3>
             <span className="muted small">
               {promotion.candidate ? `Candidato ${promotion.candidate} · ` : ""}
-              Puerta de riesgo del ciclo
+              Puerta de risk del ciclo
             </span>
           </div>
           <span className={badgeClass}>{status}</span>
@@ -119,7 +119,7 @@ export function PromotionCard({
         ) : null}
 
         <div className="promotion-size">
-          <span className="muted small">Riesgo configurado</span>
+          <span className="muted small">Risk configurado</span>
           <strong className="mono">{percent(promotion.configured_risk_pct)}</strong>
           <span className="muted small">→ efectivo</span>
           <strong className={`mono ${reduced ? "tone-bad" : "tone-good"}`}>
@@ -219,7 +219,7 @@ export function PromotionCard({
       ) : null}
 
       <div className="promotion-size">
-        <span className="muted small">Riesgo configurado</span>
+        <span className="muted small">Risk configurado</span>
         <strong className="mono">{percent(promotion.configured_risk_pct)}</strong>
         <span className="muted small">→ efectivo</span>
         <strong className={`mono ${reduced ? "tone-bad" : "tone-good"}`}>

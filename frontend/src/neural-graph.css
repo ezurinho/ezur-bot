@@ -1,5 +1,5 @@
 /* ============================================================================
-   Córtex de decisión — anatomía del motor, no un adorno de IA.
+   Córtex de decision — anatomía del motor, no un adorno de IA.
    La lámina lateral es un dibujo anatómico de dominio público; encima van las
    seis regiones reales de buildReasoning y sus vías. Nada se inventa para
    llenar el órgano: sin partículas decorativas, sin anillos orbitales.
@@ -632,7 +632,7 @@
   text-transform: uppercase;
 }
 
-/* ---------------------------------------------------- ficha de estrategia */
+/* ---------------------------------------------------- ficha de strategy */
 
 .strategy-panel {
   position: relative;
@@ -947,10 +947,10 @@
   }
 }
 
-/* ------------------------------------------------- cabina de decisión */
+/* ------------------------------------------------- cabina de decision */
 
 /* La tira reemplaza la lista del razonamiento: seis estaciones sobre una
-   misma línea, con el tinte de su región como identidad y el estado real en
+   misma line, con el tinte de su region como identidad y el estado real en
    la marca y la palabra. El detalle se abre debajo, sin sacar al operador de
    la cabina. */
 .decision-cockpit {
@@ -982,7 +982,7 @@
   z-index: 1;
 }
 
-/* Un solo filete de seis tintes, como en el córtex y la ficha de estrategia. */
+/* Un solo filete de seis tintes, como en el córtex y la ficha de strategy. */
 .decision-cockpit::after {
   content: "";
   position: absolute;

@@ -62,7 +62,7 @@ function shortId(value: string | null | undefined): string {
  * El profit factor sin pérdidas no tiene denominador.
  *
  * El servidor pone 1,0 como centinela cuando solo hay ganancias; pintarlo como
- * «1,00» lee como empate técnico. Se dice infinito, igual que en Estadísticas.
+ * «1,00» lee como empate técnico. Se dice infinito, igual que en Statistics.
  */
 export function pfText(metrics: Record<string, number | null | undefined>): string {
   const value = metrics.profit_factor;
@@ -73,16 +73,16 @@ export function pfText(metrics: Record<string, number | null | undefined>): stri
 
 export function pfTitle(metrics: Record<string, number | null | undefined>): string | undefined {
   return (metrics.losses ?? 0) === 0 && (metrics.wins ?? 0) > 0
-    ? "Sin pérdidas todavía: el profit factor no tiene denominador"
+    ? "No losses yet: the profit factor has no denominator"
     : undefined;
 }
 
 /**
- * Laboratorio: probar y comparar estrategias sin tocar el motor que opera.
+ * Laboratorio: probar y comparar strategys sin tocar el motor que opera.
  *
  * Corre contra datasets guardados (`data/`), no contra el feed vivo. Es la
- * diferencia entre experimentar y cambiarle la estrategia a una posición
- * abierta: aquí nada de lo que se pulse altera la sesión en curso.
+ * diferencia entre experimentar y cambiarle la strategy a una posición
+ * abierta: aquí nada de lo que se pulse altera la session en curso.
  */
 export function LabPage() {
   const { push } = useToast();
@@ -159,7 +159,7 @@ export function LabPage() {
     } catch (cause) {
       const detail = (cause as Error).message;
       setError(detail);
-      push({ title: "El backtest no corrió", detail, tone: "bad" });
+      push({ title: "The backtest did not run", detail, tone: "bad" });
     } finally {
       setBusy("idle");
     }
@@ -177,14 +177,14 @@ export function LabPage() {
       );
       setCompare(result);
       push({
-        title: `Comparadas ${result.rows.length} estrategias`,
+        title: `Comparadas ${result.rows.length} strategys`,
         detail: `Mismo dataset ${shortId(result.dataset_id)} · grupo ${result.run_group}`,
         tone: "info",
       });
     } catch (cause) {
       const detail = (cause as Error).message;
       setError(detail);
-      push({ title: "La comparación no corrió", detail, tone: "bad" });
+      push({ title: "The comparison did not work", detail, tone: "bad" });
     } finally {
       setBusy("idle");
     }
@@ -194,7 +194,7 @@ export function LabPage() {
     <div className="page lab-page">
       <h2 className="page-title">
         Laboratorio
-        <span className="muted small page-sub">datos guardados · no toca la sesión viva</span>
+        <span className="muted small page-sub">data guardados · no toca la session viva</span>
       </h2>
 
       <section className="card lab-setup">
@@ -205,7 +205,7 @@ export function LabPage() {
               {!loaded ? <option value="">Leyendo datasets…</option> : null}
               {loaded && datasets.length === 0 ? (
                 <option value="">
-                  {loadError ? "No se pudo leer data/" : "No hay datasets en data/"}
+                  {loadError ? "No se pudo leer data/" : "There are no datasets in data/"}
                 </option>
               ) : null}
               {datasets.map((item) => (
@@ -217,10 +217,10 @@ export function LabPage() {
           </label>
 
           <label className="lab-field">
-            <span>Estrategia (corrida simple)</span>
+            <span>Strategy (corrida simple)</span>
             <select value={strategy} onChange={(event) => setStrategy(event.target.value)} data-lab-strategy>
               {!loaded && strategies.length === 0 ? (
-                <option value="">Leyendo estrategias…</option>
+                <option value="">Leyendo strategys…</option>
               ) : null}
               {strategies.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -247,7 +247,7 @@ export function LabPage() {
             disabled={!dataset || busy !== "idle"}
             data-lab-run
           >
-            {busy === "single" ? "Corriendo…" : "Ejecutar backtest"}
+            {busy === "single" ? "Corriendo…" : "Run backtest"}
           </button>
           <button
             type="button"
@@ -256,7 +256,7 @@ export function LabPage() {
             disabled={!dataset || strategies.length === 0 || busy !== "idle"}
             data-lab-compare
           >
-            {busy === "compare" ? "Comparando…" : `Comparar ${strategies.length} estrategias`}
+            {busy === "compare" ? "Comparando…" : `Comparar ${strategies.length} strategys`}
           </button>
           {error ? <span className="tone-bad small">{error}</span> : null}
         </div>
@@ -266,11 +266,11 @@ export function LabPage() {
         <div className="card lab-running" aria-live="polite">
           <span className="lab-spinner" aria-hidden="true" />
           <div>
-            <b>{busy === "single" ? "Corriendo el backtest…" : "Comparando estrategias…"}</b>
+            <b>{busy === "single" ? "Corriendo el backtest…" : "Comparando strategys…"}</b>
             <p className="muted small">
               {stress && busy === "single"
-                ? "Incluye la corrida de costes ×2 y la de determinismo: tarda el triple."
-                : "Se ejecuta sobre el dataset elegido, no sobre el mercado en vivo."}
+                ? "Includes the ×2 cost run and the determinism run: it takes three times as long."
+                : "It is executed on the chosen dataset, not on the live market."}
             </p>
           </div>
         </div>
@@ -326,7 +326,7 @@ export function LabPage() {
               }
             />
             <LabMetric
-              label="Mínimo esperable (IC80)"
+              label="Expected minimum (IC80)"
               value={
                 single.metrics.expectancy_ci80_low == null
                   ? "—"
@@ -341,7 +341,7 @@ export function LabPage() {
               }
             />
             <LabMetric
-              label="Drawdown máx."
+              label="Max drawdown"
               value={
                 single.metrics.max_drawdown == null
                   ? "—"
@@ -388,7 +388,7 @@ export function LabPage() {
                   la ventaja aún no está demostrada.
                 </>
               ) : (
-                <> · sin operaciones no hay coste que separar.</>
+                <> · without operations no hay coste que separar.</>
               )}
             </p>
           ) : null}
@@ -445,15 +445,15 @@ export function LabPage() {
             <table className="lab-table">
               <thead>
                 <tr>
-                  <th>Estrategia</th>
+                  <th>Strategy</th>
                   <th>Ops</th>
                   <th>Acierto</th>
                   <th>PF</th>
                   <th>Esperanza</th>
-                  <th title="Extremo bajo del intervalo de confianza al 80 % de la esperanza">
+                  <th title="Low end of the 80% confidence interval of the expectation">
                     IC80
                   </th>
-                  <th title="Comisiones pagadas y su peso por operación">Coste</th>
+                  <th title="Commissions paid and their weight per operation">Coste</th>
                   <th>DD</th>
                   <th>Puertas</th>
                   <th>Veredicto</th>
@@ -501,7 +501,7 @@ export function LabPage() {
                         }
                       >
                         {row.trades === 0
-                          ? "sin operaciones"
+                          ? "without operations"
                           : row.metrics.expectancy_r == null
                             ? "—"
                             : `${row.metrics.expectancy_r.toFixed(2)} R`}
@@ -616,11 +616,11 @@ export function LabPage() {
 }
 
 /**
- * Por qué una corrida terminó sin operaciones. Exportado para probarlo.
+ * Por qué una corrida terminó without operations. Exportado para probarlo.
  *
  * «0 operaciones» puede significar dos cosas opuestas: la regla nunca se
- * cumplió (no hay nada que corregir en el riesgo) o el riesgo descartó todas
- * las señales (hay un tope mal puesto). Confundirlas lleva a tocar lo que no es.
+ * cumplió (no hay nada que corregir en el risk) o el risk descartó todas
+ * las signals (hay un tope mal puesto). Confundirlas lleva a tocar lo que no es.
  */
 export function explainEmptyRun(
   trades: number,
@@ -633,9 +633,9 @@ export function explainEmptyRun(
   );
   const top = dominantRejection(rejections);
   if (!top) {
-    return "Sin operaciones: la regla de entrada no se cumplió en ninguna vela del dataset.";
+    return "No trades: The input rule was not satisfied on any candle in the dataset.";
   }
-  return `Sin operaciones: el riesgo descartó ${total} ${total === 1 ? "señal" : "señales"}. La que más: ${plainReason(top.code)} (${top.count} ${top.count === 1 ? "vez" : "veces"}).`;
+  return `Sin operaciones: el risk descartó ${total} ${total === 1 ? "cue" : "signals"}. La que más: ${plainReason(top.code)} (${top.count} ${top.count === 1 ? "vez" : "veces"}).`;
 }
 
 export function endExposureNote(
@@ -649,9 +649,9 @@ export function endExposureNote(
     parts.push(`una posición abierta en ${String(position.symbol ?? "un instrumento")}`);
   }
   if (pending > 0) {
-    parts.push(`${pending} ${pending === 1 ? "orden pendiente" : "órdenes pendientes"}`);
+    parts.push(`${pending} ${pending === 1 ? "orden pendiente" : "orders pendientes"}`);
   }
-  return `La corrida terminó con ${parts.join(" y ")}: ese resultado no está incluido en la curva ni en las métricas.`;
+  return `La corrida terminó con ${parts.join(" y ")}: ese resultado no está incluido en la curva ni en las metrics.`;
 }
 
 function LabMetric({

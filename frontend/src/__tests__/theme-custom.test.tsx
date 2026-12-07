@@ -82,7 +82,7 @@ describe("acento del operador", () => {
     expect(screen.getByTestId("accent")).toHaveTextContent("ninguno");
   });
 
-  it("restablecer quita la variable en línea en vez de adivinar el color del tema", () => {
+  it("restablecer quita la variable online en vez de adivinar el color del tema", () => {
     window.localStorage.setItem("ezur.accent", "#ff5c9a");
     renderProbe();
     expect(document.documentElement.style.getPropertyValue("--accent")).toBe("#ff5c9a");

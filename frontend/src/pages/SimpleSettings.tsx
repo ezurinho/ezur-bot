@@ -27,15 +27,15 @@ const DEFAULTS: Fields = {
  * server, not by the form.
  */
 /**
- * La ayuda del riesgo usa la equidad real, no un 25.000 fijo.
+ * La ayuda del risk usa la equidad real, no un 25.000 fijo.
  *
- * El motor dimensiona sobre el dinero actual de la cuenta, así que la cifra
+ * El motor dimensiona sobre el dinero actual de la cuenta, ayes que la cifra
  * que enseña esta frase debe salir de esa misma base: con 25.000 iniciales y
  * 24.416 ahora, «1 % son 250» ya no es lo que arriesga. Sin dato, se explica
  * sin inventar un número.
  */
 export function riskHelp(pct: number, equity: number | null): string {
-  const base = "Porcentaje del dinero actual de la cuenta que puedes perder si salta el stop.";
+  const base = "Percentage of the current money in the account that you can lose if the stop is triggered.";
   if (equity === null || !Number.isFinite(equity) || equity <= 0) return base;
   const amount = ((equity * pct) / 100).toLocaleString(undefined, {
     minimumFractionDigits: 2,
@@ -122,12 +122,12 @@ export function SimpleSettings() {
           max_trades_per_day: String(saved.max_trades_per_day),
         });
       }
-      setMessage("Guardado. Se aplica en la siguiente operación.");
-      push({ title: "Ajustes guardados", detail: "Se aplican en la siguiente operación.", tone: "good" });
+      setMessage("Saved. It is applied in the following operation.");
+      push({ title: "Saved Settings", detail: "They are applied in the following operation.", tone: "good" });
     } catch (cause) {
       const detail = (cause as Error).message;
       setError(detail);
-      push({ title: "No se pudo guardar", detail, tone: "bad" });
+      push({ title: "Could not save", detail, tone: "bad" });
     } finally {
       setBusy(false);
     }
@@ -137,17 +137,17 @@ export function SimpleSettings() {
     ? [
         {
           key: "risk_per_trade_pct",
-          label: "Cuánto arriesgar en cada operación",
+          label: "How much to risk in each operation",
           help: riskHelp(Number(fields.risk_per_trade_pct), equity),
           unit: "%",
           step: "0.25",
         },
         {
           key: "max_daily_loss_pct",
-          label: "Cuánto puedes perder en un día",
-          // La hora del reinicio depende de la plantilla de sesión; decir
+          label: "How much can you lose in a day",
+          // La hora del reinicio depende de la plantilla de session; decir
           // «00:00 UTC» a secas sería falso fuera de la plantilla CRYPTO24.
-          help: "Si las pérdidas del día llegan a este número, el bot deja de abrir operaciones hasta que empiece la siguiente sesión.",
+          help: "If the day's losses reach this number, the bot stops opening trades until the next session begins.",
           unit: "%",
           // El paso tiene que dar con el valor real del servidor: con 0,5 desde
           // 0,25 el 3 % del motor caía fuera de la rejilla y el control enseñaba 3,25.
@@ -155,8 +155,8 @@ export function SimpleSettings() {
         },
         {
           key: "max_trades_per_day",
-          label: "Operaciones máximas al día",
-          help: "Un tope para no sobreoperar. Menos operaciones también significa menos comisiones.",
+          label: "Maximum operations per day",
+          help: "A limit to not overoperate. Fewer transactions also means fewer commissions.",
           unit: "ops",
           step: "1",
         },
@@ -165,7 +165,7 @@ export function SimpleSettings() {
 
   return (
     <div className="page simple">
-      <h2>Ajustes</h2>
+      <h2>Settings</h2>
       <p className="simple-lead">
         Solo lo importante. Si quieres más control, pásate al modo avanzado.
       </p>
@@ -174,8 +174,8 @@ export function SimpleSettings() {
         {fields === null ? (
           <p className={loadError ? "tone-bad small" : "muted small"}>
             {loadError
-              ? "No se pudo leer la configuración actual del bot. Sin ese dato, guardar escribiría números que no son los tuyos."
-              : "Leyendo la configuración actual del bot…"}
+              ? "Could not read the current bot configuration. Without that information, save would write numbers that are not yours."
+              : "Reading the current bot configuration…"}
           </p>
         ) : (
           rows.map((row) => {
@@ -222,7 +222,7 @@ export function SimpleSettings() {
             onClick={save}
             disabled={busy || fields === null}
           >
-            {busy ? "Guardando…" : "Guardar ajustes"}
+            {busy ? "Guardando…" : "Save settings"}
           </button>
           <button type="button" className="btn btn-ghost" onClick={() => setMode("advanced")}>
             Modo avanzado
@@ -237,8 +237,8 @@ export function SimpleSettings() {
           <h3>Lo que este bot no hace</h3>
         </header>
         <ul className="simple-facts">
-          <li>No mueve dinero real: opera en papel, con precios reales de mercado.</li>
-          <li>No garantiza ganancias. La estrategia incluida está sin validar a propósito.</li>
+          <li>No mueve dinero real: opera en papel, con prices reales de mercado.</li>
+          <li>No garantiza ganancias. La strategy incluida está sin validar a propósito.</li>
           <li>No es asesoramiento financiero. Si no entiendes una operación, no la harías tú.</li>
         </ul>
       </section>

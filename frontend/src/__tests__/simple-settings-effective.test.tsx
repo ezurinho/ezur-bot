@@ -32,7 +32,7 @@ function renderSettings() {
   );
 }
 
-describe("Ajustes simples: riesgo efectivo", () => {
+describe("Settings simples: risk efectivo", () => {
   beforeEach(() => {
     window.localStorage.clear();
     api.config.mockReset();
@@ -41,7 +41,7 @@ describe("Ajustes simples: riesgo efectivo", () => {
     });
   });
 
-  it("explica que el motor usa menos riesgo que el configurado", async () => {
+  it("explica que el motor usa menos risk que el configurado", async () => {
     store.snapshot = snapshot(0.25);
     const { container } = renderSettings();
 

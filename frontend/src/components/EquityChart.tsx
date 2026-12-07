@@ -91,7 +91,7 @@ export function EquityChart({
       })),
     );
 
-    // Las marcas intradía no son cierres auditados: van en una línea propia,
+    // Las intraday marks no son cierres auditados: van en una line propia,
     // discontinua y sin último valor, para que la curva sólida siga siendo la
     // única que representa la equity reconstruida desde el libro.
     if (intraday.length > 0) {
@@ -102,7 +102,7 @@ export function EquityChart({
         priceLineVisible: false,
         lastValueVisible: false,
         crosshairMarkerVisible: true,
-        title: "marcas intradía",
+        title: "intraday marks",
       });
       marksSeries.setData(
         intraday.map((point) => ({

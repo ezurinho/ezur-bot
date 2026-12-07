@@ -28,7 +28,7 @@ function writeCache(info: UpdateInfo): void {
 /**
  * La versión que corre, y si hay otra publicada.
  *
- * Comprobar sí, instalar no: el chip enlaza a la página del release y el usuario
+ * Comprobar yes, instalar no: el chip enlaza a la página del release y el usuario
  * decide. Descargar y reemplazar un ejecutable en caliente desde la propia app
  * es justo lo que un antivirus tiene razón en marcar.
  *
@@ -64,7 +64,7 @@ export function VersionBadge() {
         rel="noreferrer"
         data-version={current}
         data-update="available"
-        title={info.latest ? `Hay ${info.latest} publicada` : "Hay una versión nueva"}
+        title={info.latest ? `Hay ${info.latest} publicada` : "There is a new version"}
       >
         v{current} ↑
       </a>
@@ -79,7 +79,7 @@ export function VersionBadge() {
       title={
         info?.error
           ? `No se pudo comprobar si hay versión nueva: ${info.error}`
-          : "Versión instalada"
+          : "Installed version"
       }
     >
       {current ? `v${current}` : "v—"}

@@ -35,12 +35,12 @@ type Region = {
  * (Wikimedia Commons, CC0), recortado al encuadre del cerebro.
  */
 const REGIONS: Region[] = [
-  { key: "data", label: "datos", role: "entrada", x: 380, y: 560, halo: 32 },
-  { key: "session", label: "sesión", role: "estado", x: 455, y: 775, halo: 30 },
-  { key: "strategy", label: "estrategia", role: "decisión", x: 505, y: 365, halo: 36, labelPosition: "above" },
-  { key: "signal", label: "señal", role: "núcleo", x: 650, y: 555, halo: 33 },
-  { key: "risk", label: "riesgo", role: "control", x: 805, y: 655, halo: 32 },
-  { key: "execution", label: "ejecución", role: "salida", x: 880, y: 430, halo: 34 },
+  { key: "data", label: "data", role: "entrada", x: 380, y: 560, halo: 32 },
+  { key: "session", label: "session", role: "estado", x: 455, y: 775, halo: 30 },
+  { key: "strategy", label: "strategy", role: "decision", x: 505, y: 365, halo: 36, labelPosition: "above" },
+  { key: "signal", label: "cue", role: "core", x: 650, y: 555, halo: 33 },
+  { key: "risk", label: "risk", role: "control", x: 805, y: 655, halo: 32 },
+  { key: "execution", label: "execution", role: "salida", x: 880, y: 430, halo: 34 },
 ];
 
 const EDGES = [
@@ -54,7 +54,7 @@ const EDGES = [
 
 /**
  * Dendritas locales: no son pasos nuevos ni conexiones que el motor no haga.
- * Son textura de la región y llevan su mismo estado.
+ * Son textura de la region y llevan su mismo estado.
  */
 const SATELLITES = REGIONS.flatMap((region, regionIndex) =>
   Array.from({ length: 5 }, (_, index) => {
@@ -77,8 +77,8 @@ const SATELLITES = REGIONS.flatMap((region, regionIndex) =>
 );
 
 /**
- * La red de decisión no es un modelo: es la traza determinista del motor,
- * dibujada sobre una lámina anatómica. Cada región sale de `buildReasoning` y
+ * La red de decision no es un modelo: es la traza determinista del motor,
+ * dibujada sobre una lámina anatómica. Cada region sale de `buildReasoning` y
  * cada vía conecta pasos que realmente se evalúan en ese orden. El estado
  * también va escrito (✓/✗/!/·), no solo en color.
  *
@@ -151,7 +151,7 @@ export function DecisionNetwork({ reasoning, live = false }: { reasoning: Reason
               <path d="M12 3.7c-1.9-1.8-5.1-1.2-6.3 1.2-.8 1.6-.4 3.4.7 4.6-1.6 1-2 3.2-.8 4.8.8 1 2.1 1.5 3.4 1.3v2.3c0 .8.7 1.5 1.5 1.5h4.1c.8 0 1.5-.7 1.5-1.5v-2.3c1.3.2 2.6-.3 3.4-1.3 1.2-1.6.8-3.8-.8-4.8 1.1-1.2 1.5-3 .7-4.6C17.1 2.5 13.9 1.9 12 3.7Z" />
               <path d="M12 4.1v12.7M8.3 8.5c1.1.2 2.1 1 2.6 2M15.7 8.5c-1.1.2-2.1 1-2.6 2M7.5 14.4c1.4-.2 2.7.4 3.5 1.5M16.5 14.4c-1.4-.2-2.7.4-3.5 1.5" />
             </svg>
-            córtex de decisión
+            córtex de decision
           </span>
           <span className="brain-subtitle">seis regiones · traza determinista del motor</span>
         </div>
@@ -293,7 +293,7 @@ export function DecisionNetwork({ reasoning, live = false }: { reasoning: Reason
                 data-region={region.key}
                 role="img"
                 tabIndex={0}
-                aria-label={`${step?.label ?? region.label}: ${STATUS_LABEL[status]}. ${step?.detail ?? "sin dato"}`}
+                aria-label={`${step?.label ?? region.label}: ${STATUS_LABEL[status]}. ${step?.detail ?? "no data"}`}
                 onPointerEnter={() => setActive(region.key)}
                 onPointerLeave={() => {
                   // Si el nodo conserva el foco, el puntero no debe borrar la lectura.
@@ -303,7 +303,7 @@ export function DecisionNetwork({ reasoning, live = false }: { reasoning: Reason
                   setActive((current) => (current === region.key ? null : current));
                 }}
               >
-                <title>{`${step?.label ?? region.label}: ${step?.detail ?? "sin dato"}`}</title>
+                <title>{`${step?.label ?? region.label}: ${step?.detail ?? "no data"}`}</title>
                 <circle className="brain-node-bloom" r={region.halo + 18} />
                 <circle className="brain-node-ring" r={region.halo + 8} />
                 <circle className="brain-node-halo" r={region.halo} />

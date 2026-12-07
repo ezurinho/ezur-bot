@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { effectiveRiskNote } from "../effectiveRisk";
 
-describe("nota de riesgo efectivo", () => {
-  it("explica las dos cifras cuando la promoción reduce el riesgo", () => {
+describe("nota de risk efectivo", () => {
+  it("explica las dos cifras cuando la promoción reduce el risk", () => {
     const note = effectiveRiskNote(1, 0.25) ?? "";
     expect(note).toMatch(/0[.,]25 % efectivo/);
     expect(note).toMatch(/1 % configurado/);

@@ -71,7 +71,7 @@ export function Sparkline({
           ? "tendencia alcista"
           : geometry.direction === "down"
             ? "tendencia bajista"
-            : "sin cambio en el periodo")
+            : "no change in the period")
       }
     >
       <defs>

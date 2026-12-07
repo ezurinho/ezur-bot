@@ -29,24 +29,24 @@ export function Onboarding() {
   };
 
   return (
-    <section className="onboarding" aria-label="Cómo funciona">
+    <section className="onboarding" aria-label="How it works">
       <div className="onboarding-steps">
         <div>
           <span className="onboarding-num">1</span>
           <b>Solo, sin ti</b>
-          <p>Cuando lo reanudas, opera en papel con precios reales. No mueve dinero tuyo.</p>
+          <p>Cuando lo reanudas, opera en papel con prices reales. No mueve dinero tuyo.</p>
         </div>
         <div>
           <span className="onboarding-num">2</span>
           <b>Con límites</b>
-          <p>Si pierde lo máximo del día, deja de abrir operaciones. Tú decides ese máximo en Ajustes.</p>
+          <p>Si pierde lo máximo del día, deja de abrir operaciones. Tú decides ese máximo en Settings.</p>
         </div>
         <div>
           <span className="onboarding-num">3</span>
           <b>Sin humo</b>
           <p>
-            La estrategia incluida no está validada: puede perder. El resultado real está en la
-            tarjeta de la cuenta; el detalle, en Estadísticas.
+            La strategy incluida no está validada: puede perder. El resultado real está en la
+            tarjeta de la cuenta; el detalle, en Statistics.
           </p>
         </div>
       </div>

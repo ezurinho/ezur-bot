@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { DynamicTable } from "../components/DynamicTable";
 import { SIMPLE_COLUMNS } from "../pages/History";
 
-describe("historial básico con campos ausentes", () => {
+describe("historial essential con campos ausentes", () => {
   it("no convierte null en una dirección o un motivo inventados", () => {
     render(
       <DynamicTable
@@ -24,7 +24,7 @@ describe("historial básico con campos ausentes", () => {
         columns={SIMPLE_COLUMNS}
       />,
     );
-    expect(screen.getByText("saltó el stop")).toBeInTheDocument();
+    expect(screen.getByText("the stop went off")).toBeInTheDocument();
     expect(screen.getByText("venta")).toBeInTheDocument();
   });
 });

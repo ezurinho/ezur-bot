@@ -29,7 +29,7 @@ export function OperationsPage() {
     { key: "symbol", header: "Instrumento" },
     {
       key: "side",
-      header: "Dirección",
+      header: "Address",
       render: (row) =>
         row.side === null || row.side === undefined ? "—" : sideLabel(String(row.side)),
     },
@@ -37,8 +37,8 @@ export function OperationsPage() {
     { key: "kind", header: "Tipo" },
     {
       key: "price",
-      header: "Precio",
-      // Una orden a mercado puede no traer precio: `Number(null)` daría 0.00.
+      header: "Price",
+      // An order a mercado puede no traer price: `Number(null)` daría 0.00.
       render: (row) => formatValue(toFinite(row.price), "price"),
     },
     { key: "status", header: "Estado" },
@@ -60,8 +60,8 @@ export function OperationsPage() {
     <div className="page">
       <h2>Operaciones</h2>
       <div className="button-row">
-        <DispatchButton action="close" label="Cerrar posición" />
-        <DispatchButton action="cancel" label="Cancelar órdenes" />
+        <DispatchButton action="close" label="Close position" />
+        <DispatchButton action="cancel" label="Cancel orders" />
         <DispatchButton action="emergency" label="Emergencia" />
       </div>
 
@@ -76,7 +76,7 @@ export function OperationsPage() {
               <dd>{snapshot.position.symbol}</dd>
             </div>
             <div className="kv-row">
-              <dt>Dirección</dt>
+              <dt>Address</dt>
               <dd>{sideLabel(snapshot.position.side)}</dd>
             </div>
             <div className="kv-row">
@@ -112,21 +112,21 @@ export function OperationsPage() {
         <DynamicTable
           rows={snapshot.orders as unknown as Row[]}
           columns={orderColumns}
-          emptyLabel="Sin órdenes"
+          emptyLabel="No orders"
           rowKey={(row) => String(row.id)}
         />
       </section>
 
       <section className="card">
         <header className="card-header">
-          <h3>Límites de sesión</h3>
+          <h3>Límites de session</h3>
         </header>
         <dl className="kv-panel">
           <div className="kv-row">
             <dt>Operaciones del día</dt>
             <dd>
               {typeof snapshot.day_stats.trades === "number" ? snapshot.day_stats.trades : "—"}
-              {maxTrades !== null ? ` / ${maxTrades}` : " · sin tope"}
+              {maxTrades !== null ? ` / ${maxTrades}` : " · Uncapped"}
             </dd>
           </div>
           <div className="kv-row">
@@ -144,7 +144,7 @@ export function OperationsPage() {
             </dd>
           </div>
           <div className="kv-row">
-            <dt>Riesgo abierto</dt>
+            <dt>Open risk</dt>
             <dd>
               <div>{formatValue(snapshot.risk.open_risk, "price")}</div>
               <PositionRiskLine
@@ -179,7 +179,7 @@ export function OperationsPage() {
               ) : null}
               {typeof softBrakeAt === "number" ? (
                 <div className="kv-row">
-                  <dt>Freno suave (mitad de tamaño)</dt>
+                  <dt>Soft brake (half size)</dt>
                   <dd>{formatValue(softBrakeAt, "price")}</dd>
                 </div>
               ) : null}
@@ -188,8 +188,8 @@ export function OperationsPage() {
         </dl>
         {snapshot.position && marginAfterStop !== null && openRisk > 0 ? (
           <p className="muted small">
-            El riesgo abierto mide la pérdida si el stop se ejecuta; no incluye comisiones
-            ni deslizamiento, así que el margen real puede quedar algo por debajo.
+            El risk abierto mide la pérdida si el stop se ejecuta; no incluye comisiones
+            ni deslizamiento, ayes que el margen real puede quedar algo por debajo.
           </p>
         ) : null}
       </section>

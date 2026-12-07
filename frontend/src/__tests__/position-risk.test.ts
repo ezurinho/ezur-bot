@@ -11,7 +11,7 @@ describe("positionRiskView", () => {
     expect(view.tone).toBe("warn");
   });
 
-  it("marca en línea cuando el riesgo real coincide con el perfil", () => {
+  it("marca online cuando el risk real coincide con el perfil", () => {
     const view = positionRiskView(258.35, 24315.43, 1.0625);
 
     expect(view.pct).toBeCloseTo(1.0625, 3);
@@ -26,13 +26,13 @@ describe("positionRiskView", () => {
     expect(view.tone).toBe("bad");
   });
 
-  it("no inventa un porcentaje sin posición o sin equity", () => {
+  it("no inventa un porcentaje no position o sin equity", () => {
     expect(positionRiskView(null, 24315.43, 1.0625).pct).toBeNull();
     expect(positionRiskView(undefined, 24315.43, 1.0625).pct).toBeNull();
     expect(positionRiskView(10, 0, 1.0625).pct).toBeNull();
   });
 
-  it("muestra el porcentaje aunque el perfil no declare riesgo", () => {
+  it("muestra el porcentaje aunque el perfil no declare risk", () => {
     const view = positionRiskView(100, 10_000, null);
 
     expect(view.pct).toBeCloseTo(1);

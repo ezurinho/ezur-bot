@@ -3,14 +3,14 @@ import { describe, expect, it } from "vitest";
 import { countCap, limitEntries } from "../utils";
 
 describe("limites apagados", () => {
-  it("un tope en cero se lee como sin tope, no como un maximo real", () => {
+  it("un tope en cero se lee como no cap, no como un maximo real", () => {
     const rows = limitEntries({
       max_trades_per_day: 0,
       no_trade_after_consecutive_losses: 0,
     });
-    expect(rows.find((row) => row.key === "max_trades_per_day")?.value).toBe("sin tope");
+    expect(rows.find((row) => row.key === "max_trades_per_day")?.value).toBe("Uncapped");
     expect(rows.find((row) => row.key === "no_trade_after_consecutive_losses")?.value).toBe(
-      "sin freno",
+      "No Brake",
     );
   });
 

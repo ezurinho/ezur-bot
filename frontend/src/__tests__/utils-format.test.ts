@@ -13,7 +13,7 @@ describe("formatValue", () => {
     expect(formatValue(0, "ratio")).toBe("0.00");
   });
 
-  it("el porcentaje usa el mismo separador decimal que el precio", () => {
+  it("el porcentaje usa el mismo separador decimal que el price", () => {
     // Con punto fijo, «0.43 %» convive con «60.371,20» en la misma tabla.
     expect(formatValue(0.43, "pct")).toBe(`${formatValue(0.43, "price")}%`);
   });
@@ -36,16 +36,16 @@ describe("formatValue", () => {
 
   it("la calidad del feed se dice en palabras y lo desconocido se conserva", () => {
     expect(qualityLabel("ok")).toBe("ok");
-    expect(qualityLabel("degraded")).toBe("con retraso");
+    expect(qualityLabel("degraded")).toBe("late");
     expect(qualityLabel("stale")).toBe("obsoleta");
-    expect(qualityLabel("unknown")).toBe("sin dato");
+    expect(qualityLabel("unknown")).toBe("no data");
     expect(qualityLabel("raro")).toBe("raro");
   });
 
-  it("la fase de sesión se dice en español, y lo desconocido se conserva", () => {
+  it("la fase de session se dice en español, y lo desconocido se conserva", () => {
     expect(phaseLabel("open")).toBe("abierta");
     expect(phaseLabel("closed")).toBe("cerrada");
-    expect(phaseLabel("pre")).toBe("antes de abrir");
+    expect(phaseLabel("pre")).toBe("before opening.");
     expect(phaseLabel("close")).toBe("cerrando");
     expect(phaseLabel("overnight")).toBe("overnight");
   });

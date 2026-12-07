@@ -20,7 +20,7 @@ function strategy(timeframe?: string): StrategyBlock {
   } as unknown as StrategyBlock;
 }
 
-describe("marco de velas de la estrategia", () => {
+describe("marco de velas de la strategy", () => {
   it("dice con qué velas piensa cuando no es el minuto", () => {
     render(<StrategyPanel strategy={strategy("15m")} />);
     expect(screen.getByText(/velas de 15m/)).toBeInTheDocument();

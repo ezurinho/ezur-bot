@@ -3,8 +3,8 @@ import { buildReasoning } from "../reasoning";
 import type { SnapshotData } from "../types";
 
 /**
- * Fixtures, no datos de mercado: aquí se prueba qué frase sale de qué campo.
- * Ningún test afirma nada sobre el rendimiento de una estrategia.
+ * Fixtures, no data de mercado: aquí se prueba qué frase sale de qué campo.
+ * Ningún test afirma nada sobre el rendimiento de una strategy.
  */
 function snap(patch: Record<string, unknown> = {}): SnapshotData {
   const base = {
@@ -67,14 +67,14 @@ describe("buildReasoning", () => {
     const result = buildReasoning(snap({ status: "stopped" }));
     expect(result.headline).toBe("Parado");
     expect(result.tone).toBe("neutral");
-    expect(result.verdict).toContain("No evalúa el mercado");
+    expect(result.verdict).toContain("It does not evaluate the market while it is not running: any signal that arrives now is discarded without being executed.");
     expect(result.steps).toHaveLength(6);
   });
 
-  it("con una posición abierta la estrategia se lee como en posición", () => {
+  it("con una posición abierta la strategy se lee como en posición", () => {
     const result = buildReasoning(
       snap({
-        strategy: { state: "in_position", state_label: "En posición" },
+        strategy: { state: "in_position", state_label: "In position" },
         position: {
           symbol: "BTC",
           side: "long",
@@ -89,22 +89,22 @@ describe("buildReasoning", () => {
       }),
     );
 
-    expect(result.headline).toBe("En posición");
+    expect(result.headline).toBe("In position");
     expect(result.steps.find((step) => step.key === "strategy")?.status).toBe("pass");
-    expect(result.steps.find((step) => step.key === "strategy")?.detail).toContain("En posición");
+    expect(result.steps.find((step) => step.key === "strategy")?.detail).toContain("In position");
   });
 
-  it("sin estrategia cargada lo dice como falta de regla, no como bloqueo", () => {
+  it("sin strategy cargada lo dice como falta de regla, no como bloqueo", () => {
     const result = buildReasoning(
-      snap({ strategy: { state: "disabled", state_label: "Sin estrategia", name: "Estrategia pendiente" } }),
+      snap({ strategy: { state: "disabled", state_label: "No Strategy", name: "Strategy pendiente" } }),
     );
-    expect(result.headline).toBe("Sin estrategia");
+    expect(result.headline).toBe("No Strategy");
     expect(result.tone).toBe("warn");
     expect(result.steps.find((step) => step.key === "strategy")?.status).toBe("fail");
-    expect(result.verdict).toContain("no tiene regla que aplicar");
+    expect(result.verdict).toContain("The engine is alive, but it has no rule to apply: there is no strategy loaded, so there can be no signal.");
   });
 
-  it("un bloqueo de riesgo usa la misma frase que el resto de la app, una sola vez", () => {
+  it("un bloqueo de risk usa la misma frase que el resto de la app, una sola vez", () => {
     const result = buildReasoning(
       snap({
         risk: { blocked: true, block_reason: "daily_loss_limit", block_count: 4 },
@@ -113,7 +113,7 @@ describe("buildReasoning", () => {
     expect(result.headline).toBe("Bloqueado");
     expect(result.tone).toBe("warn");
     expect(result.verdict).toBe(
-      "Hoy ya perdió el máximo permitido. Deja de abrir operaciones hasta la próxima sesión.",
+      "You have already lost the maximum allowed today. Stop opening trades until the next session.",
     );
     expect(result.steps.find((step) => step.key === "risk")?.status).toBe("fail");
     // El recuento de rechazos lo da el aviso fechado: repetirlo aquí era ruido.
@@ -122,12 +122,12 @@ describe("buildReasoning", () => {
     expect(result.steps.find((step) => step.key === "risk")?.detail).not.toContain("máximo permitido");
   });
 
-  it("si el veto nace de otra regla, la fila de riesgo lo avisa", () => {
+  it("si el veto nace de otra regla, la fila de risk lo avisa", () => {
     const result = buildReasoning(
       snap({ risk: { blocked: true, block_reason: "position_open" } }),
     );
     const detail = result.steps.find((step) => step.key === "risk")?.detail ?? "";
-    expect(detail).toContain("otra regla de riesgo");
+    expect(detail).toContain("0/3 trades today \u00b7 daily loss 0.00 de 750.00 \u00b7 The veto comes from another risk rule");
   });
 
   it("si el veto es una de las cifras de la fila, no añade el aviso", () => {
@@ -135,18 +135,18 @@ describe("buildReasoning", () => {
       snap({ risk: { blocked: true, block_reason: "max_trades_reached" } }),
     );
     const detail = result.steps.find((step) => step.key === "risk")?.detail ?? "";
-    expect(detail).not.toContain("otra regla de riesgo");
+    expect(detail).not.toContain("0/3 trades today · daily loss 0.00 de 750.00 · The veto comes from another risk rule");
   });
 
-  it("sin bloqueo activo sí nombra los rechazos del día", () => {
+  it("sin bloqueo activo yes nombra los rechazos del día", () => {
     const result = buildReasoning(snap({ risk: { block_count: 2 } }));
-    expect(result.veto).toContain("2 señales");
+    expect(result.veto).toContain("Turned down 2 signals today due to risk.");
   });
 
   it("en pausa no dice «parado»: es otro estado y se reanuda distinto", () => {
     const result = buildReasoning(snap({ status: "paused" }));
-    expect(result.headline).toBe("En pausa");
-    expect(result.verdict).toContain("hasta que se reanude");
+    expect(result.headline).toBe("Is paused");
+    expect(result.verdict).toContain("Paused: It does not monitor the market until it resumes, so no signals are evaluated.");
   });
 
   it("con bloqueo y posición abierta avisa de que la posición sigue viva", () => {
@@ -167,11 +167,11 @@ describe("buildReasoning", () => {
       }),
     );
     expect(result.headline).toBe("Bloqueado");
-    expect(result.verdict).toContain("Hoy ya perdió el máximo permitido");
-    expect(result.verdict).toContain("sigue gestionándose con su stop");
+    expect(result.verdict).toContain("You have already lost the maximum allowed today. Stop opening trades until the next session. The compra opened on BTC It is still being managed with its stop.");
+    expect(result.verdict).toContain("still being managed with its stop");
   });
 
-  it("con una orden en camino la decisión es esperar, no «vigilando»", () => {
+  it("con una orden en camino la decision es esperar, no «vigilando»", () => {
     const result = buildReasoning(
       snap({
         orders: [
@@ -191,8 +191,8 @@ describe("buildReasoning", () => {
         ],
       }),
     );
-    expect(result.headline).toBe("Orden en curso");
-    expect(result.verdict).toContain("Una orden");
+    expect(result.headline).toBe("Order in progress");
+    expect(result.verdict).toContain("One Order in progress: another one will not open until it is executed or canceled.");
     expect(result.steps.find((step) => step.key === "execution")?.status).toBe("pass");
   });
 
@@ -217,7 +217,7 @@ describe("buildReasoning", () => {
     expect(result.conviction).toBeNull();
   });
 
-  it("con señal publica lado, stop y la convicción que da la estrategia", () => {
+  it("con sign publica lado, stop y la convicción que da la strategy", () => {
     const result = buildReasoning(
       snap({
         strategy: {
@@ -236,7 +236,7 @@ describe("buildReasoning", () => {
         },
       }),
     );
-    expect(result.headline).toBe("Señal");
+    expect(result.headline).toBe("Signal");
     expect(result.tone).toBe("good");
     expect(result.conviction).toEqual({ label: "alta", value: 0.82 });
     expect(result.verdict).toContain("compra");
@@ -244,7 +244,7 @@ describe("buildReasoning", () => {
     expect(result.steps.find((step) => step.key === "signal")?.status).toBe("pass");
   });
 
-  it("con posición abierta la decisión activa es la salida, no la entrada", () => {
+  it("con posición abierta la decision activa es la salida, no la entrada", () => {
     const result = buildReasoning(
       snap({
         position: {
@@ -260,8 +260,8 @@ describe("buildReasoning", () => {
         },
       }),
     );
-    expect(result.headline).toBe("En posición");
-    expect(result.verdict).toContain("gestionar la venta abierta");
+    expect(result.headline).toBe("In position");
+    expect(result.verdict).toContain("Active decision: managing the venta opened on BTC. Entrada 100.00, stop 105.00, objetivo 90.00.");
     expect(result.steps.find((step) => step.key === "execution")?.status).toBe("pass");
   });
 
@@ -269,7 +269,7 @@ describe("buildReasoning", () => {
     const result = buildReasoning(snap({ data: { bars_available: 0 } }));
     const data = result.steps.find((step) => step.key === "data");
     expect(data?.status).toBe("fail");
-    expect(data?.detail).toContain("sin velas");
+    expect(data?.detail).toContain("synthetic \u00b7 No candlesticks: There is no market to evaluate.");
   });
 
   it("sin bloqueo no inventa un veto", () => {
@@ -312,12 +312,12 @@ describe("buildReasoning", () => {
     expect(detail).toContain("750.00");
   });
 
-  it("sin dato del muro de pérdida lo dice, y no inventa «de 0.00»", () => {
+  it("no data del muro de pérdida lo dice, y no inventa «de 0.00»", () => {
     const result = buildReasoning(snap({ risk: { limits: { max_trades_per_day: 3 } } }));
     const detail = result.steps.find((step) => step.key === "risk")?.detail ?? "";
     // «sin límite» afirmaba que el motor no tiene tope cuando lo que falta es
     // el dato en el snapshot; el texto tiene que distinguir las dos cosas.
-    expect(detail).toContain("límite sin dato");
+    expect(detail).toContain("0/3 trades today · daily loss 0.00 · limit without data");
     expect(detail).not.toContain("sin límite");
     expect(detail).not.toContain("de 0.00");
   });

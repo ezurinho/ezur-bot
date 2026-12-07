@@ -29,7 +29,7 @@ export function Shortcuts({ open, onClose, views }: Props) {
       <div className="palette shortcuts" role="dialog" aria-modal="true" aria-label="Atajos de teclado">
         <header className="shortcuts-head">
           <h3>Atajos</h3>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Cerrar atajos">
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close shortcuts">
             ×
           </button>
         </header>
@@ -38,8 +38,8 @@ export function Shortcuts({ open, onClose, views }: Props) {
             <span className="shortcuts-title">Global</span>
             <Row keys={["Ctrl", "K"]} label="Paleta de comandos" />
             <Row keys={["?"]} label="Esta ayuda" />
-            <Row keys={["Esc"]} label="Cerrar capa o diálogo" />
-            <Row keys={["Básico", "Avanzado"]} label="Cambiar de densidad (en el HUD)" />
+            <Row keys={["Esc"]} label="Close layer or dialog" />
+            <Row keys={["Essential", "Avanzado"]} label="Cambiar de densidad (en el HUD)" />
           </div>
           <div className="shortcuts-group">
             <span className="shortcuts-title">Ir a una vista</span>

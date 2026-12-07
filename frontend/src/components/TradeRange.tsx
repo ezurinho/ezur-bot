@@ -33,7 +33,7 @@ export function TradeRange({ side, entry, stop, target, price, decimals = 2 }: P
       target: targetPct,
       price: clamp(price),
       // Rojo de la entrada al stop y verde de la entrada al objetivo. En un
-      // corto el stop queda a la derecha, así que las zonas se calculan desde
+      // corto el stop queda a la derecha, ayes que las zonas se calculan desde
       // la entrada y no desde el borde izquierdo.
       lossLeft: Math.min(entryPct, stopPct),
       lossWidth: Math.abs(entryPct - stopPct),
@@ -47,12 +47,12 @@ export function TradeRange({ side, entry, stop, target, price, decimals = 2 }: P
   }, [side, entry, stop, target, price]);
 
   if (!geometry || price === null) {
-    // El aviso nombra lo que falta de verdad: sin precio no es culpa del objetivo.
+    // El aviso nombra lo que falta de verdad: priceless no es culpa del objetivo.
     return (
       <p className="muted small">
         {target === null
-          ? "Sin objetivo definido: la barra necesita stop y objetivo."
-          : "Sin precio actual: la barra necesita el último precio para situar la operación."}
+          ? "No target defined: the bar needs a stop and a target."
+          : "No current price: the bar needs the last price to place the trade."}
       </p>
     );
   }
@@ -82,7 +82,7 @@ export function TradeRange({ side, entry, stop, target, price, decimals = 2 }: P
             ]
         )}
       </div>
-      <div className="trade-range-track" role="img" aria-label={`precio ${format(price)} entre stop y objetivo`}>
+      <div className="trade-range-track" role="img" aria-label={`price ${format(price)} entre stop y objetivo`}>
         <span
           className="trade-range-loss"
           style={{ left: `${geometry.lossLeft}%`, width: `${geometry.lossWidth}%` }}

@@ -18,7 +18,7 @@ import { ToastProvider } from "../toast";
 import { OperationsPage } from "../pages/Operations";
 
 describe("Operations con el tope diario apagado", () => {
-  it("dice sin tope en vez de un maximo de cero", () => {
+  it("dice no cap en vez de un maximo de cero", () => {
     store.snapshot = {
       day_stats: { trades: 5 },
       risk: {
@@ -36,7 +36,7 @@ describe("Operations con el tope diario apagado", () => {
       </ToastProvider>,
     );
 
-    expect(screen.getByText(/5 \u00b7 sin tope/)).toBeTruthy();
+    expect(screen.getByText(/5 \u00b7 Uncapped/)).toBeTruthy();
     expect(screen.queryByText(/\/ 0/)).toBeNull();
   });
 });

@@ -13,7 +13,7 @@ interface StoreValue {
   snapshot: SnapshotData | null;
   connection: ConnectionState;
   error: string | null;
-  /** Date.now() del último snapshot recibido; null si aún no llegó ninguno. */
+  /** Date.now() of the last snapshot received; null if none have arrived yet. */
   lastUpdate: number | null;
   refresh: () => void;
 }

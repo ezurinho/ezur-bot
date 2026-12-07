@@ -78,7 +78,7 @@ function snapshot(): SnapshotData {
       name: "Referencia (sin validar)",
       version: "0.1.0",
       state: "idle",
-      state_label: "Motor detenido",
+      state_label: "Engine stopped",
       phases: [],
       metrics: {},
       signal: null,
@@ -147,16 +147,16 @@ describe("cierres en la vista básica", () => {
     expect(screen.getByText(/0 operaciones cerradas hoy/)).toBeInTheDocument();
     expect(screen.getByText(/1 en curso/)).toBeInTheDocument();
     expect(container.querySelector("[data-next-step]")?.textContent).toContain(
-      "Falta que cierre la posición abierta.",
+      "You need to close the open position.",
     );
     expect(screen.getByRole("heading", { name: "Últimos cierres" })).toBeInTheDocument();
     expect(container.querySelector("[data-open-activity]")).toBeNull();
     expect(screen.queryByText("Cerradas")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Cómo funciona")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("How it works")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Evolución del dinero")).not.toBeInTheDocument();
     expect(container.querySelector(".simple-bar")).toBeNull();
     expect(container.querySelector("[data-decision-network]")).not.toBeNull();
-    expect(screen.getByText("córtex de decisión")).toBeInTheDocument();
+    expect(screen.getByText("córtex de decision")).toBeInTheDocument();
   });
 
   it("singulariza el KPI cuando hay un solo cierre", () => {
@@ -164,15 +164,15 @@ describe("cierres en la vista básica", () => {
     expect(closedTodayLabel(1)).toBe("1 operación cerrada hoy");
   });
 
-  it("dice qué falta para la próxima operación sin métricas", () => {
+  it("dice qué falta para la próxima operación sin metrics", () => {
     expect(nextOperationLabel({ hasPosition: true, hasPending: false })).toBe(
-      "Falta que cierre la posición abierta.",
+      "You need to close the open position.",
     );
     expect(nextOperationLabel({ hasPosition: false, hasPending: true })).toBe(
-      "Falta la próxima vela para ejecutar la entrada.",
+      "The next candle is missing to execute the entry.",
     );
     expect(nextOperationLabel({ hasPosition: false, hasPending: false })).toBe(
-      "Falta un cruce para la próxima entrada.",
+      "There is a crossing left for the next entry.",
     );
   });
 });

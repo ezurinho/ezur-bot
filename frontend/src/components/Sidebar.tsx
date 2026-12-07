@@ -54,22 +54,22 @@ const ICONS: Record<string, JSX.Element> = {
 };
 
 export const VIEWS: ViewDefinition[] = [
-  { id: "home", label: "Inicio", hint: "estado" },
-  { id: "chart", label: "Gráfico", hint: "precio" },
-  { id: "operations", label: "Operaciones", hint: "órdenes" },
-  { id: "history", label: "Historial", hint: "trades" },
-  { id: "stats", label: "Estadísticas", hint: "métricas" },
+  { id: "home", label: "Start", hint: "estado" },
+  { id: "chart", label: "Graphic", hint: "price" },
+  { id: "operations", label: "Operaciones", hint: "orders" },
+  { id: "history", label: "Record", hint: "trades" },
+  { id: "stats", label: "Statistics", hint: "metrics" },
   { id: "lab", label: "Laboratorio", hint: "backtest" },
-  { id: "config", label: "Configuración", hint: "ajustes" },
+  { id: "config", label: "Configuration", hint: "settings" },
   { id: "console", label: "Consola", hint: "eventos" },
 ];
 
 /** Four views for a beginner: what is happening, the price, the history, the knobs. */
 export const SIMPLE_VIEWS: ViewDefinition[] = [
-  { id: "home", label: "Inicio", hint: "resumen" },
-  { id: "chart", label: "Gráfico", hint: "precio" },
-  { id: "history", label: "Historial", hint: "resultados" },
-  { id: "settings", label: "Ajustes", hint: "básico" },
+  { id: "home", label: "Start", hint: "resumen" },
+  { id: "chart", label: "Graphic", hint: "price" },
+  { id: "history", label: "Record", hint: "results" },
+  { id: "settings", label: "Settings", hint: "essential" },
 ];
 
 const SIMPLE_ICONS: Record<string, JSX.Element> = {
@@ -92,7 +92,7 @@ export function Sidebar({ active, onSelect, simple = false }: Props) {
   const views = simple ? SIMPLE_VIEWS : VIEWS;
   return (
     <nav className="sidebar" aria-label="Vistas" data-mode={simple ? "simple" : "advanced"}>
-      <span className="sidebar-title">{simple ? "básico" : "consola"}</span>
+      <span className="sidebar-title">{simple ? "essential" : "consola"}</span>
       <span
         className="nav-rail"
         aria-hidden="true"
@@ -117,7 +117,7 @@ export function Sidebar({ active, onSelect, simple = false }: Props) {
       <div className="sidebar-foot">
         {simple ? (
           <>
-            <b>modo básico</b>
+            <b>modo essential</b>
             <br />
             solo lo importante
             <br />

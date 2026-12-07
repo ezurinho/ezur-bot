@@ -364,7 +364,7 @@ export function Review2025Card({ compact = false }: { compact?: boolean }) {
       {!review ? (
         error ? (
           <p className="empty tone-warn">
-            No se pudo cargar la comparación guardada: {error}. Aun así puedes reejecutar el
+            No se pudo cargar la comparación guardada: {error}. Aun ayes puedes reejecutar el
             backtest con la ventana y el dataset por defecto.
           </p>
         ) : (

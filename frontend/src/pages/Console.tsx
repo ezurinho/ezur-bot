@@ -44,11 +44,11 @@ export interface ConsoleEmptyState {
  * entonces afirmaba algo que no se ha comprobado.
  */
 export function consoleEmptyText(state: ConsoleEmptyState): string {
-  if (state.events > 0) return "Ningún evento con ese filtro";
-  if (state.paused) return "Lista en pausa: los eventos se cargan al reanudarla.";
-  if (state.hidden) return "Pestaña en segundo plano: la consola no se refresca mientras está oculta.";
-  if (!state.loaded) return "Leyendo los últimos eventos…";
-  return "El servidor no tiene eventos registrados todavía.";
+  if (state.events > 0) return "No events with that filter";
+  if (state.paused) return "Paused list: Events are loaded when resumed.";
+  if (state.hidden) return "Background Tab: Console does not refresh while hidden.";
+  if (!state.loaded) return "Reading the latest events…";
+  return "The server has no events logged yet.";
 }
 
 export function ConsolePage() {
@@ -68,7 +68,7 @@ export function ConsolePage() {
 
   useEffect(() => {
     const load = () => {
-      // Pausar no detiene el bot: detiene la lista. Es lo que hace falta para
+      // Pause no detiene el bot: detiene la lista. Es lo que hace falta para
       // leer una traza sin que se mueva bajo el cursor.
       if (pausedRef.current || document.visibilityState === "hidden") return;
       api
@@ -128,7 +128,7 @@ export function ConsolePage() {
             ? "en vivo"
             : connection === "connecting"
               ? "conectando"
-              : "sin conexión · sin eventos nuevos"}
+              : "offline no new events"}
         </span>
       </h2>
 
@@ -137,7 +137,7 @@ export function ConsolePage() {
           className="segmented"
           role="group"
           aria-label="Nivel"
-          title="Las cuentas cubren solo los últimos 300 eventos cargados"
+          title="Accounts cover only the last 300 uploaded events"
         >
           {LEVELS.map((value) => (
             <button
@@ -177,7 +177,7 @@ export function ConsolePage() {
           onClick={() => setPaused((value) => !value)}
           aria-pressed={paused}
         >
-          {paused ? "Seguir leyendo (en pausa)" : "Pausar la lista"}
+          {paused ? "Seguir leyendo (en pausa)" : "Pause the list"}
         </button>
       </div>
 
@@ -211,7 +211,7 @@ export function ConsolePage() {
       <p className="muted small">
         {loaded
           ? `${visible.length} visibles de los últimos ${events.length} eventos`
-          : "Sin lectura todavía"}{" "}
+          : "No reading yet"}{" "}
         · se refresca cada 3 s salvo que pauses o cambies de pestaña
       </p>
     </div>

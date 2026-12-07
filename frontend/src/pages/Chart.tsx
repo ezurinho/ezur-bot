@@ -16,20 +16,20 @@ import { marketFreshness } from "../utils";
 import type { Candle } from "../types";
 
 const TIMEFRAMES = ["1m", "5m", "15m", "30m"] as const;
-// La frase del modo básico nombra la vela que hay en pantalla; con 5m fijo
+// La frase del modo essential nombra la vela que hay en pantalla; con 5m fijo
 // decir «cada vela es un minuto» era falso en cuanto el operador cambiaba.
 const VELA_WORDS: Record<(typeof TIMEFRAMES)[number], string> = {
   "1m": "un minuto",
   "5m": "cinco minutos",
   "15m": "quince minutos",
-  "30m": "media hora",
+  "30m": "half an hour",
 };
 const CHART_TYPES = ["candles", "line", "area"] as const;
 type ChartType = (typeof CHART_TYPES)[number];
 const TYPE_LABELS: Record<ChartType, string> = {
   candles: "velas",
-  line: "línea",
-  area: "área",
+  line: "line",
+  area: "area",
 };
 const PREF_KEY = "ezur.chart.prefs";
 
@@ -119,7 +119,7 @@ export function ChartPage() {
   const [grid, setGrid] = useState<boolean>(initial.current?.grid ?? true);
   const [hover, setHover] = useState<HoverBar | null>(null);
 
-  // La configuración del gráfico es del operador, no de la sesión: se recuerda.
+  // La configuración del gráfico es del operador, no de la session: se recuerda.
   useEffect(() => {
     try {
       window.localStorage.setItem(
@@ -350,7 +350,7 @@ export function ChartPage() {
 
   const toggles = ([
     { key: "sma", label: `medias ${periods.join(" / ")}`, show: periods.length > 0 },
-    { key: "volume", label: "volumen", show: true },
+    { key: "volume", label: "volume", show: true },
     { key: "zones", label: "zonas", show: Boolean(chart?.zones?.length) && !isSimple },
     { key: "markers", label: "marcadores", show: Boolean(chart?.markers?.length) && !isSimple },
   ] as { key: keyof Overlays; label: string; show: boolean }[]).filter((item) => item.show);
@@ -358,7 +358,7 @@ export function ChartPage() {
   return (
     <div className="page">
       <h2 className="page-title">
-        Gráfico
+        Graphic
         <span className={`live-chip live-${fresh.tone}`} data-freshness={fresh.tone}>
           <span className={`led led-${fresh.tone}`} aria-hidden="true" /> {fresh.label}
         </span>
@@ -366,8 +366,8 @@ export function ChartPage() {
 
       <p className="simple-lead">
         {isSimple
-          ? `Cada vela resume ${VELA_WORDS[timeframe]}: verde sube, roja baja. La línea de puntos es el precio de ahora. El eje de horas va en UTC, el reloj de la sesión.`
-          : "Las medias suavizan el ruido; el volumen dice cuánta gente movió cada vela. Apaga lo que no estés mirando. El eje de horas va en UTC, el reloj del motor."}
+          ? `Cada vela resume ${VELA_WORDS[timeframe]}: verde sube, roja baja. La line de puntos es el price de ahora. El eje de horas va en UTC, el reloj de la session.`
+          : "Stockings soften the noise; The volume tells how many people moved each candle. Turn off what you're not looking at. The hour axis is in UTC, the engine clock."}
       </p>
 
       <div className="chart-toolbar">
@@ -385,7 +385,7 @@ export function ChartPage() {
           ))}
         </div>
 
-        <div className="segmented" role="group" aria-label="Tipo de gráfico">
+        <div className="segmented" role="group" aria-label="Chart type">
           {CHART_TYPES.map((value) => (
             <button
               key={value}
@@ -400,7 +400,7 @@ export function ChartPage() {
           ))}
         </div>
 
-        <div className="chart-toggles" role="group" aria-label="Capas del gráfico">
+        <div className="chart-toggles" role="group" aria-label="Chart Layers">
           <button
             type="button"
             className={grid ? "chip active" : "chip"}

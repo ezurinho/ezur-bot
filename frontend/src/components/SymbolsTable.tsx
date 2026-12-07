@@ -36,7 +36,7 @@ export function SymbolsTable({ instruments, quotes }: Props) {
                 <small>{instrument.currency}</small>
               </td>
               <td className={`tone-${tone}`}>
-                {/* Los decimales del precio no son los del porcentaje: con 0
+                {/* Los decimales del price no son los del porcentaje: con 0
                     decimales, un 0,4 % se leería como «0 %». */}
                 {formatValue(change, "pct")}
               </td>

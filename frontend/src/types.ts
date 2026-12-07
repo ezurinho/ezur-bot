@@ -52,15 +52,15 @@ export interface Phase {
   status: PhaseStatus;
   ts: string | null;
   detail: string | null;
-  /** Condición que falta para avanzar; la publica la estrategia. */
+  /** Condition missing to proceed; published by the strategy. */
   missing?: string | null;
-  /** Inicio del estado actual, medido por el motor. */
+  /** Start of current status, measured by the engine. */
   since?: string | null;
-  /** Velas de señal que lleva en el estado actual. */
+  /** Signal candles carried over to the current state. */
   age_bars?: number | null;
-  /** Transiciones observadas desde que el motor sigue la fase. */
+  /** Transitions observed since the motor is following the phase. */
   changes?: number;
-  /** Últimas transiciones, de la más vieja a la más nueva. */
+  /** Most recent transitions, from oldest to newest. */
   history?: PhaseHistoryEvent[];
 }
 
@@ -146,7 +146,7 @@ export interface StrategyBlock {
   id: string;
   name: string;
   version: string;
-  /** Marco de velas que consume la estrategia (no el del gráfico). */
+  /** Candlestick time frame used by the strategy (not the one in the chart). */
   timeframe?: string;
   state: string;
   state_label: string;
@@ -181,7 +181,7 @@ export interface Order {
   stop_price: number | null;
   target_price: number | null;
   signal_key: string;
-  /** Presupuesto de riesgo de la señal; el fill real puede reducirlo. */
+  /** Signal risk budget; the actual fill may reduce it. */
   risk_budget?: number;
 }
 
@@ -342,7 +342,7 @@ export interface SnapshotData {
   position: Position | null;
   orders: Order[];
   risk: Risk;
-  /** Veredicto de la puerta del perfil; null si no exige promoción. */
+  /** Profile gate verdict; null if no promotion required. */
   promotion?: Promotion | null;
   stats: Record<string, unknown>;
   day_stats: Record<string, unknown>;

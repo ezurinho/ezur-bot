@@ -39,7 +39,7 @@ export function MarketPulse({
   candles,
   height = 120,
   points = 90,
-  label = "precio",
+  label = "price",
   loading = false,
 }: Props) {
   const gradient = useId().replace(/:/g, "");

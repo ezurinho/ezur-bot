@@ -19,9 +19,9 @@ const ENDPOINTS: Record<Props["action"], () => Promise<unknown>> = {
 const SUCCESS: Record<Props["action"], string> = {
   start: "Motor reanudado",
   pause: "Motor en pausa",
-  stop: "Motor detenido",
-  close: "Posición cerrada",
-  cancel: "Órdenes canceladas",
+  stop: "Engine stopped",
+  close: "Closed position",
+  cancel: "Canceled orders",
   emergency: "Parada de emergencia activada",
 };
 
@@ -41,16 +41,16 @@ export function DispatchButton({ action, label }: Props) {
       // cuando responde `closed: false` es inventarse la operación.
       if (action === "close" && result?.closed === false) {
         push({
-          title: "No había posición abierta",
-          detail: "No se cerró nada: la posición ya estaba cerrada.",
+          title: "There was no open position",
+          detail: "Nothing was closed: the position was already closed.",
           tone: "warn",
         });
         return;
       }
       if (action === "cancel" && result?.count === 0) {
         push({
-          title: "No había órdenes pendientes",
-          detail: "No se canceló nada: la cola ya estaba vacía.",
+          title: "There were no pending orders",
+          detail: "Nothing was cancelled: the queue was already empty.",
           tone: "warn",
         });
         return;
@@ -58,7 +58,7 @@ export function DispatchButton({ action, label }: Props) {
       if (action === "cancel" && result?.count) {
         push({
           title: SUCCESS[action],
-          detail: `${result.count} ${result.count === 1 ? "orden pendiente" : "órdenes pendientes"}.`,
+          detail: `${result.count} ${result.count === 1 ? "orden pendiente" : "orders pendientes"}.`,
           tone: "good",
         });
         return;

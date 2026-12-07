@@ -67,7 +67,7 @@ body,
   height: 100%;
 }
 
-/* Sloplint 34: clip no crea contenedor de scroll, así que la página sigue
+/* Sloplint 34: clip does not create a scroll container, so the page continues
    scrolleando en vertical y los popovers de 100vw no abren barra horizontal. */
 html,
 body {
@@ -176,7 +176,7 @@ a {
   flex: 1;
   height: 1px;
   background: linear-gradient(90deg, var(--line), transparent);
-  /* La línea decorativa va antes de la acción: si va después, se come el
+  /* The decorative line comes before the action: if it comes after, it covers the
      espacio libre y el botón de la derecha nunca llega al borde. */
   order: 1;
 }
@@ -230,7 +230,7 @@ a {
   white-space: nowrap;
 }
 
-/* Un HUD que parte «p&l día» en dos líneas deja de ser un HUD. */
+/* A HUD that splits "P&L day" into two lines is no longer a HUD. */
 .hud-label,
 .hud-value,
 .hud-clock,
@@ -238,7 +238,7 @@ a {
   white-space: nowrap;
 }
 
-/* ---- aviso de enlace caído ---------------------------------------------- */
+/* ---- broken link notice ---------------------------------------------- */
 
 .link-banner {
   display: flex;
@@ -292,7 +292,7 @@ a {
   display: grid;
   place-items: center;
   border-radius: 10px;
-  /* La placa la dibuja el propio SVG: aquí solo se decide con qué color se
+  /* The plate is drawn by the SVG itself: here, only the color is decided
      recortan las barras (el del fondo), para que la E se lea como un hueco. */
   --logo-cut: var(--optical-cut);
   box-shadow: 0 0 24px -10px color-mix(in srgb, var(--accent) 70%, transparent);
@@ -2186,8 +2186,8 @@ label {
 
 /* ------------------------------------------------------------- responsive --- */
 
-/* El HUD no cabe entero por debajo de ~1400 px: se retira lo redundante en
-   este orden —precio, sesión, calidad, reloj— y se conservan estado, dinero,
+/* The HUD does not fit entirely below ~1400 px: redundant elements are removed in
+   este orden —price, session, calidad, reloj— y se conservan estado, dinero,
    modo, conexión, paleta y tema, que es lo que no está en otra vista. */
 @media (max-width: 1440px) {
   .price-flash {
@@ -2217,7 +2217,7 @@ label {
 }
 
 @media (max-width: 1240px) {
-  /* Ancho justo: fuera la etiqueta «sesión», se queda el valor. */
+  /* Just the right width: the “session” label is removed, leaving only the value. */
   .top-bar-right .hud-group .hud-label {
     display: none;
   }
@@ -2324,7 +2324,7 @@ label {
   outline-offset: 2px;
 }
 
-/* --- Fácil: aire, jerarquía y frases completas --------------------------- */
+/* --- Easy: air, hierarchy, and complete sentences --------------------------- */
 
 .page.simple {
   max-width: 980px;
@@ -2423,7 +2423,7 @@ label {
   background: var(--bad);
 }
 
-/* En la barra superior convive con badges: sin margen inferior. */
+/* In the top bar, it coexists with badges: no bottom margin. */
 .top-bar .fresh-chip {
   margin-bottom: 0;
 }
@@ -2927,7 +2927,7 @@ label {
   --glow-bad: 0 0 0 1px #d92d3f26, 0 0 20px -8px #d92d3f55;
 }
 
-/* Acento del operador: se aplica como variable en línea; aquí sólo el selector. */
+/* Acento del operador: se aplica como variable online; aquí sólo el selector. */
 .theme-accent {
   border-top: 1px solid var(--line-soft);
   margin-top: 6px;
@@ -3003,7 +3003,7 @@ label {
   white-space: nowrap;
 }
 
-/* Los medidores y las líneas usan variables: cambiar de tema los recolorea. */
+/* Los medidores y las lines usan variables: cambiar de tema los recolorea. */
 .gauge-arc {
   animation: gauge-fill 720ms cubic-bezier(0.22, 0.8, 0.24, 1) both;
 }
@@ -3948,7 +3948,7 @@ label {
   font-weight: 400;
 }
 
-/* El botón de refrescar cierra la línea a la derecha sin separarse del título. */
+/* El botón de refrescar cierra la line a la derecha sin separarse del título. */
 .page-title-action {
   margin-left: auto;
   align-self: center;
@@ -3973,7 +3973,7 @@ label {
 /* ==========================================================================
    Laboratorio
    --------------------------------------------------------------------------
-   Probar y comparar sin tocar la sesión viva. La pantalla tiene que dejar
+   Probar y comparar sin tocar la session viva. La pantalla tiene que dejar
    claro en todo momento contra qué dataset se corre y qué puerta falló: un
    veredicto sin motivo es una opinión.
    ========================================================================== */
@@ -4288,7 +4288,7 @@ label {
 }
 
 /* ==========================================================================
-   Gráficos dinámicos y ayuda de primer uso
+   Graphics dinámicos y ayuda de primer uso
    ========================================================================== */
 
 /* ---- barra del gráfico --------------------------------------------------- */
@@ -4456,7 +4456,7 @@ label {
 .simple-pulse {
   margin-bottom: 14px;
   /* La tarjeta del gráfico no necesita un borde inferior: al cruzar el corte
-     del gráfico se leía como una línea suelta en mitad de la pantalla. */
+     del gráfico se leía como una line suelta en mitad de la pantalla. */
   border-bottom-color: transparent;
 }
 
@@ -4571,7 +4571,7 @@ label {
   }
 }
 
-/* ---- frescura de los datos ---------------------------------------------- */
+/* ---- frescura de los data ---------------------------------------------- */
 
 .live-chip.live-lag {
   color: var(--warn);
@@ -4698,7 +4698,7 @@ label {
 }
 
 /* --- razonamiento -------------------------------------------------------
-   La decisión primero, el porqué después y, explícito, lo que el motor no
+   La decision primero, el porqué después y, explícito, lo que el motor no
    hizo. Los pasos usan una rejilla fija para que el ojo compare estado con
    estado sin leer la frase entera. */
 .reasoning {
@@ -5042,7 +5042,7 @@ label {
   box-shadow: 0 0 10px #ff5c6c66;
 }
 
-/* ---- precio en vivo ------------------------------------------------------ */
+/* ---- price en vivo ------------------------------------------------------ */
 
 .live-price {
   font-family: var(--font-mono);
@@ -5494,7 +5494,7 @@ label {
   letter-spacing: 0.04em;
 }
 
-/* ---- hero del modo básico ------------------------------------------------ */
+/* ---- hero del modo essential ------------------------------------------------ */
 
 .simple-hero {
   min-height: 218px;
@@ -5692,7 +5692,7 @@ label {
   line-height: 1.5;
 }
 
-/* ---- tarjetas del modo básico ------------------------------------------- */
+/* ---- tarjetas del modo essential ------------------------------------------- */
 
 .simple-cards {
   gap: 16px;
@@ -5809,7 +5809,7 @@ label {
     inset 0 1px 0 #ffffff0c;
 }
 
-/* La rejilla del gráfico no debe competir con la línea de precio. */
+/* La rejilla del gráfico no debe competir con la line de price. */
 .chart-card::after {
   opacity: 0.38;
 }
@@ -5915,7 +5915,7 @@ label {
    ----------------------------------------------------------------------------
    El sistema original era un HUD de cristal: lavados radiales, rejilla de
    fondo, bordes luminosos animados, orbe decorativo y titular de marketing
-   dentro de un panel. Eso no es un terminal, es una landing con datos: el
+   dentro de un panel. Eso no es un terminal, es una landing con data: el
    mismo repertorio que produce cualquier interfaz generada —cian sobre negro,
    blur, glow, 01/02/03—. Esta capa lo aplana sin tocar la estructura: un solo
    acento para lo interactivo, verde y rojo sólo para el resultado, hairlines de
@@ -6091,7 +6091,7 @@ h3 {
   color: var(--muted);
 }
 
-/* El panel de estado del modo básico: frase, cifra y acciones, sin orbe. */
+/* El panel de estado del modo essential: frase, cifra y acciones, sin orbe. */
 .simple-hero {
   min-height: 0;
   padding: 16px 18px;
@@ -6217,14 +6217,14 @@ td .num,
   color: var(--bad);
 }
 
-/* Los avisos flotantes tapan datos: borde y fondo sólidos, sin sombra. */
+/* Los avisos flotantes tapan data: borde y fondo sólidos, sin sombra. */
 .toast {
   background: var(--panel-2);
   border: 1px solid var(--line);
   box-shadow: none;
 }
 
-/* Sin animaciones de ambiente; el movimiento se reserva a los datos. */
+/* Sin animaciones de ambiente; el movimiento se reserva a los data. */
 @media (prefers-reduced-motion: no-preference) {
   .simple-led,
   .led {

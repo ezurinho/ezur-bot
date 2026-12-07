@@ -23,7 +23,7 @@ interface BucketStats {
 }
 
 interface StatsPayload {
-  // Reloj con el que el servidor agrupó horas y días (plantilla de la sesión).
+  // Reloj con el que el servidor agrupó horas y días (plantilla de la session).
   timezone?: string;
   closed: Record<string, number> & {
     r_median?: number;
@@ -73,22 +73,22 @@ const STAT_LABELS: Record<string, string> = {
   impossible_durations: "Cierres imposibles",
   win_rate: "Tasa de acierto",
   profit_factor: "Profit factor",
-  expectancy_r: "Esperanza por operación",
+  expectancy_r: "Hope for operation",
   expectancy_ci80_low: "Suelo del IC80",
   pnl_net: "P&L neto",
   pnl_gross: "P&L bruto",
   fees: "Comisiones",
-  avg_win: "Ganancia media",
-  avg_loss: "Pérdida media",
-  max_drawdown: "Drawdown máximo",
-  best_trade: "Mejor operación",
-  worst_trade: "Peor operación",
-  max_loss_streak: "Racha de pérdidas",
+  avg_win: "Average profit",
+  avg_loss: "Average loss",
+  max_drawdown: "Maximum drawdown",
+  best_trade: "Best operation",
+  worst_trade: "Worst operation",
+  max_loss_streak: "Losing streak",
   top5_share: "Peso de las 5 mejores",
-  pnl_without_top5: "P&L sin las 5 mejores",
+  pnl_without_top5: "P&L without top 5",
   r_median: "Mediana en R",
   r_total: "R acumulado",
-  avg_duration_minutes: "Duración media",
+  avg_duration_minutes: "Average duration",
 };
 
 /**
@@ -111,7 +111,7 @@ export function toEntries(values: Record<string, number>): Record<string, KvEntr
     if (key === "profit_factor" && noLosses) {
       entries[key] = {
         label: STAT_LABELS[key] ?? key,
-        value: "∞ (sin pérdidas)",
+        value: "∞ (lossless)",
         format: "text",
         unit: null,
         tone: "neutral",
@@ -147,19 +147,19 @@ export function toEntries(values: Record<string, number>): Record<string, KvEntr
 const WEEKDAY_LABELS: Record<string, string> = {
   mon: "lunes",
   tue: "martes",
-  wed: "miércoles",
+  wed: "Wednesday",
   thu: "jueves",
   fri: "viernes",
-  sat: "sábado",
+  sat: "Saturday",
   sun: "domingo",
   lun: "lunes",
   mar: "martes",
-  mié: "miércoles",
-  mie: "miércoles",
+  mié: "Wednesday",
+  mie: "Wednesday",
   jue: "jueves",
   vie: "viernes",
-  sáb: "sábado",
-  sab: "sábado",
+  sáb: "Saturday",
+  sab: "Saturday",
   dom: "domingo",
 };
 
@@ -170,21 +170,21 @@ export function bucketLabel(bucket: string): string {
 }
 
 /**
- * Las horas del desglose son las del reloj de la sesión (la plantilla del
+ * Las horas del desglose son las del reloj de la session (la plantilla del
  * instrumento), no las del equipo de quien mira. Sin decirlo, un «08:00» de un
  * perfil UTC se lee como la hora local del navegador y el tramo apunta a otra
  * franja del día.
  */
 export function hourZoneNote(timezone: string | undefined): string {
   if (!timezone) {
-    return "Los tramos de hora, día, semana y mes van por el reloj de la sesión, no por el de tu equipo.";
+    return "The time, day, week and month sections go by the session clock, not by your team's clock.";
   }
-  return `Los tramos de hora, día, semana y mes van por el reloj de la sesión (${timezone}), no por el de tu equipo: un cierre a las 08:00 de ese reloj cae en «08:00».`;
+  return `Los tramos de hora, día, semana y mes van por el reloj de la session (${timezone}), no por el de tu equipo: un cierre a las 08:00 de ese reloj cae en «08:00».`;
 }
 
 function BreakdownTable({ rows }: { rows: Record<string, BucketStats> }) {
   const buckets = Object.entries(rows);
-  if (buckets.length === 0) return <p className="empty">Sin datos por tramo</p>;
+  if (buckets.length === 0) return <p className="empty">No data por tramo</p>;
   return (
     <table className="dynamic-table">
       <thead>
@@ -206,7 +206,7 @@ function BreakdownTable({ rows }: { rows: Record<string, BucketStats> }) {
             <td
               title={
                 stats.losses === 0 && (stats.wins ?? 0) > 0
-                  ? "Sin pérdidas todavía: el profit factor no tiene denominador"
+                  ? "No losses yet: the profit factor has no denominator"
                   : undefined
               }
             >
@@ -247,7 +247,7 @@ interface FunnelPayload {
 
 const FUNNEL_LABELS: Record<string, string> = {
   experiments: "Experimentos registrados",
-  strategies: "Estrategias distintas",
+  strategies: "Strategys distintas",
   datasets: "Datasets distintos",
   rejected: "Rechazadas",
   inconclusive: "Inconclusas",
@@ -269,12 +269,12 @@ function FunnelPanel({ funnel }: { funnel: FunnelPayload }) {
         <h3>Embudo de evaluación</h3>
         <span className="badge">
           {typeof experiments !== "number"
-            ? "sin dato"
+            ? "no data"
             : experiments > 0
               ? typeof funnel.survival_rate === "number"
                 ? `${(funnel.survival_rate * 100).toFixed(1)} % supervivencia`
-                : "supervivencia sin dato"
-              : "sin datos"}
+                : "supervivencia no data"
+              : "No data"}
         </span>
       </header>
       {experiments === 0 ? (
@@ -309,7 +309,7 @@ function FunnelPanel({ funnel }: { funnel: FunnelPayload }) {
  * ¿El resultado depende de cinco operaciones?
  *
  * `top5_share` es la parte del beneficio bruto que aportan las cinco mejores.
- * Un número alto con pocas operaciones no es una estrategia: es suerte con
+ * Un número alto con pocas operaciones no es una strategy: es suerte con
  * fecha. Se enseña junto al P&L sin esas cinco para que la resta sea visible.
  */
 type ConcentrationInput = {
@@ -338,9 +338,9 @@ export function concentrationNote(closed: ConcentrationInput): string {
     return `${sample}El resultado no depende de unas pocas operaciones: quitar las cinco mejores lo deja en ${formatSigned(without)}.`;
   }
   if (wins <= 1) {
-    return `${sample}Todo el beneficio bruto sale de ${wins === 0 ? "ninguna operación" : "una sola operación"}: no es una estrategia, es un acierto. Quítalo y la cuenta queda en pérdidas.`;
+    return `${sample}Todo el beneficio bruto sale de ${wins === 0 ? "ninguna operación" : "una sola operación"}: no es una strategy, es un acierto. Quítalo y la cuenta queda en pérdidas.`;
   }
-  return `${sample}Más de la mitad de lo ganado viene de cinco operaciones: sin ellas, el resultado queda en ${formatSigned(without)}. Es la puerta G9/G10 y suele ser la que separa una estrategia de una racha.`;
+  return `${sample}Más de la mitad de lo ganado viene de cinco operaciones: sin ellas, el resultado queda en ${formatSigned(without)}. Es la puerta G9/G10 y suele ser la que separa una strategy de una racha.`;
 }
 
 function Concentration({ closed }: { closed: StatsPayload["closed"] }) {
@@ -376,7 +376,7 @@ function Concentration({ closed }: { closed: StatsPayload["closed"] }) {
           </dd>
         </div>
         <div className="kv-row">
-          <dt>P&L sin las 5 mejores</dt>
+          <dt>P&L without top 5</dt>
           <dd
             className={`mono ${
               without === null ? "" : without > 0 ? "tone-good" : without < 0 ? "tone-bad" : ""
@@ -394,7 +394,7 @@ function Concentration({ closed }: { closed: StatsPayload["closed"] }) {
               top5_share: closed.top5_share,
               pnl_without_top5: closed.pnl_without_top5,
             })
-          : "El servidor no envió el desglose de concentración: sin ese dato no se puede decir si el resultado depende de cinco operaciones."}
+          : "The server did not send the concentration breakdown: without that data it cannot be said whether the result depends on five operations."}
       </p>
     </section>
   );
@@ -426,12 +426,12 @@ export function evidenceNote(closed: EvidenceInput): string {
       ? `Con ${trades} ${trades === 1 ? "operación" : "operaciones"} la muestra es corta: sirve para ver la mecánica, no para concluir. `
       : "";
   if (low > 0) {
-    return `${sample}El suelo del intervalo del 80 % queda por encima de cero (${formatSigned(low)} R): hay señales de ventaja, falta más muestra para confirmarla.`;
+    return `${sample}El suelo del intervalo del 80 % queda por encima de cero (${formatSigned(low)} R): hay signes de ventaja, falta más muestra para confirmarla.`;
   }
   if (expectancy > 0) {
     return `${sample}La media es positiva (${formatSigned(expectancy)} R), pero el intervalo del 80 % toca cero (${formatSigned(low)} R): la ventaja no está demostrada.`;
   }
-  return `${sample}La media es negativa (${formatSigned(expectancy)} R) y el intervalo del 80 % baja hasta ${formatSigned(low)} R: con estos datos no hay ventaja demostrada; el sistema está perdiendo.`;
+  return `${sample}La media es negativa (${formatSigned(expectancy)} R) y el intervalo del 80 % baja hasta ${formatSigned(low)} R: con estos data no hay ventaja demostrada; el sistema está perdiendo.`;
 }
 
 function Evidence({ closed }: { closed: StatsPayload["closed"] }) {
@@ -453,7 +453,7 @@ function Evidence({ closed }: { closed: StatsPayload["closed"] }) {
             low === null || low === 0 ? "" : low > 0 ? "tone-good" : "tone-bad"
           }`}
         >
-          {low === null ? "suelo del IC80 sin dato" : `suelo del IC80 ${formatSigned(low)} R`}
+          {low === null ? "suelo del IC80 no data" : `suelo del IC80 ${formatSigned(low)} R`}
         </span>
       </header>
       <dl className="kv">
@@ -479,7 +479,7 @@ function Evidence({ closed }: { closed: StatsPayload["closed"] }) {
               expectancy_r: closed.expectancy_r,
               expectancy_ci80_low: closed.expectancy_ci80_low,
             })
-          : "El servidor no envió la esperanza o su intervalo: sin esos números no se puede decir si hay ventaja."}
+          : "The server did not send the hope or its interval: without those numbers you cannot tell if there is an advantage."}
       </p>
     </section>
   );
@@ -495,15 +495,15 @@ function RDistribution({ closed }: { closed: StatsPayload["closed"] }) {
       <header className="card-header">
         <h3>Distribución de R</h3>
         <span className="muted small">
-          {typeof closed.r_median === "number" ? `mediana ${closed.r_median.toFixed(2)} R` : "mediana sin dato"}
+          {typeof closed.r_median === "number" ? `mediana ${closed.r_median.toFixed(2)} R` : "mediana no data"}
           {" · "}
           {typeof closed.expectancy_r === "number"
             ? `media ${closed.expectancy_r.toFixed(2)} R`
-            : "media sin dato"}
+            : "average without data"}
         </span>
       </header>
       {total === 0 ? (
-        <p className="empty">Sin operaciones cerradas</p>
+        <p className="empty">No closed operations</p>
       ) : (
         <ul className="histogram">
           {buckets.map(([label, count]) => (
@@ -542,7 +542,7 @@ export function StatsPage() {
   const [nonce, setNonce] = useState(0);
   const tick = useClock(5_000);
   // Un cierre nuevo invalida las cifras: se vuelven a pedir solas. El total no
-  // se reinicia con la sesión; usar `daily_trades` perdería el primer cierre
+  // se reinicia con la session; usar `daily_trades` perdería el primer cierre
   // posterior a medianoche mientras no superara el máximo del día anterior.
   const closed = snapshot?.stats as { closed?: { trades?: number } } | undefined;
   const closedTrades = typeof closed?.closed?.trades === "number" ? closed.closed.trades : null;
@@ -588,7 +588,7 @@ export function StatsPage() {
   return (
     <div className="page">
       <h2 className="page-title">
-        Estadísticas
+        Statistics
         <span className="muted small">
           {/* Las cifras se leen al abrir la vista: con el motor cerrando
               operaciones, callar su antigüedad las haría pasar por vivas. */}
@@ -623,10 +623,10 @@ export function StatsPage() {
       {stats && (stats.closed.impossible_durations ?? 0) > 0 ? (
         <p className="tone-warn small" data-impossible-durations>
           {stats.closed.impossible_durations === 1
-            ? "1 operación del histórico cierra antes de abrir"
-            : `${stats.closed.impossible_durations} operaciones del histórico cierran antes de abrir`}
+            ? "1 historical operation closes before opening"
+            : `${stats.closed.impossible_durations} operaciones del histórico cierran before opening`}
           : son fechas imposibles que se conservan tal cual. La duración media y el orden de la
-          curva las incluyen, así que no son fiables al pie de la letra.
+          curva las incluyen, ayes que no son fiables al pie de la letra.
         </p>
       ) : null}
 
@@ -651,7 +651,7 @@ export function StatsPage() {
           ) : null}
           {validation.not_measured.length > 0 ? (
             <p className="muted small">
-              No medibles en esta ejecución: {validation.not_measured.join(", ")}
+              No medibles en esta execution: {validation.not_measured.join(", ")}
             </p>
           ) : null}
           <ul className="gate-list">
@@ -673,7 +673,7 @@ export function StatsPage() {
           {stats ? (
             <KvPanel
               entries={toEntries(stats.closed)}
-              emptyLabel="Sin operaciones cerradas"
+              emptyLabel="No closed operations"
             />
           ) : (
             <p className="empty">
@@ -694,7 +694,7 @@ export function StatsPage() {
                 <h3>Curva de equidad</h3>
                 <span className="muted small">
                   {stats.equity.length} cierres auditados
-                  {marks.length > 0 ? ` · ${marks.length} marcas intradía (discontinua)` : ""}
+                  {marks.length > 0 ? ` · ${marks.length} intraday marks (discontinua)` : ""}
                   {initialCapital !== null ? ` · referencia ${formatValue(initialCapital, "price")}` : ""}
                 </span>
               </header>
@@ -703,8 +703,8 @@ export function StatsPage() {
                 <h3>Bajo el agua</h3>
                 <span className="muted small">
                   {initialCapital !== null
-                    ? "distancia al capital inicial · el pico marca 0 %"
-                    : "distancia al primer cierre cargado (sin capital inicial) · el pico marca 0 %"}
+                    ? "distance to initial capital · peak marks 0%"
+                    : "distance to first closing loaded (without initial capital) · peak marks 0%"}
                 </span>
               </header>
               <Underwater points={stats.equity} baseline={initialCapital} />

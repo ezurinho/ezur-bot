@@ -1,5 +1,5 @@
 /**
- * Texto único para explicar la diferencia entre riesgo configurado y efectivo.
+ * Texto único para explicar la diferencia entre risk configurado y efectivo.
  *
  * La reducción por promoción no se guarda en `config.json`: la pantalla enseña
  * el valor configurado y el motor usa otro. Sin esta frase, el formulario
@@ -7,7 +7,7 @@
  */
 function asNumber(value: number | string): number | null {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
-  // `Number("")` es 0: un campo vacío no es «riesgo cero», es un dato que
+  // `Number("")` es 0: un campo vacío no es «risk cero», es un dato que
   // todavía no se puede comparar. Sin esto, la nota inventaría un 0 %.
   const text = value.trim();
   if (text === "") return null;

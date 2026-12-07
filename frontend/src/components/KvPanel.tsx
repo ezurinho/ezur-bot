@@ -7,7 +7,7 @@ interface Props {
   emptyLabel?: string;
 }
 
-export function KvPanel({ entries, decimals = 2, emptyLabel = "Sin datos" }: Props) {
+export function KvPanel({ entries, decimals = 2, emptyLabel = "No data" }: Props) {
   const rows = Object.entries(entries);
   if (rows.length === 0) {
     return <p className="empty" data-kv-empty>{emptyLabel}</p>;

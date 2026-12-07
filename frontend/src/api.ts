@@ -6,15 +6,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
   });
   if (!response.ok) {
-    // FastAPI contesta `{"detail": "..."}`: enseñar el JSON crudo en un aviso
-    // no dice más que el motivo, y estorba para leerlo.
+    // FastAPI responds with `{"detail": "..."}`: display the raw JSON in an alert
+    // It only states the reason, and it gets in the way of reading it.
     const body = await response.text();
     let detail = body;
     try {
       const parsed = JSON.parse(body) as { detail?: unknown };
       if (typeof parsed?.detail === "string") detail = parsed.detail;
     } catch {
-      // Un cuerpo que no es JSON (proxy, HTML de error) se enseña tal cual.
+      // A body that is not JSON (proxy, error HTML) is displayed as is.
     }
     throw new Error(detail ? `${response.status}: ${detail}` : `${response.status}`);
   }
@@ -262,7 +262,7 @@ export function connectSnapshotStream(
         const message = JSON.parse(event.data) as SnapshotMessage;
         if (message.type === "snapshot") onSnapshot(message.data);
       } catch {
-        // Un frame corrupto no debe tumbar el stream ni impedir el siguiente.
+        // A corrupt frame should not crash the stream or prevent the next one.
       }
     };
     socket.onclose = () => {

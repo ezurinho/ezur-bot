@@ -1,11 +1,11 @@
 /**
- * Riesgo real de la posición abierta, solo para mostrarlo.
+ * Actual risk of the open position, for display purposes only.
  *
- * No decide nada ni toca el motor: convierte `open_risk` (dinero hasta el
- * stop) en porcentaje del equity y lo compara con el riesgo configurado. Una
- * diferencia grande suele significar que la posición se abrió con otro perfil
- * o que el tope de unidades la recortó; verla es la única forma de no leer el
- * P&L como si fuera el del perfil actual.
+ * It doesn't decide anything or touch the engine: it converts `open_risk` (money up to the
+ * stop) as a percentage of equity and compares it with the configured risk. A
+ * A large difference usually means that the position was opened with another profile.
+ * or that the unit limit cut it off; seeing it is the only way not to read the
+ * P&L as if it were that of the current profile.
  */
 
 export type RiskComparison = "below" | "aligned" | "above";
@@ -17,11 +17,11 @@ export interface PositionRiskView {
   tone: "neutral" | "warn" | "bad" | "good";
 }
 
-// Por debajo de la mitad del riesgo configurado no es una diferencia de
-// redondeo: la posición lleva mucho menos de lo que el perfil dice arriesgar.
+// Below half of the configured risk is not a difference of
+// Rounding: The position holds much less than the profile says to risk.
 const BELOW_RATIO = 0.5;
-// Por encima del 110 % sí es una desviación; el margen cubre el redondeo de
-// lotes y comisiones sin marcar como alarma cada operación normal.
+// Above 110% is a deviation; the margin covers the rounding of
+// lots and commissions without marking every normal transaction as an alert.
 const ABOVE_RATIO = 1.1;
 
 export function positionRiskView(

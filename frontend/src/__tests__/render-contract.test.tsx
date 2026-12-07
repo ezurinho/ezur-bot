@@ -131,12 +131,12 @@ describe("KvPanel", () => {
     );
     expect(rows).toEqual(["pct", "text", "boolean"]);
     expect(screen.getByText("3.14%")).toBeInTheDocument();
-    expect(screen.getByText("sí")).toBeInTheDocument();
+    expect(screen.getByText("yes")).toBeInTheDocument();
   });
 
   it("shows the empty label when there is nothing to render", () => {
-    render(<KvPanel entries={{}} emptyLabel="Sin métricas" />);
-    expect(screen.getByText("Sin métricas")).toBeInTheDocument();
+    render(<KvPanel entries={{}} emptyLabel="No metrics" />);
+    expect(screen.getByText("No metrics")).toBeInTheDocument();
   });
 });
 

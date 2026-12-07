@@ -43,7 +43,7 @@ export function equityFoot(closures: number, hasPosition: boolean): string {
 }
 
 /**
- * La línea de histórico del KPI «Operaciones cerradas hoy».
+ * La line de histórico del KPI «Operaciones cerradas hoy».
  *
  * El PF y la esperanza son de todo el historial. Un cierre sin medición no es
  * un cero: si falta el dato se dice «—», y un PF sin pérdidas se dice infinito
@@ -52,8 +52,8 @@ export function equityFoot(closures: number, hasPosition: boolean): string {
 export function historyFoot(closed: Record<string, number | null | undefined>): string {
   const trades = closed.trades;
   // Sin recuento no se sabe si hay cero cierres o ninguno medido todavía.
-  if (typeof trades !== "number") return "Historial sin leer: no hay PF ni esperanza que enseñar";
-  if (trades <= 0) return "Sin cierres todavía: no hay PF ni esperanza que medir";
+  if (typeof trades !== "number") return "Unread history: there is no FP or hope to teach";
+  if (trades <= 0) return "No closures yet: no PF or hope to measure";
   const wins = closed.wins ?? 0;
   const losses = closed.losses ?? 0;
   const pfValue = closed.profit_factor;
@@ -101,7 +101,7 @@ export function DashboardPage() {
       format: (value) => formatValue(value, "price", 2),
       foot: equityFoot(equitySeries.length, Boolean(position)),
       series: equitySeries.length > 1 ? equitySeries : undefined,
-      info: "Capital inicial más el resultado neto de las operaciones cerradas. La posición abierta no entra hasta que se cierra: el motor no calcula su resultado flotante.",
+      info: "Initial capital plus the net result of closed operations. The open position does not enter until it is closed: the motor does not calculate its floating result.",
     },
     {
       label: "P&L diario",
@@ -110,16 +110,16 @@ export function DashboardPage() {
       tone: risk.daily_pnl > 0 ? "good" : risk.daily_pnl < 0 ? "bad" : "neutral",
       foot: `${dailyPct > 0 ? "+" : ""}${dailyPct.toFixed(2)} % del capital`,
       series: pnlSeries,
-      seriesLabel: "resultado de los últimos cierres",
+      seriesLabel: "result of the latest closures",
       info: "Lo ganado o perdido hoy, ya descontadas comisiones y deslizamiento.",
     },
     {
-      label: "Riesgo abierto",
+      label: "Open risk",
       raw: risk.open_risk,
       format: (value) => formatValue(value, "price", 2),
       tone: risk.open_risk > 0 ? "bad" : "neutral",
-      foot: position ? `${position.symbol} · ${position.units} u` : "sin posición",
-      info: "Dinero que perderías si el stop de la operación abierta salta ahora mismo, antes de comisiones.",
+      foot: position ? `${position.symbol} · ${position.units} u` : "no position",
+      info: "Money you would lose if the stop on the open trade jumps right now, before commissions.",
     },
     {
       label: "Operaciones cerradas hoy",
@@ -128,7 +128,7 @@ export function DashboardPage() {
       // El PF y la esperanza son de todo el historial, no del día: decirlo
       // aquí evita leerlos como si describieran las operaciones de hoy.
       foot: historyFoot(closed),
-      info: "Solo operaciones cerradas de la sesión. La posición abierta se muestra aparte y no cambia esta cifra hasta cerrar.",
+      info: "Only closed session operations. The open position is shown separately and this figure does not change until closed.",
     },
   ];
 
@@ -144,13 +144,13 @@ export function DashboardPage() {
         ? (lossBase * risk.limits.max_daily_loss_pct) / 100
         : null;
   const lossUsedUsd = Math.max(0, -risk.daily_pnl);
-  // 0 es "sin tope": el gauge no puede pintar un maximo de cero.
+  // 0 es "Uncapped": el gauge no puede pintar un maximo de cero.
   const maxTrades = countCap(risk.limits.max_trades_per_day);
 
   return (
     <div className="page">
       <h2 className="page-title">
-        Inicio
+        Start
         <span className="muted small mono page-sub">{session.id}</span>
       </h2>
 
@@ -218,15 +218,15 @@ export function DashboardPage() {
             <p className="empty">Sin posición abierta</p>
           )}
           <div className="button-row">
-            <DispatchButton action="start" label="Iniciar" />
-            <DispatchButton action="pause" label="Pausar" />
-            <DispatchButton action="stop" label="Detener" />
+            <DispatchButton action="start" label="Start" />
+            <DispatchButton action="pause" label="Pause" />
+            <DispatchButton action="stop" label="Arrest" />
           </div>
         </section>
 
         <section className="card">
           <header className="card-header">
-            <h3>Riesgo</h3>
+            <h3>Risk</h3>
             <span className={risk.blocked ? "badge badge-error" : "badge badge-running"}>
               {risk.blocked ? "bloqueado" : "habilitado"}
             </span>
@@ -246,12 +246,12 @@ export function DashboardPage() {
                 value={lossUsedUsd}
                 max={Math.max(1, Math.round(maxDailyLossUsd))}
                 unit="USD"
-                label="pérdida diaria"
+                label="daily loss"
                 warnAt={0.6}
                 size={88}
               />
             ) : (
-              <p className="muted small">Sin muro de pérdida diaria en el snapshot.</p>
+              <p className="muted small">Sin muro de daily loss en el snapshot.</p>
             )}
             {maxTrades !== null ? (
               <Gauge
@@ -281,7 +281,7 @@ export function DashboardPage() {
         <StrategyStatusCard snapshot={snapshot} showMetrics />
         <section className="card">
           <header className="card-header">
-            <h3>Sesión</h3>
+            <h3>Session</h3>
             <span className={session.is_open ? "badge badge-running" : "badge badge-stopped"}>
               {phaseLabel(session.phase)}
             </span>
@@ -328,10 +328,10 @@ export function DashboardPage() {
   );
 }
 
-/** Una pantalla de carga que no finge datos: dice «cargando» con forma. */
+/** Una pantalla de carga que no finge data: dice «cargando» con forma. */
 function DashboardSkeleton() {
   return (
-    <div className="page" aria-busy="true" aria-label="Cargando estado del motor">
+    <div className="page" aria-busy="true" aria-label="Loading engine status">
       <div className="skeleton skeleton-title" />
 
       <div className="kpi-grid">

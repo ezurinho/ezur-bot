@@ -1,14 +1,14 @@
 /**
- * El razonamiento del motor, dicho en pasos.
+ * The engine's reasoning, explained step by step.
  *
- * No hay ningún modelo detrás: cada frase sale de un campo del snapshot
- * (`strategy.state`, `risk.block_reason`, `signal`, `rejection`…) y de los
- * códigos ya traducidos en `reasons.ts`. Eso es una ventaja, no una carencia:
- * se puede auditar paso a paso y nunca dice algo que los datos no digan. Por
- * eso la tarjeta lleva el sello «determinista».
+ * There is no model behind it: each sentence comes from a field in the snapshot
+ * (`strategy.state`, `risk.block_reason`, `signal`, `rejection`…) and of the
+ * Codes already translated in `reasons.ts`. That's an advantage, not a shortcoming:
+ * it can be audited step by step and never says anything that the data doesn't say. For
+ * The card bears the “deterministic” stamp.
  *
- * Lo que la tarjeta sí añade frente a la consola es el orden: la decisión
- * primero, el porqué después, y explícito lo que el motor **no** hizo.
+ * What the card does add compared to the console is order: the decision
+ * first, the why later, and explicitly state what the engine **did not** do.
  */
 
 import { plainReason } from "./reasons";
@@ -26,19 +26,19 @@ export interface ReasoningStep {
 
 export interface Conviction {
   label: "alta" | "media" | "baja";
-  /** 0..1 tal como lo publica la estrategia; nunca inventado. */
+  /** 0..1 as published by the strategy; never invented. */
   value: number;
 }
 
 export interface Reasoning {
   tone: "good" | "warn" | "bad" | "neutral";
-  /** Dos o tres palabras: el estado de la decisión. */
+  /** Two or three words: the status of the decision. */
   headline: string;
-  /** Una frase con el motivo principal. */
+  /** A sentence with the main reason. */
   verdict: string;
   conviction: Conviction | null;
   steps: ReasoningStep[];
-  /** Lo que el motor decidió no hacer, si consta. */
+  /** What the engine decided not to do, if recorded. */
   veto: string | null;
 }
 
@@ -65,7 +65,7 @@ function money(value: number): string {
 }
 
 function seconds(ms: number): string {
-  if (!Number.isFinite(ms) || ms < 0) return "sin dato";
+  if (!Number.isFinite(ms) || ms < 0) return "no data";
   if (ms < 1000) return `${Math.round(ms)} ms`;
   const s = Math.round(ms / 1000);
   if (s < 90) return `${s} s`;
@@ -73,8 +73,8 @@ function seconds(ms: number): string {
 }
 
 /**
- * `context.lossStreakCooldownMin` sale de `risk.limits`, igual que en el resto
- * de la UI: la misma frase para el mismo código en todas las pantallas.
+ * `context.lossStreakCooldownMin` comes from `risk.limits`, just like in the rest
+ * from the UI: the same phrase for the same code on all screens.
  */
 export function buildReasoning(snapshot: SnapshotData): Reasoning {
   const { strategy, risk, position, orders, session, data, status } = snapshot;
@@ -83,9 +83,9 @@ export function buildReasoning(snapshot: SnapshotData): Reasoning {
 
   const maxTrades = risk.limits?.max_trades_per_day ?? 0;
   const maxLossPct = risk.limits?.max_daily_loss_pct ?? 0;
-  // El muro sale del servidor porque el motor lo aplica sobre el capital
-  // inicial; calcularlo aquí sobre la equidad del día daría otro número y la
-  // misma pantalla diría dos límites distintos. El cálculo local es el respaldo.
+  // The wall comes from the server because the engine applies it to the capital.
+  // initial; calculating it here based on the equity of the day would give another number and the
+  // The same screen would show two different limits. The local calculation is the backup.
   const initialCapital = risk.limits?.initial_capital ?? null;
   const budget =
     risk.limits?.daily_loss_limit ??
@@ -94,10 +94,10 @@ export function buildReasoning(snapshot: SnapshotData): Reasoning {
   const steps: ReasoningStep[] = [
     {
       key: "data",
-      label: "Datos",
-      // Un motor detenido no tiene feed: eso no es un fallo de datos, es el
-      // estado que pidió el operador. El rojo se reserva para el motor vivo
-      // que se quedó sin mercado.
+      label: "Data",
+      // A stopped engine has no feed: that's not a data failure, it's the
+      // status requested by the operator. Red is reserved for the live engine
+      // that was left without a market.
       status:
         status === "stopped" && data.bars_available === 0
           ? "idle"
@@ -108,65 +108,65 @@ export function buildReasoning(snapshot: SnapshotData): Reasoning {
               : "fail",
       detail:
         data.bars_available > 0
-          ? `${data.provider} · ${data.bars_available} velas · última hace ${seconds(data.staleness_ms)} · calidad ${qualityLabel(data.quality)}`
+          ? `${data.provider} · ${data.bars_available} candles · last one ${seconds(data.staleness_ms)} · calidad ${qualityLabel(data.quality)}`
           : status === "stopped"
-            ? `${data.provider} · motor detenido: sin feed en vivo`
-            : `${data.provider} · sin velas: no hay mercado que evaluar`,
+            ? `${data.provider} · Engine stopped: no live feed`
+            : `${data.provider} · No candlesticks: There is no market to evaluate.`,
     },
     {
       key: "session",
-      label: "Sesión",
+      label: "Session",
       status: session.is_open ? "pass" : "fail",
-      detail: `${session.label || "sin sesión"} · fase ${phaseLabel(session.phase)}${session.is_open ? "" : " · operativa cerrada"}`,
+      detail: `${session.label || "No Session"} · fase ${phaseLabel(session.phase)}${session.is_open ? "" : " · operativa cerrada"}`,
     },
     {
       key: "strategy",
-      label: "Estrategia",
+      label: "Strategy",
       status: STRATEGY_STATES[strategy.state] ?? "idle",
       detail: `${strategy.name || strategy.id} · ${strategy.state_label || strategy.state}`,
     },
     {
       key: "signal",
-      label: "Señal",
+      label: "Signal",
       status: signal ? "pass" : strategy.rejection ? "fail" : "idle",
       detail: signal
         ? `${sideLabel(signal.side)} · ${signal.reason ?? "regla cumplida"} · stop ${money(signal.stop_price)}${signal.target_price !== null ? ` · objetivo ${money(signal.target_price)}` : ""}`
         : strategy.rejection
           ? `${strategy.rejection.code}: ${strategy.rejection.message ?? "rechazada"}`
-          : "ninguna regla de entrada se cumple en esta vela",
+          : "no entry rule is met for this candle",
     },
     {
       key: "risk",
-      label: "Riesgo",
+      label: "Risk",
       status: risk.blocked ? "fail" : "pass",
-      // Solo medidas: el motivo en palabras va en el veredicto, una vez. Si el
-      // veto nace de una regla que no aparece en esta fila (posición abierta,
-      // cooldown…), se avisa: un ✗ junto a cifras sanas se lee como un fallo.
+      // Only measures: the reason in words goes in the verdict, once. If the
+      // veto arises from a rule that does not appear in this row (open position,
+      // cooldown…), a warning is given: an ✗ next to healthy numbers is read as a failure.
       detail:
-        `${risk.daily_trades}${maxTrades ? `/${maxTrades}` : ""} operaciones hoy · pérdida diaria ${money(Math.min(0, risk.daily_pnl))} ${budget === null ? "· límite sin dato" : `de ${money(budget)}`}` +
+        `${risk.daily_trades}${maxTrades ? `/${maxTrades}` : ""} trades today · daily loss ${money(Math.min(0, risk.daily_pnl))} ${budget === null ? "· limit without data" : `de ${money(budget)}`}` +
         (risk.blocked &&
         risk.block_reason !== "max_trades_reached" &&
         risk.block_reason !== "daily_loss_limit"
-          ? " · el veto viene de otra regla de riesgo"
+          ? " · The veto comes from another risk rule"
           : ""),
     },
     {
       key: "execution",
-      label: "Ejecución",
+      label: "Execution",
       status: position || orders.length ? "pass" : "idle",
       detail: position
-        ? `${sideLabel(position.side)} abierta en ${position.symbol} · ${position.units} u · riesgo ${money(risk.open_risk)}`
+        ? `${sideLabel(position.side)} opened on ${position.symbol} · ${position.units} u · risk ${money(risk.open_risk)}`
         : orders.length
-          ? `${orders.length} orden(es) en curso`
-          : "nada en curso",
+          ? `${orders.length} order(s) in progress`
+          : "nothing in progress",
     },
   ];
 
-  // Con el bloqueo activo el recuento ya lo da el aviso fechado de arriba;
-  // aquí solo aporta cuando el bloqueo ya no está y queda el historial del día.
+  // With the block active, the count is already given by the dated notice above;
+  // Here, it only contributes when the block is no longer there and the history of the day remains.
   const veto =
     !risk.blocked && risk.block_count > 0
-      ? `Rechazó ${risk.block_count} ${risk.block_count === 1 ? "señal" : "señales"} hoy por riesgo.`
+      ? `Turned down ${risk.block_count} ${risk.block_count === 1 ? "cue" : "signals"} today due to risk.`
       : null;
 
   const base = { conviction: band(signal?.strength ?? null), steps, veto };
@@ -176,10 +176,10 @@ export function buildReasoning(snapshot: SnapshotData): Reasoning {
     return {
       ...base,
       tone: status === "error" ? "bad" : "neutral",
-      headline: status === "error" ? "Con error" : paused ? "En pausa" : "Parado",
+      headline: status === "error" ? "Unsuccessful" : paused ? "Is paused" : "Parado",
       verdict: paused
-        ? "En pausa: no mira el mercado hasta que se reanude, así que ninguna señal se evalúa."
-        : "No evalúa el mercado mientras no está corriendo: cualquier señal que llegue ahora se descarta sin ejecutarse.",
+        ? "Paused: It does not monitor the market until it resumes, so no signals are evaluated."
+        : "It does not evaluate the market while it is not running: any signal that arrives now is discarded without being executed.",
     };
   }
 
@@ -187,17 +187,17 @@ export function buildReasoning(snapshot: SnapshotData): Reasoning {
     return {
       ...base,
       tone: "warn",
-      headline: "Sin estrategia",
+      headline: "No Strategy",
       verdict:
-        "El motor está vivo pero no tiene regla que aplicar: no hay estrategia cargada, así que no puede haber señal.",
+        "The engine is alive, but it has no rule to apply: there is no strategy loaded, so there can be no signal.",
     };
   }
 
   if (risk.blocked) {
-    // Un bloqueo no cierra la posición abierta: si la hay, se dice, o el
-    // operador creería que no queda nada gestionándose.
+    // A lock does not close the open position: if there is one, it is said, or the
+    // The operator would believe that nothing remains to be managed.
     const managing = position
-      ? ` La ${sideLabel(position.side)} abierta en ${position.symbol} sigue gestionándose con su stop.`
+      ? ` The ${sideLabel(position.side)} opened on ${position.symbol} It is still being managed with its stop.`
       : "";
     return {
       ...base,
@@ -211,8 +211,8 @@ export function buildReasoning(snapshot: SnapshotData): Reasoning {
     return {
       ...base,
       tone: "good",
-      headline: "En posición",
-      verdict: `Decisión activa: gestionar la ${sideLabel(position.side)} abierta en ${position.symbol}. Entrada ${money(position.entry_price)}, stop ${money(position.stop_price)}${position.target_price !== null ? `, objetivo ${money(position.target_price)}` : ""}.`,
+      headline: "In position",
+      verdict: `Active decision: managing the ${sideLabel(position.side)} opened on ${position.symbol}. Entrada ${money(position.entry_price)}, stop ${money(position.stop_price)}${position.target_price !== null ? `, objetivo ${money(position.target_price)}` : ""}.`,
     };
   }
 
@@ -220,8 +220,8 @@ export function buildReasoning(snapshot: SnapshotData): Reasoning {
     return {
       ...base,
       tone: "neutral",
-      headline: "Orden en curso",
-      verdict: `${orders.length === 1 ? "Una orden" : `${orders.length} órdenes`} en camino: no se abre otra hasta que se ejecute o se cancele.`,
+      headline: "Order in progress",
+      verdict: `${orders.length === 1 ? "One Order" : `${orders.length} orders`} in progress: another one will not open until it is executed or canceled.`,
     };
   }
 
@@ -229,8 +229,8 @@ export function buildReasoning(snapshot: SnapshotData): Reasoning {
     return {
       ...base,
       tone: "good",
-      headline: "Señal",
-      verdict: `${signal.reason ?? "Regla cumplida"}: ${sideLabel(signal.side)} con stop en ${money(signal.stop_price)}${signal.target_price !== null ? ` y objetivo en ${money(signal.target_price)}` : ""}.`,
+      headline: "Signal",
+      verdict: `${signal.reason ?? "Regla cumplida"}: ${sideLabel(signal.side)} with a stopover in ${money(signal.stop_price)}${signal.target_price !== null ? ` y objetivo en ${money(signal.target_price)}` : ""}.`,
     };
   }
 
@@ -239,7 +239,7 @@ export function buildReasoning(snapshot: SnapshotData): Reasoning {
       ...base,
       tone: "warn",
       headline: "Rechazada",
-      verdict: `${strategy.rejection.code}: ${strategy.rejection.message ?? "la estrategia descartó la señal"}`,
+      verdict: `${strategy.rejection.code}: ${strategy.rejection.message ?? "The strategy discarded the signal."}`,
     };
   }
 
@@ -247,6 +247,6 @@ export function buildReasoning(snapshot: SnapshotData): Reasoning {
     ...base,
     tone: "neutral",
     headline: "Vigilando",
-    verdict: "Ninguna regla de entrada se cumple ahora mismo. No hacer nada también es una decisión: esperar es el trabajo.",
+    verdict: "No entry rule is being met right now. Doing nothing is also a decision: waiting is the job.",
   };
 }

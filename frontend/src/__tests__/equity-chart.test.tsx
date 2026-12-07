@@ -31,7 +31,7 @@ describe("curva de equidad", () => {
     vi.clearAllMocks();
   });
 
-  it("manda las marcas intradía a su propia serie, no a la auditada", () => {
+  it("manda las intraday marks a su propia serie, no a la auditada", () => {
     const points = [
       { ts: "2026-11-26T17:00:00+00:00", equity: 25000 },
       { ts: "2026-11-26T17:30:00+00:00", equity: 25010 },

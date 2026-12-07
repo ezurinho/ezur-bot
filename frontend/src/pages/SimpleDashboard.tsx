@@ -14,10 +14,10 @@ import { formatDateTime, formatValue, marketFreshness, sideLabel, toFinite } fro
 type Trade = Record<string, unknown>;
 
 const EXIT_WORD: Record<string, string> = {
-  stop: "saltó el stop",
-  target: "llegó al objetivo",
+  stop: "the stop went off",
+  target: "reached the target",
   manual: "cerrada a mano",
-  session_close: "cerrada al final del día",
+  session_close: "closed at the end of the day",
   cancel: "cancelada",
 };
 
@@ -69,12 +69,12 @@ export function summarize(trades: Trade[]): Recap {
 }
 
 /**
- * Solo las operaciones cerradas dentro de la sesión actual.
+ * Solo las operaciones cerradas dentro de la session actual.
  *
  * La lista de abajo pide las últimas 200 operaciones de toda la historia; si
  * el resumen se hiciera sobre esa lista, «Hoy: 38 operaciones» sería falso en
- * cuanto hubiera días anteriores. Sin fecha de apertura de sesión no se puede
- * afirmar «hoy», así que se devuelve una lista vacía en lugar de exagerar.
+ * cuanto hubiera días anteriores. Sin fecha de apertura de session no se puede
+ * afirmar «hoy», ayes que se devuelve una lista vacía en lugar de exagerar.
  */
 export function tradesSince(trades: Trade[], sinceIso: string | null | undefined): Trade[] {
   const since = sinceIso ? Date.parse(sinceIso) : NaN;
@@ -102,16 +102,16 @@ export function nextOperationLabel({
   hasPosition: boolean;
   hasPending: boolean;
 }): string {
-  if (hasPosition) return "Falta que cierre la posición abierta.";
-  if (hasPending) return "Falta la próxima vela para ejecutar la entrada.";
-  return "Falta un cruce para la próxima entrada.";
+  if (hasPosition) return "You need to close the open position.";
+  if (hasPending) return "The next candle is missing to execute the entry.";
+  return "There is a crossing left for the next entry.";
 }
 
 /**
  * Qué pasa si la operación toca el stop o el objetivo.
  *
  * `open_risk` sale de la distancia entrada→stop por el valor del tick: es
- * dinero bruto. Decir «pierde 61.04» sin más se lee como neto, así que la
+ * dinero bruto. Decir «pierde 61.04» sin más se lee como neto, ayes que la
  * frase cierra aclarando que las dos cifras van antes de comisiones.
  */
 export function positionOutlook(openRisk: number, rewardRatio: number | null): string {
@@ -172,7 +172,7 @@ export function SimpleDashboard() {
 
   if (!snapshot) {
     return (
-      <div className="page" aria-busy="true" aria-label="Cargando estado del motor">
+      <div className="page" aria-busy="true" aria-label="Loading engine status">
         <div className="simple-hero skeleton-block" />
         <div className="simple-cards">
           {[0, 1, 2].map((index) => (
@@ -209,32 +209,32 @@ export function SimpleDashboard() {
   const managing = status === "running" && Boolean(position) && risk.block_reason === "position_open";
   const state = status === "running" ? (blocked && !managing ? "waiting" : "working") : status;
   // «Trabajando» con el feed parado es una mentira piadosa: sin velas nuevas
-  // no hay decisión posible, y el operador merece saberlo en el titular.
+  // no hay decision posible, y el operador merece saberlo en el titular.
   const blind = status === "running" && (fresh.tone === "stale" || fresh.tone === "none");
 
   const headline = blind
-    ? "ezur no está viendo el mercado"
+    ? "ezur is not seeing the market"
     : state === "working"
-      ? "ezur está trabajando solo"
+      ? "ezur is working alone"
       : state === "waiting"
-        ? "ezur está esperando"
+        ? "ezur is waiting"
         : state === "paused"
-          ? "ezur está en pausa"
+          ? "ezur is on pause"
           : state === "error"
-            ? "ezur se ha detenido por un error"
-            : "ezur está detenido";
+            ? "ezur has stopped due to an error"
+            : "ezur is detained";
 
   const explanation = blind
-    ? `No llegan velas nuevas del mercado (${fresh.label}). Sin datos frescos no puede decidir; en cuanto vuelva el feed, sigue sola.`
+    ? `No llegan velas nuevas del mercado (${fresh.label}). No data frescos no puede decidir; en cuanto vuelva el feed, sigue sola.`
     : state === "working"
       ? position
         ? `Tiene una ${sideLabel(position.side)} abierta en ${position.symbol}. No tienes que hacer nada.`
-        : "Busca una entrada y entra sola cuando la encuentra. No tienes que hacer nada."
+        : "She looks for an entrance and enters alone when she finds it. You don't have to do anything."
       : state === "waiting"
-        ? "No puede abrir nuevas operaciones ahora mismo. Abajo te digo por qué, en palabras normales."
+        ? "You cannot open new trades right now. Below I tell you why, in normal words."
         : state === "paused"
-          ? "Está en pausa: no mira el mercado. Pulsa Reanudar y sigue sola."
-          : "Está detenida. Pulsa Reanudar para que vuelva a operar sola.";
+          ? "He is on pause: he does not look at the market. Press Resume and continue alone."
+          : "She is detained. Press Resume to let it operate on its own again.";
 
   const reasonContext = {
     lossStreakCooldownMin: risk.limits.loss_streak_cooldown_min ?? 0,
@@ -263,7 +263,7 @@ export function SimpleDashboard() {
   const sinceStartPct =
     sinceStart !== null && initialCapital ? (sinceStart / initialCapital) * 100 : null;
   // La misma traza determinista que usa la vista avanzada, dibujada sobre el
-  // cerebro. No añade datos nuevos: solo hace visible el orden de la decisión.
+  // cerebro. No añade data nuevos: solo hace visible el orden de la decision.
   const reasoning = buildReasoning(snapshot);
 
   return (
@@ -277,7 +277,7 @@ export function SimpleDashboard() {
         <div className="hero-copy">
           <span
             className={`fresh-chip fresh-${fresh.tone}`}
-            title="Antigüedad de la última vela recibida del mercado"
+            title="Age of the last candle received from the market"
             data-freshness={fresh.tone}
           >
             {fresh.label}
@@ -287,7 +287,7 @@ export function SimpleDashboard() {
           {reason ? <p className="simple-reason">{reason}</p> : null}
           {unlock ? <p className="simple-unlock">{unlock}</p> : null}
           <div className="simple-hint">
-            {primarySymbol ?? "—"} · {price !== null ? <LivePrice price={price} /> : "sin precio"} ·{" "}
+            {primarySymbol ?? "—"} · {price !== null ? <LivePrice price={price} /> : "priceless"} ·{" "}
             última vela {lastBarLabel}
           </div>
           {state === "working" && !blind ? (
@@ -296,8 +296,8 @@ export function SimpleDashboard() {
             </p>
           ) : null}
           <div className="simple-hero-actions">
-            {status === "running" ? null : <DispatchButton action="start" label="Reanudar" />}
-            <DispatchButton action="stop" label="Detener" />
+            {status === "running" ? null : <DispatchButton action="start" label="Resume" />}
+            <DispatchButton action="stop" label="Arrest" />
           </div>
         </div>
       </section>
@@ -320,7 +320,7 @@ export function SimpleDashboard() {
                     ? `; al llegar a ${money(risk.limits.soft_brake_at)} reduce el tamaño a la mitad`
                     : ""
                 }.`
-              : "El servidor no envió el límite de pérdida diaria: sin ese dato no se puede decir cuánto puede perder hoy."}
+              : "The server did not send the daily loss limit: without that data it cannot be said how much you can lose today."}
           </span>
         </article>
 
@@ -346,11 +346,11 @@ export function SimpleDashboard() {
           ) : null}
           <span className="simple-hint">
             {position
-              ? "Solo operaciones cerradas: la abierta aún no cambia esta cifra. "
+              ? "Only closed operations: the open one does not change this figure yet."
               : ""}
             {closedTodayLabel(risk.daily_trades)}
             {position ? " · 1 en curso" : ""} ·{" "}
-            {price !== null ? <>precio ahora <LivePrice price={price} /></> : "sin precio"}
+            {price !== null ? <>price ahora <LivePrice price={price} /></> : "priceless"}
           </span>
         </article>
 
@@ -366,7 +366,7 @@ export function SimpleDashboard() {
                 {position.unrealized === null
                   ? `Entró a ${formatValue(position.entry_price, "price")}`
                   : position.unrealized === 0
-                    ? "Ahora mismo va a la par: ni gana ni pierde."
+                    ? "Right now it is at par: neither wins nor loses."
                     : `${position.unrealized > 0 ? "ganando" : "perdiendo"} ${money(Math.abs(position.unrealized))} ahora mismo`}
               </span>
               <span className="simple-hint">
@@ -380,7 +380,7 @@ export function SimpleDashboard() {
           ) : (
             <>
               <strong className="simple-big muted-big">ninguna</strong>
-              <span className="simple-foot">No hay dinero en riesgo ahora mismo</span>
+              <span className="simple-foot">No hay dinero en risk ahora mismo</span>
               <span className="simple-hint">Cuando abra una, aparecerá aquí con su stop y su objetivo.</span>
             </>
           )}
@@ -401,7 +401,7 @@ export function SimpleDashboard() {
           </p>
         ) : trades.length === 0 ? (
           <p className="empty">
-            {tradesLoaded ? "Todavía no cerró ninguna operación." : "Leyendo los últimos cierres…"}
+            {tradesLoaded ? "Todavía no cerró ninguna operación." : "Reading the latest closings…"}
           </p>
         ) : (
           <ul className="simple-list">
