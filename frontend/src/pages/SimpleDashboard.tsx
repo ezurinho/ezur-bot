@@ -225,10 +225,10 @@ export function SimpleDashboard() {
             : "ezur is detained";
 
   const explanation = blind
-    ? `No llegan velas nuevas del mercado (${fresh.label}). No data frescos no puede decidir; en cuanto vuelva el feed, sigue sola.`
+    ? `No new market candles are arriving (${fresh.label}). Without fresh data it cannot decide; it carries on as soon as the feed returns.`
     : state === "working"
       ? position
-        ? `Tiene una ${sideLabel(position.side)} abierta en ${position.symbol}. No tienes que hacer nada.`
+        ? `Has an open ${sideLabel(position.side)} on ${position.symbol}. You do not need to do anything.`
         : "She looks for an entrance and enters alone when she finds it. You don't have to do anything."
       : state === "waiting"
         ? "You cannot open new trades right now. Below I tell you why, in normal words."
@@ -367,7 +367,7 @@ export function SimpleDashboard() {
                   ? `Entered at ${formatValue(position.entry_price, "price")}`
                   : position.unrealized === 0
                     ? "Right now it is at par: neither wins nor loses."
-                    : `${position.unrealized > 0 ? "ganando" : "perdiendo"} ${money(Math.abs(position.unrealized))} ahora mismo`}
+                    : `${position.unrealized > 0 ? "winning" : "losing"} ${money(Math.abs(position.unrealized))} right now`}
               </span>
               <span className="simple-hint">
                 Entered at {formatValue(position.entry_price, "price")} · stop{""}

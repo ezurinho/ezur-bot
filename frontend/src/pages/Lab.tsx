@@ -150,7 +150,7 @@ export function LabPage() {
       setSingle(result);
       push({
         title: `Backtest ${result.verdict.toLowerCase()}`,
-        detail: `${result.trades} operaciones sobre ${shortId(result.dataset_id)} · corrida ${result.run_id}`,
+        detail: `${result.trades} trades on ${shortId(result.dataset_id)} · run ${result.run_id}`,
         tone: result.verdict === "APROBADA" ? "good" : result.verdict === "RECHAZADA" ? "bad" : "warn",
       });
       const runs = await api.backtestRuns();

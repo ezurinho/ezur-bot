@@ -111,7 +111,7 @@ export function withContextInstrument(
   const clean = symbol.trim();
   if (clean === "") return { error: "Write the symbol of the instrument." };
   if (items.some((item) => item.symbol.toUpperCase() === clean.toUpperCase())) {
-    return { error: `Ya hay un instrumento con el yesmbolo ${clean}.` };
+    return { error: `An instrument with symbol ${clean} already exists.` };
   }
   const primary = items.find((item) => item.role === "primary");
   if (!primary) return { error: "There is no primary instrument to copy the contract to." };
@@ -409,7 +409,7 @@ export function ConfigPage() {
     if (!target || target.role === "primary") return;
     await save(
       { instruments: { items: instrumentItems.filter((item) => item.symbol !== symbol) } },
-      `${symbol} quitado. El feed se reinicia con la lista nueva.`,
+      `${symbol} removed. The feed restarts with the new list.`,
     );
   };
 
