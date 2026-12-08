@@ -302,7 +302,7 @@ function viewResumen() {
   <div class="section"><h2>Latest runs</h2><a href="#/cumshots" class="meta">See all</a></div>
   <div class="card table-wrap">
     <table class="table">
-      <thead><tr><th>Corrida</th><th class="num">Trades</th><th class="num">PF neto</th><th class="num">t-stat</th><th>Verdict</th></tr></thead>
+      <thead><tr><th>Corrida</th><th class="num">Trades</th><th class="num">Net PF</th><th class="num">t-stat</th><th>Verdict</th></tr></thead>
       <tbody>${rows.map(runRow).join("")}</tbody>
     </table>
   </div>`;
@@ -427,7 +427,7 @@ function viewEstrategia(id) {
   </div>
   <div class="section"><h2>Runs for this strategy</h2><span class="meta">${rs.length}</span></div>
   <div class="card table-wrap"><table class="table">
-    <thead><tr><th>Corrida</th><th class="tf">TF</th><th class="num">Trades</th><th class="num">PF neto · IC95%</th><th class="num tstat">t-stat</th><th>Verdict</th></tr></thead>
+    <thead><tr><th>Corrida</th><th class="tf">TF</th><th class="num">Trades</th><th class="num">Net PF · IC95%</th><th class="num tstat">t-stat</th><th>Verdict</th></tr></thead>
     <tbody>${rs.map((r) => `<tr class="click" data-run="${esc(r.id)}">
       <td class="id"><span class="row-link">${esc(r.label)}</span></td><td class="mono faint tf">${esc(r.params.bar)}</td>
       <td class="num">${fint(r.metrics.n)}</td>
@@ -467,7 +467,7 @@ function viewCorridas() {
     <span class="count">${rs.length} of ${S.data.runs.length}</span>
   </div>
   <div class="card table-wrap"><table class="table">
-    <thead><tr><th>Corrida</th><th class="num">PF neto · IC95%</th><th class="num">t-stat</th><th class="num">MDD</th><th>Verdict</th></tr></thead>
+    <thead><tr><th>Corrida</th><th class="num">Net PF · IC95%</th><th class="num">t-stat</th><th class="num">MDD</th><th>Verdict</th></tr></thead>
     <tbody>${rows || `<tr><td colspan="5" class="empty">No runs with that filter</td></tr>`}</tbody>
   </table></div>`;
 }
@@ -539,7 +539,7 @@ function viewComparar() {
           <span><b>CAGR</b> ${fpct(bh.cagr)}</span>
           <span><b>Sharpe</b> ${fnum(bh.sharpe, 2)}</span>
           <span><b>MDD</b> ${fpct(bh.mdd)}</span>
-          <span><b>Precio</b> ${fnum(bh.first, 2)} → ${fnum(bh.last, 2)} USD</span>
+          <span><b>Price</b> ${fnum(bh.first, 2)} → ${fnum(bh.last, 2)} USD</span>
         </div>
         <p class="foot-note">Buy and hold, with no costs or funding. It is a reference, not an approved strategy.</p>
       </section>`
@@ -556,7 +556,7 @@ function viewComparar() {
   </div>
   <div class="section"><h2>Variant metrics</h2><span class="meta">${runs.length} versions</span></div>
   <div class="card table-wrap"><table class="table">
-    <thead><tr><th>Variante</th><th class="num">Trades</th><th class="num">PF neto</th><th class="num">t-stat</th><th class="num">MDD</th><th class="num">Sharpe</th><th>Verdict</th></tr></thead>
+    <thead><tr><th>Variante</th><th class="num">Trades</th><th class="num">Net PF</th><th class="num">t-stat</th><th class="num">MDD</th><th class="num">Sharpe</th><th>Verdict</th></tr></thead>
     <tbody>${rows}</tbody>
   </table></div>
   <div class="section"><h2>Referencia</h2></div>
@@ -604,7 +604,7 @@ function viewCorrida(id) {
   </div>
 
   <section class="card">
-    <header><h3>Resultado</h3><span class="meta">${esc(r.params.bar)} · ${fnum(r.costs?.rt_bps, 2)} pb RT</span></header>
+    <header><h3>Result</h3><span class="meta">${esc(r.params.bar)} · ${fnum(r.costs?.rt_bps, 2)} bps RT</span></header>
     ${gatesBlock(r.gates, ["pf_net", "pf_ci_low", "t_stat", "trades", "cost_stress_2x", "mdd_budget", "funding"])}
     <div class="extras">
       ${extras.map(([k, v]) => `<span><b>${esc(k)}</b> ${esc(v)}</span>`).join("")}
@@ -672,11 +672,11 @@ function viewProyecto() {
       </div>
     </section>
     <section class="card">
-      <header><h3>Gobernanza</h3><span class="mono faint" style="font-size:11px">v${esc(p.engine_version)}</span></header>
+      <header><h3>Governance</h3><span class="mono faint" style="font-size:11px">v${esc(p.engine_version)}</span></header>
       <div class="grid-specs">
         <div><div class="k">Risk per trade</div><div class="v">${fpct(p.risk_per_trade, 2)}</div></div>
         <div><div class="k">Maximum MDD</div><div class="v">${fpct(p.budget?.max_mdd, 0)}</div></div>
-        <div><div class="k">Vol objetivo</div><div class="v">${fpct(p.budget?.target_vol_annual, 0)} anual</div></div>
+        <div><div class="k">Target vol</div><div class="v">${fpct(p.budget?.target_vol_annual, 0)} annual</div></div>
         <div><div class="k">Money management</div><div class="v">${esc(p.pm)}</div></div>
       </div>
       <p class="hint foot">Runs are inserted with a unique id and never updated. Events are append-only. The final verdict is human.</p>
@@ -871,7 +871,7 @@ function splitRows(r) {
     ["Booking", r.metrics?.reserve, "not used to choose parameters"],
   ].filter(([, m]) => m && m.n);
   return `<div class="card table-wrap"><table class="table split">
-    <thead><tr><th>Tramo</th><th class="num">Trades</th><th class="num">PF neto</th><th class="num">IC95% PF</th><th class="num col-aux">t</th><th class="num col-aux">MDD</th></tr></thead>
+    <thead><tr><th>Tramo</th><th class="num">Trades</th><th class="num">Net PF</th><th class="num">IC95% PF</th><th class="num col-aux">t</th><th class="num col-aux">MDD</th></tr></thead>
     <tbody>${rows.map(([name, m, note]) => `<tr>
       <td class="id"><span>${esc(name)}</span><div class="sub">${esc(note)}</div></td>
       <td class="num">${fint(m.n)}</td>
@@ -917,10 +917,10 @@ function runnerCard(r, spec) {
       ${splitRows(r)}
 
       <div class="grid-specs">
-        <div><div class="k">Coste aplicado</div><div class="v">${fnum(st.applied_rt_bps, 2)} pb RT</div></div>
-        <div><div class="k">Break-even</div><div class="v">${st.breakeven_rt_bps == null ? "—" : `${fnum(st.breakeven_rt_bps, 1)} pb RT`}</div></div>
+        <div><div class="k">Coste aplicado</div><div class="v">${fnum(st.applied_rt_bps, 2)} bps RT</div></div>
+        <div><div class="k">Break-even</div><div class="v">${st.breakeven_rt_bps == null ? "—" : `${fnum(st.breakeven_rt_bps, 1)} bps RT`}</div></div>
         <div><div class="k">Coste 2× → PF</div><div class="v">${fnum(st.cost_2x?.pf, 3)}</div></div>
-        <div><div class="k">Alpha anual</div><div class="v">${bm.alpha_annual == null ? "—" : fsigned(bm.alpha_annual * 100, 1) + "%"}</div></div>
+        <div><div class="k">Alpha annual</div><div class="v">${bm.alpha_annual == null ? "—" : fsigned(bm.alpha_annual * 100, 1) + "%"}</div></div>
         <div><div class="k">IC95% alpha</div><div class="v mono" style="font-size:11.5px">${bm.ci95?.[0] == null ? "—" : `${fnum(bm.ci95[0] * 100, 1)}% … ${fnum(bm.ci95[1] * 100, 1)}%`}</div></div>
         <div><div class="k">Plateau ±20%</div><div class="v">${pl.pass == null ? "pendiente" : pl.pass ? "plano" : "pico aislado"}</div></div>
       </div>
@@ -995,7 +995,7 @@ function verifyCard(v) {
       <p class="hint">Engine and registry are independent: the first executes, the second stores. If a recorded number does not come from re-running its own parameters, the registry is not a source of truth.</p>
       <details class="disc"><summary>Run by run</summary>
         <table class="table split">
-          <thead><tr><th>Config</th><th class="num">Trades</th><th class="num">PF neto</th><th>Resultado</th></tr></thead>
+          <thead><tr><th>Config</th><th class="num">Trades</th><th class="num">Net PF</th><th>Result</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
       </details>
@@ -1006,7 +1006,7 @@ function verifyCard(v) {
       </div>` : ""}
       <details class="disc"><summary>Alpha by configuration</summary>
         <table class="table split">
-          <thead><tr><th>Config</th><th class="num"><span class="lc">α</span> anual</th><th class="num col-aux">IC95 %</th><th class="num"><span class="lc">α</span> igual</th><th>Verdict</th></tr></thead>
+          <thead><tr><th>Config</th><th class="num"><span class="lc">α</span> annual</th><th class="num col-aux">95% CI</th><th class="num"><span class="lc">α</span> equal</th><th>Verdict</th></tr></thead>
           <tbody>${bRows}</tbody>
         </table>
         <p class="hint">The compared segment is out of sample (60–80% of the interval). <b>Risk-matched alpha</b> scales the strategy's daily returns by σ(B&H)/σ(strategy): it answers whether the rule beats the asset <em>at the same risk</em>, not with the position size the 0.5% per trade imposes. The measurement is appended to the registry as an <span class="mono">audit</span> event per run, not rewritten in the original row.</p>
@@ -1042,7 +1042,7 @@ function sensCard(v, canon) {
         <tbody>
           ${cmp("PBO", canon.pbo?.pbo, v.pbo?.pbo, n3)}
           ${cmp("DSR", canon.dsr?.dsr, v.dsr?.dsr, n3)}
-          ${cmp("SR₀ anual", canon.dsr?.sr0_annual, v.dsr?.sr0_annual, x => fnum(x, 2))}
+          ${cmp("SR₀ annual", canon.dsr?.sr0_annual, v.dsr?.sr0_annual, x => fnum(x, 2))}
           ${cmp("MinBTL (years)", canon.minbtl?.minbtl_years, v.minbtl?.minbtl_years, x => fnum(x, 1))}
           ${cmp("Trades/fold", canon.wfa?.min_trades_per_fold, v.wfa?.min_trades_per_fold, fint)}
         </tbody>
@@ -1050,7 +1050,7 @@ function sensCard(v, canon) {
       <p class="hint"><b>A PBO of 0.000 is not robustness.</b> Nine of the 19 configurations lose in every block, so the in-sample winner always wins out of sample too: CSCV has nothing to discriminate. PBO only says something within a homogeneous space, which is why the canonical cycle keeps parametric neighbourhoods.</p>
       <details class="disc"><summary>DSR by hypothesis group</summary>
         <table class="table split">
-          <thead><tr><th>Family</th><th class="num">Trials</th><th class="num">DSR</th><th class="num">SR anual vs SR₀</th></tr></thead>
+          <thead><tr><th>Family</th><th class="num">Trials</th><th class="num">DSR</th><th class="num">SR annual vs SR₀</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
         <p class="hint">Grouped by family, DSR ranks the timeframes: 1d is the only one near the threshold; everything at 5m stays at 0.000 because none of its variants beats the noise of its own search space.</p>
@@ -1113,7 +1113,7 @@ function cycleCard(v) {
       </div>
       ${crossCheck(pbo, v.cpcv, dsr, v.psr)}
       <div class="grid-specs">
-        <div><div class="k">Sharpe anual vs SR₀</div><div class="v mono">${fnum(dsr.sharpe_annual, 2)} vs ${fnum(dsr.sr0_annual, 2)}</div><div class="sub">${fint(dsr.trials)} trials · ${esc(dsr.source || "")}</div></div>
+        <div><div class="k">Sharpe annual vs SR₀</div><div class="v mono">${fnum(dsr.sharpe_annual, 2)} vs ${fnum(dsr.sr0_annual, 2)}</div><div class="sub">${fint(dsr.trials)} trials · ${esc(dsr.source || "")}</div></div>
         <div><div class="k">WFA fuera de muestra</div><div class="v mono">${fint(w.total_oos_trades)} trades · PF ${fnum(w.oos_pf_aggregate, 3)}</div><div class="sub">${fint(w.evaluated_folds)} folds evaluados de ${fint(w.folds_requested)}</div></div>
         <div><div class="k">Winning config</div><div class="v mono">${esc(v.dsr_config || "—")}</div><div class="sub">best Sharpe in the universe</div></div>
         <div><div class="k">Artefacto</div><div class="v mono hash" title="${esc(v._file || "")}">${esc((v._file || "").split("/").pop())}</div><div class="sub">${fint(v._bytes)} B · specs ${esc((inp.specs_hash || "").slice(7, 15))}</div></div>
@@ -1225,7 +1225,7 @@ function viewRunner() {
 # 2. apply the execution model of PROMPT_V4 §3 (fill open[t+1], stop-first, gap at the open)
 # 3. compute metrics, block-bootstrap CI, 2x stress, break-even, plateau and alpha
 # 4. evaluate the 12 gates of §6; those needing the cycle stay null, never invented
-# 5. escribe runner/out/&lt;id&gt;-v&lt;version&gt;.json y, con --register, POST /api/runs</pre>
+# 5. write runner/out/&lt;id&gt;-v&lt;version&gt;.json and, with --register, POST /api/runs</pre>
     </details>`;
 }
 
