@@ -98,7 +98,7 @@ function gateRow(key, g) {
     <span class="name">${esc(GATE_LABEL[key] || key)}</span>
     <span class="val">${val}</span>
     <span class="lim">${lim}</span>
-    <span class="mark" aria-label="${g.pass ? "pasa" : "falla"}"></span>
+    <span class="mark" aria-label="${g.pass ? "pass" : "fail"}"></span>
   </div>`;
 }
 
@@ -311,7 +311,7 @@ function viewResumen() {
 /* Gates as compact chips: one line instead of a table header plus four rows. */
 function gateChip(key, g) {
   const { val, lim } = gateFormat(key, g);
-  return `<span class="gchip ${g.pass ? "pass" : "fail"}" title="${esc(GATE_LABEL[key] || key)}: ${g.pass ? "pasa" : "falla"}">
+  return `<span class="gchip ${g.pass ? "pass" : "fail"}" title="${esc(GATE_LABEL[key] || key)}: ${g.pass ? "pass" : "fail"}">
     <i></i><b>${esc(GATE_LABEL[key] || key)}</b><span class="num">${val}</span><em>${lim}</em>
   </span>`;
 }
@@ -857,7 +857,7 @@ function runGateChip(key, label, g) {
   if (!g) return "";
   const unknown = g.pass === null || g.pass === undefined;
   const cls = unknown ? "unk" : g.pass ? "pass" : "fail";
-  const aria = unknown ? "no data" : g.pass ? "pasa" : "falla";
+  const aria = unknown ? "no data" : g.pass ? "pass" : "fail";
   const val = runGateValue(key, g);
   const lim = runGateLimit(key, g);
   return `<div class="gchip ${cls}" role="group" aria-label="${esc(label)}: ${aria}" title="${esc(`${label} · ${aria}`)}"><i></i><b>${esc(label)}</b><span class="num">${esc(val)}</span>${lim ? `<em>${lim}</em>` : ""}</div>`;
@@ -1068,12 +1068,12 @@ function crossCheck(pbo, cp, dsr, psr) {
   const q = psr && psr.psr;
   const disagree = p != null && c != null && ((p <= 0.2) !== (c <= 0.2));
   const rows = [];
-  if (p != null) rows.push(`<div class="cc-row"><span class="cc-k">PBO · CSCV</span><span class="cc-v mono">${fnum(p, 3)}</span><span class="cc-n">${p <= 0.2 ? "pasa" : "falla"} · ${fint((pbo.n_splits) || 0)} symmetric partitions</span></div>`);
-  if (c != null) rows.push(`<div class="cc-row"><span class="cc-k">PBO CPCV</span><span class="cc-v mono">${fnum(c, 3)}</span><span class="cc-n">${c <= 0.2 ? "pasa" : "falla"} ${fint(cp.paths)} paths with ${fint(cp.purge_blocks)} bleed block</span></div>`);
-  if (d != null) rows.push(`<div class="cc-row"><span class="cc-k">DSR</span><span class="cc-v mono">${fnum(d, 3)}</span><span class="cc-n">${d >= 0.95 ? "pasa" : "falla"} · ${fint(dsr.trials)} pruebas, SR₀ ${fnum(dsr.sr0_annual, 2)}</span></div>`);
-  if (q != null) rows.push(`<div class="cc-row"><span class="cc-k">PSR</span><span class="cc-v mono">${fnum(q, 3)}</span><span class="cc-n">${q >= 0.95 ? "pasa" : "falla"} · against zero, without deflation</span></div>`);
+  if (p != null) rows.push(`<div class="cc-row"><span class="cc-k">PBO · CSCV</span><span class="cc-v mono">${fnum(p, 3)}</span><span class="cc-n">${p <= 0.2 ? "pass" : "fail"} · ${fint((pbo.n_splits) || 0)} symmetric partitions</span></div>`);
+  if (c != null) rows.push(`<div class="cc-row"><span class="cc-k">PBO CPCV</span><span class="cc-v mono">${fnum(c, 3)}</span><span class="cc-n">${c <= 0.2 ? "pass" : "fail"} ${fint(cp.paths)} paths with ${fint(cp.purge_blocks)} bleed block</span></div>`);
+  if (d != null) rows.push(`<div class="cc-row"><span class="cc-k">DSR</span><span class="cc-v mono">${fnum(d, 3)}</span><span class="cc-n">${d >= 0.95 ? "pass" : "fail"} · ${fint(dsr.trials)} tests, SR₀ ${fnum(dsr.sr0_annual, 2)}</span></div>`);
+  if (q != null) rows.push(`<div class="cc-row"><span class="cc-k">PSR</span><span class="cc-v mono">${fnum(q, 3)}</span><span class="cc-n">${q >= 0.95 ? "pass" : "fail"} · against zero, without deflation</span></div>`);
   return `<div class="cc-box">
-    <div class="cc-head">Cuatro formas de la misma pregunta</div>
+    <div class="cc-head">Four views of the same question</div>
     ${rows.join("")}
     ${disagree ? `<p class="cc-warn">The PBO depends on the method: CSCV gives ${fnum(p, 3)} and CPCV gives ${fnum(c, 3)}, and the threshold of 0.20 falls in between. The door is evaluated with CSCV because it is the declared method, but stating that "the PBO fails" with this difference would be more than what the data supports.</p>` : ""}
     ${q != null && d != null && q >= 0.95 && d < 0.95 ? `<p class="cc-warn">${fnum(q, 3)}'s PSR says there is signal versus zero; The DSR of ${fnum(d, 3)} says that it does not survive ${fint(dsr.trials)} tests. Both things are true: there is something, and it is not enough to attribute it to the rule.</p>` : ""}
