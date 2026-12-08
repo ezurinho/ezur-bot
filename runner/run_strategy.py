@@ -642,7 +642,7 @@ def regime_block(trades: pd.DataFrame, bars: pd.DataFrame, r_net: np.ndarray) ->
             }
         return {"axis": name, "cuts": [round(float(q1), 6), round(float(q2), 6)], "buckets": out}
 
-    vol_b = bucket(vol, ("baja", "media", "alta"), "volatilidad ATR/close")
+    vol_b = bucket(vol, ("low", "medium", "high"), "ATR/close volatility")
     tr_b = bucket(trend, ("flat", "drift", "trend"), "20-bar absolute return")
     spreads = {axis: [b["pf"] for b in blk["buckets"].values() if b["pf"] is not None]
                for axis, blk in (("volatility", vol_b), ("trend", tr_b))}
@@ -858,7 +858,7 @@ def reason_line(name: str, g: dict, bench: dict) -> str:
     if name == "funding_included":
         return f"funding not applied with real timestamps → {tail}"
     if name == "plateau":
-        return f"el vecindario ±10% / ±20% no es plano → {tail}"
+        return f"the ±10% / ±20% neighborhood is not flat → {tail}"
     if name == "benchmark_alpha":
         ci = (bench.get("ci95") or [0.0, 0.0])
         span = f"[{fmt_num(ci[0] * 100, 1, True)}%; {fmt_num(ci[1] * 100, 1, True)}%]"
@@ -870,7 +870,7 @@ def reason_line(name: str, g: dict, bench: dict) -> str:
             why = "contains 0: indistinguishable from the benchmark"
         return f"alpha {fmt_num(v * 100, 1, True)}% annual with 95% CI {span} {why}"
     if name == "mdd_budget":
-        return f"MDD {fmt_num(v * 100, 1)}% < presupuesto −{abs(t) * 100:.0f}% → {tail}"
+        return f"MDD {fmt_num(v * 100, 1)}% < budget −{abs(t) * 100:.0f}% → {tail}"
     return f"{name} does not pass → {tail}"
 
 
@@ -1104,16 +1104,16 @@ def main() -> None:
         print(f"spec   {spec['id']} v{spec['version']}  ({spec['family']}, {tf})")
         print(f"hash   {spec_hash[:23]}  data {data['sha256'][:16]}  bars {len(bars):,} ({basis})")
         print(f"costs  {fee_rt_bps:.2f} bps RT · funding {spec['costs']['funding']}"
-              f" · coste medio {result['costs']['cost_r_mean']:.3f} R")
+              f" · mean cost {result['costs']['cost_r_mean']:.3f} R")
         for label, m in (("all", m_all), ("IS", m_is), ("OOS", m_oos), ("reserve", m_res)):
             if m.get("n"):
-                print(f"  {label:8} n={m['n']:6d}  PF neto {m['pf_net']:.3f}  "
+                print(f"  {label:8} n={m['n']:6d}  PF net {m['pf_net']:.3f}  "
                       f"CI95 [{m['pf_ci95'][0]}; {m['pf_ci95'][1]}]  t={m['t_stat']:.2f}  "
                       f"MDD {m['mdd']:.1%}  Sharpe {m['sharpe']:.2f}")
         be = stress["breakeven_rt_bps"]
         print(f"stress 2x PF {stress['cost_2x']['pf']} · break-even "
               + (f"{be} bps RT" if be is not None else "does not reach PF 1.00 even at zero cost"))
-        print(f"plateau {'OK' if plateau['pass'] else 'FALLA'}: "
+        print(f"plateau {'OK' if plateau['pass'] else 'FAIL'}: "
               + ", ".join(f"{p['param']}{p['change']:+.0%}={p.get('pf_net')}" for p in plateau["points"]))
         print(f"bench   alpha {bench.get('alpha_annual')} CI95 {bench.get('ci95')}")
         print(f"gates   {sum(1 for v in gates.values() if v['pass'] is True)} pass · "
@@ -1160,11 +1160,11 @@ def main() -> None:
                                      headers={"Content-Type": "application/json"}, method="POST")
         try:
             with urllib.request.urlopen(req, timeout=15) as resp:
-                print("registro:", resp.status, json.loads(resp.read().decode("utf-8")))
+                print("registration:", resp.status, json.loads(resp.read().decode("utf-8")))
         except urllib.error.HTTPError as exc:
-            print("registro rechazado:", exc.code, exc.read().decode("utf-8"))
+            print("registration rejected:", exc.code, exc.read().decode("utf-8"))
         except Exception as exc:  # noqa: BLE001
-            print("registro fallido:", exc)
+            print("registration failed:", exc)
 
 
 def executable_params(spec: dict, tf: str) -> dict:

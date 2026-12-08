@@ -39,7 +39,7 @@ DEFAULT_SYMBOLS = ["BTCUSDT", "ETHUSDT", "BNBUSDT", "XRPUSDT"]
 def load_symbol(symbol: str) -> tuple[pd.DataFrame, pd.DataFrame | None, dict]:
     kpath = MULTI / f"{symbol}_5m.pkl"
     if not kpath.exists():
-        raise SystemExit(f"falta {kpath}; ejecuta research/load_multi.py")
+        raise SystemExit(f"missing {kpath}; run research/load_multi.py")
     df = pd.read_pickle(kpath)
     fpath = MULTI / f"{symbol}_funding.pkl"
     fund = pd.read_pickle(fpath) if fpath.exists() else None

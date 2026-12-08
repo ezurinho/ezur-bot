@@ -620,7 +620,7 @@ def main() -> None:
     print(f"WFA     {wfa.get('min_trades_per_fold')} minimum trades/fold "
           f"({wfa.get('total_oos_trades')} OOS in {args.folds} folds, "
           f"aggregate PF {f(wfa.get('oos_pf_aggregate'))})")
-    print(f"CPCV    {cp.get('paths')} caminos · elegido bajo la mediana OOS in "
+    print(f"CPCV    {cp.get('paths')} paths · chosen below the OOS median in "
           f"{f(cp.get('share_below_median'))} of them · mean OOS SR "
           f"{f(cp.get('mean_oos_sr_daily'), 4)}/day")
     print(f"PSR     {f(psr.get('psr'))} against zero (undeflated; annual SR "
@@ -652,11 +652,11 @@ def main() -> None:
                                      headers={"Content-Type": "application/json"}, method="POST")
         try:
             with urllib.request.urlopen(req, timeout=15) as resp:
-                print("registro:", resp.status, json.loads(resp.read().decode("utf-8")))
+                print("registration:", resp.status, json.loads(resp.read().decode("utf-8")))
         except urllib.error.HTTPError as exc:
-            print("registro rechazado:", exc.code, exc.read().decode("utf-8"))
+            print("registration rejected:", exc.code, exc.read().decode("utf-8"))
         except Exception as exc:  # noqa: BLE001
-            print("registro fallido:", exc)
+            print("registration failed:", exc)
 
 
 if __name__ == "__main__":

@@ -542,7 +542,7 @@ class RecordMeasurements(unittest.TestCase):
 
     def test_dedupe_key_is_the_message_prefix(self):
         src = (Path(__file__).resolve().parent / "verify_registry.py").read_text(encoding="utf-8")
-        self.assertIn('startswith("alpha medido")', src)
+        self.assertIn('startswith(("alpha medido", "alpha measured"))', src)
 
 
 class CrossValidation(unittest.TestCase):
