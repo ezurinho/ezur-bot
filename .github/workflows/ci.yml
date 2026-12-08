@@ -27,6 +27,8 @@ jobs:
       # which is the set the tests import.
       - run: python -m pip_audit --path "$(python -c 'import site; print(site.getsitepackages()[0])')"
       - run: python -m ruff check server tests research_engine installer run.py scripts
+      - name: Check the user-facing copy is English
+        run: python tools/check_english.py
       - run: python scripts/check_docs_index.py
       - run: python scripts/check_docs_placeholders.py
       - run: python -m pytest --cov=server --cov-report=term --cov-fail-under=85
