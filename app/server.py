@@ -133,7 +133,7 @@ def open_registry(path: Path, allow_fallback: bool = False) -> tuple[sqlite3.Con
     """Open the registry, falling back to a writable folder for frozen builds."""
     try:
         return connect(path), path
-    except sqlite3.OperationalError as error:
+    except (sqlite3.OperationalError, OSError) as error:
         if not (FROZEN and allow_fallback):
             raise
         fallback = fallback_db_path()
