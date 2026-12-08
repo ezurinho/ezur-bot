@@ -29,8 +29,8 @@
       "name": "Donchian breakout 5m",
       "family": "trend",
       "timeframe": "5m",
-      "hypothesis": "The fragmented institutional flow leaves persistence of returns on an hourly scale. A Donchian channel captures it with causal rules.",
-      "rules": "close[t] > max(high[t-N..t-1]) → long; close[t] < min(low[t-N..t-1]) → short. SL 1,5×ATR(14), TP 2R, time stop 288 barras.",
+      "hypothesis": "Fragmented institutional flow leaves return persistence on an hourly scale. A Donchian channel captures it with causal rules.",
+      "rules": "close[t] > max(high[t-N..t-1]) → long; close[t] < min(low[t-N..t-1]) → short. SL 1.5×ATR(14), TP 2R, time stop 288 bars.",
       "risks": "At 5m the raw edge is ≈0 and the cost in R is 0.23–0.35: rotation dominates. Gap risk in settlement events.",
       "created_at": "2026-11-22T00:00:00Z"
     },
@@ -50,8 +50,8 @@
       "family": "mean_reversion",
       "timeframe": "5m",
       "hypothesis": "Overreaction of retail participants to price shocks, with subsequent reversion towards the mean.",
-      "rules": "z = (close−SMA(N))/σ(N); z < −2 → long, z > 2 → short. SL 2×ATR(14), TP 1R, time stop 48 barras.",
-      "risks": "At this horizon the reversal is microstructural; The cost exceeds the signal. 2,322–4,039 trades/year.",
+      "rules": "z = (close−SMA(N))/σ(N); z < −2 → long, z > 2 → short. SL 2×ATR(14), TP 1R, time stop 48 bars.",
+      "risks": "At this horizon the reversal is microstructural; the cost exceeds the signal. 2,322–4,039 trades/year.",
       "created_at": "2026-11-22T00:00:00Z"
     },
     {
@@ -60,7 +60,7 @@
       "family": "orb",
       "timeframe": "5m",
       "hypothesis": "Documented intraday momentum in BTC: the return of the first half-hour predicts that of the last (Shen et al. 2022).",
-      "rules": "Opening range London 08:00 UTC and NY 13:30 UTC; first close out of range → entry. SL = range, TP 2R, exit at logout.",
+      "rules": "Opening range London 08:00 UTC and NY 13:30 UTC; first close out of range → entry. SL = range, TP 2R, exit at session close.",
       "risks": "Sessions set to UTC: DST shifts the actual opening. At 5m the cost (0.14–0.24R) continues to dominate.",
       "created_at": "2026-11-22T00:00:00Z"
     },
@@ -70,7 +70,7 @@
       "family": "trend",
       "timeframe": "4h",
       "hypothesis": "Same persistence hypothesis, with less rotation: the cost per trade falls to 0.05R.",
-      "rules": "Donchian N∈{12,24,48} barras 4h. SL 2×ATR(14), TP 4R, time stop 20 barras.",
+      "rules": "Donchian N∈{12,24,48} 4h bars. SL 2×ATR(14), TP 4R, time stop 20 bars.",
       "risks": "358–836 trades in 6.8 years: PF CI remains wide; the Sharpe does not reach significance.",
       "created_at": "2026-11-22T00:00:00Z"
     },
@@ -81,7 +81,7 @@
       "timeframe": "1d",
       "hypothesis": "Time-series momentum in crypto documented at day-week horizons (Liu & Tsyvinski 2021).",
       "rules": "Donchian N∈{10,20,40,55,100} days. SL 2×ATR(14), TP 4R, time stop 90 bars.",
-      "risks": "With 39–89 trades no IC allows to conclude; The funding weighs 3–5× more than the fees.",
+      "risks": "With 39–89 trades no confidence interval supports a conclusion; funding weighs 3–5× more than the fees.",
       "created_at": "2026-11-22T00:00:00Z"
     }
   ],
@@ -3538,133 +3538,133 @@
       "actor": "runner",
       "type": "run",
       "run_id": "BTC-TREND-5M-v1.0.0-donchian_288",
-      "message": "BTC-TREND-5M-v1.0.0-donchian_288: 5449 trades · PF neto 0.643 · veredicto REJECTED"
+      "message": "BTC-TREND-5M-v1.0.0-donchian_288: 5449 trades · net PF 0.643 · verdict REJECTED"
     },
     {
       "ts": "2026-11-22T00:00:00Z",
       "actor": "runner",
       "type": "run",
       "run_id": "BTC-TREND-5M-v1.0.0-donchian_576",
-      "message": "BTC-TREND-5M-v1.0.0-donchian_576: 3507 trades · PF neto 0.686 · veredicto REJECTED"
+      "message": "BTC-TREND-5M-v1.0.0-donchian_576: 3507 trades · net PF 0.686 · verdict REJECTED"
     },
     {
       "ts": "2026-11-22T00:00:00Z",
       "actor": "runner",
       "type": "run",
       "run_id": "BTC-MOM-5M-v1.0.0-ema_12_48",
-      "message": "BTC-MOM-5M-v1.0.0-ema_12_48: 15102 trades · PF neto 0.490 · veredicto REJECTED"
+      "message": "BTC-MOM-5M-v1.0.0-ema_12_48: 15102 trades · net PF 0.490 · verdict REJECTED"
     },
     {
       "ts": "2026-11-22T00:00:00Z",
       "actor": "runner",
       "type": "run",
       "run_id": "BTC-MOM-5M-v1.0.0-ema_24_96",
-      "message": "BTC-MOM-5M-v1.0.0-ema_24_96: 8702 trades · PF neto 0.498 · veredicto REJECTED"
+      "message": "BTC-MOM-5M-v1.0.0-ema_24_96: 8702 trades · net PF 0.498 · verdict REJECTED"
     },
     {
       "ts": "2026-11-22T00:00:00Z",
       "actor": "runner",
       "type": "run",
       "run_id": "BTC-MOM-5M-v1.0.0-ema_48_192",
-      "message": "BTC-MOM-5M-v1.0.0-ema_48_192: 4495 trades · PF neto 0.530 · veredicto REJECTED"
+      "message": "BTC-MOM-5M-v1.0.0-ema_48_192: 4495 trades · net PF 0.530 · verdict REJECTED"
     },
     {
       "ts": "2026-11-22T00:00:00Z",
       "actor": "runner",
       "type": "run",
       "run_id": "BTC-MR-5M-v1.0.0-z2_48",
-      "message": "BTC-MR-5M-v1.0.0-z2_48: 27591 trades · PF neto 0.478 · veredicto REJECTED"
+      "message": "BTC-MR-5M-v1.0.0-z2_48: 27591 trades · net PF 0.478 · verdict REJECTED"
     },
     {
       "ts": "2026-11-22T00:00:00Z",
       "actor": "runner",
       "type": "run",
       "run_id": "BTC-MR-5M-v1.0.0-z2_96",
-      "message": "BTC-MR-5M-v1.0.0-z2_96: 21045 trades · PF neto 0.494 · veredicto REJECTED"
+      "message": "BTC-MR-5M-v1.0.0-z2_96: 21045 trades · net PF 0.494 · verdict REJECTED"
     },
     {
       "ts": "2026-11-22T00:00:00Z",
       "actor": "runner",
       "type": "run",
       "run_id": "BTC-MR-5M-v1.0.0-z2_192",
-      "message": "BTC-MR-5M-v1.0.0-z2_192: 15862 trades · PF neto 0.537 · veredicto REJECTED"
+      "message": "BTC-MR-5M-v1.0.0-z2_192: 15862 trades · net PF 0.537 · verdict REJECTED"
     },
     {
       "ts": "2026-11-22T00:00:00Z",
       "actor": "runner",
       "type": "run",
       "run_id": "BTC-ORB-5M-v1.0.0-orb_15min",
-      "message": "BTC-ORB-5M-v1.0.0-orb_15min: 4724 trades · PF neto 0.624 · veredicto REJECTED"
+      "message": "BTC-ORB-5M-v1.0.0-orb_15min: 4724 trades · net PF 0.624 · verdict REJECTED"
     },
     {
       "ts": "2026-11-22T00:00:00Z",
       "actor": "runner",
       "type": "run",
       "run_id": "BTC-ORB-5M-v1.0.0-orb_30min",
-      "message": "BTC-ORB-5M-v1.0.0-orb_30min: 4461 trades · PF neto 0.710 · veredicto REJECTED"
+      "message": "BTC-ORB-5M-v1.0.0-orb_30min: 4461 trades · net PF 0.710 · verdict REJECTED"
     },
     {
       "ts": "2026-11-22T00:00:00Z",
       "actor": "runner",
       "type": "run",
       "run_id": "BTC-ORB-5M-v1.0.0-orb_60min",
-      "message": "BTC-ORB-5M-v1.0.0-orb_60min: 4105 trades · PF neto 0.746 · veredicto REJECTED"
+      "message": "BTC-ORB-5M-v1.0.0-orb_60min: 4105 trades · net PF 0.746 · verdict REJECTED"
     },
     {
       "ts": "2026-11-22T00:00:00Z",
       "actor": "runner",
       "type": "run",
       "run_id": "BTC-TREND-4H-v1.0.0-4h_12",
-      "message": "BTC-TREND-4H-v1.0.0-4h_12: 726 trades · PF neto 0.933 · funding 0.008R · veredicto REJECTED"
+      "message": "BTC-TREND-4H-v1.0.0-4h_12: 726 trades · net PF 0.933 · funding 0.008R · verdict REJECTED"
     },
     {
       "ts": "2026-11-22T00:00:00Z",
       "actor": "runner",
       "type": "run",
       "run_id": "BTC-TREND-4H-v1.0.0-4h_24",
-      "message": "BTC-TREND-4H-v1.0.0-4h_24: 524 trades · PF neto 1.055 · funding 0.011R · veredicto REJECTED"
+      "message": "BTC-TREND-4H-v1.0.0-4h_24: 524 trades · net PF 1.055 · funding 0.011R · verdict REJECTED"
     },
     {
       "ts": "2026-11-22T00:00:00Z",
       "actor": "runner",
       "type": "run",
       "run_id": "BTC-TREND-4H-v1.0.0-4h_48",
-      "message": "BTC-TREND-4H-v1.0.0-4h_48: 358 trades · PF neto 1.128 · funding 0.017R · veredicto INCONCLUSIVE"
+      "message": "BTC-TREND-4H-v1.0.0-4h_48: 358 trades · net PF 1.128 · funding 0.017R · verdict INCONCLUSIVE"
     },
     {
       "ts": "2026-11-22T00:00:00Z",
       "actor": "runner",
       "type": "run",
       "run_id": "BTC-TREND-1D-v1.0.0-1d_10",
-      "message": "BTC-TREND-1D-v1.0.0-1d_10: 89 trades · PF neto 1.221 · funding 0.063R · veredicto INCONCLUSIVE"
+      "message": "BTC-TREND-1D-v1.0.0-1d_10: 89 trades · net PF 1.221 · funding 0.063R · verdict INCONCLUSIVE"
     },
     {
       "ts": "2026-11-22T00:00:00Z",
       "actor": "runner",
       "type": "run",
       "run_id": "BTC-TREND-1D-v1.0.0-1d_20",
-      "message": "BTC-TREND-1D-v1.0.0-1d_20: 78 trades · PF neto 1.490 · funding 0.055R · veredicto INCONCLUSIVE"
+      "message": "BTC-TREND-1D-v1.0.0-1d_20: 78 trades · net PF 1.490 · funding 0.055R · verdict INCONCLUSIVE"
     },
     {
       "ts": "2026-11-22T00:00:00Z",
       "actor": "runner",
       "type": "run",
       "run_id": "BTC-TREND-1D-v1.0.0-1d_40",
-      "message": "BTC-TREND-1D-v1.0.0-1d_40: 58 trades · PF neto 1.683 · funding 0.077R · veredicto INCONCLUSIVE"
+      "message": "BTC-TREND-1D-v1.0.0-1d_40: 58 trades · net PF 1.683 · funding 0.077R · verdict INCONCLUSIVE"
     },
     {
       "ts": "2026-11-22T00:00:00Z",
       "actor": "runner",
       "type": "run",
       "run_id": "BTC-TREND-1D-v1.0.0-1d_55",
-      "message": "BTC-TREND-1D-v1.0.0-1d_55: 47 trades · PF neto 1.579 · funding 0.091R · veredicto INCONCLUSIVE"
+      "message": "BTC-TREND-1D-v1.0.0-1d_55: 47 trades · net PF 1.579 · funding 0.091R · verdict INCONCLUSIVE"
     },
     {
       "ts": "2026-11-22T00:00:00Z",
       "actor": "runner",
       "type": "run",
       "run_id": "BTC-TREND-1D-v1.0.0-1d_100",
-      "message": "BTC-TREND-1D-v1.0.0-1d_100: 39 trades · PF neto 1.033 · funding 0.100R · veredicto INCONCLUSIVE"
+      "message": "BTC-TREND-1D-v1.0.0-1d_100: 39 trades · net PF 1.033 · funding 0.100R · verdict INCONCLUSIVE"
     }
   ]
 }

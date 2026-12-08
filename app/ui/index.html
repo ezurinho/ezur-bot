@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -24,19 +24,19 @@
       </div>
     </div>
 
-    <nav class="nav" id="nav" aria-label="Secciones">
+    <nav class="nav" id="nav" aria-label="Sections">
       <div class="navgroup">
         <div class="navgroup-label">Registry</div>
-        <a href="#/resumen" data-view="resumen">Overview</a>
-        <a href="#/estrategias" data-view="estrategias">Strategies <span class="count" id="nav-strategies"></span></a>
-        <a href="#/corridas" data-view="corridas">Runs <span class="count" id="nav-runs"></span></a>
-        <a href="#/comparar" data-view="comparar">Compare</a>
+        <a href="#/summary" data-view="summary">Overview</a>
+        <a href="#/strategies" data-view="strategies">Strategies <span class="count" id="nav-strategies"></span></a>
+        <a href="#/runs" data-view="runs">Runs <span class="count" id="nav-runs"></span></a>
+        <a href="#/compare" data-view="compare">Compare</a>
       </div>
       <div class="navgroup">
         <div class="navgroup-label">Audit</div>
         <a href="#/runner" data-view="runner">Runner <span class="count" id="nav-specs"></span></a>
-        <a href="#/log" data-view="log">Events</a>
-        <a href="#/proyecto" data-view="proyecto">Project</a>
+        <a href="#/events" data-view="events">Events</a>
+        <a href="#/project" data-view="project">Project</a>
       </div>
     </nav>
 
@@ -65,7 +65,7 @@
 
       <div class="context" id="context"></div>
       <div id="banner"></div>
-      <div id="view"></div>
+      <div id="view"><div class="card empty-card"><p class="k">Loading registry</p><p class="muted">Reading the local result files.</p></div></div>
       <footer class="pagefoot" id="pagefoot"></footer>
     </div>
   </main>
