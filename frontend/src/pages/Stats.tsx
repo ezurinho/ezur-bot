@@ -401,7 +401,7 @@ function Concentration({ closed }: { closed: StatsPayload["closed"] }) {
 }
 
 function formatSigned(value: number): string {
-  return `${value > 0 ? "+" : ""}${value.toFixed(2)}`;
+  return `${value > 0 ? "+" : ""}${Math.round(value)}`;
 }
 
 type EvidenceInput = {
@@ -495,10 +495,10 @@ function RDistribution({ closed }: { closed: StatsPayload["closed"] }) {
       <header className="card-header">
         <h3>Distribution of R</h3>
         <span className="muted small">
-          {typeof closed.r_median === "number" ? `median ${closed.r_median.toFixed(2)} R` : "no median data"}
+          {typeof closed.r_median === "number" ? `median ${Math.round(closed.r_median)} R` : "no median data"}
           {"·"}
           {typeof closed.expectancy_r === "number"
-            ? `mean ${closed.expectancy_r.toFixed(2)} R`
+            ? `mean ${Math.round(closed.expectancy_r)} R`
             : "average without data"}
         </span>
       </header>

@@ -194,7 +194,7 @@ def _gate_bootstrap(ctx: _Context) -> GateOutcome:
         status="pass" if ok else "fail",
         measured=round(low, 4),
         threshold=f"lower limit >{ctx.thresholds.min_bootstrap_low}",
-        detail=f"IC80 inferior {low:+.4f} R",
+        detail=f"80% CI lower {low:+.1f} R",
     )
 
 
@@ -209,7 +209,7 @@ def _gate_ambiguous(ctx: _Context) -> GateOutcome:
         status="pass" if ok else "fail",
         measured=round(pct, 3),
         threshold=f"<= {ctx.thresholds.max_ambiguous_pct}%",
-        detail=f"{ambiguous}/{trades} operaciones ({pct:.2f}%)",
+        detail=f"{ambiguous}/{trades} trades ({pct:.0f}%)",
     )
 
 

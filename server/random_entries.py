@@ -341,7 +341,7 @@ def random_entry_benchmark(
                 break
         if values is None:
             reasons.append(
-                f"one iteration failed to place{n_trades} operaciones"
+                f"one iteration failed to place {n_trades} trades"
                 + (f" ({invalid_reason})" if invalid_reason else "")
             )
             continue

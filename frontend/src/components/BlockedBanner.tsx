@@ -143,8 +143,8 @@ export function BlockedBanner({ snapshot }: { snapshot: SnapshotData }) {
         ) : null}
         {edgeFigures ? (
           <span className="why-meta" data-edge="blocked">
-            Esperanza medida ({edgeFigures.scope}) {edgeFigures.expectancy.toFixed(3)} R ·
-            cost per trade {edgeFigures.cost.toFixed(3)} R
+            Measured expectancy ({edgeFigures.scope}) {Math.round(edgeFigures.expectancy)} R ·
+            cost per trade {Math.round(edgeFigures.cost)} R
           </span>
         ) : null}
       </div>

@@ -500,9 +500,9 @@ def main() -> None:
     print(f"strategy{result.strategy_id} v{result.strategy_version}")
     print(f"hash      {result.dataset_id[:16]}  config {result.config_hash}")
     print(
-        "ops {trades} · acierto {win:.1%} · PF {pf:.3f} · esperanza {exp:+.3f} R "
-        "(IC80 {ci:+.3f}) · P&L {pnl:+.2f} (bruto {gross:+.2f}) · DD {dd:.2f} · "
-        "fees {fees:.2f}".format(
+        "ops {trades} · win rate {win:.0%} · PF {pf:.0f} · expectancy {exp:+.0f} R "
+        "(80% CI {ci:+.0f}) · P&L {pnl:+.0f} (gross {gross:+.0f}) · DD {dd:.0f} · "
+        "fees {fees:.0f}".format(
             trades=closed.get("trades", 0),
             win=closed.get("win_rate", 0.0),
             pf=closed.get("profit_factor", 0.0),
@@ -569,7 +569,7 @@ def _print_years(trades) -> None:
     years: dict[int, list[Any]] = {}
     for trade in trades:
         years.setdefault(trade.closed_ts.year, []).append(trade)
-    print("year ops PF IC80 R net gross fees")
+    print("year ops PF 80% CI R net gross fees")
     for year in sorted(years):
         stats = compute_stats(years[year])
         print(
@@ -714,7 +714,7 @@ def _report_run(
             blocks[name] = block
             print(
                 f"{name:<14} {block['trades']:>4} ops · PF {block['profit_factor']:.3f}"
-                f" · esperanza {block['expectancy_r']:+.3f} R"
+                f" · expectancy {block['expectancy_r']:+.0f} R"
                 f" · P&L {block['pnl_net']:+.0f}"
                 + (f" · {block['verdict']}" if "verdict" in block else "")
             )

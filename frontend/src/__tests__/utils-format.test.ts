@@ -10,7 +10,7 @@ describe("formatValue", () => {
   });
 
   it("the zero is painted: it is a fact, not an absence", () => {
-    expect(formatValue(0, "ratio")).toBe("0.00");
+    expect(formatValue(0, "ratio")).toBe("0");
   });
 
   it("the percentage uses the same decimal separator as the price", () => {

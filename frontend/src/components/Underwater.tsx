@@ -74,7 +74,7 @@ export function Underwater({ points, baseline, height = 120 }: Props) {
         viewBox={`0 0 ${geometry.width} ${height}`}
         preserveAspectRatio="none"
         role="img"
-        aria-label={`drawdown curve: worst ${geometry.worst.toFixed(2)} %, now ${geometry.now.toFixed(2)} %`}
+        aria-label={`drawdown curve: worst ${Math.round(geometry.worst)} %, now ${Math.round(geometry.now)} %`}
       >
         <defs>
           <linearGradient id={`under-${gradient}`} x1="0" y1="0" x2="0" y2="1">
@@ -96,11 +96,11 @@ export function Underwater({ points, baseline, height = 120 }: Props) {
         <span>
           worst drawdown{" "}
           <b className={`mono ${geometry.worst < 0 ? "tone-bad" : ""}`}>
-            {geometry.worst.toFixed(2)} %
+            {Math.round(geometry.worst)} %
           </b>
         </span>
         <span>
-          now <b className="mono">{geometry.now.toFixed(2)} %</b>
+          now <b className="mono">{Math.round(geometry.now)} %</b>
         </span>
       </div>
     </div>

@@ -61,10 +61,10 @@ export function historyFoot(closed: Record<string, number | null | undefined>): 
     typeof pfValue === "number"
       ? losses === 0 && wins > 0
         ? "∞"
-        : pfValue.toFixed(2)
+        : String(Math.round(pfValue))
       : "—";
   const expectancy =
-    typeof closed.expectancy_r === "number" ? `${closed.expectancy_r.toFixed(2)} R` : "—";
+    typeof closed.expectancy_r === "number" ? `${Math.round(closed.expectancy_r)} R` : "—";
   return `History (${trades} closures): PF ${pf} · ${expectancy}`;
 }
 
@@ -108,7 +108,7 @@ export function DashboardPage() {
       raw: risk.daily_pnl,
       format: (value) => formatValue(value, "price", 2),
       tone: risk.daily_pnl > 0 ? "good" : risk.daily_pnl < 0 ? "bad" : "neutral",
-      foot: `${dailyPct > 0 ? "+" : ""}${dailyPct.toFixed(2)} % of capital`,
+      foot: `${dailyPct > 0 ? "+" : ""}${Math.round(dailyPct)} % of capital`,
       series: pnlSeries,
       seriesLabel: "result of the latest closures",
       info: "What was won or lost today, already discounted commissions and slippage.",

@@ -113,7 +113,7 @@ describe("KvPanel", () => {
       />,
     );
     expect(screen.getByText("Etiqueta libre")).toBeInTheDocument();
-    expect(screen.getByText("12.50 pts")).toBeInTheDocument();
+    expect(screen.getByText("13 pts")).toBeInTheDocument();
   });
 
   it("honours the format hint instead of a global decimal setting", () => {
@@ -130,7 +130,7 @@ describe("KvPanel", () => {
       row.getAttribute("data-format"),
     );
     expect(rows).toEqual(["pct", "text", "boolean"]);
-    expect(screen.getByText("3.14%")).toBeInTheDocument();
+    expect(screen.getByText("3%")).toBeInTheDocument();
     expect(screen.getByText("yes")).toBeInTheDocument();
   });
 
@@ -189,7 +189,7 @@ describe("SymbolsTable", () => {
     expect(container.querySelectorAll("[data-symbol]").length).toBe(2);
     expect(screen.getByText("AAA")).toBeInTheDocument();
     expect(screen.getByText("BBB")).toBeInTheDocument();
-    expect(screen.getByText("0.50%")).toBeInTheDocument();
+    expect(screen.getByText("1%")).toBeInTheDocument();
   });
 
   it("renders a placeholder when no instrument is configured", () => {

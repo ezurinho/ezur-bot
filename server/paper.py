@@ -92,13 +92,13 @@ def gate(summary: dict[str, Any], capital: float) -> dict[str, Any]:
             "threshold": PAPER_GATE["min_trades"],
         },
         {
-            "name": "factor de beneficio",
+            "name": "profit factor",
             "passed": pf > PAPER_GATE["min_profit_factor"],
             "value": round(pf, 4),
             "threshold": PAPER_GATE["min_profit_factor"],
         },
         {
-            "name": "esperanza",
+            "name": "expectancy",
             "passed": expectancy > PAPER_GATE["min_expectancy_r"],
             "value": round(expectancy, 4),
             "threshold": PAPER_GATE["min_expectancy_r"],

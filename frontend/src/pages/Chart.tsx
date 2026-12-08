@@ -428,8 +428,8 @@ export function ChartPage() {
           {hover ? (
             <span className="chart-hover mono small" data-chart-hover>
               {hover.h !== undefined && hover.l !== undefined && hover.o !== undefined
-                ? `A ${hover.o.toFixed(2)} · M ${hover.h.toFixed(2)} · m ${hover.l.toFixed(2)} · C ${hover.c.toFixed(2)}`
-                : `C ${hover.c.toFixed(2)}`}
+                ? `A ${Math.round(hover.o)} · M ${Math.round(hover.h)} · m ${Math.round(hover.l)} · C ${Math.round(hover.c)}`
+                : `C ${Math.round(hover.c)}`}
             </span>
           ) : null}
           {lastClose !== null ? (
@@ -442,7 +442,7 @@ export function ChartPage() {
                   }`}
                 >
                   {changePct > 0 ? "+" : ""}
-                  {changePct.toFixed(2)} % over the last {candles.length} candles
+                  {Math.round(changePct)} % over the last {candles.length} candles
                 </span>
               ) : null}
             </>

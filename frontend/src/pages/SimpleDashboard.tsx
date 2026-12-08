@@ -119,7 +119,7 @@ export function positionOutlook(openRisk: number, rewardRatio: number | null): s
   const target =
     rewardRatio !== null
       ? ` If it hits the target, it gains ${money(openRisk * rewardRatio)} (the target is at ${
-          rewardRatio >= 10 ? Math.round(rewardRatio) : rewardRatio.toFixed(1)
+          Math.round(rewardRatio)
         } R).`
       : "";
   return `${stop}${target} Both figures are before fees.`;

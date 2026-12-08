@@ -27,8 +27,8 @@ describe("underwater against initial capital", () => {
         baseline={1000}
       />,
     );
-    expect(container.textContent).toContain("worst drawdown -4.00 %now -2.00 %");
-    expect(container.textContent).toContain("-4.00 %");
-    expect(container.textContent).not.toContain("-3.03 %");
+    expect(container.textContent).toContain("worst drawdown -4 %now -2 %");
+    expect(container.textContent).toContain("-4 %");
+    expect(container.textContent).not.toContain("-3 %");
   });
 });

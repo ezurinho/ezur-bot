@@ -134,10 +134,10 @@ def spec_note(artifact: dict[str, Any]) -> tuple[str, str]:
         "| --- | --- | --- |",
     ]
     for key, label in (
-        ("n", "operaciones"),
-        ("win", "acierto"),
-        ("pf_net", "PF neto"),
-        ("exp_net_r", "esperanza neta (R)"),
+        ("n", "trades"),
+        ("win", "win rate"),
+        ("pf_net", "net PF"),
+        ("exp_net_r", "net expectancy (R)"),
         ("sharpe", "Sharpe"),
         ("mdd", "maximum DD"),
         ("t_stat", "t"),
@@ -416,7 +416,7 @@ def family_note(family: str, artifacts: list[dict[str, Any]]) -> tuple[str, str]
         "",
         f"{len(artifacts)}measured specifications. Index: [[index]].",
         "",
-        "| spec | marco | veredicto | PF neto | operaciones |",
+        "| spec | framework | verdict | net PF | trades |",
         "| --- | --- | --- | --- | --- |",
     ]
     for artifact in artifacts:

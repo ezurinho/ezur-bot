@@ -68,7 +68,7 @@ export function pfText(metrics: Record<string, number | null | undefined>): stri
   const value = metrics.profit_factor;
   if (value === null || value === undefined) return "—";
   if ((metrics.losses ?? 0) === 0 && (metrics.wins ?? 0) > 0) return "∞";
-  return value.toFixed(2);
+  return String(Math.round(value));
 }
 
 export function pfTitle(metrics: Record<string, number | null | undefined>): string | undefined {
@@ -302,7 +302,7 @@ export function LabPage() {
               value={
                 single.metrics.win_rate == null
                   ? "—"
-                  : `${(single.metrics.win_rate * 100).toFixed(1)} %`
+                  : `${Math.round(single.metrics.win_rate * 100)} %`
               }
             />
             <LabMetric
@@ -311,11 +311,11 @@ export function LabPage() {
               title={pfTitle(single.metrics)}
             />
             <LabMetric
-              label="Esperanza"
+              label="Expectancy"
               value={
                 single.metrics.expectancy_r == null
                   ? "—"
-                  : `${single.metrics.expectancy_r.toFixed(2)} R`
+                  : `${Math.round(single.metrics.expectancy_r)} R`
               }
               tone={
                 single.metrics.expectancy_r == null || single.metrics.expectancy_r === 0
@@ -326,11 +326,11 @@ export function LabPage() {
               }
             />
             <LabMetric
-              label="Expected minimum (IC80)"
+              label="Expected minimum (80% CI)"
               value={
                 single.metrics.expectancy_ci80_low == null
                   ? "—"
-                  : `${single.metrics.expectancy_ci80_low.toFixed(2)} R`
+                  : `${Math.round(single.metrics.expectancy_ci80_low)} R`
               }
               tone={
                 single.metrics.expectancy_ci80_low == null || single.metrics.expectancy_ci80_low === 0
@@ -357,12 +357,12 @@ export function LabPage() {
 
           {typeof single.metrics.fees === "number" ? (
             <p className="lab-cost muted small" data-lab-cost>
-              Comisiones:{""}
+              Fees:{""}
               <b className="tone-cost">{formatValue(single.metrics.fees, "price")}</b>
               {single.trades > 0 ? (
                 <>
                   {""}
-                  ({(single.metrics.fees / single.trades).toFixed(2)} per trade)
+                  ({Math.round(single.metrics.fees / single.trades)} per trade)
                 </>
               ) : null}
               {single.trades > 0 ? (
@@ -449,9 +449,9 @@ export function LabPage() {
                   <th>Ops</th>
                   <th>Win rate</th>
                   <th>PF</th>
-                  <th>Esperanza</th>
+                  <th>Expectancy</th>
                   <th title="Low end of the 80% confidence interval of the expectation">
-                    IC80
+                    80% CI
                   </th>
                   <th title="Commissions paid and their weight per operation">Cost</th>
                   <th>DD</th>
@@ -504,7 +504,7 @@ export function LabPage() {
                           ? "without operations"
                           : row.metrics.expectancy_r == null
                             ? "—"
-                            : `${row.metrics.expectancy_r.toFixed(2)} R`}
+                            : `${Math.round(row.metrics.expectancy_r)} R`}
                       </td>
                       <td
                         className={`mono ${
@@ -519,7 +519,7 @@ export function LabPage() {
                       >
                         {row.metrics.expectancy_ci80_low == null
                           ? "—"
-                          : `${row.metrics.expectancy_ci80_low.toFixed(2)} R`}
+                          : `${Math.round(row.metrics.expectancy_ci80_low)} R`}
                       </td>
                       <td className="mono">
                         {row.metrics.fees == null ? (
@@ -530,7 +530,7 @@ export function LabPage() {
                             {row.trades > 0 ? (
                               <span className="muted small">
                                 {""}
-                                · {(row.metrics.fees / row.trades).toFixed(2)}/op
+                                · {Math.round(row.metrics.fees / row.trades)}/op
                               </span>
                             ) : null}
                           </>

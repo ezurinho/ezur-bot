@@ -5,8 +5,8 @@ const DASH = "—";
 const GROUPS = (() => {
   try {
     return new Intl.NumberFormat(navigator.language || "on", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
     });
   } catch {
     return null;
@@ -14,9 +14,8 @@ const GROUPS = (() => {
 })();
 
 /** 24426.72 → 24,426.72 in Spanish, 24,426.72 in English: the browser decides. */
-function grouped(value: number, decimals: number): string {
-  if (decimals !== 2 || !GROUPS) return value.toFixed(decimals);
-  return GROUPS.format(value);
+function grouped(value: number, _decimals: number): string {
+  return GROUPS ? GROUPS.format(value) : String(Math.round(value));
 }
 
 export function formatValue(
@@ -36,13 +35,13 @@ export function formatValue(
     case "pct":
       // The decimal separator is set by the browser, as in the prices: with the
       // fixed point, 0.43% appears on the screen with 60,371.20.
-      return `${grouped(value, Math.min(decimals, 2))}%`;
+      return `${grouped(value, 0)}%`;
     case "ratio":
-      return value.toFixed(2);
+      return String(Math.round(value));
     case "duration":
       return `${Math.round(value)}m`;
     case "number":
-      return value.toFixed(Math.min(decimals, 2));
+      return String(Math.round(value));
     default:
       return String(value);
   }

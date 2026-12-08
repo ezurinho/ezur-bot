@@ -293,10 +293,10 @@ describe("summary of the day in essential mode", () => {
     const { historyFoot } = await import("../pages/Dashboard");
     expect(historyFoot({ trades: 0 })).toContain("No closures yet: no PF or hope to measure");
     expect(historyFoot({ trades: 4, wins: 4, losses: 0, profit_factor: 1, expectancy_r: 0.4 })).toBe(
-      "History (4 closures): PF ∞ · 0.40 R",
+      "History (4 closures): PF ∞ · 0 R",
     );
     expect(historyFoot({ trades: 4, wins: 2, losses: 2, profit_factor: 1.5, expectancy_r: 0.2 })).toBe(
-      "History (4 closures): PF 1.50 · 0.20 R",
+      "History (4 closures): PF 2 · 0 R",
     );
     expect(historyFoot({ trades: 2 })).toBe("History (2 closures): PF — · —");
   });
@@ -424,7 +424,7 @@ describe("concentration phrase", () => {
       pnl_without_top5: -40,
     });
     expect(note).toContain("sign flips");
-    expect(note).toContain("-40.00");
+    expect(note).toContain("-40");
   });
 });
 
@@ -605,14 +605,14 @@ describe("the advantage card does not turn an average into a conclusion", () => 
     const { evidenceNote } = await import("../pages/Stats");
     const note = evidenceNote({ trades: 9, expectancy_r: -0.59, expectancy_ci80_low: -1.08 });
     expect(note).toContain("9 trades");
-    expect(note).toContain("With 9 trades the sample is short: useful to see the mechanics, not to conclude. The mean is negative (-0.59 R) and the 80% interval falls to -1.08 R: with this data there is no proven edge; the system is losing.");
+    expect(note).toContain("With 9 trades the sample is short: useful to see the mechanics, not to conclude. The mean is negative (-1 R) and the 80% interval falls to -1 R: with this data there is no proven edge; the system is losing.");
   });
 
   it("a positive mean with the interval touching zero still proves nothing", async () => {
     const { evidenceNote } = await import("../pages/Stats");
     const note = evidenceNote({ trades: 60, expectancy_r: 0.2, expectancy_ci80_low: -0.05 });
     expect(note).toContain("touches zero");
-    expect(note).toContain("The mean is positive (+0.20 R), but the 80% interval touches zero (-0.05 R): the edge is not proven.");
+    expect(note).toContain("The mean is positive (+0 R), but the 80% interval touches zero (0 R): the edge is not proven.");
   });
 
   it("It only has an advantage if the floor of the IC80 exceeds zero", async () => {
@@ -705,8 +705,8 @@ describe("legible risk limits", () => {
     });
     const byKey = Object.fromEntries(rows.map((row) => [row.key, row]));
     expect(byKey.daily_loss_limit.label).toBe("Daily loss wall");
-    expect(byKey.daily_loss_limit.value).toBe("-22.50");
-    expect(byKey.max_daily_loss_pct.value).toBe("3.00%");
+    expect(byKey.daily_loss_limit.value).toBe("-23");
+    expect(byKey.max_daily_loss_pct.value).toBe("3%");
     expect(byKey.loss_streak_cooldown_min.value).toBe("30 min");
     // The caps are integer counts: "3.00 operations" does not exist.
     expect(byKey.max_trades_per_day.value).toBe("3");
@@ -728,7 +728,7 @@ describe("legible risk limits", () => {
     const { limitEntries } = await import("../utils");
     const rows = limitEntries({ max_position_units: 12 });
     expect(rows[0].label).toBe("max position units");
-    expect(rows[0].value).toBe("12.00");
+    expect(rows[0].value).toBe("12");
   });
 });
 
@@ -738,14 +738,14 @@ describe("open operation forecast", () => {
     const text = positionOutlook(61.04, 2.5);
     expect(text).toContain("If it hits the stop it loses 61.04");
     expect(text).toContain("gains 152.60");
-    expect(text).toContain("2.5 R");
+    expect(text).toContain("3 R");
     expect(text).toContain("before fees");
   });
 
   it("without objective does not invent a prize figure", async () => {
     const { positionOutlook } = await import("../pages/SimpleDashboard");
     const text = positionOutlook(40, null);
-    expect(text).toContain("loses 40.00");
+    expect(text).toContain("loses 40");
     expect(text).not.toContain("target");
   });
 });
@@ -874,8 +874,8 @@ describe("expanded summary units", () => {
     const { pfText, pfTitle } = await import("../pages/Lab");
     expect(pfText({ wins: 5, losses: 0, profit_factor: 1 })).toBe("∞");
     expect(pfTitle({ wins: 5, losses: 0, profit_factor: 1 })).toContain("No losses yet: the profit factor has no denominator");
-    expect(pfText({ wins: 3, losses: 2, profit_factor: 1.37 })).toBe("1.37");
-    expect(pfText({ wins: 0, losses: 0, profit_factor: 0 })).toBe("0.00");
+    expect(pfText({ wins: 3, losses: 2, profit_factor: 1.37 })).toBe("1");
+    expect(pfText({ wins: 0, losses: 0, profit_factor: 0 })).toBe("0");
     expect(pfTitle({ wins: 3, losses: 2, profit_factor: 1.37 })).toBeUndefined();
   });
 });

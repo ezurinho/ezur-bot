@@ -109,7 +109,7 @@ export function MarketPulse({
         viewBox={`0 0 ${geometry.width} ${height}`}
         preserveAspectRatio="none"
         role="img"
-        aria-label={`${label}: ${value.toFixed(2)}${
+        aria-label={`${label}: ${Math.round(value)}${
           activeCandle
             ? ` · ${new Date(activeCandle.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
             : ""

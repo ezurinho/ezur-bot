@@ -486,7 +486,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"base: {db_path} · modo: {args.mode}")
         print(f"operations in the book:{planned['trades']}")
         print(
-            f"componentes: bruto {planned['gross']}, fees {planned['fees']}, "
+            f"components: gross {planned['gross']}, fees {planned['fees']}, "
             f"funding {planned['funding']}, neto {planned['net']}"
         )
         print(
