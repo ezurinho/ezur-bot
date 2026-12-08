@@ -1,4 +1,4 @@
-# Delivery — “Elite Quant V3” prompt audit + corrected version
+# Delivery: "Elite Quant V3" prompt audit and corrected version
 
 ## English summary
 
@@ -54,8 +54,8 @@ runs only and rejects any payload marked synthetic.
 ```bash
 cd research
 python load_data.py         # ~82 monthly files, 718,848 bars, 0 gaps
-python study_costs.py       # tabla 5m + PBO/DSR (taker, maker, stress)
-python funding_study.py     # 4h/1d neto de fees + funding, WFA
+python study_costs.py       # 5m table + PBO/DSR (taker, maker, stress)
+python funding_study.py     # 4h/1d net of fees + funding, WFA
 python export_charts.py     # data for the summary page
 ```
 
@@ -63,7 +63,7 @@ Requires `numpy`, `pandas` (tested with 2.5.5/3.1.1, Python 3.14). Seed 7 in the
 
 ## Deterministic runner (AI does not calculate metrics)
 
-`PROMPT_V4` prohibits the model from producing numbers: they are produced by the runner and the AI ​​only quotes them.
+`PROMPT_V4` prohibits the model from producing numbers: they are produced by the runner and the AI only quotes them.
 This runner implements that contract.
 
 ```bash

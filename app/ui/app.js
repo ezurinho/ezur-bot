@@ -11,10 +11,10 @@ const S = {
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const fnum = (v, d = 2) => (v === null || v === undefined || Number.isNaN(Number(v)) ? "—" : Number(v).toLocaleString("es-ES", { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: true }));
-const fint = (v) => (v === null || v === undefined ? "—" : Math.round(Number(v)).toLocaleString("es-ES", { useGrouping: true }));
-const fpct = (v, d = 1) => (v === null || v === undefined ? "—" : `${(Number(v) * 100).toFixed(d).replace(".", ",")}%`);
-const fsigned = (v, d = 2) => (v === null || v === undefined ? "—" : `${Number(v) >= 0 ? "+" : ""}${Number(v).toFixed(d).replace(".", ",")}`);
+const fnum = (v, d = 2) => (v === null || v === undefined || Number.isNaN(Number(v)) ? "—" : Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: true }));
+const fint = (v) => (v === null || v === undefined ? "—" : Math.round(Number(v)).toLocaleString("en-US", { useGrouping: true }));
+const fpct = (v, d = 1) => (v === null || v === undefined ? "—" : `${(Number(v) * 100).toFixed(d)}%`);
+const fsigned = (v, d = 2) => (v === null || v === undefined ? "—" : `${Number(v) >= 0 ? "+" : ""}${Number(v).toFixed(d)}`);
 
 const VERDICT_ES = { APPROVED: "Approved", INCONCLUSIVE: "Inconclusive", REJECTED: "Rejected" };
 const PORT = { donchian_breakout: "Donchian", ema_state: "EMA", zscore_fade: "Reversion", orb_session: "ORB" };
@@ -294,7 +294,7 @@ function viewResumen() {
   <div class="section"><h2>Tested families</h2><span class="meta">${fint(d.project?.dataset?.rows)} 5m bars</span></div>
   <div class="card table-wrap">
     <table class="table">
-      <thead><tr><th>Familia</th><th class="tf">TF</th><th class="num">Corridas</th><th class="num">Mejor PF</th><th>Veredicto</th></tr></thead>
+      <thead><tr><th>Family</th><th class="tf">TF</th><th class="num">Runs</th><th class="num">Best PF</th><th>Verdict</th></tr></thead>
       <tbody>${fams.map(famRow).join("")}</tbody>
     </table>
   </div>
@@ -302,7 +302,7 @@ function viewResumen() {
   <div class="section"><h2>Latest runs</h2><a href="#/cumshots" class="meta">See all</a></div>
   <div class="card table-wrap">
     <table class="table">
-      <thead><tr><th>Corrida</th><th class="num">Trades</th><th class="num">PF neto</th><th class="num">t-stat</th><th>Veredicto</th></tr></thead>
+      <thead><tr><th>Corrida</th><th class="num">Trades</th><th class="num">PF neto</th><th class="num">t-stat</th><th>Verdict</th></tr></thead>
       <tbody>${rows.map(runRow).join("")}</tbody>
     </table>
   </div>`;
@@ -402,7 +402,7 @@ function viewEstrategias() {
     </tr>`;
   }).join("");
   return `<div class="card table-wrap"><table class="table">
-    <thead><tr><th>Estrategia</th><th>Clase</th><th class="num">Mejor PF</th><th>Veredicto</th></tr></thead>
+    <thead><tr><th>Strategy</th><th>Class</th><th class="num">Best PF</th><th>Verdict</th></tr></thead>
     <tbody>${rows}</tbody></table></div>`;
 }
 
@@ -427,7 +427,7 @@ function viewEstrategia(id) {
   </div>
   <div class="section"><h2>Runs for this strategy</h2><span class="meta">${rs.length}</span></div>
   <div class="card table-wrap"><table class="table">
-    <thead><tr><th>Corrida</th><th class="tf">TF</th><th class="num">Trades</th><th class="num">PF neto · IC95%</th><th class="num tstat">t-stat</th><th>Veredicto</th></tr></thead>
+    <thead><tr><th>Corrida</th><th class="tf">TF</th><th class="num">Trades</th><th class="num">PF neto · IC95%</th><th class="num tstat">t-stat</th><th>Verdict</th></tr></thead>
     <tbody>${rs.map((r) => `<tr class="click" data-run="${esc(r.id)}">
       <td class="id"><span class="row-link">${esc(r.label)}</span></td><td class="mono faint tf">${esc(r.params.bar)}</td>
       <td class="num">${fint(r.metrics.n)}</td>
@@ -463,11 +463,11 @@ function viewCorridas() {
       <option value="">All verdicts</option>
       ${["APPROVED", "INCONCLUSIVE", "REJECTED"].map((v) => `<option value="${v}" ${f.verdict === v ? "selected" : ""}>${VERDICT_TAG[v]}</option>`).join("")}
     </select>
-    <input type="text" id="f-q" placeholder="Buscar" value="${esc(f.q)}" aria-label="Buscar">
-    <span class="count">${rs.length} de ${S.data.runs.length}</span>
+    <input type="text" id="f-q" placeholder="Search" value="${esc(f.q)}" aria-label="Search">
+    <span class="count">${rs.length} of ${S.data.runs.length}</span>
   </div>
   <div class="card table-wrap"><table class="table">
-    <thead><tr><th>Corrida</th><th class="num">PF neto · IC95%</th><th class="num">t-stat</th><th class="num">MDD</th><th>Veredicto</th></tr></thead>
+    <thead><tr><th>Corrida</th><th class="num">PF neto · IC95%</th><th class="num">t-stat</th><th class="num">MDD</th><th>Verdict</th></tr></thead>
     <tbody>${rows || `<tr><td colspan="5" class="empty">No runs with that filter</td></tr>`}</tbody>
   </table></div>`;
 }
@@ -550,13 +550,13 @@ function viewComparar() {
     <span class="count">${picked.length} de ${runs.length} variantes</span>
   </div>
   <div class="card">
-    <header><h3>Capital normalizado</h3><span class="meta">primer punto = 1,0</span></header>
+    <header><h3>Normalized capital</h3><span class="meta">first point = 1.0</span></header>
     ${multiChart(series, `${current} comparison`)}
     <p class="foot-note">Each variant is normalised in its first month. The dashed line is BTC buy & hold; it pays no costs.</p>
   </div>
   <div class="section"><h2>Variant metrics</h2><span class="meta">${runs.length} versions</span></div>
   <div class="card table-wrap"><table class="table">
-    <thead><tr><th>Variante</th><th class="num">Trades</th><th class="num">PF neto</th><th class="num">t-stat</th><th class="num">MDD</th><th class="num">Sharpe</th><th>Veredicto</th></tr></thead>
+    <thead><tr><th>Variante</th><th class="num">Trades</th><th class="num">PF neto</th><th class="num">t-stat</th><th class="num">MDD</th><th class="num">Sharpe</th><th>Verdict</th></tr></thead>
     <tbody>${rows}</tbody>
   </table></div>
   <div class="section"><h2>Referencia</h2></div>
@@ -638,8 +638,8 @@ function viewLog() {
   const types = ["all", ...new Set(S.data.events.map((e) => e.type))];
   return `
   <div class="toolbar">
-    ${types.map((t) => `<button class="btn small ghost ${f === t ? "on" : ""}" data-log="${esc(t)}">${t === "all" ? "Todo" : esc(t)}</button>`).join("")}
-    <span class="count">${ev.length} eventos</span>
+    ${types.map((t) => `<button class="btn small ghost ${f === t ? "on" : ""}" data-log="${esc(t)}">${t === "all" ? "All" : esc(t)}</button>`).join("")}
+    <span class="count">${ev.length} events</span>
   </div>
   <div class="card">
     ${ev.length ? ev.map((e, i) => {
@@ -665,10 +665,10 @@ function viewProyecto() {
     <section class="card">
       <header><h3>Dataset</h3><span class="mono faint" style="font-size:11px">${esc(ds.instrument)}</span></header>
       <div class="stack">
-        <div><div class="k">Fuente</div><div class="v">${esc(ds.source)}</div></div>
+        <div><div class="k">Source</div><div class="v">${esc(ds.source)}</div></div>
         <div><div class="k">Coverage</div><div class="v">${esc((ds.start || "").slice(0, 10))} → ${esc((ds.end || "").slice(0, 10))} · ${fint(ds.rows)} 5m bars</div></div>
-        <div><div class="k">Integridad</div><div class="v">${fint(ds.gaps)} gaps · ${fint(ds.duplicates)} duplicados · ${fint(ds.funding_events)} eventos de funding</div></div>
-        <div><div class="k">Hash normalizado</div><div class="v hash" title="${esc(ds.sha256 || "")}">${esc(ds.sha256 || "—")}</div></div>
+        <div><div class="k">Integrity</div><div class="v">${fint(ds.gaps)} gaps · ${fint(ds.duplicates)} duplicates · ${fint(ds.funding_events)} funding events</div></div>
+        <div><div class="k">Normalized hash</div><div class="v hash" title="${esc(ds.sha256 || "")}">${esc(ds.sha256 || "—")}</div></div>
       </div>
     </section>
     <section class="card">
@@ -771,7 +771,7 @@ function newRunModal() {
   modal(`<h3 id="modal-title">Register run</h3>
     <p class="hint">Paste the JSON the runner produces. The server recomputes gates and verdict; metrics without a CI are rejected.</p>
     <textarea class="code" id="m-json" spellcheck="false" aria-label="Run JSON">${esc(tpl)}</textarea>
-    <div class="row"><span class="muted" id="m-msg"></span><span class="spacer"></span><button class="btn ghost" id="m-cancel">Cancelar</button><button class="btn primary" id="m-send">Registrar</button></div>`);
+    <div class="row"><span class="muted" id="m-msg"></span><span class="spacer"></span><button class="btn ghost" id="m-cancel">Cancel</button><button class="btn primary" id="m-send">Register</button></div>`);
   $("#m-cancel").onclick = closeModal;
   $("#m-send").onclick = async () => {
     const msg = $("#m-msg");
@@ -792,14 +792,14 @@ function newRunModal() {
 }
 
 function noteModal() {
-  modal(`<h3 id="modal-title">Registrar nota</h3>
+  modal(`<h3 id="modal-title">Add note</h3>
     <p class="hint">Appended to the log with a timestamp and actor. It cannot be edited afterwards.</p>
     <textarea class="code" id="m-note" style="min-height:140px" placeholder="Decision, change of criteria, operational impact..."></textarea>
     <div class="row">
       <select id="m-actor" aria-label="Actor"><option value="human">human</option><option value="agent">agent</option><option value="runner">runner</option></select>
       <span class="muted" id="m-msg"></span><span class="spacer"></span>
-      <button class="btn ghost" id="m-cancel">Cancelar</button>
-      <button class="btn primary" id="m-send">Anotar</button>
+      <button class="btn ghost" id="m-cancel">Cancel</button>
+      <button class="btn primary" id="m-send">Add note</button>
     </div>`);
   $("#m-cancel").onclick = closeModal;
   $("#m-send").onclick = async () => {
@@ -824,7 +824,7 @@ function noteModal() {
 
 /* -------------------------------------------------------------------- runner */
 const RUNNER_GATES = [
-  ["data_integrity", "Integridad"], ["pbo", "PBO"], ["dsr", "DSR"],
+  ["data_integrity", "Integrity"], ["pbo", "PBO"], ["dsr", "DSR"],
   ["oos_t_stat", "t OOS"], ["oos_pf_ci_low", "IC95% PF"], ["trades", "Trades"],
   ["wfa_min_trades", "Trades/fold"], ["cost_stress_2x", "Cost 2×"],
   ["funding_included", "Funding"], ["plateau", "Plateau"],
@@ -987,7 +987,7 @@ function verifyCard(v) {
     </div>
     <div class="card-body">
       <div class="grid-specs four">
-        <div><div class="k">Corridas</div><div class="v">${fint(v.checked)}</div></div>
+        <div><div class="k">Runs</div><div class="v">${fint(v.checked)}</div></div>
         <div><div class="k">Discrepancias</div><div class="v">${fint(v.failures || 0)}</div></div>
         <div><div class="k">Families</div><div class="v" style="font-size:11.5px">${esc(famText)}</div></div>
         <div><div class="k">Tolerancia</div><div class="v" style="font-size:11.5px">n exacto · PF ±0,0015</div></div>
@@ -1006,7 +1006,7 @@ function verifyCard(v) {
       </div>` : ""}
       <details class="disc"><summary>Alpha by configuration</summary>
         <table class="table split">
-          <thead><tr><th>Config</th><th class="num"><span class="lc">α</span> anual</th><th class="num col-aux">IC95 %</th><th class="num"><span class="lc">α</span> igual</th><th>Veredicto</th></tr></thead>
+          <thead><tr><th>Config</th><th class="num"><span class="lc">α</span> anual</th><th class="num col-aux">IC95 %</th><th class="num"><span class="lc">α</span> igual</th><th>Verdict</th></tr></thead>
           <tbody>${bRows}</tbody>
         </table>
         <p class="hint">The compared segment is out of sample (60–80% of the interval). <b>Risk-matched alpha</b> scales the strategy's daily returns by σ(B&H)/σ(strategy): it answers whether the rule beats the asset <em>at the same risk</em>, not with the position size the 0.5% per trade imposes. The measurement is appended to the registry as an <span class="mono">audit</span> event per run, not rewritten in the original row.</p>
@@ -1050,7 +1050,7 @@ function sensCard(v, canon) {
       <p class="hint"><b>A PBO of 0.000 is not robustness.</b> Nine of the 19 configurations lose in every block, so the in-sample winner always wins out of sample too: CSCV has nothing to discriminate. PBO only says something within a homogeneous space, which is why the canonical cycle keeps parametric neighbourhoods.</p>
       <details class="disc"><summary>DSR by hypothesis group</summary>
         <table class="table split">
-          <thead><tr><th>Familia</th><th class="num">Trials</th><th class="num">DSR</th><th class="num">SR anual vs SR₀</th></tr></thead>
+          <thead><tr><th>Family</th><th class="num">Trials</th><th class="num">DSR</th><th class="num">SR anual vs SR₀</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
         <p class="hint">Grouped by family, DSR ranks the timeframes: 1d is the only one near the threshold; everything at 5m stays at 0.000 because none of its variants beats the noise of its own search space.</p>
@@ -1403,9 +1403,9 @@ function applyTheme(mode) {
   else delete document.documentElement.dataset.theme;
   const btn = $("#theme-btn");
   if (btn) {
-    const label = !dark ? "Oscuro" : forced ? "Oscuro activo" : "Dark system";
+    const label = !dark ? "Dark" : forced ? "Dark active" : "Dark system";
     btn.setAttribute("aria-pressed", String(dark));
-    btn.title = forced ? "Follow the system topic again" : "Forzar tema oscuro";
+    btn.title = forced ? "Follow the system topic again" : "Force dark theme";
     btn.querySelector(".tl").textContent = label;
   }
 }
