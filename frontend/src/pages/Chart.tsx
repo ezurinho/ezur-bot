@@ -187,11 +187,35 @@ export function ChartPage() {
       },
     });
 
-    const markManual = () => {
+    // A click inspects a candle; only a real drag or a wheel zoom changes the
+    // window the operator wants. Marking manual on pointerdown alone froze the
+    // chart after an ordinary click.
+    let downX = 0;
+    let downY = 0;
+    let pressed = false;
+    const onPointerDown = (event: PointerEvent) => {
+      downX = event.clientX;
+      downY = event.clientY;
+      pressed = true;
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      if (!pressed) return;
+      if (Math.abs(event.clientX - downX) > 3 || Math.abs(event.clientY - downY) > 3) {
+        followRef.current = false;
+        pressed = false;
+      }
+    };
+    const onPointerUp = () => {
+      pressed = false;
+    };
+    const onWheel = () => {
       followRef.current = false;
     };
-    host.addEventListener("pointerdown", markManual);
-    host.addEventListener("wheel", markManual, { passive: true });
+    host.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+    host.addEventListener("wheel", onWheel, { passive: true });
 
     const resize = new ResizeObserver((entries) => {
       const box = entries[0]?.contentRect;
@@ -283,8 +307,11 @@ export function ChartPage() {
     priceRef.current = series;
     volumeRef.current = volume;
     return () => {
-      host.removeEventListener("pointerdown", markManual);
-      host.removeEventListener("wheel", markManual);
+      host.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+      host.removeEventListener("wheel", onWheel);
       resize.disconnect();
       chart.remove();
       chartRef.current = null;
