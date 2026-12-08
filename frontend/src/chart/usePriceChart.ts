@@ -3,7 +3,6 @@ import {
   createChart,
   type IChartApi,
   type ISeriesApi,
-  type LogicalRange,
 } from "lightweight-charts";
 import type { MutableRefObject, RefObject } from "react";
 import type { ThemeId } from "../theme";
@@ -36,7 +35,7 @@ export interface PriceChart {
   volumeRef: RefObject<ISeriesApi<"Histogram"> | null>;
   smaRefs: MutableRefObject<(ISeriesApi<"Line"> | null)[]>;
   fitContent: () => void;
-  applyRange: (previousRange: LogicalRange | null, count: number) => void;
+  applyRange: (count: number) => void;
 }
 
 export function usePriceChart({
@@ -206,13 +205,16 @@ export function usePriceChart({
     chartRef.current?.timeScale().fitContent();
   }, []);
 
-  const applyRange = useCallback((previousRange: LogicalRange | null, count: number) => {
+  const applyRange = useCallback((count: number) => {
     const scale = chartRef.current?.timeScale();
-    const action = resolveRange(follow.current.follow, previousRange, countRef.current);
+    // Read the window when the response arrives, not when the request starts:
+    // a drag made during a slow fetch must survive the response.
+    const currentRange = scale?.getVisibleLogicalRange() ?? null;
+    const action = resolveRange(follow.current.follow, currentRange, countRef.current);
     if (action === "fit") {
       scale?.fitContent();
-    } else if (action === "keep" && previousRange) {
-      scale?.setVisibleLogicalRange(previousRange);
+    } else if (action === "keep" && currentRange) {
+      scale?.setVisibleLogicalRange(currentRange);
     }
     countRef.current = count;
   }, []);

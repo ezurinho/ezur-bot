@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { type ISeriesApi, type LogicalRange, type UTCTimestamp } from "lightweight-charts";
+import { type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
 import { createHistoryLoop } from "../chart/history";
 import { type ChartType, type HoverBar, usePriceChart } from "../chart/usePriceChart";
 import { MarkerLayer } from "../components/MarkerLayer";
@@ -100,7 +100,7 @@ export function ChartPage() {
   const [chartType, setChartType] = useState<ChartType>(initial.current?.type ?? "candles");
   const [grid, setGrid] = useState<boolean>(initial.current?.grid ?? true);
   const [hover, setHover] = useState<HoverBar | null>(null);
-  const { chartRef, priceRef, volumeRef, smaRefs, fitContent, applyRange } = usePriceChart({
+  const { priceRef, volumeRef, smaRefs, fitContent, applyRange } = usePriceChart({
     containerRef,
     theme,
     accentOverride,
@@ -140,17 +140,13 @@ export function ChartPage() {
   const fresh = marketFreshness(liveBar, tick.getTime());
 
   useEffect(() => {
-    let previousRange: LogicalRange | null = null;
     const styles = getComputedStyle(document.documentElement);
     const read = (name: string, fallback: string) =>
       styles.getPropertyValue(name).trim() || fallback;
     const upColor = `${read("--good", "#3ddc84")}40`;
     const downColor = `${read("--bad", "#ff5c6c")}40`;
     const loop = createHistoryLoop({
-      load: () => {
-        previousRange = chartRef.current?.timeScale().getVisibleLogicalRange() ?? null;
-        return api.chart(timeframe);
-      },
+      load: () => api.chart(timeframe),
       onLoading: () => setChartLoading(true),
       onSuccess: (payload) => {
         if (!priceRef.current) return;
@@ -198,7 +194,7 @@ export function ChartPage() {
           );
         });
         smaRefs.current.slice(periods.length).forEach((series) => series?.setData([]));
-        applyRange(previousRange, rows.length);
+        applyRange(rows.length);
       },
       onError: (cause) => {
         setChartLoading(false);

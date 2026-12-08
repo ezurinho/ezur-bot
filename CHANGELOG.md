@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.20 - 2026-12-08
+
+- Read the chart window when a history response arrives, so a drag made while a slow fetch is pending is not snapped back.
+- The hook test now supplies the current window for drag and wheel, matching how the chart reports it.
+
 ## 0.1.19 - 2026-12-08
 
 - Do not start a second history request while the first is still pending; a fetch slower than five seconds can no longer cancel itself forever.
