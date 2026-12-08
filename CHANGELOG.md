@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.22 - 2026-12-08
+
+- Make `--allow-remote` work with `0.0.0.0` and `::`: a wildcard bind accepts IP-literal Hosts and still rejects domain names.
+- Reject a malformed Host header with 403 instead of failing inside the parser.
+
 ## 0.1.21 - 2026-12-08
 
 - Make `--allow-remote` reachable: the origin guard now accepts the exact host the operator bound, and still rejects every other host.

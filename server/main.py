@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from ipaddress import ip_address
 import logging
 import shutil
 from contextlib import asynccontextmanager
@@ -71,15 +72,23 @@ class LocalOriginMiddleware:
             return
         headers = {key.decode("latin-1").lower(): value.decode("latin-1") for key, value in scope["headers"]}
         host = headers.get("host", "")
-        hostname = urlsplit(f"//{host}").hostname
+        try:
+            hostname = (urlsplit(f"//{host}").hostname or "").strip("[]").lower()
+        except ValueError:
+            hostname = ""
         client_host = (scope.get("client") or ("", 0))[0]
-        allowed_host = (env("ALLOWED_HOST") or "").strip().lower()
-        host_allowed = hostname in LOCAL_HOSTS or (
+        allowed_host = (env("ALLOWED_HOST") or "").strip().strip("[]").lower()
+        wildcard = allowed_host in {"0.0.0.0", "::"}
+        try:
+            host_is_ip = bool(hostname) and ip_address(hostname) is not None
+        except ValueError:
+            host_is_ip = False
+        host_ok = hostname in LOCAL_HOSTS or (
             hostname == "testserver" and client_host == "testclient"
-        ) or (bool(allowed_host) and hostname == allowed_host)
+        ) or (bool(allowed_host) and hostname == allowed_host) or (wildcard and host_is_ip)
         origin = headers.get("origin")
         fetch_site = headers.get("sec-fetch-site", "")
-        allowed = host_allowed and fetch_site != "cross-site"
+        allowed = host_ok and fetch_site != "cross-site"
         if allowed and origin:
             parsed = urlsplit(origin)
             allowed = parsed.scheme in {"http", "https"} and parsed.netloc.lower() == host.lower()

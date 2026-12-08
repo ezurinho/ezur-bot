@@ -85,6 +85,13 @@ def test_configured_remote_host_reaches_health(tmp_path, monkeypatch):
     monkeypatch.setenv("EZUR_ALLOWED_HOST", "")
     with TestClient(app) as client:
         assert client.get("/health", headers={"Host": "192.168.1.10:8765"}).status_code == 403
+        assert client.get("/health", headers={"Host": "[bad"}).status_code == 403
+
+    monkeypatch.setenv("EZUR_ALLOWED_HOST", "0.0.0.0")
+    with TestClient(app, base_url="http://192.168.1.10:8765") as client:
+        assert client.get("/health").status_code == 200
+        assert client.get("/health", headers={"Host": "evil.example"}).status_code == 403
+        assert client.get("/health", headers={"Host": "[bad"}).status_code == 403
 
 
 def test_chunked_body_is_rejected_before_the_route_runs(data_api, monkeypatch):

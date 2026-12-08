@@ -2,7 +2,7 @@
 ;
 ; Se compila con (winget lo instala por usuario, no en Program Files):
 ;   "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" installer\ezur.iss
-; y deja dist_installer\ezur-setup-0.1.21.exe
+; y deja dist_installer\ezur-setup-0.1.22.exe
 ;
 ; Per-user install in %LOCALAPPDATA%\ezur, with no administrator rights. The
 ; single-file exe also keeps settings, logs and the paper database in that
@@ -10,7 +10,7 @@
 ; without write access.
 
 #define AppName "ezur"
-#define AppVersion "0.1.21"
+#define AppVersion "0.1.22"
 #define AppExe "ezur.exe"
 #define AppUrl "https://github.com/ezurinho"
 
