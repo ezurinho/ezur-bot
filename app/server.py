@@ -123,10 +123,16 @@ def now() -> str:
 
 def connect(db: Path) -> sqlite3.Connection:
     con = sqlite3.connect(db)
-    con.row_factory = sqlite3.Row
-    con.execute("PRAGMA journal_mode=WAL")
-    con.executescript(SCHEMA)
-    return con
+    try:
+        con.row_factory = sqlite3.Row
+        con.execute("PRAGMA journal_mode=WAL")
+        con.executescript(SCHEMA)
+        return con
+    except Exception:
+        # A failed PRAGMA leaves the file handle open on Windows, and the
+        # corrupt-file recovery below cannot move the file while it is held.
+        con.close()
+        raise
 
 
 def open_registry(path: Path, allow_fallback: bool = False) -> tuple[sqlite3.Connection, Path]:
