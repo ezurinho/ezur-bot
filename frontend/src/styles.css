@@ -77,10 +77,6 @@ body {
 body {
   margin: 0;
   background-color: var(--bg);
-  background-image:
-    radial-gradient(1200px 620px at 12% -10%, var(--glow-1) 0%, transparent 62%),
-    radial-gradient(900px 520px at 100% 0%, var(--glow-2) 0%, transparent 58%),
-    linear-gradient(var(--bg-wash), var(--bg-deep));
   color: var(--text);
   font-family: var(--font-ui);
   font-size: 13.5px;
@@ -954,9 +950,7 @@ a {
   top: -30px;
   width: 90px;
   height: 90px;
-  border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 13%, transparent), transparent 68%);
-  pointer-events: none;
+  display: none;
 }
 
 .kpi-label {
@@ -1388,13 +1382,11 @@ a {
   width: 340px;
   height: 300px;
   border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 13%, transparent), transparent 68%);
-  pointer-events: none;
-  z-index: 0;
+  display: none;
 }
 
 .strategy-status-card.is-warn .strategy-status-glow {
-  background: radial-gradient(circle, color-mix(in srgb, var(--warn) 12%, transparent), transparent 68%);
+  background: none;
 }
 
 .strategy-status-card.is-bad .strategy-status-glow {

@@ -132,11 +132,17 @@ export function ChartPage() {
   }, [timeframe, chartType, grid, overlays]);
   const [candles, setCandles] = useState<Candle[]>([]);
   const [chartError, setChartError] = useState<string | null>(null);
+  const [chartLoading, setChartLoading] = useState(true);
   const lastBarRef = useRef<string | null>(null);
 
+  // Only the SMA periods matter to the chart. The metrics numbers change on
+  // every tick, so using the metrics object (or its full JSON) as the memo key
+  // recreated the chart about ten times a second and wiped the series.
+  const periodKey = periodsFromMetrics(snapshot?.strategy.metrics ?? {}).join(",");
   const periods = useMemo(
     () => periodsFromMetrics(snapshot?.strategy.metrics ?? {}),
-    [snapshot?.strategy.metrics],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [periodKey],
   );
 
   // Chart is recreated on theme change: lightweight-charts paints on canvas and
@@ -152,9 +158,13 @@ export function ChartPage() {
     const text = read("--text-dim", "#9fb5a9");
     const muted = read("--muted", "#6f8096");
 
-    const chart = createChart(containerRef.current, {
-      autoSize: true,
-      height: 440,
+    // The page transition can mount this card before it has a size. autoSize
+    // waited for a resize that never came, so the canvas stayed at its 300x150
+    // default and nothing was painted. Measure, then follow real resizes.
+    const host = containerRef.current;
+    const chart = createChart(host, {
+      width: Math.max(host.clientWidth, 320),
+      height: Math.max(host.clientHeight, 260),
       layout: {
         background: { color: "transparent" },
         textColor: text,
@@ -174,6 +184,13 @@ export function ChartPage() {
       },
     });
 
+    const resize = new ResizeObserver((entries) => {
+      const box = entries[0]?.contentRect;
+      if (!box || box.width <= 0 || box.height <= 0) return;
+      chart.resize(Math.round(box.width), Math.round(box.height));
+    });
+    resize.observe(host);
+
     const series =
       chartType === "candles"
         ? chart.addCandlestickSeries({
@@ -184,6 +201,7 @@ export function ChartPage() {
             wickDownColor: `${bad}aa`,
             priceLineColor: accent,
             priceLineStyle: 2,
+            priceFormat: { type: "price", precision: 0, minMove: 1 },
           })
         : chartType === "line"
           ? chart.addLineSeries({
@@ -191,6 +209,7 @@ export function ChartPage() {
               lineWidth: 2,
               priceLineColor: accent,
               priceLineStyle: 2,
+              priceFormat: { type: "price", precision: 0, minMove: 1 },
             })
           : chart.addAreaSeries({
               lineColor: accent,
@@ -199,6 +218,7 @@ export function ChartPage() {
               lineWidth: 2,
               priceLineColor: accent,
               priceLineStyle: 2,
+              priceFormat: { type: "price", precision: 0, minMove: 1 },
             });
     series.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.26 } });
 
@@ -211,7 +231,9 @@ export function ChartPage() {
     volume.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
 
     const palette = [accent, read("--accent-2", "#6ea8ff"), read("--warn", "#ffb547")];
-    smaRefs.current = periods.slice(0, 2).map((_, index) =>
+    // Always keep two overlay slots: a change in the strategy metrics must not
+    // rebuild the whole chart and throw away the candles already drawn.
+    smaRefs.current = [0, 1].map((index) =>
       chart.addLineSeries({
         color: palette[index % palette.length],
         lineWidth: 1,
@@ -250,6 +272,7 @@ export function ChartPage() {
     priceRef.current = series;
     volumeRef.current = volume;
     return () => {
+      resize.disconnect();
       chart.remove();
       chartRef.current = null;
       priceRef.current = null;
@@ -257,7 +280,7 @@ export function ChartPage() {
       smaRefs.current = [];
       setHover(null);
     };
-  }, [theme, periods, chartType, grid, accentOverride]);
+  }, [theme, chartType, grid, accentOverride]);
 
   const liveBar = snapshot?.data.last_bar_ts ?? null;
   // A clock of its own: if the feed stops, no snapshots arrive and the chip stops
@@ -273,11 +296,13 @@ export function ChartPage() {
       styles.getPropertyValue(name).trim() || fallback;
     const upColor = `${read("--good", "#3ddc84")}40`;
     const downColor = `${read("--bad", "#ff5c6c")}40`;
+    setChartLoading(true);
     api
       .chart(timeframe)
       .then((payload) => {
         if (cancelled || !priceRef.current) return;
         setChartError(null);
+        setChartLoading(false);
         const rows = payload.candles as Candle[];
         setCandles(rows);
         if (chartType === "candles") {
@@ -319,6 +344,7 @@ export function ChartPage() {
               })),
           );
         });
+        smaRefs.current.slice(periods.length).forEach((series) => series?.setData([]));
         const scale = chartRef.current?.timeScale();
         if (lastBarRef.current !== null && keepRange) {
           scale?.setVisibleLogicalRange(keepRange);
@@ -328,7 +354,10 @@ export function ChartPage() {
         lastBarRef.current = liveBar;
       })
       .catch((cause: Error) => {
-        if (!cancelled) setChartError(cause.message);
+        if (!cancelled) {
+          setChartLoading(false);
+          setChartError(cause.message);
+        }
       });
     return () => {
       cancelled = true;
@@ -434,7 +463,7 @@ export function ChartPage() {
           ) : null}
           {lastClose !== null ? (
             <>
-              <b className="mono">{lastClose.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</b>
+              <b className="mono">{Math.round(lastClose).toLocaleString()}</b>
               {changePct !== null ? (
                 <span
                   className={`mono small ${
@@ -465,7 +494,10 @@ export function ChartPage() {
 
       <div className="card chart-card">
         <div ref={containerRef} className="chart-canvas" data-chart />
-        {candles.length === 0 && !chartError ? (
+        {candles.length === 0 && chartLoading ? (
+          <p className="chart-empty">Loading chart history…</p>
+        ) : null}
+        {candles.length === 0 && !chartLoading && !chartError ? (
           <p className="chart-empty">No candles yet. The chart fills as soon as the feed sends the first bar.</p>
         ) : null}
         {chart && overlays.zones && !isSimple ? <ZoneLayer zones={chart.zones} /> : null}
