@@ -133,7 +133,10 @@ export function ChartPage() {
   const [candles, setCandles] = useState<Candle[]>([]);
   const [chartError, setChartError] = useState<string | null>(null);
   const [chartLoading, setChartLoading] = useState(true);
-  const lastBarRef = useRef<string | null>(null);
+  // Follow the newest candle until the operator pans or zooms; after that,
+  // keep their window instead of snapping back on every data refresh.
+  const followRef = useRef(true);
+  const countRef = useRef(0);
 
   // Only the SMA periods matter to the chart. The metrics numbers change on
   // every tick, so using the metrics object (or its full JSON) as the memo key
@@ -176,13 +179,19 @@ export function ChartPage() {
         horzLines: { color: grid ? `${muted}14` : "transparent" },
       },
       rightPriceScale: { borderColor: line, scaleMargins: { top: 0.08, bottom: 0.26 } },
-      timeScale: { timeVisible: true, borderColor: line, rightOffset: 4 },
+      timeScale: { timeVisible: true, borderColor: line, rightOffset: 4, fixLeftEdge: true },
       crosshair: {
         mode: 0,
         vertLine: { color: `${accent}66`, width: 1, style: 3, labelBackgroundColor: accent },
         horzLine: { color: `${accent}66`, width: 1, style: 3, labelBackgroundColor: accent },
       },
     });
+
+    const markManual = () => {
+      followRef.current = false;
+    };
+    host.addEventListener("pointerdown", markManual);
+    host.addEventListener("wheel", markManual, { passive: true });
 
     const resize = new ResizeObserver((entries) => {
       const box = entries[0]?.contentRect;
@@ -268,10 +277,14 @@ export function ChartPage() {
       }
     });
 
+    followRef.current = true;
+    countRef.current = 0;
     chartRef.current = chart;
     priceRef.current = series;
     volumeRef.current = volume;
     return () => {
+      host.removeEventListener("pointerdown", markManual);
+      host.removeEventListener("wheel", markManual);
       resize.disconnect();
       chart.remove();
       chartRef.current = null;
@@ -290,7 +303,8 @@ export function ChartPage() {
 
   useEffect(() => {
     let cancelled = false;
-    const keepRange = chartRef.current?.timeScale().getVisibleLogicalRange() ?? null;
+    const previousRange = chartRef.current?.timeScale().getVisibleLogicalRange() ?? null;
+    const previousCount = countRef.current;
     const styles = getComputedStyle(document.documentElement);
     const read = (name: string, fallback: string) =>
       styles.getPropertyValue(name).trim() || fallback;
@@ -346,12 +360,13 @@ export function ChartPage() {
         });
         smaRefs.current.slice(periods.length).forEach((series) => series?.setData([]));
         const scale = chartRef.current?.timeScale();
-        if (lastBarRef.current !== null && keepRange) {
-          scale?.setVisibleLogicalRange(keepRange);
-        } else {
+        const atRightEdge = !previousRange || previousRange.to >= previousCount - 1;
+        if (followRef.current || previousCount === 0 || atRightEdge) {
           scale?.fitContent();
+        } else if (previousRange) {
+          scale?.setVisibleLogicalRange(previousRange);
         }
-        lastBarRef.current = liveBar;
+        countRef.current = rows.length;
       })
       .catch((cause: Error) => {
         if (!cancelled) {
@@ -479,7 +494,10 @@ export function ChartPage() {
           <button
             type="button"
             className="chip"
-            onClick={() => chartRef.current?.timeScale().fitContent()}
+            onClick={() => {
+              followRef.current = true;
+              chartRef.current?.timeScale().fitContent();
+            }}
           >
             fit
           </button>
