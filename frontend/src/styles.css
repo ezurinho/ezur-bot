@@ -1827,6 +1827,7 @@ a {
 /* ---------------------------------------------------------------- charts --- */
 
 .chart-card {
+  position: relative;
   padding: 10px 12px 6px;
   overflow: hidden;
 }
@@ -5891,10 +5892,20 @@ label {
   }
 }
 
+@media (max-width: 620px) {
+  .pnl-group { display: none; }
+  .top-bar-left { gap: 8px; }
+  .top-bar-right { margin-left: auto; }
+}
+
 @media (max-width: 480px) {
   .top-bar {
     padding: 0 12px;
   }
+  .brand-text { display: none; }
+  .brand { padding-right: 0; }
+  .equity-group { display: none; }
+  .mode-option { padding: 4px 7px; font-size: 9.5px; }
 
   .brand-sub {
     display: none;
@@ -6308,4 +6319,15 @@ td .num,
   border-radius: 0;
   background: transparent;
   padding: 8px 0;
+}
+.chart-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
 }

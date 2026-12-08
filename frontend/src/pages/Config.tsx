@@ -629,7 +629,7 @@ export function ConfigPage() {
             </div>
             <div className="button-row" style={{ marginTop: 12 }}>
               <button type="button" className="btn" onClick={saveRisk}>
-                Guardar risk
+                Save risk
               </button>
             </div>
             {riskNote ? (

@@ -131,7 +131,7 @@ beforeEach(() => {
 });
 
 describe("closures in basic view", () => {
-  it("leaves status, money, position, brain and closures", async () => {
+  it("leaves status, money, position and closures", async () => {
     const { container } = render(
       <UiModeProvider>
         <ToastProvider>
@@ -155,8 +155,7 @@ describe("closures in basic view", () => {
     expect(screen.queryByLabelText("How it works")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Evolution of money")).not.toBeInTheDocument();
     expect(container.querySelector(".simple-bar")).toBeNull();
-    expect(container.querySelector("[data-decision-network]")).not.toBeNull();
-    expect(screen.getByText("decision cortex")).toBeInTheDocument();
+    expect(container.querySelector("[data-decision-network]")).toBeNull();
   });
 
   it("singles out the KPI when there is a single closing", () => {

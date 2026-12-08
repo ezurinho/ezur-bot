@@ -349,7 +349,7 @@ export function ChartPage() {
     lastClose !== null && firstClose ? ((lastClose - firstClose) / firstClose) * 100 : null;
 
   const toggles = ([
-    { key: "sma", label: `medias ${periods.join("/")}`, show: periods.length > 0 },
+    { key: "sma", label: `averages ${periods.join("/")}`, show: periods.length > 0 },
     { key: "volume", label: "volume", show: true },
     { key: "zones", label: "zones", show: Boolean(chart?.zones?.length) && !isSimple },
     { key: "markers", label: "markers", show: Boolean(chart?.markers?.length) && !isSimple },
@@ -358,7 +358,7 @@ export function ChartPage() {
   return (
     <div className="page">
       <h2 className="page-title">
-        Graphic
+        Chart
         <span className={`live-chip live-${fresh.tone}`} data-freshness={fresh.tone}>
           <span className={`led led-${fresh.tone}`} aria-hidden="true" /> {fresh.label}
         </span>
@@ -408,7 +408,7 @@ export function ChartPage() {
             aria-pressed={grid}
             data-chart-toggle="grid"
           >
-            rejilla
+            grid
           </button>
           {toggles.map((item) => (
             <button
@@ -452,20 +452,22 @@ export function ChartPage() {
             className="chip"
             onClick={() => chartRef.current?.timeScale().fitContent()}
           >
-            ajustar
+            fit
           </button>
         </div>
       </div>
 
       {chartError ? (
         <p className="tone-bad small">
-          Could not load chart history: {chartError}. What is shown on the canvas
-          puede ser de la carga anterior.
+          Could not load chart history: {chartError}. The canvas may still show the previous load.
         </p>
       ) : null}
 
       <div className="card chart-card">
         <div ref={containerRef} className="chart-canvas" data-chart />
+        {candles.length === 0 && !chartError ? (
+          <p className="chart-empty">No candles yet. The chart fills as soon as the feed sends the first bar.</p>
+        ) : null}
         {chart && overlays.zones && !isSimple ? <ZoneLayer zones={chart.zones} /> : null}
         {chart && overlays.markers && !isSimple ? <MarkerLayer markers={chart.markers} /> : null}
       </div>

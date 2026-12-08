@@ -124,12 +124,16 @@ export function marketFreshness(
   if (ageSeconds <= 150) return { tone: "live", label: "Live" };
   const minutes = Math.round(ageSeconds / 60);
   if (ageSeconds <= 900) return { tone: "lag", label: `delayed ${minutes} min` };
+  const hours = Math.round(minutes / 60);
+  const days = Math.round(minutes / 1440);
   return {
     tone: "stale",
     label:
-      minutes >= 60
-        ? `last candle was ${Math.round(minutes / 60)} h`
-        : `last candle was ${minutes} min`,
+      minutes >= 2880
+        ? `last candle was ${days} days`
+        : minutes >= 60
+          ? `last candle was ${hours} h`
+          : `last candle was ${minutes} min`,
   };
 }
 

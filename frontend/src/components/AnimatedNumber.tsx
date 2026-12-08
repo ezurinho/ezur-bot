@@ -7,7 +7,7 @@ interface Props {
 }
 
 const plain = (value: number) =>
-  value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  value.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 
 /** A number that moves toward its value instead of teleporting. */
 export function AnimatedNumber({ value, format = plain, className }: Props) {

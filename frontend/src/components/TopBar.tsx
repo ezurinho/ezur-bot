@@ -18,8 +18,8 @@ interface Props {
 function money(value: number, signed = false): string {
   const sign = signed && value > 0 ? "+" : "";
   return `${sign}${value.toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
   })}`;
 }
 
@@ -81,7 +81,7 @@ export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
           {loaded ? mode : "—"}
         </span>
         <span className="hud-sep" aria-hidden="true" />
-        <div className="hud-group">
+        <div className="hud-group equity-group">
           <span className="hud-label">equity</span>
           {equity === null ? (
             <span className="hud-value hud-value-lg" title="Waiting for the first state of the engine">
@@ -90,11 +90,12 @@ export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
           ) : (
             <AnimatedNumber
               value={equity}
+              format={(value) => money(value)}
               className={`hud-value hud-value-lg ${dailyPnl !== null && dailyPnl > 0 ? "tone-good" : dailyPnl !== null && dailyPnl < 0 ? "tone-bad" : ""}`}
             />
           )}
         </div>
-        <div className="hud-group">
+        <div className="hud-group pnl-group">
           <span className="hud-label">p&l day</span>
           {dailyPnl === null ? (
             <span className="hud-value hud-value-lg" title="Waiting for the first state of the engine">
@@ -130,7 +131,7 @@ export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
             aria-pressed={!isSimple}
             data-mode-option="advanced"
           >
-            Avanzado
+            Advanced
           </button>
         </div>
         <span className="hud-sep" aria-hidden="true" />

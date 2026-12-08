@@ -124,7 +124,7 @@ function Shell() {
         id:"act-alert-test",
         label:"Send test alert",
         hint:"webhook",
-        group:"Alerta",
+        group:"Alerts",
         keywords:"test webhook notification",
         run: () => {
           void api
@@ -174,9 +174,9 @@ function Shell() {
       },
       ...THEMES.map((theme) => ({
         id: `theme-${theme.id}`,
-        label: `Tema ${theme.label}`,
+        label: `Theme ${theme.label}`,
         hint: theme.hint,
-        group: "Tema",
+        group: "Theme",
         keywords:"color appearance",
         run: () => setTheme(theme.id),
       })),

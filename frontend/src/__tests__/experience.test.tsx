@@ -77,7 +77,7 @@ describe("temas", () => {
       </ThemeProvider>,
     );
     act(() => {
-      screen.getByLabelText(/Tema:/).click();
+      screen.getByLabelText(/Theme:/).click();
     });
     act(() => {
       screen.getByRole("menuitemradio", { name: /Aurora/ }).click();
@@ -164,19 +164,19 @@ describe("contadores animados", () => {
   it("with reduced movement write the final value without animation", () => {
     mockMotion(true);
     render(<AnimatedNumber value={1234.5} />);
-    expect(screen.getByText("1,234.50")).toBeInTheDocument();
+    expect(screen.getByText("1,235")).toBeInTheDocument();
   });
 
   it("reaches the exact value when the animation ends", async () => {
     mockMotion(false);
     render(<AnimatedNumber value={250} />);
-    await waitFor(() => expect(screen.getByText("250.00")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("250")).toBeInTheDocument());
   });
 
   it("arranca en el valor recibido, no en cero", () => {
     mockMotion(false);
     render(<AnimatedNumber value={98.5} />);
-    expect(screen.getByText("98.50")).toBeInTheDocument();
+    expect(screen.getByText("99")).toBeInTheDocument();
   });
 });
 
@@ -736,8 +736,8 @@ describe("open operation forecast", () => {
   it("says the two figures in money and warns that they are gross", async () => {
     const { positionOutlook } = await import("../pages/SimpleDashboard");
     const text = positionOutlook(61.04, 2.5);
-    expect(text).toContain("If it hits the stop it loses 61.04");
-    expect(text).toContain("gains 152.60");
+    expect(text).toContain("If it hits the stop it loses 61");
+    expect(text).toContain("gains 153");
     expect(text).toContain("3 R");
     expect(text).toContain("before fees");
   });
@@ -823,8 +823,8 @@ describe("equity curve reference", () => {
 describe("risk help with real capital", () => {
   it("calculates the amount on the capital that arrives, not on a fixed one", async () => {
     const { riskHelp } = await import("../pages/SimpleSettings");
-    expect(riskHelp(1, 25000)).toContain("250.00");
-    expect(riskHelp(0.5, 24510.3)).toContain("122.55");
+    expect(riskHelp(1, 25000)).toContain("250");
+    expect(riskHelp(0.5, 24510.3)).toContain("123");
   });
 
   it("without capital it does not teach an invented number", async () => {

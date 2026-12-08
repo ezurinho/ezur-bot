@@ -119,17 +119,17 @@ export function Sidebar({ active, onSelect, simple = false }: Props) {
           <>
             <b>essential mode</b>
             <br />
-            solo lo importante
+            only what matters
             <br />
-            cambia a Avanzado arriba
+            switch to Advanced above
           </>
         ) : (
           <>
-            <b>paper</b> · sin broker
+            <b>paper</b> · no broker
             <br />
-            adaptador live: pendiente
+            live adapter: pending
             <br />
-            ADR 0.3
+            no live orders
           </>
         )}
       </div>

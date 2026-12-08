@@ -38,14 +38,14 @@ export function riskHelp(pct: number, equity: number | null): string {
   const base = "Percentage of the current money in the account that you can lose if the stop is triggered.";
   if (equity === null || !Number.isFinite(equity) || equity <= 0) return base;
   const amount = ((equity * pct) / 100).toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
   });
-  const shownPct = pct.toLocaleString(undefined, { maximumFractionDigits: 2 });
-  return `${base} Con ${shownPct} % sobre ${equity.toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })} son ${amount}.`;
+  const shownPct = pct.toLocaleString(undefined, { maximumFractionDigits: 0 });
+  return `${base} At ${shownPct}% of ${equity.toLocaleString(undefined, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  })} that is ${amount}.`;
 }
 
 /** 0.25 → «0.25» in Spanish: the control value remains on point for the input. */

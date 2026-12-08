@@ -4,8 +4,6 @@ import { api } from "../api";
 import { DispatchButton } from "../components/Controls";
 import { useClock } from "../components/Sparkline";
 import { AnimatedNumber } from "../components/AnimatedNumber";
-import { DecisionNetwork } from "../components/DecisionNetwork";
-import { buildReasoning } from "../reasoning";
 import { plainReason, unblockHint } from "../reasons";
 import { useUiMode } from "../mode";
 import { useStore } from "../store";
@@ -86,7 +84,7 @@ export function tradesSince(trades: Trade[], sinceIso: string | null | undefined
 }
 
 function money(value: number): string {
-  return value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return value.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
 }
 
 /** KPI and history only count closings; the open position is separate. */
@@ -262,10 +260,6 @@ export function SimpleDashboard() {
     initialCapital && initialCapital > 0 ? risk.equity - initialCapital : null;
   const sinceStartPct =
     sinceStart !== null && initialCapital ? (sinceStart / initialCapital) * 100 : null;
-  // The same deterministic trace that the advanced view uses, drawn on the
-  // brain. It does not add new data: it only makes the order of the decision visible.
-  const reasoning = buildReasoning(snapshot);
-
   return (
     <div className="page simple">
       <section
@@ -297,7 +291,7 @@ export function SimpleDashboard() {
           ) : null}
           <div className="simple-hero-actions">
             {status === "running" ? null : <DispatchButton action="start" label="Resume" />}
-            <DispatchButton action="stop" label="Arrest" />
+            <DispatchButton action="stop" label="Stop engine" />
           </div>
         </div>
       </section>
@@ -387,8 +381,6 @@ export function SimpleDashboard() {
         </article>
       </div>
 
-      <DecisionNetwork reasoning={reasoning} live={live} />
-
       <section className="card simple-history">
         <header className="card-header">
           <h3>Latest closures</h3>
@@ -462,12 +454,12 @@ export function RecapLine({ recap }: { recap: Recap }) {
     <p className="simple-recap" data-recap>
       Today: <b>{recap.total}</b> {recap.total === 1 ? "operation" : "operations"} ·{""}
       {/* A zero in green is read as a profit and a zero in red as a loss. */}
-      <b className={recap.wins > 0 ? "tone-good" : undefined}>{recap.wins}</b> a favor ·{""}
-      <b className={recap.losses > 0 ? "tone-bad" : undefined}>{recap.losses}</b> en contra.
+      <b className={recap.wins > 0 ? "tone-good" : undefined}>{recap.wins}</b> wins ·{""}
+      <b className={recap.losses > 0 ? "tone-bad" : undefined}>{recap.losses}</b> losses.
       {recap.unmeasured > 0 ? (
         <>
           {""}
-          <b>{recap.unmeasured}</b> without a measured result.
+          <b>{recap.unmeasured}</b> unmeasured.
         </>
       ) : null}
       {recap.losses > 0 ? <> Worst: <b className="tone-bad">{money(recap.worst)}</b>.</> : null}

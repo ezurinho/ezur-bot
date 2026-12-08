@@ -98,7 +98,7 @@ export function DashboardPage() {
     {
       label: "Equity",
       raw: risk.equity,
-      format: (value) => formatValue(value, "price", 2),
+      format: (value) => formatValue(value, "price", 0),
       foot: equityFoot(equitySeries.length, Boolean(position)),
       series: equitySeries.length > 1 ? equitySeries : undefined,
       info: "Initial capital plus the net result of closed operations. The open position does not enter until it is closed: the engine does not calculate its floating result.",
@@ -106,7 +106,7 @@ export function DashboardPage() {
     {
       label: "Daily P&L",
       raw: risk.daily_pnl,
-      format: (value) => formatValue(value, "price", 2),
+      format: (value) => formatValue(value, "price", 0),
       tone: risk.daily_pnl > 0 ? "good" : risk.daily_pnl < 0 ? "bad" : "neutral",
       foot: `${dailyPct > 0 ? "+" : ""}${Math.round(dailyPct)} % of capital`,
       series: pnlSeries,
@@ -116,7 +116,7 @@ export function DashboardPage() {
     {
       label: "Open risk",
       raw: risk.open_risk,
-      format: (value) => formatValue(value, "price", 2),
+      format: (value) => formatValue(value, "price", 0),
       tone: risk.open_risk > 0 ? "bad" : "neutral",
       foot: position ? `${position.symbol} · ${position.units} u` : "no position",
       info: "Money you would lose if the stop on the open trade jumps right now, before commissions.",
@@ -220,7 +220,7 @@ export function DashboardPage() {
           <div className="button-row">
             <DispatchButton action="start" label="Start" />
             <DispatchButton action="pause" label="Pause" />
-            <DispatchButton action="stop" label="Arrest" />
+            <DispatchButton action="stop" label="Stop engine" />
           </div>
         </section>
 

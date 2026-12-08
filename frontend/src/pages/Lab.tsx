@@ -193,7 +193,7 @@ export function LabPage() {
   return (
     <div className="page lab-page">
       <h2 className="page-title">
-        Laboratorio
+        Lab
         <span className="muted small page-sub">saved data · does not touch the live session</span>
       </h2>
 
@@ -408,7 +408,7 @@ export function LabPage() {
             <p className="lab-gate-summary">
               <b className={counts.pass > 0 ? "tone-good" : undefined}>{counts.pass}</b> puertas pasan ·{""}
               <b className={counts.fail > 0 ? "tone-bad" : undefined}>{counts.fail}</b> fallan ·{""}
-              <b className={counts.pending > 0 ? "tone-warn" : undefined}>{counts.pending}</b> sin medir
+              <b className={counts.pending > 0 ? "tone-warn" : undefined}>{counts.pending}</b> unmeasured
               {single.validation.not_measured.length > 0 ? (
                 <span className="muted">
                   {""}

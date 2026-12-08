@@ -41,7 +41,7 @@ export const SIMPLE_COLUMNS: Column<Row>[] = [
   { key: "closed_ts", header: "When", render: (row) => formatDateTime(String(row.closed_ts)) },
   {
     key: "side",
-    header: "What did he do?",
+    header: "Action",
     render: (row) =>
       row.side === null || row.side === undefined ? (
         <span className="muted">—</span>
@@ -59,14 +59,14 @@ export const SIMPLE_COLUMNS: Column<Row>[] = [
       return (
         <span className={value > 0 ? "tone-good" : value < 0 ? "tone-bad" : ""}>
           {value > 0 ? "+" : ""}
-          {formatValue(value, "price")}
+          {formatValue(value, "price", 0)}
         </span>
       );
     },
   },
   {
     key: "exit_reason",
-    header: "Why did it close?",
+    header: "Why closed",
     render: (row) => {
       if (row.exit_reason === null || row.exit_reason === undefined || row.exit_reason === "") {
         return <span className="muted">—</span>;
@@ -205,7 +205,7 @@ export function summarizeHistory(rows: Row[]): HistorySummary {
 }
 
 function money(value: number, positiveSign = false): string {
-  return `${positiveSign && value > 0 ? "+" : ""}${formatValue(value, "price")}`;
+  return `${positiveSign && value > 0 ? "+" : ""}${formatValue(value, "price", 0)}`;
 }
 
 function entry(
@@ -329,7 +329,7 @@ function HistorySummaryView({
             <span>
               {summary.wins} G · {summary.losses} P
             </span>
-            <span>{summary.missing ? `${summary.missing} sin P&L` : periodWord}</span>
+            <span>{summary.missing ? `${summary.missing} without P&L` : periodWord}</span>
           </span>
         </article>
       </div>

@@ -40,8 +40,8 @@ export function ThemePicker() {
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-haspopup="true"
-        aria-label={`Tema: ${definition.label}${choice === "auto" ? "(automatic)" : ""}`}
-        title={`Tema: ${definition.label}${choice === "auto" ? "(automatic)" : ""}`}
+        aria-label={`Theme: ${definition.label}${choice === "auto" ? "(automatic)" : ""}`}
+        title={`Theme: ${definition.label}${choice === "auto" ? "(automatic)" : ""}`}
         data-theme-toggle
       >
         <span className="theme-dot" style={{ background: currentAccent }} aria-hidden="true" />
@@ -49,7 +49,7 @@ export function ThemePicker() {
       </button>
 
       {open ? (
-        <div className="theme-popover" role="menu" aria-label="Temas">
+        <div className="theme-popover" role="menu" aria-label="Themes">
           <button
             type="button"
             role="menuitemradio"
