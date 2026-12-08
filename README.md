@@ -25,6 +25,8 @@ EZUR_PROFILE_DIR=profiles/okx python run.py
 
 The account lives in the profile's `terminal.db`, so stopping and starting the process does not erase history.
 
+With Inno Setup 6, `installer/ezur.iss` builds a local `dist_installer/ezur-setup-0.1.11.exe`. The release download is still the single-file `ezur.exe`.
+
 ## What it does not do
 
 - It is paper-only. There is no live order path, and the app never places real orders.
