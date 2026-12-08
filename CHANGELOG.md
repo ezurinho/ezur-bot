@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.21 - 2026-12-08
+
+- Make `--allow-remote` reachable: the origin guard now accepts the exact host the operator bound, and still rejects every other host.
+- Say how to remove the app and its `%LOCALAPPDATA%` data folder.
+- Report a research timeout in English.
+
 ## 0.1.20 - 2026-12-08
 
 - Read the chart window when a history response arrives, so a drag made while a slow fetch is pending is not snapped back.

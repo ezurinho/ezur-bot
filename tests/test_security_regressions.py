@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -58,6 +60,31 @@ def test_non_loopback_host_is_refused_without_allow_remote(monkeypatch, capsys):
     error = capsys.readouterr().err
     assert "--host outside loopback requires --allow-remote" in error
     assert "no authentication" in error
+
+
+def test_allow_remote_accepts_only_the_configured_host(monkeypatch):
+    called = {}
+    monkeypatch.setenv("EZUR_ALLOWED_HOST", "")
+    monkeypatch.setattr(run.uvicorn, "run", lambda target, **kwargs: called.update(kwargs))
+
+    run.main(["--host", "192.168.1.10", "--allow-remote", "--port", "8765"])
+
+    assert os.environ["EZUR_ALLOWED_HOST"] == "192.168.1.10"
+    assert called["host"] == "192.168.1.10"
+
+
+def test_configured_remote_host_reaches_health(tmp_path, monkeypatch):
+    monkeypatch.setenv("EZUR_ALLOWED_HOST", "192.168.1.10")
+    config = tmp_path / "config.json"
+    config.write_text('{"auto_start": false}', encoding="utf-8")
+    app = create_app(config_path=config, db_path=tmp_path / "remote.db")
+
+    with TestClient(app, base_url="http://192.168.1.10:8765") as client:
+        assert client.get("/health").status_code == 200
+
+    monkeypatch.setenv("EZUR_ALLOWED_HOST", "")
+    with TestClient(app) as client:
+        assert client.get("/health", headers={"Host": "192.168.1.10:8765"}).status_code == 403
 
 
 def test_chunked_body_is_rejected_before_the_route_runs(data_api, monkeypatch):

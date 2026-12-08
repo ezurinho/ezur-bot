@@ -73,9 +73,10 @@ class LocalOriginMiddleware:
         host = headers.get("host", "")
         hostname = urlsplit(f"//{host}").hostname
         client_host = (scope.get("client") or ("", 0))[0]
+        allowed_host = (env("ALLOWED_HOST") or "").strip().lower()
         host_allowed = hostname in LOCAL_HOSTS or (
             hostname == "testserver" and client_host == "testclient"
-        )
+        ) or (bool(allowed_host) and hostname == allowed_host)
         origin = headers.get("origin")
         fetch_site = headers.get("sec-fetch-site", "")
         allowed = host_allowed and fetch_site != "cross-site"

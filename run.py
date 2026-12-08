@@ -47,6 +47,10 @@ def main(argv: Sequence[str] | None = None) -> None:
     if args.host.strip().lower() not in loopback and not args.allow_remote:
         parser.error("--host outside loopback requires --allow-remote; the dashboard has no authentication")
     if args.host.strip().lower() not in loopback:
+        # The origin guard still has to accept the host the operator chose;
+        # otherwise --allow-remote starts a server that answers 403 to every
+        # request from the network.
+        os.environ["EZUR_ALLOWED_HOST"] = args.host.strip().lower()
         print("WARNING: the dashboard is exposed without authentication; use only on a trusted network.")
     if args.profile:
         os.environ["EZUR_PROFILE_DIR"] = args.profile

@@ -402,7 +402,7 @@ def run_spec(
         output, error, code = done.stdout, done.stderr, done.returncode
     except subprocess.TimeoutExpired as expired:
         output = (expired.stdout or "") if isinstance(expired.stdout, str) else ""
-        error = f"timeout tras {timeout:.0f}s"
+        error = f"timeout after {timeout:.0f}s"
         code = -9
 
     evidence: dict[str, Any] = {}
@@ -476,7 +476,7 @@ def run_cycle(
         output, error, code = done.stdout, done.stderr, done.returncode
     except subprocess.TimeoutExpired as expired:
         output = (expired.stdout or "") if isinstance(expired.stdout, str) else ""
-        error = f"timeout tras {timeout:.0f}s"
+        error = f"timeout after {timeout:.0f}s"
         code = -9
 
     path = out_dir / f"{name}.json"
