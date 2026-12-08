@@ -311,7 +311,7 @@ export function SimpleDashboard() {
           </strong>
           <span className="simple-foot">
             {dailyPct > 0 ? "+" : ""}
-            {dailyPct.toFixed(2)} % of account money
+            {Math.round(dailyPct)} % of account money
           </span>
           <span className="simple-hint">
             {dailyLossLimit !== null
@@ -340,7 +340,7 @@ export function SimpleDashboard() {
               Since the start: {sinceStart > 0 ? "+" : ""}
               {money(sinceStart)}
               {sinceStartPct !== null
-                ? ` (${sinceStartPct > 0 ? "+" : ""}${sinceStartPct.toFixed(2)} %)`
+                ? ` (${sinceStartPct > 0 ? "+" : ""}${Math.round(sinceStartPct)} %)`
                 : ""}
             </span>
           ) : null}

@@ -272,7 +272,7 @@ function FunnelPanel({ funnel }: { funnel: FunnelPayload }) {
             ? "no data"
             : experiments > 0
               ? typeof funnel.survival_rate === "number"
-                ? `${(funnel.survival_rate * 100).toFixed(1)} % survival`
+                ? `${Math.round(funnel.survival_rate * 100)} % survival`
                 : "no survival data"
               : "No data"}
         </span>

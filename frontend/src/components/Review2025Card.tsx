@@ -217,7 +217,7 @@ function RunSummary({
           label="Win rate"
           value={
             typeof metrics.win_rate === "number"
-              ? `${(metrics.win_rate * 100).toFixed(1)} %`
+              ? `${Math.round(metrics.win_rate * 100)} %`
               : "—"
           }
         />
