@@ -83,7 +83,7 @@ function verdictTone(verdict: string): string {
 
 function signedR(value: number | undefined): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return "—";
-  return `${value > 0 ? "+" : ""}${value.toFixed(2)} R`;
+  return `${value > 0 ? "+" : ""}${Math.round(value)} R`;
 }
 
 function RunMetric({
