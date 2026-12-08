@@ -1,10 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  createChart,
-  type IChartApi,
-  type ISeriesApi,
-  type UTCTimestamp,
-} from "lightweight-charts";
+import { type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
+import { type ChartType, type HoverBar, usePriceChart } from "../chart/usePriceChart";
 import { MarkerLayer } from "../components/MarkerLayer";
 import { ZoneLayer } from "../components/ZoneLayer";
 import { useClock } from "../components/Sparkline";
@@ -24,8 +20,7 @@ const VELA_WORDS: Record<(typeof TIMEFRAMES)[number], string> = {
   "15m": "fifteen minutes",
   "30m": "thirty minutes",
 };
-const CHART_TYPES = ["candles", "line", "area"] as const;
-type ChartType = (typeof CHART_TYPES)[number];
+const CHART_TYPES: ChartType[] = ["candles", "line", "area"];
 const TYPE_LABELS: Record<ChartType, string> = {
   candles: "candles",
   line: "line",
@@ -38,14 +33,6 @@ interface Prefs {
   type: ChartType;
   grid: boolean;
   overlays: Overlays;
-}
-
-/** Bar under the crosshair, or the close when the series has no OHLC. */
-interface HoverBar {
-  o?: number;
-  h?: number;
-  l?: number;
-  c: number;
 }
 
 function readPrefs(): Prefs | null {
@@ -102,12 +89,6 @@ export function ChartPage() {
   const { isSimple } = useUiMode();
   const { theme, accent: accentOverride } = useTheme();
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const chartRef = useRef<IChartApi | null>(null);
-  const priceRef = useRef<
-    ISeriesApi<"Candlestick"> | ISeriesApi<"Line"> | ISeriesApi<"Area"> | null
-  >(null);
-  const volumeRef = useRef<ISeriesApi<"Histogram"> | null>(null);
-  const smaRefs = useRef<(ISeriesApi<"Line"> | null)[]>([]);
   const initial = useRef(readPrefs());
   const [timeframe, setTimeframe] = useState<(typeof TIMEFRAMES)[number]>(
     initial.current?.timeframe ?? "1m",
@@ -118,6 +99,14 @@ export function ChartPage() {
   const [chartType, setChartType] = useState<ChartType>(initial.current?.type ?? "candles");
   const [grid, setGrid] = useState<boolean>(initial.current?.grid ?? true);
   const [hover, setHover] = useState<HoverBar | null>(null);
+  const { chartRef, priceRef, volumeRef, smaRefs, fitContent, applyRange } = usePriceChart({
+    containerRef,
+    theme,
+    accentOverride,
+    chartType,
+    grid,
+    onHover: setHover,
+  });
 
   // The chart configuration is the operator's, not the session's: it is remembered.
   useEffect(() => {
@@ -133,194 +122,24 @@ export function ChartPage() {
   const [candles, setCandles] = useState<Candle[]>([]);
   const [chartError, setChartError] = useState<string | null>(null);
   const [chartLoading, setChartLoading] = useState(true);
-  // Follow the newest candle until the operator pans or zooms; after that,
-  // keep their window instead of snapping back on every data refresh.
-  const followRef = useRef(true);
-  const countRef = useRef(0);
+  const [reloadKey, setReloadKey] = useState(0);
 
+  // Candles change once a minute, not once a snapshot. Refetching on every
+  // snapshot sent about eight requests a second and cancelled the previous one
+  // before it could paint, which left the chart on "Loading history".
+  useEffect(() => {
+    const timer = window.setInterval(() => setReloadKey((value) => value + 1), 5_000);
+    return () => window.clearInterval(timer);
+  }, []);
   // Only the SMA periods matter to the chart. The metrics numbers change on
   // every tick, so using the metrics object (or its full JSON) as the memo key
   // recreated the chart about ten times a second and wiped the series.
   const periodKey = periodsFromMetrics(snapshot?.strategy.metrics ?? {}).join(",");
   const periods = useMemo(
-    () => periodsFromMetrics(snapshot?.strategy.metrics ?? {}),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    () => (periodKey ? periodKey.split(",").map(Number) : []),
     [periodKey],
   );
 
-  // Chart is recreated on theme change: lightweight-charts paints on canvas and
-  // cannot inherit CSS variables, so the palette is read at creation time.
-  useEffect(() => {
-    if (!containerRef.current) return;
-    const styles = getComputedStyle(document.documentElement);
-    const read = (name: string, fallback: string) => styles.getPropertyValue(name).trim() || fallback;
-    const accent = read("--accent", "#35ea86");
-    const good = read("--good", "#3ddc84");
-    const bad = read("--bad", "#ff5c6c");
-    const line = read("--line", "#1c2c23");
-    const text = read("--text-dim", "#9fb5a9");
-    const muted = read("--muted", "#6f8096");
-
-    // The page transition can mount this card before it has a size. autoSize
-    // waited for a resize that never came, so the canvas stayed at its 300x150
-    // default and nothing was painted. Measure, then follow real resizes.
-    const host = containerRef.current;
-    const chart = createChart(host, {
-      width: Math.max(host.clientWidth, 320),
-      height: Math.max(host.clientHeight, 260),
-      layout: {
-        background: { color: "transparent" },
-        textColor: text,
-        fontFamily: "JetBrains Mono, Cascadia Mono, ui-monospace, monospace",
-        fontSize: 11,
-      },
-      grid: {
-        vertLines: { color: grid ? `${muted}14` : "transparent" },
-        horzLines: { color: grid ? `${muted}14` : "transparent" },
-      },
-      rightPriceScale: { borderColor: line, scaleMargins: { top: 0.08, bottom: 0.26 } },
-      timeScale: { timeVisible: true, borderColor: line, rightOffset: 4, fixLeftEdge: true },
-      crosshair: {
-        mode: 0,
-        vertLine: { color: `${accent}66`, width: 1, style: 3, labelBackgroundColor: accent },
-        horzLine: { color: `${accent}66`, width: 1, style: 3, labelBackgroundColor: accent },
-      },
-    });
-
-    // A click inspects a candle; only a real drag or a wheel zoom changes the
-    // window the operator wants. Marking manual on pointerdown alone froze the
-    // chart after an ordinary click.
-    let downX = 0;
-    let downY = 0;
-    let pressed = false;
-    const onPointerDown = (event: PointerEvent) => {
-      downX = event.clientX;
-      downY = event.clientY;
-      pressed = true;
-    };
-    const onPointerMove = (event: PointerEvent) => {
-      if (!pressed) return;
-      if (Math.abs(event.clientX - downX) > 3 || Math.abs(event.clientY - downY) > 3) {
-        followRef.current = false;
-        pressed = false;
-      }
-    };
-    const onPointerUp = () => {
-      pressed = false;
-    };
-    const onWheel = () => {
-      followRef.current = false;
-    };
-    host.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("pointermove", onPointerMove);
-    window.addEventListener("pointerup", onPointerUp);
-    window.addEventListener("pointercancel", onPointerUp);
-    host.addEventListener("wheel", onWheel, { passive: true });
-
-    const resize = new ResizeObserver((entries) => {
-      const box = entries[0]?.contentRect;
-      if (!box || box.width <= 0 || box.height <= 0) return;
-      chart.resize(Math.round(box.width), Math.round(box.height));
-    });
-    resize.observe(host);
-
-    const series =
-      chartType === "candles"
-        ? chart.addCandlestickSeries({
-            upColor: good,
-            downColor: bad,
-            borderVisible: false,
-            wickUpColor: `${good}aa`,
-            wickDownColor: `${bad}aa`,
-            priceLineColor: accent,
-            priceLineStyle: 2,
-            priceFormat: { type: "price", precision: 0, minMove: 1 },
-          })
-        : chartType === "line"
-          ? chart.addLineSeries({
-              color: accent,
-              lineWidth: 2,
-              priceLineColor: accent,
-              priceLineStyle: 2,
-              priceFormat: { type: "price", precision: 0, minMove: 1 },
-            })
-          : chart.addAreaSeries({
-              lineColor: accent,
-              topColor: `${accent}44`,
-              bottomColor: `${accent}00`,
-              lineWidth: 2,
-              priceLineColor: accent,
-              priceLineStyle: 2,
-              priceFormat: { type: "price", precision: 0, minMove: 1 },
-            });
-    series.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: 0.26 } });
-
-    const volume = chart.addHistogramSeries({
-      priceFormat: { type: "volume" },
-      priceScaleId: "",
-      lastValueVisible: false,
-      priceLineVisible: false,
-    });
-    volume.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
-
-    const palette = [accent, read("--accent-2", "#6ea8ff"), read("--warn", "#ffb547")];
-    // Always keep two overlay slots: a change in the strategy metrics must not
-    // rebuild the whole chart and throw away the candles already drawn.
-    smaRefs.current = [0, 1].map((index) =>
-      chart.addLineSeries({
-        color: palette[index % palette.length],
-        lineWidth: 1,
-        priceLineVisible: false,
-        lastValueVisible: false,
-        crosshairMarkerVisible: false,
-      }),
-    );
-
-    // Reading under the cursor: the data the operator is looking at, not the last one.
-    chart.subscribeCrosshairMove((param) => {
-      const active = priceRef.current;
-      if (!active || !param.time) {
-        setHover(null);
-        return;
-      }
-      const data = param.seriesData.get(active as ISeriesApi<"Candlestick">) as
-        | { open?: number; high?: number; low?: number; close?: number }
-        | { value?: number }
-        | undefined;
-      if (!data) {
-        setHover(null);
-        return;
-      }
-      if (typeof (data as { close?: number }).close === "number") {
-        const bar = data as { open?: number; high?: number; low?: number; close: number };
-        setHover({ o: bar.open, h: bar.high, l: bar.low, c: bar.close });
-      } else if (typeof (data as { value?: number }).value === "number") {
-        setHover({ c: (data as { value: number }).value });
-      } else {
-        setHover(null);
-      }
-    });
-
-    followRef.current = true;
-    countRef.current = 0;
-    chartRef.current = chart;
-    priceRef.current = series;
-    volumeRef.current = volume;
-    return () => {
-      host.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("pointermove", onPointerMove);
-      window.removeEventListener("pointerup", onPointerUp);
-      window.removeEventListener("pointercancel", onPointerUp);
-      host.removeEventListener("wheel", onWheel);
-      resize.disconnect();
-      chart.remove();
-      chartRef.current = null;
-      priceRef.current = null;
-      volumeRef.current = null;
-      smaRefs.current = [];
-      setHover(null);
-    };
-  }, [theme, chartType, grid, accentOverride]);
 
   const liveBar = snapshot?.data.last_bar_ts ?? null;
   // A clock of its own: if the feed stops, no snapshots arrive and the chip stops
@@ -331,7 +150,6 @@ export function ChartPage() {
   useEffect(() => {
     let cancelled = false;
     const previousRange = chartRef.current?.timeScale().getVisibleLogicalRange() ?? null;
-    const previousCount = countRef.current;
     const styles = getComputedStyle(document.documentElement);
     const read = (name: string, fallback: string) =>
       styles.getPropertyValue(name).trim() || fallback;
@@ -386,13 +204,7 @@ export function ChartPage() {
           );
         });
         smaRefs.current.slice(periods.length).forEach((series) => series?.setData([]));
-        const scale = chartRef.current?.timeScale();
-        if (followRef.current || previousCount === 0) {
-          scale?.fitContent();
-        } else if (previousRange) {
-          scale?.setVisibleLogicalRange(previousRange);
-        }
-        countRef.current = rows.length;
+        applyRange(previousRange, rows.length);
       })
       .catch((cause: Error) => {
         if (!cancelled) {
@@ -405,7 +217,7 @@ export function ChartPage() {
     };
     // Recreating the canvas (theme, grid, type) leaves the series empty: without re-
     // ask for the candles, the chart remained blank until the next candle.
-  }, [timeframe, liveBar, periods, chartType, grid, theme, accentOverride]);
+  }, [timeframe, reloadKey, periods, chartType, grid, theme, accentOverride, applyRange]);
 
   useEffect(() => {
     volumeRef.current?.applyOptions({ visible: overlays.volume });
@@ -520,10 +332,7 @@ export function ChartPage() {
           <button
             type="button"
             className="chip"
-            onClick={() => {
-              followRef.current = true;
-              chartRef.current?.timeScale().fitContent();
-            }}
+            onClick={fitContent}
           >
             fit
           </button>

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.17 - 2026-12-08
+
+- Refresh chart history every five seconds instead of on every snapshot; the old loop cancelled its own request and left the chart loading.
+- Move follow/range and explicit sizing into one chart hook, with a permanent click-versus-drag test.
+- Remove the duplicated SMA period selector.
+
 ## 0.1.16 - 2026-12-08
 
 - A click still follows the feed; only a drag or a wheel zoom holds the window.
