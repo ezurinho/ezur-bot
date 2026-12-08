@@ -360,8 +360,7 @@ export function ChartPage() {
         });
         smaRefs.current.slice(periods.length).forEach((series) => series?.setData([]));
         const scale = chartRef.current?.timeScale();
-        const atRightEdge = !previousRange || previousRange.to >= previousCount - 1;
-        if (followRef.current || previousCount === 0 || atRightEdge) {
+        if (followRef.current || previousCount === 0) {
           scale?.fitContent();
         } else if (previousRange) {
           scale?.setVisibleLogicalRange(previousRange);
