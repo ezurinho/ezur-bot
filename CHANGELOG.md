@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.13 - 2026-12-08
+
+- Paint the price chart once the first candles arrive, with whole-number axes.
+- Remove the decorative page and card glows.
+
 ## 0.1.12 - 2026-12-08
 
 - Keep the essential dashboard on one job and drop the duplicate network card.
