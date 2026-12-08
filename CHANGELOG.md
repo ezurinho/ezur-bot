@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.12 - 2026-12-08
+
+- Keep the essential dashboard on one job and drop the duplicate network card.
+- Show money in whole dollars and keep the phone header inside the screen.
+- Name stale candles in days and explain an empty chart.
+
 ## 0.1.6 - 2026-12-07
 
 - The zip now ships `data/config.default.json` and the two profile defaults,
