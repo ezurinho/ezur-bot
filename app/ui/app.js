@@ -154,7 +154,7 @@ function equityChart(vals, color, label) {
   const ticks = [];
   for (let t = Math.ceil(inv(lo - pad) / step) * step; t <= inv(hi + pad) + 1e-9 && ticks.length < 7; t += step) ticks.push(t);
 
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label || "curva de capital")}" preserveAspectRatio="none">
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label || "capital curve")}" preserveAspectRatio="none">
   <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
     <stop offset="0%" stop-color="${color}" stop-opacity=".26"/>
     <stop offset="72%" stop-color="${color}" stop-opacity=".06"/>
@@ -612,7 +612,7 @@ function viewCorrida(id) {
     <p class="foot-note">Ciclo <b class="mono">${esc(r.cycle_id)}</b>: PBO ${fnum(cyc?.pbo, 2)} · DSR ${fnum(cyc?.dsr, 2)} · ${cyc?.verdict === "REJECTED" ? "approval blocked" : "valid cycle"}.</p>
   </section>
 
-  <div class="section"><h2>Curva de capital</h2><span class="meta">monthly · 0.5% risk per trade</span></div>
+  <div class="section"><h2>Capital curve</h2><span class="meta">monthly · 0.5% risk per trade</span></div>
   <section class="card">
     ${equityChart(r.equity, "var(--c1)", r.id)}
     <div class="chart-legend">
@@ -905,7 +905,7 @@ function runnerCard(r, spec) {
     <div class="card-body">
       ${clash ? `<div class="banner mid"><b>Dissenting verdicts.</b> This artifact dictates ${esc(VERDICT_ES[r.verdict] || r.verdict)} with ${Object.keys(r.gates || {}).length} gates; the registry saved ${esc(VERDICT_ES[reg.verdict] || reg.verdict)} for the same run. Runs before the runner do not reevaluate alpha or plateau: logging is append-only.</div>` : ""}
       <div class="grid-specs four">
-        <div><div class="k">Familia</div><div class="v">${esc(r.family)} · ${esc(r.data?.timeframe_signal)}</div></div>
+        <div><div class="k">Family</div><div class="v">${esc(r.family)} · ${esc(r.data?.timeframe_signal)}</div></div>
         <div><div class="k">Signal bars</div><div class="v">${fint(r.data?.bars_signal)}</div></div>
         <div><div class="k">Seed / entorno</div><div class="v" title="${esc(a.env || "")}">${fint(a.seed)}</div></div>
         <div><div class="k">Generado</div><div class="v mono">${esc(String(r.generated_at || "").replace("T", " ").replace("Z", "").slice(0, 16))}</div></div>
