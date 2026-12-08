@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.15 - 2026-12-08
+
+- Keep a manually zoomed chart window when new candles arrive.
+
 ## 0.1.14 - 2026-12-08
 
 - Keep the chart on the newest candle while the feed grows.
