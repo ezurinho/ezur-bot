@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.19 - 2026-12-08
+
+- Do not start a second history request while the first is still pending; a fetch slower than five seconds can no longer cancel itself forever.
+- Add delayed-fetch and failed-fetch tests for the refresh loop.
+
 ## 0.1.18 - 2026-12-08
 
 - Add a hook-level test that a click fits the chart and a drag or wheel keeps the window, not only that the policy object says so.

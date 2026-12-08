@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { type ISeriesApi, type UTCTimestamp } from "lightweight-charts";
+import { type ISeriesApi, type LogicalRange, type UTCTimestamp } from "lightweight-charts";
+import { createHistoryLoop } from "../chart/history";
 import { type ChartType, type HoverBar, usePriceChart } from "../chart/usePriceChart";
 import { MarkerLayer } from "../components/MarkerLayer";
 import { ZoneLayer } from "../components/ZoneLayer";
@@ -122,15 +123,6 @@ export function ChartPage() {
   const [candles, setCandles] = useState<Candle[]>([]);
   const [chartError, setChartError] = useState<string | null>(null);
   const [chartLoading, setChartLoading] = useState(true);
-  const [reloadKey, setReloadKey] = useState(0);
-
-  // Candles change once a minute, not once a snapshot. Refetching on every
-  // snapshot sent about eight requests a second and cancelled the previous one
-  // before it could paint, which left the chart on "Loading history".
-  useEffect(() => {
-    const timer = window.setInterval(() => setReloadKey((value) => value + 1), 5_000);
-    return () => window.clearInterval(timer);
-  }, []);
   // Only the SMA periods matter to the chart. The metrics numbers change on
   // every tick, so using the metrics object (or its full JSON) as the memo key
   // recreated the chart about ten times a second and wiped the series.
@@ -148,18 +140,20 @@ export function ChartPage() {
   const fresh = marketFreshness(liveBar, tick.getTime());
 
   useEffect(() => {
-    let cancelled = false;
-    const previousRange = chartRef.current?.timeScale().getVisibleLogicalRange() ?? null;
+    let previousRange: LogicalRange | null = null;
     const styles = getComputedStyle(document.documentElement);
     const read = (name: string, fallback: string) =>
       styles.getPropertyValue(name).trim() || fallback;
     const upColor = `${read("--good", "#3ddc84")}40`;
     const downColor = `${read("--bad", "#ff5c6c")}40`;
-    setChartLoading(true);
-    api
-      .chart(timeframe)
-      .then((payload) => {
-        if (cancelled || !priceRef.current) return;
+    const loop = createHistoryLoop({
+      load: () => {
+        previousRange = chartRef.current?.timeScale().getVisibleLogicalRange() ?? null;
+        return api.chart(timeframe);
+      },
+      onLoading: () => setChartLoading(true),
+      onSuccess: (payload) => {
+        if (!priceRef.current) return;
         setChartError(null);
         setChartLoading(false);
         const rows = payload.candles as Candle[];
@@ -205,19 +199,17 @@ export function ChartPage() {
         });
         smaRefs.current.slice(periods.length).forEach((series) => series?.setData([]));
         applyRange(previousRange, rows.length);
-      })
-      .catch((cause: Error) => {
-        if (!cancelled) {
-          setChartLoading(false);
-          setChartError(cause.message);
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
+      },
+      onError: (cause) => {
+        setChartLoading(false);
+        setChartError(cause.message);
+      },
+    });
+    loop.start();
+    return () => loop.stop();
     // Recreating the canvas (theme, grid, type) leaves the series empty: without re-
     // ask for the candles, the chart remained blank until the next candle.
-  }, [timeframe, reloadKey, periods, chartType, grid, theme, accentOverride, applyRange]);
+  }, [timeframe, periods, chartType, grid, theme, accentOverride, applyRange]);
 
   useEffect(() => {
     volumeRef.current?.applyOptions({ visible: overlays.volume });
