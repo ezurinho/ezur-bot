@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.14 - 2026-12-08
+
+- Keep the chart on the newest candle while the feed grows.
+- Keep the left time label inside the plot.
+
 ## 0.1.13 - 2026-12-08
 
 - Paint the price chart once the first candles arrive, with whole-number axes.
