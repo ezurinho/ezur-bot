@@ -22,6 +22,7 @@ import time
 from datetime import datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from ipaddress import ip_address
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -123,7 +124,15 @@ def host_allowed(hostname: str, host_port: int | None, server_port: int,
     if host_port != server_port:
         return False
     name = hostname.strip().strip("[]").lower()
-    return name in ALLOWED_HOSTS or (bool(extra) and name == extra.strip().strip("[]").lower())
+    bound = (extra or "").strip().strip("[]").lower()
+    if name in ALLOWED_HOSTS or (bool(bound) and name == bound):
+        return True
+    if bound in {"0.0.0.0", "::"}:
+        try:
+            return bool(name) and ip_address(name) is not None
+        except ValueError:
+            return False
+    return False
 
 
 def now() -> str:
@@ -329,8 +338,8 @@ class Handler(BaseHTTPRequestHandler):
         return json.loads(self.rfile.read(length).decode("utf-8"))
 
     def request_host(self) -> tuple[str, int | None, bool]:
-        host = urlparse(f"//{self.headers.get('Host', '')}")
         try:
+            host = urlparse(f"//{self.headers.get('Host', '')}")
             port = host.port
         except ValueError:
             return "", None, False
@@ -345,7 +354,7 @@ class Handler(BaseHTTPRequestHandler):
             hostname, host_port, self.server.server_port,
             getattr(self.server, "allowed_host", None),
         ):
-            return ({"error": "host not allowed: use a loopback host or the exact address passed with --allow-remote"},
+            return ({"error": "host not allowed: use a loopback host or an address allowed by --allow-remote"},
                     HTTPStatus.FORBIDDEN)
         return None
 

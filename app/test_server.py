@@ -38,6 +38,12 @@ class BindGuardTest(unittest.TestCase):
         handler.headers = {"Host": "192.168.1.11:8787"}
         self.assertIsNotNone(handler.host_rejection())
 
+        handler.server.allowed_host = "0.0.0.0"
+        handler.headers = {"Host": "192.168.1.10:8787"}
+        self.assertIsNone(handler.host_rejection())
+        handler.headers = {"Host": "[bad"}
+        self.assertIsNotNone(handler.host_rejection())
+
     def test_non_loopback_bind_requires_the_explicit_flag(self):
         with mock.patch.object(sys, "argv", ["server", "--host", "0.0.0.0"]), \
                 contextlib.redirect_stderr(io.StringIO()), \
