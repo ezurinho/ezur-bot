@@ -55,6 +55,9 @@ export function usePriceChart({
   const smaRefs = useRef<(ISeriesApi<"Line"> | null)[]>([]);
   const follow = useRef(createFollowController());
   const countRef = useRef(0);
+  // The chart outlives any one render; a new inline callback must not rebuild it.
+  const onHoverRef = useRef(onHover);
+  onHoverRef.current = onHover;
 
   useEffect(() => {
     const host = containerRef.current;
@@ -157,7 +160,7 @@ export function usePriceChart({
     chart.subscribeCrosshairMove((param) => {
       const active = priceRef.current;
       if (!active || !param.time) {
-        onHover(null);
+        onHoverRef.current(null);
         return;
       }
       const data = param.seriesData.get(active as ISeriesApi<"Candlestick">) as
@@ -165,16 +168,16 @@ export function usePriceChart({
         | { value?: number }
         | undefined;
       if (!data) {
-        onHover(null);
+        onHoverRef.current(null);
         return;
       }
       if (typeof (data as { close?: number }).close === "number") {
         const bar = data as { open?: number; high?: number; low?: number; close: number };
-        onHover({ o: bar.open, h: bar.high, l: bar.low, c: bar.close });
+        onHoverRef.current({ o: bar.open, h: bar.high, l: bar.low, c: bar.close });
       } else if (typeof (data as { value?: number }).value === "number") {
-        onHover({ c: (data as { value: number }).value });
+        onHoverRef.current({ c: (data as { value: number }).value });
       } else {
-        onHover(null);
+        onHoverRef.current(null);
       }
     });
 
@@ -194,9 +197,9 @@ export function usePriceChart({
       smaRefs.current = [];
       follow.current.reset();
       countRef.current = 0;
-      onHover(null);
+      onHoverRef.current(null);
     };
-  }, [theme, chartType, grid, accentOverride, containerRef, onHover]);
+  }, [theme, chartType, grid, accentOverride, containerRef]);
 
   const fitContent = useCallback(() => {
     follow.current.reset();

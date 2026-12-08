@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.18 - 2026-12-08
+
+- Add a hook-level test that a click fits the chart and a drag or wheel keeps the window, not only that the policy object says so.
+- Keep the hover callback in a ref so an inline callback cannot rebuild the chart.
+
 ## 0.1.17 - 2026-12-08
 
 - Refresh chart history every five seconds instead of on every snapshot; the old loop cancelled its own request and left the chart loading.
