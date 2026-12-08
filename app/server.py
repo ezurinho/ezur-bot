@@ -18,6 +18,7 @@ import json
 import os
 import sqlite3
 import sys
+import time
 from datetime import datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -132,7 +133,7 @@ def open_registry(path: Path, allow_fallback: bool = False) -> tuple[sqlite3.Con
     """Open the registry, falling back to a writable folder for frozen builds."""
     try:
         return connect(path), path
-    except (sqlite3.OperationalError, OSError) as error:
+    except sqlite3.OperationalError as error:
         if not (FROZEN and allow_fallback):
             raise
         fallback = fallback_db_path()
@@ -140,6 +141,19 @@ def open_registry(path: Path, allow_fallback: bool = False) -> tuple[sqlite3.Con
         print(f"registry: cannot write {path} ({error}); using {fallback}",
               file=sys.stderr)
         return connect(fallback), fallback
+    except sqlite3.DatabaseError as error:
+        # A truncated or overwritten file is not a database. Keep the damaged
+        # file for inspection, then start clean so the registry still opens.
+        backup = path.with_name(f"{path.name}.corrupt-{int(time.time())}")
+        try:
+            path.replace(backup)
+        except OSError:
+            backup = None
+        print(f"registry: {path.name} was unreadable ({error}); "
+              + (f"moved it to {backup.name} and started a new registry."
+                 if backup else "starting a new registry."),
+              file=sys.stderr)
+        return connect(path), path
 
 
 def json_field(row: sqlite3.Row, key: str, default):
@@ -153,7 +167,12 @@ def seed_db(con: sqlite3.Connection) -> None:
     if not SEED.exists():
         print(f"[seed] {SEED} not found: starting empty")
         return
-    data = json.loads(SEED.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(SEED.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        print(f"[seed] {SEED.name} is unreadable ({error}); starting empty.",
+              file=sys.stderr)
+        return
     con.execute("INSERT OR REPLACE INTO meta(key, value) VALUES (?, ?)",
                 ("project", json.dumps({**data["project"], "dataset": data["dataset"],
                                         "budget": data.get("budget", {})})))
@@ -234,18 +253,28 @@ def verdict_for(metrics: dict, gates: dict) -> tuple[str, str]:
     return "APPROVED", ""
 
 
+_FILE_HASHES: dict[str, tuple[int, int, str]] = {}
+
+
 def project_files() -> list[dict]:
+    """Watched files with a hash, reusing the hash while the file is unchanged."""
     rows = []
     for rel in WATCH:
         p = ROOT / rel
         if not p.exists():
             rows.append({"path": rel, "exists": False})
             continue
-        raw = p.read_bytes()
+        stat = p.stat()
+        cached = _FILE_HASHES.get(rel)
+        if cached and cached[0] == stat.st_mtime_ns and cached[1] == stat.st_size:
+            digest = cached[2]
+        else:
+            digest = hashlib.sha256(p.read_bytes()).hexdigest()[:16]
+            _FILE_HASHES[rel] = (stat.st_mtime_ns, stat.st_size, digest)
         rows.append({
-            "path": rel, "exists": True, "bytes": len(raw),
-            "mtime": datetime.fromtimestamp(p.stat().st_mtime, timezone.utc).strftime("%Y-%m-%d %H:%MZ"),
-            "sha256": hashlib.sha256(raw).hexdigest()[:16],
+            "path": rel, "exists": True, "bytes": stat.st_size,
+            "mtime": datetime.fromtimestamp(stat.st_mtime, timezone.utc).strftime("%Y-%m-%d %H:%MZ"),
+            "sha256": digest,
         })
     return rows
 

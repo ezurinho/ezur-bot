@@ -190,6 +190,63 @@ class PostGuardTest(unittest.TestCase):
         self.assertIn("exceeds", payload["error"])
 
 
+class CorruptStateTest(unittest.TestCase):
+    def test_corrupt_database_is_moved_aside_and_replaced(self):
+        with tempfile.TemporaryDirectory() as folder:
+            database = Path(folder) / "registry.db"
+            database.write_bytes(b"this is not sqlite")
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                con, opened = server.open_registry(database)
+            try:
+                self.assertEqual(opened, database)
+                self.assertEqual(
+                    con.execute("SELECT COUNT(*) FROM runs").fetchone()[0], 0
+                )
+            finally:
+                con.close()
+            backups = list(Path(folder).glob("registry.db.corrupt-*"))
+            self.assertEqual(len(backups), 1)
+            self.assertIn("was unreadable", stderr.getvalue())
+            self.assertIn("started a new registry", stderr.getvalue())
+
+    def test_unreadable_seed_starts_empty_with_one_sentence(self):
+        with tempfile.TemporaryDirectory() as folder:
+            database = Path(folder) / "registry.db"
+            seed = Path(folder) / "registry_seed.json"
+            seed.write_text("{not json", encoding="utf-8")
+            con = server.connect(database)
+            stderr = io.StringIO()
+            try:
+                with mock.patch.object(server, "SEED", seed), \
+                        contextlib.redirect_stderr(stderr):
+                    server.seed_db(con)
+                self.assertEqual(
+                    con.execute("SELECT COUNT(*) FROM runs").fetchone()[0], 0
+                )
+            finally:
+                con.close()
+            self.assertIn("is unreadable", stderr.getvalue())
+            self.assertIn("starting empty", stderr.getvalue())
+
+
+class FileHashCacheTest(unittest.TestCase):
+    def test_hash_is_reused_until_the_file_changes(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            watched = root / "watched.txt"
+            watched.write_text("first", encoding="utf-8")
+            server._FILE_HASHES.clear()
+            with mock.patch.object(server, "ROOT", root), \
+                    mock.patch.object(server, "WATCH", ["watched.txt"]):
+                first = server.project_files()[0]["sha256"]
+                second = server.project_files()[0]["sha256"]
+                watched.write_text("second", encoding="utf-8")
+                third = server.project_files()[0]["sha256"]
+            self.assertEqual(first, second)
+            self.assertNotEqual(first, third)
+
+
 class RegistryFallbackTest(unittest.TestCase):
     def test_synthetic_runs_never_enter_the_log(self):
         """The append-only log is evidence; a fixture's numbers are not."""
