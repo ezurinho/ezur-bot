@@ -117,6 +117,15 @@ def is_loopback_host(host: str) -> bool:
     return host.strip().strip("[]").lower() in ALLOWED_HOSTS
 
 
+def host_allowed(hostname: str, host_port: int | None, server_port: int,
+                 extra: str | None = None) -> bool:
+    """Accept loopback, plus the exact host passed with --allow-remote."""
+    if host_port != server_port:
+        return False
+    name = hostname.strip().strip("[]").lower()
+    return name in ALLOWED_HOSTS or (bool(extra) and name == extra.strip().strip("[]").lower())
+
+
 def now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -332,8 +341,11 @@ class Handler(BaseHTTPRequestHandler):
     def host_rejection(self) -> tuple[dict, int] | None:
         """Reject a request whose Host is not this loopback server."""
         hostname, host_port, valid = self.request_host()
-        if not valid or hostname not in ALLOWED_HOSTS or host_port != self.server.server_port:
-            return ({"error": "host not allowed: use 127.0.0.1, localhost or ::1"},
+        if not valid or not host_allowed(
+            hostname, host_port, self.server.server_port,
+            getattr(self.server, "allowed_host", None),
+        ):
+            return ({"error": "host not allowed: use a loopback host or the exact address passed with --allow-remote"},
                     HTTPStatus.FORBIDDEN)
         return None
 
@@ -788,6 +800,9 @@ def main() -> None:
     con.close()
     Handler.db = args.db
     httpd = ThreadingHTTPServer((args.host, args.port), Handler)
+    # The Host guard accepts the exact address chosen with --allow-remote;
+    # binding alone used to answer 403 to every request from that network.
+    httpd.allowed_host = None if is_loopback_host(args.host) else args.host.strip().strip("[]").lower()
     print(f"registry: http://{args.host}:{args.port}  db={args.db}")
     httpd.serve_forever()
 

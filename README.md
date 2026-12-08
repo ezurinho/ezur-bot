@@ -2,9 +2,11 @@
 
 Motor IA BTC is a deterministic research runner for BTC strategy specifications, with a local registry and a browser view for people who want the numbers to come from code rather than from a model.
 
-Release 1.0.14 carries `MotorIA-Registry.exe`, `MotorIA-1.0.14-windows-x64.zip` and `SHA256SUMS.txt`. The zip contains the registry executable, a README and the license. Unzip it and run `MotorIA-Registry.exe`; it serves the local registry at `http://127.0.0.1:8787` and does not run a backtest.
+Release 1.0.15 carries `MotorIA-Registry.exe`, `MotorIA-1.0.15-windows-x64.zip` and `SHA256SUMS.txt`. The zip contains the registry executable, a README and the license. Unzip it and run `MotorIA-Registry.exe`; it serves the local registry at `http://127.0.0.1:8787` and does not run a backtest.
 
-## Run a spec
+The zip is the registry only. It does not contain `runner/`, `research/` or a frozen market cache, so the spec commands below need a source checkout.
+
+## Run a spec from a source checkout
 
 ```bash
 python runner/run_strategy.py --spec runner/specs/btc-mom-5m-ema-12-48.json --sample
@@ -33,6 +35,10 @@ python app/server.py --port 8787
 ```
 
 The registry starts at `http://127.0.0.1:8787`. `--allow-remote` binds a non-loopback host; the server has no authentication, so keep it local unless the network is trusted.
+
+## Remove it
+
+Close the registry and delete the extracted folder. If the folder was read-only, the database is in `%LOCALAPPDATA%\MotorIA`; delete that too if the registry history is no longer needed.
 
 ## What it does not do
 

@@ -26,6 +26,18 @@ class BindGuardTest(unittest.TestCase):
         for host in ("0.0.0.0", "192.168.1.10", "example.com", ""):
             self.assertFalse(server.is_loopback_host(host), host)
 
+    def test_remote_host_is_accepted_only_when_configured(self):
+        handler = object.__new__(server.Handler)
+        handler.headers = {"Host": "192.168.1.10:8787"}
+        handler.server = SimpleNamespace(server_port=8787, allowed_host=None)
+        self.assertIsNotNone(handler.host_rejection())
+
+        handler.server.allowed_host = "192.168.1.10"
+        self.assertIsNone(handler.host_rejection())
+
+        handler.headers = {"Host": "192.168.1.11:8787"}
+        self.assertIsNotNone(handler.host_rejection())
+
     def test_non_loopback_bind_requires_the_explicit_flag(self):
         with mock.patch.object(sys, "argv", ["server", "--host", "0.0.0.0"]), \
                 contextlib.redirect_stderr(io.StringIO()), \
