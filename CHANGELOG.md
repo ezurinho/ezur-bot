@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.16 - 2026-12-08
+
+- A click still follows the feed; only a drag or a wheel zoom holds the window.
+
 ## 0.1.15 - 2026-12-08
 
 - Keep a manually zoomed chart window when new candles arrive.
