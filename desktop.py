@@ -78,6 +78,17 @@ def free_port() -> int:
         return int(probe.getsockname()[1])
 
 
+def port_number(value: str) -> int:
+    """A fixed port or zero for a free one, with no silent wrap at 65536."""
+    try:
+        port = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid int value: '{value}'") from None
+    if not 0 <= port <= 65535:
+        raise argparse.ArgumentTypeError("port must be between 0 and 65535")
+    return port
+
+
 def fetch(url: str, timeout: float = 2.0) -> tuple[int, bytes]:
     with urllib.request.urlopen(url, timeout=timeout) as response:
         return response.status, response.read()
@@ -142,11 +153,15 @@ def self_test(base_url: str) -> int:
     return 0 if ok else 3
 
 
-def main(argv: list[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
+    """Build the desktop command line without starting a server."""
     parser = argparse.ArgumentParser(prog=APP_NAME, description=__doc__)
-    parser.add_argument("--port", type=int, default=0, help="puerto fijo (0 = libre)")
     parser.add_argument(
-        "--self-test", action="store_true", help="arranca, comprueba y sale"
+        "--port", type=port_number, default=0,
+        help="fixed port between 1 and 65535 (0 = free port)",
+    )
+    parser.add_argument(
+        "--self-test", action="store_true", help="start, check and exit"
     )
     parser.add_argument("--no-window", action="store_true", help="windowless server")
     parser.add_argument(
@@ -156,6 +171,11 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--auto-close", type=float, default=0.0, help=argparse.SUPPRESS)
     parser.add_argument("--debug", action="store_true")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
     args = parser.parse_args(argv)
 
     root = prepare_frozen_home()

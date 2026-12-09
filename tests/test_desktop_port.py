@@ -1,0 +1,18 @@
+from __future__ import annotations
+
+import pytest
+
+from desktop import build_parser
+
+
+@pytest.mark.parametrize("value", ["65536", "70000", "-1"])
+def test_a_desktop_port_outside_the_tcp_range_is_a_usage_error(value, capsys):
+    with pytest.raises(SystemExit) as stopped:
+        build_parser().parse_args(["--port", value])
+
+    assert stopped.value.code == 2
+    assert "port must be between 0 and 65535" in capsys.readouterr().err
+
+
+def test_zero_still_asks_for_a_free_port():
+    assert build_parser().parse_args(["--port", "0"]).port == 0
