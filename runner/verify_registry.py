@@ -56,7 +56,7 @@ def family(strategy_id: str) -> str:
     for prefix, rule in RULES.items():
         if strategy_id.startswith(prefix):
             return rule
-    raise SystemExit(f"familia desconocida: {strategy_id}")
+    raise SystemExit(f"unknown strategy family: {strategy_id}")
 
 
 def spec_from_run(row: dict) -> dict:
