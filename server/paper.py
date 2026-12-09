@@ -647,11 +647,11 @@ def render(
         f"equity {_money(capital + pnl)}",
         f"{trades} closed · {int(closed.get('wins') or 0)} wins · "
         f"{int(closed.get('losses') or 0)} losses · "
-        f"win rate {float(closed.get('win_rate') or 0) * 100:.1f} %",
+        f"win rate {float(closed.get('win_rate') or 0) * 100:.0f}%",
         f"profit factor {float(closed.get('profit_factor') or 0):.2f} · "
         f"expectancy {float(closed.get('expectancy_r') or 0):+.3f} R",
         f"gross {_money(gross)} · fees {_money(fees)} "
-        f"({share:.0f} % of gross)",
+        f"({share:.0f}% of gross)",
         f"worst streak {int(closed.get('max_loss_streak') or 0)} · "
         f"best operation {_money(closed.get('best_trade'))} · "
         f"worst {_money(closed.get('worst_trade'))}",
@@ -691,7 +691,7 @@ def render(
         else:
             size = promotion.get("size_factor")
             brake = (
-                f" · mode {promotion.get('mode')} at {float(size) * 100:.0f} %"
+                f" · mode {promotion.get('mode')} at {float(size) * 100:.0f}%"
                 if size is not None and float(size) < 1
                 else f" · mode {promotion.get('mode')}"
             )

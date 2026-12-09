@@ -274,7 +274,7 @@ const LIMIT_LABELS: Record<string, string> = {
   risk_per_trade_pct: "Risk per transaction",
   max_daily_loss_pct: "Maximum daily loss",
   max_trades_per_day: "Maximum number of transactions per day",
-  loss_streak_cooldown_min: "Duration of braking per gust",
+  loss_streak_cooldown_min: "Cooldown after a loss streak",
   no_trade_after_consecutive_losses: "Brake after N losses",
 };
 

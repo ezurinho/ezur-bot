@@ -41,8 +41,8 @@ def test_el_resumen_dice_si_gana_o_pierde():
     assert "result -643.59" in text
     assert "equity 24 356.41" in text
     assert "profit factor 0.14" in text
-    assert "fees 205.80 (47 % of gross)" in text
-    assert "win rate 14.3 %" in text
+    assert "fees 205.80 (47% of gross)" in text
+    assert "win rate 14%" in text
 
 
 def test_sin_operaciones_no_inventa_cifras():
@@ -283,7 +283,7 @@ def test_report_shows_broken_book_exposure_and_gate():
     assert "P&L -27.91 included" in text
     assert "equity without them 24 515.67" in text
     assert "PF without them 0.245" in text
-    assert "gate: not promoted (PF with doubled cost) · mode reduce at 25 %" in text
+    assert "gate: not promoted (PF with doubled cost) · mode reduce at 25%" in text
 
 
 def test_la_puerta_promovida_lo_dice():

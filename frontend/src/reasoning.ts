@@ -157,7 +157,7 @@ export function buildReasoning(snapshot: SnapshotData): Reasoning {
       detail: position
         ? `${sideLabel(position.side)} opened on ${position.symbol} · ${position.units} u · risk ${money(risk.open_risk)}`
         : orders.length
-          ? `${orders.length} order(s) in progress`
+          ? `${orders.length} ${orders.length === 1 ? "order" : "orders"} in progress`
           : "nothing in progress",
     },
   ];
@@ -202,7 +202,7 @@ export function buildReasoning(snapshot: SnapshotData): Reasoning {
     return {
       ...base,
       tone: "warn",
-      headline: "Bloqueado",
+      headline: "Blocked",
       verdict: plainReason(risk.block_reason, context) + managing,
     };
   }

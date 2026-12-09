@@ -108,7 +108,7 @@ export function DashboardPage() {
       raw: risk.daily_pnl,
       format: (value) => formatValue(value, "price", 0),
       tone: risk.daily_pnl > 0 ? "good" : risk.daily_pnl < 0 ? "bad" : "neutral",
-      foot: `${dailyPct > 0 ? "+" : ""}${Math.round(dailyPct)} % of capital`,
+      foot: `${dailyPct > 0 ? "+" : ""}${Math.round(dailyPct)}% of capital`,
       series: pnlSeries,
       seriesLabel: "result of the latest closures",
       info: "What was won or lost today, already discounted commissions and slippage.",
@@ -238,7 +238,7 @@ export function DashboardPage() {
               ? plainReason(risk.block_reason, {
                   lossStreakCooldownMin: risk.limits.loss_streak_cooldown_min ?? 0,
                 })
-              : "Operativa habilitada"}
+              : "Trading enabled"}
           </p>
           <div className="gauge-row">
             {maxDailyLossUsd !== null ? (

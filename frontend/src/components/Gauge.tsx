@@ -102,7 +102,7 @@ export function Gauge({
       </svg>
       <div className="gauge-readout">
         <b>
-          {value.toFixed(value % 1 === 0 ? 0 : 2)} / {max}
+          {Math.round(value)} / {max}
           {unit ? ` ${unit}` : ""}
         </b>
         <span>{label}</span>

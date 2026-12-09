@@ -49,7 +49,7 @@ export function Reasoning({ snapshot }: { snapshot: SnapshotData }) {
             className="badge"
             title="No language model: each sentence comes from a snapshot field"
           >
-            determinista
+            deterministic
           </span>
         </span>
       </header>

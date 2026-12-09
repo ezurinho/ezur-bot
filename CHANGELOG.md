@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.25 - 2026-12-09
+
+- The Advanced header no longer clips at 1440 px; the market-stall toast that
+  covered the risk card is gone, because the hero already carries it.
+- English status words: no Spanish `Bloqueado` or `Operativa habilitada`.
+- Whole money in the risk gauge; `1%` and `3%` without a gap; `1 win` not
+  `1 wins`; `12 orders`, not `12 order(s)`.
+- Remove the glow, the blur and the diagonal beam from the shell.
+- A real browser test walks every tab and clicks Save settings in CI.
+
 ## 0.1.24 - 2026-12-09
 
 - The two holdout seal errors are English and no longer run words together.

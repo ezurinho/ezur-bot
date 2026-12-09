@@ -20,7 +20,7 @@ import { CommandPalette, type PaletteItem } from "./components/CommandPalette";
 import { Shortcuts } from "./components/Shortcuts";
 import { api } from "./api";
 import { useClock } from "./components/Sparkline";
-import { marketFreshness, connectionNotice, stallNotice, linkBanner, type Freshness } from "./utils";
+import { connectionNotice, linkBanner } from "./utils";
 
 const PAGES: Record<string, () => JSX.Element> = {
   home: DashboardPage,
@@ -44,20 +44,8 @@ function Shell() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
-  // The clock matters even if snapshots don't arrive: it's what makes “the
-  // The last candle is from 40 minutes ago"in an alert without waiting for the next tick.
-  const now = useClock(15_000);
   const linkTick = useClock(5_000);
   const link = linkBanner(connection, lastUpdate, linkTick.getTime());
-  const fresh = marketFreshness(snapshot?.data.last_bar_ts ?? null, now.getTime());
-  const feedTone = useRef<Freshness["tone"] | undefined>(undefined);
-
-  useEffect(() => {
-    const notice = stallNotice(feedTone.current, fresh.tone, fresh.label);
-    feedTone.current = fresh.tone;
-    if (notice) push({ ...notice, ttl: 8000 });
-  }, [fresh.tone, fresh.label, push]);
-
   const linkDown = useRef(false);
   useEffect(() => {
     const { notice, down } = connectionNotice(linkDown.current, connection);

@@ -281,7 +281,7 @@ export function SimpleDashboard() {
           {reason ? <p className="simple-reason">{reason}</p> : null}
           {unlock ? <p className="simple-unlock">{unlock}</p> : null}
           <div className="simple-hint">
-            {primarySymbol ?? "—"} · {price !== null ? <LivePrice price={price} /> : "priceless"} ·{""}
+            {primarySymbol ?? "—"} · {price !== null ? <LivePrice price={price} /> : "priceless"} ·{" "}
             last candle {lastBarLabel}
           </div>
           {state === "working" && !blind ? (
@@ -305,7 +305,7 @@ export function SimpleDashboard() {
           </strong>
           <span className="simple-foot">
             {dailyPct > 0 ? "+" : ""}
-            {Math.round(dailyPct)} % of account money
+            {Math.round(dailyPct)}% of account money
           </span>
           <span className="simple-hint">
             {dailyLossLimit !== null
@@ -334,7 +334,7 @@ export function SimpleDashboard() {
               Since the start: {sinceStart > 0 ? "+" : ""}
               {money(sinceStart)}
               {sinceStartPct !== null
-                ? ` (${sinceStartPct > 0 ? "+" : ""}${Math.round(sinceStartPct)} %)`
+                ? ` (${sinceStartPct > 0 ? "+" : ""}${Math.round(sinceStartPct)}%)`
                 : ""}
             </span>
           ) : null}
@@ -343,7 +343,7 @@ export function SimpleDashboard() {
               ? "Only closed operations: the open one does not change this figure yet."
               : ""}
             {closedTodayLabel(risk.daily_trades)}
-            {position ? "· 1 open" : ""} ·{""}
+            {position ? " · 1 open" : ""} ·{" "}
             {price !== null ? <>price now <LivePrice price={price} /></> : "priceless"}
           </span>
         </article>
@@ -452,10 +452,12 @@ export function RecapLine({ recap }: { recap: Recap }) {
   const reason = recap.mainReason ? EXIT_WORD[recap.mainReason] ?? recap.mainReason : null;
   return (
     <p className="simple-recap" data-recap>
-      Today: <b>{recap.total}</b> {recap.total === 1 ? "operation" : "operations"} ·{""}
+      Today: <b>{recap.total}</b> {recap.total === 1 ? "operation" : "operations"} ·{" "}
       {/* A zero in green is read as a profit and a zero in red as a loss. */}
-      <b className={recap.wins > 0 ? "tone-good" : undefined}>{recap.wins}</b> wins ·{""}
-      <b className={recap.losses > 0 ? "tone-bad" : undefined}>{recap.losses}</b> losses.
+      <b className={recap.wins > 0 ? "tone-good" : undefined}>{recap.wins}</b>{" "}
+      {recap.wins === 1 ? "win" : "wins"} ·{" "}
+      <b className={recap.losses > 0 ? "tone-bad" : undefined}>{recap.losses}</b>{" "}
+      {recap.losses === 1 ? "loss" : "losses"}.
       {recap.unmeasured > 0 ? (
         <>
           {""}
@@ -468,7 +470,7 @@ export function RecapLine({ recap }: { recap: Recap }) {
         <>
           {""}
           Fees took <b className="tone-cost">{money(recap.fees)}</b>; without them the day
-          would be{""}
+          would be{" "}
           <b className={recap.gross > 0 ? "tone-good" : recap.gross < 0 ? "tone-bad" : ""}>
             {recap.gross > 0 ? "+" : ""}
             {money(recap.gross)}

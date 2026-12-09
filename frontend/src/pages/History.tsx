@@ -355,13 +355,13 @@ function HistorySummaryView({
             <span className="tone-good">
               {summary.wins + summary.losses > 0
                 ? formatValue((summary.wins / (summary.wins + summary.losses)) * 100, "pct", 0)
-                : "0 %"}{""}
+                : "0%"}{""}
               ganadoras
             </span>
             <span className="tone-bad">
               {summary.wins + summary.losses > 0
                 ? formatValue((summary.losses / (summary.wins + summary.losses)) * 100, "pct", 0)
-                : "0 %"}{""}
+                : "0%"}{""}
               perdedoras
             </span>
             {summary.flats > 0 ? <span className="muted">{summary.flats} empates</span> : null}

@@ -110,7 +110,7 @@ describe("buildReasoning", () => {
         risk: { blocked: true, block_reason: "daily_loss_limit", block_count: 4 },
       }),
     );
-    expect(result.headline).toBe("Bloqueado");
+    expect(result.headline).toBe("Blocked");
     expect(result.tone).toBe("warn");
     expect(result.verdict).toBe(
       "You have already lost the maximum allowed today. Stop opening trades until the next session.",
@@ -166,7 +166,7 @@ describe("buildReasoning", () => {
         },
       }),
     );
-    expect(result.headline).toBe("Bloqueado");
+    expect(result.headline).toBe("Blocked");
     expect(result.verdict).toContain("You have already lost the maximum allowed today. Stop opening trades until the next session. The buy opened on BTC It is still being managed with its stop.");
     expect(result.verdict).toContain("still being managed with its stop");
   });

@@ -201,8 +201,7 @@ a {
   min-height: var(--topbar);
   padding: 0 22px;
   border-bottom: 1px solid color-mix(in srgb, var(--accent) 12%, var(--line));
-  background: linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 88%, transparent), color-mix(in srgb, var(--bg) 94%, transparent));
-  box-shadow: 0 16px 34px -30px #000000e6;
+  background: var(--bg);
   backdrop-filter: blur(18px) saturate(125%);
 }
 
@@ -213,8 +212,26 @@ a {
   right: 0;
   bottom: -1px;
   height: 1px;
-  background: linear-gradient(90deg, transparent, var(--accent), transparent);
-  opacity: 0.6;
+  background: var(--line);
+  opacity: 1;
+}
+
+/* The full HUD needs about 1600 px. Below that the price and the session
+   repeat what the panels already show, and the P&L is what gets cut. */
+@media (max-width: 1500px) {
+  .top-bar {
+    gap: 12px;
+  }
+
+  .top-bar-left,
+  .top-bar-right {
+    gap: 8px;
+  }
+
+  .top-bar .price-flash,
+  .top-bar .session-group {
+    display: none;
+  }
 }
 
 .top-bar-left,
@@ -291,7 +308,6 @@ a {
   /* The plate is drawn by the SVG itself: here, only the color is decided
      They cut out the bars (the one in the background), so that the E is read as a gap. */
   --logo-cut: var(--optical-cut);
-  box-shadow: 0 0 24px -10px color-mix(in srgb, var(--accent) 70%, transparent);
 }
 
 .brand-text {
@@ -307,7 +323,6 @@ a {
   font-weight: 750;
   letter-spacing: -0.03em;
   text-transform: lowercase;
-  text-shadow: 0 0 24px color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
 .brand-sub {
@@ -330,13 +345,10 @@ a {
 
 .led-running {
   background: var(--good);
-  box-shadow: 0 0 0 3px #3ddc8422, 0 0 12px var(--good);
-  animation: led-pulse 2.4s ease-in-out infinite;
 }
 
 .led-paused {
   background: var(--warn);
-  box-shadow: 0 0 0 3px #ffb54722, 0 0 10px #ffb54799;
 }
 
 .led-stopped {
@@ -345,8 +357,6 @@ a {
 
 .led-error {
   background: var(--bad);
-  box-shadow: 0 0 0 3px #ff5c6c22, 0 0 12px var(--bad);
-  animation: led-pulse 1s ease-in-out infinite;
 }
 
 @keyframes led-pulse {
@@ -469,15 +479,14 @@ a {
 
 .nav-item.active {
   color: var(--text);
-  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 14%, transparent), color-mix(in srgb, var(--accent) 4%, transparent) 60%, transparent);
+  background: var(--surface-2);
   border-color: color-mix(in srgb, var(--accent) 26%, transparent);
-  box-shadow: inset 0 1px 0 #ffffff08;
 }
 
 .nav-item.active svg {
   opacity: 1;
   color: var(--accent);
-  filter: drop-shadow(0 0 7px color-mix(in srgb, var(--accent) 65%, transparent));
+  filter: none;
 }
 
 .nav-item.active::before {
@@ -489,7 +498,6 @@ a {
   width: 2px;
   border-radius: 2px;
   background: var(--accent);
-  box-shadow: 0 0 12px var(--accent);
 }
 
 .nav-item:focus-visible {
@@ -522,10 +530,7 @@ a {
   padding: 18px 20px;
   border: 1px solid color-mix(in srgb, var(--accent) 11%, var(--line));
   border-radius: var(--radius);
-  background:
-    linear-gradient(180deg, #ffffff08, transparent 42%),
-    linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 92%, transparent), color-mix(in srgb, var(--panel) 96%, transparent));
-  box-shadow: var(--shadow-panel);
+  background: var(--panel);
   overflow: hidden;
 }
 
@@ -535,7 +540,7 @@ a {
   position: absolute;
   inset: 0 0 auto 0;
   height: 1px;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 42%, transparent), transparent);
+  background: var(--line);
 }
 
 .card-header {
@@ -929,10 +934,7 @@ a {
   padding: 18px 20px 16px;
   border: 1px solid color-mix(in srgb, var(--accent) 15%, var(--line));
   border-radius: var(--radius);
-  background:
-    linear-gradient(180deg, #ffffff09, transparent 46%),
-    linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 96%, transparent), color-mix(in srgb, var(--panel) 98%, transparent));
-  box-shadow: var(--shadow-panel);
+  background: var(--panel-2);
   overflow: hidden;
   transition: transform 220ms ease, border-color 220ms ease, box-shadow 260ms ease;
 }
@@ -1029,6 +1031,10 @@ a {
 }
 
 /* --------------------------------------------------------------- badges --- */
+
+.badge[data-version] {
+  text-transform: none;
+}
 
 .badge {
   display: inline-flex;
@@ -2497,10 +2503,7 @@ label {
   padding: 18px 20px 20px;
   border: 1px solid color-mix(in srgb, var(--accent) 10%, var(--line));
   border-radius: 16px;
-  background:
-    linear-gradient(180deg, #ffffff06, transparent 46%),
-    linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 92%, transparent), color-mix(in srgb, var(--panel) 96%, transparent));
-  box-shadow: var(--shadow-panel);
+  background: var(--panel);
 }
 
 .simple-label {
@@ -5024,11 +5027,11 @@ label {
 }
 
 .simple-big.tone-good {
-  text-shadow: 0 0 26px color-mix(in srgb, var(--good) 32%, transparent);
+  text-shadow: none;
 }
 
 .simple-big.tone-bad {
-  text-shadow: 0 0 26px color-mix(in srgb, var(--bad) 30%, transparent);
+  text-shadow: none;
 }
 
 .simple-bar span {
@@ -5180,17 +5183,7 @@ label {
    of the cabin. Everything comes out of tokens so that the other themes remain alive.
    ======================================================================== */
 
-/* Vignette and diagonal beam: separate the panel from the background without dirtying the reading. */
-[data-theme="wraith"] body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(115deg, transparent 0 49.6%, #35ea8609 50%, transparent 50.4%),
-    radial-gradient(120% 92% at 50% 0%, transparent 42%, #02050480 100%);
-}
+
 
 /* ---- barra superior ------------------------------------------------------ */
 
@@ -5210,9 +5203,6 @@ label {
 .brand-mark {
   border-radius: 11px;
   background: color-mix(in srgb, var(--panel) 72%, transparent);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent),
-    0 0 28px -8px color-mix(in srgb, var(--accent) 80%, transparent);
 }
 
 .brand-sub {
@@ -5222,10 +5212,6 @@ label {
 
 .hud-group {
   background: color-mix(in srgb, var(--surface-2) 82%, transparent);
-  box-shadow:
-    inset 0 1px 0 #ffffff08,
-    0 8px 18px -18px #000000;
-  backdrop-filter: blur(10px);
 }
 
 .badge {

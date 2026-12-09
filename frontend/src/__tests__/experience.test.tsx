@@ -720,7 +720,7 @@ describe("legible risk limits", () => {
       no_trade_after_consecutive_losses: 3,
     });
     const byKey = Object.fromEntries(rows.map((row) => [row.key, row]));
-    expect(byKey.loss_streak_cooldown_min.label).toBe("Duration of braking per gust");
+    expect(byKey.loss_streak_cooldown_min.label).toBe("Cooldown after a loss streak");
     expect(byKey.no_trade_after_consecutive_losses.label).toBe("Brake after N losses");
   });
 
