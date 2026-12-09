@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.33 - 2026-12-09
+
+- The desktop `--port` flag rejects values outside 0 to 65535 instead of
+  wrapping to another port and printing a URL nobody can open.
+- A small non-zero day says `under 1% up` or `under 1% down` instead of
+  showing `0%` next to a real profit or loss.
+
 ## 0.1.32 - 2026-12-09
 
 - The Stats and Review cards no longer mix Spanish into their English
