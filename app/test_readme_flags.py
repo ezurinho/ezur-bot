@@ -26,7 +26,8 @@ FLAG = re.compile(r"(?<![\w-])--[a-z][a-z0-9-]*")
 
 def parser_flags(path: Path) -> set[str]:
     """Every option string passed to argparse's add_argument in one script."""
-    found: set[str] = set()
+    # argparse adds --help unless add_help=False, and no script disables it.
+    found: set[str] = {"--help"}
     tree = ast.parse(path.read_text(encoding="utf-8"))
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
