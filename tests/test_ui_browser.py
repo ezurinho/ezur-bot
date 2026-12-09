@@ -93,7 +93,7 @@ class BrowserWalkTest(unittest.TestCase):
                 text = _text(page)
                 self.assertNotIn("Bloqueado", text)
                 self.assertNotIn("Operativa habilitada", text)
-                self.assertNotIn("0 %", text)
+                self.assertNotRegex(text, r"(?<![\d-])0 %")
                 self.assertNotIn("order(s)", text)
                 self.assertNotIn("Duration of braking", text)
             page.get_by_role("button", name="ADVANCED").first.click()

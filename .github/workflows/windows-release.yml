@@ -106,16 +106,11 @@ jobs:
               Stop-Process -Id $proc.Id -Force
             }
           }
-      - name: Package and checksum
+      - name: Package the executable
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item "dist_exe/ezur.exe" "dist/ezur.exe" -Force
-          $hash = (Get-FileHash "dist/ezur.exe" -Algorithm SHA256).Hash.ToLower()
-          "$hash  ezur.exe" | Set-Content -Encoding ascii "dist/SHA256SUMS.txt"
-          if ((Get-FileHash "dist/ezur.exe" -Algorithm SHA256).Hash.ToLower() -ne $hash) {
-            throw "checksum changed while packaging"
-          }
       - name: Write the release notes
         shell: pwsh
         run: |
@@ -140,6 +135,15 @@ jobs:
           orders. Windows SmartScreen may warn because the binary is unsigned.
           Verify the download against SHA256SUMS.txt.
           "@ | Set-Content -Encoding utf8 "dist/RELEASE_NOTES.txt"
+      - name: Checksum every published asset
+        shell: pwsh
+        run: |
+          $hashes = foreach ($file in @("dist/ezur.exe", "LICENSE", "dist/RELEASE_NOTES.txt")) {
+            $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
+            "$hash  $(Split-Path $file -Leaf)"
+          }
+          $hashes | Set-Content -Encoding ascii "dist/SHA256SUMS.txt"
+          Get-Content dist/SHA256SUMS.txt
       - name: Publish the unsigned Windows preview
         shell: pwsh
         env:
