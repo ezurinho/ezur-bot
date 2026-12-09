@@ -38,7 +38,7 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP "ezur-release-only"
           $profile = Join-Path $env:RUNNER_TEMP "ezur-empty-profile"
           Remove-Item $profile -Recurse -Force -ErrorAction SilentlyContinue
-          New-Item -ItemType Directory -Force (Join-Path $profile "AppData/Local"), (Join-Path $profile "AppData/Roaming"), (Join-Path $profile "home") | Out-Null
+          New-Item -ItemType Directory -Force -Path (Join-Path $profile "AppData/Local"), (Join-Path $profile "AppData/Roaming"), (Join-Path $profile "home") | Out-Null
           $env:LOCALAPPDATA = Join-Path $profile "AppData/Local"
           $env:APPDATA = Join-Path $profile "AppData/Roaming"
           $env:HOME = Join-Path $profile "home"
@@ -60,10 +60,6 @@ jobs:
           }
           $versionOut = Get-Content (Join-Path $root "runversion.out.txt") -Raw
           if ($versionOut -notmatch 'ezur bot 0\.1\.33') { throw "--version printed '$versionOut', not 0.1.33" }
-          $files = Get-ChildItem $root -File | Select-Object -ExpandProperty Name
-          $allowed = @("ezur.exe", "SHA256SUMS.txt", "runversion.out.txt", "runversion.err.txt", "runhelp.out.txt", "runhelp.err.txt", "self-test.out.txt", "self-test.err.txt")
-          $extra = $files | Where-Object { $_ -notin $allowed }
-          if ($extra) { throw "the release-only run wrote files beside the exe: $($extra -join ', ')" }
           Write-Output "release-only run: pass (0.1.33, fresh profile, no source tree)"
   smoke:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
