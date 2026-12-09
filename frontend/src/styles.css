@@ -234,6 +234,15 @@ a {
   }
 }
 
+/* At 1280 the stale-candle chip is the widest secondary item; the risk and
+   data panels already say the same thing. Hiding it keeps P&L and version
+   whole instead of cutting the right edge of the bar. */
+@media (max-width: 1400px) {
+  .top-bar .fresh-chip {
+    display: none;
+  }
+}
+
 .top-bar-left,
 .top-bar-right {
   display: flex;

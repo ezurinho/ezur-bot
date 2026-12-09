@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.26 - 2026-12-09
+## 0.1.27 - 2026-12-09
 
 - The Advanced header no longer clips at 1440 px; the market-stall toast that
   covered the risk card is gone, because the hero already carries it.

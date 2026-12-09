@@ -127,7 +127,7 @@ describe("buildReasoning", () => {
       snap({ risk: { blocked: true, block_reason: "position_open" } }),
     );
     const detail = result.steps.find((step) => step.key === "risk")?.detail ?? "";
-    expect(detail).toContain("0/3 trades today \u00b7 daily loss 0.00 of 750.00 \u00b7 The veto comes from another risk rule");
+    expect(detail).toContain("0/3 trades today \u00b7 daily loss 0 of 750 \u00b7 The veto comes from another risk rule");
   });
 
   it("if the veto is one of the figures in the row, it does not add the notice", () => {
@@ -135,7 +135,7 @@ describe("buildReasoning", () => {
       snap({ risk: { blocked: true, block_reason: "max_trades_reached" } }),
     );
     const detail = result.steps.find((step) => step.key === "risk")?.detail ?? "";
-    expect(detail).not.toContain("0/3 trades today · daily loss 0.00 of 750.00 · The veto comes from another risk rule");
+    expect(detail).not.toContain("0/3 trades today · daily loss 0 of 750 · The veto comes from another risk rule");
   });
 
   it("no blocking active yes names the rejections of the day", () => {
@@ -240,7 +240,7 @@ describe("buildReasoning", () => {
     expect(result.tone).toBe("good");
     expect(result.conviction).toEqual({ label: "high", value: 0.82 });
     expect(result.verdict).toContain("buy");
-    expect(result.verdict).toContain("110.00");
+    expect(result.verdict).toContain("110");
     expect(result.steps.find((step) => step.key === "signal")?.status).toBe("pass");
   });
 
@@ -261,7 +261,7 @@ describe("buildReasoning", () => {
       }),
     );
     expect(result.headline).toBe("In position");
-    expect(result.verdict).toContain("Active decision: managing the sell opened on BTC. Entry 100.00, stop 105.00, target 90.00.");
+    expect(result.verdict).toContain("Active decision: managing the sell opened on BTC. Entry 100, stop 105, target 90.");
     expect(result.steps.find((step) => step.key === "execution")?.status).toBe("pass");
   });
 
@@ -280,8 +280,8 @@ describe("buildReasoning", () => {
     const result = buildReasoning(snap({ risk: { equity: 26000, daily_pnl: 1000 } }));
     const detail = result.steps.find((step) => step.key === "risk")?.detail ?? "";
     // 750 comes from the initial capital (25,000 · 3%), not from today's equity (780)
-    expect(detail).toContain("750.00");
-    expect(detail).not.toContain("780.00");
+    expect(detail).toContain("750");
+    expect(detail).not.toContain("780");
   });
 
   it("If the server sends a different wall, that number wins", () => {
@@ -298,8 +298,8 @@ describe("buildReasoning", () => {
       }),
     );
     const detail = result.steps.find((step) => step.key === "risk")?.detail ?? "";
-    expect(detail).toContain("900.00");
-    expect(detail).not.toContain("750.00");
+    expect(detail).toContain("900");
+    expect(detail).not.toContain("750");
   });
 
   it("without the server wall deducts it from the initial capital", () => {
@@ -309,7 +309,7 @@ describe("buildReasoning", () => {
       }),
     );
     const detail = result.steps.find((step) => step.key === "risk")?.detail ?? "";
-    expect(detail).toContain("750.00");
+    expect(detail).toContain("750");
   });
 
   it("It does not date the loss wall, it says so, and it does not invent \"from 0.00\"", () => {
@@ -317,7 +317,7 @@ describe("buildReasoning", () => {
     const detail = result.steps.find((step) => step.key === "risk")?.detail ?? "";
     // "without limit" stated that the engine has no limit when what is missing is
     // the data in the snapshot; the text has to distinguish the two things.
-    expect(detail).toContain("0/3 trades today · daily loss 0.00 · limit without data");
+    expect(detail).toContain("0/3 trades today · daily loss 0 · limit without data");
     expect(detail).not.toContain("no limit");
     expect(detail).not.toContain("de 0.00");
   });

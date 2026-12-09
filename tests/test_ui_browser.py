@@ -112,6 +112,17 @@ class BrowserWalkTest(unittest.TestCase):
                 "() => { const el = document.querySelector('.top-bar');"
                 " return el ? el.scrollWidth - el.clientWidth : 0; }")
             self.assertLessEqual(overflow, 1, "the top bar overflows")
+            # 1280 is a common laptop width; the stale chip used to cut the
+            # version and the P&L here.
+            narrow = browser.new_page(viewport={"width": 1280, "height": 800})
+            narrow.goto(f"http://127.0.0.1:{self.port}/", wait_until="networkidle")
+            narrow.get_by_role("button", name="ADVANCED").first.click()
+            narrow.wait_for_timeout(400)
+            small = narrow.evaluate(
+                "() => { const el = document.querySelector('.top-bar');"
+                " return el ? el.scrollWidth - el.clientWidth : 0; }")
+            self.assertLessEqual(small, 1, "the top bar overflows at 1280")
+            narrow.close()
             # The stall notice was a permanent toast over the risk card; the
             # hero already carries that warning. A transient toast is fine.
             self.assertEqual(

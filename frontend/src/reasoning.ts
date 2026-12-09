@@ -58,10 +58,7 @@ function band(value: number | null): Conviction | null {
 }
 
 function money(value: number): string {
-  return value.toLocaleString(undefined, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  return Math.round(value).toLocaleString();
 }
 
 function seconds(ms: number): string {
