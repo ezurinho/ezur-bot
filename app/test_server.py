@@ -50,6 +50,18 @@ class BindGuardTest(unittest.TestCase):
                 self.assertRaises(SystemExit):
             server.main()
 
+    def test_port_outside_the_tcp_range_is_a_usage_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            database = Path(folder) / "registry.db"
+            with mock.patch.object(
+                sys, "argv",
+                ["server", "--port", "70000", "--db", str(database)],
+            ), contextlib.redirect_stderr(io.StringIO()) as error, \
+                    self.assertRaises(SystemExit) as stopped:
+                server.main()
+        self.assertEqual(stopped.exception.code, 2)
+        self.assertIn("port must be between 1 and 65535", error.getvalue())
+
 
 class VersionAndUpgradeTest(unittest.TestCase):
     def test_runtime_version_matches_the_release_marker(self):

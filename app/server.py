@@ -783,11 +783,22 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json({"error": "not found"}, HTTPStatus.NOT_FOUND)
 
 
+def port_number(value: str) -> int:
+    """A TCP port this process can bind, or a sentence the user can act on."""
+    try:
+        port = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid int value: '{value}'") from None
+    if not 1 <= port <= 65535:
+        raise argparse.ArgumentTypeError("port must be between 1 and 65535")
+    return port
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--version", action="version",
                     version=f"Motor IA Registry {APP_VERSION}")
-    ap.add_argument("--port", type=int, default=8787)
+    ap.add_argument("--port", type=port_number, default=8787)
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--allow-remote", action="store_true",
                     help="bind a non-loopback host (no authentication)")
