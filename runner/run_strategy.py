@@ -909,6 +909,8 @@ def main() -> None:
     if args.out is None:
         args.out = (Path(tempfile.mkdtemp(prefix="motor-sample-"))
                     if args.sample else OUT_DIR)
+    if args.out.exists() and not args.out.is_dir():
+        ap.error(f"--out must be a directory, not a file: {args.out}")
 
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
