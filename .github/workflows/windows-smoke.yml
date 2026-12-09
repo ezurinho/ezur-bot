@@ -26,7 +26,7 @@ jobs:
           New-Item -ItemType Directory -Force smoke | Out-Null
           gh release download --pattern "ezur.exe" --dir smoke
           if (-not (Test-Path "smoke/ezur.exe")) { throw "ezur.exe was not downloaded" }
-      - name: Run the self-test, then capture the dashboard window
+      - name: Run the self-test, change one setting, then capture the dashboard
         shell: pwsh
         run: |
           $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP "ezur-user"
@@ -39,8 +39,51 @@ jobs:
             throw "ezur.exe --self-test failed with exit $($test.ExitCode)"
           }
           Get-Content "smoke/self-test.out.txt" | Select-Object -Last 5
-          ./tools/window-smoke.ps1 -Exe "smoke/ezur.exe" -Arguments "--auto-close 45" `
-            -WindowTitle "ezur bot" -Out "smoke/window-smoke.png" -TimeoutSeconds 90
+
+          $configPath = Join-Path $env:LOCALAPPDATA "ezur/data/config.json"
+          $config = Get-Content $configPath -Raw | ConvertFrom-Json
+          [ordered]@{
+            auto_start = $config.auto_start
+            risk_per_trade_pct = $config.risk.risk_per_trade_pct
+          } | ConvertTo-Json | Set-Content -Encoding utf8 "smoke/config-before.json"
+          $config.auto_start = $false
+          $config.risk.risk_per_trade_pct = 0.5
+          $config | ConvertTo-Json -Depth 100 | Set-Content -Encoding utf8 $configPath
+
+          $port = 18766
+          $proc = Start-Process -FilePath "smoke/ezur.exe" `
+            -ArgumentList "--no-window", "--port", "$port" -PassThru `
+            -RedirectStandardOutput "smoke/server.out.txt" `
+            -RedirectStandardError "smoke/server.err.txt"
+          try {
+            $health = $null
+            for ($attempt = 0; $attempt -lt 90; $attempt++) {
+              Start-Sleep -Milliseconds 500
+              try {
+                $health = Invoke-RestMethod "http://127.0.0.1:$port/api/health" -TimeoutSec 2
+                if ($health.status -eq "ok") { break }
+              } catch { }
+            }
+            if ($null -eq $health -or $health.status -ne "ok") {
+              throw "ezur.exe on port $port did not answer /api/health"
+            }
+            $live = Invoke-RestMethod "http://127.0.0.1:$port/api/config" -TimeoutSec 5
+            if ($live.auto_start -ne $false) { throw "auto_start is $($live.auto_start), expected false" }
+            if ([double]$live.risk.risk_per_trade_pct -ne 0.5) {
+              throw "risk_per_trade_pct is $($live.risk.risk_per_trade_pct), expected 0.5"
+            }
+            [ordered]@{
+              port = $port
+              auto_start = $live.auto_start
+              risk_per_trade_pct = $live.risk.risk_per_trade_pct
+            } | ConvertTo-Json | Set-Content -Encoding utf8 "smoke/config-after.json"
+            Write-Output "applied: port=$port auto_start=$($live.auto_start) risk_per_trade_pct=$($live.risk.risk_per_trade_pct)"
+          } finally {
+            if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+          }
+          Start-Sleep -Seconds 2
+          ./tools/window-smoke.ps1 -Exe "smoke/ezur.exe" -Arguments "--port $port --auto-close 60" `
+            -WindowTitle "ezur bot" -SettleSeconds 10 -Out "smoke/window-smoke.png" -TimeoutSeconds 90
       - name: Keep the screenshot
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -55,4 +98,8 @@ jobs:
             smoke/window-smoke.err.txt
             smoke/self-test.out.txt
             smoke/self-test.err.txt
+            smoke/config-before.json
+            smoke/config-after.json
+            smoke/server.out.txt
+            smoke/server.err.txt
           if-no-files-found: warn
