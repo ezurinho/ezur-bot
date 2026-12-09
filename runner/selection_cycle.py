@@ -387,6 +387,13 @@ def read_spec_file(path: Path) -> dict:
         raise SystemExit(f"cannot read spec: {exc}: {path}")
 
 
+def early_spec(args) -> dict | None:
+    """The spec to read before the data, or None when a universe comes first."""
+    if args.from_registry or not args.spec:
+        return None
+    return read_spec_file(args.spec)
+
+
 def neighbour_specs(spec: dict, param: str, values: list[float]) -> list[dict]:
     """Clone a spec along one parameter axis (the axis the researcher tuned)."""
     out = []
@@ -522,7 +529,8 @@ def main() -> None:
 
     # Read a bad --spec before the data load: the file is the first thing the
     # user can fix, and a missing one should not wait for the whole dataset.
-    base_spec = read_spec_file(args.spec) if args.spec else None
+    # A registry run never reads it, so a stale path must not stop it.
+    base_spec = early_spec(args)
 
     df5, data = rs.load_data()
     print(f"dataset {data['sha256'][:16]} · {len(df5)} 5m bars")

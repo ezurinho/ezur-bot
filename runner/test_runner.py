@@ -914,6 +914,11 @@ class SpecReadErrors(unittest.TestCase):
         self.assertIn("cannot read spec: file not found:", result.stderr)
         self.assertIn("absent.json", result.stderr)
 
+    def test_a_registry_run_ignores_a_stale_spec(self):
+        import argparse
+        args = argparse.Namespace(from_registry=True, spec=str(ROOT / "runner/specs/absent.json"))
+        self.assertIsNone(cy.early_spec(args))
+
     def test_malformed_json_names_the_line(self):
         with tempfile.TemporaryDirectory() as folder:
             spec = Path(folder) / "bad.json"
@@ -989,6 +994,11 @@ class SelectionCycleSpecErrors(unittest.TestCase):
         self.assertIn("cannot read spec: file not found:", result.stderr)
         self.assertIn("absent.json", result.stderr)
 
+    def test_a_registry_run_ignores_a_stale_spec(self):
+        import argparse
+        args = argparse.Namespace(from_registry=True, spec=str(ROOT / "runner/specs/absent.json"))
+        self.assertIsNone(cy.early_spec(args))
+
     def test_malformed_json_names_the_line(self):
         with tempfile.TemporaryDirectory() as folder:
             spec = Path(folder) / "bad.json"
@@ -997,12 +1007,6 @@ class SelectionCycleSpecErrors(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertNotIn("Traceback", result.stderr)
         self.assertIn("cannot read spec: line 1 column 2", result.stderr)
-
-
-if __name__ == "__main__":
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")
-    unittest.main(verbosity=2)
 
 
 class SelectionCycleUsage(unittest.TestCase):
@@ -1029,3 +1033,11 @@ class SelectionCycleUsage(unittest.TestCase):
         result = self._run("--blocks", "4", "--test-blocks", "4", "--quiet")
         self.assertEqual(result.returncode, 2)
         self.assertIn("--test-blocks must be at least 1 and less than --blocks", result.stderr)
+
+
+if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    unittest.main(verbosity=2)
+
+
