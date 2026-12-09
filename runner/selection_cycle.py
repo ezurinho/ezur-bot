@@ -375,6 +375,18 @@ def walk_forward(trade_log: dict[str, pd.DataFrame], folds: int = 5,
 
 
 # ------------------------------------------------------------------- universe
+def read_spec_file(path: Path) -> dict:
+    """Read one executable spec, or stop with a sentence the user can act on."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise SystemExit(f"cannot read spec: file not found: {path}")
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"cannot read spec: line {exc.lineno} column {exc.colno}: {path}")
+    except OSError as exc:
+        raise SystemExit(f"cannot read spec: {exc}: {path}")
+
+
 def neighbour_specs(spec: dict, param: str, values: list[float]) -> list[dict]:
     """Clone a spec along one parameter axis (the axis the researcher tuned)."""
     out = []
@@ -508,6 +520,10 @@ def main() -> None:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
 
+    # Read a bad --spec before the data load: the file is the first thing the
+    # user can fix, and a missing one should not wait for the whole dataset.
+    base_spec = read_spec_file(args.spec) if args.spec else None
+
     df5, data = rs.load_data()
     print(f"dataset {data['sha256'][:16]} · {len(df5)} 5m bars")
 
@@ -515,10 +531,9 @@ def main() -> None:
     if args.from_registry:
         universe = registry_universe(args.db)
         print(f"universe: {len(universe)} registered configurations (real search space)")
-    elif args.spec:
-        base = json.loads(args.spec.read_text(encoding="utf-8"))
+    elif base_spec is not None:
         axis = args.param or "N"
-        universe = neighbour_specs(base, axis, [0.5, 0.7, 1.0, 1.4, 2.0])
+        universe = neighbour_specs(base_spec, axis, [0.5, 0.7, 1.0, 1.4, 2.0])
     else:
         for rel, axis, values in DEFAULT_UNIVERSE:
             base = json.loads((ROOT / rel).read_text(encoding="utf-8"))

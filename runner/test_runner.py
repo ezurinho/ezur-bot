@@ -970,6 +970,35 @@ class UnknownRule(unittest.TestCase):
         self.assertEqual(str(caught.exception), "unknown rule: nope")
 
 
+
+class SelectionCycleSpecErrors(unittest.TestCase):
+    """A bad --spec path is a sentence, not a traceback that names no file."""
+
+    def _run(self, spec):
+        import subprocess
+        return subprocess.run(
+            [sys.executable, str(ROOT / "runner/selection_cycle.py"),
+             "--spec", str(spec), "--quiet"],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+
+    def test_a_missing_spec_is_a_clean_error(self):
+        result = self._run(ROOT / "runner/specs/absent.json")
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertIn("cannot read spec: file not found:", result.stderr)
+        self.assertIn("absent.json", result.stderr)
+
+    def test_malformed_json_names_the_line(self):
+        with tempfile.TemporaryDirectory() as folder:
+            spec = Path(folder) / "bad.json"
+            spec.write_text("{bad", encoding="utf-8")
+            result = self._run(spec)
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertIn("cannot read spec: line 1 column 2", result.stderr)
+
+
 if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
