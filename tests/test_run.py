@@ -41,3 +41,11 @@ def test_an_invalid_port_is_a_usage_error(capsys):
         build_parser().parse_args(["--port", "not-a-port"])
     assert stopped.value.code == 2
     assert "invalid int value" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("value", ["0", "70000", "-1"])
+def test_a_port_outside_the_tcp_range_is_a_usage_error(value, capsys):
+    with pytest.raises(SystemExit) as stopped:
+        build_parser().parse_args([f"--port={value}"])
+    assert stopped.value.code == 2
+    assert "port must be between 1 and 65535" in capsys.readouterr().err

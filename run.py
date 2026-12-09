@@ -13,6 +13,17 @@ from server import __version__
 from server.env import env, env_flag
 
 
+def port_number(value: str) -> int:
+    """A TCP port the server can bind, or a sentence the user can act on."""
+    try:
+        port = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid int value: '{value}'") from None
+    if not 1 <= port <= 65535:
+        raise argparse.ArgumentTypeError("port must be between 1 and 65535")
+    return port
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the command line without reading the server or starting a port."""
     parser = argparse.ArgumentParser(
@@ -30,8 +41,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--port",
-        type=int,
-        default=int(env("PORT") or "8765"),
+        type=port_number,
+        default=port_number(env("PORT") or "8765"),
         help="Dashboard port (default: 8765).",
     )
     parser.add_argument("--profile", help="Profile directory, for example profiles/demo.")
