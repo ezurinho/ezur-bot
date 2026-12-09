@@ -174,7 +174,7 @@ def test_cli_prints_the_ledger(tmp_path, capsys):
 
     assert "reference@0.1.0" in out
 
-    assert "1 experimento(s)" in out
+    assert "1 experiment, verdicts" in out
 
 
 

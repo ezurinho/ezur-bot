@@ -58,13 +58,13 @@ def test_un_embudo_vacio_no_divide_por_cero():
     assert report["by_strategy"] == {}
 
 
-def test_el_formato_nombra_las_etapas_y_las_estrategias():
+def test_the_format_names_the_stages_and_strategies():
     text = funnel.format_funnel(funnel.build_funnel(ENTRIES))
 
     assert "Evaluation funnel" in text
-    assert "Experimentos registrados" in text
+    assert "Experiments recorded" in text
     assert "25.0%" in text
-    assert "reference@0.1.0: 2 experimento(s)" in text
+    assert "reference@0.1.0: 2 experiments" in text
 
 
 def test_un_ledger_que_no_existe_da_un_embudo_vacio(tmp_path):
@@ -73,15 +73,15 @@ def test_un_ledger_que_no_existe_da_un_embudo_vacio(tmp_path):
     assert report["stages"]["experiments"] == 0
 
 
-def test_la_cli_imprime_el_texto_por_defecto(tmp_path, capsys):
+def test_the_cli_prints_text_by_default(tmp_path, capsys):
     code = funnel.main(["--ledger", str(tmp_path / "no-existe.jsonl")])
 
     out = capsys.readouterr().out
     assert code == 0
-    assert "Tasa de supervivencia" in out
+    assert "Survival rate" in out
 
 
-def test_la_cli_imprime_json_si_se_pide(tmp_path, capsys):
+def test_the_cli_prints_json_when_asked(tmp_path, capsys):
     ledger = tmp_path / "ledger.jsonl"
     ledger.write_text(
         "\n".join(

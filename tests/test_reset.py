@@ -34,7 +34,7 @@ def test_run_reset_no_sigue_si_un_archivo_esta_abierto(tmp_path, monkeypatch):
     result = reset.run_reset(db, tmp_path / "config.json", tmp_path / "backups", confirm=True)
 
     assert result["executed"] is False
-    assert "could not mover terminal.db" in result["error"]
+    assert "could not move terminal.db" in result["error"]
     assert result["moved"] == []
     assert db.exists()
 
