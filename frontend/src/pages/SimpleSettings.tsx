@@ -41,10 +41,12 @@ export function riskHelp(pct: number, equity: number | null): string {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   });
-  // The control moves in steps of 0.25: rounding here would print 0% for a
-  // 0.25% risk while the money amount still uses 0.25%.
-  const shownPct = pct.toLocaleString(undefined, { maximumFractionDigits: 2 });
-  return `${base} At ${shownPct}% of ${equity.toLocaleString(undefined, {
+  // The control can land between whole percentages. A range keeps the text
+  // whole while the money amount still uses the exact risk.
+  let shownPct = `At ${Math.round(pct)}%`;
+  if (pct > 0 && pct < 1) shownPct = "Below 1%";
+  else if (pct % 1 !== 0) shownPct = `Between ${Math.floor(pct)}% and ${Math.ceil(pct)}%`;
+  return `${base} ${shownPct} of ${equity.toLocaleString(undefined, {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   })} that is ${amount}.`;
