@@ -462,3 +462,9 @@ def test_el_motor_por_defecto_es_el_del_repo(monkeypatch):
     assert research.DEFAULT_HOME == research.REPO_ROOT / "research_engine"
     assert (research.DEFAULT_HOME / research.RUNNER).is_file()
     assert research.research_home() == research.DEFAULT_HOME
+
+
+def test_seeds_are_found_after_a_caller_changes_directory(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    blueprints = research.seed_blueprints()
+    assert blueprints

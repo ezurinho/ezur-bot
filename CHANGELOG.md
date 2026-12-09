@@ -5,6 +5,8 @@
 - `--host` requires a bare bind address. A value that includes a port or a
   scheme now exits 2 and names `--port`, instead of suggesting
   `--allow-remote` and then failing in uvicorn.
+- The research seed file is found from any working directory. A caller that
+  changed directory no longer fails with a missing config file.
 
 ## 0.1.33 - 2026-12-09
 

@@ -131,7 +131,11 @@ ID_PATTERN = re.compile(r"^BTC-[A-Z0-9]+(-[A-Z0-9]+)*$")
 LABEL_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_.-]{1,48}$")
 
 
-SEEDS_FILE = Path("config") / "research_seeds.json"
+# The seeds live beside the package in a checkout. A test or a caller can chdir
+# elsewhere; the default must still point at the file that ships with the bot.
+SEEDS_FILE = REPO_ROOT / "config" / "research_seeds.json"
+if not SEEDS_FILE.is_file():
+    SEEDS_FILE = Path("config") / "research_seeds.json"
 
 
 def seed_blueprints(path: Path | str = SEEDS_FILE) -> list[dict[str, Any]]:
