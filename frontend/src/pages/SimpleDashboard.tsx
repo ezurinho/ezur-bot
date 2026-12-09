@@ -92,6 +92,13 @@ export function closedTodayLabel(count: number): string {
   return `${count} ${count === 1 ? "trade" : "trades"} closed today`;
 }
 
+/** A small non-zero day is not zero: say it is under one percent. */
+export function dailyPercentLabel(pct: number): string {
+  if (!Number.isFinite(pct) || pct === 0) return "0%";
+  if (Math.abs(pct) < 0.5) return pct > 0 ? "under 1% up" : "under 1% down";
+  return `${pct > 0 ? "+" : ""}${Math.round(pct)}%`;
+}
+
 /** A single sentence, without indicator names: what is missing to operate again. */
 export function nextOperationLabel({
   hasPosition,
@@ -304,8 +311,7 @@ export function SimpleDashboard() {
             <AnimatedNumber value={risk.daily_pnl} format={(value) => `${value > 0 ? "+" : ""}${money(value)}`} />
           </strong>
           <span className="simple-foot">
-            {dailyPct > 0 ? "+" : ""}
-            {Math.round(dailyPct)}% of account money
+            {dailyPercentLabel(dailyPct)} of account money
           </span>
           <span className="simple-hint">
             {dailyLossLimit !== null

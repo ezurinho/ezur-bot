@@ -131,6 +131,24 @@ beforeEach(() => {
 });
 
 describe("closures in basic view", () => {
+  it("does not show zero percent for a small daily gain", async () => {
+    const view = snapshot();
+    view.risk.daily_pnl = 10;
+    store.snapshot = view;
+
+    render(
+      <UiModeProvider>
+        <ToastProvider>
+          <SimpleDashboard />
+        </ToastProvider>
+      </UiModeProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("under 1% up of account money")).toBeInTheDocument();
+    });
+  });
+
   it("leaves status, money, position and closures", async () => {
     const { container } = render(
       <UiModeProvider>
