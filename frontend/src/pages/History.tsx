@@ -380,9 +380,8 @@ function HistorySummaryView({
           {summary.missing > 0 ? (
             <p className="muted small" data-summary-missing>
               {summary.missing === 1
-                ? "1 operation without P&L does not enter"
-                : `${summary.missing} trades without P&L are not included`}{""}
-              en los totales.
+                ? "1 operation without P&L does not enter the totals."
+                : `${summary.missing} trades without P&L are not included in the totals.`}
             </p>
           ) : null}
         </section>
