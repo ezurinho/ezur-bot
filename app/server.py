@@ -786,6 +786,26 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json({"error": "not found"}, HTTPStatus.NOT_FOUND)
 
 
+def bind_host(value: str) -> str:
+    """A bare bind address, not a URL and not host:port."""
+    text = value.strip()
+    if not text:
+        raise argparse.ArgumentTypeError("host must not be empty")
+    if "://" in text or "/" in text:
+        raise argparse.ArgumentTypeError(
+            "host must be a bare address, not a URL; pass the port with --port")
+    if text.startswith("["):
+        end = text.find("]")
+        if end < 0 or text[end + 1:]:
+            raise argparse.ArgumentTypeError(
+                "host must be a bare address, not host:port; pass the port with --port")
+        return text[1:end]
+    if text.count(":") == 1:
+        raise argparse.ArgumentTypeError(
+            "host must be a bare address, not host:port; pass the port with --port")
+    return text
+
+
 def port_number(value: str) -> int:
     """A TCP port this process can bind, or a sentence the user can act on."""
     try:
@@ -802,7 +822,7 @@ def main() -> None:
     ap.add_argument("--version", action="version",
                     version=f"Motor IA Registry {APP_VERSION}")
     ap.add_argument("--port", type=port_number, default=8787)
-    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--host", type=bind_host, default="127.0.0.1")
     ap.add_argument("--allow-remote", action="store_true",
                     help="bind a non-loopback host (no authentication)")
     ap.add_argument("--db", type=Path, default=DB_DEFAULT)
