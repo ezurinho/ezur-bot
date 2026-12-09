@@ -165,6 +165,16 @@ class PostGuardTest(unittest.TestCase):
         self.assertEqual(status, server.HTTPStatus.CREATED)
         self.assertEqual(payload["type"], "note")
 
+    def test_an_unknown_event_field_is_reported_in_english(self):
+        status, payload = self.post(
+            json.dumps({"message": "security test", "kind": "note"}).encode(),
+            {"Content-Type": "application/json"},
+        )
+        self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
+        self.assertIn("unknown fields", payload["error"])
+        self.assertIn("not 'kind'", payload["error"])
+        self.assertNotIn("campos", payload["error"])
+
     def test_text_plain_is_rejected(self):
         status, payload = self.post(
             b'{"message": "security test"}',

@@ -505,9 +505,9 @@ class ProjectIntegrity(unittest.TestCase):
     def test_event_endpoint_rejects_misspelled_type(self):
         """`kind` instead of `type` used to be silently stored as a note."""
         server = (self.ROOT / "app" / "server.py").read_text(encoding="utf-8")
-        self.assertIn("campos desconocidos", server)
+        self.assertIn("unknown fields", server)
         self.assertIn("EVENT_TYPES", server)
-        self.assertIn("no 'kind'", server, "the message must name the correct field")
+        self.assertIn("not 'kind'", server, "the message must name the correct field")
 
 
 class HealthPayload(unittest.TestCase):
