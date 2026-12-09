@@ -49,3 +49,11 @@ def test_a_port_outside_the_tcp_range_is_a_usage_error(value, capsys):
         build_parser().parse_args([f"--port={value}"])
     assert stopped.value.code == 2
     assert "port must be between 1 and 65535" in capsys.readouterr().err
+
+
+def test_an_out_of_range_port_in_the_environment_is_a_usage_error(monkeypatch, capsys):
+    monkeypatch.setenv("EZUR_PORT", "70000")
+    with pytest.raises(SystemExit) as stopped:
+        build_parser().parse_args([])
+    assert stopped.value.code == 2
+    assert "port must be between 1 and 65535" in capsys.readouterr().err

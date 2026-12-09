@@ -42,7 +42,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--port",
         type=port_number,
-        default=port_number(env("PORT") or "8765"),
+        default=env("PORT") or "8765",
         help="Dashboard port (default: 8765).",
     )
     parser.add_argument("--profile", help="Profile directory, for example profiles/demo.")
