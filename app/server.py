@@ -815,7 +815,11 @@ def main() -> None:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
 
-    con, args.db = open_registry(args.db, allow_fallback=args.db == DB_DEFAULT)
+    try:
+        con, args.db = open_registry(args.db, allow_fallback=args.db == DB_DEFAULT)
+    except (sqlite3.OperationalError, OSError) as error:
+        ap.error(f"cannot open registry database {args.db}: {error}. "
+                 "Choose a writable --db path.")
     seed_db(con)
     con.close()
     Handler.db = args.db

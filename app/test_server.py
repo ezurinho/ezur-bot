@@ -45,6 +45,20 @@ class BindGuardTest(unittest.TestCase):
         handler.headers = {"Host": "[bad"}
         self.assertIsNotNone(handler.host_rejection())
 
+    def test_an_unwritable_db_is_a_usage_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            database = Path(folder) / "missing" / "registry.db"
+            with mock.patch.object(
+                sys, "argv",
+                ["server", "--port", "65000", "--db", str(database)],
+            ), contextlib.redirect_stderr(io.StringIO()) as error, \
+                    self.assertRaises(SystemExit) as stopped:
+                server.main()
+        self.assertEqual(stopped.exception.code, 2)
+        message = error.getvalue().lower()
+        self.assertIn("cannot open registry database", message)
+        self.assertNotIn("traceback", message)
+
     def test_non_loopback_bind_requires_the_explicit_flag(self):
         with mock.patch.object(sys, "argv", ["server", "--host", "0.0.0.0"]), \
                 contextlib.redirect_stderr(io.StringIO()), \
