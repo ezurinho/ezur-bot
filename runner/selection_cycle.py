@@ -378,13 +378,18 @@ def walk_forward(trade_log: dict[str, pd.DataFrame], folds: int = 5,
 def read_spec_file(path: Path) -> dict:
     """Read one executable spec, or stop with a sentence the user can act on."""
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise SystemExit(f"cannot read spec: file not found: {path}")
     except json.JSONDecodeError as exc:
         raise SystemExit(f"cannot read spec: line {exc.lineno} column {exc.colno}: {path}")
     except OSError as exc:
         raise SystemExit(f"cannot read spec: {exc}: {path}")
+    if not isinstance(data, dict) or not isinstance(data.get("params"), dict) \
+            or not isinstance(data.get("id"), str):
+        raise SystemExit(
+            f"cannot read spec: expected an object with an id and a params object: {path}")
+    return data
 
 
 def early_spec(args) -> dict | None:

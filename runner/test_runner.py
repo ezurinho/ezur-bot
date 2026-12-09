@@ -919,6 +919,15 @@ class SpecReadErrors(unittest.TestCase):
         args = argparse.Namespace(from_registry=True, spec=str(ROOT / "runner/specs/absent.json"))
         self.assertIsNone(cy.early_spec(args))
 
+    def test_a_json_object_without_params_is_a_clean_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            spec = Path(folder) / "empty.json"
+            spec.write_text("{}", encoding="utf-8")
+            result = self._run(spec)
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertIn("expected an object with an id and a params object", result.stderr)
+
     def test_malformed_json_names_the_line(self):
         with tempfile.TemporaryDirectory() as folder:
             spec = Path(folder) / "bad.json"
@@ -998,6 +1007,15 @@ class SelectionCycleSpecErrors(unittest.TestCase):
         import argparse
         args = argparse.Namespace(from_registry=True, spec=str(ROOT / "runner/specs/absent.json"))
         self.assertIsNone(cy.early_spec(args))
+
+    def test_a_json_object_without_params_is_a_clean_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            spec = Path(folder) / "empty.json"
+            spec.write_text("{}", encoding="utf-8")
+            result = self._run(spec)
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertIn("expected an object with an id and a params object", result.stderr)
 
     def test_malformed_json_names_the_line(self):
         with tempfile.TemporaryDirectory() as folder:
