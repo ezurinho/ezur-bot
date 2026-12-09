@@ -62,7 +62,7 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP "motor-release-e2e"
           Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Force -Path $root | Out-Null
-          gh release download $tag `
+          gh release download $tag --repo "${{ github.repository }}" `
             --pattern "MotorIA-Registry.exe" --pattern "SHA256SUMS.txt" --dir $root
           $sums = @{}
           Get-Content (Join-Path $root "SHA256SUMS.txt") | ForEach-Object {
