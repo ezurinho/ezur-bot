@@ -819,7 +819,12 @@ def main() -> None:
     seed_db(con)
     con.close()
     Handler.db = args.db
-    httpd = ThreadingHTTPServer((args.host, args.port), Handler)
+    try:
+        httpd = ThreadingHTTPServer((args.host, args.port), Handler)
+    except OSError as error:
+        reason = error.strerror or str(error)
+        ap.error(f"cannot listen on {args.host}:{args.port}: {reason}. "
+                 "Use --host or --port to choose another address.")
     # The Host guard accepts the exact address chosen with --allow-remote;
     # binding alone used to answer 403 to every request from that network.
     httpd.allowed_host = None if is_loopback_host(args.host) else args.host.strip().strip("[]").lower()

@@ -6,6 +6,7 @@ import contextlib
 import http.client
 import io
 import json
+import socket
 import sys
 import tempfile
 import threading
@@ -61,6 +62,27 @@ class BindGuardTest(unittest.TestCase):
                 server.main()
         self.assertEqual(stopped.exception.code, 2)
         self.assertIn("port must be between 1 and 65535", error.getvalue())
+
+    def test_a_port_in_use_is_a_usage_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            database = Path(folder) / "registry.db"
+            busy = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            try:
+                busy.bind(("127.0.0.1", 0))
+                busy.listen(1)
+                port = busy.getsockname()[1]
+                with mock.patch.object(
+                    sys, "argv",
+                    ["server", "--port", str(port), "--db", str(database)],
+                ), contextlib.redirect_stderr(io.StringIO()) as error, \
+                        self.assertRaises(SystemExit) as stopped:
+                    server.main()
+            finally:
+                busy.close()
+        self.assertEqual(stopped.exception.code, 2)
+        message = error.getvalue().lower()
+        self.assertIn(f"cannot listen on 127.0.0.1:{port}", message)
+        self.assertIn("address already in use", message)
 
 
 class VersionAndUpgradeTest(unittest.TestCase):
