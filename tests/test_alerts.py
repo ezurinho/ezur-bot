@@ -513,7 +513,7 @@ def test_send_now_bypasses_min_level_but_not_the_switch():
     disabled = WebhookNotifier(None, transport=capture, dedupe_window_s=0.0)
     result = disabled.send_now("warn", "test", "sin webhook")
     assert result["sent"] is False
-    assert "desactivadas" in result["reason"]
+    assert "disabled" in result["reason"]
     notifier.close()
 
 
@@ -526,8 +526,21 @@ def test_alerts_test_endpoint_without_webhook_is_explicit(tmp_path: Path):
         body = client.post("/api/alerts/test").json()
 
     assert body["sent"] is False
-    assert "desactivadas" in body["reason"]
+    assert "disabled" in body["reason"]
     assert body["config_enabled"] is False
+
+
+def test_alert_reasons_are_english(tmp_path: Path):
+    app = create_app(
+        config_path=tmp_path / "config.json",
+        db_path=tmp_path / "alerts.db",
+    )
+    with TestClient(app) as client:
+        body = client.post("/api/alerts/test").json()
+
+    reason = body["reason"].lower()
+    assert "disabled" in reason
+    assert "alertas" not in reason
 
 
 def test_alerts_test_endpoint_delivers_when_configured(tmp_path: Path, monkeypatch):

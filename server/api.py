@@ -212,7 +212,7 @@ def alerts(request: Request) -> dict[str, Any]:
         channel = getattr(config, "channel", "auto")
         return {
             "enabled": False,
-            "reason": "alertas desactivadas: activa alerts.enabled y elige canal local o webhook",
+            "reason": "alerts are disabled: enable alerts.enabled and choose a local channel or a webhook",
             "config_enabled": bool(getattr(config, "enabled", False)),
             "channel": channel,
             "desktop_toast": bool(getattr(config, "desktop_toast", False)),
@@ -244,8 +244,8 @@ def post_alerts_test(request: Request) -> dict[str, Any]:
         return {
             "sent": False,
             "reason": (
-                "alertas desactivadas: activa alerts.enabled y elige canal local "
-                "o define alerts.webhook_url / EZUR_ALERT_WEBHOOK_URL"
+                "alerts are disabled: enable alerts.enabled and choose a local "
+                "channel or set alerts.webhook_url / EZUR_ALERT_WEBHOOK_URL"
             ),
             "config_enabled": bool(getattr(request.app.state.settings.alerts, "enabled", False)),
         }

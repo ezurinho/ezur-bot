@@ -319,7 +319,7 @@ class WebhookNotifier:
         an explicit test.
         """
         if not self.enabled:
-            return {"sent": False, "reason": "alertas desactivadas", "stats": self.snapshot()}
+            return {"sent": False, "reason": "alerts are disabled", "stats": self.snapshot()}
         delivered, local_ok, webhook_ok = self._deliver(
             Alert(level, category, message, dict(meta or {}))
         )
