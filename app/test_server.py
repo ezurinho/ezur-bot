@@ -175,6 +175,14 @@ class PostGuardTest(unittest.TestCase):
         self.assertIn("not 'kind'", payload["error"])
         self.assertNotIn("campos", payload["error"])
 
+    def test_a_json_array_is_rejected_as_a_bad_object(self):
+        status, payload = self.post(
+            b"[]",
+            {"Content-Type": "application/json"},
+        )
+        self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
+        self.assertIn("JSON object", payload["error"])
+
     def test_text_plain_is_rejected(self):
         status, payload = self.post(
             b'{"message": "security test"}',

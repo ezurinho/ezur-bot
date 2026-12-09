@@ -335,7 +335,10 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("empty body")
         if length > MAX_BODY_BYTES:
             raise ValueError(f"body exceeds {MAX_BODY_BYTES} bytes")
-        return json.loads(self.rfile.read(length).decode("utf-8"))
+        payload = json.loads(self.rfile.read(length).decode("utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError("body must be a JSON object")
+        return payload
 
     def request_host(self) -> tuple[str, int | None, bool]:
         try:
