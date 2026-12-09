@@ -107,6 +107,18 @@ class BrowserWalkTest(unittest.TestCase):
             self.assertNotIn("would be-", text)
             # The gauge must round its money, not print cents.
             self.assertNotRegex(text, r"\d+\.\d\d / \d+ USD")
+            # The header cut the P&L at 1440 px before this pass.
+            overflow = page.evaluate(
+                "() => { const el = document.querySelector('.top-bar');"
+                " return el ? el.scrollWidth - el.clientWidth : 0; }")
+            self.assertLessEqual(overflow, 1, "the top bar overflows")
+            # The stall notice was a permanent toast over the risk card; the
+            # hero already carries that warning. A transient toast is fine.
+            self.assertEqual(
+                page.locator(".toast", has_text="market stopped coming").count(), 0)
+            for label in ("Start", "Pause", "Stop engine"):
+                page.get_by_role("button", name=label).first.click()
+                page.wait_for_timeout(200)
             page.get_by_role("button", name="ESSENTIAL").first.click()
             page.wait_for_timeout(300)
             page.get_by_role("button", name="Settings").first.click()

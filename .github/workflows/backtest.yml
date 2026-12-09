@@ -4,28 +4,28 @@ on:
   workflow_dispatch:
     inputs:
       symbol:
-        description: "Simbolo en Binance Vision"
+        description: "Symbol in Binance Vision"
         default: BTCUSDT
       bot_symbol:
         description: "Simbolo del bot"
         default: BTC
       interval:
-        description: "Marco de las velas descargadas"
+        description: "Candle interval to download"
         default: 1m
       start:
-        description: "Primer mes (YYYY-MM)"
+        description: "First month (YYYY-MM)"
         default: "2025-01"
       end:
         description: "Ultimo mes (YYYY-MM)"
         default: "2025-12"
       config:
-        description: "Perfil con el que se mide"
+        description: "Profile to measure with"
         default: profiles/okx/config.json
       split:
-        description: "Corte IS/OOS (YYYY-MM-DD). Vacio = sin corte"
+        description: "IS/OOS cut (YYYY-MM-DD). Empty = no cut"
         default: "2025-07-01"
       overrides:
-        description: 'JSON que se mezcla con el perfil, ej. {"execution":{"commission_pct_side":0.00082}}'
+        description: 'JSON merged into the profile, e.g. {"execution":{"commission_pct_side":0.00082}}'
         default: "{}"
       gates:
         description: "Evalua las puertas medibles (G8/G2 repiten la corrida con coste x2)"

@@ -90,7 +90,7 @@ def assess(
         block_message = str(
             startup_block.get("message")
             or startup_block.get("code")
-            or "arranque bloqueado"
+            or "startup blocked"
         )
     in_grace = (
         status == "running"

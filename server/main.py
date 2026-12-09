@@ -337,7 +337,7 @@ def create_app(
                 store.insert_event(
                     "warn",
                     "promotion",
-                    f"auto_start bloqueado: {promotion_verdict['reason']}",
+                    f"auto start blocked: {promotion_verdict['reason']}",
                 )
                 promoted = False
                 engine.mark_startup_blocked(
