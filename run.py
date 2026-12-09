@@ -24,6 +24,19 @@ def port_number(value: str) -> int:
     return port
 
 
+def host_address(value: str) -> str:
+    """A bare bind address, or a sentence the user can act on."""
+    text = value.strip()
+    # `127.0.0.1:8899` is a host and a port, not a bind address: uvicorn would
+    # fail with "Name or service not known" after the loopback check had already
+    # sent the user to --allow-remote. A scheme or path is the same mistake.
+    if not text or "://" in text or "/" in text or text.count(":") == 1:
+        raise argparse.ArgumentTypeError(
+            "host must be a bare address like 127.0.0.1; pass the port with --port"
+        )
+    return text
+
+
 def dashboard_url(host: str, port: int) -> str:
     """Build a browser URL; IPv6 literals need brackets."""
     shown = f"[{host}]" if ":" in host else host
@@ -39,7 +52,12 @@ def build_parser() -> argparse.ArgumentParser:
             "and EZUR_OPEN still provide the same defaults."
         ),
     )
-    parser.add_argument("--host", default=env("HOST") or "127.0.0.1", help="Bind address (default: 127.0.0.1).")
+    parser.add_argument(
+        "--host",
+        type=host_address,
+        default=env("HOST") or "127.0.0.1",
+        help="Bind address (default: 127.0.0.1).",
+    )
     parser.add_argument(
         "--allow-remote",
         action="store_true",
