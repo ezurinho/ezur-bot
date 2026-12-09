@@ -39,6 +39,7 @@ import argparse
 import itertools
 import json
 import math
+import sqlite3
 import sys
 import urllib.error
 import urllib.request
@@ -541,7 +542,10 @@ def main() -> None:
 
     universe: list[dict] = []
     if args.from_registry:
-        universe = registry_universe(args.db)
+        try:
+            universe = registry_universe(args.db)
+        except sqlite3.Error as exc:
+            raise SystemExit(f"cannot read registry: {args.db}: {exc}") from None
         print(f"universe: {len(universe)} registered configurations (real search space)")
     elif base_spec is not None:
         axis = args.param or "N"

@@ -919,6 +919,14 @@ class SpecReadErrors(unittest.TestCase):
         args = argparse.Namespace(from_registry=True, spec=str(ROOT / "runner/specs/absent.json"))
         self.assertIsNone(cy.early_spec(args))
 
+    def test_a_registry_that_is_not_a_database_is_a_clean_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db = Path(folder) / "registry.db"
+            db.write_text("not a database", encoding="utf-8")
+            with self.assertRaises(SystemExit) as caught:
+                cy.registry_universe(db)
+        self.assertIn("cannot read registry:", str(caught.exception))
+
     def test_a_missing_axis_names_the_parameter(self):
         with self.assertRaises(SystemExit) as caught:
             cy.neighbour_specs({"id": "x", "params": {"atr_k": 1.0, "tp_r": 2.0}}, "N", [1.0])
