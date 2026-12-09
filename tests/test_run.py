@@ -36,6 +36,24 @@ def test_flags_override_the_defaults():
     assert args.open is True
 
 
+def test_a_host_with_a_port_is_a_usage_error(capsys):
+    # `--host 127.0.0.1:8899` used to pass the loopback check, then failed in
+    # uvicorn with "Name or service not known" after suggesting --allow-remote.
+    with pytest.raises(SystemExit) as stopped:
+        build_parser().parse_args(["--host", "127.0.0.1:8899"])
+    assert stopped.value.code == 2
+    error = capsys.readouterr().err
+    assert "bare address" in error
+    assert "--port" in error
+
+
+def test_a_host_with_a_scheme_is_a_usage_error(capsys):
+    with pytest.raises(SystemExit) as stopped:
+        build_parser().parse_args(["--host", "http://127.0.0.1", "--allow-remote"])
+    assert stopped.value.code == 2
+    assert "bare address" in capsys.readouterr().err
+
+
 def test_an_invalid_port_is_a_usage_error(capsys):
     with pytest.raises(SystemExit) as stopped:
         build_parser().parse_args(["--port", "not-a-port"])
