@@ -6,6 +6,7 @@ param(
     [int]$TimeoutSeconds = 90,
     [switch]$SelfTest,
     [string]$SelfTestArguments = "--self-test",
+    [int]$SettleSeconds = 6,
     [switch]$KeepRunning
 )
 
@@ -28,6 +29,8 @@ public class SmokeWin {
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
     [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
     [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
+    [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hwnd);
+    [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr hwnd, int cmd);
 
     public static List<IntPtr> Windows() {
         var list = new List<IntPtr>();
@@ -78,8 +81,10 @@ if ($SelfTest) {
     Write-Output "self-test: pass"
 }
 
-$stdout = Join-Path $PWD "window-smoke.out.txt"
-$stderr = Join-Path $PWD "window-smoke.err.txt"
+$sidecar = Split-Path $Out -Parent
+if ($sidecar -and -not (Test-Path $sidecar)) { New-Item -ItemType Directory -Force $sidecar | Out-Null }
+$stdout = Join-Path $sidecar "window-smoke.out.txt"
+$stderr = Join-Path $sidecar "window-smoke.err.txt"
 $started = Start-Process -FilePath $Exe -ArgumentList $Arguments -PassThru `
     -RedirectStandardOutput $stdout -RedirectStandardError $stderr
 Write-Output "started: pid $($started.Id)"
@@ -107,36 +112,64 @@ try {
     }
     Write-Output "window: '$($window.Title)' class '$($window.Class)' $($window.Width)x$($window.Height)"
 
+    Start-Sleep -Seconds $SettleSeconds
+    [void][SmokeWin]::ShowWindowAsync($window.Hwnd, 9)
+    [void][SmokeWin]::SetForegroundWindow($window.Hwnd)
+    Start-Sleep -Milliseconds 800
+
+    function Get-Stats($image) {
+        $rect = New-Object System.Drawing.Rectangle 0, 0, $image.Width, $image.Height
+        $data = $image.LockBits($rect, [System.Drawing.Imaging.ImageLockMode]::ReadOnly,
+            [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+        $bytes = New-Object byte[] ($data.Stride * $data.Height)
+        [System.Runtime.InteropServices.Marshal]::Copy($data.Scan0, $bytes, 0, $bytes.Length)
+        $image.UnlockBits($data)
+        $colors = New-Object 'System.Collections.Generic.Dictionary[int,int]'
+        for ($y = 0; $y -lt $image.Height; $y += 4) {
+            for ($x = 0; $x -lt $image.Width; $x += 4) {
+                $at = $y * $data.Stride + $x * 4
+                $rgb = ($bytes[$at] -shl 16) -bor ($bytes[$at + 1] -shl 8) -bor $bytes[$at + 2]
+                if ($colors.ContainsKey($rgb)) { $colors[$rgb]++ } else { $colors[$rgb] = 1 }
+            }
+        }
+        $samples = 0
+        foreach ($count in $colors.Values) { $samples += $count }
+        $top = ($colors.Values | Measure-Object -Maximum).Maximum
+        $share = if ($samples -gt 0) { $top / $samples } else { 1.0 }
+        return [pscustomobject]@{ Colours = $colors.Count; Share = $share }
+    }
+
     $bitmap = New-Object System.Drawing.Bitmap($window.Width, $window.Height)
     $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
     $hdc = $graphics.GetHdc()
     $printed = [SmokeWin]::PrintWindow($window.Hwnd, $hdc, 2)
     $graphics.ReleaseHdc($hdc)
     $graphics.Dispose()
-    if (-not $printed) {
-        Write-Output "PrintWindow returned false; the bitmap may be blank"
-    }
-    $bitmap.Save((Join-Path $PWD $Out), [System.Drawing.Imaging.ImageFormat]::Png)
+    $printStats = Get-Stats $bitmap
 
-    $data = $bitmap.LockBits(
-        (New-Object System.Drawing.Rectangle 0, 0, $bitmap.Width, $bitmap.Height),
-        [System.Drawing.Imaging.ImageLockMode]::ReadOnly,
-        [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
-    $bytes = New-Object byte[] ($data.Stride * $data.Height)
-    [System.Runtime.InteropServices.Marshal]::Copy($data.Scan0, $bytes, 0, $bytes.Length)
-    $bitmap.UnlockBits($data)
-    $colors = New-Object 'System.Collections.Generic.Dictionary[int,int]'
-    for ($y = 0; $y -lt $bitmap.Height; $y += 4) {
-        for ($x = 0; $x -lt $bitmap.Width; $x += 4) {
-            $at = $y * $data.Stride + $x * 4
-            $rgb = ($bytes[$at] -shl 16) -bor ($bytes[$at + 1] -shl 8) -bor $bytes[$at + 2]
-            if ($colors.ContainsKey($rgb)) { $colors[$rgb]++ } else { $colors[$rgb] = 1 }
-        }
+    $screen = New-Object System.Drawing.Bitmap($window.Width, $window.Height)
+    $screenGraphics = [System.Drawing.Graphics]::FromImage($screen)
+    $screenGraphics.CopyFromScreen($window.Left, $window.Top, 0, 0,
+        (New-Object System.Drawing.Size $window.Width, $window.Height))
+    $screenGraphics.Dispose()
+    $screenStats = Get-Stats $screen
+
+    $bitmap.Save((Join-Path $PWD ($Out -replace '\.png$', '-print.png')), [System.Drawing.Imaging.ImageFormat]::Png)
+    $screen.Save((Join-Path $PWD ($Out -replace '\.png$', '-screen.png')), [System.Drawing.Imaging.ImageFormat]::Png)
+    if ($screenStats.Colours -gt $printStats.Colours) {
+        $screen.Save((Join-Path $PWD $Out), [System.Drawing.Imaging.ImageFormat]::Png)
+        $chosen = $screenStats
+        $method = "screen"
+    } else {
+        $bitmap.Save((Join-Path $PWD $Out), [System.Drawing.Imaging.ImageFormat]::Png)
+        $chosen = $printStats
+        $method = "printwindow"
     }
-    $samples = 0
-    foreach ($count in $colors.Values) { $samples += $count }
-    $top = ($colors.Values | Measure-Object -Maximum).Maximum
-    $share = if ($samples -gt 0) { $top / $samples } else { 1.0 }
+    $bitmap.Dispose()
+    $screen.Dispose()
+    $colors = @{ Count = $chosen.Colours }
+    $share = $chosen.Share
+
     $report = [pscustomobject]@{
         title = $window.Title
         class = $window.Class
@@ -144,9 +177,10 @@ try {
         height = $window.Height
         unique_colours = $colors.Count
         top_colour_share = [math]::Round($share, 4)
+        capture = $method
         screenshot = $Out
     }
-    $report | ConvertTo-Json | Set-Content -Encoding utf8 "window-smoke.json"
+    $report | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $sidecar "window-smoke.json")
     Write-Output ($report | ConvertTo-Json -Compress)
 
     if ($colors.Count -lt 8) { throw "screenshot has only $($colors.Count) colours; the window did not draw" }

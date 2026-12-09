@@ -44,6 +44,8 @@ jobs:
           name: ezur-bot-window
           path: |
             smoke/window-smoke.png
+            smoke/window-smoke-print.png
+            smoke/window-smoke-screen.png
             smoke/window-smoke.json
             smoke/window-smoke.out.txt
             smoke/window-smoke.err.txt
