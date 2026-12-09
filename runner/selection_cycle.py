@@ -385,10 +385,6 @@ def read_spec_file(path: Path) -> dict:
         raise SystemExit(f"cannot read spec: line {exc.lineno} column {exc.colno}: {path}")
     except OSError as exc:
         raise SystemExit(f"cannot read spec: {exc}: {path}")
-    if not isinstance(data, dict) or not isinstance(data.get("params"), dict) \
-            or not isinstance(data.get("id"), str):
-        raise SystemExit(
-            f"cannot read spec: expected an object with an id and a params object: {path}")
     return data
 
 
@@ -401,6 +397,9 @@ def early_spec(args) -> dict | None:
 
 def neighbour_specs(spec: dict, param: str, values: list[float]) -> list[dict]:
     """Clone a spec along one parameter axis (the axis the researcher tuned)."""
+    value = (spec.get("params") or {}).get(param)
+    if not isinstance(value, (int, float)):
+        raise SystemExit(f"cannot build variants: the spec has no numeric parameter {param}")
     out = []
     for v in values:
         s = json.loads(json.dumps(spec))
