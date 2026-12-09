@@ -496,6 +496,15 @@ def main() -> None:
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args()
 
+    # CSCV halves the block count: an odd split is not CSCV and silently gives
+    # an in-sample side a different size than the out-of-sample side.
+    if args.blocks < 2 or args.blocks % 2:
+        ap.error("--blocks must be an even number of at least 2")
+    if args.folds < 1:
+        ap.error("--folds must be at least 1")
+    if args.test_blocks < 1 or args.test_blocks >= args.blocks:
+        ap.error("--test-blocks must be at least 1 and less than --blocks")
+
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
 

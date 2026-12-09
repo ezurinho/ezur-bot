@@ -974,3 +974,29 @@ if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     unittest.main(verbosity=2)
+
+
+class SelectionCycleUsage(unittest.TestCase):
+    """An odd CSCV split is not CSCV; reject it before the backtests run."""
+
+    def _run(self, *args):
+        return subprocess.run(
+            [sys.executable, str(ROOT / "runner/selection_cycle.py"), *args],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+
+    def test_an_odd_block_count_is_a_usage_error(self):
+        result = self._run("--blocks", "3", "--quiet")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("usage:", result.stderr)
+        self.assertIn("--blocks must be an even number of at least 2", result.stderr)
+
+    def test_zero_folds_is_a_usage_error(self):
+        result = self._run("--folds", "0", "--quiet")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--folds must be at least 1", result.stderr)
+
+    def test_test_blocks_must_fit_inside_the_blocks(self):
+        result = self._run("--blocks", "4", "--test-blocks", "4", "--quiet")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("--test-blocks must be at least 1 and less than --blocks", result.stderr)
