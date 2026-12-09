@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.31 - 2026-12-09
+
+- The History summary for trades without profit and loss now ends in
+  English.
+
 ## 0.1.30 - 2026-12-09
 
 - The Advanced header no longer clips at 1440 px; the market-stall toast that
