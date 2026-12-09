@@ -17,6 +17,24 @@ from server.simulation import session_start_utc
 from server.strategy.null_strategy import NullStrategy
 
 
+def test_the_sealed_errors_are_english(monkeypatch, tmp_path):
+    """Both seal errors are user-facing copy, and both must be English."""
+    monkeypatch.setattr(holdout, "PREREG_FILE", tmp_path / "PREREGISTRO.sha256")
+    monkeypatch.delenv(holdout.SEAL_ENV, raising=False)
+    with pytest.raises(HoldoutSealed) as sealed:
+        holdout._check_pre_registration()
+    assert sealed.value.code == "HO-001"
+    assert "is sealed" in str(sealed.value)
+    assert "el holdout" not in str(sealed.value)
+
+    monkeypatch.setenv(holdout.SEAL_ENV, "1")
+    with pytest.raises(HoldoutSealed) as missing:
+        holdout._check_pre_registration()
+    assert missing.value.code == "HO-002"
+    assert "is missing" in str(missing.value)
+    assert "pero falta" not in str(missing.value)
+
+
 def _inside() -> tuple[datetime, datetime]:
     return (
         datetime(2026, 12, 1, tzinfo=timezone.utc),

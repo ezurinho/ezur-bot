@@ -188,8 +188,8 @@ def _seal_time_error(sealed_ts: Any) -> str | None:
         return "the stamp does not have a valid creation date"
     if sealed_at >= HOLDOUT_START:
         return (
-            f"The seal was created on{sealed_at.isoformat()}, after it started"
-            f"el holdout ({HOLDOUT_START.isoformat()}); pre-registration must be"
+            f"The seal was created on {sealed_at.isoformat()}, after the holdout"
+            f" started ({HOLDOUT_START.isoformat()}); pre-registration must be"
             "prior to data"
         )
     return None
@@ -198,21 +198,21 @@ def _seal_time_error(sealed_ts: Any) -> str | None:
 def _check_pre_registration() -> str:
     if os.environ.get(SEAL_ENV) != "1":
         raise HoldoutSealed(
-            f"el holdout {HOLDOUT_START.date()}/{HOLDOUT_END.date()}is sealed;"
-            f"define {SEAL_ENV}=1 and a signed pre-registration to open it",
+            f"The holdout {HOLDOUT_START.date()}/{HOLDOUT_END.date()} is sealed;"
+            f" set {SEAL_ENV}=1 and a signed pre-registration to open it",
             code="HO-001",
             state="SEALED",
         )
     if not PREREG_FILE.is_file():
         raise HoldoutSealed(
-            f"{SEAL_ENV}=1 pero falta {PREREG_FILE}: without signed pre-registration it does not open",
+            f"{SEAL_ENV}=1 but {PREREG_FILE} is missing: without signed pre-registration it does not open",
             code="HO-002",
             state="SEALED",
         )
     digest = _prereg_digest()
     if digest is None:
         raise HoldoutSealed(
-            f"{PREREG_FILE}does not contain a valid SHA-256; pre-registration is not verifiable",
+            f"{PREREG_FILE} does not contain a valid SHA-256; pre-registration is not verifiable",
             code="HO-002",
             state="SEALED",
         )
