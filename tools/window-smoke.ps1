@@ -156,14 +156,14 @@ try {
 
     $bitmap.Save((Join-Path $PWD ($Out -replace '\.png$', '-print.png')), [System.Drawing.Imaging.ImageFormat]::Png)
     $screen.Save((Join-Path $PWD ($Out -replace '\.png$', '-screen.png')), [System.Drawing.Imaging.ImageFormat]::Png)
-    if ($screenStats.Colours -gt $printStats.Colours) {
-        $screen.Save((Join-Path $PWD $Out), [System.Drawing.Imaging.ImageFormat]::Png)
-        $chosen = $screenStats
-        $method = "screen"
-    } else {
+    if ($printStats.Colours -ge 8 -and $printStats.Share -le 0.995) {
         $bitmap.Save((Join-Path $PWD $Out), [System.Drawing.Imaging.ImageFormat]::Png)
         $chosen = $printStats
         $method = "printwindow"
+    } else {
+        $screen.Save((Join-Path $PWD $Out), [System.Drawing.Imaging.ImageFormat]::Png)
+        $chosen = $screenStats
+        $method = "screen"
     }
     $bitmap.Dispose()
     $screen.Dispose()
