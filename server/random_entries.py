@@ -396,17 +396,17 @@ def random_entry_benchmark(
             "target": "target distance of each real operation",
             "units": "units of each real operation",
             "filters": [
-                "ventana de entrada",
+                "entry window",
                 "maximum operations per day",
                 "a concurrent position",
                 "cooldown between operations",
                 "maximum and minimum stop limit",
-                "tope de unidades",
+                "unit cap",
                 "cost cap per operation in R",
             ],
         },
         "caveat": (
-            "No reproduce frenos de cuenta (drawdown, rachas, frenos suaves): "
-            "They depend on the sequence and would turn the test into another experiment."
+            "It does not reproduce account brakes (drawdown, streaks, soft brakes): "
+            "they depend on the sequence and would turn the test into another experiment."
         ),
     }

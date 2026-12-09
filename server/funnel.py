@@ -67,18 +67,20 @@ def load_funnel(path: Path | str) -> dict[str, Any]:
 def format_funnel(report: dict[str, Any]) -> str:
     lines = ["Evaluation funnel", ""]
     labels = {
-        "experiments": "Experimentos registrados",
-        "strategies": "Estrategias distintas",
-        "datasets": "Datasets distintos",
-        "rejected": "Rechazadas",
-        "inconclusive": "Inconclusas",
-        "approved": "Aprobadas",
+        "experiments": "Experiments recorded",
+        "strategies": "Distinct strategies",
+        "datasets": "Distinct datasets",
+        "rejected": "Rejected",
+        "inconclusive": "Inconclusive",
+        "approved": "Approved",
     }
     for stage in STAGES:
         lines.append(f"  {labels[stage]:<26}{report['stages'][stage]:>5}")
-    lines.append(f"  {'Tasa de supervivencia':<26}{report['survival_rate']:>5.1%}")
+    lines.append(f"  {'Survival rate':<26}{report['survival_rate']:>5.1%}")
     for key, node in report["by_strategy"].items():
-        lines.append(f"  - {key}: {node['experiments']} experimento(s) {node['verdicts']}")
+        count = node["experiments"]
+        noun = "experiment" if count == 1 else "experiments"
+        lines.append(f"  - {key}: {count} {noun} {node['verdicts']}")
     return "\n".join(lines)
 
 

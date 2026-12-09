@@ -211,7 +211,7 @@ def summary(path: str | Path = DEFAULT_LEDGER) -> dict[str, Any]:
 
 def format_table(entries: list[dict[str, Any]]) -> str:
     if not entries:
-        return "Sin experimentos registrados."
+        return "No experiments recorded."
     lines = ["ID STRATEGY VERDICT DATASET DATE"]
     for entry in entries:
         strategy = entry.get("strategy") or {}
@@ -230,13 +230,13 @@ def format_table(entries: list[dict[str, Any]]) -> str:
 
 
 def main(argv: Iterable[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Ledger de experimentos")
+    parser = argparse.ArgumentParser(description="Experiment ledger")
     parser.add_argument("--ledger", default=str(DEFAULT_LEDGER))
     parser.add_argument("--limit", type=int, default=20)
     parser.add_argument("--json", action="store_true", help="JSON output")
     parser.add_argument("--find", default=None, help="search by experiment_id")
     parser.add_argument(
-        "--verify", action="store_true", help="verificar la cadena de hashes"
+        "--verify", action="store_true", help="verify the hash chain"
     )
     args = parser.parse_args(list(argv) if argv is not None else None)
 
@@ -265,11 +265,13 @@ def main(argv: Iterable[str] | None = None) -> int:
     report = summary(args.ledger)
     print()
     chain = report["chain"]
-    print(f"{report['experiments']} experimento(s), veredictos: {report['verdicts']}")
+    count = report["experiments"]
+    noun = "experiment" if count == 1 else "experiments"
+    print(f"{count} {noun}, verdicts: {report['verdicts']}")
     print(
         "chain: complete"
         if chain["ok"]
-        else f"cadena: ROTA en la entrada {chain['broken_at']} ({chain['reason']})"
+        else f"chain: BROKEN at entry {chain['broken_at']} ({chain['reason']})"
     )
     return 0
 

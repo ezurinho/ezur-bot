@@ -125,10 +125,10 @@ export function CommandPalette({ open, items, onClose }: Props) {
         <footer className="palette-foot">
           <span>
             <kbd>↑</kbd>
-            <kbd>↓</kbd> mover
+            <kbd>↓</kbd> move
           </span>
           <span>
-            <kbd>Enter</kbd> abrir
+            <kbd>Enter</kbd> open
           </span>
           <span>
             <kbd>Esc</kbd> close

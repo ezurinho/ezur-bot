@@ -37,6 +37,15 @@ SPANISH = (
     "problemas",
     "sin top-5",
     "sin ciclo",
+    "experimento",
+    "veredicto",
+    "cadena",
+    "rota",
+    "mover",
+    "abrir",
+    "tope",
+    "frenos",
+    "rachas",
 )
 
 
@@ -53,6 +62,16 @@ def test_help_text_is_english(module: str) -> None:
     text = (done.stdout + done.stderr).lower()
     hits = sorted(word for word in SPANISH if word in text)
     assert not hits, f"server.{module} --help has Spanish: {hits}"
+
+
+def test_the_empty_ledger_report_is_english(tmp_path, capsys) -> None:
+    from server import experiments
+
+    code = experiments.main(["--ledger", str(tmp_path / "none.jsonl")])
+    captured = capsys.readouterr()
+    assert code == 0
+    assert "No experiments recorded." in captured.out
+    assert "experimento" not in captured.out.lower()
 
 
 def test_strict_diagnostics_use_english_labels(tmp_path, capsys) -> None:

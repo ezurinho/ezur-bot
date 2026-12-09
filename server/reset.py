@@ -72,7 +72,7 @@ def run_reset(
                 **plan,
                 "executed": False,
                 "moved": moved,
-                "error": f"could not mover {origin.name}: {exc}",
+                "error": f"could not move {origin.name}: {exc}",
             }
         moved.append(str(destination / origin.name))
     return {**plan, "executed": True, "moved": moved}

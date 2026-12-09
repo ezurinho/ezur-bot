@@ -292,7 +292,8 @@ function FunnelPanel({ funnel }: { funnel: FunnelPayload }) {
           <ul className="gate-list">
             {strategies.map(([id, node]) => (
               <li key={id} className="gate">
-                <strong>{id}</strong> · {node.experiments} experimento(s) ·{""}
+                <strong>{id}</strong> · {node.experiments}{" "}
+                {node.experiments === 1 ? "experiment" : "experiments"} ·{""}
                 {Object.entries(node.verdicts)
                   .map(([verdict, count]) => `${verdict} ${count}`)
                   .join(",")}
