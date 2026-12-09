@@ -31,6 +31,8 @@ jobs:
         run: python tools/check_english.py
       - run: python scripts/check_docs_index.py
       - run: python scripts/check_docs_placeholders.py
+      - name: Check the README flags, commands and version against the CLI
+        run: python tools/check_readme_truth.py
       - run: python -m pytest --cov=server --cov-report=term --cov-fail-under=85
       # El motor de research trae sus propios tests (gates, fills maker): sin
       # este paso se ejecutaban solo cuando alguien se acordaba en local.

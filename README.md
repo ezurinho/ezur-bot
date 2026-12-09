@@ -2,7 +2,7 @@
 
 ezur bot is a local paper-trading terminal for people testing a strategy against recorded or simulated market data, with a deterministic engine and a browser dashboard.
 
-Release [0.1.33](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.33) carries `ezur.exe` and `SHA256SUMS.txt`. The exe is a single-file Windows build; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`. It is unsigned, so SmartScreen may warn.
+Release [0.1.33](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.33) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is a single-file Windows build; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`. It is unsigned, so SmartScreen may warn.
 
 ## Run from source
 
@@ -24,6 +24,27 @@ EZUR_PROFILE_DIR=profiles/okx python run.py
 ```
 
 The account lives in the profile's `terminal.db`, so stopping and starting the process does not erase history.
+
+## Flags
+
+`python run.py`:
+
+- `--host ADDRESS` sets the bind address. The default is `127.0.0.1`.
+- `--allow-remote` allows a non-loopback bind. The dashboard has no authentication.
+- `--port PORT` sets the dashboard port. The default is `8765`.
+- `--profile DIR` selects the profile folder.
+- `--open` opens the dashboard in a browser.
+- `--version` prints the version.
+- `--help` prints the options.
+
+`ezur.exe` (the desktop launcher):
+
+- `--port PORT` sets a fixed port. `0` picks a free port.
+- `--self-test` starts the app, checks the API and exits.
+- `--no-window` runs the server without a window.
+- `--check-update` checks for a newer release and exits.
+- `--debug` writes debug details to the log.
+- `--help` prints the options.
 
 With Inno Setup 6, `installer/ezur.iss` builds a local `dist_installer/ezur-setup-0.1.33.exe`. The release download is still the single-file `ezur.exe`.
 
