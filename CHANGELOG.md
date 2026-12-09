@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.34 - 2026-12-09
+
+- `--host` requires a bare bind address. A value that includes a port or a
+  scheme now exits 2 and names `--port`, instead of suggesting
+  `--allow-remote` and then failing in uvicorn.
+
 ## 0.1.33 - 2026-12-09
 
 - The desktop `--port` flag rejects values outside 0 to 65535 instead of
