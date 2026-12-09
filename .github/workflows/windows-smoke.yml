@@ -42,12 +42,13 @@ jobs:
 
           $configPath = Join-Path $env:LOCALAPPDATA "ezur/data/config.json"
           $config = Get-Content $configPath -Raw | ConvertFrom-Json
+          $autoStart = if ($null -eq $config.auto_start) { $true } else { [bool]$config.auto_start }
           [ordered]@{
-            auto_start = $config.auto_start
+            auto_start = $autoStart
             risk_per_trade_pct = $config.risk.risk_per_trade_pct
           } | ConvertTo-Json | Set-Content -Encoding utf8 "smoke/config-before.json"
-          $config.auto_start = $false
-          $config.risk.risk_per_trade_pct = 0.5
+          $config | Add-Member -NotePropertyName auto_start -NotePropertyValue $false -Force
+          $config.risk.risk_per_trade_pct = 2
           $config | ConvertTo-Json -Depth 100 | Set-Content -Encoding utf8 $configPath
 
           $port = 18766
@@ -69,8 +70,8 @@ jobs:
             }
             $live = Invoke-RestMethod "http://127.0.0.1:$port/api/config" -TimeoutSec 5
             if ($live.auto_start -ne $false) { throw "auto_start is $($live.auto_start), expected false" }
-            if ([double]$live.risk.risk_per_trade_pct -ne 0.5) {
-              throw "risk_per_trade_pct is $($live.risk.risk_per_trade_pct), expected 0.5"
+            if ([double]$live.risk.risk_per_trade_pct -ne 2) {
+              throw "risk_per_trade_pct is $($live.risk.risk_per_trade_pct), expected 2"
             }
             [ordered]@{
               port = $port
