@@ -24,6 +24,12 @@ def port_number(value: str) -> int:
     return port
 
 
+def dashboard_url(host: str, port: int) -> str:
+    """Build a browser URL; IPv6 literals need brackets."""
+    shown = f"[{host}]" if ":" in host else host
+    return f"http://{shown}:{port}"
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the command line without reading the server or starting a port."""
     parser = argparse.ArgumentParser(
@@ -66,7 +72,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     if args.profile:
         os.environ["EZUR_PROFILE_DIR"] = args.profile
     if args.open:
-        webbrowser.open(f"http://{args.host}:{args.port}")
+        webbrowser.open(dashboard_url(args.host.strip(), args.port))
     uvicorn.run("server.main:app", host=args.host, port=args.port, log_level="info")
 
 
