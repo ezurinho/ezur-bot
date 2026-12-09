@@ -938,9 +938,9 @@ def main() -> None:
 
     if args.sample:
         if tf != "5m":
-            raise SystemExit("--sample only runs a 5m spec")
+            ap.error("--sample only runs a 5m spec")
         if spec["costs"]["funding"] == "real_timestamps":
-            raise SystemExit("--sample has no funding timestamps")
+            ap.error("--sample has no funding timestamps")
         df5, data = load_sample_data()
     else:
         df5, data = load_data()

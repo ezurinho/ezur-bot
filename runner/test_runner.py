@@ -925,6 +925,22 @@ class SpecReadErrors(unittest.TestCase):
         self.assertIn("line 1 column 2", result.stderr)
 
 
+class SampleUsage(unittest.TestCase):
+    """A sample run that cannot start must exit like a usage error, not 0."""
+
+    def test_a_sample_run_needs_a_five_minute_spec(self):
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "runner/run_strategy.py"),
+             "--spec", str(ROOT / "runner/specs/btc-trend-1d-donchian-40.json"),
+             "--sample"],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertIn("usage:", result.stderr)
+        self.assertIn("--sample only runs a 5m spec", result.stderr)
+
+
 class UnknownRule(unittest.TestCase):
     """A rule outside the schema must fail in English and name the rule."""
 
