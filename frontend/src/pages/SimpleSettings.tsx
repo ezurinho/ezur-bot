@@ -41,7 +41,9 @@ export function riskHelp(pct: number, equity: number | null): string {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   });
-  const shownPct = pct.toLocaleString(undefined, { maximumFractionDigits: 0 });
+  // The control moves in steps of 0.25: rounding here would print 0% for a
+  // 0.25% risk while the money amount still uses 0.25%.
+  const shownPct = pct.toLocaleString(undefined, { maximumFractionDigits: 2 });
   return `${base} At ${shownPct}% of ${equity.toLocaleString(undefined, {
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
