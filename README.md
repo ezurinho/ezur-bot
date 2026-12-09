@@ -42,7 +42,7 @@ The account lives in the profile's `terminal.db`, so stopping and starting the p
 - `--port PORT` sets a fixed port. `0` picks a free port.
 - `--self-test` starts the app, checks the API and exits.
 - `--no-window` runs the server without a window.
-- `--check-update` checks for a newer release and exits.
+- `--check-update` checks for a newer release and exits. It exits 1 when the check cannot run.
 - `--debug` writes debug details to the log.
 - `--help` prints the options.
 

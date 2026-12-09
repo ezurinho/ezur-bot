@@ -191,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
         url = os.getenv("EZUR_UPDATE_URL") or DEFAULT_URL
         status = current_status(url, __version__)
         print(json.dumps(status, ensure_ascii=False, indent=2))
-        return 0
+        return 1 if status.get("error") else 0
 
     if not (root / "frontend" / "dist" / "index.html").is_file():
         LOGGER.error("falta frontend/dist/index.html en %s", root)
