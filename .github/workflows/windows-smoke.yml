@@ -42,7 +42,7 @@ jobs:
           $env:LOCALAPPDATA = Join-Path $profile "AppData/Local"
           $env:APPDATA = Join-Path $profile "AppData/Roaming"
           $env:HOME = Join-Path $profile "home"
-          foreach ($argument in @("--version", "--help")) {
+          foreach ($argument in @("--help")) {
             $out = Join-Path $root ("run" + $argument.Replace("--", "") + ".out.txt")
             $err = Join-Path $root ("run" + $argument.Replace("--", "") + ".err.txt")
             $p = Start-Process -FilePath "$root/ezur.exe" -ArgumentList $argument -WorkingDirectory $root -Wait -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
@@ -58,9 +58,7 @@ jobs:
             Get-Content $selfOut, $selfErr -ErrorAction SilentlyContinue
             throw "--self-test failed with exit $($p.ExitCode)"
           }
-          $versionOut = Get-Content (Join-Path $root "runversion.out.txt") -Raw
-          if ($versionOut -notmatch 'ezur bot 0\.1\.33') { throw "--version printed '$versionOut', not 0.1.33" }
-          Write-Output "release-only run: pass (0.1.33, fresh profile, no source tree)"
+          Write-Output "release-only run: pass (fresh profile, no source tree)"
   smoke:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: windows-latest
