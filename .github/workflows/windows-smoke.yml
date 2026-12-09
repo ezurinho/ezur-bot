@@ -51,19 +51,18 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - name: Run the published registry from an empty folder
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $version = (Get-Content .github/version -Raw).Trim()
+          $tag = gh release view --repo "${{ github.repository }}" --json tagName --jq .tagName
+          if (-not $tag) { throw "no published release found" }
+          $version = $tag.TrimStart("v")
           $root = Join-Path $env:RUNNER_TEMP "motor-release-e2e"
           Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Force -Path $root | Out-Null
-          gh release download "v$version" `
+          gh release download $tag `
             --pattern "MotorIA-Registry.exe" --pattern "SHA256SUMS.txt" --dir $root
           $sums = @{}
           Get-Content (Join-Path $root "SHA256SUMS.txt") | ForEach-Object {
