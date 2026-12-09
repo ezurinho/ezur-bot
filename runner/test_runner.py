@@ -11,11 +11,13 @@ from __future__ import annotations
 
 import json
 import math
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 import pandas as pd
@@ -1046,6 +1048,32 @@ class SelectionCycleUsage(unittest.TestCase):
         result = self._run("--blocks", "4", "--test-blocks", "4", "--quiet")
         self.assertEqual(result.returncode, 2)
         self.assertIn("--test-blocks must be at least 1 and less than --blocks", result.stderr)
+
+
+class RegistryCloseTest(unittest.TestCase):
+    def test_a_broken_registry_closes_the_connection(self):
+        import verify_registry
+
+        class Broken:
+            row_factory = None
+            closed = False
+
+            def execute(self, *_args):
+                raise sqlite3.DatabaseError("file is not a database")
+
+            def close(self):
+                self.closed = True
+
+        connection = Broken()
+        with tempfile.TemporaryDirectory() as folder:
+            database = Path(folder) / "registry.db"
+            database.write_text("not a database", encoding="utf-8")
+            with mock.patch.object(verify_registry.sqlite3, "connect",
+                                   return_value=connection):
+                with self.assertRaises(sqlite3.DatabaseError):
+                    verify_registry.load_rows(database, None)
+        self.assertTrue(connection.closed,
+                        "the failed read must release the database file")
 
 
 if __name__ == "__main__":

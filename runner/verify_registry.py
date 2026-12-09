@@ -223,25 +223,29 @@ def load_rows(db: Path, filt: str | None) -> list[dict]:
     if not db.exists():
         raise SystemExit(f"database does not exist: {db}")
     con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
-    con.row_factory = sqlite3.Row
-    rows = []
-    for r in con.execute("SELECT id, strategy_id, params, costs, metrics, verdict "
-                         "FROM runs ORDER BY id"):
-        d = dict(r)
-        for k in ("params", "costs", "metrics"):
-            d[k] = json.loads(d[k])
-        rows.append(d)
-    # Rows the log itself marks as defective are not silently skipped: they are
-    # returned with a flag so the caller can report them instead of pretending the
-    # registry only contains clean runs.
-    broken = {}
-    for e in con.execute("SELECT run_id, message FROM events WHERE type='audit'"):
-        msg = (e["message"] or "").lower()
-        # The marker is fixed text the audit event must carry; matching only the
-        # longer explanation would stop working the day the wording changes.
-        if e["run_id"] and ("registro defectuoso" in msg or "no reconstruible" in msg):
-            broken[e["run_id"]] = e["message"]
-    con.close()
+    try:
+        con.row_factory = sqlite3.Row
+        rows = []
+        for r in con.execute("SELECT id, strategy_id, params, costs, metrics, verdict "
+                             "FROM runs ORDER BY id"):
+            d = dict(r)
+            for k in ("params", "costs", "metrics"):
+                d[k] = json.loads(d[k])
+            rows.append(d)
+        # Rows the log itself marks as defective are not silently skipped: they
+        # are returned with a flag so the caller can report them instead of
+        # pretending the registry only contains clean runs.
+        broken = {}
+        for e in con.execute("SELECT run_id, message FROM events WHERE type='audit'"):
+            msg = (e["message"] or "").lower()
+            # The marker is fixed text the audit event must carry; matching only
+            # the longer explanation would stop working the day the wording
+            # changes.
+            if e["run_id"] and ("registro defectuoso" in msg
+                               or "no reconstruible" in msg):
+                broken[e["run_id"]] = e["message"]
+    finally:
+        con.close()
     for d in rows:
         if d["id"] in broken:
             d["defective"] = broken[d["id"]]
