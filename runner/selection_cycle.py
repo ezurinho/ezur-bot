@@ -431,7 +431,10 @@ def registry_universe(db: Path) -> list[dict]:
     """
     import verify_registry as vr  # noqa: PLC0415  (same directory, imported lazily)
 
-    rows = vr.load_rows(db, None)
+    try:
+        rows = vr.load_rows(db, None)
+    except sqlite3.Error as exc:
+        raise SystemExit(f"cannot read registry: {db}: {exc}") from None
     universe = []
     seen: dict[str, int] = {}
     for row in rows:
@@ -542,10 +545,7 @@ def main() -> None:
 
     universe: list[dict] = []
     if args.from_registry:
-        try:
-            universe = registry_universe(args.db)
-        except sqlite3.Error as exc:
-            raise SystemExit(f"cannot read registry: {args.db}: {exc}") from None
+        universe = registry_universe(args.db)
         print(f"universe: {len(universe)} registered configurations (real search space)")
     elif base_spec is not None:
         axis = args.param or "N"
