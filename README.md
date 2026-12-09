@@ -36,6 +36,10 @@ python app/server.py --port 8787
 
 The registry starts at `http://127.0.0.1:8787`. `--allow-remote` binds a non-loopback host; the server has no authentication, so keep it local unless the network is trusted.
 
+## Flags
+
+The registry accepts `--port`, `--host`, `--allow-remote`, `--db`, `--version` and `--help`. Use `--db` to choose a different registry file. The runner accepts `--spec`, `--sample`, `--out`, `--cycle`, `--register`, `--dry-run`, `--quiet`, `--validation` and `--help`. The project check accepts `--quick` and `--help`.
+
 ## Remove it
 
 Close the registry and delete the extracted folder. If the folder was read-only, the database is in `%LOCALAPPDATA%\MotorIA`; delete that too if the registry history is no longer needed.
