@@ -10,6 +10,61 @@ permissions:
   contents: read
 
 jobs:
+  release-only:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download and verify the published ezur.exe
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP "ezur-release-only"
+          Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force $root | Out-Null
+          gh release download --repo $env:GITHUB_REPOSITORY --pattern "ezur.exe" --pattern "SHA256SUMS.txt" --dir $root
+          if (-not (Test-Path "$root/ezur.exe")) { throw "the published ezur.exe was not downloaded" }
+          $line = Get-Content "$root/SHA256SUMS.txt" | Where-Object { $_ -match "  ezur\.exe\r?$" } | Select-Object -First 1
+          if (-not $line) { throw "SHA256SUMS.txt does not cover ezur.exe" }
+          $expected = ($line -split '\s+')[0].ToLower()
+          $actual = (Get-FileHash "$root/ezur.exe" -Algorithm SHA256).Hash.ToLower()
+          if ($actual -ne $expected) { throw "ezur.exe does not match SHA256SUMS.txt" }
+          $extra = Get-ChildItem $root -File | Where-Object { $_.Name -notin @("ezur.exe", "SHA256SUMS.txt") }
+          if ($extra) { throw "the release-only folder has extra files: $($extra.Name -join ', ')" }
+          Write-Output "verified: ezur.exe $((Get-Item "$root/ezur.exe").Length) bytes"
+      - name: Run from a fresh profile with no source tree
+        shell: pwsh
+        run: |
+          $root = Join-Path $env:RUNNER_TEMP "ezur-release-only"
+          $profile = Join-Path $env:RUNNER_TEMP "ezur-empty-profile"
+          Remove-Item $profile -Recurse -Force -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force (Join-Path $profile "AppData/Local"), (Join-Path $profile "AppData/Roaming"), (Join-Path $profile "home") | Out-Null
+          $env:LOCALAPPDATA = Join-Path $profile "AppData/Local"
+          $env:APPDATA = Join-Path $profile "AppData/Roaming"
+          $env:HOME = Join-Path $profile "home"
+          foreach ($argument in @("--version", "--help")) {
+            $out = Join-Path $root ("run" + $argument.Replace("--", "") + ".out.txt")
+            $err = Join-Path $root ("run" + $argument.Replace("--", "") + ".err.txt")
+            $p = Start-Process -FilePath "$root/ezur.exe" -ArgumentList $argument -WorkingDirectory $root -Wait -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+            if ($p.ExitCode -ne 0) {
+              Get-Content $out, $err -ErrorAction SilentlyContinue
+              throw "$argument failed with exit $($p.ExitCode)"
+            }
+          }
+          $selfOut = Join-Path $root "self-test.out.txt"
+          $selfErr = Join-Path $root "self-test.err.txt"
+          $p = Start-Process -FilePath "$root/ezur.exe" -ArgumentList "--self-test" -WorkingDirectory $root -Wait -PassThru -RedirectStandardOutput $selfOut -RedirectStandardError $selfErr
+          if ($p.ExitCode -ne 0) {
+            Get-Content $selfOut, $selfErr -ErrorAction SilentlyContinue
+            throw "--self-test failed with exit $($p.ExitCode)"
+          }
+          $versionOut = Get-Content (Join-Path $root "runversion.out.txt") -Raw
+          if ($versionOut -notmatch 'ezur bot 0\.1\.33') { throw "--version printed '$versionOut', not 0.1.33" }
+          $files = Get-ChildItem $root -File | Select-Object -ExpandProperty Name
+          $allowed = @("ezur.exe", "SHA256SUMS.txt", "runversion.out.txt", "runversion.err.txt", "runhelp.out.txt", "runhelp.err.txt", "self-test.out.txt", "self-test.err.txt")
+          $extra = $files | Where-Object { $_ -notin $allowed }
+          if ($extra) { throw "the release-only run wrote files beside the exe: $($extra -join ', ')" }
+          Write-Output "release-only run: pass (0.1.33, fresh profile, no source tree)"
   smoke:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: windows-latest
