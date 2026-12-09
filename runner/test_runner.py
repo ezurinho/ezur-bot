@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import math
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -894,6 +895,34 @@ class TestGateVerdicts(unittest.TestCase):
         self.assertEqual(missing, [])
         self.assertEqual(failed, [])
         self.assertEqual(verdict, "APPROVED")
+
+
+class SpecReadErrors(unittest.TestCase):
+    """A bad --spec path must be a sentence, not a Python traceback."""
+
+    def _run(self, spec: Path) -> subprocess.CompletedProcess:
+        return subprocess.run(
+            [sys.executable, str(ROOT / "runner/run_strategy.py"),
+             "--spec", str(spec), "--dry-run"],
+            cwd=ROOT, capture_output=True, text=True,
+        )
+
+    def test_a_missing_spec_is_a_clean_error(self):
+        result = self._run(ROOT / "runner/specs/absent.json")
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertIn("cannot read spec: file not found:", result.stderr)
+        self.assertIn("absent.json", result.stderr)
+
+    def test_malformed_json_names_the_line(self):
+        with tempfile.TemporaryDirectory() as folder:
+            spec = Path(folder) / "bad.json"
+            spec.write_text("{bad", encoding="utf-8")
+            result = self._run(spec)
+        self.assertEqual(result.returncode, 1)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertIn("cannot read spec:", result.stderr)
+        self.assertIn("line 1 column 2", result.stderr)
 
 
 class UnknownRule(unittest.TestCase):

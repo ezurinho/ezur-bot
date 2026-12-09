@@ -133,7 +133,20 @@ def validate(instance, schema: dict, path: str = "$", errors: list[str] | None =
 
 
 def load_spec(path: Path) -> dict:
-    spec = json.loads(path.read_text(encoding="utf-8"))
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        raise SystemExit(f"cannot read spec: file not found: {path}") from None
+    except IsADirectoryError:
+        raise SystemExit(f"cannot read spec: is a directory: {path}") from None
+    except OSError as exc:
+        raise SystemExit(f"cannot read spec: {path}: {exc.strerror or exc}") from None
+    try:
+        spec = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise SystemExit(
+            f"cannot read spec: {path}: line {exc.lineno} column {exc.colno}: {exc.msg}"
+        ) from None
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
     errors = validate(spec, schema)
     if errors:
