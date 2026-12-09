@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -37,6 +38,14 @@ def make_bar(**overrides) -> Bar:
     payload = dict(t=NOW, o=100.0, h=101.0, l=99.8, c=100.5, v=100.0)
     payload.update(overrides)
     return Bar(**payload)
+
+
+@pytest.fixture(autouse=True)
+def _restore_working_directory():
+    """A test that enters the app root must not move the next test with it."""
+    before = os.getcwd()
+    yield
+    os.chdir(before)
 
 
 @pytest.fixture(autouse=True)
