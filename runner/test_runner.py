@@ -504,7 +504,7 @@ class ProjectIntegrity(unittest.TestCase):
         server = (self.ROOT / "app" / "server.py").read_text(encoding="utf-8")
         self.assertIn("campos desconocidos", server)
         self.assertIn("EVENT_TYPES", server)
-        self.assertIn("no 'kind'", server, "el mensaje debe nombrar el campo correcto")
+        self.assertIn("no 'kind'", server, "the message must name the correct field")
 
 
 class HealthPayload(unittest.TestCase):
@@ -678,8 +678,8 @@ class PortfolioAndSizing(unittest.TestCase):
                                 "max_gross_leverage": 2.0})
         trades = self._trades(bars, spec)
         f = rs.vol_factors(bars, trades, spec)
-        self.assertTrue((f >= 0.5 - 1e-12).all(), "el piso de 0,5 no se respeta")
-        self.assertTrue((f <= 2.0 + 1e-12).all(), "el cap de apalancamiento no se respeta")
+        self.assertTrue((f >= 0.5 - 1e-12).all(), "the 0.5 floor is not respected")
+        self.assertTrue((f <= 2.0 + 1e-12).all(), "the leverage cap is not respected")
 
     def test_vol_factors_scale_up_in_quiet_markets(self):
         """Low realised vol must produce a multiplier above 1, which is the whole point."""

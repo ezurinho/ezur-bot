@@ -98,7 +98,7 @@ def cscv_pbo(daily: pd.DataFrame, blocks: int = 10) -> dict:
     """Combinatorially Symmetric Cross-Validation PBO (CSCV)."""
     T, N = daily.shape
     if N < 3 or T < blocks * 4:
-        return {"pbo": None, "reason": "universo o serie demasiado cortos", "n_splits": 0}
+        return {"pbo": None, "reason": "universe or series too short", "n_splits": 0}
 
     b = T // blocks
     usable = b * blocks
@@ -194,7 +194,7 @@ def cpcv(daily: pd.DataFrame, blocks: int = 10, test_blocks: int = 2,
     """
     T, N = daily.shape
     if N < 3 or T < blocks * 4:
-        return {"paths": 0, "reason": "universo o serie demasiado cortos"}
+        return {"paths": 0, "reason": "universe or series too short"}
 
     b = T // blocks
     usable = b * blocks
@@ -553,9 +553,9 @@ def main() -> None:
     best_group = next((s.get("_group") or s["id"] for s in universe if s["label"] == best), None)
     if best_group and best_group in dsr_by_group:
         dsr = dict(dsr_by_group[best_group])
-        dsr["source"] = f"grupo {best_group}"
+        dsr["source"] = f"group {best_group}"
     else:
-        dsr["source"] = "universo completo"
+        dsr["source"] = "full universe"
 
     mbtl = min_backtest_length(len(matrix.columns), dsr.get("sharpe_annual") or 0.0)
     wfa = walk_forward(trade_log, folds=args.folds)
@@ -643,8 +643,8 @@ def main() -> None:
             "wfa_total_trades": wfa.get("total_oos_trades"),
             "validation_ref": shown.as_posix() if isinstance(shown, Path) else str(shown),
             "actor": "runner",
-            "notes": (f"universo {len(summary)} configs · PBO CSCV {pbo.get('n_splits')} splits · "
-                      f"DSR sobre {dsr.get('source')} · WFA {wfa.get('evaluated_folds')} folds "
+            "notes": (f"universe {len(summary)} configs · PBO CSCV {pbo.get('n_splits')} splits · "
+                      f"DSR on {dsr.get('source')} · WFA {wfa.get('evaluated_folds')} folds "
                       f"with warmup {wfa.get('warmup_share')}"),
         }
         body = json.dumps(reg).encode("utf-8")
