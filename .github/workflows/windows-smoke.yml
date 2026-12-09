@@ -1,0 +1,52 @@
+name: Windows window smoke
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the release executable
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force smoke | Out-Null
+          gh release download --pattern "ezur.exe" --dir smoke
+          if (-not (Test-Path "smoke/ezur.exe")) { throw "ezur.exe was not downloaded" }
+      - name: Run the self-test, then capture the dashboard window
+        shell: pwsh
+        run: |
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP "ezur-user"
+          New-Item -ItemType Directory -Force $env:LOCALAPPDATA | Out-Null
+          $test = Start-Process -FilePath "smoke/ezur.exe" -ArgumentList "--self-test" `
+            -Wait -PassThru -RedirectStandardOutput "smoke/self-test.out.txt" `
+            -RedirectStandardError "smoke/self-test.err.txt"
+          if ($test.ExitCode -ne 0) {
+            Get-Content "smoke/self-test.out.txt", "smoke/self-test.err.txt" -ErrorAction SilentlyContinue
+            throw "ezur.exe --self-test failed with exit $($test.ExitCode)"
+          }
+          Get-Content "smoke/self-test.out.txt" | Select-Object -Last 5
+          ./tools/window-smoke.ps1 -Exe "smoke/ezur.exe" -Arguments "--auto-close 45" `
+            -WindowTitle "ezur bot" -Out "smoke/window-smoke.png" -TimeoutSeconds 90
+      - name: Keep the screenshot
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ezur-bot-window
+          path: |
+            smoke/window-smoke.png
+            smoke/window-smoke.json
+            smoke/window-smoke.out.txt
+            smoke/window-smoke.err.txt
+            smoke/self-test.out.txt
+            smoke/self-test.err.txt
+          if-no-files-found: warn
