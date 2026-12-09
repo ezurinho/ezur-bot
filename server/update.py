@@ -31,7 +31,7 @@ USER_AGENT = "ezur-update-check"
 
 _VERSION_RE = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 
-UNCONFIGURED = "sin canal de actualizaciones configurado (EZUR_UPDATE_URL)"
+UNCONFIGURED = "no update channel configured (EZUR_UPDATE_URL)"
 
 _CACHE: dict[str, Any] = {"key": None, "at": 0.0, "payload": None}
 _LOCK = threading.Lock()

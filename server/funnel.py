@@ -103,7 +103,7 @@ def _force_utf8_stdout() -> None:
 def main(argv: Iterable[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Assessment Funnel Overview")
     parser.add_argument("--ledger", default="reports/experiments.jsonl")
-    parser.add_argument("--json", action="store_true", help="salida JSON")
+    parser.add_argument("--json", action="store_true", help="JSON output")
     args = parser.parse_args(list(argv) if argv is not None else None)
 
     _force_utf8_stdout()

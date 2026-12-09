@@ -407,8 +407,8 @@ def _resolve(args: argparse.Namespace) -> Path:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Rebuild equity from the book")
     parser.add_argument("--db", default=None, help="database (default data/terminal.db)")
-    parser.add_argument("--profile", default=None, help="perfil, p. ej. profiles/okx")
-    parser.add_argument("--capital", type=float, default=25000.0, help="capital inicial")
+    parser.add_argument("--profile", default=None, help="profile folder, for example profiles/okx")
+    parser.add_argument("--capital", type=float, default=25000.0, help="initial capital")
     parser.add_argument(
         "--mode",
         default="paper",
@@ -425,7 +425,7 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="puts the peak in book equity (explicit exit from a hard stop)",
     )
-    parser.add_argument("--json", action="store_true", help="salida en JSON")
+    parser.add_argument("--json", action="store_true", help="JSON output")
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")

@@ -83,11 +83,11 @@ def test_sin_modelo_de_ejecucion_el_coste_no_es_verificable():
     assert check["pass"] is False
 
 
-def test_sin_perfil_el_coste_heredado_no_es_verificable():
+def test_without_profile_the_inherited_cost_cannot_be_verified():
     cost, reason = cost_per_trade_r(EVIDENCE, None)
 
     assert cost is None
-    assert "perfil" in reason
+    assert "profile" in reason
 
     check = next(
         item for item in evaluate(EVIDENCE)["checks"] if item["name"] == "coste_por_operacion"

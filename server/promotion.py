@@ -312,7 +312,7 @@ def _measured_cost(
     that does not say with what costs it was measured cannot approve the criterion, and without the
     profile model, the inherited number is also not accepted."""
     if execution is None:
-        return None, "unknown", "falta el perfil que va a operar: coste no verificable"
+        return None, "unknown", "no profile to trade: cost cannot be verified"
     model = _execution_model(execution)
     if model is None:
         return (
@@ -497,7 +497,7 @@ def evaluate(
         }.get(cost_method, cost_method)
         cost_failure = f"coste {kind} {cost:.3f} R ≥ {MAX_COST_R:g} R"
     else:
-        cost_failure = "sin coste medido"
+                    cost_failure = "no measured cost"
     cost_check = _check(
         "coste_por_operacion",
         cost,
@@ -591,7 +591,7 @@ def evaluate(
     dsr = dsr_block.get("dsr") if isinstance(dsr_block, dict) else None
     dsr_value = _number(dsr)
     if not comparable:
-        dsr_reason = "sin ciclo comparable: DSR no verificable"
+        dsr_reason = "no comparable cycle: DSR not verifiable"
     elif dsr_value is None:
         dsr_reason = "loop does not declare DSR: cannot measure selection"
     else:
@@ -1021,7 +1021,7 @@ def main(argv: list[str] | None = None) -> int:
         required=True,
         help="profile with which you are going to operate; the cost is recalculated with its execution",
     )
-    parser.add_argument("--json", action="store_true", help="salida en JSON")
+    parser.add_argument("--json", action="store_true", help="JSON output")
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")

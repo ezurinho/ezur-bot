@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.23 - 2026-12-09
+
+- Say the diagnostics result and the CLI help in English: no more Spanish labels in `--strict` output or `--help`.
+- Add a test that runs every CLI help and the strict diagnostics report, so mixed copy cannot return.
+
 ## 0.1.22 - 2026-12-08
 
 - Make `--allow-remote` work with `0.0.0.0` and `::`: a wildcard bind accepts IP-literal Hosts and still rejects domain names.

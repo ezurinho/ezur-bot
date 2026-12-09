@@ -806,10 +806,10 @@ def _profile_contract_size(profile: Path | None) -> float | None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Paper Account Summary")
-    parser.add_argument("--db", default=None, help="base SQLite a leer")
+    parser.add_argument("--db", default=None, help="SQLite database to read")
     parser.add_argument("--profile", default=None, help="profile folder")
     parser.add_argument("--capital", type=float, default=None, help="initial capital")
-    parser.add_argument("--json", action="store_true", help="salida en JSON")
+    parser.add_argument("--json", action="store_true", help="JSON output")
     parser.add_argument(
         "--gate",
         action="store_true",
@@ -896,7 +896,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.gate and not gate_result["passed"]:
         return 1
     if problems:
-        print("revisar: " + ", ".join(problems), file=sys.stderr)
+        print("review: " + ", ".join(problems), file=sys.stderr)
         return 1
     return 0
 

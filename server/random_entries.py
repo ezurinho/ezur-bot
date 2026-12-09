@@ -319,7 +319,7 @@ def random_entry_benchmark(
                     frame, entry_idx, side, stop, target, time_stop_bars
                 )
                 if simulated is None:
-                    invalid_reason = "sin salida"
+                    invalid_reason = "no exit"
                     valid = False
                     break
                 exit_idx, exit_price, _exit_reason = simulated

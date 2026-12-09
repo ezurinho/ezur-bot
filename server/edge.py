@@ -89,7 +89,7 @@ def measure(evidence: dict[str, Any] | None, settings: Settings) -> EdgeGuard:
     timeframe = settings.strategy.timeframe_signal or settings.strategy.timeframe
     if not evidence:
         return EdgeGuard(
-            None, None, timeframe, "sin evidencia", "no evidence of promotion"
+            None, None, timeframe, "no evidence", "no evidence of promotion"
         )
     split = evidence.get("split") or {}
     out_of_sample = split.get("out_of_sample") or {}

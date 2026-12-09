@@ -311,7 +311,7 @@ def _trade_row(row: dict[str, Any]) -> dict[str, Any]:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Backtest on a CSV dataset")
     parser.add_argument("--dataset", required=True)
-    parser.add_argument("--config", default=None, help="config.json del perfil")
+    parser.add_argument("--config", default=None, help="profile config.json")
     parser.add_argument("--strategy", default=None, help="strategy id")
     parser.add_argument("--params", default=None, help="parameters in JSON")
     parser.add_argument(

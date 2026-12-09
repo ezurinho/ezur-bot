@@ -233,7 +233,7 @@ def main(argv: Iterable[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Ledger de experimentos")
     parser.add_argument("--ledger", default=str(DEFAULT_LEDGER))
     parser.add_argument("--limit", type=int, default=20)
-    parser.add_argument("--json", action="store_true", help="salida JSON")
+    parser.add_argument("--json", action="store_true", help="JSON output")
     parser.add_argument("--find", default=None, help="search by experiment_id")
     parser.add_argument(
         "--verify", action="store_true", help="verificar la cadena de hashes"

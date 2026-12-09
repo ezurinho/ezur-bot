@@ -126,7 +126,7 @@ def _books(
     24,356.41 from the book. This block tells which of the copies was diverted and why
     how much, without fixing anything."""
     if not {"trades", "equity", "kv"} <= tables:
-        return {"checked": False, "reason": "faltan tablas", "differences": {}}
+        return {"checked": False, "reason": "missing tables", "differences": {}}
     trades = int(connection.execute("SELECT COUNT(*) AS c FROM trades").fetchone()["c"])
     total_row = connection.execute(
         "SELECT COALESCE(SUM(pnl_net), 0) AS total FROM trades"
@@ -301,20 +301,20 @@ def main(argv: list[str] | None = None) -> int:
 
     problems: list[str] = []
     if not report.get("exists"):
-        problems.append("sin base")
+        problems.append("no database")
     if report.get("integrity") != "ok":
-        problems.append("integridad")
+        problems.append("integrity")
     if report.get("missing_tables"):
-        problems.append("faltan tablas")
+        problems.append("missing tables")
     if (report.get("ledger") or {}).get("impossible"):
-        problems.append("filas imposibles")
+        problems.append("impossible rows")
     books = report.get("books") or {}
     if books.get("checked") and not books.get("consistent"):
-        problems.append("libros descuadrados")
+        problems.append("books out of balance")
     if books.get("halted"):
-        problems.append("parada dura")
+        problems.append("hard stop")
     if problems:
-        print("revisar: " + ", ".join(problems), file=sys.stderr)
+        print("review: " + ", ".join(problems), file=sys.stderr)
         return 1
     return 0
 

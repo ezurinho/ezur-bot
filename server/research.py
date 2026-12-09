@@ -523,7 +523,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--rank", action="store_true", help="which specs are closest to passing")
     parser.add_argument("--cycle", action="store_true", help="measures the selection cycle of a universe")
     parser.add_argument("--cycle-spec", default=None, help="spec base(id or path); by default the best in the ranking")
-    parser.add_argument("--cycle-axis", default="N", help="eje que se barre alrededor de la base")
+    parser.add_argument("--cycle-axis", default="N", help="axis swept around the base")
     parser.add_argument("--cycle-id", default=None, help="nombre del ciclo a escribir")
     parser.add_argument("--validation", default=None, help="validation cycle with which to measure")
     parser.add_argument("--vault", action="store_true", help="write Markdown vault with memory")
@@ -656,8 +656,8 @@ def main(argv: list[str] | None = None) -> int:
         problems = lint_vault(Path(args.vault_dir or VAULT))
         for problem in problems:
             print(problem, flush=True)
-        state = "ok" if not problems else "revisar"
-        print(f"vault {state}: {len(problems)} problemas", flush=True)
+        state = "ok" if not problems else "review"
+        print(f"vault {state}: {len(problems)} problems", flush=True)
         return 1 if problems else 0
 
     if args.vault:

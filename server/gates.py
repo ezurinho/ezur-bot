@@ -180,8 +180,8 @@ def _gate_concentration(ctx: _Context) -> GateOutcome:
         description="Profit concentration",
         status="pass" if ok else "fail",
         measured=round(share, 4),
-        threshold=f"P&L sin top-5 > 0 y top-5 <= {ctx.thresholds.max_top5_share:.0%}",
-        detail=f"sin top-5 {without_top5:+.2f}, top-5 {share:.1%}",
+        threshold=f"P&L without top-5 > 0 and top-5 <= {ctx.thresholds.max_top5_share:.0%}",
+        detail=f"without top-5 {without_top5:+.2f}, top-5 {share:.1%}",
     )
 
 

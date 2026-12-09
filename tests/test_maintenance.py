@@ -384,7 +384,7 @@ def test_diagnostics_estricto_sale_con_uno_si_hay_filas_imposibles(tmp_path, cap
     from server import diagnostics
 
     assert diagnostics.main(["--db", str(path), "--strict"]) == 1
-    assert "filas imposibles" in capsys.readouterr().err
+    assert "impossible rows" in capsys.readouterr().err
 
 
 def test_diagnostics_estricto_avisa_de_la_parada_dura(tmp_path, capsys):
@@ -413,4 +413,4 @@ def test_diagnostics_estricto_avisa_de_la_parada_dura(tmp_path, capsys):
     assert (
         diagnostics.main(["--db", str(path), "--profile", str(profile), "--strict"]) == 1
     )
-    assert "parada dura" in capsys.readouterr().err
+    assert "hard stop" in capsys.readouterr().err
