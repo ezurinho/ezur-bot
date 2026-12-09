@@ -896,6 +896,15 @@ class TestGateVerdicts(unittest.TestCase):
         self.assertEqual(verdict, "APPROVED")
 
 
+class UnknownRule(unittest.TestCase):
+    """A rule outside the schema must fail in English and name the rule."""
+
+    def test_an_unknown_rule_is_reported_in_english(self):
+        with self.assertRaises(SystemExit) as caught:
+            rs.build_entries(None, {"params": {"atr_k": 1.0}, "entry": {"rule": "nope"}})
+        self.assertEqual(str(caught.exception), "unknown rule: nope")
+
+
 if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")

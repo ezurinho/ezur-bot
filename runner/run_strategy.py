@@ -329,7 +329,7 @@ def build_entries(bars: pd.DataFrame, spec: dict) -> list[tuple[int, int, float]
         sessions = tuple((int(h), int(m)) for h, m in (s.split(":") for s in entry["sessions"]))
         entries = _orb(bars, int(p["range_bars"]), sessions, atr_k)
     else:  # pragma: no cover - guarded by the schema
-        raise SystemExit(f"regla desconocida: {rule}")
+        raise SystemExit(f"unknown rule: {rule}")
 
     floor = float(p.get("stop_floor_frac") or 0.0)
     if floor:
