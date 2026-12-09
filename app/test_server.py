@@ -82,7 +82,7 @@ class BindGuardTest(unittest.TestCase):
         self.assertEqual(stopped.exception.code, 2)
         message = error.getvalue().lower()
         self.assertIn(f"cannot listen on 127.0.0.1:{port}", message)
-        self.assertIn("address already in use", message)
+        self.assertIn("use --host or --port", message)
 
 
 class VersionAndUpgradeTest(unittest.TestCase):
