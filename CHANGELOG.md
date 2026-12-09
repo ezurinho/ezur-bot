@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.32 - 2026-12-09
+
+- The Stats and Review cards no longer mix Spanish into their English
+  copy: failed gates, the validation verdict and the impossible-duration
+  note now read in English.
+
 ## 0.1.31 - 2026-12-09
 
 - The History summary for trades without profit and loss now ends in

@@ -627,7 +627,7 @@ export function StatsPage() {
             ? "1 historical operation closes before opening"
             : `${stats.closed.impossible_durations} historical trades close before opening`}
           : these are impossible dates kept as-is. Average duration and the order of the
-          curva las incluyen, ayes que no son fiables al pie de la letra.
+          curve include them, so they are not reliable to the letter.
         </p>
       ) : null}
 
@@ -648,7 +648,7 @@ export function StatsPage() {
             </span>
           </header>
           {validation.failed.length > 0 ? (
-            <p className="tone-bad small">Fallan: {validation.failed.join(",")}</p>
+            <p className="tone-bad small">Failed: {validation.failed.join(", ")}</p>
           ) : null}
           {validation.not_measured.length > 0 ? (
             <p className="muted small">

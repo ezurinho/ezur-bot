@@ -236,11 +236,11 @@ function RunSummary({
       <p className="review-run-gates">
         {failed.length > 0 ? (
           <>
-            <b className="tone-bad">Fallan {failed.length} puertas:</b>{""}
+            <b className="tone-bad">Failed {failed.length} {failed.length === 1 ? "gate" : "gates"}:</b>{""}
             <span className="mono">{failed.map((gate) => gate.id).join(" ")}</span>
           </>
         ) : (
-          <b className="tone-good">They pass all the measured doors.</b>
+          <b className="tone-good">Every measured gate passes.</b>
         )}
         {notMeasured.length > 0 ? (
           <span className="muted">

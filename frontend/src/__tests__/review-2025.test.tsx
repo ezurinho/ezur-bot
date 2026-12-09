@@ -112,7 +112,7 @@ describe("2025 backtest from the panel", () => {
     });
     expect(await screen.findByText("Current run · active profile")).toBeInTheDocument();
     expect(screen.getByText("RECHAZADA")).toBeInTheDocument();
-    expect(screen.getByText(/Fallan 2 puertas/)).toBeInTheDocument();
+    expect(screen.getByText(/Failed 2 gates/)).toBeInTheDocument();
     expect(screen.getByText("G5 G6")).toBeInTheDocument();
     expect(screen.getByText("947.26 $")).toBeInTheDocument();
     expect(screen.getByText("same profile as the artifact")).toBeInTheDocument();

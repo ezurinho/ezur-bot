@@ -99,7 +99,7 @@ export function instrumentsFromConfig(
  * New instrument from the primary one.
  *
  * The contract (tick, tick value, decimals, currency and template) is copied
- * from the primary because there is no other source: only the primary executes orders, ayes
+ * from the primary because there is no other source: only the primary executes orders, and
  * that as long as this remains in context, those numbers do not move money.
  * Returns the reason in text when the symbol does not work, so as not to save anything.
  */

@@ -59,7 +59,7 @@ export function BlockedBanner({ snapshot }: { snapshot: SnapshotData }) {
     }
     let cancelled = false;
     // Without level filter: the engine registers the first rejection as a `warn` and
-    // the following ones as `info`, ayes to look only in the dated notices
+    // the following ones as `info`, and to look only in the dated notices
     // blocking with the first cue, not the last.
     api
       .events({ limit: 60 })

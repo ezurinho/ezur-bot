@@ -406,8 +406,8 @@ export function LabPage() {
 
           {counts ? (
             <p className="lab-gate-summary">
-              <b className={counts.pass > 0 ? "tone-good" : undefined}>{counts.pass}</b> puertas pasan ·{""}
-              <b className={counts.fail > 0 ? "tone-bad" : undefined}>{counts.fail}</b> fallan ·{""}
+              <b className={counts.pass > 0 ? "tone-good" : undefined}>{counts.pass}</b> {counts.pass === 1 ? "gate passes" : "gates pass"} ·{""}
+              <b className={counts.fail > 0 ? "tone-bad" : undefined}>{counts.fail}</b> {counts.fail === 1 ? "fails" : "fail"} ·{""}
               <b className={counts.pending > 0 ? "tone-warn" : undefined}>{counts.pending}</b> unmeasured
               {single.validation.not_measured.length > 0 ? (
                 <span className="muted">
