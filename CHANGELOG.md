@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.24 - 2026-12-09
+
+- The two holdout seal errors are English and no longer run words together.
+
 ## 0.1.23 - 2026-12-09
 
 - Say the diagnostics result and the CLI help in English: no more Spanish labels in `--strict` output or `--help`.
