@@ -104,7 +104,7 @@ def _last_hash(path: Path) -> str:
             # Adding after a cut line would leave the corruption inside
             # of the ledger and the chain would approve it later.
             raise ValueError(
-                f"el ledger {path}ends in a line that is not valid JSON:{error}"
+                f"the ledger at {path} ends in a line that is not valid JSON: {error}"
             ) from error
     return ""
 

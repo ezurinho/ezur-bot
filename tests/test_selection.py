@@ -113,7 +113,7 @@ def test_deflated_sharpe_pide_observaciones():
     result = selection.deflated_sharpe(np.zeros(10), np.array([0.01, 0.02]))
 
     assert result["dsr"] is None
-    assert "30 observaciones" in result["reason"]
+    assert "30 observations" in result["reason"]
 
 
 def test_deflated_sharpe_pide_dispersion_entre_intentos():
@@ -157,7 +157,7 @@ def test_probabilistic_sharpe_pide_observaciones():
     result = selection.probabilistic_sharpe(np.zeros(5))
 
     assert result["psr"] is None
-    assert "30 observaciones" in result["reason"]
+    assert "30 observations" in result["reason"]
 
 
 def test_probabilistic_sharpe_mide_contra_cero_sin_deflactar():

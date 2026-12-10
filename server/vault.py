@@ -491,7 +491,7 @@ def index_note(
         "",
         "## Corridas",
         "",
-        f"{len(records)} corridas en el ledger, "
+        f"{len(records)} runs in the ledger, "
         f"{sum(float(record.get('seconds') or 0) for record in records) / 60:.1f} min de motor.",
         "",
     ]

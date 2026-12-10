@@ -444,7 +444,7 @@ def test_la_puerta_no_usa_un_pbo_de_otro_marco():
 
     assert verdict["passed"] is False
     assert "pbo_del_ciclo" in verdict["failed"]
-    assert verdict["reason"] == "el ciclo mide 1d, no 1h: PBO not comparable"
+    assert verdict["reason"] == "the cycle measures 1d, not 1h: PBO not comparable"
 
 
 def test_el_marco_del_dataset_se_lee_con_punto_o_guion_bajo():

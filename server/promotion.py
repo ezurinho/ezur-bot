@@ -564,7 +564,7 @@ def evaluate(
     elif evidence_tf not in cycle_tfs:
         comparable = False
         pbo_reason = (
-            f"el ciclo mide {'/'.join(sorted(cycle_tfs))}, no {evidence_tf}: "
+            f"the cycle measures {'/'.join(sorted(cycle_tfs))}, not {evidence_tf}: "
             "PBO not comparable"
         )
     elif pbo_value is None:
@@ -655,7 +655,7 @@ def evaluate(
                     cycle_matches,
                     "the cycle does not declare the profile strategy"
                     if not cycle_strategy_id
-                    else f"el ciclo mide {cycle_strategy_id}@"
+                    else f"the cycle measures {cycle_strategy_id}@"
                     f"{cycle_strategy_version or '?'}, no {expected}",
                 )
             )
@@ -690,7 +690,7 @@ def evaluate(
                     dataset_matches,
                     "the loop does not declare dataset"
                     if not cycle_dataset
-                    else f"el ciclo mide {cycle_dataset}, no {evidence_dataset}",
+                    else f"the cycle measures {cycle_dataset}, not {evidence_dataset}",
                 )
             )
 
