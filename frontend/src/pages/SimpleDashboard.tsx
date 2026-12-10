@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { usePrevious } from "../motion";
 import { api } from "../api";
+import { ClosureChart } from "../components/ClosureChart";
 import { DispatchButton } from "../components/Controls";
 import { useClock } from "../components/Sparkline";
 import { AnimatedNumber } from "../components/AnimatedNumber";
@@ -218,7 +219,7 @@ export function SimpleDashboard() {
   const blind = status === "running" && (fresh.tone === "stale" || fresh.tone === "none");
 
   const headline = blind
-    ? "ezur is not seeing the market"
+    ? "ezur cannot see the market"
     : state === "working"
       ? "ezur is working alone"
       : state === "waiting"
@@ -230,16 +231,16 @@ export function SimpleDashboard() {
             : "ezur is detained";
 
   const explanation = blind
-    ? `No new market candles are arriving (${fresh.label}). Without fresh data it cannot decide; it carries on as soon as the feed returns.`
+    ? `No new market candles are arriving (${fresh.label}). Without fresh data it cannot decide. It resumes when the feed returns.`
     : state === "working"
       ? position
-        ? `Has an open ${sideLabel(position.side)} on ${position.symbol}. You do not need to do anything.`
-        : "She looks for an entrance and enters alone when she finds it. You don't have to do anything."
+                  ? `It has an open ${sideLabel(position.side)} on ${position.symbol}. You do not need to do anything.`
+        : "It looks for an entry and enters on its own when it finds one."
       : state === "waiting"
-        ? "You cannot open new trades right now. Below I tell you why, in normal words."
+        ? "New trades are blocked right now. The reason is below, in plain words."
         : state === "paused"
-          ? "He is on pause: he does not look at the market. Press Resume and continue alone."
-          : "She is detained. Press Resume to let it operate on its own again.";
+          ? "The bot is paused. It does not read the market. Press Resume to continue."
+          : "The bot is stopped. Press Resume to let it trade on paper again.";
 
   const reasonContext = {
     lossStreakCooldownMin: risk.limits.loss_streak_cooldown_min ?? 0,
@@ -288,7 +289,7 @@ export function SimpleDashboard() {
           {reason ? <p className="simple-reason">{reason}</p> : null}
           {unlock ? <p className="simple-unlock">{unlock}</p> : null}
           <div className="simple-hint">
-            {primarySymbol ?? "—"} · {price !== null ? <LivePrice price={price} /> : "priceless"} ·{" "}
+            {primarySymbol ?? "—"} · {price !== null ? <LivePrice price={price} /> : "no price yet"} ·{" "}
             last candle {lastBarLabel}
           </div>
           {state === "working" && !blind ? (
@@ -326,7 +327,7 @@ export function SimpleDashboard() {
 
         <article className="simple-card">
           <span className="simple-card-index" aria-hidden="true">02</span>
-          <span className="simple-label">Money in the account</span>
+          <span className="simple-label">Account balance</span>
           <strong className="simple-big">
             <AnimatedNumber value={risk.equity} format={money} />
           </strong>
@@ -350,13 +351,13 @@ export function SimpleDashboard() {
               : ""}
             {closedTodayLabel(risk.daily_trades)}
             {position ? " · 1 open" : ""} ·{" "}
-            {price !== null ? <>price now <LivePrice price={price} /></> : "priceless"}
+            {price !== null ? <>price now <LivePrice price={price} /></> : "no price yet"}
           </span>
         </article>
 
         <article className="simple-card">
           <span className="simple-card-index" aria-hidden="true">03</span>
-          <span className="simple-label">Open operation</span>
+          <span className="simple-label">Open position</span>
           {position ? (
             <>
               <strong className="simple-big">
@@ -387,15 +388,16 @@ export function SimpleDashboard() {
         </article>
       </div>
 
+      <ClosureChart trades={trades} />
+
       <section className="card simple-history">
         <header className="card-header">
-          <h3>Latest closures</h3>
+          <h3>Recent closes</h3>
           <span className="badge">{session.label}</span>
         </header>
         {tradesError ? (
           <p className="empty tone-warn">
-            Failed to load trading history. What you see above in "Today" continues
-            being the engine data.
+            Could not load trade history. The Today card still uses engine data.
           </p>
         ) : trades.length === 0 ? (
           <p className="empty">
@@ -442,7 +444,7 @@ export function SimpleDashboard() {
         ) : null}
         <footer className="simple-footer">
           <button type="button" className="btn btn-ghost" onClick={() => setMode("advanced")}>
-            See all (advanced mode)
+            View all in Advanced
           </button>
           <span className="muted small">
             Here you only see the result and why it closed. The bot operates on paper when
