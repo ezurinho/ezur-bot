@@ -40,6 +40,7 @@ PY_FILES = [
     RUNNER / "test_runner.py",
     RUNNER / "test_verify_registry.py",
     RUNNER / "test_ui_picks.py",
+    RUNNER / "test_ui_family_picks.py",
     ROOT / "research" / "load_data.py",
     ROOT / "research" / "study_costs.py",
     ROOT / "research" / "funding_study.py",
@@ -48,7 +49,11 @@ PY_FILES = [
     ROOT / "research" / "spread_study.py",
     RUNNER / "run_universe.py",
 ]
-JS_FILES = [APP / "ui" / "app.js"]
+JS_FILES = [
+    APP / "ui" / "app.js",
+    APP / "ui" / "picks.js",
+    ROOT / "tests" / "ui" / "family-picks.test.js",
+]
 
 CANONICAL_CYCLE = RUNNER / "validation" / "CYCLE-2026-11-selection.json"
 VERIFICATION = RUNNER / "verification.json"
@@ -85,9 +90,10 @@ def check_syntax(check: Check) -> Check:
             bad.append(f"{path.name}:{exc.lineno} {exc.msg}")
     if bad:
         return check.fail(" · ".join(bad))
-    node = _run(["node", "--check", str(JS_FILES[0])])
-    if node.returncode != 0:
-        return check.fail(("stderr: " + node.stderr.strip())[:300])
+    for path in JS_FILES:
+        node = _run(["node", "--check", str(path)])
+        if node.returncode != 0:
+            return check.fail(f"{path.name}: " + ("stderr: " + node.stderr.strip())[:300])
     check.detail = f"{len(PY_FILES)} py · {len(JS_FILES)} js"
     return check
 
@@ -96,7 +102,8 @@ def check_tests(check: Check) -> Check:
     # Both files guard numbers the project publishes: the engine tests, and the
     # registry comparison that must fail when a metric is missing on one side.
     parts: list[str] = []
-    for name in ("test_runner.py", "test_verify_registry.py", "test_ui_picks.py"):
+    for name in ("test_runner.py", "test_verify_registry.py", "test_ui_picks.py",
+                 "test_ui_family_picks.py"):
         r = _run([sys.executable, str(RUNNER / name)], cwd=RUNNER)
         tail = [ln for ln in r.stderr.splitlines() if ln.startswith("Ran ") or ln == "OK"]
         if r.returncode != 0:
