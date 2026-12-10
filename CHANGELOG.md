@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.35 - 2026-12-10
+
+- The essential header shows the feed chip when no candle arrived. The ONLINE badge alone hid an empty feed.
+- A live start on the okx profile shows real bars and a quote on the dashboard.
+
 ## 0.1.34 - 2026-12-09
 
 - `--host` requires a bare bind address. A value that includes a port or a
