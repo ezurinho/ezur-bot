@@ -149,18 +149,20 @@ export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
           </span>
         </div>
         {!isSimple ? (
-          <>
-            <span className={`badge badge-quality-${quality}`} title={`feed quality: ${quality}`}>
-              {qualityLabel(quality)}
-            </span>
-            <span
-              className={`fresh-chip fresh-${fresh.tone}`}
-              title="Age of the last candle received from the market"
-              data-freshness={fresh.tone}
-            >
-              {fresh.label}
-            </span>
-          </>
+          <span className={`badge badge-quality-${quality}`} title={`feed quality: ${quality}`}>
+            {qualityLabel(quality)}
+          </span>
+        ) : null}
+        {/* Essential mode hides the detail, but a feed with no candle must stay
+            visible: "online" only says the socket is open. */}
+        {!isSimple || fresh.tone !== "live" ? (
+          <span
+            className={`fresh-chip fresh-${fresh.tone}`}
+            title="Age of the last candle received from the market"
+            data-freshness={fresh.tone}
+          >
+            {fresh.label}
+          </span>
         ) : null}
         <span className={`badge badge-connection-${connection}`} data-connection={connection}>
           <span
