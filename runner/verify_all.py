@@ -39,6 +39,7 @@ PY_FILES = [
     RUNNER / "verify_registry.py",
     RUNNER / "test_runner.py",
     RUNNER / "test_verify_registry.py",
+    RUNNER / "test_ui_picks.py",
     ROOT / "research" / "load_data.py",
     ROOT / "research" / "study_costs.py",
     ROOT / "research" / "funding_study.py",
@@ -95,7 +96,7 @@ def check_tests(check: Check) -> Check:
     # Both files guard numbers the project publishes: the engine tests, and the
     # registry comparison that must fail when a metric is missing on one side.
     parts: list[str] = []
-    for name in ("test_runner.py", "test_verify_registry.py"):
+    for name in ("test_runner.py", "test_verify_registry.py", "test_ui_picks.py"):
         r = _run([sys.executable, str(RUNNER / name)], cwd=RUNNER)
         tail = [ln for ln in r.stderr.splitlines() if ln.startswith("Ran ") or ln == "OK"]
         if r.returncode != 0:

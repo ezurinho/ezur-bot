@@ -746,6 +746,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_file(UI / "index.html", "text/html; charset=utf-8")
         if path == "/app.js":
             return self.send_file(UI / "app.js", "text/javascript; charset=utf-8")
+        if path == "/picks.js":
+            return self.send_file(UI / "picks.js", "text/javascript; charset=utf-8")
         if path == "/style.css":
             return self.send_file(UI / "style.css", "text/css; charset=utf-8")
         if path == "/api/state":

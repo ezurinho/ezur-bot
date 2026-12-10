@@ -42,7 +42,7 @@ const PAGE = {
 function strategyOf(id) { return (S.data?.strategies || []).find((s) => s.id === id); }
 function cycleOf(id) { return (S.data?.cycles || []).find((c) => c.id === id); }
 function runsOf(sid) { return (S.data?.runs || []).filter((r) => r.strategy_id === sid); }
-function bestRun(sid) { return runsOf(sid).slice().sort((a, b) => b.metrics.pf_net - a.metrics.pf_net)[0]; }
+function bestRun(sid) { return Picks.bestRunOf(runsOf(sid)); }
 
 function counts() {
   const c = { APPROVED: 0, INCONCLUSIVE: 0, REJECTED: 0 };
@@ -226,8 +226,8 @@ function familyChart(fams) {
   const rows = fams.map((fam) => {
     const ids = new Set(S.data.strategies.filter((s) => s.family === fam).map((s) => s.id));
     const runs = S.data.runs.filter((r) => ids.has(r.strategy_id));
-    const best = runs.slice().sort((a, b) => b.metrics.pf_net - a.metrics.pf_net)[0];
-    return { fam, pf: Number(best?.metrics?.pf_net), runs: runs.length };
+    const best = Picks.bestRunOf(runs);
+    return { fam, pf: Picks.pfValue(best), runs: runs.length };
   }).filter((row) => Number.isFinite(row.pf));
   if (!rows.length) return `<div class="empty">No family results</div>`;
 
