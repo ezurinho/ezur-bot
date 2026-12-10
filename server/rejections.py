@@ -120,12 +120,15 @@ def _ascii(value: Any) -> str:
     return text.strip() or "?"
 
 
-def explain_rejection(code: str, facts: Any | None = None) -> str:
+def explain_rejection(
+    code: str, facts: Any | None = None, *, fallback: str | None = None
+) -> str:
     """Name the gate and show its limit and the current value.
 
     ``facts`` is a ``RiskDecision`` or a mapping with ``gate``, ``limit`` and
-    ``current``. Without facts the code is the only honest line: the gate is not
-    invented from the message.
+    ``current``. Without figures the code is not a sentence a reader can use:
+    the caller may pass the message the risk manager wrote, and that message is
+    the line. Without a fallback the code stays.
     """
     gate = ""
     limit: Any | None = None
@@ -145,5 +148,5 @@ def explain_rejection(code: str, facts: Any | None = None) -> str:
     if current not in (None, ""):
         parts.append(f"current {_ascii(current)}")
     if not parts:
-        return label
+        return _ascii(fallback) if fallback else label
     return f"{label}: " + ", ".join(parts)

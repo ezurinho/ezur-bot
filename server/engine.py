@@ -1198,7 +1198,7 @@ class TradingEngine:
             code, {"count": 0, "last": None, "message": message}
         )
         entry["message"] = message
-        explain = explain_rejection(code, facts)
+        explain = explain_rejection(code, facts, fallback=message)
         moment = _aware(when)
         recorded = self._record_rejection(code, moment)
         if recorded is not None:
