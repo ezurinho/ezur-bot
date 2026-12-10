@@ -59,7 +59,7 @@ class RiskManager:
             )
 
         if portfolio.emergency:
-            return reject("emergency_active", "parada de emergencia activa")
+            return reject("emergency_active", "the emergency stop is on")
         if portfolio.has_pending_order:
             return reject("order_pending", "there is already a pending order")
         if portfolio.has_open_position:

@@ -737,7 +737,7 @@ def evaluate(
             expected_value = expected_hash or expected_research
         checks.append(
             _check(
-                "evidencia_de_la_configuracion",
+                "configuration_evidence",
                 found_value,
                 expected_value,
                 matches,
@@ -748,7 +748,7 @@ def evaluate(
         found_hash = str((evidence or {}).get("config_hash") or "")
         checks.append(
             _check(
-                "evidencia_de_la_configuracion",
+                "configuration_evidence",
                 found_hash or "?",
                 expected_hash,
                 found_hash == expected_hash,

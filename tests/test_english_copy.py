@@ -1,9 +1,16 @@
 """The server speaks English.
 
 The rules say English only. This gate reads every string literal in
-``server/*.py`` and fails when one carries a Spanish word or an accent. The
-marker list is short and explicit on purpose: a broad language detector would
-trip on English words like "no" or "son" and the gate would stop being useful.
+``server/*.py`` and fails when one looks Spanish.
+
+Two detectors run together, because a word list alone missed strings:
+an accent test, and a function-word test. A literal with two or more different
+Spanish function words is Spanish, even without an accent. That catches
+"la orden no cabe", which the old marker list passed.
+
+A marker list stays for Spanish words that are not English words and carry no
+accent: "velas", "parada", "orden". Keep it short. Add a word only when the
+other two detectors miss it, and add a test next to it.
 """
 
 from __future__ import annotations
@@ -14,22 +21,42 @@ from pathlib import Path
 
 SERVER = Path(__file__).resolve().parents[1] / "server"
 
-ACCENTS = re.compile(r"[áéíóúñ¿¡]", re.IGNORECASE)
+ACCENTS = re.compile(r"[áéíóúñÁÉÍÓÚÑ¿¡]")
+
+FUNCTION_WORDS = frozenset(
+    """
+    el la los las un una de del al que para con sin por es son esta estan
+    su sus mas pero cuando desde hasta durante hay muy se le les lo no
+    """.split()
+)
+
 MARKERS = re.compile(
     r"\b("
-    r"racha|permiso|ciclo|señal|estudio|observaciones|iteraciones|corrida|tramo|"
-    r"sello|cadena|etiqueta|lote|redondeo|saldo|precio|vela|pérdida|ganancia|"
-    r"posición|cartera|cierre|apertura|desviación|entregada|intentos|vencimiento|"
-    r"cuenta|veredicto|riesgo|retorno|falta|debe|tiene|hay|está|están|porque|"
-    r"cuando|mientras|donde|desde|hasta|antes|después|durante|también|nunca|"
-    r"distingue|expirado|fallido|seguidos|medido|medidos|midieron"
+    r"orden|cabe|parada|emergencia|activada|desactivada|velas|racha|permiso|"
+    r"ciclo|estudio|observaciones|iteraciones|corrida|tramo|sello|etiqueta|"
+    r"lote|redondeo|saldo|precio|pérdida|ganancia|posición|cartera|"
+    r"desviación|entregada|intentos|vencimiento|cuenta|veredicto|riesgo|"
+    r"retorno|falta|porque|mientras|donde|después|también|nunca|expirado|"
+    r"fallido|seguidos|medido|medidos|midieron|dataset real"
     r")\b",
     re.IGNORECASE,
 )
 
 
-# A file name is not copy: this document keeps its Spanish name.
+# A file name is not copy: the research document keeps its Spanish name.
 ALLOW = ("ESTUDIO-2026-11-24.md",)
+
+
+def looks_spanish(text: str) -> bool:
+    for token in ALLOW:
+        text = text.replace(token, "")
+    if ACCENTS.search(text):
+        return True
+    if MARKERS.search(text):
+        return True
+    words = re.findall(r"[a-záéíóúñ]+", text.lower())
+    hits = {word for word in words if word in FUNCTION_WORDS}
+    return len(hits) >= 2
 
 
 def _strings(path: Path):
@@ -43,18 +70,30 @@ def _offenders() -> list[str]:
     found: list[str] = []
     for path in sorted(SERVER.glob("*.py")):
         for line, text in _strings(path):
-            for token in ALLOW:
-                text = text.replace(token, "")
-            if ACCENTS.search(text) or MARKERS.search(text):
-                found.append(f"{path.name}:{line}: {text.strip().splitlines()[0][:100]}")
+            if looks_spanish(text):
+                first = text.strip().splitlines()[0] if text.strip() else ""
+                found.append(f"{path.name}:{line}: {first[:100]}")
     return found
 
 
-def test_no_spanish_copy_in_the_server():
+def test_no_spanish_copy_in_the_server() -> None:
     found = _offenders()
     assert not found, "Spanish copy came back:\n" + "\n".join(found)
 
 
-def test_the_gate_sees_a_known_spanish_string():
-    """A gate that cannot fail is not a gate."""
-    assert ACCENTS.search("el permiso") or MARKERS.search("el permiso")
+def test_the_gate_flags_plain_spanish_without_accents() -> None:
+    assert looks_spanish("la orden no cabe")
+
+
+def test_the_gate_flags_a_spanish_refusal() -> None:
+    assert looks_spanish("parada de emergencia activada")
+
+
+def test_the_gate_keeps_english_clean() -> None:
+    for text in (
+        "the size is below one lot",
+        "no fees, no funding",
+        "risk 2.0 of the budget",
+        "the holdout permit expired",
+    ):
+        assert not looks_spanish(text), text

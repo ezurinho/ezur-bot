@@ -180,7 +180,7 @@ def test_la_evidencia_tiene_que_ser_de_la_configuracion_medida():
     )
 
     assert verdict["passed"] is False
-    assert verdict["failed"] == ["evidencia_de_la_configuracion"]
+    assert verdict["failed"] == ["configuration_evidence"]
     assert "aaaaaaaaaaaaaaaa" in verdict["reason"]
 
 
@@ -210,7 +210,7 @@ def test_una_evidencia_sin_hash_no_se_puede_atribuir():
         "aaaaaaaaaaaaaaaa",
     )
 
-    assert verdict["failed"] == ["evidencia_de_la_configuracion"]
+    assert verdict["failed"] == ["configuration_evidence"]
 
 
 def test_el_informe_dice_de_que_corrida_sale_el_veredicto(tmp_path, capsys):
@@ -307,7 +307,7 @@ def test_el_cli_no_oculta_la_evidencia_de_otra_configuracion(tmp_path, capsys):
 
     assert code == 1
     out = capsys.readouterr().out
-    assert "evidencia_de_la_configuracion" in out
+    assert "configuration_evidence" in out
     assert "it was measured with another configuration" in out
 
 

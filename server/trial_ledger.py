@@ -382,7 +382,7 @@ def format_report(report: dict[str, Any]) -> str:
     dsr = report.get("dsr") or {}
     lines = [
         f"Cycle {report.get('cycle_id')}",
-        f"Dataset {dataset.get('path')} · {dataset.get('rows')} velas · "
+        f"Dataset {dataset.get('path')} · {dataset.get('rows')} candles · "
         f"{dataset.get('sha256')}",
         f"Trials {report['trials']} · evaluados {report['evaluated']} · "
         f"descartados {len(report['discarded'])}",

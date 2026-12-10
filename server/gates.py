@@ -237,7 +237,7 @@ OPTIONAL_GATES: tuple[tuple[str, str, str], ...] = (
     (
         "G1/G3/G14",
         "Dataset and roll integrity",
-        "requiere dataset real validado y hash reproducible",
+        "requires a validated real dataset and a reproducible hash",
     ),
     (
         "G8",
