@@ -63,7 +63,7 @@ class TrialLedger:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         if self.path.exists():
             raise TrialLedgerError(
-                f"el ledger {self.path}already exists; use another cycle_id or delete it"
+                f"a ledger already exists at {self.path}; use another cycle_id or delete it"
                 "consciously before repeating the search"
             )
         # Created in exclusive mode and closed: each line is added after
@@ -179,7 +179,7 @@ def _read_entries(path: str | Path, *, verify: bool = True) -> list[dict[str, An
             raise TrialLedgerError(f"line{index + 1} no contiene un objeto JSON")
         entries.append(entry)
     if not entries:
-        raise TrialLedgerError(f"el ledger {target}is empty")
+        raise TrialLedgerError(f"the ledger at {target} is empty")
     if entries[0].get("kind") != "ledger":
         raise TrialLedgerError("the ledger does not start at the header")
     if verify:
@@ -251,7 +251,7 @@ def _matrix_from_trials(
         if not isinstance(daily, list) or not daily:
             raise TrialLedgerError(f"{label}: trial evaluado sin serie diaria")
         if label in points:
-            raise TrialLedgerError(f"label duplicado en el ledger: {label}")
+            raise TrialLedgerError(f"duplicate label in the ledger: {label}")
         labels.append(label)
         series: dict[date, float] = {}
         for point in daily:

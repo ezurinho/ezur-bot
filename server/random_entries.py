@@ -363,7 +363,7 @@ def random_entry_benchmark(
     if finite.size == 0:
         return {
             "available": False,
-            "reason": "las iteraciones no produjeron un PF finito",
+            "reason": "the iterations did not produce a finite PF",
             "actual_pf": _clean(actual_pf),
             "trades": int(len(trades)),
         }

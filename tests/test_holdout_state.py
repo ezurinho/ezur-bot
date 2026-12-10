@@ -156,7 +156,7 @@ def test_el_permiso_expirado_vuelve_a_ready(holdout_env, monkeypatch):
     monkeypatch.setattr(holdout, "PERMIT_TTL_SECONDS", 0)
     permit = _begin(dataset, settings, strategy)
 
-    with pytest.raises(HoldoutSealed, match="expirado"):
+    with pytest.raises(HoldoutSealed, match="expired"):
         permit_from_id(permit.permit_id)
 
     assert status()["state"] == "READY"

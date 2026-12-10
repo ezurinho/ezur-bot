@@ -179,7 +179,7 @@ def deflated_sharpe(best_returns: np.ndarray, all_sr_daily: np.ndarray) -> dict:
     r = np.asarray(best_returns, dtype=float)
     n = r.size
     if n < 30:
-        return {"dsr": None, "reason": "menos de 30 observaciones"}
+        return {"dsr": None, "reason": "fewer than 30 observations"}
 
     sr = sharpe_daily(r)
     var_sr = float(np.var(all_sr_daily, ddof=1)) if all_sr_daily.size > 1 else 0.0
@@ -418,7 +418,7 @@ def probabilistic_sharpe(returns: np.ndarray, sr0_daily: float = 0.0) -> dict:
     r = np.asarray(returns, dtype=float)
     n = r.size
     if n < 30:
-        return {"psr": None, "reason": "menos de 30 observaciones"}
+        return {"psr": None, "reason": "fewer than 30 observations"}
     sr = sharpe_daily(r)
     s = pd.Series(r)
     skew = float(s.skew())

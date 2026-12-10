@@ -441,10 +441,10 @@ def _state_from_events(
     if name == "consumed":
         return "CONSUMED", active, ""
     if name == "failed":
-        return "FAILED", active, str(active.get("message") or "estudio fallido")
+        return "FAILED", active, str(active.get("message") or "the study failed")
     expires = _instant(active.get("expires_at"))
     if expires is not None and _now() > expires:
-        return "READY", active, "permiso expirado"
+        return "READY", active, "permit expired"
     if name == "authorized":
         return "AUTHORIZED", active, ""
     if name == "claimed":
@@ -614,7 +614,7 @@ def begin_study(
                 severity="warn",
                 code="HO-007",
                 permit_id=active.get("permit_id"),
-                message="permiso expirado antes de reclamar",
+                message="permit expired before the claim",
             )
         study_payload = {
             "dataset_id": dataset_id,
@@ -720,7 +720,7 @@ def permit_from_id(permit_id: str) -> HoldoutPermit:
             message="permission expired before completing the study",
         )
         raise HoldoutSealed(
-            "el permiso de holdout expirado",
+            "the holdout permit expired",
             code="HO-007",
             state="READY",
         )
@@ -742,7 +742,7 @@ def permit_from_id(permit_id: str) -> HoldoutPermit:
             message="permission expired before completing the study",
         )
         raise HoldoutSealed(
-            "el permiso de holdout expirado",
+            "the holdout permit expired",
             code="HO-007",
             state="READY",
         )
