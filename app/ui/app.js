@@ -122,7 +122,6 @@ function failPhrase(key, g) {
 }
 
 /* ------------------------------------------------------------------- chart */
-let chartSeq = 0;
 function niceStep(span, target = 4) {
   if (!(span > 0)) return 1;
   const raw = span / target;
@@ -134,7 +133,6 @@ function niceStep(span, target = 4) {
 
 function equityChart(vals, color, label) {
   if (!vals || vals.length < 2) return `<div class="empty">No capital series</div>`;
-  const gid = `grad${++chartSeq}`;
   const narrow = window.innerWidth < 760;
   const W = narrow ? 380 : 720, H = narrow ? 168 : 220;
   const m = narrow ? { l: 42, r: 12, t: 12, b: 26 } : { l: 48, r: 16, t: 14, b: 24 };
@@ -154,12 +152,7 @@ function equityChart(vals, color, label) {
   const ticks = [];
   for (let t = Math.ceil(inv(lo - pad) / step) * step; t <= inv(hi + pad) + 1e-9 && ticks.length < 7; t += step) ticks.push(t);
 
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label || "capital curve")}" preserveAspectRatio="none">
-  <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0%" stop-color="${color}" stop-opacity=".26"/>
-    <stop offset="72%" stop-color="${color}" stop-opacity=".06"/>
-    <stop offset="100%" stop-color="${color}" stop-opacity="0"/>
-  </linearGradient></defs>`;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label || "capital curve")}" preserveAspectRatio="none">`;
   ticks.forEach((t) => {
     svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}" stroke="var(--line-2)" stroke-width="1" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/>`;
     svg += `<text x="${m.l - 6}" y="${(y(t) + 3).toFixed(1)}" text-anchor="end" font-size="${fs}" fill="var(--faint)" font-family="Cascadia Mono, Consolas, monospace">${fnum(t, step < 0.01 ? 3 : 2)}×</text>`;
@@ -171,9 +164,8 @@ function equityChart(vals, color, label) {
     svg += `<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="${fs}" fill="var(--faint)" font-family="Cascadia Mono, Consolas, monospace">${2020 + Math.floor(i / 12)}</text>`;
   }
   const d = vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
-  svg += `<path d="${d}L${x(vals.length - 1).toFixed(1)},${H - m.b}L${x(0).toFixed(1)},${H - m.b}Z" fill="url(#${gid})" stroke="none"/>`;
+  svg += `<path d="${d}L${x(vals.length - 1).toFixed(1)},${H - m.b}L${x(0).toFixed(1)},${H - m.b}Z" fill="${color}" fill-opacity=".07" stroke="none"/>`;
   svg += `<path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
-  svg += `<circle cx="${x(vals.length - 1).toFixed(1)}" cy="${y(vals[vals.length - 1]).toFixed(1)}" r="6" fill="${color}" opacity=".16"/>`;
   svg += `<circle cx="${x(vals.length - 1).toFixed(1)}" cy="${y(vals[vals.length - 1]).toFixed(1)}" r="2.6" fill="${color}"/>`;
   svg += `</svg>`;
   return `<div class="chart">${svg}</div>`;
@@ -228,6 +220,42 @@ function multiChart(series, label) {
   return `<div class="chart">${svg}</div>${legend}`;
 }
 
+// Best net PF per family. Bars share one axis and a 1.00 break-even line, so
+// a family that loses money after costs is visible at a glance.
+function familyChart(fams) {
+  const rows = fams.map((fam) => {
+    const ids = new Set(S.data.strategies.filter((s) => s.family === fam).map((s) => s.id));
+    const runs = S.data.runs.filter((r) => ids.has(r.strategy_id));
+    const best = runs.slice().sort((a, b) => b.metrics.pf_net - a.metrics.pf_net)[0];
+    return { fam, pf: Number(best?.metrics?.pf_net), runs: runs.length };
+  }).filter((row) => Number.isFinite(row.pf));
+  if (!rows.length) return `<div class="empty">No family results</div>`;
+
+  const W = 720, H = rows.length * 34 + 38;
+  const m = { l: 126, r: 58, t: 12, b: 26 };
+  const max = Math.max(1.2, ...rows.map((row) => row.pf)) * 1.08;
+  const x = (v) => m.l + (v / max) * (W - m.l - m.r);
+  const step = niceStep(max, 4);
+  const ticks = [];
+  for (let t = 0; t <= max + 1e-9 && ticks.length < 7; t += step) ticks.push(t);
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Best net profit factor by family" preserveAspectRatio="none">`;
+  ticks.forEach((t) => {
+    svg += `<line x1="${x(t).toFixed(1)}" x2="${x(t).toFixed(1)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--line-2)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+    svg += `<text x="${x(t).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="9.5" fill="var(--faint)" font-family="Cascadia Mono, Consolas, monospace">${fnum(t, 2)}</text>`;
+  });
+  svg += `<line x1="${x(1).toFixed(1)}" x2="${x(1).toFixed(1)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--faint)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" opacity=".8"/>`;
+  rows.forEach((row, i) => {
+    const y = m.t + i * 34 + 8;
+    const good = row.pf >= 1;
+    svg += `<text x="${m.l - 8}" y="${y + 10}" text-anchor="end" font-size="11" fill="var(--fg)" font-weight="550">${esc(row.fam)}</text>`;
+    svg += `<rect x="${m.l}" y="${y}" width="${Math.max(1, x(row.pf) - m.l).toFixed(1)}" height="14" fill="${good ? "var(--accent)" : "var(--bad)"}" opacity=".9"/>`;
+    svg += `<text x="${(x(row.pf) + 6).toFixed(1)}" y="${y + 10}" font-size="10" fill="var(--mut)" font-family="Cascadia Mono, Consolas, monospace">${fnum(row.pf, 3)}</text>`;
+  });
+  svg += `</svg>`;
+  return `<div class="chart">${svg}</div>`;
+}
+
 /* -------------------------------------------------------------------- views */
 function viewResumen() {
   const d = S.data;
@@ -237,7 +265,7 @@ function viewResumen() {
   const failing = gates.filter(([, g]) => g.pass === false);
   const rows = d.runs.slice(0, 6);
   const fams = [...new Set(d.strategies.map((s) => s.family))];
-  const cycleName = cycle.name && !/^ciclo/i.test(cycle.name) ? ` · ${cycle.name}` : "";
+  const cycleName = cycle.name && !/^(ciclo|cycle)/i.test(cycle.name) ? ` · ${cycle.name}` : "";
   const cycleLabel = String(cycle.id || "").replace(/^CYCLE-/i, "");
 
   const why = !gates.length
@@ -292,6 +320,10 @@ function viewResumen() {
   </div>
 
   <div class="section"><h2>Tested families</h2><span class="meta">${fint(d.project?.dataset?.rows)} 5m bars</span></div>
+  <div class="card" style="margin-bottom:12px">
+    <header><h3>Best net PF by family</h3><span class="meta">1.00 = break-even</span></header>
+    ${familyChart(fams)}
+  </div>
   <div class="card table-wrap">
     <table class="table">
       <thead><tr><th>Family</th><th class="tf">TF</th><th class="num">Runs</th><th class="num">Best PF</th><th>Verdict</th></tr></thead>
@@ -332,7 +364,7 @@ function pipelineSteps() {
   const hasBootstrap = !!r0.metrics?.all?.pf_ci95;
   const benchOk = bench.alpha_annual != null && bench.ci95 && bench.ci95[0] > 0;
   return [
-    ["SPEC", `${results.length} specs contra schema`, results.length ? "done" : "missing"],
+    ["SPEC", `${results.length} specs against schema`, results.length ? "done" : "missing"],
     ["DATA", gaps === 0 ? "verified integrity" : `${fint(gaps)} gaps`, gaps === 0 ? "done" : "fail"],
     ["COST", "fees + spread + funding in R", "done"],
     ["BACKTEST", ver && !ver.failures ? `${d.runs.length} runs ${ver.checked}/${ver.checked} play`
@@ -609,7 +641,7 @@ function viewCorrida(id) {
     <div class="extras">
       ${extras.map(([k, v]) => `<span><b>${esc(k)}</b> ${esc(v)}</span>`).join("")}
     </div>
-    <p class="foot-note">Ciclo <b class="mono">${esc(r.cycle_id)}</b>: PBO ${fnum(cyc?.pbo, 2)} · DSR ${fnum(cyc?.dsr, 2)} · ${cyc?.verdict === "REJECTED" ? "approval blocked" : "valid cycle"}.</p>
+    <p class="foot-note">Cycle <b class="mono">${esc(r.cycle_id)}</b>: PBO ${fnum(cyc?.pbo, 2)} · DSR ${fnum(cyc?.dsr, 2)} · ${cyc?.verdict === "REJECTED" ? "approval blocked" : "valid cycle"}.</p>
   </section>
 
   <div class="section"><h2>Capital curve</h2><span class="meta">monthly · 0.5% risk per trade</span></div>
@@ -969,7 +1001,7 @@ function verifyCard(v) {
       const a = r.alpha_annual;
       const ci = r.alpha_ci95 || [null, null];
       const vmRow = r.vol_matched || {};
-      const vTag = { bate: "bate", indistinguible: "unfinished", pierde: "pierde" }[r.alpha_verdict] || "—";
+      const vTag = { bate: "beats", indistinguible: "unclear", pierde: "loses" }[r.alpha_verdict] || "—";
       return `
     <tr>
       <td class="mono nowrap" title="${esc(r.id)}">${esc(r.id.split(/-v[\d.]+-/).pop())}</td>
@@ -983,14 +1015,14 @@ function verifyCard(v) {
   <div class="card runner-card verify-card">
     <div class="card-head">
       <div><h3>Verified registry</h3><div class="meta">Each run is rebuilt from its <span class="mono">params</span> and re-executed in the engine</div></div>
-      <span class="pill ${ok ? "ok" : "bad"}">${ok ? `${v.checked}/${v.checked} reproducen` : `${v.failures} unplayed`}</span>
+      <span class="pill ${ok ? "ok" : "bad"}">${ok ? `${v.checked}/${v.checked} reproduced` : `${v.failures} not reproduced`}</span>
     </div>
     <div class="card-body">
       <div class="grid-specs four">
         <div><div class="k">Runs</div><div class="v">${fint(v.checked)}</div></div>
-        <div><div class="k">Discrepancias</div><div class="v">${fint(v.failures || 0)}</div></div>
+        <div><div class="k">Mismatches</div><div class="v">${fint(v.failures || 0)}</div></div>
         <div><div class="k">Families</div><div class="v" style="font-size:11.5px">${esc(famText)}</div></div>
-        <div><div class="k">Tolerancia</div><div class="v" style="font-size:11.5px">n exacto · PF ±0,0015</div></div>
+        <div><div class="k">Tolerance</div><div class="v" style="font-size:11.5px">exact n · PF ±0.0015</div></div>
       </div>
       <p class="hint">Engine and registry are independent: the first executes, the second stores. If a recorded number does not come from re-running its own parameters, the registry is not a source of truth.</p>
       <details class="disc"><summary>Run by run</summary>
@@ -1000,8 +1032,8 @@ function verifyCard(v) {
         </table>
       </details>
       ${bench.bate != null ? `<div class="bench-line">
-        <span>Alpha vs comprar y mantener</span>
-        <b>${fint(bench.bate)} beat</b><i>·</i><b>${fint(bench.indistinguible)} inconclusive</b><i>·</i><b class="neg">${fint(bench.pierde)} lose</b>
+        <span>Alpha vs buy and hold</span>
+        <b>${fint(bench.bate)} beats</b><i>·</i><b>${fint(bench.indistinguible)} unclear</b><i>·</i><b class="neg">${fint(bench.pierde)} loses</b>
         <em>at equal risk: ${fint(vm.bate)} / ${fint(vm.indistinguible)} / ${fint(vm.pierde)}</em>
       </div>` : ""}
       <details class="disc"><summary>Alpha by configuration</summary>
