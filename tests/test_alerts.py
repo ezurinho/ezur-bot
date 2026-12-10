@@ -382,11 +382,11 @@ def test_engine_forwarded_events_reach_the_notifier(tmp_path: Path):
         notifier=notifier,
     )
     try:
-        engine._event("debug", "engine", "ruido")
+        engine._event("debug", "engine", "noise")
         engine.emergency_on()
         _drain(notifier)
         assert [item["category"] for item in capture.sent] == ["risk"]
-        assert "emergencia" in capture.sent[0]["message"]
+        assert "emergency stop" in capture.sent[0]["message"]
     finally:
         notifier.close()
         store.close()
