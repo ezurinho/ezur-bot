@@ -38,6 +38,7 @@ PY_FILES = [
     RUNNER / "selection_cycle.py",
     RUNNER / "verify_registry.py",
     RUNNER / "test_runner.py",
+    RUNNER / "test_verify_registry.py",
     ROOT / "research" / "load_data.py",
     ROOT / "research" / "study_costs.py",
     ROOT / "research" / "funding_study.py",
@@ -91,11 +92,16 @@ def check_syntax(check: Check) -> Check:
 
 
 def check_tests(check: Check) -> Check:
-    r = _run([sys.executable, str(RUNNER / "test_runner.py")], cwd=RUNNER)
-    tail = [ln for ln in r.stderr.splitlines() if ln.startswith("Ran ") or ln == "OK"]
-    if r.returncode != 0:
-        return check.fail(" | ".join(tail) or r.stderr[-300:])
-    check.detail = " ".join(tail).replace("Ran ", "").replace(" tests in", " tests,")
+    # Both files guard numbers the project publishes: the engine tests, and the
+    # registry comparison that must fail when a metric is missing on one side.
+    parts: list[str] = []
+    for name in ("test_runner.py", "test_verify_registry.py"):
+        r = _run([sys.executable, str(RUNNER / name)], cwd=RUNNER)
+        tail = [ln for ln in r.stderr.splitlines() if ln.startswith("Ran ") or ln == "OK"]
+        if r.returncode != 0:
+            return check.fail(f"{name}: " + (" | ".join(tail) or r.stderr[-300:]))
+        parts.append(" ".join(tail).replace("Ran ", "").replace(" tests in", " tests,"))
+    check.detail = " · ".join(parts)
     return check
 
 

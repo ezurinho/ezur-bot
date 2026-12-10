@@ -212,7 +212,14 @@ def compare(expected: dict, got: dict) -> list[str]:
         return diffs  # a different trade count makes the rest meaningless
     for key, tol in TOL.items():
         e, g = expected.get(key), got.get(key)
+        if e is None and g is None:
+            # The registry never stored it and the engine does not measure it:
+            # nothing to compare, and nothing to claim either.
+            continue
         if e is None or g is None:
+            # A metric on one side only is a check that did not run. It used to
+            # come back as a clean pass, so a lost measurement certified the run.
+            diffs.append(f"{key} missing on one side: registry {e!r} → engine {g!r}")
             continue
         if abs(float(e) - float(g)) > tol:
             diffs.append(f"{key} {e} → {round(float(g), 4)}")
