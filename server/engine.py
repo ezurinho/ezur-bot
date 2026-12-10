@@ -310,7 +310,7 @@ class TradingEngine:
         self.state.block_reason = "emergency_active"
         self.execution.cancel_all()
         self.state.status = "paused"
-        self._event("warn", "risk", "parada de emergencia activada")
+        self._event("warn", "risk", "emergency stop on")
         self._persist()
 
     def emergency_off(self) -> None:
@@ -318,7 +318,7 @@ class TradingEngine:
         self.state.emergency = False
         if self.state.block_reason == "emergency_active":
             self.state.block_reason = None
-        self._event("info", "risk", "parada de emergencia desactivada")
+        self._event("info", "risk", "emergency stop off")
         self._persist()
 
     def subscribe(self, hook: SnapshotHook) -> None:
@@ -944,7 +944,7 @@ class TradingEngine:
             )
             have = min((len(values) for values in targets), default=0)
             if have < needed:
-                return False, f"{have}/{needed} velas"
+                return False, f"{have}/{needed} candles"
         return True, ""
 
     def _evaluate(self, tick: Tick, session: SessionInfo) -> None:

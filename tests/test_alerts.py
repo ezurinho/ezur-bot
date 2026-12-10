@@ -66,10 +66,10 @@ def test_only_levels_at_or_above_the_threshold_are_queued():
     try:
         assert notifier.enqueue("info", "engine", "motor iniciado") is False
         assert notifier.stats["filtered"] == 1
-        assert notifier.enqueue("warn", "risk", "parada de emergencia activada") is True
+        assert notifier.enqueue("warn", "risk", "emergency stop on") is True
         _drain(notifier)
         assert [item["message"] for item in capture.sent] == [
-            "parada de emergencia activada"
+            "emergency stop on"
         ]
     finally:
         notifier.close()
@@ -264,13 +264,13 @@ def test_dual_delivery_writes_the_file_and_posts_the_webhook(tmp_path: Path):
     )
     try:
         assert notifier.channel == "dual"
-        assert notifier.enqueue("error", "risk", "parada de emergencia") is True
+        assert notifier.enqueue("error", "risk", "emergency stop") is True
         _drain(notifier)
         records = [
             json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
         ]
-        assert records[0]["message"] == "parada de emergencia"
-        assert [item["message"] for item in capture.sent] == ["parada de emergencia"]
+        assert records[0]["message"] == "emergency stop"
+        assert [item["message"] for item in capture.sent] == ["emergency stop"]
         assert notifier.stats["sent"] == 1
         assert notifier.stats["local_sent"] == 1
         assert notifier.stats["webhook_sent"] == 1
@@ -291,9 +291,9 @@ def test_a_webhook_failure_does_not_lose_the_local_record(tmp_path: Path):
         max_retries=1,
     )
     try:
-        assert notifier.enqueue("error", "risk", "parada de emergencia") is True
+        assert notifier.enqueue("error", "risk", "emergency stop") is True
         _drain(notifier)
-        assert "parada de emergencia" in path.read_text(encoding="utf-8")
+        assert "emergency stop" in path.read_text(encoding="utf-8")
         assert notifier.stats["sent"] == 1
         # The alert was saved, but the webhook failed: it is a partial delivery.
         assert notifier.stats["failed"] == 1
@@ -319,9 +319,9 @@ def test_a_local_failure_does_not_prevent_the_webhook(tmp_path: Path):
     )
     try:
         assert notifier.channel == "dual"
-        assert notifier.enqueue("error", "risk", "parada de emergencia") is True
+        assert notifier.enqueue("error", "risk", "emergency stop") is True
         _drain(notifier)
-        assert [item["message"] for item in capture.sent] == ["parada de emergencia"]
+        assert [item["message"] for item in capture.sent] == ["emergency stop"]
         assert notifier.stats["sent"] == 1
         assert notifier.stats["failed"] == 1
         assert notifier.stats["local_sent"] == 0
@@ -362,10 +362,10 @@ def test_a_broken_desktop_toast_does_not_lose_the_file(tmp_path: Path):
         retry_backoff_s=0.0,
     )
     try:
-        assert notifier.enqueue("error", "risk", "parada de emergencia", force=True)
+        assert notifier.enqueue("error", "risk", "emergency stop", force=True)
         _drain(notifier)
         assert notifier.stats["sent"] == 1
-        assert "parada de emergencia" in path.read_text(encoding="utf-8")
+        assert "emergency stop" in path.read_text(encoding="utf-8")
     finally:
         notifier.close()
 
@@ -469,10 +469,10 @@ def test_webhook_posts_json_over_a_real_socket():
         f"http://127.0.0.1:{server.server_address[1]}/hook", dedupe_window_s=0.0
     )
     try:
-        notifier.enqueue("error", "risk", "parada de emergencia activada", {"mode": "paper"})
+        notifier.enqueue("error", "risk", "emergency stop on", {"mode": "paper"})
         _drain(notifier)
         assert notifier.stats["sent"] == 1
-        assert received[0]["message"] == "parada de emergencia activada"
+        assert received[0]["message"] == "emergency stop on"
         assert received[0]["meta"]["mode"] == "paper"
     finally:
         notifier.close()

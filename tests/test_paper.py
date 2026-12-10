@@ -383,15 +383,15 @@ def test_el_panel_usa_el_hash_del_perfil(tmp_path):
     assert state is not None
     assert state["config_hash"] == expected_hash
     checks = {check["name"]: check for check in state["checks"]}
-    assert "evidencia_de_la_configuracion" in checks
-    assert checks["evidencia_de_la_configuracion"]["passed"] is False
+    assert "configuration_evidence" in checks
+    assert checks["configuration_evidence"]["passed"] is False
 
     evidence["config_hash"] = expected_hash
     evidence_path.write_text(json.dumps(evidence), encoding="utf-8")
     state = paper.promotion_state(profile)
 
     checks = {check["name"]: check for check in state["checks"]}
-    assert checks["evidencia_de_la_configuracion"]["passed"] is True
+    assert checks["configuration_evidence"]["passed"] is True
 
 
 def test_el_informe_dice_el_estado_del_bot():

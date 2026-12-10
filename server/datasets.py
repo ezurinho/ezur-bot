@@ -219,7 +219,7 @@ def main() -> None:
         from .market import binance_vision
 
         def report(month: str, count: int, total: int, state: str) -> None:
-            print(f"{month} · {count:>6} velas · {state} · total {total}", flush=True)
+            print(f"{month} · {count:>6} candles · {state} · total {total}", flush=True)
 
         result = binance_vision.build(
             args.out,

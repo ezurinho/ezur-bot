@@ -294,7 +294,7 @@ def main() -> None:
             config=settings.model_dump(mode="json"),
             metrics={k: v for k, v in result.items() if k != "trades"},
             verdict=result["validation"]["verdict"],
-            notes=f"synthetic{args.days}d x {args.bars} velas",
+            notes=f"synthetic{args.days}d x {args.bars} candles",
         )
 
     closed = result["closed"]

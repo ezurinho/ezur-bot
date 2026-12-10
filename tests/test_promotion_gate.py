@@ -457,7 +457,7 @@ def test_la_puerta_exige_la_investigacion_y_deja_escritos_los_frenos():
     check = next(
         item
         for item in verdict["checks"]
-        if item["name"] == "evidencia_de_la_configuracion"
+        if item["name"] == "configuration_evidence"
     )
     assert check["pass"] is True
     assert verdict["source"]["brakes"] == medido
@@ -483,7 +483,7 @@ def test_la_evidencia_vieja_sigue_comparando_la_huella_completa():
     check = next(
         item
         for item in verdict["checks"]
-        if item["name"] == "evidencia_de_la_configuracion"
+        if item["name"] == "configuration_evidence"
     )
     assert check["pass"] is False
     assert "prior to the separation" in check["reason"]
