@@ -210,7 +210,7 @@ def test_run_universe_sin_operaciones_avisa_si_no_esta_quieto(tmp_path, monkeypa
 
     assert result["matrix"].empty
     assert result["summary"] == []
-    assert "sin trades" in capsys.readouterr().out
+    assert "no trades" in capsys.readouterr().out
 
 
 def test_load_universe_specs_avisa_de_las_que_faltan(tmp_path, capsys):

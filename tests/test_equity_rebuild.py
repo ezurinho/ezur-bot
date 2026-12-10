@@ -241,7 +241,7 @@ def test_reset_peak_por_cli_deja_el_pico_y_la_copia(tmp_path, capsys):
 
     out = capsys.readouterr().out
     assert "peak reset" in out
-    assert "copia:" in out
+    assert "copy:" in out
     assert equity.current(db)["kv_peak"] == pytest.approx(24_825.77)
 
 def test_apply_no_baja_un_pico_mas_alto_que_la_curva(tmp_path):
@@ -278,7 +278,7 @@ def test_el_reporte_avisa_si_conserva_un_pico_mas_alto(tmp_path, capsys):
     assert equity.main(["--db", str(db)]) == 0
 
     out = capsys.readouterr().out
-    assert "pico conservado en 30000.0" in out
+    assert "peak kept at 30000.0" in out
     assert "--reset-peak" in out
 
 def test_load_trades_ordena_por_instante_no_por_texto(tmp_path):

@@ -2,7 +2,7 @@
 
 Hope is measured out of sample when the evidence brings it; the cost
 comes out of the same execution model that the profile uses. The hope of the book
-It already comes **net** of commissions (`r_multiple = pnl_net / riesgo`), so the
+It already comes **net** of commissions (`r_multiple = pnl_net / risk`), so the
 correct condition is that it be positive: if the net exceeds zero, the gross
 exceeds the cost. Comparing net to cost again would block a
 Profitable strategy after paying the toll. The cost is shown for

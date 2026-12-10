@@ -310,7 +310,7 @@ def random_entry_benchmark(
                         + 2.0 * commission_per_unit_side * units
                     )
                     if risk_budget <= 0 or estimated_fees / risk_budget > max_cost_r:
-                        invalid_reason = "coste"
+                        invalid_reason = "cost"
                         valid = False
                         break
                 stop = entry - side * stop_distance
@@ -324,7 +324,7 @@ def random_entry_benchmark(
                     break
                 exit_idx, exit_price, _exit_reason = simulated
                 if exit_idx >= len(frame):
-                    invalid_reason = "fin del dataset"
+                    invalid_reason = "end of the dataset"
                     valid = False
                     break
                 gross = (exit_price - entry) * side * units

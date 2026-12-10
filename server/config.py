@@ -255,7 +255,7 @@ class RiskConfig(_Model):
     @classmethod
     def _floor_range(cls, value: float) -> float:
         if not 0 < value <= 1:
-            raise ValueError("soft_brake_floor debe estar en (0, 1]")
+            raise ValueError("soft_brake_floor must be in (0, 1]")
         return value
 
     @field_validator("soft_brake_halt_multiple")
@@ -459,7 +459,7 @@ class DataConfig(_Model):
     @classmethod
     def _valid_month(cls, value: str | None) -> str | None:
         if value is not None and not _MONTH_RE.fullmatch(value):
-            raise ValueError("se espera un mes YYYY-MM")
+            raise ValueError("expected a month in YYYY-MM")
         return value
 
     @field_validator("manifest")
@@ -473,9 +473,9 @@ class DataConfig(_Model):
     def _market_matches_symbol(self) -> "DataConfig":
         contract = "_" in self.symbol
         if self.market == "quarterly" and not contract:
-            raise ValueError("market=quarterly exige un contrato BTCUSDT_YYMMDD")
+            raise ValueError("market=quarterly needs a BTCUSDT_YYMMDD contract")
         if self.market != "quarterly" and contract:
-            raise ValueError("un contrato con vencimiento exige market=quarterly")
+            raise ValueError("a dated contract needs market=quarterly")
         if self.history_end is not None and self.history_end < self.history_start:
             raise ValueError("history_end cannot be earlier than history_start")
         return self
@@ -612,7 +612,7 @@ class PromotionConfig(_Model):
     @classmethod
     def _factor_range(cls, value: float) -> float:
         if not 0 < value <= 1:
-            raise ValueError("size_factor debe estar en (0, 1]")
+            raise ValueError("size_factor must be in (0, 1]")
         return value
 
 

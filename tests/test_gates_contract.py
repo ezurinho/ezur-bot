@@ -19,7 +19,7 @@ def _document() -> dict:
 
 def test_el_fichero_existe_y_es_json():
     path = gates.gates_path()
-    assert path.is_file(), f"falta el contrato de umbrales en {path}"
+    assert path.is_file(), f"missing the threshold contract at {path}"
     document = _document()
     assert document["version"] == "1.0"
     assert "bot" in document and "research" in document

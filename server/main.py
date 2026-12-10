@@ -239,13 +239,13 @@ def create_app(
                 try:
                     make_backup()
                 except Exception:
-                    logger.exception("could not crear el respaldo programado")
+                    logger.exception("could not create the scheduled backup")
 
         if db_existed:
             try:
                 make_backup()
             except Exception:
-                logger.exception("could not crear el respaldo de arranque")
+                logger.exception("could not create the startup backup")
         backup_task = asyncio.create_task(backup_loop())
         config_failed = False
         config_error: str | None = None

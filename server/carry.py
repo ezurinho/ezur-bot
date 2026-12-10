@@ -174,7 +174,7 @@ def run_carry(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Carry delta-neutral de funding")
+    parser = argparse.ArgumentParser(description="Delta-neutral funding carry")
     parser.add_argument("--from", dest="start", default="2020-01-01")
     parser.add_argument("--to", dest="end", default="2026-11-01")
     parser.add_argument("--capital", type=float, default=25_000.0)

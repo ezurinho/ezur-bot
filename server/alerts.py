@@ -46,11 +46,11 @@ DEDUPE_EXEMPT_CATEGORIES = frozenset({"system", "feed"})
 
 _CATEGORY_TITLES = {
     "position": "position",
-    "daily": "resumen diario",
+    "daily": "daily summary",
     "risk": "risk",
     "execution": "execution",
-    "alerts": "alertas",
-    "system": "sistema",
+    "alerts": "alerts",
+    "system": "system",
     "feed": "data",
 }
 
@@ -111,7 +111,7 @@ def desktop_toast_message(title: str, message: str) -> None:
 class LocalFileSink:
     """Append alerts as JSONL and, optionally, show a Windows balloon.
 
-    The file is written first and its failure counts as «no entregada». The
+    The file is written first and its failure counts as «not delivered». The
     balloon is best effort: a broken toast never turns a saved alert into a
     failed one.
     """
@@ -299,7 +299,7 @@ class WebhookNotifier:
             self._queue.put_nowait(Alert(level, category, message, dict(meta or {})))
         except queue.Full:
             self.stats["dropped"] += 1
-            self._fail("cola de alertas llena")
+            self._fail("the alert queue is full")
             return False
         self.stats["queued"] += 1
         return True
@@ -315,7 +315,7 @@ class WebhookNotifier:
 
         `enqueue` is right for the engine (never block a tick). A test button is
         the opposite case: the operator is waiting for an answer, so the answer
-        must be «entregada» or the reason it was not. `min_level` does not filter
+        must be «delivered» or the reason it was not. `min_level` does not filter
         an explicit test.
         """
         if not self.enabled:
@@ -412,7 +412,7 @@ class WebhookNotifier:
                     time.sleep(self.retry_backoff_s * attempt)
                     continue
                 self.stats[f"{channel}_failed"] += 1
-                self._fail(f"{label}: alerta no entregada tras {attempt} intentos")
+                self._fail(f"{label}: alert not delivered after {attempt} attempts")
                 return False
             self.stats[f"{channel}_sent"] += 1
             return True

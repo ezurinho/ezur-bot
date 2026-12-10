@@ -253,7 +253,7 @@ class TradingEngine:
             return
         self.state.status = "error"
         self.state.block_reason = "equity_mismatch"
-        detail = ", ".join(self.equity_audit["issues"]) or "desconocido"
+        detail = ", ".join(self.equity_audit["issues"]) or "unknown"
         self._event(
             "error",
             "accounting",
@@ -1582,7 +1582,7 @@ class TradingEngine:
         saved = self.store.kv_get("equity")
         if saved is not None and abs(float(saved) - computed) > 0.01:
             logger.warning(
-                "equity guardada %.2f != libro %.2f; manda el libro",
+                "stored equity %.2f != book %.2f; the book wins",
                 float(saved),
                 computed,
             )
@@ -1877,13 +1877,13 @@ class TradingEngine:
             return
         reasons = {
             "stop": "stop",
-            "target": "objetivo",
-            "manual": "cierre manual",
+            "target": "target",
+            "manual": "manual close",
             "session_close": "logout",
             "end_of_data": "end of data",
             "risk": "risk",
         }
-        reason = reasons.get(trade.exit_reason, trade.exit_reason or "cierre")
+        reason = reasons.get(trade.exit_reason, trade.exit_reason or "close")
         self.notifier.enqueue(
             "info",
             "position",
@@ -1938,8 +1938,8 @@ class TradingEngine:
                 else "wait for the next signal"
             )
         message = (
-            f"Resumen diario {session.id}: {result}; {where}; "
-            f"equity {self.state.equity:.2f}; siguiente: {following}."
+            f"Daily summary {session.id}: {result}; {where}; "
+            f"equity {self.state.equity:.2f}; next: {following}."
         )
         accepted = self.notifier.enqueue(
             "info",

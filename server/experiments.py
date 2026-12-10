@@ -181,7 +181,7 @@ def verify_chain(path: str | Path = DEFAULT_LEDGER) -> dict[str, Any]:
                 "ok": False,
                 "entries": len(entries),
                 "broken_at": index,
-                "reason": "chain_hash no corresponde al contenido",
+                "reason": "chain_hash does not match the content",
             }
         previous = stored
     return {"ok": True, "entries": len(entries), "broken_at": None, "reason": ""}

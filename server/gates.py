@@ -163,11 +163,11 @@ def _gate_drawdown(ctx: _Context) -> GateOutcome:
     ok = drawdown_pct <= ctx.thresholds.max_drawdown_pct and streak <= ctx.thresholds.max_loss_streak
     return GateOutcome(
         id="G6",
-        description="Drawdown y peor racha",
+        description="Drawdown and worst loss streak",
         status="pass" if ok else "fail",
         measured=round(drawdown_pct, 3),
-        threshold=f"DD <= {ctx.thresholds.max_drawdown_pct}% y racha <= {ctx.thresholds.max_loss_streak}",
-        detail=f"DD {drawdown_pct:.2f}% ({drawdown:.2f}), racha {streak}",
+        threshold=f"DD <= {ctx.thresholds.max_drawdown_pct}% and streak <= {ctx.thresholds.max_loss_streak}",
+        detail=f"DD {drawdown_pct:.2f}% ({drawdown:.2f}), streak {streak}",
     )
 
 

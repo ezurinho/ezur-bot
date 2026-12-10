@@ -51,7 +51,7 @@ def empty_status(current: str, error: str | None = None) -> dict[str, Any]:
 
 
 def parse_version(text: str) -> tuple[int, int, int]:
-    """`v0.2.0` → (0, 2, 0). Acepta prefijo y sufijo; rechaza lo que no sea semver."""
+    """`v0.2.0` → (0, 2, 0). Accepts a prefix and a suffix; rejects anything that is not semver."""
     match = _VERSION_RE.search(text or "")
     if not match:
         raise ValueError(f"unrecognized version:{text!r}")

@@ -444,7 +444,7 @@ def main() -> None:
             seal = seal_run(args.dataset, settings, strategy, protocol=args.protocol)
         except (OSError, ValueError, RuntimeError) as error:
             parser.exit(2, f"holdout: {error}\n")
-        print(f"holdout sellado: {seal['sealed_ts']} · {seal['seal_sha256'][:16]}")
+        print(f"holdout sealed: {seal['sealed_ts']} · {seal['seal_sha256'][:16]}")
         return
     try:
         # The CLI opens the study and closes it when writing the report. Thus the
@@ -542,9 +542,9 @@ def main() -> None:
             initial_capital=settings.risk.initial_capital,
             measured=measured,
         )
-        print(f"veredicto {report.verdict} · falla {', '.join(report.failed) or '—'}")
+        print(f"verdict {report.verdict} · fail {', '.join(report.failed) or '—'}")
         if report.not_measured:
-            print(f"no medido  {', '.join(report.not_measured)}")
+            print(f"not measured  {', '.join(report.not_measured)}")
         for outcome in report.outcomes:
             if outcome.status == "fail":
                 print(f"  {outcome.id}: {outcome.detail}")
@@ -640,9 +640,9 @@ def _report_run(
                 "to measure without the profile stop"
             )
     if cost_r is not None:
-        scope = "out of sample" if args.split else "toda la corrida"
+        scope = "out of sample" if args.split else "the whole run"
         print(
-            f"coste     {cost_r:.3f}Weighted R (total fees / total risk,{scope})"
+            f"cost      {cost_r:.3f} weighted R (total fees / total risk, {scope})"
         )
         if cost_r_simple is not None:
             print(

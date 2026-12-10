@@ -38,11 +38,11 @@ def _read_json(root: Path, relative: str) -> dict[str, Any]:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError as error:
-        raise ReviewUnavailable(f"falta el artefacto {relative}") from error
+        raise ReviewUnavailable(f"missing artifact {relative}") from error
     except (OSError, json.JSONDecodeError) as error:
-        raise ReviewUnavailable(f"could not leer {relative}: {error}") from error
+        raise ReviewUnavailable(f"could not read {relative}: {error}") from error
     if not isinstance(payload, dict):
-        raise ReviewUnavailable(f"{relative} no contiene un objeto JSON")
+        raise ReviewUnavailable(f"{relative} does not contain a JSON object")
     return payload
 
 
@@ -131,9 +131,9 @@ def _read_bars(
     try:
         handle = path.open(newline="", encoding="utf-8")
     except FileNotFoundError as error:
-        raise ReviewUnavailable(f"falta el dataset {dataset}") from error
+        raise ReviewUnavailable(f"missing dataset {dataset}") from error
     except OSError as error:
-        raise ReviewUnavailable(f"could not be opened{dataset}: {error}") from error
+        raise ReviewUnavailable(f"could not open {dataset}: {error}") from error
 
     bars: list[tuple[datetime, float, float, float, float]] = []
     try:
@@ -234,7 +234,7 @@ def _benchmark(
             "opened_ts": edited_ts,
             "entry_fees": None,
         },
-        "note": "apertura → cierre · DD diario",
+        "note": "open → close · daily DD",
     }
     return benchmark, row
 
@@ -324,7 +324,7 @@ def review_2025(
         _strategy_row(
             cost2x,
             ident="cost2x",
-            label="Perfil · coste ×2",
+            label="Profile · cost x2",
             source=COST2X_ARTIFACT,
             initial_capital=float(initial_capital),
         ),

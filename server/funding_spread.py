@@ -308,7 +308,7 @@ VARIANTS = (
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Spread de funding entre venues (H8)")
+    parser = argparse.ArgumentParser(description="Funding spread between venues (H8)")
     parser.add_argument("--from", dest="start", default="2023-07-01")
     parser.add_argument("--to", dest="end", default="2025-01-01")
     parser.add_argument("--funding", default="data/funding_spread/funding_daily.csv")

@@ -153,7 +153,7 @@ class TrialLedger:
         )
 
     def close(self) -> None:
-        """Compatibilidad: cada escritura abre y cierra su propio fichero."""
+        """Compatibility: each write opens and closes its own file."""
 
     def __enter__(self) -> "TrialLedger":
         return self
@@ -174,9 +174,9 @@ def _read_entries(path: str | Path, *, verify: bool = True) -> list[dict[str, An
         try:
             entry = json.loads(line)
         except json.JSONDecodeError as error:
-            raise TrialLedgerError(f"line{index + 1}not valid JSON:{error}") from error
+            raise TrialLedgerError(f"line {index + 1} not valid JSON: {error}") from error
         if not isinstance(entry, dict):
-            raise TrialLedgerError(f"line{index + 1} no contiene un objeto JSON")
+            raise TrialLedgerError(f"line {index + 1} does not contain a JSON object")
         entries.append(entry)
     if not entries:
         raise TrialLedgerError(f"the ledger at {target} is empty")
@@ -186,7 +186,7 @@ def _read_entries(path: str | Path, *, verify: bool = True) -> list[dict[str, An
         result = verify_chain(entries)
         if not result["ok"]:
             raise TrialLedgerError(
-                f"cadena rota en la entrada {result['broken_at']}: {result['reason']}"
+                f"broken chain at entry {result['broken_at']}: {result['reason']}"
             )
     return entries
 
@@ -207,7 +207,7 @@ def verify_chain(entries: list[dict[str, Any]]) -> dict[str, Any]:
                 "ok": False,
                 "entries": len(entries),
                 "broken_at": index,
-                "reason": "chain_hash no corresponde al contenido",
+                "reason": "chain_hash does not match the content",
             }
         previous = stored
     return {"ok": True, "entries": len(entries), "broken_at": None, "reason": ""}
@@ -217,17 +217,17 @@ def _trial_label(trial: dict[str, Any]) -> str:
     spec = trial.get("spec")
     label = spec.get("label") if isinstance(spec, dict) else None
     if not isinstance(label, str) or not label:
-        raise TrialLedgerError("un trial no declara spec.label")
+        raise TrialLedgerError("a trial does not declare spec.label")
     return label
 
 
 def _trial_group(trial: dict[str, Any]) -> str:
     spec = trial.get("spec")
     if not isinstance(spec, dict):
-        raise TrialLedgerError("un trial no declara spec")
+        raise TrialLedgerError("a trial does not declare spec")
     group = spec.get("group") or spec.get("id") or spec.get("label")
     if not isinstance(group, str) or not group:
-        raise TrialLedgerError("un trial no declara grupo")
+        raise TrialLedgerError("a trial does not declare group")
     return group
 
 
@@ -243,13 +243,13 @@ def _matrix_from_trials(
         if status == "discarded":
             if daily:
                 raise TrialLedgerError(
-                    f"{label}: un trial descartado no puede tener serie diaria"
+                    f"{label}: a discarded trial cannot have a daily series"
                 )
             continue
         if status != "evaluated":
-            raise TrialLedgerError(f"{label}: estado de trial desconocido {status!r}")
+            raise TrialLedgerError(f"{label}: unknown trial state {status!r}")
         if not isinstance(daily, list) or not daily:
-            raise TrialLedgerError(f"{label}: trial evaluado sin serie diaria")
+            raise TrialLedgerError(f"{label}: a trial evaluated without a daily series")
         if label in points:
             raise TrialLedgerError(f"duplicate label in the ledger: {label}")
         labels.append(label)
@@ -381,7 +381,7 @@ def format_report(report: dict[str, Any]) -> str:
     pbo = report.get("pbo") or {}
     dsr = report.get("dsr") or {}
     lines = [
-        f"Ciclo {report.get('cycle_id')}",
+        f"Cycle {report.get('cycle_id')}",
         f"Dataset {dataset.get('path')} · {dataset.get('rows')} velas · "
         f"{dataset.get('sha256')}",
         f"Trials {report['trials']} · evaluados {report['evaluated']} · "
@@ -394,17 +394,17 @@ def format_report(report: dict[str, Any]) -> str:
         lines.append(
             "Descartados: "
             + ", ".join(
-                f"{item['label']} ({item['reason'] or 'sin motivo'})"
+                f"{item['label']} ({item['reason'] or 'no reason'})"
                 for item in report["discarded"]
             )
         )
     if report["not_selected"]:
-        lines.append("No seleccionados: " + ", ".join(report["not_selected"]))
+        lines.append("Not selected: " + ", ".join(report["not_selected"]))
     artifact = report.get("artifact")
     if artifact:
         lines.append(
-            f"Contraste con artefacto: "
-            f"{'coincide' if artifact['matches'] else 'NO coincide'} "
+            f"Check against artifact: "
+            f"{'matches' if artifact['matches'] else 'does not match'} "
             f"(PBO {artifact['pbo']}, DSR {artifact['dsr']}, "
             f"config {artifact['dsr_config']})"
         )

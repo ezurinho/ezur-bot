@@ -675,7 +675,7 @@ def post_backtest(request: Request, body: BacktestRequest) -> dict[str, Any]:
             config=settings.model_dump(mode="json"),
             metrics={**result.metrics, "validation": report.model_dump(mode="json")},
             verdict=report.verdict,
-            notes="" if body.stress else "costes y determinismo no medidos",
+            notes="" if body.stress else "costs and determinism not measured",
             run_id=result.run_id,
             run_group=result.run_group or "",
             holdout=result.diagnostics.get("holdout"),

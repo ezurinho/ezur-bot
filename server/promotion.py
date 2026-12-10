@@ -12,7 +12,7 @@ configuration you want to operate:
 
 The PBO and DSR are not written here: they come out of `config/gates.json`, the same
 file that the strategy engine reads, so that the same selection is not
-measure with two rods.
+measured with two rods.
 
 And the evidence has to be of the strategy that is going to be operated: a backtest
 about another strategy it says nothing about this one, no matter how well it scores.
@@ -301,7 +301,7 @@ def _measured_cost(
 ) -> tuple[float | None, str, str]:
     """Cost per operation in R, method used and reason if it cannot be measured.
 
-    The real number is the **weighted** (`fees totales / riesgo total`), which is
+    The real number is the **weighted** (`total fees / total risk`), which is
     the comparable with the nominal; the simple one is a distribution and is not used
     to approve. The cost in R of an operation is
     2·commission/(stop·tick_value). The number that brings the evidence was measured with
@@ -361,7 +361,7 @@ def _measured_cost(
             None,
             "unknown",
             "The evidence does not declare operations, commissions and budget:"
-            "coste no verificable",
+            "cost not verifiable",
         )
     stop_ticks = (
         2 * declared["commission"] * trades * budget / (fees * declared["tick_value"])
@@ -429,7 +429,7 @@ def evaluate(
                     )
                 )
         except Exception as error:  # ledger roto o bloque ilegible: fail closed
-            reason = f"could not verificar el holdout: {error}"
+            reason = f"could not verify the holdout: {error}"
             for name in (
                 "holdout_consumed",
                 "holdout_atestacion",
@@ -491,11 +491,11 @@ def evaluate(
         cost_failure = cost_reason
     elif cost is not None:
         kind = {
-            "real_risk": "ponderado",
-            "avg_stop": "estimado por stop medio",
+            "real_risk": "weighted",
+            "avg_stop": "estimated from the average stop",
             "nominal": "nominal",
         }.get(cost_method, cost_method)
-        cost_failure = f"coste {kind} {cost:.3f} R ≥ {MAX_COST_R:g} R"
+        cost_failure = f"cost {kind} {cost:.3f} R >= {MAX_COST_R:g} R"
     else:
                     cost_failure = "no measured cost"
     cost_check = _check(
@@ -513,9 +513,9 @@ def evaluate(
 
     cycle_stress = _stress_from_cycle(cycle)
     stress_source = (
-        "ciclo"
+        "cycle"
         if cycle_stress is not None
-        else ("fichero" if stress is not None else None)
+        else ("file" if stress is not None else None)
     )
     if cycle_stress is not None:
         stress = cycle_stress
@@ -524,7 +524,7 @@ def evaluate(
     stressed_value = _number(stressed_pf)
     stress_reason = "the run is missing with double cost"
     if stressed_value is not None:
-        where = " (cycle)" if stress_source == "ciclo" else ""
+        where = " (cycle)" if stress_source == "cycle" else ""
         stress_reason = f"PF with doubled cost{where} {stressed_value:g} ≤ 1"
     stress_check = _check(
         "pf_con_coste_duplicado",
@@ -571,8 +571,8 @@ def evaluate(
         pbo_reason = "cycle does not declare PBO: selection cannot be measured"
     elif pbo_value > max_pbo:
         pbo_reason = (
-            f"PBO {pbo_value:.3f} > {max_pbo:g}: the best in the universe is not"
-            "distingue de la mediana"
+            f"PBO {pbo_value:.3f} > {max_pbo:g}: the best in the universe does not"
+            " differ from the median"
         )
     checks.append(
         _check(
@@ -628,8 +628,8 @@ def evaluate(
                 f"{found_id or '?'}@{found_version or '?'}",
                 expected,
                 matches,
-                f"the evidence is{found_id or '?'}@{found_version or '?'}, "
-                f"no de {expected}",
+                f"the evidence is {found_id or '?'}@{found_version or '?'}, "
+                f"not from {expected}",
             )
         )
 
@@ -705,7 +705,7 @@ def evaluate(
                 _check(
                     "ciclo_declarar_candidato",
                     candidate or "?",
-                    "un candidato del universo",
+                    "a candidate from the universe",
                     candidate_matches,
                     "the cycle does not declare the profile candidate"
                     if not candidate
@@ -731,7 +731,7 @@ def evaluate(
             matches = bool(expected_hash) and found_hash == expected_hash
             detail = (
                 "The evidence is prior to the separation of footprints and declares"
-                f"{found_hash or 'sin hash'}, no {expected_hash or expected_research}"
+                f"{found_hash or 'no hash'}, no {expected_hash or expected_research}"
             )
             found_value = found_hash or "?"
             expected_value = expected_hash or expected_research
@@ -752,7 +752,7 @@ def evaluate(
                 found_hash or "?",
                 expected_hash,
                 found_hash == expected_hash,
-                f"the evidence declara {found_hash or 'sin hash'}, no "
+                f"the evidence states {found_hash or 'no hash'}, not "
                 f"{expected_hash}: it was measured with another configuration",
             )
         )

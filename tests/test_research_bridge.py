@@ -204,9 +204,9 @@ def test_el_resumen_cuenta_por_familia_y_marco():
 
     assert groups[("trend", "1d")] == {
         "total": 2, "APPROVED": 1, "REJECTED": 1,
-        "INCONCLUSIVE": 0, "sin veredicto": 0,
+        "INCONCLUSIVE": 0, "no verdict": 0,
     }
-    assert groups[("momentum", "5m")]["sin veredicto"] == 1
+    assert groups[("momentum", "5m")]["no verdict"] == 1
 
 
 def test_el_informe_del_cli_lista_lo_no_rechazado(tmp_path, capsys, monkeypatch):
@@ -228,7 +228,7 @@ def test_el_informe_del_cli_lista_lo_no_rechazado(tmp_path, capsys, monkeypatch)
     assert code == 0
     out = capsys.readouterr().out
     assert "X 4h -> APPROVED" in out
-    assert "2 corridas" in out
+    assert "2 runs" in out
 
 
 def test_el_informe_sin_ledger_no_falla(tmp_path, capsys, monkeypatch):

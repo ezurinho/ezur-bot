@@ -241,7 +241,7 @@ def test_el_estres_sale_del_ciclo_sin_fichero_aparte():
 
     check = _stress_check(verdict)
     assert check["pass"] is True
-    assert check["source"] == "ciclo"
+    assert check["source"] == "cycle"
     assert check["multiplier"] == 2.0
     assert verdict["passed"] is True
 
@@ -258,7 +258,7 @@ def test_el_ciclo_con_estres_insuficiente_no_promueve():
 
     check = _stress_check(verdict)
     assert check["pass"] is False
-    assert check["source"] == "ciclo"
+    assert check["source"] == "cycle"
     assert "doubled cost (cycle)" in check["reason"]
     assert verdict["passed"] is False
 
@@ -275,7 +275,7 @@ def test_el_fichero_de_estres_sigue_siendo_el_fallback():
 
     check = _stress_check(verdict)
     assert check["pass"] is True
-    assert check["source"] == "fichero"
+    assert check["source"] == "file"
 
 
 def test_la_puerta_apagada_no_bloquea_nada(tmp_path, monkeypatch):

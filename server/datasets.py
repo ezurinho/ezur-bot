@@ -204,7 +204,7 @@ def main() -> None:
     vision_cmd.add_argument("--out", default="data/BTC_1m_binance.csv")
     vision_cmd.add_argument("--cache", default="data/vision")
 
-    resample_cmd = sub.add_parser("resample", help="agrega un CSV a 1H/4H/1D")
+    resample_cmd = sub.add_parser("resample", help="resample a CSV to 1H/4H/1D")
     resample_cmd.add_argument("--in", dest="source", required=True)
     resample_cmd.add_argument("--out", required=True)
     resample_cmd.add_argument("--rule", default="1D", choices=["15m", "1H", "4H", "1D"])

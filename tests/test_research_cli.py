@@ -369,8 +369,8 @@ def test_el_cli_lista_las_specs_y_su_estado(tmp_path, capsys, monkeypatch):
 
     out = capsys.readouterr().out
     assert code == 0
-    assert "pendiente" in out
-    assert "motor" in out and "0 corridas" in out
+    assert "pending" in out
+    assert "engine" in out and "0 runs" in out
 
 
 def test_el_cli_cycle_sin_spec_base_devuelve_1(tmp_path, capsys, monkeypatch):
@@ -408,7 +408,7 @@ def test_el_cli_cycle_resume_lo_medido(tmp_path, capsys, monkeypatch):
 
     out = capsys.readouterr().out
     assert code == 0
-    assert "9 configuraciones" in out
+    assert "9 configurations" in out
     assert "--once --validation" in out
 
 

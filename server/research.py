@@ -288,14 +288,14 @@ def summarize(records: list[dict[str, Any]]) -> dict[tuple[str, str], dict[str, 
         key = (str(record.get("family") or "?"), str(record.get("timeframe") or "?"))
         group = groups.setdefault(
             key,
-            {"total": 0, "APPROVED": 0, "REJECTED": 0, "INCONCLUSIVE": 0, "sin veredicto": 0},
+            {"total": 0, "APPROVED": 0, "REJECTED": 0, "INCONCLUSIVE": 0, "no verdict": 0},
         )
         group["total"] += 1
         verdict = record.get("verdict")
         if verdict in ("APPROVED", "REJECTED", "INCONCLUSIVE"):
             group[verdict] += 1
         else:
-            group["sin veredicto"] += 1
+            group["no verdict"] += 1
     return groups
 
 
@@ -521,14 +521,14 @@ def main(argv: list[str] | None = None) -> int:
         description="Single bridge to the strategy engine"
     )
     parser.add_argument("--home", default=None, help="engine root (or EZUR_RESEARCH_HOME)")
-    parser.add_argument("--seeds", action="store_true", help="crea semillas de familias sin medir")
-    parser.add_argument("--generate", action="store_true", help="crea variantes de las specs semilla")
+    parser.add_argument("--seeds", action="store_true", help="create seeds from families that are not measured")
+    parser.add_argument("--generate", action="store_true", help="create variants of the seed specs")
     parser.add_argument("--report", action="store_true", help="summarize the ledger by family and setting")
     parser.add_argument("--rank", action="store_true", help="which specs are closest to passing")
     parser.add_argument("--cycle", action="store_true", help="measures the selection cycle of a universe")
     parser.add_argument("--cycle-spec", default=None, help="spec base(id or path); by default the best in the ranking")
     parser.add_argument("--cycle-axis", default="N", help="axis swept around the base")
-    parser.add_argument("--cycle-id", default=None, help="nombre del ciclo a escribir")
+    parser.add_argument("--cycle-id", default=None, help="name of the cycle to write")
     parser.add_argument("--validation", default=None, help="validation cycle with which to measure")
     parser.add_argument("--vault", action="store_true", help="write Markdown vault with memory")
     parser.add_argument("--vault-lint", action="store_true", help="check broken links and orphaned notes")
@@ -536,7 +536,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--list", action="store_true", help="specs and status, unexecuted")
     parser.add_argument("--doctor", action="store_true", help="check engine, interpreter and pandas")
     parser.add_argument("--once", action="store_true", help="execute the following slope")
-    parser.add_argument("--loop", action="store_true", help="sigue buscando hasta --max-runs")
+    parser.add_argument("--loop", action="store_true", help="keep searching until --max-runs")
     parser.add_argument("--max-runs", type=int, default=0, help="0 = no limit")
     parser.add_argument("--cooldown", type=float, default=5.0, help="seconds between runs")
     parser.add_argument("--timeout", type=float, default=3600.0)
@@ -555,7 +555,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.doctor:
         report = doctor(home)
-        print(f"motor: {report['home']}")
+        print(f"engine: {report['home']}")
         print(f"interpreter:{report['interpreter']}")
         print(f"pandas: {report['pandas'] or 'NO'}")
         print(f"specs: {report['specs']} · ledger: {len(records)} registros")
@@ -611,12 +611,12 @@ def main(argv: list[str] | None = None) -> int:
             print(f"cycle failed (rc{record['returncode']}): {(record['error'] or '')[-400:]}")
             return 1
         print(
-            f"ciclo {record['cycle']}: {record['universe_size']} configuraciones, "
+            f"cycle {record['cycle']}: {record['universe_size']} configurations, "
             f"PBO {record['pbo']}, DSR {record['dsr']}, "
             f"MinBTL {record['minbtl_years']}years ({record['seconds']:.0f}s)",
             flush=True,
         )
-        print(f"escrito en {record['path']}", flush=True)
+        print(f"written to {record['path']}", flush=True)
         print(
             "to measure with it: --once --validation" + record["path"],
             flush=True,
@@ -641,7 +641,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         ignored = constant_gates(artifacts)
         if ignored:
-            print(f"constantes fuera del margen: {', '.join(sorted(ignored))}", flush=True)
+            print(f"constants outside the margin: {', '.join(sorted(ignored))}", flush=True)
         for group in grouped_ranking(rows):
             best = group["best"]
             margin = best["margin"]
@@ -671,7 +671,7 @@ def main(argv: list[str] | None = None) -> int:
         summary = write_vault(out_dir=target)
         print(
             f"vault: {summary['notes']} notas, {summary['specs']} specs, "
-            f"{summary['families']} familias, {summary['frames']} marcos, "
+            f"{summary['families']} families, {summary['frames']} frames, "
             f"{summary['links']} enlaces -> {target}",
             flush=True,
         )
@@ -682,25 +682,25 @@ def main(argv: list[str] | None = None) -> int:
             print(f"empty ledger:{ledger}")
             return 0
         groups = summarize(records)
-        print(f"{'familia':<12} {'marco':<5} {'total':>6} {'APPROVED':>9} {'REJECTED':>9} "
-              f"{'INCONCLUSO':>11} {'fallos':>7}")
+        print(f"{'family':<12} {'frame':<5} {'total':>6} {'APPROVED':>9} {'REJECTED':>9} "
+              f"{'INCONCLUSIVE':>13} {'failures':>9}")
         for (family, frame), group in sorted(groups.items()):
             print(
                 f"{family:<12} {frame:<5} {group['total']:>6} {group['APPROVED']:>9} "
-                f"{group['REJECTED']:>9} {group['INCONCLUSIVE']:>11} {group['sin veredicto']:>7}"
+                f"{group['REJECTED']:>9} {group['INCONCLUSIVE']:>11} {group['no verdict']:>7}"
             )
         interesting = [
             record for record in records
             if record.get("verdict") in ("APPROVED", "INCONCLUSIVE")
         ]
         if interesting:
-            print("\nno rechazadas:")
+            print("\nnot rejected:")
             for record in interesting:
                 print(f"  {record.get('id')} {record.get('timeframe')} -> {record.get('verdict')}")
         else:
             print("\nno spec has passed the filter yet")
         seconds = sum(float(record.get("seconds") or 0) for record in records)
-        print(f"\n{len(records)} corridas · {seconds/60:.1f} min de motor")
+        print(f"\n{len(records)} runs · {seconds/60:.1f} min of engine")
         return 0
 
     if args.list:
@@ -708,9 +708,9 @@ def main(argv: list[str] | None = None) -> int:
         for path in spec_paths(home):
             spec = json.loads(path.read_text(encoding="utf-8"))
             record = done.get(fingerprint(spec))
-            state = record["verdict"] if record else "pendiente"
+            state = record["verdict"] if record else "pending"
             print(f"{spec.get('id', path.stem):<28} {spec.get('timeframe_signal', ''):<4} {state}")
-        print(f"\nmotor    {home}\npython   {python}\nledger   {ledger} ({len(records)} corridas)")
+        print(f"\nengine   {home}\npython   {python}\nledger   {ledger} ({len(records)} runs)")
         return 0
 
     if not (args.once or args.loop):
@@ -747,11 +747,11 @@ def main(argv: list[str] | None = None) -> int:
             detail = (record["error"] or record["output"] or "").splitlines()
             print(
                 f"{record['id']}failed (rc{record['returncode']}): "
-                f"{detail[-1] if detail else 'sin salida'}",
+                f"{detail[-1] if detail else 'no output'}",
                 file=sys.stderr,
             )
             if failures >= 3:
-                print("tres fallos seguidos: paro para no quemar tiempo en bucle", file=sys.stderr)
+                print("three failures in a row: stop instead of burning time in a loop", file=sys.stderr)
                 return 1
         if args.once:
             return 0 if record["verdict"] else 1
