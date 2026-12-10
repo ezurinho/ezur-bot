@@ -1106,7 +1106,7 @@ ul.reasons li { line-height: 1.5; }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   max-width: 148px; font-size: 10.5px;
 }
-.verify-card tr.bad td { background: var(--bad-surface, rgba(190, 40, 40, .06)); }
+.verify-card tr.bad td { background: var(--bad-soft); }
 .sens-card td.pos { color: var(--ok); }
 .sens-card td.neg { color: var(--bad); }
 .verify-card td.neg { color: var(--bad); }
