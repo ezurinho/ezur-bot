@@ -16,7 +16,8 @@ Exit code 0 only if everything passes. Intended as a CI gate and as the
     python runner/verify_all.py --quick    # skip the 19 re-runs (~1 min saved)
 
 `--quick` still checks syntax, tests, gates and cycle consistency; it only
-skips re-executing the registered backtests.
+skips re-executing the registered backtests. The registry check resumes after
+a stop, so a second full run continues from the last finished case.
 """
 from __future__ import annotations
 

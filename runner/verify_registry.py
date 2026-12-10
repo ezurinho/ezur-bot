@@ -6,16 +6,25 @@ not trust them: it rebuilds each strategy spec from the run's own `params`,
 re-executes the engine, and compares the numbers. A registered run that cannot
 be reproduced is a defect in the registry, not a cosmetic issue.
 
-    python runner/verify_registry.py                  # all runs
+    python runner/verify_registry.py                  # all runs, resume if stopped
     python runner/verify_registry.py --id BTC-MR-5M   # substring filter
     python runner/verify_registry.py --json out.json
+    python runner/verify_registry.py --fresh          # ignore a saved checkpoint
 
 Exit code 0 only if every checked run reproduces within tolerance.
+
+A full check takes longer than ten minutes on a small laptop. The script
+writes a checkpoint after every case, so a stopped run continues from the
+next case instead of starting over. A checkpoint is used only when it belongs
+to the same registry file, data hash and run list. A completed run deletes
+it, because a finished result must not hide a later engine change.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
 import sqlite3
 import sys
 from pathlib import Path
@@ -33,6 +42,8 @@ import funding_study as fs  # noqa: E402
 import runner.run_strategy as rn  # noqa: E402
 
 DB = ROOT / "app" / "registry.db"
+CHECKPOINT = ROOT / ".verify" / "registry-checkpoint.json"
+CHECKPOINT_VERSION = 1
 
 # Tolerance per metric. `n` is exact; ratios allow for the registry rounding
 # to three decimals; t_stat is derived from a resampled daily series.
@@ -261,19 +272,57 @@ def load_rows(db: Path, filt: str | None) -> list[dict]:
     return rows
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description="Re-run registered backtests and compare")
-    ap.add_argument("--db", type=Path, default=DB)
-    ap.add_argument("--id", default=None, help="substring filter on run id")
-    ap.add_argument("--json", type=Path, default=None, help="write the report here")
-    ap.add_argument("--record", default=None, metavar="URL",
-                    help="append the measurements to the registry as audit events, "
-                         "e.g. http://127.0.0.1:8787; already-recorded runs are skipped")
-    args = ap.parse_args()
+def file_sha256(path: Path) -> str:
+    """Content hash of the registry file, used to bind a checkpoint to it."""
+    digest = hashlib.sha256()
+    with path.open("rb") as fh:
+        for block in iter(lambda: fh.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")
 
+def checkpoint_key(*, db_sha: str, data_sha: str, filt: str | None,
+                   ids: list[str]) -> dict:
+    return {
+        "version": CHECKPOINT_VERSION,
+        "db_sha256": db_sha,
+        "data_sha256": data_sha,
+        "filter": filt,
+        "ids": ids,
+    }
+
+
+def checkpoint_matches(state: dict | None, key: dict) -> bool:
+    """A checkpoint only counts when it covers the same inputs and rows."""
+    if not state:
+        return False
+    return all(state.get(name) == value for name, value in key.items())
+
+
+def load_checkpoint(path: Path) -> dict | None:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def _jsonable(value):
+    """Turn a numpy scalar into a plain number; refuse anything else."""
+    if hasattr(value, "item"):
+        return value.item()
+    raise TypeError(f"not JSON serializable: {type(value).__name__}")
+
+
+def save_checkpoint(path: Path, state: dict) -> None:
+    """Write in one step: a half-written file would skip real work."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps(state, indent=2, ensure_ascii=False, default=_jsonable),
+                   encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def run(args: argparse.Namespace) -> int:
     rows = load_rows(args.db, args.id)
     if not rows:
         raise SystemExit("no runs to verify")
@@ -290,42 +339,69 @@ def main() -> int:
     print(f"data: {data['bars']} bars · sha {data['sha256'][:16]} · "
           f"funding {len(fund)} events\n")
 
-    report, failures = [], 0
-    for row in rows:
-        spec = spec_from_run(row)
-        if row.get("defective"):
-            # The log says this row cannot be rebuilt. Counting it as a reproduction
-            # would be a lie and counting it as a failure would blame the engine.
-            print(f"  skip {row['id']:38s} documented defective registry row")
-            report.append({"id": row["id"], "ok": None, "defective": row["defective"],
-                           "registry_pf_net": row["metrics"].get("pf_net")})
-            continue
-        got = measure(spec, df5, fund)
-        diffs = compare(row["metrics"], got)
-        ok = not diffs
-        failures += 0 if ok else 1
-        bench = got.get("benchmark") or {}
-        report.append({
-            "id": row["id"],
-            "family": spec["entry"]["rule"],
-            "timeframe": spec["timeframe_signal"],
-            "atr_k_executed": spec["params"]["atr_k"],
-            "registry_pf_net": row["metrics"].get("pf_net"),
-            "engine_pf_net": got.get("pf_net"),
-            "trades": got.get("n"),
-            "alpha_annual": bench.get("alpha_annual"),
-            "alpha_ci95": bench.get("ci95"),
-            "alpha_verdict": bench.get("verdict"),
-            "vol_matched": bench.get("vol_matched"),
-            "ok": ok,
-            "diffs": diffs,
-        })
-        mark = "ok " if ok else "FAIL"
-        pf = f"{got.get('pf_net'):.3f}" if got.get("pf_net") is not None else "  n/a"
-        alpha = bench.get("alpha_annual")
-        a_txt = f"{alpha * 100:+7.1f}%" if isinstance(alpha, (int, float)) else "     n/a"
-        print(f"  {mark} {row['id']:<34} {str(got.get('n')):>6} trades  PF {pf}  α {a_txt}"
-              + ("" if ok else "   " + " · ".join(diffs)))
+    ids = [row["id"] for row in rows]
+    key = checkpoint_key(db_sha=file_sha256(args.db), data_sha=data["sha256"],
+                         filt=args.id, ids=ids)
+    saved = None if args.fresh else load_checkpoint(args.checkpoint)
+    finished: dict[str, dict] = {}
+    if checkpoint_matches(saved, key):
+        finished = {row["id"]: row for row in saved.get("rows", [])}
+    if finished:
+        case = min(len(finished) + 1, len(rows))
+        print(f"registry: resumed at case {case} of {len(rows)}")
+    else:
+        print("registry: fresh run")
+
+    try:
+        for row in rows:
+            if row["id"] in finished:
+                continue
+            spec = spec_from_run(row)
+            if row.get("defective"):
+                # The log says this row cannot be rebuilt. Counting it as a reproduction
+                # would be a lie and counting it as a failure would blame the engine.
+                print(f"  skip {row['id']:38s} documented defective registry row")
+                entry = {"id": row["id"], "ok": None, "defective": row["defective"],
+                         "registry_pf_net": row["metrics"].get("pf_net")}
+            else:
+                got = measure(spec, df5, fund)
+                diffs = compare(row["metrics"], got)
+                ok = not diffs
+                bench = got.get("benchmark") or {}
+                entry = {
+                    "id": row["id"],
+                    "family": spec["entry"]["rule"],
+                    "timeframe": spec["timeframe_signal"],
+                    "atr_k_executed": spec["params"]["atr_k"],
+                    "registry_pf_net": row["metrics"].get("pf_net"),
+                    "engine_pf_net": got.get("pf_net"),
+                    "trades": got.get("n"),
+                    "alpha_annual": bench.get("alpha_annual"),
+                    "alpha_ci95": bench.get("ci95"),
+                    "alpha_verdict": bench.get("verdict"),
+                    "vol_matched": bench.get("vol_matched"),
+                    "ok": ok,
+                    "diffs": diffs,
+                }
+                mark = "ok " if ok else "FAIL"
+                pf = f"{got.get('pf_net'):.3f}" if got.get("pf_net") is not None else "  n/a"
+                alpha = bench.get("alpha_annual")
+                a_txt = f"{alpha * 100:+7.1f}%" if isinstance(alpha, (int, float)) else "     n/a"
+                print(f"  {mark} {row['id']:<34} {str(got.get('n')):>6} trades  PF {pf}  α {a_txt}"
+                      + ("" if ok else "   " + " · ".join(diffs)))
+            finished[row["id"]] = entry
+            save_checkpoint(args.checkpoint, {**key, "rows": list(finished.values())})
+    except KeyboardInterrupt:
+        print(f"\nregistry: stopped after {len(finished)} of {len(rows)} cases; "
+              "run the command again to resume")
+        return 130
+
+    # A completed run starts clean next time. Keeping it would let an old pass
+    # hide an engine change, and a failure needs a fresh look anyway.
+    args.checkpoint.unlink(missing_ok=True)
+
+    report = [finished[row["id"]] for row in rows]
+    failures = sum(1 for row in report if row.get("ok") is False)
 
     print()
     print(f"{len(rows) - failures}/{len(rows)} runs reproduce exactly")
@@ -378,6 +454,25 @@ def main() -> int:
         print(f"events appended to registry: {recorded}")
 
     return 0 if failures == 0 else 1
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Re-run registered backtests and compare")
+    ap.add_argument("--db", type=Path, default=DB)
+    ap.add_argument("--id", default=None, help="substring filter on run id")
+    ap.add_argument("--json", type=Path, default=None, help="write the report here")
+    ap.add_argument("--fresh", action="store_true",
+                    help="ignore a saved checkpoint and check every run again")
+    ap.add_argument("--checkpoint", type=Path, default=CHECKPOINT,
+                    help=f"resume file, default {CHECKPOINT}")
+    ap.add_argument("--record", default=None, metavar="URL",
+                    help="append the measurements to the registry as audit events, "
+                         "e.g. http://127.0.0.1:8787; already-recorded runs are skipped")
+    args = ap.parse_args()
+
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    return run(args)
 
 
 def record_measurements(base_url: str, report: list[dict]) -> int:

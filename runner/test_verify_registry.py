@@ -1,23 +1,35 @@
-"""Tests for the registry comparison.
+"""Tests for the registry comparison and its checkpoint.
 
 `runner/verify_registry.py` rebuilds every registered run and compares its
 numbers with the re-run. The comparison must fail when a metric exists on one
 side only: a lost metric is a check that did not run, not a pass.
+
+A full check takes longer than ten minutes on a small laptop, so a stopped run
+must continue from the next case. The resume test stops a fake run after two
+cases, runs it again, and compares the report with a one-shot run.
 
 Python only, no pytest: `python runner/test_verify_registry.py`.
 """
 
 from __future__ import annotations
 
+import argparse
+import contextlib
+import io
+import json
+import sqlite3
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "runner"))
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "research"))
 
+import verify_registry  # noqa: E402
 from verify_registry import compare  # noqa: E402
 
 
@@ -52,6 +64,109 @@ class CompareTest(unittest.TestCase):
     def test_a_different_trade_count_stops_the_comparison(self) -> None:
         diffs = compare({"n": 5, "pf_net": 1.2}, {"n": 4, "pf_net": 1.2})
         self.assertEqual(diffs, ["n 5 → 4"])
+
+
+class ResumeTest(unittest.TestCase):
+    """A stopped run continues; it does not check the same case twice."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.db = self.dir / "registry.db"
+        self.ids = [f"BTC-TREND-5M-{n}" for n in range(5)]
+        con = sqlite3.connect(self.db)
+        con.execute("CREATE TABLE runs (id TEXT, strategy_id TEXT, params TEXT, "
+                    "costs TEXT, metrics TEXT, verdict TEXT)")
+        con.execute("CREATE TABLE events (run_id TEXT, type TEXT, message TEXT)")
+        for run_id in self.ids:
+            con.execute("INSERT INTO runs VALUES (?,?,?,?,?,?)", (
+                run_id, "BTC-TREND-5M",
+                json.dumps({"bar": "5m", "atr_k": 1.5, "tp_r": 2.0, "max_hold": 288}),
+                json.dumps({}), json.dumps({"n": 3, "pf_net": 1.0}), "ok"))
+        con.commit()
+        con.close()
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def args(self, *, checkpoint: Path, json_path: Path | None = None,
+             fresh: bool = False) -> argparse.Namespace:
+        return argparse.Namespace(db=self.db, id=None, json=json_path, record=None,
+                                  fresh=fresh, checkpoint=checkpoint)
+
+    @contextlib.contextmanager
+    def patched(self, calls: list[str], stop_after: int | None = None):
+        """Fake the engine, stop like a timeout, and record which run ids ran."""
+        real_spec = verify_registry.spec_from_run
+
+        def spec(row: dict) -> dict:
+            calls.append(row["id"])
+            return real_spec(row)
+
+        def measure(spec: dict, df5, fund) -> dict:
+            if stop_after is not None and len(calls) >= stop_after:
+                raise KeyboardInterrupt
+            return {"n": 3, "pf_net": 1.0,
+                    "benchmark": {"alpha_annual": None, "ci95": [None, None],
+                                  "verdict": "sin_oos"}}
+
+        with mock.patch.object(verify_registry, "spec_from_run", side_effect=spec), \
+                mock.patch.object(verify_registry, "measure", side_effect=measure), \
+                mock.patch.object(verify_registry.rn, "load_data",
+                                  return_value=(None, {"bars": 12, "sha256": "ab" * 32})), \
+                mock.patch.object(verify_registry.fs, "load_funding", return_value=[]):
+            yield
+
+    def test_a_stopped_run_resumes_and_matches_a_one_shot_run(self) -> None:
+        one_shot_json = self.dir / "one-shot.json"
+        calls: list[str] = []
+        with self.patched(calls), contextlib.redirect_stdout(io.StringIO()):
+            code = verify_registry.run(self.args(
+                checkpoint=self.dir / "once.json", json_path=one_shot_json, fresh=True))
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, self.ids)
+
+        checkpoint = self.dir / "checkpoint.json"
+        calls = []
+        out = io.StringIO()
+        with self.patched(calls, stop_after=3), contextlib.redirect_stdout(out):
+            code = verify_registry.run(self.args(checkpoint=checkpoint))
+        self.assertEqual(code, 130)
+        self.assertIn("registry: fresh run", out.getvalue())
+        state = json.loads(checkpoint.read_text(encoding="utf-8"))
+        self.assertEqual([row["id"] for row in state["rows"]], self.ids[:2])
+
+        resumed_json = self.dir / "resumed.json"
+        calls = []
+        out = io.StringIO()
+        with self.patched(calls), contextlib.redirect_stdout(out):
+            code = verify_registry.run(self.args(checkpoint=checkpoint,
+                                                 json_path=resumed_json))
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, self.ids[2:])  # the two finished cases did not run again
+        self.assertIn("registry: resumed at case 3 of 5", out.getvalue())
+        self.assertFalse(checkpoint.exists())  # a completed run starts clean
+        self.assertEqual(json.loads(resumed_json.read_text(encoding="utf-8")),
+                         json.loads(one_shot_json.read_text(encoding="utf-8")))
+
+    def test_an_old_checkpoint_is_ignored_when_the_registry_changes(self) -> None:
+        checkpoint = self.dir / "checkpoint.json"
+        calls: list[str] = []
+        with self.patched(calls, stop_after=2), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(verify_registry.run(self.args(checkpoint=checkpoint)), 130)
+
+        con = sqlite3.connect(self.db)
+        con.execute("UPDATE runs SET verdict = 'review' WHERE id = ?", (self.ids[4],))
+        con.commit()
+        con.close()
+
+        calls = []
+        out = io.StringIO()
+        with self.patched(calls), contextlib.redirect_stdout(out):
+            code = verify_registry.run(self.args(checkpoint=checkpoint))
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, self.ids)  # changed input: every case runs again
+        self.assertIn("registry: fresh run", out.getvalue())
 
 
 if __name__ == "__main__":

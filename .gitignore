@@ -33,3 +33,6 @@ app/registry.db
 .env.*
 !.env.example
 config/prod.env
+
+# Registry checkpoints (runner/verify_registry.py)
+.verify/
