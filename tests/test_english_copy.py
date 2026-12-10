@@ -32,7 +32,7 @@ FUNCTION_WORDS = frozenset(
 
 MARKERS = re.compile(
     r"\b("
-    r"orden|cabe|parada|emergencia|activada|desactivada|velas|racha|permiso|"
+    r"orden|cabe|parada|emergencia|activada|desactivada|velas|racha|permiso|motor|iniciado|detenido|pausado|"
     r"ciclo|estudio|observaciones|iteraciones|corrida|tramo|sello|etiqueta|"
     r"lote|redondeo|saldo|precio|pérdida|ganancia|posición|cartera|"
     r"desviación|entregada|intentos|vencimiento|cuenta|veredicto|riesgo|"
@@ -59,10 +59,26 @@ def looks_spanish(text: str) -> bool:
     return len(hits) >= 2
 
 
+def _docstrings(tree: ast.AST) -> set[int]:
+    """Ids of the docstring nodes: developer notes, not copy the panel shows."""
+    found: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            body = getattr(node, "body", [])
+            if body and isinstance(body[0], ast.Expr):
+                value = body[0].value
+                if isinstance(value, ast.Constant) and isinstance(value.value, str):
+                    found.add(id(value))
+    return found
+
+
 def _strings(path: Path):
     tree = ast.parse(path.read_text(encoding="utf-8"))
+    docs = _docstrings(tree)
     for node in ast.walk(tree):
         if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            if id(node) in docs:
+                continue
             yield node.lineno, node.value
 
 
@@ -97,3 +113,14 @@ def test_the_gate_keeps_english_clean() -> None:
         "the holdout permit expired",
     ):
         assert not looks_spanish(text), text
+
+
+def test_a_docstring_is_not_copy() -> None:
+    tree = ast.parse('"""Un reloj adelantado no debe inventar rechazos."""\nX = "the order is refused"')
+    docs = _docstrings(tree)
+    kept = [
+        node.value
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docs
+    ]
+    assert kept == ["the order is refused"]

@@ -287,7 +287,7 @@ class TradingEngine:
         self.state.status = "running"
         self._run_started_at = now_utc()
         self._first_live_bar_ts = None
-        self._event("info", "engine", "motor iniciado", {"mode": self.mode})
+        self._event("info", "engine", "engine started", {"mode": self.mode})
         self._catch_up_daily_summary()
         self._persist()
 
@@ -295,7 +295,7 @@ class TradingEngine:
         self.invalidate_publish()
         if self.state.status == "running":
             self.state.status = "paused"
-            self._event("info", "engine", "motor en pausa")
+            self._event("info", "engine", "engine paused")
             self._persist()
 
     def stop(self) -> None:
@@ -469,7 +469,7 @@ class TradingEngine:
         except Exception as error:  # a dead replay loop must be visible, not silent
             logger.exception("replay loop failed")
             self.state.status = "error"
-            self._event("error", "engine", f"bucle detenido: {error}")
+            self._event("error", "engine", f"loop stopped: {error}")
             self._persist()
 
     async def _run_live(self, stream: Any) -> None:
