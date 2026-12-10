@@ -23,6 +23,13 @@ def test_explain_falls_back_to_the_code_without_facts():
     assert explain_rejection("no_price") == "no_price"
 
 
+def test_explain_uses_the_risk_message_when_there_are_no_figures():
+    line = explain_rejection(
+        "position_open", None, fallback="there is already an open position"
+    )
+    assert line == "there is already an open position"
+
+
 def test_explain_stays_ascii():
     line = explain_rejection(
         "stop_too_wide",
