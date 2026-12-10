@@ -140,7 +140,7 @@ def cost_outcome(
         description="Doubled costs",
         status="pass" if ok else "fail",
         measured=round(expectancy, 4),
-        threshold=f"PF >= 1.0 y expectativa > 0 con costes x{multiplier:g}",
+        threshold=f"PF >= 1.0 and expectancy > 0 with costs x{multiplier:g}",
         detail=(
             f"expectativa {base_expectancy:+.3f} R -> {expectancy:+.3f} R "
             f"(PF {profit_factor:.3f}, costes x{multiplier:g})"

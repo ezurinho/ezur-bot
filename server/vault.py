@@ -25,7 +25,7 @@ _CALLOUT = {"APPROVED": "success", "REJECTED": "failure"}
 
 
 def _name(text: Any) -> str:
-    return _SAFE.sub("-", str(text)).strip("-") or "sin-nombre"
+    return _SAFE.sub("-", str(text)).strip("-") or "unnamed"
 
 
 def _num(value: Any, digits: int = 2) -> str:
@@ -85,10 +85,10 @@ def spec_note(artifact: dict[str, Any]) -> tuple[str, str]:
     ident = _name(artifact.get("spec_id"))
     version = str(artifact.get("version") or "0.0.0")
     title = f"{ident}-v{version}"
-    family = _name(artifact.get("family") or "desconocida")
+    family = _name(artifact.get("family") or "unknown")
     data = artifact.get("data") or {}
     timeframe = str(data.get("timeframe_signal") or "?")
-    verdict = str(artifact.get("verdict") or "SIN VEREDICTO")
+    verdict = str(artifact.get("verdict") or "NO VERDICT")
     metrics = (artifact.get("metrics") or {}).get("all") or {}
     oos = (artifact.get("metrics") or {}).get("oos") or {}
     gates = artifact.get("gates") or {}
@@ -104,7 +104,7 @@ def spec_note(artifact: dict[str, Any]) -> tuple[str, str]:
             for name, gate in failed.items()
         )
     else:
-        summary = "todas las puertas que se midieron pasaron"
+        summary = "every door that was measured passed"
 
     lines = [
         _frontmatter(
@@ -116,14 +116,14 @@ def spec_note(artifact: dict[str, Any]) -> tuple[str, str]:
                 "verdict": verdict,
                 "pf_net": _num(metrics.get("pf_net"), 3),
                 "trades": metrics.get("n"),
-                "tags": ["spec", f"verdict/{verdict}", f"familia/{family}", f"marco/{timeframe}"],
+                "tags": ["spec", f"verdict/{verdict}", f"family/{family}", f"frame/{timeframe}"],
             }
         ),
         "",
         f"# {title}",
         "",
-        f"{artifact.get('name') or ident} · familia [[Familia - {family}]] · "
-        f"marco [[Marco - {timeframe}]]",
+        f"{artifact.get('name') or ident} · family [[Family - {family}]] · "
+        f"frame [[Frame - {timeframe}]]",
         "",
         f"> [!{_CALLOUT.get(verdict, 'warning')}] {verdict}",
         f"> {summary}",
@@ -245,9 +245,8 @@ def closeness(artifact: dict[str, Any], ignore: set[str] | None = None) -> dict[
 def gate_audit(artifacts: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Doors that do not distinguish one spec from another.
 
-    A door that gives the same value in all runs - or that does not pass
-    none—does not inform: if it is also on the critical path, no spec
-    can ever approve."""
+    A door that gives the same value in all runs, or that never passes, does
+    not inform: if it is also on the critical path, no spec can ever approve."""
     stats: dict[str, dict[str, Any]] = {}
     for artifact in artifacts:
         for name, gate in (artifact.get("gates") or {}).items():
@@ -285,9 +284,9 @@ def ranking(
         row = {
             "id": _name(artifact.get("spec_id")),
             "version": str(artifact.get("version") or "0.0.0"),
-            "family": _name(artifact.get("family") or "desconocida"),
+            "family": _name(artifact.get("family") or "unknown"),
             "timeframe": str((artifact.get("data") or {}).get("timeframe_signal") or "?"),
-            "verdict": str(artifact.get("verdict") or "SIN VEREDICTO"),
+            "verdict": str(artifact.get("verdict") or "NO VERDICT"),
             "pf_net": metrics.get("pf_net"),
             "trades": metrics.get("n"),
             **closeness(artifact, ignore),
@@ -339,7 +338,7 @@ def ranking_note(artifacts: list[dict[str, Any]]) -> str:
     ignored = constant_gates(artifacts)
     rows = ranking(artifacts, ignored)
     lines = [
-        _frontmatter({"tipo": "ranking", "specs": len(rows), "tags": ["ranking"]}),
+        _frontmatter({"type": "ranking", "specs": len(rows), "tags": ["ranking"]}),
         "",
         "# Ranking by proximity",
         "",
@@ -352,26 +351,26 @@ def ranking_note(artifacts: list[dict[str, Any]]) -> str:
     if ignored:
         lines += [
             "",
-            f"> [!note] Fuera del margen: {', '.join(sorted(ignored))}",
+            f"> [!note] Outside the margin: {', '.join(sorted(ignored))}",
             "> They have the same value in all specs, so they do not order any: they",
             "> they count above as suspicious and not as an obstacle.",
         ]
     audit = gate_audit(artifacts)
     if audit:
-        lines += ["", "> [!danger] Puertas que no discriminan"]
+        lines += ["", "> [!danger] Doors that do not discriminate"]
         for entry in audit:
             if entry["constant"]:
                 lines.append(
-                    f"> `{entry['gate']}` gives the same value ({entry['value']}) en las "
-                    f"{entry['specs']} specs: no distingue nada."
+                    f"> `{entry['gate']}` gives the same value ({entry['value']}) in the "
+                    f"{entry['specs']} specs: it does not tell them apart."
                 )
             else:
                 lines.append(
-                    f"> `{entry['gate']}`none of the{entry['specs']} specs."
+                    f"> `{entry['gate']}` never passes in {entry['specs']} specs."
                 )
     lines += [
         "",
-        "## Por familia y marco",
+        "## By family and framework",
         "",
         "| family | frame | specs | better happened | obstacle | margin | the best |",
         "| --- | --- | --- | --- | --- | --- | --- |",
@@ -393,7 +392,7 @@ def ranking_note(artifacts: list[dict[str, Any]]) -> str:
     ]
     for position, row in enumerate(rows[:20], start=1):
         note = f"{row['id']}-v{row['version']}"
-        verdict = row["verdict"] or "SIN VEREDICTO"
+        verdict = row["verdict"] or "NO VERDICT"
         lines.append(
             f"| {position} | [[{note}]] | {row['timeframe']} | {verdict} | "
             f"{row['passed']}/{row['measured']} | {row['failed']} | "
@@ -408,9 +407,9 @@ def identity_path(artifact: dict[str, Any]) -> str:
 
 
 def family_note(family: str, artifacts: list[dict[str, Any]]) -> tuple[str, str]:
-    title = f"Familia - {family}"
+    title = f"Family - {family}"
     lines = [
-        _frontmatter({"tipo": "familia", "family": family, "specs": len(artifacts), "tags": ["familia"]}),
+        _frontmatter({"type": "family", "family": family, "specs": len(artifacts), "tags": ["family"]}),
         "",
         f"# {title}",
         "",
@@ -431,15 +430,15 @@ def family_note(family: str, artifacts: list[dict[str, Any]]) -> tuple[str, str]
 
 
 def frame_note(frame: str, artifacts: list[dict[str, Any]]) -> tuple[str, str]:
-    title = f"Marco - {frame}"
+    title = f"Frame - {frame}"
     lines = [
-        _frontmatter({"tipo": "marco", "timeframe": frame, "specs": len(artifacts), "tags": ["marco"]}),
+        _frontmatter({"type": "frame", "timeframe": frame, "specs": len(artifacts), "tags": ["frame"]}),
         "",
         f"# {title}",
         "",
-        f"{len(artifacts)}specifications measured in this framework. Index: [[index]].",
+        f"{len(artifacts)} specifications measured in this frame. Index: [[index]].",
         "",
-        "| spec | familia | veredicto | PF neto |",
+        "| spec | family | verdict | net PF |",
         "| --- | --- | --- | --- |",
     ]
     for artifact in artifacts:
@@ -457,61 +456,61 @@ def index_note(
     records: list[dict[str, Any]],
     days: list[str] | None = None,
 ) -> str:
-    verdicts = Counter(str(artifact.get("verdict") or "SIN VEREDICTO") for artifact in artifacts)
-    families = Counter(_name(artifact.get("family") or "desconocida") for artifact in artifacts)
+    verdicts = Counter(str(artifact.get("verdict") or "NO VERDICT") for artifact in artifacts)
+    families = Counter(_name(artifact.get("family") or "unknown") for artifact in artifacts)
     frames = Counter(str((artifact.get("data") or {}).get("timeframe_signal") or "?") for artifact in artifacts)
     lines = [
-        _frontmatter({"tipo": "indice", "specs": len(artifacts), "corridas": len(records), "tags": ["indice"]}),
+        _frontmatter({"type": "index", "specs": len(artifacts), "runs": len(records), "tags": ["index"]}),
         "",
         "# Research report",
         "",
         "One note per engine device, grouped by family and by frame."
         "The figures come from the JSON of the engine: this vault does not calculate anything.",
         "",
-        "## Veredictos",
+        "## Verdicts",
         "",
-        "| veredicto | specs |",
+        "| verdict | specs |",
         "| --- | --- |",
     ]
     for verdict, count in sorted(verdicts.items()):
         lines.append(f"| {verdict} | {count} |")
-    lines += ["", "## Familias", ""]
+    lines += ["", "## Families", ""]
     for family, count in sorted(families.items()):
-        lines.append(f"- [[Familia - {family}]] — {count} specs")
-    lines += ["", "## Marcos", ""]
+        lines.append(f"- [[Family - {family}]] — {count} specs")
+    lines += ["", "## Frames", ""]
     for frame, count in sorted(frames.items()):
-        lines.append(f"- [[Marco - {frame}]] — {count} specs")
+        lines.append(f"- [[Frame - {frame}]] — {count} specs")
     if artifacts:
         lines += ["", "## Ranking", "", "- [[Ranking]] — which spec is closest to passing and in which door"]
     if days:
         lines += ["", "## Log", ""]
         for day in days[-10:]:
-            lines.append(f"- [[Bitacora - {day}]] — {len([r for r in records if str(r.get('ts') or '')[:10] == day])} corridas")
+            lines.append(f"- [[Log - {day}]] — {len([r for r in records if str(r.get('ts') or '')[:10] == day])} runs")
     lines += [
         "",
-        "## Corridas",
+        "## Runs",
         "",
         f"{len(records)} runs in the ledger, "
-        f"{sum(float(record.get('seconds') or 0) for record in records) / 60:.1f} min de motor.",
+        f"{sum(float(record.get('seconds') or 0) for record in records) / 60:.1f} min of engine.",
         "",
     ]
     return "\n".join(lines)
 
 
 def bitacora_note(day: str, records: list[dict[str, Any]]) -> tuple[str, str]:
-    title = f"Bitacora - {day}"
+    title = f"Log - {day}"
     lines = [
-        _frontmatter({"tipo": "bitacora", "dia": day, "corridas": len(records), "tags": ["bitacora"]}),
+        _frontmatter({"type": "log", "day": day, "runs": len(records), "tags": ["log"]}),
         "",
         f"# {title}",
         "",
-        "| spec | marco | veredicto | segundos |",
+        "| spec | framework | verdict | seconds |",
         "| --- | --- | --- | --- |",
     ]
     for record in records:
         lines.append(
             f"| {record.get('id')} | {record.get('timeframe')} | "
-            f"{record.get('verdict') or 'sin veredicto'} | {_num(record.get('seconds'), 1)} |"
+            f"{record.get('verdict') or 'no verdict'} | {_num(record.get('seconds'), 1)} |"
         )
     return title, "\n".join(lines) + "\n"
 
@@ -520,7 +519,7 @@ def _bitacora_days(records: list[dict[str, Any]]) -> dict[str, list[dict[str, An
     days: dict[str, list[dict[str, Any]]] = {}
     for record in records:
         stamp = str(record.get("ts") or "")
-        day = stamp[:10] if len(stamp) >= 10 else "sin-fecha"
+        day = stamp[:10] if len(stamp) >= 10 else "no-date"
         days.setdefault(day, []).append(record)
     return days
 
@@ -537,7 +536,7 @@ def write_vault(
     by_family: dict[str, list[dict[str, Any]]] = {}
     by_frame: dict[str, list[dict[str, Any]]] = {}
     for artifact in artifacts:
-        family = _name(artifact.get("family") or "desconocida")
+        family = _name(artifact.get("family") or "unknown")
         frame = str((artifact.get("data") or {}).get("timeframe_signal") or "?")
         by_family.setdefault(family, []).append(artifact)
         by_frame.setdefault(frame, []).append(artifact)
@@ -546,14 +545,14 @@ def write_vault(
 
     for family, group in by_family.items():
         title, body = family_note(family, group)
-        files[f"Familias/{title}.md"] = body
+        files[f"Families/{title}.md"] = body
     for frame, group in by_frame.items():
         title, body = frame_note(frame, group)
-        files[f"Marcos/{title}.md"] = body
+        files[f"Frames/{title}.md"] = body
     days = _bitacora_days(records)
     for day, group in sorted(days.items()):
         title, body = bitacora_note(day, group)
-        files[f"Bitacora/{title}.md"] = body
+        files[f"Log/{title}.md"] = body
     if artifacts:
         files["Ranking.md"] = ranking_note(artifacts)
     files["index.md"] = index_note(artifacts, records, sorted(days))
@@ -581,7 +580,7 @@ def write_vault(
 
 
 def lint_vault(out_dir: Path = VAULT) -> list[str]:
-    """Lo que rompe un wiki cuando crece: enlaces muertos y notas sueltas."""
+    """What breaks a wiki as it grows: dead links and loose notes."""
     notes = {path.stem.lower(): path for path in out_dir.rglob("*.md")}
     if not notes:
         return [f"empty vault:{out_dir}"]

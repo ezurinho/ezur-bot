@@ -235,7 +235,7 @@ def run_funding_xs(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Carry cross-sectional de funding")
+    parser = argparse.ArgumentParser(description="Cross-sectional funding carry")
     parser.add_argument("--from", dest="start", default="2020-01-01")
     parser.add_argument("--to", dest="end", default="2026-11-01")
     parser.add_argument("--funding", default="data/funding_xs/funding_panel.csv")

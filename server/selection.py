@@ -299,7 +299,7 @@ def walk_forward(trade_log: dict[str, pd.DataFrame], folds: int = 5,
         daily_by_config[name] = sliced.groupby(sliced["ts"].dt.normalize())["r_net"].sum()
     daily = pd.DataFrame(daily_by_config).sort_index().fillna(0.0) if daily_by_config else pd.DataFrame()
 
-    dsr: dict = {"dsr": None, "reason": "sin serie OOS unida"}
+    dsr: dict = {"dsr": None, "reason": "no joined OOS series"}
     if len(daily) >= 30 and len(daily.columns) >= 2 and not agg.empty:
         best_daily = (
             agg.groupby(agg["ts"].dt.normalize())["r_net"]
@@ -479,7 +479,7 @@ def run_universe(specs: list[StrategySpec], df5: pd.DataFrame, quiet: bool = Fal
         trade_df, _equity, metrics = run_backtest_for_spec(spec, df5, quiet=quiet)
         if trade_df.empty:
             if not quiet:
-                print(f"  {name:26s} sin trades")
+                print(f"  {name:26s} no trades")
             continue
 
         trade_log[name] = trade_df
@@ -975,7 +975,7 @@ def run_selection_cycle(
                 {"label": name, "reason": reason, "error": diagnostics.get("error")}
             )
             if not quiet:
-                print(f"  {name:26s} sin trades")
+                print(f"  {name:26s} no trades")
             continue
 
         # Aggregate to daily returns (in R multiples)
@@ -1325,9 +1325,9 @@ def run_selection_cycle(
             "researcher tested other variants outside of this list, the real PBO is worse.",
             "WFA chooses again on each fold, so measure the selection procedure,"
             "not the cycle winning config.",
-            "The PSR is reported against zero and without deflation: it measures whether there is ability, not whether"
-            "survives multiplicity. By construction it is greater than the DSR; No"
-            "sustituye a la puerta.",
+            "The PSR is reported against zero and without deflation: it measures whether there is ability, not whether it"
+            "survives multiplicity. By construction it is greater than the DSR; it does not"
+            "replace the gate.",
             "The plateau gate (±20%) is a heuristic, not a calibrated test: the"
             "Recent literature finds that plateau geometry is diagnostic"
             "weak against PSR (Plateaus, Peaks and the PBO, 2025).",
@@ -1358,7 +1358,7 @@ def main() -> None:
         "--dataset",
         type=Path,
         default=None,
-        help="pickle de velas 5m; por defecto data/btc_5m.pkl",
+        help="5m candle pickle; defaults to data/btc_5m.pkl",
     )
     ap.add_argument("--blocks", type=int, default=10, help="CSCV blocks S (even)")
     ap.add_argument("--folds", type=int, default=5, help="walk-forward folds")
@@ -1386,7 +1386,7 @@ def main() -> None:
         "--random-iterations",
         type=int,
         default=200,
-        help="iteraciones del benchmark de entradas aleatorias",
+        help="iterations of the random-entry benchmark",
     )
     ap.add_argument(
         "--from",

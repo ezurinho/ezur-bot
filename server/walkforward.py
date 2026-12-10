@@ -240,12 +240,12 @@ def format_report(report: dict[str, Any]) -> str:
 
 
 def main(argv: Iterable[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Walk-forward sobre ventanas de desarrollo")
+    parser = argparse.ArgumentParser(description="Walk-forward over development windows")
     parser.add_argument("--strategy", default="reference")
     parser.add_argument(
         "--grid",
         default="",
-        help="pares clave=a,b,c separados por punto y coma, p.ej. channel=10,20",
+        help="pairs key=a,b,c separated by semicolons, for example channel=10,20",
     )
     parser.add_argument("--windows", type=int, default=3)
     parser.add_argument("--days", type=int, default=10, help="sessions per window")

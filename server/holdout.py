@@ -275,7 +275,7 @@ def guard_window(
     if not verdict["ok"]:
         reasons = "; ".join(verdict["reasons"]) or "missing or invalid seal"
         raise HoldoutSealed(
-            f"el tramo {HOLDOUT_START.date()}/{HOLDOUT_END.date()}does not have a seal"
+            f"the window {HOLDOUT_START.date()}/{HOLDOUT_END.date()} does not have a seal"
             f"valid in{LOCK_FILE}: {reasons}",
             code="HO-003",
             state="SEALED",
@@ -564,7 +564,7 @@ def begin_study(
         if not seal["ok"]:
             reasons = "; ".join(seal["reasons"]) or "missing or invalid seal"
             raise HoldoutSealed(
-                f"el tramo {HOLDOUT_START.date()}/{HOLDOUT_END.date()}does not have a seal"
+                f"the window {HOLDOUT_START.date()}/{HOLDOUT_END.date()} does not have a seal"
                 f"valid in{LOCK_FILE}: {reasons}",
                 code="HO-003",
                 state="SEALED",
@@ -601,7 +601,7 @@ def begin_study(
             )
         if state == "SEALED":
             raise HoldoutSealed(
-                f"el holdout {HOLDOUT_START.date()}/{HOLDOUT_END.date()}is sealed",
+                f"the holdout {HOLDOUT_START.date()}/{HOLDOUT_END.date()} is sealed",
                 code="HO-001",
                 state=state,
             )
@@ -681,12 +681,12 @@ def _permit_from_event(event: dict[str, Any]) -> HoldoutPermit:
 
 
 def permit_from_id(permit_id: str) -> HoldoutPermit:
-    """Carga un permiso vivo. Un permiso consumed/fallido no se reabre."""
+    """Load a live permit. A consumed or failed permit does not reopen."""
     events = _read_events()
     matching = [event for event in events if event.get("permit_id") == permit_id]
     if not matching:
         raise HoldoutSealed(
-            f"permiso de holdout desconocido: {permit_id}",
+            f"unknown holdout permit: {permit_id}",
             code="HO-007",
             state=status()["state"],
         )

@@ -134,7 +134,7 @@ def test_failures_are_counted_not_raised():
         _drain(notifier)
         assert notifier.stats["failed"] == 1
         assert notifier.stats["sent"] == 0
-        assert failures and "no entregada" in failures[-1]
+        assert failures and "not delivered" in failures[-1]
         assert capture.attempts == 2
     finally:
         notifier.close()
@@ -726,7 +726,7 @@ def test_daily_summary_is_sent_once_per_session(tmp_path: Path):
         assert len(capture.sent) == 1
         payload = capture.sent[0]
         assert payload["category"] == "daily"
-        assert "Resumen diario 2026-01-14:CRYPTO24" in payload["message"]
+        assert "Daily summary 2026-01-14:CRYPTO24" in payload["message"]
         assert "2 cerradas (1 ganadoras, 1 perdedoras)" in payload["message"]
         assert "P&L +5.50" in payload["message"]
         assert "equity 25005.50" in payload["message"]
@@ -777,7 +777,7 @@ def test_start_sends_the_previous_session_summary_once(tmp_path: Path, monkeypat
         _drain(notifier)
 
         assert [item["category"] for item in capture.sent] == ["daily"]
-        assert "Resumen diario 2026-01-13:RTH" in capture.sent[0]["message"]
+        assert "Daily summary 2026-01-13:RTH" in capture.sent[0]["message"]
         assert "1 cerradas (1 ganadoras, 0 perdedoras)" in capture.sent[0]["message"]
         assert store.kv_get("daily_summary:2026-01-13:RTH") is True
         assert store.kv_get("last_session")["id"] == "2026-01-14:RTH"
@@ -817,7 +817,7 @@ def test_start_rebuilds_the_previous_session_from_the_stored_id(
         _drain(notifier)
 
         assert [item["category"] for item in capture.sent] == ["daily"]
-        assert "Resumen diario 2026-01-13:RTH" in capture.sent[0]["message"]
+        assert "Daily summary 2026-01-13:RTH" in capture.sent[0]["message"]
         assert store.kv_get("last_session")["id"] == "2026-01-14:RTH"
     finally:
         notifier.close()

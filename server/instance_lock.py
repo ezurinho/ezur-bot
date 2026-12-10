@@ -20,9 +20,9 @@ class InstanceAlreadyRunning(RuntimeError):
         self.path = path
         self.pid = pid
         self.since = since
-        holder = f"pid {pid}" if pid else "proceso desconocido"
+        holder = f"pid {pid}" if pid else "unknown process"
         if since:
-            holder += f" desde {since}"
+            holder += f" since {since}"
         super().__init__(
             f"another instance already uses this account ({holder}): {path}. "
             "Stop it before starting another one."

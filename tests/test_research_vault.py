@@ -70,11 +70,11 @@ def test_una_nota_por_artefacto_con_sus_numeros(tmp_path):
 def test_el_indice_enlaza_familias_marcos_y_bitacora(tmp_path):
     out = _vault(tmp_path)
     index = (out / "index.md").read_text(encoding="utf-8")
-    family = (out / "Familias" / "Familia - trend.md").read_text(encoding="utf-8")
+    family = (out / "Families" / "Family - trend.md").read_text(encoding="utf-8")
 
-    assert "[[Familia - trend]]" in index
-    assert "[[Marco - 1d]]" in index
-    assert "[[Bitacora - 2026-11-23]]" in index
+    assert "[[Family - trend]]" in index
+    assert "[[Frame - 1d]]" in index
+    assert "[[Log - 2026-11-23]]" in index
     assert "[[BTC-X-v1.0.0]]" in family
 
 
@@ -214,5 +214,5 @@ def test_al_regenerar_el_vault_no_quedan_notas_de_artefactos_borrados(tmp_path):
     )
 
     assert not (out / "specs" / "BTC-X-v1.0.0.md").exists()
-    assert not (out / "Familias" / "Familia - trend.md").exists()
+    assert not (out / "Families" / "Family - trend.md").exists()
     assert vault.lint_vault(out) == []

@@ -79,7 +79,7 @@ def run_reset(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Reinicio operativo con backup previo")
+    parser = argparse.ArgumentParser(description="operational restart with a backup first")
     parser.add_argument("--db", default=str(DEFAULT_DB))
     parser.add_argument("--config", default=str(DEFAULT_CONFIG))
     parser.add_argument("--backups", default=str(DEFAULT_BACKUP_ROOT))

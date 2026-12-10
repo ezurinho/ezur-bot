@@ -261,7 +261,7 @@ def plan(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str,
 
 
 def ensure_schema(db_path: Path) -> None:
-    """Aplica migraciones antes de escribir; `load_trades` tolera bases viejas."""
+    """Run migrations before writing; `load_trades` tolerates old databases."""
     conn = sqlite3.connect(db_path)
     try:
         apply_migrations(conn)
@@ -447,7 +447,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.reset_peak:
         result = reset_peak(db_path, args.capital, mode=mode)
         print(f"peak reset: {result['before']} -> {result['after']}", flush=True)
-        print(f"copia: {result['backup']}", flush=True)
+        print(f"copy: {result['backup']}", flush=True)
         return 0
 
     planned = plan(db_path, args.capital, mode)
@@ -490,7 +490,7 @@ def main(argv: list[str] | None = None) -> int:
             f"funding {planned['funding']}, neto {planned['net']}"
         )
         print(
-            f"antes: curva {before['rows']}rows, last{before['last_equity']}, "
+            f"before: curve {before['rows']} rows, last {before['last_equity']}, "
             f"estado {before['kv_equity']}, day{before['kv_day_stats']}"
         )
         print(
@@ -499,17 +499,17 @@ def main(argv: list[str] | None = None) -> int:
             + (f" · {', '.join(audit_before['issues'])}" if audit_before["issues"] else "")
         )
         print(
-            f"after: curve{len(planned['curve'])}rows, last{planned['last_equity']}, "
-            f"estado {planned['last_equity']}, pico {effective_peak}, "
-            f"day{planned['day_stats']}"
+            f"after: curve {len(planned['curve'])} rows, last {planned['last_equity']}, "
+            f"state {planned['last_equity']}, peak {effective_peak}, "
+            f"day {planned['day_stats']}"
         )
         if report["after"]["peak_kept"]:
             print(
-                f"pico conservado en {effective_peak}: the curve does not exceed it"
-                "(para bajarlo, --reset-peak)"
+                f"peak kept at {effective_peak}: the curve does not exceed it "
+                "(to lower it, --reset-peak)"
             )
         if args.apply:
-            print(f"copia: {report['backup']}")
+            print(f"copy: {report['backup']}")
             after_audit = report["audit_after"]
             print(
                 "audit after:"

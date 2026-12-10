@@ -143,7 +143,7 @@ def test_una_linea_manipulada_rompe_la_cadena(tmp_path):
     lines[1] = json.dumps(trial, sort_keys=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-    with pytest.raises(TrialLedgerError, match="cadena rota"):
+    with pytest.raises(TrialLedgerError, match="broken chain"):
         reconstruct_ledger(path)
 
 
