@@ -64,7 +64,7 @@ def test_only_levels_at_or_above_the_threshold_are_queued():
     capture = Capture()
     notifier = _notifier(capture)
     try:
-        assert notifier.enqueue("info", "engine", "motor iniciado") is False
+        assert notifier.enqueue("info", "engine", "engine started") is False
         assert notifier.stats["filtered"] == 1
         assert notifier.enqueue("warn", "risk", "emergency stop on") is True
         _drain(notifier)
