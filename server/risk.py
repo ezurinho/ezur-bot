@@ -96,7 +96,7 @@ class RiskManager:
                 )
             if cfg.soft_brakes:
                 factor *= max(cfg.soft_brake_floor, 0.5)
-                brakes.append(f"racha de {portfolio.consecutive_losses}")
+                brakes.append(f"loss streak {portfolio.consecutive_losses}")
             else:
                 return reject(
                     "consecutive_losses",
@@ -150,8 +150,8 @@ class RiskManager:
         ):
             return reject(
                 "invalid_stop_side",
-                "the stop of a %s must be %s of the entry"
-                % (signal.side, "por debajo" if is_long else "por encima"),
+                "the stop of a %s must sit %s the entry"
+                % (signal.side, "below" if is_long else "above"),
             )
         if signal.target_price is not None and (
             (is_long and signal.target_price <= entry)
@@ -159,8 +159,8 @@ class RiskManager:
         ):
             return reject(
                 "invalid_target_side",
-                "the target of a %s must remain %s of the input"
-                % (signal.side, "por encima" if is_long else "por debajo"),
+                "the target of a %s must sit %s the entry"
+                % (signal.side, "above" if is_long else "below"),
             )
 
         stop_ticks = stop_distance / instrument.tick_size
@@ -193,7 +193,7 @@ class RiskManager:
                 return reject(
                     "cost_above_budget",
                     f"the round-trip cost is {cost_r:.3f} R and the maximum"
-                    f"es {cfg.max_cost_r:g} R: the stop is too narrow",
+                    f"is {cfg.max_cost_r:g} R: the stop is too narrow",
                     gate="round-trip cost",
                     limit=f"{cfg.max_cost_r:g} R",
                     current=f"{cost_r:.3f} R",
@@ -257,8 +257,8 @@ class RiskManager:
         if units < 1:
             return reject(
                 "size_below_minimum",
-                "el dimensionado resulta en menos de un lote"
-                + (f"with the brake{factor:.0%}" if factor < 1.0 else ""),
+                "the size is below one lot"
+                + (f" with the brake at {factor:.0%}" if factor < 1.0 else ""),
                 gate="minimum size",
                 limit=f"{lot} units",
                 current=f"{units} units",
@@ -270,12 +270,12 @@ class RiskManager:
             if notional < instrument.min_notional:
                 return reject(
                     "below_min_notional",
-                    f"notional {notional:.2f}below the minimum{instrument.min_notional:.2f}",
+                    f"notional {notional:.2f} is below the minimum {instrument.min_notional:.2f}",
                 )
 
         details = list(brakes)
         if units < int(base_units * factor):
-            details.append("redondeo de lote")
+            details.append("lot rounding")
         return RiskDecision(
             approved=True,
             code="approved",
