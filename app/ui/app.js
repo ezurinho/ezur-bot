@@ -898,7 +898,7 @@ function runGateChip(key, label, g) {
 function splitRows(r) {
   const rows = [
     ["All", r.metrics?.all, "the complete record, without split"],
-    ["IS", r.metrics?.is, `primeros ${fpct(parseFloat(r.validation?.split?.split("/")[0]) || 0.6, 0)}`],
+    ["IS", r.metrics?.is, `first ${fpct(parseFloat(r.validation?.split?.split("/")[0]) || 0.6, 0)}`],
     ["OOS", r.metrics?.oos, "reserved section, touched once"],
     ["Booking", r.metrics?.reserve, "not used to choose parameters"],
   ].filter(([, m]) => m && m.n);
@@ -1253,7 +1253,7 @@ function viewRunner() {
       <pre class="code">python runner/run_strategy.py --spec runner/specs/btc-trend-1d-donchian-40.json \\
     --register http:// 127.0.0.1:8787
 
-# 1. valida la spec contra runner/strategy_spec.schema.json
+# 1. check the spec against runner/strategy_spec.schema.json
 # 2. apply the execution model of PROMPT_V4 §3 (fill open[t+1], stop-first, gap at the open)
 # 3. compute metrics, block-bootstrap CI, 2x stress, break-even, plateau and alpha
 # 4. evaluate the 12 gates of §6; those needing the cycle stay null, never invented

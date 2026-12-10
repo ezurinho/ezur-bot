@@ -37,3 +37,22 @@ class EnglishGate(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EnglishGateReachesTheDashboard(unittest.TestCase):
+    """The gate scans app/ui/app.js, but its word list skipped the verbs the
+    dashboard actually used, so a Spanish line shipped in the code sample."""
+
+    def test_the_verbs_the_dashboard_used_are_caught(self):
+        gate = load_gate()
+        problems = gate.findings("# 1. valida la spec contra el schema")
+        self.assertTrue(problems, "a Spanish instruction must fail the gate")
+
+    def test_the_first_tranche_label_is_caught(self):
+        gate = load_gate()
+        self.assertTrue(gate.findings("`primeros 60%`"))
+
+    def test_the_dashboard_is_clean(self):
+        gate = load_gate()
+        text = (ROOT / "app" / "ui" / "app.js").read_text(encoding="utf-8")
+        self.assertEqual(gate.findings(text), [])
