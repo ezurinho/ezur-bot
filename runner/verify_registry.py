@@ -43,7 +43,15 @@ import runner.run_strategy as rn  # noqa: E402
 
 DB = ROOT / "app" / "registry.db"
 CHECKPOINT = ROOT / ".verify" / "registry-checkpoint.json"
-CHECKPOINT_VERSION = 1
+CHECKPOINT_VERSION = 2
+# The code that rebuilds and measures a run. A checkpoint stores its results,
+# so it belongs to these files as much as to the registry and the data.
+ENGINE_FILES = (
+    "runner/verify_registry.py",
+    "runner/run_strategy.py",
+    "research/study_costs.py",
+    "research/funding_study.py",
+)
 
 # Tolerance per metric. `n` is exact; ratios allow for the registry rounding
 # to three decimals; t_stat is derived from a resampled daily series.
@@ -281,12 +289,27 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def engine_fingerprint(root: Path = ROOT) -> str:
+    """Hash of the code that produces the numbers, not only of the inputs.
+
+    A checkpoint keeps engine results. When the engine changes, those results
+    describe the old code; resuming with them would certify a run that the
+    current engine never reproduced. The registry hash alone cannot see that.
+    """
+    digest = hashlib.sha256()
+    for rel in ENGINE_FILES:
+        digest.update(rel.encode("utf-8"))
+        digest.update((root / rel).read_bytes())
+    return digest.hexdigest()
+
+
 def checkpoint_key(*, db_sha: str, data_sha: str, filt: str | None,
                    ids: list[str]) -> dict:
     return {
         "version": CHECKPOINT_VERSION,
         "db_sha256": db_sha,
         "data_sha256": data_sha,
+        "engine_sha256": engine_fingerprint(),
         "filter": filt,
         "ids": ids,
     }
