@@ -710,8 +710,9 @@ class Handler(BaseHTTPRequestHandler):
             body = self.read_body()
         except Exception as exc:  # noqa: BLE001
             return {"error": f"Invalid JSON: {exc}"}, HTTPStatus.BAD_REQUEST
-        if not body.get("message"):
-            return {"error": "message is required"}, HTTPStatus.BAD_REQUEST
+        message = body.get("message")
+        if not isinstance(message, str) or not message.strip():
+            return {"error": "message must be a non-empty string"}, HTTPStatus.BAD_REQUEST
         # A misspelled kind must not be silently downgraded to `note`: an audit
         # that arrives as a note loses its meaning in the log.
         unknown = [k for k in body if k not in ("type", "actor", "run_id", "message")]
@@ -719,6 +720,10 @@ class Handler(BaseHTTPRequestHandler):
             return {"error": f"unknown fields: {unknown}; use 'type', not 'kind'"}, \
                 HTTPStatus.BAD_REQUEST
         kind = body.get("type", "note")
+        # A list or object here used to raise TypeError inside the set test and
+        # return a 500. A JSON body is a client error, not a server crash.
+        if not isinstance(kind, str):
+            return {"error": "type must be a string"}, HTTPStatus.BAD_REQUEST
         if kind not in EVENT_TYPES:
             return {"error": f"invalid type: {kind!r}; valid: {sorted(EVENT_TYPES)}"}, \
                 HTTPStatus.BAD_REQUEST
@@ -728,7 +733,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             cur = con.execute("INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
                               (now(), body.get("actor", "human"), kind,
-                               body.get("run_id"), body["message"]))
+                               body.get("run_id"), message))
             con.commit()
             return {"id": cur.lastrowid, "ts": now(), "type": kind}, HTTPStatus.CREATED
         finally:
