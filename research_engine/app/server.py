@@ -414,6 +414,11 @@ class Handler(BaseHTTPRequestHandler):
         if missing:
             return {"error": f"faltan campos: {missing}"}, HTTPStatus.BAD_REQUEST
         metrics = body["metrics"]
+        if not isinstance(metrics, dict):
+            return {"error": "metrics must be a JSON object"}, HTTPStatus.BAD_REQUEST
+        costs = body["costs"]
+        if not isinstance(costs, dict):
+            return {"error": "costs must be a JSON object"}, HTTPStatus.BAD_REQUEST
         bad = [k for k in REQUIRED_METRICS if k not in metrics]
         if bad:
             return {"error": f"missing metrics:{bad}"}, HTTPStatus.BAD_REQUEST
@@ -432,7 +437,7 @@ class Handler(BaseHTTPRequestHandler):
             if con.execute("SELECT 1 FROM runs WHERE id=?", (run_id,)).fetchone():
                 return {"error": f"run ya registrada: {run_id} (append-only)"}, HTTPStatus.CONFLICT
 
-            gates = compute_gates(metrics, body["costs"], extra=body)
+            gates = compute_gates(metrics, costs, extra=body)
             verdict, reason = verdict_for(metrics, gates)
             cycle_ok = (cyc["pbo"] or 0) <= 0.20 and (cyc["dsr"] or 0) >= 0.95
             if verdict == "APPROVED" and not cycle_ok:

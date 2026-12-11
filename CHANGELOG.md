@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.42 - 2026-12-11
+
+- `/api/runs` returns 400 when `metrics` or `costs` is not a JSON object, not 500.
+
 ## 0.1.41 - 2026-12-11
 
 - The registry returns 400 for a JSON array or a text number, not 500.
