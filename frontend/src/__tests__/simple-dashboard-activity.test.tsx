@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SnapshotData } from "../types";
@@ -123,11 +123,16 @@ function snapshot(): SnapshotData {
   } as unknown as SnapshotData;
 }
 
+const createObjectURL = vi.fn((_blob: Blob) => "blob:report");
+const revokeObjectURL = vi.fn();
+
 beforeEach(() => {
   vi.clearAllMocks();
   store.snapshot = snapshot();
   api.trades.mockResolvedValue([]);
   api.chart.mockResolvedValue({ candles: [] });
+  Object.defineProperty(URL, "createObjectURL", { configurable: true, value: createObjectURL });
+  Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: revokeObjectURL });
 });
 
 describe("closures in basic view", () => {
@@ -174,6 +179,46 @@ describe("closures in basic view", () => {
     expect(screen.queryByLabelText("Evolution of money")).not.toBeInTheDocument();
     expect(container.querySelector(".simple-bar")).toBeNull();
     expect(container.querySelector("[data-decision-network]")).toBeNull();
+  });
+
+  it("downloads the daily report with the button and a real file name", async () => {
+    api.trades.mockResolvedValue([
+      { id: 1, closed_ts: "2026-11-28T10:00:00Z", pnl_net: 8, fees: 1, exit_reason: "target" },
+    ]);
+    let clicked: HTMLAnchorElement | null = null;
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      clicked = this;
+    });
+
+    render(
+      <UiModeProvider>
+        <ToastProvider>
+          <SimpleDashboard />
+        </ToastProvider>
+      </UiModeProvider>,
+    );
+
+    const button = await screen.findByRole("button", { name: "Download today's report" });
+    fireEvent.click(button);
+
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    const blob = createObjectURL.mock.calls[0][0] as Blob;
+    expect(blob.type).toContain("text/plain");
+    const text = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsText(blob);
+    });
+    expect(text).toContain("Operations: 1");
+    expect(text).toContain("Net: 8");
+    expect(text).toContain("made by ezur");
+    expect(clicked).not.toBeNull();
+    expect(clicked!.download).toMatch(/^ezur-daily-\d{4}-\d{2}-\d{2}\.txt$/);
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:report");
+    click.mockRestore();
   });
 
   it("singles out the KPI when there is a single closing", () => {

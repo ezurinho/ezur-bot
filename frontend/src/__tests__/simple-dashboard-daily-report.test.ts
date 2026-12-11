@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { dailyReportText, type Recap } from "../pages/SimpleDashboard";
+import { dailyReportText, type DailyReportRecap } from "../dailyReport";
 
-const recap: Recap = {
+const recap: DailyReportRecap = {
   total: 3,
   wins: 2,
   losses: 1,

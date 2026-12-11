@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.45 - 2026-12-11
+
+- The daily report button downloads a plain-text file with the real filename.
+- The report text and download code have one small module and a click test.
+
 ## 0.1.44 - 2026-12-11
 
 - A date-only `end` filter on `/api/trades` includes the whole day.
