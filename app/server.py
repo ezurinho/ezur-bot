@@ -589,12 +589,19 @@ class Handler(BaseHTTPRequestHandler):
         missing = [k for k in ("strategy_id", "label", "metrics", "costs") if k not in body]
         if missing:
             return {"error": f"missing fields: {missing}"}, HTTPStatus.BAD_REQUEST
+        # A list or a string here used to pass the key test and then crash the
+        # gate code with a TypeError. A JSON body is a client error.
+        metrics = body["metrics"]
+        if not isinstance(metrics, dict):
+            return {"error": "metrics must be a JSON object"}, HTTPStatus.BAD_REQUEST
+        costs = body["costs"]
+        if not isinstance(costs, dict):
+            return {"error": "costs must be a JSON object"}, HTTPStatus.BAD_REQUEST
         # The log is evidence: a synthetic fixture's numbers must never enter it,
         # even if a client posts them directly.
         if body.get("synthetic"):
             return ({"error": "a synthetic run is not recorded: the log is evidence"},
                     HTTPStatus.UNPROCESSABLE_ENTITY)
-        metrics = body["metrics"]
         bad = [k for k in REQUIRED_METRICS if k not in metrics]
         if bad:
             return {"error": f"missing metrics: {bad}"}, HTTPStatus.BAD_REQUEST

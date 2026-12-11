@@ -390,6 +390,28 @@ class RegistryFallbackTest(unittest.TestCase):
         self.assertEqual(status, server.HTTPStatus.UNPROCESSABLE_ENTITY)
         self.assertIn("synthetic", payload["error"])
 
+    def test_run_metrics_must_be_an_object(self):
+        handler = server.Handler.__new__(server.Handler)
+        handler.read_body = lambda: {
+            "strategy_id": "BTC-MOM-5M", "label": "bad metrics",
+            "metrics": [], "costs": {},
+        }
+        payload, status = handler.create_run()
+        self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
+        self.assertEqual(payload["error"], "metrics must be a JSON object")
+
+    def test_run_costs_must_be_an_object(self):
+        handler = server.Handler.__new__(server.Handler)
+        handler.read_body = lambda: {
+            "strategy_id": "BTC-MOM-5M", "label": "bad costs",
+            "metrics": {"n": 400, "pf_net": 1.2, "pf_stress": 1.1,
+                        "pf_ci95": [1.05, 1.35], "t_stat": 3.4, "mdd": -0.12},
+            "costs": [],
+        }
+        payload, status = handler.create_run()
+        self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
+        self.assertEqual(payload["error"], "costs must be a JSON object")
+
     def test_fallback_creates_missing_parent_before_retry(self):
         with tempfile.TemporaryDirectory() as temp:
             fallback = Path(temp) / "local" / "MotorIA" / "registry.db"
