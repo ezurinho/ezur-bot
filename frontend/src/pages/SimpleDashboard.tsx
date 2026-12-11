@@ -443,6 +443,16 @@ export function SimpleDashboard() {
           )
         ) : null}
         <footer className="simple-footer">
+          {trades.length > 0 ? (
+            <button
+              type="button"
+              className="btn btn-ghost"
+              data-daily-report
+              onClick={() => downloadDailyReport(summarize(dayTrades), new Date().toISOString().slice(0, 10))}
+            >
+              Download today's report
+            </button>
+          ) : null}
           <button type="button" className="btn btn-ghost" onClick={() => setMode("advanced")}>
             View all in Advanced
           </button>
@@ -455,6 +465,38 @@ export function SimpleDashboard() {
       </section>
     </div>
   );
+}
+
+/** A plain-text copy of the day, for the user's own records. */
+export function dailyReportText(recap: Recap, day: string): string {
+  const net = recap.gross - recap.fees;
+  return [
+    "ezur bot daily report",
+    `Day: ${day}`,
+    `Operations: ${recap.total}`,
+    `Wins: ${recap.wins}`,
+    `Losses: ${recap.losses}`,
+    `Unmeasured: ${recap.unmeasured}`,
+    `Best: ${recap.best}`,
+    `Worst: ${recap.worst}`,
+    `Gross: ${recap.gross}`,
+    `Fees: ${recap.fees}`,
+    `Net: ${net}`,
+    `Most common close: ${recap.mainReason ?? "none"}`,
+    "",
+    "Paper trading only. This report is not a promise of future results.",
+    "made by ezur",
+  ].join("\n");
+}
+
+function downloadDailyReport(recap: Recap, day: string): void {
+  const blob = new Blob([dailyReportText(recap, day)], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `ezur-daily-${day}.txt`;
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 export function RecapLine({ recap }: { recap: Recap }) {
