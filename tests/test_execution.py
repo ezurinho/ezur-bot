@@ -284,6 +284,20 @@ def test_signal_is_executed_only_once(engine, decision, signal_long):
     assert second is None
 
 
+def test_the_same_order_is_armed_once_per_candle(engine, decision, signal_long):
+    first = engine.execution.arm(decision, signal_long, "PRIMARY", 100.0, NOW)
+    assert first is not None
+    # A rejected order leaves no position and no pending order. A second
+    # signal with the same shape must still wait for the next candle.
+    first.status = "rejected"
+    again = signal_long.model_copy(update={"key": "same-order-again"})
+    assert engine.execution.arm(decision, again, "PRIMARY", 100.0, NOW) is None
+    later = engine.execution.arm(
+        decision, again, "PRIMARY", 100.0, NOW + timedelta(minutes=1)
+    )
+    assert later is not None
+
+
 def test_no_second_entry_with_open_position(engine, decision, signal_long):
     engine.execution.arm(decision, signal_long, "PRIMARY", 100.0, NOW)
     engine.execution.on_bar({"PRIMARY": make_bar(o=100.0, h=101.0, l=99.8)})

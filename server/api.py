@@ -502,6 +502,7 @@ async def reset_stats(request: Request, body: ResetStatsRequest | None = None) -
     engine.state.equity = engine.settings.risk.initial_capital
     engine.peak_equity = engine.settings.risk.initial_capital
     engine.state.block_reason = None
+    engine.state.block_detail = None
     engine.state.block_count = 0
     engine._rejections.clear()
     engine._rejection_totals.clear()

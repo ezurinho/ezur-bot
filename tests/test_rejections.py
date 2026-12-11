@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 from server.models import RiskDecision
 from server.rejections import (
     REJECTION_RECENT_LIMIT,
+    execution_rejection_message,
     explain_rejection,
     prune_rejections,
     rejection_window_count,
@@ -28,6 +29,21 @@ def test_explain_uses_the_risk_message_when_there_are_no_figures():
         "position_open", None, fallback="there is already an open position"
     )
     assert line == "there is already an open position"
+
+
+def test_an_order_rejection_names_the_rule_and_its_figures():
+    assert execution_rejection_message(
+        "below_min_notional", {"notional": 496.25, "min_notional": 500.0}
+    ) == "order rejected: notional 496.25 is below the minimum 500.00"
+    assert execution_rejection_message(
+        "gap_through_stop", {"candidate_fill": 90.0, "stop_price": 95.5}
+    ) == "order rejected: the opening price 90.00 is already through the stop 95.50"
+    assert execution_rejection_message("risk_budget_exceeded", {"risk_budget": 10.0}) == (
+        "order rejected: the fill leaves no units inside the 10.00 risk budget"
+    )
+    assert execution_rejection_message("below_min_notional") == (
+        "order rejected: the notional is below the minimum"
+    )
 
 
 def test_explain_stays_ascii():
