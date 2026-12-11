@@ -12,7 +12,7 @@ The zip is the registry only. It does not contain `runner/`, `research/` or a fr
 
 | Desktop 1440x900 | Narrow 390x844 |
 |---|---|
-| ![registry desktop](docs/screenshots/motor-ia-estrategias-btc-1440x900.png) | ![registry narrow](docs/screenshots/motor-ia-estrategias-btc-390x844.png) |
+| ![registry desktop](docs/screenshots/registry-1440x900.png) | ![registry narrow](docs/screenshots/registry-390x844.png) |
 
 ## Run a spec from a source checkout
 
