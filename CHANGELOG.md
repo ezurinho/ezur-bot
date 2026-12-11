@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.41 - 2026-12-11
+
+- The registry returns 400 for a JSON array or a text number, not 500.
+
 ## 0.1.40 - 2026-12-11
 
 - The research UI uses flat surfaces. It has no gradient, shadow or mask.
