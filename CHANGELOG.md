@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.38 - 2026-12-11
+
+- Remove the decorative shadows from the dashboard panels.
+
 ## 0.1.37 - 2026-12-11
 
 - The version chip downloads the new exe, checks the GitHub sha256 and restarts.
