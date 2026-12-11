@@ -2,7 +2,7 @@
 
 ezur bot is a local paper-trading terminal for people testing a strategy against recorded or simulated market data, with a deterministic engine and a browser dashboard.
 
-Release [0.1.36](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.36) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is a single-file Windows build; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`. It is unsigned, so SmartScreen may warn.
+Release [0.1.36](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.36) (2026-12-11) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is a single-file Windows build; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`. It is unsigned, so SmartScreen may warn.
 
 ## Run from source
 
