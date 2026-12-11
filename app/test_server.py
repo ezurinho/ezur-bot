@@ -165,6 +165,20 @@ class PostGuardTest(unittest.TestCase):
         self.assertEqual(status, server.HTTPStatus.CREATED)
         self.assertEqual(payload["type"], "note")
 
+    def test_the_event_response_time_is_the_stored_time(self):
+        status, payload = self.post(
+            json.dumps({"message": "stamp test"}).encode(),
+            {"Content-Type": "application/json"},
+        )
+        self.assertEqual(status, server.HTTPStatus.CREATED)
+        con = server.connect(self.db)
+        try:
+            row = con.execute("SELECT ts FROM events WHERE id = ?",
+                              (payload["id"],)).fetchone()
+        finally:
+            con.close()
+        self.assertEqual(payload["ts"], row["ts"])
+
     def test_an_unknown_event_field_is_reported_in_english(self):
         status, payload = self.post(
             json.dumps({"message": "security test", "kind": "note"}).encode(),

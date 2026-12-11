@@ -739,10 +739,11 @@ class Handler(BaseHTTPRequestHandler):
             return {"error": "a 'run' event needs run_id"}, HTTPStatus.BAD_REQUEST
         con = connect(self.db)
         try:
+            stamp = now()
             cur = con.execute("INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
-                              (now(), actor.strip(), kind, run_id, message))
+                              (stamp, actor.strip(), kind, run_id, message))
             con.commit()
-            return {"id": cur.lastrowid, "ts": now(), "type": kind}, HTTPStatus.CREATED
+            return {"id": cur.lastrowid, "ts": stamp, "type": kind}, HTTPStatus.CREATED
         finally:
             con.close()
 
