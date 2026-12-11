@@ -2,9 +2,9 @@
 
 Motor IA BTC is a deterministic research runner for BTC strategy specifications, with a local registry and a browser view for people who want the numbers to come from code rather than from a model.
 
-Release 1.0.19 carries `MotorIA-Registry.exe`, `MotorIA-1.0.19-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The zip contains the registry executable, a README and the license. Unzip it and run `MotorIA-Registry.exe`; it serves the local registry at `http://127.0.0.1:8787` and does not run a backtest.
+Release 1.0.20 (2026-12-11) carries `MotorIA-Registry.exe`, `MotorIA-1.0.20-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The zip contains the registry executable, a README and the license. Unzip it and run `MotorIA-Registry.exe`; it serves the local registry at `http://127.0.0.1:8787` and does not run a backtest.
 
-The 1.0.19 cleanup removed eight dead shadow lines: three `--shadow-1` declarations and five `box-shadow: var(--shadow-1)` rules.
+The 1.0.20 release keeps a registry checkpoint valid when the case order changes. Two runs over the same cases now produce the same bytes.
 
 The zip is the registry only. It does not contain `runner/`, `research/` or a frozen market cache, so the spec commands below need a source checkout.
 
