@@ -292,8 +292,9 @@ def test_the_same_order_is_armed_once_per_candle(engine, decision, signal_long):
     first.status = "rejected"
     again = signal_long.model_copy(update={"key": "same-order-again"})
     assert engine.execution.arm(decision, again, "PRIMARY", 100.0, NOW) is None
+    # The next bar opens 15 minutes later; arm() keys the guard on tick.ts.
     later = engine.execution.arm(
-        decision, again, "PRIMARY", 100.0, NOW + timedelta(minutes=1)
+        decision, again, "PRIMARY", 100.0, NOW + timedelta(minutes=15)
     )
     assert later is not None
 
