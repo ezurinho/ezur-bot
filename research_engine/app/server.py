@@ -408,6 +408,8 @@ class Handler(BaseHTTPRequestHandler):
             body = self.read_body()
         except Exception as exc:  # noqa: BLE001
             return {"error": f"Invalid JSON:{exc}"}, HTTPStatus.BAD_REQUEST
+        if not isinstance(body, dict):
+            return {"error": "body must be a JSON object"}, HTTPStatus.BAD_REQUEST
         missing = [k for k in ("strategy_id", "label", "metrics", "costs") if k not in body]
         if missing:
             return {"error": f"faltan campos: {missing}"}, HTTPStatus.BAD_REQUEST
@@ -473,11 +475,21 @@ class Handler(BaseHTTPRequestHandler):
             body = self.read_body()
         except Exception as exc:  # noqa: BLE001
             return {"error": f"Invalid JSON:{exc}"}, HTTPStatus.BAD_REQUEST
+        if not isinstance(body, dict):
+            return {"error": "body must be a JSON object"}, HTTPStatus.BAD_REQUEST
         missing = [k for k in ("id", "name", "pbo", "dsr", "minbtl_years",
                                "coverage_years", "wfa_min_trades", "validation_ref")
                    if k not in body]
         if missing:
             return {"error": f"faltan campos: {missing}"}, HTTPStatus.BAD_REQUEST
+
+        try:
+            pbo, dsr = float(body["pbo"]), float(body["dsr"])
+            minbtl, cover = float(body["minbtl_years"]), float(body["coverage_years"])
+            wfa = int(body["wfa_min_trades"])
+        except (TypeError, ValueError):
+            return {"error": "pbo, dsr, minbtl_years, coverage_years and wfa_min_trades must be numbers"}, \
+                HTTPStatus.BAD_REQUEST
 
         ref = body["validation_ref"]
         artifact = None
@@ -496,9 +508,6 @@ class Handler(BaseHTTPRequestHandler):
         if drift:
             return {"error": f"figures do not match the artifact:{drift}"}, HTTPStatus.CONFLICT
 
-        pbo, dsr = float(body["pbo"]), float(body["dsr"])
-        minbtl, cover = float(body["minbtl_years"]), float(body["coverage_years"])
-        wfa = int(body["wfa_min_trades"])
         ok = pbo <= 0.20 and dsr >= 0.95 and minbtl <= cover and wfa >= 30
         verdict = "APPROVED" if ok else "REJECTED"
 
@@ -527,7 +536,9 @@ class Handler(BaseHTTPRequestHandler):
             body = self.read_body()
         except Exception as exc:  # noqa: BLE001
             return {"error": f"Invalid JSON:{exc}"}, HTTPStatus.BAD_REQUEST
-        if not body.get("message"):
+        if not isinstance(body, dict):
+            return {"error": "body must be a JSON object"}, HTTPStatus.BAD_REQUEST
+        if not isinstance(body.get("message"), str) or not body["message"].strip():
             return {"error": "message requerido"}, HTTPStatus.BAD_REQUEST
         # A misspelled kind must not be silently downgraded to `note`: an audit
         # that arrives as a note loses its meaning in the log.
@@ -536,7 +547,7 @@ class Handler(BaseHTTPRequestHandler):
             return {"error": f"campos desconocidos: {unknown}; se espera 'type', no 'kind'"}, \
                 HTTPStatus.BAD_REQUEST
         kind = body.get("type", "note")
-        if kind not in EVENT_TYPES:
+        if not isinstance(kind, str) or kind not in EVENT_TYPES:
             return {"error": f"invalid type:{kind!r}; valid:{sorted(EVENT_TYPES)}"}, \
                 HTTPStatus.BAD_REQUEST
         if kind == "run" and not body.get("run_id"):
