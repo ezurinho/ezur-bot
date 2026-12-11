@@ -148,6 +148,33 @@ def _day_bound(value: str | None, field: str) -> datetime | None:
     return datetime(parsed.year, parsed.month, parsed.day, tzinfo=timezone.utc)
 
 
+def _trade_bound(value: str | None, field: str, end: bool) -> str | None:
+    """Turns a day or an ISO timestamp into a stored trade boundary.
+
+    A date-only ``end`` used to compare against the start of that day, so a
+    trade closed at noon was left out of its own day. The end boundary is the
+    last microsecond of the day.
+    """
+    if value is None or not value.strip():
+        return None
+    text = value.strip()
+    try:
+        if len(text) == 10:
+            day = date.fromisoformat(text)
+            stamp = datetime.combine(
+                day,
+                datetime.max.timetz() if end else datetime.min.timetz(),
+                tzinfo=timezone.utc,
+            )
+            return stamp.isoformat()
+        return datetime.fromisoformat(text).isoformat()
+    except ValueError as error:
+        raise HTTPException(
+            status_code=422,
+            detail=f"{field} must be a date YYYY-MM-DD or an ISO timestamp",
+        ) from error
+
+
 class CompareRequest(BaseModel):
     dataset_path: str
     strategies: list[str] | None = None
@@ -471,8 +498,12 @@ def list_trades(
     start: str | None = None,
     end: str | None = None,
 ):
+    start_ts = _trade_bound(start, "start", False)
+    end_ts = _trade_bound(end, "end", True)
+    if start_ts is not None and end_ts is not None and start_ts > end_ts:
+        raise HTTPException(status_code=422, detail="start must be before end")
     return _store(request).list_trades(
-        limit=limit, offset=offset, mode=mode, side=side, start=start, end=end
+        limit=limit, offset=offset, mode=mode, side=side, start=start_ts, end=end_ts
     )
 
 
@@ -485,8 +516,12 @@ def export_trades(
     start: str | None = None,
     end: str | None = None,
 ) -> str:
+    start_ts = _trade_bound(start, "start", False)
+    end_ts = _trade_bound(end, "end", True)
+    if start_ts is not None and end_ts is not None and start_ts > end_ts:
+        raise HTTPException(status_code=422, detail="start must be before end")
     rows = _store(request).list_trades(
-        limit=limit, mode=mode, side=side, start=start, end=end
+        limit=limit, mode=mode, side=side, start=start_ts, end=end_ts
     )
     buffer = io.StringIO()
     if not rows:

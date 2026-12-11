@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.43 - 2026-12-11
+
+- A date-only `end` filter on `/api/trades` includes the whole day.
+- A bad date or an inverted trade range returns 422, not an empty list.
+
 ## 0.1.42 - 2026-12-11
 
 - `/api/runs` returns 400 when `metrics` or `costs` is not a JSON object, not 500.
