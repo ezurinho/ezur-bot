@@ -120,6 +120,54 @@ def _ascii(value: Any) -> str:
     return text.strip() or "?"
 
 
+def execution_rejection_message(reason: str, diagnostics: Any | None = None) -> str:
+    """One sentence for an order the execution engine refused.
+
+    The cancel event already carries the figures that tripped the rule. Without
+    them the panel showed only the code or a generic "order not executed".
+    """
+    facts = diagnostics if isinstance(diagnostics, dict) else {}
+
+    def number(name: str) -> float | None:
+        try:
+            value = float(facts.get(name))
+        except (TypeError, ValueError):
+            return None
+        return value if value == value else None
+
+    code = _ascii(reason or "unknown")
+    if code == "below_min_notional":
+        notional = number("notional")
+        minimum = number("min_notional")
+        if notional is not None and minimum is not None:
+            return (
+                f"order rejected: notional {notional:.2f} is below the minimum "
+                f"{minimum:.2f}"
+            )
+        return "order rejected: the notional is below the minimum"
+    if code in {"gap_through_stop", "gap_through_target"}:
+        price = number("candidate_fill" if code == "gap_through_stop" else "bar_open")
+        level = number("stop_price" if code == "gap_through_stop" else "target_price")
+        side = "stop" if code == "gap_through_stop" else "target"
+        if price is not None and level is not None:
+            return (
+                f"order rejected: the opening price {price:.2f} is already "
+                f"through the {side} {level:.2f}"
+            )
+        return f"order rejected: the opening price is already through the {side}"
+    if code == "risk_budget_exceeded":
+        budget = number("risk_budget")
+        if budget is not None:
+            return (
+                "order rejected: the fill leaves no units inside the "
+                f"{budget:.2f} risk budget"
+            )
+        return "order rejected: the fill leaves no units inside the risk budget"
+    if code == "cooldown_active":
+        return "order rejected: the entry cooldown is still active"
+    return f"order rejected: {code.replace('_', ' ')}"
+
+
 def explain_rejection(
     code: str, facts: Any | None = None, *, fallback: str | None = None
 ) -> str:

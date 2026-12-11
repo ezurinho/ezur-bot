@@ -353,7 +353,9 @@ class SnapshotBuilder:
         reason = self._block_reason(state)
         guard = self.edge_guard
         edge = guard.as_dict() if guard is not None else None
-        block_detail = None
+        # The engine stores the line with its figures when it records the
+        # rejection. A reason the snapshot drops cannot keep its detail either.
+        block_detail = state.block_detail if reason is not None else None
         if guard is not None and guard.passes is False:
             # The guard is of the engine, not of the last candle: although the state
             # has been cleaned, the panel keeps saying why nothing opens.

@@ -189,4 +189,6 @@ class EngineState(_Model):
     unrealized: float = 0.0
     emergency: bool = False
     block_reason: str | None = None
+    # Readable line for block_reason: the rule and the figures that tripped it.
+    block_detail: str | None = None
     block_count: int = 0

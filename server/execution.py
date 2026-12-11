@@ -79,6 +79,11 @@ class ExecutionEngine:
         self._seen_signals: set[str] = set()
         self._armed_at: dict[str, datetime] = {}
         self._entry_bar_index: dict[str, int] = {}  # symbol -> bar index when armed
+        # Orders already armed for the candle being processed. The engine
+        # evaluates a candle once, but a restored callback or a manual call can
+        # reach arm() twice; the same order must reach the book once per candle.
+        self._armed_stamp: datetime | None = None
+        self._armed_shapes: set[tuple[str, str, int, float | None, float | None]] = set()
         # Last actual quote from the feed. Without quote `half_spread_bps` is used.
         self._quotes: dict[str, Quote] = {}
 
@@ -261,6 +266,19 @@ class ExecutionEngine:
             return None
         if signal.key in self._seen_signals:
             return None
+        stamp = now or datetime.now(timezone.utc)
+        shape = (
+            symbol,
+            signal.side,
+            decision.units,
+            signal.stop_price,
+            signal.target_price,
+        )
+        if stamp != self._armed_stamp:
+            self._armed_stamp = stamp
+            self._armed_shapes = set()
+        if shape in self._armed_shapes:
+            return None
         if self.position is not None or self.has_pending():
             return None
         # Cooldown check
@@ -269,7 +287,6 @@ class ExecutionEngine:
             if last_entry_bar is not None:
                 # We'd need the current bar index - simplified for now
                 pass
-        stamp = now or datetime.now(timezone.utc)
         order = Order(
             id=uuid4().hex[:12],
             symbol=symbol,
@@ -286,6 +303,7 @@ class ExecutionEngine:
         )
         self.orders.append(order)
         self._armed_at[order.id] = armed_at or stamp
+        self._armed_shapes.add(shape)
         self._seen_signals.add(signal.key)
         self._trim_orders()
         return order

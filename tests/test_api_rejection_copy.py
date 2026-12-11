@@ -12,7 +12,7 @@ from datetime import timedelta
 
 from server.strategy.base import Signal, StrategyOutput, Warmup
 from tests.conftest import NOW
-from tests.test_engine import _tick
+from tests.test_engine import _AlwaysSignalStrategy, _tick
 
 
 class _FreshKeyStrategy:
@@ -62,3 +62,27 @@ def test_a_blocked_order_reaches_the_panel_in_english(client):
     message = risk[0]["message"]
     assert message == "rejected signal: there is already an open position"
     assert message.isascii()
+
+
+def test_an_order_rejection_keeps_its_reason_in_the_next_poll(client):
+    engine = client.app.state.engine
+    engine.strategy = _AlwaysSignalStrategy()
+    instrument = engine.settings.instruments.by_symbol(engine.settings.instruments.primary)
+    instrument.contract_size = 1
+    instrument.min_notional = 500
+    engine.settings.execution.slippage_ticks = 0
+    engine.start()
+
+    # The first bar arms the order; the next open fills below the minimum
+    # notional, so execution rejects it before a position exists.
+    engine._process(_tick(NOW))
+    engine._process(_tick(NOW + timedelta(minutes=1), price=99.25))
+
+    first = client.get("/api/status").json()["data"]["risk"]
+    second = client.get("/api/status").json()["data"]["risk"]
+    expected = "order rejected: notional 496.25 is below the minimum 500.00"
+    assert first["block_reason"] == "below_min_notional"
+    assert first["block_detail"] == expected
+    assert second["block_reason"] == "below_min_notional"
+    assert second["block_detail"] == expected
+    assert first["rejection_recent"][-1]["explain"] == expected

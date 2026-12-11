@@ -38,6 +38,7 @@ from .models import (
 from .rejections import (
     REJECTION_LEDGER_KEY,
     REJECTION_RECENT_LIMIT,
+    execution_rejection_message,
     explain_rejection,
     record_rejection,
     rejection_window_count,
@@ -201,6 +202,7 @@ class TradingEngine:
         self.equity_audit = self._equity_snapshot()
         if not self.equity_audit["ok"]:
             self.state.block_reason = "equity_mismatch"
+            self.state.block_detail = "the equity does not match the trade book"
             logger.error(
                 "equity doesn't fit the book: %s",
                 ", ".join(self.equity_audit["issues"]),
@@ -222,6 +224,7 @@ class TradingEngine:
             guard is None or guard.passes is not False
         ):
             self.state.block_reason = None
+            self.state.block_detail = None
             self.state.block_count = 0
 
     # --- lifecycle --------------------------------------------------------
@@ -254,6 +257,7 @@ class TradingEngine:
         self.state.status = "error"
         self.state.block_reason = "equity_mismatch"
         detail = ", ".join(self.equity_audit["issues"]) or "unknown"
+        self.state.block_detail = f"the equity does not match the trade book: {detail}"
         self._event(
             "error",
             "accounting",
@@ -283,6 +287,7 @@ class TradingEngine:
         self._require_reconciled_equity()
         if self.state.block_reason == "equity_mismatch":
             self.state.block_reason = None
+            self.state.block_detail = None
         self.startup_block = None
         self.state.status = "running"
         self._run_started_at = now_utc()
@@ -308,6 +313,7 @@ class TradingEngine:
         self.invalidate_publish()
         self.state.emergency = True
         self.state.block_reason = "emergency_active"
+        self.state.block_detail = "the emergency stop is on"
         self.execution.cancel_all()
         self.state.status = "paused"
         self._event("warn", "risk", "emergency stop on")
@@ -318,6 +324,7 @@ class TradingEngine:
         self.state.emergency = False
         if self.state.block_reason == "emergency_active":
             self.state.block_reason = None
+            self.state.block_detail = None
         self._event("info", "risk", "emergency stop off")
         self._persist()
 
@@ -380,6 +387,7 @@ class TradingEngine:
             self._output = None
             self._rejections.clear()
             self.state.block_reason = None
+            self.state.block_detail = None
             self.state.block_count = 0
         self._sync_strategy_meta()
         for symbol in settings.instruments.symbols:
@@ -503,6 +511,7 @@ class TradingEngine:
     def _cancel_stale_pending(self) -> None:
         if self.state.block_reason != "stale_data":
             self.state.block_reason = "stale_data"
+            self.state.block_detail = "the feed is stale"
             self.state.block_count = 0
         if not self.execution.has_pending():
             return
@@ -538,6 +547,7 @@ class TradingEngine:
             if expired:
                 self.state.orders = list(self.execution.orders)
                 self.state.block_reason = "stale_order"
+                self.state.block_detail = "the pending order outlived its time to live"
                 self.state.block_count = 0
                 self._event(
                     "warn",
@@ -739,7 +749,7 @@ class TradingEngine:
         self._check_live_freshness(tick.ts)
 
         rejections_before = dict(self._rejection_totals)
-        execution_rejections: list[str] = []
+        execution_rejections: list[tuple[str, str]] = []
         for event in self.execution.on_bar(tick.bars):
             if event.type == "exit" and event.trade is not None:
                 self._on_trade_closed(event.trade)
@@ -753,9 +763,14 @@ class TradingEngine:
                 )
                 self._notify_position_open()
             elif event.type == "cancel":
+                # The cancel event carries the figures. Build the sentence here
+                # so the state and the rejection book show the reason, not the
+                # generic "order not executed".
+                detail = execution_rejection_message(event.reason, event.diagnostics)
                 if event.reason in EXECUTION_REJECTIONS:
-                    execution_rejections.append(event.reason)
+                    execution_rejections.append((event.reason, detail))
                     self.state.block_reason = event.reason
+                    self.state.block_detail = detail
                 self._event(
                     "warn",
                     "execution",
@@ -764,12 +779,14 @@ class TradingEngine:
                         "symbol": event.symbol,
                         "units": event.units,
                         "reason": event.reason,
+                        "detail": detail,
                         "diagnostics": event.diagnostics,
                     },
                 )
 
         if not execution_rejections and self.state.block_reason in EXECUTION_REJECTIONS:
             self.state.block_reason = None
+            self.state.block_detail = None
             self.state.block_count = 0
 
         self._update_trailing_stop()
@@ -782,10 +799,10 @@ class TradingEngine:
         self._expire_blocks(tick.ts)
         if self.state.status == "running":
             self._evaluate(tick, session)
-        for reason in execution_rejections:
+        for reason, detail in execution_rejections:
             # If the evaluation of this candle already counted the same reason, do not duplicate.
             if self._rejection_totals.get(reason, 0) == rejections_before.get(reason, 0):
-                self._note_rejection(reason, "order not executed", tick.ts)
+                self._note_rejection(reason, detail, tick.ts)
 
         # In a backtest the state lives in memory and no one restarts halfway: no
         # there is nothing to restore. Persist it in each candle is ~250,000
@@ -996,6 +1013,7 @@ class TradingEngine:
                 "no_price",
             }:
                 self.state.block_reason = None
+                self.state.block_detail = None
                 self.state.block_count = 0
             return
         if self.execution.seen_signal(output.signal.key):
@@ -1004,6 +1022,7 @@ class TradingEngine:
             return
         if not session.is_open:
             self.state.block_reason = "outside_window"
+            self.state.block_detail = "the session is closed"
             self._note_rejection("outside_window", "the session is closed", tick.ts)
             return
         if (
@@ -1014,6 +1033,7 @@ class TradingEngine:
             # A living connection is not enough: without fresh candles a connection is not authorized.
             # new entry. The feed can continue to manage the position.
             self.state.block_reason = "stale_data"
+            self.state.block_detail = "the feed is stale"
             self._note_rejection("stale_data", "the feed is stale", tick.ts)
             return
         guard = self.edge_guard
@@ -1021,6 +1041,7 @@ class TradingEngine:
             # Without an advantage measured above the cost, nothing opens up: getting it right
             # More than what is lost is not enough if the toll eats up the advantage.
             self.state.block_reason = "edge_below_cost"
+            self.state.block_detail = guard.detail()
             self._note_rejection("edge_below_cost", guard.detail(), tick.ts)
             return
         spec = self.settings.instruments.by_symbol(primary)
@@ -1058,6 +1079,7 @@ class TradingEngine:
         )
         if not decision.approved:
             self.state.block_reason = decision.code
+            self.state.block_detail = decision.message
             self._note_rejection(decision.code, decision.message, tick.ts, decision)
             return
         if output.signal.valid_until is not None:
@@ -1067,6 +1089,7 @@ class TradingEngine:
                 # Risk has already evaluated the hard state so as not to mask a wall
                 # asset; expiry veto before creating any order.
                 self.state.block_reason = "stale_signal"
+                self.state.block_detail = "the signal expired"
                 self._note_rejection("stale_signal", "the signal expired", clock)
                 return
 
@@ -1082,6 +1105,7 @@ class TradingEngine:
         )
         if order is not None:
             self.state.block_reason = None
+            self.state.block_detail = None
             self.state.block_count = 0
             self.state.orders = list(self.execution.orders)
             self._event(
@@ -1095,6 +1119,7 @@ class TradingEngine:
             self.state.block_count = 0
         else:
             self.state.block_reason = None
+            self.state.block_detail = None
             self.state.block_count = 0
 
     def _expire_blocks(self, clock: datetime) -> None:
@@ -1133,6 +1158,7 @@ class TradingEngine:
             expired = self.state.quality != "stale"
         if expired:
             self.state.block_reason = None
+            self.state.block_detail = None
             self.state.block_count = 0
 
     def rejection_totals(self) -> dict[str, int]:
