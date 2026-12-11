@@ -386,7 +386,6 @@ a {
   border: 1px solid color-mix(in srgb, var(--accent) 10%, var(--line));
   border-radius: 999px;
   background: color-mix(in srgb, var(--surface-2) 76%, transparent);
-  box-shadow: inset 0 1px 0 #ffffff08;
 }
 
 .hud-label {
@@ -951,7 +950,6 @@ a {
 .kpi:hover {
   transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
-  box-shadow: 0 26px 54px -24px #000000e6, inset 0 1px 0 #ffffff12;
 }
 
 .kpi::after {
@@ -1165,7 +1163,6 @@ a {
   color: var(--accent);
   border-color: color-mix(in srgb, var(--accent) 35%, transparent);
   background: color-mix(in srgb, var(--accent) 8%, transparent);
-  box-shadow: inset 0 0 18px -10px var(--accent);
 }
 
 .btn-start {
@@ -1324,7 +1321,6 @@ a {
 .phase-active {
   border-color: color-mix(in srgb, var(--accent) 35%, transparent);
   background: color-mix(in srgb, var(--accent) 7%, transparent);
-  box-shadow: 0 0 20px -12px var(--accent);
 }
 
 .phase-active .phase-label {
@@ -1446,7 +1442,6 @@ a {
     linear-gradient(145deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 65%),
     var(--surface-2);
   color: var(--accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 5%, transparent);
 }
 
 .strategy-status-shield svg {
@@ -1534,7 +1529,6 @@ a {
   flex: 0 0 auto;
   border-radius: 50%;
   background: currentColor;
-  box-shadow: 0 0 8px currentColor;
 }
 
 .strategy-status-metrics {
@@ -1634,21 +1628,18 @@ a {
   border-color: color-mix(in srgb, var(--good) 38%, transparent);
   background: color-mix(in srgb, var(--good) 9%, transparent);
   color: var(--good);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--good) 5%, transparent);
 }
 
 .strategy-status-step.is-failed .strategy-status-marker {
   border-color: color-mix(in srgb, var(--bad) 38%, transparent);
   background: color-mix(in srgb, var(--bad) 9%, transparent);
   color: var(--bad);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--bad) 5%, transparent);
 }
 
 .strategy-status-step.is-active .strategy-status-marker {
   border-color: color-mix(in srgb, var(--accent) 42%, transparent);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
   color: var(--accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 6%, transparent);
 }
 
 .strategy-status-step.is-active .strategy-status-marker::after {
@@ -2032,7 +2023,6 @@ select:focus,
 textarea:focus {
   outline: none;
   border-color: color-mix(in srgb, var(--accent) 40%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
 label {
@@ -2120,7 +2110,6 @@ label {
   height: 0.6rem;
   border-radius: 2px;
   background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 33%, transparent));
-  box-shadow: 0 0 14px -6px var(--accent);
 }
 
 .histogram-value {
@@ -2324,7 +2313,6 @@ label {
 .mode-option.active {
   background: color-mix(in srgb, var(--accent) 16%, var(--bg));
   color: var(--accent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 27%, transparent);
 }
 
 .mode-option:focus-visible {
@@ -2358,7 +2346,6 @@ label {
   background:
     radial-gradient(120% 160% at 0% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 60%),
     linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 92%, transparent), color-mix(in srgb, var(--panel) 96%, transparent));
-  box-shadow: var(--shadow-panel);
   overflow: hidden;
 }
 
@@ -2410,7 +2397,6 @@ label {
 
 .fresh-chip.fresh-live::before {
   background: var(--good);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--good) 60%, transparent);
 }
 
 .fresh-chip.fresh-lag {
@@ -2475,20 +2461,17 @@ label {
   height: 9px;
   border-radius: 50%;
   background: var(--good);
-  box-shadow: 0 0 0 4px #3ddc8418, 0 0 14px var(--good);
   animation: led-pulse 2.4s ease-in-out infinite;
 }
 
 .simple-hero.state-waiting .simple-led,
 .simple-hero.state-paused .simple-led {
   background: var(--warn);
-  box-shadow: 0 0 0 4px #ffb54718, 0 0 12px var(--warn);
 }
 
 .simple-hero.state-stopped .simple-led,
 .simple-hero.state-error .simple-led {
   background: var(--muted);
-  box-shadow: none;
   animation: none;
 }
 
@@ -2704,7 +2687,6 @@ label {
   height: 16px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 13%, transparent), 0 0 12px color-mix(in srgb, var(--accent) 40%, transparent);
   cursor: pointer;
 }
 
@@ -2714,7 +2696,6 @@ label {
   border: 0;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 13%, transparent);
   cursor: pointer;
 }
 
@@ -2974,7 +2955,6 @@ label {
 }
 
 .accent-dot.active {
-  box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px var(--accent);
 }
 
 .accent-custom {
@@ -3144,7 +3124,6 @@ label {
   margin-top: 40px; /* padding 16 + title 22 + gap 2 */
   border-radius: 2px;
   background: linear-gradient(180deg, var(--accent), transparent);
-  box-shadow: 0 0 10px var(--accent);
   transition: transform 220ms cubic-bezier(0.3, 0.8, 0.2, 1);
   pointer-events: none;
 }
@@ -3195,7 +3174,6 @@ label {
   width: calc(50% - 2px);
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 18%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
   transition: transform 220ms cubic-bezier(0.3, 0.8, 0.2, 1);
   pointer-events: none;
 }
@@ -3217,7 +3195,6 @@ label {
 
 .mode-option.active {
   background: transparent;
-  box-shadow: none;
 }
 
 /* ---- botones vivos ------------------------------------------------------- */
@@ -3298,7 +3275,6 @@ label {
   border-radius: 12px;
   background: color-mix(in srgb, var(--panel) 96%, transparent);
   backdrop-filter: blur(18px);
-  box-shadow: var(--shadow-pop);
   z-index: 40;
   animation: rise 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -3384,7 +3360,6 @@ label {
   border-radius: 10px;
   background: color-mix(in srgb, var(--panel) 96%, transparent);
   backdrop-filter: blur(16px);
-  box-shadow: var(--shadow-pop);
   animation: rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
   overflow: hidden;
 }
@@ -3465,7 +3440,6 @@ label {
   border: 1px solid var(--line);
   border-radius: 14px;
   background: color-mix(in srgb, var(--panel) 97%, transparent);
-  box-shadow: var(--shadow-pop);
   overflow: hidden;
   animation: rise 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -3480,7 +3454,6 @@ label {
 }
 
 .palette-input:focus {
-  box-shadow: none;
   border-color: var(--line);
 }
 
@@ -3729,12 +3702,10 @@ label {
 
 .trade-range-price.up {
   background: var(--good);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--good) 70%, transparent);
 }
 
 .trade-range-price.down {
   background: var(--bad);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--bad) 70%, transparent);
 }
 
 .trade-range-foot {
@@ -3831,7 +3802,6 @@ label {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: color-mix(in srgb, var(--panel) 98%, transparent);
-  box-shadow: var(--shadow-pop);
   color: var(--text-dim);
   font-size: 0.72rem;
   line-height: 1.45;
@@ -3946,7 +3916,6 @@ label {
   height: 1.15em;
   border-radius: 2px;
   background: linear-gradient(180deg, var(--accent-2), var(--accent) 48%, transparent);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 60%, transparent);
 }
 
 .page-sub {
@@ -4232,7 +4201,6 @@ label {
 }
 
 .lab-table tr.best td:first-child {
-  box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .gate-pills {
@@ -4591,26 +4559,22 @@ label {
 
 .led-lag {
   background: var(--warn);
-  box-shadow: 0 0 8px var(--warn);
 }
 
 /* `.led-live` was used in the notice “Can operate” without its own rule: the point
    It came out gray where the text promised green light. */
 .led-live {
   background: var(--good);
-  box-shadow: 0 0 8px var(--good);
 }
 
 /* Normal hold (open position, order en route): informative, not alarm. */
 .led-hold {
   background: var(--accent-2);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--accent-2) 60%, transparent);
 }
 
 .led-stale,
 .led-none {
   background: var(--bad);
-  box-shadow: none;
 }
 
 /* ---- why it doesn't work ---------------------------------------------------- */
@@ -5037,7 +5001,6 @@ button.badge-update:disabled {
 .simple-card:hover {
   transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
-  box-shadow: 0 18px 44px -34px #000;
 }
 
 .simple-card::after {
@@ -5067,7 +5030,6 @@ button.badge-update:disabled {
 }
 
 .simple-bar span {
-  box-shadow: 0 0 10px #ff5c6c66;
 }
 
 /* ---- live price ------------------------------------------------------ */
@@ -5221,9 +5183,6 @@ button.badge-update:disabled {
 
 .top-bar {
   border-bottom-color: color-mix(in srgb, var(--accent) 18%, var(--line));
-  box-shadow:
-    0 18px 44px -34px #000000,
-    inset 0 -1px 0 #ffffff08;
 }
 
 .brand {
@@ -5253,9 +5212,6 @@ button.badge-update:disabled {
 }
 
 .led-running {
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--good) 14%, transparent),
-    0 0 16px var(--good);
 }
 
 /* ---- rail lateral -------------------------------------------------------- */
@@ -5298,7 +5254,6 @@ button.badge-update:disabled {
   height: 5px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 8px var(--accent);
 }
 
 .nav-item {
@@ -5315,16 +5270,12 @@ button.badge-update:disabled {
     linear-gradient(90deg, color-mix(in srgb, var(--accent) 17%, transparent), color-mix(in srgb, var(--accent) 4%, transparent) 70%, transparent),
     color-mix(in srgb, var(--panel-2) 72%, transparent);
   border-color: color-mix(in srgb, var(--accent) 30%, transparent);
-  box-shadow:
-    inset 0 1px 0 #ffffff0a,
-    0 12px 26px -24px color-mix(in srgb, var(--accent) 80%, transparent);
 }
 
 .nav-item.active::before {
   left: -14px;
   width: 3px;
   background: linear-gradient(180deg, var(--accent-2), var(--accent));
-  box-shadow: 0 0 16px var(--accent);
 }
 
 .nav-key {
@@ -5340,7 +5291,6 @@ button.badge-update:disabled {
   background:
     linear-gradient(180deg, #ffffff05, transparent),
     color-mix(in srgb, var(--panel) 78%, transparent);
-  box-shadow: var(--shadow-panel);
   overflow: hidden;
 }
 
@@ -5393,7 +5343,6 @@ button.badge-update:disabled {
   background:
     linear-gradient(180deg, #ffffff07, transparent 55%),
     color-mix(in srgb, var(--panel) 84%, transparent);
-  box-shadow: var(--shadow-panel);
   backdrop-filter: blur(12px);
 }
 
@@ -5420,9 +5369,6 @@ button.badge-update:disabled {
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--accent) 16%, transparent), color-mix(in srgb, var(--accent) 7%, transparent));
   color: var(--accent-2);
-  box-shadow:
-    inset 0 1px 0 #ffffff10,
-    0 6px 16px -12px var(--accent);
 }
 
 .history-divider {
@@ -5447,7 +5393,6 @@ button.badge-update:disabled {
   background:
     linear-gradient(180deg, #ffffff07, transparent 55%),
     linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 92%, transparent), color-mix(in srgb, var(--panel) 96%, transparent));
-  box-shadow: var(--shadow-panel);
 }
 
 .summary-balance-head {
@@ -5470,7 +5415,6 @@ button.badge-update:disabled {
   height: 10px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--bad) 18%, var(--surface-1));
-  box-shadow: inset 0 1px 3px #00000080;
   overflow: hidden;
 }
 
@@ -5492,7 +5436,6 @@ button.badge-update:disabled {
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, #149a55, var(--good));
-  box-shadow: 0 0 18px -4px var(--good);
   transition: width 620ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -5515,9 +5458,6 @@ button.badge-update:disabled {
   background:
     radial-gradient(90% 130% at 0% 0%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 58%),
     linear-gradient(118deg, color-mix(in srgb, var(--panel-3) 42%, transparent), color-mix(in srgb, var(--panel) 96%, transparent) 54%);
-  box-shadow:
-    0 32px 64px -34px #000000,
-    inset 0 1px 0 #ffffff0f;
 }
 
 .simple-hero::before {
@@ -5575,9 +5515,6 @@ button.badge-update:disabled {
   inset: 14px;
   border: 1px solid color-mix(in srgb, var(--hero-glow) 34%, transparent);
   border-radius: 50%;
-  box-shadow:
-    inset 0 0 26px color-mix(in srgb, var(--hero-glow) 12%, transparent),
-    0 0 26px -16px var(--hero-glow);
 }
 
 .hero-core::after {
@@ -5613,9 +5550,6 @@ button.badge-update:disabled {
   height: 10px;
   border-radius: 50%;
   background: var(--hero-glow);
-  box-shadow:
-    0 0 0 5px color-mix(in srgb, var(--hero-glow) 12%, transparent),
-    0 0 24px var(--hero-glow);
   animation: core-pulse 2.4s ease-in-out infinite;
 }
 
@@ -5655,7 +5589,6 @@ button.badge-update:disabled {
   background:
     linear-gradient(180deg, #ffffff06, transparent 60%),
     color-mix(in srgb, var(--panel) 80%, transparent);
-  box-shadow: var(--shadow-panel);
   overflow: hidden;
 }
 
@@ -5667,7 +5600,6 @@ button.badge-update:disabled {
   left: 0;
   width: 2px;
   background: linear-gradient(180deg, transparent, var(--accent), transparent);
-  box-shadow: 0 0 14px var(--accent);
 }
 
 .onboarding-steps {
@@ -5690,7 +5622,6 @@ button.badge-update:disabled {
   height: 24px;
   border-radius: 8px;
   background: color-mix(in srgb, var(--accent) 10%, transparent);
-  box-shadow: inset 0 1px 0 #ffffff0a;
 }
 
 .onboarding-steps b {
@@ -5717,9 +5648,6 @@ button.badge-update:disabled {
   background:
     linear-gradient(145deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 42%),
     linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 96%, transparent), color-mix(in srgb, var(--panel) 98%, transparent));
-  box-shadow:
-    0 26px 54px -30px #000000,
-    inset 0 1px 0 #ffffff0d;
 }
 
 .simple-card-index {
@@ -5749,7 +5677,6 @@ button.badge-update:disabled {
   height: 5px;
   margin: 4px 0;
   background: color-mix(in srgb, var(--bad) 14%, var(--surface-1));
-  box-shadow: inset 0 1px 2px #00000090;
 }
 
 .simple-bar::after {
@@ -5785,7 +5712,6 @@ button.badge-update:disabled {
   height: 5px;
   border-radius: 1px;
   background: var(--accent);
-  box-shadow: 0 0 8px var(--accent);
 }
 
 .dynamic-table thead th,
@@ -5802,7 +5728,6 @@ button.badge-update:disabled {
 .dynamic-table tbody tr:hover,
 .symbols-table tbody tr:hover {
   background: color-mix(in srgb, var(--accent) 5%, var(--surface-2));
-  box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .chart-canvas {
@@ -5815,9 +5740,6 @@ button.badge-update:disabled {
 
 .chart-card {
   border-color: color-mix(in srgb, var(--accent) 20%, var(--line));
-  box-shadow:
-    0 30px 70px -38px #000000,
-    inset 0 1px 0 #ffffff0c;
 }
 
 /* The chart grid should not compete with the price line. */
@@ -6041,7 +5963,6 @@ body::before,
 .top-bar {
   background: var(--bg);
   border-bottom: 1px solid var(--line);
-  box-shadow: none;
   backdrop-filter: none;
 }
 
@@ -6052,7 +5973,6 @@ body::before,
 .sidebar {
   background: var(--bg-deep);
   border-right: 1px solid var(--line);
-  box-shadow: none;
 }
 
 .sidebar-foot {
@@ -6074,7 +5994,6 @@ body::before,
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--panel);
-  box-shadow: none;
   backdrop-filter: none;
 }
 
@@ -6094,7 +6013,6 @@ body::before,
 .kpi:hover,
 .simple-card:hover {
   border-color: var(--muted);
-  box-shadow: none;
   transform: none;
 }
 
@@ -6120,7 +6038,6 @@ h3 {
   border-left: 2px solid var(--accent);
   border-radius: var(--radius);
   background: var(--panel);
-  box-shadow: none;
 }
 
 .simple-hero::before,
@@ -6166,7 +6083,6 @@ h3 {
 .toast,
 .chip {
   border-radius: var(--radius);
-  box-shadow: none;
   background-image: none;
   backdrop-filter: none;
 }
@@ -6242,14 +6158,12 @@ td .num,
 .toast {
   background: var(--panel-2);
   border: 1px solid var(--line);
-  box-shadow: none;
 }
 
 /* No ambient animations; movement is reserved for data. */
 @media (prefers-reduced-motion: no-preference) {
   .simple-led,
   .led {
-    box-shadow: none;
   }
 }
 
@@ -6264,7 +6178,6 @@ td .num,
 .nav-item.active {
   background: var(--panel-2);
   border-color: var(--line);
-  box-shadow: none;
 }
 
 .nav-item.active svg {

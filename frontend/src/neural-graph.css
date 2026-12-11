@@ -34,9 +34,6 @@
     radial-gradient(ellipse 40% 40% at 68% 67%, color-mix(in srgb, var(--region-strategy) 7%, transparent), transparent 72%),
     radial-gradient(ellipse 38% 38% at 67% 28%, color-mix(in srgb, var(--region-signal) 5%, transparent), transparent 70%),
     linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 92%, var(--bg)), color-mix(in srgb, var(--bg-deep) 96%, var(--panel)));
-  box-shadow:
-    0 28px 70px -66px #000,
-    inset 0 1px 0 var(--sheen);
 }
 
 .trading-brain > * {
@@ -174,7 +171,6 @@
 
 .brain-live.is-live .brain-live-dot {
   background: var(--good);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 10%, transparent);
   animation: brain-live-pulse 2.8s ease-in-out infinite;
 }
 
@@ -794,10 +790,8 @@
 @keyframes brain-live-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 8%, transparent);
   }
   50% {
-    box-shadow: 0 0 0 5px color-mix(in srgb, var(--good) 3%, transparent);
   }
 }
 
@@ -1218,7 +1212,6 @@
 .trace-step.is-open {
   border-color: color-mix(in srgb, var(--trace-tint) 52%, var(--line));
   background: color-mix(in srgb, var(--trace-tint) 9%, var(--panel-2));
-  box-shadow: inset 0 -2px 0 var(--trace-tint);
 }
 
 .trace-step.is-open::before {
