@@ -126,10 +126,11 @@ jobs:
           configs from those defaults. Settings, logs and the paper database live
           in that per-user folder and survive an upgrade.
 
-          To upgrade, close the app and replace ezur.exe; keep %LOCALAPPDATA%\ezur.
-          To roll back, run the previous ezur.exe against the same folder. Database
-          migrations are one-way, so restore the pre-upgrade backup if the schema
-          changed.
+          To upgrade, press the version chip in the top bar. The app downloads
+          the new ezur.exe beside itself, checks the sha256 from the GitHub API,
+          starts it and removes the old file. If the check fails, the current exe
+          stays in place. Keep %LOCALAPPDATA%\ezur. Database migrations are
+          one-way, so restore the pre-upgrade backup if the schema changed.
 
           The app is paper-only and listens on 127.0.0.1. It does not place real
           orders. Windows SmartScreen may warn because the binary is unsigned.

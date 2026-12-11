@@ -48,6 +48,9 @@ export interface UpdateInfo {
   available: boolean;
   url: string | null;
   notes: string | null;
+  asset_name?: string | null;
+  asset_url?: string | null;
+  digest?: string | null;
   checked_at: string | null;
   error: string | null;
 }
@@ -55,6 +58,10 @@ export interface UpdateInfo {
 export const api = {
   status: () => request<SnapshotMessage>("/api/status"),
   update: () => request<UpdateInfo>("/api/update"),
+  installUpdate: () =>
+    request<{ installed: boolean; version: string; restart: boolean }>("/api/update/install", {
+      method: "POST",
+    }),
   funnel: () =>
     request<{
       stages: Record<string, number>;

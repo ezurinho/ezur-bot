@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import csv
 import io
+import os
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -218,6 +219,44 @@ def alerts(request: Request) -> dict[str, Any]:
             "desktop_toast": bool(getattr(config, "desktop_toast", False)),
         }
     return notifier.snapshot()
+
+
+@router.post("/update/install")
+def post_update_install() -> dict[str, Any]:
+    """Download, verify and start the newer exe, then stop this process.
+
+    The client sends no URL or digest: the server reads the release again, so a
+    page cannot point the updater at another file.
+    """
+    import sys
+    import threading
+    import time
+    from pathlib import Path
+
+    from . import __version__ as current_version
+    from .env import env
+    from .update import DEFAULT_URL, check, install
+
+    if not getattr(sys, "frozen", False):
+        raise HTTPException(status_code=409, detail="the in-app update needs the packaged exe")
+    url = env("UPDATE_URL", DEFAULT_URL) or DEFAULT_URL
+    status = check(url, current_version)
+    if not status.get("available"):
+        raise HTTPException(
+            status_code=409,
+            detail=status.get("error") or "no newer release is available",
+        )
+    try:
+        result = install(status, Path(sys.executable))
+    except (OSError, ValueError) as error:
+        raise HTTPException(status_code=502, detail=str(error)) from error
+
+    def stop() -> None:
+        time.sleep(0.8)
+        os._exit(0)
+
+    threading.Thread(target=stop, daemon=True).start()
+    return {**result, "restart": True}
 
 
 @router.get("/update")

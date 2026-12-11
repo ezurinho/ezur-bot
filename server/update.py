@@ -1,33 +1,35 @@
-"""Is there a newer version than the one running?
+"""Find a newer release and replace the running executable.
 
-Check yes, install no. This module does not download or execute anything: it reads a
-JSON manifest (or the GitHub releases endpoint) and tells what version there is
-published, where it would be downloaded and with what notes. Replace an executable in
-hot without signature is exactly the convenience that an antivirus rightly marks,
-so the installation step remains up to the user.
+The app reads the public GitHub release, picks `ezur.exe`, checks its
+sha256 against the digest the GitHub API gives, downloads it beside the
+running exe and swaps the files. Windows can rename a running exe but cannot
+overwrite it, so the old file becomes `ezur.exe.old` and the new process
+cleans it after the restart.
 
-The channel is chosen with `EZUR_UPDATE_URL` (https or file). Without channel configured no
-goes out to the network: the app only shows its version. Minimum manifest format:
+`EZUR_UPDATE_URL` can point to a private JSON manifest instead:
 
-    {"version": "0.2.0", "url": "https://example.com/ezur-setup-0.2.0.exe", "notes": "..."}
+    {"version": "0.2.0", "url": "https://example.com/ezur.exe",
+     "digest": "sha256:...", "notes": "..."}
 
-Failure is never an exception: if there is no network, the manifest is broken or the URL
-does not exist, `error` is returned and the app continues working."""
+A missing network, a broken manifest or a bad digest is an error value, not a
+crash: the app keeps working with the version it has."""
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
 import threading
 import time
 import urllib.request
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Callable
 
-# No channel by default: the repository is private and a URL that always gives 404
-# solo genera ruido. Quien quiera avisos apunta EZUR_UPDATE_URL a su manifiesto.
-DEFAULT_URL = ""
-USER_AGENT = "ezur-update-check"
+DEFAULT_URL = "https://api.github.com/repos/ezurinho/ezur-bot/releases/latest"
+USER_AGENT = "ezur-update/1"
+ASSET_NAME = "ezur.exe"
 
 _VERSION_RE = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 
@@ -66,6 +68,19 @@ def is_newer(latest: str, current: str) -> bool:
         return False
 
 
+def _asset(payload: Any) -> dict[str, Any]:
+    """The `ezur.exe` asset from a GitHub release, if there is one."""
+    if not isinstance(payload, dict):
+        return {}
+    assets = payload.get("assets")
+    if not isinstance(assets, list):
+        return {}
+    for asset in assets:
+        if isinstance(asset, dict) and str(asset.get("name", "")).lower() == ASSET_NAME:
+            return asset
+    return {}
+
+
 def _manifest(payload: dict[str, Any] | list[Any]) -> dict[str, str]:
     """Accept your own manifest, a GitHub release, or a list of them."""
     if isinstance(payload, list):
@@ -78,10 +93,18 @@ def _manifest(payload: dict[str, Any] | list[Any]) -> dict[str, str]:
     return {"version": version.lstrip("vV").strip(), "url": url, "notes": notes}
 
 
+def _auth_headers(url: str, accept: str) -> dict[str, str]:
+    headers = {"User-Agent": USER_AGENT, "Accept": accept}
+    token = os.environ.get("EZUR_GITHUB_TOKEN", "").strip()
+    if token and "github" in url:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
+
+
 def _fetch(url: str, timeout: float) -> dict[str, Any]:
     request = urllib.request.Request(
         url,
-        headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+        headers=_auth_headers(url, "application/vnd.github+json"),
     )
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return json.loads(response.read().decode("utf-8"))
@@ -100,20 +123,34 @@ def check(
         "available": False,
         "url": None,
         "notes": None,
+        "asset_name": None,
+        "asset_url": None,
+        "digest": None,
+        "size": None,
         "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "error": None,
     }
     try:
-        manifest = _manifest((fetch or _fetch)(url, timeout))
+        raw = (fetch or _fetch)(url, timeout)
+        manifest = _manifest(raw)
         if not manifest["version"]:
             raise ValueError("the manifest does not include a version")
-    except Exception as error:  # red, 404, JSON roto: la app no se entera
+    except Exception as error:  # network, 404, broken JSON: the app keeps running
         result["error"] = f"{type(error).__name__}: {error}"[:200]
         return result
 
+    asset = _asset(raw)
     result["latest"] = manifest["version"]
     result["url"] = manifest["url"] or None
     result["notes"] = manifest["notes"] or None
+    result["asset_name"] = str(asset.get("name") or "") or None
+    result["asset_url"] = str(asset.get("browser_download_url") or "") or None
+    result["digest"] = str(asset.get("digest") or "") or None
+    result["size"] = asset.get("size") if isinstance(asset.get("size"), int) else None
+    if not result["asset_url"] and manifest["url"]:
+        # A private manifest points straight at the exe and carries its digest.
+        result["asset_url"] = manifest["url"]
+        result["digest"] = str(raw.get("digest") or "") or None if isinstance(raw, dict) else None
     result["available"] = is_newer(manifest["version"], current)
     return result
 
@@ -157,3 +194,103 @@ def reset_cache() -> None:
     """For the tests: each case starts from zero."""
     with _LOCK:
         _CACHE.update(key=None, at=0.0, payload=None)
+
+
+def file_digest(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def download(url: str, path: Path, timeout: float = 60.0) -> None:
+    """Stream one asset to `path`. The caller verifies the digest."""
+    request = urllib.request.Request(url, headers=_auth_headers(url, "application/octet-stream"))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with urllib.request.urlopen(request, timeout=timeout) as response, path.open("wb") as out:
+        for block in iter(lambda: response.read(1024 * 1024), b""):
+            out.write(block)
+
+
+def _launch(path: Path) -> None:
+    import subprocess
+    import sys
+
+    flags = 0
+    if sys.platform == "win32":
+        flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(
+            subprocess, "CREATE_NEW_PROCESS_GROUP", 0
+        )
+    subprocess.Popen([str(path), "--updated"], close_fds=True, creationflags=flags)
+
+
+def cleanup_stale(target: Path) -> None:
+    """Remove the files a previous swap left behind. Failures are harmless."""
+    for suffix in (".old", ".new", ".failed"):
+        stale = target.with_name(target.name + suffix)
+        try:
+            if stale.is_file():
+                stale.unlink()
+        except OSError:
+            pass
+
+
+def install(
+    status: dict[str, Any],
+    target: Path,
+    download: Callable[[str, Path], None] = download,
+    launch: Callable[[Path], None] = _launch,
+) -> dict[str, Any]:
+    """Download, verify and swap the running exe. The new process opens itself.
+
+    Raises `ValueError` or `OSError`; the API turns that into a 502. A failed
+    launch puts the old exe back, so a bad build does not leave the app gone.
+    """
+    if not status.get("available"):
+        raise ValueError(status.get("error") or "no newer release is available")
+    asset_url = str(status.get("asset_url") or "")
+    expected = str(status.get("digest") or "").lower().removeprefix("sha256:")
+    if not asset_url:
+        raise ValueError("the release has no ezur.exe asset")
+    if not re.fullmatch(r"[0-9a-f]{64}", expected):
+        raise ValueError("the release asset has no sha256 digest")
+
+    target = Path(target)
+    new = target.with_name(target.name + ".new")
+    old = target.with_name(target.name + ".old")
+    for path in (new, old):
+        try:
+            path.unlink()
+        except FileNotFoundError:
+            pass
+
+    try:
+        download(asset_url, new)
+        actual = file_digest(new)
+        if actual != expected:
+            raise ValueError(f"sha256 mismatch: expected {expected}, got {actual}")
+        os.replace(target, old)
+        try:
+            os.replace(new, target)
+        except OSError:
+            os.replace(old, target)
+            raise
+        try:
+            launch(target)
+        except OSError:
+            os.replace(target, target.with_name(target.name + ".failed"))
+            os.replace(old, target)
+            raise
+    finally:
+        try:
+            if new.exists():
+                new.unlink()
+        except OSError:
+            pass
+
+    return {
+        "installed": True,
+        "version": status.get("latest"),
+        "target": str(target),
+    }

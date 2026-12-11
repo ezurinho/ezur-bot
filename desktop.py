@@ -169,6 +169,11 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="check if there is a new version and exit",
     )
+    parser.add_argument(
+        "--updated",
+        action="store_true",
+        help="finish an in-app update and remove the old files",
+    )
     parser.add_argument("--auto-close", type=float, default=0.0, help=argparse.SUPPRESS)
     parser.add_argument("--debug", action="store_true")
     return parser
@@ -183,6 +188,12 @@ def main(argv: list[str] | None = None) -> int:
     os.chdir(root)
     log_file = setup_logging(args.debug)
     LOGGER.info("arranque dir=%s frozen=%s log=%s", root, is_frozen(), log_file)
+    if is_frozen():
+        from server.update import cleanup_stale
+
+        cleanup_stale(Path(sys.executable))
+        if args.updated:
+            LOGGER.info("updated build started from %s", sys.executable)
 
     if args.check_update:
         from server import __version__
