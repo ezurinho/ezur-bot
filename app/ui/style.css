@@ -702,6 +702,16 @@ img, svg { max-width: 100%; }
 .chart { margin-top: 6px; }
 .chart svg { display: block; width: 100%; height: auto; }
 .chart-legend { display: flex; gap: 18px; font-size: 11px; color: var(--faint); margin-top: 10px; }
+.wf-chart { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+.wf-chart svg { display: block; width: 100%; height: auto; }
+.wf-axis { fill: var(--faint); font-size: 10px; }
+.wf-one { fill: var(--line); }
+.wf-is { fill: var(--c1); }
+.wf-oos { fill: var(--ok); }
+.wf-oos.wf-lose { fill: var(--bad); }
+.wf-legend { display: flex; gap: 16px; font-size: 11px; color: var(--faint); }
+.wf-legend i { display: inline-block; width: 12px; height: 8px; margin-right: 6px; vertical-align: middle; }
+.wf-empty { color: var(--faint); font-size: 12px; margin: 12px 0 0; }
 .chart-legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
 
 /* ------------------------------------------------------------------- code */

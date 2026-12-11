@@ -1150,6 +1150,7 @@ function cycleCard(v) {
         <div><div class="k">Winning config</div><div class="v mono">${esc(v.dsr_config || "—")}</div><div class="sub">best Sharpe in the universe</div></div>
         <div><div class="k">Artifact</div><div class="v mono hash" title="${esc(v._file || "")}">${esc((v._file || "").split("/").pop())}</div><div class="sub">${fint(v._bytes)} B · specs ${esc((inp.specs_hash || "").slice(7, 15))}</div></div>
       </div>
+      ${typeof walkforwardChart === "function" ? walkforwardChart(w.folds || []) : ""}
       <details class="fold">
         <summary>Walk-forward per fold</summary>
         <div class="table-wrap">
