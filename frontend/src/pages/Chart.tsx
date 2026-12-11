@@ -312,7 +312,7 @@ export function ChartPage() {
                   }`}
                 >
                   {changePct > 0 ? "+" : ""}
-                  {Math.round(changePct)} % over the last {candles.length} candles
+                  {Math.round(changePct)}% over the last {candles.length} candles
                 </span>
               ) : null}
             </>
