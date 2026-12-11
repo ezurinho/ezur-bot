@@ -51,6 +51,23 @@ class RegistryBodyTest(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertIn("message", body["error"])
 
+    def test_run_metrics_must_be_an_object(self):
+        status, body = self.post("/api/runs", {
+            "strategy_id": "x", "label": "bad", "metrics": [], "costs": {},
+        })
+        self.assertEqual(status, 400)
+        self.assertIn("metrics", body["error"])
+
+    def test_run_costs_must_be_an_object(self):
+        metrics = {"n": 10, "pf_net": 1.2, "pf_stress": 1.1,
+                   "pf_ci95": [1.0, 1.3], "t_stat": 2.0, "mdd": 0.1}
+        status, body = self.post("/api/runs", {
+            "strategy_id": "x", "label": "bad", "metrics": metrics,
+            "costs": [],
+        })
+        self.assertEqual(status, 400)
+        self.assertIn("costs", body["error"])
+
     def test_a_cycle_with_a_text_number_is_a_bad_request(self):
         status, _body = self.post("/api/cycles", {
             "id": "C-1", "name": "bad", "pbo": "many", "dsr": 0.99,
