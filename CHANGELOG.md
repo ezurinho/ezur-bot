@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.36 - 2026-12-11
+
+- The status and the event feed now say why the server refused an order.
+- The engine sends the same order only once per candle.
+
 ## 0.1.35 - 2026-12-10
 
 - The essential header shows the feed chip when no candle arrived. The ONLINE badge alone hid an empty feed.
