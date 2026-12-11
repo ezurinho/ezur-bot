@@ -820,7 +820,7 @@ def port_number(value: str) -> int:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(epilog="made by ezur")
     ap.add_argument("--version", action="version",
                     version=f"Motor IA Registry {APP_VERSION}")
     ap.add_argument("--port", type=port_number, default=8787)

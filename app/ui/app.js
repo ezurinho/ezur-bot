@@ -1278,7 +1278,9 @@ function renderFoot() {
     <span class="sep"></span>
     <span>motor <b>v${esc(d.project?.engine_version || "4.0.0")}</b></span>
     <span class="sep"></span>
-    <span>${fint(d.runs.length)} runs · ${fint(d.events.length)} events</span>`;
+    <span>${fint(d.runs.length)} runs · ${fint(d.events.length)} events</span>
+    <span class="sep"></span>
+    <span>made by ezur</span>`;
 }
 
 function renderContext() {
