@@ -149,6 +149,61 @@ class ResumeTest(unittest.TestCase):
         self.assertEqual(json.loads(resumed_json.read_text(encoding="utf-8")),
                          json.loads(one_shot_json.read_text(encoding="utf-8")))
 
+    def test_the_checkpoint_key_does_not_depend_on_case_order(self) -> None:
+        left = verify_registry.checkpoint_key(
+            db_sha="db", data_sha="data", filt=None, ids=["BTC-B", "BTC-A"])
+        right = verify_registry.checkpoint_key(
+            db_sha="db", data_sha="data", filt=None, ids=["BTC-A", "BTC-B"])
+        self.assertEqual(left, right)
+        self.assertEqual(left["ids"], ["BTC-A", "BTC-B"])
+
+    def test_two_fresh_runs_write_the_same_report_bytes(self) -> None:
+        first = self.dir / "first.json"
+        second = self.dir / "second.json"
+        for path, name in ((first, "ck-a.json"), (second, "ck-b.json")):
+            calls: list[str] = []
+            with self.patched(calls), contextlib.redirect_stdout(io.StringIO()):
+                code = verify_registry.run(self.args(
+                    checkpoint=self.dir / name, json_path=path, fresh=True))
+            self.assertEqual(code, 0)
+        self.assertEqual(first.read_bytes(), second.read_bytes())
+
+    def test_a_reordered_case_list_resumes_and_matches_one_shot(self) -> None:
+        one_shot_json = self.dir / "ordered.json"
+        calls: list[str] = []
+        with self.patched(calls), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(verify_registry.run(self.args(
+                checkpoint=self.dir / "ordered-ck.json", json_path=one_shot_json,
+                fresh=True)), 0)
+
+        checkpoint = self.dir / "reordered-ck.json"
+        # The first two cases finish in the registry order.
+        calls = []
+        with self.patched(calls, stop_after=3), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(verify_registry.run(self.args(checkpoint=checkpoint)), 130)
+        state = json.loads(checkpoint.read_text(encoding="utf-8"))
+        self.assertEqual([row["id"] for row in state["rows"]], self.ids[:2])
+
+        # The same five cases arrive in reverse order. The checkpoint still
+        # covers them, so only the three unfinished cases run.
+        real_load = verify_registry.load_rows
+
+        def reversed_rows(db: Path, filt: str | None) -> list[dict]:
+            return list(reversed(real_load(db, filt)))
+
+        calls = []
+        out = io.StringIO()
+        resumed_json = self.dir / "reordered.json"
+        with self.patched(calls), \
+                mock.patch.object(verify_registry, "load_rows", side_effect=reversed_rows), \
+                contextlib.redirect_stdout(out):
+            code = verify_registry.run(self.args(checkpoint=checkpoint,
+                                                 json_path=resumed_json))
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, list(reversed(self.ids))[:3])
+        self.assertIn("2 already done", out.getvalue())
+        self.assertEqual(resumed_json.read_bytes(), one_shot_json.read_bytes())
+
     def test_an_old_checkpoint_is_ignored_when_the_registry_changes(self) -> None:
         checkpoint = self.dir / "checkpoint.json"
         calls: list[str] = []

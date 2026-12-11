@@ -43,7 +43,7 @@ import runner.run_strategy as rn  # noqa: E402
 
 DB = ROOT / "app" / "registry.db"
 CHECKPOINT = ROOT / ".verify" / "registry-checkpoint.json"
-CHECKPOINT_VERSION = 2
+CHECKPOINT_VERSION = 3
 # The code that rebuilds and measures a run. A checkpoint stores its results,
 # so it belongs to these files as much as to the registry and the data.
 ENGINE_FILES = (
@@ -305,13 +305,17 @@ def engine_fingerprint(root: Path = ROOT) -> str:
 
 def checkpoint_key(*, db_sha: str, data_sha: str, filt: str | None,
                    ids: list[str]) -> dict:
+    # The case list is a set, not a sequence: each case reads its own row and
+    # writes its own result. Sorting the ids keeps a checkpoint valid when the
+    # registry returns the same runs in a different order. Version 3 is the
+    # first key with a sorted list; an older key does not match and re-runs.
     return {
         "version": CHECKPOINT_VERSION,
         "db_sha256": db_sha,
         "data_sha256": data_sha,
         "engine_sha256": engine_fingerprint(),
         "filter": filt,
-        "ids": ids,
+        "ids": sorted(ids),
     }
 
 
@@ -370,8 +374,13 @@ def run(args: argparse.Namespace) -> int:
     if checkpoint_matches(saved, key):
         finished = {row["id"]: row for row in saved.get("rows", [])}
     if finished:
-        case = min(len(finished) + 1, len(rows))
-        print(f"registry: resumed at case {case} of {len(rows)}")
+        # The saved cases can sit anywhere in the list, not only at its start.
+        # The number is the first case this run will check, and the count says
+        # how much real work the checkpoint already saved.
+        first_open = next((index + 1 for index, row in enumerate(rows)
+                           if row["id"] not in finished), len(rows))
+        print(f"registry: resumed at case {first_open} of {len(rows)}; "
+              f"{len(finished)} already done")
     else:
         print("registry: fresh run")
 
@@ -413,7 +422,10 @@ def run(args: argparse.Namespace) -> int:
                 print(f"  {mark} {row['id']:<34} {str(got.get('n')):>6} trades  PF {pf}  α {a_txt}"
                       + ("" if ok else "   " + " · ".join(diffs)))
             finished[row["id"]] = entry
-            save_checkpoint(args.checkpoint, {**key, "rows": list(finished.values())})
+            # Sorted rows make the checkpoint byte-stable too, whatever order
+            # the registry used for this run.
+            save_checkpoint(args.checkpoint, {
+                **key, "rows": sorted(finished.values(), key=lambda item: item["id"])})
     except KeyboardInterrupt:
         print(f"\nregistry: stopped after {len(finished)} of {len(rows)} cases; "
               "run the command again to resume")
@@ -423,7 +435,10 @@ def run(args: argparse.Namespace) -> int:
     # hide an engine change, and a failure needs a fresh look anyway.
     args.checkpoint.unlink(missing_ok=True)
 
-    report = [finished[row["id"]] for row in rows]
+    # The report is sorted by id, so two runs over the same set of cases write
+    # the same bytes even when the database or the caller lists them in a
+    # different order.
+    report = [finished[row["id"]] for row in sorted(rows, key=lambda item: item["id"])]
     failures = sum(1 for row in report if row.get("ok") is False)
 
     print()
