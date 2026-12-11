@@ -30,10 +30,7 @@
   border: 1px solid color-mix(in srgb, var(--line) 88%, var(--accent));
   border-radius: 14px;
   background:
-    radial-gradient(ellipse 44% 46% at 30% 38%, color-mix(in srgb, var(--region-data) 8%, transparent), transparent 74%),
-    radial-gradient(ellipse 40% 40% at 68% 67%, color-mix(in srgb, var(--region-strategy) 7%, transparent), transparent 72%),
-    radial-gradient(ellipse 38% 38% at 67% 28%, color-mix(in srgb, var(--region-signal) 5%, transparent), transparent 70%),
-    linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 92%, var(--bg)), color-mix(in srgb, var(--bg-deep) 96%, var(--panel)));
+    none;
 }
 
 .trading-brain > * {
@@ -47,11 +44,9 @@
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background-image: radial-gradient(circle, color-mix(in srgb, var(--accent) 19%, transparent) 0.65px, transparent 0.95px);
+  background-image: none;
   background-size: 26px 26px;
   opacity: 0.4;
-  -webkit-mask-image: radial-gradient(ellipse 78% 74% at 50% 43%, #000 8%, transparent 77%);
-  mask-image: radial-gradient(ellipse 78% 74% at 50% 43%, #000 8%, transparent 77%);
 }
 
 /* A spectral fillet, not a neon border: ties together the palette of the six regions. */
@@ -64,17 +59,7 @@
   z-index: 0;
   height: 1px;
   pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--region-data) 12%,
-    var(--region-session) 28%,
-    var(--accent) 46%,
-    var(--region-signal) 62%,
-    var(--region-strategy) 78%,
-    var(--region-risk) 88%,
-    transparent
-  );
+  background: none;
   opacity: 0.58;
 }
 
@@ -188,14 +173,7 @@
   inset: 10px 14px 3px;
   pointer-events: none;
   background:
-    linear-gradient(var(--line), var(--line)) left top / 13px 1px no-repeat,
-    linear-gradient(var(--line), var(--line)) left top / 1px 13px no-repeat,
-    linear-gradient(var(--line), var(--line)) right top / 13px 1px no-repeat,
-    linear-gradient(var(--line), var(--line)) right top / 1px 13px no-repeat,
-    linear-gradient(var(--line), var(--line)) left bottom / 13px 1px no-repeat,
-    linear-gradient(var(--line), var(--line)) left bottom / 1px 13px no-repeat,
-    linear-gradient(var(--line), var(--line)) right bottom / 13px 1px no-repeat,
-    linear-gradient(var(--line), var(--line)) right bottom / 1px 13px no-repeat;
+    none;
   opacity: 0.9;
 }
 
@@ -207,7 +185,7 @@
   top: 22%;
   height: 1px;
   pointer-events: none;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 34%, transparent), transparent);
+  background: none;
   opacity: 0;
 }
 
@@ -636,10 +614,7 @@
   overflow: hidden;
   border-color: color-mix(in srgb, var(--line) 86%, var(--region-strategy));
   background:
-    radial-gradient(ellipse 42% 52% at 8% 0%, color-mix(in srgb, var(--region-data) 7%, transparent), transparent 72%),
-    radial-gradient(ellipse 36% 42% at 92% 12%, color-mix(in srgb, var(--region-strategy) 8%, transparent), transparent 70%),
-    radial-gradient(ellipse 44% 42% at 58% 100%, color-mix(in srgb, var(--region-signal) 4%, transparent), transparent 72%),
-    color-mix(in srgb, var(--panel) 94%, var(--bg));
+    var(--panel-2);
 }
 
 .strategy-panel > * {
@@ -658,15 +633,7 @@
   z-index: 0;
   pointer-events: none;
   border-radius: 0 1px 1px 0;
-  background: linear-gradient(
-    180deg,
-    var(--region-data),
-    var(--region-session),
-    var(--region-strategy),
-    var(--region-signal),
-    var(--region-risk),
-    var(--region-execution)
-  );
+  background: var(--panel-2);
   opacity: 0.58;
 }
 
@@ -680,17 +647,7 @@
   z-index: 0;
   height: 2px;
   pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--region-data) 7%,
-    var(--region-session) 22%,
-    var(--region-strategy) 40%,
-    var(--region-signal) 57%,
-    var(--region-risk) 74%,
-    var(--region-execution) 91%,
-    transparent
-  );
+  background: var(--panel-2);
   opacity: 0.62;
 }
 
@@ -728,12 +685,7 @@
 /* The phase retains its color and status marking; The finishing touch is identity. */
 .strategy-panel .phase {
   flex: 1 1 150px;
-  background-image: linear-gradient(
-    110deg,
-    color-mix(in srgb, var(--region-data) 5%, transparent),
-    transparent 48%,
-    color-mix(in srgb, var(--region-strategy) 6%, transparent)
-  );
+  background-image: var(--panel-2);
 }
 
 .strategy-panel .phase::before {
@@ -742,27 +694,14 @@
   inset: 0 0 auto;
   height: 3px;
   pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    var(--region-data),
-    var(--region-session),
-    var(--region-strategy),
-    var(--region-signal),
-    var(--region-risk),
-    var(--region-execution)
-  );
+  background: var(--panel-2);
   opacity: 0.62;
 }
 
 .strategy-panel .empty {
   border-color: color-mix(in srgb, var(--line) 72%, var(--region-signal));
   background:
-    linear-gradient(
-      90deg,
-      color-mix(in srgb, var(--region-data) 4%, transparent),
-      transparent 42%,
-      color-mix(in srgb, var(--region-strategy) 4%, transparent)
-    );
+    var(--panel-2);
 }
 
 @media (max-width: 760px) {
@@ -954,9 +893,7 @@
   border-left: 2px solid var(--trace-tone);
   border-color: color-mix(in srgb, var(--line) 86%, var(--region-signal));
   background:
-    radial-gradient(ellipse 27% 78% at 2% 0%, color-mix(in srgb, var(--region-data) 6%, transparent), transparent 72%),
-    radial-gradient(ellipse 24% 80% at 98% 0%, color-mix(in srgb, var(--region-risk) 5%, transparent), transparent 72%),
-    linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 94%, var(--bg)), color-mix(in srgb, var(--panel) 98%, var(--bg)));
+    var(--panel-2);
 }
 
 .decision-cockpit.trace-tone-good {
@@ -986,17 +923,7 @@
   z-index: 0;
   height: 2px;
   pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--region-data) 7%,
-    var(--region-session) 22%,
-    var(--region-strategy) 40%,
-    var(--region-signal) 57%,
-    var(--region-risk) 74%,
-    var(--region-execution) 91%,
-    transparent
-  );
+  background: var(--panel-2);
   opacity: 0.6;
 }
 
@@ -1112,7 +1039,7 @@
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--region-data), var(--region-signal));
+  background: var(--accent);
   transition: width 320ms ease;
 }
 
@@ -1189,8 +1116,7 @@
   cursor: pointer;
   appearance: none;
   transition:
-    border-color 140ms ease,
-    background-color 140ms ease;
+    border-color 140ms ease, background-color 140ms ease;
 }
 
 /* The dye is identity; the brand and the word remain the state. */
@@ -1311,8 +1237,7 @@
   border-left: 2px solid var(--trace-tint, var(--line));
   border-radius: 5px;
   background:
-    linear-gradient(90deg, color-mix(in srgb, var(--trace-tint, var(--line)) 6%, transparent), transparent 56%),
-    color-mix(in srgb, var(--bg) 22%, var(--panel));
+    var(--panel-2);
 }
 
 .trace-detail.is-empty {
