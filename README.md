@@ -2,11 +2,17 @@
 
 Motor IA BTC is a deterministic research runner for BTC strategy specifications, with a local registry and a browser view for people who want the numbers to come from code rather than from a model.
 
-Release 1.0.21 (2026-12-11) carries `MotorIA-Registry.exe`, `MotorIA-1.0.21-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The zip contains the registry executable, a README and the license. Unzip it and run `MotorIA-Registry.exe`; it serves the local registry at `http://127.0.0.1:8787` and does not run a backtest.
+Release 1.0.22 (2026-12-11) carries `MotorIA-Registry.exe`, `MotorIA-1.0.22-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The zip contains the registry executable, a README and the license. Unzip it and run `MotorIA-Registry.exe`; it serves the local registry at `http://127.0.0.1:8787` and does not run a backtest.
 
-The 1.0.21 release adds the `made by ezur` line to the dashboard and the `--help` output. The registry keeps a checkpoint valid when the case order changes.
+The 1.0.22 release adds real desktop and narrow screenshots and keeps the `made by ezur` line in the dashboard and the `--help` output. The registry keeps a checkpoint valid when the case order changes.
 
 The zip is the registry only. It does not contain `runner/`, `research/` or a frozen market cache, so the spec commands below need a source checkout.
+
+## Screenshots
+
+| Desktop 1440x900 | Narrow 390x844 |
+|---|---|
+| ![registry desktop](docs/screenshots/motor-ia-estrategias-btc-1440x900.png) | ![registry narrow](docs/screenshots/motor-ia-estrategias-btc-390x844.png) |
 
 ## Run a spec from a source checkout
 
