@@ -28,15 +28,18 @@ function writeCache(info: UpdateInfo): void {
 /**
  * The version that runs, and if there is another published one.
  *
- * Check yes, install no: the chip links to the release and user page
- * decides. Download and replace a hot executable from the app itself
- * is just what an antivirus is right to mark.
+ * A release with `ezur.exe` and a GitHub sha256 digest installs from here:
+ * the server downloads beside the running exe, checks the digest and starts
+ * the new process. A release without an asset keeps the link to the page.
  *
- * If the check fails, nothing unusual is displayed: the chip says the version and the
- * reason is in the `title`. A trading app should not shout for not having a network.
+ * If the check fails, nothing unusual is displayed: the chip says the version
+ * and the reason is in the `title`. A trading app should not shout for not
+ * having a network.
  */
 export function VersionBadge() {
   const [info, setInfo] = useState<UpdateInfo | null>(readCache);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (info) return;
@@ -54,7 +57,39 @@ export function VersionBadge() {
     };
   }, [info]);
 
+  const install = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.installUpdate();
+      // The server exits after the new process starts. This label stays on
+      // screen only for the short gap before the window closes.
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "the update failed");
+      setBusy(false);
+    }
+  };
+
   const current = info?.current ?? "";
+  if (info?.available && info.asset_url) {
+    return (
+      <button
+        type="button"
+        className="badge badge-update"
+        onClick={install}
+        disabled={busy}
+        data-version={current}
+        data-update="available"
+        title={
+          error ??
+          (info.latest ? `Install ${info.latest} and restart` : "Install the new version")
+        }
+      >
+        {busy ? "restarting…" : `v${current} ↑`}
+      </button>
+    );
+  }
+
   if (info?.available && info.url) {
     return (
       <a
@@ -77,9 +112,10 @@ export function VersionBadge() {
       data-version={current}
       data-update={info ? "current" : "pending"}
       title={
-        info?.error
+        error ??
+        (info?.error
           ? `Could not check for a new version: ${info.error}`
-          : "Installed version"
+          : "Installed version")
       }
     >
       {current ? `v${current}` : "v—"}

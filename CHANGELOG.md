@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.37 - 2026-12-11
+
+- The version chip downloads the new exe, checks the GitHub sha256 and restarts.
+- The old exe becomes `ezur.exe.old` and the next start removes it.
+- The footer says `made by ezur`.
+
 ## 0.1.36 - 2026-12-11
 
 - The status and the event feed now say why the server refused an order.

@@ -450,6 +450,7 @@ export function SimpleDashboard() {
             Here you only see the result and why it closed. The bot operates on paper when
             you resume.
           </span>
+          <span className="maker">made by ezur</span>
         </footer>
       </section>
     </div>

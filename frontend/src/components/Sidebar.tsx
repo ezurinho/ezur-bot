@@ -132,6 +132,7 @@ export function Sidebar({ active, onSelect, simple = false }: Props) {
             no live orders
           </>
         )}
+        <span className="maker">made by ezur</span>
       </div>
     </nav>
   );
