@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.40 - 2026-12-11
+
+- The research UI uses flat surfaces. It has no gradient, shadow or mask.
+
 ## 0.1.39 - 2026-12-11
 
 - Every dashboard sheet is flat: no gradient, box shadow or text shadow.
