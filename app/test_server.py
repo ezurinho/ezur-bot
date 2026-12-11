@@ -199,6 +199,23 @@ class PostGuardTest(unittest.TestCase):
         self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
         self.assertIn("non-empty string", payload["error"])
 
+    def test_a_non_string_run_id_is_a_client_error(self):
+        status, payload = self.post(
+            json.dumps({"type": "run", "run_id": ["R-1"],
+                        "message": "security test"}).encode(),
+            {"Content-Type": "application/json"},
+        )
+        self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
+        self.assertEqual(payload["error"], "run_id must be a string")
+
+    def test_a_non_string_actor_is_a_client_error(self):
+        status, payload = self.post(
+            json.dumps({"actor": ["system"], "message": "security test"}).encode(),
+            {"Content-Type": "application/json"},
+        )
+        self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
+        self.assertEqual(payload["error"], "actor must be a non-empty string")
+
     def test_text_plain_is_rejected(self):
         status, payload = self.post(
             b'{"message": "security test"}',

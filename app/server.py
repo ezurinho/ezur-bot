@@ -727,13 +727,20 @@ class Handler(BaseHTTPRequestHandler):
         if kind not in EVENT_TYPES:
             return {"error": f"invalid type: {kind!r}; valid: {sorted(EVENT_TYPES)}"}, \
                 HTTPStatus.BAD_REQUEST
-        if kind == "run" and not body.get("run_id"):
+        actor = body.get("actor", "human")
+        if not isinstance(actor, str) or not actor.strip():
+            return {"error": "actor must be a non-empty string"}, HTTPStatus.BAD_REQUEST
+        run_id = body.get("run_id")
+        if run_id is not None and not isinstance(run_id, str):
+            return {"error": "run_id must be a string"}, HTTPStatus.BAD_REQUEST
+        if isinstance(run_id, str) and not run_id.strip():
+            run_id = None
+        if kind == "run" and not run_id:
             return {"error": "a 'run' event needs run_id"}, HTTPStatus.BAD_REQUEST
         con = connect(self.db)
         try:
             cur = con.execute("INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
-                              (now(), body.get("actor", "human"), kind,
-                               body.get("run_id"), message))
+                              (now(), actor.strip(), kind, run_id, message))
             con.commit()
             return {"id": cur.lastrowid, "ts": now(), "type": kind}, HTTPStatus.CREATED
         finally:

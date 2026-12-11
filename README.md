@@ -2,9 +2,9 @@
 
 Motor IA BTC is a deterministic research runner for BTC strategy specifications, with a local registry and a browser view for people who want the numbers to come from code rather than from a model.
 
-Release 1.0.23 (2026-12-11) carries `MotorIA-Registry.exe`, `MotorIA-1.0.23-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The zip contains the registry executable, a README and the license. Unzip it and run `MotorIA-Registry.exe`; it serves the local registry at `http://127.0.0.1:8787` and does not run a backtest.
+Release 1.0.24 (2026-12-11) carries `MotorIA-Registry.exe`, `MotorIA-1.0.24-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The zip contains the registry executable, a README and the license. Unzip it and run `MotorIA-Registry.exe`; it serves the local registry at `http://127.0.0.1:8787` and does not run a backtest.
 
-The 1.0.23 release rejects a non-string event `type` with a clear 400 and keeps the `made by ezur` line in the dashboard and the `--help` output. The registry keeps a checkpoint valid when the case order changes.
+The 1.0.24 release rejects a non-string event `type`, `actor` or `run_id` with a clear 400 and keeps the `made by ezur` line in the dashboard and the `--help` output. The registry keeps a checkpoint valid when the case order changes.
 
 The zip is the registry only. It does not contain `runner/`, `research/` or a frozen market cache, so the spec commands below need a source checkout.
 
