@@ -92,10 +92,8 @@ body::before {
   pointer-events: none;
   z-index: 0;
   background-image:
-    linear-gradient(to right, var(--grid) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+    none;
   background-size: 48px 48px;
-  mask-image: radial-gradient(circle at 50% 0%, #000 0%, transparent 78%);
 }
 
 ::selection {
@@ -171,7 +169,7 @@ a {
   content: "";
   flex: 1;
   height: 1px;
-  background: linear-gradient(90deg, var(--line), transparent);
+  background: var(--line);
   /* The decorative line comes before the action: if it comes after, it covers the
      free space and the button on the right never reaches the edge. */
   order: 1;
@@ -435,7 +433,7 @@ a {
   height: calc(100vh - var(--topbar));
   padding: 16px 12px 18px;
   border-right: 1px solid var(--line);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 88%, transparent), color-mix(in srgb, var(--bg) 96%, transparent));
+  background: var(--panel-2);
   backdrop-filter: blur(14px);
 }
 
@@ -464,10 +462,7 @@ a {
   text-align: left;
   cursor: pointer;
   transition:
-    background 160ms ease,
-    color 160ms ease,
-    border-color 160ms ease,
-    transform 160ms ease;
+    background 160ms ease, color 160ms ease, border-color 160ms ease, transform 160ms ease;
 }
 
 .nav-item svg {
@@ -944,7 +939,7 @@ a {
   border-radius: var(--radius);
   background: var(--panel-2);
   overflow: hidden;
-  transition: transform 220ms ease, border-color 220ms ease, box-shadow 260ms ease;
+  transition: transform 220ms ease, border-color 220ms ease;
 }
 
 .kpi:hover {
@@ -1133,20 +1128,19 @@ a {
   padding: 7px 13px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: linear-gradient(180deg, var(--panel-2), var(--surface-1));
+  background: var(--panel-2);
   color: var(--text-dim);
   font-family: var(--font-ui);
   font-size: 0.78rem;
   letter-spacing: 0.03em;
   cursor: pointer;
-  transition: border-color 140ms ease, color 140ms ease, background 140ms ease,
-    box-shadow 140ms ease, transform 90ms ease;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease, transform 90ms ease;
 }
 
 .btn:hover {
   color: var(--text);
   border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
-  background: linear-gradient(180deg, var(--panel-3), var(--panel-2));
+  background: var(--panel-3);
 }
 
 .btn:active {
@@ -1401,7 +1395,7 @@ a {
 }
 
 .strategy-status-card.is-bad .strategy-status-glow {
-  background: radial-gradient(circle, color-mix(in srgb, var(--bad) 12%, transparent), transparent 68%);
+  background: none;
 }
 
 .strategy-status-head,
@@ -1439,8 +1433,7 @@ a {
   border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
   border-radius: 12px;
   background:
-    linear-gradient(145deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 65%),
-    var(--surface-2);
+    var(--panel-2);
   color: var(--accent);
 }
 
@@ -1598,11 +1591,7 @@ a {
   top: 37px;
   bottom: -9px;
   width: 1px;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--muted) 28%, var(--line)),
-    color-mix(in srgb, var(--muted) 10%, var(--line))
-  );
+  background: var(--line);
   z-index: 0;
 }
 
@@ -1838,14 +1827,7 @@ a {
   pointer-events: none;
   --c: color-mix(in srgb, var(--accent) 68%, transparent);
   background:
-    linear-gradient(var(--c), var(--c)) left top / 14px 1px no-repeat,
-    linear-gradient(var(--c), var(--c)) left top / 1px 14px no-repeat,
-    linear-gradient(var(--c), var(--c)) right top / 14px 1px no-repeat,
-    linear-gradient(var(--c), var(--c)) right top / 1px 14px no-repeat,
-    linear-gradient(var(--c), var(--c)) left bottom / 14px 1px no-repeat,
-    linear-gradient(var(--c), var(--c)) left bottom / 1px 14px no-repeat,
-    linear-gradient(var(--c), var(--c)) right bottom / 14px 1px no-repeat,
-    linear-gradient(var(--c), var(--c)) right bottom / 1px 14px no-repeat;
+    var(--panel-2);
   opacity: 0.5;
 }
 
@@ -1854,14 +1836,13 @@ a {
 }
 
 .kpi-value {
-  text-shadow: 0 0 28px color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 .chart-canvas {
   width: 100%;
   min-height: 260px;
   border-radius: var(--radius-sm);
-  background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, var(--panel-3) 92%, transparent), var(--bg-deep));
+  background: var(--panel-2);
 }
 
 .chart-canvas canvas {
@@ -2015,7 +1996,7 @@ textarea {
   color: var(--text);
   font-family: var(--font-mono);
   font-size: 0.78rem;
-  transition: border-color 140ms ease, box-shadow 140ms ease;
+  transition: border-color 140ms ease;
 }
 
 input:focus,
@@ -2109,7 +2090,7 @@ label {
   display: block;
   height: 0.6rem;
   border-radius: 2px;
-  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 33%, transparent));
+  background: var(--panel-2);
 }
 
 .histogram-value {
@@ -2344,8 +2325,7 @@ label {
   border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--line));
   border-radius: 18px;
   background:
-    radial-gradient(120% 160% at 0% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 60%),
-    linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 92%, transparent), color-mix(in srgb, var(--panel) 96%, transparent));
+    none;
   overflow: hidden;
 }
 
@@ -2354,17 +2334,17 @@ label {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(60% 100% at 92% 20%, #3ddc8414, transparent 70%);
+  background: none;
 }
 
 .simple-hero.state-waiting::after {
-  background: radial-gradient(60% 100% at 92% 20%, #ffb5471a, transparent 70%);
+  background: none;
 }
 
 .simple-hero.state-paused::after,
 .simple-hero.state-stopped::after,
 .simple-hero.state-error::after {
-  background: radial-gradient(60% 100% at 92% 20%, #ff5c6c14, transparent 70%);
+  background: none;
 }
 
 .fresh-chip {
@@ -2541,7 +2521,7 @@ label {
 .simple-bar span {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, #ffb547, #ff5c6c);
+  background: var(--panel-2);
   transition: width 400ms ease;
 }
 
@@ -2677,7 +2657,7 @@ label {
   width: 100%;
   height: 4px;
   border-radius: 999px;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 27%, transparent), color-mix(in srgb, var(--accent) 8%, transparent));
+  background: var(--panel-2);
   outline: none;
 }
 
@@ -2947,7 +2927,7 @@ label {
   border: 1px solid var(--line);
   border-radius: 50%;
   cursor: pointer;
-  transition: transform 120ms ease, box-shadow 120ms ease;
+  transition: transform 120ms ease;
 }
 
 .accent-dot:hover {
@@ -3123,7 +3103,7 @@ label {
   height: 38px;
   margin-top: 40px; /* padding 16 + title 22 + gap 2 */
   border-radius: 2px;
-  background: linear-gradient(180deg, var(--accent), transparent);
+  background: var(--panel-2);
   transition: transform 220ms cubic-bezier(0.3, 0.8, 0.2, 1);
   pointer-events: none;
 }
@@ -3202,14 +3182,14 @@ label {
 .btn {
   position: relative;
   overflow: hidden;
-  transition: transform 120ms ease, border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+  transition: transform 120ms ease, border-color 140ms ease, background 140ms ease;
 }
 
 .btn::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(110deg, transparent 20%, var(--sheen) 45%, transparent 70%);
+  background: var(--panel-2);
   transform: translateX(-120%);
   transition: transform 520ms ease;
   pointer-events: none;
@@ -3854,12 +3834,7 @@ label {
 .skeleton {
   display: block;
   border-radius: 6px;
-  background: linear-gradient(
-    100deg,
-    var(--surface-2) 22%,
-    color-mix(in srgb, var(--panel-3) 80%, transparent) 42%,
-    var(--surface-2) 62%
-  );
+  background: var(--panel-2);
   background-size: 220% 100%;
   animation: shimmer 1.4s linear infinite;
 }
@@ -3915,7 +3890,7 @@ label {
   width: 3px;
   height: 1.15em;
   border-radius: 2px;
-  background: linear-gradient(180deg, var(--accent-2), var(--accent) 48%, transparent);
+  background: var(--panel-2);
 }
 
 .page-sub {
@@ -4534,7 +4509,7 @@ label {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--accent), var(--warn));
+  background: var(--panel-2);
   transition: width 480ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -4722,7 +4697,7 @@ label {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--accent-dim, var(--accent)), var(--accent));
+  background: var(--accent);
   transition: width 320ms ease;
 }
 
@@ -4859,8 +4834,7 @@ button.badge-update:disabled {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(46% 38% at 78% 10%, var(--mood-a, color-mix(in srgb, var(--accent) 7%, transparent)), transparent 70%),
-    radial-gradient(42% 36% at 10% 90%, var(--mood-b, color-mix(in srgb, var(--accent-2) 4%, transparent)), transparent 72%);
+    var(--panel-2);
   animation: ambient-drift 38s ease-in-out infinite alternate;
 }
 
@@ -4911,16 +4885,8 @@ button.badge-update:disabled {
   border-radius: inherit;
   padding: 1px;
   pointer-events: none;
-  background: conic-gradient(
-    from var(--sheen),
-    transparent 0 58%,
-    var(--hero-glow) 74%,
-    transparent 86%
-  );
+  background: none;
   opacity: 0.45;
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
   mask-composite: exclude;
   animation: sheen-turn 16s linear infinite;
 }
@@ -4993,9 +4959,7 @@ button.badge-update:disabled {
   position:relative;
   overflow: hidden;
   transition:
-    transform 260ms ease,
-    border-color 260ms ease,
-    box-shadow 320ms ease;
+    transform 260ms ease, border-color 260ms ease;
 }
 
 .simple-card:hover {
@@ -5009,11 +4973,10 @@ button.badge-update:disabled {
   inset: 0;
   pointer-events: none;
   opacity: 0;
-  background: linear-gradient(115deg, transparent 34%, #ffffff0e 46%, transparent 58%);
+  background: var(--panel-2);
   transform: translateX(-32%);
   transition:
-    opacity 280ms ease,
-    transform 760ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    opacity 280ms ease, transform 760ms cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
 .simple-card:hover::after {
@@ -5022,11 +4985,9 @@ button.badge-update:disabled {
 }
 
 .simple-big.tone-good {
-  text-shadow: none;
 }
 
 .simple-big.tone-bad {
-  text-shadow: none;
 }
 
 .simple-bar span {
@@ -5124,12 +5085,7 @@ button.badge-update:disabled {
   pointer-events: none;
   border-radius: 32px;
   background:
-    radial-gradient(42% 60% at 20% 0%, var(--mood-a, color-mix(in srgb, var(--accent) 7%, transparent)), transparent 70%),
-    radial-gradient(
-      34% 48% at 82% 4%,
-      color-mix(in srgb, var(--accent) 8%, transparent),
-      transparent 72%
-    );
+    var(--panel-2);
   animation: aurora-drift 24s ease-in-out infinite alternate;
 }
 
@@ -5220,8 +5176,7 @@ button.badge-update:disabled {
   padding: 20px 14px 18px;
   gap: 3px;
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--panel) 88%, transparent), color-mix(in srgb, var(--bg) 96%, transparent)),
-    radial-gradient(120% 40% at 0% 0%, color-mix(in srgb, var(--accent) 5%, transparent), transparent 70%);
+    var(--panel-2);
 }
 
 .sidebar::after {
@@ -5232,12 +5187,7 @@ button.badge-update:disabled {
   bottom: 0;
   width: 1px;
   pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    transparent,
-    color-mix(in srgb, var(--accent) 36%, transparent) 22%,
-    transparent 62%
-  );
+  background: var(--line);
 }
 
 .sidebar-title {
@@ -5267,15 +5217,14 @@ button.badge-update:disabled {
 
 .nav-item.active {
   background:
-    linear-gradient(90deg, color-mix(in srgb, var(--accent) 17%, transparent), color-mix(in srgb, var(--accent) 4%, transparent) 70%, transparent),
-    color-mix(in srgb, var(--panel-2) 72%, transparent);
+    var(--panel-2);
   border-color: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .nav-item.active::before {
   left: -14px;
   width: 3px;
-  background: linear-gradient(180deg, var(--accent-2), var(--accent));
+  background: var(--panel-2);
 }
 
 .nav-key {
@@ -5289,8 +5238,7 @@ button.badge-update:disabled {
   padding: 13px 12px;
   border-color: color-mix(in srgb, var(--accent) 15%, var(--line));
   background:
-    linear-gradient(180deg, #ffffff05, transparent),
-    color-mix(in srgb, var(--panel) 78%, transparent);
+    var(--panel-2);
   overflow: hidden;
 }
 
@@ -5301,7 +5249,7 @@ button.badge-update:disabled {
   right: 12px;
   bottom: 8px;
   height: 1px;
-  background: linear-gradient(90deg, var(--accent), transparent);
+  background: var(--line);
   opacity: 0.5;
 }
 
@@ -5341,8 +5289,7 @@ button.badge-update:disabled {
   border: 1px solid color-mix(in srgb, var(--accent) 15%, var(--line));
   border-radius: 14px;
   background:
-    linear-gradient(180deg, #ffffff07, transparent 55%),
-    color-mix(in srgb, var(--panel) 84%, transparent);
+    var(--panel-2);
   backdrop-filter: blur(12px);
 }
 
@@ -5367,7 +5314,7 @@ button.badge-update:disabled {
 .history-controls .btn.active {
   border-color: color-mix(in srgb, var(--accent) 28%, transparent);
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--accent) 16%, transparent), color-mix(in srgb, var(--accent) 7%, transparent));
+    var(--panel-2);
   color: var(--accent-2);
 }
 
@@ -5391,8 +5338,7 @@ button.badge-update:disabled {
   border: 1px solid color-mix(in srgb, var(--accent) 12%, var(--line));
   border-radius: var(--radius);
   background:
-    linear-gradient(180deg, #ffffff07, transparent 55%),
-    linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 92%, transparent), color-mix(in srgb, var(--panel) 96%, transparent));
+    var(--panel-2);
 }
 
 .summary-balance-head {
@@ -5423,11 +5369,7 @@ button.badge-update:disabled {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: repeating-linear-gradient(
-    90deg,
-    transparent 0 calc(10% - 1px),
-    #02050466 calc(10% - 1px) 10%
-  );
+  background: var(--accent);
   opacity: 0.55;
 }
 
@@ -5435,7 +5377,7 @@ button.badge-update:disabled {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #149a55, var(--good));
+  background: var(--panel-2);
   transition: width 620ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -5456,8 +5398,7 @@ button.badge-update:disabled {
   border-color: color-mix(in srgb, var(--accent) 22%, var(--line));
   border-radius: 20px;
   background:
-    radial-gradient(90% 130% at 0% 0%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 58%),
-    linear-gradient(118deg, color-mix(in srgb, var(--panel-3) 42%, transparent), color-mix(in srgb, var(--panel) 96%, transparent) 54%);
+    none;
 }
 
 .simple-hero::before {
@@ -5466,9 +5407,7 @@ button.badge-update:disabled {
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(115deg, transparent 0 57.8%, color-mix(in srgb, var(--accent) 6%, transparent) 58%, transparent 58.2%),
-    repeating-linear-gradient(90deg, transparent 0 79px, color-mix(in srgb, var(--accent) 4%, transparent) 80px);
-  mask: linear-gradient(90deg, transparent 20%, #000 72%);
+    none;
   opacity: 0.9;
 }
 
@@ -5480,7 +5419,6 @@ button.badge-update:disabled {
   line-height: 1.02;
   letter-spacing: -0.05em;
   text-wrap: balance;
-  text-shadow: 0 0 42px color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
 .simple-hero p {
@@ -5506,7 +5444,7 @@ button.badge-update:disabled {
   height: 104px;
   place-items: center;
   border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--hero-glow) 12%, transparent), transparent 68%);
+  background: none;
 }
 
 .hero-core::before {
@@ -5587,8 +5525,7 @@ button.badge-update:disabled {
   border: 1px solid color-mix(in srgb, var(--accent) 16%, var(--line));
   border-radius: 16px;
   background:
-    linear-gradient(180deg, #ffffff06, transparent 60%),
-    color-mix(in srgb, var(--panel) 80%, transparent);
+    var(--panel-2);
   overflow: hidden;
 }
 
@@ -5599,7 +5536,7 @@ button.badge-update:disabled {
   bottom: 14px;
   left: 0;
   width: 2px;
-  background: linear-gradient(180deg, transparent, var(--accent), transparent);
+  background: var(--panel-2);
 }
 
 .onboarding-steps {
@@ -5646,8 +5583,7 @@ button.badge-update:disabled {
   border-radius: 18px;
   border-color: color-mix(in srgb, var(--accent) 14%, var(--line));
   background:
-    linear-gradient(145deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent 42%),
-    linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 96%, transparent), color-mix(in srgb, var(--panel) 98%, transparent));
+    var(--panel-2);
 }
 
 .simple-card-index {
@@ -5684,11 +5620,7 @@ button.badge-update:disabled {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: repeating-linear-gradient(
-    90deg,
-    transparent 0 calc(10% - 1px),
-    #02050466 calc(10% - 1px) 10%
-  );
+  background: var(--panel-2);
   opacity: 0.55;
 }
 
@@ -5722,7 +5654,7 @@ button.badge-update:disabled {
 
 .dynamic-table tbody tr,
 .symbols-table tbody tr {
-  transition: background 150ms ease, box-shadow 150ms ease;
+  transition: background 150ms ease;
 }
 
 .dynamic-table tbody tr:hover,
@@ -5734,8 +5666,7 @@ button.badge-update:disabled {
   height: clamp(440px, calc(100vh - 310px), 840px);
   min-height: 440px;
   background:
-    radial-gradient(90% 70% at 50% 0%, color-mix(in srgb, var(--accent) 5%, transparent), transparent 65%),
-    color-mix(in srgb, var(--bg-deep) 92%, transparent);
+    var(--panel-2);
 }
 
 .chart-card {
@@ -6053,7 +5984,6 @@ h3 {
   line-height: 1.3;
   letter-spacing: 0;
   text-wrap: nowrap;
-  text-shadow: none;
 }
 
 .simple-hero p {
@@ -6253,4 +6183,9 @@ td .num,
   font-size: 13px;
   text-align: center;
   pointer-events: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }

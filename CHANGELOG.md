@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.39 - 2026-12-11
+
+- Every dashboard sheet is flat: no gradient, box shadow or text shadow.
+- Focus uses a solid outline; state uses a solid border or color.
+- The README shows the real desktop and narrow screenshots.
+
 ## 0.1.38 - 2026-12-11
 
 - Remove the decorative shadows from the dashboard panels.
