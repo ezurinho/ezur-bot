@@ -715,6 +715,21 @@ img, svg { max-width: 100%; }
 .wf-legend { display: flex; gap: 16px; font-size: 11px; color: var(--faint); }
 .wf-legend i { display: inline-block; width: 12px; height: 8px; margin-right: 6px; vertical-align: middle; }
 .wf-empty { color: var(--faint); font-size: 12px; margin: 12px 0 0; }
+.wf-eq-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: .06em; }
+.wf-eq-head b { color: var(--fg); font: 600 13px/1 var(--mono); letter-spacing: 0; }
+.wf-eq-zero { stroke: var(--line-2); stroke-width: 1; }
+.wf-eq-line { fill: none; stroke: var(--c1); stroke-width: 2; stroke-linejoin: round; }
+.wf-eq-dot { fill: var(--c1); }
+.wf-eq-key { background: var(--c1); height: 2px !important; }
+.wf-cells { display: flex; flex-wrap: wrap; gap: 6px; }
+.wf-cell { min-width: 84px; padding: 7px 9px; border: 1px solid var(--line-2); border-radius: 5px; }
+.wf-cell b, .wf-cell em, .wf-cell small { display: block; font-style: normal; }
+.wf-cell b { color: var(--faint); font-size: 10px; }
+.wf-cell em { margin: 3px 0 2px; font: 600 13px/1 var(--mono); }
+.wf-cell small { color: var(--faint); font-size: 10px; }
+.wf-cell.ok { border-color: var(--ok); }
+.wf-cell.bad { border-color: var(--bad); }
+.wf-note { margin: 8px 0 0; color: var(--faint); font-size: 11px; }
 .chart-legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
 
 /* ------------------------------------------------------------------- code */

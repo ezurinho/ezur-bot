@@ -307,6 +307,16 @@ class PostGuardTest(unittest.TestCase):
         self.assertEqual(status, server.HTTPStatus.OK)
         self.assertIn("registry_export.json", headers["Content-Disposition"])
 
+    def test_walkforward_script_is_served(self):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        conn.request("GET", "/walkforward.js")
+        response = conn.getresponse()
+        body = response.read()
+        conn.close()
+        self.assertEqual(response.status, 200)
+        self.assertIn("text/javascript", response.getheader("Content-Type", ""))
+        self.assertIn(b"walkforwardChart", body)
+
     def test_oversized_body_is_rejected_before_reading(self):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
         conn.putrequest("POST", "/api/events")

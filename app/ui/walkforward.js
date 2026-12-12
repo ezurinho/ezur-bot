@@ -49,6 +49,44 @@
     return `<div class="wf-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Walk-forward profit factor by fold">${parts.join("")}</svg><div class="wf-legend"><span><i class="wf-is"></i>in sample</span><span><i class="wf-oos"></i>out of sample</span><span>fold</span></div></div>`;
   }
 
+  function foldStrip(folds) {
+    const rows = (Array.isArray(folds) ? folds : [])
+      .filter((f) => f && f.fold != null && Number.isFinite(Number(f.oos_pf)))
+      .sort((a, b) => Number(a.fold) - Number(b.fold));
+    if (!rows.length) return '<p class="wf-empty">No fold has an out-of-sample R result or profit factor.</p>';
+    const wins = rows.filter((f) => Number(f.oos_pf) >= 1).length;
+    const cells = rows.map((f) => {
+      const ok = Number(f.oos_pf) >= 1;
+      return `<span class="wf-cell ${ok ? "ok" : "bad"}" data-fold-pf="${esc(f.fold)}"><b>${esc(f.fold)}</b><em>PF ${esc(num(f.oos_pf, 2))}</em><small>${esc(f.oos_trades ?? "—")} trades</small></span>`;
+    }).join("");
+    return `<div class="wf-chart wf-fold-strip" role="group" aria-label="Walk-forward out-of-sample fold profit factor"><div class="wf-eq-head"><span>Out-of-sample folds</span><b>${wins}/${rows.length} above 1.00</b></div><div class="wf-cells">${cells}</div><p class="wf-note">This artifact has no out-of-sample R by fold. It shows the fold profit factor instead.</p></div>`;
+  }
+
+  function walkforwardEquity(folds) {
+    const all = (Array.isArray(folds) ? folds : [])
+      .filter((f) => f && f.fold != null)
+      .sort((a, b) => Number(a.fold) - Number(b.fold));
+    const rows = all.filter((f) => Number.isFinite(Number(f.oos_net_r)));
+    if (!rows.length) return foldStrip(all);
+    let running = 0;
+    const points = rows.map((f) => {
+      running += Number(f.oos_net_r);
+      return { fold: f.fold, value: running };
+    });
+    const W = 660, H = 150, pad = 34;
+    const values = [0, ...points.map((p) => p.value)];
+    const low = Math.min(...values), high = Math.max(...values);
+    const span = Math.max(1, high - low);
+    const x = (i) => pad + (i * (W - pad * 2)) / Math.max(1, points.length - 1);
+    const y = (v) => H - 24 - ((v - low) / span) * (H - 44);
+    const line = points.map((p, i) => `${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ");
+    const dots = points.map((p, i) =>
+      `<circle data-equity-fold="${esc(p.fold)}" class="wf-eq-dot" cx="${x(i).toFixed(1)}" cy="${y(p.value).toFixed(1)}" r="3"><title>Fold ${esc(p.fold)} equity ${esc(num(p.value, 2))} R</title></circle>`).join("");
+    const last = points[points.length - 1];
+    return `<div class="wf-chart wf-eq-chart"><div class="wf-eq-head"><span>Out-of-sample equity by fold</span><b>${esc(num(last.value, 2))} R</b></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Walk-forward out-of-sample equity by fold"><line class="wf-eq-zero" x1="${pad}" y1="${y(0).toFixed(1)}" x2="${W - pad}" y2="${y(0).toFixed(1)}"></line><polyline class="wf-eq-line" points="${line}"></polyline>${dots}<text x="4" y="${y(high).toFixed(1)}" class="wf-axis">${esc(num(high, 1))}</text><text x="4" y="${y(low).toFixed(1)}" class="wf-axis">${esc(num(low, 1))}</text></svg><div class="wf-legend"><span><i class="wf-eq-key"></i>cumulative OOS R</span><span>fold</span></div></div>`;
+  }
+
   walkforwardChart.csv = walkforwardCsv;
+  walkforwardChart.equity = walkforwardEquity;
   return walkforwardChart;
 }));

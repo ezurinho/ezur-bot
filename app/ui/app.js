@@ -1168,6 +1168,7 @@ function cycleCard(v) {
         <div><div class="k">Artifact</div><div class="v mono hash" title="${esc(v._file || "")}">${esc((v._file || "").split("/").pop())}</div><div class="sub">${fint(v._bytes)} B · specs ${esc((inp.specs_hash || "").slice(7, 15))}</div></div>
       </div>
       ${typeof walkforwardChart === "function" ? walkforwardChart(visibleWfFolds()) : ""}
+      ${typeof walkforwardChart === "function" && typeof walkforwardChart.equity === "function" ? walkforwardChart.equity(visibleWfFolds()) : ""}
       <details class="fold">
         <summary>Walk-forward per fold</summary>
         <div class="table-wrap">

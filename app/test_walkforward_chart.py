@@ -38,6 +38,45 @@ def test_chart_draws_one_bar_pair_per_fold() -> None:
     assert "Fold 2 out of sample PF 0.99" in run.stdout
 
 
+def test_equity_chart_accumulates_the_out_of_sample_r() -> None:
+    folds = [
+        {"fold": 1, "oos_net_r": 3.5},
+        {"fold": 2, "oos_net_r": -1.25},
+        {"fold": 3, "oos_net_r": 0.75},
+    ]
+    script = """
+      const chart = require(process.argv[1]);
+      const html = chart.equity(JSON.parse(process.argv[2]));
+      if (!html.includes('data-equity-fold="1"') || !html.includes('data-equity-fold="3"')) throw new Error('missing equity folds');
+      if (!html.includes('3.00 R')) throw new Error('missing final equity');
+      if (!html.includes('wf-eq-line')) throw new Error('missing equity line');
+      if (/gradient|box-shadow|drop-shadow|text-shadow/.test(html)) throw new Error('not flat');
+      process.stdout.write(html);
+    """
+    run = subprocess.run(
+        ["node", "-e", script, str(JS), json.dumps(folds)],
+        text=True, capture_output=True, check=False,
+    )
+    assert run.returncode == 0, run.stderr
+    assert "Fold 2 equity 2.25 R" in run.stdout
+
+
+def test_equity_falls_back_to_the_real_fold_profit_factor() -> None:
+    script = """
+      const chart = require(process.argv[1]);
+      const html = chart.equity([
+        {fold: 1, oos_pf: 2.56, oos_trades: 6},
+        {fold: 2, oos_pf: 0.99, oos_trades: 9},
+      ]);
+      if (!html.includes('data-fold-pf="1"') || !html.includes('1/2 above 1.00')) throw new Error('missing fold strip');
+      if (html.includes('oos R')) throw new Error('invented R');
+      process.stdout.write(chart.equity([]));
+    """
+    run = subprocess.run(["node", "-e", script, str(JS)], text=True, capture_output=True, check=False)
+    assert run.returncode == 0, run.stderr
+    assert "No fold has an out-of-sample R result or profit factor" in run.stdout
+
+
 def test_csv_has_a_header_and_no_rows_without_folds() -> None:
     script = "const c=require(process.argv[1]); process.stdout.write(c.csv([]));"
     run = subprocess.run(["node", "-e", script, str(JS)], text=True, capture_output=True, check=False)
