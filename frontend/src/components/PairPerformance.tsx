@@ -130,6 +130,26 @@ export function pairEquity(trades: Trade[], symbol: string): EquityPoint[] {
   });
 }
 
+export interface PairLeaders {
+  best: PairRow | null;
+  worst: PairRow | null;
+  resilient: { row: PairRow; ratio: number } | null;
+}
+
+/** Best, worst and best net result per unit of drawdown. No drawdown means no ratio. */
+export function pairLeaders(rows: PairRow[]): PairLeaders {
+  if (!rows.length) return { best: null, worst: null, resilient: null };
+  const best = rows.reduce((left, right) => (right.net > left.net ? right : left));
+  const worst = rows.reduce((left, right) => (right.net < left.net ? right : left));
+  let resilient: PairLeaders["resilient"] = null;
+  for (const row of rows) {
+    if (row.net <= 0 || row.drawdown <= 0) continue;
+    const ratio = row.net / row.drawdown;
+    if (!resilient || ratio > resilient.ratio) resilient = { row, ratio };
+  }
+  return { best, worst, resilient };
+}
+
 /** Plain horizontal bars: no gradient, no shadow, one line per pair. */
 export function PairPerformance({ trades }: { trades: Trade[] }) {
   const [from, setFrom] = useState("");
@@ -142,6 +162,7 @@ export function PairPerformance({ trades }: { trades: Trade[] }) {
   );
   const rows = useMemo(() => pairRows(filtered), [filtered]);
   const measured = useMemo(() => pairRows(trades), [trades]);
+  const leaders = useMemo(() => pairLeaders(rows), [rows]);
   const active = Boolean(from || to);
   const selected = rows.some((row) => row.symbol === picked)
     ? picked
@@ -209,6 +230,34 @@ export function PairPerformance({ trades }: { trades: Trade[] }) {
           ) : null}
         </div>
       </header>
+      {leaders.best && leaders.worst ? (
+        <div className="pair-leaders" data-pair-leaders>
+          <article>
+            <span>Best net</span>
+            <b>{leaders.best.symbol} {leaders.best.net > 0 ? "+" : ""}{money(leaders.best.net)}</b>
+            <small>{leaders.best.trades} {leaders.best.trades === 1 ? "close" : "closes"}</small>
+          </article>
+          <article>
+            <span>Worst net</span>
+            <b>{leaders.worst.symbol} {leaders.worst.net > 0 ? "+" : ""}{money(leaders.worst.net)}</b>
+            <small>{leaders.worst.trades} {leaders.worst.trades === 1 ? "close" : "closes"}</small>
+          </article>
+          <article>
+            <span>Most resilient</span>
+            {leaders.resilient ? (
+              <>
+                <b>{leaders.resilient.row.symbol} {leaders.resilient.ratio.toFixed(2)}×</b>
+                <small>net result per unit of drawdown</small>
+              </>
+            ) : (
+              <>
+                <b>none</b>
+                <small>No pair has a win and a drawdown.</small>
+              </>
+            )}
+          </article>
+        </div>
+      ) : null}
       {rows.length > 0 ? (
         <svg
           className="pair-chart"
@@ -334,7 +383,7 @@ export function PairPerformance({ trades }: { trades: Trade[] }) {
         </div>
       ) : null}
       <p className="pair-foot">
-        Positive bars are net wins after fees. Negative bars are net losses. DD is the deepest fall from a previous net peak. Pick a pair to see its realised equity. Dates use your clock. made by ezur
+        Positive bars are net wins after fees. Negative bars are net losses. DD is the deepest fall from a previous net peak. Recovery is the net result divided by DD. Pick a pair to see its realised equity. Dates use your clock. made by ezur
       </p>
     </section>
   );

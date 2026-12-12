@@ -6262,10 +6262,43 @@ td .num,
   font-size: 0.82rem;
 }
 
+.pair-leaders {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.pair-leaders article {
+  border: 1px solid var(--line);
+  padding: 7px 8px;
+  min-width: 0;
+}
+
+.pair-leaders span,
+.pair-leaders small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.pair-leaders b {
+  display: block;
+  margin: 3px 0 2px;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
 .pair-chart {
   width: 100%;
   height: auto;
   display: block;
+}
+
+@media (max-width: 560px) {
+  .pair-leaders {
+    grid-template-columns: 1fr;
+  }
 }
 
 .pair-label {
