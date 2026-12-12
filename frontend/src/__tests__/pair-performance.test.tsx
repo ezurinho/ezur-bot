@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   PairPerformance,
   filterPairTrades,
+  hourRows,
   pairDrawdown,
   pairEquity,
   pairLeaders,
@@ -101,6 +102,25 @@ describe("pair performance", () => {
     expect(screen.getByRole("img", { name: /Net result by weekday: Sun 12/ })).toBeInTheDocument();
     expect(container.querySelectorAll("[data-pair-weekday]")).toHaveLength(7);
     expect(container.querySelector("[data-pair-weekdays]")?.textContent).toContain("Net result by weekday");
+    expect(container.querySelector("[data-pair-best-weekday]")?.textContent).toContain("best Sun");
+  });
+
+  it("adds the net result of each local hour", () => {
+    const rows = hourRows(trades);
+    expect(rows).toHaveLength(24);
+    expect(rows[0]).toMatchObject({ hour: 0, net: 12, closes: 1 });
+    expect(rows[12]).toMatchObject({ hour: 12, net: -4, closes: 1 });
+    expect(rows[23]).toMatchObject({ hour: 23, net: 6, closes: 1 });
+    expect(rows.reduce((sum, row) => sum + row.net, 0)).toBe(14);
+    expect(hourRows([]).every((row) => row.net === 0 && row.closes === 0)).toBe(true);
+  });
+
+  it("draws one flat bar for each hour and names the best one", () => {
+    const { container } = render(<PairPerformance trades={trades} />);
+    expect(screen.getByRole("img", { name: /Net result by hour: 0 12/ })).toBeInTheDocument();
+    expect(container.querySelectorAll("[data-pair-hour]")).toHaveLength(24);
+    expect(container.querySelector("[data-pair-hours]")?.textContent).toContain("Net result by hour");
+    expect(container.querySelector("[data-pair-best-hour]")?.textContent).toContain("Best hour: 00:00, 12");
   });
 
   it("warns about the longest losing streak", () => {

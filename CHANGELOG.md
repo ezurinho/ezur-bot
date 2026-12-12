@@ -1,3 +1,8 @@
+## 0.1.59 - 2026-12-12
+
+- Add a flat net result by local hour chart. It also names the best hour in the date range.
+- Remove the old agent memory files. Keep one set of project rules in English.
+
 # Changelog
 
 ## 0.1.58 - 2026-12-12
