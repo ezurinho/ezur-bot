@@ -9,6 +9,7 @@ import {
   pairLeaders,
   pairRows,
   tradeDay,
+  weekdayRows,
   worstLossStreak,
 } from "../components/PairPerformance";
 
@@ -84,6 +85,22 @@ describe("pair performance", () => {
     expect(screen.queryByText("Best net")).toBeNull();
     expect(screen.queryByText("Worst net")).toBeNull();
     expect(container.querySelector("[data-pair-single]")?.textContent).toContain("-7");
+  });
+
+  it("adds the net result of each local weekday", () => {
+    const rows = weekdayRows(trades);
+    expect(rows).toHaveLength(7);
+    expect(rows[0]).toMatchObject({ day: "Sun", net: 12, closes: 1 });
+    expect(rows[1]).toMatchObject({ day: "Mon", net: 2, closes: 2 });
+    expect(rows.reduce((sum, row) => sum + row.net, 0)).toBe(14);
+    expect(weekdayRows([]).every((row) => row.net === 0 && row.closes === 0)).toBe(true);
+  });
+
+  it("draws one flat weekday bar for each day with a close", () => {
+    const { container } = render(<PairPerformance trades={trades} />);
+    expect(screen.getByRole("img", { name: /Net result by weekday: Sun 12/ })).toBeInTheDocument();
+    expect(container.querySelectorAll("[data-pair-weekday]")).toHaveLength(7);
+    expect(container.querySelector("[data-pair-weekdays]")?.textContent).toContain("Net result by weekday");
   });
 
   it("warns about the longest losing streak", () => {

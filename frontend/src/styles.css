@@ -6303,6 +6303,25 @@ td .num,
   color: var(--ink);
 }
 
+.pair-weekdays {
+  margin: 0 0 10px;
+}
+
+.pair-weekdays h4 {
+  margin: 0 0 2px;
+  font-size: 0.82rem;
+}
+
+.pair-weekdays svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.pair-weekday-bar {
+  fill: var(--good, #2f7d4f);
+}
+
 .pair-chart {
   width: 100%;
   height: auto;
