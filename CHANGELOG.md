@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.47 - 2026-12-11
+
+- The simple dashboard shows a flat result-by-pair chart with trade counts.
+- The daily report button has a real Chromium test that checks the downloaded file.
+
 ## 0.1.46 - 2026-12-11
 
 - fix: name the daily report with the local day, not the UTC day
