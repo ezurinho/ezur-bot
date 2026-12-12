@@ -147,6 +147,7 @@ class BrowserWalkTest(unittest.TestCase):
             {"id": 1, "symbol": "BTC", "closed_ts": now, "pnl_net": 12, "fees": 1, "exit_reason": "target"},
             {"id": 2, "symbol": "BTC", "closed_ts": now, "pnl_net": -4, "fees": 1, "exit_reason": "stop"},
             {"id": 3, "symbol": "ETH", "closed_ts": now, "pnl_net": 0, "fees": 1, "exit_reason": "manual"},
+            {"id": 4, "symbol": "ETH", "closed_ts": "2020-01-01T12:00:00", "pnl_net": 6, "fees": 1, "exit_reason": "target"},
         ]
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
@@ -175,6 +176,19 @@ class BrowserWalkTest(unittest.TestCase):
             self.assertIn("Operations: 3", body)
             self.assertIn("Net: 8", body)
             self.assertIn("made by ezur", body)
+
+            # The pair chart must respond to the range the user picks.
+            panel = page.locator("[data-pair-performance]")
+            self.assertEqual(panel.locator("[data-pair-row]").count(), 2)
+            panel.get_by_label("From").fill(today)
+            panel.get_by_label("To").fill(today)
+            self.assertEqual(panel.locator("[data-pair-row]").count(), 1)
+            self.assertEqual(
+                panel.locator("[data-pair-row]").first.get_attribute("data-pair-row"), "BTC")
+            panel.get_by_label("From").fill("2030-01-01")
+            self.assertIn("No measured closes in this range.", panel.inner_text())
+            panel.get_by_role("button", name="Show all").click()
+            self.assertEqual(panel.locator("[data-pair-row]").count(), 2)
             browser.close()
 
     def test_every_tab_is_english_and_whole(self) -> None:

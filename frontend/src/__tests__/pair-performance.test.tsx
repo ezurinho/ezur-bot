@@ -1,13 +1,26 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { PairPerformance, pairRows } from "../components/PairPerformance";
+import {
+  PairPerformance,
+  filterPairTrades,
+  pairRows,
+  tradeDay,
+} from "../components/PairPerformance";
 
 const trades = [
-  { id: 1, symbol: "BTC", pnl_net: 12 },
-  { id: 2, symbol: "BTC", pnl_net: -4 },
-  { id: 3, symbol: "ETH", pnl_net: 6 },
-  { id: 4, symbol: "ETH", pnl_net: null },
+  { id: 1, symbol: "BTC", pnl_net: 12, closed_ts: "2026-11-01T00:00:00" },
+  { id: 2, symbol: "BTC", pnl_net: -4, closed_ts: "2026-11-02T12:00:00" },
+  { id: 3, symbol: "ETH", pnl_net: 6, closed_ts: "2026-11-30T23:59:59" },
+  { id: 4, symbol: "ETH", pnl_net: null, closed_ts: "2026-11-30T23:59:59" },
+];
+
+const dated = [
+  ...trades,
+  { id: 5, symbol: "SOL", pnl_net: 9, closed_ts: "2026-12-01T00:00:00" },
+  { id: 6, symbol: "ADA", pnl_net: 3, closed_ts: "2026-10-31T23:59:59" },
+  { id: 7, symbol: "XRP", pnl_net: 5, closed_ts: "not a date" },
+  { id: 8, symbol: "DOGE", pnl_net: 4 },
 ];
 
 describe("pair performance", () => {
@@ -18,6 +31,19 @@ describe("pair performance", () => {
     ]);
   });
 
+  it("reads the local calendar day of a close", () => {
+    expect(tradeDay(trades[0])).toBe("2026-11-01");
+    expect(tradeDay({ closed_ts: "bad" })).toBeNull();
+    expect(tradeDay({ closed_ts: null })).toBeNull();
+  });
+
+  it("keeps both range ends and drops missing dates once a filter is on", () => {
+    expect(filterPairTrades(dated, "2026-11-01", "2026-11-30")).toEqual(trades);
+    expect(filterPairTrades(dated, "", "")).toBe(dated);
+    expect(filterPairTrades(dated, "2026-11-02", "2026-11-30").map((trade) => trade.symbol))
+      .toEqual(["BTC", "ETH", "ETH"]);
+  });
+
   it("draws one flat bar per pair with its count", () => {
     const { container } = render(<PairPerformance trades={trades} />);
     expect(screen.getByRole("img", { name: /BTC 8, ETH 6/ })).toBeInTheDocument();
@@ -26,9 +52,42 @@ describe("pair performance", () => {
     expect(screen.getByText("2 trades")).toBeInTheDocument();
   });
 
+  it("filters the chart by an inclusive date range", () => {
+    const { container } = render(<PairPerformance trades={dated} />);
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-11-02" } });
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-11-02" } });
+
+    const rows = container.querySelectorAll("[data-pair-row]");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].getAttribute("data-pair-row")).toBe("BTC");
+    expect(screen.getByText("1 trade")).toBeInTheDocument();
+    expect(screen.getByText("1 pair with measured closes.")).toBeInTheDocument();
+  });
+
+  it("says when the range has no measured closes and can show all again", () => {
+    const { container } = render(<PairPerformance trades={dated} />);
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "2027-01-01" } });
+    expect(screen.getByText("No measured closes in this range.")).toBeInTheDocument();
+    expect(screen.getByText("No closes in this range. Choose other dates.")).toBeInTheDocument();
+    expect(container.querySelector(".pair-bar")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+    expect(container.querySelectorAll("[data-pair-row]")).toHaveLength(6);
+  });
+
+  it("warns when the start date is after the end date", () => {
+    const { container } = render(<PairPerformance trades={dated} />);
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-12-02" } });
+    fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-11-01" } });
+    expect(screen.getByText("The start date is after the end date.")).toBeInTheDocument();
+    expect(screen.getByText("Choose a start date on or before the end date.")).toBeInTheDocument();
+    expect(container.querySelector(".pair-bar")).toBeNull();
+  });
+
   it("says when there are no measured closes", () => {
     const { container } = render(<PairPerformance trades={[{ symbol: "BTC", pnl_net: null }]} />);
     expect(screen.getByText("No measured closes yet.")).toBeInTheDocument();
+    expect(screen.getByText("There are no measured closes yet.")).toBeInTheDocument();
     expect(container.querySelector(".pair-bar")).toBeNull();
   });
 });
