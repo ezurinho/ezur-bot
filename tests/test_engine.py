@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
@@ -1342,12 +1343,14 @@ def test_snapshot_publishing_is_rate_limited(settings, store):
             await asyncio.sleep(0.005)
         return engine
 
+    started = time.monotonic()
     engine = asyncio.run(scenario())
+    elapsed = time.monotonic() - started
     assert engine.state.bars_available == 60
-    # 60 ticks far faster than the interval: at most one publish per window.
-    window = 60 * (1.0 / 1000.0)
-    assert len(published) <= int(window / SNAPSHOT_MIN_INTERVAL_S) + 2
-    assert len(published) < 60
+    # The limiter uses the wall clock, not the replay clock. Count the real
+    # run time, or a slow machine makes this assertion fail without a bug.
+    assert len(published) <= int(elapsed / SNAPSHOT_MIN_INTERVAL_S) + 2
+    assert 1 <= len(published) < 60
 
 
 def test_control_actions_force_a_publish(settings, store):
