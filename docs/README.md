@@ -68,3 +68,4 @@
 - [REVISION-DISENO-H8.md](REVISION-DISENO-H8.md) - H8 design review — funding spread between venues
 - [TRIALS.md](TRIALS.md) - Laboratory test record
 - [UI.md](UI.md) - Interfaz
+- [releasing.md](releasing.md) - Publish a release as ezurinho
