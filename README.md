@@ -70,3 +70,5 @@ Close the registry and delete the extracted folder. If the folder was read-only,
 - The sample fixture is synthetic and must not be cited as market evidence.
 
 Read the result's `missing_artifacts` before treating a verdict as complete. A gate that could not run stays `null`; it is not filled in.
+
+Releases before round 47 were published by GitHub Actions. From round 47, ezurinho publishes each release.
