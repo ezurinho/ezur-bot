@@ -1,39 +1,67 @@
 # Publish a release as ezurinho
 
-The Windows workflow uses `${{ github.token }}`. GitHub treats that token as
-`github-actions[bot]`. The bot can upload `ezur.exe`, but it cannot own the
-release as `ezurinho`.
+The Windows workflow builds `ezur.exe` and uploads the files. It does not create
+the release. A workflow release would show `github-actions[bot]`. The release
+must exist first and must be created by the `ezurinho` account.
 
-Do this to publish as `ezurinho`:
+## Steps
+
+1. Check the account. The login must print `ezurinho`.
 
 ```bash
-gh auth login --hostname github.com --git-protocol https
 gh auth status
-gh api user --jq .login        # must print ezurinho
+gh api user --jq .login
 ```
 
-The classic token needs the `repo` scope. A fine-grained token needs
-`Contents: Read and write` and `Metadata: Read`.
-
-Build `dist/ezur.exe`, `dist/RELEASE_NOTES.txt` and `dist/SHA256SUMS.txt` first.
-Create the release from `master`. This command creates the tag too:
+2. Push the commit and the tag.
 
 ```bash
-gh release create v0.1.58 \
+git push origin master
+git tag vX.Y.Z
+git push origin vX.Y.Z
+```
+
+3. Create a draft release as `ezurinho`. Use the real version and notes.
+
+```bash
+gh release create vX.Y.Z \
   --repo ezurinho/ezur-bot \
-  --target master \
-  --title "ezur bot 0.1.58 (unsigned Windows preview)" \
-  --notes-file dist/RELEASE_NOTES.txt \
-  dist/ezur.exe dist/SHA256SUMS.txt LICENSE
+  --draft \
+  --target vX.Y.Z \
+  --title "ezur bot X.Y.Z (unsigned Windows preview)" \
+  --notes-file dist/RELEASE_NOTES.txt
 ```
 
-Check the author and the one executable:
+4. Build and upload with the workflow. The workflow only attaches files.
 
 ```bash
-gh release view v0.1.58 --repo ezurinho/ezur-bot --json author,assets
-gh release download v0.1.58 --repo ezurinho/ezur-bot --pattern "ezur.exe" --pattern "SHA256SUMS.txt" --dir /tmp/ezur-check
-cd /tmp/ezur-check && sha256sum -c SHA256SUMS.txt
+gh workflow run windows-release.yml --repo ezurinho/ezur-bot --ref vX.Y.Z
+gh run watch --repo ezurinho/ezur-bot
 ```
 
-Keep one `ezur.exe` in the release. Do not add a second executable. Do not
-change the workflow token.
+5. Check the author and the files. Publish the draft only when the checks pass.
+
+```bash
+gh release view vX.Y.Z --repo ezurinho/ezur-bot --json author,assets,isDraft
+gh release edit vX.Y.Z --repo ezurinho/ezur-bot --draft=false
+```
+
+The release must have one `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and
+`SHA256SUMS.txt`. Download the files and run `sha256sum -c SHA256SUMS.txt`.
+
+Do not let a workflow create a release. Do not add a second executable.
+
+## Release ownership
+
+Only `ezurinho` creates a release. Run this step from a local shell with the
+owner token. A workflow may build files and attach them to a release that
+already exists. A workflow must not create a release with `GITHUB_TOKEN`,
+because that author is `github-actions[bot]`.
+
+```bash
+gh release create vX.Y.Z --verify-tag --title "PRODUCT X.Y.Z" \
+  --notes-file RELEASE_NOTES.txt
+```
+
+Then upload the checked assets with `gh release upload`. Verify the author and
+every file before you announce the release.
