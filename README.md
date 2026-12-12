@@ -2,7 +2,7 @@
 
 ezur bot is a local paper-trading terminal for people testing a strategy against recorded or simulated market data, with a deterministic engine and a browser dashboard.
 
-Release [0.1.52](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.52) (2026-12-12) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is a single-file Windows build; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`. It is unsigned, so SmartScreen may warn.
+Release [0.1.53](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.53) (2026-12-12) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is a single-file Windows build; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`. It is unsigned, so SmartScreen may warn.
 
 ## Screenshots
 
@@ -59,7 +59,7 @@ The account lives in the profile's `terminal.db`, so stopping and starting the p
 - `--debug` writes debug details to the log.
 - `--help` prints the options.
 
-With Inno Setup 6, `installer/ezur.iss` builds a local `dist_installer/ezur-setup-0.1.52.exe`. The release download is still the single-file `ezur.exe`.
+With Inno Setup 6, `installer/ezur.iss` builds a local `dist_installer/ezur-setup-0.1.53.exe`. The release download is still the single-file `ezur.exe`.
 
 ## Remove it
 

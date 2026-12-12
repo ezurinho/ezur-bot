@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.53 - 2026-12-12
+
+- fix: the equity title shows a real middle dot and the whole pair row is clickable
+
 ## 0.1.52 - 2026-12-12
 
 - feat: pick a pair in the result chart and see its realised equity curve under the bars

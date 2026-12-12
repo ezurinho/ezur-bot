@@ -6289,6 +6289,11 @@ td .num,
   cursor: pointer;
 }
 
+.pair-hit {
+  fill: transparent;
+  pointer-events: all;
+}
+
 .pair-row[aria-pressed="true"] .pair-bar {
   stroke: var(--text);
   stroke-width: 1;
