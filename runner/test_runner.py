@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "runner"))
 sys.path.insert(0, str(ROOT / "research"))
 
+import load_data as ld  # noqa: E402
 import run_strategy as rs  # noqa: E402
 import selection_cycle as cy  # noqa: E402
 import study_costs as sc  # noqa: E402
@@ -1059,6 +1060,24 @@ class SelectionCycleUsage(unittest.TestCase):
         result = self._run("--blocks", "4", "--test-blocks", "4", "--quiet")
         self.assertEqual(result.returncode, 2)
         self.assertIn("--test-blocks must be at least 1 and less than --blocks", result.stderr)
+
+
+class CacheValidationTest(unittest.TestCase):
+    def test_a_complete_cache_passes(self):
+        data = pd.DataFrame({"ts": pd.date_range("2024-01-01", periods=3, freq="5min", tz="UTC")})
+        self.assertEqual(ld.validate(data), (0, 0))
+
+    def test_a_duplicate_timestamp_is_rejected(self):
+        stamp = pd.Timestamp("2024-01-01", tz="UTC")
+        data = pd.DataFrame({"ts": [stamp, stamp]})
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            ld.validate(data)
+
+    def test_a_missing_bar_is_rejected(self):
+        data = pd.DataFrame({"ts": [pd.Timestamp("2024-01-01", tz="UTC"),
+                                     pd.Timestamp("2024-01-01 00:10", tz="UTC")]})
+        with self.assertRaisesRegex(ValueError, "missing 1 five-minute bars"):
+            ld.validate(data)
 
 
 class RegistryCloseTest(unittest.TestCase):
