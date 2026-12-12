@@ -46,6 +46,19 @@ describe("pair performance", () => {
       .toEqual(["BTC", "ETH", "ETH"]);
   });
 
+  it("reads each close once and reuses the rows for the same list", () => {
+    let reads = 0;
+    const counted = [
+      { get symbol() { return "BTC"; }, get pnl_net() { reads += 1; return 10; }, closed_ts: "2026-11-01T00:00:00" },
+      { get symbol() { return "BTC"; }, get pnl_net() { reads += 1; return -4; }, closed_ts: "2026-11-02T00:00:00" },
+    ];
+    expect(pairRows(counted)[0]).toMatchObject({ net: 6, drawdown: 4 });
+    const first = reads;
+    expect(pairRows(counted)[0]).toMatchObject({ net: 6, drawdown: 4 });
+    expect(reads).toBe(first);
+    expect(first).toBe(2);
+  });
+
   it("draws one flat bar per pair with its count", () => {
     const { container } = render(<PairPerformance trades={trades} />);
     expect(screen.getByRole("img", { name: /BTC 8, drawdown 4/ })).toBeInTheDocument();

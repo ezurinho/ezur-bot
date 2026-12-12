@@ -54,24 +54,46 @@ export function filterPairTrades(trades: Trade[], from: string, to: string): Tra
   });
 }
 
+const pairRowCache = new WeakMap<Trade[], PairRow[]>();
+
 /** Net result by traded pair. A missing pnl_net is not a zero. */
 export function pairRows(trades: Trade[]): PairRow[] {
+  const cached = pairRowCache.get(trades);
+  if (cached) return cached;
   const rows = new Map<string, PairRow>();
-  for (const trade of trades) {
+  const closes: { symbol: string; net: number; time: number; index: number }[] = [];
+  trades.forEach((trade, index) => {
     const symbol = String(trade.symbol ?? "").trim();
     const raw = trade.pnl_net;
-    if (raw === null || raw === undefined || raw === "") continue;
+    if (raw === null || raw === undefined || raw === "") return;
     const net = Number(raw);
-    if (!symbol || !Number.isFinite(net)) continue;
+    if (!symbol || !Number.isFinite(net)) return;
     const current = rows.get(symbol) ?? { symbol, trades: 0, wins: 0, losses: 0, net: 0, drawdown: 0 };
     current.trades += 1;
     current.net += net;
     if (net > 0) current.wins += 1;
     if (net < 0) current.losses += 1;
     rows.set(symbol, current);
+    const stamp = trade.closed_ts;
+    if (stamp === null || stamp === undefined || stamp === "") return;
+    const time = Date.parse(String(stamp));
+    if (!Number.isNaN(time)) closes.push({ symbol, net, time, index });
+  });
+  // One pass in close order gives every pair its peak and worst fall. The
+  // previous version walked the whole list once per pair on every render.
+  const curves = new Map<string, { equity: number; peak: number; worst: number }>();
+  closes.sort((a, b) => a.time - b.time || a.index - b.index);
+  for (const close of closes) {
+    const curve = curves.get(close.symbol) ?? { equity: 0, peak: 0, worst: 0 };
+    curve.equity += close.net;
+    curve.peak = Math.max(curve.peak, curve.equity);
+    curve.worst = Math.max(curve.worst, curve.peak - curve.equity);
+    curves.set(close.symbol, curve);
   }
-  for (const row of rows.values()) row.drawdown = pairDrawdown(trades, row.symbol);
-  return [...rows.values()].sort((a, b) => b.net - a.net || a.symbol.localeCompare(b.symbol));
+  for (const row of rows.values()) row.drawdown = curves.get(row.symbol)?.worst ?? 0;
+  const result = [...rows.values()].sort((a, b) => b.net - a.net || a.symbol.localeCompare(b.symbol));
+  pairRowCache.set(trades, result);
+  return result;
 }
 
 /** Deepest fall from a previous realised peak for one pair, in quote money. */
