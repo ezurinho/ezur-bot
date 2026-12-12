@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.49 - 2026-12-11
+
+- feat: filter the pair chart by an inclusive date range
+
 ## 0.1.48 - 2026-12-11
 
 - The daily report download test runs in the CI browser job.
