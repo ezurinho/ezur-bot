@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   PairPerformance,
   filterPairTrades,
+  pairEquity,
   pairRows,
   tradeDay,
 } from "../components/PairPerformance";
@@ -82,6 +83,27 @@ describe("pair performance", () => {
     expect(screen.getByText("The start date is after the end date.")).toBeInTheDocument();
     expect(screen.getByText("Choose a start date on or before the end date.")).toBeInTheDocument();
     expect(container.querySelector(".pair-bar")).toBeNull();
+  });
+
+  it("adds the net result in close order for the selected pair", () => {
+    expect(pairEquity(trades, "BTC")).toEqual([
+      { ts: "2026-11-01T00:00:00", day: "2026-11-01", equity: 12 },
+      { ts: "2026-11-02T12:00:00", day: "2026-11-02", equity: 8 },
+    ]);
+    expect(pairEquity(trades, "ETH")).toEqual([
+      { ts: "2026-11-30T23:59:59", day: "2026-11-30", equity: 6 },
+    ]);
+    expect(pairEquity(trades, "SOL")).toEqual([]);
+  });
+
+  it("draws the curve of the first pair and follows a click", () => {
+    const { container } = render(<PairPerformance trades={trades} />);
+    expect(screen.getByRole("img", { name: "Equity for BTC: 12, 8" })).toBeInTheDocument();
+    expect(container.querySelector("[data-pair-curve=\"BTC\"]")).not.toBeNull();
+
+    fireEvent.click(container.querySelector("[data-pair-row=\"ETH\"]")!);
+    expect(screen.getByRole("img", { name: "Equity for ETH: 6" })).toBeInTheDocument();
+    expect(container.querySelector("[data-pair-curve=\"ETH\"]")).not.toBeNull();
   });
 
   it("says when there are no measured closes", () => {

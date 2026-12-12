@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.52 - 2026-12-12
+
+- feat: pick a pair in the result chart and see its realised equity curve under the bars
+
 ## 0.1.51 - 2026-12-12
 
 - feat: sort the trade and operations tables from their headers; missing values stay last
