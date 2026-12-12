@@ -9,6 +9,24 @@
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const num = (v, d = 2) => (v == null || Number.isNaN(Number(v)) ? "—" : Number(v).toFixed(d));
 
+  function csvCell(value) {
+    const text = value === null || value === undefined ? "" : String(value);
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  }
+
+  function walkforwardCsv(folds) {
+    const rows = Array.isArray(folds) ? folds.filter((f) => f && f.fold != null) : [];
+    const lines = rows.map((f) => {
+      const is = f.is_end ? `end ${f.is_end}` : "";
+      const oos = Array.isArray(f.oos) ? f.oos.join(" -> ") : "";
+      const net = f.oos_net_r == null ? "" : Number(f.oos_net_r).toFixed(3);
+      const pf = f.oos_pf == null ? "" : Number(f.oos_pf).toFixed(3);
+      const trades = f.oos_trades == null ? "" : f.oos_trades;
+      return [f.fold, is, oos, net, pf, trades].map(csvCell).join(",");
+    });
+    return ["window,IS,OOS,net,PF,trades", ...lines].join("\r\n") + "\r\n";
+  }
+
   function walkforwardChart(folds) {
     const rows = Array.isArray(folds) ? folds.filter((f) => f && Number.isFinite(Number(f.is_pf)) && Number.isFinite(Number(f.oos_pf))) : [];
     if (!rows.length) return '<p class="wf-empty">No fold has both in-sample and out-of-sample profit factor.</p>';
@@ -31,5 +49,6 @@
     return `<div class="wf-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Walk-forward profit factor by fold">${parts.join("")}</svg><div class="wf-legend"><span><i class="wf-is"></i>in sample</span><span><i class="wf-oos"></i>out of sample</span><span>fold</span></div></div>`;
   }
 
+  walkforwardChart.csv = walkforwardCsv;
   return walkforwardChart;
 }));

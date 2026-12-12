@@ -8,6 +8,7 @@ const S = {
   compare: { strategy: "", for: "", picked: new Set() },
   logFilter: "all",
 };
+let currentWfFolds = [];
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1118,6 +1119,7 @@ function cycleCard(v) {
   const dsr = v.dsr || {};
   const mb = v.minbtl || {};
   const w = v.wfa || {};
+  currentWfFolds = Array.isArray(w.folds) ? w.folds : [];
   const inp = v.inputs || {};
   const chip = (label, val, lim, ok) =>
     `<div class="gchip ${ok ? "pass" : "fail"}"><i></i><span>${esc(label)}</span><b>${val}</b><em>${esc(lim)}</em></div>`;
@@ -1127,8 +1129,11 @@ function cycleCard(v) {
   <section class="card cycle-card">
     <header>
       <h3>Selection cycle</h3>
-      ${empty ? `<span class="vtag INCONCLUSIVE"><span class="dot"></span>No data</span>`
+      <div class="wf-head">
+        ${empty ? `<span class="vtag INCONCLUSIVE"><span class="dot"></span>No data</span>`
         : `<span class="vtag ${okCycle ? "APPROVED" : "REJECTED"}"><span class="dot"></span>${okCycle ? "Passed" : "Refused"}</span>`}
+        <button class="btn small ghost" type="button" data-wf-export ${(w.folds || []).length ? "" : "disabled"}>Export CSV</button>
+      </div>
     </header>
     <div class="card-body">
       <div class="grid-specs four">
@@ -1373,7 +1378,23 @@ async function refresh() {
   }
 }
 
+function downloadWalkforwardCsv() {
+  if (typeof walkforwardChart !== "function" || typeof walkforwardChart.csv !== "function") return;
+  const text = walkforwardChart.csv(currentWfFolds);
+  const last = currentWfFolds.length ? currentWfFolds[currentWfFolds.length - 1] : {};
+  const oos = Array.isArray(last.oos) ? last.oos[last.oos.length - 1] : "report";
+  const blob = new Blob([text], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `motor-walkforward-${String(oos || "report").replace(/[^0-9-]/g, "") || "report"}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
 document.addEventListener("click", (e) => {
+  const wfBtn = e.target.closest("[data-wf-export]");
+  if (wfBtn) { downloadWalkforwardCsv(); return; }
   const themeBtn = e.target.closest("#theme-btn");
   if (themeBtn) { toggleTheme(); return; }
   const runEl = e.target.closest("[data-run]");  if (runEl) { location.hash = `#/runs/${encodeURIComponent(runEl.dataset.run)}`; return; }

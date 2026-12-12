@@ -358,6 +358,7 @@ def walk_forward(trade_log: dict[str, pd.DataFrame], folds: int = 5,
             "is_trades": best_n,
             "is_pf": round(float(best_pf), 4),
             "oos_trades": int(len(oos_t)),
+            "oos_net_r": round(float(oos_t["r_net"].sum()), 4) if not oos_t.empty else None,
             "oos_pf": round(float(rs.pf(oos_t["r_net"].to_numpy())), 4) if not oos_t.empty else None,
         })
 
