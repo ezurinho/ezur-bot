@@ -317,7 +317,8 @@ def min_backtest_length(n_trials: int, sr_annual: float) -> dict:
 
 # ----------------------------------------------------------------------- WFA
 def walk_forward(trade_log: dict[str, pd.DataFrame], folds: int = 5,
-                 min_is_trades: int = 3, warmup: float = 0.30) -> dict:
+                 min_is_trades: int = 3, warmup: float = 0.30,
+                 symbols: dict[str, str] | None = None) -> dict:
     """Expanding-window walk-forward over the same universe.
 
     The first `warmup` share of the sample is in-sample only, so every
@@ -351,14 +352,16 @@ def walk_forward(trade_log: dict[str, pd.DataFrame], folds: int = 5,
         if not oos_t.empty:
             oos_all.append(oos_t)
         # The same out-of-sample window for every symbol, not only the chosen
-        # config. The heatmap reads this block; missing trades stay null.
+        # config. Configs on the same symbol add their R and trades. The
+        # heatmap reads this block; a symbol with no close stays null.
         by_symbol = {}
         for name, t in trade_log.items():
+            symbol = (symbols or {}).get(name, name)
             cell = t[(t["ts"] >= lo) & (t["ts"] < hi)]
-            by_symbol[name] = {
-                "net_r": round(float(cell["r_net"].sum()), 4) if not cell.empty else None,
-                "trades": int(len(cell)),
-            }
+            row = by_symbol.setdefault(symbol, {"net_r": None, "trades": 0})
+            row["trades"] += int(len(cell))
+            if not cell.empty:
+                row["net_r"] = round(float((row["net_r"] or 0.0) + float(cell["r_net"].sum())), 4)
         out.append({
             "fold": k + 1,
             "is_end": str(lo.date()),
@@ -609,7 +612,8 @@ def main() -> None:
         dsr["source"] = "full universe"
 
     mbtl = min_backtest_length(len(matrix.columns), dsr.get("sharpe_annual") or 0.0)
-    wfa = walk_forward(trade_log, folds=args.folds)
+    name_symbols = {spec["label"]: str(spec.get("instrument") or "BTCUSDT") for spec in universe}
+    wfa = walk_forward(trade_log, folds=args.folds, symbols=name_symbols)
     cp = cpcv(matrix, blocks=args.blocks, test_blocks=args.test_blocks)
     psr = probabilistic_sharpe(matrix[best].to_numpy())
 
