@@ -6185,6 +6185,66 @@ td .num,
   pointer-events: none;
 }
 
+.pair-panel {
+  margin-top: 18px;
+}
+
+.pair-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.pair-head h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.pair-sub,
+.pair-foot {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.pair-chart {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.pair-label {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.pair-count {
+  fill: var(--muted);
+  font-size: 10px;
+}
+
+.pair-value {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pair-zero {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.pair-bar-good {
+  fill: var(--good);
+}
+
+.pair-bar-bad {
+  fill: var(--bad);
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { usePrevious } from "../motion";
 import { api } from "../api";
 import { ClosureChart } from "../components/ClosureChart";
+import { PairPerformance } from "../components/PairPerformance";
 import { DispatchButton } from "../components/Controls";
 import { useClock } from "../components/Sparkline";
 import { AnimatedNumber } from "../components/AnimatedNumber";
@@ -390,6 +391,8 @@ export function SimpleDashboard() {
       </div>
 
       <ClosureChart trades={trades} />
+
+      <PairPerformance trades={trades} />
 
       <section className="card simple-history">
         <header className="card-header">
