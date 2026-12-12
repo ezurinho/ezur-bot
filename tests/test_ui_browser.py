@@ -6,6 +6,7 @@ reason, on a machine that does not have them.
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import socket
@@ -80,6 +81,101 @@ class BrowserWalkTest(unittest.TestCase):
         except subprocess.TimeoutExpired:
             cls.server.kill()
         cls.tmp.cleanup()
+
+    def test_daily_report_downloads_a_file_from_the_button(self) -> None:
+        """The button must produce a real download, not only a DOM node."""
+        now = time.strftime("%Y-%m-%dT%H:%M:%S")
+        today = time.strftime("%Y-%m-%d")
+        snapshot = {
+            "type": "snapshot",
+            "v": 1,
+            "ts": now,
+            "data": {
+                "status": "running",
+                "mode": "paper",
+                "session": {
+                    "id": f"{today}:CRYPTO24",
+                    "label": "CRYPTO24",
+                    "is_open": True,
+                    "open_ts": f"{today}T00:00:00",
+                    "close_ts": f"{today}T23:59:59",
+                    "phase": "open",
+                },
+                "data": {
+                    "provider": "okx", "quality": "ok",
+                    "last_bar_ts": now, "staleness_ms": 0, "bars_available": 8,
+                },
+                "instruments": [{
+                    "symbol": "BTC", "role": "primary", "enabled": True,
+                    "tick_size": 0.01, "tick_value": 0.00001, "point_value": None,
+                    "currency": "USDT", "decimals": 2,
+                }],
+                "quotes": {"BTC": {
+                    "last": 59417.2, "bid": 59417.1, "ask": 59417.2,
+                    "change": 40.9, "change_pct": 0.07, "ts": now,
+                }},
+                "chart": {
+                    "primary": "BTC", "timeframe": "15m", "timeframes": ["15m"],
+                    "candles": [], "series": [], "zones": [], "markers": [],
+                },
+                "strategy": {
+                    "id": "reference", "name": "Reference (unvalidated)",
+                    "version": "0.1.0", "state": "idle", "state_label": "Engine stopped",
+                    "phases": [], "metrics": {}, "signal": None,
+                    "rejection": None, "rejections": {},
+                },
+                "position": None,
+                "orders": [],
+                "risk": {
+                    "equity": 25008, "open_risk": 0, "daily_pnl": 8, "daily_trades": 3,
+                    "blocked": False, "block_reason": None, "block_count": 0,
+                    "limits": {
+                        "initial_capital": 25000, "risk_per_trade_pct": 1.06,
+                        "max_daily_loss_pct": 2, "daily_loss_limit": 500,
+                        "max_trades_per_day": 8, "loss_streak_cooldown_min": 240,
+                    },
+                },
+                "promotion": None,
+                "stats": {"closed": {"trades": 3}, "equity": []},
+                "day_stats": {"trades": 3},
+                "rejections": {},
+                "settings": {},
+                "ui": {"panels": [], "theme": "dark", "locale": "en"},
+            },
+        }
+        trades = [
+            {"id": 1, "symbol": "BTC", "closed_ts": now, "pnl_net": 12, "fees": 1, "exit_reason": "target"},
+            {"id": 2, "symbol": "BTC", "closed_ts": now, "pnl_net": -4, "fees": 1, "exit_reason": "stop"},
+            {"id": 3, "symbol": "ETH", "closed_ts": now, "pnl_net": 0, "fees": 1, "exit_reason": "manual"},
+        ]
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+            # The live socket would replace the seeded snapshot. Stop it so the
+            # test names the data it checks.
+            page.add_init_script(
+                "window.WebSocket = class { constructor() { this.readyState = 0; } close() {} }")
+            page.route(
+                "**/api/status",
+                lambda route: route.fulfill(
+                    status=200, content_type="application/json", body=json.dumps(snapshot)))
+            page.route(
+                "**/api/trades*",
+                lambda route: route.fulfill(
+                    status=200, content_type="application/json", body=json.dumps(trades)))
+            page.goto(f"http://127.0.0.1:{self.port}/", wait_until="networkidle")
+            button = page.locator("[data-daily-report]")
+            button.wait_for(state="visible", timeout=15000)
+            with page.expect_download(timeout=15000) as info:
+                button.click()
+            download = info.value
+            self.assertEqual(download.suggested_filename, f"ezur-daily-{today}.txt")
+            body = Path(download.path()).read_text(encoding="utf-8")
+            self.assertIn(f"Day: {today}", body)
+            self.assertIn("Operations: 3", body)
+            self.assertIn("Net: 8", body)
+            self.assertIn("made by ezur", body)
+            browser.close()
 
     def test_every_tab_is_english_and_whole(self) -> None:
         with sync_playwright() as playwright:

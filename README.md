@@ -2,7 +2,7 @@
 
 ezur bot is a local paper-trading terminal for people testing a strategy against recorded or simulated market data, with a deterministic engine and a browser dashboard.
 
-Release [0.1.47](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.47) (2026-12-11) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is a single-file Windows build; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`. It is unsigned, so SmartScreen may warn.
+Release [0.1.48](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.48) (2026-12-11) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is a single-file Windows build; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`. It is unsigned, so SmartScreen may warn.
 
 ## Screenshots
 
@@ -23,14 +23,11 @@ python run.py --profile profiles/demo
 
 The dashboard starts at `http://127.0.0.1:8765`. The engine starts with the profile when `auto_start` is enabled; `python run.py --help` lists the host, port and profile flags.
 
-The browser test builds the dashboard, opens it in Chromium and clicks the daily report button. It checks the real downloaded file:
+The browser test opens the dashboard in Chromium and clicks the daily report button. It checks the real downloaded file:
 
 ```bash
-cd frontend
-npm run test:e2e
+python -m pytest tests/test_ui_browser.py -q
 ```
-
-Set `CHROME_PATH` if Chromium is not in the Playwright cache.
 
 With the operating paper profile:
 
@@ -62,7 +59,7 @@ The account lives in the profile's `terminal.db`, so stopping and starting the p
 - `--debug` writes debug details to the log.
 - `--help` prints the options.
 
-With Inno Setup 6, `installer/ezur.iss` builds a local `dist_installer/ezur-setup-0.1.47.exe`. The release download is still the single-file `ezur.exe`.
+With Inno Setup 6, `installer/ezur.iss` builds a local `dist_installer/ezur-setup-0.1.48.exe`. The release download is still the single-file `ezur.exe`.
 
 ## Remove it
 

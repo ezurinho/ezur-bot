@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.48 - 2026-12-11
+
+- The daily report download test runs in the CI browser job.
+
 ## 0.1.47 - 2026-12-11
 
 - The simple dashboard shows a flat result-by-pair chart with trade counts.
