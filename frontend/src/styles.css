@@ -1191,6 +1191,31 @@ a {
   font-size: 0.78rem;
 }
 
+.dynamic-table thead th .table-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.dynamic-table thead th .table-sort:hover,
+.dynamic-table thead th .table-sort.active {
+  color: var(--text);
+}
+
+.dynamic-table thead th .table-sort-mark {
+  width: 0.7em;
+  color: var(--accent);
+}
+
 .dynamic-table thead th,
 .symbols-table thead th {
   position: sticky;
