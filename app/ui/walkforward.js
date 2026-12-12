@@ -9,6 +9,12 @@
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const num = (v, d = 2) => (v == null || Number.isNaN(Number(v)) ? "—" : Number(v).toFixed(d));
 
+  function foldRows(folds, keep) {
+    return (Array.isArray(folds) ? folds : [])
+      .filter((f) => f && f.fold != null && (typeof keep !== "function" || keep(f)))
+      .sort((a, b) => Number(a.fold) - Number(b.fold));
+  }
+
   function csvCell(value) {
     const text = value === null || value === undefined ? "" : String(value);
     return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
@@ -102,9 +108,8 @@
   }
 
   function walkforwardSummary(folds) {
-    const rows = (Array.isArray(folds) ? folds : [])
-      .filter((f) => f && f.fold != null && f.oos_pf !== null && f.oos_pf !== undefined && f.oos_pf !== "" && Number.isFinite(Number(f.oos_pf)))
-      .sort((a, b) => Number(a.fold) - Number(b.fold));
+    const rows = foldRows(folds, (f) => f.oos_pf !== null && f.oos_pf !== undefined
+      && f.oos_pf !== "" && Number.isFinite(Number(f.oos_pf)));
     if (!rows.length) return '<p class="wf-empty">No fold has an out-of-sample profit factor.</p>';
     const above = rows.filter((f) => Number(f.oos_pf) >= 1).length;
     const trades = rows.reduce((sum, f) => sum + (Number(f.oos_trades) || 0), 0);
@@ -124,10 +129,29 @@
     return `<div class="wf-chart wf-sum-chart"><div class="wf-eq-head"><span>Out-of-sample consistency</span><b>${rows.length} folds</b></div><div class="wf-sum">${cells}</div><p class="wf-verdict ${failed ? "bad" : "ok"}" data-wf-verdict>${verdict}</p><p class="wf-note">Every number comes from the fold profit factor and its trade count. A fold below 1.00 lost money.</p></div>`;
   }
 
+  function walkforwardSymbolTotals(folds) {
+    const rows = foldRows(folds, (f) => f.by_symbol && typeof f.by_symbol === "object");
+    const totals = new Map();
+    for (const fold of rows) {
+      for (const [symbol, cell] of Object.entries(fold.by_symbol)) {
+        const net = Number(cell && cell.net_r);
+        if (!Number.isFinite(net)) continue;
+        const row = totals.get(symbol) || { symbol, folds: 0, trades: 0, net: 0, worst: null };
+        row.folds += 1;
+        row.trades += Number(cell.trades) || 0;
+        row.net += net;
+        if (!row.worst || net < row.worst.net) row.worst = { fold: fold.fold, net };
+        totals.set(symbol, row);
+      }
+    }
+    const list = [...totals.values()].sort((a, b) => b.net - a.net || a.symbol.localeCompare(b.symbol));
+    if (!list.length) return '<p class="wf-empty">No fold has an out-of-sample R result by symbol.</p>';
+    const body = list.map((row, index) => `<tr data-symbol-total="${esc(row.symbol)}"><td>${index + 1}</td><td>${esc(row.symbol)}</td><td>${row.folds}</td><td>${row.trades}</td><td class="${row.net < 0 ? "neg" : "pos"}">${row.net >= 0 ? "+" : ""}${num(row.net, 2)}</td><td>F${esc(row.worst.fold)} · ${num(row.worst.net, 2)}</td></tr>`).join("");
+    return `<div class="wf-chart wf-total-chart"><div class="wf-eq-head"><span>Out-of-sample result by symbol</span><b>${list.length} symbols</b></div><table class="wf-total-table"><thead><tr><th>#</th><th>symbol</th><th>folds</th><th>trades</th><th>net R</th><th>worst fold</th></tr></thead><tbody>${body}</tbody></table><p class="wf-note">Each total adds the real out-of-sample net R of the same symbol across folds. A symbol with no close is absent, not zero.</p></div>`;
+  }
+
   function walkforwardSymbols(folds) {
-    const rows = (Array.isArray(folds) ? folds : [])
-      .filter((f) => f && f.fold != null && f.by_symbol && typeof f.by_symbol === "object")
-      .sort((a, b) => Number(a.fold) - Number(b.fold));
+    const rows = foldRows(folds, (f) => f.by_symbol && typeof f.by_symbol === "object");
     const symbols = [...new Set(rows.flatMap((f) => Object.keys(f.by_symbol)))].sort();
     if (!rows.length || !symbols.length) {
       return '<p class="wf-empty">No fold has an out-of-sample R result by symbol.</p>';
@@ -156,6 +180,7 @@
   walkforwardChart.equity = walkforwardEquity;
   walkforwardChart.ranking = walkforwardRanking;
   walkforwardChart.summary = walkforwardSummary;
+  walkforwardChart.symbolTotals = walkforwardSymbolTotals;
   walkforwardChart.symbols = walkforwardSymbols;
   return walkforwardChart;
 }));

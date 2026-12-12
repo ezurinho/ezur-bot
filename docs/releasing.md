@@ -19,21 +19,21 @@ Set `.github/version` and create the release from `main`. This command creates
 the tag too:
 
 ```bash
-gh release create v1.0.36 \
+gh release create v1.0.37 \
   --repo ezurinho/motor-ia-estrategias-btc \
   --target main \
-  --title "Motor IA Registry 1.0.36 (unsigned Windows preview)" \
+  --title "Motor IA Registry 1.0.37 (unsigned Windows preview)" \
   --notes-file dist/RELEASE_NOTES.txt \
   dist/MotorIA-Registry.exe \
-  "dist/MotorIA-1.0.36-windows-x64.zip" \
+  "dist/MotorIA-1.0.37-windows-x64.zip" \
   LICENSE SHA256SUMS.txt
 ```
 
 Check the author and the hashes:
 
 ```bash
-gh release view v1.0.36 --repo ezurinho/motor-ia-estrategias-btc --json author,assets
-gh release download v1.0.36 --repo ezurinho/motor-ia-estrategias-btc --dir /tmp/motor-check
+gh release view v1.0.37 --repo ezurinho/motor-ia-estrategias-btc --json author,assets
+gh release download v1.0.37 --repo ezurinho/motor-ia-estrategias-btc --dir /tmp/motor-check
 cd /tmp/motor-check && sha256sum -c SHA256SUMS.txt
 ```
 

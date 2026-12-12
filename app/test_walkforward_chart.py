@@ -135,6 +135,31 @@ def test_heatmap_shows_each_symbol_and_fold() -> None:
     assert "Fold 1 · BTCUSDT · +2.50 R · 4 trades" in run.stdout
 
 
+def test_symbol_totals_add_folds_and_name_the_worst() -> None:
+    folds = [
+        {"fold": 1, "by_symbol": {"BTCUSDT": {"net_r": 2.5, "trades": 4}, "ETHUSDT": {"net_r": -1.5, "trades": 3}}},
+        {"fold": 2, "by_symbol": {"BTCUSDT": {"net_r": -0.5, "trades": 2}, "ETHUSDT": {"net_r": None, "trades": 0}}},
+    ]
+    script = """
+      const chart = require(process.argv[1]);
+      const html = chart.symbolTotals(JSON.parse(process.argv[2]));
+      if (!html.includes('data-symbol-total="BTCUSDT"')) throw new Error('missing BTC total');
+      if (!html.includes('+2.00') || !html.includes('>6<')) throw new Error('wrong BTC sum');
+      if (!html.includes('F2 · -0.50')) throw new Error('wrong worst fold');
+      if (!html.includes('data-symbol-total="ETHUSDT"')) throw new Error('missing ETH total');
+      if (!html.includes('-1.50')) throw new Error('wrong ETH sum');
+      if (/gradient|box-shadow|drop-shadow|text-shadow/.test(html)) throw new Error('not flat');
+      if (!chart.symbolTotals([]).includes('No fold has an out-of-sample R')) throw new Error('missing empty state');
+      process.stdout.write(html);
+    """
+    run = subprocess.run(
+        ["node", "-e", script, str(JS), json.dumps(folds)],
+        text=True, capture_output=True, check=False,
+    )
+    assert run.returncode == 0, run.stderr
+    assert "Out-of-sample result by symbol" in run.stdout
+
+
 def test_csv_has_a_header_and_no_rows_without_folds() -> None:
     script = "const c=require(process.argv[1]); process.stdout.write(c.csv([]));"
     run = subprocess.run(["node", "-e", script, str(JS)], text=True, capture_output=True, check=False)

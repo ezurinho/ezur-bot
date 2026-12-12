@@ -1171,6 +1171,7 @@ function cycleCard(v) {
       ${typeof walkforwardChart === "function" && typeof walkforwardChart.equity === "function" ? walkforwardChart.equity(visibleWfFolds()) : ""}
       ${typeof walkforwardChart === "function" && typeof walkforwardChart.ranking === "function" ? walkforwardChart.ranking(visibleWfFolds()) : ""}
       ${typeof walkforwardChart === "function" && typeof walkforwardChart.summary === "function" ? walkforwardChart.summary(visibleWfFolds()) : ""}
+      ${typeof walkforwardChart === "function" && typeof walkforwardChart.symbolTotals === "function" ? walkforwardChart.symbolTotals(visibleWfFolds()) : ""}
       ${typeof walkforwardChart === "function" && typeof walkforwardChart.symbols === "function" ? walkforwardChart.symbols(visibleWfFolds()) : ""}
       <details class="fold">
         <summary>Walk-forward per fold</summary>

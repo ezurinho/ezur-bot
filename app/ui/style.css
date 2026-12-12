@@ -744,6 +744,14 @@ img, svg { max-width: 100%; }
 .wf-rank-row b.neg { color: var(--bad); }
 .wf-rank-row em { grid-column: 2 / -1; color: var(--faint); font-style: normal; font-size: 10px; }
 @media (max-width: 820px) { .wf-rank-row { grid-template-columns: 20px 56px minmax(0, 1fr) 62px; } }
+.wf-total-chart { padding-top: 12px; }
+.wf-total-table { width: 100%; border-collapse: collapse; font: 11px/1.45 var(--mono); }
+.wf-total-table th { text-align: left; color: var(--faint); font-weight: 500; padding: 4px 8px; border-bottom: 1px solid var(--line-2); }
+.wf-total-table td { padding: 5px 8px; border-top: 1px solid var(--line-2); font-variant-numeric: tabular-nums; }
+.wf-total-table td:first-child { color: var(--faint); width: 24px; }
+.wf-total-table td.pos { color: var(--ok); }
+.wf-total-table td.neg { color: var(--bad); }
+@media (max-width: 620px) { .wf-total-table th:nth-child(3), .wf-total-table td:nth-child(3) { display: none; } }
 .wf-heat-chart { padding-top: 12px; }
 .wf-heat-scroll { overflow-x: auto; padding-bottom: 4px; }
 .wf-heat { display: grid; gap: 3px; min-width: 520px; }
