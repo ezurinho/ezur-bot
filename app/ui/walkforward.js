@@ -86,7 +86,23 @@
     return `<div class="wf-chart wf-eq-chart"><div class="wf-eq-head"><span>Out-of-sample equity by fold</span><b>${esc(num(last.value, 2))} R</b></div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Walk-forward out-of-sample equity by fold"><line class="wf-eq-zero" x1="${pad}" y1="${y(0).toFixed(1)}" x2="${W - pad}" y2="${y(0).toFixed(1)}"></line><polyline class="wf-eq-line" points="${line}"></polyline>${dots}<text x="4" y="${y(high).toFixed(1)}" class="wf-axis">${esc(num(high, 1))}</text><text x="4" y="${y(low).toFixed(1)}" class="wf-axis">${esc(num(low, 1))}</text></svg><div class="wf-legend"><span><i class="wf-eq-key"></i>cumulative OOS R</span><span>fold</span></div></div>`;
   }
 
+  function walkforwardRanking(folds) {
+    const rows = (Array.isArray(folds) ? folds : [])
+      .filter((f) => f && f.fold != null && Number.isFinite(Number(f.oos_net_r)))
+      .sort((a, b) => Number(b.oos_net_r) - Number(a.oos_net_r) || Number(a.fold) - Number(b.fold));
+    if (!rows.length) return '<p class="wf-empty">No fold has an out-of-sample R result to rank.</p>';
+    const peak = Math.max(...rows.map((f) => Math.abs(Number(f.oos_net_r))), 0.0001);
+    const cells = rows.map((f, index) => {
+      const net = Number(f.oos_net_r);
+      const width = (Math.abs(net) / peak) * 100;
+      const tone = net < 0 ? "neg" : "pos";
+      return `<div class="wf-rank-row" data-rank-fold="${esc(f.fold)}"><span class="wf-rank-n">${index + 1}</span><span class="wf-rank-f">Fold ${esc(f.fold)}</span><span class="wf-rank-track"><i class="${tone}" style="width:${width.toFixed(1)}%"></i></span><b class="${tone}">${net >= 0 ? "+" : ""}${esc(num(net, 2))} R</b><em>PF ${esc(num(f.oos_pf, 2))} · ${esc(f.oos_trades ?? "—")} trades</em></div>`;
+    }).join("");
+    return `<div class="wf-chart wf-rank-chart"><div class="wf-eq-head"><span>Fold ranking by out-of-sample R</span><b>best ${esc(rows[0].fold)} · worst ${esc(rows[rows.length - 1].fold)}</b></div><div class="wf-rank">${cells}</div><p class="wf-note">Best fold first. The bar is the absolute result against the largest fold; red folds lost money.</p></div>`;
+  }
+
   walkforwardChart.csv = walkforwardCsv;
   walkforwardChart.equity = walkforwardEquity;
+  walkforwardChart.ranking = walkforwardRanking;
   return walkforwardChart;
 }));

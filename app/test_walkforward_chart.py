@@ -77,6 +77,39 @@ def test_equity_falls_back_to_the_real_fold_profit_factor() -> None:
     assert "No fold has an out-of-sample R result or profit factor" in run.stdout
 
 
+def test_ranking_sorts_folds_by_out_of_sample_r() -> None:
+    folds = [
+        {"fold": 1, "oos_net_r": 0.5, "oos_pf": 1.2, "oos_trades": 4},
+        {"fold": 2, "oos_net_r": -1.25, "oos_pf": 0.8, "oos_trades": 9},
+        {"fold": 3, "oos_net_r": 3.5, "oos_pf": 2.6, "oos_trades": 6},
+        {"fold": 4, "oos_net_r": 0.5, "oos_pf": 1.1, "oos_trades": 3},
+    ]
+    script = """
+      const chart = require(process.argv[1]);
+      const html = chart.ranking(JSON.parse(process.argv[2]));
+      if (!html.includes('data-rank-fold=\"3\"')) throw new Error('missing best fold');
+      if (!html.includes('+3.50 R')) throw new Error('missing best result');
+      if (!html.includes('-1.25 R')) throw new Error('missing losing result');
+      if (!html.includes('best 3 · worst 2')) throw new Error('missing summary');
+      if (html.indexOf('data-rank-fold=\"3\"') > html.indexOf('data-rank-fold=\"1\"')) throw new Error('not sorted');
+      if (/gradient|box-shadow|drop-shadow|text-shadow/.test(html)) throw new Error('not flat');
+      process.stdout.write(html);
+    """
+    run = subprocess.run(
+        ["node", "-e", script, str(JS), json.dumps(folds)],
+        text=True, capture_output=True, check=False,
+    )
+    assert run.returncode == 0, run.stderr
+
+
+def test_ranking_without_r_does_not_invent_a_result() -> None:
+    script = "const c=require(process.argv[1]); process.stdout.write(c.ranking([{fold:1,oos_pf:2.5}]));"
+    run = subprocess.run(["node", "-e", script, str(JS)], text=True, capture_output=True, check=False)
+    assert run.returncode == 0, run.stderr
+    assert "No fold has an out-of-sample R result to rank" in run.stdout
+    assert "data-rank-fold" not in run.stdout
+
+
 def test_csv_has_a_header_and_no_rows_without_folds() -> None:
     script = "const c=require(process.argv[1]); process.stdout.write(c.csv([]));"
     run = subprocess.run(["node", "-e", script, str(JS)], text=True, capture_output=True, check=False)
@@ -89,3 +122,4 @@ def test_missing_fold_data_has_a_plain_sentence() -> None:
     run = subprocess.run(["node", "-e", script, str(JS)], text=True, capture_output=True, check=False)
     assert run.returncode == 0, run.stderr
     assert "No fold has both" in run.stdout
+

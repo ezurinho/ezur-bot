@@ -1169,6 +1169,7 @@ function cycleCard(v) {
       </div>
       ${typeof walkforwardChart === "function" ? walkforwardChart(visibleWfFolds()) : ""}
       ${typeof walkforwardChart === "function" && typeof walkforwardChart.equity === "function" ? walkforwardChart.equity(visibleWfFolds()) : ""}
+      ${typeof walkforwardChart === "function" && typeof walkforwardChart.ranking === "function" ? walkforwardChart.ranking(visibleWfFolds()) : ""}
       <details class="fold">
         <summary>Walk-forward per fold</summary>
         <div class="table-wrap">

@@ -110,9 +110,12 @@ class WalkforwardBrowserTest(unittest.TestCase):
                 self.assertTrue(button.is_enabled(), errors)
                 self.assertEqual(page.locator('svg[aria-label="Walk-forward out-of-sample equity by fold"]').count(), 1)
                 self.assertEqual(page.locator("svg [data-equity-fold]").count(), len(FOLDS))
+                self.assertEqual(page.locator("[data-rank-fold]").count(), len(FOLDS))
+                self.assertEqual(page.locator("[data-rank-fold]").first.get_attribute("data-rank-fold"), "8")
                 page.locator("[data-wf-limit]").select_option("5")
                 page.wait_for_timeout(150)
                 self.assertEqual(page.locator("svg [data-fold]").count(), 10)
+                self.assertEqual(page.locator("[data-rank-fold]").count(), 5)
 
                 with page.expect_download() as caught:
                     button.click()
