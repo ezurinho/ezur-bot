@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.43 - 2026-12-12
+
+- Show the best net result per leg at the end of the cost table.
+
 ## 0.2.42 - 2026-12-12
 
 - feat: show the net result of each symbol for each leg

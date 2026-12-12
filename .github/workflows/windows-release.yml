@@ -1,8 +1,6 @@
 name: Windows .exe release
 
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -133,10 +131,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $version = (Get-Content pyproject.toml | Select-String '^version = ').ToString().Split('"')[1]
-          $tag = "${{ github.ref_name }}"
-          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
-            $tag = "v$version-win.1"
-          }
+          $tag = "v$version"
           $files = @(
             "dist/pares.exe",
             "dist/Pares-$version-windows-x64.zip",
@@ -148,5 +143,5 @@ jobs:
             gh release upload $tag $files --clobber
             gh release edit $tag --title "Pares $version (unsigned Windows preview)" --notes-file dist/RELEASE_NOTES.txt
           } else {
-            gh release create $tag $files --title "Pares $version (unsigned Windows preview)" --notes-file dist/RELEASE_NOTES.txt
+            throw "Release $tag is missing. Create it locally with ezurinho before this run."
           }

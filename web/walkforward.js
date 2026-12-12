@@ -171,6 +171,18 @@
     wrap.hidden = rows.length === 0;
     body.replaceChildren();
     body.dataset.rows = String(rows.length);
+    const perLegRows = rows.map((row) => {
+      const net = Number(row.net_usd);
+      const legs = Number(row.legs);
+      return { symbol: String(row.symbol || "—"), value: legs > 0 && Number.isFinite(net) ? net / legs : null };
+    }).filter((row) => row.value !== null).sort((a, b) => b.value - a.value || a.symbol.localeCompare(b.symbol));
+    const bestNode = doc.querySelector("#walkforward-cost-best");
+    if (bestNode) {
+      const best = perLegRows[0];
+      bestNode.hidden = !best;
+      bestNode.dataset.netLegBest = best ? best.value.toFixed(2) : "";
+      bestNode.textContent = best ? `Best net/leg: ${best.symbol} ${money.format(best.value)}` : "";
+    }
     const maxDd = Math.max(0, ...rows.map((row) => Number(row.drawdown_usd) || 0));
     const cell = (text, cls) => {
       const td = doc.createElement("td");
