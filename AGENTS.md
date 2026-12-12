@@ -1,39 +1,41 @@
-# Reglas del proyecto
+# Project rules
 
 ## Commits
 
-- **No AI attribution.** No `Co-Authored-By: Codebuff`, `Generated with Codebuff` or any equivalent footer line. Only the author of the repository must appear on GitHub. The history has already been cleared once; It doesn't get dirty again.
-- Message in Spanish, one or two sentences focused on the why.
-- One file per commit. Never `git add -A` or `git add .`.
-- Do not rewrite history or force push without the user requesting it.
+- The author and committer must be `ezurinho <300234059+ezurinho@users.noreply.github.com>`.
+- Do not add trailers. Do not add `Co-Authored-By` or an agent footer.
+- Write the subject in English. Use one short sentence that says why.
+- Make one logical change per commit. Stage the files by name.
+- Work against `origin/master`. Do not rewrite history.
 
-## GitHub
+## Checks
 
-- The remote repository is the source of truth: always work against `origin/master`.
-- After each verified change, commit and push **in the same session**, without waiting for the user to request it. Do not leave commits only locally or changes without uploading when finished.
+Run these before a release:
+
+```bash
+python -m pytest tests -q
+python -m ruff check .
+cd frontend && npm test && npm run build
+```
+
+The browser test needs Chromium:
+
+```bash
+python -m pytest tests/test_ui_browser.py -q
+```
 
 ## Operation
 
-- Paper trading only: `live_enabled` stays at `false`.
-- Do not invent metrics: each figure comes from an executed command and its real output.
-- No relajar puertas ni tests para que algo pase.
+- This is a paper trading project. Keep `live_enabled` at `false`.
+- Do not invent a result. Every number comes from a command or a stored file.
+- Do not lower a test, a threshold or a coverage floor to make a check pass.
+- Keep the UI flat. Do not add gradients or shadows.
+- Use whole numbers in the UI.
 
-<!-- BEGIN brain.md -->
-## Project Brain
+## Releases
 
-This project keeps a **Project Brain**: a persistent memory layer of its durable decisions, requirements, and constraints. Read `./BRAIN.md` for the full read/write contract.
-
-The `brain` CLI is not guaranteed to be on `PATH`. From the project root, invoke it as `node <brain-page-skill-dir>/bin/brain.mjs <subcommand> [flags]`, resolving `<brain-page-skill-dir>` to the installed `brain-page` skill directory.
-
-Maintain the brain as part of normal coding work — not as a separate task. While discussing or implementing features:
-- **Start of a task:** load relevant context with the `brain` CLI (`list-pages`, `read-page`, `read-root`). Prefer a narrow read over scanning everything.
-- **When a decision, requirement, constraint, or durable insight settles** (in chat or while coding): capture it immediately via the `brain` CLI. Do not wait to be asked and do not batch it for later.
-- **Pure implementation with no new decision:** do not write to the brain.
-- **When overturning a prior conclusion:** update the page (`update-truth` and/or `append-timeline` with `kind: reversal`, or `archive-page`).
-- Only store what will still matter in six months and is hard to reconstruct from the code alone.
-- Never hand-edit brain files. If a brain MCP server is connected and authenticated, prefer it; otherwise use the `brain` CLI.
-
-The brain skills (`brain-setup`, `brain-page`, `brain-ingest`, `brain-bootstrap`) are installed in your global skills directory. To scaffold a new project, run `node <brain-page-skill-dir>/bin/brain.mjs init` from its root.
-
-If native notes/history are available, keep relevant brain page IDs and unresolved task state in notes; search history for earlier task evidence. After context rollover, re-read relevant pages through the CLI for current project facts. Do not copy task history into the brain.
-<!-- END brain.md -->
+- One `ezur.exe` per release.
+- Create the release as `ezurinho`.
+- Upload `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`.
+- Download the files and run `sha256sum -c SHA256SUMS.txt`.
+- Read `docs/releasing.md` for the exact steps.
