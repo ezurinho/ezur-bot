@@ -6279,6 +6279,12 @@ td .num,
   font-size: 10px;
 }
 
+.pair-dd {
+  fill: var(--muted);
+  font-size: 10px;
+  font-weight: 650;
+}
+
 .pair-value {
   fill: var(--text);
   font-size: 12px;

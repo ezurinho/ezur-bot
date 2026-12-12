@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   PairPerformance,
   filterPairTrades,
+  pairDrawdown,
   pairEquity,
   pairRows,
   tradeDay,
@@ -27,8 +28,8 @@ const dated = [
 describe("pair performance", () => {
   it("adds the net result for each pair and skips unmeasured closes", () => {
     expect(pairRows(trades)).toEqual([
-      { symbol: "BTC", trades: 2, wins: 1, losses: 1, net: 8 },
-      { symbol: "ETH", trades: 1, wins: 1, losses: 0, net: 6 },
+      { symbol: "BTC", trades: 2, wins: 1, losses: 1, net: 8, drawdown: 4 },
+      { symbol: "ETH", trades: 1, wins: 1, losses: 0, net: 6, drawdown: 0 },
     ]);
   });
 
@@ -47,10 +48,12 @@ describe("pair performance", () => {
 
   it("draws one flat bar per pair with its count", () => {
     const { container } = render(<PairPerformance trades={trades} />);
-    expect(screen.getByRole("img", { name: /BTC 8, ETH 6/ })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /BTC 8, drawdown 4/ })).toBeInTheDocument();
     expect(container.querySelectorAll("[data-pair-row]")).toHaveLength(2);
     expect(container.querySelectorAll(".pair-bar")).toHaveLength(2);
     expect(screen.getByText("2 trades")).toBeInTheDocument();
+    expect(screen.getByText("DD 4")).toBeInTheDocument();
+    expect(screen.getByText("DD 0")).toBeInTheDocument();
   });
 
   it("filters the chart by an inclusive date range", () => {
@@ -83,6 +86,25 @@ describe("pair performance", () => {
     expect(screen.getByText("The start date is after the end date.")).toBeInTheDocument();
     expect(screen.getByText("Choose a start date on or before the end date.")).toBeInTheDocument();
     expect(container.querySelector(".pair-bar")).toBeNull();
+  });
+
+  it("measures the worst fall from a peak, not the final result", () => {
+    const curve = [
+      { symbol: "BTC", pnl_net: 10, closed_ts: "2026-11-01T00:00:00" },
+      { symbol: "BTC", pnl_net: -20, closed_ts: "2026-11-02T00:00:00" },
+      { symbol: "BTC", pnl_net: 5, closed_ts: "2026-11-03T00:00:00" },
+    ];
+    expect(pairDrawdown(curve, "BTC")).toBe(20);
+    expect(pairRows(curve)[0]).toMatchObject({ net: -5, drawdown: 20 });
+  });
+
+  it("uses the close order, so a late peak can make a new drawdown", () => {
+    const curve = [
+      { symbol: "ETH", pnl_net: 4, closed_ts: "2026-11-03T00:00:00" },
+      { symbol: "ETH", pnl_net: 6, closed_ts: "2026-11-01T00:00:00" },
+      { symbol: "ETH", pnl_net: -5, closed_ts: "2026-11-02T00:00:00" },
+    ];
+    expect(pairDrawdown(curve, "ETH")).toBe(5);
   });
 
   it("adds the net result in close order for the selected pair", () => {

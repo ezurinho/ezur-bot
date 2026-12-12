@@ -8,6 +8,7 @@ export interface PairRow {
   wins: number;
   losses: number;
   net: number;
+  drawdown: number;
 }
 
 const WIDTH = 760;
@@ -62,14 +63,26 @@ export function pairRows(trades: Trade[]): PairRow[] {
     if (raw === null || raw === undefined || raw === "") continue;
     const net = Number(raw);
     if (!symbol || !Number.isFinite(net)) continue;
-    const current = rows.get(symbol) ?? { symbol, trades: 0, wins: 0, losses: 0, net: 0 };
+    const current = rows.get(symbol) ?? { symbol, trades: 0, wins: 0, losses: 0, net: 0, drawdown: 0 };
     current.trades += 1;
     current.net += net;
     if (net > 0) current.wins += 1;
     if (net < 0) current.losses += 1;
     rows.set(symbol, current);
   }
+  for (const row of rows.values()) row.drawdown = pairDrawdown(trades, row.symbol);
   return [...rows.values()].sort((a, b) => b.net - a.net || a.symbol.localeCompare(b.symbol));
+}
+
+/** Deepest fall from a previous realised peak for one pair, in quote money. */
+export function pairDrawdown(trades: Trade[], symbol: string): number {
+  let peak = 0;
+  let worst = 0;
+  for (const point of pairEquity(trades, symbol)) {
+    peak = Math.max(peak, point.equity);
+    worst = Math.max(worst, peak - point.equity);
+  }
+  return worst;
 }
 
 /** Cumulative net result for one pair, oldest close first. */
@@ -179,7 +192,7 @@ export function PairPerformance({ trades }: { trades: Trade[] }) {
           className="pair-chart"
           viewBox={`0 0 ${WIDTH} ${height}`}
           role="img"
-          aria-label={`Net result by pair: ${rows.map((row) => `${row.symbol} ${money(row.net)}`).join(", ")}`}
+          aria-label={`Net result by pair: ${rows.map((row) => `${row.symbol} ${money(row.net)}, drawdown ${money(row.drawdown)}`).join(", ")}`}
         >
           <line className="pair-zero" x1={zero} x2={zero} y1={PAD.top} y2={height - PAD.bottom} />
           {rows.map((row, index) => {
@@ -230,6 +243,13 @@ export function PairPerformance({ trades }: { trades: Trade[] }) {
                 </text>
                 <text className="pair-count" x={PAD.left - 12} y={y + 27} textAnchor="end">
                   {row.trades} {row.trades === 1 ? "trade" : "trades"}
+                </text>
+                <text
+                  className={row.drawdown > 0 ? "pair-dd tone-bad" : "pair-dd"}
+                  x={WIDTH - PAD.right + 10}
+                  y={y + 27}
+                >
+                  DD {money(row.drawdown)}
                 </text>
               </g>
             );
@@ -292,7 +312,7 @@ export function PairPerformance({ trades }: { trades: Trade[] }) {
         </div>
       ) : null}
       <p className="pair-foot">
-        Positive bars are net wins after fees. Negative bars are net losses. Pick a pair to see its realised equity. Dates use your clock. made by ezur
+        Positive bars are net wins after fees. Negative bars are net losses. DD is the deepest fall from a previous net peak. Pick a pair to see its realised equity. Dates use your clock. made by ezur
       </p>
     </section>
   );
