@@ -155,6 +155,30 @@ export function weekdayRows(trades: Trade[]): WeekdayRow[] {
   return rows;
 }
 
+export interface HourRow {
+  hour: number;
+  net: number;
+  closes: number;
+}
+
+/** Net result by the local hour of the close. Empty hours stay at zero. */
+export function hourRows(trades: Trade[]): HourRow[] {
+  const rows = Array.from({ length: 24 }, (_, hour) => ({ hour, net: 0, closes: 0 }));
+  for (const trade of trades) {
+    const raw = trade.pnl_net;
+    const stamp = trade.closed_ts;
+    if (raw === null || raw === undefined || raw === "") continue;
+    if (stamp === null || stamp === undefined || stamp === "") continue;
+    const net = Number(raw);
+    const date = new Date(String(stamp));
+    if (!Number.isFinite(net) || Number.isNaN(date.getTime())) continue;
+    const row = rows[date.getHours()];
+    row.net += net;
+    row.closes += 1;
+  }
+  return rows;
+}
+
 export interface PairLeaders {
   best: PairRow | null;
   worst: PairRow | null;
@@ -221,7 +245,17 @@ export function PairPerformance({ trades }: { trades: Trade[] }) {
   const leaders = useMemo(() => pairLeaders(rows), [rows]);
   const lossStreak = useMemo(() => worstLossStreak(filtered), [filtered]);
   const weekdays = useMemo(() => weekdayRows(filtered), [filtered]);
+  const bestWeekday = weekdays.reduce<WeekdayRow | null>(
+    (best, row) => (row.closes > 0 && (!best || row.net > best.net) ? row : best),
+    null,
+  );
   const weekdayHigh = Math.max(0, ...weekdays.map((row) => Math.abs(row.net)));
+  const hours = useMemo(() => hourRows(filtered), [filtered]);
+  const hourHigh = Math.max(0, ...hours.map((row) => Math.abs(row.net)));
+  const bestHour = hours.reduce<HourRow | null>(
+    (best, row) => (row.closes > 0 && (!best || row.net > best.net) ? row : best),
+    null,
+  );
   const active = Boolean(from || to);
   const selected = rows.some((row) => row.symbol === picked)
     ? picked
@@ -332,7 +366,7 @@ export function PairPerformance({ trades }: { trades: Trade[] }) {
       ) : null}
       {weekdays.some((row) => row.closes > 0) ? (
         <div className="pair-weekdays" data-pair-weekdays>
-          <h4>Net result by weekday</h4>
+          <h4>Net result by weekday {bestWeekday ? <b data-pair-best-weekday>best {bestWeekday.day} {money(bestWeekday.net)}</b> : null}</h4>
           <svg
             viewBox="0 0 560 126"
             role="img"
@@ -358,6 +392,43 @@ export function PairPerformance({ trades }: { trades: Trade[] }) {
                 </g>
               );
             })}
+          </svg>
+        </div>
+      ) : null}
+      {hours.some((row) => row.closes > 0) ? (
+        <div className="pair-weekdays" data-pair-hours>
+          <h4>Net result by hour</h4>
+          {bestHour ? (
+            <p className="pair-sub" data-pair-best-hour>
+              Best hour: {String(bestHour.hour).padStart(2, "0")}:00, {money(bestHour.net)}.
+            </p>
+          ) : null}
+          <svg
+            viewBox="0 0 560 126"
+            role="img"
+            aria-label={`Net result by hour: ${hours.map((row) => `${row.hour} ${money(row.net)}`).join(", ")}`}
+          >
+            <line className="pair-zero" x1="22" x2="548" y1="84" y2="84" />
+            {hours.map((row, index) => {
+              const height = hourHigh ? (Math.abs(row.net) / hourHigh) * 58 : 0;
+              const x = 24 + index * 22;
+              const y = row.net >= 0 ? 84 - height : 84;
+              return (
+                <g key={row.hour} data-pair-hour={row.hour}>
+                  <rect
+                    className={row.net < 0 ? "pair-weekday-bar tone-bad" : "pair-weekday-bar"}
+                    x={x}
+                    y={y}
+                    width="12"
+                    height={height}
+                  />
+                  {row.hour % 3 === 0 ? (
+                    <text className="pair-count" x={x + 6} y="101" textAnchor="middle">{row.hour}</text>
+                  ) : null}
+                </g>
+              );
+            })}
+            <text className="pair-count" x="280" y="116" textAnchor="middle">local hour</text>
           </svg>
         </div>
       ) : null}
