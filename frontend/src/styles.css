@@ -6285,6 +6285,55 @@ td .num,
   font-weight: 700;
 }
 
+.pair-row {
+  cursor: pointer;
+}
+
+.pair-row[aria-pressed="true"] .pair-bar {
+  stroke: var(--text);
+  stroke-width: 1;
+}
+
+.pair-curve-box {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+
+.pair-curve-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pair-curve-head h4 {
+  margin: 0;
+  font-size: 0.86rem;
+}
+
+.pair-curve-head span {
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.pair-curve {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin-top: 2px;
+}
+
+.pair-curve-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.pair-curve-dot {
+  fill: var(--accent);
+}
+
 .pair-zero {
   stroke: var(--line);
   stroke-width: 1;

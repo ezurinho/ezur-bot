@@ -13,6 +13,14 @@ export interface PairRow {
 const WIDTH = 760;
 const ROW = 38;
 const PAD = { top: 16, right: 84, bottom: 26, left: 96 };
+const CURVE_H = 126;
+const CURVE_PAD = { top: 14, right: 14, bottom: 22, left: 48 };
+
+export interface EquityPoint {
+  ts: string;
+  day: string;
+  equity: number;
+}
 
 function money(value: number): string {
   return value.toLocaleString(undefined, {
@@ -64,17 +72,49 @@ export function pairRows(trades: Trade[]): PairRow[] {
   return [...rows.values()].sort((a, b) => b.net - a.net || a.symbol.localeCompare(b.symbol));
 }
 
+/** Cumulative net result for one pair, oldest close first. */
+export function pairEquity(trades: Trade[], symbol: string): EquityPoint[] {
+  const ordered = trades
+    .map((trade, index) => {
+      const raw = trade.pnl_net;
+      const stamp = trade.closed_ts;
+      if (String(trade.symbol ?? "").trim() !== symbol) return null;
+      if (raw === null || raw === undefined || raw === "") return null;
+      if (stamp === null || stamp === undefined || stamp === "") return null;
+      const net = Number(raw);
+      const time = Date.parse(String(stamp));
+      if (!Number.isFinite(net) || Number.isNaN(time)) return null;
+      return { net, time, index, ts: String(stamp), day: tradeDay(trade) ?? "" };
+    })
+    .filter((point): point is NonNullable<typeof point> => point !== null)
+    .sort((a, b) => a.time - b.time || a.index - b.index);
+  let equity = 0;
+  return ordered.map((point) => {
+    equity += point.net;
+    return { ts: point.ts, day: point.day, equity };
+  });
+}
+
 /** Plain horizontal bars: no gradient, no shadow, one line per pair. */
 export function PairPerformance({ trades }: { trades: Trade[] }) {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [picked, setPicked] = useState<string | null>(null);
   const invalid = Boolean(from && to && from > to);
-  const rows = useMemo(
-    () => (invalid ? [] : pairRows(filterPairTrades(trades, from, to))),
+  const filtered = useMemo(
+    () => (invalid ? [] : filterPairTrades(trades, from, to)),
     [trades, from, to, invalid],
   );
+  const rows = useMemo(() => pairRows(filtered), [filtered]);
   const measured = useMemo(() => pairRows(trades), [trades]);
   const active = Boolean(from || to);
+  const selected = rows.some((row) => row.symbol === picked)
+    ? picked
+    : rows[0]?.symbol ?? null;
+  const curve = useMemo(
+    () => (selected ? pairEquity(filtered, selected) : []),
+    [filtered, selected],
+  );
 
   const start = Math.min(0, ...rows.map((row) => row.net));
   const end = Math.max(0, ...rows.map((row) => row.net));
@@ -147,7 +187,22 @@ export function PairPerformance({ trades }: { trades: Trade[] }) {
             const left = Math.min(zero, x(row.net));
             const width = Math.abs(x(row.net) - zero);
             return (
-              <g key={row.symbol} data-pair-row={row.symbol}>
+              <g
+                key={row.symbol}
+                data-pair-row={row.symbol}
+                className="pair-row"
+                role="button"
+                tabIndex={0}
+                aria-pressed={selected === row.symbol}
+                aria-label={`Show equity for ${row.symbol}`}
+                onClick={() => setPicked(row.symbol)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setPicked(row.symbol);
+                  }
+                }}
+              >
                 <text className="pair-label" x={PAD.left - 12} y={y + 14} textAnchor="end">
                   {row.symbol}
                 </text>
@@ -182,8 +237,55 @@ export function PairPerformance({ trades }: { trades: Trade[] }) {
               : "There are no measured closes yet."}
         </p>
       )}
+      {selected && curve.length > 0 ? (
+        <div className="pair-curve-box" data-pair-curve={selected}>
+          <div className="pair-curve-head">
+            <h4>Equity \u00b7 {selected}</h4>
+            <span className={curve[curve.length - 1].equity >= 0 ? "tone-good" : "tone-bad"}>
+              {curve[curve.length - 1].equity > 0 ? "+" : ""}
+              {money(curve[curve.length - 1].equity)}
+            </span>
+          </div>
+          {(() => {
+            const innerW = WIDTH - CURVE_PAD.left - CURVE_PAD.right;
+            const values = curve.map((point) => point.equity);
+            const low = Math.min(0, ...values);
+            const high = Math.max(0, ...values);
+            const span = high - low || 1;
+            const x = (index: number) => CURVE_PAD.left
+              + (curve.length === 1 ? innerW / 2 : (index / (curve.length - 1)) * innerW);
+            const y = (value: number) => CURVE_H - CURVE_PAD.bottom
+              - ((value - low) / span) * (CURVE_H - CURVE_PAD.top - CURVE_PAD.bottom);
+            const points = curve.map((point, index) => `${x(index)},${y(point.equity)}`).join(" ");
+            return (
+              <svg
+                className="pair-curve"
+                viewBox={`0 0 ${WIDTH} ${CURVE_H}`}
+                role="img"
+                aria-label={`Equity for ${selected}: ${curve.map((point) => money(point.equity)).join(", ")}`}
+              >
+                <line className="pair-zero" x1={CURVE_PAD.left} x2={WIDTH - CURVE_PAD.right}
+                  y1={y(0)} y2={y(0)} />
+                <polyline className="pair-curve-line" points={points} />
+                {curve.length === 1 ? (
+                  <circle className="pair-curve-dot" cx={x(0)} cy={y(curve[0].equity)} r={3} />
+                ) : null}
+                <text className="pair-count" x={CURVE_PAD.left} y={CURVE_H - 5}>
+                  {curve[0].day}
+                </text>
+                <text className="pair-count" x={WIDTH - CURVE_PAD.right} y={CURVE_H - 5}
+                  textAnchor="end">
+                  {curve[curve.length - 1].day}
+                </text>
+                <text className="pair-count" x={4} y={y(high) + 4}>{money(high)}</text>
+                <text className="pair-count" x={4} y={y(low) + 4}>{money(low)}</text>
+              </svg>
+            );
+          })()}
+        </div>
+      ) : null}
       <p className="pair-foot">
-        Positive bars are net wins after fees. Negative bars are net losses. Dates use your clock. made by ezur
+        Positive bars are net wins after fees. Negative bars are net losses. Pick a pair to see its realised equity. Dates use your clock. made by ezur
       </p>
     </section>
   );
