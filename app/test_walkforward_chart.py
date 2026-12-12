@@ -110,6 +110,31 @@ def test_ranking_without_r_does_not_invent_a_result() -> None:
     assert "data-rank-fold" not in run.stdout
 
 
+def test_heatmap_shows_each_symbol_and_fold() -> None:
+    folds = [
+        {"fold": 1, "by_symbol": {"BTCUSDT": {"net_r": 2.5, "trades": 4}, "ETHUSDT": {"net_r": -1.5, "trades": 3}}},
+        {"fold": 2, "by_symbol": {"BTCUSDT": {"net_r": -0.5, "trades": 2}, "ETHUSDT": {"net_r": None, "trades": 0}}},
+    ]
+    script = """
+      const chart = require(process.argv[1]);
+      const html = chart.symbols(JSON.parse(process.argv[2]));
+      if (!html.includes('data-heat-symbol="BTCUSDT"') || !html.includes('data-heat-symbol="ETHUSDT"')) throw new Error('missing symbols');
+      if (!html.includes('data-heat-fold="2"')) throw new Error('missing fold');
+      if (!html.includes('+2.50') || !html.includes('-1.50')) throw new Error('missing real R');
+      if (!html.includes('wf-heat-cell neg') || !html.includes('wf-heat-cell empty')) throw new Error('missing tones');
+      if (/gradient|box-shadow|drop-shadow|text-shadow/.test(html)) throw new Error('not flat');
+      if (!chart.symbols([]).includes('No fold has an out-of-sample R')) throw new Error('missing empty state');
+      if (chart.symbols([]).includes('data-heat-fold')) throw new Error('invented cells');
+      process.stdout.write(html);
+    """
+    run = subprocess.run(
+        ["node", "-e", script, str(JS), json.dumps(folds)],
+        text=True, capture_output=True, check=False,
+    )
+    assert run.returncode == 0, run.stderr
+    assert "Fold 1 · BTCUSDT · +2.50 R · 4 trades" in run.stdout
+
+
 def test_csv_has_a_header_and_no_rows_without_folds() -> None:
     script = "const c=require(process.argv[1]); process.stdout.write(c.csv([]));"
     run = subprocess.run(["node", "-e", script, str(JS)], text=True, capture_output=True, check=False)

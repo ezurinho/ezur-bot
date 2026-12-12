@@ -250,6 +250,16 @@ class TestWalkForward(unittest.TestCase):
         out = cy.walk_forward({"good": good, "bad": bad}, folds=3)
         self.assertTrue(all(f["chosen"] == "good" for f in out["folds"]))
 
+    def test_each_fold_keeps_the_out_of_sample_result_for_every_symbol(self):
+        good = self._log("good", "2020-01-01", 120, 0.2)
+        bad = self._log("bad", "2020-01-01", 120, -0.2)
+        out = cy.walk_forward({"good": good, "bad": bad}, folds=3)
+        first = out["folds"][0]
+        self.assertEqual(set(first["by_symbol"]), {"good", "bad"})
+        self.assertGreater(first["by_symbol"]["good"]["net_r"], 0)
+        self.assertLess(first["by_symbol"]["bad"]["net_r"], 0)
+        self.assertEqual(first["by_symbol"]["good"]["trades"], first["oos_trades"])
+
     def test_empty_log_is_not_an_exception(self):
         out = cy.walk_forward({}, folds=3)
         self.assertEqual(out["folds"], [])

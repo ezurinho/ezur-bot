@@ -101,8 +101,37 @@
     return `<div class="wf-chart wf-rank-chart"><div class="wf-eq-head"><span>Fold ranking by out-of-sample R</span><b>best ${esc(rows[0].fold)} · worst ${esc(rows[rows.length - 1].fold)}</b></div><div class="wf-rank">${cells}</div><p class="wf-note">Best fold first. The bar is the absolute result against the largest fold; red folds lost money.</p></div>`;
   }
 
+  function walkforwardSymbols(folds) {
+    const rows = (Array.isArray(folds) ? folds : [])
+      .filter((f) => f && f.fold != null && f.by_symbol && typeof f.by_symbol === "object")
+      .sort((a, b) => Number(a.fold) - Number(b.fold));
+    const symbols = [...new Set(rows.flatMap((f) => Object.keys(f.by_symbol)))].sort();
+    if (!rows.length || !symbols.length) {
+      return '<p class="wf-empty">No fold has an out-of-sample R result by symbol.</p>';
+    }
+    const head = ['<span class="wf-heat-head wf-heat-sym">symbol</span>']
+      .concat(rows.map((f) => `<span class="wf-heat-head">F${esc(f.fold)}</span>`)).join("");
+    const body = symbols.map((symbol) => {
+      const cells = rows.map((f) => {
+        const cell = f.by_symbol[symbol] || {};
+        const raw = cell.net_r;
+        const known = raw !== null && raw !== undefined && Number.isFinite(Number(raw));
+        const net = known ? Number(raw) : 0;
+        const tone = !known ? "empty" : net > 0 ? "pos" : net < 0 ? "neg" : "zero";
+        const value = known ? `${net >= 0 ? "+" : ""}${num(net, 2)}` : "—";
+        const trades = cell.trades == null ? "—" : esc(cell.trades);
+        const title = `Fold ${f.fold} · ${symbol} · ${known ? `${value} R` : "no close"} · ${trades} trades`;
+        return `<span class="wf-heat-cell ${tone}" role="cell" data-heat-fold="${esc(f.fold)}" data-heat-symbol="${esc(symbol)}" title="${esc(title)}">${esc(value)}<small>${trades}</small></span>`;
+      }).join("");
+      return `<div class="wf-heat-row" role="row"><span class="wf-heat-sym" role="rowheader">${esc(symbol)}</span>${cells}</div>`;
+    }).join("");
+    const cols = `72px repeat(${rows.length}, minmax(48px, 1fr))`;
+    return `<div class="wf-chart wf-heat-chart"><div class="wf-eq-head"><span>Out-of-sample R by fold and symbol</span><b>${rows.length} folds · ${symbols.length} symbols</b></div><div class="wf-heat-scroll"><div class="wf-heat" role="table" aria-label="Walk-forward out-of-sample R by fold and symbol" style="grid-template-columns:${cols}"><div class="wf-heat-row" role="row">${head}</div>${body}</div></div><p class="wf-note">Every cell is the OOS net R of that symbol in the fold window, not only the chosen config. A dash means no close.</p></div>`;
+  }
+
   walkforwardChart.csv = walkforwardCsv;
   walkforwardChart.equity = walkforwardEquity;
   walkforwardChart.ranking = walkforwardRanking;
+  walkforwardChart.symbols = walkforwardSymbols;
   return walkforwardChart;
 }));

@@ -27,6 +27,10 @@ FOLDS = [
         "oos_pf": 0.8 + index / 10,
         "oos_net_r": index - 2,
         "oos_trades": index + 3,
+        "by_symbol": {
+            "BTCUSDT": {"net_r": index - 2, "trades": index + 1},
+            "ETHUSDT": {"net_r": 2 - index, "trades": index},
+        },
     }
     for index in range(1, 9)
 ]
@@ -112,6 +116,9 @@ class WalkforwardBrowserTest(unittest.TestCase):
                 self.assertEqual(page.locator("svg [data-equity-fold]").count(), len(FOLDS))
                 self.assertEqual(page.locator("[data-rank-fold]").count(), len(FOLDS))
                 self.assertEqual(page.locator("[data-rank-fold]").first.get_attribute("data-rank-fold"), "8")
+                self.assertEqual(page.locator("[data-heat-symbol]").count(), 16)
+                self.assertEqual(page.locator('[data-heat-symbol="BTCUSDT"]').first.get_attribute("data-heat-fold"), "1")
+                self.assertEqual(page.locator('[data-heat-symbol="BTCUSDT"]').first.inner_text().split("\n")[0], "-1.00")
                 page.locator("[data-wf-limit]").select_option("5")
                 page.wait_for_timeout(150)
                 self.assertEqual(page.locator("svg [data-fold]").count(), 10)

@@ -350,6 +350,15 @@ def walk_forward(trade_log: dict[str, pd.DataFrame], folds: int = 5,
         oos_t = trade_log[best][(trade_log[best]["ts"] >= lo) & (trade_log[best]["ts"] < hi)]
         if not oos_t.empty:
             oos_all.append(oos_t)
+        # The same out-of-sample window for every symbol, not only the chosen
+        # config. The heatmap reads this block; missing trades stay null.
+        by_symbol = {}
+        for name, t in trade_log.items():
+            cell = t[(t["ts"] >= lo) & (t["ts"] < hi)]
+            by_symbol[name] = {
+                "net_r": round(float(cell["r_net"].sum()), 4) if not cell.empty else None,
+                "trades": int(len(cell)),
+            }
         out.append({
             "fold": k + 1,
             "is_end": str(lo.date()),
@@ -360,6 +369,7 @@ def walk_forward(trade_log: dict[str, pd.DataFrame], folds: int = 5,
             "oos_trades": int(len(oos_t)),
             "oos_net_r": round(float(oos_t["r_net"].sum()), 4) if not oos_t.empty else None,
             "oos_pf": round(float(rs.pf(oos_t["r_net"].to_numpy())), 4) if not oos_t.empty else None,
+            "by_symbol": by_symbol,
         })
 
     counts = [f["oos_trades"] for f in out if f["chosen"]]
