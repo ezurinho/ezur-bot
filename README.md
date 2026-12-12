@@ -43,3 +43,5 @@ The strategy rules, costs and universe are in `config/`; changing them changes t
 - `instruments`: `--venue`, `--config-dir`.
 - `screen`: `--from`, `--days`, `--market`, `--venue`, `--min-corr`, `--fdr-q`, `--min-obs`, `--symbols`, `--exclude`, `--snapshot`, `--universe-filter`, `--no-universe-filter`, `--top`, `--save`, `--no-save`, `--config-dir`.
 - `serve`: `--host`, `--port`, `--config-dir`, `--allow-remote`, `--public-host`.
+
+Releases before round 47 were published by GitHub Actions. From round 47, ezurinho publishes each release.
