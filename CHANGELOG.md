@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.58 - 2026-12-12
+
+- feat: chart the net result by weekday from measured closes
+
 ## 0.1.57 - 2026-12-12
 
 - fix: show one pair once, not as best and worst
