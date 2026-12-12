@@ -73,3 +73,5 @@ Close the app, delete `ezur.exe`, then delete `%LOCALAPPDATA%\ezur`. That folder
 - It updates from the release page only when you press the version chip: the app downloads `ezur.exe` beside the current file, checks the sha256 from the GitHub API and restarts. A failed check leaves the current exe in place.
 
 Read the profile and gate files before changing a strategy or a cost assumption. A green backtest is not a promise about future returns.
+
+Releases before round 47 were published by GitHub Actions. From round 47, ezurinho publishes each release.
