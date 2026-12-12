@@ -205,6 +205,15 @@
       const net = Number(row.net_usd);
       const legs = Number(row.legs);
       const perLeg = legs > 0 && Number.isFinite(net) ? net / legs : null;
+      const wins = Number(row.wins);
+      const losses = Number(row.losses);
+      const rate = Number.isFinite(Number(row.win_rate))
+        ? Number(row.win_rate)
+        : legs > 0 && Number.isFinite(wins) && Number.isFinite(losses) ? wins / legs : null;
+      const rateCell = doc.createElement("td");
+      rateCell.className = "num";
+      rateCell.dataset.winRate = rate === null ? "" : String(Math.round(rate * 100));
+      rateCell.textContent = rate === null ? "—" : `${Math.round(rate * 100)}%`;
       const dd = Number(row.drawdown_usd);
       const perLegCell = doc.createElement("td");
       perLegCell.className = "num";
@@ -223,6 +232,7 @@
       tr.append(
         cell(String(row.symbol || "—")),
         cell(String(row.legs === null || row.legs === undefined ? "—" : row.legs), "num"),
+        rateCell,
         cell(money.format(Number(row.fees_usd) || 0), "num"),
         cell(money.format(Number(row.slippage_usd) || 0), "num"),
         cell(money.format(Number(row.funding_usd) || 0), "num"),

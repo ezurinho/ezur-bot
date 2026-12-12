@@ -1,3 +1,7 @@
+## 0.2.44 - 2026-12-12
+
+- Show the win rate of each symbol in the cost table. It uses the stored wins, losses and legs.
+
 # Changelog
 
 ## 0.2.43 - 2026-12-12
