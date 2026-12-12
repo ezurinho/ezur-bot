@@ -177,6 +177,13 @@ class BrowserWalkTest(unittest.TestCase):
             self.assertIn("Net: 8", body)
             self.assertIn("made by ezur", body)
 
+            # The daily card groups the closes the user just saw in the report.
+            daily = page.locator(".daily-panel")
+            daily.wait_for(state="visible", timeout=15000)
+            self.assertIn("daily net result", daily.inner_text().lower())
+            self.assertEqual(daily.locator(".daily-bar").count(), 1)
+            self.assertEqual(daily.locator(".daily-total").inner_text(), "+8")
+
             # The pair chart must respond to the range the user picks.
             panel = page.locator("[data-pair-performance]")
             self.assertEqual(panel.locator("[data-pair-row]").count(), 3)

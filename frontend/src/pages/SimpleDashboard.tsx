@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { usePrevious } from "../motion";
 import { api } from "../api";
 import { ClosureChart } from "../components/ClosureChart";
+import { DailyResults } from "../components/DailyResults";
 import { PairPerformance } from "../components/PairPerformance";
 import { DispatchButton } from "../components/Controls";
 import { useClock } from "../components/Sparkline";
@@ -391,6 +392,8 @@ export function SimpleDashboard() {
       </div>
 
       <ClosureChart trades={trades} />
+
+      <DailyResults trades={trades} />
 
       <PairPerformance trades={trades} />
 

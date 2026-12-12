@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.55 - 2026-12-12
+
+- fix: read each close once and reuse the pair rows until the trade list changes
+- feat: show the net result of the last 14 local days as bars
+
 ## 0.1.54 - 2026-12-12
 
 - feat: show the maximum drawdown for each pair under its result bar
