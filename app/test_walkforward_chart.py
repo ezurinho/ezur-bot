@@ -151,6 +151,9 @@ def test_symbol_totals_add_folds_and_name_the_worst() -> None:
       if (!html.includes('-1.50')) throw new Error('wrong ETH sum');
       if (!html.includes('-0.50')) throw new Error('wrong ETH R per trade');
       if (!html.includes('R/trade')) throw new Error('missing R per trade column');
+      if (!html.includes('data-symbol-positive="50"')) throw new Error('wrong BTC positive-fold share');
+      if (!html.includes('1/2 · 50%')) throw new Error('missing BTC positive count');
+      if (!html.includes('0/1 · 0%')) throw new Error('wrong ETH positive count');
       if (/gradient|box-shadow|drop-shadow|text-shadow/.test(html)) throw new Error('not flat');
       if (!chart.symbolTotals([]).includes('No fold has an out-of-sample R')) throw new Error('missing empty state');
       process.stdout.write(html);
