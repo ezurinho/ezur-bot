@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.51 - 2026-12-12
+
+- feat: sort the trade and operations tables from their headers; missing values stay last
+
 ## 0.1.50 - 2026-12-11
 
 - fix: commit the date input before the pair filter reads it
