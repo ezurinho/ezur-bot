@@ -19,10 +19,10 @@ Build `dist/ezur.exe`, `dist/RELEASE_NOTES.txt` and `dist/SHA256SUMS.txt` first.
 Create the release from `master`. This command creates the tag too:
 
 ```bash
-gh release create v0.1.57 \
+gh release create v0.1.58 \
   --repo ezurinho/ezur-bot \
   --target master \
-  --title "ezur bot 0.1.57 (unsigned Windows preview)" \
+  --title "ezur bot 0.1.58 (unsigned Windows preview)" \
   --notes-file dist/RELEASE_NOTES.txt \
   dist/ezur.exe dist/SHA256SUMS.txt LICENSE
 ```
@@ -30,8 +30,8 @@ gh release create v0.1.57 \
 Check the author and the one executable:
 
 ```bash
-gh release view v0.1.57 --repo ezurinho/ezur-bot --json author,assets
-gh release download v0.1.57 --repo ezurinho/ezur-bot --pattern "ezur.exe" --pattern "SHA256SUMS.txt" --dir /tmp/ezur-check
+gh release view v0.1.58 --repo ezurinho/ezur-bot --json author,assets
+gh release download v0.1.58 --repo ezurinho/ezur-bot --pattern "ezur.exe" --pattern "SHA256SUMS.txt" --dir /tmp/ezur-check
 cd /tmp/ezur-check && sha256sum -c SHA256SUMS.txt
 ```
 
