@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ezur-bot"
-version = "0.1.49"
+version = "0.1.50"
 description = "Agnostic trading terminal: deterministic engine, pluggable strategy"
 requires-python = ">=3.11"
 dependencies = [
