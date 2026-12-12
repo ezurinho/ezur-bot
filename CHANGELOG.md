@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.46 - 2026-12-11
+
+- fix: name the daily report with the local day, not the UTC day
+
 ## 0.1.45 - 2026-12-11
 
 - The daily report button downloads a plain-text file with the real filename.
