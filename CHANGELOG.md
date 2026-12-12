@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.56 - 2026-12-12
+
+- feat: name the best pair, the worst pair and the best recovery from drawdown
+
 ## 0.1.55 - 2026-12-12
 
 - fix: read each close once and reuse the pair rows until the trade list changes
