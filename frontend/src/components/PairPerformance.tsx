@@ -130,6 +130,31 @@ export function pairEquity(trades: Trade[], symbol: string): EquityPoint[] {
   });
 }
 
+export interface WeekdayRow {
+  day: string;
+  net: number;
+  closes: number;
+}
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** Net result by the local weekday of the close. Empty days stay at zero. */
+export function weekdayRows(trades: Trade[]): WeekdayRow[] {
+  const rows = WEEKDAYS.map((day) => ({ day, net: 0, closes: 0 }));
+  for (const trade of trades) {
+    const raw = trade.pnl_net;
+    const day = tradeDay(trade);
+    if (raw === null || raw === undefined || raw === "" || !day) continue;
+    const net = Number(raw);
+    const date = new Date(`${day}T12:00:00`);
+    if (!Number.isFinite(net) || Number.isNaN(date.getTime())) continue;
+    const row = rows[date.getDay()];
+    row.net += net;
+    row.closes += 1;
+  }
+  return rows;
+}
+
 export interface PairLeaders {
   best: PairRow | null;
   worst: PairRow | null;
@@ -195,6 +220,8 @@ export function PairPerformance({ trades }: { trades: Trade[] }) {
   const measured = useMemo(() => pairRows(trades), [trades]);
   const leaders = useMemo(() => pairLeaders(rows), [rows]);
   const lossStreak = useMemo(() => worstLossStreak(filtered), [filtered]);
+  const weekdays = useMemo(() => weekdayRows(filtered), [filtered]);
+  const weekdayHigh = Math.max(0, ...weekdays.map((row) => Math.abs(row.net)));
   const active = Boolean(from || to);
   const selected = rows.some((row) => row.symbol === picked)
     ? picked
@@ -302,6 +329,37 @@ export function PairPerformance({ trades }: { trades: Trade[] }) {
         <p className="pair-streak" data-pair-loss-streak>
           Longest losing streak: <b>{lossStreak.symbol}</b>, {lossStreak.count} closes.
         </p>
+      ) : null}
+      {weekdays.some((row) => row.closes > 0) ? (
+        <div className="pair-weekdays" data-pair-weekdays>
+          <h4>Net result by weekday</h4>
+          <svg
+            viewBox="0 0 560 126"
+            role="img"
+            aria-label={`Net result by weekday: ${weekdays.map((row) => `${row.day} ${money(row.net)}`).join(", ")}`}
+          >
+            <line className="pair-zero" x1="34" x2="548" y1="84" y2="84" />
+            {weekdays.map((row, index) => {
+              const height = weekdayHigh ? (Math.abs(row.net) / weekdayHigh) * 58 : 0;
+              const x = 46 + index * 72;
+              const y = row.net >= 0 ? 84 - height : 84;
+              return (
+                <g key={row.day} data-pair-weekday={row.day}>
+                  <rect
+                    className={row.net < 0 ? "pair-weekday-bar tone-bad" : "pair-weekday-bar"}
+                    x={x}
+                    y={y}
+                    width="34"
+                    height={height}
+                  />
+                  <text className="pair-count" x={x + 17} y="101" textAnchor="middle">{row.day}</text>
+                  <text className={row.net < 0 ? "pair-count tone-bad" : "pair-count"}
+                    x={x + 17} y="116" textAnchor="middle">{money(row.net)}</text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
       ) : null}
       {rows.length > 0 ? (
         <svg
