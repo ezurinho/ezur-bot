@@ -1,8 +1,7 @@
 name: Windows .exe release
 
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -158,12 +157,11 @@ jobs:
             "dist/RELEASE_NOTES.txt",
             "LICENSE"
           )
-          if (gh release view $tag 2>$null) {
-            gh release upload $tag $files --clobber
-            gh release edit $tag --title "ezur bot $version (unsigned Windows preview)" --notes-file dist/RELEASE_NOTES.txt
-          } else {
-            gh release create $tag $files --title "ezur bot $version (unsigned Windows preview)" --notes-file dist/RELEASE_NOTES.txt
+          if (-not (gh release view $tag 2>$null)) {
+            throw "Release $tag is missing. Create it as ezurinho before this workflow runs."
           }
+          gh release upload $tag $files --clobber
+          gh release edit $tag --title "ezur bot $version (unsigned Windows preview)" --notes-file dist/RELEASE_NOTES.txt
           $legacy = gh release view $tag --json assets --jq '.assets[].name' |
             Where-Object { $_ -like "*.zip" }
           foreach ($asset in $legacy) {
