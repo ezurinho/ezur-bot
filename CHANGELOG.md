@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.57 - 2026-12-12
+
+- fix: show one pair once, not as best and worst
+- feat: warn about the longest losing streak in the current range
+
 ## 0.1.56 - 2026-12-12
 
 - feat: name the best pair, the worst pair and the best recovery from drawdown
