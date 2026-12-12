@@ -6,6 +6,7 @@ import {
   filterPairTrades,
   pairDrawdown,
   pairEquity,
+  pairLeaders,
   pairRows,
   tradeDay,
 } from "../components/PairPerformance";
@@ -67,6 +68,25 @@ describe("pair performance", () => {
     expect(screen.getByText("2 trades")).toBeInTheDocument();
     expect(screen.getByText("DD 4")).toBeInTheDocument();
     expect(screen.getByText("DD 0")).toBeInTheDocument();
+    expect(container.querySelector("[data-pair-leaders]")).not.toBeNull();
+    expect(screen.getByText("Best net")).toBeInTheDocument();
+    expect(screen.getByText("BTC +8")).toBeInTheDocument();
+    expect(screen.getByText("Worst net")).toBeInTheDocument();
+  });
+
+  it("ranks the best, the worst and the best recovery from real rows", () => {
+    const rows = [
+      { symbol: "A", trades: 2, wins: 1, losses: 1, net: 10, drawdown: 5 },
+      { symbol: "B", trades: 3, wins: 1, losses: 2, net: -3, drawdown: 8 },
+      { symbol: "C", trades: 1, wins: 1, losses: 0, net: 4, drawdown: 0 },
+    ];
+    const leaders = pairLeaders(rows);
+    expect(leaders.best?.symbol).toBe("A");
+    expect(leaders.worst?.symbol).toBe("B");
+    expect(leaders.resilient?.row.symbol).toBe("A");
+    expect(leaders.resilient?.ratio).toBe(2);
+    expect(pairLeaders([]).best).toBeNull();
+    expect(pairLeaders([rows[2]]).resilient).toBeNull();
   });
 
   it("filters the chart by an inclusive date range", () => {
