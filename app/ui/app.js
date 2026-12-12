@@ -9,6 +9,11 @@ const S = {
   logFilter: "all",
 };
 let currentWfFolds = [];
+let wfLimit = "all";
+function visibleWfFolds() {
+  const keep = wfLimit === "5" || wfLimit === "10" ? Number(wfLimit) : currentWfFolds.length;
+  return currentWfFolds.slice(Math.max(0, currentWfFolds.length - keep));
+}
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1132,6 +1137,13 @@ function cycleCard(v) {
       <div class="wf-head">
         ${empty ? `<span class="vtag INCONCLUSIVE"><span class="dot"></span>No data</span>`
         : `<span class="vtag ${okCycle ? "APPROVED" : "REJECTED"}"><span class="dot"></span>${okCycle ? "Passed" : "Refused"}</span>`}
+        <label class="wf-limit-label">Windows
+          <select data-wf-limit aria-label="Windows to show">
+            <option value="5"${wfLimit === "5" ? " selected" : ""}>Last 5</option>
+            <option value="10"${wfLimit === "10" ? " selected" : ""}>Last 10</option>
+            <option value="all"${wfLimit === "all" ? " selected" : ""}>All</option>
+          </select>
+        </label>
         <button class="btn small ghost" type="button" data-wf-export ${(w.folds || []).length ? "" : "disabled"}>Export CSV</button>
       </div>
     </header>
@@ -1155,7 +1167,7 @@ function cycleCard(v) {
         <div><div class="k">Winning config</div><div class="v mono">${esc(v.dsr_config || "—")}</div><div class="sub">best Sharpe in the universe</div></div>
         <div><div class="k">Artifact</div><div class="v mono hash" title="${esc(v._file || "")}">${esc((v._file || "").split("/").pop())}</div><div class="sub">${fint(v._bytes)} B · specs ${esc((inp.specs_hash || "").slice(7, 15))}</div></div>
       </div>
-      ${typeof walkforwardChart === "function" ? walkforwardChart(w.folds || []) : ""}
+      ${typeof walkforwardChart === "function" ? walkforwardChart(visibleWfFolds()) : ""}
       <details class="fold">
         <summary>Walk-forward per fold</summary>
         <div class="table-wrap">
@@ -1380,8 +1392,9 @@ async function refresh() {
 
 function downloadWalkforwardCsv() {
   if (typeof walkforwardChart !== "function" || typeof walkforwardChart.csv !== "function") return;
-  const text = walkforwardChart.csv(currentWfFolds);
-  const last = currentWfFolds.length ? currentWfFolds[currentWfFolds.length - 1] : {};
+  const rows = visibleWfFolds();
+  const text = walkforwardChart.csv(rows);
+  const last = rows.length ? rows[rows.length - 1] : {};
   const oos = Array.isArray(last.oos) ? last.oos[last.oos.length - 1] : "report";
   const blob = new Blob([text], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
@@ -1391,6 +1404,13 @@ function downloadWalkforwardCsv() {
   link.click();
   URL.revokeObjectURL(url);
 }
+
+document.addEventListener("change", (e) => {
+  const limit = e.target.closest("[data-wf-limit]");
+  if (!limit) return;
+  wfLimit = limit.value;
+  route();
+});
 
 document.addEventListener("click", (e) => {
   const wfBtn = e.target.closest("[data-wf-export]");

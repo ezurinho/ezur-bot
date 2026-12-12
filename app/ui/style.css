@@ -434,6 +434,8 @@ img, svg { max-width: 100%; }
 }
 .card h3 { font-size: 12px; font-weight: 680; letter-spacing: .07em; text-transform: uppercase; }
 .wf-head { display: flex; align-items: center; gap: 8px; }
+.wf-limit-label { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 11px; }
+.wf-limit-label select { height: 26px; padding: 0 5px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; }
 .card > header .meta {
   font-family: var(--mono);
   font-size: 10.5px;

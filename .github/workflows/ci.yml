@@ -26,11 +26,13 @@ jobs:
         with:
           node-version: "22"
       - name: Install the runner dependencies
-        run: python -m pip install --disable-pip-version-check "numpy>=2.5,<3" "pandas>=3.1,<4" coverage
+        run: python -m pip install --disable-pip-version-check "numpy>=2.5,<3" "pandas>=3.1,<4" coverage playwright
       - name: Check the user-facing copy is English
         run: python tools/check_english.py
       - name: Check the README against the shipped CLIs
         run: python tools/check_readme_truth.py
+      - name: Install the browser used by the UI test
+        run: python -m playwright install chromium
       - name: Runner tests with a coverage floor
         run: |
           python -m coverage run --source=runner runner/test_runner.py
