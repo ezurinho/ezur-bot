@@ -13,7 +13,9 @@ the source of truth; runs are never overwritten, only appended with a new id.
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
+import io
 import json
 import os
 import sqlite3
@@ -108,6 +110,38 @@ CREATE TABLE IF NOT EXISTS events (
 """
 
 VERDICTS = ("APPROVED", "INCONCLUSIVE", "REJECTED")
+CSV_COLUMNS = (
+    "id", "strategy_id", "cycle_id", "version", "created_at", "label",
+    "verdict", "trades", "pf_net", "t_stat", "mdd", "gates_pass",
+    "gates_fail", "gates_unknown", "notes",
+)
+
+
+def runs_csv(payload: dict) -> str:
+    """Return the run registry as CSV, with gate counts and no invented values."""
+    out = io.StringIO(newline="")
+    writer = csv.writer(out)
+    writer.writerow(CSV_COLUMNS)
+    for run in payload.get("runs") or []:
+        metrics = run.get("metrics") or {}
+        gates = run.get("gates") or {}
+        passed = failed = unknown = 0
+        for gate in gates.values():
+            result = gate.get("pass") if isinstance(gate, dict) else None
+            if result is True:
+                passed += 1
+            elif result is False:
+                failed += 1
+            else:
+                unknown += 1
+        writer.writerow([
+            run.get("id", ""), run.get("strategy_id", ""), run.get("cycle_id", ""),
+            run.get("version", ""), run.get("created_at", ""), run.get("label", ""),
+            run.get("verdict", ""), metrics.get("n", ""), metrics.get("pf_net", ""),
+            metrics.get("t_stat", ""), metrics.get("mdd", ""), passed, failed,
+            unknown, run.get("notes", ""),
+        ])
+    return out.getvalue()
 REQUIRED_METRICS = ("n", "pf_net", "pf_stress", "pf_ci95", "t_stat", "mdd")
 MAX_BODY_BYTES = 1024 * 1024
 ALLOWED_HOSTS = {"127.0.0.1", "localhost", "::1"}
@@ -776,6 +810,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(self.health())
         if path == "/api/results":
             return self.send_json(self.runner_results())
+        if path == "/api/export.csv":
+            body = runs_csv(self.state()).encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/csv; charset=utf-8")
+            self.send_header("Content-Disposition", 'attachment; filename="registry_runs.csv"')
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            return self.wfile.write(body)
         if path == "/api/export":
             payload = self.state()
             body = json.dumps(payload, indent=1, ensure_ascii=False).encode("utf-8")

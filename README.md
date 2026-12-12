@@ -2,9 +2,9 @@
 
 Motor IA BTC is a deterministic research runner for BTC strategy specifications, with a local registry and a browser view for people who want the numbers to come from code rather than from a model.
 
-Release 1.0.29 (2026-12-11) carries `MotorIA-Registry.exe`, `MotorIA-1.0.29-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The zip contains the registry executable, a README and the license. Unzip it and run `MotorIA-Registry.exe`; it serves the local registry at `http://127.0.0.1:8787` and does not run a backtest.
+Release 1.0.30 (2026-12-12) carries `MotorIA-Registry.exe`, `MotorIA-1.0.30-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The zip contains the registry executable, a README and the license. Unzip it and run `MotorIA-Registry.exe`; it serves the local registry at `http://127.0.0.1:8787` and does not run a backtest.
 
-The 1.0.29 release rejects a `metrics` or `costs` value that is not a JSON object with a clear 400. It also returns the same timestamp it stores for an event, and rejects a non-string event `type`, `actor` or `run_id` with a clear 400. The walk-forward card charts in-sample and out-of-sample profit factor for every fold; below-one out-of-sample folds stay red. The dashboard keeps the `made by ezur` line. The registry keeps a checkpoint valid when the case order changes.
+The 1.0.30 release adds `Export CSV` to the dashboard. It downloads the registered runs with their metrics and gate counts. The release also rejects a `metrics` or `costs` value that is not a JSON object with a clear 400. It also returns the same timestamp it stores for an event, and rejects a non-string event `type`, `actor` or `run_id` with a clear 400. The walk-forward card charts in-sample and out-of-sample profit factor for every fold; below-one out-of-sample folds stay red. The dashboard keeps the `made by ezur` line. The registry keeps a checkpoint valid when the case order changes.
 
 The zip is the registry only. It does not contain `runner/`, `research/` or a frozen market cache, so the spec commands below need a source checkout.
 
