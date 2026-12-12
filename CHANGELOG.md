@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.50 - 2026-12-11
+
+- fix: commit the date input before the pair filter reads it
+
 ## 0.1.49 - 2026-12-11
 
 - feat: filter the pair chart by an inclusive date range
