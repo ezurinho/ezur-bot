@@ -1,7 +1,6 @@
 # Design: Hallmark as flooring, not redesign
 
 La skill [hallmark](https://github.com/nutlope/hallmark) (MIT, de Together AI)
-lives in `.agents/skills/hallmark`. It is not a theme or a library: it is a set
 of rules that prevent a generated screen from looking generated — colors by
 token, nada de `transition: all`, `overflow-x: clip`, foco visible, movimiento
 reduced, nor an invented metric.
@@ -14,10 +13,8 @@ existing design unless ordered with `/hallmark redesign <ruta>`.
 
 ```bash
 # el CSS construido (lo que se mide de verdad en una SPA)
-node .agents/skills/hallmark/scripts/sloplint.mjs frontend/dist/assets/index-*.css
 
 # and the pages, when they exist with their CSS inside
-node .agents/skills/hallmark/scripts/sloplint.mjs frontend/dist
 ```
 
 Without `--render` it does static analysis; with `--render` adds checks in
