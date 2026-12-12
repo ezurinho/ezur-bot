@@ -98,6 +98,7 @@ describe("pair performance", () => {
 
   it("draws the curve of the first pair and follows a click", () => {
     const { container } = render(<PairPerformance trades={trades} />);
+    expect(screen.getByText("Equity · BTC")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Equity for BTC: 12, 8" })).toBeInTheDocument();
     expect(container.querySelector("[data-pair-curve=\"BTC\"]")).not.toBeNull();
 

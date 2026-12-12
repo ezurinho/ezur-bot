@@ -203,6 +203,13 @@ export function PairPerformance({ trades }: { trades: Trade[] }) {
                   }
                 }}
               >
+                <rect
+                  className="pair-hit"
+                  x={PAD.left - 92}
+                  y={y - 6}
+                  width={WIDTH - PAD.left + 84}
+                  height={ROW - 2}
+                />
                 <text className="pair-label" x={PAD.left - 12} y={y + 14} textAnchor="end">
                   {row.symbol}
                 </text>
@@ -240,7 +247,7 @@ export function PairPerformance({ trades }: { trades: Trade[] }) {
       {selected && curve.length > 0 ? (
         <div className="pair-curve-box" data-pair-curve={selected}>
           <div className="pair-curve-head">
-            <h4>Equity \u00b7 {selected}</h4>
+            <h4>{"Equity · "}{selected}</h4>
             <span className={curve[curve.length - 1].equity >= 0 ? "tone-good" : "tone-bad"}>
               {curve[curve.length - 1].equity > 0 ? "+" : ""}
               {money(curve[curve.length - 1].equity)}
