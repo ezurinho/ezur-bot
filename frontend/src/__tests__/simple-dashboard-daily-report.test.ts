@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dailyReportText, type DailyReportRecap } from "../dailyReport";
+import { dailyReportText, localDay, type DailyReportRecap } from "../dailyReport";
 
 const recap: DailyReportRecap = {
   total: 3,
@@ -25,6 +25,18 @@ describe("daily report text", () => {
     expect(text).toContain("Most common close: target");
     expect(text).toContain("Paper trading only.");
     expect(text).toContain("made by ezur");
+  });
+
+  it("uses the local calendar day instead of the UTC day", () => {
+    const localOnly = {
+      getFullYear: () => 2026,
+      getMonth: () => 11,
+      getDate: () => 11,
+      toISOString: () => {
+        throw new Error("the report must not use the UTC day");
+      },
+    } as unknown as Date;
+    expect(localDay(localOnly)).toBe("2026-12-11");
   });
 
   it("does not turn a missing close reason into a word", () => {

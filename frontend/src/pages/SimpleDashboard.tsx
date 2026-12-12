@@ -9,7 +9,7 @@ import { plainReason, unblockHint } from "../reasons";
 import { useUiMode } from "../mode";
 import { useStore } from "../store";
 import { formatDateTime, formatValue, marketFreshness, sideLabel, toFinite } from "../utils";
-import { downloadDailyReport } from "../dailyReport";
+import { downloadDailyReport, localDay } from "../dailyReport";
 
 type Trade = Record<string, unknown>;
 
@@ -449,7 +449,7 @@ export function SimpleDashboard() {
               type="button"
               className="btn btn-ghost"
               data-daily-report
-              onClick={() => downloadDailyReport(summarize(dayTrades), new Date().toISOString().slice(0, 10))}
+              onClick={() => downloadDailyReport(summarize(dayTrades), localDay())}
             >
               Download today's report
             </button>

@@ -17,6 +17,14 @@ export interface DailyReportRecap {
   gross: number;
 }
 
+/** The calendar day as the user sees it, not the UTC day. */
+export function localDay(date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 /** A plain-text copy of the day, for the user's own records. */
 export function dailyReportText(recap: DailyReportRecap, day: string): string {
   const net = recap.gross - recap.fees;
