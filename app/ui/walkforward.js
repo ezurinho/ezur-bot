@@ -146,8 +146,11 @@
     }
     const list = [...totals.values()].sort((a, b) => b.net - a.net || a.symbol.localeCompare(b.symbol));
     if (!list.length) return '<p class="wf-empty">No fold has an out-of-sample R result by symbol.</p>';
-    const body = list.map((row, index) => `<tr data-symbol-total="${esc(row.symbol)}"><td>${index + 1}</td><td>${esc(row.symbol)}</td><td>${row.folds}</td><td>${row.trades}</td><td class="${row.net < 0 ? "neg" : "pos"}">${row.net >= 0 ? "+" : ""}${num(row.net, 2)}</td><td>F${esc(row.worst.fold)} · ${num(row.worst.net, 2)}</td></tr>`).join("");
-    return `<div class="wf-chart wf-total-chart"><div class="wf-eq-head"><span>Out-of-sample result by symbol</span><b>${list.length} symbols</b></div><table class="wf-total-table"><thead><tr><th>#</th><th>symbol</th><th>folds</th><th>trades</th><th>net R</th><th>worst fold</th></tr></thead><tbody>${body}</tbody></table><p class="wf-note">Each total adds the real out-of-sample net R of the same symbol across folds. A symbol with no close is absent, not zero.</p></div>`;
+    const body = list.map((row, index) => {
+      const perTrade = row.trades > 0 ? row.net / row.trades : null;
+      return `<tr data-symbol-total="${esc(row.symbol)}"><td>${index + 1}</td><td>${esc(row.symbol)}</td><td>${row.folds}</td><td>${row.trades}</td><td class="${row.net < 0 ? "neg" : "pos"}">${row.net >= 0 ? "+" : ""}${num(row.net, 2)}</td><td class="${perTrade !== null && perTrade < 0 ? "neg" : perTrade !== null ? "pos" : ""}">${perTrade === null ? "—" : `${perTrade >= 0 ? "+" : ""}${num(perTrade, 2)}`}</td><td>F${esc(row.worst.fold)} · ${num(row.worst.net, 2)}</td></tr>`;
+    }).join("");
+    return `<div class="wf-chart wf-total-chart"><div class="wf-eq-head"><span>Out-of-sample result by symbol</span><b>${list.length} symbols</b></div><table class="wf-total-table"><thead><tr><th>#</th><th>symbol</th><th>folds</th><th>trades</th><th>net R</th><th>R/trade</th><th>worst fold</th></tr></thead><tbody>${body}</tbody></table><p class="wf-note">Each total adds the real out-of-sample net R of the same symbol across folds. R/trade divides that total by its trades. A symbol with no close is absent, not zero.</p></div>`;
   }
 
   function walkforwardSymbols(folds) {

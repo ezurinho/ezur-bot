@@ -145,9 +145,12 @@ def test_symbol_totals_add_folds_and_name_the_worst() -> None:
       const html = chart.symbolTotals(JSON.parse(process.argv[2]));
       if (!html.includes('data-symbol-total="BTCUSDT"')) throw new Error('missing BTC total');
       if (!html.includes('+2.00') || !html.includes('>6<')) throw new Error('wrong BTC sum');
+      if (!html.includes('+0.33')) throw new Error('wrong BTC R per trade');
       if (!html.includes('F2 · -0.50')) throw new Error('wrong worst fold');
       if (!html.includes('data-symbol-total="ETHUSDT"')) throw new Error('missing ETH total');
       if (!html.includes('-1.50')) throw new Error('wrong ETH sum');
+      if (!html.includes('-0.50')) throw new Error('wrong ETH R per trade');
+      if (!html.includes('R/trade')) throw new Error('missing R per trade column');
       if (/gradient|box-shadow|drop-shadow|text-shadow/.test(html)) throw new Error('not flat');
       if (!chart.symbolTotals([]).includes('No fold has an out-of-sample R')) throw new Error('missing empty state');
       process.stdout.write(html);
