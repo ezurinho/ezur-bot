@@ -6362,3 +6362,56 @@ td .num,
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+.daily-panel {
+  margin-top: 18px;
+}
+
+.daily-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.daily-head h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.daily-sub,
+.daily-foot {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.daily-total {
+  font-size: 1.1rem;
+}
+
+.daily-chart {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.daily-axis {
+  fill: var(--muted);
+  font-size: 10px;
+}
+
+.daily-zero {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.daily-bar-good {
+  fill: var(--good);
+}
+
+.daily-bar-bad {
+  fill: var(--bad);
+}
