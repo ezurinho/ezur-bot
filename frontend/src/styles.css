@@ -6289,6 +6289,20 @@ td .num,
   overflow-wrap: anywhere;
 }
 
+.pair-leaders[data-pair-single] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pair-streak {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.pair-streak b {
+  color: var(--ink);
+}
+
 .pair-chart {
   width: 100%;
   height: auto;

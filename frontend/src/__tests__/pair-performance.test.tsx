@@ -9,6 +9,7 @@ import {
   pairLeaders,
   pairRows,
   tradeDay,
+  worstLossStreak,
 } from "../components/PairPerformance";
 
 const trades = [
@@ -72,6 +73,28 @@ describe("pair performance", () => {
     expect(screen.getByText("Best net")).toBeInTheDocument();
     expect(screen.getByText("BTC +8")).toBeInTheDocument();
     expect(screen.getByText("Worst net")).toBeInTheDocument();
+  });
+
+  it("shows only one pair once, not as both best and worst", () => {
+    const { container } = render(<PairPerformance trades={[
+      { symbol: "BTC", pnl_net: -4, closed_ts: "2026-11-02T12:00:00" },
+      { symbol: "BTC", pnl_net: -3, closed_ts: "2026-11-02T13:00:00" },
+    ]} />);
+    expect(screen.getByText("Only one pair")).toBeInTheDocument();
+    expect(screen.queryByText("Best net")).toBeNull();
+    expect(screen.queryByText("Worst net")).toBeNull();
+    expect(container.querySelector("[data-pair-single]")?.textContent).toContain("-7");
+  });
+
+  it("warns about the longest losing streak", () => {
+    const streak = worstLossStreak([
+      { symbol: "BTC", pnl_net: 5, closed_ts: "2026-11-01T00:00:00" },
+      { symbol: "BTC", pnl_net: -2, closed_ts: "2026-11-02T00:00:00" },
+      { symbol: "BTC", pnl_net: -3, closed_ts: "2026-11-03T00:00:00" },
+      { symbol: "ETH", pnl_net: -1, closed_ts: "2026-11-04T00:00:00" },
+    ]);
+    expect(streak).toEqual({ symbol: "BTC", count: 2 });
+    expect(worstLossStreak([{ symbol: "BTC", pnl_net: -1, closed_ts: "2026-11-01T00:00:00" }])).toBeNull();
   });
 
   it("ranks the best, the worst and the best recovery from real rows", () => {

@@ -136,6 +136,37 @@ export interface PairLeaders {
   resilient: { row: PairRow; ratio: number } | null;
 }
 
+export interface LossStreak {
+  symbol: string;
+  count: number;
+}
+
+/** The longest run of losing closes for any pair in the current range. */
+export function worstLossStreak(trades: Trade[]): LossStreak | null {
+  const closes = trades
+    .map((trade, index) => {
+      const symbol = String(trade.symbol ?? "").trim();
+      const raw = trade.pnl_net;
+      const stamp = trade.closed_ts;
+      if (!symbol || raw === null || raw === undefined || raw === "") return null;
+      if (stamp === null || stamp === undefined || stamp === "") return null;
+      const net = Number(raw);
+      const time = Date.parse(String(stamp));
+      if (!Number.isFinite(net) || Number.isNaN(time)) return null;
+      return { symbol, net, time, index };
+    })
+    .filter((point): point is NonNullable<typeof point> => point !== null)
+    .sort((a, b) => a.time - b.time || a.index - b.index);
+  const runs = new Map<string, number>();
+  let worst: LossStreak | null = null;
+  for (const close of closes) {
+    const count = close.net < 0 ? (runs.get(close.symbol) ?? 0) + 1 : 0;
+    runs.set(close.symbol, count);
+    if (count >= 2 && (!worst || count > worst.count)) worst = { symbol: close.symbol, count };
+  }
+  return worst;
+}
+
 /** Best, worst and best net result per unit of drawdown. No drawdown means no ratio. */
 export function pairLeaders(rows: PairRow[]): PairLeaders {
   if (!rows.length) return { best: null, worst: null, resilient: null };
@@ -163,6 +194,7 @@ export function PairPerformance({ trades }: { trades: Trade[] }) {
   const rows = useMemo(() => pairRows(filtered), [filtered]);
   const measured = useMemo(() => pairRows(trades), [trades]);
   const leaders = useMemo(() => pairLeaders(rows), [rows]);
+  const lossStreak = useMemo(() => worstLossStreak(filtered), [filtered]);
   const active = Boolean(from || to);
   const selected = rows.some((row) => row.symbol === picked)
     ? picked
@@ -230,7 +262,15 @@ export function PairPerformance({ trades }: { trades: Trade[] }) {
           ) : null}
         </div>
       </header>
-      {leaders.best && leaders.worst ? (
+      {rows.length === 1 ? (
+        <div className="pair-leaders" data-pair-leaders data-pair-single>
+          <article>
+            <span>Only one pair</span>
+            <b>{rows[0].symbol} {rows[0].net > 0 ? "+" : ""}{money(rows[0].net)}</b>
+            <small>{rows[0].trades} {rows[0].trades === 1 ? "close" : "closes"}</small>
+          </article>
+        </div>
+      ) : leaders.best && leaders.worst ? (
         <div className="pair-leaders" data-pair-leaders>
           <article>
             <span>Best net</span>
@@ -257,6 +297,11 @@ export function PairPerformance({ trades }: { trades: Trade[] }) {
             )}
           </article>
         </div>
+      ) : null}
+      {lossStreak ? (
+        <p className="pair-streak" data-pair-loss-streak>
+          Longest losing streak: <b>{lossStreak.symbol}</b>, {lossStreak.count} closes.
+        </p>
       ) : null}
       {rows.length > 0 ? (
         <svg
