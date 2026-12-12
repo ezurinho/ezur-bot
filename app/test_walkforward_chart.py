@@ -153,7 +153,7 @@ def test_missing_fold_data_has_a_plain_sentence() -> None:
 def test_summary_counts_real_folds_and_names_the_edges() -> None:
     folds = [
         {"fold": 1, "oos_pf": 2.56, "oos_trades": 6},
-        {"fold": 2, "oos_pf": 0.99, "oos_trades": 9},
+        {"fold": 2, "oos_pf": 0.99, "oos_trades": 9, "oos": ["2023-01-01", "2023-12-31"]},
         {"fold": 3, "oos_pf": 1.20, "oos_trades": 4},
     ]
     script = """
@@ -163,6 +163,8 @@ def test_summary_counts_real_folds_and_names_the_edges() -> None:
       if (!html.includes('>19<')) throw new Error('wrong trade total');
       if (!html.includes('F2 · 0.99')) throw new Error('wrong worst fold');
       if (!html.includes('F1 · 2.56')) throw new Error('wrong best fold');
+      if (!html.includes('1 of 3 folds fell below 1.00')) throw new Error('wrong verdict');
+      if (!html.includes('2023-01-01')) throw new Error('missing fold window');
       if (/gradient|box-shadow|drop-shadow|text-shadow/.test(html)) throw new Error('not flat');
       if (!chart.summary([]).includes('No fold has an out-of-sample profit factor')) throw new Error('missing empty state');
       process.stdout.write(html);

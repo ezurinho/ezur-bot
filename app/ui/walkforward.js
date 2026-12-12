@@ -110,13 +110,18 @@
     const trades = rows.reduce((sum, f) => sum + (Number(f.oos_trades) || 0), 0);
     const worst = rows.reduce((left, right) => (Number(right.oos_pf) < Number(left.oos_pf) ? right : left));
     const best = rows.reduce((left, right) => (Number(right.oos_pf) > Number(left.oos_pf) ? right : left));
+    const failed = rows.length - above;
+    const span = (fold) => Array.isArray(fold.oos) && fold.oos.length ? fold.oos.join(" → ") : "no window";
+    const verdict = failed
+      ? `${failed} of ${rows.length} folds fell below 1.00. Worst F${esc(worst.fold)} · ${esc(num(worst.oos_pf, 2))} · ${esc(span(worst))}.`
+      : `All ${rows.length} folds kept a profit factor of 1.00 or more.`;
     const cells = [
       ["Folds above 1.00", `${above}/${rows.length}`],
       ["Out-of-sample trades", String(trades)],
       ["Worst fold", `F${worst.fold} · ${num(worst.oos_pf, 2)}`],
       ["Best fold", `F${best.fold} · ${num(best.oos_pf, 2)}`],
     ].map(([label, value]) => `<div class="wf-sum-cell"><span>${esc(label)}</span><b>${esc(value)}</b></div>`).join("");
-    return `<div class="wf-chart wf-sum-chart"><div class="wf-eq-head"><span>Out-of-sample consistency</span><b>${rows.length} folds</b></div><div class="wf-sum">${cells}</div><p class="wf-note">Every number comes from the fold profit factor and its trade count. A fold below 1.00 lost money.</p></div>`;
+    return `<div class="wf-chart wf-sum-chart"><div class="wf-eq-head"><span>Out-of-sample consistency</span><b>${rows.length} folds</b></div><div class="wf-sum">${cells}</div><p class="wf-verdict ${failed ? "bad" : "ok"}" data-wf-verdict>${verdict}</p><p class="wf-note">Every number comes from the fold profit factor and its trade count. A fold below 1.00 lost money.</p></div>`;
   }
 
   function walkforwardSymbols(folds) {
