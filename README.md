@@ -22,6 +22,16 @@ python runner/run_strategy.py --spec runner/specs/btc-mom-5m-ema-12-48.json --sa
 
 `--sample` runs a seeded synthetic 5m fixture. It proves the engine executes and is never evidence; its result goes to a temporary folder and cannot be registered. A market run reads the frozen cache and writes `runner/out/<id>-v<version>.json`.
 
+## Market cache
+
+The full check needs `research/cache/btc_5m.pkl`. The file is not in git because it is about 50 MB. Generate it from the public monthly klines:
+
+```bash
+python research/load_data.py
+```
+
+Source: `https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/5m/`. The script reads the monthly `BTCUSDT-5m-YYYY-MM.zip` files from 2020-01 through 2026-10. It writes 718,848 rows with UTC timestamps, no gaps and no duplicates. The columns are `ts`, `open`, `high`, `low`, `close`, `volume`, `quote_volume`, `count` and `taker_buy_volume`. Prices use USDT. The script needs `pandas` and `numpy`; the CI install uses the same major versions. A full check re-runs every registered backtest against this cache. The cache stays out of the repository, so a clean checkout must run the command before the full check.
+
 Validate a spec without running the backtest:
 
 ```bash
