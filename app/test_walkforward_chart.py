@@ -148,3 +148,40 @@ def test_missing_fold_data_has_a_plain_sentence() -> None:
     assert run.returncode == 0, run.stderr
     assert "No fold has both" in run.stdout
 
+
+
+def test_summary_counts_real_folds_and_names_the_edges() -> None:
+    folds = [
+        {"fold": 1, "oos_pf": 2.56, "oos_trades": 6},
+        {"fold": 2, "oos_pf": 0.99, "oos_trades": 9},
+        {"fold": 3, "oos_pf": 1.20, "oos_trades": 4},
+    ]
+    script = """
+      const chart = require(process.argv[1]);
+      const html = chart.summary(JSON.parse(process.argv[2]));
+      if (!html.includes('2/3')) throw new Error('wrong count above one');
+      if (!html.includes('>19<')) throw new Error('wrong trade total');
+      if (!html.includes('F2 · 0.99')) throw new Error('wrong worst fold');
+      if (!html.includes('F1 · 2.56')) throw new Error('wrong best fold');
+      if (/gradient|box-shadow|drop-shadow|text-shadow/.test(html)) throw new Error('not flat');
+      if (!chart.summary([]).includes('No fold has an out-of-sample profit factor')) throw new Error('missing empty state');
+      process.stdout.write(html);
+    """
+    run = subprocess.run(
+        ["node", "-e", script, str(JS), json.dumps(folds)],
+        text=True, capture_output=True, check=False,
+    )
+    assert run.returncode == 0, run.stderr
+    assert "Out-of-sample consistency" in run.stdout
+
+
+def test_summary_does_not_count_a_fold_without_pf() -> None:
+    script = """
+      const chart = require(process.argv[1]);
+      const html = chart.summary([{fold: 1, oos_pf: null, oos_trades: 7}]);
+      if (html.includes('Folds above')) throw new Error('counted a missing PF');
+      process.stdout.write(html);
+    """
+    run = subprocess.run(["node", "-e", script, str(JS)], text=True, capture_output=True, check=False)
+    assert run.returncode == 0, run.stderr
+    assert "No fold has an out-of-sample profit factor" in run.stdout

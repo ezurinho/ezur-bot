@@ -758,6 +758,12 @@ img, svg { max-width: 100%; }
 .wf-heat-cell.zero { background: var(--surface-2); color: var(--mut); }
 .wf-heat-cell.empty { background: var(--surface-2); color: var(--faint); }
 @media (max-width: 820px) { .wf-heat { min-width: 440px; } }
+.wf-sum-chart { padding-top: 12px; }
+.wf-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.wf-sum-cell { border: 1px solid var(--line-2); border-radius: 3px; padding: 7px 8px; }
+.wf-sum-cell span { display: block; color: var(--faint); font-size: 10px; text-transform: uppercase; letter-spacing: .05em; }
+.wf-sum-cell b { display: block; margin-top: 4px; font: 600 13px/1.1 var(--mono); color: var(--fg); }
+@media (max-width: 820px) { .wf-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .chart-legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
 
 /* ------------------------------------------------------------------- code */

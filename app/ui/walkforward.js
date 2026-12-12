@@ -101,6 +101,24 @@
     return `<div class="wf-chart wf-rank-chart"><div class="wf-eq-head"><span>Fold ranking by out-of-sample R</span><b>best ${esc(rows[0].fold)} · worst ${esc(rows[rows.length - 1].fold)}</b></div><div class="wf-rank">${cells}</div><p class="wf-note">Best fold first. The bar is the absolute result against the largest fold; red folds lost money.</p></div>`;
   }
 
+  function walkforwardSummary(folds) {
+    const rows = (Array.isArray(folds) ? folds : [])
+      .filter((f) => f && f.fold != null && f.oos_pf !== null && f.oos_pf !== undefined && f.oos_pf !== "" && Number.isFinite(Number(f.oos_pf)))
+      .sort((a, b) => Number(a.fold) - Number(b.fold));
+    if (!rows.length) return '<p class="wf-empty">No fold has an out-of-sample profit factor.</p>';
+    const above = rows.filter((f) => Number(f.oos_pf) >= 1).length;
+    const trades = rows.reduce((sum, f) => sum + (Number(f.oos_trades) || 0), 0);
+    const worst = rows.reduce((left, right) => (Number(right.oos_pf) < Number(left.oos_pf) ? right : left));
+    const best = rows.reduce((left, right) => (Number(right.oos_pf) > Number(left.oos_pf) ? right : left));
+    const cells = [
+      ["Folds above 1.00", `${above}/${rows.length}`],
+      ["Out-of-sample trades", String(trades)],
+      ["Worst fold", `F${worst.fold} · ${num(worst.oos_pf, 2)}`],
+      ["Best fold", `F${best.fold} · ${num(best.oos_pf, 2)}`],
+    ].map(([label, value]) => `<div class="wf-sum-cell"><span>${esc(label)}</span><b>${esc(value)}</b></div>`).join("");
+    return `<div class="wf-chart wf-sum-chart"><div class="wf-eq-head"><span>Out-of-sample consistency</span><b>${rows.length} folds</b></div><div class="wf-sum">${cells}</div><p class="wf-note">Every number comes from the fold profit factor and its trade count. A fold below 1.00 lost money.</p></div>`;
+  }
+
   function walkforwardSymbols(folds) {
     const rows = (Array.isArray(folds) ? folds : [])
       .filter((f) => f && f.fold != null && f.by_symbol && typeof f.by_symbol === "object")
@@ -132,6 +150,7 @@
   walkforwardChart.csv = walkforwardCsv;
   walkforwardChart.equity = walkforwardEquity;
   walkforwardChart.ranking = walkforwardRanking;
+  walkforwardChart.summary = walkforwardSummary;
   walkforwardChart.symbols = walkforwardSymbols;
   return walkforwardChart;
 }));
