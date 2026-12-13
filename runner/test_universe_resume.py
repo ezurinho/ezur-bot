@@ -215,6 +215,18 @@ class UniverseResumeTest(unittest.TestCase):
         self.assertTrue(all(isinstance(row, dict) and row["n"] == 30
                             for row in payload["by_symbol"]))
 
+    def test_a_checkpoint_with_an_infinite_metric_stays_strict_json(self) -> None:
+        path = self.dir / "strict.json"
+        run_universe.save_checkpoint(
+            path, "hash", [], {"A": {"sha256": "sha", "row": {"pf_net": float("inf")}}}
+        )
+
+        def reject(value):
+            raise AssertionError(f"non-strict JSON constant: {value}")
+
+        payload = json.loads(path.read_text(encoding="utf-8"), parse_constant=reject)
+        self.assertIsNone(payload["done"]["A"]["row"]["pf_net"])
+
     def test_a_checkpoint_summary_with_the_wrong_count_is_rerun(self) -> None:
         out = self.dir / "count"
         spec = json.loads(self.spec.read_text(encoding="utf-8"))

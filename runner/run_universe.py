@@ -107,8 +107,11 @@ def load_checkpoint(path: Path, spec_hash: str, symbols: list[str]) -> dict:
 
 
 def save_checkpoint(path: Path, spec_hash: str, symbols: list[str], done: dict) -> None:
-    write_json(path, {"version": CHECKPOINT_VERSION, "spec_hash": spec_hash,
-                      "symbols": list(symbols), "done": done}, default=_jsonable)
+    # A symbol with no losing trade has an infinite profit factor. `json.dumps`
+    # writes that as Infinity, which a strict reader rejects; null keeps the
+    # checkpoint readable and `saved_result` does not depend on that metric.
+    write_json(path, rs.json_safe({"version": CHECKPOINT_VERSION, "spec_hash": spec_hash,
+                                   "symbols": list(symbols), "done": done}), default=_jsonable)
 
 
 def load_symbol(symbol: str) -> tuple[pd.DataFrame, pd.DataFrame | None, dict]:
@@ -410,7 +413,7 @@ def main() -> int:
     }
     args.out.mkdir(parents=True, exist_ok=True)
     path = args.out / f"{spec['id']}-v{spec['version']}-universe.json"
-    write_json(path, payload, default=_jsonable)
+    write_json(path, rs.json_safe(payload), default=_jsonable)
     # The finished artifact replaces the progress file in one step.
     checkpoint.unlink(missing_ok=True)
 
