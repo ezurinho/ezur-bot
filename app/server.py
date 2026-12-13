@@ -162,8 +162,10 @@ def runs_csv(payload: dict) -> str:
     writer = csv.writer(out)
     writer.writerow(CSV_COLUMNS)
     for run in payload.get("runs") or []:
-        metrics = run.get("metrics") or {}
-        gates = run.get("gates") or {}
+        # A hand-edited cell can be valid JSON of the wrong shape. The export
+        # must still produce a file instead of dying on `list.get`.
+        metrics = run.get("metrics") if isinstance(run.get("metrics"), dict) else {}
+        gates = run.get("gates") if isinstance(run.get("gates"), dict) else {}
         passed = failed = unknown = 0
         for gate in gates.values():
             result = gate.get("pass") if isinstance(gate, dict) else None
@@ -293,6 +295,22 @@ def equity_field(row: sqlite3.Row, errors: list[str]) -> list:
         errors.append("equity")
         return []
     return value
+
+
+def corrupt_fields(row: sqlite3.Row) -> list[str]:
+    """The stored run cells whose JSON parses but has the wrong shape.
+
+    `state()` names them in `corrupt_runs`; `health()` counts them so a
+    monitor sees damaged evidence without downloading the whole registry.
+    """
+    bad: list[str] = []
+    shape_field(row, "params", {}, bad)
+    shape_field(row, "costs", {}, bad)
+    shape_field(row, "metrics", {}, bad)
+    shape_field(row, "gates", {}, bad)
+    shape_field(row, "artifacts", {}, bad)
+    equity_field(row, bad)
+    return bad
 
 
 def json_field(row: sqlite3.Row, key: str, default, errors: list[str] | None = None):
@@ -629,9 +647,9 @@ class Handler(BaseHTTPRequestHandler):
                     "id": r["id"], "strategy_id": r["strategy_id"], "cycle_id": r["cycle_id"],
                     "version": r["version"], "created_at": r["created_at"], "label": r["label"],
                     "params": shape_field(r, "params", {}, bad),
-                    "costs": json_field(r, "costs", {}, bad),
-                    "metrics": json_field(r, "metrics", {}, bad),
-                    "gates": json_field(r, "gates", {}, bad),
+                    "costs": shape_field(r, "costs", {}, bad),
+                    "metrics": shape_field(r, "metrics", {}, bad),
+                    "gates": shape_field(r, "gates", {}, bad),
                     "verdict": r["verdict"],
                     "artifacts": shape_field(r, "artifacts", {}, bad),
                     "equity": equity_field(r, bad), "notes": r["notes"],
@@ -667,6 +685,7 @@ class Handler(BaseHTTPRequestHandler):
                "uptime_s": int(time.monotonic() - STARTED_MONO),
                "db_bytes": info.st_size if info else None,
                "db_writable": bool(info and os.access(self.db, os.W_OK)),
+               "corrupt_runs": None, "corrupt_run_ids": [],
                "runs": None, "cycles": None, "last_run_at": None, "last_event_at": None,
                "integrity": {"verified": None, "failures": None,
                              "data_hash": None, "artifacts_unknown_gates": None,
@@ -678,6 +697,9 @@ class Handler(BaseHTTPRequestHandler):
             out["error"] = f"db: {exc}"
             return out
 
+        damaged = self.corrupt_runs()
+        out["corrupt_runs"] = len(damaged)
+        out["corrupt_run_ids"] = [row["id"] for row in damaged[:3]]
         integ = out["integrity"]
         vpath = ROOT / "runner" / "verification.json"
         if vpath.exists():
@@ -837,6 +859,22 @@ class Handler(BaseHTTPRequestHandler):
             return int(con.execute("SELECT COUNT(*) FROM runs").fetchone()[0])
         finally:
             con.close()
+
+    def corrupt_runs(self) -> list[dict]:
+        """Stored runs with a damaged JSON cell, as `{id, fields}`."""
+        con = connect(self.db)
+        try:
+            rows = con.execute(
+                "SELECT id, params, costs, metrics, gates, artifacts, equity FROM runs"
+            ).fetchall()
+        finally:
+            con.close()
+        damaged = []
+        for row in rows:
+            fields = corrupt_fields(row)
+            if fields:
+                damaged.append({"id": row["id"], "fields": fields})
+        return damaged
 
     def registry_facts(self) -> dict:
         """Run count plus the newest timestamp of each log book.

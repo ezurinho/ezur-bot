@@ -357,6 +357,50 @@ class ApiGuardTest(unittest.TestCase):
             finally:
                 con.close()
 
+    def test_a_wrong_shaped_figure_is_named_and_the_csv_still_exports(self) -> None:
+        # Valid JSON of the wrong shape (a list instead of an object) passed
+        # json_field, then `list.get` aborted /api/export.csv and left the
+        # dashboard naming no damage.
+        con = server.connect(self.db)
+        try:
+            con.execute(
+                "INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                ("r-shaped", "s-1", "CYCLE-2026-11", "1.0.1", "2026-01-03T00:00:00Z",
+                 "wrong shapes", "{}", "[]", '["x"]', "[]", "REJECTED",
+                 "{}", "[]", ""),
+            )
+            con.commit()
+        finally:
+            con.close()
+        try:
+            status, body, _headers = self.get("/api/state")
+            payload = json.loads(body)
+            self.assertEqual(status, 200)
+            row = next(r for r in payload["runs"] if r["id"] == "r-shaped")
+            self.assertEqual(row["metrics"], {})
+            self.assertEqual(row["costs"], {})
+            self.assertEqual(row["gates"], {})
+            self.assertEqual(
+                {"id": "r-shaped", "fields": ["costs", "metrics", "gates"]},
+                next(r for r in payload["corrupt_runs"] if r["id"] == "r-shaped"),
+            )
+            status, text, headers = self.get("/api/export.csv")
+            self.assertEqual(status, 200)
+            self.assertIn("text/csv", headers.get("Content-Type", ""))
+            self.assertIn("r-shaped", text)
+            status, health_body, _headers = self.get("/api/health")
+            health = json.loads(health_body)
+            self.assertEqual(status, 200)
+            self.assertEqual(health["corrupt_runs"], 1)
+            self.assertIn("r-shaped", health["corrupt_run_ids"])
+        finally:
+            con = server.connect(self.db)
+            try:
+                con.execute("DELETE FROM runs WHERE id='r-shaped'")
+                con.commit()
+            finally:
+                con.close()
+
     def test_the_run_answer_names_the_time_it_stored(self) -> None:
         body = run_body()
         body["label"] = "stamp"
