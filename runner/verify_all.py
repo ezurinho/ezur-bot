@@ -70,6 +70,13 @@ JS_FILES = [
 CANONICAL_CYCLE = RUNNER / "validation" / "CYCLE-2026-11-selection.json"
 VERIFICATION = RUNNER / "verification.json"
 OUT_DIR = RUNNER / "out"
+# An artifact that omits a gate used to pass: the check only looked for
+# `pass: null`, so a missing key counted as zero gates and raised nothing.
+GATE_NAMES = {
+    "benchmark_alpha", "cost_stress_2x", "data_integrity", "dsr",
+    "funding_included", "mdd_budget", "oos_pf_ci_low", "oos_t_stat",
+    "pbo", "plateau", "trades", "wfa_min_trades",
+}
 RUNNER_TESTS = (
     "test_runner.py",
     "test_verify_registry.py",
@@ -89,6 +96,7 @@ class Check:
         self.ok = True
         self.skipped = False
         self.detail = ""
+        self.seconds: float | None = None
 
     def skip(self, detail: str) -> "Check":
         self.skipped = True
@@ -115,7 +123,8 @@ def report_payload(checks: list[Check], moment: float | None = None,
         "checked_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(stamp)),
         "checks": [
             {"name": check.name, "ok": check.ok, "skipped": check.skipped,
-             "detail": check.detail}
+             "detail": check.detail,
+             "seconds": round(check.seconds, 3) if check.seconds is not None else None}
             for check in checks
         ],
     }
@@ -214,12 +223,24 @@ def check_gates(check: Check) -> Check:
     for path in files:
         try:
             art = json.loads(path.read_text(encoding="utf-8"))
-        except Exception as exc:  # noqa: BLE001
+        except (OSError, ValueError) as exc:
             missing.append(f"{path.name}: {exc}")
             continue
-        gates = art.get("gates") or {}
+        if not isinstance(art, dict):
+            missing.append(f"{path.name}: not an object")
+            continue
+        gates = art.get("gates")
+        if not isinstance(gates, dict):
+            missing.append(f"{path.name}: no gate table")
+            continue
         total += len(gates)
-        unknown = [k for k, g in gates.items() if g.get("pass") is None]
+        absent = sorted(GATE_NAMES - set(gates))
+        extra = sorted(set(gates) - GATE_NAMES)
+        unknown = [k for k, g in gates.items() if isinstance(g, dict) and g.get("pass") is None]
+        if absent:
+            missing.append(f"{path.name}: missing {', '.join(absent)}")
+        if extra:
+            missing.append(f"{path.name}: unknown {', '.join(extra)}")
         if unknown:
             missing.append(f"{path.name}: {', '.join(unknown)}")
     if missing:
@@ -231,18 +252,35 @@ def check_gates(check: Check) -> Check:
 def check_cycle(check: Check) -> Check:
     if not CANONICAL_CYCLE.exists():
         return check.fail(f"missing {CANONICAL_CYCLE.name}")
-    cycle = json.loads(CANONICAL_CYCLE.read_text(encoding="utf-8"))
+    try:
+        cycle = json.loads(CANONICAL_CYCLE.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return check.fail(f"cannot read {CANONICAL_CYCLE.name}: {exc}")
+    if not isinstance(cycle, dict):
+        return check.fail("the cycle is not an object")
     data_hash = (cycle.get("inputs") or {}).get("data_hash")
     if not data_hash:
         return check.fail("the cycle does not declare data_hash")
+    if not isinstance((cycle.get("pbo") or {}).get("pbo"), (int, float)) \
+            or isinstance((cycle.get("pbo") or {}).get("pbo"), bool):
+        return check.fail("the cycle does not declare a numeric pbo")
+    if not isinstance((cycle.get("dsr") or {}).get("dsr"), (int, float)) \
+            or isinstance((cycle.get("dsr") or {}).get("dsr"), bool):
+        return check.fail("the cycle does not declare a numeric dsr")
 
     # The artifacts and the cycle must describe the same dataset.
-    mismatched = []
+    mismatched, broken = [], []
     for path in sorted(OUT_DIR.glob("*.json")):
-        art = json.loads(path.read_text(encoding="utf-8"))
+        try:
+            art = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            broken.append(f"{path.name}: {exc}")
+            continue
         art_hash = (art.get("data") or {}).get("sha256", "")[:16]
         if art_hash and art_hash != data_hash:
             mismatched.append(f"{path.name} usa {art_hash}")
+    if broken:
+        return check.fail("cannot read " + " · ".join(broken))
     if mismatched:
         return check.fail(f"cycle data_hash {data_hash} ≠ " + " · ".join(mismatched))
 
@@ -303,15 +341,23 @@ def main() -> int:
         sys.stdout.reconfigure(encoding="utf-8")
 
     checks = []
-    checks.append(check_syntax(Check("syntax")))
-    checks.append(check_tests(Check("tests")))
-    checks.append(check_lint(Check("lint")))
+
+    def timed(fn, check: Check) -> Check:
+        started = time.perf_counter()
+        try:
+            return fn(check)
+        finally:
+            check.seconds = time.perf_counter() - started
+
+    checks.append(timed(check_syntax, Check("syntax")))
+    checks.append(timed(check_tests, Check("tests")))
+    checks.append(timed(check_lint, Check("lint")))
     if args.quick:
         checks.append(Check("registry").skip("skipped with --quick"))
     else:
-        checks.append(check_registry(Check("registry")))
-    checks.append(check_gates(Check("gates")))
-    checks.append(check_cycle(Check("cycle")))
+        checks.append(timed(check_registry, Check("registry")))
+    checks.append(timed(check_gates, Check("gates")))
+    checks.append(timed(check_cycle, Check("cycle")))
 
     width = max(len(c.name) for c in checks)
     for c in checks:

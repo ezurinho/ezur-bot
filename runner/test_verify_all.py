@@ -43,6 +43,69 @@ class ReportTest(unittest.TestCase):
         payload = verify_all.report_payload([verify_all.Check("syntax")])
         self.assertFalse(payload["quick"])
 
+    def test_the_report_carries_seconds(self):
+        check = verify_all.Check("syntax")
+        check.seconds = 1.23456
+        payload = verify_all.report_payload([check], moment=0.0)
+        self.assertEqual(payload["checks"][0]["seconds"], 1.235)
+        self.assertIsNone(verify_all.report_payload([verify_all.Check("lint")])["checks"][0]["seconds"])
+
+    def _gate_check(self, payload, name="gates"):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)
+            (out / "x.json").write_text(json.dumps(payload), encoding="utf-8")
+            old = verify_all.OUT_DIR
+            verify_all.OUT_DIR = out
+            try:
+                return verify_all.check_gates(verify_all.Check(name))
+            finally:
+                verify_all.OUT_DIR = old
+
+    def test_a_missing_gate_fails_the_gate_check(self):
+        gates = {name: {"pass": True} for name in verify_all.GATE_NAMES}
+        gates.pop("dsr")
+        check = self._gate_check({"gates": gates})
+        self.assertFalse(check.ok)
+        self.assertIn("missing dsr", check.detail)
+
+    def test_an_artifact_without_a_gate_table_fails(self):
+        check = self._gate_check([])
+        self.assertFalse(check.ok)
+        self.assertIn("not an object", check.detail)
+
+    def test_an_object_without_gates_fails(self):
+        check = self._gate_check({"data": {}})
+        self.assertFalse(check.ok)
+        self.assertIn("no gate table", check.detail)
+
+    def test_a_corrupt_cycle_fails_instead_of_raising(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cycle = Path(folder) / "cycle.json"
+            cycle.write_text("{bad", encoding="utf-8")
+            old = verify_all.CANONICAL_CYCLE
+            verify_all.CANONICAL_CYCLE = cycle
+            try:
+                check = verify_all.check_cycle(verify_all.Check("cycle"))
+            finally:
+                verify_all.CANONICAL_CYCLE = old
+        self.assertFalse(check.ok)
+        self.assertIn("cannot read", check.detail)
+
+    def test_a_cycle_without_a_numeric_pbo_fails_cleanly(self):
+        with tempfile.TemporaryDirectory() as folder:
+            cycle = Path(folder) / "cycle.json"
+            cycle.write_text(json.dumps({"inputs": {"data_hash": "abc"}}), encoding="utf-8")
+            out = Path(folder) / "out"
+            out.mkdir()
+            old_cycle, old_out = verify_all.CANONICAL_CYCLE, verify_all.OUT_DIR
+            verify_all.CANONICAL_CYCLE, verify_all.OUT_DIR = cycle, out
+            try:
+                check = verify_all.check_cycle(verify_all.Check("cycle"))
+            finally:
+                verify_all.CANONICAL_CYCLE, verify_all.OUT_DIR = old_cycle, old_out
+        self.assertFalse(check.ok)
+        self.assertIn("numeric pbo", check.detail)
+
     def test_the_gate_runs_every_runner_test(self):
         # A test file that is not in the list never runs in the gate.
         found = {path.name for path in (ROOT / "runner").glob("test_*.py")}
