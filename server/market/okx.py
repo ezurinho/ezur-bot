@@ -163,6 +163,8 @@ class OKXFeed(MarketFeed):
         self.base_url = base_url.rstrip("/")
         self.health = health
         self.retry_max_s = max(1.0, float(retry_max_s))
+        # Rounds in a row where only part of the instruments had a fresh bar.
+        self._lagging_polls = 0
         self.last_error: str | None = None
         self.polls = 0
         # Cumulative since the process started: readiness shows it.
@@ -387,9 +389,32 @@ class OKXFeed(MarketFeed):
                         for symbol, bars in batch.items()
                     }
             if not all(fresh.values()):
+                # One instrument with no fresh bar while the rest move used to
+                # leave the feed silent forever: empty polls and no rebuild.
+                # Name the laggard, and after three rounds let the engine
+                # rebuild the feed instead of waiting on a dead symbol.
+                missing = [symbol for symbol, bars in fresh.items() if not bars]
+                self._lagging_polls += 1
                 if self.health is not None:
+                    self.health.lagging(
+                        missing, self._lagging_polls * self.poll_interval_s
+                    )
                     self.health.poll_empty()
+                if self._lagging_polls >= 3:
+                    message = (
+                        f"no fresh bar for {', '.join(missing)} in "
+                        f"{self._lagging_polls} polls"
+                    )
+                    self.failures += 1
+                    self.consecutive_failures += 1
+                    self.last_error = message
+                    if self.health is not None:
+                        self.health.poll_failed(message)
+                    raise FeedError(message)
                 continue
+            if self.health is not None:
+                self.health.lagging([])
+            self._lagging_polls = 0
             fresh_ticks = list(aligned_ticks(fresh))
             if fresh_ticks and self.health is not None and self._last_ts is not None:
                 gap_s = (fresh_ticks[0].ts - self._last_ts).total_seconds()

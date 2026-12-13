@@ -472,6 +472,43 @@ def test_a_recovery_that_cannot_reach_the_last_bar_names_the_hole(monkeypatch, t
     assert health.snapshot()["history_gap_s"] == 600
 
 
+def test_a_symbol_with_no_fresh_bar_is_named_and_ends_the_stream(monkeypatch, tmp_path):
+    # The primary kept moving and the context symbol returned nothing. The feed
+    # used to call it a quiet venue and sit there forever with empty polls.
+    from server.health import HealthLog
+
+    health = HealthLog(tmp_path / "health.json")
+    base = 1795404000000
+
+    def fake_deep(self, limit):
+        return {"BTC": [], "ALT": []}
+
+    def fake_fetch(self, limit, after=None):
+        return {
+            "BTC": parse_candles(_payload(bar_row(str(base), "100"))),
+            "ALT": [],
+        }
+
+    monkeypatch.setattr(OKXFeed, "fetch_deep", fake_deep)
+    monkeypatch.setattr(OKXFeed, "fetch", fake_fetch)
+    feed = OKXFeed(
+        {"BTC": "BTC-USDT", "ALT": "ALT-USDT"},
+        bars=3,
+        poll_interval_s=0,
+        health=health,
+    )
+
+    async def collect():
+        return [tick async for tick in feed.iter_ticks_async()]
+
+    with pytest.raises(FeedError, match="no fresh bar for ALT"):
+        asyncio.run(collect())
+    snapshot = health.snapshot()
+    assert snapshot["lagging_symbols"] == ["ALT"]
+    assert snapshot["empty_polls"] >= 3
+    assert "ALT" in snapshot["last_error"]
+
+
 def test_un_hueco_sin_fallo_tambien_se_recupera(monkeypatch):
     limits: list[int] = []
     base = 1795404000000

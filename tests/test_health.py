@@ -30,6 +30,18 @@ def test_an_unaligned_round_is_counted_apart_from_an_empty_one(tmp_path):
     assert payload["empty_polls"] == 0
 
 
+def test_a_lagging_symbol_is_named_and_cleared(tmp_path):
+    log = HealthLog(tmp_path / "health.json")
+
+    log.lagging(["ALT"], 15)
+    payload = read_health(tmp_path / "health.json")
+    assert payload["lagging_symbols"] == ["ALT"]
+    assert payload["lagging_s"] == 15
+
+    log.lagging([])
+    assert read_health(tmp_path / "health.json")["lagging_symbols"] == []
+
+
 def test_a_good_poll_records_the_candle_and_the_latency(tmp_path):
     log = HealthLog(tmp_path / "health.json")
 

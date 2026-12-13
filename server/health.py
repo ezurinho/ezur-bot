@@ -76,6 +76,10 @@ class HealthLog:
         # Longest span between the last emitted bar and the first bar the venue
         # could return after it: history that was never recovered.
         self.history_gap_s = 0
+        # Instruments that returned no fresh bar while the rest did, and for
+        # how long: a dead symbol used to look like a quiet venue.
+        self.lagging_symbols: list[str] = []
+        self.lagging_s = 0
         # A record exists before the first poll: a venue that never answers
         # still leaves "starting" beside the book instead of no file at all.
         self._write(self._payload(self.started_at))
@@ -140,6 +144,15 @@ class HealthLog:
             self.history_gap_s = max(self.history_gap_s, int(max(0.0, float(seconds))))
             self._write(self._payload(self.updated_at or self._clock()))
 
+    def lagging(self, symbols: list[str], seconds: float = 0.0) -> None:
+        """Name the instruments with no fresh bar; an empty list clears them."""
+        with self._lock:
+            if not symbols and not self.lagging_symbols:
+                return
+            self.lagging_symbols = list(symbols)
+            self.lagging_s = max(self.lagging_s, int(max(0.0, float(seconds))))
+            self._write(self._payload(self.updated_at or self._clock()))
+
     def feed_restarted(self, wait_s: float, *, error: object | None = None) -> None:
         """The engine rebuilt the stream after this wait."""
         with self._lock:
@@ -188,6 +201,8 @@ class HealthLog:
             "unaligned_polls": self.unaligned_polls,
             "feed_restarts": self.feed_restarts,
             "history_gap_s": self.history_gap_s,
+            "lagging_symbols": self.lagging_symbols,
+            "lagging_s": self.lagging_s,
             "last_retry_s": (
                 round(self.last_retry_s, 3)
                 if self.last_retry_s is not None
