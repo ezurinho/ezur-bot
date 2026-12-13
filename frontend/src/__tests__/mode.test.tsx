@@ -76,12 +76,12 @@ describe("interface mode", () => {
 });
 
 describe("Sidebar by mode", () => {
-  it("basic teaches four views and no expert", () => {
+  it("basic teaches five views with the setup check and no expert", () => {
     const { container } = render(<Sidebar active="home" onSelect={() => undefined} simple />);
     const labels = [...container.querySelectorAll(".nav-label")].map((node) => node.textContent);
-    expect(labels).toEqual(["Start", "Chart", "Record", "Settings"]);
+    expect(labels).toEqual(["Start", "Chart", "Record", "Settings", "Check setup"]);
     expect(labels).not.toContain("Console");
-    expect(SIMPLE_VIEWS.length).toBe(4);
+    expect(SIMPLE_VIEWS.length).toBe(5);
   });
 
   it("advanced continues teaching all, laboratory included", () => {
