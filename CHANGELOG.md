@@ -1,3 +1,7 @@
+## 0.2.47 - 2026-12-13
+
+- Refresh the locked environment for the 0.2.46 feature release.
+
 ## 0.2.46 - 2026-12-13
 
 - Add Check my setup, a local doctor for version, release, browser, data and the last error.
