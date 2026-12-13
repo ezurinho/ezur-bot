@@ -38,6 +38,7 @@ class CheckResult:
     duplicates: int = 0
     conflicting_duplicates: int = 0
     duplicate_samples: list[dict[str, object]] = field(default_factory=list)
+    misaligned: int = 0
     nonpositive: int = 0
     nonfinite: int = 0
     invalid_range: int = 0
@@ -87,6 +88,8 @@ class CheckResult:
         if self.conflicting_duplicates:
             payload["conflicting_duplicates"] = self.conflicting_duplicates
             payload["duplicate_samples"] = self.duplicate_samples[:3]
+        if self.misaligned:
+            payload["misaligned"] = self.misaligned
         if self.bad_price_samples:
             payload["bad_price_samples"] = self.bad_price_samples[:5]
         if self.funding_expected:
@@ -133,6 +136,17 @@ def check_bars(
         # Sorting mixed text and numbers can crash the timestamp cast later, so a
         # corrupt file is a failed check with a reason, not a traceback.
         result.failures.append(f"{int(stamps.isna().sum())} rows with a non-numeric timestamp")
+        return result
+    # `inf` is numeric to pandas and `int(inf)` raises: a hand-edited file
+    # used to take the gate down instead of failing it. A fractional stamp
+    # would be truncated by the same cast, so both stop here.
+    infinite = int((~np.isfinite(stamps)).sum())
+    if infinite:
+        result.failures.append(f"{infinite} rows with a non-finite timestamp")
+        return result
+    fractional = int((stamps % 1 != 0).sum())
+    if fractional:
+        result.failures.append(f"{fractional} rows with a non-integer timestamp")
         return result
     ordered = frame.assign(open_ts=stamps).sort_values("open_ts").reset_index(drop=True)
     result.rows = len(ordered)
@@ -229,6 +243,7 @@ def check_bars(
             )
 
     misaligned = int((ordered["open_ts"] % step != 0).sum())
+    result.misaligned = misaligned
     if misaligned:
         result.failures.append(f"{misaligned} bars not aligned to the {timeframe} grid")
 

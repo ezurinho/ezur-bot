@@ -389,6 +389,32 @@ def test_a_text_timestamp_fails_the_gate_instead_of_sorting_as_text() -> None:
     assert any("non-numeric timestamp" in failure for failure in result.failures)
 
 
+def test_a_non_finite_timestamp_fails_instead_of_raising() -> None:
+    frame = _frame([i * STEP for i in range(5)])
+    frame["open_ts"] = frame["open_ts"].astype(object)
+    frame.loc[2, "open_ts"] = float("inf")
+    result = check_bars(frame, name="inf-stamp", timeframe=TF)
+    assert not result.passed
+    assert any("non-finite timestamp" in failure for failure in result.failures)
+
+
+def test_a_fractional_bar_timestamp_is_named_not_truncated() -> None:
+    frame = _frame([i * STEP for i in range(5)])
+    frame["open_ts"] = frame["open_ts"].astype(object)
+    frame.loc[2, "open_ts"] = 2 * STEP + 0.5
+    result = check_bars(frame, name="frac-stamp", timeframe=TF)
+    assert not result.passed
+    assert any("non-integer timestamp" in failure for failure in result.failures)
+
+
+def test_an_off_grid_bar_counts_are_reported_in_the_json() -> None:
+    frame = _frame([i * STEP + STEP // 2 for i in range(5)])
+    result = check_bars(frame, name="off-grid", timeframe=TF)
+    assert not result.passed
+    assert result.misaligned == 5
+    assert result.as_dict()["misaligned"] == 5
+
+
 def test_a_text_price_fails_the_gate_instead_of_raising() -> None:
     frame = _frame([i * STEP for i in range(10)])
     frame["close"] = frame["close"].astype(object)
