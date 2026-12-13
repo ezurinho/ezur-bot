@@ -1,0 +1,41 @@
+"""The project check writes its table as JSON for a CI job to keep."""
+
+from __future__ import annotations
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import verify_all
+
+
+class ReportTest(unittest.TestCase):
+    def test_the_report_carries_every_check(self):
+        checks = [verify_all.Check("syntax"), verify_all.Check("tests")]
+        checks[0].detail = "19 py · 3 js"
+        checks[1].fail("test_runner.py: 1 failed")
+        payload = verify_all.report_payload(checks, moment=0.0)
+        self.assertFalse(payload["ok"])
+        self.assertEqual(payload["checked_at"], "1970-01-01T00:00:00Z")
+        self.assertEqual(payload["checks"][0]["detail"], "19 py · 3 js")
+        self.assertFalse(payload["checks"][1]["ok"])
+
+    def test_a_skip_does_not_turn_the_report_red(self):
+        check = verify_all.Check("lint").skip("ruff is not installed")
+        payload = verify_all.report_payload([check])
+        self.assertTrue(payload["ok"])
+        self.assertTrue(payload["checks"][0]["skipped"])
+
+    def test_the_report_is_written_as_json(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "check" / "report.json"
+            written = verify_all.write_report(path, [verify_all.Check("syntax")])
+            data = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(written, path)
+        self.assertTrue(data["ok"])
+        self.assertEqual(data["checks"][0]["name"], "syntax")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -28,6 +28,7 @@ import ast
 import json
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -64,6 +65,14 @@ JS_FILES = [
 CANONICAL_CYCLE = RUNNER / "validation" / "CYCLE-2026-11-selection.json"
 VERIFICATION = RUNNER / "verification.json"
 OUT_DIR = RUNNER / "out"
+RUNNER_TESTS = (
+    "test_runner.py",
+    "test_verify_registry.py",
+    "test_engine_fingerprint.py",
+    "test_ui_picks.py",
+    "test_ui_family_picks.py",
+    "test_verify_all.py",
+)
 
 
 class Check:
@@ -82,6 +91,31 @@ class Check:
         self.ok = False
         self.detail = detail
         return self
+
+
+def report_payload(checks: list[Check], moment: float | None = None) -> dict:
+    """The check table as JSON, the shape a CI job can keep.
+
+    pytest writes JUnit XML for the same reason: a green terminal scrolls away,
+    and the next reader needs the result without re-running the work.
+    """
+    stamp = time.time() if moment is None else float(moment)
+    return {
+        "ok": all(check.ok for check in checks),
+        "checked_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(stamp)),
+        "checks": [
+            {"name": check.name, "ok": check.ok, "skipped": check.skipped,
+             "detail": check.detail}
+            for check in checks
+        ],
+    }
+
+
+def write_report(path: Path, checks: list[Check]) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(report_payload(checks), indent=2, ensure_ascii=False) + "\n",
+                    encoding="utf-8")
+    return path
 
 
 def check_syntax(check: Check) -> Check:
@@ -108,8 +142,7 @@ def check_tests(check: Check) -> Check:
     # Both files guard numbers the project publishes: the engine tests, and the
     # registry comparison that must fail when a metric is missing on one side.
     parts: list[str] = []
-    for name in ("test_runner.py", "test_verify_registry.py", "test_engine_fingerprint.py",
-                 "test_ui_picks.py", "test_ui_family_picks.py"):
+    for name in RUNNER_TESTS:
         r = _run([sys.executable, str(RUNNER / name)], cwd=RUNNER)
         tail = [ln for ln in r.stderr.splitlines() if ln.startswith("Ran ") or ln == "OK"]
         if r.returncode != 0:
@@ -253,6 +286,8 @@ def _run(cmd: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess
 def main() -> int:
     ap = argparse.ArgumentParser(description="Verify the whole project")
     ap.add_argument("--quick", action="store_true", help="skip re-running the 19 backtests")
+    ap.add_argument("--report", type=Path, metavar="PATH",
+                    help="write the check table as JSON to this path")
     args = ap.parse_args()
 
     if hasattr(sys.stdout, "reconfigure"):
@@ -273,6 +308,8 @@ def main() -> int:
     for c in checks:
         mark = "skip" if c.skipped else ("ok  " if c.ok else "FAIL")
         print(f"  {mark} {c.name:<{width}}  {c.detail}")
+    if args.report:
+        print(f"report: {write_report(args.report, checks)}")
     failed = [c for c in checks if not c.ok]
     skipped = [c for c in checks if c.skipped]
     print()
