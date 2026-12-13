@@ -66,6 +66,32 @@ def _frame_from_records(records: list[dict]) -> pd.DataFrame:
     return frame
 
 
+def saved_result(saved, sha256: str) -> bool:
+    """A checkpoint entry is reused only when every part of it is readable.
+
+    The checkpoint is written in one step, but a hand-edited or damaged file
+    can still hold a matching hash with a missing summary or a bad trade row.
+    Reusing that entry writes an artifact with a null row or crashes while
+    printing it. A broken entry is simply run again.
+    """
+    if not isinstance(saved, dict) or saved.get("sha256") != sha256:
+        return False
+    trades = saved.get("trades")
+    row = saved.get("row")
+    if not isinstance(trades, list) or not isinstance(row, dict):
+        return False
+    if not isinstance(row.get("n"), int):
+        return False
+    if not all(isinstance(item, dict) and "exit_ts" in item and "entry_ts" in item
+               for item in trades):
+        return False
+    try:
+        _frame_from_records(trades)
+    except (TypeError, ValueError):
+        return False
+    return True
+
+
 def load_checkpoint(path: Path, spec_hash: str, symbols: list[str]) -> dict:
     """Finished symbols from a previous run of this same spec and list."""
     try:
@@ -274,6 +300,7 @@ def main() -> int:
     done = {} if args.fresh else load_checkpoint(checkpoint, spec_hash, symbols)
 
     per_symbol, summary, infos, frames = {}, [], [], []
+    resumed_symbols: list[str] = []
     price_daily: dict[str, pd.Series] = {}
     for sym in symbols:
         df5, fund, info = load_symbol(sym)
@@ -287,7 +314,7 @@ def main() -> int:
         # describes this file. A refetched cache is not the same run.
         saved = done.get(sym)
         resumed = False
-        if saved and saved.get("sha256") == info["sha256"] and isinstance(saved.get("trades"), list):
+        if saved_result(saved, info["sha256"]):
             trades = _frame_from_records(saved["trades"])
             row = saved["row"]
             resumed = True
@@ -298,6 +325,8 @@ def main() -> int:
             save_checkpoint(checkpoint, spec_hash, symbols, done)
         per_symbol[sym] = trades
         summary.append(row)
+        if resumed:
+            resumed_symbols.append(sym)
         price_daily[sym] = (df5.set_index("ts")["close"].resample("D").last()
                             .ffill().pct_change().fillna(0.0))
         if not trades.empty:
@@ -366,6 +395,7 @@ def main() -> int:
         "universe": infos,
         "aggregate": agg,
         "by_symbol": summary,
+        "resumed_from_checkpoint": resumed_symbols,
         "correlation": corr,
         "caveats": [
             "Aggregate t treats every trade as independent; assets are correlated. "

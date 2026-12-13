@@ -111,7 +111,11 @@ class UniverseResumeTest(unittest.TestCase):
         code, calls = self._run(stopped)
         self.assertEqual(code, 0)
         self.assertEqual(calls, ["BBBUSDT"])
-        self.assertEqual(self._payload(stopped), self._payload(one))
+        first = self._payload(one)
+        self.assertEqual(first.pop("resumed_from_checkpoint"), [])
+        retry = self._payload(stopped)
+        self.assertEqual(retry.pop("resumed_from_checkpoint"), ["AAAUSDT"])
+        self.assertEqual(retry, first)
         self.assertFalse(checkpoint.exists())
 
     def test_fresh_ignores_the_checkpoint(self) -> None:
@@ -133,6 +137,7 @@ class UniverseResumeTest(unittest.TestCase):
         correlation = self._payload(out)["correlation"]
         self.assertIsNone(correlation["mean_rho"])
         self.assertEqual(correlation["effective_multiplier"], 1.0)
+        self.assertEqual(self._payload(out)["resumed_from_checkpoint"], [])
 
     def test_a_flat_book_writes_valid_json(self) -> None:
         # Constant returns leave every correlation undefined; NaN in the file
@@ -185,6 +190,30 @@ class UniverseResumeTest(unittest.TestCase):
 
         self.assertIn("duplicated bars", str(raised.exception))
         self.assertFalse((out / "TEST-U-v0.1-universe.json").exists())
+
+    def test_a_checkpoint_entry_without_a_good_summary_is_rerun(self) -> None:
+        out = self.dir / "broken"
+        spec = json.loads(self.spec.read_text(encoding="utf-8"))
+        run_universe.save_checkpoint(
+            run_universe.checkpoint_path(out, spec),
+            run_universe.rs.canonical_hash(spec),
+            list(SYMBOLS),
+            {
+                # A matching hash is not enough: the summary is missing.
+                "AAAUSDT": {"sha256": "sha-AAAUSDT", "trades": [], "row": None},
+                # A trade row without timestamps would crash the frame reader.
+                "BBBUSDT": {"sha256": "sha-BBBUSDT", "trades": [{"r_net": 0.1}],
+                            "row": {"n": 1}},
+            },
+        )
+
+        code, calls = self._run(out)
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, list(SYMBOLS))
+        payload = self._payload(out)
+        self.assertEqual(payload["resumed_from_checkpoint"], [])
+        self.assertTrue(all(isinstance(row, dict) and row["n"] == 30
+                            for row in payload["by_symbol"]))
 
     def test_a_checkpoint_that_is_not_an_object_is_ignored(self) -> None:
         out = self.dir / "corrupt"
