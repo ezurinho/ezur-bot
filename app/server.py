@@ -819,6 +819,22 @@ class Handler(BaseHTTPRequestHandler):
         notes = body.get("notes", "")
         if not isinstance(notes, str):
             return {"error": "notes must be a string"}, HTTPStatus.BAD_REQUEST
+        # These gates come from the runner artifact, not from the six required
+        # metrics. A text value used to reach `float()` in compute_gates and
+        # close the socket with a traceback; a string "false" also passed
+        # `plateau_pass` as true. Both are client errors, named before the gate
+        # code runs.
+        bad_extra = [key for key in ("alpha_annual", "pbo", "dsr", "wfa_min_trades")
+                     if key in body and not finite_number(body[key])]
+        if ("wfa_min_trades" in body and finite_number(body["wfa_min_trades"])
+                and not float(body["wfa_min_trades"]).is_integer()):
+            bad_extra.append("wfa_min_trades")
+        if "plateau_pass" in body and not isinstance(body["plateau_pass"], bool):
+            bad_extra.append("plateau_pass")
+        if bad_extra:
+            return ({"error": "optional fields must be finite numbers (whole for "
+                              f"wfa_min_trades) or a boolean for plateau_pass: {bad_extra}"},
+                    HTTPStatus.BAD_REQUEST)
         actor = body.get("actor", "runner")
         if not isinstance(actor, str) or not actor.strip():
             return {"error": "actor must be a non-empty string"}, HTTPStatus.BAD_REQUEST
@@ -884,8 +900,9 @@ class Handler(BaseHTTPRequestHandler):
                             f"registry {verdict} (the runner evaluates 12 gates, the registry "
                             f"{len(gates)})")
 
+            stamp = now()
             con.execute("INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                        (run_id, body["strategy_id"], cycle_id, body.get("version", "1.0.1"), now(),
+                        (run_id, body["strategy_id"], cycle_id, body.get("version", "1.0.1"), stamp,
                          body["label"], json.dumps(body.get("params", {})), json.dumps(body["costs"]),
                          json.dumps(metrics), json.dumps(gates), verdict,
                          json.dumps(body.get("artifacts", {})),
@@ -896,9 +913,12 @@ class Handler(BaseHTTPRequestHandler):
                          + (f" ({reason})" if reason else "")))
             if conflict:
                 con.execute("INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
-                            (now(), "system", "audit", run_id, conflict))
+                            (stamp, "system", "audit", run_id, conflict))
             con.commit()
-            return {"id": run_id, "verdict": verdict, "gates": gates, "reason": reason,
+            # The row and its event share one stamp, and the caller gets the
+            # exact time the registry stored instead of guessing or re-reading.
+            return {"id": run_id, "created_at": stamp, "cycle_id": cycle_id,
+                    "verdict": verdict, "gates": gates, "reason": reason,
                     "runner_verdict": runner_verdict, "conflict": conflict}, HTTPStatus.CREATED
         finally:
             con.close()
@@ -931,6 +951,22 @@ class Handler(BaseHTTPRequestHandler):
         if bad:
             return ({"error": f"figures must be finite numbers: {bad}"},
                     HTTPStatus.BAD_REQUEST)
+        # The counts are stored as integers. A text value reached `int()` after
+        # the artifact check and closed the socket, and a fraction was silently
+        # truncated. Validate the whole body before the evidence is read.
+        bad_counts = [key for key in ("trials", "wfa_folds", "wfa_total_trades")
+                      if key in body and (not finite_number(body[key])
+                                          or not float(body[key]).is_integer())]
+        bad_sr = [key for key in ("sr_best", "sr0")
+                  if key in body and not finite_number(body[key])]
+        if bad_counts or bad_sr:
+            return ({"error": f"optional figures must be finite whole numbers: {bad_counts + bad_sr}"},
+                    HTTPStatus.BAD_REQUEST)
+        if "notes" in body and not isinstance(body["notes"], str):
+            return {"error": "notes must be a string"}, HTTPStatus.BAD_REQUEST
+        actor = body.get("actor", "runner")
+        if not isinstance(actor, str) or not actor.strip():
+            return {"error": "actor must be a non-empty string"}, HTTPStatus.BAD_REQUEST
 
         ref = body["validation_ref"]
         if not isinstance(ref, str) or not ref.strip():
@@ -977,23 +1013,24 @@ class Handler(BaseHTTPRequestHandler):
         wfa = int(body["wfa_min_trades"])
         ok = pbo <= 0.20 and dsr >= 0.95 and minbtl <= cover and wfa >= 30
         verdict = "APPROVED" if ok else "REJECTED"
+        stamp = now()
 
         con = connect(self.db)
         try:
             if con.execute("SELECT 1 FROM cycles WHERE id=?", (body["id"],)).fetchone():
                 return {"error": f"cycle already registered: {body['id']} (append-only)"}, HTTPStatus.CONFLICT
             con.execute("INSERT INTO cycles VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                        (body["id"], body["name"], now(), pbo, dsr, 0.95,
+                        (body["id"], body["name"], stamp, pbo, dsr, 0.95,
                          body.get("sr_best"), body.get("sr0"), minbtl, cover,
                          int(body.get("trials") or 0), wfa,
                          int(body.get("wfa_folds") or 0), int(body.get("wfa_total_trades") or 0),
                          verdict, body.get("notes", "")))
             con.execute("INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
-                        (now(), body.get("actor", "runner"), "cycle", None,
+                        (stamp, actor, "cycle", None,
                          f"cycle {body['id']} registered: PBO {pbo:.3f} · DSR {dsr:.3f} · "
                          f"MinBTL {minbtl:.1f}a · WFA {wfa} trades/fold → {verdict}"))
             con.commit()
-            return {"id": body["id"], "verdict": verdict,
+            return {"id": body["id"], "created_at": stamp, "verdict": verdict,
                     "validation_ref": ref}, HTTPStatus.CREATED
         finally:
             con.close()

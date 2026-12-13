@@ -237,6 +237,39 @@ class ApiGuardTest(unittest.TestCase):
         page = (Path(server.APP_DIR) / "ui" / "index.html").read_text(encoding="utf-8")
         self.assertIn('href="/api/export/events.csv"', page)
 
+    def test_a_text_runner_figure_is_a_client_error(self) -> None:
+        body = run_body()
+        body["alpha_annual"] = "high"
+        status, payload = self.post("/api/runs", body)
+        self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
+        self.assertIn("alpha_annual", payload["error"])
+
+    def test_a_string_plateau_flag_is_a_client_error(self) -> None:
+        body = run_body()
+        body["plateau_pass"] = "false"
+        status, payload = self.post("/api/runs", body)
+        self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
+        self.assertIn("plateau_pass", payload["error"])
+
+    def test_a_text_cycle_count_is_a_client_error(self) -> None:
+        body = {"id": "C6", "name": "cycle six", "pbo": 0.1, "dsr": 0.97,
+                "minbtl_years": 1.0, "coverage_years": 3.0,
+                "wfa_min_trades": 40, "trials": "many", "validation_ref": CYCLE_REF}
+        status, payload = self.post("/api/cycles", body)
+        self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
+        self.assertIn("trials", payload["error"])
+
+    def test_the_run_answer_names_the_time_it_stored(self) -> None:
+        body = run_body()
+        body["label"] = "stamp"
+        status, payload = self.post("/api/runs", body)
+        self.assertEqual(status, server.HTTPStatus.CREATED, payload)
+        self.assertTrue(payload["created_at"].endswith("Z"))
+        _status, text, _headers = self.get("/api/state")
+        stored = next(r for r in json.loads(text)["runs"] if r["id"] == payload["id"])
+        self.assertEqual(stored["created_at"], payload["created_at"])
+        self.assertEqual(payload["cycle_id"], stored["cycle_id"])
+
 
 class HealthFactsTest(unittest.TestCase):
     def test_health_reports_the_newest_run_and_event(self) -> None:
