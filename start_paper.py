@@ -44,6 +44,24 @@ def already_running(port: int = PORT, timeout_s: float = 2.0) -> bool:
         return False
 
 
+def start_server(run, running) -> int:
+    """Run once; a second instance that lost the bind race exits clean.
+
+    The pre-check and the bind are two steps, so another instance can win
+    between them. When that happens the loser checks the liveness route and
+    returns 0 without a traceback in the log.
+    """
+    try:
+        run()
+    except SystemExit:
+        if running():
+            stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+            print(f"{stamp} another instance answered; exiting")
+            return 0
+        raise
+    return 0
+
+
 def main() -> int:
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     rotate_log()
@@ -61,8 +79,12 @@ def main() -> int:
     print(f"{stamp} start paper bot on port {PORT}")
     import uvicorn
 
-    uvicorn.run("server.main:app", host="127.0.0.1", port=PORT, log_level="info")
-    return 0
+    return start_server(
+        lambda: uvicorn.run(
+            "server.main:app", host="127.0.0.1", port=PORT, log_level="info"
+        ),
+        already_running,
+    )
 
 
 if __name__ == "__main__":

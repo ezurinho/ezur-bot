@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 import start_paper
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -17,6 +19,29 @@ def test_the_vbs_entry_runs_hidden_and_opens_no_browser():
     assert "start_paper.py" in text
     assert ", 0, False" in text  # hidden window, do not wait
     assert "MsgBox" not in text
+
+
+def test_the_vbs_falls_back_to_a_path_python_and_names_the_setup_step():
+    text = (ROOT / "start_paper.vbs").read_text(encoding="utf-8")
+
+    assert "where pythonw.exe" in text
+    assert "Run start.bat once" in text
+    assert "Falta" not in text  # the repo's text is English
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "start.bat` once" in readme
+    assert "start_paper.vbs" in readme
+
+
+def test_a_lost_bind_race_exits_clean(capsys):
+    def lose():
+        raise SystemExit(1)
+
+    assert start_paper.start_server(lose, lambda: True) == 0
+    assert "another instance answered" in capsys.readouterr().out
+    assert start_paper.start_server(lambda: None, lambda: False) == 0
+
+    with pytest.raises(SystemExit):
+        start_paper.start_server(lose, lambda: False)
 
 
 def test_the_bat_uses_the_logging_launcher_and_the_paper_profile():
