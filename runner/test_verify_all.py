@@ -9,6 +9,8 @@ from pathlib import Path
 
 import verify_all
 
+ROOT = Path(__file__).resolve().parent.parent
+
 
 class ReportTest(unittest.TestCase):
     def test_the_report_carries_every_check(self):
@@ -35,6 +37,11 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(written, path)
         self.assertTrue(data["ok"])
         self.assertEqual(data["checks"][0]["name"], "syntax")
+
+    def test_the_gate_runs_every_runner_test(self):
+        # A test file that is not in the list never runs in the gate.
+        found = {path.name for path in (ROOT / "runner").glob("test_*.py")}
+        self.assertEqual(found, set(verify_all.RUNNER_TESTS))
 
 
 if __name__ == "__main__":

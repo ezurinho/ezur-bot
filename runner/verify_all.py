@@ -71,6 +71,7 @@ RUNNER_TESTS = (
     "test_engine_fingerprint.py",
     "test_ui_picks.py",
     "test_ui_family_picks.py",
+    "test_english_copy.py",
     "test_verify_all.py",
 )
 
