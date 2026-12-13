@@ -313,3 +313,56 @@ def test_a_clean_venue_comparison_has_no_divergence_samples() -> None:
     assert result.passed, result.failures
     assert result.divergence_samples == []
     assert "divergence_samples" not in result.as_dict()
+
+
+def test_a_missing_price_column_fails_instead_of_raising() -> None:
+    frame = _frame([i * STEP for i in range(5)]).drop(columns=["close"])
+    result = check_bars(frame, name="missing", timeframe=TF)
+    assert not result.passed
+    assert result.failures == ["missing column: close"]
+
+
+def test_a_text_timestamp_fails_the_gate_instead_of_sorting_as_text() -> None:
+    frame = _frame([i * STEP for i in range(5)])
+    frame["open_ts"] = frame["open_ts"].astype(object)
+    frame.loc[1, "open_ts"] = "later"
+    result = check_bars(frame, name="stamp", timeframe=TF)
+    assert not result.passed
+    assert any("non-numeric timestamp" in failure for failure in result.failures)
+
+
+def test_a_text_price_fails_the_gate_instead_of_raising() -> None:
+    frame = _frame([i * STEP for i in range(10)])
+    frame["close"] = frame["close"].astype(object)
+    frame.loc[2, "close"] = "oops"
+    result = check_bars(frame, name="text-price", timeframe=TF)
+    assert result.nonfinite == 1
+    assert result.bad_price_samples[0]["open_ts"] == 2 * STEP
+    assert not result.passed
+
+
+def test_a_conflicting_duplicate_is_named_apart_from_a_repeated_row() -> None:
+    stamps = [i * STEP for i in range(5)] + [2 * STEP]
+    frame = _frame(stamps)
+    frame.loc[5, "close"] = 100.5  # same timestamp, different candle, valid range
+    result = check_bars(frame, name="conflict", timeframe=TF)
+
+    assert result.duplicates == 1
+    assert result.conflicting_duplicates == 1
+    assert any("different prices" in failure for failure in result.failures)
+    payload = result.as_dict()
+    assert payload["conflicting_duplicates"] == 1
+    assert payload["duplicate_samples"] == [
+        {"open_ts": 2 * STEP, "closes": [100.0, 100.5]}
+    ]
+    assert not result.passed
+
+
+def test_a_repeated_row_is_not_called_a_conflict() -> None:
+    stamps = [i * STEP for i in range(5)] + [2 * STEP]
+    result = check_bars(_frame(stamps), name="repeat", timeframe=TF)
+
+    assert result.duplicates == 1
+    assert result.conflicting_duplicates == 0
+    assert result.failures == ["1 duplicate timestamps"]
+    assert "duplicate_samples" not in result.as_dict()

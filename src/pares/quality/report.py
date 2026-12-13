@@ -87,7 +87,8 @@ def print_report(report: QualityReport) -> None:
             f"{result.rows:,}",
             coverage,
             f"{result.max_gap_bars}",
-            f"{result.duplicates}",
+            f"{result.duplicates}"
+            + (f" ({result.conflicting_duplicates} diff.)" if result.conflicting_duplicates else ""),
             f"{result.flat_ratio:.2%}",
             status,
         )

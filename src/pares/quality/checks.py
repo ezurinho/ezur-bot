@@ -36,6 +36,8 @@ class CheckResult:
     coverage: float = 0.0
     aligned_ratio: float = 0.0
     duplicates: int = 0
+    conflicting_duplicates: int = 0
+    duplicate_samples: list[dict[str, object]] = field(default_factory=list)
     nonpositive: int = 0
     nonfinite: int = 0
     invalid_range: int = 0
@@ -77,6 +79,9 @@ class CheckResult:
             "passed": self.passed,
             "failures": self.failures,
         }
+        if self.conflicting_duplicates:
+            payload["conflicting_duplicates"] = self.conflicting_duplicates
+            payload["duplicate_samples"] = self.duplicate_samples[:3]
         if self.bad_price_samples:
             payload["bad_price_samples"] = self.bad_price_samples[:5]
         if self.funding_expected:
@@ -105,7 +110,18 @@ def check_bars(
         result.failures.append("empty series")
         return result
 
-    ordered = frame.sort_values("open_ts").reset_index(drop=True)
+    required = ("open_ts", "open", "high", "low", "close")
+    missing = [column for column in required if column not in frame.columns]
+    if missing:
+        result.failures.append("missing column: " + ", ".join(missing))
+        return result
+    stamps = pd.to_numeric(frame["open_ts"], errors="coerce")
+    if stamps.isna().any():
+        # Sorting mixed text and numbers can crash the timestamp cast later, so a
+        # corrupt file is a failed check with a reason, not a traceback.
+        result.failures.append(f"{int(stamps.isna().sum())} rows with a non-numeric timestamp")
+        return result
+    ordered = frame.assign(open_ts=stamps).sort_values("open_ts").reset_index(drop=True)
     result.rows = len(ordered)
     result.first_ts = int(ordered["open_ts"].iloc[0])
     result.last_ts = int(ordered["open_ts"].iloc[-1])
@@ -120,8 +136,28 @@ def check_bars(
     unique_bars = int(ordered["open_ts"].nunique())
     result.coverage = unique_bars / result.expected_bars if result.expected_bars else 0.0
 
-    prices = ordered[["open", "high", "low", "close"]]
+    # A text price in a corrupt file used to raise in `to_numpy(dtype=float)`.
+    # Coercing it to NaN turns it into the same non-finite failure as a real
+    # NaN, with a sample that names the bar.
+    prices = ordered[["open", "high", "low", "close"]].apply(pd.to_numeric, errors="coerce")
     values = prices.to_numpy(dtype=float)
+    if result.duplicates:
+        # A repeated row is a rewrite; a duplicated timestamp with two different
+        # candles is corruption. The report names the second kind, so an
+        # operator knows whether to deduplicate or re-download.
+        repeated = ordered.loc[ordered["open_ts"].duplicated(keep=False), ["open_ts"]]
+        rows = repeated.join(prices)
+        spread = rows.groupby("open_ts").nunique(dropna=False)
+        conflict_times = spread.index[spread.max(axis=1) > 1]
+        result.conflicting_duplicates = int(len(conflict_times))
+        for stamp in conflict_times[:3]:
+            closes = rows.loc[rows["open_ts"] == stamp, "close"].tolist()
+            result.duplicate_samples.append(
+                {
+                    "open_ts": int(stamp),
+                    "closes": [float(value) if np.isfinite(value) else None for value in closes],
+                }
+            )
     finite = np.isfinite(values)
     # NaN and infinity pass every comparison: `nan <= 0` is false and a NaN
     # close is dropped by pct_change, so a corrupt bar used to reach the gate
@@ -152,13 +188,14 @@ def check_bars(
         result.bad_volume = int((~np.isfinite(volume) | (volume < 0)).sum())
 
     flat = (
-        (ordered["open"] == ordered["high"])
-        & (ordered["high"] == ordered["low"])
-        & (ordered["low"] == ordered["close"])
+        (prices["open"] == prices["high"])
+        & (prices["high"] == prices["low"])
+        & (prices["low"] == prices["close"])
     )
     result.flat_ratio = float(flat.sum()) / result.rows
 
-    returns = ordered["close"].pct_change().replace([np.inf, -np.inf], np.nan).dropna()
+    # The coerced closes, not the raw column: a text price would raise here.
+    returns = prices["close"].pct_change().replace([np.inf, -np.inf], np.nan).dropna()
     if len(returns) > 10:
         sigma = float(returns.std())
         if sigma > 0:
@@ -191,7 +228,13 @@ def check_bars(
             f"gap of {result.max_gap_bars} bars exceeds {limits.max_gap_bars}"
         )
     if result.duplicates:
-        result.failures.append(f"{result.duplicates} duplicate timestamps")
+        if result.conflicting_duplicates:
+            result.failures.append(
+                f"{result.duplicates} duplicate timestamps, "
+                f"{result.conflicting_duplicates} with different prices"
+            )
+        else:
+            result.failures.append(f"{result.duplicates} duplicate timestamps")
     if result.nonpositive:
         result.failures.append(f"{result.nonpositive} non-positive prices")
     if result.nonfinite:
