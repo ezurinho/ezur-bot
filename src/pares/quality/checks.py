@@ -60,6 +60,7 @@ class CheckResult:
     uncomparable_samples: list[dict[str, object]] = field(default_factory=list)
     missing_bars: int = 0
     missing_samples: list[int] = field(default_factory=list)
+    missing_ranges: list[dict[str, int]] = field(default_factory=list)
     passed: bool = False
     failures: list[str] = field(default_factory=list)
 
@@ -110,6 +111,8 @@ class CheckResult:
         if self.missing_bars:
             payload["missing_bars"] = self.missing_bars
             payload["missing_samples"] = self.missing_samples[:5]
+            if self.missing_ranges:
+                payload["missing_ranges"] = self.missing_ranges[:3]
         return payload
 
 
@@ -472,7 +475,12 @@ def check_window_coverage(
         result.first_ts = int(in_window["open_ts"].iloc[0])
         result.last_ts = int(in_window["open_ts"].iloc[-1])
     present = {int(value) for value in in_window["open_ts"].unique()}
-    result.coverage = len(present) / result.expected_bars if result.expected_bars else 0.0
+    # Only a bar on the grid covers a grid point. An off-grid bar inside the
+    # window used to raise coverage to 100% while the grid point it replaced
+    # was named missing: the gate passed over a hole it had just reported.
+    on_grid = {stamp for stamp in present if stamp % step == 0}
+    result.misaligned = int((in_window["open_ts"] % step != 0).sum())
+    result.coverage = len(on_grid) / result.expected_bars if result.expected_bars else 0.0
     # An unaligned window edge cannot hold a bar: the first possible open is the
     # next grid point. Comparing against the raw edge failed a complete series
     # whenever the window started or ended between two bars.
@@ -484,22 +492,28 @@ def check_window_coverage(
         result.failures.append(
             f"series ends {last_index * step - result.last_ts} ms before the last bar of the window"
         )
+    if result.misaligned:
+        result.failures.append(f"{result.misaligned} bars not aligned to the {timeframe} grid")
     if result.coverage < limits.min_coverage:
         result.failures.append(
             f"window coverage {result.coverage:.4%} below {limits.min_coverage:.2%}"
         )
     # Count the grid points the window needs but the series does not have, and
     # name the first few so an operator can refetch them instead of guessing
-    # from a percentage.
-    on_grid = {stamp for stamp in present if stamp % step == 0}
-    result.missing_bars = max(0, result.expected_bars - len(on_grid))
-    if result.missing_bars:
-        for index in range(first_index, last_index + 1):
-            stamp = index * step
-            if stamp not in present:
-                result.missing_samples.append(stamp)
-                if len(result.missing_samples) == 5:
-                    break
+    # from a percentage. Consecutive holes are also kept as runs, so a refetch
+    # asks for a range instead of a list of stamps.
+    missing = [
+        index * step for index in range(first_index, last_index + 1)
+        if index * step not in present
+    ]
+    result.missing_bars = len(missing)
+    result.missing_samples = missing[:5]
+    for stamp in missing:
+        if result.missing_ranges and stamp - result.missing_ranges[-1]["end_ts"] == step:
+            result.missing_ranges[-1]["end_ts"] = stamp
+            result.missing_ranges[-1]["bars"] += 1
+        else:
+            result.missing_ranges.append({"start_ts": stamp, "end_ts": stamp, "bars": 1})
     result.passed = not result.failures
     return result
 

@@ -306,6 +306,33 @@ def test_window_coverage_names_the_missing_bars() -> None:
     assert payload["missing_samples"] == [4 * STEP]
 
 
+def test_an_off_grid_bar_cannot_stand_in_for_a_missing_grid_point() -> None:
+    # 4 * step is missing and a bar half a step later took its place. Coverage
+    # counted every distinct stamp, so it read 100% and the gate passed while
+    # naming the missing bar it had just found.
+    stamps = [0, STEP, 2 * STEP, 3 * STEP, 4 * STEP + STEP // 2, 5 * STEP]
+    result = check_window_coverage(
+        _frame(stamps), name="okx/spot/BTC/1h", start_ms=0, end_ms=6 * STEP, timeframe=TF
+    )
+    assert result.misaligned == 1
+    assert result.missing_bars == 1
+    assert result.coverage == pytest.approx(5 / 6)
+    assert not result.passed
+    assert any("not aligned" in failure for failure in result.failures)
+
+
+def test_window_coverage_names_each_missing_run() -> None:
+    result = check_window_coverage(
+        _frame([0, STEP, 5 * STEP]), name="window", start_ms=0, end_ms=6 * STEP, timeframe=TF
+    )
+    assert result.missing_bars == 3
+    assert result.missing_samples == [2 * STEP, 3 * STEP, 4 * STEP]
+    assert result.missing_ranges == [{"start_ts": 2 * STEP, "end_ts": 4 * STEP, "bars": 3}]
+    payload = result.as_dict()
+    assert payload["missing_ranges"] == result.missing_ranges
+    assert not result.passed
+
+
 def test_a_text_timestamp_fails_window_coverage_instead_of_raising() -> None:
     frame = _frame([0, STEP, 2 * STEP])
     frame["open_ts"] = frame["open_ts"].astype(object)
