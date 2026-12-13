@@ -1,0 +1,158 @@
+"""Client input is validated before it reaches the gates or a spreadsheet.
+
+The registry is local, but a malformed body must still answer with a JSON
+error instead of closing the socket, and a CSV cell must not run in a
+spreadsheet. The formula rules come from OWASP's CSV-injection page.
+"""
+
+from __future__ import annotations
+
+import csv
+import http.client
+import io
+import json
+import tempfile
+import threading
+import unittest
+from pathlib import Path
+
+import app.server as server
+
+CYCLE_REF = "runner/validation/CYCLE-2026-11-selection.json"
+
+
+def rows_of(text: str) -> list[list[str]]:
+    return list(csv.reader(io.StringIO(text)))
+
+
+def run_body(**metrics) -> dict:
+    base = {"n": 300, "pf_net": 1.2, "pf_stress": 1.1,
+            "pf_ci95": [1.05, 1.3], "t_stat": 3.5, "mdd": -0.1}
+    base.update(metrics)
+    return {"strategy_id": "s-1", "label": "trend", "metrics": base,
+            "costs": {"funding": False}}
+
+
+class CsvFormulaTest(unittest.TestCase):
+    def test_a_text_cell_that_starts_a_formula_is_text(self) -> None:
+        payload = {"runs": [{
+            "id": "r-1", "label": "=1+1", "notes": "@cmd|' /C calc'!A0",
+            "metrics": {"n": 5}, "gates": {},
+        }]}
+        rows = rows_of(server.runs_csv(payload))
+
+        self.assertEqual(rows[1][5], "'=1+1")
+        self.assertEqual(rows[1][14], "'@cmd|' /C calc'!A0")
+        # A number is still a number, so a reader can sum the column.
+        self.assertEqual(rows[1][7], "5")
+
+    def test_the_event_export_applies_the_same_rule(self) -> None:
+        text = server.events_csv({"events": [{
+            "id": 1, "ts": "2026-12-01T00:00:00Z", "actor": "human",
+            "type": "note", "run_id": None, "message": "+1+1",
+        }]})
+        rows = rows_of(text)
+
+        self.assertEqual(tuple(rows[0]), server.EVENT_COLUMNS)
+        self.assertEqual(rows[1][5], "'+1+1")
+        self.assertEqual(rows[1][4], "")
+
+
+class ApiGuardTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.db = Path(cls.temp.name) / "registry.db"
+        con = server.connect(cls.db)
+        try:
+            con.execute(
+                "INSERT INTO strategies VALUES (?,?,?,?,?,?,?,?)",
+                ("s-1", "one", "trend", "1d", "", "", "", "2026-01-01"),
+            )
+            con.execute(
+                "INSERT INTO cycles VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                ("CYCLE-2026-11", "cycle", "2026-01-01", 0.1, 0.97, 0.95,
+                 None, None, 1.0, 3.0, 10, 40, 5, 200, "APPROVED", ""),
+            )
+            con.commit()
+        finally:
+            con.close()
+        cls.old_db = server.Handler.db
+        server.Handler.db = cls.db
+        cls.httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        cls.port = cls.httpd.server_address[1]
+        cls.thread = threading.Thread(target=cls.httpd.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.httpd.shutdown()
+        cls.httpd.server_close()
+        cls.thread.join(timeout=5)
+        server.Handler.db = cls.old_db
+        cls.temp.cleanup()
+
+    def post(self, path: str, body: dict) -> tuple[int, dict]:
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        conn.request("POST", path, body=json.dumps(body),
+                     headers={"Content-Type": "application/json"})
+        response = conn.getresponse()
+        payload = json.loads(response.read())
+        conn.close()
+        return response.status, payload
+
+    def get(self, path: str) -> tuple[int, str, dict]:
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        conn.request("GET", path)
+        response = conn.getresponse()
+        body = response.read().decode("utf-8")
+        headers = dict(response.getheaders())
+        conn.close()
+        return response.status, body, headers
+
+    def test_a_text_metric_is_a_client_error(self) -> None:
+        status, payload = self.post("/api/runs", run_body(pf_net="high"))
+        self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
+        self.assertIn("pf_net", payload["error"])
+
+    def test_a_non_finite_interval_is_a_client_error(self) -> None:
+        status, payload = self.post("/api/runs", run_body(pf_ci95=[1.0, "high"]))
+        self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
+        self.assertIn("pf_ci95", payload["error"])
+
+    def test_a_valid_run_is_still_accepted(self) -> None:
+        status, payload = self.post("/api/runs", run_body())
+        self.assertEqual(status, server.HTTPStatus.CREATED, payload)
+
+    def test_a_text_cycle_figure_is_a_client_error(self) -> None:
+        body = {"id": "C2", "name": "cycle two", "pbo": "high", "dsr": 0.97,
+                "minbtl_years": 1.0, "coverage_years": 3.0,
+                "wfa_min_trades": 40, "validation_ref": CYCLE_REF}
+        status, payload = self.post("/api/cycles", body)
+        self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
+        self.assertIn("pbo", payload["error"])
+
+    def test_a_non_string_validation_ref_is_a_client_error(self) -> None:
+        body = {"id": "C3", "name": "cycle three", "pbo": 0.1, "dsr": 0.97,
+                "minbtl_years": 1.0, "coverage_years": 3.0,
+                "wfa_min_trades": 40, "validation_ref": ["file.json"]}
+        status, payload = self.post("/api/cycles", body)
+        self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
+        self.assertIn("validation_ref", payload["error"])
+
+    def test_the_event_export_is_a_download(self) -> None:
+        self.post("/api/events", {"message": "=1+1"})
+        status, body, headers = self.get("/api/export/events.csv")
+        self.assertEqual(status, server.HTTPStatus.OK)
+        self.assertIn("text/csv", headers["Content-Type"])
+        self.assertIn("registry_events.csv", headers["Content-Disposition"])
+        self.assertEqual(tuple(rows_of(body)[0]), server.EVENT_COLUMNS)
+        self.assertIn("'=1+1", body)
+
+    def test_the_dashboard_links_to_the_event_export(self) -> None:
+        page = (Path(server.APP_DIR) / "ui" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('href="/api/export/events.csv"', page)
+
+
+if __name__ == "__main__":
+    unittest.main()

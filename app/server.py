@@ -17,6 +17,7 @@ import csv
 import hashlib
 import io
 import json
+import math
 import os
 import sqlite3
 import sys
@@ -115,6 +116,33 @@ CSV_COLUMNS = (
     "verdict", "trades", "pf_net", "t_stat", "mdd", "gates_pass",
     "gates_fail", "gates_unknown", "notes",
 )
+EVENT_COLUMNS = ("id", "ts", "actor", "type", "run_id", "message")
+
+# A spreadsheet runs a cell that starts with any of these as a formula. OWASP's
+# CSV-injection page lists the ASCII ones and their full-width variants.
+_FORMULA_START = ("=", "+", "-", "@", "\t", "\r", "\n", "＝", "＋", "－", "＠")
+
+
+def csv_cell(value):
+    """A CSV cell a spreadsheet reads as text, never as a formula.
+
+    Numbers stay numbers so a reader can sum them; anything else that would
+    start a formula gets the leading apostrophe OWASP recommends.
+    """
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return str(value)
+    if isinstance(value, (int, float)):
+        return value
+    text = str(value)
+    return "'" + text if text.startswith(_FORMULA_START) else text
+
+
+def finite_number(value) -> bool:
+    """A JSON number that is neither a bool nor NaN/Infinity."""
+    return (isinstance(value, (int, float)) and not isinstance(value, bool)
+            and math.isfinite(value))
 
 
 def runs_csv(payload: dict) -> str:
@@ -134,13 +162,25 @@ def runs_csv(payload: dict) -> str:
                 failed += 1
             else:
                 unknown += 1
-        writer.writerow([
+        writer.writerow([csv_cell(value) for value in (
             run.get("id", ""), run.get("strategy_id", ""), run.get("cycle_id", ""),
             run.get("version", ""), run.get("created_at", ""), run.get("label", ""),
             run.get("verdict", ""), metrics.get("n", ""), metrics.get("pf_net", ""),
             metrics.get("t_stat", ""), metrics.get("mdd", ""), passed, failed,
             unknown, run.get("notes", ""),
-        ])
+        )])
+    return out.getvalue()
+
+
+def events_csv(payload: dict) -> str:
+    """The audit log as CSV: the same cells, with the same formula guard."""
+    out = io.StringIO(newline="")
+    writer = csv.writer(out)
+    writer.writerow(EVENT_COLUMNS)
+    for event in payload.get("events") or []:
+        if not isinstance(event, dict):
+            continue
+        writer.writerow([csv_cell(event.get(key, "")) for key in EVENT_COLUMNS])
     return out.getvalue()
 REQUIRED_METRICS = ("n", "pf_net", "pf_stress", "pf_ci95", "t_stat", "mdd")
 MAX_BODY_BYTES = 1024 * 1024
@@ -661,6 +701,11 @@ class Handler(BaseHTTPRequestHandler):
         missing = [k for k in ("strategy_id", "label", "metrics", "costs") if k not in body]
         if missing:
             return {"error": f"missing fields: {missing}"}, HTTPStatus.BAD_REQUEST
+        for key in ("strategy_id", "label"):
+            if not isinstance(body[key], str) or not body[key].strip():
+                return {"error": f"{key} must be a non-empty string"}, HTTPStatus.BAD_REQUEST
+        if "version" in body and not isinstance(body["version"], str):
+            return {"error": "version must be a string"}, HTTPStatus.BAD_REQUEST
         # A list or a string here used to pass the key test and then crash the
         # gate code with a TypeError. A JSON body is a client error.
         metrics = body["metrics"]
@@ -679,6 +724,18 @@ class Handler(BaseHTTPRequestHandler):
             return {"error": f"missing metrics: {bad}"}, HTTPStatus.BAD_REQUEST
         if not (isinstance(metrics["pf_ci95"], list) and len(metrics["pf_ci95"]) == 2):
             return {"error": "metrics.pf_ci95 should be [low, high]"}, HTTPStatus.BAD_REQUEST
+        # A string or NaN in a metric used to reach the gate arithmetic and
+        # raise, which closes the connection with no JSON answer. The log is
+        # evidence: a number that cannot be compared is a client error.
+        bad_numbers = [key for key in ("n", "pf_net", "pf_stress", "t_stat", "mdd")
+                       if not finite_number(metrics.get(key))]
+        if any(not finite_number(value) for value in metrics["pf_ci95"]):
+            bad_numbers.append("pf_ci95")
+        if bad_numbers:
+            return ({"error": f"metrics must be finite numbers: {bad_numbers}"},
+                    HTTPStatus.BAD_REQUEST)
+        if not float(metrics["n"]).is_integer():
+            return {"error": "metrics.n must be a whole number"}, HTTPStatus.BAD_REQUEST
 
         con = connect(self.db)
         try:
@@ -744,8 +801,22 @@ class Handler(BaseHTTPRequestHandler):
                    if k not in body]
         if missing:
             return {"error": f"missing fields: {missing}"}, HTTPStatus.BAD_REQUEST
+        for key in ("id", "name"):
+            if not isinstance(body[key], str) or not body[key].strip():
+                return {"error": f"{key} must be a non-empty string"}, HTTPStatus.BAD_REQUEST
+        # `float('high')` used to escape this method and close the socket with
+        # no answer. Validate the figures before the artifact is read.
+        bad = [key for key in ("pbo", "dsr", "minbtl_years", "coverage_years")
+               if not finite_number(body[key])]
+        if not finite_number(body["wfa_min_trades"]) or not float(body["wfa_min_trades"]).is_integer():
+            bad.append("wfa_min_trades")
+        if bad:
+            return ({"error": f"figures must be finite numbers: {bad}"},
+                    HTTPStatus.BAD_REQUEST)
 
         ref = body["validation_ref"]
+        if not isinstance(ref, str) or not ref.strip():
+            return {"error": "validation_ref must be a non-empty string"}, HTTPStatus.BAD_REQUEST
         artifact = None
         path = (ROOT / ref).resolve()
         if not path.is_relative_to(ROOT) or not path.exists():
@@ -859,6 +930,14 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/csv; charset=utf-8")
             self.send_header("Content-Disposition", 'attachment; filename="registry_runs.csv"')
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            return self.wfile.write(body)
+        if path == "/api/export/events.csv":
+            body = events_csv(self.state()).encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/csv; charset=utf-8")
+            self.send_header("Content-Disposition", 'attachment; filename="registry_events.csv"')
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             return self.wfile.write(body)
