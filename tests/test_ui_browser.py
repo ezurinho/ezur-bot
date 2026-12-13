@@ -19,6 +19,10 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+# The server answers `/` from the built dashboard. A clean checkout has no
+# `dist/` (it is not committed), so the walk would start a server that 404s
+# every page. Skip with that reason instead of failing the whole suite.
+DASHBOARD = ROOT / "frontend" / "dist" / "index.html"
 
 try:
     from playwright.sync_api import sync_playwright
@@ -49,6 +53,7 @@ def _text(page) -> str:
 
 
 @unittest.skipUnless(sync_playwright is not None, "Playwright is not installed")
+@unittest.skipUnless(DASHBOARD.is_file(), "the dashboard is not built")
 class BrowserWalkTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
