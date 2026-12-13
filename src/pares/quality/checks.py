@@ -200,8 +200,11 @@ def check_bars(
     result.last_ts = int(ordered["open_ts"].iloc[-1])
     step = timeframe_ms(timeframe)
 
-    span = result.last_ts - result.first_ts
-    result.expected_bars = int(span // step) + 1
+    # Count the grid points the span covers, not the raw span: an off-grid
+    # first bar used to add a point that no bar could ever fill.
+    first_grid = (result.first_ts + step - 1) // step
+    last_grid = result.last_ts // step
+    result.expected_bars = max(0, last_grid - first_grid + 1)
     result.duplicates = int(ordered["open_ts"].duplicated().sum())
     # Coverage counts distinct bars on the timeframe grid, not rows. A duplicate
     # used to raise coverage over 100%, and so did an off-grid bar: it stood in

@@ -106,6 +106,16 @@ def test_an_off_grid_bar_cannot_push_coverage_over_one_hundred() -> None:
     assert result.coverage == pytest.approx(1.0)
     assert result.on_grid_bars == 2
     assert result.misaligned == 1
+
+
+def test_a_series_that_starts_off_grid_does_not_expect_a_missing_point() -> None:
+    # Bars at 30 min, 1 h, 2 h and 2.5 h cover both grid points they span.
+    # The old span count expected three and read 67% on a series with no hole.
+    stamps = [STEP // 2, STEP, 2 * STEP, 2 * STEP + STEP // 2]
+    result = check_bars(_frame(stamps), name="shifted", timeframe=TF)
+    assert result.expected_bars == 2
+    assert result.on_grid_bars == 2
+    assert result.coverage == 1.0
     assert result.as_dict()["on_grid_bars"] == 2
     assert not result.passed
 
