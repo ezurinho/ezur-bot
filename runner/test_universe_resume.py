@@ -374,7 +374,26 @@ class SymbolContribution(unittest.TestCase):
         top = run_universe.symbol_contributions(merged, rows, scale=0.5)
         self.assertEqual(top, {"symbol": "AAAUSDT", "net_r": 0.15})
         self.assertEqual(rows[1]["net_r"], -0.06)
-        self.assertEqual(rows[2]["net_r"], 0.0)
+        # CCCUSDT did not trade: no result, not a measured break-even.
+        self.assertIsNone(rows[2]["net_r"])
+
+    def test_a_symbol_with_no_trades_has_no_net_r(self) -> None:
+        merged = _trades("AAAUSDT").assign(r_net=0.01)
+        rows = [{"symbol": "AAAUSDT"}, {"symbol": "CCCUSDT"}]
+        top = run_universe.symbol_contributions(merged, rows, scale=1.0)
+        self.assertEqual(rows[1]["net_r"], None)
+        self.assertEqual(top, {"symbol": "AAAUSDT", "net_r": 0.3})
+
+    def test_the_untraded_symbols_are_named(self) -> None:
+        merged = _trades("AAAUSDT").assign(r_net=0.01)
+        self.assertEqual(
+            run_universe.untraded_symbols(["AAAUSDT", "BBBUSDT", "CCCUSDT"], merged),
+            ["BBBUSDT", "CCCUSDT"],
+        )
+        self.assertEqual(
+            run_universe.untraded_symbols(["AAAUSDT"], pd.DataFrame(columns=["symbol"])),
+            ["AAAUSDT"],
+        )
 
     def test_a_book_without_trades_has_no_top_symbol(self) -> None:
         empty = pd.DataFrame(columns=["symbol", "r_net"])

@@ -378,11 +378,29 @@ def symbol_contributions(merged: pd.DataFrame, summary: list[dict],
         return None
     totals = merged.groupby("symbol")["r_net"].sum() * scale
     for row in summary:
-        row["net_r"] = round(float(totals.get(row["symbol"], 0.0)), 2)
-    top = max(summary, key=lambda row: row.get("net_r") or 0.0)
-    if not top.get("net_r"):
+        # A symbol with no trades has no result, not a break-even zero. The
+        # old fallback wrote 0.0 and the artifact read like a measured flat.
+        total = totals.get(row["symbol"])
+        row["net_r"] = round(float(total), 2) if total is not None else None
+    top = max((row for row in summary
+               if isinstance(row.get("net_r"), (int, float))
+               and not isinstance(row["net_r"], bool)),
+              key=lambda row: row["net_r"], default=None)
+    if top is None or top["net_r"] <= 0:
         return None
     return {"symbol": top["symbol"], "net_r": top["net_r"]}
+
+
+def untraded_symbols(symbols: list[str], merged: pd.DataFrame) -> list[str]:
+    """The requested symbols that produced no trade at all.
+
+    `assets_traded` counts them, but the artifact never said which ones. A
+    missing cache or a spec that never fires on one asset stays invisible.
+    """
+    if merged.empty:
+        return list(symbols)
+    traded = set(merged["symbol"].unique())
+    return [symbol for symbol in symbols if symbol not in traded]
 
 
 def main() -> int:
@@ -482,6 +500,7 @@ def main() -> int:
     # portfolio does not silently double its exposure by adding assets.
     k = len(frames)
     scale = 1.0 / k
+    untraded = untraded_symbols(symbols, merged)
     r_net = merged["r_net"].to_numpy() * scale
     r_stress = merged["r_stress"].to_numpy() * scale
 
@@ -516,6 +535,7 @@ def main() -> int:
         "years": round(years, 2),
         "mdd": round(float((ser / ser.cummax() - 1).min()), 3),
         "risk_scale_per_asset": round(scale, 4),
+        "untraded_symbols": untraded,
         "top_symbol": top["symbol"] if top else None,
         "top_symbol_net_r": top["net_r"] if top else None,
         "worst_symbol": worst["symbol"] if worst else None,
@@ -565,6 +585,8 @@ def main() -> int:
         print(f"top contributor {top['symbol']} {top['net_r']:+.1f} R of the split book")
     if worst:
         print(f"worst contributor {worst['symbol']} {worst['net_r']:+.1f} R of the split book")
+    if untraded:
+        print(f"no trades: {', '.join(untraded)}")
     print(f"\nresult  {path}")
     return 0
 
