@@ -22,11 +22,14 @@ from __future__ import annotations
 
 import asyncio
 import json
+import random
+import time
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from typing import Any, AsyncIterator, Iterator
 
+from ..health import HealthLog
 from ..models import Bar, Quote, Tick
 from .feed import MarketFeed
 
@@ -136,6 +139,8 @@ class OKXFeed(MarketFeed):
         timeout_s: float = 10.0,
         max_ticks: int | None = None,
         base_url: str = BASE_URL,
+        health: HealthLog | None = None,
+        retry_max_s: float = 60.0,
     ) -> None:
         if not symbol_map:
             raise ValueError("symbol_map cannot be empty")
@@ -145,9 +150,15 @@ class OKXFeed(MarketFeed):
         self.timeout_s = timeout_s
         self.max_ticks = max_ticks
         self.base_url = base_url.rstrip("/")
+        self.health = health
+        self.retry_max_s = max(1.0, float(retry_max_s))
         self.last_error: str | None = None
         self.polls = 0
+        # Cumulative since the process started: readiness shows it.
         self.failures = 0
+        # Consecutive failures drive the wait: a good poll resets it, a bad
+        # hour must not leave the next blip waiting at the cap.
+        self.consecutive_failures = 0
         self.quote_polls = 0
         self.quote_failures = 0
         self.last_quote_error: str | None = None
@@ -230,18 +241,40 @@ class OKXFeed(MarketFeed):
         self.last_quote_error = None
         return quotes
 
+    def _backoff_delay(self, failures: int) -> float:
+        """Capped exponential wait with jitter, from the poll interval.
+
+        The old wait was linear and used the cumulative counter, so after a
+        long outage every later blip started at the 30 s ceiling.
+        """
+        base = max(1.0, self.poll_interval_s)
+        capped = min(self.retry_max_s, base * (2 ** min(max(0, failures - 1), 10)))
+        return capped * random.uniform(0.8, 1.2)
+
     # --- sync interface (kept for parity with the other feeds) ------------
     def iter_ticks(self) -> Iterator[Tick]:  # pragma: no cover - async is the real path
         raise NotImplementedError("OKXFeed is async: use iter_ticks_async() from the engine")
 
     async def iter_ticks_async(self) -> AsyncIterator[Tick]:
         emitted = 0
+        started = time.monotonic()
         try:
             backfill = await asyncio.to_thread(self.fetch_deep, self.bars)
         except Exception as error:  # noqa: BLE001 - surfacing it as a stale feed is the point
             self.failures += 1
+            self.consecutive_failures += 1
             self.last_error = str(error)
+            if self.health is not None:
+                self.health.poll_failed(f"backfill: {error}")
             raise FeedError(f"OKX backfill failed:{error}") from error
+        if self.health is not None:
+            self.health.poll_ok(
+                last_bar=max(
+                    (bar.t for bars in backfill.values() for bar in bars),
+                    default=None,
+                ),
+                latency_s=time.monotonic() - started,
+            )
 
         # The quote is current, not historical: it only accompanies the last candle of the
         # backfill, which is the most recent. The previous ones are reproduced without
@@ -263,18 +296,33 @@ class OKXFeed(MarketFeed):
             # After a failure there may be a gap larger than the 5-inch window.
             # candles: the entire backfill is requested so as not to waste minutes.
             recovering = self.last_error is not None
+            started = time.monotonic()
             try:
                 batch = await asyncio.to_thread(
                     self.fetch, self.bars if recovering else 5
                 )
                 self.polls += 1
                 self.last_error = None
+                self.consecutive_failures = 0
             except Exception as error:  # noqa: BLE001 - a dead venue must degrade, not crash
                 self.failures += 1
+                self.consecutive_failures += 1
                 self.last_error = str(error)
-                # Back off without stopping: the engine decides when it is too stale.
-                await asyncio.sleep(min(30.0, self.poll_interval_s * self.failures))
+                if self.health is not None:
+                    self.health.poll_failed(error)
+                # Double the wait up to the cap, with jitter so a venue that
+                # comes back does not get every client at once. Never stops:
+                # the engine decides when the data is too stale.
+                await asyncio.sleep(self._backoff_delay(self.consecutive_failures))
                 continue
+            if self.health is not None:
+                self.health.poll_ok(
+                    last_bar=max(
+                        (bar.t for bars in batch.values() for bar in bars),
+                        default=self._last_ts,
+                    ),
+                    latency_s=time.monotonic() - started,
+                )
             fresh = {
                 symbol: [bar for bar in bars if self._last_ts is None or bar.t > self._last_ts]
                 for symbol, bars in batch.items()

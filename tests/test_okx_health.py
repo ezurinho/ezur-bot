@@ -1,0 +1,85 @@
+"""Feed resilience: capped backoff that resets, and the health record."""
+
+from __future__ import annotations
+
+import asyncio
+
+import pytest
+
+from server.health import HealthLog, read_health
+from server.market.okx import FeedError, OKXFeed, parse_candles
+
+START_MS = 1795404000000
+
+
+def _bar(offset_min: int, close: float) -> list[str]:
+    return [str(START_MS + offset_min * 60_000), "100", "101", "99", str(close), "1", "1", "1", "1"]
+
+
+def _payload(*rows):
+    return {"code": "0", "msg": "", "data": list(rows)}
+
+
+def test_the_wait_doubles_to_the_cap_and_does_not_depend_on_the_total(monkeypatch):
+    monkeypatch.setattr("server.market.okx.random.uniform", lambda low, high: 1.0)
+    feed = OKXFeed({"BTC": "BTC-USDT"}, poll_interval_s=5.0)
+
+    # Consecutive failures, not the cumulative counter the panel shows.
+    assert [feed._backoff_delay(n) for n in (1, 2, 3, 4)] == [5.0, 10.0, 20.0, 40.0]
+    assert feed._backoff_delay(10) == 60.0
+    assert feed._backoff_delay(100) == 60.0
+
+
+def test_a_good_poll_resets_the_consecutive_run_and_the_health(tmp_path, monkeypatch):
+    rows = [_bar(0, 100), _bar(1, 101)]
+    calls = {"n": 0}
+
+    def fake_fetch(self, limit, after=None):
+        calls["n"] += 1
+        # One bar in the backfill, so the stream still has to poll.
+        if calls["n"] == 1:
+            return {"BTC": parse_candles(_payload(rows[0]))}
+        if calls["n"] == 2:
+            raise OSError("venue fall")
+        return {"BTC": parse_candles(_payload(*rows))}
+
+    monkeypatch.setattr(OKXFeed, "fetch", fake_fetch)
+    monkeypatch.setattr(OKXFeed, "_safe_quotes", lambda self: {})
+    health = HealthLog(tmp_path / "health.json")
+    feed = OKXFeed(
+        {"BTC": "BTC-USDT"}, bars=2, poll_interval_s=0, max_ticks=2, health=health
+    )
+    monkeypatch.setattr(feed, "_backoff_delay", lambda failures: 0.0)
+
+    async def collect():
+        return [tick async for tick in feed.iter_ticks_async()]
+
+    ticks = asyncio.run(collect())
+
+    assert len(ticks) == 2
+    assert feed.failures == 1  # the panel keeps the total
+    assert feed.consecutive_failures == 0  # the wait is back at its base
+    payload = read_health(tmp_path / "health.json")
+    assert payload["consecutive_errors"] == 0
+    assert payload["total_errors"] == 1
+    assert payload["last_bar"] is not None
+
+
+def test_a_failed_backfill_is_counted_before_it_raises(tmp_path, monkeypatch):
+    def boom(self, limit, after=None):
+        raise OSError("no network")
+
+    monkeypatch.setattr(OKXFeed, "fetch", boom)
+    health = HealthLog(tmp_path / "health.json")
+    feed = OKXFeed({"BTC": "BTC-USDT"}, health=health)
+
+    async def collect():
+        return [tick async for tick in feed.iter_ticks_async()]
+
+    with pytest.raises(FeedError):
+        asyncio.run(collect())
+
+    payload = read_health(tmp_path / "health.json")
+    assert payload["consecutive_errors"] == 1
+    assert payload["total_errors"] == 1
+    assert "no network" in payload["last_error"]
