@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -48,9 +49,21 @@ def build_report(results: list[CheckResult]) -> QualityReport:
 
 
 def write_report(report: QualityReport, directory: Path) -> Path:
+    """Write the report in one step, so a crash cannot leave half a file.
+
+    The dashboard reads the newest ``*.json`` in this folder. A write that
+    fails halfway used to leave a truncated document with a valid name; the
+    next reader then has to treat the whole run as unreadable. The bytes go
+    to a temporary name and are moved into place with ``os.replace``.
+    """
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"{report.run_id}.json"
-    path.write_text(json.dumps(report.as_dict(), indent=2), encoding="utf-8")
+    temporary = path.with_name(path.name + ".tmp")
+    try:
+        temporary.write_text(json.dumps(report.as_dict(), indent=2), encoding="utf-8")
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
     return path
 
 

@@ -1,7 +1,12 @@
+import json
+
 import pandas as pd
 import pytest
 
+
+import pares.quality.report as report_module
 from pares.domain.types import timeframe_ms
+from pares.quality.report import QualityReport, write_report
 from pares.quality.checks import (
     QualityThresholds,
     check_bars,
@@ -26,6 +31,32 @@ def _frame(timestamps: list[int], price: float = 100.0) -> pd.DataFrame:
             "volume_quote": [price] * len(timestamps),
         }
     )
+
+
+def test_a_failed_report_write_keeps_the_previous_file(tmp_path, monkeypatch) -> None:
+    path = tmp_path / "20260101T000000Z.json"
+    path.write_text('{"old": true}', encoding="utf-8")
+    report = QualityReport(run_id="20260101T000000Z", generated_at="x", results=[])
+
+    def disk_full(*_args, **_kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(report_module.os, "replace", disk_full)
+    with pytest.raises(OSError):
+        write_report(report, tmp_path)
+
+    assert json.loads(path.read_text(encoding="utf-8")) == {"old": True}
+    assert list(tmp_path.glob("*.tmp")) == []
+
+
+def test_a_report_write_leaves_no_temporary_file(tmp_path) -> None:
+    report = QualityReport(run_id="20260102T000000Z", generated_at="x", results=[])
+
+    path = write_report(report, tmp_path)
+
+    assert path.name == "20260102T000000Z.json"
+    assert list(tmp_path.glob("*.tmp")) == []
+    assert json.loads(path.read_text(encoding="utf-8"))["run_id"] == "20260102T000000Z"
 
 
 def test_complete_series_passes() -> None:
