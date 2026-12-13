@@ -76,6 +76,17 @@ RESTART_PAUSE_S = 0.5
 # doubles from here to the cap, with jitter, and a healthy stream resets it.
 LIVE_RETRY_BASE_S = 1.0
 LIVE_RETRY_MAX_S = 60.0
+# A stream that stayed up long enough is healthy: the next drop starts again at
+# the base wait instead of sitting at the cap for the rest of the night.
+LIVE_STABLE_TICKS = 3
+LIVE_STABLE_S = 60.0
+
+
+def next_live_attempt(attempt: int, ticks: int, elapsed_s: float) -> int:
+    """The step for the next failure, reset by a stream that ran well."""
+    if ticks >= LIVE_STABLE_TICKS and elapsed_s >= LIVE_STABLE_S:
+        return 1
+    return attempt + 1
 
 MAX_BARS = 500
 # The signal keys seen are saved limited: the list grows one per candle
@@ -488,10 +499,14 @@ class TradingEngine:
             self._event("error", "engine", f"loop stopped: {error}")
             self._persist()
 
-    async def _run_live(self, stream: Any) -> None:
+    async def _run_live(
+        self, stream: Any, on_tick: Callable[[], None] | None = None
+    ) -> None:
         async for tick in stream():
             self._process(tick)
             await self._publish()
+            if on_tick is not None:
+                on_tick()
         # A live stream that ends is a stop, not a pause.
         if self.state.status == "running":
             self.state.status = "stopped"
@@ -512,8 +527,15 @@ class TradingEngine:
             stream = getattr(feed, "iter_ticks_async", None) if feed is not None else None
             if stream is None:
                 raise RuntimeError("engine has no feed")
+            started = time.monotonic()
+            ticks = 0
+
+            def note_tick() -> None:
+                nonlocal ticks
+                ticks += 1
+
             try:
-                await self._run_live(stream)
+                await self._run_live(stream, note_tick)
                 return
             except asyncio.CancelledError:
                 raise
@@ -522,12 +544,17 @@ class TradingEngine:
                     # Without a factory there is nothing to rebuild: the
                     # caller keeps the old error path.
                     raise
-                attempt += 1
+                attempt = next_live_attempt(
+                    attempt, ticks, time.monotonic() - started
+                )
                 wait = min(
                     LIVE_RETRY_MAX_S,
                     LIVE_RETRY_BASE_S * (2 ** min(attempt - 1, 10)),
                 ) * random.uniform(0.8, 1.2)
                 logger.warning("live feed failed; rebuilding in %.1f s", wait)
+                health = getattr(feed, "health", None)
+                if health is not None:
+                    health.feed_restarted(wait, error=error)
                 self._event(
                     "warn",
                     "feed",

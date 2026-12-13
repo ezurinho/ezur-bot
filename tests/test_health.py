@@ -75,6 +75,18 @@ def test_an_empty_poll_is_counted_apart_from_an_error(tmp_path):
     assert payload["consecutive_errors"] == 0
 
 
+def test_a_feed_restart_is_counted_with_its_wait(tmp_path):
+    log = HealthLog(tmp_path / "health.json")
+    log.poll_ok(last_bar=NOW, latency_s=0.1, now=NOW.timestamp())
+
+    log.feed_restarted(4.2, error=OSError("venue down"))
+
+    payload = read_health(tmp_path / "health.json")
+    assert payload["feed_restarts"] == 1
+    assert payload["last_retry_s"] == 4.2
+    assert payload["last_error"] == "venue down"
+
+
 def test_the_file_is_replaced_and_no_temporary_stays(tmp_path):
     log = HealthLog(tmp_path / "health.json")
 

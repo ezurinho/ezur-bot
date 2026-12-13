@@ -67,6 +67,9 @@ class HealthLog:
         # Rounds where the venue answered but no new aligned candle existed:
         # "up but not moving" is different from "down".
         self.empty_polls = 0
+        # Stream rebuilds after a drop, and the wait that preceded each one.
+        self.feed_restarts = 0
+        self.last_retry_s: float | None = None
         # A record exists before the first poll: a venue that never answers
         # still leaves "starting" beside the book instead of no file at all.
         self._write(self._payload(self.started_at))
@@ -119,6 +122,15 @@ class HealthLog:
             self.empty_polls += 1
             self._write(self._payload(self.updated_at or self._clock()))
 
+    def feed_restarted(self, wait_s: float, *, error: object | None = None) -> None:
+        """The engine rebuilt the stream after this wait."""
+        with self._lock:
+            self.feed_restarts += 1
+            self.last_retry_s = max(0.0, float(wait_s))
+            if error is not None:
+                self.last_error = str(error)[:300]
+            self._write(self._payload(self.updated_at or self._clock()))
+
     def snapshot(self) -> dict[str, Any]:
         """The same payload that goes to disk, without writing it."""
         with self._lock:
@@ -155,6 +167,12 @@ class HealthLog:
             "quote_failures": self.quote_failures,
             "last_quote_error": self.last_quote_error,
             "empty_polls": self.empty_polls,
+            "feed_restarts": self.feed_restarts,
+            "last_retry_s": (
+                round(self.last_retry_s, 3)
+                if self.last_retry_s is not None
+                else None
+            ),
         }
 
     def _write(self, payload: dict[str, Any]) -> None:
