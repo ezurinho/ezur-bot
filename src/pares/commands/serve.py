@@ -43,11 +43,25 @@ def _bare_host(host: str) -> str:
     return value
 
 
+def _authority(host: str, port: int) -> str:
+    """Host:port for a banner; an IPv6 address needs brackets."""
+    value = _bare_host(host)
+    return f"[{value}]:{port}" if ":" in value else f"{value}:{port}"
+
+
 def _display_url(host: str, port: int) -> str:
     """A dashboard URL: an IPv6 address needs brackets, a name does not."""
+    return "http://" + _authority(host, port)
+
+
+def _display_host(host: str) -> str:
+    """A wildcard bind is not a browsable address; point at loopback."""
     value = _bare_host(host)
-    authority = f"[{value}]" if ":" in value else value
-    return f"http://{authority}:{port}"
+    if value == "0.0.0.0":
+        return "127.0.0.1"
+    if value == "::":
+        return "::1"
+    return value
 
 
 def serve(
@@ -111,7 +125,12 @@ def serve(
         raise typer.BadParameter("port must be between 1024 and 65535")
     allowed_host = _host_only(public) if public else ("" if loopback else _host_only(host))
     application = create_app(cfg, allowed_host=allowed_host)
-    line = f"[bold]Pares[/bold] · paper · {_display_url(host, chosen)}"
+    shown = _display_host(host)
+    line = f"[bold]Pares[/bold] · paper · {_display_url(shown, chosen)}"
+    if shown != _bare_host(host):
+        # 0.0.0.0 and :: are listen addresses, not something to paste in a
+        # browser. Name the bind so the operator still sees what was opened.
+        line += f" · bind {_authority(host, chosen)}"
     if public:
         # The proxy keeps its own name in Host; name it so the operator can
         # check the header without opening the config or the help text.
