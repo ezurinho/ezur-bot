@@ -204,6 +204,12 @@ def daily_closes(
         closed = bars[bars["open_ts"] + step <= end_ms]
         if closed.empty:
             continue
+        # The daily close is the last bar of the day by timestamp, not the last
+        # row in the file. The lake writer sorts its output, but a hand-built or
+        # imported frame does not have to, and the screen would then correlate
+        # a morning price as if it were the close. A duplicated timestamp also
+        # counts once: twenty copies of one bar are not a complete day.
+        closed = closed.sort_values("open_ts").drop_duplicates("open_ts", keep="last")
         day = pd.to_datetime(closed["open_ts"], unit="ms", utc=True).dt.floor("D")
         frame = pd.DataFrame({"day": day.to_numpy(), "close": closed["close"].to_numpy()})
         counts = frame.groupby("day")["close"].size()

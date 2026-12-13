@@ -268,6 +268,66 @@ def test_daily_closes_keeps_only_complete_days_inside_the_window() -> None:
     assert len(levels) == 3
 
 
+def _hourly_frame_out_of_order(days: int = 2) -> pd.DataFrame:
+    """Hourly bars whose close rises with the hour, stored newest first."""
+    start = 1_672_531_200_000
+    rows = []
+    for day in range(days):
+        for hour in range(24):
+            close = 100.0 + day * 10 + hour / 100.0
+            rows.append(
+                {
+                    "open_ts": start + day * DAY_MS + hour * HOUR_MS,
+                    "open": close,
+                    "high": close + 1,
+                    "low": close - 1,
+                    "close": close,
+                }
+            )
+    return pd.DataFrame(rows[::-1]).reset_index(drop=True)
+
+
+def test_daily_closes_reads_the_latest_bar_not_the_last_row() -> None:
+    # Reversed rows used to make the 00:00 price the "last" close of the day.
+    start = 1_672_531_200_000
+    levels = daily_closes(
+        _FakeReader(_hourly_frame_out_of_order()),  # type: ignore[arg-type]
+        venue="okx",
+        market="perp",
+        symbols=["AAA"],
+        start_ms=start,
+        end_ms=start + 2 * DAY_MS,
+        min_bars_per_day=20,
+    )
+
+    assert list(levels["AAA"]) == [100.23, 110.23]
+
+
+def test_duplicate_bars_do_not_make_a_complete_day() -> None:
+    start = 1_672_531_200_000
+    rows = [
+        {
+            "open_ts": start,
+            "open": 100.0,
+            "high": 101.0,
+            "low": 99.0,
+            "close": 100.0 + index / 100.0,
+        }
+        for index in range(24)
+    ]
+    levels = daily_closes(
+        _FakeReader(pd.DataFrame(rows)),  # type: ignore[arg-type]
+        venue="okx",
+        market="perp",
+        symbols=["AAA"],
+        start_ms=start,
+        end_ms=start + DAY_MS,
+        min_bars_per_day=20,
+    )
+
+    assert levels.empty
+
+
 def test_a_bar_opening_exactly_at_the_end_is_excluded() -> None:
     start = 1_672_531_200_000
     levels = daily_closes(
