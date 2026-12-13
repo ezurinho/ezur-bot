@@ -145,6 +145,13 @@ def test_apply_es_idempotente(tmp_path):
     assert first == second
 
 
+def test_strict_fails_when_the_stored_curve_does_not_match(tmp_path):
+    """A cron check needs a nonzero exit, not a paragraph to read."""
+    db = _db(tmp_path)
+
+    assert equity.main(["--db", str(db), "--strict"]) == 2
+
+
 def test_el_modo_seco_no_escribe(tmp_path):
     db = _db(tmp_path)
     before = equity.current(db)

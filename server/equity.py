@@ -444,6 +444,11 @@ def main(argv: list[str] | None = None) -> int:
         help="puts the peak in book equity (explicit exit from a hard stop)",
     )
     parser.add_argument("--json", action="store_true", help="JSON output")
+    parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="exit 2 when the stored curve, state and book do not match",
+    )
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -536,6 +541,13 @@ def main(argv: list[str] | None = None) -> int:
             )
         else:
             print("modo seco: nada escrito (usa --apply)")
+    final_audit = report.get("audit_after", audit_before)
+    if args.strict and not final_audit["ok"]:
+        print(
+            "audit does not match: " + ", ".join(final_audit["issues"]),
+            flush=True,
+        )
+        return 2
     return 0
 
 
