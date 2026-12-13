@@ -54,6 +54,7 @@ def read_version() -> str:
 
 
 APP_VERSION = read_version()
+STARTED_MONO = time.monotonic()
 
 def fallback_db_path() -> Path:
     """Writable database location when the executable folder is read-only."""
@@ -560,7 +561,10 @@ class Handler(BaseHTTPRequestHandler):
         Nothing here runs a backtest: it reads artifacts, so it is cheap enough
         to poll.
         """
-        out = {"ok": True, "ts": now(), "db": str(self.db), "runs": None,
+        out = {"ok": True, "ts": now(), "db": str(self.db),
+               "version": APP_VERSION,
+               "uptime_s": int(time.monotonic() - STARTED_MONO),
+               "runs": None,
                "integrity": {"verified": None, "failures": None,
                              "data_hash": None, "artifacts_unknown_gates": None,
                              "cycle_matches_artifacts": None}}
@@ -589,8 +593,11 @@ class Handler(BaseHTTPRequestHandler):
                 art = json.loads(path.read_text(encoding="utf-8"))
             except Exception:  # noqa: BLE001
                 continue
-            unknown += sum(1 for g in (art.get("gates") or {}).values()
-                           if g.get("pass") is None)
+            if not isinstance(art, dict):
+                continue
+            gates = art.get("gates")
+            unknown += sum(1 for g in (gates.values() if isinstance(gates, dict) else ())
+                           if not isinstance(g, dict) or g.get("pass") is None)
             if art.get("cycle_id"):
                 artifact_cycles.add(art["cycle_id"])
         integ["artifacts_unknown_gates"] = unknown
@@ -600,11 +607,13 @@ class Handler(BaseHTTPRequestHandler):
         if cands:
             try:
                 newest = json.loads(cands[0].read_text(encoding="utf-8"))
-                integ["cycle"] = newest.get("cycle_id")
-                integ["cycle_matches_artifacts"] = (not artifact_cycles
-                                                    or artifact_cycles == {newest.get("cycle_id")})
             except Exception:  # noqa: BLE001
                 pass
+            else:
+                if isinstance(newest, dict):
+                    integ["cycle"] = newest.get("cycle_id")
+                    integ["cycle_matches_artifacts"] = (
+                        not artifact_cycles or artifact_cycles == {newest.get("cycle_id")})
         return out
 
     def runner_results(self) -> dict:
@@ -615,6 +624,11 @@ class Handler(BaseHTTPRequestHandler):
                 r = json.loads(path.read_text(encoding="utf-8"))
             except Exception as exc:  # noqa: BLE001
                 results.append({"error": f"{path.name}: {exc}"})
+                continue
+            if not isinstance(r, dict):
+                # A list or a scalar is valid JSON but not a run artifact.
+                # `r["_file"]` on it raised and took down the whole view.
+                results.append({"error": f"{path.name}: expected a JSON object"})
                 continue
             r["_file"] = path.name
             r["_bytes"] = path.stat().st_size
@@ -637,39 +651,55 @@ class Handler(BaseHTTPRequestHandler):
             if cands:
                 path = cands[0]
                 try:
-                    validation = json.loads(path.read_text(encoding="utf-8"))
+                    parsed = json.loads(path.read_text(encoding="utf-8"))
                 except Exception as exc:  # noqa: BLE001
-                    validation = {"error": f"{path.name}: {exc}"}
-                validation["_file"] = str(path.relative_to(ROOT)).replace("\\", "/")
-                validation["_bytes"] = path.stat().st_size
+                    parsed = {"error": f"{path.name}: {exc}"}
+                if isinstance(parsed, dict):
+                    parsed["_file"] = str(path.relative_to(ROOT)).replace("\\", "/")
+                    parsed["_bytes"] = path.stat().st_size
+                    validation = parsed
+                else:
+                    validation = {"error": f"{path.name}: expected a JSON object"}
         verification = None
         vpath = ROOT / "runner" / "verification.json"
         if vpath.exists():
             try:
-                verification = json.loads(vpath.read_text(encoding="utf-8"))
-                verification["_file"] = "runner/verification.json"
-                verification["_mtime"] = datetime.fromtimestamp(
-                    vpath.stat().st_mtime, timezone.utc).strftime("%Y-%m-%d %H:%M")
+                parsed = json.loads(vpath.read_text(encoding="utf-8"))
             except Exception as exc:  # noqa: BLE001
                 verification = {"error": f"{vpath.name}: {exc}"}
+            else:
+                if isinstance(parsed, dict):
+                    verification = parsed
+                    verification["_file"] = "runner/verification.json"
+                    verification["_mtime"] = datetime.fromtimestamp(
+                        vpath.stat().st_mtime, timezone.utc).strftime("%Y-%m-%d %H:%M")
+                else:
+                    verification = {"error": f"{vpath.name}: expected a JSON object"}
         sensitivity = None
         spath = RUNNER_VALIDATION / "sensitivity" / "CYCLE-2026-11-full.json"
         if spath.exists():
             try:
-                sensitivity = json.loads(spath.read_text(encoding="utf-8"))
-                sensitivity["_file"] = str(spath.relative_to(ROOT)).replace("\\", "/")
+                parsed = json.loads(spath.read_text(encoding="utf-8"))
             except Exception as exc:  # noqa: BLE001
                 sensitivity = {"error": f"{spath.name}: {exc}"}
+            else:
+                if isinstance(parsed, dict):
+                    sensitivity = parsed
+                    sensitivity["_file"] = str(spath.relative_to(ROOT)).replace("\\", "/")
+                else:
+                    sensitivity = {"error": f"{spath.name}: expected a JSON object"}
         universe = []
         udir = ROOT / "runner" / "out-universe"
         if udir.is_dir():
             for upath in sorted(udir.glob("*.json")):
                 try:
                     art = json.loads(upath.read_text(encoding="utf-8"))
-                    art["_file"] = str(upath.relative_to(ROOT)).replace("\\", "/")
-                    universe.append(art)
                 except Exception:  # noqa: BLE001 (a broken artifact does not break the view)
                     continue
+                if not isinstance(art, dict):
+                    continue
+                art["_file"] = str(upath.relative_to(ROOT)).replace("\\", "/")
+                universe.append(art)
         # Buy & hold lives in the study cache, not in a runner artefact: it is a
         # benchmark for the registry view, not a strategy run. The cards show its
         # aggregate metrics and, when the cache carries the monthly curve, the
