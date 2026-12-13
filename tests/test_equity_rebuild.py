@@ -663,3 +663,43 @@ def test_el_arranque_pasa_despues_de_reconstruir(tmp_path):
         assert engine.state.block_reason is None
     finally:
         store.close()
+
+
+def test_una_fila_corrupta_se_nombra_en_vez_de_reventar(tmp_path):
+    db = _db(tmp_path)
+    conn = sqlite3.connect(db)
+    conn.execute("UPDATE trades SET closed_ts = 'not a date' WHERE signal_key = 'b'")
+    conn.commit()
+    conn.close()
+
+    with pytest.raises(equity.BookError, match="closed_ts"):
+        equity.plan(db, 25_000.0)
+
+    assert equity.main(["--db", str(db)]) == 2
+
+
+def test_un_componente_de_texto_se_nombra_con_su_operacion(tmp_path):
+    db = _db(tmp_path)
+    conn = sqlite3.connect(db)
+    conn.execute("UPDATE trades SET pnl_gross = 'oops' WHERE signal_key = 'a'")
+    conn.commit()
+    conn.close()
+
+    with pytest.raises(equity.BookError, match="pnl_gross"):
+        equity.plan(db, 25_000.0)
+
+
+def test_el_mejor_y_peor_dia_usan_la_fecha_utc():
+    trades = [
+        {"closed_ts": "2026-11-22T23:30:00-05:00", "pnl_net": 60.0},  # 11-23 04:30 UTC
+        {"closed_ts": "2026-11-23T10:00:00+00:00", "pnl_net": -10.0},  # day 23: +50
+        {"closed_ts": "2026-11-24T10:00:00+00:00", "pnl_net": -20.0},  # day 24
+    ]
+
+    result = equity.best_and_worst_day(trades)
+
+    assert result["best_day"] == "2026-11-23"
+    assert result["best_day_pnl"] == 50.0
+    assert result["worst_day"] == "2026-11-24"
+    assert result["worst_day_pnl"] == -20.0
+    assert equity.best_and_worst_day([])["best_day"] is None

@@ -34,12 +34,19 @@ EQUITY_TOLERANCE = 0.01
 FLAT_EPSILON = 1e-9
 
 
+class BookError(ValueError):
+    """A book row the repair tool cannot read; the message names the row."""
+
+
 def _instant(value: Any) -> datetime:
     """Instant ISO Text: Sorting by text lies if there are different offsets."""
     text = str(value).strip()
     if text.endswith("Z"):
         text = text[:-1] + "+00:00"
-    stamp = datetime.fromisoformat(text)
+    try:
+        stamp = datetime.fromisoformat(text)
+    except ValueError:
+        raise BookError(f"{value!r} is not a timestamp") from None
     return stamp if stamp.tzinfo is not None else stamp.replace(tzinfo=timezone.utc)
 
 
@@ -59,18 +66,37 @@ def load_trades(db_path: Path, mode: str | None = "paper") -> list[dict[str, Any
     finally:
         conn.close()
     trades = [dict(row) for row in rows]
+    for trade in trades:
+        try:
+            _instant(trade["closed_ts"])
+        except BookError:
+            raise BookError(
+                f"trade {trade['id']}: closed_ts {trade['closed_ts']!r} is not a timestamp"
+            ) from None
     trades.sort(key=lambda trade: (_instant(trade["closed_ts"]), trade["id"]))
     return trades
+
+
+def _number(trade: dict[str, Any], field: str) -> float:
+    """One money cell; text and non-finite values name the row instead of crashing."""
+    raw = trade.get(field)
+    try:
+        value = float(raw or 0.0)
+    except (TypeError, ValueError):
+        raise BookError(f"trade {trade.get('id')}: {field} is not a number") from None
+    if not math.isfinite(value):
+        raise BookError(f"trade {trade.get('id')}: {field} is not finite")
+    return value
 
 
 def _net(trade: dict[str, Any]) -> float:
     """Net P&L from its components, not from the copy that may have been
     left behind. Rows before column `funding` do not have
     components and keep your `pnl_net` saved; nothing is invented."""
-    gross = float(trade.get("pnl_gross") or 0.0)
-    fees = float(trade.get("fees") or 0.0)
-    funding = float(trade.get("funding") or 0.0)
-    stored = float(trade.get("pnl_net") or 0.0)
+    gross = _number(trade, "pnl_gross")
+    fees = _number(trade, "fees")
+    funding = _number(trade, "funding")
+    stored = _number(trade, "pnl_net")
     if gross == 0.0 and fees == 0.0 and funding == 0.0 and stored != 0.0:
         return stored
     return gross - fees + funding
@@ -150,6 +176,35 @@ def day_stats(trades: list[dict[str, Any]]) -> dict[str, Any]:
         "losses": losses,
         "pnl": round(sum(_net(t) for t in same_day), 8),
         "consecutive_losses": streak,
+    }
+
+
+def daily_pnl(trades: list[dict[str, Any]]) -> dict[str, float]:
+    """Net P&L per UTC close date, the same day rule as `day_stats`."""
+    totals: dict[str, float] = {}
+    for trade in trades:
+        day = _day(trade["closed_ts"]).isoformat()
+        totals[day] = totals.get(day, 0.0) + _net(trade)
+    return totals
+
+
+def best_and_worst_day(trades: list[dict[str, Any]]) -> dict[str, Any]:
+    """The best and worst UTC days in the book.
+
+    Ties go to the latest day for the best and the earliest for the worst, so
+    the same book always names the same days.
+    """
+    totals = daily_pnl(trades)
+    if not totals:
+        return {"best_day": None, "best_day_pnl": None,
+                "worst_day": None, "worst_day_pnl": None}
+    best_day, best_pnl = max(totals.items(), key=lambda item: (item[1], item[0]))
+    worst_day, worst_pnl = min(totals.items(), key=lambda item: (item[1], item[0]))
+    return {
+        "best_day": best_day,
+        "best_day_pnl": round(best_pnl, 8),
+        "worst_day": worst_day,
+        "worst_day_pnl": round(worst_pnl, 8),
     }
 
 
@@ -374,6 +429,7 @@ def plan(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str,
         "peak_equity": max([float(initial)] + [p["equity"] for p in points]),
         "drawdown": drawdown(points, initial),
         "max_loss_streak": max_loss_streak(trades),
+        **best_and_worst_day(trades),
         # Wins and losses by the same flat rule the engine uses; a book with no
         # decided close has no rate and a book with no losing close has no PF.
         "win_rate": round(len(wins) / (len(wins) + len(losses)), 4) if wins or losses else None,
@@ -548,6 +604,14 @@ def _resolve(args: argparse.Namespace) -> Path:
 
 
 def main(argv: list[str] | None = None) -> int:
+    try:
+        return _main(argv)
+    except BookError as error:
+        print(f"cannot read the book: {error}", flush=True)
+        return 2
+
+
+def _main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Rebuild equity from the book")
     parser.add_argument("--db", default=None, help="database (default data/terminal.db)")
     parser.add_argument("--profile", default=None, help="profile folder, for example profiles/okx")
@@ -659,6 +723,11 @@ def main(argv: list[str] | None = None) -> int:
             f"{planned['drawdown']['pct']:.2f}% ({planned['drawdown']['money']})"
         )
         print(f"longest loss streak: {planned['max_loss_streak']}")
+        if planned["best_day"] is not None:
+            print(
+                f"best day: {planned['best_day']} {planned['best_day_pnl']:+.2f} · "
+                f"worst: {planned['worst_day']} {planned['worst_day_pnl']:+.2f}"
+            )
         rate = planned["win_rate"]
         factor = planned["profit_factor"]
         print(
