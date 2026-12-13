@@ -112,6 +112,14 @@ def saved_problem(saved, sha256: str, symbol: str | None = None) -> str | None:
     for index, item in enumerate(trades):
         if not isinstance(item, dict) or "exit_ts" not in item or "entry_ts" not in item:
             return f"trade {index + 1} has no timestamps"
+        # The merge groups by this column: a missing one crashed with KeyError
+        # after the resume, and a trade naming another asset was merged into
+        # the wrong symbol without a word.
+        trade_symbol = item.get("symbol")
+        if not isinstance(trade_symbol, str) or not trade_symbol:
+            return f"trade {index + 1} has no symbol"
+        if symbol is not None and trade_symbol != symbol:
+            return f"trade {index + 1} names {trade_symbol}"
         # Only the timestamps used to be read. A text figure passed the check
         # and the merge then multiplied an object array of strings and crashed.
         for key in ("r_net", "r_stress"):
@@ -413,6 +421,8 @@ def main() -> int:
     ap.add_argument("--strict-data", action="store_true",
                     help="refuse a symbol whose cache has duplicated timestamps")
     ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--verify-checkpoint", action="store_true",
+                    help="report whether the saved checkpoint can resume, then exit")
     args = ap.parse_args()
 
     # One row per symbol: the same name twice used to double the trade count,
@@ -441,6 +451,25 @@ def main() -> int:
     spec_hash = rs.canonical_hash(spec)
     checkpoint = checkpoint_path(args.out, spec)
     done = {} if args.fresh else load_checkpoint(checkpoint, spec_hash, symbols)
+
+    if args.verify_checkpoint:
+        if args.fresh:
+            ap.error("--verify-checkpoint cannot be used with --fresh")
+        if not checkpoint.exists():
+            print(f"nothing to verify: {checkpoint} does not exist", file=sys.stderr)
+            return 2
+        bad = 0
+        for sym in symbols:
+            saved = done.get(sym)
+            problem = ("no saved result" if saved is None
+                       else saved_problem(saved, saved.get("sha256"), sym))
+            if problem is None:
+                print(f"ok   {sym}")
+            else:
+                bad += 1
+                print(f"bad  {sym}: {problem}")
+        print(f"{len(symbols) - bad}/{len(symbols)} entries can resume")
+        return 2 if bad else 0
 
     per_symbol, summary, infos, frames = {}, [], [], []
     resumed_symbols: list[str] = []

@@ -222,7 +222,7 @@ class UniverseResumeTest(unittest.TestCase):
         sha = "sha-AAAUSDT"
         saved = {
             "sha256": sha,
-            "trades": [{"exit_ts": "2026-01-01T01:00:00",
+            "trades": [{"symbol": "AAAUSDT", "exit_ts": "2026-01-01T01:00:00",
                         "entry_ts": "2026-01-01T00:00:00",
                         "r_net": "oops", "r_stress": 0.004}],
             "row": {"symbol": "AAAUSDT", "n": 1, "pf_net": 1.2,
@@ -233,6 +233,31 @@ class UniverseResumeTest(unittest.TestCase):
         problem = run_universe.saved_problem(saved, sha, "AAAUSDT")
         self.assertIsNotNone(problem)
         self.assertIn("r_net", problem)
+
+    def _saved_trade(self, **trade) -> dict:
+        item = {"symbol": "AAAUSDT", "exit_ts": "2026-01-01T01:00:00",
+                "entry_ts": "2026-01-01T00:00:00", "r_net": 0.005,
+                "r_stress": 0.004}
+        item.update(trade)
+        return {
+            "sha256": "sha-AAAUSDT", "trades": [item],
+            "row": {"symbol": "AAAUSDT", "n": 1,
+                    **{key: 1.0 for key in run_universe.METRICS}},
+        }
+
+    def test_a_saved_trade_without_a_symbol_is_rerun(self) -> None:
+        # The merge groups by this column: a row without it crashed with
+        # KeyError after the resume had already been announced.
+        saved = self._saved_trade()
+        del saved["trades"][0]["symbol"]
+        self.assertFalse(run_universe.saved_result(saved, "sha-AAAUSDT", "AAAUSDT"))
+        self.assertIn("symbol", run_universe.saved_problem(saved, "sha-AAAUSDT", "AAAUSDT"))
+
+    def test_a_saved_trade_naming_another_symbol_is_rerun(self) -> None:
+        # The summary said AAA and the trade was merged into CCC without a word.
+        saved = self._saved_trade(symbol="CCCUSDT")
+        self.assertFalse(run_universe.saved_result(saved, "sha-AAAUSDT", "AAAUSDT"))
+        self.assertIn("CCCUSDT", run_universe.saved_problem(saved, "sha-AAAUSDT", "AAAUSDT"))
 
     def test_a_rejected_entry_names_the_reason_on_stderr(self) -> None:
         out = self.dir / "reason"
@@ -256,6 +281,58 @@ class UniverseResumeTest(unittest.TestCase):
             self.assertEqual(run_universe.main(), 0)
         self.assertIn("saved result ignored", err.getvalue())
         self.assertIn("3 trades", err.getvalue())
+
+    def test_verify_checkpoint_names_a_bad_entry_without_reading_data(self) -> None:
+        out = self.dir / "verify"
+        spec = json.loads(self.spec.read_text(encoding="utf-8"))
+        row = {"symbol": "BBBUSDT", "n": 1,
+               **{key: 1.0 for key in run_universe.METRICS}}
+        run_universe.save_checkpoint(
+            run_universe.checkpoint_path(out, spec),
+            run_universe.rs.canonical_hash(spec), list(SYMBOLS),
+            {
+                "AAAUSDT": {"sha256": "sha-AAAUSDT", "trades": [],
+                            "row": {"symbol": "AAAUSDT", "n": 0}},
+                "BBBUSDT": {"sha256": "sha-BBBUSDT", "row": row, "trades": [
+                    {"symbol": "CCCUSDT", "exit_ts": "2026-01-01T01:00:00",
+                     "entry_ts": "2026-01-01T00:00:00",
+                     "r_net": 0.005, "r_stress": 0.004},
+                ]},
+            },
+        )
+        argv = ["run_universe.py", "--spec", str(self.spec), "--symbols", *SYMBOLS,
+                "--out", str(out), "--verify-checkpoint"]
+        text = io.StringIO()
+        with mock.patch.object(run_universe, "load_symbol",
+                               side_effect=AssertionError("must not read the cache")), \
+                mock.patch.object(sys, "argv", argv), \
+                contextlib.redirect_stdout(text), \
+                contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(run_universe.main(), 2)
+        printed = text.getvalue()
+        self.assertIn("ok   AAAUSDT", printed)
+        self.assertIn("bad  BBBUSDT: trade 1 names CCCUSDT", printed)
+        self.assertIn("1/2 entries can resume", printed)
+
+    def test_verify_checkpoint_passes_a_clean_file(self) -> None:
+        out = self.dir / "clean"
+        spec = json.loads(self.spec.read_text(encoding="utf-8"))
+        run_universe.save_checkpoint(
+            run_universe.checkpoint_path(out, spec),
+            run_universe.rs.canonical_hash(spec), list(SYMBOLS),
+            {sym: {"sha256": "sha-" + sym, "trades": [],
+                   "row": {"symbol": sym, "n": 0}} for sym in SYMBOLS},
+        )
+        argv = ["run_universe.py", "--spec", str(self.spec), "--symbols", *SYMBOLS,
+                "--out", str(out), "--verify-checkpoint"]
+        text = io.StringIO()
+        with mock.patch.object(run_universe, "load_symbol",
+                               side_effect=AssertionError("must not read the cache")), \
+                mock.patch.object(sys, "argv", argv), \
+                contextlib.redirect_stdout(text), \
+                contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(run_universe.main(), 0)
+        self.assertIn("2/2 entries can resume", text.getvalue())
 
     def test_a_checkpoint_with_an_infinite_metric_stays_strict_json(self) -> None:
         path = self.dir / "strict.json"
@@ -429,10 +506,10 @@ class CheckpointRow(unittest.TestCase):
         row = {key: 1.0 for key in run_universe.METRICS}
         row.update(symbol="AAAUSDT", n=2)
         saved = {"sha256": "sha", "trades": [
-            {"exit_ts": "2026-01-01T01:00:00", "entry_ts": "2026-01-01T00:00:00",
-             "r_net": 0.005, "r_stress": 0.004},
-            {"exit_ts": "2026-01-01T02:00:00", "entry_ts": "2026-01-01T01:00:00",
-             "r_net": 0.005, "r_stress": 0.004},
+            {"symbol": "AAAUSDT", "exit_ts": "2026-01-01T01:00:00",
+             "entry_ts": "2026-01-01T00:00:00", "r_net": 0.005, "r_stress": 0.004},
+            {"symbol": "AAAUSDT", "exit_ts": "2026-01-01T02:00:00",
+             "entry_ts": "2026-01-01T01:00:00", "r_net": 0.005, "r_stress": 0.004},
         ], "row": row}
         self.assertTrue(run_universe.saved_result(saved, "sha", "AAAUSDT"))
         row["pf_net"] = "oops"
