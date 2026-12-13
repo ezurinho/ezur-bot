@@ -311,6 +311,8 @@ class OKXFeed(MarketFeed):
         # backfill, which is the most recent. The previous ones are reproduced without
         # quote and the engine charges the configured spread.
         backfill_ticks = list(aligned_ticks(backfill, live=False))
+        if not backfill_ticks and self.health is not None:
+            self.health.poll_empty()
         quotes = await asyncio.to_thread(self._safe_quotes)
         if backfill_ticks and quotes:
             backfill_ticks[-1] = backfill_ticks[-1].model_copy(update={"quotes": quotes})
@@ -372,8 +374,12 @@ class OKXFeed(MarketFeed):
                         for symbol, bars in batch.items()
                     }
             if not all(fresh.values()):
+                if self.health is not None:
+                    self.health.poll_empty()
                 continue
             fresh_ticks = list(aligned_ticks(fresh))
+            if not fresh_ticks and self.health is not None:
+                self.health.poll_empty()
             quotes = await asyncio.to_thread(self._safe_quotes)
             if fresh_ticks and quotes:
                 # Only the last candle in the lot is the current one; the previous ones are

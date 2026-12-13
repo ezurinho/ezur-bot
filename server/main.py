@@ -396,7 +396,23 @@ def create_app(
     def feed_health() -> dict:
         """The last feed cycle, read from its file: no engine call, no side effect."""
         payload = read_health(app.state.health_path)
-        return payload if payload is not None else {"status": "unknown"}
+        if payload is None:
+            return {"status": "unknown"}
+        # The file is written by the feed loop. Its "ok" was true when written,
+        # not now: a killed process leaves the last record behind. Age it here
+        # so the answer is about the present, not about the last write.
+        try:
+            updated = datetime.fromisoformat(str(payload.get("updated_at")))
+            if updated.tzinfo is None:
+                updated = updated.replace(tzinfo=timezone.utc)
+            age_s = max(0.0, (datetime.now(timezone.utc) - updated).total_seconds())
+        except (TypeError, ValueError):
+            return payload
+        payload = dict(payload)
+        payload["record_age_s"] = int(age_s)
+        if age_s >= 900 and payload.get("status") in {"ok", "starting"}:
+            payload["status"] = "stale"
+        return payload
 
     # Pinned path to repo: launched from another folder (Task Scheduler),
     # a relative "frontend/dist" does not exist and the panel is left unmounted.

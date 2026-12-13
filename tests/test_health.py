@@ -64,6 +64,17 @@ def test_quote_errors_have_their_own_counter(tmp_path):
     assert log.snapshot()["quote_polls"] == 1
 
 
+def test_an_empty_poll_is_counted_apart_from_an_error(tmp_path):
+    log = HealthLog(tmp_path / "health.json")
+    log.poll_ok(last_bar=NOW, latency_s=0.1)
+    log.poll_empty()
+
+    payload = log.snapshot()
+    assert payload["empty_polls"] == 1
+    assert payload["status"] == "ok"
+    assert payload["consecutive_errors"] == 0
+
+
 def test_the_file_is_replaced_and_no_temporary_stays(tmp_path):
     log = HealthLog(tmp_path / "health.json")
 

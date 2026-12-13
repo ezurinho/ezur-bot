@@ -64,6 +64,9 @@ class HealthLog:
         self.quote_polls = 0
         self.quote_failures = 0
         self.last_quote_error: str | None = None
+        # Rounds where the venue answered but no new aligned candle existed:
+        # "up but not moving" is different from "down".
+        self.empty_polls = 0
         # A record exists before the first poll: a venue that never answers
         # still leaves "starting" beside the book instead of no file at all.
         self._write(self._payload(self.started_at))
@@ -110,6 +113,12 @@ class HealthLog:
             self.last_quote_error = str(error)[:300]
             self._write(self._payload(self.updated_at or self._clock()))
 
+    def poll_empty(self) -> None:
+        """A poll ran but emitted no tick: the feed is up and not moving."""
+        with self._lock:
+            self.empty_polls += 1
+            self._write(self._payload(self.updated_at or self._clock()))
+
     def snapshot(self) -> dict[str, Any]:
         """The same payload that goes to disk, without writing it."""
         with self._lock:
@@ -145,6 +154,7 @@ class HealthLog:
             "quote_polls": self.quote_polls,
             "quote_failures": self.quote_failures,
             "last_quote_error": self.last_quote_error,
+            "empty_polls": self.empty_polls,
         }
 
     def _write(self, payload: dict[str, Any]) -> None:
