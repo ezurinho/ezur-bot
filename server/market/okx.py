@@ -201,7 +201,9 @@ class OKXFeed(MarketFeed):
         The venue counts the candle still in progress in `limit` and
         `parse_candles` drops it (confirm 0). Ask for one extra so a caller
         still gets `limit` closed bars: with limit 1 the old request returned
-        none, and a warm-up waited a whole minute for the next close.
+        none, and a warm-up waited a whole minute for the next close. At the
+        venue ceiling the extra row does not fit, so `fetch(300)` returns 299;
+        `fetch_deep(300)` paginates and returns the full 300.
         """
         want = max(1, int(limit))
         result: dict[str, list[Bar]] = {}
@@ -218,7 +220,7 @@ class OKXFeed(MarketFeed):
         with a single page the engine started in ``warmup`` and did not evaluate
         signals until the clock completed the history. If the limit fits
         On one page the usual path is maintained, a single request."""
-        if limit <= MAX_LIMIT:
+        if limit < MAX_LIMIT:
             return self.fetch(limit)
         result: dict[str, list[Bar]] = {}
         for internal, inst_id in self.symbol_map.items():

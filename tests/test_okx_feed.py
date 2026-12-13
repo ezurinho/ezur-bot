@@ -594,6 +594,28 @@ def test_a_symbol_with_no_fresh_bar_is_named_and_ends_the_stream(monkeypatch, tm
     assert "ALT" in snapshot["last_error"]
 
 
+def test_fetch_deep_fills_the_whole_venue_ceiling(monkeypatch):
+    # 300 rows from one request include the unfinished candle, so one page can
+    # only yield 299 closed bars. At the ceiling fetch_deep must paginate.
+    base = 1795404000000
+    rows = [bar_row(str(base + i * 60_000), "100") for i in range(301)]
+    pages: list[int] = []
+
+    def fake_request(self, inst_id, limit, after=None, path=CANDLES_PATH):
+        pages.append(limit)
+        if after is None:
+            # The 300th row is the unfinished candle, so this page yields 299.
+            return _payload(*rows[1:300])
+        return _payload(rows[0])
+
+    monkeypatch.setattr(OKXFeed, "_request", fake_request)
+    feed = OKXFeed({"BTC": "BTC-USDT"}, bars=300, poll_interval_s=0)
+    bars = feed.fetch_deep(300)["BTC"]
+    assert len(bars) == 300
+    assert len(pages) >= 2
+    assert bars[-1].t.timestamp() * 1000 == base + 299 * 60_000
+
+
 def test_a_quiet_venue_is_not_a_lagging_symbol(monkeypatch, tmp_path):
     # No symbol advances between two candles. Counting that as a laggard turned
     # a normal minute into "no fresh bar" three polls later, and the engine
