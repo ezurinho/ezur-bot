@@ -80,7 +80,7 @@ def saved_result(saved, sha256: str) -> bool:
     row = saved.get("row")
     if not isinstance(trades, list) or not isinstance(row, dict):
         return False
-    if not isinstance(row.get("n"), int):
+    if not isinstance(row.get("n"), int) or row["n"] != len(trades):
         return False
     if not all(isinstance(item, dict) and "exit_ts" in item and "entry_ts" in item
                for item in trades):

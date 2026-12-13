@@ -215,6 +215,28 @@ class UniverseResumeTest(unittest.TestCase):
         self.assertTrue(all(isinstance(row, dict) and row["n"] == 30
                             for row in payload["by_symbol"]))
 
+    def test_a_checkpoint_summary_with_the_wrong_count_is_rerun(self) -> None:
+        out = self.dir / "count"
+        spec = json.loads(self.spec.read_text(encoding="utf-8"))
+        run_universe.save_checkpoint(
+            run_universe.checkpoint_path(out, spec),
+            run_universe.rs.canonical_hash(spec),
+            list(SYMBOLS),
+            {
+                "AAAUSDT": {
+                    "sha256": "sha-AAAUSDT",
+                    "trades": [{"exit_ts": "2026-01-01T01:00:00",
+                                "entry_ts": "2026-01-01T00:00:00"}],
+                    "row": {"n": 999},
+                },
+            },
+        )
+
+        code, calls = self._run(out)
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, list(SYMBOLS))
+        self.assertTrue(all(row["n"] == 30 for row in self._payload(out)["by_symbol"]))
+
     def test_a_checkpoint_that_is_not_an_object_is_ignored(self) -> None:
         out = self.dir / "corrupt"
         out.mkdir()
