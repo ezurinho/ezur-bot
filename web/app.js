@@ -260,6 +260,10 @@ function renderSymbols(ov) {
 
 function renderTable(ov) {
   const funding = new Map(ov.funding.map((f) => [f.symbol, f]));
+  const newest = ov.series.reduce(
+    (max, row) => Math.max(max, Number(row.last_ts) || 0),
+    0,
+  );
   const rows = [...ov.series]
     .sort((a, b) => a.symbol.localeCompare(b.symbol) || a.market.localeCompare(b.market))
     .map((row) => {
@@ -267,6 +271,17 @@ function renderTable(ov) {
       const fundingCell = fund
         ? `${int.format(fund.rows)} · ${fund.interval_h} h`
         : `<span class="muted">—</span>`;
+      // A symbol that stopped updating while the rest moved on is not visible
+      // from a lone date. Name how far behind the newest candle it is.
+      const behind = row.rows && newest && row.last_ts
+        ? Math.round((newest - row.last_ts) / 86_400_000)
+        : 0;
+      const dateCell = row.rows
+        ? fmtDay(row.last_ts) +
+          (behind >= 2
+            ? ` <span class="tag late" title="Last candle is ${behind} days behind the newest symbol">${behind} d behind</span>`
+            : "")
+        : "—";
       let status;
       if (row.rows === 0) status = '<span class="tag muted">no data</span>';
       else if (row.passed) status = '<span class="tag ok">pass</span>';
@@ -278,7 +293,7 @@ function renderTable(ov) {
         `<td class="num">${row.rows ? fmtPct(row.coverage) : "—"}</td>` +
         `<td class="num">${row.rows ? row.max_gap_bars : "—"}</td>` +
         `<td class="num">${fundingCell}</td>` +
-        `<td>${fmtDay(row.last_ts)}</td>` +
+        `<td>${dateCell}</td>` +
         `<td>${status}</td></tr>`
       );
     })
@@ -425,15 +440,26 @@ async function loadReports() {
   }
 }
 
+let symbolRequest = 0;
 async function loadSymbol() {
+  const request = ++symbolRequest;
   const { symbol, market, days } = state;
   $("#chart-title").textContent = `${symbol} · ${market}`;
 
-  const [series, funding, basis] = await Promise.all([
-    getJSON(`/api/series/${symbol}?market=${market}&days=${days}`),
-    getJSON(`/api/funding/${symbol}?days=${Math.min(days, 180)}`),
-    getJSON(`/api/basis/${symbol}?days=${days}`),
-  ]);
+  let series, funding, basis;
+  try {
+    [series, funding, basis] = await Promise.all([
+      getJSON(`/api/series/${symbol}?market=${market}&days=${days}`),
+      getJSON(`/api/funding/${symbol}?days=${Math.min(days, 180)}`),
+      getJSON(`/api/basis/${symbol}?days=${days}`),
+    ]);
+  } catch (error) {
+    // A slower reply for the symbol the user already left must not surface
+    // as an error on the new chart.
+    if (request === symbolRequest) throw error;
+    return;
+  }
+  if (request !== symbolRequest) return;
 
   const hasPrice = series.t.length > 0;
   mount("price", hasPrice, [series.t, series.c]);

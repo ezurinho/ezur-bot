@@ -53,6 +53,24 @@ def test_the_walkforward_export_name_says_how_many_windows_it_holds() -> None:
     assert "Download the ${data.rows.length} shown window" in source
 
 
+def test_a_late_symbol_reply_cannot_repaint_the_newer_chart() -> None:
+    # A quick BTC -> ETH switch fired two reads. The slower BTC reply used to
+    # land last and draw BTC data under the ETH title.
+    source = APP.read_text(encoding="utf-8")
+    request = source.index("const request = ++symbolRequest;")
+    fetch_at = source.index("[series, funding, basis] = await Promise.all([", request)
+    guard = source.index("if (request !== symbolRequest) return;", fetch_at)
+    paint = source.index("const hasPrice = series.t.length > 0;", guard)
+    assert request < fetch_at < guard < paint
+
+
+def test_the_coverage_table_names_a_symbol_days_behind() -> None:
+    source = APP.read_text(encoding="utf-8")
+    assert "const newest = ov.series.reduce(" in source
+    assert "d behind" in source
+    assert 'class="tag late"' in source
+
+
 def test_the_coverage_table_keeps_its_scroll_across_a_refresh() -> None:
     # The page has several .table-scroll panels now. Saving the first one
     # reset the coverage table to the top every minute.

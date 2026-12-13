@@ -474,6 +474,7 @@ tbody tr:hover { background: var(--surface-2); }
 .tag { font: 500 10px/1 var(--mono); letter-spacing: 0.05em; text-transform: uppercase; }
 .tag.ok { color: var(--ok); }
 .tag.bad { color: var(--bad); }
+.tag.late { color: var(--warn); }
 .muted { color: var(--muted); }
 .tag.muted { color: var(--muted); opacity: 0.7; font-weight: 500; }
 
