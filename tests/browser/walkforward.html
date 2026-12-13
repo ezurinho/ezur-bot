@@ -62,6 +62,7 @@
       { index: 1, is_start: "2026-01-31", is_end: "2026-02-28", oos_start: "2026-02-28", oos_end: "2026-03-30", net_usd: -20.5, net_5x_usd: -62.5, pf: 0.6, trades: 2 },
     ];
     if (mode === "escape") windows[0].oos_start = '2026-01-30, "x"';
+    if (mode === "unknown") windows[1] = { ...windows[1], net_usd: undefined };
     if (mode === "filter") {
       for (let i = 0; i < 12; i += 1) {
         windows.push({ index: i + 2, is_start: "2026-03-01", is_end: "2026-03-30", oos_start: "2026-03-30", oos_end: `2026-04-${String(i + 1).padStart(2, "0")}`, net_usd: i + 1, pf: 1.1, trades: 1 });

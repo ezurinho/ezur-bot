@@ -48,6 +48,13 @@
     };
   }
 
+  // A missing cell is missing, not zero: Number(null) is 0 and would draw a
+  // fake zero and a fake pass.
+  function toNumber(value) {
+    if (value === null || value === undefined || value === "") return NaN;
+    return Number(value);
+  }
+
   function options() {
     const label = (u, splits) => {
       if (!Array.isArray(splits)) return "";
@@ -99,14 +106,16 @@
     const lines = (rows || []).map((row, i) => {
       const is = [row.is_start, row.is_end].filter(Boolean).join(" -> ");
       const oos = [row.oos_start, row.oos_end].filter(Boolean).join(" -> ");
-      const net = Number.isFinite(Number(row.net_usd)) ? Number(row.net_usd).toFixed(2) : "";
-      const pf = row.pf === null || row.pf === undefined ? "" : Number(row.pf).toFixed(3);
+      const netValue = toNumber(row.net_usd);
+      const net = Number.isFinite(netValue) ? netValue.toFixed(2) : "";
+      const pfValue = toNumber(row.pf);
+      const pf = Number.isFinite(pfValue) ? pfValue.toFixed(3) : "";
       return [
         row.index === null || row.index === undefined ? i + 1 : Number(row.index) + 1,
         is,
         oos,
         net,
-        Number.isFinite(Number(row.net_5x_usd)) ? Number(row.net_5x_usd).toFixed(2) : "",
+        Number.isFinite(toNumber(row.net_5x_usd)) ? toNumber(row.net_5x_usd).toFixed(2) : "",
         pf,
         row.trades === null || row.trades === undefined ? "" : row.trades,
       ].map(cell).join(",");
@@ -147,10 +156,20 @@
       const tr = doc.createElement("tr");
       const label = row.index === null || row.index === undefined ? number : Number(row.index) + 1;
       const oos = [row.oos_start, row.oos_end].filter(Boolean).join(" -> ");
-      const net = Number(row.net_usd);
-      const net5 = Number.isFinite(Number(row.net_5x_usd)) ? Number(row.net_5x_usd) : null;
-      const pf = row.pf === null || row.pf === undefined ? "—" : Number(row.pf).toFixed(3);
-      const result = row.killed ? "killed" : row.passed === false || net < 0 ? "fail" : "pass";
+      const net = toNumber(row.net_usd);
+      const net5Value = toNumber(row.net_5x_usd);
+      const net5 = Number.isFinite(net5Value) ? net5Value : null;
+      const pfValue = toNumber(row.pf);
+      const pf = Number.isFinite(pfValue) ? pfValue.toFixed(3) : "—";
+      // A row with no number is not a pass: an older or half-written report
+      // must not claim a result it never measured.
+      const result = row.killed
+        ? "killed"
+        : row.passed === false
+          ? "fail"
+          : Number.isFinite(net)
+            ? (net < 0 ? "fail" : "pass")
+            : "unknown";
       tr.append(
         cell(String(label)),
         cell(oos || "—"),
@@ -158,7 +177,7 @@
         cell(net5 === null ? "—" : money.format(net5), net5 !== null && net5 < 0 ? "num neg" : "num pos"),
         cell(pf, "num"),
         cell(row.trades === null || row.trades === undefined ? "—" : String(row.trades), "num"),
-        cell(result, result === "pass" ? "tag ok" : "tag bad"),
+        cell(result, result === "pass" ? "tag ok" : result === "fail" ? "tag bad" : "tag"),
       );
       body.append(tr);
     }

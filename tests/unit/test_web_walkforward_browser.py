@@ -109,6 +109,13 @@ def test_the_chart_draws_one_bar_per_window_and_the_running_total() -> None:
     assert "BTC: -$34 in window 2, worse than -$20." in dom
 
 
+def test_a_window_without_a_net_result_is_not_a_pass() -> None:
+    dom = _dom("unknown")
+
+    assert ">unknown<" in dom
+    assert dom.count(">pass<") == 1
+
+
 def test_a_one_window_study_uses_its_own_net_as_the_running_total() -> None:
     dom = _dom("one")
 
