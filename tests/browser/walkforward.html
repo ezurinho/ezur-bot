@@ -25,7 +25,7 @@
     <div class="chart chart-sm" id="walkforward-chart" style="width:600px;height:150px" hidden></div>
     <div class="table-scroll wf-edge" id="walkforward-edge-scroll" hidden>
       <table id="walkforward-edge-table">
-        <caption>Best and worst symbols by net result. Each leg carries half of its pair result.</caption>
+        <caption>Best and worst symbols by net result. Each leg carries half of its pair result. <span id="walkforward-edge-note"></span></caption>
         <thead><tr><th scope="col">Group</th><th scope="col">Symbol</th><th scope="col" class="num">Net</th><th scope="col" class="num">Win rate</th><th scope="col" class="num">Legs</th><th scope="col" class="num">Worst leg</th></tr></thead>
         <tbody id="walkforward-edge-rows"></tbody>
       </table>
@@ -90,6 +90,11 @@
           { symbol: "BTC", window: 2, window_index: 1, net_usd: -34, prior_worst_usd: -20 },
         ],
       };
+    if (mode === "edgeunknown") {
+      // A saved cost row with no measured net must not rank as a zero.
+      payload.cost_by_symbol[1].net_usd = null;
+      payload.cost_by_symbol[1].win_rate = null;
+    }
     const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
     window.ParesWalkforward.paint(document, payload, money);
     if (mode === "filter") {

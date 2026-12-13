@@ -123,6 +123,18 @@ def test_a_cost_row_without_a_net_is_not_painted_positive() -> None:
     assert 'data-net-leg=""' in dom
 
 
+def test_a_symbol_without_a_net_is_not_ranked_best_or_worst() -> None:
+    dom = _dom("edgeunknown")
+
+    edge = dom[dom.index('id="walkforward-edge-rows"'):dom.index('id="walkforward-alert"')]
+    assert 'data-rows="2"' in edge
+    assert "1 symbol not ranked: no net." in dom
+    assert ">BTC<" in edge
+    assert ">ETH<" not in edge
+    # The cost table still lists the symbol: only the ranking needs a net.
+    assert ">ETH<" in dom
+
+
 def test_a_window_without_a_net_result_is_not_a_pass() -> None:
     dom = _dom("unknown")
 

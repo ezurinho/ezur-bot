@@ -309,11 +309,22 @@
     const wrap = doc.querySelector("#walkforward-edge-scroll");
     const body = doc.querySelector("#walkforward-edge-rows");
     if (!wrap || !body) return;
-    const ranked = (data.costs || [])
-      .filter((row) => Number.isFinite(Number(row.net_usd)))
+    const costs = data.costs || [];
+    // Number(null) and Number("") are 0: a missing result used to rank as a
+    // real break-even and could be named best or worst. Keep only measured.
+    const ranked = costs
+      .filter((row) => Number.isFinite(toNumber(row.net_usd)))
       .slice()
       .sort((a, b) => Number(b.net_usd) - Number(a.net_usd)
         || String(a.symbol || "").localeCompare(String(b.symbol || "")));
+    const skipped = costs.length - ranked.length;
+    const note = doc.querySelector("#walkforward-edge-note");
+    if (note) {
+      note.textContent = skipped
+        ? `${skipped} symbol${skipped === 1 ? "" : "s"} not ranked: no net.`
+        : "";
+      note.hidden = skipped === 0;
+    }
     const bestCount = Math.min(3, Math.ceil(ranked.length / 2));
     const worstCount = Math.min(3, ranked.length - bestCount);
     const picked = ranked.slice(0, bestCount).map((row) => ({ row, group: "Best" }))
@@ -331,6 +342,7 @@
     for (const { row, group } of picked) {
       const tr = doc.createElement("tr");
       const net = Number(row.net_usd);
+      const netClass = Number.isFinite(net) ? (net < 0 ? "num neg" : "num pos") : "num";
       const rate = row.win_rate === null || row.win_rate === undefined ? null : Number(row.win_rate);
       const worst = row.worst_trade_usd === null || row.worst_trade_usd === undefined
         ? null
@@ -338,7 +350,7 @@
       tr.append(
         cell(group, `tag ${group.toLowerCase()}`),
         cell(String(row.symbol || "—")),
-        cell(Number.isFinite(net) ? money.format(net) : "—", net < 0 ? "num neg" : "num pos"),
+        cell(Number.isFinite(net) ? money.format(net) : "—", netClass),
         cell(rate === null || !Number.isFinite(rate) ? "—" : `${(rate * 100).toFixed(0)}%`, "num"),
         cell(String(row.legs === null || row.legs === undefined ? "—" : row.legs), "num"),
         cell(worst === null || !Number.isFinite(worst) ? "—" : money.format(worst), "num"),
