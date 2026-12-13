@@ -85,6 +85,23 @@ def curve(trades: list[dict[str, Any]], initial: float) -> list[dict[str, Any]]:
     return points
 
 
+def drawdown(points: list[dict[str, Any]], initial: float) -> dict[str, float]:
+    """The deepest fall from a previous peak, in money and as a share of it."""
+    peak = float(initial)
+    worst_share = 0.0
+    worst_money = 0.0
+    for point in points:
+        equity_value = float(point["equity"])
+        peak = max(peak, equity_value)
+        if peak <= 0:
+            continue
+        share = (peak - equity_value) / peak
+        if share > worst_share:
+            worst_share = share
+            worst_money = peak - equity_value
+    return {"money": round(worst_money, 8), "pct": round(worst_share * 100, 4)}
+
+
 def _day(value: Any) -> date:
     """The UTC date of a close, whatever offset its text carries."""
     # `.date()` on an aware datetime keeps its own offset; convert first.
@@ -194,9 +211,10 @@ def audit(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str
     state = stored["kv_equity"]
     last = stored["last_equity"]
 
-    # A newly created database has no saved copies: the book is the truth and
-    # there is no contradiction to block.
-    if state is None and not points:
+    # A newly created database has no saved copies and no book: there is no
+    # contradiction to block. A full book without a curve is not new, it is
+    # lost state, and the audit must say so.
+    if state is None and not points and not planned["trades"]:
         return {
             "ok": True,
             "uninitialized": True,
@@ -269,6 +287,7 @@ def plan(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str,
         "last_equity": points[-1]["equity"] if points else float(initial),
         # The peak is what measures the drawdown: it is also reconstructed.
         "peak_equity": max([float(initial)] + [p["equity"] for p in points]),
+        "drawdown": drawdown(points, initial),
         "gross": round(sum(float(t.get("pnl_gross") or 0.0) for t in trades), 8),
         "fees": round(sum(float(t.get("fees") or 0.0) for t in trades), 8),
         "funding": round(sum(float(t.get("funding") or 0.0) for t in trades), 8),
@@ -494,6 +513,7 @@ def main(argv: list[str] | None = None) -> int:
             "last_equity": planned["last_equity"],
             "peak_equity": effective_peak,
             "peak_kept": effective_peak > planned["peak_equity"],
+            "drawdown": planned["drawdown"],
             "day_stats": planned["day_stats"],
         },
         "apply": bool(args.apply),
@@ -525,6 +545,10 @@ def main(argv: list[str] | None = None) -> int:
             f"after: curve {len(planned['curve'])} rows, last {planned['last_equity']}, "
             f"state {planned['last_equity']}, peak {effective_peak}, "
             f"day {planned['day_stats']}"
+        )
+        print(
+            "worst drop from peak: "
+            f"{planned['drawdown']['pct']:.2f}% ({planned['drawdown']['money']})"
         )
         if report["after"]["peak_kept"]:
             print(

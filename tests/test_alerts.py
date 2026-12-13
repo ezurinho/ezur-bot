@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from server import equity
 from server.alerts import Alert, WebhookNotifier, build_notifier
 from server.config import AlertsConfig, Settings
 from server.db import Store
@@ -768,6 +769,13 @@ def test_start_sends_the_previous_session_summary_once(tmp_path: Path, monkeypat
             pnl_net=10.0,
             signal_key="ayer",
         )
+    )
+    # A book with no curve or state is not a new base: rebuild it first, as the
+    # operator would, so the startup audit has something to compare against.
+    equity.apply(
+        store.path,
+        Settings().risk.initial_capital,
+        backup_dir=tmp_path / "copias",
     )
     engine = TradingEngine(
         Settings(), store, feed=None, strategy=NullStrategy(), notifier=notifier

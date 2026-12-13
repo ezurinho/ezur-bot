@@ -442,6 +442,64 @@ def test_apply_corrige_el_pnl_net_derivado(tmp_path):
     assert equity.current(db)["last_equity"] == pytest.approx(25_085.0)
 
 
+def test_audit_no_pasa_un_estado_vacio_con_un_libro_lleno(tmp_path):
+    """No curve and no state is only fine when the book is empty too."""
+    db = tmp_path / "sin_estado.db"
+    conn = sqlite3.connect(db)
+    try:
+        apply_migrations(conn)
+        conn.execute(
+            "INSERT INTO trades "
+            "(symbol, side, units, entry_price, exit_price, opened_ts, closed_ts, "
+            " signal_key, pnl_net) VALUES (?,?,?,?,?,?,?,?,?)",
+            (
+                "BTC",
+                "long",
+                1,
+                100.0,
+                101.0,
+                "2026-11-23T01:00:00+00:00",
+                "2026-11-23T01:03:00+00:00",
+                "a",
+                100.0,
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    result = equity.audit(db, 25_000.0)
+
+    assert result["ok"] is False
+    assert result["uninitialized"] is False
+    assert "missing_state" in result["issues"]
+    assert "missing_curve" in result["issues"]
+    assert result["trades"] == 1
+    assert result["expected_rows"] == 1
+
+
+def test_el_plan_mide_la_peor_caida_desde_un_pico(tmp_path):
+    planned = equity.plan(_db(tmp_path), 25_000.0)
+
+    # 25.000 -> 24.825,77 is the deepest fall in this book.
+    assert planned["drawdown"]["pct"] == pytest.approx(0.6969)
+    assert planned["drawdown"]["money"] == pytest.approx(174.23)
+
+
+def test_la_peor_caida_cuenta_desde_un_pico_nuevo():
+    points = [
+        {"ts": "a", "equity": 25_500.0},
+        {"ts": "b", "equity": 25_100.0},
+        {"ts": "c", "equity": 25_800.0},
+        {"ts": "d", "equity": 25_400.0},
+    ]
+
+    result = equity.drawdown(points, 25_000.0)
+
+    assert result["money"] == pytest.approx(400.0)
+    assert result["pct"] == pytest.approx(1.5686)
+
+
 def test_audit_detecta_una_curva_con_filas_de_mas(tmp_path):
     db = _db(tmp_path)
     equity.apply(db, 25_000.0, backup_dir=tmp_path / "copias")
