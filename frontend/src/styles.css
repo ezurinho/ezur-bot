@@ -227,7 +227,8 @@ a {
   }
 
   .top-bar .price-flash,
-  .top-bar .session-group {
+  .top-bar .session-group,
+  .top-bar .hud-clock {
     display: none;
   }
 }
