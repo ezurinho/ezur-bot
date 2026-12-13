@@ -63,6 +63,19 @@ function fmtPct(value, digits = 2) {
   return (value * 100).toFixed(digits) + "%";
 }
 
+// The quality chip says how old its report is: a passing report from a week
+// ago is not the same news as one written after the last backfill.
+function ageLabel(iso) {
+  const then = Date.parse(iso);
+  if (!Number.isFinite(then)) return "";
+  const minutes = Math.max(0, Math.round((Date.now() - then) / 60000));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} min old`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return `${hours} h old`;
+  return `${Math.round(hours / 24)} d old`;
+}
+
 function quantile(sorted, q) {
   if (!sorted.length) return 0;
   const pos = (sorted.length - 1) * q;
@@ -281,8 +294,10 @@ function renderTable(ov) {
     live: "recomputed from the lake",
     mixed: "mixed: report and lake",
   };
+  const reportAge = quality?.generated_at ? ageLabel(quality.generated_at) : "";
   $("#coverage-sub").textContent =
-    `${ov.series.length} series · 1 h · ${sources[ov.series_source] ?? sources.live}`;
+    `${ov.series.length} series · 1 h · ${sources[ov.series_source] ?? sources.live}` +
+    (reportAge ? ` · report ${reportAge}` : "");
 
   const chip = $("#quality-chip");
   if (!quality) {
