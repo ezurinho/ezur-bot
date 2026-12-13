@@ -30,6 +30,16 @@ def test_an_unaligned_round_is_counted_apart_from_an_empty_one(tmp_path):
     assert payload["empty_polls"] == 0
 
 
+def test_a_short_warmup_keeps_the_largest_shortfall(tmp_path):
+    log = HealthLog(tmp_path / "health.json")
+
+    log.history_short(12)
+    log.history_short(4)
+
+    payload = read_health(tmp_path / "health.json")
+    assert payload["history_short_bars"] == 12
+
+
 def test_a_lagging_symbol_is_named_and_cleared(tmp_path):
     log = HealthLog(tmp_path / "health.json")
 

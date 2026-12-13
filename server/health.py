@@ -79,6 +79,8 @@ class HealthLog:
         # Pages served by the venue's history endpoint, past the live window:
         # a deep warmup or an outage older than that window needed them.
         self.history_pages = 0
+        # Bars the venue could not return for a requested warm-up.
+        self.history_short_bars = 0
         # Instruments that returned no fresh bar while the rest did, and for
         # how long: a dead symbol used to look like a quiet venue.
         self.lagging_symbols: list[str] = []
@@ -153,6 +155,12 @@ class HealthLog:
             self.history_pages += 1
             self._write(self._payload(self.updated_at or self._clock()))
 
+    def history_short(self, bars: int) -> None:
+        """The venue could not return the whole warm-up it was asked for."""
+        with self._lock:
+            self.history_short_bars = max(self.history_short_bars, int(max(0, bars)))
+            self._write(self._payload(self.updated_at or self._clock()))
+
     def lagging(self, symbols: list[str], seconds: float = 0.0) -> None:
         """Name the instruments with no fresh bar; an empty list clears them."""
         with self._lock:
@@ -211,6 +219,7 @@ class HealthLog:
             "feed_restarts": self.feed_restarts,
             "history_gap_s": self.history_gap_s,
             "history_pages": self.history_pages,
+            "history_short_bars": self.history_short_bars,
             "lagging_symbols": self.lagging_symbols,
             "lagging_s": self.lagging_s,
             "last_retry_s": (

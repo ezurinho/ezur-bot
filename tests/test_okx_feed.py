@@ -149,7 +149,55 @@ def test_fetch_builds_the_expected_request(monkeypatch):
     assert len(bars["BTC"]) == 1
     assert "instId=BTC-USDT" in seen[0]
     assert "bar=1m" in seen[0]
-    assert "limit=5" in seen[0]
+    # One extra: the venue counts the candle still in progress, which parse drops.
+    assert "limit=6" in seen[0]
+
+
+def test_fetch_asks_one_extra_so_a_closed_bar_survives(monkeypatch):
+    # OKX counts the unfinished candle in `limit`; parse_candles drops it. With
+    # limit 1 the old request returned no closed bar at all and a warm-up sat
+    # out a whole minute.
+    base = 1795404000000
+    payload = _payload(
+        ["1795404060000", "101", "102", "100", "101.5", "1", "1", "1", "0"],
+        bar_row(str(base + 60_000), "101"),
+        bar_row(str(base), "100"),
+    )
+    seen: list[int] = []
+
+    def fake_request(self, inst_id, limit, after=None, path=CANDLES_PATH):
+        seen.append(limit)
+        return payload
+
+    monkeypatch.setattr(OKXFeed, "_request", fake_request)
+    feed = OKXFeed({"BTC": "BTC-USDT"}, bars=5)
+    bars = feed.fetch(2)["BTC"]
+    assert len(bars) == 2
+    assert [bar.c for bar in bars] == [100.0, 101.0]
+    assert seen == [3]
+
+
+def test_a_short_history_is_named_in_health(monkeypatch, tmp_path):
+    from server.health import HealthLog
+
+    health = HealthLog(tmp_path / "health.json")
+    base = 1795404000000
+    calls = {"n": 0}
+
+    def fake_request(self, inst_id, limit, after=None, path=CANDLES_PATH):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return _payload(*[bar_row(str(base - i * 60_000), "100") for i in range(100)])
+        if calls["n"] == 2:
+            return _payload(*[bar_row(str(base - (100 + i) * 60_000), "100")
+                              for i in range(50)])
+        return _payload()
+
+    monkeypatch.setattr(OKXFeed, "_request", fake_request)
+    feed = OKXFeed({"BTC": "BTC-USDT"}, bars=400, health=health)
+    bars = feed.fetch_deep(400)["BTC"]
+    assert len(bars) == 150
+    assert health.snapshot()["history_short_bars"] == 250
 
 
 def test_fetch_quotes_pide_el_ticker_de_cada_instrumento(monkeypatch):

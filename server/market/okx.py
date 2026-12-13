@@ -196,11 +196,18 @@ class OKXFeed(MarketFeed):
         return self._get(TICKER_PATH, {"instId": inst_id})
 
     def fetch(self, limit: int, after: str | None = None) -> dict[str, list[Bar]]:
-        """One HTTP round trip per instrument; returns bars oldest first."""
+        """One HTTP round trip per instrument; returns bars oldest first.
+
+        The venue counts the candle still in progress in `limit` and
+        `parse_candles` drops it (confirm 0). Ask for one extra so a caller
+        still gets `limit` closed bars: with limit 1 the old request returned
+        none, and a warm-up waited a whole minute for the next close.
+        """
+        want = max(1, int(limit))
         result: dict[str, list[Bar]] = {}
         for internal, inst_id in self.symbol_map.items():
-            payload = self._request(inst_id, limit, after)
-            result[internal] = parse_candles(payload)
+            payload = self._request(inst_id, min(want + 1, MAX_LIMIT), after)
+            result[internal] = parse_candles(payload)[-want:]
         return result
 
     def fetch_deep(self, limit: int) -> dict[str, list[Bar]]:
@@ -246,6 +253,11 @@ class OKXFeed(MarketFeed):
                 path = HISTORY_CANDLES_PATH
             unique = {bar.t: bar for bar in collected}
             result[internal] = sorted(unique.values(), key=lambda bar: bar.t)[-limit:]
+            short = int(limit) - len(result[internal])
+            if short > 0 and self.health is not None:
+                # The venue ran out of history before the warm-up was covered.
+                # Without this the engine just sat in warmup with no reason.
+                self.health.history_short(short)
         return result
 
     def fetch_quotes(self) -> dict[str, Quote]:
