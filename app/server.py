@@ -18,6 +18,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import sqlite3
 import sys
 import time
@@ -26,7 +27,9 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from ipaddress import ip_address
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
+from urllib.request import Request, urlopen
 
 FROZEN = bool(getattr(sys, "frozen", False))
 if FROZEN:
@@ -53,6 +56,50 @@ def read_version() -> str:
 
 
 APP_VERSION = read_version()
+RELEASES_API = "https://api.github.com/repos/ezurinho/motor-ia-estrategias-btc/releases/latest"
+_RELEASE_CACHE: dict[str, object] = {"at": 0.0, "latest": None, "error": None}
+
+
+def release_info(now: float | None = None) -> dict:
+    """Latest public tag, with a short timeout and a cached answer.
+
+    The registry stays usable offline. A failed check is reported as failed; it
+    never turns the installed version into a made-up latest version.
+    """
+    current = time.time() if now is None else now
+    cached_at = float(_RELEASE_CACHE.get("at") or 0)
+    if cached_at and current - cached_at < 600:
+        return {"latest": _RELEASE_CACHE.get("latest"), "error": _RELEASE_CACHE.get("error")}
+    result = {"latest": None, "error": "release feed offline"}
+    try:
+        headers = {
+            "Accept": "application/vnd.github+json",
+            "User-Agent": f"MotorIA-Registry/{APP_VERSION}",
+        }
+        token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        request = Request(RELEASES_API, headers=headers)
+        with urlopen(request, timeout=2.5) as response:  # noqa: S310
+            payload = json.loads(response.read().decode("utf-8"))
+        tag = str(payload.get("tag_name") or "").strip()
+        latest = tag[1:] if tag.startswith("v") else tag
+        if not re.fullmatch(r"\d+(?:\.\d+){1,3}", latest):
+            result = {"latest": None, "error": "release tag is not a version"}
+        else:
+            result = {"latest": latest, "error": None}
+    except HTTPError as error:
+        if error.code in (401, 403, 404):
+            result = {"latest": None, "error": "private release feed; set GH_TOKEN to check"}
+        else:
+            result = {"latest": None, "error": f"release feed returned {error.code}"}
+    except (URLError, TimeoutError, OSError):
+        result = {"latest": None, "error": "release feed offline"}
+    except Exception:  # noqa: BLE001
+        result = {"latest": None, "error": "release feed returned bad data"}
+    _RELEASE_CACHE.update({"at": current, "latest": result["latest"], "error": result["error"]})
+    return result
+
 
 def fallback_db_path() -> Path:
     """Writable database location when the executable folder is read-only."""
@@ -463,6 +510,7 @@ class Handler(BaseHTTPRequestHandler):
                 })
             events = [dict(r) for r in con.execute(
                 "SELECT * FROM events ORDER BY id DESC LIMIT 500")]
+            project = {**project, "app_version": APP_VERSION}
             return {"project": project, "strategies": strategies, "cycles": cycles,
                     "runs": runs, "events": events, "files": project_files(),
                     "generated_at": now()}
@@ -804,6 +852,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_file(UI / "picks.js", "text/javascript; charset=utf-8")
         if path == "/walkforward.js":
             return self.send_file(UI / "walkforward.js", "text/javascript; charset=utf-8")
+        if path == "/doctor.js":
+            return self.send_file(UI / "doctor.js", "text/javascript; charset=utf-8")
         if path == "/style.css":
             return self.send_file(UI / "style.css", "text/css; charset=utf-8")
         if path == "/api/state":
@@ -812,6 +862,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(self.health())
         if path == "/api/results":
             return self.send_json(self.runner_results())
+        if path == "/api/release":
+            return self.send_json({"current": APP_VERSION, **release_info()})
         if path == "/api/export.csv":
             body = runs_csv(self.state()).encode("utf-8")
             self.send_response(HTTPStatus.OK)

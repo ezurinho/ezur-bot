@@ -43,6 +43,7 @@ PY_FILES = [
     RUNNER / "test_engine_fingerprint.py",
     RUNNER / "test_ui_picks.py",
     RUNNER / "test_ui_family_picks.py",
+    RUNNER / "test_ui_gate_failures.py",
     ROOT / "research" / "load_data.py",
     ROOT / "research" / "study_costs.py",
     ROOT / "research" / "funding_study.py",
@@ -55,6 +56,7 @@ JS_FILES = [
     APP / "ui" / "app.js",
     APP / "ui" / "picks.js",
     ROOT / "tests" / "ui" / "family-picks.test.js",
+    ROOT / "tests" / "ui" / "gate-failures.test.js",
 ]
 
 CANONICAL_CYCLE = RUNNER / "validation" / "CYCLE-2026-11-selection.json"
@@ -105,7 +107,7 @@ def check_tests(check: Check) -> Check:
     # registry comparison that must fail when a metric is missing on one side.
     parts: list[str] = []
     for name in ("test_runner.py", "test_verify_registry.py", "test_engine_fingerprint.py",
-                 "test_ui_picks.py", "test_ui_family_picks.py"):
+                 "test_ui_picks.py", "test_ui_family_picks.py", "test_ui_gate_failures.py"):
         r = _run([sys.executable, str(RUNNER / name)], cwd=RUNNER)
         tail = [ln for ln in r.stderr.splitlines() if ln.startswith("Ran ") or ln == "OK"]
         if r.returncode != 0:

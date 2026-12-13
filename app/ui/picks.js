@@ -16,7 +16,21 @@
     return list.sort((a, b) => pfValue(b) - pfValue(a))[0];
   }
 
-  const api = { pfValue: pfValue, bestRunOf: bestRunOf };
+  function gateFailures(runs) {
+    const counts = new Map();
+    (Array.isArray(runs) ? runs : []).forEach((run) => {
+      const gates = run && run.gates;
+      if (!gates || typeof gates !== "object") return;
+      Object.entries(gates).forEach(([key, gate]) => {
+        if (gate && gate.pass === false) counts.set(key, (counts.get(key) || 0) + 1);
+      });
+    });
+    return [...counts.entries()]
+      .map(([key, count]) => ({ key, count }))
+      .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+  }
+
+  const api = { pfValue: pfValue, bestRunOf: bestRunOf, gateFailures: gateFailures };
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;
   } else {

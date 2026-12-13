@@ -18,6 +18,37 @@ from unittest import mock
 import app.server as server
 
 
+class ReleaseFeedTest(unittest.TestCase):
+    def setUp(self):
+        server._RELEASE_CACHE.update({"at": 0.0, "latest": None, "error": None})
+
+    def test_a_valid_tag_becomes_the_latest_version(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.return_value = b'{"tag_name": "v1.0.43"}'
+        with mock.patch.object(server, "urlopen", return_value=response):
+            result = server.release_info(now=1000)
+        self.assertEqual(result, {"latest": "1.0.43", "error": None})
+
+    def test_offline_is_not_a_made_up_latest_version(self):
+        with mock.patch.object(server, "urlopen", side_effect=OSError("offline")):
+            result = server.release_info(now=1000)
+        self.assertEqual(result, {"latest": None, "error": "release feed offline"})
+
+    def test_a_bad_tag_is_rejected(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.return_value = b'{"tag_name": "latest"}'
+        with mock.patch.object(server, "urlopen", return_value=response):
+            result = server.release_info(now=1000)
+        self.assertIsNone(result["latest"])
+        self.assertEqual(result["error"], "release tag is not a version")
+
+    def test_a_private_feed_names_the_missing_token(self):
+        error = server.HTTPError(server.RELEASES_API, 404, "Not Found", {}, None)
+        with mock.patch.object(server, "urlopen", side_effect=error):
+            result = server.release_info(now=1000)
+        self.assertEqual(result, {"latest": None, "error": "private release feed; set GH_TOKEN to check"})
+
+
 class BindGuardTest(unittest.TestCase):
     def test_loopback_hosts_are_accepted(self):
         for host in ("127.0.0.1", "localhost", "::1", "[::1]"):

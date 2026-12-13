@@ -262,6 +262,26 @@ function familyChart(fams) {
   return `<div class="chart">${svg}</div>`;
 }
 
+// Failed gates counted across every saved run. A gate that could not run is
+// not a failure; only pass === false is counted.
+function gateFailureChart(rows) {
+  if (!rows.length) return `<div class="empty">No saved run has a failed gate.</div>`;
+  const W = 720, H = rows.length * 32 + 34;
+  const m = { l: 172, r: 58, t: 12, b: 24 };
+  const max = Math.max(1, ...rows.map((row) => row.count));
+  const x = (v) => m.l + (v / max) * (W - m.l - m.r);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Failed gates across saved runs" preserveAspectRatio="none">`;
+  svg += `<line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H - m.b}" stroke="var(--line-2)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+  rows.forEach((row, i) => {
+    const y = m.t + i * 32 + 7;
+    svg += `<text x="${m.l - 8}" y="${y + 10}" text-anchor="end" font-size="11" fill="var(--fg)" font-weight="550">${esc(GATE_LABEL[row.key] || row.key)}</text>`;
+    svg += `<rect data-gate-failure="${esc(row.key)}" x="${m.l}" y="${y}" width="${Math.max(1, x(row.count) - m.l).toFixed(1)}" height="14" fill="var(--bad)" opacity=".86"/>`;
+    svg += `<text x="${(x(row.count) + 6).toFixed(1)}" y="${y + 10}" font-size="10" fill="var(--mut)" font-family="Cascadia Mono, Consolas, monospace">${fint(row.count)}</text>`;
+  });
+  svg += `</svg>`;
+  return `<div class="chart">${svg}</div>`;
+}
+
 /* -------------------------------------------------------------------- views */
 function registryAgeDays(createdAt, now = Date.now()) {
   const at = Date.parse(createdAt || "");
@@ -332,6 +352,13 @@ function viewResumen() {
       <header><h3>Validation</h3><span class="meta">${pipelineCount().done} of ${pipelineSteps().length} steps</span></header>
       ${pipelineBar()}
     </section>
+  </div>
+
+  <div class="section"><h2>Diagnostics</h2><span class="meta">saved runs · counts only</span></div>
+  <div class="card" style="margin-bottom:12px" data-gate-failure-card>
+    <header><h3>Why runs fail</h3><span class="meta">failed gates · ${d.runs.length} saved runs</span></header>
+    <p class="hint">Each bar counts saved runs where that gate failed. A gate that could not run is not counted.</p>
+    ${gateFailureChart(Picks.gateFailures(d.runs))}
   </div>
 
   <div class="section"><h2>Tested families</h2><span class="meta">${fint(d.project?.dataset?.rows)} 5m bars</span></div>
@@ -838,12 +865,35 @@ function newRunModal() {
   $("#m-json").focus();
 }
 
-function doctorModal() {
+async function doctorModal() {
   if (!window.SetupCheck) return;
-  const runs = S.data?.runs || [];
+  if (!S.data) {
+    modal(`<h3 id="modal-title">Check my setup</h3><p class="bad">The local registry did not load. Open the page from the running server.</p>`);
+    return;
+  }
+  const runs = S.data.runs || [];
+  modal(`<h3 id="modal-title">Check my setup</h3><p class="hint">Reading saved data and the release feed...</p>`);
+  let latest = null;
+  let releaseError = null;
+  try {
+    const control = new AbortController();
+    const timer = setTimeout(() => control.abort(), 3500);
+    const response = await fetch("/api/release", { cache: "no-store", signal: control.signal });
+    clearTimeout(timer);
+    if (response.ok) {
+      const release = await response.json();
+      latest = release.latest || null;
+      releaseError = release.error || null;
+    } else {
+      releaseError = `release feed returned ${response.status}`;
+    }
+  } catch (_) {
+    releaseError = "release feed offline";
+  }
   const info = {
-    version: S.data?.project?.engine_version || "unknown",
-    latest: S.data?.project?.latest_version || null,
+    version: S.data.project?.app_version || S.data.project?.engine_version || "unknown",
+    latest,
+    releaseError,
     browser: true,
     registry: runs.length,
     missing: S.error ? "the local registry is offline" : !runs.length ? "no runs in the registry" : !S.results ? "runner artifacts are missing" : "nothing",

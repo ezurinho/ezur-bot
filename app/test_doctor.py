@@ -45,6 +45,11 @@ def test_doctor_button_and_script_are_wired() -> None:
     app = (ROOT / "app" / "ui" / "app.js").read_text(encoding="utf-8")
     assert 'id="btn-doctor"' in html
     assert 'src="/doctor.js"' in html
+    server = (ROOT / "app" / "server.py").read_text(encoding="utf-8")
+    assert 'path == "/doctor.js"' in server
+    assert 'window.SetupCheck' in app
+    source = (ROOT / "app" / "ui" / "doctor.js").read_text(encoding="utf-8")
+    assert "root.SetupCheck = factory()" in source
     assert 'doctorModal' in app
     assert '$("#btn-doctor").onclick' in app
 
@@ -56,4 +61,29 @@ def test_doctor_html_escapes_saved_text() -> None:
       if (html.includes('<b>x</b>') || html.includes('<script>')) throw new Error('not escaped');
     """
     run = _run(script)
+    assert run.returncode == 0, run.stderr
+
+
+def test_doctor_reports_a_failed_release_check_without_inventing_a_version() -> None:
+    info = {"version": "1.0.42", "latest": None, "releaseError": "release feed offline"}
+    script = """
+      const check = require(process.argv[1]);
+      const html = check.html(check.rows(JSON.parse(process.argv[2])));
+      if (!html.includes('not checked · release feed offline')) throw new Error('offline state hidden');
+      if (html.includes('yes ·')) throw new Error('invented a newer release');
+      process.stdout.write(html);
+    """
+    run = _run(script.replace("JSON.parse(process.argv[2])", json.dumps(info)))
+    assert run.returncode == 0, run.stderr
+
+
+def test_doctor_does_not_call_the_installed_release_newer() -> None:
+    info = {"version": "1.0.42", "latest": "1.0.42"}
+    script = """
+      const check = require(process.argv[1]);
+      const rows = check.rows(JSON.parse(process.argv[2]));
+      const row = rows.find((item) => item[0] === 'Newer release');
+      if (row[1] !== 'no · latest 1.0.42') throw new Error(row[1]);
+    """
+    run = _run(script.replace("JSON.parse(process.argv[2])", json.dumps(info)))
     assert run.returncode == 0, run.stderr

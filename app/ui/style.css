@@ -1262,7 +1262,7 @@ ul.reasons li { line-height: 1.5; }
   .wrap { padding: 18px 16px 32px; }
   .page-head { flex-direction: column; gap: 12px; }
   .page-head h1 { font-size: 23px; }
-  .page-actions { width: 100%; }
+  .page-actions { width: 100%; flex-wrap: wrap; }
   .band { padding: 18px 18px 18px 20px; }
   .band .state { font-size: 27px; }
   .band-stats { grid-auto-flow: row; grid-template-columns: 1fr 1fr; gap: 14px; }
