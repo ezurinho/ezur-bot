@@ -76,6 +76,9 @@ class HealthLog:
         # Longest span between the last emitted bar and the first bar the venue
         # could return after it: history that was never recovered.
         self.history_gap_s = 0
+        # Pages served by the venue's history endpoint, past the live window:
+        # a deep warmup or an outage older than that window needed them.
+        self.history_pages = 0
         # Instruments that returned no fresh bar while the rest did, and for
         # how long: a dead symbol used to look like a quiet venue.
         self.lagging_symbols: list[str] = []
@@ -144,6 +147,12 @@ class HealthLog:
             self.history_gap_s = max(self.history_gap_s, int(max(0.0, float(seconds))))
             self._write(self._payload(self.updated_at or self._clock()))
 
+    def history_page(self) -> None:
+        """One page came from the history endpoint, not the live window."""
+        with self._lock:
+            self.history_pages += 1
+            self._write(self._payload(self.updated_at or self._clock()))
+
     def lagging(self, symbols: list[str], seconds: float = 0.0) -> None:
         """Name the instruments with no fresh bar; an empty list clears them."""
         with self._lock:
@@ -201,6 +210,7 @@ class HealthLog:
             "unaligned_polls": self.unaligned_polls,
             "feed_restarts": self.feed_restarts,
             "history_gap_s": self.history_gap_s,
+            "history_pages": self.history_pages,
             "lagging_symbols": self.lagging_symbols,
             "lagging_s": self.lagging_s,
             "last_retry_s": (

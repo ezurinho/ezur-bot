@@ -36,6 +36,7 @@ from .feed import MarketFeed
 
 BASE_URL = "https://www.okx.com"
 CANDLES_PATH = "/api/v5/market/candles"
+HISTORY_CANDLES_PATH = "/api/v5/market/history-candles"
 TICKER_PATH = "/api/v5/market/ticker"
 MAX_LIMIT = 300
 # Security ceiling: more than this it multiplies requests without any
@@ -184,11 +185,12 @@ class OKXFeed(MarketFeed):
         with urllib.request.urlopen(request, timeout=self.timeout_s) as response:
             return json.loads(response.read().decode("utf-8"))
 
-    def _request(self, inst_id: str, limit: int, after: str | None = None) -> dict[str, Any]:
+    def _request(self, inst_id: str, limit: int, after: str | None = None,
+                 path: str = CANDLES_PATH) -> dict[str, Any]:
         query = {"instId": inst_id, "bar": "1m", "limit": str(min(limit, MAX_LIMIT))}
         if after:
             query["after"] = after
-        return self._get(CANDLES_PATH, query)
+        return self._get(path, query)
 
     def _ticker_request(self, inst_id: str) -> dict[str, Any]:
         return self._get(TICKER_PATH, {"instId": inst_id})
@@ -215,14 +217,20 @@ class OKXFeed(MarketFeed):
         for internal, inst_id in self.symbol_map.items():
             collected: list[Bar] = []
             cursor: str | None = None
+            path = CANDLES_PATH
             while len(collected) < limit:
                 page = parse_candles(
                     self._request(
-                        inst_id, min(MAX_LIMIT, limit - len(collected)), cursor
+                        inst_id, min(MAX_LIMIT, limit - len(collected)), cursor,
+                        path=path,
                     )
                 )
                 if not page:
                     break
+                if path == HISTORY_CANDLES_PATH and self.health is not None:
+                    # Useful for the operator: a warmup that needed exchange
+                    # history is not the same as one served by the live window.
+                    self.health.history_page()
                 collected = page + collected
                 # OKX page back: `after` asks for candles before that
                 # timestamp. Go back one millisecond to avoid repeating the
@@ -231,6 +239,11 @@ class OKXFeed(MarketFeed):
                 if next_cursor == cursor:
                     break
                 cursor = next_cursor
+                # `/market/candles` only serves the recent window (~1,440
+                # one-minute bars). Anything older, and every page after the
+                # newest one, comes from `/market/history-candles`; without it
+                # a 1,500-bar warmup or a multi-day outage started short.
+                path = HISTORY_CANDLES_PATH
             unique = {bar.t: bar for bar in collected}
             result[internal] = sorted(unique.values(), key=lambda bar: bar.t)[-limit:]
         return result

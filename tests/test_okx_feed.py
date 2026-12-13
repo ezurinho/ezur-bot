@@ -9,6 +9,8 @@ import pytest
 
 from server.config import Settings
 from server.market.okx import (
+    CANDLES_PATH,
+    HISTORY_CANDLES_PATH,
     FeedError,
     OKXFeed,
     aligned_ticks,
@@ -269,7 +271,7 @@ def test_build_feed_maps_venue_symbols():
 
 def test_fetch_deep_pagina_cuando_el_calentamiento_no_cabe(monkeypatch):
     base = 1795404000000
-    calls: list[tuple[int, str | None]] = []
+    calls: list[tuple[int, str | None, str]] = []
 
     def rows(start: int, count: int) -> list[list[str]]:
         return [
@@ -277,8 +279,8 @@ def test_fetch_deep_pagina_cuando_el_calentamiento_no_cabe(monkeypatch):
             for index in range(count)
         ]
 
-    def fake_request(self, inst_id, limit, after=None):
-        calls.append((limit, after))
+    def fake_request(self, inst_id, limit, after=None, path=CANDLES_PATH):
+        calls.append((limit, after, path))
         if after is None:
             return _payload(*rows(150, 300))
         return _payload(*rows(0, 150))
@@ -291,9 +293,44 @@ def test_fetch_deep_pagina_cuando_el_calentamiento_no_cabe(monkeypatch):
     assert len(bars) == 450
     assert [bar.c for bar in bars[:2]] == [100.0, 101.0]
     assert bars == sorted(bars, key=lambda bar: bar.t)
-    assert calls[0] == (300, None)
+    assert calls[0] == (300, None, CANDLES_PATH)
     assert calls[1][0] == 150
     assert calls[1][1] is not None
+    # The live endpoint only serves the recent window: older pages must come
+    # from the history endpoint, or a 1,500-bar warmup starts short.
+    assert calls[1][2] == HISTORY_CANDLES_PATH
+
+
+def test_fetch_deep_reaches_past_the_live_window(monkeypatch, tmp_path):
+    # `/market/candles` serves about 1,440 one-minute bars. A deep warmup used
+    # to stop at that window and the engine started with an incomplete warmup.
+    from server.health import HealthLog
+
+    health = HealthLog(tmp_path / "health.json")
+    base = 1795404000000
+    paths: list[str] = []
+
+    def rows(start: int, count: int) -> list[list[str]]:
+        return [
+            bar_row(str(base + (start + index) * 60_000), str(100 + index % 50))
+            for index in range(count)
+        ]
+
+    def fake_request(self, inst_id, limit, after=None, path=CANDLES_PATH):
+        paths.append(path)
+        top = 2099 if after is None else int(after) // 60_000
+        bottom = max(0, top - 299)
+        return _payload(*rows(bottom, top - bottom + 1))
+
+    monkeypatch.setattr(OKXFeed, "_request", fake_request)
+    bars = OKXFeed({"BTC": "BTC-USDT"}, bars=1500, health=health).fetch_deep(1500)["BTC"]
+
+    assert health.snapshot()["history_pages"] == 4
+    assert len(bars) == 1500
+    assert bars == sorted(bars, key=lambda bar: bar.t)
+    assert paths[0] == CANDLES_PATH
+    assert set(paths[1:]) == {HISTORY_CANDLES_PATH}
+    assert len(paths) == 5
 
 
 def test_fetch_deep_es_una_sola_peticion_si_cabe(monkeypatch):
