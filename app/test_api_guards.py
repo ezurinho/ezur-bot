@@ -92,6 +92,14 @@ class ApiGuardTest(unittest.TestCase):
         server.Handler.db = cls.old_db
         cls.temp.cleanup()
 
+    def test_a_missing_ui_file_answers_404(self) -> None:
+        handler = object.__new__(server.Handler)
+        seen: list[int] = []
+        handler.send_error = lambda code: seen.append(code)  # type: ignore[method-assign]
+        with tempfile.TemporaryDirectory() as folder:
+            handler.send_file(Path(folder) / "missing.js", "text/javascript")
+        self.assertEqual(seen, [404])
+
     def post(self, path: str, body: dict) -> tuple[int, dict]:
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
         conn.request("POST", path, body=json.dumps(body),
