@@ -10,8 +10,15 @@ import { AnimatedNumber } from "../components/AnimatedNumber";
 import { plainReason, unblockHint } from "../reasons";
 import { useUiMode } from "../mode";
 import { useStore } from "../store";
-import { formatDateTime, formatValue, marketFreshness, sideLabel, toFinite } from "../utils";
-import { downloadDailyReport, localDay } from "../dailyReport";
+import {
+  formatDateTime,
+  formatValue,
+  marketFreshness,
+  sessionWindow,
+  sideLabel,
+  toFinite,
+} from "../utils";
+import { downloadDailyReport, localDay, sessionDay } from "../dailyReport";
 
 type Trade = Record<string, unknown>;
 
@@ -205,6 +212,11 @@ export function SimpleDashboard() {
   const dailyPct = capital ? (risk.daily_pnl / capital) * 100 : 0;
   const primarySymbol = snapshot.instruments.find((item) => item.role === "primary")?.symbol;
   const price = primarySymbol ? (quotes[primarySymbol]?.last ?? null) : null;
+  // The engine counts a UTC session, which can start yesterday on a local
+  // clock. The report names the session and takes its day from the start.
+  const hours = sessionWindow(session.open_ts, session.close_ts);
+  const reportDay = sessionDay(session.open_ts) ?? localDay();
+  const reportSession = hours ? { label: session.label, ...hours } : null;
 
   // A bot "working" with a stopped feed is not working: the freshness of
   // The last candle is said next to the holder, not hidden in the console.
@@ -467,7 +479,7 @@ export function SimpleDashboard() {
               type="button"
               className="btn btn-ghost"
               data-daily-report
-              onClick={() => downloadDailyReport(summarize(dayTrades), localDay())}
+              onClick={() => downloadDailyReport(summarize(dayTrades), reportDay, reportSession)}
             >
               Download today's report
             </button>

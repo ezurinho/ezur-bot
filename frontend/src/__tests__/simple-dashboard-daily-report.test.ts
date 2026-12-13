@@ -1,6 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { dailyReportText, localDay, type DailyReportRecap } from "../dailyReport";
+import {
+  dailyReportText,
+  downloadDailyReport,
+  localDay,
+  sessionDay,
+  type DailyReportRecap,
+  type DailyReportSession,
+} from "../dailyReport";
 
 const recap: DailyReportRecap = {
   total: 3,
@@ -42,5 +49,62 @@ describe("daily report text", () => {
   it("does not turn a missing close reason into a word", () => {
     expect(dailyReportText({ ...recap, mainReason: null }, "2026-12-11"))
       .toContain("Most common close: none");
+  });
+
+  const session: DailyReportSession = {
+    label: "Tokyo",
+    utc: "00:00 → 09:00",
+    local: "09:00 → 18:00",
+  };
+
+  it("names the session that the numbers cover", () => {
+    const text = dailyReportText(recap, "2026-12-11", session);
+    expect(text).toContain("Session: Tokyo");
+    expect(text).toContain("Window: 00:00 → 09:00 UTC (09:00 → 18:00 local)");
+  });
+
+  it("takes the report day from the session start in UTC", () => {
+    expect(sessionDay("2026-12-11T00:00:00Z")).toBe("2026-12-11");
+    expect(sessionDay("2026-12-11T23:00:00-05:00")).toBe("2026-12-12");
+    expect(sessionDay(null)).toBeNull();
+    expect(sessionDay("junk")).toBeNull();
+  });
+});
+
+describe("daily report download", () => {
+  it("removes the link and keeps the blob url until after the click", () => {
+    vi.useFakeTimers();
+    const url = URL as unknown as Record<string, unknown>;
+    const originalCreate = url.createObjectURL;
+    const originalRevoke = url.revokeObjectURL;
+    const create = vi.fn(() => "blob:report");
+    const revoke = vi.fn();
+    url.createObjectURL = create;
+    url.revokeObjectURL = revoke;
+    const anchor = document.createElement("a");
+    const click = vi.fn();
+    anchor.click = click;
+    const createElement = vi.spyOn(document, "createElement").mockReturnValue(anchor);
+    try {
+      downloadDailyReport(recap, "2026-12-11", {
+        label: "Tokyo",
+        utc: "00:00 → 09:00",
+        local: "09:00 → 18:00",
+      });
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(click).toHaveBeenCalledTimes(1);
+      expect(document.body.contains(anchor)).toBe(false);
+      // Revoking in the same task can cancel the download in Firefox.
+      expect(revoke).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1000);
+      expect(revoke).toHaveBeenCalledWith("blob:report");
+    } finally {
+      createElement.mockRestore();
+      if (originalCreate === undefined) delete url.createObjectURL;
+      else url.createObjectURL = originalCreate;
+      if (originalRevoke === undefined) delete url.revokeObjectURL;
+      else url.revokeObjectURL = originalRevoke;
+      vi.useRealTimers();
+    }
   });
 });

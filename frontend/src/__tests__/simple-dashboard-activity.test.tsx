@@ -238,7 +238,13 @@ describe("closures in basic view", () => {
     expect(text).toContain("made by ezur");
     expect(clicked).not.toBeNull();
     expect(clicked!.download).toMatch(/^ezur-daily-\d{4}-\d{2}-\d{2}\.txt$/);
-    expect(revokeObjectURL).toHaveBeenCalledWith("blob:report");
+    // The URL dies after the click, not in the same task: Firefox can cancel
+    // the download when the blob URL is revoked at once.
+    expect(revokeObjectURL).not.toHaveBeenCalled();
+    await waitFor(
+      () => expect(revokeObjectURL).toHaveBeenCalledWith("blob:report"),
+      { timeout: 2500 },
+    );
     click.mockRestore();
   });
 
