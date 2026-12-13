@@ -10,6 +10,16 @@ from server.health import HealthLog, read_health
 NOW = datetime(2026, 12, 13, 5, 0, tzinfo=timezone.utc)
 
 
+def test_a_record_exists_before_the_first_poll(tmp_path):
+    HealthLog(tmp_path / "health.json", clock=lambda: NOW.timestamp())
+
+    payload = read_health(tmp_path / "health.json")
+    assert payload["status"] == "starting"
+    assert payload["polls"] == 0
+    assert payload["last_bar"] is None
+    assert payload["mode"] == "paper"
+
+
 def test_a_good_poll_records_the_candle_and_the_latency(tmp_path):
     log = HealthLog(tmp_path / "health.json")
 

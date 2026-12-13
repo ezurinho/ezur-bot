@@ -9,8 +9,12 @@ from server.health import HealthLog
 NOW = datetime(2026, 12, 13, 5, 0, tzinfo=timezone.utc)
 
 
-def test_the_route_reports_unknown_before_the_first_cycle(client):
-    assert client.get("/health/feed").json() == {"status": "unknown"}
+def test_the_route_reports_starting_before_the_first_cycle(client):
+    body = client.get("/health/feed").json()
+
+    assert body["status"] == "starting"
+    assert body["polls"] == 0
+    assert body["last_bar"] is None
 
 
 def test_the_route_serves_the_last_record(client):

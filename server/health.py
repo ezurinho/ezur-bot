@@ -59,6 +59,9 @@ class HealthLog:
         self.total_errors = 0
         self.polls = 0
         self.last_error: str | None = None
+        # A record exists before the first poll: a venue that never answers
+        # still leaves "starting" beside the book instead of no file at all.
+        self._write(self._payload(self.started_at))
 
     def poll_ok(
         self,
@@ -95,9 +98,12 @@ class HealthLog:
 
     def _payload(self, moment: float) -> dict[str, Any]:
         last_bar = _iso(self.last_bar) if self.last_bar is not None else None
+        status = "starting" if self.polls == 0 else (
+            "ok" if self.consecutive_errors == 0 else "error"
+        )
         return {
             "mode": self.mode,
-            "status": "ok" if self.consecutive_errors == 0 else "error",
+            "status": status,
             "started_at": _iso(datetime.fromtimestamp(self.started_at, tz=timezone.utc)),
             "updated_at": _iso(datetime.fromtimestamp(moment, tz=timezone.utc)),
             "last_bar": last_bar,
