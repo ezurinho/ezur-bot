@@ -84,6 +84,30 @@ def test_gap_ranges_name_each_hole_for_a_refetch() -> None:
     assert result.as_dict()["gap_ranges"] == result.gap_ranges
 
 
+def test_a_gap_list_is_bounded_while_the_count_stays_exact() -> None:
+    # 150 holes used to keep 150 dicts in memory for a list the JSON shows as
+    # three. The count stays exact; the stored ranges stop at 100.
+    stamps = [i * 3 * STEP for i in range(150)]
+    result = check_bars(_frame(stamps), name="many gaps", timeframe=TF)
+    assert result.gaps == 149
+    assert len(result.gap_ranges) == 100
+
+
+def test_an_impossible_funding_span_fails_before_building_the_list() -> None:
+    # 9e15 is below the float precision limit, so the range guard passed it. With
+    # an 8 h interval the check then built 312 million missing settlements.
+    hour = 3_600_000
+    frame = pd.DataFrame(
+        {
+            "funding_ts": [0, 8 * hour, 16 * hour, 24 * hour, 9 * 10**15],
+            "rate": [0.0001] * 5,
+        }
+    )
+    result = check_funding(frame, name="huge span", interval_h=8)
+    assert not result.passed
+    assert any("more than the 1000000" in failure for failure in result.failures)
+
+
 def test_a_timestamp_beyond_the_supported_range_fails_instead_of_crashing() -> None:
     # 1e18 is finite and whole, but past the last exactly-held float integer.
     # The int64 cast saturated it, and the funding check then built a range of

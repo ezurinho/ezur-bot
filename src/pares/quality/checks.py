@@ -19,6 +19,12 @@ from pares.domain.types import timeframe_ms
 # range long enough to hang. Corrupt rows stop here, far above any real date.
 MAX_TS = 2**53 - 1
 
+# A real funding series is hourly to daily over a few decades. A span that needs
+# more settlements than this is corrupt, and building the list would hang.
+MAX_FUNDING_SAMPLES = 1_000_000
+# The JSON already shows three ranges; keep the in-memory list bounded too.
+MAX_RANGES = 100
+
 
 def _beyond_range(stamps: pd.Series) -> int:
     return int((stamps.abs() > MAX_TS).sum())
@@ -264,9 +270,10 @@ def check_bars(
                 )
             # Every gap is already one contiguous run, so a refetch can ask for
             # [start, end] without rebuilding the list from the delta.
-            result.gap_ranges.append(
-                {"start_ts": previous + step, "end_ts": current - step, "bars": missing}
-            )
+            if len(result.gap_ranges) < MAX_RANGES:
+                result.gap_ranges.append(
+                    {"start_ts": previous + step, "end_ts": current - step, "bars": missing}
+                )
 
     misaligned = int((ordered["open_ts"] % step != 0).sum())
     result.misaligned = misaligned
@@ -539,7 +546,7 @@ def check_window_coverage(
     ]
     result.missing_bars = len(missing)
     result.missing_samples = missing[:5]
-    for stamp in missing:
+    for stamp in missing[:MAX_RANGES]:
         if result.missing_ranges and stamp - result.missing_ranges[-1]["end_ts"] == step:
             result.missing_ranges[-1]["end_ts"] = stamp
             result.missing_ranges[-1]["bars"] += 1
@@ -594,7 +601,19 @@ def check_funding(
     step = interval_h * 3600 * 1000
     # Settlements are not always phase-aligned with the window edges, so round
     # instead of flooring: otherwise coverage can exceed 100%.
-    result.expected_bars = int(round((result.last_ts - result.first_ts) / step)) + 1
+    span_intervals = (result.last_ts - result.first_ts) / step
+    if span_intervals > MAX_FUNDING_SAMPLES:
+        # A finite but impossible span (9e15 ms, say) used to build this list
+        # with hundreds of millions of entries and hang on corrupt data.
+        result.expected_bars = int(span_intervals) + 1
+        result.funding_expected = result.expected_bars
+        result.failures.append(
+            f"funding span needs {result.expected_bars} settlements, "
+            f"more than the {MAX_FUNDING_SAMPLES} this check verifies"
+        )
+        result.passed = False
+        return result
+    result.expected_bars = int(round(span_intervals)) + 1
     result.funding_expected = result.expected_bars
     # Distinct settlements, not rows: a repeated row used to stand in for a
     # settlement the venue never published, hiding the gap.
