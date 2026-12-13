@@ -67,6 +67,9 @@ class HealthLog:
         # Rounds where the venue answered but no new aligned candle existed:
         # "up but not moving" is different from "down".
         self.empty_polls = 0
+        # Rounds where bars arrived but the instruments shared no timestamp:
+        # a clock or symbol-list mismatch, not an empty venue.
+        self.unaligned_polls = 0
         # Stream rebuilds after a drop, and the wait that preceded each one.
         self.feed_restarts = 0
         self.last_retry_s: float | None = None
@@ -122,6 +125,12 @@ class HealthLog:
             self.empty_polls += 1
             self._write(self._payload(self.updated_at or self._clock()))
 
+    def poll_unaligned(self) -> None:
+        """Bars arrived but no minute was common to every instrument."""
+        with self._lock:
+            self.unaligned_polls += 1
+            self._write(self._payload(self.updated_at or self._clock()))
+
     def feed_restarted(self, wait_s: float, *, error: object | None = None) -> None:
         """The engine rebuilt the stream after this wait."""
         with self._lock:
@@ -167,6 +176,7 @@ class HealthLog:
             "quote_failures": self.quote_failures,
             "last_quote_error": self.last_quote_error,
             "empty_polls": self.empty_polls,
+            "unaligned_polls": self.unaligned_polls,
             "feed_restarts": self.feed_restarts,
             "last_retry_s": (
                 round(self.last_retry_s, 3)

@@ -280,7 +280,8 @@ class OKXFeed(MarketFeed):
         """
         base = max(1.0, self.poll_interval_s)
         capped = min(self.retry_max_s, base * (2 ** min(max(0, failures - 1), 10)))
-        return capped * random.uniform(0.8, 1.2)
+        # The cap holds after the jitter too: 1.2 * 60 is still a 72 s wait.
+        return min(self.retry_max_s, capped * random.uniform(0.8, 1.2))
 
     # --- sync interface (kept for parity with the other feeds) ------------
     def iter_ticks(self) -> Iterator[Tick]:  # pragma: no cover - async is the real path
@@ -312,7 +313,11 @@ class OKXFeed(MarketFeed):
         # quote and the engine charges the configured spread.
         backfill_ticks = list(aligned_ticks(backfill, live=False))
         if not backfill_ticks and self.health is not None:
-            self.health.poll_empty()
+            if any(backfill.values()):
+                # Bars arrived; no minute was common to every instrument.
+                self.health.poll_unaligned()
+            else:
+                self.health.poll_empty()
         quotes = await asyncio.to_thread(self._safe_quotes)
         if backfill_ticks and quotes:
             backfill_ticks[-1] = backfill_ticks[-1].model_copy(update={"quotes": quotes})
@@ -379,7 +384,9 @@ class OKXFeed(MarketFeed):
                 continue
             fresh_ticks = list(aligned_ticks(fresh))
             if not fresh_ticks and self.health is not None:
-                self.health.poll_empty()
+                # Every symbol returned bars above, so this is a clock or a
+                # symbol-list mismatch, not a quiet venue.
+                self.health.poll_unaligned()
             quotes = await asyncio.to_thread(self._safe_quotes)
             if fresh_ticks and quotes:
                 # Only the last candle in the lot is the current one; the previous ones are

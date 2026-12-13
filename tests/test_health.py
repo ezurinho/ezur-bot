@@ -20,6 +20,16 @@ def test_a_record_exists_before_the_first_poll(tmp_path):
     assert payload["mode"] == "paper"
 
 
+def test_an_unaligned_round_is_counted_apart_from_an_empty_one(tmp_path):
+    log = HealthLog(tmp_path / "health.json", clock=lambda: NOW.timestamp())
+    log.poll_ok(last_bar=NOW, latency_s=0.1, now=NOW.timestamp())
+    log.poll_unaligned()
+
+    payload = read_health(tmp_path / "health.json")
+    assert payload["unaligned_polls"] == 1
+    assert payload["empty_polls"] == 0
+
+
 def test_a_good_poll_records_the_candle_and_the_latency(tmp_path):
     log = HealthLog(tmp_path / "health.json")
 

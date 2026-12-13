@@ -30,6 +30,42 @@ def test_the_wait_doubles_to_the_cap_and_does_not_depend_on_the_total(monkeypatc
     assert feed._backoff_delay(100) == 60.0
 
 
+def test_the_jitter_cannot_pass_the_retry_ceiling(monkeypatch):
+    monkeypatch.setattr("server.market.okx.random.uniform", lambda low, high: 1.2)
+    feed = OKXFeed({"BTC": "BTC-USDT"}, poll_interval_s=5.0, retry_max_s=60.0)
+
+    assert feed._backoff_delay(10) == 60.0
+
+
+def test_bars_with_no_shared_minute_are_unaligned_not_empty(tmp_path, monkeypatch):
+    health = HealthLog(tmp_path / "health.json")
+    feed = OKXFeed({"BTC": "BTC-USDT", "ETH": "ETH-USDT"}, bars=2,
+                   poll_interval_s=0, health=health)
+
+    def deep(self, limit):
+        return {
+            "BTC": parse_candles(_payload(_bar(0, 100), _bar(1, 101))),
+            "ETH": parse_candles(_payload(_bar(5, 100.5), _bar(6, 100.4))),
+        }
+
+    def stop(self, limit, after=None):
+        raise asyncio.CancelledError()
+
+    monkeypatch.setattr(OKXFeed, "fetch_deep", deep)
+    monkeypatch.setattr(OKXFeed, "fetch", stop)
+    monkeypatch.setattr(OKXFeed, "_safe_quotes", lambda self: {})
+
+    async def collect():
+        with pytest.raises(asyncio.CancelledError):
+            async for _tick in feed.iter_ticks_async():
+                pass
+
+    asyncio.run(collect())
+    payload = read_health(tmp_path / "health.json")
+    assert payload["unaligned_polls"] == 1
+    assert payload["empty_polls"] == 0
+
+
 def test_a_good_poll_resets_the_consecutive_run_and_the_health(tmp_path, monkeypatch):
     rows = [_bar(0, 100), _bar(1, 101)]
     calls = {"n": 0}

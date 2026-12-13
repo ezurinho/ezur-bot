@@ -37,7 +37,7 @@ EZUR_PROFILE_DIR=profiles/okx python run.py
 
 The account lives in the profile's `terminal.db`, so stopping and starting the process does not erase history.
 
-Run `start.bat` once to create the environment. After that, double-click `start_paper.vbs` for an unattended run: it starts the same profile with no console window and no browser window, keeps one process, and appends to `data/run/engine.log` (rotated at 5 MB). The last feed cycle is written to the profile's `health.json` and served read-only at `http://127.0.0.1:8765/health/feed`: last candle, its age, the poll latency, the errors in a row, the quote rounds that fell back, the rounds that emitted no new candle, and how many times the stream was rebuilt with the last wait. A record older than 15 minutes is served as `stale`, so a killed process cannot keep saying `ok`.
+Run `start.bat` once to create the environment. After that, double-click `start_paper.vbs` for an unattended run: it starts the same profile with no console window and no browser window, keeps one process, and appends to `data/run/engine.log` (rotated at 5 MB). The last feed cycle is written to the profile's `health.json` and served read-only at `http://127.0.0.1:8765/health/feed`: last candle, its age, the poll latency, the errors in a row, the quote rounds that fell back, the rounds that emitted no new candle, the rounds where the instruments shared no minute, and how many times the stream was rebuilt with the last wait. A record older than 15 minutes is served as `stale`, so a killed process cannot keep saying `ok`.
 
 ## Flags
 
