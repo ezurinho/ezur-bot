@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from datetime import timezone
+import json
 from pathlib import Path
 import typer
 from pares.domain.types import Market
@@ -161,6 +162,9 @@ def verify_data(
     timeframe: str = typer.Option("1h", "--timeframe"),
     config_dir: Path = typer.Option(Path("config"), "--config-dir"),
     cross_venue: bool = typer.Option(True, "--cross-venue/--no-cross-venue"),
+    as_json: bool = typer.Option(
+        False, "--json", help="Print the report as JSON on stdout."
+    ),
 ) -> None:
     """Run the quality gate over every series in the lake."""
     cfg = _load(config_dir)
@@ -214,8 +218,12 @@ def verify_data(
 
     report = build_report(results)
     path = write_report(report, cfg.quality_dir)
-    print_report(report)
-    console.print(f"\nReport: [bold]{path}[/bold]")
+    if as_json:
+        # Machine-readable output belongs on stdout, where a pipe can read it.
+        typer.echo(json.dumps(report.as_dict(), indent=2))
+    else:
+        print_report(report)
+        console.print(f"\nReport: [bold]{path}[/bold]")
     if not report.passed:
         raise typer.Exit(code=1)
 

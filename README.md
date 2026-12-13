@@ -39,7 +39,7 @@ The strategy rules, costs and universe are in `config/`; changing them changes t
 ## Flags
 
 - `backfill`: `--timeframe`, `--from`, `--to`, `--markets`, `--symbols`, `--max-symbols`, `--funding`, `--no-funding`, `--venue`, `--config-dir`.
-- `verify-data`: `--timeframe`, `--cross-venue`, `--no-cross-venue`, `--config-dir`.
+- `verify-data`: `--timeframe`, `--cross-venue`, `--no-cross-venue`, `--json`, `--config-dir`.
 - `instruments`: `--venue`, `--config-dir`.
 - `screen`: `--from`, `--days`, `--market`, `--venue`, `--min-corr`, `--fdr-q`, `--min-obs`, `--symbols`, `--exclude`, `--snapshot`, `--universe-filter`, `--no-universe-filter`, `--top`, `--save`, `--no-save`, `--config-dir`.
 - `serve`: `--host`, `--port`, `--config-dir`, `--allow-remote`, `--public-host`.
