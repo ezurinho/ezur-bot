@@ -361,6 +361,12 @@ function viewResumen() {
     ${gateFailureChart(Picks.gateFailures(d.runs))}
   </div>
 
+  <div class="card" style="margin-bottom:12px" data-risk-map>
+    <header><h3>Risk map</h3><span class="meta">net PF · max drawdown</span></header>
+    <p class="hint">Each dot is a saved run. Right is a deeper max drawdown. Above the dashed line is a net PF over 1.00. A missing number is not drawn.</p>
+    ${Risk.chart(Risk.points(d.runs))}
+  </div>
+
   <div class="section"><h2>Tested families</h2><span class="meta">${fint(d.project?.dataset?.rows)} 5m bars</span></div>
   <div class="card" style="margin-bottom:12px">
     <header><h3>Best net PF by family</h3><span class="meta">1.00 = break-even</span></header>

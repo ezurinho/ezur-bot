@@ -55,6 +55,7 @@ PY_FILES = [
 JS_FILES = [
     APP / "ui" / "app.js",
     APP / "ui" / "picks.js",
+    APP / "ui" / "risk.js",
     ROOT / "tests" / "ui" / "family-picks.test.js",
     ROOT / "tests" / "ui" / "gate-failures.test.js",
 ]

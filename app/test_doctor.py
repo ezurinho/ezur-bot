@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -87,3 +88,22 @@ def test_doctor_does_not_call_the_installed_release_newer() -> None:
     """
     run = _run(script.replace("JSON.parse(process.argv[2])", json.dumps(info)))
     assert run.returncode == 0, run.stderr
+
+
+class DoctorTest(unittest.TestCase):
+    """Make the saved-data doctor checks visible to unittest discovery."""
+
+    def test_rows_show_missing_data_and_last_error(self) -> None:
+        test_doctor_rows_show_the_missing_data_and_last_error()
+
+    def test_button_and_script_are_wired(self) -> None:
+        test_doctor_button_and_script_are_wired()
+
+    def test_html_escapes_saved_text(self) -> None:
+        test_doctor_html_escapes_saved_text()
+
+    def test_failed_release_check_is_honest(self) -> None:
+        test_doctor_reports_a_failed_release_check_without_inventing_a_version()
+
+    def test_installed_release_is_not_called_newer(self) -> None:
+        test_doctor_does_not_call_the_installed_release_newer()

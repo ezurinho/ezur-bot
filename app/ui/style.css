@@ -710,6 +710,11 @@ img, svg { max-width: 100%; }
 /* ------------------------------------------------------------------ chart */
 .chart { margin-top: 6px; }
 .chart svg { display: block; width: 100%; height: auto; }
+.risk-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 10px 0 3px; }
+.risk-summary div { border: 1px solid var(--line-2); border-radius: 3px; padding: 7px 8px; }
+.risk-summary span { display: block; color: var(--faint); font-size: 9.5px; letter-spacing: .05em; text-transform: uppercase; }
+.risk-summary b { display: block; margin-top: 3px; font: 600 13px/1.1 var(--mono); font-variant-numeric: tabular-nums; }
+@media (max-width: 620px) { .risk-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .chart-legend { display: flex; gap: 18px; font-size: 11px; color: var(--faint); margin-top: 10px; }
 .wf-chart { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
 .wf-chart svg { display: block; width: 100%; height: auto; }
