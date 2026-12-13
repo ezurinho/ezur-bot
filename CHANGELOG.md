@@ -1,3 +1,11 @@
+## 0.1.66 - 2026-12-13
+
+- Add **Clock**, a flat 7 by 24 heatmap of closed paper trades by weekday and session hour, with a screen-reader table.
+- Name the best and worst slot only with five trades and the matching sign; an empty slot stays empty.
+- Add a **Result tape** on Start with one plus or minus per measured close and the current streak.
+- Read `GET /api/stats` from the engine cache and stop running the bootstrap for every breakdown row.
+- Add a page test for Check my setup: six passing lines, the copied report and the release recheck.
+
 ## 0.1.65 - 2026-12-13
 
 - Add **Time in trade**, a flat chart with six fixed duration bands, their count, win rate and net result.

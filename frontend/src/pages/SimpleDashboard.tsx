@@ -4,6 +4,7 @@ import { api } from "../api";
 import { ClosureChart } from "../components/ClosureChart";
 import { DailyResults } from "../components/DailyResults";
 import { PairPerformance } from "../components/PairPerformance";
+import { ResultTape } from "../components/ResultTape";
 import { DispatchButton } from "../components/Controls";
 import { useClock } from "../components/Sparkline";
 import { AnimatedNumber } from "../components/AnimatedNumber";
@@ -306,6 +307,8 @@ export function SimpleDashboard() {
           </div>
         </div>
       </section>
+
+      <ResultTape trades={trades} loading={!tradesLoaded && !tradesError} />
 
       <div className="simple-cards">
         <article className="simple-card">
