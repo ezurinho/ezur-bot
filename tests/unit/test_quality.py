@@ -383,6 +383,17 @@ def test_a_text_close_fails_the_gate_and_is_named() -> None:
     assert not result.passed
 
 
+def test_a_fractional_timestamp_fails_instead_of_aligning() -> None:
+    stamps = [i * STEP for i in range(10)]
+    left = _frame(stamps)
+    right = _frame(stamps)
+    left["open_ts"] = left["open_ts"].astype(object)
+    left.loc[3, "open_ts"] = stamps[3] + 0.5
+    result = compare_venues(left, right, name="basis", symbol="BTC")
+    assert not result.passed
+    assert any("non-integer timestamp" in failure for failure in result.failures)
+
+
 def test_a_text_timestamp_in_a_venue_frame_fails_the_gate() -> None:
     stamps = [i * STEP for i in range(10)]
     right = _frame(stamps)

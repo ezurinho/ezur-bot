@@ -283,6 +283,10 @@ def compare_venues(
     if bad_stamps:
         result.failures.append(f"{bad_stamps} rows with a non-numeric timestamp")
         return result
+    fractional = int((left_stamps % 1 != 0).sum() + (right_stamps % 1 != 0).sum())
+    if fractional:
+        result.failures.append(f"{fractional} rows with a non-integer timestamp")
+        return result
     left = pd.DataFrame(
         {"open_ts": left_stamps.astype("int64"),
          "close": pd.to_numeric(left["close"], errors="coerce")}
