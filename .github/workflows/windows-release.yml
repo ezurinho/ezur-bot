@@ -35,9 +35,10 @@ jobs:
           $root = $PWD.Path
           pyinstaller --noconfirm --clean --onefile --console --name MotorIA-Registry `
             --distpath dist --workpath build/pyinstaller --specpath build `
-            --paths "$root" --hidden-import app.server `
+            --paths "$root" --hidden-import app.server --optimize 2 `
             --exclude-module unittest --exclude-module doctest --exclude-module pydoc `
-            --exclude-module tkinter --exclude-module numpy --exclude-module pandas `
+            --exclude-module pydoc_data --exclude-module tkinter --exclude-module numpy `
+            --exclude-module pandas --exclude-module multiprocessing --exclude-module concurrent `
             --add-data "$root/app/ui;app/ui" `
             --add-data "$root/research/cache;research/cache" `
             --add-data "$root/runner/specs;runner/specs" `
