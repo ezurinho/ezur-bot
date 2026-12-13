@@ -14,6 +14,8 @@ The zip is the registry only. It does not contain `runner/`, `research/` or a fr
 |---|---|---|
 | ![registry desktop](docs/screenshots/registry-1440x900.png) | ![registry narrow](docs/screenshots/registry-390x844.png) | ![setup check](docs/screenshots/doctor-1440x900.png) |
 
+The Month spread card from a saved registry is in [docs/screenshots/month-spread-1440x900.png](docs/screenshots/month-spread-1440x900.png).
+
 ## Run a spec from a source checkout
 
 ```bash
