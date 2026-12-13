@@ -32,6 +32,9 @@ class ValidationReport:
     # that crosses midnight is a session break or a holiday, and this report
     # does not have a calendar to tell them apart.
     gaps: int = 0
+    # Rows that repeat an instant, even when the two rows write it with
+    # different offsets. They are counted so a reader knows how many to drop.
+    duplicates: int = 0
     errors: list[ValidationIssue] = field(default_factory=list)
 
     def as_dict(self) -> dict:
@@ -43,6 +46,7 @@ class ValidationReport:
             "first_ts": self.first_ts.isoformat() if self.first_ts else None,
             "last_ts": self.last_ts.isoformat() if self.last_ts else None,
             "gaps": self.gaps,
+            "duplicates": self.duplicates,
             "errors": [
                 {"code": issue.code, "message": issue.message, "row": issue.row}
                 for issue in self.errors
@@ -53,7 +57,11 @@ class ValidationReport:
 def _parse_ts(value: str) -> datetime:
     text = value.strip().replace("Z", "+00:00")
     stamp = datetime.fromisoformat(text)
-    return stamp if stamp.tzinfo else stamp.replace(tzinfo=timezone.utc)
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=timezone.utc)
+    # The same instant spelled with another offset is the same bar. Compare
+    # and group in UTC, or a duplicate and a local-midnight day can hide.
+    return stamp.astimezone(timezone.utc)
 
 
 def _gaps(values: list[datetime]) -> tuple[int, datetime | None]:
@@ -161,6 +169,7 @@ def validate_dataset(
             stamps[symbol].append(stamp)
 
     gaps = 0
+    duplicates = 0
     for symbol in instruments:
         values = stamps[symbol]
         if not values:
@@ -169,8 +178,21 @@ def validate_dataset(
         if values != sorted(values):
             errors.append(ValidationIssue("unsorted", f"{symbol} is not ordered"))
         if len(values) != len(set(values)):
+            count = len(values) - len(set(values))
+            duplicates += count
+            first = None
+            seen = set()
+            for stamp in values:
+                if stamp in seen:
+                    first = stamp
+                    break
+                seen.add(stamp)
             errors.append(
-                ValidationIssue("duplicate_ts", f"{symbol} has duplicate timestamps")
+                ValidationIssue(
+                    "duplicate_ts",
+                    f"{symbol} has {count} duplicate timestamp(s)"
+                    + (f", first at {first.isoformat()}" if first else ""),
+                )
             )
         missing, first = _gaps(values)
         if missing:
@@ -191,7 +213,7 @@ def validate_dataset(
             errors.append(
                 ValidationIssue(
                     "misaligned",
-                    f"timestamps desalineados entre series ({len(union - common)} marcas)",
+                    f"{len(union - common)} timestamps do not line up across series",
                 )
             )
 
@@ -203,6 +225,7 @@ def validate_dataset(
         rows=rows,
         sessions=sessions,
         gaps=gaps,
+        duplicates=duplicates,
         # The actual CSV window allows you to check the holdout lock without
         # reread the file: the validator has already gone through all the rows.
         first_ts=min(all_stamps) if all_stamps else None,

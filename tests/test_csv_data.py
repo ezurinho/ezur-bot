@@ -124,6 +124,52 @@ def test_an_overnight_break_is_not_a_hole(tmp_path):
     assert report.gaps == 0
 
 
+def test_a_row_with_a_missing_timestamp_is_reported(tmp_path):
+    # A hand-edited or truncated line leaves `ts` empty; DictReader hands back
+    # an empty string and `_parse_ts` used to run `.strip()` on None.
+    path = tmp_path / "truncated.csv"
+    path.write_text(
+        "ts,symbol,o,h,l,c,v\n"
+        ",AAA,100,101,99,100.5,10\n"
+        "2026-01-15T14:31:00Z,AAA,100,101,99,100.5,10\n",
+        encoding="utf-8",
+    )
+
+    report = validate_dataset(path, ["AAA"])
+
+    assert report.ok is False
+    assert "bad_timestamp" in [issue.code for issue in report.errors]
+
+
+def test_the_same_instant_with_two_offsets_is_a_duplicate(tmp_path):
+    # 14:30Z and 15:30+01:00 are one bar spelled two ways. Comparing the
+    # parsed values as text or as distinct aware datetimes missed it.
+    rows = [
+        ("2026-01-15T14:30:00Z", "AAA", 100.0),
+        ("2026-01-15T15:30:00+01:00", "AAA", 100.0),
+    ]
+
+    report = validate_dataset(_write(tmp_path / "offsets.csv", rows), ["AAA"])
+
+    assert report.ok is False
+    assert report.duplicates == 1
+    issue = next(issue for issue in report.errors if issue.code == "duplicate_ts")
+    assert "first at" in issue.message
+
+
+def test_misaligned_series_say_it_in_english(tmp_path):
+    rows = [
+        (START.isoformat(), "AAA", 100.0),
+        (START.isoformat(), "BBB", 200.0),
+        ((START + timedelta(minutes=1)).isoformat(), "AAA", 101.0),
+    ]
+
+    report = validate_dataset(_write(tmp_path / "misaligned.csv", rows), ["AAA", "BBB"])
+
+    issue = next(issue for issue in report.errors if issue.code == "misaligned")
+    assert "do not line up" in issue.message
+
+
 def test_report_is_serialisable(tmp_path):
     rows = [(START.isoformat(), "AAA", 100.0)]
     report = validate_dataset(_write(tmp_path / "small.csv", rows), ["AAA"])
