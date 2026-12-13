@@ -35,7 +35,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false;
+    let streamed = false;
     const apply = (data: SnapshotData) => {
+      if (cancelled) return;
       setSnapshot(data);
       setLastUpdate(Date.now());
       setError(null);
@@ -44,13 +46,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     api
       .status()
       .then((message) => {
-        if (!cancelled) apply(message.data);
+        // The socket can deliver a snapshot before this HTTP reply lands. That
+        // snapshot is newer; painting the older reply over it would show old
+        // numbers as if they had just arrived.
+        if (!cancelled && !streamed) apply(message.data);
       })
       .catch((cause: Error) => {
         if (!cancelled) setError(cause.message);
       });
 
-    const disconnect = connectSnapshotStream(apply, (state) => setConnection(state));
+    const disconnect = connectSnapshotStream(
+      (data) => {
+        streamed = true;
+        apply(data);
+      },
+      (state) => {
+        if (!cancelled) setConnection(state);
+      },
+    );
 
     return () => {
       cancelled = true;
