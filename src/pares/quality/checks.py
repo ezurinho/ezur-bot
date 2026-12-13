@@ -50,6 +50,7 @@ class CheckResult:
     gap_samples: list[dict[str, int]] = field(default_factory=list)
     funding_expected: int = 0
     funding_missing: int = 0
+    funding_missing_samples: list[int] = field(default_factory=list)
     interval_h: int | None = None
     divergence_median: float | None = None
     divergence_p95: float | None = None
@@ -91,6 +92,8 @@ class CheckResult:
         if self.funding_expected:
             payload["funding_expected"] = self.funding_expected
             payload["funding_missing"] = self.funding_missing
+            if self.funding_missing_samples:
+                payload["funding_missing_samples"] = self.funding_missing_samples[:5]
         if self.interval_h:
             payload["interval_h"] = self.interval_h
         if self.divergence_median is not None:
@@ -384,14 +387,24 @@ def compare_venues(
 
 
 def infer_funding_interval_h(frame: pd.DataFrame, default: int = 8) -> int:
-    """Settlement spacing from the data itself (4 h or 8 h per contract)."""
+    """Settlement spacing from the data itself (4 h or 8 h per contract).
+
+    The median is not the interval: with one missing settlement, half the
+    deltas can be the doubled gap, so the median of 8 h and 16 h lands on 12 h.
+    The most common positive spacing is the venue's interval; ties go to the
+    shorter one, so one gap cannot inflate the expected count.
+    """
     if frame.empty or len(frame) < 2:
         return default
     deltas = frame.sort_values("funding_ts")["funding_ts"].diff().dropna()
-    if deltas.empty:
+    hours = [int(round(float(delta) / 3_600_000)) for delta in deltas if delta > 0]
+    counts: dict[int, int] = {}
+    for value in hours:
+        if value > 0:
+            counts[value] = counts.get(value, 0) + 1
+    if not counts:
         return default
-    observed = int(round(float(deltas.median()) / 3_600_000))
-    return observed if observed > 0 else default
+    return min(counts, key=lambda value: (-counts[value], value))
 
 
 def check_window_coverage(
@@ -486,10 +499,30 @@ def check_funding(
     if frame.empty:
         result.failures.append("no funding data")
         return result
-    ordered = frame.sort_values("funding_ts").reset_index(drop=True)
+    if "funding_ts" not in frame.columns:
+        result.failures.append("missing column: funding_ts")
+        return result
+    # A hand-edited or half-written funding file used to raise in the sort or in
+    # the integer cast; the gate must fail with a reason, like the bar checks.
+    stamps = pd.to_numeric(frame["funding_ts"], errors="coerce")
+    bad_stamps = int(stamps.isna().sum())
+    if bad_stamps:
+        result.failures.append(f"{bad_stamps} rows with a non-numeric timestamp")
+        return result
+    fractional = int((stamps % 1 != 0).sum())
+    if fractional:
+        result.failures.append(f"{fractional} rows with a non-integer timestamp")
+        return result
+    ordered = (frame.assign(funding_ts=stamps.astype("int64"))
+               .sort_values("funding_ts").reset_index(drop=True))
     result.rows = len(ordered)
     result.first_ts = int(ordered["funding_ts"].iloc[0])
     result.last_ts = int(ordered["funding_ts"].iloc[-1])
+    if "rate" in ordered.columns:
+        rates = pd.to_numeric(ordered["rate"], errors="coerce").to_numpy(dtype=float)
+        bad_rates = int((~np.isfinite(rates)).sum())
+    else:
+        bad_rates = 0
 
     # Hard-coding 8 h would overstate cost on 4 h contracts.
     interval_h = infer_funding_interval_h(ordered, default=interval_h)
@@ -501,14 +534,21 @@ def check_funding(
     result.funding_expected = result.expected_bars
     # Distinct settlements, not rows: a repeated row used to stand in for a
     # settlement the venue never published, hiding the gap.
-    settlements = int(ordered["funding_ts"].nunique())
+    present = {int(value) for value in ordered["funding_ts"].unique()}
+    settlements = len(present)
     result.duplicates = int(ordered["funding_ts"].duplicated().sum())
     # Tolerate the venue skipping a settlement around a halt; count, do not fail.
-    result.funding_missing = max(result.expected_bars - settlements, 0)
+    missing = [result.first_ts + index * step
+               for index in range(result.expected_bars)
+               if result.first_ts + index * step not in present]
+    result.funding_missing = len(missing)
+    result.funding_missing_samples = missing[:5]
     result.coverage = settlements / result.expected_bars if result.expected_bars else 0.0
     if result.funding_missing > 1:
         result.failures.append(f"{result.funding_missing} missing settlements")
     if result.duplicates:
         result.failures.append(f"{result.duplicates} duplicate settlement timestamps")
+    if bad_rates:
+        result.failures.append(f"{bad_rates} settlements with a non-finite rate")
     result.passed = not result.failures
     return result

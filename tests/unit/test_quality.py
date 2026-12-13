@@ -13,6 +13,7 @@ from pares.quality.checks import (
     check_funding,
     check_window_coverage,
     compare_venues,
+    infer_funding_interval_h,
 )
 
 TF = "1h"
@@ -180,6 +181,39 @@ def test_duplicate_funding_settlement_fails_the_gate() -> None:
     assert result.funding_missing == 0
     assert result.duplicates == 1
     assert not result.passed
+
+
+def test_a_text_funding_timestamp_fails_instead_of_raising() -> None:
+    hour = 3_600_000
+    frame = pd.DataFrame({"funding_ts": ["oops", 8 * hour], "rate": [0.0001, 0.0001]})
+    result = check_funding(frame, name="funding", interval_h=8)
+    assert not result.passed
+    assert any("non-numeric timestamp" in failure for failure in result.failures)
+
+
+def test_a_missing_settlement_does_not_change_the_interval() -> None:
+    # 8 h and 16 h deltas: the median would say 12 h and hide the gap.
+    hour = 3_600_000
+    frame = pd.DataFrame({"funding_ts": [0, 8 * hour, 24 * hour], "rate": [0.0001] * 3})
+    assert infer_funding_interval_h(frame) == 8
+
+
+def test_a_missing_settlement_is_named() -> None:
+    hour = 3_600_000
+    stamps = [0, 8 * hour, 24 * hour]
+    frame = pd.DataFrame({"funding_ts": stamps, "rate": [0.0001] * len(stamps)})
+    result = check_funding(frame, name="funding", interval_h=8)
+    assert result.funding_missing == 1
+    assert result.funding_missing_samples == [16 * hour]
+    assert result.as_dict()["funding_missing_samples"] == [16 * hour]
+
+
+def test_a_nonfinite_funding_rate_fails_the_gate() -> None:
+    hour = 3_600_000
+    frame = pd.DataFrame({"funding_ts": [0, 8 * hour], "rate": [0.0001, float("nan")]})
+    result = check_funding(frame, name="funding", interval_h=8)
+    assert not result.passed
+    assert any("non-finite rate" in failure for failure in result.failures)
 
 
 def test_cross_venue_comparison_treats_a_zero_close_as_not_comparable() -> None:
