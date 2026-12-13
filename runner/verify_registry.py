@@ -290,8 +290,17 @@ def load_rows(db: Path, filt: str | None) -> list[dict]:
         for r in con.execute("SELECT id, strategy_id, params, costs, metrics, verdict "
                              "FROM runs ORDER BY id"):
             d = dict(r)
+            corrupt = []
             for k in ("params", "costs", "metrics"):
-                d[k] = json.loads(d[k])
+                try:
+                    d[k] = json.loads(d[k])
+                except (TypeError, ValueError):
+                    d[k] = {}
+                    corrupt.append(k)
+            if corrupt:
+                # One hand-edited row must not stop the whole check, and it must
+                # not pass either: it is named and counted as a failure below.
+                d["corrupt"] = "stored " + ", ".join(corrupt) + " is not JSON"
             rows.append(d)
         # Rows the log itself marks as defective are not silently skipped: they
         # are returned with a flag so the caller can report them instead of
@@ -436,6 +445,15 @@ def run(args: argparse.Namespace) -> int:
         for row in rows:
             if row["id"] in finished:
                 continue
+            if row.get("corrupt"):
+                note = row["corrupt"]
+                print(f"  FAIL {row['id']:<34} {note}")
+                entry = {"id": row["id"], "ok": False, "defective": note,
+                         "diffs": [note], "registry_pf_net": None}
+                finished[row["id"]] = entry
+                save_checkpoint(args.checkpoint, {
+                    **key, "rows": sorted(finished.values(), key=lambda item: item["id"])})
+                continue
             spec = spec_from_run(row)
             if row.get("defective"):
                 # The log says this row cannot be rebuilt. Counting it as a reproduction
@@ -520,6 +538,7 @@ def run(args: argparse.Namespace) -> int:
             "data_hash": data["sha256"][:16],
             "engine_sha256": key["engine_sha256"],
             "tolerances": dict(TOL),
+            "filter": args.id,
             "checked": len(rows), "failures": failures, "runs": report,
             "benchmark": {
                 "bate": len(beat),

@@ -171,6 +171,26 @@ class ResumeTest(unittest.TestCase):
         self.assertEqual(json.loads(resumed_json.read_text(encoding="utf-8")),
                          json.loads(one_shot_json.read_text(encoding="utf-8")))
 
+    def test_a_corrupt_metric_cell_fails_the_run_without_a_traceback(self) -> None:
+        con = sqlite3.connect(self.db)
+        con.execute("UPDATE runs SET metrics = ? WHERE id = ?", ("{oops", self.ids[2]))
+        con.commit()
+        con.close()
+        calls: list[str] = []
+        out = io.StringIO()
+        path = self.dir / "corrupt.json"
+        with self.patched(calls), contextlib.redirect_stdout(out):
+            code = verify_registry.run(self.args(
+                checkpoint=self.dir / "corrupt-ck.json", json_path=path, fresh=True))
+
+        self.assertEqual(code, 1)
+        self.assertNotIn(self.ids[2], calls)
+        self.assertIn("not JSON", out.getvalue())
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(payload["failures"], 1)
+        self.assertIn(self.ids[2], payload["defective"])
+        self.assertIsNone(payload["filter"])
+
     def test_the_checkpoint_key_does_not_depend_on_case_order(self) -> None:
         left = verify_registry.checkpoint_key(
             db_sha="db", data_sha="data", filt=None, ids=["BTC-B", "BTC-A"])
