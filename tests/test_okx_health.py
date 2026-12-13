@@ -3,11 +3,18 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
 from server.health import HealthLog, read_health
-from server.market.okx import FeedError, OKXFeed, parse_candles
+from server.market.okx import (
+    FeedError,
+    OKXFeed,
+    VenueBusy,
+    parse_candles,
+    retry_after_seconds,
+)
 
 START_MS = 1795404000000
 
@@ -35,6 +42,57 @@ def test_the_jitter_cannot_pass_the_retry_ceiling(monkeypatch):
     feed = OKXFeed({"BTC": "BTC-USDT"}, poll_interval_s=5.0, retry_max_s=60.0)
 
     assert feed._backoff_delay(10) == 60.0
+
+
+def test_retry_after_reads_seconds_and_http_dates():
+    assert retry_after_seconds("120") == 120.0
+    assert retry_after_seconds("1.5") is None
+    assert retry_after_seconds("soon") is None
+    later = datetime.now(timezone.utc) + timedelta(seconds=40)
+    hint = retry_after_seconds(later.strftime("%a, %d %b %Y %H:%M:%S GMT"))
+    assert hint is not None and 35 <= hint <= 45
+
+
+def test_a_retry_after_hint_is_honoured_within_the_ceiling(monkeypatch):
+    monkeypatch.setattr("server.market.okx.random.uniform", lambda low, high: 1.0)
+    feed = OKXFeed({"BTC": "BTC-USDT"}, poll_interval_s=1.0, retry_max_s=30.0)
+
+    # The server hint wins when it is longer than the exponential wait, but the
+    # local ceiling still bounds it; without a hint the wait is the old curve.
+    assert feed._retry_wait(VenueBusy("busy", 12.0), 1) == 12.0
+    assert feed._retry_wait(VenueBusy("busy", 600.0), 1) == 30.0
+    assert feed._retry_wait(VenueBusy("busy"), 3) == 4.0
+
+
+def test_sustained_429s_keep_the_feed_alive_and_reset_after_recovery(monkeypatch):
+    waits: list[int] = []
+    calls = {"n": 0}
+    rows = [_bar(0, 100), _bar(1, 101)]
+
+    def fake_fetch(self, limit, after=None):
+        calls["n"] += 1
+        if calls["n"] <= 3:
+            raise VenueBusy("busy", retry_after_s=2.0)
+        return {"BTC": parse_candles(_payload(rows[0]))}
+
+    monkeypatch.setattr(OKXFeed, "fetch", fake_fetch)
+    monkeypatch.setattr(OKXFeed, "fetch_deep", lambda self, limit: {"BTC": []})
+    monkeypatch.setattr(OKXFeed, "_safe_quotes", lambda self: {})
+    feed = OKXFeed({"BTC": "BTC-USDT"}, bars=2, poll_interval_s=0, max_ticks=1)
+    monkeypatch.setattr(
+        feed, "_retry_wait", lambda error, failures: waits.append(failures) or 0.0
+    )
+
+    async def collect():
+        return [tick async for tick in feed.iter_ticks_async()]
+
+    ticks = asyncio.run(collect())
+
+    assert len(ticks) == 1
+    assert waits == [1, 2, 3]
+    assert feed.failures == 3
+    assert feed.consecutive_failures == 0
+    assert feed.last_error is None
 
 
 def test_bars_with_no_shared_minute_are_unaligned_not_empty(tmp_path, monkeypatch):

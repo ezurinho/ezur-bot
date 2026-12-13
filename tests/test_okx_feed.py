@@ -13,6 +13,7 @@ from server.market.okx import (
     HISTORY_CANDLES_PATH,
     FeedError,
     OKXFeed,
+    VenueBusy,
     aligned_ticks,
     parse_candles,
     parse_ticker,
@@ -592,6 +593,77 @@ def test_a_symbol_with_no_fresh_bar_is_named_and_ends_the_stream(monkeypatch, tm
     assert snapshot["lagging_symbols"] == ["ALT"]
     assert snapshot["empty_polls"] >= 3
     assert "ALT" in snapshot["last_error"]
+
+
+def test_a_multiday_gap_is_named_in_health_and_the_stream_continues(monkeypatch, tmp_path):
+    # The venue cannot cover a 40-hour hole with MAX_BACKFILL bars. The feed
+    # must still move on and write the unmatched span to health.
+    from server.health import HealthLog
+
+    health = HealthLog(tmp_path / "health.json")
+    base = 1795404000000
+    first = bar_row(str(base), "100")
+    far = bar_row(str(base + 40 * 3_600_000), "101")
+    deep_calls = {"n": 0}
+
+    def fake_deep(self, limit):
+        deep_calls["n"] += 1
+        if deep_calls["n"] == 1:
+            return {"BTC": parse_candles(_payload(first))}
+        return {"BTC": parse_candles(_payload(first, far))}
+
+    def fake_fetch(self, limit, after=None):
+        return {"BTC": parse_candles(_payload(far))}
+
+    monkeypatch.setattr(OKXFeed, "fetch_deep", fake_deep)
+    monkeypatch.setattr(OKXFeed, "fetch", fake_fetch)
+    monkeypatch.setattr(OKXFeed, "_safe_quotes", lambda self: {})
+    feed = OKXFeed({"BTC": "BTC-USDT"}, bars=2, poll_interval_s=0,
+                   max_ticks=2, health=health)
+
+    async def collect():
+        return [tick async for tick in feed.iter_ticks_async()]
+
+    ticks = asyncio.run(collect())
+    assert len(ticks) == 2
+    assert deep_calls["n"] >= 2
+    assert health.snapshot()["history_gap_s"] == 40 * 3600
+
+
+def test_a_429_during_gap_recovery_does_not_end_the_stream(monkeypatch):
+    # The recovery page is a separate request. A 429 there used to escape the
+    # loop and kill a feed that had been healthy one poll earlier.
+    base = 1795404000000
+    rows = [bar_row(str(base + i * 60_000), "100") for i in range(40)]
+    deep_calls = {"n": 0}
+
+    def fake_deep(self, limit):
+        deep_calls["n"] += 1
+        if deep_calls["n"] == 1:
+            return {"BTC": parse_candles(_payload(rows[0]))}
+        if deep_calls["n"] == 2:
+            raise VenueBusy("busy", retry_after_s=1.0)
+        return {"BTC": parse_candles(_payload(rows[30], rows[31]))}
+
+    polls = {"n": 0}
+
+    def fake_fetch(self, limit, after=None):
+        polls["n"] += 1
+        return {"BTC": parse_candles(_payload(rows[28 + polls["n"]]))}
+
+    monkeypatch.setattr(OKXFeed, "fetch_deep", fake_deep)
+    monkeypatch.setattr(OKXFeed, "fetch", fake_fetch)
+    monkeypatch.setattr(OKXFeed, "_safe_quotes", lambda self: {})
+    feed = OKXFeed({"BTC": "BTC-USDT"}, bars=2, poll_interval_s=0, max_ticks=2)
+    monkeypatch.setattr(feed, "_retry_wait", lambda error, failures: 0.0)
+
+    async def collect():
+        return [tick async for tick in feed.iter_ticks_async()]
+
+    ticks = asyncio.run(collect())
+    assert len(ticks) == 2
+    assert feed.failures == 1
+    assert feed.last_error is None
 
 
 def test_fetch_deep_fills_the_whole_venue_ceiling(monkeypatch):

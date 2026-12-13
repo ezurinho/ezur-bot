@@ -25,9 +25,11 @@ import json
 import math
 import random
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any, AsyncIterator, Iterator
 
 from ..health import HealthLog
@@ -46,6 +48,36 @@ MAX_BACKFILL = 1500
 
 class FeedError(RuntimeError):
     """The venue answered something we cannot use."""
+
+
+class VenueBusy(FeedError):
+    """A 429 answer, with the wait the server asked for if it named one."""
+
+    def __init__(self, message: str, retry_after_s: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after_s = retry_after_s
+
+
+def retry_after_seconds(value: Any) -> float | None:
+    """Seconds from a Retry-After value: delay-seconds or an HTTP-date.
+
+    RFC 9110 allows both forms. A malformed or past date is no hint, and the
+    caller falls back to its own capped exponential wait.
+    """
+    if value is None:
+        return None
+    text = str(value).strip()
+    if text.isdigit():
+        return float(text)
+    try:
+        when = parsedate_to_datetime(text)
+    except (TypeError, ValueError):
+        return None
+    if when is None:
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=timezone.utc)
+    return max(0.0, (when - datetime.now(timezone.utc)).total_seconds())
 
 
 def parse_candles(payload: dict[str, Any]) -> list[Bar]:
@@ -182,8 +214,18 @@ class OKXFeed(MarketFeed):
     def _get(self, path: str, query: dict[str, str]) -> dict[str, Any]:
         url = f"{self.base_url}{path}?{urllib.parse.urlencode(query)}"
         request = urllib.request.Request(url, headers={"User-Agent": "ezur/0.1"})
-        with urllib.request.urlopen(request, timeout=self.timeout_s) as response:
-            return json.loads(response.read().decode("utf-8"))
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout_s) as response:
+                return json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as error:
+            if error.code == 429:
+                hint = retry_after_seconds(error.headers.get("Retry-After"))
+                raise VenueBusy(
+                    f"OKX rate limited the request (429, retry after {hint:g}s)"
+                    if hint is not None else "OKX rate limited the request (429)",
+                    retry_after_s=hint,
+                ) from error
+            raise
 
     def _request(self, inst_id: str, limit: int, after: str | None = None,
                  path: str = CANDLES_PATH) -> dict[str, Any]:
@@ -312,6 +354,18 @@ class OKXFeed(MarketFeed):
         # The cap holds after the jitter too: 1.2 * 60 is still a 72 s wait.
         return min(self.retry_max_s, capped * random.uniform(0.8, 1.2))
 
+    def _retry_wait(self, error: Exception, failures: int) -> float:
+        """Exponential wait, raised to the server's Retry-After when it gave one.
+
+        The hint is clipped to the local ceiling: a venue asking for an hour is
+        still retried within the configured window, never earlier than asked.
+        """
+        wait = self._backoff_delay(failures)
+        hinted = getattr(error, "retry_after_s", None)
+        if hinted is not None:
+            wait = max(wait, min(float(hinted), self.retry_max_s))
+        return wait
+
     # --- sync interface (kept for parity with the other feeds) ------------
     def iter_ticks(self) -> Iterator[Tick]:  # pragma: no cover - async is the real path
         raise NotImplementedError("OKXFeed is async: use iter_ticks_async() from the engine")
@@ -380,7 +434,7 @@ class OKXFeed(MarketFeed):
                 # Double the wait up to the cap, with jitter so a venue that
                 # comes back does not get every client at once. Never stops:
                 # the engine decides when the data is too stale.
-                await asyncio.sleep(self._backoff_delay(self.consecutive_failures))
+                await asyncio.sleep(self._retry_wait(error, self.consecutive_failures))
                 continue
             if self.health is not None:
                 self.health.poll_ok(
@@ -408,7 +462,19 @@ class OKXFeed(MarketFeed):
                     limit = self.bars if span_minutes <= self.bars else min(
                         MAX_BACKFILL, span_minutes + 5
                     )
-                    batch = await asyncio.to_thread(self.fetch_deep, limit)
+                    try:
+                        batch = await asyncio.to_thread(self.fetch_deep, limit)
+                    except Exception as error:  # noqa: BLE001 - a failed repair must not end the feed
+                        # The recovery page is a second request: a 429 here used
+                        # to escape the loop and stop the stream even though the
+                        # feed had been healthy a minute earlier.
+                        self.failures += 1
+                        self.consecutive_failures += 1
+                        self.last_error = str(error)
+                        if self.health is not None:
+                            self.health.poll_failed(error)
+                        await asyncio.sleep(self._retry_wait(error, self.consecutive_failures))
+                        continue
                     fresh = {
                         symbol: [
                             bar for bar in bars if bar.t > self._last_ts
