@@ -334,6 +334,30 @@ class UniverseResumeTest(unittest.TestCase):
             self.assertEqual(run_universe.main(), 0)
         self.assertIn("2/2 entries can resume", text.getvalue())
 
+    def test_verify_checkpoint_reports_a_non_object_entry(self) -> None:
+        out = self.dir / "text-entry"
+        spec = json.loads(self.spec.read_text(encoding="utf-8"))
+        run_universe.save_checkpoint(
+            run_universe.checkpoint_path(out, spec),
+            run_universe.rs.canonical_hash(spec), list(SYMBOLS),
+            {"AAAUSDT": "oops",
+             "BBBUSDT": {"sha256": "sha-BBBUSDT", "trades": [],
+                         "row": {"symbol": "BBBUSDT", "n": 0}}},
+        )
+        argv = ["run_universe.py", "--spec", str(self.spec), "--symbols", *SYMBOLS,
+                "--out", str(out), "--verify-checkpoint"]
+        text = io.StringIO()
+        with mock.patch.object(run_universe, "load_symbol",
+                               side_effect=AssertionError("must not read the cache")), \
+                mock.patch.object(sys, "argv", argv), \
+                contextlib.redirect_stdout(text), \
+                contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(run_universe.main(), 2)
+        printed = text.getvalue()
+        self.assertIn("bad  AAAUSDT: the entry is not an object", printed)
+        self.assertIn("ok   BBBUSDT", printed)
+        self.assertIn("1/2 entries can resume", printed)
+
     def test_a_checkpoint_with_an_infinite_metric_stays_strict_json(self) -> None:
         path = self.dir / "strict.json"
         run_universe.save_checkpoint(

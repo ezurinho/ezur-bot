@@ -461,8 +461,14 @@ def main() -> int:
         bad = 0
         for sym in symbols:
             saved = done.get(sym)
-            problem = ("no saved result" if saved is None
-                       else saved_problem(saved, saved.get("sha256"), sym))
+            if saved is None:
+                problem = "no saved result"
+            elif not isinstance(saved, dict):
+                problem = "the entry is not an object"
+            else:
+                # The entry hash is the data file's, not the spec's: this
+                # command checks the shape without reading the cache.
+                problem = saved_problem(saved, saved.get("sha256"), sym)
             if problem is None:
                 print(f"ok   {sym}")
             else:
