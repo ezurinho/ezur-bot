@@ -363,6 +363,21 @@ def project_files() -> list[dict]:
     return rows
 
 
+def _reject_constant(name: str) -> None:
+    # Python reads NaN, Infinity and -Infinity as JSON numbers; RFC 8259 does
+    # not allow them. A stored NaN is written back as `NaN`, which the browser
+    # cannot parse, and `int(nan)` in the gate code raised before that.
+    raise ValueError(f"{name} is not a JSON number")
+
+
+def parse_json_body(raw: bytes) -> dict:
+    """A request body as a JSON object, with no values the spec rejects."""
+    payload = json.loads(raw.decode("utf-8"), parse_constant=_reject_constant)
+    if not isinstance(payload, dict):
+        raise ValueError("body must be a JSON object")
+    return payload
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "BTCRegistry/1.0"
     db: Path = DB_DEFAULT
@@ -395,10 +410,7 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError("empty body")
         if length > MAX_BODY_BYTES:
             raise ValueError(f"body exceeds {MAX_BODY_BYTES} bytes")
-        payload = json.loads(self.rfile.read(length).decode("utf-8"))
-        if not isinstance(payload, dict):
-            raise ValueError("body must be a JSON object")
-        return payload
+        return parse_json_body(self.rfile.read(length))
 
     def request_host(self) -> tuple[str, int | None, bool]:
         try:

@@ -450,6 +450,32 @@ class RunCycleGuardTest(unittest.TestCase):
         self.assertEqual(gates["pbo"]["value"], 0.2381)
 
 
+class StrictJsonTest(unittest.TestCase):
+    """A body the JSON spec rejects is a 400, not a broken registry."""
+
+    def post_run(self, body: bytes):
+        handler = server.Handler.__new__(server.Handler)
+        handler.headers = {"Content-Length": str(len(body))}
+        handler.rfile = io.BytesIO(body)
+        return handler.create_run()
+
+    def test_nan_is_rejected_before_the_gates(self):
+        body = (b'{"strategy_id": "BTC-MOM-5M", "label": "nan", "metrics": '
+                b'{"n": 400, "pf_net": NaN, "pf_stress": 1.1, '
+                b'"pf_ci95": [1.0, 1.2], "t_stat": 3.4, "mdd": -0.1}, "costs": {}}')
+        payload, status = self.post_run(body)
+        self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
+        self.assertIn("NaN is not a JSON number", payload["error"])
+
+    def test_infinity_is_rejected(self):
+        with self.assertRaises(ValueError):
+            server.parse_json_body(b'{"metrics": {"pf_net": Infinity}}')
+
+    def test_a_finite_body_still_parses(self):
+        payload = server.parse_json_body(b'{"n": 400, "pf": 1.25}')
+        self.assertEqual(payload["pf"], 1.25)
+
+
 class RegistryFallbackTest(unittest.TestCase):
     def test_synthetic_runs_never_enter_the_log(self):
         """The append-only log is evidence; a fixture's numbers are not."""
