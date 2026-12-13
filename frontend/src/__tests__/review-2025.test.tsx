@@ -59,7 +59,7 @@ const result = {
   validation: {
     verdict: "RECHAZADA",
     failed: ["G5", "G6"],
-    not_measured: [],
+    not_measured: ["G12", "G13"],
     outcomes: [
       {
         id: "G5",
@@ -76,6 +76,22 @@ const result = {
         measured: 947.26,
         threshold: "< 3 %",
         detail: "DD 3.79 %",
+      },
+      {
+        id: "G12",
+        description: "Walk-forward",
+        status: "not_measured",
+        measured: null,
+        threshold: ">= 2 years",
+        detail: "needs two years of data",
+      },
+      {
+        id: "G13",
+        description: "OOS trades",
+        status: "not_measured",
+        measured: null,
+        threshold: ">= 30",
+        detail: "needs 30 out-of-sample trades",
       },
     ],
   },
@@ -116,6 +132,9 @@ describe("2025 backtest from the panel", () => {
     expect(screen.getByText("G5 G6")).toBeInTheDocument();
     expect(screen.getByText("947.26 $")).toBeInTheDocument();
     expect(screen.getByText("same profile as the artifact")).toBeInTheDocument();
+    // Two ids must stay two ids: the footer used to join them with no space.
+    expect(screen.getByText("G12 G13")).toBeInTheDocument();
+    expect(screen.getByText("needs two years of data")).toBeInTheDocument();
   });
 
   it("If the bullfight fails, he says so and does not invent a verdict", async () => {

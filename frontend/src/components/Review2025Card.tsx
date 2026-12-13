@@ -245,7 +245,7 @@ function RunSummary({
         {notMeasured.length > 0 ? (
           <span className="muted">
             {""}
-            · not measured: <span className="mono">{notMeasured.map((gate) => gate.id).join("")}</span>
+            · not measured: <span className="mono">{notMeasured.map((gate) => gate.id).join(" ")}</span>
           </span>
         ) : null}
       </p>
@@ -255,6 +255,19 @@ function RunSummary({
           {failed.map((gate) => (
             <li key={gate.id}>
               <b>{gate.id}</b> <span>{gate.detail}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {notMeasured.length > 0 ? (
+        // A gate that was not measured does not fail the run, but naming it in
+        // one string hid why: “G6G12” is not a list. Say each id and its reason.
+        <ul className="review-failed-gates review-not-measured" data-review-not-measured>
+          {notMeasured.map((gate) => (
+            <li key={gate.id}>
+              <b>{gate.id}</b>{" "}
+              <span>{gate.detail || gate.description || "not measured"}</span>
             </li>
           ))}
         </ul>
