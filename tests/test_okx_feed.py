@@ -26,7 +26,10 @@ def _payload(*rows, code="0"):
 
 
 def bar_row(ts_ms: str, close: float) -> list[str]:
-    return [ts_ms, "100", "101", "99", str(close), "1", "1", "1", "1"]
+    # A real candle keeps its high and low around open and close; the old
+    # helper used 101/99 for every close and stopped being a valid candle.
+    value = float(close)
+    return [ts_ms, str(value), str(value + 1), str(value - 1), str(value), "1", "1", "1", "1"]
 
 
 @pytest.fixture(autouse=True)
@@ -77,6 +80,27 @@ def test_parse_rejects_an_error_payload():
 def test_parse_rejects_garbage_numbers():
     with pytest.raises(FeedError):
         parse_candles(_payload(["1795404000000", "x", "1", "1", "1", "1"]))
+
+
+def test_parse_rechaza_velas_no_finitas_o_imposibles():
+    with pytest.raises(FeedError):
+        parse_candles(_payload(["1795404000000", "nan", "101", "99", "100", "1"]))
+    with pytest.raises(FeedError):
+        parse_candles(_payload(["1795404000000", "100", "inf", "99", "100", "1"]))
+    with pytest.raises(FeedError):
+        parse_candles(_payload(["1795404000000", "100", "99", "101", "100", "1"]))
+    with pytest.raises(FeedError):
+        parse_candles(_payload(["1795404000000", "0", "1", "0", "1", "1"]))
+    with pytest.raises(FeedError):
+        parse_candles(_payload(["1795404000000", "100", "101", "99", "100", "nan"]))
+
+
+def test_parse_ticker_rechaza_un_libro_no_finito():
+    for bid, ask in (("nan", "100.6"), ("100.4", "inf"), ("-1", "100.6")):
+        with pytest.raises(FeedError):
+            parse_ticker(_payload({"bidPx": bid, "askPx": ask}))
+    with pytest.raises(FeedError):
+        parse_ticker(_payload({"bidPx": "100.4", "askPx": "100.6", "last": "nan"}))
 
 
 def test_parse_ignores_short_rows():

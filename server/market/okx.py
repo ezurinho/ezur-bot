@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import math
 import random
 import time
 import urllib.parse
@@ -65,16 +66,19 @@ def parse_candles(payload: dict[str, Any]) -> list[Bar]:
         if len(row) > 8 and str(row[8]) == "0":
             continue
         try:
+            open_, high, low, close = (float(row[index]) for index in (1, 2, 3, 4))
+            volume = float(row[5])
+            # `float('nan')` and `float('inf')` do not raise: a single bad row
+            # used to travel into the indicators and poison every later signal.
+            if not all(math.isfinite(value) for value in (open_, high, low, close, volume)):
+                raise ValueError("price is not finite")
+            if min(open_, high, low, close) <= 0 or volume < 0:
+                raise ValueError("price must be positive")
+            if high < max(open_, close) or low > min(open_, close) or high < low:
+                raise ValueError("high and low do not match open and close")
             stamp = datetime.fromtimestamp(int(row[0]) / 1000, tz=timezone.utc)
             bars.append(
-                Bar(
-                    t=stamp,
-                    o=float(row[1]),
-                    h=float(row[2]),
-                    l=float(row[3]),
-                    c=float(row[4]),
-                    v=float(row[5]),
-                )
+                Bar(t=stamp, o=open_, h=high, l=low, c=close, v=volume)
             )
         except (TypeError, ValueError) as error:
             raise FeedError(f"OKX invalid candle:{row!r}") from error
@@ -101,7 +105,14 @@ def parse_ticker(payload: dict[str, Any]) -> Quote:
             else None
         )
         last = float(row["last"]) if row.get("last") not in (None, "") else None
-        return Quote(bid=float(row["bidPx"]), ask=float(row["askPx"]), last=last, ts=stamp)
+        bid, ask = float(row["bidPx"]), float(row["askPx"])
+        # `Quote` rejects a zero or crossed book, but a NaN compares false with
+        # everything and would pass with a NaN mid price.
+        if not math.isfinite(bid) or not math.isfinite(ask):
+            raise ValueError("bid/ask is not finite")
+        if last is not None and (not math.isfinite(last) or last <= 0):
+            raise ValueError("last is not finite and positive")
+        return Quote(bid=bid, ask=ask, last=last, ts=stamp)
     except (KeyError, TypeError, ValueError) as error:
         raise FeedError(f"invalid OKX ticker:{row!r}") from error
 
@@ -236,9 +247,13 @@ class OKXFeed(MarketFeed):
         except Exception as error:  # noqa: BLE001 - degradar es el contrato del feed
             self.quote_failures += 1
             self.last_quote_error = str(error)
+            if self.health is not None:
+                self.health.quote_failed(error)
             return {}
         self.quote_polls += 1
         self.last_quote_error = None
+        if self.health is not None:
+            self.health.quote_ok()
         return quotes
 
     def _backoff_delay(self, failures: int) -> float:

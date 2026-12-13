@@ -59,6 +59,11 @@ class HealthLog:
         self.total_errors = 0
         self.polls = 0
         self.last_error: str | None = None
+        # A quote failure does not stop the candles, but it is the difference
+        # between the measured spread and the configured fallback.
+        self.quote_polls = 0
+        self.quote_failures = 0
+        self.last_quote_error: str | None = None
         # A record exists before the first poll: a venue that never answers
         # still leaves "starting" beside the book instead of no file at all.
         self._write(self._payload(self.started_at))
@@ -90,6 +95,20 @@ class HealthLog:
             self.total_errors += 1
             self.last_error = str(error)[:300]
             self._write(self._payload(moment))
+
+    def quote_ok(self) -> None:
+        """A ticker answered; the candle status does not change."""
+        with self._lock:
+            self.quote_polls += 1
+            self.last_quote_error = None
+            self._write(self._payload(self.updated_at or self._clock()))
+
+    def quote_failed(self, error: object) -> None:
+        """The spread fell back to the fixed value; keep it visible."""
+        with self._lock:
+            self.quote_failures += 1
+            self.last_quote_error = str(error)[:300]
+            self._write(self._payload(self.updated_at or self._clock()))
 
     def snapshot(self) -> dict[str, Any]:
         """The same payload that goes to disk, without writing it."""
@@ -123,6 +142,9 @@ class HealthLog:
             "total_errors": self.total_errors,
             "polls": self.polls,
             "last_error": self.last_error,
+            "quote_polls": self.quote_polls,
+            "quote_failures": self.quote_failures,
+            "last_quote_error": self.last_quote_error,
         }
 
     def _write(self, payload: dict[str, Any]) -> None:

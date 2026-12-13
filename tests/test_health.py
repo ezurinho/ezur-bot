@@ -49,6 +49,21 @@ def test_errors_in_a_row_reset_after_a_good_poll(tmp_path):
     assert payload["last_error"] is None
 
 
+def test_quote_errors_have_their_own_counter(tmp_path):
+    log = HealthLog(tmp_path / "health.json")
+    log.poll_ok(last_bar=NOW, latency_s=0.1, now=NOW.timestamp())
+
+    log.quote_failed(OSError("ticker down"))
+
+    payload = log.snapshot()
+    assert payload["status"] == "ok"
+    assert payload["quote_failures"] == 1
+    assert payload["last_quote_error"] == "ticker down"
+    log.quote_ok()
+    assert log.snapshot()["last_quote_error"] is None
+    assert log.snapshot()["quote_polls"] == 1
+
+
 def test_the_file_is_replaced_and_no_temporary_stays(tmp_path):
     log = HealthLog(tmp_path / "health.json")
 
