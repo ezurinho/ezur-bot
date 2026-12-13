@@ -81,6 +81,7 @@ class CheckResult:
     uncomparable_closes: int = 0
     uncomparable_samples: list[dict[str, object]] = field(default_factory=list)
     missing_bars: int = 0
+    on_grid_bars: int = 0
     missing_samples: list[int] = field(default_factory=list)
     missing_ranges: list[dict[str, int]] = field(default_factory=list)
     gap_ranges: list[dict[str, int]] = field(default_factory=list)
@@ -106,6 +107,7 @@ class CheckResult:
             "flat_ratio": round(self.flat_ratio, 6),
             "outlier_ratio": round(self.outlier_ratio, 6),
             "max_gap_bars": self.max_gap_bars,
+            "on_grid_bars": self.on_grid_bars,
             "gaps": self.gaps,
             "gap_samples": self.gap_samples[:10],
             "passed": self.passed,
@@ -201,11 +203,15 @@ def check_bars(
     span = result.last_ts - result.first_ts
     result.expected_bars = int(span // step) + 1
     result.duplicates = int(ordered["open_ts"].duplicated().sum())
-    # Coverage counts distinct bars, not rows: with a duplicate the rows exceed
-    # the expected gaps and the series reported over 100%, hiding the gap the
-    # duplicate does not fill.
-    unique_bars = int(ordered["open_ts"].nunique())
-    result.coverage = unique_bars / result.expected_bars if result.expected_bars else 0.0
+    # Coverage counts distinct bars on the timeframe grid, not rows. A duplicate
+    # used to raise coverage over 100%, and so did an off-grid bar: it stood in
+    # for the grid point it replaced while the hole stayed unnamed. The window
+    # check already counts only grid bars.
+    on_grid = ordered.loc[(ordered["open_ts"] % step) == 0, "open_ts"]
+    result.on_grid_bars = int(on_grid.nunique())
+    result.coverage = (
+        result.on_grid_bars / result.expected_bars if result.expected_bars else 0.0
+    )
 
     # A text price in a corrupt file used to raise in `to_numpy(dtype=float)`.
     # Coercing it to NaN turns it into the same non-finite failure as a real

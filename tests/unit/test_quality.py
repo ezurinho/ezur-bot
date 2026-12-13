@@ -99,6 +99,17 @@ def test_gap_ranges_name_each_hole_for_a_refetch() -> None:
     assert result.as_dict()["gap_ranges"] == result.gap_ranges
 
 
+def test_an_off_grid_bar_cannot_push_coverage_over_one_hundred() -> None:
+    # The bar at half a step sat between 0 and 1 h: the old row count made
+    # coverage 150% and hid that no grid point was missing.
+    result = check_bars(_frame([0, STEP // 2, STEP]), name="shifted", timeframe=TF)
+    assert result.coverage == pytest.approx(1.0)
+    assert result.on_grid_bars == 2
+    assert result.misaligned == 1
+    assert result.as_dict()["on_grid_bars"] == 2
+    assert not result.passed
+
+
 def test_a_gap_list_is_bounded_while_the_count_stays_exact() -> None:
     # 150 holes used to keep 150 dicts in memory for a list the JSON shows as
     # three. The count stays exact; the stored ranges stop at 100.
