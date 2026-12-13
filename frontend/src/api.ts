@@ -254,18 +254,28 @@ export type ConnectionState = "connecting" | "open" | "closed";
 export function connectSnapshotStream(
   onSnapshot: (data: SnapshotData) => void,
   onState: (state: ConnectionState) => void,
+  timing: { baseMs?: number; maxMs?: number } = {},
 ): () => void {
+  const baseMs = Math.max(100, timing.baseMs ?? 2000);
+  const maxMs = Math.max(baseMs, timing.maxMs ?? 30_000);
   let socket: WebSocket | null = null;
   let closed = false;
   let retry: ReturnType<typeof setTimeout> | null = null;
+  let failures = 0;
 
   const open = () => {
     if (closed) return;
     onState("connecting");
     const protocol = window.location.protocol === "https:" ? "wss" : "ws";
-    socket = new WebSocket(`${protocol}://${window.location.host}/api/ws`);
-    socket.onopen = () => onState("open");
-    socket.onmessage = (event) => {
+    const ws = new WebSocket(`${protocol}://${window.location.host}/api/ws`);
+    socket = ws;
+    ws.onopen = () => {
+      if (ws !== socket) return;
+      failures = 0;
+      onState("open");
+    };
+    ws.onmessage = (event) => {
+      if (ws !== socket) return;
       try {
         const message = JSON.parse(event.data) as SnapshotMessage;
         if (message.type === "snapshot") onSnapshot(message.data);
@@ -273,17 +283,32 @@ export function connectSnapshotStream(
         // A corrupt frame should not crash the stream or prevent the next one.
       }
     };
-    socket.onclose = () => {
+    ws.onclose = () => {
+      // A socket that a newer attempt replaced must not schedule a retry, or
+      // two loops end up connecting to the same server.
+      if (ws !== socket) return;
+      socket = null;
       onState("closed");
-      if (!closed) retry = setTimeout(open, 2000);
+      if (closed) return;
+      failures += 1;
+      const step = Math.min(maxMs, baseMs * 2 ** (failures - 1));
+      // Jitter keeps several open tabs from retrying in lockstep.
+      const wait = Math.round(step * (0.8 + Math.random() * 0.4));
+      retry = setTimeout(open, wait);
     };
-    socket.onerror = () => socket?.close();
+    ws.onerror = () => {
+      // The error belongs to this socket only. Reading the shared variable
+      // here would close a newer, working connection.
+      if (ws === socket) ws.close();
+    };
   };
 
   open();
   return () => {
     closed = true;
     if (retry) clearTimeout(retry);
-    socket?.close();
+    const ws = socket;
+    socket = null;
+    ws?.close();
   };
 }
