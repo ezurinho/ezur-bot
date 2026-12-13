@@ -23,6 +23,7 @@ import sqlite3
 import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
+from statistics import median
 from typing import Any
 
 from .migrations import apply_migrations
@@ -85,10 +86,20 @@ def load_trades(db_path: Path, mode: str | None = "paper") -> list[dict[str, Any
 
 
 def _number(trade: dict[str, Any], field: str) -> float:
-    """One money cell; text and non-finite values name the row instead of crashing."""
+    """One money cell; text and non-finite values name the row instead of crashing.
+
+    An empty cell is damage, not a free trade: SQLite keeps '' as TEXT in a
+    REAL column, and `float('' or 0.0)` turned that into zero fees.
+    """
     raw = trade.get(field)
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        # A unit caller may pass only `closed_ts` and `pnl_net`; a loaded row
+        # always has every selected column, so a present empty cell is damage.
+        if field in trade:
+            raise BookError(f"trade {trade.get('id')}: {field} is missing")
+        return 0.0
     try:
-        value = float(raw or 0.0)
+        value = float(raw)
     except (TypeError, ValueError):
         raise BookError(f"trade {trade.get('id')}: {field} is not a number") from None
     if not math.isfinite(value):
@@ -538,6 +549,12 @@ def plan(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str,
             round((gross_profit - gross_loss) / (len(wins) + len(losses)), 8)
             if wins or losses else None
         ),
+        # The mean hides one huge winner. The median decided close says what a
+        # typical decision returned, so a single outlier cannot carry the book.
+        "median_net": (
+            round(median([_net(trade) for trade in wins + losses]), 8)
+            if wins or losses else None
+        ),
         # How long the book holds a position, in minutes: with funding and
         # fees it says whether the edge comes from quick exits or from waiting.
         # A row whose open is missing or later than its close is not a hold.
@@ -910,6 +927,8 @@ def _main(argv: list[str] | None = None) -> int:
             + ("-" if planned["avg_loss"] is None else f"{planned['avg_loss']:+.2f}")
             + " · expectancy: "
             + ("-" if planned["expectancy"] is None else f"{planned['expectancy']:+.2f}")
+            + " · median: "
+            + ("-" if planned["median_net"] is None else f"{planned['median_net']:+.2f}")
             + " · hold: "
             + ("-" if planned["avg_hold_minutes"] is None
                else f"{planned['avg_hold_minutes']:.0f} min avg")

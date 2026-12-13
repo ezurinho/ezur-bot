@@ -938,6 +938,30 @@ def test_el_plan_da_la_ganancia_media_por_operacion_decidida(tmp_path, capsys):
     assert "expectancy: -58.08" in capsys.readouterr().out
 
 
+def test_a_blank_money_cell_is_named_instead_of_counted_as_zero(tmp_path):
+    # SQLite keeps '' as TEXT in a REAL column. `float('' or 0.0)` made that a
+    # free trade; the repair tool has to name the cell, not rewrite its net.
+    path = _db(tmp_path)
+    conn = sqlite3.connect(path)
+    try:
+        conn.execute("UPDATE trades SET fees='' WHERE id=1")
+        conn.commit()
+    finally:
+        conn.close()
+
+    with pytest.raises(equity.BookError, match="trade 1: fees is missing"):
+        equity.plan(path, 25_000.0)
+    assert equity.main(["--db", str(path), "--capital", "25000"]) == 2
+
+
+def test_the_plan_reports_the_median_decided_close(tmp_path):
+    # -133.09, 105.18 and -146.32: the mean (-58.08) is dragged down by the
+    # worst close, the median says the typical decision lost 133.09.
+    planned = equity.plan(_db(tmp_path), 25_000.0)
+
+    assert planned["median_net"] == pytest.approx(-133.09)
+
+
 def test_apply_borra_el_ultimo_cierre_de_un_libro_vacio(tmp_path):
     db = tmp_path / "vacia.db"
     conn = sqlite3.connect(db)
