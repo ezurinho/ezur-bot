@@ -112,6 +112,25 @@ def test_doctor_does_not_call_the_installed_release_newer() -> None:
     assert run.returncode == 0, run.stderr
 
 
+def test_doctor_reports_storage_from_the_real_write_test() -> None:
+    script = """
+      const check = require(process.argv[1]);
+      const readOnly = check.rows({registry: 12, writable: false});
+      const row = readOnly.find((item) => item[0] === 'Storage');
+      if (row[1] !== 'read-only') throw new Error(row[1]);
+      const next = readOnly.find((item) => item[0] === 'Next step')[1];
+      if (!next.includes('writable folder')) throw new Error(next);
+      if (readOnly.find((item) => item[0] === 'Newer release')[1] !== 'not checked · no release feed') throw new Error('release row changed');
+      const unknown = check.rows({registry: 12});
+      if (unknown.find((item) => item[0] === 'Storage')[1] !== 'not checked') throw new Error('unknown storage is hidden');
+      const ok = check.rows({registry: 12, writable: true, version: '1.0.46', latest: '1.0.46'});
+      if (ok.find((item) => item[0] === 'Storage')[1] !== 'writable') throw new Error('writable storage is hidden');
+      if (ok.find((item) => item[0] === 'Next step')[1] !== 'No action needed.') throw new Error('clean next step');
+    """
+    run = _run(script)
+    assert run.returncode == 0, run.stderr
+
+
 class DoctorTest(unittest.TestCase):
     """Make the saved-data doctor checks visible to unittest discovery."""
 
@@ -132,3 +151,6 @@ class DoctorTest(unittest.TestCase):
 
     def test_next_step_and_plain_report(self) -> None:
         test_doctor_names_one_action_and_makes_a_plain_report()
+
+    def test_storage_row_and_next_step(self) -> None:
+        test_doctor_reports_storage_from_the_real_write_test()

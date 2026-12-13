@@ -7,6 +7,7 @@ const S = {
   filters: { corridor: "", verdict: "", q: "" },
   compare: { strategy: "", for: "", picked: new Set() },
   logFilter: "all",
+  byStrategy: null,
 };
 let currentWfFolds = [];
 let wfLimit = "all";
@@ -47,7 +48,7 @@ const PAGE = {
 /* ------------------------------------------------------------------ helpers */
 function strategyOf(id) { return (S.data?.strategies || []).find((s) => s.id === id); }
 function cycleOf(id) { return (S.data?.cycles || []).find((c) => c.id === id); }
-function runsOf(sid) { return (S.data?.runs || []).filter((r) => r.strategy_id === sid); }
+function runsOf(sid) { return (S.byStrategy && S.byStrategy[sid]) || []; }
 function bestRun(sid) { return Picks.bestRunOf(runsOf(sid)); }
 
 function counts() {
@@ -318,7 +319,7 @@ function viewResumen() {
     const rs = d.runs.filter((r) => sts.some((s) => s.id === r.strategy_id));
     const best = rs.slice().sort((a, b) => b.metrics.pf_net - a.metrics.pf_net)[0];
     const tfs = [...new Set(sts.map((s) => s.timeframe))].join("/");
-    return `<tr class="click" data-strategy="${esc(sts[0]?.id || "")}">
+    return `<tr class="click" data-strategy="${esc(sts[0]?.id || "")}" role="link" tabindex="0" aria-label="Open strategy ${esc(sts[0]?.id || "")}">
       <td><span class="strong">${esc(fam)}</span></td>
       <td class="tf mono faint">${esc(tfs)}</td>
       <td class="num">${rs.length}</td>
@@ -473,7 +474,7 @@ function pipelineBar() {
 
 function runRow(r) {
   const m = r.metrics || {};
-  return `<tr class="click" data-run="${esc(r.id)}">
+  return `<tr class="click" data-run="${esc(r.id)}" role="link" tabindex="0" aria-label="Open run ${esc(r.label)}">
     <td class="id"><span class="row-link">${esc(r.label)}</span><div class="sub">${esc(r.strategy_id)} · v${esc(r.version)}<span class="sub-tf"> · ${esc(r.params?.bar || "")}</span></div></td>
     <td class="num">${fint(m.n)}</td>
     <td class="num">${fnum(m.pf_net, 3)}</td>
@@ -486,7 +487,7 @@ function viewEstrategias() {
   const rows = S.data.strategies.map((s) => {
     const rs = runsOf(s.id);
     const b = bestRun(s.id);
-    return `<tr class="click" data-strategy="${esc(s.id)}">
+    return `<tr class="click" data-strategy="${esc(s.id)}" role="link" tabindex="0" aria-label="Open strategy ${esc(s.name)}">
       <td><span class="row-link strong">${esc(s.name)}</span><div class="sub">${esc(s.id)} · ${rs.length} runs</div></td>
       <td><span class="chip">${esc(s.family)}</span> <span class="chip strong">${esc(s.timeframe)}</span></td>
       <td class="num">${fnum(b?.metrics.pf_net, 3)}</td>
@@ -502,6 +503,7 @@ function viewEstrategia(id) {
   const s = strategyOf(id);
   if (!s) return `<div class="empty">Unregistered strategy</div>`;
   const rs = runsOf(id);
+  const sparkDomain = Sparkline.domain(rs);
   return `
   <div class="detail-head">
     <div><h2>${esc(s.name)}</h2><div class="meta">${esc(s.id)} · created ${esc((s.created_at || "").slice(0, 10))}</div></div>
@@ -519,9 +521,9 @@ function viewEstrategia(id) {
   </div>
   <div class="section"><h2>Runs for this strategy</h2><span class="meta">${rs.length}</span></div>
   <div class="card table-wrap"><table class="table">
-    <thead><tr><th>Run</th><th class="tf">TF</th><th class="num">Trades</th><th class="num">Net PF · 95% CI</th><th class="num tstat">t-stat</th><th>Verdict</th></tr></thead>
-    <tbody>${rs.map((r) => `<tr class="click" data-run="${esc(r.id)}">
-      <td class="id"><span class="row-link">${esc(r.label)}</span><div class="sub">v${esc(r.version)}</div></td><td class="mono faint tf">${esc(r.params.bar)}</td>
+    <thead><tr><th>Run</th><th class="spark-col">Shape</th><th class="tf">TF</th><th class="num">Trades</th><th class="num">Net PF · 95% CI</th><th class="num tstat">t-stat</th><th>Verdict</th></tr></thead>
+    <tbody>${rs.map((r) => `<tr class="click" data-run="${esc(r.id)}" role="link" tabindex="0" aria-label="Open run ${esc(r.label)}">
+      <td class="id"><span class="row-link">${esc(r.label)}</span><div class="sub">v${esc(r.version)}</div></td><td class="spark-col">${Sparkline.cell(r, sparkDomain)}</td><td class="mono faint tf">${esc(r.params.bar)}</td>
       <td class="num">${fint(r.metrics.n)}</td>
       <td class="num">${fnum(r.metrics.pf_net, 3)}<div class="sub">${fnum(r.metrics.pf_ci95[0], 2)} – ${fnum(r.metrics.pf_ci95[1], 2)}</div></td>
       <td class="num tstat">${fsigned(r.metrics.t_stat, 2)}</td><td>${vtag(r.verdict)}</td></tr>`).join("")}</tbody>
@@ -538,10 +540,12 @@ function viewCorridas() {
     rs = rs.filter((r) => `${r.id} ${r.label} ${r.strategy_id}`.toLowerCase().includes(q));
   }
   const opts = S.data.strategies.map((s) => `<option value="${esc(s.id)}" ${f.corridor === s.id ? "selected" : ""}>${esc(s.id)}</option>`).join("");
+  const sparkDomain = Sparkline.domain(rs);
   const rows = rs.map((r) => {
     const m = r.metrics;
-    return `<tr class="click" data-run="${esc(r.id)}">
+    return `<tr class="click" data-run="${esc(r.id)}" role="link" tabindex="0" aria-label="Open run ${esc(r.label)}">
       <td class="id"><span class="row-link">${esc(r.label)}</span><div class="sub">${esc(r.strategy_id)} · ${esc(r.params.bar)} · N=${esc(r.params.N ?? r.params.fast ?? r.params.range_bars ?? "—")}</div></td>
+      <td class="spark-col">${Sparkline.cell(r, sparkDomain)}</td>
       <td class="num">${fnum(m.pf_net, 3)}<div class="sub">${fnum(m.pf_ci95[0], 2)} – ${fnum(m.pf_ci95[1], 2)}</div></td>
       <td class="num">${fsigned(m.t_stat, 2)}</td>
       <td class="num">${fpct(m.mdd)}</td>
@@ -559,8 +563,8 @@ function viewCorridas() {
     <span class="count">${rs.length} of ${S.data.runs.length}</span>
   </div>
   <div class="card table-wrap"><table class="table">
-    <thead><tr><th>Run</th><th class="num">Net PF · 95% CI</th><th class="num">t-stat</th><th class="num">MDD</th><th>Verdict</th></tr></thead>
-    <tbody>${rows || `<tr><td colspan="5" class="empty">No runs with that filter</td></tr>`}</tbody>
+    <thead><tr><th>Run</th><th class="spark-col">Shape</th><th class="num">Net PF · 95% CI</th><th class="num">t-stat</th><th class="num">MDD</th><th>Verdict</th></tr></thead>
+    <tbody>${rows || `<tr><td colspan="6" class="empty">No runs with that filter</td></tr>`}</tbody>
   </table></div>`;
 }
 
@@ -908,10 +912,21 @@ async function doctorModal() {
   } catch (_) {
     releaseError = "release feed offline";
   }
+  let writable = null;
+  try {
+    const healthResponse = await fetch("/api/health", { cache: "no-store" });
+    if (healthResponse.ok) {
+      const health = await healthResponse.json();
+      if (typeof health.writable === "boolean") writable = health.writable;
+    }
+  } catch (_) {
+    writable = null;
+  }
   const info = {
     version: S.data.project?.app_version || S.data.project?.engine_version || "unknown",
     latest,
     releaseError,
+    writable,
     browser: true,
     registry: runs.length,
     missing: S.error ? "the local registry is offline" : !runs.length ? "no runs in the registry" : !S.results ? "runner artifacts are missing" : "nothing",
@@ -1481,6 +1496,7 @@ async function refresh() {
     const res = await fetch("/api/state", { cache: "no-store" });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     S.data = await res.json();
+    S.byStrategy = Picks.groupRuns(S.data.runs || []);
     S.error = null;
     const c = counts();
     $("#nav-runs").textContent = S.data.runs.length;

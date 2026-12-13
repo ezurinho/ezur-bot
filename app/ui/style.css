@@ -1359,3 +1359,28 @@ ul.reasons li { line-height: 1.5; }
 .cmp-pick input { accent-color: var(--c1); margin: 0; }
 .cmp-pick .mono { color: var(--fg); }
 .table tr.faint .cmp-pick { color: var(--faint); }
+
+/* ------------------------------------------------------------ run sparkline
+   One shared scale per table: each line is the change from that run's first
+   equity point. The column keeps the number beside the shape. */
+.table .spark-col { width: 96px; }
+.spark { display: inline-flex; align-items: center; gap: 7px; min-height: 18px; }
+.spark svg { display: block; width: 68px; height: 18px; flex: none; overflow: visible; }
+.spark-zero { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
+.spark-line { stroke-width: 1.5; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.spark-line.up { stroke: var(--ok); }
+.spark-line.down { stroke: var(--bad); }
+.spark-line.flat { stroke: var(--faint); }
+.spark-pct { font: 600 10px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--mut); white-space: nowrap; }
+.spark-pct.up { color: var(--ok); }
+.spark-pct.down { color: var(--bad); }
+.spark.none { color: var(--faint); font-size: 11px; }
+
+.table tbody tr.click:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.table tbody tr.click:focus-visible td { background: var(--accent-soft); }
+
+@media (max-width: 560px) {
+  .table .spark-col { width: 64px; }
+  .spark svg { width: 54px; }
+  .spark-pct { display: none; }
+}

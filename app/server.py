@@ -21,6 +21,7 @@ import os
 import re
 import sqlite3
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 from http import HTTPStatus
@@ -197,6 +198,15 @@ ALLOWED_HOSTS = {"127.0.0.1", "localhost", "::1"}
 def is_loopback_host(host: str) -> bool:
     """Return whether a bind address is local-only."""
     return host.strip().strip("[]").lower() in ALLOWED_HOSTS
+
+
+def registry_writable(db: Path) -> bool:
+    """Test the database folder with a real write, not a permission guess."""
+    try:
+        with tempfile.NamedTemporaryFile(dir=db.parent, prefix=".write-check-", delete=True):
+            return True
+    except OSError:
+        return False
 
 
 def host_allowed(hostname: str, host_port: int | None, server_port: int,
@@ -526,6 +536,7 @@ class Handler(BaseHTTPRequestHandler):
         to poll.
         """
         out = {"ok": True, "ts": now(), "db": str(self.db), "runs": None,
+               "writable": registry_writable(self.db),
                "integrity": {"verified": None, "failures": None,
                              "data_hash": None, "artifacts_unknown_gates": None,
                              "cycle_matches_artifacts": None}}
@@ -856,6 +867,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_file(UI / "underwater.js", "text/javascript; charset=utf-8")
         if path == "/months.js":
             return self.send_file(UI / "months.js", "text/javascript; charset=utf-8")
+        if path == "/sparkline.js":
+            return self.send_file(UI / "sparkline.js", "text/javascript; charset=utf-8")
         if path == "/walkforward.js":
             return self.send_file(UI / "walkforward.js", "text/javascript; charset=utf-8")
         if path == "/doctor.js":

@@ -35,6 +35,7 @@
       if (i.missing === "no runs in the registry") return "Run a spec, or open a registry with saved runs.";
       return "Restore the runner artifacts under runner/out and runner/validation, then reload.";
     }
+    if (i.writable === false) return "Move the registry to a writable folder, or start it with --db on a writable path.";
     if (i.releaseError || !i.latest) return "Set GH_TOKEN with read access, then run this check again.";
     if (newerVersion(i.latest, i.version)) return "Download the newer release from the project page.";
     return "No action needed.";
@@ -47,6 +48,7 @@
       ["Newer release", releaseText(i)],
       ["Browser", i.browser ? "connected" : "not connected"],
       ["Registry", i.registry == null ? "not loaded" : i.registry + " runs"],
+      ["Storage", i.writable == null ? "not checked" : i.writable ? "writable" : "read-only"],
       ["What is missing", i.missing || "nothing"],
       ["Last error", i.lastError || "none"],
       ["Next step", nextStep(i)]
