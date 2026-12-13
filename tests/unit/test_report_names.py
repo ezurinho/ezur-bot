@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pares.cli_helpers import _markdown_path, _report_path_problem, _window_shape_tag
+from pares.cli_helpers import (
+    _markdown_path,
+    _report_path_problem,
+    _skipped_nulls_limit,
+    _window_shape_tag,
+)
 
 
 def test_a_diagnostic_window_shape_is_named_in_the_report() -> None:
@@ -19,6 +24,14 @@ def test_report_writes_markdown_without_saving_the_json(tmp_path: Path) -> None:
     # --no-save --report X used to write nothing at all.
     target = tmp_path / "study.md"
     assert _markdown_path(False, target, "walkforward_okx_perp_2023-01-01_41w") == target
+
+
+def test_a_skipped_null_is_named_in_the_limits() -> None:
+    # --null-reps 0 leaves the p-values empty; a reader must not take that for
+    # a measured zero. A normal run adds no such line.
+    assert _skipped_nulls_limit(100) is None
+    note = _skipped_nulls_limit(0)
+    assert note is not None and "skipped" in note and "not zero" in note
 
 
 def test_no_save_and_no_report_writes_no_markdown() -> None:

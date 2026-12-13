@@ -34,6 +34,17 @@ def test_stability_rejects_zero_days() -> None:
     assert "must be at least 30" in _plain(result.output)
 
 
+def test_walkforward_rejects_a_zero_cost_scale_before_the_study() -> None:
+    # The check used to sit after the positive control and the data gate, so a
+    # typo paid for minutes of work before the same message.
+    result = CliRunner().invoke(app, ["walkforward", "--cost-scale", "0"])
+
+    assert result.exit_code == 2, result.output
+    assert "--cost-scale must be positive" in _plain(result.output)
+    assert "Synthetic positive control" not in result.output
+    assert "Traceback" not in result.output
+
+
 def test_walkforward_rejects_zero_window() -> None:
     result = CliRunner().invoke(app, ["walkforward", "--is-days", "0"])
 

@@ -292,6 +292,16 @@ def _report_path_problem(target: Path) -> str | None:
     return None
 
 
+def _skipped_nulls_limit(null_reps: int) -> str | None:
+    """Why the null benchmarks are absent, so a reader does not read them as zero."""
+    if null_reps:
+        return None
+    return (
+        "Null benchmarks skipped (--null-reps 0): the percentiles and p-values "
+        "are absent, not zero."
+    )
+
+
 def _markdown_path(save: bool, report: Path | None, stem: str) -> Path | None:
     """Where the Markdown report goes; --report must work without --save."""
     if report is not None:

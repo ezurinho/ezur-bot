@@ -24,6 +24,7 @@ from pares.cli_helpers import (
     _record_trial,
     _report_path_problem,
     _shown,
+    _skipped_nulls_limit,
     _window_shape_tag,
 )
 from pares.cli_helpers import console
@@ -98,6 +99,10 @@ def walkforward(
         raise typer.BadParameter("--windows must be at least 1")
     if null_reps < 0 or bootstrap_reps < 1 or bootstrap_block_days < 1:
         raise typer.BadParameter("null/bootstrap repetitions must be positive")
+    # A zero or negative scale used to fail only after the positive control and
+    # the data gate, so a typo paid for minutes of work before the error.
+    if not cost_scale > 0:
+        raise typer.BadParameter("--cost-scale must be positive")
 
     wf = cfg.strategy.walkforward
     # A zero window is a usage error. `value or default` silently ran the
@@ -291,8 +296,6 @@ def walkforward(
     engine = EngineParams.from_config(cfg)
     if not kill:
         engine = replace(engine, kill_enabled=False)
-    if not cost_scale > 0:
-        raise typer.BadParameter("--cost-scale must be positive")
     costs = CostModel.from_config(cfg.costs).scaled(cost_scale)
 
     def _study_progress(stage: str, done: int, total: int) -> None:
@@ -345,6 +348,9 @@ def walkforward(
             f"Costs scaled by {cost_scale:g}: fees and slippage are multiplied, "
             "funding and borrow are not."
         )
+    null_limit = _skipped_nulls_limit(null_reps)
+    if null_limit is not None:
+        payload["limits"].append(null_limit)
     if sub is not None:
         # The slice answer must travel with the slice name and start date: a
         # reader who files it under the full universe would compare two sample
