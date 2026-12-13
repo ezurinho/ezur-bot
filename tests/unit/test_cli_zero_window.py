@@ -45,6 +45,30 @@ def test_walkforward_rejects_a_zero_cost_scale_before_the_study() -> None:
     assert "Traceback" not in result.output
 
 
+def test_stability_rejects_a_zero_step() -> None:
+    # A zero step made every window the same slice, and a negative one walked
+    # backwards; the study then reported a verdict over windows it never ran.
+    result = CliRunner().invoke(app, ["stability", "--step", "0"])
+
+    assert result.exit_code == 2, result.output
+    assert "--step must be at least 1" in _plain(result.output)
+    assert "Traceback" not in result.output
+
+
+def test_stability_refuses_two_outputs_on_one_file(tmp_path) -> None:
+    # The JSON was written first and the Markdown replaced it, so --output
+    # disappeared with no warning. An alias spelling is the same file too.
+    target = tmp_path / "run.md"
+    for pair in ((str(target), str(target)), (str(target), str(tmp_path / "." / "run.md"))):
+        result = CliRunner().invoke(
+            app, ["stability", "--output", pair[0], "--report", pair[1]]
+        )
+        assert result.exit_code == 2, result.output
+        assert "--output and --report cannot be the same file" in _plain(result.output)
+        assert "Traceback" not in result.output
+    assert not target.exists()
+
+
 def test_walkforward_rejects_zero_window() -> None:
     result = CliRunner().invoke(app, ["walkforward", "--is-days", "0"])
 

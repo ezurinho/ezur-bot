@@ -18,10 +18,12 @@ from pares.universe import select_universe
 from pares.cli_helpers import (
     _git_commit,
     _load,
+    _fmt_day,
     _names,
     _parse_day,
     _record_trial,
     _report_path_problem,
+    _same_output,
 )
 from pares.cli_helpers import console
 
@@ -64,6 +66,8 @@ def stability(
         problem = _report_path_problem(report)
         if problem is not None:
             raise typer.BadParameter(problem)
+    if report is not None and output is not None and _same_output(output, report):
+        raise typer.BadParameter("--output and --report cannot be the same file")
 
     from dataclasses import asdict
     from itertools import combinations
@@ -99,6 +103,8 @@ def stability(
 
     window_days = cfg.strategy.walkforward.is_days if days is None else days
     step_days = cfg.strategy.walkforward.step_days if step is None else step
+    if step_days < 1:
+        raise typer.BadParameter("--step must be at least 1")
     if window_days < 30:
         raise typer.BadParameter("--days must be at least 30")
 
@@ -124,7 +130,8 @@ def stability(
 
     console.print(
         f"\n[bold]Stability[/bold] {start} · {windows} IS windows of {window_days} d · "
-        f"step {step_days} d · {venue_name}/{market} · {len(chosen)} declared symbols"
+        f"step {step_days} d · last day {_fmt_day(total_end - DAY_MS)} · "
+        f"{venue_name}/{market} · {len(chosen)} declared symbols"
     )
     specs = window_specs(
         start_ms, windows=windows, is_days=window_days, step_days=step_days

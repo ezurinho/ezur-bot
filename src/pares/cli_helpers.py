@@ -278,6 +278,14 @@ def _window_shape_tag(
         return ""
     return f"_is{is_days}_oos{oos_days}_s{step_days}"
 
+def _same_output(first: Path, second: Path) -> bool:
+    """Whether two output paths would write one file, existing or not."""
+    try:
+        return first.samefile(second)
+    except OSError:
+        return first.resolve() == second.resolve()
+
+
 def _report_path_problem(target: Path) -> str | None:
     """Why a --report target cannot hold a file, or None when it can.
 
