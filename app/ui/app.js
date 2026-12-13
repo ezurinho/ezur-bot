@@ -288,13 +288,13 @@ function viewResumen() {
   const famRow = (fam) => {
     const sts = d.strategies.filter((s) => s.family === fam);
     const rs = d.runs.filter((r) => sts.some((s) => s.id === r.strategy_id));
-    const best = rs.slice().sort((a, b) => b.metrics.pf_net - a.metrics.pf_net)[0];
+    const best = rs.slice().sort((a, b) => (b.metrics?.pf_net ?? 0) - (a.metrics?.pf_net ?? 0))[0];
     const tfs = [...new Set(sts.map((s) => s.timeframe))].join("/");
     return `<tr class="click" data-strategy="${esc(sts[0]?.id || "")}">
       <td><span class="strong">${esc(fam)}</span></td>
       <td class="tf mono faint">${esc(tfs)}</td>
       <td class="num">${rs.length}</td>
-      <td class="num">${fnum(best?.metrics.pf_net, 3)}</td>
+      <td class="num">${fnum(best?.metrics?.pf_net, 3)}</td>
       <td>${vtag(best ? best.verdict : "INCONCLUSIVE")}</td>
     </tr>`;
   };
@@ -417,10 +417,17 @@ function pipelineBar() {
   <p class="foot-note">${pending.length ? `Missing: ${pending.join(", ")}.` : "Pipeline completo."}</p>`;
 }
 
+// The API keeps a damaged row visible and names its bad cells. Name them here
+// too, so the list still renders instead of throwing on a missing metric.
+function corruptNote(r) {
+  return Array.isArray(r.corrupt) && r.corrupt.length
+    ? `<div class="sub">unreadable: ${esc(r.corrupt.join(", "))}</div>` : "";
+}
+
 function runRow(r) {
   const m = r.metrics || {};
   return `<tr class="click" data-run="${esc(r.id)}">
-    <td class="id"><span class="row-link">${esc(r.label)}</span><div class="sub">${esc(r.strategy_id)} · v${esc(r.version)}<span class="sub-tf"> · ${esc(r.params?.bar || "")}</span></div></td>
+    <td class="id"><span class="row-link">${esc(r.label)}</span><div class="sub">${esc(r.strategy_id)} · v${esc(r.version)}<span class="sub-tf"> · ${esc(r.params?.bar || "")}</span></div>${corruptNote(r)}</td>
     <td class="num">${fint(m.n)}</td>
     <td class="num">${fnum(m.pf_net, 3)}</td>
     <td class="num">${fsigned(m.t_stat, 2)}</td>
@@ -435,7 +442,7 @@ function viewEstrategias() {
     return `<tr class="click" data-strategy="${esc(s.id)}">
       <td><span class="row-link strong">${esc(s.name)}</span><div class="sub">${esc(s.id)} · ${rs.length} runs</div></td>
       <td><span class="chip">${esc(s.family)}</span> <span class="chip strong">${esc(s.timeframe)}</span></td>
-      <td class="num">${fnum(b?.metrics.pf_net, 3)}</td>
+      <td class="num">${fnum(b?.metrics?.pf_net, 3)}</td>
       <td>${vtag(verdictOfStrategy(s.id))}</td>
     </tr>`;
   }).join("");
@@ -467,10 +474,10 @@ function viewEstrategia(id) {
   <div class="card table-wrap"><table class="table">
     <thead><tr><th>Run</th><th class="tf">TF</th><th class="num">Trades</th><th class="num">Net PF · 95% CI</th><th class="num tstat">t-stat</th><th>Verdict</th></tr></thead>
     <tbody>${rs.map((r) => `<tr class="click" data-run="${esc(r.id)}">
-      <td class="id"><span class="row-link">${esc(r.label)}</span><div class="sub">v${esc(r.version)}</div></td><td class="mono faint tf">${esc(r.params.bar)}</td>
-      <td class="num">${fint(r.metrics.n)}</td>
-      <td class="num">${fnum(r.metrics.pf_net, 3)}<div class="sub">${fnum(r.metrics.pf_ci95[0], 2)} – ${fnum(r.metrics.pf_ci95[1], 2)}</div></td>
-      <td class="num tstat">${fsigned(r.metrics.t_stat, 2)}</td><td>${vtag(r.verdict)}</td></tr>`).join("")}</tbody>
+      <td class="id"><span class="row-link">${esc(r.label)}</span><div class="sub">v${esc(r.version)}</div>${corruptNote(r)}</td><td class="mono faint tf">${esc(r.params?.bar || "")}</td>
+      <td class="num">${fint(r.metrics?.n)}</td>
+      <td class="num">${fnum(r.metrics?.pf_net, 3)}<div class="sub">${fnum(r.metrics?.pf_ci95?.[0], 2)} – ${fnum(r.metrics?.pf_ci95?.[1], 2)}</div></td>
+      <td class="num tstat">${fsigned(r.metrics?.t_stat, 2)}</td><td>${vtag(r.verdict)}</td></tr>`).join("")}</tbody>
   </table></div>`;
 }
 
@@ -485,10 +492,10 @@ function viewCorridas() {
   }
   const opts = S.data.strategies.map((s) => `<option value="${esc(s.id)}" ${f.corridor === s.id ? "selected" : ""}>${esc(s.id)}</option>`).join("");
   const rows = rs.map((r) => {
-    const m = r.metrics;
+    const m = r.metrics || {};
     return `<tr class="click" data-run="${esc(r.id)}">
-      <td class="id"><span class="row-link">${esc(r.label)}</span><div class="sub">${esc(r.strategy_id)} · ${esc(r.params.bar)} · N=${esc(r.params.N ?? r.params.fast ?? r.params.range_bars ?? "—")}</div></td>
-      <td class="num">${fnum(m.pf_net, 3)}<div class="sub">${fnum(m.pf_ci95[0], 2)} – ${fnum(m.pf_ci95[1], 2)}</div></td>
+      <td class="id"><span class="row-link">${esc(r.label)}</span><div class="sub">${esc(r.strategy_id)} · ${esc(r.params?.bar || "")} · N=${esc(r.params?.N ?? r.params?.fast ?? r.params?.range_bars ?? "—")}</div>${corruptNote(r)}</td>
+      <td class="num">${fnum(m.pf_net, 3)}<div class="sub">${fnum(m.pf_ci95?.[0], 2)} – ${fnum(m.pf_ci95?.[1], 2)}</div></td>
       <td class="num">${fsigned(m.t_stat, 2)}</td>
       <td class="num">${fpct(m.mdd)}</td>
       <td>${vtag(r.verdict)}</td>
@@ -637,12 +644,12 @@ function viewCorrida(id) {
     <a class="btn small ghost" href="#/strategies/${esc(r.strategy_id)}">← ${esc(s?.name || r.strategy_id)}</a>
     <a class="btn small ghost" href="#/runs">All runs</a>
     <span class="spacer"></span>
-    <span class="chip">${esc(r.params.bar)}</span>
+    <span class="chip">${esc(r.params?.bar || "")}</span>
     <span class="chip">${esc(s?.family || "")}</span>
   </div>
 
   <section class="card">
-    <header><h3>Result</h3><span class="meta">${esc(r.params.bar)} · ${fnum(r.costs?.rt_bps, 2)} bps RT</span></header>
+    <header><h3>Result</h3><span class="meta">${esc(r.params?.bar || "")} · ${fnum(r.costs?.rt_bps, 2)} bps RT</span></header>
     ${gatesBlock(r.gates, ["pf_net", "pf_ci_low", "t_stat", "trades", "cost_stress_2x", "mdd_budget", "funding"])}
     <div class="extras">
       ${extras.map(([k, v]) => `<span><b>${esc(k)}</b> ${esc(v)}</span>`).join("")}

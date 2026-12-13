@@ -159,6 +159,40 @@ class ApiGuardTest(unittest.TestCase):
             finally:
                 con.close()
 
+    def test_the_runs_list_survives_a_named_wrong_shape(self) -> None:
+        # The API keeps a damaged row and names its cells. The list still has to
+        # render: `metrics.pf_ci95[0]` on an empty object threw and blanked it.
+        con = server.connect(self.db)
+        try:
+            con.execute(
+                "INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                ("r-shape", "s-1", "CYCLE-2026-11", "1.0.1",
+                 "2026-12-02T10:00:00Z", "label", "[]", "{}", "[]",
+                 "{}", "APPROVED", "{}", "[]", ""),
+            )
+            con.commit()
+        finally:
+            con.close()
+        try:
+            status, body, _headers = self.get("/api/state")
+            payload = json.loads(body)
+            self.assertEqual(status, 200)
+            row = next(r for r in payload["runs"] if r["id"] == "r-shape")
+            self.assertEqual(row["corrupt"], ["params", "metrics"])
+            page = (Path(server.APP_DIR) / "ui" / "app.js").read_text(encoding="utf-8")
+            for needle in ("function corruptNote", "unreadable: ",
+                           "r.metrics?.pf_ci95?.[0]", "m.pf_ci95?.[0]",
+                           'r.params?.bar'):
+                self.assertIn(needle, page)
+            self.assertNotIn("r.metrics.pf_ci95[0]", page)
+        finally:
+            con = server.connect(self.db)
+            try:
+                con.execute("DELETE FROM runs WHERE id='r-shape'")
+                con.commit()
+            finally:
+                con.close()
+
     def post(self, path: str, body: dict) -> tuple[int, dict]:
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
         conn.request("POST", path, body=json.dumps(body),
