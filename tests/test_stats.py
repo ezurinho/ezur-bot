@@ -113,6 +113,7 @@ def test_aggregate_exposes_every_breakdown():
         "timezone",
         "by_hour",
         "by_weekday",
+        "by_weekday_hour",
         "by_month",
         "by_side",
         "by_day",
@@ -219,6 +220,69 @@ def test_day_buckets_use_the_session_timezone():
     assert list(aggregate(trades, 0.0, timezone_name="America/New_York")["by_day"]) == [
         "2026-11-20"
     ]
+
+
+def test_breakdowns_do_not_run_the_record_bootstrap(monkeypatch):
+    calls = 0
+
+    def counted(values, **_kwargs):
+        nonlocal calls
+        calls += 1
+        return 0.0
+
+    monkeypatch.setattr("server.stats._bootstrap_low", counted)
+    trades = [_trade(0, 10.0), _trade(1, -5.0)]
+
+    rows = by_dimension(trades, "hour")
+
+    assert calls == 0
+    assert sum(row["trades"] for row in rows.values()) == 2
+
+
+def test_weekday_hour_buckets_use_stable_keys_and_session_timezone():
+    from datetime import datetime, timezone
+
+    # Saturday 00:30 UTC is still Friday 19:30 in New York. The key is
+    # `weekday-hour` with Monday at zero, so the grid does not depend on the
+    # server locale.
+    stamp = datetime(2026, 11, 21, 0, 30, tzinfo=timezone.utc)
+    trades = [_timed_trade(stamp)]
+
+    utc = aggregate(trades, 0.0)
+    ny = aggregate(trades, 0.0, timezone_name="America/New_York")
+
+    assert list(utc["by_weekday_hour"]) == ["5-00"]
+    assert list(ny["by_weekday_hour"]) == ["4-19"]
+    assert utc["by_weekday_hour"]["5-00"]["trades"] == 1
+
+
+def test_stats_endpoint_reads_the_engine_cache(client, monkeypatch):
+    engine = client.app.state.engine
+    engine.stats()  # warm the same aggregate the snapshot already uses
+
+    def recomputed(*_args, **_kwargs):
+        raise AssertionError("the stats endpoint rebuilt the aggregate")
+
+    monkeypatch.setattr("server.api.aggregate", recomputed)
+    response = client.get("/api/stats")
+
+    assert response.status_code == 200
+    assert response.json()["closed"]["trades"] == 0
+
+
+def test_stats_endpoint_sees_a_close_after_invalidation(client):
+    engine = client.app.state.engine
+    engine.stats()
+    store = engine.store
+    store.insert_trade(
+        _timed_trade(datetime(2026, 1, 15, 16, 0, tzinfo=timezone.utc), pnl=5.0)
+    )
+    engine.invalidate_stats()
+
+    payload = client.get("/api/stats").json()
+
+    assert payload["closed"]["trades"] == 1
+    assert payload["closed"]["pnl_net"] == 5.0
 
 
 def test_stats_endpoint_reports_session_hours(client):

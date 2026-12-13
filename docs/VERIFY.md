@@ -44,4 +44,30 @@ Start `ezur.exe` and open the dashboard at `http://127.0.0.1:8765`.
 6. With no drawdown the card says `No drawdown in this record.` and shows `—` for the factor.
 7. The baseline line says whether it used the initial capital or the first loaded close.
 
+## Session clock
+
+1. Open **Stats**, then **Clock**.
+2. The grid has seven rows, Monday to Sunday, and 24 columns, `00` to `23`.
+3. A cell with a closed paper trade is filled. An empty slot is not a zero.
+4. A slot with five trades or more has a stronger inner line. Hover a cell to read its day, hour, trades, net result and win rate.
+5. The best and worst cards name a slot only with five trades and the matching sign. With fewer, the card says `no slot with 5 trades`.
+6. The line under the cards states the timezone. Hours use the session clock, not the browser clock.
+7. The visual grid is hidden from screen readers. The table below it reads every occupied slot with day, hour, trades, win rate, net result and expectancy R.
+8. With no closed trade the card says `No closed trade by weekday and hour yet.`
+
+## Result tape
+
+1. Open **Start**.
+2. The tape sits between the headline and the three cards.
+3. Each mark is one measured close, oldest on the left. A plus is a win, a minus is a loss and a dot is flat.
+4. The sentence below the strip gives the number of closes, wins, losses, the current streak and the net result.
+5. A close without `pnl_net` stays out of the tape. It is not counted as a tie.
+6. Tab through the page. Each mark is a list item with a screen-reader label; colour is not the only signal.
+
+## Saved statistics
+
+1. Open **Stats** and press **Refresh** twice.
+2. The figures do not change between reads. The second read uses the engine cache.
+3. Close a paper trade, then open Stats again. The count and the curve include the new close: a close clears the cache.
+
 The one real-account step: none for paper. Run `python run.py --profile profiles/demo`, wait for the first state, and confirm the Setup Check shows `Paper engine`. Do not connect a live account.

@@ -324,3 +324,31 @@ Antes pagaba 0,0941 USD, 10,6 pb.
   risk budget reapplied to actual fill). That the PF of 1 h exceeds
   1.183 to 0.612 does not measure the effect of the commission: it measures two configurations
   distintas.
+
+## Round 52: saved statistics response
+
+`GET /api/stats` used to rebuild the whole aggregate on every read. The engine
+already kept the same aggregate for the snapshot and cleared it when a paper
+trade closed or the history was reset. The endpoint now reads that cache and
+adds the intraday marks.
+
+Method: 2,000 synthetic `TradeRecord` rows, five minutes apart, session clock
+`America/New_York`, five runs of `aggregate` and 2,000 copies of the cached
+response on the same machine. The numbers are wall time, not a profiler
+estimate.
+
+| path | median | note |
+|---|---:|---|
+| rebuild the aggregate | 4,000.3 ms | first read, or first read after a close |
+| cached response | 0.0006 ms | every later read until a close |
+| first build with a bootstrap per grid cell | 29,248.5 ms | 7.3x slower; fixed before shipping |
+
+The grid added 167 occupied weekday-hour cells in this record. A breakdown row
+is read for its count, win rate and net result, so it no longer runs the
+10,000-resample bootstrap. The whole record still runs it once, because the
+CI80 floor and the gates use that number.
+
+The cache is not a freshness promise: a close calls `invalidate_stats()`, and
+the next read rebuilds. A test writes a trade straight to the store, bypasses a
+close, and must call `invalidate_stats()` itself; the API test proves the
+handler does not rebuild when the cache is warm.

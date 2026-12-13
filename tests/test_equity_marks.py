@@ -51,6 +51,9 @@ def test_stats_api_separa_la_curva_auditada_de_las_marcas(client):
         )
     )
     store.append_equity_mark(24_990.0, STAMP - timedelta(minutes=10))
+    # This test writes the row straight to the store, not through a close.
+    # In the app a close clears the cache; here the test must clear it.
+    engine.invalidate_stats()
 
     payload = client.get("/api/stats").json()
 

@@ -13,7 +13,7 @@ from typing import Any, Iterable, Literal
 from .models import TradeRecord
 from .timeutil import to_zone
 
-Dimension = Literal["hour", "weekday", "month", "side", "day"]
+Dimension = Literal["hour", "weekday", "weekday_hour", "month", "side", "day"]
 
 EMPTY_STATS: dict[str, Any] = {
     "trades": 0,
@@ -172,6 +172,8 @@ def compute_stats(
     trades: Iterable[TradeRecord],
     initial_equity: float = 0.0,
     equity: Iterable[float] | None = None,
+    *,
+    bootstrap: bool = True,
 ) -> dict[str, Any]:
     """Statistics of closed operations.
 
@@ -246,9 +248,14 @@ def compute_stats(
         # It is reported, not corrected: the history is the source and delete it or
         # cutting it would be rewriting what happened (even if it was impossible).
         "impossible_durations": sum(1 for minutes in durations if minutes < 0),
+        # A breakdown row is read for its count, win rate and net result; the
+        # 10,000-resample interval is only needed once for the whole record.
+        # Running it for every hour, day and slot made the aggregate quadratic.
         "expectancy_ci80_low": _bootstrap_low(
             [trade.r_multiple for trade in records]
-        ),
+        )
+        if bootstrap
+        else 0.0,
         "r_median": _median([trade.r_multiple for trade in records]),
         "r_distribution": r_distribution([trade.r_multiple for trade in records]),
         "first_ts": min(trade.closed_ts for trade in records).isoformat(),
@@ -264,6 +271,10 @@ def _bucket(trade: TradeRecord, dimension: Dimension, timezone_name: str = "UTC"
         return f"{stamp.hour:02d}:00"
     if dimension == "weekday":
         return stamp.strftime("%a")
+    if dimension == "weekday_hour":
+        # Stable keys, Monday first: the UI builds a 7 by 24 grid from them.
+        # A weekday name would follow the server locale and break that grid.
+        return f"{stamp.weekday()}-{stamp.hour:02d}"
     if dimension == "month":
         return stamp.strftime("%Y-%m")
     if dimension == "day":
@@ -279,7 +290,10 @@ def by_dimension(
     groups: dict[str, list[TradeRecord]] = {}
     for trade in trades:
         groups.setdefault(_bucket(trade, dimension, timezone_name), []).append(trade)
-    return {name: compute_stats(group) for name, group in sorted(groups.items())}
+    return {
+        name: compute_stats(group, bootstrap=False)
+        for name, group in sorted(groups.items())
+    }
 
 
 def equity_curve(
@@ -314,6 +328,7 @@ def aggregate(
         "timezone": timezone_name,
         "by_hour": by_dimension(records, "hour", timezone_name),
         "by_weekday": by_dimension(records, "weekday", timezone_name),
+        "by_weekday_hour": by_dimension(records, "weekday_hour", timezone_name),
         "by_month": by_dimension(records, "month", timezone_name),
         "by_side": by_dimension(records, "side", timezone_name),
         "by_day": by_dimension(records, "day", timezone_name),

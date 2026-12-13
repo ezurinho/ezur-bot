@@ -541,13 +541,10 @@ def list_events(request: Request, limit: int = Query(200, ge=1, le=5000), level:
 def get_stats(request: Request) -> dict[str, Any]:
     store = _store(request)
     engine = _engine(request)
-    stats = aggregate(
-        store.all_trades(mode=engine.mode),
-        engine.settings.risk.initial_capital,
-        timezone_name=engine.settings.instruments.template_for(
-            engine.settings.instruments.primary
-        ).timezone,
-    )
+    # The engine already groups the closed trades and runs the bootstrap for the
+    # snapshot, and clears the result when a trade closes or history is reset.
+    # Rebuilding it here repeated that work on every Statistics refresh.
+    stats = dict(engine.stats())
     # Intraday marks live on your chart and are not closes: they are sent as
     # separate series so that the graph does not mix them with the audited curve.
     stats["equity_marks"] = store.equity_marks()

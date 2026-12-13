@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ClockHeatmap, type ClockBucket } from "../components/ClockHeatmap";
 import { EquityChart } from "../components/EquityChart";
 import { HoldTimeBands, type HoldBucket } from "../components/HoldTimeBands";
 import { HourWinRate } from "../components/HourWinRate";
@@ -21,7 +22,7 @@ export function bestSide(
   return list[0] ?? null;
 }
 
-const TABS = ["summary", "performance", "hold", "direction", "hour", "month"] as const;
+const TABS = ["summary", "performance", "hold", "direction", "hour", "clock", "month"] as const;
 type Tab = (typeof TABS)[number];
 
 const TAB_LABELS: Record<Tab, string> = {
@@ -30,6 +31,7 @@ const TAB_LABELS: Record<Tab, string> = {
   hold: "Time in trade",
   direction: "Direction",
   hour: "Hour",
+  clock: "Clock",
   month: "Month",
 };
 
@@ -57,6 +59,7 @@ interface StatsPayload {
   // from above already supports them, here they are only named to read them without casts
   by_hour: Record<string, BucketStats>;
   by_weekday: Record<string, BucketStats>;
+  by_weekday_hour?: Record<string, ClockBucket>;
   by_month: Record<string, BucketStats>;
   by_side: Record<string, BucketStats>;
   by_day: Record<string, BucketStats>;
@@ -641,7 +644,7 @@ export function StatsPage() {
           </button>
         ))}
       </div>
-      {stats && (tab === "hour" || tab === "month" || tab === "performance") ? (
+      {stats && (tab === "hour" || tab === "clock" || tab === "month" || tab === "performance") ? (
         <p className="muted small" data-hour-zone>
           {hourZoneNote(stats.timezone)}
         </p>
@@ -805,6 +808,16 @@ export function StatsPage() {
             </p>
           )}
         </section>
+      ) : null}
+
+      {tab === "clock" ? (
+        stats ? (
+          <ClockHeatmap rows={stats.by_weekday_hour} timezone={stats.timezone} />
+        ) : (
+          <p className="empty">
+            {error ? "Statistics could not be loaded." : "Loading…"}
+          </p>
+        )
       ) : null}
 
       {tab === "month" ? (
