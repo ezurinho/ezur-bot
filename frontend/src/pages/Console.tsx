@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { useStore } from "../store";
+import { useClock } from "../components/Sparkline";
+import { ageLabel } from "../utils";
 
 interface EventRow {
   id: number;
@@ -37,6 +39,36 @@ export interface ConsoleEmptyState {
 }
 
 /**
+ * The All tab counts what the list holds, not the four rows of the record.
+ * The key was named `todos`, so the All tab read undefined and always said 0
+ * while the list had three hundred events.
+ */
+export function levelCounts(events: EventRow[]): Record<Level, number> {
+  const counts: Record<Level, number> = { all: events.length, info: 0, warn: 0, error: 0 };
+  for (const event of events) {
+    if (event.level === "info" || event.level === "warn" || event.level === "error") {
+      counts[event.level] += 1;
+    }
+  }
+  return counts;
+}
+
+/**
+ * The age of the newest event, for the header. The socket can stay open while
+ * the bot stops writing: without this line the panel says "live" and nothing
+ * else, and a silent console looks like a quiet one.
+ */
+export function newestEventAge(events: { ts: string }[], now: number): string | null {
+  let newest = -Infinity;
+  for (const event of events) {
+    const time = new Date(event.ts).getTime();
+    if (Number.isFinite(time) && time > newest) newest = time;
+  }
+  if (!Number.isFinite(newest)) return null;
+  return ageLabel(now - newest);
+}
+
+/**
  * "No events" only when there really are no events.
  *
  * Before the first reading, or with the list paused, or with the tab on
@@ -65,6 +97,7 @@ export function ConsolePage() {
   const [paused, setPaused] = useState(false);
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
+  const now = useClock(1000);
 
   useEffect(() => {
     const load = () => {
@@ -96,13 +129,11 @@ export function ConsolePage() {
     };
   }, []);
 
-  const counts = useMemo(() => {
-    const base: Record<string, number> = { todos: events.length, info: 0, warn: 0, error: 0 };
-    for (const event of events) {
-      base[event.level] = (base[event.level] ?? 0) + 1;
-    }
-    return base;
-  }, [events]);
+  const counts = useMemo(() => levelCounts(events), [events]);
+  const newest = useMemo(
+    () => (loaded ? newestEventAge(events, now.getTime()) : null),
+    [events, loaded, now],
+  );
 
   const categories = useMemo(
     () => ["all", ...Array.from(new Set(events.map((event) => event.category))).sort()],
@@ -129,6 +160,7 @@ export function ConsolePage() {
             : connection === "connecting"
               ? "connecting"
               : "offline no new events"}
+          {newest ? ` · newest ${newest}` : ""}
         </span>
       </h2>
 
@@ -148,7 +180,7 @@ export function ConsolePage() {
               aria-pressed={level === value}
               data-console-level={value}
             >
-              {value} <span className="count">{loaded ? counts[value] ?? 0 : "…"}</span>
+              {value} <span className="count">{loaded ? counts[value] : "…"}</span>
             </button>
           ))}
         </div>
