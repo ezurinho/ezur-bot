@@ -21,13 +21,16 @@ import json
 import shutil
 import sqlite3
 import sys
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from .migrations import apply_migrations
 
 EQUITY_TOLERANCE = 0.01
+# Below this a net result is flat: 1.1 - 1.0 - 0.1 leaves 9.7e-18 in binary
+# floating point, and that residue used to count as a win.
+FLAT_EPSILON = 1e-9
 
 
 def _instant(value: Any) -> datetime:
@@ -82,14 +85,22 @@ def curve(trades: list[dict[str, Any]], initial: float) -> list[dict[str, Any]]:
     return points
 
 
+def _day(value: Any) -> date:
+    """The UTC date of a close, whatever offset its text carries."""
+    # `.date()` on an aware datetime keeps its own offset; convert first.
+    return _instant(value).astimezone(timezone.utc).date()
+
+
 def day_stats(trades: list[dict[str, Any]]) -> dict[str, Any]:
     """The summary of the last day with operations, as carried out by the engine."""
     if not trades:
         return {"trades": 0, "wins": 0, "losses": 0, "pnl": 0.0, "consecutive_losses": 0}
-    session = str(trades[-1]["closed_ts"])[:10]
-    same_day = [t for t in trades if str(t["closed_ts"])[:10] == session]
-    wins = sum(1 for t in same_day if _net(t) > 0)
-    losses = sum(1 for t in same_day if _net(t) < 0)
+    # The engine closes in UTC; a row written as `23:30-05:00` belongs to the
+    # next UTC day, and slicing the text put it in the day before.
+    session = _day(trades[-1]["closed_ts"])
+    same_day = [t for t in trades if _day(t["closed_ts"]) == session]
+    wins = sum(1 for t in same_day if _net(t) > FLAT_EPSILON)
+    losses = sum(1 for t in same_day if _net(t) < -FLAT_EPSILON)
     # The same rule the live engine applies when it closes a trade: a flat
     # close is neither a win nor a loss. Counting it as a loss here rebuilt
     # a streak the engine never had after a restart, and that streak can
@@ -97,9 +108,9 @@ def day_stats(trades: list[dict[str, Any]]) -> dict[str, Any]:
     streak = 0
     for trade in reversed(same_day):
         net = _net(trade)
-        if net > 0:
+        if net > FLAT_EPSILON:
             break
-        if net < 0:
+        if net < -FLAT_EPSILON:
             streak += 1
     return {
         "trades": len(same_day),

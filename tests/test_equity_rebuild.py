@@ -90,6 +90,38 @@ def test_a_flat_close_is_not_a_loss_in_the_restored_streak():
     assert stats["consecutive_losses"] == 2
 
 
+def test_the_day_is_utc_even_when_a_row_carries_an_offset():
+    # 23:30 at -05:00 is 04:30 the next day in UTC, the day the engine uses.
+    stats = equity.day_stats(
+        [
+            {"closed_ts": "2026-11-24T01:00:00+00:00", "pnl_net": 10.0},
+            {"closed_ts": "2026-11-23T23:30:00-05:00", "pnl_net": -5.0},
+        ]
+    )
+
+    assert stats["trades"] == 2
+    assert stats["wins"] == 1
+    assert stats["losses"] == 1
+
+
+def test_float_residue_does_not_turn_a_flat_close_into_a_win():
+    # 1.1 - 1.0 - 0.1 leaves 9.7e-18 in binary floating point, not zero.
+    stats = equity.day_stats(
+        [
+            {
+                "closed_ts": "2026-11-23T01:00:00+00:00",
+                "pnl_gross": 1.1,
+                "fees": 1.0,
+                "funding": -0.1,
+            }
+        ]
+    )
+
+    assert stats["wins"] == 0
+    assert stats["losses"] == 0
+    assert stats["consecutive_losses"] == 0
+
+
 def test_apply_deja_curva_y_estado_en_la_misma_cifra(tmp_path):
     db = _db(tmp_path)
 
