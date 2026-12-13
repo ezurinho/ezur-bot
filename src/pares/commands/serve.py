@@ -35,6 +35,21 @@ def _host_only(value: str) -> str:
     return (hostname or raw).strip("[]").lower()
 
 
+def _bare_host(host: str) -> str:
+    """Drop the brackets a pasted IPv6 literal may carry."""
+    value = host.strip()
+    if value.startswith("[") and value.endswith("]"):
+        return value[1:-1].strip()
+    return value
+
+
+def _display_url(host: str, port: int) -> str:
+    """A dashboard URL: an IPv6 address needs brackets, a name does not."""
+    value = _bare_host(host)
+    authority = f"[{value}]" if ":" in value else value
+    return f"http://{authority}:{port}"
+
+
 def serve(
     host: str = typer.Option("127.0.0.1", "--host", help="Loopback only by default."),
     port: int | None = typer.Option(None, "--port", help="Defaults to app_port in settings."),
@@ -58,7 +73,9 @@ def serve(
     # A bind address is a bare host: a pasted URL or a host:port pair is a
     # typo, not a remote bind. Saying "pass --allow-remote" for those exposed
     # the dashboard and then failed with a name-resolution error.
-    host = host.strip()
+    host = _bare_host(host)
+    if host.startswith("[") != host.endswith("]"):
+        raise typer.BadParameter("an IPv6 address needs both brackets")
     if not host or "://" in host or "/" in host or host.count(":") == 1:
         raise typer.BadParameter(
             "host must be a bare address such as 127.0.0.1 or localhost; "
@@ -94,7 +111,12 @@ def serve(
         raise typer.BadParameter("port must be between 1024 and 65535")
     allowed_host = _host_only(public) if public else ("" if loopback else _host_only(host))
     application = create_app(cfg, allowed_host=allowed_host)
-    console.print(f"[bold]Pares[/bold] · paper · http://{host}:{chosen}")
+    line = f"[bold]Pares[/bold] · paper · {_display_url(host, chosen)}"
+    if public:
+        # The proxy keeps its own name in Host; name it so the operator can
+        # check the header without opening the config or the help text.
+        line += f" · proxy Host: {_host_only(public)}"
+    console.print(line)
     uvicorn.run(application, host=host, port=chosen, log_level="warning")
 
 

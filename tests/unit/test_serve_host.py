@@ -1,11 +1,17 @@
 """A bind address is an address, not a URL and not a host:port pair."""
 
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
 import typer
 
-from pares.commands.serve import serve
+from pares.commands.serve import _display_url, serve
+
+
+def _config():
+    return SimpleNamespace(settings=SimpleNamespace(app_port=8787))
 
 
 def test_a_url_is_rejected_before_the_remote_advice():
@@ -35,3 +41,40 @@ def test_a_host_with_a_port_points_to_the_port_flag():
             public_host=None,
         )
     assert "--port" in str(error.value)
+
+
+def test_an_ipv6_address_is_shown_with_brackets():
+    assert _display_url("::1", 8787) == "http://[::1]:8787"
+    assert _display_url("[::1]", 8787) == "http://[::1]:8787"
+    assert _display_url("127.0.0.1", 8787) == "http://127.0.0.1:8787"
+
+
+def test_a_bracketed_ipv6_bind_is_unwrapped_for_uvicorn(capsys):
+    with patch("pares.commands.serve._load", return_value=_config()), \
+            patch("pares.api.app.create_app"), \
+            patch("uvicorn.run") as run:
+        serve(
+            host="[::1]",
+            port=8787,
+            config_dir=Path("config"),
+            allow_remote=False,
+            public_host=None,
+        )
+    assert run.call_args.kwargs["host"] == "::1"
+    assert "http://[::1]:8787" in capsys.readouterr().out
+
+
+def test_the_banner_names_the_proxy_host(capsys):
+    with patch("pares.commands.serve._load", return_value=_config()), \
+            patch("pares.api.app.create_app"), \
+            patch("uvicorn.run"):
+        serve(
+            host="127.0.0.1",
+            port=None,
+            config_dir=Path("config"),
+            allow_remote=False,
+            public_host="pares.example.com",
+        )
+    out = capsys.readouterr().out
+    assert "http://127.0.0.1:8787" in out
+    assert "proxy Host: pares.example.com" in out
