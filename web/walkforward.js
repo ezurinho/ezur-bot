@@ -30,6 +30,8 @@
     const net5Total = net5.every((value) => value !== null)
       ? Math.round(net5.reduce((sum, value) => sum + value, 0) * 100) / 100
       : null;
+    const positive = rows.filter((row) => (Number(row.net_usd) || 0) > 0).length;
+    const positivePct = rows.length ? Math.round((positive / rows.length) * 100) : 0;
     return {
       hasData: rows.length > 0,
       rows,
@@ -38,6 +40,8 @@
       nets: rows.map((row) => Number(row.net_usd) || 0),
       net5,
       net5Total,
+      positive,
+      positivePct,
       cumulative,
       costs: Array.isArray(payload.cost_by_symbol) ? payload.cost_by_symbol : [],
       alerts: Array.isArray(payload.worst_window_alerts) ? payload.worst_window_alerts : [],
@@ -329,6 +333,8 @@
     if (!data.hasData) {
       chip.textContent = "no study";
       sub.textContent = data.reason;
+      const positive = query("#walkforward-positive");
+      if (positive) positive.hidden = true;
       return data;
     }
 
@@ -348,6 +354,15 @@
     target.dataset.cumulative = String(data.cumulative[data.cumulative.length - 1]);
     target.dataset.net5 = data.net5Total === null ? "" : String(data.net5Total);
     target.dataset.series = String(spec.series.length);
+    const positive = query("#walkforward-positive");
+    if (positive) {
+      positive.hidden = false;
+      positive.dataset.positive = String(data.positive);
+      positive.dataset.pct = String(data.positivePct);
+      query("#walkforward-positive-label").textContent =
+        `${data.positive}/${data.rows.length} positive windows · ${data.positivePct}%`;
+      query("#walkforward-positive-fill").style.width = `${data.positivePct}%`;
+    }
     chip.textContent = `${data.summary.passed_windows || 0}/${data.summary.windows || data.rows.length} pass`
       + (data.total > data.rows.length ? ` · ${data.rows.length}/${data.total}` : "");
     sub.textContent =

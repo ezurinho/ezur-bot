@@ -616,9 +616,52 @@ async function refresh() {
   }
 }
 
+function doctorRow(term, value) {
+  const dt = document.createElement("dt");
+  const dd = document.createElement("dd");
+  dt.textContent = term;
+  dd.textContent = value;
+  return [dt, dd];
+}
+
+function renderDoctor(report) {
+  const rows = $("#doctor-rows");
+  rows.replaceChildren();
+  const update = report.update === "newer" ? report.update_text
+    : report.update === "unknown" ? report.update_text : `Current. ${report.update_text}`;
+  const missing = Array.isArray(report.missing) ? report.missing.join(" ") : "Unknown.";
+  const error = report.last_error || {};
+  rows.append(...doctorRow("Installed", report.version || "Unknown"));
+  rows.append(...doctorRow("Latest release", update));
+  rows.append(...doctorRow("Browser", report.browser_text || "Connected."));
+  rows.append(...doctorRow("Account", "Not needed. This check reads saved data."));
+  rows.append(...doctorRow("Missing data", missing));
+  rows.append(...doctorRow("Last error", `${error.message || "None."} ${error.cause || ""}`.trim()));
+  $("#doctor-sub").textContent = `${report.data.symbols} symbols · ${report.data.reports} reports · walk-forward ${report.data.walkforward ? "ready" : "missing"}`;
+}
+
+async function openDoctor() {
+  const panel = $("#doctor-panel");
+  panel.hidden = false;
+  $("#doctor-rows").replaceChildren();
+  $("#doctor-sub").textContent = "Reading saved data. No account needed.";
+  try {
+    renderDoctor(await getJSON("/api/doctor"));
+  } catch (error) {
+    renderDoctor({
+      version: "Unknown", update_text: "Could not read the latest release.", update: "unknown",
+      browser_text: "This page is open in a browser.",
+      missing: ["The dashboard API did not answer."], data: { symbols: 0, reports: 0, walkforward: false },
+      last_error: { message: "Setup check failed.", cause: error.message },
+    });
+  }
+}
+
 async function boot() {
   drawMesh();
   setInterval(tickClock, 1000);
+  $("#doctor-open").addEventListener("click", openDoctor);
+  $("#doctor-close").addEventListener("click", () => { $("#doctor-panel").hidden = true; });
   try {
     await refresh();
   } catch (error) {

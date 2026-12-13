@@ -20,11 +20,20 @@
         <span class="chip chip-mode" id="mode">paper</span>
       </div>
       <div class="facts" id="facts"></div>
+      <button class="doctor-open" id="doctor-open" type="button">Check my setup</button>
       <div class="status" id="status" role="status" aria-live="polite">
         <span class="dot" aria-hidden="true"></span>
         <span id="status-text">loading</span>
       </div>
     </header>
+
+    <section class="doctor" id="doctor-panel" hidden aria-label="Setup check">
+      <div class="doctor-head">
+        <div><strong>Check my setup</strong><span id="doctor-sub">Reading saved data. No account needed.</span></div>
+        <button type="button" id="doctor-close">Close</button>
+      </div>
+      <dl class="doctor-grid" id="doctor-rows"></dl>
+    </section>
 
     <div class="shell">
       <aside class="rail">
@@ -108,6 +117,10 @@
           </div>
           <p class="screen-empty" id="walkforward-empty" hidden>Run <code>pares walkforward --save</code> to chart the out-of-sample windows.</p>
           <div class="chart chart-sm" id="walkforward-chart" hidden></div>
+          <div class="wf-positive" id="walkforward-positive" hidden>
+            <div class="wf-positive-head"><span>Positive windows</span><b id="walkforward-positive-label">—</b></div>
+            <div class="wf-positive-bar"><i id="walkforward-positive-fill"></i></div>
+          </div>
           <div class="table-scroll wf-edge" id="walkforward-edge-scroll" hidden>
             <table id="walkforward-edge-table">
               <caption>Best and worst symbols by net result. Each leg carries half of its pair result.</caption>

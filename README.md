@@ -2,7 +2,7 @@
 
 Pares is a statistical-arbitrage research tool for crypto pairs, written for people who want a reproducible data lake, a quality gate and a paper-only walk-forward instead of a trading bot.
 
-Release [0.2.45](https://github.com/ezurinho/pares/releases/tag/v0.2.45) (2026-12-12) carries `pares.exe`, `Pares-0.2.45-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The walk-forward cost table shows the best net result per leg, the drawdown of each symbol and the drawdown per leg. The zip contains `pares.exe`, the dashboard assets, the default configuration and the license. Unzip it and run `pares.exe serve` from that folder; the dashboard uses the bundled `web/` and `config.default/`. It is unsigned, so SmartScreen may warn.
+Release [0.2.46](https://github.com/ezurinho/pares/releases/tag/v0.2.46) (2026-12-13) carries `pares.exe`, `Pares-0.2.46-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The walk-forward cost table shows the best net result per leg, the drawdown of each symbol and the drawdown per leg and the positive-window share. The zip contains `pares.exe`, the dashboard assets, the default configuration and the license. Unzip it and run `pares.exe serve` from that folder; the dashboard uses the bundled `web/` and `config.default/`. It is unsigned, so SmartScreen may warn.
 
 ## Run from source
 
@@ -43,5 +43,7 @@ The strategy rules, costs and universe are in `config/`; changing them changes t
 - `instruments`: `--venue`, `--config-dir`.
 - `screen`: `--from`, `--days`, `--market`, `--venue`, `--min-corr`, `--fdr-q`, `--min-obs`, `--symbols`, `--exclude`, `--snapshot`, `--universe-filter`, `--no-universe-filter`, `--top`, `--save`, `--no-save`, `--config-dir`.
 - `serve`: `--host`, `--port`, `--config-dir`, `--allow-remote`, `--public-host`.
+
+To check a setup or a paper study, read [docs/VERIFY.md](docs/VERIFY.md).
 
 Releases before round 47 were published by GitHub Actions. From round 47, ezurinho publishes each release.

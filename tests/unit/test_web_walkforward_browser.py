@@ -71,6 +71,8 @@ def test_the_chart_draws_one_bar_per_window_and_the_running_total() -> None:
     assert 'data-series="4"' in dom
     assert "Net 5x" in dom
     assert "1/2 pass" in dom
+    assert 'id="walkforward-positive" data-positive="1" data-pct="50"' in dom
+    assert "1/2 positive windows · 50%" in dom
     assert "OOS net $100" in dom
     assert "5x cost -$20" in dom
     assert 'id="walkforward-empty" hidden' in dom

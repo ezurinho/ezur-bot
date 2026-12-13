@@ -1,3 +1,8 @@
+## 0.2.46 - 2026-12-13
+
+- Add Check my setup, a local doctor for version, release, browser, data and the last error.
+- Show the positive-window share in the walk-forward screen.
+
 ## 0.2.45 - 2026-12-12
 
 - Show the drawdown per leg for each symbol in the cost table. It normalizes risk by the number of legs.
