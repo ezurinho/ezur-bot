@@ -126,6 +126,39 @@ class ApiGuardTest(unittest.TestCase):
             finally:
                 con.close()
 
+    def test_a_corrupt_run_cell_does_not_take_the_dashboard_down(self) -> None:
+        # SQLite does not check a cell's type: a hand-edited or half-written
+        # metrics value used to raise inside state() and close the connection.
+        con = server.connect(self.db)
+        try:
+            con.execute(
+                "INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                ("r-corrupt", "s-1", "CYCLE-2026-11", "1.0.1",
+                 "2026-12-01T10:00:00Z", "label", "{}", "{}", "{",
+                 "{}", "APPROVED", "{}", "[]", ""),
+            )
+            con.commit()
+        finally:
+            con.close()
+        try:
+            status, body, _headers = self.get("/api/state")
+            payload = json.loads(body)
+            self.assertEqual(status, 200)
+            row = next(r for r in payload["runs"] if r["id"] == "r-corrupt")
+            self.assertEqual(row["metrics"], {})
+            self.assertEqual(row["corrupt"], ["metrics"])
+            self.assertEqual(payload["corrupt_runs"],
+                             [{"id": "r-corrupt", "fields": ["metrics"]}])
+            page = (Path(server.APP_DIR) / "ui" / "app.js").read_text(encoding="utf-8")
+            self.assertIn("corrupt_runs", page)
+        finally:
+            con = server.connect(self.db)
+            try:
+                con.execute("DELETE FROM runs WHERE id='r-corrupt'")
+                con.commit()
+            finally:
+                con.close()
+
     def post(self, path: str, body: dict) -> tuple[int, dict]:
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
         conn.request("POST", path, body=json.dumps(body),

@@ -265,9 +265,22 @@ def open_registry(path: Path, allow_fallback: bool = False) -> tuple[sqlite3.Con
         return connect(path), path
 
 
-def json_field(row: sqlite3.Row, key: str, default):
+def json_field(row: sqlite3.Row, key: str, default, errors: list[str] | None = None):
+    """A stored JSON cell, or the default when a hand-edited row is unreadable.
+
+    The whole dashboard used to fail on one bad cell: sqlite does not check
+    what a row holds, and json.loads raised inside state(). The damaged field
+    is named to the caller instead of taking the page down.
+    """
     raw = row[key]
-    return json.loads(raw) if raw else default
+    if not raw:
+        return default
+    try:
+        return json.loads(raw)
+    except (TypeError, ValueError):
+        if errors is not None:
+            errors.append(key)
+        return default
 
 
 def seed_db(con: sqlite3.Connection) -> None:
@@ -579,16 +592,24 @@ class Handler(BaseHTTPRequestHandler):
                             "pass": wfa is not None and wfa >= 30},
                 }
                 cycles.append(d)
-            runs = []
+            runs, corrupt_runs = [], []
             for r in con.execute("SELECT * FROM runs ORDER BY created_at DESC, id"):
-                runs.append({
+                bad: list[str] = []
+                row = {
                     "id": r["id"], "strategy_id": r["strategy_id"], "cycle_id": r["cycle_id"],
                     "version": r["version"], "created_at": r["created_at"], "label": r["label"],
-                    "params": json_field(r, "params", {}), "costs": json_field(r, "costs", {}),
-                    "metrics": json_field(r, "metrics", {}), "gates": json_field(r, "gates", {}),
-                    "verdict": r["verdict"], "artifacts": json_field(r, "artifacts", {}),
-                    "equity": json_field(r, "equity", []), "notes": r["notes"],
-                })
+                    "params": json_field(r, "params", {}, bad),
+                    "costs": json_field(r, "costs", {}, bad),
+                    "metrics": json_field(r, "metrics", {}, bad),
+                    "gates": json_field(r, "gates", {}, bad),
+                    "verdict": r["verdict"],
+                    "artifacts": json_field(r, "artifacts", {}, bad),
+                    "equity": json_field(r, "equity", [], bad), "notes": r["notes"],
+                }
+                if bad:
+                    row["corrupt"] = bad
+                    corrupt_runs.append({"id": r["id"], "fields": bad})
+                runs.append(row)
             events = [dict(r) for r in con.execute(
                 "SELECT * FROM events ORDER BY id DESC LIMIT 500")]
             # The log is cut at 500 for the page. The total lets the view say so,
@@ -596,7 +617,8 @@ class Handler(BaseHTTPRequestHandler):
             event_total = int(con.execute("SELECT COUNT(*) FROM events").fetchone()[0])
             return {"project": project, "project_error": project_error,
                     "strategies": strategies, "cycles": cycles,
-                    "runs": runs, "events": events, "event_total": event_total,
+                    "runs": runs, "corrupt_runs": corrupt_runs,
+                    "events": events, "event_total": event_total,
                     "files": project_files(), "generated_at": now()}
         finally:
             con.close()

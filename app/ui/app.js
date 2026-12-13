@@ -1389,6 +1389,14 @@ async function refresh() {
     if (S.data.project_error) {
       banner(`Project metadata is unreadable: ${S.data.project_error}`, "bad");
     }
+    // A run row is evidence: a hand-edited cell must be named, not silently
+    // blank. The list stays usable because the server keeps the damaged field.
+    const corrupt = S.data.corrupt_runs || [];
+    if (corrupt.length) {
+      const named = corrupt.slice(0, 3).map((row) => `${row.id} (${row.fields.join(", ")})`).join("; ");
+      const more = corrupt.length > 3 ? ` and ${corrupt.length - 3} more` : "";
+      banner(`${corrupt.length} run row${corrupt.length > 1 ? "s" : ""} with unreadable JSON: ${named}${more}`, "bad");
+    }
     await loadResults();
   } catch (e) {
     S.error = e.message;
