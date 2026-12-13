@@ -1,3 +1,7 @@
+## 0.2.49 - 2026-12-13
+
+- Decode the browser harness output as UTF-8 on Windows and check the new labels without a non-ASCII separator.
+
 ## 0.2.48 - 2026-12-13
 
 - Show the longest losing run and the worst window in the walk-forward panel.

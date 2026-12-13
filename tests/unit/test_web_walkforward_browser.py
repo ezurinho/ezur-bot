@@ -54,6 +54,8 @@ def _dom(case: str) -> str:
         ],
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         timeout=45,
     )
     assert result.returncode == 0, result.stderr
@@ -78,7 +80,8 @@ def test_the_chart_draws_one_bar_per_window_and_the_running_total() -> None:
     assert ">Longest losing run<" in dom
     assert ">1 window<" in dom
     assert ">Worst window<" in dom
-    assert "-$21 · w2" in dom
+    assert "-$21" in dom
+    assert "w2</b>" in dom
     assert "OOS net $100" in dom
     assert "5x cost -$20" in dom
     assert 'id="walkforward-empty" hidden' in dom
