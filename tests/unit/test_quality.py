@@ -236,6 +236,29 @@ def test_window_coverage_accepts_a_complete_window() -> None:
     assert result.passed, result.failures
 
 
+def test_window_coverage_counts_grid_points_when_the_end_is_not_aligned() -> None:
+    # [0, step + 1) holds two hourly opens. Flooring the span called it one bar,
+    # so two bars read as 200% coverage and the gate passed.
+    frame = _frame([0, STEP])
+    result = check_window_coverage(
+        frame, name="okx/spot/BTC/1h", start_ms=0, end_ms=STEP + 1, timeframe=TF
+    )
+    assert result.expected_bars == 2
+    assert result.coverage == 1.0
+    assert result.passed, result.failures
+
+
+def test_window_coverage_does_not_count_a_bar_before_an_unaligned_start() -> None:
+    # [step + 1, 3 * step) holds only the bar at 2 * step.
+    frame = _frame([0, STEP, 2 * STEP])
+    result = check_window_coverage(
+        frame, name="okx/spot/BTC/1h", start_ms=STEP + 1, end_ms=3 * STEP, timeframe=TF
+    )
+    assert result.expected_bars == 1
+    assert result.coverage == 1.0
+    assert result.passed, result.failures
+
+
 def test_a_duplicate_timestamp_cannot_inflate_the_venue_alignment() -> None:
     stamps = [i * STEP for i in range(100)]
     left = _frame(stamps, 100.0)
@@ -263,3 +286,30 @@ def test_a_full_overlap_keeps_its_aligned_ratio() -> None:
     result = compare_venues(_frame(stamps), _frame(stamps), name="okx/binance/BTC/1h", symbol="BTC")
     assert result.passed, result.failures
     assert result.aligned_ratio == 1.0
+
+
+def test_a_venue_breach_names_the_worst_bars() -> None:
+    stamps = [i * STEP for i in range(40)]
+    left = _frame(stamps)
+    right = _frame(stamps)
+    right.loc[3, "close"] = 101.0  # ~1% over the 0.4% major threshold
+
+    result = compare_venues(left, right, name="okx/binance/BTC/1h", symbol="BTC")
+
+    assert not result.passed
+    assert result.divergence_samples
+    worst = result.divergence_samples[0]
+    assert worst["open_ts"] == stamps[3]
+    assert worst["close_a"] == 100.0
+    assert worst["close_b"] == 101.0
+    assert worst["basis"] == pytest.approx(1.0 / 101.0, rel=1e-6)
+    payload = result.as_dict()
+    assert payload["divergence_samples"] == result.divergence_samples[:3]
+
+
+def test_a_clean_venue_comparison_has_no_divergence_samples() -> None:
+    stamps = [i * STEP for i in range(10)]
+    result = compare_venues(_frame(stamps), _frame(stamps), name="okx/binance/ETH/1h", symbol="ETH")
+    assert result.passed, result.failures
+    assert result.divergence_samples == []
+    assert "divergence_samples" not in result.as_dict()

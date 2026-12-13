@@ -51,6 +51,7 @@ class CheckResult:
     interval_h: int | None = None
     divergence_median: float | None = None
     divergence_p95: float | None = None
+    divergence_samples: list[dict[str, object]] = field(default_factory=list)
     passed: bool = False
     failures: list[str] = field(default_factory=list)
 
@@ -86,6 +87,8 @@ class CheckResult:
         if self.divergence_median is not None:
             payload["divergence_median"] = round(self.divergence_median, 6)
             payload["divergence_p95"] = round(self.divergence_p95 or 0.0, 6)
+        if self.divergence_samples:
+            payload["divergence_samples"] = self.divergence_samples[:3]
         return payload
 
 
@@ -269,6 +272,15 @@ def compare_venues(
         result.failures.append(
             f"{breaches} of {len(comparable)} closes diverge more than {threshold:.2%}"
         )
+        for index in comparable.nlargest(3).index:
+            result.divergence_samples.append(
+                {
+                    "open_ts": int(merged.loc[index, "open_ts"]),
+                    "close_a": float(merged.loc[index, "close_a"]),
+                    "close_b": float(merged.loc[index, "close_b"]),
+                    "basis": float(basis.loc[index]),
+                }
+            )
     result.passed = not result.failures
     return result
 
@@ -302,7 +314,13 @@ def check_window_coverage(
     limits = thresholds or QualityThresholds()
     result = CheckResult(name=name)
     step = timeframe_ms(timeframe)
-    result.expected_bars = (end_ms - start_ms) // step
+    # Count the grid points whose open falls in [start, end), not the length of
+    # the window divided by the step. A window that ends between two bars used
+    # to floor the last partial step, and two bars then read as 200% coverage:
+    # a full window, with no failure, even when one bar was missing.
+    first_index = (start_ms + step - 1) // step
+    last_index = (end_ms - 1) // step if end_ms > 0 else -1
+    result.expected_bars = max(0, last_index - first_index + 1)
     if frame.empty:
         result.failures.append("no bars in the requested window")
         return result
@@ -320,13 +338,16 @@ def check_window_coverage(
         if result.expected_bars
         else 0.0
     )
-    if result.rows and result.first_ts is not None and result.first_ts > start_ms:
+    # An unaligned window edge cannot hold a bar: the first possible open is the
+    # next grid point. Comparing against the raw edge failed a complete series
+    # whenever the window started or ended between two bars.
+    if result.rows and result.first_ts is not None and result.first_ts > first_index * step:
         result.failures.append(
-            f"series starts {result.first_ts - start_ms} ms after the window"
+            f"series starts {result.first_ts - first_index * step} ms after the first bar of the window"
         )
-    if result.rows and result.last_ts is not None and result.last_ts < end_ms - step:
+    if result.rows and result.last_ts is not None and result.last_ts < last_index * step:
         result.failures.append(
-            f"series ends {end_ms - step - result.last_ts} ms before the window"
+            f"series ends {last_index * step - result.last_ts} ms before the last bar of the window"
         )
     if result.coverage < limits.min_coverage:
         result.failures.append(
