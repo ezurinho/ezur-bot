@@ -157,6 +157,15 @@ export function TopBar({ snapshot, connection, lastUpdateMs = null, onOpenPalett
             {!loaded ? "—" : session ? `${session.label} · ${phaseLabel(session.phase)}` : "No Session"}
           </span>
         </div>
+        {!isSimple && snapshot ? (
+          <span
+            className="badge"
+            title="Market data provider"
+            data-provider={snapshot.data.provider}
+          >
+            {snapshot.data.provider}
+          </span>
+        ) : null}
         {!isSimple ? (
           <span className={`badge badge-quality-${quality}`} title={`feed quality: ${quality}`}>
             {qualityLabel(quality)}

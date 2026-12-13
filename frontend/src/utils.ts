@@ -2,20 +2,38 @@ import type { KvEntry, MetricFormat } from "./types";
 
 const DASH = "—";
 
-const GROUPS = (() => {
-  try {
-    return new Intl.NumberFormat(navigator.language || "on", {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    });
-  } catch {
-    return null;
-  }
-})();
+const FORMATTERS = new Map<number, Intl.NumberFormat | null>();
 
-/** 24426.72 → 24,426.72 in Spanish, 24,426.72 in English: the browser decides. */
-function grouped(value: number, _decimals: number): string {
-  return GROUPS ? GROUPS.format(value) : String(Math.round(value));
+function formatterFor(decimals: number, minimum: number): Intl.NumberFormat | null {
+  const digits = Math.max(0, Math.min(6, Math.round(decimals)));
+  const low = Math.max(0, Math.min(digits, Math.round(minimum)));
+  const key = digits * 10 + low;
+  if (!FORMATTERS.has(key)) {
+    try {
+      FORMATTERS.set(
+        key,
+        new Intl.NumberFormat(navigator.language || "en", {
+          minimumFractionDigits: low,
+          maximumFractionDigits: digits,
+        }),
+      );
+    } catch {
+      FORMATTERS.set(key, null);
+    }
+  }
+  return FORMATTERS.get(key) ?? null;
+}
+
+/**
+ * 24426.72 → 24,426.72 in English, 24.426,72 in Spanish: the browser decides.
+ * A price keeps the decimals of its tick; a percentage drops a trailing zero
+ * (`3%`, not `3.00%`) but never rounds 0.43% to 0%.
+ */
+function grouped(value: number, decimals: number, minimum = decimals): string {
+  const formatter = formatterFor(decimals, minimum);
+  if (formatter) return formatter.format(value);
+  const digits = Math.max(0, Math.min(6, Math.round(decimals)));
+  return String(Number(value.toFixed(digits)));
 }
 
 export function formatValue(
@@ -33,9 +51,9 @@ export function formatValue(
     case "price":
       return grouped(value, decimals);
     case "pct":
-      // The decimal separator is set by the browser, as in the prices: with the
-      // fixed point, 0.43% appears on the screen with 60,371.20.
-      return `${grouped(value, 0)}%`;
+      // The decimal separator is set by the browser, as in the prices: 0.43%
+      // must not become 0% while the price beside it shows 60,371.20.
+      return `${grouped(value, decimals, 0)}%`;
     case "ratio":
       return String(Math.round(value));
     case "duration":

@@ -705,7 +705,8 @@ describe("legible risk limits", () => {
     });
     const byKey = Object.fromEntries(rows.map((row) => [row.key, row]));
     expect(byKey.daily_loss_limit.label).toBe("Daily loss wall");
-    expect(byKey.daily_loss_limit.value).toBe("-23");
+    // A money limit shows its cents: 22.50 is not 23.
+    expect(byKey.daily_loss_limit.value).toBe("-22.50");
     expect(byKey.max_daily_loss_pct.value).toBe("3%");
     expect(byKey.loss_streak_cooldown_min.value).toBe("30 min");
     // The caps are integer counts: "3.00 operations" does not exist.
