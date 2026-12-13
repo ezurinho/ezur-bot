@@ -69,6 +69,7 @@ def test_walkforward_endpoint_returns_one_bar_per_oos_window(tmp_path: Path) -> 
 
     assert payload["available"] is True
     assert payload["source"] == "walkforward_demo.json"
+    assert payload["kill"] is None
     assert payload["summary"] == {
         "windows": 2,
         "net_usd": 100.0,
@@ -91,6 +92,8 @@ def test_walkforward_endpoint_returns_one_bar_per_oos_window(tmp_path: Path) -> 
         "wins": 1,
         "losses": 2,
         "win_rate": 0.3333,
+        "losing_streak": 2,
+        "worst_trade_usd": -15.0,
         "fees_usd": 4.5,
         "slippage_usd": 11.5,
         "funding_usd": 0.0,
@@ -100,7 +103,10 @@ def test_walkforward_endpoint_returns_one_bar_per_oos_window(tmp_path: Path) -> 
         "share": 0.4571,
     }
     assert payload["cost_by_symbol"][1]["win_rate"] == 0.6667
+    assert payload["cost_by_symbol"][1]["losing_streak"] == 1
     assert payload["cost_by_symbol"][2]["win_rate"] == 0.5
+    assert payload["cost_by_symbol"][2]["losing_streak"] == 1
+    assert payload["cost_by_symbol"][2]["worst_trade_usd"] == -10.0
     assert payload["cost_by_symbol"][1]["cost_usd"] == 12.5
     assert payload["cost_by_symbol"][1]["drawdown_usd"] == 15.0
     assert payload["cost_by_symbol"][2]["cost_usd"] == 6.5
@@ -111,6 +117,26 @@ def test_walkforward_endpoint_returns_one_bar_per_oos_window(tmp_path: Path) -> 
         {"symbol": "ETH", "window": 2, "window_index": 1,
          "net_usd": -10.0, "prior_worst_usd": 40.0},
     ]
+
+
+def test_the_panel_carries_the_sample_gate(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    path = tmp_path / "data" / "reports" / "walkforward_demo.json"
+    report = json.loads(path.read_text(encoding="utf-8"))
+    report["kill"] = {"passed": False, "reasons": ["Minimum closed trades"]}
+    path.write_text(json.dumps(report), encoding="utf-8")
+
+    payload = client.get("/api/walkforward").json()
+
+    assert payload["kill"] == {
+        "passed": False,
+        "reasons": ["Minimum closed trades"],
+    }
+    script = client.get("/static/walkforward.js").text
+    page = client.get("/").text
+    assert "sample gate fail" in script
+    assert "losing_streak" in script
+    assert "Streak" in page
 
 
 def test_a_report_without_a_cost_bill_does_not_invent_5x(tmp_path: Path) -> None:

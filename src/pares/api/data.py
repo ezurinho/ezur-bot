@@ -140,7 +140,7 @@ class DashboardData:
     def walkforward(self) -> dict:
         """Per-window OOS result from the newest saved walk-forward study."""
         empty = {"available": False, "windows": [], "summary": None,
-                 "cost_by_symbol": [], "worst_window_alerts": []}
+                 "cost_by_symbol": [], "worst_window_alerts": [], "kill": None}
         directory = self.cfg.reports_dir
         if not directory.is_dir():
             return {**empty, "reason": "no reports directory"}
@@ -191,7 +191,9 @@ class DashboardData:
             for symbol in dict.fromkeys(symbols):
                 row = by_symbol.setdefault(
                     symbol,
-                    {"fees": 0.0, "slippage": 0.0, "funding": 0.0, "legs": 0.0, "wins": 0.0, "losses": 0.0, "pnl": []},
+                    {"fees": 0.0, "slippage": 0.0, "funding": 0.0, "legs": 0.0,
+                     "wins": 0.0, "losses": 0.0, "pnl": [],
+                     "streak": 0, "longest": 0, "worst": 0.0},
                 )
                 row["fees"] = float(row["fees"]) + values[0] * share
                 row["slippage"] = float(row["slippage"]) + values[1] * share
@@ -201,6 +203,15 @@ class DashboardData:
                     row["wins"] = float(row["wins"]) + 1
                 elif net < 0:
                     row["losses"] = float(row["losses"]) + 1
+                # A losing streak counts closed pair trades in report order, and
+                # a flat trade breaks it: break-even is not a loss. The worst
+                # trade is this leg's half, like every other number here.
+                if net < 0:
+                    row["streak"] = int(row["streak"]) + 1
+                    row["longest"] = max(int(row["longest"]), int(row["streak"]))
+                    row["worst"] = min(float(row["worst"]), net * share)
+                else:
+                    row["streak"] = 0
                 row["pnl"].append((order, net * share))
                 window_values = by_symbol_window.setdefault(symbol, {})
                 window_key = trade.get("window")
@@ -224,6 +235,8 @@ class DashboardData:
                 "losses": int(row["losses"]),
                 "win_rate": (round(float(row["wins"]) / float(row["legs"]), 4)
                              if float(row["legs"]) else None),
+                "losing_streak": int(row["longest"]),
+                "worst_trade_usd": round(float(row["worst"]), 2),
                 "fees_usd": round(float(row["fees"]), 2),
                 "slippage_usd": round(float(row["slippage"]), 2),
                 "funding_usd": round(float(row["funding"]), 2),
@@ -314,6 +327,18 @@ class DashboardData:
                     "prior_worst_usd": round(prior_worst, 2),
                 })
         alerts.sort(key=lambda row: (row["net_usd"], row["symbol"]))
+        # The kill gate is the sample and risk check the study itself applied.
+        # A panel that shows the net but hides "12 of 40 trades" hands a thin
+        # sample the same look as a validated one.
+        raw_kill = report.get("kill")
+        kill = None
+        if isinstance(raw_kill, dict):
+            reasons = raw_kill.get("reasons")
+            kill = {
+                "passed": bool(raw_kill.get("passed")),
+                "reasons": [str(reason) for reason in reasons]
+                if isinstance(reasons, list) else [],
+            }
         return {
             "available": True,
             "source": path.name,
@@ -329,6 +354,7 @@ class DashboardData:
             "windows": rows,
             "cost_by_symbol": costs,
             "worst_window_alerts": alerts,
+            "kill": kill,
         }
 
     # -- saved reports ----------------------------------------------------

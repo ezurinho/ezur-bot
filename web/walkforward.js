@@ -41,6 +41,7 @@
       cumulative,
       costs: Array.isArray(payload.cost_by_symbol) ? payload.cost_by_symbol : [],
       alerts: Array.isArray(payload.worst_window_alerts) ? payload.worst_window_alerts : [],
+      kill: payload.kill || null,
       summary: payload.summary || {},
       reason: payload.reason || "No saved walk-forward report",
       source: payload.source || "",
@@ -205,6 +206,13 @@
       const net = Number(row.net_usd);
       const legs = Number(row.legs);
       const perLeg = legs > 0 && Number.isFinite(net) ? net / legs : null;
+      const streak = row.losing_streak === null || row.losing_streak === undefined
+        ? null
+        : Number(row.losing_streak);
+      const streakCell = doc.createElement("td");
+      streakCell.className = "num";
+      streakCell.dataset.streak = streak === null || !Number.isFinite(streak) ? "" : String(streak);
+      streakCell.textContent = streak === null || !Number.isFinite(streak) ? "—" : String(streak);
       const dd = Number(row.drawdown_usd);
       const ddPerLeg = legs > 0 && Number.isFinite(dd) ? dd / legs : null;
       const perLegCell = doc.createElement("td");
@@ -225,9 +233,10 @@
       ddLegCell.className = "num";
       ddLegCell.dataset.ddLeg = ddPerLeg === null ? "" : ddPerLeg.toFixed(2);
       ddLegCell.textContent = ddPerLeg === null ? "—" : money.format(ddPerLeg);
-      tr.append(
+              tr.append(
         cell(String(row.symbol || "—")),
         cell(String(row.legs === null || row.legs === undefined ? "—" : row.legs), "num"),
+        streakCell,
         cell(money.format(Number(row.fees_usd) || 0), "num"),
         cell(money.format(Number(row.slippage_usd) || 0), "num"),
         cell(money.format(Number(row.funding_usd) || 0), "num"),
@@ -350,11 +359,14 @@
     target.dataset.series = String(spec.series.length);
     chip.textContent = `${data.summary.passed_windows || 0}/${data.summary.windows || data.rows.length} pass`
       + (data.total > data.rows.length ? ` · ${data.rows.length}/${data.total}` : "");
+    const gate = data.kill && data.kill.passed === false
+      ? ` · sample gate fail: ${(data.kill.reasons || []).join(", ") || "unknown"}`
+      : "";
     sub.textContent =
       `OOS net ${money.format(data.summary.net_usd || 0)} · ` +
       (data.net5Total === null ? "5x cost: no bill · " : `5x cost ${money.format(data.net5Total)} · `) +
       `cost ${money.format(data.summary.cost_usd || 0)} · ` +
-      `${data.summary.killed_windows || 0} killed · ${data.source}`;
+      `${data.summary.killed_windows || 0} killed · ${data.source}${gate}`;
     return data;
   }
 
