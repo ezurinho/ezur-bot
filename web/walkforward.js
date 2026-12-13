@@ -14,6 +14,12 @@
     font: "11px ui-monospace, monospace",
   };
 
+  // A study painted as current may be months old: name the day it was written.
+  function studyDay(iso) {
+    const then = Date.parse(iso);
+    return Number.isFinite(then) ? new Date(then).toISOString().slice(0, 10) : "";
+  }
+
   function view(payload, limit) {
     const all = payload && payload.available ? payload.windows || [] : [];
     const keep = limit === "5" || limit === "10" ? Number(limit) : all.length;
@@ -59,6 +65,7 @@
       summary: payload.summary || {},
       reason: payload.reason || "No saved walk-forward report",
       source: payload.source || "",
+      studyDay: studyDay(payload.generated_at),
     };
   }
 
@@ -248,6 +255,9 @@
       bar.append(fill);
       shareCell.append(bar, doc.createTextNode(share === null ? "—" : `${(share * 100).toFixed(1)}%`));
       const net = Number(row.net_usd);
+      // A missing net is missing, not a pass: Number(null) is 0 and painted
+      // green. The window table made this fix first; this table kept the lie.
+      const netClass = Number.isFinite(net) ? (net < 0 ? "num neg" : "num pos") : "num";
       const legs = Number(row.legs);
       const perLeg = legs > 0 && Number.isFinite(net) ? net / legs : null;
       const streak = row.losing_streak === null || row.losing_streak === undefined
@@ -285,7 +295,7 @@
         cell(money.format(Number(row.slippage_usd) || 0), "num"),
         cell(money.format(Number(row.funding_usd) || 0), "num"),
         cell(Number.isFinite(cost) ? money.format(cost) : "—", cost < 0 ? "num neg" : "num"),
-        cell(Number.isFinite(net) ? money.format(net) : "—", net < 0 ? "num neg" : "num pos"),
+        cell(Number.isFinite(net) ? money.format(net) : "—", netClass),
         perLegCell,
         ddCell,
         ddLegCell,
@@ -419,6 +429,7 @@
       (data.net5Total === null ? "5x cost: no bill · " : `5x cost ${money.format(data.net5Total)} · `) +
       `cost ${money.format(data.summary.cost_usd || 0)} · ` +
       `${data.summary.killed_windows || 0} killed · ${data.source}${gate}` +
+      (data.studyDay ? ` · study ${data.studyDay}` : "") +
       (data.missingNets ? ` · ${data.missingNets} without net` : "");
     return data;
   }

@@ -54,6 +54,9 @@ def _dom(case: str) -> str:
         ],
         capture_output=True,
         text=True,
+        # Chrome writes UTF-8; the Windows locale decoder turned an em dash
+        # into three mojibake characters and hid the cell this test checks.
+        encoding="utf-8",
         timeout=45,
     )
     assert result.returncode == 0, result.stderr
@@ -73,6 +76,7 @@ def test_the_chart_draws_one_bar_per_window_and_the_running_total() -> None:
     assert "1/2 pass" in dom
     assert "OOS net $100" in dom
     assert "5x cost -$20" in dom
+    assert "study 2026-03-30" in dom
     assert 'id="walkforward-empty" hidden' in dom
     assert 'id="walkforward-chart" style="width:600px;height:150px"' in dom
     assert 'data-rows="2"' in dom
@@ -107,6 +111,16 @@ def test_the_chart_draws_one_bar_per_window_and_the_running_total() -> None:
     assert 'id="walkforward-alert" data-alerts="1"' in dom
     assert "new worst window" in dom
     assert "BTC: -$34 in window 2, worse than -$20." in dom
+
+
+def test_a_cost_row_without_a_net_is_not_painted_positive() -> None:
+    dom = _dom("costunknown")
+
+    # The net cell is the dash with no tone class; a positive class on a
+    # missing figure is the same lie the window table fixed earlier.
+    assert '<td class="num">—</td>' in dom
+    assert '<td class="num pos">—</td>' not in dom
+    assert 'data-net-leg=""' in dom
 
 
 def test_a_window_without_a_net_result_is_not_a_pass() -> None:
