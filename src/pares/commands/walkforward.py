@@ -22,6 +22,7 @@ from pares.cli_helpers import (
     _parse_day,
     _print_positive_control,
     _record_trial,
+    _report_path_problem,
     _shown,
     _window_shape_tag,
 )
@@ -52,6 +53,13 @@ def walkforward(
     This is the first (and only) command that looks at OOS PnL. It does not
     change the gate or the universe; it consumes their current configuration.
     """
+    # A bad --report target is a usage error, not a reason to run the study and
+    # then die on the write. Fail before config, data or the positive control.
+    if report is not None:
+        problem = _report_path_problem(report)
+        if problem is not None:
+            raise typer.BadParameter(problem)
+
     from dataclasses import asdict, replace
 
     from pares.backtest.costs import CostModel
@@ -510,8 +518,12 @@ def walkforward(
     # nothing and say nothing. JSON, manifest and trial stay behind --save.
     markdown_path = _markdown_path(save, report, stem)
     if markdown_path is not None:
-        markdown_path.parent.mkdir(parents=True, exist_ok=True)
-        markdown_path.write_text(render_markdown(payload), encoding="utf-8")
+        try:
+            markdown_path.parent.mkdir(parents=True, exist_ok=True)
+            markdown_path.write_text(render_markdown(payload), encoding="utf-8")
+        except OSError as exc:
+            console.print(f"[red]Could not write the Markdown report: {exc}[/red]")
+            raise typer.Exit(code=1) from exc
         console.print(f"Markdown: [bold]{markdown_path}[/bold]")
 
 def positive_control(

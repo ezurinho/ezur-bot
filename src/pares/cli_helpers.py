@@ -278,6 +278,20 @@ def _window_shape_tag(
         return ""
     return f"_is{is_days}_oos{oos_days}_s{step_days}"
 
+def _report_path_problem(target: Path) -> str | None:
+    """Why a --report target cannot hold a file, or None when it can.
+
+    A directory target used to run the whole study and then die with an
+    IsADirectoryError traceback; a target inside a file died in mkdir.
+    """
+    if target.exists() and target.is_dir():
+        return f"--report must be a file path, not a directory: {target}"
+    parent = target.parent
+    if parent.exists() and not parent.is_dir():
+        return f"--report cannot go inside a file: {parent}"
+    return None
+
+
 def _markdown_path(save: bool, report: Path | None, stem: str) -> Path | None:
     """Where the Markdown report goes; --report must work without --save."""
     if report is not None:

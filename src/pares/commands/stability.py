@@ -21,6 +21,7 @@ from pares.cli_helpers import (
     _names,
     _parse_day,
     _record_trial,
+    _report_path_problem,
 )
 from pares.cli_helpers import console
 
@@ -58,6 +59,12 @@ def stability(
     the funnel invents pairs on data with no cointegration. It is in-sample and
     daily: no OOS return, no costs, no frozen parameters.
     """
+    # Explain a bad --report target before the study starts, not on the write.
+    if report is not None:
+        problem = _report_path_problem(report)
+        if problem is not None:
+            raise typer.BadParameter(problem)
+
     from dataclasses import asdict
     from itertools import combinations
 
@@ -741,8 +748,12 @@ def stability(
         )
         console.print(f"Report: [bold]{path}[/bold]")
     if report is not None:
-        report.parent.mkdir(parents=True, exist_ok=True)
-        report.write_text(render_markdown(payload), encoding="utf-8")
+        try:
+            report.parent.mkdir(parents=True, exist_ok=True)
+            report.write_text(render_markdown(payload), encoding="utf-8")
+        except OSError as exc:
+            console.print(f"[red]Could not write the Markdown report: {exc}[/red]")
+            raise typer.Exit(code=1) from exc
         console.print(f"Markdown: [bold]{report}[/bold]")
 
 
