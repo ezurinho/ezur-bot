@@ -18,6 +18,8 @@ export interface DoctorInput {
   error?: string | null;
   lastUpdate: number | null;
   now: number;
+  /** Read-only file checks from the local server. */
+  server?: DoctorLine[];
 }
 
 /** A state older than this no longer proves that the engine is alive. */
@@ -80,6 +82,7 @@ export function setupLines(input: DoctorInput): DoctorLine[] {
     { label: "Missing data", value: missing.join(" "), ok: complete },
     { label: "Last error", value: last || "None.", ok: !last },
     { label: "Last update", value: fresh, ok: input.lastUpdate !== null && !stale },
+    ...(input.server ?? []),
   ];
 }
 
@@ -119,30 +122,66 @@ export function setupReportText(lines: DoctorLine[]): string {
 export function SetupCheckPage() {
   const { snapshot, connection, error, lastUpdate } = useStore();
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
+  const [doctor, setDoctor] = useState<DoctorLine[] | null>(null);
+  const [doctorError, setDoctorError] = useState<string | null>(null);
   const [now, setNow] = useState(Date.now());
   const [copyState, setCopyState] = useState("");
   const [checking, setChecking] = useState(false);
 
-  const loadUpdate = useCallback(async () => {
+  const loadChecks = useCallback(async () => {
     setChecking(true);
-    try {
-      setUpdate(await api.update());
-      setCopyState("Release check is current.");
-    } catch (cause) {
-      setUpdate((current) => current ?? { current: "unknown", latest: null, error: (cause as Error).message } as UpdateInfo);
-      setCopyState("The release check did not answer.");
-    } finally {
-      setChecking(false);
+    const [nextUpdate, nextDoctor] = await Promise.allSettled([api.update(), api.doctor()]);
+    if (nextUpdate.status === "fulfilled") {
+      setUpdate(nextUpdate.value);
+    } else {
+      setUpdate(
+        (current) =>
+          current ??
+          ({
+            current: "unknown",
+            latest: null,
+            error: nextUpdate.reason instanceof Error ? nextUpdate.reason.message : "the release check failed",
+          } as UpdateInfo),
+      );
     }
+    if (nextDoctor.status === "fulfilled") {
+      setDoctor(nextDoctor.value.checks);
+      setDoctorError(null);
+    } else {
+      setDoctorError("The local file check did not answer.");
+    }
+    setCopyState(
+      nextUpdate.status === "fulfilled" && nextDoctor.status === "fulfilled"
+        ? "Release and file checks are current."
+        : "A check did not answer. Read the amber lines.",
+    );
+    setChecking(false);
   }, []);
 
   useEffect(() => {
     let cancelled = false;
     api.update().then((info) => { if (!cancelled) setUpdate(info); }).catch(() => undefined);
+    api
+      .doctor()
+      .then((result) => {
+        if (cancelled) return;
+        setDoctor(result.checks);
+        setDoctorError(null);
+      })
+      .catch(() => {
+        if (!cancelled) setDoctorError("The local file check did not answer.");
+      });
     const timer = window.setInterval(() => setNow(Date.now()), 5000);
     return () => { cancelled = true; window.clearInterval(timer); };
   }, []);
 
+  const serverLines: DoctorLine[] = doctor ?? [
+    {
+      label: "App files",
+      value: doctorError ?? "Reading the local files…",
+      ok: false,
+    },
+  ];
   const lines = setupLines({
     installed: update?.current ?? "unknown",
     latest: update?.latest ?? null,
@@ -152,6 +191,7 @@ export function SetupCheckPage() {
     error,
     lastUpdate,
     now,
+    server: serverLines,
   });
   const summary = doctorSummary(lines);
 
@@ -185,7 +225,12 @@ export function SetupCheckPage() {
       <section className={`card doctor-card ${summary.ready ? "doctor-ready" : "doctor-attention"}`} data-setup-check data-ready={summary.ready ? "true" : "false"}>
         <header className="card-header">
           <h3>{summary.headline}</h3>
-          <span className={`badge ${summary.ready ? "tone-good" : "tone-warn"}`} data-doctor-count>
+          <span
+            className={`badge ${summary.ready ? "tone-good" : "tone-warn"}`}
+            data-doctor-count
+            role="status"
+            aria-live="polite"
+          >
             {summary.passed}/{summary.total} checks pass
           </span>
         </header>
@@ -207,7 +252,7 @@ export function SetupCheckPage() {
           <button
             type="button"
             className="btn btn-ghost"
-            onClick={() => void loadUpdate()}
+            onClick={() => void loadChecks()}
             disabled={checking}
             data-doctor-recheck
           >

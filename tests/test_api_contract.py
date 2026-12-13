@@ -25,10 +25,18 @@ EXPECTED_PATHS = [
     "/api/backtest/run",
     "/api/experiments",
         "/api/funnel",
+    "/api/doctor",
     "/api/stats/reset/preview",
     "/api/stats/reset",
     "/api/backtest/runs",
 ]
+
+
+def test_large_json_is_gzipped_when_the_client_asks(client):
+    response = client.get("/api/status", headers={"Accept-Encoding": "gzip"})
+
+    assert response.status_code == 200
+    assert response.headers.get("content-encoding") == "gzip"
 
 
 def test_health_returns_ok(client):

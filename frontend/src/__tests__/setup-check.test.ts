@@ -89,6 +89,23 @@ describe("setupLines", () => {
     );
   });
 
+  it("appends the four local file checks and counts them", () => {
+    const lines = setupLines({
+      installed: "0.1.67", latest: "0.1.67", connection: "open",
+      snapshot, error: null, lastUpdate: 1_000, now: 2_000,
+      server: [
+        { label: "App files", value: "present", ok: true },
+        { label: "Profile file", value: "readable", ok: true },
+        { label: "Paper database", value: "consistent", ok: true },
+        { label: "Data folder", value: "not writable", ok: false },
+      ],
+    });
+    expect(lines).toHaveLength(10);
+    expect(lines[9].label).toBe("Data folder");
+    expect(doctorSummary(lines).passed).toBe(9);
+    expect(doctorSummary(lines).headline).toBe("1 check needs attention.");
+  });
+
   it("warns when there are no instruments", () => {
     const empty = { mode: "paper", instruments: [] } as unknown as SnapshotData;
     const lines = setupLines({

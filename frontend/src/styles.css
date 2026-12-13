@@ -470,8 +470,7 @@ a {
   height: 18px;
   flex: none;
   opacity: 0.72;
-  filter: drop-shadow(0 0 6px transparent);
-  transition: filter 160ms ease, opacity 160ms ease;
+  transition: opacity 160ms ease;
 }
 
 .nav-item:hover {
@@ -3850,10 +3849,6 @@ label {
   color: var(--bad);
 }
 
-.gauge-arc {
-  filter: drop-shadow(0 0 6px color-mix(in srgb, currentColor 45%, transparent));
-}
-
 /* ---- esqueletos ---------------------------------------------------------- */
 
 .skeleton {
@@ -4395,7 +4390,6 @@ label {
 }
 
 .pulse-dot {
-  filter: drop-shadow(0 0 6px currentColor);
   animation: dot-pulse 2.2s ease-in-out infinite;
 }
 
@@ -6895,9 +6889,11 @@ td .num,
   border-color: color-mix(in srgb, var(--muted) 30%, var(--line));
 }
 
-/* A slot with five trades gets a stronger inner line. */
+/* A slot with five trades gets a stronger inner line. An outline, not a
+   shadow: the cell keeps the same size and the flat look. */
 .clock-cell[data-sample="enough"] {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-dim) 55%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--text-dim) 55%, transparent);
+  outline-offset: -2px;
 }
 
 .clock-kpis {
@@ -7100,4 +7096,115 @@ td .num,
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* ---- record halves ------------------------------------------------------- */
+
+.halves-card {
+  margin-top: 16px;
+}
+
+.halves-chart {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 12px;
+  padding: 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+}
+
+.halves-scale {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr) 86px;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.halves-scale span:nth-child(2) {
+  text-align: center;
+}
+
+.halves-scale span:nth-child(3) {
+  text-align: right;
+}
+
+.halves-row {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr) 86px;
+  align-items: center;
+  gap: 12px;
+}
+
+.halves-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.8rem;
+  color: var(--text);
+}
+
+.halves-label small {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+}
+
+.halves-track {
+  position: relative;
+  height: 16px;
+  border: 1px solid var(--line-soft);
+  background: var(--panel);
+}
+
+.halves-mid {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line);
+}
+
+.halves-bar {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  width: var(--half-width, 0%);
+}
+
+.halves-bar.up {
+  left: 50%;
+  background: var(--good);
+}
+
+.halves-bar.down {
+  right: 50%;
+  background: var(--bad);
+}
+
+.halves-value {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+}
+
+.halves-note {
+  margin: 0;
+}
+
+@media (max-width: 680px) {
+  .halves-scale,
+  .halves-row {
+    grid-template-columns: 112px minmax(0, 1fr) 70px;
+    gap: 8px;
+  }
+
+  .halves-label small {
+    display: none;
+  }
 }

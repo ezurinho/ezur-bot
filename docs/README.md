@@ -65,6 +65,7 @@
 - [RESEARCH-R50.md](RESEARCH-R50.md) - Three dashboard ideas for round 50
 - [RESEARCH-R51.md](RESEARCH-R51.md) - Three dashboard ideas for round 51
 - [RESEARCH-R52.md](RESEARCH-R52.md) - Three dashboard ideas for round 52
+- [RESEARCH-R53.md](RESEARCH-R53.md) - Three dashboard upgrades for round 53
 - [REVIEW-2025-15M.md](REVIEW-2025-15M.md) - Review 2025: 15m profile, five variants and comparison
 - [REVIEW-2026-11-26.md](REVIEW-2026-11-26.md) - Review integral — 2026-11-26
 - [REVISION-DISENO-H10.md](REVISION-DISENO-H10.md) - H7-H9 design review → H10 decision

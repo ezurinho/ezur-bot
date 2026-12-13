@@ -2,17 +2,33 @@
 
 Start `ezur.exe` and open the dashboard at `http://127.0.0.1:8765`.
 
+## This round
+
+Tested on 2026-12-13 on Linux with Python 3.12.3 and Node 22:
+
+- `python3 -m pytest -q --cov=server --cov-fail-under=85`: 1436 passed, 2 skipped, coverage 89.99% (gate 85%).
+- `python3 -m ruff check server tests research_engine installer run.py scripts`: pass.
+- `python3 tools/check_english.py`: pass.
+- `cd frontend && npm run build`: pass.
+- `npm test`: 373 tests in 59 files pass.
+- `python3 desktop.py --self-test`: pass. The launcher started the server, read `/api/health`, `/api/status` and the dashboard HTML.
+- `python3 -m pytest tests/test_ui_browser.py -q`: 2 tests pass. The real Chromium walk opened the dashboard and the daily report download.
+- `GET /api/status` with and without gzip: 22,648 bytes plain and 4,850 bytes compressed, 78.6% less. The response carried `content-encoding: gzip`.
+
+Not tested here: a signed Windows build, the real WebView2 window on a Windows desktop, and a real broker account. The app is paper only. The Windows workflow runs `ezur.exe --self-test` and the window smoke test on `windows-latest`; this Linux machine cannot run that binary.
+
 ## Check my setup
 
 1. Open **Setup Check** in the sidebar.
-2. The page must show installed version, new release, account and browser, missing data, last error and last update.
+2. The page must show installed version, new release, account and browser, missing data, last error, last update, and four file lines: app files, profile file, paper database, data folder.
 3. A ready paper setup says `Browser connected. Paper engine. No broker account is used.`
-4. The header badge counts the passing checks, for example `6/6 checks pass`. A failed line makes it amber.
+4. The header badge counts the passing checks, for example `10/10 checks pass`. A failed line makes it amber.
 5. If it says `Check the local server and the browser link`, reload the page and start the engine.
 6. Press **Copy report**. The status must say `Report copied. It contains saved state only.` Paste it in a text editor: each line starts with `PASS` or `CHECK`.
-7. Press **Check again**. The button must say `Checking…` while it works and the status must end with `Release check is current.` or a clear failure cause.
+7. Press **Check again**. The button must say `Checking…` while it works and the status must end with `Release and file checks are current.` or a clear failure cause.
 8. Stop the engine for 20 seconds. The state line changes to `Not updated for more than 15s` and turns amber.
-9. The page is read-only. It does not place an order.
+9. The page is read-only. It does not place an order and it does not write a probe file.
+10. The file lines name real values: the database line counts saved paper trades and the data-folder line gives free space. A failure names the path and the next step.
 
 ## Time in trade
 
@@ -54,6 +70,16 @@ Start `ezur.exe` and open the dashboard at `http://127.0.0.1:8765`.
 6. The line under the cards states the timezone. Hours use the session clock, not the browser clock.
 7. The visual grid is hidden from screen readers. The table below it reads every occupied slot with day, hour, trades, win rate, net result and expectancy R.
 8. With no closed trade the card says `No closed trade by weekday and hour yet.`
+
+## Record halves
+
+1. Open **Statistics**, then **Summary**.
+2. **Record halves** sits below the evidence card. It splits the latest 500 measured closes by close time: the older half on top, the newer half below.
+3. Each row shows trades, the date range, win rate and the net result. The bars start at zero and share one scale.
+4. With fewer than eight measured closes the card says the split is noise. It does not call the result stable.
+5. A sign flip between the halves says `Do not treat the result as stable.` Two positive halves report the share the second half keeps of the first.
+6. Turn on a screen reader. The visual bars are skipped and the table reads both halves with from, to, closes, wins, losses, win rate and net result.
+7. A close without `pnl_net` or without a close time stays out and is counted in the note. It is not a zero.
 
 ## Result tape
 

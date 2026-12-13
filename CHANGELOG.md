@@ -1,3 +1,11 @@
+## 0.1.67 - 2026-12-13
+
+- Add **Record halves** on Statistics > Summary: the latest 500 measured closes split by close time, with trades, win rate and net result for each half, a plain sign-flip warning and a screen-reader table.
+- Add four read-only file checks to **Check my setup**: app files, profile file, paper database and data folder. A missing file, a broken profile or less than 50 MB free is a clear amber line.
+- Compress JSON responses over 1 KB, so the 500-row trade read moves less data.
+- Show a native error box when the dashboard files are missing, instead of a silent windowed exit.
+- Remove the last decorative shadows: gauge glow, pulse dot glow and the inset clock-cell ring. The ring is an outline now.
+
 ## 0.1.66 - 2026-12-13
 
 - Add **Clock**, a flat 7 by 24 heatmap of closed paper trades by weekday and session hour, with a screen-reader table.
