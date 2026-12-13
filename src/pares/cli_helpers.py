@@ -265,3 +265,23 @@ def _record_trial(
 
 def _evidence_dir(cfg: AppConfig, override: Path | None) -> Path:
     return override if override is not None else cfg.evidence_dir
+
+def _window_shape_tag(
+    is_days: int, oos_days: int, step_days: int, defaults: tuple[int, int, int]
+) -> str:
+    """Name a window shape that differs from the configured one.
+
+    Two diagnostic runs over the same start and window count used to write the
+    same report file, so the second silently replaced the first.
+    """
+    if (is_days, oos_days, step_days) == defaults:
+        return ""
+    return f"_is{is_days}_oos{oos_days}_s{step_days}"
+
+def _markdown_path(save: bool, report: Path | None, stem: str) -> Path | None:
+    """Where the Markdown report goes; --report must work without --save."""
+    if report is not None:
+        return report
+    if not save:
+        return None
+    return Path("docs/studies") / f"{stem}.md"

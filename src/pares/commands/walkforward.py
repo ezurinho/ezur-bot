@@ -18,10 +18,12 @@ from pares.cli_helpers import (
     _git_commit,
     _json_safe,
     _load,
+    _markdown_path,
     _parse_day,
     _print_positive_control,
     _record_trial,
     _shown,
+    _window_shape_tag,
 )
 from pares.cli_helpers import console
 from pares.cli_helpers import _CONTROL_DEFAULTS
@@ -462,14 +464,18 @@ def walkforward(
     console.print(f"Kill: {'passes' if study.kill.passed else 'does not pass'}")
     console.print(f"\n[bold]Veredicto[/bold] {study.verdict}")
 
+    suffix = "" if engine.kill_enabled else "_nokill"
+    tag = f"_{sub.name}" if sub is not None else ""
+    if cost_scale != 1.0:
+        tag += f"_cost{cost_scale:g}x"
+    tag += _window_shape_tag(
+        is_days, oos_days, step_days, (wf.is_days, wf.oos_days, wf.step_days)
+    )
+    stem = f"walkforward_{venue_name}_{market}_{start}_{windows}w{suffix}{tag}"
     if save:
         reports = Path(cfg.settings.reports_dir)
         reports.mkdir(parents=True, exist_ok=True)
-        suffix = "" if engine.kill_enabled else "_nokill"
-        tag = f"_{sub.name}" if sub is not None else ""
-        if cost_scale != 1.0:
-            tag += f"_cost{cost_scale:g}x"
-        path = reports / f"walkforward_{venue_name}_{market}_{start}_{windows}w{suffix}{tag}.json"
+        path = reports / f"{stem}.json"
         path.write_text(
             json.dumps(_json_safe(payload), indent=2, ensure_ascii=False) + "\n",
             encoding="utf-8",
@@ -500,9 +506,10 @@ def walkforward(
         )
         console.print(f"Report: [bold]{path}[/bold]")
         console.print(f"Manifest: [bold]{manifest_path}[/bold]")
-        markdown_path = report or Path(
-            "docs/studies"
-        ) / f"walkforward_{venue_name}_{market}_{start}_{windows}w{suffix}{tag}.md"
+    # --report is its own output switch: --no-save --report X used to write
+    # nothing and say nothing. JSON, manifest and trial stay behind --save.
+    markdown_path = _markdown_path(save, report, stem)
+    if markdown_path is not None:
         markdown_path.parent.mkdir(parents=True, exist_ok=True)
         markdown_path.write_text(render_markdown(payload), encoding="utf-8")
         console.print(f"Markdown: [bold]{markdown_path}[/bold]")
