@@ -78,6 +78,20 @@ def family(strategy_id: str) -> str:
     raise SystemExit(f"unknown strategy family: {strategy_id}")
 
 
+def _number(value, default):
+    """A JSON number, a numeric string, or the default; never a traceback.
+
+    Older rows wrote some numbers as strings and a blank cell as "". The
+    registry is a log, not a form: one bad cell must not stop the whole replay.
+    """
+    if value is None or value == "":
+        return default
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
 def spec_from_run(row: dict) -> dict:
     """Rebuild an executable spec from what the registry says was run."""
     p = row["params"]
@@ -86,12 +100,12 @@ def spec_from_run(row: dict) -> dict:
     declared = p.get("atr_k")
     # Higher timeframes declare 2.0 but executed 1.5 (E15). 5m metadata is
     # consistent; ORB has no atr_k (the stop is the range width).
-    atr_k = EXECUTED_ATR_K if declared is None or tf != "5m" else float(declared)
+    atr_k = EXECUTED_ATR_K if tf != "5m" else _number(declared, EXECUTED_ATR_K)
     spec = {
         "timeframe_signal": tf,
         "params": {
             "atr_k": atr_k,
-            "tp_r": float(p.get("tp_r") or 2.0),
+            "tp_r": _number(p.get("tp_r"), 2.0),
             "N": p.get("N"),
             "fast": p.get("fast"),
             "slow": p.get("slow"),
@@ -102,10 +116,11 @@ def spec_from_run(row: dict) -> dict:
             "vol_floor_mult": p.get("vol_floor_mult"),
         },
         "entry": {"rule": rule, "sessions": ["08:00", "13:30"]},
-        "exit": {"time_stop_bars": int(p.get("max_hold") or p.get("_max_hold") or 288)},
+        "exit": {"time_stop_bars": int(_number(
+            p.get("max_hold") or p.get("_max_hold"), 288))},
         "costs": {
-            "fee_taker_bps": float(row["costs"].get("fee_taker_bps", 5.0)),
-            "half_spread_bps": float(row["costs"].get("half_spread_bps", 0.07)),
+            "fee_taker_bps": _number(row["costs"].get("fee_taker_bps"), 5.0),
+            "half_spread_bps": _number(row["costs"].get("half_spread_bps"), 0.07),
             "funding": "real_timestamps" if row["costs"].get("funding") else "exclude",
         },
         "validation": {"is_oos_split": "0.6/0.2", "seed": 7},
@@ -321,16 +336,29 @@ def checkpoint_key(*, db_sha: str, data_sha: str, filt: str | None,
 
 def checkpoint_matches(state: dict | None, key: dict) -> bool:
     """A checkpoint only counts when it covers the same inputs and rows."""
-    if not state:
+    if not isinstance(state, dict):
         return False
     return all(state.get(name) == value for name, value in key.items())
 
 
 def load_checkpoint(path: Path) -> dict | None:
+    """A usable checkpoint, or None.
+
+    `json.loads` accepts any JSON value. A checkpoint edited to `[]`, or one
+    whose `rows` is not a list of case entries, used to reach `.get` and raise
+    a traceback during the resume path. A shape this reader cannot trust is
+    the same as no checkpoint: the run starts clean.
+    """
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        state = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+    if not isinstance(state, dict) or not isinstance(state.get("rows"), list):
+        return None
+    for row in state["rows"]:
+        if not isinstance(row, dict) or not isinstance(row.get("id"), str):
+            return None
+    return state
 
 
 def _jsonable(value):

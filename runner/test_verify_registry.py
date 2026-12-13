@@ -224,5 +224,39 @@ class ResumeTest(unittest.TestCase):
         self.assertIn("registry: fresh run", out.getvalue())
 
 
+class CheckpointShapeTest(unittest.TestCase):
+    """A checkpoint is untrusted JSON until its shape is checked."""
+
+    def test_a_checkpoint_that_is_not_an_object_starts_clean(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "checkpoint.json"
+            path.write_text("[]", encoding="utf-8")
+            self.assertIsNone(verify_registry.load_checkpoint(path))
+            # The old reader called .get on the list and stopped the whole run.
+            self.assertFalse(verify_registry.checkpoint_matches([], {"version": 3}))
+
+    def test_rows_that_are_not_case_entries_start_clean(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "checkpoint.json"
+            for body in ('{"rows": ["BTC"]}', '{"rows": [{"no_id": 1}]}'):
+                path.write_text(body, encoding="utf-8")
+                self.assertIsNone(verify_registry.load_checkpoint(path))
+
+    def test_a_number_written_as_a_string_does_not_stop_the_replay(self) -> None:
+        row = {
+            "id": "BTC-TREND-5M / test",
+            "strategy_id": "BTC-TREND-5M",
+            "params": {"bar": "5m", "atr_k": "", "tp_r": "3.0", "max_hold": "144"},
+            "costs": {"fee_taker_bps": "5", "half_spread_bps": "0.07", "funding": False},
+            "metrics": {},
+        }
+        spec = verify_registry.spec_from_run(row)
+        self.assertEqual(spec["params"]["atr_k"], verify_registry.EXECUTED_ATR_K)
+        self.assertEqual(spec["params"]["tp_r"], 3.0)
+        self.assertEqual(spec["exit"]["time_stop_bars"], 144)
+        self.assertEqual(spec["costs"]["fee_taker_bps"], 5.0)
+        self.assertEqual(spec["costs"]["half_spread_bps"], 0.07)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
