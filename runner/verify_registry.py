@@ -32,6 +32,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from jsonio import write_json
+
 ROOT = Path(__file__).resolve().parent.parent
 RESEARCH = ROOT / "research"
 sys.path.insert(0, str(ROOT))
@@ -496,7 +498,7 @@ def run(args: argparse.Namespace) -> int:
     if args.json:
         measured = [r for r in report if r.get("alpha_verdict")]
         beat = [r for r in measured if r["alpha_verdict"] == "bate"]
-        args.json.write_text(json.dumps({
+        write_json(args.json, {
             "data_hash": data["sha256"][:16],
             "checked": len(rows), "failures": failures, "runs": report,
             "benchmark": {
@@ -512,7 +514,7 @@ def run(args: argparse.Namespace) -> int:
                 },
             },
             "defective": [r["id"] for r in report if r.get("defective")],
-    }, indent=2, ensure_ascii=False), encoding="utf-8")
+    })
         print(f"report written to {args.json}")
 
     if args.record:
