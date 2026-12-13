@@ -217,11 +217,13 @@ def verify_data(
             )
 
     report = build_report(results)
-    path = write_report(report, cfg.quality_dir)
     if as_json:
         # Machine-readable output belongs on stdout, where a pipe can read it.
+        # A --json run also stays read-only: two parallel runs would contend
+        # for the same report file, and a pipe does not ask for one.
         typer.echo(json.dumps(report.as_dict(), indent=2))
     else:
+        path = write_report(report, cfg.quality_dir)
         print_report(report)
         console.print(f"\nReport: [bold]{path}[/bold]")
     if not report.passed:

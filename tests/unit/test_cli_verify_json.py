@@ -44,7 +44,8 @@ def test_verify_data_json_prints_a_passing_report(tmp_path: Path) -> None:
     payload = json.loads(result.stdout)
     assert payload["passed"] is True
     assert payload["checks"][0]["name"] == "okx/spot/BTC/1h"
-    assert (tmp_path / "data" / "quality").is_dir()
+    # A machine-readable run does not also write the human report file.
+    assert not (tmp_path / "data" / "quality").exists()
 
 
 def test_verify_data_json_still_reports_a_failing_lake(tmp_path: Path) -> None:
