@@ -291,6 +291,35 @@ def test_a_missing_settlement_is_named() -> None:
     assert result.as_dict()["funding_missing_samples"] == [16 * hour]
 
 
+def test_an_off_grid_settlement_cannot_fill_a_hole() -> None:
+    # 17 h is not a settlement of the 8 h cycle: counting it made 3 stamps cover
+    # 3 slots and reported 100% while 16 h was missing. It covers nothing.
+    hour = 3_600_000
+    frame = pd.DataFrame(
+        {"funding_ts": [0, 8 * hour, 17 * hour], "rate": [0.0001] * 3}
+    )
+    result = check_funding(frame, name="shifted", interval_h=8)
+    assert result.funding_missing == 1
+    assert result.funding_off_grid == 1
+    assert result.funding_off_grid_samples == [17 * hour]
+    assert result.coverage == pytest.approx(2 / 3)
+    assert not result.passed
+    assert any("off the 8 h grid" in failure for failure in result.failures)
+    assert result.as_dict()["funding_off_grid"] == 1
+
+
+def test_funding_coverage_cannot_pass_one_hundred_percent() -> None:
+    # An extra settlement made coverage 4/3 on a file with every slot filled.
+    hour = 3_600_000
+    frame = pd.DataFrame(
+        {"funding_ts": [0, 8 * hour, 16 * hour, 17 * hour], "rate": [0.0001] * 4}
+    )
+    result = check_funding(frame, name="extra", interval_h=8)
+    assert result.coverage == 1.0
+    assert result.funding_off_grid == 1
+    assert not result.passed
+
+
 def test_a_nonfinite_funding_rate_fails_the_gate() -> None:
     hour = 3_600_000
     frame = pd.DataFrame({"funding_ts": [0, 8 * hour], "rate": [0.0001, float("nan")]})

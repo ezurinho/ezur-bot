@@ -68,6 +68,8 @@ class CheckResult:
     funding_missing: int = 0
     funding_missing_samples: list[int] = field(default_factory=list)
     funding_missing_ranges: list[dict[str, int]] = field(default_factory=list)
+    funding_off_grid: int = 0
+    funding_off_grid_samples: list[int] = field(default_factory=list)
     interval_h: int | None = None
     divergence_median: float | None = None
     divergence_p95: float | None = None
@@ -117,6 +119,9 @@ class CheckResult:
                 payload["funding_missing_samples"] = self.funding_missing_samples[:5]
             if self.funding_missing_ranges:
                 payload["funding_missing_ranges"] = self.funding_missing_ranges[:3]
+            if self.funding_off_grid:
+                payload["funding_off_grid"] = self.funding_off_grid
+                payload["funding_off_grid_samples"] = self.funding_off_grid_samples[:5]
         if self.interval_h:
             payload["interval_h"] = self.interval_h
         if self.divergence_median is not None:
@@ -625,7 +630,6 @@ def check_funding(
     # Distinct settlements, not rows: a repeated row used to stand in for a
     # settlement the venue never published, hiding the gap.
     present = {int(value) for value in ordered["funding_ts"].unique()}
-    settlements = len(present)
     result.duplicates = int(ordered["funding_ts"].duplicated().sum())
     # Tolerate the venue skipping a settlement around a halt; count, do not fail.
     missing = [result.first_ts + index * step
@@ -643,9 +647,22 @@ def check_funding(
             result.funding_missing_ranges.append(
                 {"start_ts": stamp, "end_ts": stamp, "bars": 1}
             )
-    result.coverage = settlements / result.expected_bars if result.expected_bars else 0.0
+    # Only a settlement on the phase grid covers a grid point. Counting every
+    # stamp let an off-grid row stand in for a missing settlement: [0, 8 h,
+    # 17 h] read 100% while 16 h was absent, and an extra stamp read 133%.
+    off_grid = sorted(
+        stamp for stamp in present if (stamp - result.first_ts) % step
+    )
+    result.funding_off_grid = len(off_grid)
+    result.funding_off_grid_samples = off_grid[:5]
+    on_grid = result.expected_bars - result.funding_missing
+    result.coverage = on_grid / result.expected_bars if result.expected_bars else 0.0
     if result.funding_missing > 1:
         result.failures.append(f"{result.funding_missing} missing settlements")
+    if result.funding_off_grid:
+        result.failures.append(
+            f"{result.funding_off_grid} settlements off the {interval_h} h grid"
+        )
     if result.duplicates:
         result.failures.append(f"{result.duplicates} duplicate settlement timestamps")
     if bad_rates:
