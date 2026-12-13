@@ -371,6 +371,24 @@ class Store:
                 (key, json.dumps(value, default=str)),
             )
 
+    def kv_set_many(
+        self, values: dict[str, Any], *, delete: Iterable[str] = ()
+    ) -> None:
+        """Write or remove several keys in one transaction.
+
+        The engine used one commit per key, so a process that died in the
+        middle left the equity of one cycle beside the position of the last.
+        """
+        with self.conn:
+            for key, value in values.items():
+                self.conn.execute(
+                    "INSERT INTO kv (key, value) VALUES (?, ?) "
+                    "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                    (key, json.dumps(value, default=str)),
+                )
+            for key in delete:
+                self.conn.execute("DELETE FROM kv WHERE key = ?", (key,))
+
     def kv_delete(self, key: str) -> None:
         with self.conn:
             self.conn.execute("DELETE FROM kv WHERE key = ?", (key,))

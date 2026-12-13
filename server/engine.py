@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import csv
 import json
+import random
 import time
 import logging
 from collections import deque
@@ -69,6 +70,11 @@ SNAPSHOT_MIN_INTERVAL_S = 0.1
 
 # Pause between looped replays so the restart is visible in the console.
 RESTART_PAUSE_S = 0.5
+
+# A live feed that raises is rebuilt instead of ending the night. The wait
+# doubles from here to the cap, with jitter, and a healthy stream resets it.
+LIVE_RETRY_BASE_S = 1.0
+LIVE_RETRY_MAX_S = 60.0
 
 MAX_BARS = 500
 # The signal keys seen are saved limited: the list grows one per candle
@@ -442,8 +448,9 @@ class TradingEngine:
         try:
             if stream is not None:
                 # Live venues pace themselves; the engine must not sleep between
-                # ticks or it would fall behind the market.
-                await self._run_live(stream)
+                # ticks or it would fall behind the market. A dropped venue is
+                # retried here, with a growing wait, instead of ending the run.
+                await self._run_live_resilient()
                 return
             while True:
                 for tick in self.feed.iter_ticks():
@@ -490,6 +497,44 @@ class TradingEngine:
             self._event("info", "engine", "feed en vivo terminado")
             self._persist()
             await self._publish()
+
+    async def _run_live_resilient(self) -> None:
+        """Keep a live session alive across venue failures.
+
+        A backfill that fails used to end `run()` with status error: the bot
+        was dead until someone opened the dashboard. The feed is rebuilt with
+        a growing wait; only a stream that ends cleanly stops the session.
+        """
+        attempt = 0
+        while self.state.status == "running":
+            feed = self.feed
+            stream = getattr(feed, "iter_ticks_async", None) if feed is not None else None
+            if stream is None:
+                raise RuntimeError("engine has no feed")
+            try:
+                await self._run_live(stream)
+                return
+            except asyncio.CancelledError:
+                raise
+            except Exception as error:
+                if self.feed_factory is None:
+                    # Without a factory there is nothing to rebuild: the
+                    # caller keeps the old error path.
+                    raise
+                attempt += 1
+                wait = min(
+                    LIVE_RETRY_MAX_S,
+                    LIVE_RETRY_BASE_S * (2 ** min(attempt - 1, 10)),
+                ) * random.uniform(0.8, 1.2)
+                logger.warning("live feed failed; rebuilding in %.1f s", wait)
+                self._event(
+                    "warn",
+                    "feed",
+                    f"feed failed: {error}; retrying in {wait:.0f} s",
+                )
+                await asyncio.sleep(wait)
+                self.feed = self.feed_factory(self.settings)
+                self._event("info", "feed", "feed restarted")
 
     def _start_watchdog(self) -> None:
         if self.mode not in {"paper", "live"} or self.state.provider not in {"okx", "live"}:
@@ -1667,29 +1712,31 @@ class TradingEngine:
         self.state.orders = list(self.execution.orders)
 
     def _persist(self) -> None:
-        self.store.kv_set("emergency", self.state.emergency)
-        self.store.kv_set("equity", self.state.equity)
-        self.store.kv_set("peak_equity", self.peak_equity)
-        # Heartbeat to let maintenance tools know that the base
-        # It is alive and do not rewrite it under an engine that continues to operate.
-        self.store.kv_set("heartbeat", datetime.now(timezone.utc).isoformat())
+        """Write the whole state in one transaction, once per cycle.
+
+        One commit per key let a crash store the equity of this candle next
+        to the position of the previous one, and the equity audit then
+        refused the next start.
+        """
+        values: dict[str, Any] = {
+            "emergency": self.state.emergency,
+            "equity": self.state.equity,
+            "peak_equity": self.peak_equity,
+            # Heartbeat to let maintenance tools know that the base
+            # It is alive and do not rewrite it under an engine that continues to operate.
+            "heartbeat": datetime.now(timezone.utc).isoformat(),
+            "day_stats": self.state.day_stats.model_dump(mode="json"),
+            "orders": [order.model_dump(mode="json") for order in self.execution.orders],
+            "seen_signals": self.execution.seen_signal_keys()[-SEEN_SIGNAL_LIMIT:],
+        }
         if self.last_exit_ts is not None:
-            self.store.kv_set("last_exit_ts", self.last_exit_ts.isoformat())
-        self.store.kv_set("day_stats", self.state.day_stats.model_dump(mode="json"))
-        self.store.kv_set(
-            "orders",
-            [order.model_dump(mode="json") for order in self.execution.orders],
-        )
-        self.store.kv_set(
-            "seen_signals",
-            self.execution.seen_signal_keys()[-SEEN_SIGNAL_LIMIT:],
-        )
+            values["last_exit_ts"] = self.last_exit_ts.isoformat()
+        delete: tuple[str, ...] = ()
         if self.execution.position is not None:
-            self.store.kv_set(
-                "position", self.execution.position.model_dump(mode="json")
-            )
+            values["position"] = self.execution.position.model_dump(mode="json")
         else:
-            self.store.kv_delete("position")
+            delete = ("position",)
+        self.store.kv_set_many(values, delete=delete)
 
     def _update_open_risk(self) -> None:
         position = self.execution.position
