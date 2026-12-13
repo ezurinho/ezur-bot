@@ -129,7 +129,7 @@ def test_the_export_button_downloads_a_csv_with_every_column() -> None:
     dom = _dom("click")
 
     assert 'data-export-disabled="0"' in dom
-    assert 'data-filename="pares-walkforward-2026-03-30.csv"' in dom
+    assert 'data-filename="pares-walkforward-2026-03-30-2w.csv"' in dom
     assert "window,IS,OOS,net,net_5x,PF,trades" in dom
     assert "1,2026-01-01 -&gt; 2026-01-30,2026-01-30 -&gt; 2026-02-28,120.50,42.50,1.800,4" in dom
     assert "2,2026-01-31 -&gt; 2026-02-28,2026-02-28 -&gt; 2026-03-30,-20.50,-62.50,0.600,2" in dom

@@ -9,6 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[2] / "web" / "app.js"
+WALKFORWARD = Path(__file__).resolve().parents[2] / "web" / "walkforward.js"
 
 
 def test_the_reports_table_keeps_its_scroll_across_a_refresh() -> None:
@@ -24,6 +25,32 @@ def test_the_reports_panel_names_when_the_manifest_check_ran() -> None:
     assert "function checkedLabel(iso)" in source
     assert 'const checked = payload.generated_at ? checkedLabel(payload.generated_at) : "";' in source
     assert 'checked ? ` · ${checked}` : ""' in source
+
+
+def test_a_walkforward_export_is_attached_before_the_click_and_revoked_later() -> None:
+    # A detached link and an immediate revoke can cancel the file in some
+    # browsers; the export worked only by accident.
+    source = WALKFORWARD.read_text(encoding="utf-8")
+    link = source.index('const link = document.createElement("a");')
+    append = source.index("(document.body || document.documentElement).append(link);")
+    click = source.index("link.click();")
+    remove = source.index("link.remove();")
+    revoke = source.index("setTimeout(() => URL.revokeObjectURL(url), 1000);")
+    assert link < append < click < remove < revoke
+
+
+def test_a_walkforward_text_cell_cannot_start_a_spreadsheet_formula() -> None:
+    source = WALKFORWARD.read_text(encoding="utf-8")
+    assert r"/^[=+\-@\t\r]/" in source
+    assert "`'${raw}`" in source
+    # A negative money cell must stay a number, not become text.
+    assert r"/^-?\d+(\.\d+)?$/" in source
+
+
+def test_the_walkforward_export_name_says_how_many_windows_it_holds() -> None:
+    source = WALKFORWARD.read_text(encoding="utf-8")
+    assert "-${count}w.csv" in source
+    assert "Download the ${data.rows.length} shown window" in source
 
 
 def test_the_coverage_table_keeps_its_scroll_across_a_refresh() -> None:

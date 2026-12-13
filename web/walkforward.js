@@ -97,7 +97,11 @@
   }
 
   function cell(value) {
-    const text = value === null || value === undefined ? "" : String(value);
+    const raw = value === null || value === undefined ? "" : String(value);
+    // A text cell that starts with =, +, -, @, tab or CR can run as a formula
+    // in a spreadsheet. Numbers keep their sign; text gets a leading quote.
+    const numeric = /^-?\d+(\.\d+)?$/.test(raw);
+    const text = !numeric && /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
     return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
   }
 
@@ -126,13 +130,18 @@
   function download(rows) {
     const text = csv(rows);
     const end = rows && rows.length ? String(rows[rows.length - 1].oos_end || "report") : "empty";
+    const count = rows && rows.length ? rows.length : 0;
     const blob = new Blob([text], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `pares-walkforward-${end.replace(/[^0-9-]/g, "") || "report"}.csv`;
+    // The shown window count keeps a 5-window export apart from a full one.
+    link.download = `pares-walkforward-${end.replace(/[^0-9-]/g, "") || "report"}-${count}w.csv`;
+    // A detached link and an immediate revoke can cancel the download.
+    (document.body || document.documentElement).append(link);
     link.click();
-    URL.revokeObjectURL(url);
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     return text;
   }
 
@@ -353,6 +362,9 @@
     if (exportBtn) {
       exportBtn.disabled = !data.hasData;
       exportBtn.onclick = data.hasData ? () => download(data.rows) : null;
+      exportBtn.title = data.hasData
+        ? `Download the ${data.rows.length} shown window${data.rows.length === 1 ? "" : "s"} as CSV`
+        : "No windows to export";
     }
 
     empty.hidden = data.hasData;
