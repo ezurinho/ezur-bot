@@ -1,3 +1,7 @@
+## 0.1.60 - 2026-12-12
+
+- Show the better side by profit factor in the Direction view.
+
 ## 0.1.59 - 2026-12-12
 
 - Add a flat net result by local hour chart. It also names the best hour in the date range.

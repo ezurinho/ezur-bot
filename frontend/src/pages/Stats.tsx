@@ -8,10 +8,20 @@ import { useStore } from "../store";
 import { ageLabel, formatValue, sideLabel } from "../utils";
 import type { KvEntry } from "../types";
 
+export function bestSide(
+  rows: Record<string, BucketStats>,
+): { side: string; profitFactor: number; trades: number } | null {
+  const list = Object.entries(rows || {})
+    .map(([side, row]) => ({ side, profitFactor: Number(row.profit_factor), trades: Number(row.trades) }))
+    .filter((row) => row.trades > 0 && Number.isFinite(row.profitFactor))
+    .sort((a, b) => b.profitFactor - a.profitFactor || b.trades - a.trades || a.side.localeCompare(b.side));
+  return list[0] ?? null;
+}
+
 const TABS = ["summary", "performance", "direction", "hour", "month"] as const;
 type Tab = (typeof TABS)[number];
 
-interface BucketStats {
+export interface BucketStats {
   trades: number;
   wins?: number;
   losses?: number;
@@ -536,6 +546,7 @@ export function StatsPage() {
   const [tab, setTab] = useState<Tab>("summary");
   const [stats, setStats] = useState<StatsPayload | null>(null);
   const marks = stats?.equity_marks ?? [];
+  const sideBest = stats ? bestSide(stats.by_side ?? {}) : null;
   const [validation, setValidation] = useState<ValidationPayload | null>(null);
   const [funnel, setFunnel] = useState<FunnelPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -723,7 +734,15 @@ export function StatsPage() {
       {tab === "direction" ? (
         <section className="card">
           {stats ? (
-            <BreakdownTable rows={stats.by_side ?? {}} />
+            <>
+              <BreakdownTable rows={stats.by_side ?? {}} />
+              {sideBest ? (
+                <p className="muted small" data-best-side>
+                  Better side: {sideLabel(sideBest.side)} · profit factor{" "}
+                  {Math.round(sideBest.profitFactor)} · {sideBest.trades} trades
+                </p>
+              ) : null}
+            </>
           ) : (
             <p className="empty">
               {error ? "Statistics could not be loaded." : "Loading…"}
