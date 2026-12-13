@@ -76,6 +76,17 @@ function ageLabel(iso) {
   return `${Math.round(hours / 24)} d old`;
 }
 
+// The manifest inventory is cached for a few seconds; name when it ran so a
+// frozen panel does not look like a fresh check.
+function checkedLabel(iso) {
+  const then = Date.parse(iso);
+  if (!Number.isFinite(then)) return "";
+  const at = new Date(then).toISOString();
+  const today = new Date().toISOString().slice(0, 10);
+  const day = at.slice(0, 10);
+  return `checked ${day === today ? at.slice(11, 16) : `${day} ${at.slice(11, 16)}`} UTC`;
+}
+
 function quantile(sorted, q) {
   if (!sorted.length) return 0;
   const pos = (sorted.length - 1) * q;
@@ -344,6 +355,7 @@ function renderReports(payload) {
   const summary = payload.summary || {};
   const rows = Array.isArray(payload.reports) ? payload.reports : [];
   const available = payload.available !== false;
+  const checked = payload.generated_at ? checkedLabel(payload.generated_at) : "";
   if (available) {
     reportsView.chip.textContent =
       `${summary.verified} verified | ${summary.missing} missing | ` +
@@ -352,7 +364,8 @@ function renderReports(payload) {
       "chip " + (summary.missing || summary.mismatched ? "bad" : "ok");
     reportsView.sub.textContent =
       `${summary.reports} saved report(s), ${summary.with_provenance} declare provenance` +
-      (payload.truncated ? `, showing ${rows.length}` : "");
+      (payload.truncated ? `, showing ${rows.length}` : "") +
+      (checked ? ` · ${checked}` : "");
   } else {
     reportsView.chip.textContent = "not available";
     reportsView.chip.className = "chip";
@@ -372,6 +385,8 @@ function renderReports(payload) {
   reportsView.empty.hidden = available && rows.length > 0;
   reportsView.scroll.hidden = rows.length === 0;
   $("#reports-panel").classList.toggle("is-empty", rows.length === 0);
+  // A refresh must not jump the list to the top while the user reads it.
+  const scroll = reportsView.scroll.scrollTop;
   reportsView.rows.replaceChildren();
   for (const row of rows) {
     const tr = document.createElement("tr");
@@ -399,6 +414,7 @@ function renderReports(payload) {
     tr.append(report, kind, trials, provenance, manifest, age);
     reportsView.rows.append(tr);
   }
+  reportsView.scroll.scrollTop = scroll;
 }
 
 async function loadReports() {
