@@ -44,5 +44,36 @@ describe("setupLines", () => {
     });
     expect(lines[2].ok).toBe(false);
     expect(lines[3].value).toContain("paper only");
+    expect(lines[3].ok).toBe(false);
+  });
+
+  it("marks a stale state as not ready", () => {
+    const lines = setupLines({
+      installed: "0.1.63", latest: "0.1.63", connection: "open",
+      snapshot, error: null, lastUpdate: 1_000, now: 20_000,
+    });
+    expect(lines[5].value).toBe("Last state 19s ago. Not updated for more than 15s.");
+    expect(lines[5].ok).toBe(false);
+    expect(lines[3].ok).toBe(true);
+  });
+
+  it("keeps a release check error out of the missing-data line", () => {
+    const lines = setupLines({
+      installed: "0.1.63", latest: null, updateError: "network down",
+      connection: "open", snapshot, error: null, lastUpdate: 1_000, now: 2_000,
+    });
+    expect(lines[1].value).toBe("Could not check for a release.");
+    expect(lines[3].value).toBe("Nothing. The app has the state it needs.");
+    expect(lines[4].value).toBe("Release check: network down");
+  });
+
+  it("warns when there are no instruments", () => {
+    const empty = { mode: "paper", instruments: [] } as unknown as SnapshotData;
+    const lines = setupLines({
+      installed: "0.1.63", latest: "0.1.63", connection: "open",
+      snapshot: empty, error: null, lastUpdate: 1_000, now: 2_000,
+    });
+    expect(lines[3].value).toBe("Load the market instruments in Settings.");
+    expect(lines[3].ok).toBe(false);
   });
 });

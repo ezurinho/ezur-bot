@@ -20,6 +20,19 @@ export interface DoctorInput {
   now: number;
 }
 
+/** A state older than this no longer proves that the engine is alive. */
+export const STALE_AFTER_SECONDS = 15;
+
+export function agePhrase(seconds: number): string {
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  if (minutes < 60) return rest ? `${minutes}m ${rest}s` : `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  const minuteRest = minutes % 60;
+  return minuteRest ? `${hours}h ${minuteRest}m` : `${hours}h`;
+}
+
 /** Build the setup lines from saved state. No request and no write. */
 export function setupLines(input: DoctorInput): DoctorLine[] {
   const installed = input.installed || "unknown";
@@ -46,24 +59,27 @@ export function setupLines(input: DoctorInput): DoctorLine[] {
   if (input.snapshot && !input.snapshot.instruments?.length) {
     missing.push("Load the market instruments in Settings.");
   }
-  if (!missing.length) missing.push("Nothing. The app has the state it needs.");
-  if (input.updateError) missing.push(`Release check: ${input.updateError}`);
+  const complete = missing.length === 0;
+  if (complete) missing.push("Nothing. The app has the state it needs.");
 
-  const last = (input.error || input.updateError || "").trim();
+  const appError = (input.error || "").trim();
+  const updateError = (input.updateError || "").trim();
+  const last = appError || (updateError ? `Release check: ${updateError}` : "");
   const seconds = input.lastUpdate === null
     ? null
     : Math.round(Math.max(0, input.now - input.lastUpdate) / 1000);
+  const stale = seconds !== null && seconds > STALE_AFTER_SECONDS;
   const fresh = seconds === null
     ? "No state received."
-    : `Last state ${seconds}s ago.`;
+    : `Last state ${agePhrase(seconds)} ago.${stale ? ` Not updated for more than ${STALE_AFTER_SECONDS}s.` : ""}`;
 
   return [
-    { label: "Installed version", value: installed, ok: true },
+    { label: "Installed version", value: installed, ok: installed !== "unknown" },
     { label: "New release", value: release, ok: Boolean(latest && latest === installed) },
     { label: "Account and browser", value: `${connected ? "Browser connected." : "Browser not connected."} ${account}`, ok: connected && paper },
-    { label: "Missing data", value: missing.join(" "), ok: Boolean(input.snapshot && connected && paper) },
+    { label: "Missing data", value: missing.join(" "), ok: complete },
     { label: "Last error", value: last || "None.", ok: !last },
-    { label: "Last update", value: fresh, ok: input.lastUpdate !== null },
+    { label: "Last update", value: fresh, ok: input.lastUpdate !== null && !stale },
   ];
 }
 
