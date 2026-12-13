@@ -87,6 +87,13 @@ def build_doctor(
                      else "empty" if quality_checks == 0
                      else "passed")
     latest_bar = _bar_day(overview.get("last_bar_ts"))
+    windows = walkforward.get("windows")
+    windows = windows if isinstance(windows, list) else []
+    latest_oos = None
+    for window in reversed(windows):
+        if isinstance(window, dict) and window.get("oos_end"):
+            latest_oos = str(window["oos_end"])
+            break
 
     missing: list[str] = []
     if not symbols:
@@ -122,6 +129,8 @@ def build_doctor(
         "data": {
             "symbols": len(symbols),
             "walkforward": bool(walkforward.get("available")),
+            "walkforward_windows": len(windows),
+            "latest_oos": latest_oos,
             "reports": len(reports),
             "source": walkforward.get("source") or "",
             "latest_bar": latest_bar,
@@ -131,7 +140,7 @@ def build_doctor(
         },
         "missing": missing or ["Everything needed for a paper run is present."],
         "next_step": ("Fix the first missing item above." if missing
-                      else "Open the walk-forward cost hurdle and check the windows."),
+                      else "Open the walk-forward timeline, then check the cost hurdle and drawdown."),
         "last_error": {
             "message": error or "No error recorded.",
             "cause": "None." if not error else "Fix the first missing item above.",

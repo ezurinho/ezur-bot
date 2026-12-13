@@ -189,6 +189,13 @@ def test_the_dashboard_has_the_walkforward_panel(tmp_path: Path) -> None:
 
     assert 'id="walkforward-panel"' in page
     assert 'id="walkforward-chart"' in page
+    assert 'id="walkforward-summary"' in page
+    assert 'id="walkforward-timeline"' in page
+    assert 'id="walkforward-drawdown-label"' in page
+    assert 'aria-describedby="walkforward-summary"' in page
+    assert "window net" in page
+    assert "running total" in page
+    assert "5× cost net" in page
     assert 'id="walkforward-table"' in page
     assert 'id="walkforward-cost-table"' in page
     assert 'id="walkforward-edge-table"' in page

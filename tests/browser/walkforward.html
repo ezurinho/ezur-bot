@@ -22,7 +22,23 @@
     </div>
     <p class="sub" id="walkforward-sub"></p>
     <p class="screen-empty" id="walkforward-empty" hidden></p>
-    <div class="chart chart-sm" id="walkforward-chart" role="img" aria-label="Walk-forward windows chart" style="width:600px;height:150px" hidden></div>
+    <div class="wf-legend" aria-hidden="true">
+      <span><i class="net"></i>window net</span>
+      <span><i class="total"></i>running total</span>
+      <span><i class="cost"></i>5× cost net</span>
+    </div>
+    <div class="chart chart-sm" id="walkforward-chart" role="img" aria-label="Walk-forward windows chart" aria-describedby="walkforward-summary" style="width:600px;height:150px" hidden></div>
+    <p class="wf-summary" id="walkforward-summary">No saved walk-forward study.</p>
+    <div class="wf-timeline" id="walkforward-timeline" hidden>
+      <div class="wf-timeline-head"><span>In-sample → out-of-sample</span><b id="walkforward-timeline-label">—</b></div>
+      <div class="wf-timeline-legend" aria-hidden="true">
+        <span><i class="is"></i>in-sample</span>
+        <span><i class="oos ok"></i>positive out-of-sample</span>
+        <span><i class="oos bad"></i>negative out-of-sample</span>
+      </div>
+      <ol class="wf-timeline-rows" id="walkforward-timeline-rows"></ol>
+      <p class="wf-timeline-note" id="walkforward-timeline-note"></p>
+    </div>
     <div class="wf-positive" id="walkforward-positive" hidden>
       <div class="wf-positive-head"><span>Positive windows</span><b id="walkforward-positive-label">—</b></div>
       <div class="wf-positive-bar"><i id="walkforward-positive-fill"></i></div>
@@ -30,6 +46,7 @@
     <div class="wf-streak" id="walkforward-streak" hidden>
       <div><span>Longest losing run</span><b id="walkforward-streak-label">—</b></div>
       <div><span>Worst window</span><b id="walkforward-worst-label">—</b></div>
+      <div><span>Out-of-sample drawdown</span><b id="walkforward-drawdown-label">—</b></div>
     </div>
     <div class="wf-survival" id="walkforward-survival" hidden>
       <div class="wf-survival-head"><span>5× cost survival</span><b id="walkforward-survival-label">—</b></div>
@@ -85,6 +102,7 @@
         windows.push({ index: i + 2, is_start: "2026-03-01", is_end: "2026-03-30", oos_start: "2026-03-30", oos_end: `2026-04-${String(i + 1).padStart(2, "0")}`, net_usd: i + 1, pf: 1.1, trades: 1 });
       }
     }
+    if (mode === "nodates") windows[0].is_start = null;
     const payload = mode === "empty"
       ? { available: false, reason: "No saved walk-forward report" }
       : {
@@ -121,6 +139,10 @@
     document.body.dataset.painted = "0";
     document.body.dataset.exportDisabled = document.querySelector("#walkforward-export").disabled ? "1" : "0";
     document.body.dataset.windows = document.querySelector("#walkforward-chart").dataset.windows || "0";
+    document.body.dataset.timelineRows = document.querySelector("#walkforward-timeline").dataset.rows || "0";
+    document.body.dataset.timelineSkipped = document.querySelector("#walkforward-timeline").dataset.skipped || "0";
+    document.body.dataset.drawdown = document.querySelector("#walkforward-streak").dataset.drawdown || "";
+    document.body.dataset.summary = document.querySelector("#walkforward-summary").textContent;
     document.body.dataset.barWidth = String(window.ParesWalkforward.options().series[1].bars.size[0]);
     let frames = 0;
     function checkPainted() {
@@ -132,7 +154,7 @@
         const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
         for (let i = 0; i < pixels.length; i += 4) {
           if (pixels[i + 3] > 0) painted += 1;
-          if (pixels[i + 1] > 150 && pixels[i] < 160 && pixels[i + 3] > 0) bars += 1;
+          if (pixels[i + 1] > 80 && pixels[i] < 90 && pixels[i + 2] < 120 && pixels[i + 3] > 0) bars += 1;
         }
       }
       document.body.dataset.barsPainted = bars > 0 ? "1" : "0";

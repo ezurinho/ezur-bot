@@ -5,11 +5,28 @@ Run `pares.exe serve` and open the dashboard. It is paper only.
 ## Check my setup
 
 1. Press **Check my setup**.
-2. Read the rows: installed version, latest release, data quality, latest candle, browser, account, missing data, next step and last error.
+2. Read the rows: installed version, latest release, data quality, walk-forward windows, latest candle, browser, account, missing data, next step and last error.
 3. The data quality row must say `Passed`. If it says `Failed`, run `pares verify-data` and read the first failed check.
 4. The latest candle row must show the last saved UTC day. If it says `Unknown`, run `pares backfill`.
 5. Read **Next step**. It names the first item to fix, or the walk-forward check when the setup is ready.
-6. The one real-account step: none. Pares uses saved data and a local dashboard.
+6. The walk-forward row names the saved window count and the latest out-of-sample day. If it says `No saved study`, run `pares walkforward --save`.
+7. The one real-account step: none. Pares uses saved data and a local dashboard.
+
+## Window timeline
+
+1. Open the Walk-forward screen with a saved study that has in-sample and out-of-sample dates.
+2. Each row is one window on a shared date axis. The muted span is in-sample; the solid span is out-of-sample.
+3. A green out-of-sample span ends positive. A red span ends negative. The net value is written at the end of the row, so colour is not the only signal.
+4. The header names the saved window count and the full date range.
+5. A window with a missing or reversed date pair stays out of the drawing. The note names how many did.
+6. Press Tab. The scrollable saved-window table takes focus and keeps its label. The chart has a text description, and the same values are in the table.
+
+## Out-of-sample drawdown
+
+1. Open the Walk-forward screen.
+2. **Out-of-sample drawdown** is the largest peak-to-trough drop of the stitched window sequence, starting at zero.
+3. The value names the window where the drop happened. It is not a new backtest and it does not change a position.
+4. The summary above the timeline gives the same totals in text.
 
 ## Cost hurdle
 

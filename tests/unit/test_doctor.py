@@ -19,6 +19,8 @@ def test_doctor_reports_ready_data_without_an_account():
     assert report["data"] == {
         "symbols": 2,
         "walkforward": True,
+        "walkforward_windows": 0,
+        "latest_oos": None,
         "reports": 1,
         "source": "walkforward.json",
         "latest_bar": "2026-01-01",
@@ -27,7 +29,9 @@ def test_doctor_reports_ready_data_without_an_account():
         "quality_failed": 0,
     }
     assert report["missing"] == ["Everything needed for a paper run is present."]
-    assert report["next_step"] == "Open the walk-forward cost hurdle and check the windows."
+    assert report["next_step"] == (
+        "Open the walk-forward timeline, then check the cost hurdle and drawdown."
+    )
     assert report["last_error"] == {"message": "No error recorded.", "cause": "None."}
 
 
@@ -94,6 +98,45 @@ def test_doctor_reads_the_live_overview_shape_and_report_list():
     assert report["data"]["quality_checks"] == 73
     assert report["data"]["quality_failed"] == 0
     assert report["missing"] == ["Everything needed for a paper run is present."]
+
+
+def test_doctor_names_the_window_count_and_latest_out_of_sample_day():
+    report = build_doctor(
+        "0.2.52",
+        "0.2.52",
+        {
+            "symbols": ["BTC"],
+            "reports": [{"name": "walkforward"}],
+            "last_bar_ts": 1_767_225_600_000,
+            "quality": {"passed": True, "checks": [{"passed": True}]},
+        },
+        {
+            "available": True,
+            "windows": [
+                {"index": 0, "oos_end": "2026-01-30"},
+                {"index": 1, "oos_end": "2026-03-01"},
+            ],
+        },
+    )
+    assert report["data"]["walkforward_windows"] == 2
+    assert report["data"]["latest_oos"] == "2026-03-01"
+    assert report["missing"] == ["Everything needed for a paper run is present."]
+
+
+def test_doctor_ignores_windows_without_an_out_of_sample_day():
+    report = build_doctor(
+        "0.2.52",
+        "0.2.52",
+        {
+            "symbols": ["BTC"],
+            "reports": [{"name": "walkforward"}],
+            "last_bar_ts": 1_767_225_600_000,
+            "quality": {"passed": True, "checks": [{"passed": True}]},
+        },
+        {"available": True, "windows": [{"index": 0}, {"index": 1, "oos_end": ""}]},
+    )
+    assert report["data"]["walkforward_windows"] == 2
+    assert report["data"]["latest_oos"] is None
 
 
 def test_doctor_survives_a_failed_release_check():

@@ -88,9 +88,9 @@ function axisDate(u, splits) {
 }
 
 const AXIS = {
-  stroke: "#a893c4",
-  grid: { stroke: "rgba(203,178,232,0.07)", width: 1 },
-  ticks: { stroke: "rgba(203,178,232,0.10)", width: 1 },
+  stroke: "#6b6353",
+  grid: { stroke: "rgba(29,27,22,0.09)", width: 1 },
+  ticks: { stroke: "rgba(29,27,22,0.14)", width: 1 },
   font: "11px ui-monospace, monospace",
 };
 
@@ -140,24 +140,19 @@ function ensureChart(kind) {
       height: 300,
       yLabel: "USD",
       label: "close",
-      stroke: "#b9a2ff",
+      stroke: "#2e5b4f",
       width: 1.4,
-      fill: (u) => {
-        const g = u.ctx.createLinearGradient(0, 0, 0, u.bbox.height);
-        g.addColorStop(0, "rgba(167,139,250,0.20)");
-        g.addColorStop(1, "rgba(167,139,250,0.00)");
-        return g;
-      },
+      fill: "rgba(46,91,79,0.12)",
     },
     funding: {
       height: 150,
       yLabel: "%",
       label: "rate",
-      stroke: "#74dcb8",
-      fill: "rgba(116,220,184,0.22)",
+      stroke: "#2f6b4f",
+      fill: "rgba(47,107,79,0.18)",
       bars: true,
     },
-    basis: { height: 150, yLabel: "bp", label: "basis", stroke: "#f0c983" },
+    basis: { height: 150, yLabel: "bp", label: "basis", stroke: "#8a5f1a" },
   };
   charts[kind] = makeChart(`${kind}-chart`, specs[kind]);
   return charts[kind];
@@ -494,8 +489,8 @@ function drawMesh() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.lineWidth = 1;
   for (const [a, b] of edges) {
-    const pulse = 0.05 + 0.05 * Math.sin(a);
-    ctx.strokeStyle = `rgba(167,139,250,${pulse.toFixed(3)})`;
+    const pulse = 0.18 + 0.10 * Math.sin(a);
+    ctx.strokeStyle = `rgba(46,91,79,${pulse.toFixed(3)})`;
     ctx.beginPath();
     ctx.moveTo(nodes[a][0], nodes[a][1]);
     ctx.lineTo(nodes[b][0], nodes[b][1]);
@@ -506,14 +501,14 @@ function drawMesh() {
     const phase = flow.offset;
     const x = nodes[from][0] + (nodes[to][0] - nodes[from][0]) * phase;
     const y = nodes[from][1] + (nodes[to][1] - nodes[from][1]) * phase;
-    ctx.fillStyle = "rgba(237,226,255,0.7)";
+    ctx.fillStyle = "rgba(29,27,22,0.65)";
     ctx.beginPath();
     ctx.arc(x, y, 1.2, 0, Math.PI * 2);
     ctx.fill();
   }
   for (let i = 0; i < nodes.length; i += 1) {
-    const glow = 0.35 + 0.35 * Math.sin(i * 0.9);
-    ctx.fillStyle = `rgba(203,178,232,${glow.toFixed(3)})`;
+    const glow = 0.55 + 0.25 * Math.sin(i * 0.9);
+    ctx.fillStyle = `rgba(29,27,22,${glow.toFixed(3)})`;
     ctx.beginPath();
     ctx.arc(nodes[i][0], nodes[i][1], 1.5, 0, Math.PI * 2);
     ctx.fill();
@@ -644,6 +639,11 @@ function renderDoctor(report) {
   rows.append(...doctorRow("Installed", report.version || "Unknown"));
   rows.append(...doctorRow("Latest release", update));
   rows.append(...doctorRow("Data quality", quality));
+  const windows = Number(data.walkforward_windows || 0);
+  const walkforward = data.walkforward
+    ? `${windows} window${windows === 1 ? "" : "s"} · latest OOS ${data.latest_oos || "unknown"}`
+    : "No saved study.";
+  rows.append(...doctorRow("Walk-forward", walkforward));
   rows.append(...doctorRow("Latest candle", data.latest_bar || "Unknown."));
   rows.append(...doctorRow("Browser", report.browser_text || "Connected."));
   rows.append(...doctorRow("Account", "Not needed. This check reads saved data."));
@@ -669,7 +669,7 @@ async function openDoctor() {
       version: "Unknown", update_text: "Could not read the latest release.", update: "unknown",
       browser_text: "This page is open in a browser.",
       missing: ["The dashboard API did not answer."],
-      data: { symbols: 0, reports: 0, walkforward: false, quality: "missing", latest_bar: null },
+      data: { symbols: 0, reports: 0, walkforward: false, walkforward_windows: 0, latest_oos: null, quality: "missing", latest_bar: null },
       next_step: "Start the local dashboard and press Check my setup again.",
       last_error: { message: "Setup check failed.", cause: error.message },
     });

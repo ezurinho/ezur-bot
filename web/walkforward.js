@@ -8,11 +8,29 @@
  */
 (() => {
   const AXIS = {
-    stroke: "#a893c4",
-    grid: { stroke: "rgba(203,178,232,0.07)", width: 1 },
-    ticks: { stroke: "rgba(203,178,232,0.10)", width: 1 },
+    stroke: "#6b6353",
+    grid: { stroke: "rgba(29,27,22,0.09)", width: 1 },
+    ticks: { stroke: "rgba(29,27,22,0.14)", width: 1 },
     font: "11px ui-monospace, monospace",
   };
+
+  function dayMs(value) {
+    if (typeof value !== "string" || !value) return null;
+    const ms = Date.parse(`${value.slice(0, 10)}T00:00:00Z`);
+    return Number.isFinite(ms) ? ms : null;
+  }
+
+  function isoDay(ms) {
+    return new Date(ms).toISOString().slice(0, 10);
+  }
+
+  function windowLabel(row, index) {
+    return row.index === null || row.index === undefined ? index + 1 : Number(row.index) + 1;
+  }
+
+  function pct(value) {
+    return Math.max(0, Math.min(100, value));
+  }
 
   function view(payload, limit) {
     const all = payload && payload.available ? payload.windows || [] : [];
@@ -48,11 +66,67 @@
       if (Number.isFinite(net) && (worst === null || net < worst.net)) {
         worst = {
           net,
-          label: row.index === null || row.index === undefined ? index + 1 : Number(row.index) + 1,
+          label: windowLabel(row, index),
           oosEnd: row.oos_end || "",
         };
       }
     });
+    // The timeline uses the saved in-sample and out-of-sample dates. A window
+    // with a missing or reversed date stays out of the drawing; it is counted
+    // in the note instead of being placed on a guessed day.
+    const timeline = [];
+    let timelineStart = null;
+    let timelineEnd = null;
+    rows.forEach((row, index) => {
+      const isStart = dayMs(row.is_start);
+      const isEnd = dayMs(row.is_end);
+      const oosStart = dayMs(row.oos_start);
+      const oosEnd = dayMs(row.oos_end);
+      if (isStart === null || isEnd === null || oosStart === null || oosEnd === null) return;
+      if (isEnd < isStart || oosEnd < oosStart) return;
+      const start = Math.min(isStart, oosStart);
+      const end = Math.max(isEnd, oosEnd);
+      timelineStart = timelineStart === null ? start : Math.min(timelineStart, start);
+      timelineEnd = timelineEnd === null ? end : Math.max(timelineEnd, end);
+      const net = Number(row.net_usd) || 0;
+      timeline.push({
+        label: windowLabel(row, index),
+        isStart,
+        isEnd,
+        oosStart,
+        oosEnd,
+        net,
+        tone: net > 0 ? "ok" : net < 0 ? "bad" : "flat",
+      });
+    });
+    if (timeline.length && !(timelineEnd > timelineStart)) timeline.length = 0;
+    if (timeline.length && timelineEnd > timelineStart) {
+      const span = timelineEnd - timelineStart;
+      for (const row of timeline) {
+        row.isLeft = pct(((row.isStart - timelineStart) / span) * 100);
+        row.isWidth = pct(((row.isEnd - row.isStart) / span) * 100);
+        row.oosLeft = pct(((row.oosStart - timelineStart) / span) * 100);
+        row.oosWidth = pct(((row.oosEnd - row.oosStart) / span) * 100);
+        row.isText = `${isoDay(row.isStart)} to ${isoDay(row.isEnd)}`;
+        row.oosText = `${isoDay(row.oosStart)} to ${isoDay(row.oosEnd)}`;
+      }
+    }
+    // The stitched out-of-sample curve starts at zero. Its peak-to-trough
+    // drop is the drawdown of the saved window sequence, not a new backtest.
+    let peak = 0;
+    let equity = 0;
+    let drawdown = 0;
+    let drawdownWindow = null;
+    rows.forEach((row, index) => {
+      equity += Number(row.net_usd) || 0;
+      if (equity > peak) peak = equity;
+      const drop = peak - equity;
+      if (drop > drawdown + 1e-9) {
+        drawdown = drop;
+        drawdownWindow = windowLabel(row, index);
+      }
+    });
+    drawdown = Math.round(drawdown * 100) / 100;
     const gross = rows.map((row) => {
       const raw = row.gross_usd;
       if (raw === null || raw === undefined || raw === "") return null;
@@ -125,6 +199,12 @@
         ? cost5Rows.reduce((low, row) => (row.net < low.net ? row : low), cost5Rows[0])
         : null,
       cumulative,
+      timeline,
+      timelineSkipped: rows.length - timeline.length,
+      timelineStart: timelineStart === null ? null : isoDay(timelineStart),
+      timelineEnd: timelineEnd === null ? null : isoDay(timelineEnd),
+      drawdown,
+      drawdownWindow,
       costs: Array.isArray(payload.cost_by_symbol) ? payload.cost_by_symbol : [],
       alerts: Array.isArray(payload.worst_window_alerts) ? payload.worst_window_alerts : [],
       summary: payload.summary || {},
@@ -144,15 +224,16 @@
     return {
       height: 150,
       padding: [10, 8, 4, 8],
-      legend: { show: true },
+      // The static legend above the chart is labelled text, not a hover table.
+      legend: { show: false },
       scales: { x: { time: true } },
       axes: [AXIS, { ...AXIS, size: 58, label: "USD" }],
       series: [
         {},
         {
           label: "window net",
-          stroke: "#74dcb8",
-          fill: "rgba(116,220,184,0.22)",
+          stroke: "#2f6b4f",
+          fill: "rgba(47,107,79,0.20)",
           paths: () => null,
           points: { show: false },
           // One day in seconds: a 0.62 s bar is invisible at a daily scale.
@@ -160,13 +241,13 @@
         },
         {
           label: "running total",
-          stroke: "#b9a2ff",
+          stroke: "#1d1b16",
           width: 1.4,
           points: { show: true, size: 4 },
         },
         {
           label: "5x cost net",
-          stroke: "#ffbf69",
+          stroke: "#8a5f1a",
           width: 1.2,
           points: { show: true, size: 3 },
         },
@@ -366,23 +447,118 @@
     }
   }
 
+  function paintTimeline(doc, data, money) {
+    const box = doc.querySelector("#walkforward-timeline");
+    const label = doc.querySelector("#walkforward-timeline-label");
+    const rowsBox = doc.querySelector("#walkforward-timeline-rows");
+    const note = doc.querySelector("#walkforward-timeline-note");
+    if (!box || !label || !rowsBox || !note) return;
+    const rows = data.timeline || [];
+    box.hidden = !data.hasData || rows.length === 0;
+    box.dataset.rows = String(rows.length);
+    box.dataset.skipped = String(data.timelineSkipped || 0);
+    box.dataset.start = data.timelineStart || "";
+    box.dataset.end = data.timelineEnd || "";
+    rowsBox.replaceChildren();
+    if (!rows.length) {
+      label.textContent = "—";
+      note.textContent = data.hasData
+        ? "No window has a complete in-sample and out-of-sample date pair."
+        : "";
+      return;
+    }
+    label.textContent = `${rows.length} window${rows.length === 1 ? "" : "s"} · ` +
+      `${data.timelineStart} → ${data.timelineEnd}`;
+    for (const row of rows) {
+      const li = doc.createElement("li");
+      li.className = "wf-timeline-row";
+      li.dataset.window = String(row.label);
+      li.dataset.isStart = isoDay(row.isStart);
+      li.dataset.oosEnd = isoDay(row.oosEnd);
+      li.dataset.net = String(row.net);
+      li.dataset.tone = row.tone;
+      li.setAttribute(
+        "aria-label",
+        `Window ${row.label}. In sample ${row.isText}. Out of sample ${row.oosText}. ` +
+        `Net ${money.format(row.net)}, ${row.tone === "ok" ? "positive" : row.tone === "bad" ? "negative" : "flat"}.`,
+      );
+      const name = doc.createElement("b");
+      name.textContent = `w${row.label}`;
+      const track = doc.createElement("span");
+      track.className = "wf-timeline-track";
+      track.setAttribute("aria-hidden", "true");
+      const isBar = doc.createElement("i");
+      isBar.className = "wf-timeline-is";
+      isBar.style.left = `${row.isLeft.toFixed(3)}%`;
+      isBar.style.width = `${Math.max(0.6, row.isWidth).toFixed(3)}%`;
+      const oosBar = doc.createElement("i");
+      oosBar.className = `wf-timeline-oos ${row.tone}`;
+      oosBar.style.left = `${row.oosLeft.toFixed(3)}%`;
+      oosBar.style.width = `${Math.max(0.6, row.oosWidth).toFixed(3)}%`;
+      track.append(isBar, oosBar);
+      const value = doc.createElement("span");
+      value.className = "wf-timeline-value";
+      value.textContent = money.format(row.net);
+      li.append(name, track, value);
+      rowsBox.append(li);
+    }
+    note.textContent = data.timelineSkipped
+      ? `${data.timelineSkipped} window${data.timelineSkipped === 1 ? "" : "s"} ` +
+        `without a complete date pair ${data.timelineSkipped === 1 ? "stays" : "stay"} out of the timeline.`
+      : "Each row is a saved window. The muted span is in-sample; the solid span is out-of-sample.";
+  }
+
+  function paintSummary(doc, data, money) {
+    const node = doc.querySelector("#walkforward-summary");
+    if (!node) return;
+    node.dataset.windows = String(data.rows.length);
+    node.dataset.drawdown = String(data.drawdown);
+    if (!data.hasData) {
+      node.textContent = "No saved walk-forward study. Run pares walkforward --save to chart the out-of-sample windows.";
+      return;
+    }
+    const first = data.rows[0];
+    const last = data.rows[data.rows.length - 1];
+    const start = first.oos_start || data.timelineStart || "unknown";
+    const end = last.oos_end || data.timelineEnd || "unknown";
+    const total = data.cumulative[data.cumulative.length - 1];
+    const cost5 = data.net5Total === null
+      ? ""
+      : `, ${money.format(data.net5Total)} at 5× cost`;
+    const drop = data.drawdownWindow
+      ? `Max OOS drawdown ${money.format(data.drawdown)} after window ${data.drawdownWindow}.`
+      : "No out-of-sample drawdown in this sequence.";
+    node.textContent = `${data.rows.length} out-of-sample windows from ${start} to ${end}. ` +
+      `Net ${money.format(total)} at 1× cost${cost5}. ` +
+      `${data.positive} of ${data.rows.length} windows positive. ${drop} ` +
+      "Chart bars sit at each window's out-of-sample end.";
+  }
+
   function paintWindowStreak(doc, data, money) {
     const box = doc.querySelector("#walkforward-streak");
     const run = doc.querySelector("#walkforward-streak-label");
     const worst = doc.querySelector("#walkforward-worst-label");
+    const draw = doc.querySelector("#walkforward-drawdown-label");
     if (!box || !run || !worst) return;
     box.hidden = !data.hasData;
     box.dataset.longest = String(data.longestLoss);
     box.dataset.worst = data.worst ? String(data.worst.net) : "";
+    box.dataset.drawdown = String(data.drawdown);
     if (!data.hasData) {
       run.textContent = "—";
       worst.textContent = "—";
+      if (draw) draw.textContent = "—";
       return;
     }
     run.textContent = `${data.longestLoss} window${data.longestLoss === 1 ? "" : "s"}`;
     worst.textContent = data.worst
       ? `${money.format(data.worst.net)} · w${data.worst.label}`
       : "—";
+    if (draw) {
+      draw.textContent = data.drawdownWindow
+        ? `${money.format(data.drawdown)} · w${data.drawdownWindow}`
+        : money.format(0);
+    }
   }
 
   function paintHurdle(doc, data, money) {
@@ -530,6 +706,8 @@
     const limit = query("#walkforward-limit");
     const data = view(payload, limit ? limit.value : "all");
     if (limit) limit.onchange = () => paint(doc, payload, money);
+    paintTimeline(doc, data, money);
+    paintSummary(doc, data, money);
     paintTable(doc, data, money);
     paintEdgeTable(doc, data, money);
     paintWindowStreak(doc, data, money);
@@ -543,7 +721,9 @@
       exportBtn.onclick = data.hasData ? () => download(data.rows) : null;
     }
 
-    empty.hidden = data.hasData;
+    // The summary carries the empty message; this older paragraph would
+    // repeat it when the panel has no study.
+    empty.hidden = true;
     target.hidden = !data.hasData;
     panel.classList.toggle("is-empty", !data.hasData);
     if (!data.hasData) {
@@ -562,6 +742,13 @@
     const values = [data.labels, data.nets, data.cumulative, data.net5];
     if (!target._walkforwardChart) {
       target._walkforwardChart = new window.uPlot(spec, values, target);
+      // The page can rotate or the panel can change width without a repaint.
+      // Follow the container so the canvas never keeps a desktop width.
+      target._walkforwardResize = new ResizeObserver(() => {
+        if (target.hidden || !target._walkforwardChart) return;
+        target._walkforwardChart.setSize({ width: target.clientWidth, height: 150 });
+      });
+      target._walkforwardResize.observe(target);
     } else {
       target._walkforwardChart.setData(values);
     }
@@ -595,5 +782,5 @@
     return data;
   }
 
-  window.ParesWalkforward = { view, options, csv, download, paintTable, paintEdgeTable, paintWindowStreak, paintHurdle, paintSurvival, paintWorstWindowAlerts, paintCostTable, paint };
+  window.ParesWalkforward = { view, options, csv, download, paintTable, paintEdgeTable, paintTimeline, paintSummary, paintWindowStreak, paintHurdle, paintSurvival, paintWorstWindowAlerts, paintCostTable, paint };
 })();

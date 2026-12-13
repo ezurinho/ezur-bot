@@ -78,6 +78,17 @@ def test_the_chart_draws_one_bar_per_window_and_the_running_total() -> None:
     assert "1/2 positive windows" in dom
     assert "50%" in dom
     assert 'id="walkforward-streak" data-longest="1" data-worst="-20.5"' in dom
+    assert 'data-drawdown="20.5"' in dom
+    assert 'id="walkforward-timeline" data-rows="2" data-skipped="0" data-start="2026-01-01" data-end="2026-03-30"' in dom
+    assert 'data-window="1" data-is-start="2026-01-01" data-oos-end="2026-02-28" data-net="120.5" data-tone="ok"' in dom
+    assert 'data-window="2" data-is-start="2026-01-31" data-oos-end="2026-03-30" data-net="-20.5" data-tone="bad"' in dom
+    assert "wf-timeline-oos ok" in dom
+    assert "wf-timeline-oos bad" in dom
+    assert "2 out-of-sample windows from 2026-01-30 to 2026-03-30." in dom
+    assert "1 of 2 windows positive." in dom
+    assert "Max OOS drawdown $21 after window 2." in dom
+    assert "Chart bars sit at each window's out-of-sample end." in dom
+    assert 'aria-describedby="walkforward-summary"' in dom
     assert 'id="walkforward-survival" data-known="2" data-pass="1" data-worst="-62.5"' in dom
     assert "1/2 survive 5" in dom
     assert 'id="walkforward-hurdle" data-known="2" data-rows="2" data-cleared="1" data-hurdle="0" data-no-edge="1"' in dom
@@ -169,6 +180,16 @@ def test_csv_quotes_a_field_with_a_comma_and_a_quote() -> None:
     assert '"2026-01-30, ""x""' in dom
 
 
+def test_a_window_without_a_complete_date_pair_stays_out_of_the_timeline() -> None:
+    dom = _dom("nodates")
+
+    assert 'data-timeline-rows="1"' in dom
+    assert 'data-timeline-skipped="1"' in dom
+    assert 'id="walkforward-timeline" data-rows="1" data-skipped="1" data-start="2026-01-31" data-end="2026-03-30"' in dom
+    assert "1 window without a complete date pair stays out of the timeline." in dom
+    assert 'data-window="2"' in dom
+
+
 def test_the_window_filter_paints_only_the_last_five() -> None:
     dom = _dom("filter")
 
@@ -185,7 +206,7 @@ def test_an_empty_study_says_how_to_create_one_and_draws_nothing() -> None:
     assert 'data-ready="1"' in dom
     assert "no study" in dom
     assert "No saved walk-forward report" in dom
-    assert 'id="walkforward-empty" style=""' not in dom
+    assert 'id="walkforward-empty" hidden' in dom
     assert re.search(r'id="walkforward-chart"[^>]*style="width:600px;height:150px" hidden', dom)
     assert 'data-painted="0"' in dom
     assert 'data-export-disabled="1"' in dom
@@ -195,3 +216,5 @@ def test_an_empty_study_says_how_to_create_one_and_draws_nothing() -> None:
     assert 'id="walkforward-streak" hidden' in dom
     assert 'id="walkforward-survival" hidden' in dom
     assert 'id="walkforward-hurdle" hidden' in dom
+    assert 'id="walkforward-timeline" hidden' in dom
+    assert "No saved walk-forward study." in dom

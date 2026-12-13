@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/static/styles.css" />
   </head>
   <body>
+    <a class="skip" href="#main">Skip to content</a>
     <div class="error-banner" id="error-banner" role="alert" hidden>
       <span>Dashboard data is not responding. Retrying every 15 seconds.</span>
       <button type="button" id="retry">Retry now</button>
@@ -53,7 +54,7 @@
         <div class="rail-foot" id="rail-foot"></div>
       </aside>
 
-      <main class="main">
+      <main class="main" id="main">
         <section class="panel panel-chart">
           <div class="panel-head">
             <div>
@@ -116,7 +117,23 @@
             </div>
           </div>
           <p class="screen-empty" id="walkforward-empty" hidden>Run <code>pares walkforward --save</code> to chart the out-of-sample windows.</p>
-          <div class="chart chart-sm" id="walkforward-chart" role="img" aria-label="Walk-forward windows chart" hidden></div>
+          <div class="wf-legend" aria-hidden="true">
+            <span><i class="net"></i>window net</span>
+            <span><i class="total"></i>running total</span>
+            <span><i class="cost"></i>5× cost net</span>
+          </div>
+          <div class="chart chart-sm" id="walkforward-chart" role="img" aria-label="Walk-forward windows chart" aria-describedby="walkforward-summary" hidden></div>
+          <p class="wf-summary" id="walkforward-summary">No saved walk-forward study.</p>
+          <div class="wf-timeline" id="walkforward-timeline" hidden>
+            <div class="wf-timeline-head"><span>In-sample → out-of-sample</span><b id="walkforward-timeline-label">—</b></div>
+            <div class="wf-timeline-legend" aria-hidden="true">
+              <span><i class="is"></i>in-sample</span>
+              <span><i class="oos ok"></i>positive out-of-sample</span>
+              <span><i class="oos bad"></i>negative out-of-sample</span>
+            </div>
+            <ol class="wf-timeline-rows" id="walkforward-timeline-rows"></ol>
+            <p class="wf-timeline-note" id="walkforward-timeline-note"></p>
+          </div>
           <div class="wf-positive" id="walkforward-positive" hidden>
             <div class="wf-positive-head"><span>Positive windows</span><b id="walkforward-positive-label">—</b></div>
             <div class="wf-positive-bar"><i id="walkforward-positive-fill"></i></div>
@@ -124,6 +141,7 @@
           <div class="wf-streak" id="walkforward-streak" hidden>
             <div><span>Longest losing run</span><b id="walkforward-streak-label">—</b></div>
             <div><span>Worst window</span><b id="walkforward-worst-label">—</b></div>
+            <div><span>Out-of-sample drawdown</span><b id="walkforward-drawdown-label">—</b></div>
           </div>
           <div class="wf-survival" id="walkforward-survival" hidden>
             <div class="wf-survival-head"><span>5× cost survival</span><b id="walkforward-survival-label">—</b></div>

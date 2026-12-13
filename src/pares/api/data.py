@@ -688,6 +688,12 @@ class DashboardData:
         if market not in {"spot", "perp"}:
             raise ApiError("market must be 'spot' or 'perp'")
         days = max(1, min(days, 400))
+        # The page polls every minute and the range buttons reload the same
+        # series. One short cache avoids a parquet read for the same request.
+        key = f"series:{spec.symbol}:{market}:{days}"
+        return self._cached(key, 10.0, lambda: self._series_payload(spec, market, days))
+
+    def _series_payload(self, spec: SymbolSpec, market: str, days: int) -> dict:
         start = int(time.time() * 1000) - days * 86_400_000
         frame = self.reader.read_bars(
             venue=self.venue, market=market, symbol=spec.symbol, timeframe=TF, start_ms=start
@@ -707,6 +713,13 @@ class DashboardData:
     def basis(self, symbol: str, days: int) -> dict:
         spec = self._symbol(symbol)
         days = max(1, min(days, 400))
+        return self._cached(
+            f"basis:{spec.symbol}:{days}",
+            10.0,
+            lambda: self._basis_payload(spec, days),
+        )
+
+    def _basis_payload(self, spec: SymbolSpec, days: int) -> dict:
         start = int(time.time() * 1000) - days * 86_400_000
         reference = self.cfg.settings.secondary_venue
         empty = {

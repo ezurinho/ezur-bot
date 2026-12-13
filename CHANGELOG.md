@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.52 - 2026-12-13
+
+- Add a window timeline to the walk-forward panel. One row per saved window on a shared date axis: the muted span is in-sample, the solid span is out-of-sample, and the net value says whether the window finished positive or negative. A window without a complete date pair stays out of the drawing and is counted in the note.
+- Show the drawdown of the stitched out-of-sample sequence and the window where the drop happened.
+- Add a text summary beside the walk-forward chart with the window count, net at 1x and 5x cost, positive windows and drawdown. The chart points to it with `aria-describedby`.
+- Rework the dashboard in a flat paper theme with solid rules, no gradients and no rounded cards. The price, funding, basis and pair charts use the same saved data with ink colours that hold contrast on the light surface.
+- Check my setup now names the saved walk-forward window count and the latest out-of-sample day.
+- Cache the price series and basis payloads for ten seconds. A repeated panel request no longer reads the same Parquet range again; the new test measures the skipped read.
+- Add tests for the timeline, the drawdown, the text summary, a window with no dates and the series cache.
+- Save the three research sources and decisions in `docs/RESEARCH-R52.md`.
+
 ## 0.2.51 - 2026-12-13
 
 - Add a flat cost hurdle chart to the walk-forward panel. It reads the saved gross result and cost bill for each window, says which positive-gross windows clear cost and which end below zero after cost, and marks the others `no edge`. The API exposes `gross_usd` and `cost_usd` per window and the positive-gross count in the summary.

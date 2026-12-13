@@ -9,12 +9,12 @@
  */
 (() => {
   const GROUP_COLORS = {
-    core: "#b9a2ff",
-    liquid: "#74dcb8",
-    alt_l1: "#f0c983",
-    l2_defi: "#ff8fa3",
+    core: "#3d5a80",
+    liquid: "#2f6b4f",
+    alt_l1: "#8a5f1a",
+    l2_defi: "#96382f",
   };
-  const FALLBACK = "#8aa0ff";
+  const FALLBACK = "#5b5f6b";
 
   function create({ canvas, tip, chip, sub, top }) {
     const ctx = canvas.getContext("2d");
@@ -205,7 +205,7 @@
         const dim = focus && !incident ? 0.16 : 1;
         const alpha = (0.08 + 0.42 * strength) * dim;
         ctx.strokeStyle =
-          edge.rho >= 0 ? `rgba(167,139,250,${alpha.toFixed(3)})` : `rgba(255,143,163,${alpha.toFixed(3)})`;
+          edge.rho >= 0 ? `rgba(46,91,79,${alpha.toFixed(3)})` : `rgba(150,56,47,${alpha.toFixed(3)})`;
         ctx.lineWidth = 0.5 + 1.9 * strength * (incident ? 1.5 : 1);
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
@@ -227,7 +227,7 @@
         ctx.fill();
 
         if (isFocus) {
-          ctx.strokeStyle = "rgba(242,236,251,0.75)";
+          ctx.strokeStyle = "rgba(29,27,22,0.65)";
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.arc(node.x, node.y, radius * scale + 4, 0, Math.PI * 2);
@@ -237,9 +237,9 @@
         ctx.font = `${isFocus ? "600" : "500"} ${isFocus ? 11 : 10}px ui-monospace, monospace`;
         ctx.textAlign = "center";
         ctx.lineWidth = 3;
-        ctx.strokeStyle = "rgba(10,8,16,0.9)";
+        ctx.strokeStyle = "rgba(251,248,239,0.95)";
         ctx.strokeText(node.symbol, node.x, node.y + radius + 13);
-        ctx.fillStyle = isFocus ? "rgba(242,236,251,0.98)" : "rgba(186,168,212,0.95)";
+        ctx.fillStyle = isFocus ? "rgba(29,27,22,0.98)" : "rgba(79,74,63,0.95)";
         ctx.fillText(node.symbol, node.x, node.y + radius + 13);
         ctx.globalAlpha = 1;
       }
