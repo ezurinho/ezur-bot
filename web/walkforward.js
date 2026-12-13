@@ -278,12 +278,16 @@
       const tr = doc.createElement("tr");
       const net = Number(row.net_usd);
       const rate = row.win_rate === null || row.win_rate === undefined ? null : Number(row.win_rate);
+      const worst = row.worst_trade_usd === null || row.worst_trade_usd === undefined
+        ? null
+        : Number(row.worst_trade_usd);
       tr.append(
         cell(group, `tag ${group.toLowerCase()}`),
         cell(String(row.symbol || "—")),
         cell(Number.isFinite(net) ? money.format(net) : "—", net < 0 ? "num neg" : "num pos"),
         cell(rate === null || !Number.isFinite(rate) ? "—" : `${(rate * 100).toFixed(0)}%`, "num"),
         cell(String(row.legs === null || row.legs === undefined ? "—" : row.legs), "num"),
+        cell(worst === null || !Number.isFinite(worst) ? "—" : money.format(worst), "num"),
       );
       body.append(tr);
     }
