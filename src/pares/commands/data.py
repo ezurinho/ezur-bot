@@ -173,7 +173,14 @@ def verify_data(
     series = [s for s in all_series if s.timeframe != "funding"]
     funding_series = [s for s in all_series if s.timeframe == "funding"]
     if not all_series:
-        console.print("[yellow]The lake is empty: run `pares backfill` first.[/yellow]")
+        message = "The lake is empty: run `pares backfill` first."
+        if as_json:
+            # In JSON mode stdout is the result stream. The error goes to
+            # stderr and stdout stays empty, so a pipe fails cleanly instead
+            # of reading a sentence where it expected a document.
+            typer.echo(json.dumps({"passed": False, "error": message}), err=True)
+        else:
+            console.print(f"[yellow]{message}[/yellow]")
         raise typer.Exit(code=1)
 
     results = []

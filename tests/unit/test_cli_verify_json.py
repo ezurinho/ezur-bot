@@ -48,6 +48,22 @@ def test_verify_data_json_prints_a_passing_report(tmp_path: Path) -> None:
     assert not (tmp_path / "data" / "quality").exists()
 
 
+def test_verify_data_json_keeps_stdout_empty_on_an_empty_lake(tmp_path: Path) -> None:
+    config = tmp_path / "config"
+    shutil.copytree(ROOT / "config", config)
+
+    result = CliRunner().invoke(
+        app, ["verify-data", "--json", "--config-dir", str(config)]
+    )
+
+    assert result.exit_code == 1
+    # A pipe gets one document or nothing, never a sentence mixed with JSON.
+    assert result.stdout == ""
+    payload = json.loads(result.stderr)
+    assert payload["passed"] is False
+    assert "lake is empty" in payload["error"]
+
+
 def test_verify_data_json_still_reports_a_failing_lake(tmp_path: Path) -> None:
     config = _lake(tmp_path, [0, 3])
 
