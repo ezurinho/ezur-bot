@@ -603,11 +603,15 @@ async function refresh() {
     applyFilter();
     renderTable(overview);
     tickClock();
-    await loadSymbol();
-    await loadScreen();
-    await loadReports();
-    await loadWalkforward();
-    await loadGraph();
+    // These panels are independent. Load them together so a slow report
+    // cannot hold back the chart or the graph.
+    await Promise.all([
+      loadSymbol(),
+      loadScreen(),
+      loadReports(),
+      loadWalkforward(),
+      loadGraph(),
+    ]);
     dataError = false;
     $("#error-banner").hidden = true;
     document.body.classList.remove("has-error");

@@ -74,6 +74,11 @@ def test_the_chart_draws_one_bar_per_window_and_the_running_total() -> None:
     assert 'id="walkforward-positive" data-positive="1" data-pct="50"' in dom
     assert "1/2 positive windows" in dom
     assert "50%" in dom
+    assert 'id="walkforward-streak" data-longest="1" data-worst="-20.5"' in dom
+    assert ">Longest losing run<" in dom
+    assert ">1 window<" in dom
+    assert ">Worst window<" in dom
+    assert "-$21 · w2" in dom
     assert "OOS net $100" in dom
     assert "5x cost -$20" in dom
     assert 'id="walkforward-empty" hidden' in dom
@@ -117,6 +122,8 @@ def test_a_one_window_study_uses_its_own_net_as_the_running_total() -> None:
     assert 'data-windows="1"' in dom
     assert 'data-cumulative="120.5"' in dom
     assert "1/1 pass" in dom
+    assert 'id="walkforward-streak" data-longest="0" data-worst="120.5"' in dom
+    assert ">0 windows<" in dom
 
 
 def test_the_export_button_downloads_a_csv_with_every_column() -> None:
@@ -158,3 +165,4 @@ def test_an_empty_study_says_how_to_create_one_and_draws_nothing() -> None:
     assert 'data-rows="0"' in dom
     assert 'id="walkforward-table-scroll" hidden' in dom
     assert 'id="walkforward-edge-scroll" hidden' in dom
+    assert 'id="walkforward-streak" hidden' in dom

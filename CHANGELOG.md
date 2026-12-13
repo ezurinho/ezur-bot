@@ -1,3 +1,9 @@
+## 0.2.48 - 2026-12-13
+
+- Show the longest losing run and the worst window in the walk-forward panel.
+  Both use the saved windows, and the worst label keeps the original window number.
+- Load the independent dashboard panels together instead of one after another.
+
 ## 0.2.47 - 2026-12-13
 
 - Refresh the locked environment for the 0.2.46 feature release.
