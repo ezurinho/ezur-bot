@@ -258,6 +258,38 @@ class UniverseResumeTest(unittest.TestCase):
         self.assertEqual(calls, list(SYMBOLS))
         self.assertEqual(self._payload(out)["aggregate"]["assets_traded"], 2)
 
+    def test_an_out_path_that_is_a_file_is_a_usage_error(self) -> None:
+        out = self.dir / "already-a-file"
+        out.write_text("x", encoding="utf-8")
+        argv = ["run_universe.py", "--spec", str(self.spec), "--out", str(out)]
+        with mock.patch.object(run_universe, "load_symbol",
+                               side_effect=AssertionError("must not load a cache")), \
+                mock.patch.object(sys, "argv", argv), \
+                contextlib.redirect_stderr(io.StringIO()) as stderr:
+            with self.assertRaises(SystemExit) as raised:
+                run_universe.main()
+        self.assertEqual(raised.exception.code, 2)
+        self.assertIn("--out must be a directory, not a file:", stderr.getvalue())
+
+
+class SymbolContribution(unittest.TestCase):
+    """A split book must name the asset that carries it."""
+
+    def test_the_top_symbol_is_named_from_the_scaled_net(self) -> None:
+        merged = pd.concat([_trades("AAAUSDT").assign(r_net=0.01),
+                            _trades("BBBUSDT").assign(r_net=-0.004)],
+                           ignore_index=True)
+        rows = [{"symbol": "AAAUSDT"}, {"symbol": "BBBUSDT"}, {"symbol": "CCCUSDT"}]
+        top = run_universe.symbol_contributions(merged, rows, scale=0.5)
+        self.assertEqual(top, {"symbol": "AAAUSDT", "net_r": 0.15})
+        self.assertEqual(rows[1]["net_r"], -0.06)
+        self.assertEqual(rows[2]["net_r"], 0.0)
+
+    def test_a_book_without_trades_has_no_top_symbol(self) -> None:
+        empty = pd.DataFrame(columns=["symbol", "r_net"])
+        self.assertIsNone(run_universe.symbol_contributions(
+            empty, [{"symbol": "AAAUSDT"}]))
+
 
 if __name__ == "__main__":
     unittest.main()

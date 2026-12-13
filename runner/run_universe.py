@@ -267,6 +267,26 @@ def correlation_penalty(per_symbol: dict[str, pd.DataFrame],
     }
 
 
+def symbol_contributions(merged: pd.DataFrame, summary: list[dict],
+                        scale: float = 1.0) -> dict | None:
+    """Attach each symbol's net R to its row and name the largest contributor.
+
+    The aggregate puts every trade in one book, so a universe where one asset
+    carries the other three looks the same as one where the edge is shared.
+    The totals use the same risk split as the aggregate, so the rows and the
+    headline are directly comparable.
+    """
+    if merged.empty:
+        return None
+    totals = merged.groupby("symbol")["r_net"].sum() * scale
+    for row in summary:
+        row["net_r"] = round(float(totals.get(row["symbol"], 0.0)), 2)
+    top = max(summary, key=lambda row: row.get("net_r") or 0.0)
+    if not top.get("net_r"):
+        return None
+    return {"symbol": top["symbol"], "net_r": top["net_r"]}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Run one spec across several symbols")
     ap.add_argument("--spec", type=Path, required=True)
@@ -288,6 +308,10 @@ def main() -> int:
         dropped = len(args.symbols) - len(symbols)
         print(f"note: {dropped} repeated symbol{'s' if dropped != 1 else ''} run once",
               file=sys.stderr)
+    # A file here used to fail after every symbol had run, when the artifact
+    # was written, and lose the whole computation.
+    if args.out.exists() and not args.out.is_dir():
+        ap.error(f"--out must be a directory, not a file: {args.out}")
 
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -368,6 +392,7 @@ def main() -> int:
     pf = float(gp / gl) if gl > 0 else None
     gps, gls = r_stress[r_stress > 0].sum(), -r_stress[r_stress < 0].sum()
     corr = correlation_penalty(per_symbol, price_daily)
+    top = symbol_contributions(merged, summary, scale)
 
     agg = {
         "symbols": symbols,
@@ -387,6 +412,8 @@ def main() -> int:
         "years": round(years, 2),
         "mdd": round(float((ser / ser.cummax() - 1).min()), 3),
         "risk_scale_per_asset": round(scale, 4),
+        "top_symbol": top["symbol"] if top else None,
+        "top_symbol_net_r": top["net_r"] if top else None,
     }
 
     payload = {
@@ -426,6 +453,8 @@ def main() -> int:
     print(f"t adjusted by the largest of them ({corr['rho_used']}): "
           f"{agg['t_stat_adjusted']}" +
           (f" · condicional {agg['t_stat_conditional']}" if agg["t_stat_conditional"] else ""))
+    if top:
+        print(f"top contributor {top['symbol']} {top['net_r']:+.1f} R of the split book")
     print(f"\nresult  {path}")
     return 0
 

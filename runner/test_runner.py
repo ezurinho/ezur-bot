@@ -1029,6 +1029,21 @@ class OutputPath(unittest.TestCase):
         self.assertIn("--out must be a directory, not a file:", result.stderr)
         self.assertIn("already-a-file", result.stderr)
 
+    def test_a_cycle_out_path_that_is_a_file_is_a_usage_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder) / "already-a-file"
+            out.write_text("x", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "runner/selection_cycle.py"),
+                 "--spec", str(ROOT / "runner/specs/btc-trend-1d-donchian-40.json"),
+                 "--out", str(out), "--quiet"],
+                cwd=ROOT, capture_output=True, text=True,
+            )
+        self.assertEqual(result.returncode, 2)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertIn("--out must be a directory, not a file:", result.stderr)
+        self.assertIn("already-a-file", result.stderr)
+
 
 class UnknownRule(unittest.TestCase):
     """A rule outside the schema must fail in English and name the rule."""

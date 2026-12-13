@@ -556,6 +556,10 @@ def main() -> None:
         ap.error("--folds must be at least 1")
     if args.test_blocks < 1 or args.test_blocks >= args.blocks:
         ap.error("--test-blocks must be at least 1 and less than --blocks")
+    # Same guard as run_strategy: a file here used to fail after the whole cycle
+    # with a FileExistsError and no artifact.
+    if args.out.exists() and not args.out.is_dir():
+        ap.error(f"--out must be a directory, not a file: {args.out}")
 
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
