@@ -79,8 +79,9 @@ new have data; the history of candles in memory is discarded.
 | GET | `/stats/reset/preview` | — |
 | POST | `/stats/reset` | `{include_backtests: bool}` |
 
-`/stats` devuelve `closed`, `by_hour`, `by_weekday`, `by_month`, `by_side`,
-`by_day`, `equity` and `equity_marks`. `equity` are the audited closures;
+`/stats` returns `closed`, `by_hour`, `by_weekday`, `by_month`, `by_side`,
+`by_day`, `hold_buckets`, `equity` and `equity_marks`. `hold_buckets` are six fixed
+holding-time bands with count, win rate, net result and expectancy. `equity` are the audited closures;
 `equity_marks` are intraday brands and travel as a separate series, without joining the
 curve. Breakdowns use the session time zone, and `closed` includes
 `r_median` y `r_distribution` con buckets fijos de R.

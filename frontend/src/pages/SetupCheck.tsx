@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api, type UpdateInfo } from "../api";
 import { useStore } from "../store";
 import type { SnapshotData } from "../types";
@@ -83,10 +83,58 @@ export function setupLines(input: DoctorInput): DoctorLine[] {
   ];
 }
 
+export interface DoctorSummary {
+  passed: number;
+  total: number;
+  ready: boolean;
+  headline: string;
+  detail: string;
+}
+
+/** Count the exact rows, so the page cannot say "all good" with a failed line. */
+export function doctorSummary(lines: DoctorLine[]): DoctorSummary {
+  const passed = lines.filter((line) => line.ok).length;
+  const total = lines.length;
+  const failed = total - passed;
+  return {
+    passed,
+    total,
+    ready: failed === 0,
+    headline: failed === 0 ? "Ready for paper." : `${failed} ${failed === 1 ? "check needs" : "checks need"} attention.`,
+    detail:
+      failed === 0
+        ? "Every saved check passed. The app still uses paper data only."
+        : "Read the amber lines. Each line states what is missing or stale.",
+  };
+}
+
+/** The copied report is plain text and contains only the visible saved state. */
+export function setupReportText(lines: DoctorLine[]): string {
+  return [
+    "ezur bot · Check my setup",
+    ...lines.map((line) => `${line.ok ? "PASS" : "CHECK"} ${line.label}: ${line.value}`),
+  ].join("\n");
+}
+
 export function SetupCheckPage() {
   const { snapshot, connection, error, lastUpdate } = useStore();
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
   const [now, setNow] = useState(Date.now());
+  const [copyState, setCopyState] = useState("");
+  const [checking, setChecking] = useState(false);
+
+  const loadUpdate = useCallback(async () => {
+    setChecking(true);
+    try {
+      setUpdate(await api.update());
+      setCopyState("Release check is current.");
+    } catch (cause) {
+      setUpdate((current) => current ?? { current: "unknown", latest: null, error: (cause as Error).message } as UpdateInfo);
+      setCopyState("The release check did not answer.");
+    } finally {
+      setChecking(false);
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -105,12 +153,45 @@ export function SetupCheckPage() {
     lastUpdate,
     now,
   });
+  const summary = doctorSummary(lines);
+
+  const copy = async () => {
+    const report = setupReportText(lines);
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(report);
+      } else {
+        const area = document.createElement("textarea");
+        area.value = report;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.left = "-9999px";
+        document.body.appendChild(area);
+        area.select();
+        const copied = document.execCommand("copy");
+        area.remove();
+        if (!copied) throw new Error("copy was refused");
+      }
+      setCopyState("Report copied. It contains saved state only.");
+    } catch {
+      setCopyState("The browser did not copy the report. Select the lines and copy them.");
+    }
+  };
 
   return (
     <div className="page">
       <h2 className="page-title">Check my setup</h2>
       <p className="muted small">Read-only. Nothing is changed. Works without a broker account.</p>
-      <section className="card doctor-card" data-setup-check>
+      <section className={`card doctor-card ${summary.ready ? "doctor-ready" : "doctor-attention"}`} data-setup-check data-ready={summary.ready ? "true" : "false"}>
+        <header className="card-header">
+          <h3>{summary.headline}</h3>
+          <span className={`badge ${summary.ready ? "tone-good" : "tone-warn"}`} data-doctor-count>
+            {summary.passed}/{summary.total} checks pass
+          </span>
+        </header>
+        <p className={summary.ready ? "tone-good small" : "tone-warn small"} data-doctor-summary>
+          {summary.detail}
+        </p>
         <ul className="doctor-list">
           {lines.map((line) => (
             <li key={line.label} data-doctor-line={line.label}>
@@ -119,6 +200,23 @@ export function SetupCheckPage() {
             </li>
           ))}
         </ul>
+        <div className="doctor-actions">
+          <button type="button" className="btn btn-ghost" onClick={copy} data-doctor-copy>
+            Copy report
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => void loadUpdate()}
+            disabled={checking}
+            data-doctor-recheck
+          >
+            {checking ? "Checking…" : "Check again"}
+          </button>
+          <span className="doctor-status" role="status" aria-live="polite" data-doctor-status>
+            {copyState}
+          </span>
+        </div>
       </section>
     </div>
   );

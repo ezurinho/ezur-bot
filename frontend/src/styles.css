@@ -6598,6 +6598,130 @@ td .num,
   margin: 5px 0 0;
 }
 
+/* Time in trade: fixed bands with one flat bar per band. */
+.hold-card {
+  margin-top: 16px;
+}
+
+.hold-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+
+.hold-kpi {
+  padding: 8px 10px;
+  border-left: 2px solid var(--line);
+}
+
+.hold-kpi span,
+.hold-kpi small {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.hold-kpi b {
+  display: block;
+  margin: 2px 0;
+  font-size: 0.95rem;
+}
+
+.hold-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hold-bars li {
+  display: grid;
+  grid-template-columns: minmax(78px, 110px) minmax(0, 1fr) 100px 74px;
+  gap: 8px;
+  align-items: center;
+  min-height: 30px;
+  padding: 3px 0;
+}
+
+.hold-label {
+  color: var(--text-dim);
+  font-size: 11px;
+}
+
+.hold-track {
+  display: block;
+  height: 9px;
+  background: var(--line);
+}
+
+.hold-fill {
+  display: block;
+  height: 9px;
+  background: var(--muted);
+}
+
+.hold-fill.good {
+  background: var(--good);
+}
+
+.hold-fill.bad {
+  background: var(--bad);
+}
+
+.hold-count,
+.hold-money {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hold-count {
+  color: var(--muted);
+}
+
+.hold-money {
+  text-align: right;
+}
+
+.hold-note {
+  margin: 9px 0 0;
+  padding-left: 8px;
+  border-left: 2px solid var(--line);
+  line-height: 1.45;
+}
+
+.doctor-card {
+  border-left: 2px solid var(--line);
+}
+
+.doctor-card.doctor-ready {
+  border-left-color: var(--good);
+}
+
+.doctor-card.doctor-attention {
+  border-left-color: var(--warn);
+}
+
+.doctor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.doctor-actions .btn {
+  min-height: 32px;
+}
+
+.doctor-status {
+  color: var(--muted);
+  font-size: 11px;
+  min-height: 16px;
+}
+
 /* Drawdown recovery: three readings and one flat bar per dip. */
 .recovery-card {
   margin-top: 16px;
@@ -6682,6 +6806,21 @@ td .num,
 }
 
 @media (max-width: 620px) {
+  .hold-bars li {
+    grid-template-columns: 76px minmax(0, 1fr) 70px 46px;
+    gap: 4px;
+  }
+
+  .hold-label,
+  .hold-count,
+  .hold-money {
+    font-size: 10px;
+  }
+
+  .hold-kpi b {
+    font-size: 0.9rem;
+  }
+
   .recovery-bars li {
     grid-template-columns: 40px minmax(0, 1fr) 54px;
   }

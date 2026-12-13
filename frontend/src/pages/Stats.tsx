@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { EquityChart } from "../components/EquityChart";
+import { HoldTimeBands, type HoldBucket } from "../components/HoldTimeBands";
 import { HourWinRate } from "../components/HourWinRate";
 import { RecoveryPanel } from "../components/RecoveryPanel";
 import { Underwater } from "../components/Underwater";
@@ -20,8 +21,17 @@ export function bestSide(
   return list[0] ?? null;
 }
 
-const TABS = ["summary", "performance", "direction", "hour", "month"] as const;
+const TABS = ["summary", "performance", "hold", "direction", "hour", "month"] as const;
 type Tab = (typeof TABS)[number];
+
+const TAB_LABELS: Record<Tab, string> = {
+  summary: "Summary",
+  performance: "Performance",
+  hold: "Time in trade",
+  direction: "Direction",
+  hour: "Hour",
+  month: "Month",
+};
 
 export interface BucketStats {
   trades: number;
@@ -50,6 +60,7 @@ interface StatsPayload {
   by_month: Record<string, BucketStats>;
   by_side: Record<string, BucketStats>;
   by_day: Record<string, BucketStats>;
+  hold_buckets?: HoldBucket[];
   equity: { ts: string; equity: number }[];
   equity_marks?: { ts: string; equity: number }[];
 }
@@ -561,6 +572,7 @@ export function StatsPage() {
   const closed = snapshot?.stats as { closed?: { trades?: number } } | undefined;
   const closedTrades = typeof closed?.closed?.trades === "number" ? closed.closed.trades : null;
   const refreshAfter = closedTrades ?? snapshot?.risk.daily_trades ?? null;
+  const entries = useMemo(() => (stats ? toEntries(stats.closed) : null), [stats]);
   const tradesSeen = useRef<number | null>(null);
   useEffect(() => {
     if (refreshAfter === null) return;
@@ -625,7 +637,7 @@ export function StatsPage() {
             aria-pressed={value === tab}
             onClick={() => setTab(value)}
           >
-            {value}
+            {TAB_LABELS[value]}
           </button>
         ))}
       </div>
@@ -658,7 +670,11 @@ export function StatsPage() {
                     : "badge tone-warn"
               }
             >
-              {validation.verdict}
+              {validation.verdict === "APROBADA"
+                ? "Approved"
+                : validation.verdict === "RECHAZADA"
+                  ? "Rejected"
+                  : validation.verdict}
             </span>
           </header>
           {validation.failed.length > 0 ? (
@@ -666,7 +682,7 @@ export function StatsPage() {
           ) : null}
           {validation.not_measured.length > 0 ? (
             <p className="muted small">
-              No medibles en esta execution: {validation.not_measured.join(",")}
+              Not measured in this run: {validation.not_measured.join(", ")}
             </p>
           ) : null}
           <ul className="gate-list">
@@ -683,11 +699,28 @@ export function StatsPage() {
 
       {tab === "summary" && stats ? <Evidence closed={stats.closed} /> : null}
 
+      {tab === "hold" && stats ? <HoldTimeBands buckets={stats.hold_buckets} /> : null}
+
+      {tab === "hold" ? (
+        <section className="card">
+          <header className="card-header">
+            <h3>How to read the bands</h3>
+            <span className="badge">fixed before the data</span>
+          </header>
+          <p className="muted small">
+            Each band is one row from open to close. The upper bound belongs to the band: a
+            60 minute trade stays in 15m to 1h. A negative duration is impossible data;
+            it stays out of every band and is named by the warning above. The result describes
+            this paper record only. It does not prove that a longer hold causes a better result.
+          </p>
+        </section>
+      ) : null}
+
       {tab === "summary" ? (
         <section className="card">
-          {stats ? (
+          {stats && entries ? (
             <KvPanel
-              entries={toEntries(stats.closed)}
+              entries={entries}
               emptyLabel="No closed operations"
             />
           ) : (

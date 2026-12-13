@@ -1,3 +1,10 @@
+## 0.1.65 - 2026-12-13
+
+- Add **Time in trade**, a flat chart with six fixed duration bands, their count, win rate and net result.
+- Add a screen-reader table for the bands and name a strongest band only with five trades and a positive result.
+- Count the passing setup checks, copy a plain setup report and recheck the release from the page.
+- Cache the derived statistics rows between tab changes.
+
 ## 0.1.64 - 2026-12-13
 
 - Add a flat drawdown recovery panel with the recovery factor, deepest drawdown and time underwater.
