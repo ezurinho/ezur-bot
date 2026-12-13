@@ -32,11 +32,16 @@ class ReportTest(unittest.TestCase):
     def test_the_report_is_written_as_json(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "check" / "report.json"
-            written = verify_all.write_report(path, [verify_all.Check("syntax")])
+            written = verify_all.write_report(path, [verify_all.Check("syntax")], quick=True)
             data = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(written, path)
         self.assertTrue(data["ok"])
+        self.assertTrue(data["quick"], "a saved report says it skipped the re-runs")
         self.assertEqual(data["checks"][0]["name"], "syntax")
+
+    def test_a_full_report_is_not_marked_quick(self):
+        payload = verify_all.report_payload([verify_all.Check("syntax")])
+        self.assertFalse(payload["quick"])
 
     def test_the_gate_runs_every_runner_test(self):
         # A test file that is not in the list never runs in the gate.

@@ -101,7 +101,8 @@ class Check:
         return self
 
 
-def report_payload(checks: list[Check], moment: float | None = None) -> dict:
+def report_payload(checks: list[Check], moment: float | None = None,
+                   quick: bool = False) -> dict:
     """The check table as JSON, the shape a CI job can keep.
 
     pytest writes JUnit XML for the same reason: a green terminal scrolls away,
@@ -110,6 +111,7 @@ def report_payload(checks: list[Check], moment: float | None = None) -> dict:
     stamp = time.time() if moment is None else float(moment)
     return {
         "ok": all(check.ok for check in checks),
+        "quick": bool(quick),
         "checked_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(stamp)),
         "checks": [
             {"name": check.name, "ok": check.ok, "skipped": check.skipped,
@@ -119,10 +121,10 @@ def report_payload(checks: list[Check], moment: float | None = None) -> dict:
     }
 
 
-def write_report(path: Path, checks: list[Check]) -> Path:
+def write_report(path: Path, checks: list[Check], quick: bool = False) -> Path:
     # A CI job may read this file while a second run rewrites it; the swap keeps
     # the old report complete until the new one is ready.
-    return write_json(path, report_payload(checks))
+    return write_json(path, report_payload(checks, quick=quick))
 
 
 def check_syntax(check: Check) -> Check:
@@ -316,7 +318,7 @@ def main() -> int:
         mark = "skip" if c.skipped else ("ok  " if c.ok else "FAIL")
         print(f"  {mark} {c.name:<{width}}  {c.detail}")
     if args.report:
-        print(f"report: {write_report(args.report, checks)}")
+        print(f"report: {write_report(args.report, checks, quick=args.quick)}")
     failed = [c for c in checks if not c.ok]
     skipped = [c for c in checks if c.skipped]
     print()
