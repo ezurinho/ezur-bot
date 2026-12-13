@@ -567,12 +567,12 @@ class Handler(BaseHTTPRequestHandler):
         out = {"ok": True, "ts": now(), "db": str(self.db),
                "version": APP_VERSION,
                "uptime_s": int(time.monotonic() - STARTED_MONO),
-               "runs": None,
+               "runs": None, "last_run_at": None, "last_event_at": None,
                "integrity": {"verified": None, "failures": None,
                              "data_hash": None, "artifacts_unknown_gates": None,
                              "cycle_matches_artifacts": None}}
         try:
-            out["runs"] = self.count_runs()
+            out.update(self.registry_facts())
         except Exception as exc:  # noqa: BLE001
             out["ok"] = False
             out["error"] = f"db: {exc}"
@@ -731,6 +731,25 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             con.close()
 
+    def registry_facts(self) -> dict:
+        """Run count plus the newest timestamp of each log book.
+
+        A scheduler that polls health needs to see a stopped registry, not
+        just an open socket: `last_run_at` and `last_event_at` make the age of
+        the evidence visible with one query.
+        """
+        con = connect(self.db)
+        try:
+            row = con.execute(
+                "SELECT (SELECT COUNT(*) FROM runs),"
+                " (SELECT MAX(created_at) FROM runs),"
+                " (SELECT MAX(ts) FROM events)"
+            ).fetchone()
+            return {"runs": int(row[0]), "last_run_at": row[1],
+                    "last_event_at": row[2]}
+        finally:
+            con.close()
+
     def create_run(self) -> tuple[dict, int]:
         try:
             body = self.read_body()
@@ -863,19 +882,40 @@ class Handler(BaseHTTPRequestHandler):
         ref = body["validation_ref"]
         if not isinstance(ref, str) or not ref.strip():
             return {"error": "validation_ref must be a non-empty string"}, HTTPStatus.BAD_REQUEST
-        artifact = None
         path = (ROOT / ref).resolve()
         if not path.is_relative_to(ROOT) or not path.exists():
             return {"error": f"validation_ref not found: {ref}"}, HTTPStatus.BAD_REQUEST
-        artifact = json.loads(path.read_text(encoding="utf-8"))
+        try:
+            artifact = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            # A ref to a text file or a half-written artifact used to raise
+            # here, and the client got a closed socket instead of an answer.
+            return ({"error": f"validation_ref is not readable JSON: {ref} ({exc})"},
+                    HTTPStatus.UNPROCESSABLE_ENTITY)
+        if not isinstance(artifact, dict):
+            return ({"error": f"validation artifact must be a JSON object: {ref}"},
+                    HTTPStatus.UNPROCESSABLE_ENTITY)
+        # Each figure lives in its own section. A ref to some other JSON file
+        # (or an old format) must not register a cycle with no evidence.
+        sections = {}
+        for name in ("pbo", "dsr", "minbtl", "wfa"):
+            section = artifact.get(name)
+            if not isinstance(section, dict):
+                return ({"error": f"validation artifact has no {name} section: {ref}"},
+                        HTTPStatus.UNPROCESSABLE_ENTITY)
+            sections[name] = section
         checks = {
-            "pbo": (artifact.get("pbo") or {}).get("pbo"),
-            "dsr": (artifact.get("dsr") or {}).get("dsr"),
-            "minbtl_years": (artifact.get("minbtl") or {}).get("minbtl_years"),
-            "wfa_min_trades": (artifact.get("wfa") or {}).get("min_trades_per_fold"),
+            "pbo": sections["pbo"].get("pbo"),
+            "dsr": sections["dsr"].get("dsr"),
+            "minbtl_years": sections["minbtl"].get("minbtl_years"),
+            "wfa_min_trades": sections["wfa"].get("min_trades_per_fold"),
         }
+        bad_ref = [key for key, value in checks.items() if not finite_number(value)]
+        if bad_ref:
+            return ({"error": f"validation artifact figures must be finite numbers: {bad_ref}"},
+                    HTTPStatus.UNPROCESSABLE_ENTITY)
         drift = [k for k, v in checks.items()
-                 if v is not None and abs(float(v) - float(body[k])) > 1e-6]
+                 if abs(float(v) - float(body[k])) > 1e-6]
         if drift:
             return {"error": f"figures do not match the artifact: {drift}"}, HTTPStatus.CONFLICT
 

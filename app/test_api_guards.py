@@ -174,6 +174,30 @@ class ApiGuardTest(unittest.TestCase):
         self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
         self.assertIn("validation_ref", payload["error"])
 
+    def test_a_validation_ref_that_is_not_json_is_a_client_error(self) -> None:
+        body = {"id": "C4", "name": "cycle four", "pbo": 0.1, "dsr": 0.97,
+                "minbtl_years": 1.0, "coverage_years": 3.0,
+                "wfa_min_trades": 40, "validation_ref": "README.md"}
+        status, payload = self.post("/api/cycles", body)
+        self.assertEqual(status, server.HTTPStatus.UNPROCESSABLE_ENTITY)
+        self.assertIn("readable JSON", payload["error"])
+
+    def test_a_validation_ref_without_figures_is_refused(self) -> None:
+        body = {"id": "C5", "name": "cycle five", "pbo": 0.1, "dsr": 0.97,
+                "minbtl_years": 1.0, "coverage_years": 3.0,
+                "wfa_min_trades": 40, "validation_ref": "runner/verification.json"}
+        status, payload = self.post("/api/cycles", body)
+        self.assertEqual(status, server.HTTPStatus.UNPROCESSABLE_ENTITY)
+        self.assertIn("pbo section", payload["error"])
+
+    def test_the_real_validation_artifact_still_registers_a_cycle(self) -> None:
+        body = {"id": "C-real", "name": "real cycle", "pbo": 0.2381,
+                "dsr": 0.7917, "minbtl_years": 14.55, "coverage_years": 3.0,
+                "wfa_min_trades": 6, "validation_ref": CYCLE_REF}
+        status, payload = self.post("/api/cycles", body)
+        self.assertEqual(status, server.HTTPStatus.CREATED, payload)
+        self.assertEqual(payload["id"], "C-real")
+
     def test_the_event_export_is_a_download(self) -> None:
         self.post("/api/events", {"message": "=1+1"})
         status, body, headers = self.get("/api/export/events.csv")
@@ -186,6 +210,33 @@ class ApiGuardTest(unittest.TestCase):
     def test_the_dashboard_links_to_the_event_export(self) -> None:
         page = (Path(server.APP_DIR) / "ui" / "index.html").read_text(encoding="utf-8")
         self.assertIn('href="/api/export/events.csv"', page)
+
+
+class HealthFactsTest(unittest.TestCase):
+    def test_health_reports_the_newest_run_and_event(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            db = Path(folder) / "registry.db"
+            con = server.connect(db)
+            try:
+                con.execute(
+                    "INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    ("r-1", "s-1", "C1", "1.0", "2026-12-01T10:00:00Z", "label",
+                     "{}", "{}", "{}", "{}", "APPROVED", "{}", "[]", ""),
+                )
+                con.execute(
+                    "INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
+                    ("2026-12-02T10:00:00Z", "test", "note", None, "still here"),
+                )
+                con.commit()
+            finally:
+                con.close()
+            handler = object.__new__(server.Handler)
+            handler.db = db
+            out = handler.health()
+
+        self.assertEqual(out["runs"], 1)
+        self.assertEqual(out["last_run_at"], "2026-12-01T10:00:00Z")
+        self.assertEqual(out["last_event_at"], "2026-12-02T10:00:00Z")
 
 
 class StateTotalsTest(unittest.TestCase):
