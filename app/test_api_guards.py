@@ -132,6 +132,32 @@ class ApiGuardTest(unittest.TestCase):
         status, payload = self.post("/api/runs", run_body())
         self.assertEqual(status, server.HTTPStatus.CREATED, payload)
 
+    def test_a_non_string_cycle_id_is_a_client_error(self) -> None:
+        body = run_body()
+        body["cycle_id"] = ["CYCLE-2026-11"]
+        status, payload = self.post("/api/runs", body)
+        self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
+        self.assertIn("cycle_id", payload["error"])
+
+    def test_non_string_notes_do_not_close_the_connection(self) -> None:
+        body = run_body()
+        body["notes"] = {"text": "a note"}
+        status, payload = self.post("/api/runs", body)
+        self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
+        self.assertIn("notes", payload["error"])
+
+    def test_a_non_string_actor_is_a_client_error(self) -> None:
+        body = run_body()
+        body["actor"] = ["runner"]
+        status, payload = self.post("/api/runs", body)
+        self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
+        self.assertIn("actor", payload["error"])
+
+    def test_the_dashboard_says_when_the_event_list_is_cut(self) -> None:
+        page = (Path(server.APP_DIR) / "ui" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("event_total", page)
+
+
     def test_a_text_cycle_figure_is_a_client_error(self) -> None:
         body = {"id": "C2", "name": "cycle two", "pbo": "high", "dsr": 0.97,
                 "minbtl_years": 1.0, "coverage_years": 3.0,
@@ -160,6 +186,28 @@ class ApiGuardTest(unittest.TestCase):
     def test_the_dashboard_links_to_the_event_export(self) -> None:
         page = (Path(server.APP_DIR) / "ui" / "index.html").read_text(encoding="utf-8")
         self.assertIn('href="/api/export/events.csv"', page)
+
+
+class StateTotalsTest(unittest.TestCase):
+    def test_the_state_reports_the_true_event_total(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            db = Path(folder) / "registry.db"
+            con = server.connect(db)
+            try:
+                con.executemany(
+                    "INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
+                    [("2026-01-01T00:00:00Z", "test", "note", None, f"e{i}")
+                     for i in range(501)],
+                )
+                con.commit()
+            finally:
+                con.close()
+            handler = object.__new__(server.Handler)
+            handler.db = db
+            state = handler.state()
+
+        self.assertEqual(len(state["events"]), 500)
+        self.assertEqual(state["event_total"], 501)
 
 
 if __name__ == "__main__":

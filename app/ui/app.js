@@ -677,7 +677,7 @@ function viewLog() {
   return `
   <div class="toolbar">
     ${types.map((t) => `<button class="btn small ghost ${f === t ? "on" : ""}" data-log="${esc(t)}">${t === "all" ? "All" : esc(t)}</button>`).join("")}
-    <span class="count">${ev.length} events</span>
+    <span class="count">${ev.length} events${S.data.event_total > S.data.events.length ? ` · newest ${fint(S.data.events.length)} of ${fint(S.data.event_total)}` : ""}</span>
   </div>
   <div class="card">
     ${ev.length ? ev.map((e, i) => {

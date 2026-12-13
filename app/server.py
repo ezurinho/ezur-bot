@@ -547,9 +547,12 @@ class Handler(BaseHTTPRequestHandler):
                 })
             events = [dict(r) for r in con.execute(
                 "SELECT * FROM events ORDER BY id DESC LIMIT 500")]
+            # The log is cut at 500 for the page. The total lets the view say so,
+            # instead of making an old audit trail look empty.
+            event_total = int(con.execute("SELECT COUNT(*) FROM events").fetchone()[0])
             return {"project": project, "strategies": strategies, "cycles": cycles,
-                    "runs": runs, "events": events, "files": project_files(),
-                    "generated_at": now()}
+                    "runs": runs, "events": events, "event_total": event_total,
+                    "files": project_files(), "generated_at": now()}
         finally:
             con.close()
 
@@ -741,6 +744,15 @@ class Handler(BaseHTTPRequestHandler):
                 return {"error": f"{key} must be a non-empty string"}, HTTPStatus.BAD_REQUEST
         if "version" in body and not isinstance(body["version"], str):
             return {"error": "version must be a string"}, HTTPStatus.BAD_REQUEST
+        cycle_id = body.get("cycle_id", "CYCLE-2026-11")
+        if not isinstance(cycle_id, str) or not cycle_id.strip():
+            return {"error": "cycle_id must be a non-empty string"}, HTTPStatus.BAD_REQUEST
+        notes = body.get("notes", "")
+        if not isinstance(notes, str):
+            return {"error": "notes must be a string"}, HTTPStatus.BAD_REQUEST
+        actor = body.get("actor", "runner")
+        if not isinstance(actor, str) or not actor.strip():
+            return {"error": "actor must be a non-empty string"}, HTTPStatus.BAD_REQUEST
         # A list or a string here used to pass the key test and then crash the
         # gate code with a TypeError. A JSON body is a client error.
         metrics = body["metrics"]
@@ -776,7 +788,6 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if not con.execute("SELECT 1 FROM strategies WHERE id=?", (body["strategy_id"],)).fetchone():
                 return {"error": "unknown strategy_id"}, HTTPStatus.BAD_REQUEST
-            cycle_id = body.get("cycle_id", "CYCLE-2026-11")
             cyc = con.execute("SELECT * FROM cycles WHERE id=?", (cycle_id,)).fetchone()
             if not cyc:
                 return {"error": "unknown cycle_id"}, HTTPStatus.BAD_REQUEST
@@ -806,9 +817,9 @@ class Handler(BaseHTTPRequestHandler):
                          body["label"], json.dumps(body.get("params", {})), json.dumps(body["costs"]),
                          json.dumps(metrics), json.dumps(gates), verdict,
                          json.dumps(body.get("artifacts", {})),
-                         json.dumps(body.get("equity", [])), body.get("notes", "")))
+                         json.dumps(body.get("equity", [])), notes))
             con.execute("INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
-                        (now(), body.get("actor", "runner"), "run", run_id,
+                        (now(), actor, "run", run_id,
                          f"run registered: net PF {metrics['pf_net']} · verdict {verdict}"
                          + (f" ({reason})" if reason else "")))
             if conflict:
