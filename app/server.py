@@ -265,6 +265,36 @@ def open_registry(path: Path, allow_fallback: bool = False) -> tuple[sqlite3.Con
         return connect(path), path
 
 
+def shape_field(row: sqlite3.Row, key: str, default, errors: list[str]) -> dict:
+    """A stored object cell; a wrong shape is named like unreadable JSON.
+
+    `params: null` parsed fine but `params.bar` then raised in the page and the
+    whole runs list failed to render. Old rows with the wrong shape are named
+    in `corrupt_runs` and replaced by the empty object.
+    """
+    value = json_field(row, key, default, errors)
+    if not isinstance(value, dict):
+        errors.append(key)
+        return default
+    return value
+
+
+def equity_field(row: sqlite3.Row, errors: list[str]) -> list:
+    """A numeric capital series; text or a hole is named and dropped."""
+    raw = row["equity"]
+    if not raw:
+        return []
+    try:
+        value = json.loads(raw)
+    except (TypeError, ValueError):
+        errors.append("equity")
+        return []
+    if not isinstance(value, list) or any(not finite_number(v) for v in value):
+        errors.append("equity")
+        return []
+    return value
+
+
 def json_field(row: sqlite3.Row, key: str, default, errors: list[str] | None = None):
     """A stored JSON cell, or the default when a hand-edited row is unreadable.
 
@@ -598,13 +628,13 @@ class Handler(BaseHTTPRequestHandler):
                 row = {
                     "id": r["id"], "strategy_id": r["strategy_id"], "cycle_id": r["cycle_id"],
                     "version": r["version"], "created_at": r["created_at"], "label": r["label"],
-                    "params": json_field(r, "params", {}, bad),
+                    "params": shape_field(r, "params", {}, bad),
                     "costs": json_field(r, "costs", {}, bad),
                     "metrics": json_field(r, "metrics", {}, bad),
                     "gates": json_field(r, "gates", {}, bad),
                     "verdict": r["verdict"],
-                    "artifacts": json_field(r, "artifacts", {}, bad),
-                    "equity": json_field(r, "equity", [], bad), "notes": r["notes"],
+                    "artifacts": shape_field(r, "artifacts", {}, bad),
+                    "equity": equity_field(r, bad), "notes": r["notes"],
                 }
                 if bad:
                     row["corrupt"] = bad
@@ -800,6 +830,7 @@ class Handler(BaseHTTPRequestHandler):
                 "benchmark": benchmark,
                 "db_runs": self.count_runs()}
 
+
     def count_runs(self) -> int:
         con = connect(self.db)
         try:
@@ -873,6 +904,15 @@ class Handler(BaseHTTPRequestHandler):
         costs = body["costs"]
         if not isinstance(costs, dict):
             return {"error": "costs must be a JSON object"}, HTTPStatus.BAD_REQUEST
+        # The page reads these shapes directly: `params.bar`, one entry per
+        # artifact, and a numeric equity series. A stored null or string broke
+        # every later render of the runs list, so the shape is checked here.
+        for key in ("params", "artifacts"):
+            if key in body and not isinstance(body[key], dict):
+                return {"error": f"{key} must be a JSON object"}, HTTPStatus.BAD_REQUEST
+        equity = body.get("equity", [])
+        if not isinstance(equity, list) or any(not finite_number(v) for v in equity):
+            return {"error": "equity must be a list of finite numbers"}, HTTPStatus.BAD_REQUEST
         # The log is evidence: a synthetic fixture's numbers must never enter it,
         # even if a client posts them directly.
         if body.get("synthetic"):

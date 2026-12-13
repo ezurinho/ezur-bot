@@ -307,6 +307,56 @@ class ApiGuardTest(unittest.TestCase):
         self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
         self.assertIn("wfa_min_trades", payload["error"])
 
+    def test_a_run_with_a_wrong_shaped_optional_field_is_a_client_error(self) -> None:
+        # params: null parsed and stored, then `params.bar` raised in the page
+        # and the whole runs list failed to render.
+        body = run_body()
+        body["params"] = None
+        status, payload = self.post("/api/runs", body)
+        self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
+        self.assertIn("params", payload["error"])
+
+        body = run_body()
+        body["equity"] = "oops"
+        status, payload = self.post("/api/runs", body)
+        self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
+        self.assertIn("equity", payload["error"])
+
+    def test_a_stored_run_with_wrong_shapes_is_named_and_renders_empty(self) -> None:
+        # A hand-edited row can predate the write guard. The state read must
+        # survive it and name the damaged fields, so the page can say so.
+        con = server.connect(self.db)
+        try:
+            con.execute(
+                "INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                ("r-badshape", "s-1", "CYCLE-2026-11", "1.0.1", "2026-01-02T00:00:00Z",
+                 "bad shapes", "null", "{}",
+                 json.dumps(run_body()["metrics"]), "{}", "REJECTED", "[]",
+                 '"oops"', ""),
+            )
+            con.commit()
+        finally:
+            con.close()
+        try:
+            status, body, _headers = self.get("/api/state")
+            payload = json.loads(body)
+            self.assertEqual(status, 200)
+            row = next(r for r in payload["runs"] if r["id"] == "r-badshape")
+            self.assertEqual(row["params"], {})
+            self.assertEqual(row["artifacts"], {})
+            self.assertEqual(row["equity"], [])
+            self.assertEqual(
+                {"id": "r-badshape", "fields": ["params", "artifacts", "equity"]},
+                next(r for r in payload["corrupt_runs"] if r["id"] == "r-badshape"),
+            )
+        finally:
+            con = server.connect(self.db)
+            try:
+                con.execute("DELETE FROM runs WHERE id='r-badshape'")
+                con.commit()
+            finally:
+                con.close()
+
     def test_the_run_answer_names_the_time_it_stored(self) -> None:
         body = run_body()
         body["label"] = "stamp"
