@@ -9,6 +9,7 @@ import pytest
 from pares.backtest.costs import CostModel
 from pares.backtest.metrics import (
     annualized_sharpe,
+    daily_equity,
     daily_returns,
     funding_coverage,
     trade_stats,
@@ -637,6 +638,20 @@ def test_break_even_funding_rate_uses_the_configured_assumed_rate() -> None:
     )
     assert coverage == 0.0
     assert break_even * 10_000 == pytest.approx(3.0)
+
+
+def test_daily_equity_takes_the_latest_mark_when_rows_arrive_out_of_order() -> None:
+    # The 20:00 mark is the day's close, but it arrives second: `groupby.last`
+    # would answer 100 (the 10:00 mark) because it reads row order.
+    start = int(pd.Timestamp("2026-01-02T00:00:00Z").timestamp() * 1000)
+    hour = 3_600_000
+    curve = [
+        (start + 9 * hour, 110_000_000),
+        (start + 20 * hour, 90_000_000),
+        (start + 10 * hour, 100_000_000),
+    ]
+    daily = daily_equity(curve, initial_micro=100_000_000)
+    assert list(daily.to_numpy()) == pytest.approx([100.0, 90.0])
 
 
 def test_daily_returns_are_finite_and_bootstrap_is_stable() -> None:

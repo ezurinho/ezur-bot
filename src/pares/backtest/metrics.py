@@ -42,9 +42,12 @@ def daily_equity(
     if not curve:
         return pd.Series(dtype=float)
     points = [(int(curve[0][0]) - 86_400_000, int(initial_micro)), *curve]
-    frame = pd.DataFrame(points, columns=["ts", "equity"]).drop_duplicates(
-        "ts", keep="last"
-    )
+    frame = pd.DataFrame(points, columns=["ts", "equity"])
+    # ``GroupBy.last`` takes the last row in frame order, not the largest
+    # timestamp. A curve that arrives out of order used to report a morning
+    # mark as the day's close, and that value feeds Sharpe, Sortino and the
+    # bootstrap. Sort before grouping so "last mark of the day" is true.
+    frame = frame.sort_values("ts").drop_duplicates("ts", keep="last")
     frame["day"] = pd.to_datetime(frame["ts"], unit="ms", utc=True).dt.floor("D")
     daily = frame.groupby("day", sort=True)["equity"].last()
     return daily.astype(float) / 1_000_000.0
