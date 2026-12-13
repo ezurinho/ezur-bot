@@ -388,6 +388,68 @@ class FileHashCacheTest(unittest.TestCase):
             self.assertNotEqual(first, third)
 
 
+class RunCycleGuardTest(unittest.TestCase):
+    """A run cannot quote a PBO/DSR the cycle it cites does not have."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = Path(self.temp.name) / "registry.db"
+        self.old_db = server.Handler.db
+        server.Handler.db = self.db
+        con = server.connect(self.db)
+        try:
+            con.execute("INSERT INTO strategies VALUES (?,?,?,?,?,?,?,?)",
+                        ("BTC-MOM-5M", "btc momentum", "momentum", "5m",
+                         "hypothesis", "rules", "risks", server.now()))
+            con.execute("INSERT INTO cycles VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        ("CYCLE-T", "test cycle", server.now(), 0.2381, 0.7917,
+                         0.95, 0.2, 0.1, 2.0, 5.0, 7, 12, 5, 60, "REJECTED", ""))
+            con.commit()
+        finally:
+            con.close()
+
+    def tearDown(self):
+        server.Handler.db = self.old_db
+        self.temp.cleanup()
+
+    def body(self, **over) -> dict:
+        payload = {
+            "strategy_id": "BTC-MOM-5M", "label": "cycle guard",
+            "version": "1.0.0", "cycle_id": "CYCLE-T",
+            "metrics": {"n": 400, "pf_net": 1.2, "pf_stress": 1.1,
+                        "pf_ci95": [1.05, 1.35], "t_stat": 3.4, "mdd": -0.12},
+            "costs": {"funding": True},
+            "pbo": 0.2381, "dsr": 0.7917, "wfa_min_trades": 12,
+        }
+        payload.update(over)
+        return payload
+
+    def create(self, payload: dict) -> tuple[dict, int]:
+        handler = server.Handler.__new__(server.Handler)
+        handler.read_body = lambda: payload
+        return handler.create_run()
+
+    def test_a_run_cannot_claim_a_pbo_its_cycle_does_not_have(self):
+        payload, status = self.create(self.body(pbo=0.05))
+        self.assertEqual(status, server.HTTPStatus.CONFLICT)
+        self.assertIn("pbo", payload["error"])
+        self.assertIn("cited cycle", payload["error"])
+
+    def test_the_stored_gates_keep_the_cycle_figures(self):
+        payload, status = self.create(self.body())
+        self.assertEqual(status, server.HTTPStatus.CREATED, payload)
+        self.assertEqual(payload["gates"]["pbo"]["value"], 0.2381)
+        self.assertFalse(payload["gates"]["pbo"]["pass"])
+        con = server.connect(self.db)
+        try:
+            row = con.execute("SELECT gates FROM runs WHERE id=?",
+                              (payload["id"],)).fetchone()
+        finally:
+            con.close()
+        gates = json.loads(row["gates"])
+        self.assertEqual(gates["pbo"]["value"], 0.2381)
+
+
 class RegistryFallbackTest(unittest.TestCase):
     def test_synthetic_runs_never_enter_the_log(self):
         """The append-only log is evidence; a fixture's numbers are not."""

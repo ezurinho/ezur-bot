@@ -293,6 +293,32 @@ def compute_gates(metrics: dict, costs: dict, max_mdd: float = 0.25, extra: dict
     return gates
 
 
+def cycle_drift(body: dict, cycle: sqlite3.Row) -> list[str]:
+    """Run figures the cited cycle does not support.
+
+    PBO, DSR and the walk-forward trade count describe the selection
+    procedure, not the run: the cycle artifact is their only source. A run
+    that quotes another number than the cycle it cites would show a gate the
+    cycle does not back, so it is refused, as `create_cycle` refuses a cycle
+    whose figures disagree with its validation artifact.
+    """
+    drift = []
+    for key in ("pbo", "dsr", "wfa_min_trades"):
+        claimed = body.get(key)
+        if claimed is None:
+            continue
+        stored = cycle[key]
+        if stored is None:
+            continue
+        try:
+            differs = abs(float(claimed) - float(stored)) > 1e-9
+        except (TypeError, ValueError):
+            differs = True
+        if differs:
+            drift.append(key)
+    return drift
+
+
 def verdict_for(metrics: dict, gates: dict) -> tuple[str, str]:
     if metrics["pf_net"] <= 1.0 or not gates["cost_stress_2x"]["pass"] or not gates["mdd_budget"]["pass"]:
         return "REJECTED", "Net PF, cost stress or MDD out of budget"
@@ -650,6 +676,10 @@ class Handler(BaseHTTPRequestHandler):
             cyc = con.execute("SELECT * FROM cycles WHERE id=?", (cycle_id,)).fetchone()
             if not cyc:
                 return {"error": "unknown cycle_id"}, HTTPStatus.BAD_REQUEST
+            drift = cycle_drift(body, cyc)
+            if drift:
+                return ({"error": "figures do not match the cited cycle: "
+                                  + ", ".join(drift)}, HTTPStatus.CONFLICT)
             run_id = f"{body['strategy_id']}-v{body.get('version', '1.0.1')}-{body['label']}"
             if con.execute("SELECT 1 FROM runs WHERE id=?", (run_id,)).fetchone():
                 return {"error": f"run already registered: {run_id} (append-only)"}, HTTPStatus.CONFLICT
