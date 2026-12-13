@@ -51,6 +51,12 @@ const ICONS: Record<string, JSX.Element> = {
       <path d="M7 10l2.5 2L7 14M12.5 14.5H17" />
     </>
   ),
+  setup: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M8 12.5l2.6 2.5L16.5 9" />
+    </>
+  ),
 };
 
 export const VIEWS: ViewDefinition[] = [
@@ -62,6 +68,7 @@ export const VIEWS: ViewDefinition[] = [
   { id: "lab", label: "Laboratory", hint: "backtest" },
   { id: "config", label: "Configuration", hint: "settings" },
   { id: "console", label: "Console", hint: "events" },
+  { id: "setup", label: "Setup Check", hint: "doctor" },
 ];
 
 /** Four views for a beginner: what is happening, the price, the history, the knobs. */
@@ -70,6 +77,7 @@ export const SIMPLE_VIEWS: ViewDefinition[] = [
   { id: "chart", label: "Chart", hint: "price" },
   { id: "history", label: "Record", hint: "results" },
   { id: "settings", label: "Settings", hint: "essential" },
+  { id: "setup", label: "Check setup", hint: "doctor" },
 ];
 
 const SIMPLE_ICONS: Record<string, JSX.Element> = {

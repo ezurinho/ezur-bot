@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { EquityChart } from "../components/EquityChart";
+import { HourWinRate } from "../components/HourWinRate";
 import { Underwater } from "../components/Underwater";
 import { KvPanel } from "../components/KvPanel";
 import { useClock } from "../components/Sparkline";
@@ -755,6 +756,7 @@ export function StatsPage() {
         <section className="card">
           {stats ? (
             <>
+              <HourWinRate rows={stats.by_hour ?? {}} />
               <BreakdownTable rows={stats.by_hour ?? {}} />
               <h3>By day of the week</h3>
               <BreakdownTable rows={stats.by_weekday ?? {}} />

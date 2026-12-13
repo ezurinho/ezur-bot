@@ -1,3 +1,8 @@
+## 0.1.61 - 2026-12-13
+
+- Add a Check my setup page with saved state only.
+- Add a flat win rate by hour chart on Stats.
+
 ## 0.1.60 - 2026-12-12
 
 - Show the better side by profit factor in the Direction view.

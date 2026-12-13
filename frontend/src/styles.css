@@ -6481,3 +6481,98 @@ td .num,
 .daily-bar-bad {
   fill: var(--bad);
 }
+
+.doctor-card {
+  max-width: 760px;
+}
+
+.doctor-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.doctor-list li {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 14px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+
+.doctor-list li:first-child {
+  border-top: 0;
+}
+
+.doctor-list span {
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.doctor-list b {
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 680px) {
+  .doctor-list li {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+}
+
+.hour-rate {
+  margin: 14px 0 18px;
+}
+
+.hour-rate-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hour-rate-head h3 {
+  margin: 0;
+}
+
+.hour-rate-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.hour-rate-list li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 92px;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.hour-rate-list span,
+.hour-rate-list em {
+  color: var(--muted);
+  font-size: 11px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.hour-rate-list em {
+  text-align: right;
+}
+
+.hour-rate-list i {
+  display: block;
+  height: 8px;
+  background: var(--line);
+}
+
+.hour-rate-list b {
+  display: block;
+  height: 8px;
+  background: var(--good);
+}

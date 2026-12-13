@@ -1,0 +1,21 @@
+# Verify ezur bot
+
+Start `ezur.exe` and open the dashboard at `http://127.0.0.1:8765`.
+
+## Check my setup
+
+1. Open **Setup Check** in the sidebar.
+2. The page must show installed version, new release, account and browser, missing data, last error and last update.
+3. A ready paper setup says `Browser connected. Paper engine. No broker account is used.`
+4. If it says `Check the local server and the browser link`, reload the page and start the engine.
+5. The page is read-only. It does not place an order.
+
+## Win rate by hour
+
+1. Open Stats.
+2. Find `Win rate by hour`.
+3. Each bar is an hour with closed paper trades. The number is the win rate and the count.
+4. An hour with no closed trade is absent, not a zero.
+5. With no data the card says `No closed trades by hour yet.`
+
+The one real-account step: none for paper. Run `python run.py --profile profiles/demo`, wait for the first state, and confirm the Setup Check shows `Paper engine`. Do not connect a live account.
