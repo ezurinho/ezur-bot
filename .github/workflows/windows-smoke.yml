@@ -2,6 +2,11 @@ name: Windows window smoke
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to test. Leave empty for the latest published release."
+        required: false
+        default: ""
   workflow_run:
     workflows: ["Windows .exe release"]
     types: [completed]
@@ -13,6 +18,10 @@ jobs:
   release-only:
     runs-on: windows-latest
     timeout-minutes: 15
+    env:
+      # A release job uploads to a draft, and workflow_run fires before the
+      # draft is published. Use the tag that started that run, not "latest".
+      RELEASE_TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
     steps:
       - name: Download and verify the published ezur.exe
         shell: pwsh
@@ -22,7 +31,11 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP "ezur-release-only"
           Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Force $root | Out-Null
-          gh release download --repo $env:GITHUB_REPOSITORY --pattern "ezur.exe" --pattern "SHA256SUMS.txt" --dir $root
+          if ($env:RELEASE_TAG) {
+            gh release download $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --pattern "ezur.exe" --pattern "SHA256SUMS.txt" --dir $root
+          } else {
+            gh release download --repo $env:GITHUB_REPOSITORY --pattern "ezur.exe" --pattern "SHA256SUMS.txt" --dir $root
+          }
           if (-not (Test-Path "$root/ezur.exe")) { throw "the published ezur.exe was not downloaded" }
           $line = Get-Content "$root/SHA256SUMS.txt" | Where-Object { $_ -match "  ezur\.exe\r?$" } | Select-Object -First 1
           if (-not $line) { throw "SHA256SUMS.txt does not cover ezur.exe" }
@@ -58,11 +71,20 @@ jobs:
             Get-Content $selfOut, $selfErr -ErrorAction SilentlyContinue
             throw "--self-test failed with exit $($p.ExitCode)"
           }
+          if ($env:RELEASE_TAG) {
+            $report = Get-Content $selfOut -Raw | ConvertFrom-Json
+            $expectedVersion = $env:RELEASE_TAG.TrimStart("v")
+            if ($report.health.version -ne $expectedVersion) {
+              throw "self-test reported $($report.health.version), expected $expectedVersion"
+            }
+          }
           Write-Output "release-only run: pass (fresh profile, no source tree)"
   smoke:
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: windows-latest
     timeout-minutes: 20
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,7 +95,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           New-Item -ItemType Directory -Force smoke | Out-Null
-          gh release download --pattern "ezur.exe" --dir smoke
+          if ($env:RELEASE_TAG) {
+            gh release download $env:RELEASE_TAG --pattern "ezur.exe" --dir smoke
+          } else {
+            gh release download --pattern "ezur.exe" --dir smoke
+          }
           if (-not (Test-Path "smoke/ezur.exe")) { throw "ezur.exe was not downloaded" }
       - name: Run the self-test, change one setting, then capture the dashboard
         shell: pwsh
@@ -86,6 +112,13 @@ jobs:
           if ($test.ExitCode -ne 0) {
             Get-Content "smoke/self-test.out.txt", "smoke/self-test.err.txt" -ErrorAction SilentlyContinue
             throw "ezur.exe --self-test failed with exit $($test.ExitCode)"
+          }
+          if ($env:RELEASE_TAG) {
+            $report = Get-Content "smoke/self-test.out.txt" -Raw | ConvertFrom-Json
+            $expectedVersion = $env:RELEASE_TAG.TrimStart("v")
+            if ($report.health.version -ne $expectedVersion) {
+              throw "self-test reported $($report.health.version), expected $expectedVersion"
+            }
           }
           Get-Content "smoke/self-test.out.txt" | Select-Object -Last 5
 
