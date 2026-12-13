@@ -14,6 +14,15 @@ import pandas as pd
 
 from pares.domain.types import timeframe_ms
 
+# A float64 holds integers exactly up to 2**53. One millisecond above that is
+# not a date: the int64 cast saturates, and the funding check then builds a
+# range long enough to hang. Corrupt rows stop here, far above any real date.
+MAX_TS = 2**53 - 1
+
+
+def _beyond_range(stamps: pd.Series) -> int:
+    return int((stamps.abs() > MAX_TS).sum())
+
 
 @dataclass(frozen=True, slots=True)
 class QualityThresholds:
@@ -61,6 +70,7 @@ class CheckResult:
     missing_bars: int = 0
     missing_samples: list[int] = field(default_factory=list)
     missing_ranges: list[dict[str, int]] = field(default_factory=list)
+    gap_ranges: list[dict[str, int]] = field(default_factory=list)
     passed: bool = False
     failures: list[str] = field(default_factory=list)
 
@@ -113,6 +123,8 @@ class CheckResult:
             payload["missing_samples"] = self.missing_samples[:5]
             if self.missing_ranges:
                 payload["missing_ranges"] = self.missing_ranges[:3]
+        if self.gap_ranges:
+            payload["gap_ranges"] = self.gap_ranges[:3]
         return payload
 
 
@@ -150,6 +162,10 @@ def check_bars(
     fractional = int((stamps % 1 != 0).sum())
     if fractional:
         result.failures.append(f"{fractional} rows with a non-integer timestamp")
+        return result
+    far = _beyond_range(stamps)
+    if far:
+        result.failures.append(f"{far} rows with a timestamp outside the supported range")
         return result
     ordered = frame.assign(open_ts=stamps).sort_values("open_ts").reset_index(drop=True)
     result.rows = len(ordered)
@@ -238,11 +254,18 @@ def check_bars(
     result.gaps = int(len(bad))
     if result.gaps:
         result.max_gap_bars = int((bad.max() // step) - 1)
-        for idx in bad.index[:10]:
+        for idx in bad.index:
             previous = int(ordered.loc[idx - 1, "open_ts"])
             current = int(ordered.loc[idx, "open_ts"])
-            result.gap_samples.append(
-                {"after_ts": previous, "before_ts": current, "missing": int((current - previous) // step - 1)}
+            missing = int((current - previous) // step - 1)
+            if len(result.gap_samples) < 10:
+                result.gap_samples.append(
+                    {"after_ts": previous, "before_ts": current, "missing": missing}
+                )
+            # Every gap is already one contiguous run, so a refetch can ask for
+            # [start, end] without rebuilding the list from the delta.
+            result.gap_ranges.append(
+                {"start_ts": previous + step, "end_ts": current - step, "bars": missing}
             )
 
     misaligned = int((ordered["open_ts"] % step != 0).sum())
@@ -312,6 +335,10 @@ def compare_venues(
     fractional = int((left_stamps % 1 != 0).sum() + (right_stamps % 1 != 0).sum())
     if fractional:
         result.failures.append(f"{fractional} rows with a non-integer timestamp")
+        return result
+    far = _beyond_range(left_stamps) + _beyond_range(right_stamps)
+    if far:
+        result.failures.append(f"{far} rows with a timestamp outside the supported range")
         return result
     left = pd.DataFrame(
         {"open_ts": left_stamps.astype("int64"),
@@ -466,6 +493,10 @@ def check_window_coverage(
     if fractional:
         result.failures.append(f"{fractional} rows with a non-integer timestamp")
         return result
+    far = _beyond_range(stamps)
+    if far:
+        result.failures.append(f"{far} rows with a timestamp outside the supported range")
+        return result
     ordered = frame.assign(open_ts=stamps).sort_values("open_ts")
     in_window = ordered[
         (ordered["open_ts"] >= start_ms) & (ordered["open_ts"] < end_ms)
@@ -541,6 +572,10 @@ def check_funding(
     fractional = int((stamps % 1 != 0).sum())
     if fractional:
         result.failures.append(f"{fractional} rows with a non-integer timestamp")
+        return result
+    far = _beyond_range(stamps)
+    if far:
+        result.failures.append(f"{far} rows with a timestamp outside the supported range")
         return result
     ordered = (frame.assign(funding_ts=stamps.astype("int64"))
                .sort_values("funding_ts").reset_index(drop=True))

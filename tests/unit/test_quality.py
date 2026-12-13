@@ -74,6 +74,39 @@ def test_gap_is_measured_in_bars() -> None:
     assert not result.passed
 
 
+def test_gap_ranges_name_each_hole_for_a_refetch() -> None:
+    stamps = [0, STEP, 2 * STEP, 5 * STEP, 6 * STEP, 9 * STEP]
+    result = check_bars(_frame(stamps), name="gaps", timeframe=TF)
+    assert result.gap_ranges == [
+        {"start_ts": 3 * STEP, "end_ts": 4 * STEP, "bars": 2},
+        {"start_ts": 7 * STEP, "end_ts": 8 * STEP, "bars": 2},
+    ]
+    assert result.as_dict()["gap_ranges"] == result.gap_ranges
+
+
+def test_a_timestamp_beyond_the_supported_range_fails_instead_of_crashing() -> None:
+    # 1e18 is finite and whole, but past the last exactly-held float integer.
+    # The int64 cast saturated it, and the funding check then built a range of
+    # billions of steps from the fake span.
+    far = 10**18
+    frame = _frame([i * STEP for i in range(6)])
+    frame.loc[2, "open_ts"] = far
+    reason = "outside the supported range"
+    bars = check_bars(frame, name="far", timeframe=TF)
+    assert any(reason in failure for failure in bars.failures)
+    window = check_window_coverage(
+        frame, name="far", start_ms=0, end_ms=6 * STEP, timeframe=TF
+    )
+    assert any(reason in failure for failure in window.failures)
+    venues = compare_venues(_frame([i * STEP for i in range(6)]), frame,
+                            name="far", symbol="BTC")
+    assert any(reason in failure for failure in venues.failures)
+    funding = check_funding(
+        frame.rename(columns={"open_ts": "funding_ts"}), name="far", interval_h=8
+    )
+    assert any(reason in failure for failure in funding.failures)
+
+
 def test_a_non_finite_price_fails_the_gate() -> None:
     # NaN <= 0 is false and pct_change drops it, so this bar used to pass.
     frame = _frame([i * STEP for i in range(20)])
