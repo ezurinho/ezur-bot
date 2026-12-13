@@ -70,6 +70,26 @@ def test_el_dia_se_recalcula_con_las_operaciones_reales(tmp_path):
     }
 
 
+def test_a_flat_close_is_not_a_loss_in_the_restored_streak():
+    """A flat close neither breaks nor extends the streak, as in the engine.
+
+    Counting it as a loss rebuilt a streak of 3 after a restart where the live
+    engine had 2, and that streak can trigger the loss-streak brake alone.
+    """
+    stats = equity.day_stats(
+        [
+            {"closed_ts": "2026-11-22T18:00:00+00:00", "pnl_net": -10.0},
+            {"closed_ts": "2026-11-22T19:00:00+00:00", "pnl_net": 0.0},
+            {"closed_ts": "2026-11-22T20:00:00+00:00", "pnl_net": -5.0},
+        ]
+    )
+
+    assert stats["trades"] == 3
+    assert stats["wins"] == 0
+    assert stats["losses"] == 2
+    assert stats["consecutive_losses"] == 2
+
+
 def test_apply_deja_curva_y_estado_en_la_misma_cifra(tmp_path):
     db = _db(tmp_path)
 

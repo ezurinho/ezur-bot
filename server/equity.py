@@ -89,15 +89,22 @@ def day_stats(trades: list[dict[str, Any]]) -> dict[str, Any]:
     session = str(trades[-1]["closed_ts"])[:10]
     same_day = [t for t in trades if str(t["closed_ts"])[:10] == session]
     wins = sum(1 for t in same_day if _net(t) > 0)
+    losses = sum(1 for t in same_day if _net(t) < 0)
+    # The same rule the live engine applies when it closes a trade: a flat
+    # close is neither a win nor a loss. Counting it as a loss here rebuilt
+    # a streak the engine never had after a restart, and that streak can
+    # trigger the loss-streak brake by itself.
     streak = 0
     for trade in reversed(same_day):
-        if _net(trade) > 0:
+        net = _net(trade)
+        if net > 0:
             break
-        streak += 1
+        if net < 0:
+            streak += 1
     return {
         "trades": len(same_day),
         "wins": wins,
-        "losses": len(same_day) - wins,
+        "losses": losses,
         "pnl": round(sum(_net(t) for t in same_day), 8),
         "consecutive_losses": streak,
     }
