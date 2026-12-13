@@ -217,7 +217,12 @@ function Shell() {
   return (
     <div className={`app-shell ${isSimple ? "mode-simple":"mode-advanced"}`} data-mood={mood}>
       <div className="ambient"aria-hidden="true"/>
-      <TopBar snapshot={snapshot} connection={connection} onOpenPalette={() => setPaletteOpen(true)} />
+      <TopBar
+        snapshot={snapshot}
+        connection={connection}
+        lastUpdateMs={lastUpdate}
+        onOpenPalette={() => setPaletteOpen(true)}
+      />
       {link ? <LinkBanner info={link} onRetry={refresh} /> : null}
       <div className="app-body">
         <Sidebar active={current} onSelect={setView} simple={isSimple} />

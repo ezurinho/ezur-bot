@@ -31,11 +31,16 @@ function snapshot(lastBarTs: string | null): SnapshotData {
   } as unknown as SnapshotData;
 }
 
-function renderBar(data: SnapshotData) {
+function renderBar(data: SnapshotData, lastUpdateMs: number | null = null) {
   return render(
     <ThemeProvider>
       <UiModeProvider>
-        <TopBar snapshot={data} connection="open" onOpenPalette={() => undefined} />
+        <TopBar
+          snapshot={data}
+          connection="open"
+          lastUpdateMs={lastUpdateMs}
+          onOpenPalette={() => undefined}
+        />
       </UiModeProvider>
     </ThemeProvider>,
   );
@@ -51,5 +56,15 @@ describe("the essential top bar and an empty feed", () => {
   it("keeps the chip out of the way when the feed is live", () => {
     renderBar(snapshot(new Date().toISOString()));
     expect(screen.queryByText("no data")).not.toBeInTheDocument();
+  });
+
+  it("says how long the open socket has been silent", () => {
+    renderBar(snapshot(new Date().toISOString()), Date.now() - 120_000);
+    expect(screen.getByText("last data 2 min ago")).toBeInTheDocument();
+  });
+
+  it("says nothing when snapshots keep arriving", () => {
+    renderBar(snapshot(new Date().toISOString()), Date.now());
+    expect(screen.queryByText(/last data/)).not.toBeInTheDocument();
   });
 });

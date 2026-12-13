@@ -2,7 +2,14 @@ import type { ConnectionState } from "../api";
 import type { SnapshotData } from "../types";
 import { Logo } from "./Logo";
 import { useClock } from "./Sparkline";
-import { marketFreshness, phaseLabel, qualityLabel, sessionWindow, statusLabel } from "../utils";
+import {
+  marketFreshness,
+  phaseLabel,
+  qualityLabel,
+  sessionWindow,
+  snapshotAgeLabel,
+  statusLabel,
+} from "../utils";
 import { useUiMode } from "../mode";
 import { ThemePicker } from "./ThemePicker";
 import { VersionBadge } from "./VersionBadge";
@@ -12,6 +19,7 @@ import { usePrevious } from "../motion";
 interface Props {
   snapshot: SnapshotData | null;
   connection: ConnectionState;
+  lastUpdateMs?: number | null;
   onOpenPalette: () => void;
 }
 
@@ -39,7 +47,7 @@ function PriceFlash({ price }: { price: number | undefined }) {
   );
 }
 
-export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
+export function TopBar({ snapshot, connection, lastUpdateMs = null, onOpenPalette }: Props) {
   // Before the first state it is not known if the engine is running or what mode it is in:
   // "stopped" and "paper" would be two made-up statements, just below a
   // connection that still says “connecting.”
@@ -55,6 +63,7 @@ export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
   const dailyPnl = snapshot?.risk.daily_pnl ?? null;
   const now = useClock();
   const fresh = marketFreshness(snapshot?.data.last_bar_ts ?? null, now.getTime());
+  const silent = snapshotAgeLabel(connection, lastUpdateMs, now.getTime());
   const { isSimple, setMode } = useUiMode();
   const primary = snapshot?.instruments.find((item) => item.role === "primary")?.symbol;
   const price = primary ? (snapshot?.quotes[primary]?.last ?? undefined) : undefined;
@@ -171,6 +180,15 @@ export function TopBar({ snapshot, connection, onOpenPalette }: Props) {
           />
           {connection === "open" ? "online" : connection === "closed" ? "offline" : "connecting"}
         </span>
+        {silent ? (
+          <span
+            className="fresh-chip fresh-stale"
+            title="No snapshot has arrived on the open socket"
+            data-snapshot-age
+          >
+            {silent}
+          </span>
+        ) : null}
         {!isSimple ? (
           <>
             <span className="hud-sep" aria-hidden="true" />
