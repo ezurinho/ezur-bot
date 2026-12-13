@@ -67,6 +67,12 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(len(diffs), 1)
         self.assertIn("not a finite number", diffs[0])
 
+    def test_a_boolean_metric_fails_instead_of_reading_as_one(self) -> None:
+        # float(True) is 1.0, so a yes/no cell could pretend to be a metric.
+        diffs = compare({"n": 5, "pf_net": True}, {"n": 5, "pf_net": 1.0})
+        self.assertEqual(len(diffs), 1)
+        self.assertIn("not a finite number", diffs[0])
+
     def test_an_infinite_engine_metric_fails(self) -> None:
         diffs = compare({"n": 5, "t_stat": 1.2}, {"n": 5, "t_stat": float("inf")})
         self.assertEqual(len(diffs), 1)

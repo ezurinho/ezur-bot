@@ -243,7 +243,9 @@ def vol_matched_alpha(strategy_daily: pd.Series, bh_daily: pd.Series, plain: dic
 
 
 def _finite(value) -> float | None:
-    """A real number from a JSON cell, or None for text, NaN and infinity."""
+    """A real number from a JSON cell, or None for text, bool, NaN and infinity."""
+    if isinstance(value, bool):
+        return None
     try:
         number = float(value)
     except (TypeError, ValueError):
