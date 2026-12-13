@@ -88,6 +88,13 @@ def next_live_attempt(attempt: int, ticks: int, elapsed_s: float) -> int:
         return 1
     return attempt + 1
 
+
+def retry_wait(attempt: int, rng=random.uniform) -> float:
+    """Seconds before the next rebuild, with the cap applied after jitter."""
+    base = LIVE_RETRY_BASE_S * (2 ** min(max(attempt, 1) - 1, 10))
+    return min(LIVE_RETRY_MAX_S, base * float(rng(0.8, 1.2)))
+
+
 MAX_BARS = 500
 # The signal keys seen are saved limited: the list grows one per candle
 # armed and only the recent section is of interest so as not to rearrange a crossing.
@@ -547,10 +554,7 @@ class TradingEngine:
                 attempt = next_live_attempt(
                     attempt, ticks, time.monotonic() - started
                 )
-                wait = min(
-                    LIVE_RETRY_MAX_S,
-                    LIVE_RETRY_BASE_S * (2 ** min(attempt - 1, 10)),
-                ) * random.uniform(0.8, 1.2)
+                wait = retry_wait(attempt)
                 logger.warning("live feed failed; rebuilding in %.1f s", wait)
                 health = getattr(feed, "health", None)
                 if health is not None:

@@ -16,6 +16,14 @@ from server.strategy.null_strategy import NullStrategy
 START = datetime(2026, 12, 13, 5, 0, tzinfo=timezone.utc)
 
 
+def test_the_wait_cap_holds_after_jitter():
+    capped = engine_module.retry_wait(50, lambda low, high: 1.2)
+    assert capped <= engine_module.LIVE_RETRY_MAX_S
+    assert engine_module.retry_wait(1, lambda low, high: 0.8) == (
+        engine_module.LIVE_RETRY_BASE_S * 0.8
+    )
+
+
 class DeadFeed:
     async def iter_ticks_async(self):
         raise OSError("venue down")
