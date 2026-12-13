@@ -486,6 +486,34 @@ def test_el_plan_mide_la_peor_caida_desde_un_pico(tmp_path):
     assert planned["drawdown"]["money"] == pytest.approx(174.23)
 
 
+def test_el_plan_cuenta_la_racha_perdedora_mas_larga(tmp_path):
+    db = tmp_path / "streak.db"
+    conn = sqlite3.connect(db)
+    try:
+        apply_migrations(conn)
+        conn.executemany(
+            "INSERT INTO trades "
+            "(symbol, side, units, entry_price, exit_price, opened_ts, closed_ts, "
+            "signal_key, pnl_net) VALUES (?,?,?,?,?,?,?,?,?)",
+            [
+                ("BTC", "long", 1, 100.0, 101.0, "2026-11-23T00:00:00+00:00",
+                 "2026-11-23T00:01:00+00:00", "a", 7.0),
+                ("BTC", "long", 1, 100.0, 99.0, "2026-11-23T00:02:00+00:00",
+                 "2026-11-23T00:03:00+00:00", "b", -1.0),
+                ("BTC", "long", 1, 100.0, 100.0, "2026-11-23T00:04:00+00:00",
+                 "2026-11-23T00:05:00+00:00", "c", 0.0),
+                ("BTC", "long", 1, 100.0, 99.0, "2026-11-23T00:06:00+00:00",
+                 "2026-11-23T00:07:00+00:00", "d", -2.0),
+            ],
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    # The flat close keeps the run alive, as in the live engine.
+    assert equity.plan(db, 25_000.0)["max_loss_streak"] == 2
+
+
 def test_la_peor_caida_cuenta_desde_un_pico_nuevo():
     points = [
         {"ts": "a", "equity": 25_500.0},

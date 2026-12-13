@@ -103,6 +103,20 @@ def drawdown(points: list[dict[str, Any]], initial: float) -> dict[str, float]:
     return {"money": round(worst_money, 8), "pct": round(worst_share * 100, 4)}
 
 
+def max_loss_streak(trades: list[dict[str, Any]]) -> int:
+    """Longest run of losing closes in the book; a flat close keeps it going."""
+    longest = 0
+    current = 0
+    for trade in trades:
+        net = _net(trade)
+        if net < -FLAT_EPSILON:
+            current += 1
+            longest = max(longest, current)
+        elif net > FLAT_EPSILON:
+            current = 0
+    return longest
+
+
 def _day(value: Any) -> date:
     """The UTC date of a close, whatever offset its text carries."""
     # `.date()` on an aware datetime keeps its own offset; convert first.
@@ -335,6 +349,7 @@ def plan(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str,
         # The peak is what measures the drawdown: it is also reconstructed.
         "peak_equity": max([float(initial)] + [p["equity"] for p in points]),
         "drawdown": drawdown(points, initial),
+        "max_loss_streak": max_loss_streak(trades),
         "gross": round(sum(float(t.get("pnl_gross") or 0.0) for t in trades), 8),
         "fees": round(sum(float(t.get("fees") or 0.0) for t in trades), 8),
         "funding": round(sum(float(t.get("funding") or 0.0) for t in trades), 8),
@@ -615,6 +630,7 @@ def main(argv: list[str] | None = None) -> int:
             "worst drop from peak: "
             f"{planned['drawdown']['pct']:.2f}% ({planned['drawdown']['money']})"
         )
+        print(f"longest loss streak: {planned['max_loss_streak']}")
         if report["after"]["peak_kept"]:
             print(
                 f"peak kept at {effective_peak}: the curve does not exceed it "

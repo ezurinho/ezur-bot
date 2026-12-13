@@ -6,6 +6,7 @@ key supplied by configuration.
 
 from __future__ import annotations
 
+import math
 from datetime import datetime
 from typing import Any, Literal
 
@@ -46,6 +47,13 @@ class Quote(_Model):
 
     @model_validator(mode="after")
     def _ordered(self) -> "Quote":
+        # NaN compares false with every limit, so a bare `bid <= 0` lets it
+        # through and the mid price poisons the execution cost.
+        for name in ("bid", "ask"):
+            if not math.isfinite(getattr(self, name)):
+                raise ValueError(f"{name} must be finite")
+        if self.last is not None and not math.isfinite(self.last):
+            raise ValueError("last must be finite")
         if self.bid <= 0 or self.ask <= 0:
             raise ValueError("bid/ask must be positive")
         if self.ask < self.bid:
