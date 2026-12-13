@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { ageLabel, linkBanner } from "../utils";
+import { ageLabel, linkBanner, snapshotAgeLabel } from "../utils";
 
 describe("age of data", () => {
   it("does not say \"0 s ago\": a newly arrived data is \"just now\"", () => {
-    expect(ageLabel(0)).toBe("`just now`");
-    expect(ageLabel(2_000)).toBe("`just now`");
+    expect(ageLabel(0)).toBe("just now");
+    expect(ageLabel(2_000)).toBe("just now");
   });
 
   it("counts seconds, minutes and hours with its unit", () => {
@@ -15,7 +15,7 @@ describe("age of data", () => {
   });
 
   it("a clock going backwards does not produce negative ages", () => {
-    expect(ageLabel(-30_000)).toBe("`just now`");
+    expect(ageLabel(-30_000)).toBe("just now");
   });
 });
 
@@ -42,9 +42,8 @@ describe("dead link poster", () => {
   it("closed with data date the last snapshot and warns that nothing is updated", () => {
     const banner = linkBanner("closed", now - 95_000, now);
     expect(banner?.tone).toBe("bad");
-    expect(banner?.detail).toContain("The data on the screen is from 2 min ago: Nothing is being updated.");
+    expect(banner?.detail).toContain("The data on the screen is from 2 min ago: nothing is being updated.");
     expect(banner?.detail).not.toContain("95 ago");
-    expect(banner?.detail).toContain("The data on the screen is from 2 min ago: Nothing is being updated.");
   });
 
   it("reconnecting with previous data is amber, not red: it retries itself", () => {
@@ -52,6 +51,22 @@ describe("dead link poster", () => {
     expect(banner?.tone).toBe("warn");
     expect(banner?.title).toBe("Reconnecting with ezur");
     expect(banner?.detail).toContain("The data on the screen is from 20 s ago. It retries on its own; until it returns, nothing is updated.");
-    expect(banner?.detail).toContain("The data on the screen is from 20 s ago. It retries on its own; until it returns, nothing is updated.");
+  });
+});
+
+describe("silence on an open socket", () => {
+  const now = 1_800_000_000_000;
+
+  it("says nothing while the snapshots keep arriving", () => {
+    expect(snapshotAgeLabel("open", now - 2_000, now)).toBeNull();
+  });
+
+  it("names the wait when the socket is open but no snapshot arrives", () => {
+    expect(snapshotAgeLabel("open", now - 42_000, now)).toBe("last data 42 s ago");
+  });
+
+  it("leaves a closed link to its own banner", () => {
+    expect(snapshotAgeLabel("closed", now - 42_000, now)).toBeNull();
+    expect(snapshotAgeLabel("open", null, now)).toBeNull();
   });
 });

@@ -185,7 +185,7 @@ export type LinkState = "connecting" | "open" | "closed";
 /** 42,000 → "42 s ago"; never "0 min ago". */
 export function ageLabel(ms: number): string {
   const seconds = Math.round(Math.max(0, ms) / 1000);
-  if (seconds < 5) return "`just now`";
+  if (seconds < 5) return "just now";
   if (seconds < 90) return `${seconds} s ago`;
   const minutes = Math.round(seconds / 60);
   if (minutes < 90) return `${minutes} min ago`;
@@ -223,7 +223,7 @@ export function linkBanner(
       detail:
         age === null
           ? "No data from the engine has arrived yet: there is nothing to show."
-          : `The data on the screen is from ${ageLabel(age)}: Nothing is being updated.`,
+          : `The data on the screen is from ${ageLabel(age)}: nothing is being updated.`,
     };
   }
   if (age === null) return null;
@@ -232,6 +232,24 @@ export function linkBanner(
     title: "Reconnecting with ezur",
     detail: `The data on the screen is from ${ageLabel(age)}. It retries on its own; until it returns, nothing is updated.`,
   };
+}
+
+/**
+ * An open socket with no snapshot is not "online".
+ *
+ * The freshness chip measures the last candle, but the snapshot arrives on the
+ * same socket and can stop while the socket still looks open. This sentence
+ * names that silence; a closed link already has its own banner.
+ */
+export function snapshotAgeLabel(
+  connection: LinkState,
+  lastUpdateMs: number | null,
+  nowMs: number,
+): string | null {
+  if (connection !== "open" || lastUpdateMs === null) return null;
+  const age = Math.max(0, nowMs - lastUpdateMs);
+  if (age < 15_000) return null;
+  return `last data ${ageLabel(age)}`;
 }
 
 export function connectionNotice(
