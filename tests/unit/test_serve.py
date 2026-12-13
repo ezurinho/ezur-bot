@@ -50,6 +50,30 @@ def test_serve_allows_a_public_host_with_the_remote_flag(monkeypatch) -> None:
     assert seen["allowed_host"] == "0.0.0.0"
 
 
+def test_serve_rejects_a_url_as_the_public_host(monkeypatch) -> None:
+    def fail_load(_path):
+        raise AssertionError("config must not load before the public host guard")
+
+    monkeypatch.setattr(serve_command, "_load", fail_load)
+
+    result = CliRunner().invoke(
+        app,
+        [
+            "serve",
+            "--host",
+            "0.0.0.0",
+            "--allow-remote",
+            "--public-host",
+            "https://pares.example",
+        ],
+    )
+
+    assert result.exit_code == 2, result.output
+    message = " ".join((result.output + result.stderr).split())
+    assert "bare host" in message
+    assert "not a URL" in message
+
+
 def test_serve_strips_the_port_from_a_public_host(monkeypatch) -> None:
     monkeypatch.setattr(
         serve_command,

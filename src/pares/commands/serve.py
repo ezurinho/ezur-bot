@@ -65,6 +65,15 @@ def serve(
             "pass the port with --port, not with --host"
         )
 
+    # A pasted URL became the literal host "https": every request then got a
+    # 403 from the Host guard, with no hint about the typo. Reject it here.
+    public = (public_host or "").strip()
+    if public and ("://" in public or "/" in public):
+        raise typer.BadParameter(
+            "public host must be a bare host such as pares.example.com; "
+            "pass a port as host:port, not a URL"
+        )
+
     loopback = _is_loopback(host)
     if not loopback and not allow_remote:
         typer.echo(
@@ -83,7 +92,7 @@ def serve(
     chosen = cfg.settings.app_port if port is None else port
     if not 1024 <= chosen <= 65535:
         raise typer.BadParameter("port must be between 1024 and 65535")
-    allowed_host = _host_only(public_host) if public_host else ("" if loopback else _host_only(host))
+    allowed_host = _host_only(public) if public else ("" if loopback else _host_only(host))
     application = create_app(cfg, allowed_host=allowed_host)
     console.print(f"[bold]Pares[/bold] · paper · http://{host}:{chosen}")
     uvicorn.run(application, host=host, port=chosen, log_level="warning")
