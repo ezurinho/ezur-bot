@@ -520,6 +520,16 @@ def run_universe(universe: list[dict], df5: pd.DataFrame, quiet: bool = False) -
 
 
 # ----------------------------------------------------------------------- main
+def write_cycle(path: Path, payload: dict) -> Path:
+    """Write the cycle artifact as strict JSON.
+
+    A block with no losses has an infinite profit factor. Python writes that
+    as `Infinity`, which is not JSON and makes a strict reader reject the
+    whole artifact, so non-finite numbers become null first.
+    """
+    return write_json(path, rs.json_safe(payload))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Selection cycle: PBO, DSR, MinBTL, WFA")
     ap.add_argument("--cycle", default="CYCLE-2026-11")
@@ -661,7 +671,7 @@ def main() -> None:
 
     args.out.mkdir(parents=True, exist_ok=True)
     path = args.out / f"{args.cycle}.json"
-    write_json(path, payload)
+    write_cycle(path, payload)
 
     def f(v, n=3):
         return "-" if v is None else f"{v:.{n}f}"

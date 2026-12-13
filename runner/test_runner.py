@@ -262,6 +262,19 @@ class TestWalkForward(unittest.TestCase):
         self.assertLess(first["by_symbol"]["ETHUSDT"]["net_r"], 0)
         self.assertEqual(first["by_symbol"]["BTCUSDT"]["trades"], first["oos_trades"])
 
+    def test_the_cycle_file_is_strict_json_when_a_block_has_no_losses(self):
+        # Every trade wins, so the out-of-sample profit factor is infinite.
+        # JSON has no Infinity: the writer must turn it into null.
+        log = {"allwin": self._log("allwin", "2020-01-01", 120, 0.2)}
+        out = cy.walk_forward(log, folds=3)
+        self.assertTrue(any(f["oos_pf"] == float("inf") for f in out["folds"]))
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cycle.json"
+            cy.write_cycle(path, {"wfa": out})
+            text = path.read_text(encoding="utf-8")
+            payload = json.loads(text, parse_constant=lambda name: self.fail(name))
+        self.assertIsNone(payload["wfa"]["folds"][0]["oos_pf"])
+
     def test_empty_log_is_not_an_exception(self):
         out = cy.walk_forward({}, folds=3)
         self.assertEqual(out["folds"], [])
