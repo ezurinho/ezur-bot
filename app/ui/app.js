@@ -263,6 +263,12 @@ function familyChart(fams) {
 }
 
 /* -------------------------------------------------------------------- views */
+function registryAgeDays(createdAt, now = Date.now()) {
+  const at = Date.parse(createdAt || "");
+  if (!Number.isFinite(at)) return null;
+  return Math.max(0, Math.floor((now - at) / 86400000));
+}
+
 function viewResumen() {
   const d = S.data;
   const c = counts();
@@ -270,6 +276,8 @@ function viewResumen() {
   const gates = Object.entries(cycle.gates || {});
   const failing = gates.filter(([, g]) => g.pass === false);
   const rows = d.runs.slice(0, 6);
+  const age = registryAgeDays(d.runs[0]?.created_at);
+  const ageText = age === null ? "—" : `${age} d`;
   const fams = [...new Set(d.strategies.map((s) => s.family))];
   const cycleName = cycle.name && !/^(ciclo|cycle)/i.test(cycle.name) ? ` · ${cycle.name}` : "";
   const cycleLabel = String(cycle.id || "").replace(/^CYCLE-/i, "");
@@ -310,6 +318,7 @@ function viewResumen() {
       <div><dt class="k">Approved</dt><dd class="v ${c.APPROVED ? "ok" : ""}">${fint(c.APPROVED)}</dd><dd class="n">of ${d.runs.length}</dd></div>
       <div><dt class="k">Inconclusive</dt><dd class="v mid">${fint(c.INCONCLUSIVE)}</dd><dd class="n">no power</dd></div>
       <div><dt class="k">Rejected</dt><dd class="v bad">${fint(c.REJECTED)}</dd><dd class="n">PF, cost or MDD</dd></div>
+      <div><dt class="k">Registry age</dt><dd class="v">${esc(ageText)}</dd><dd class="n">since latest run</dd></div>
     </dl>
   </section>
 
@@ -827,6 +836,20 @@ function newRunModal() {
     } catch (e) { msg.textContent = e.message; msg.className = "bad"; }
   };
   $("#m-json").focus();
+}
+
+function doctorModal() {
+  if (!window.SetupCheck) return;
+  const runs = S.data?.runs || [];
+  const info = {
+    version: S.data?.project?.engine_version || "unknown",
+    latest: S.data?.project?.latest_version || null,
+    browser: true,
+    registry: runs.length,
+    missing: S.error ? "the local registry is offline" : !runs.length ? "no runs in the registry" : !S.results ? "runner artifacts are missing" : "nothing",
+    lastError: S.error || (!S.results ? "runner artifacts are missing" : "none"),
+  };
+  modal(SetupCheck.html(SetupCheck.rows(info)));
 }
 
 function noteModal() {
@@ -1460,6 +1483,7 @@ document.addEventListener("input", (e) => {
 
 $("#btn-new").onclick = () => newRunModal();
 $("#btn-note").onclick = () => noteModal();
+$("#btn-doctor").onclick = () => doctorModal();
 
 let lastNarrow = window.innerWidth < 760;
 window.addEventListener("resize", () => {

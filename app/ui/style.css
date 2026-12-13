@@ -117,6 +117,12 @@
 .theme-btn[aria-pressed="true"] { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
 .theme-btn .ti { font-size: 12px; line-height: 1; }
 
+/* Check my setup: flat rows, saved data only. */
+.doctor { margin: 12px 0; border-top: 1px solid var(--line); }
+.doctor-row { display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--line-2); }
+.doctor-row span { color: var(--mut); }
+.doctor-row b { text-align: right; font-family: var(--mono); font-weight: 600; }
+
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 html { -webkit-text-size-adjust: 100%; }

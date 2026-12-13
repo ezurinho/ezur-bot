@@ -1,0 +1,59 @@
+"""The setup check reads saved state and paints flat rows."""
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DOCTOR = ROOT / "app" / "ui" / "doctor.js"
+
+
+def _run(script: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["node", "-e", script, str(DOCTOR)], text=True, capture_output=True, check=False)
+
+
+def test_doctor_rows_show_the_missing_data_and_last_error() -> None:
+    info = {
+        "version": "1.0.39",
+        "latest": "1.0.40",
+        "browser": True,
+        "registry": 12,
+        "missing": "runner artifacts are missing",
+        "lastError": "HTTP 404",
+    }
+    script = """
+      const check = require(process.argv[1]);
+      const info = JSON.parse(process.argv[2]);
+      const rows = check.rows(info);
+      const html = check.html(rows);
+      if (!html.includes('Check my setup')) throw new Error('missing title');
+      if (!html.includes('1.0.39') || !html.includes('1.0.40')) throw new Error('missing version');
+      if (!html.includes('12 runs')) throw new Error('missing registry');
+      if (!html.includes('runner artifacts are missing')) throw new Error('missing data is hidden');
+      if (!html.includes('HTTP 404')) throw new Error('last error is hidden');
+      if (/gradient|box-shadow|drop-shadow|text-shadow/.test(html)) throw new Error('not flat');
+      process.stdout.write(html);
+    """
+    run = _run(script.replace("JSON.parse(process.argv[2])", json.dumps(info)))
+    assert run.returncode == 0, run.stderr
+    assert "Check my setup" in run.stdout
+
+
+def test_doctor_button_and_script_are_wired() -> None:
+    html = (ROOT / "app" / "ui" / "index.html").read_text(encoding="utf-8")
+    app = (ROOT / "app" / "ui" / "app.js").read_text(encoding="utf-8")
+    assert 'id="btn-doctor"' in html
+    assert 'src="/doctor.js"' in html
+    assert 'doctorModal' in app
+    assert '$("#btn-doctor").onclick' in app
+
+
+def test_doctor_html_escapes_saved_text() -> None:
+    script = """
+      const check = require(process.argv[1]);
+      const html = check.html(check.rows({version: '<b>x</b>', lastError: '<script>'}));
+      if (html.includes('<b>x</b>') || html.includes('<script>')) throw new Error('not escaped');
+    """
+    run = _run(script)
+    assert run.returncode == 0, run.stderr
