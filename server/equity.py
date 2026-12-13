@@ -19,7 +19,6 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import shutil
 import sqlite3
 import sys
 from datetime import date, datetime, timezone
@@ -526,6 +525,12 @@ def plan(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str,
             round((gross_profit - gross_loss) / (len(wins) + len(losses)), 8)
             if wins or losses else None
         ),
+        # How long the book holds a position, in minutes: with funding and
+        # fees it says whether the edge comes from quick exits or from waiting.
+        # A row whose open is missing or later than its close is not a hold.
+        "avg_hold_minutes": (
+            round(sum(holds) / len(holds), 1) if (holds := _hold_minutes(trades)) else None
+        ),
         "gross": round(sum(float(t.get("pnl_gross") or 0.0) for t in trades), 8),
         "fees": round(sum(float(t.get("fees") or 0.0) for t in trades), 8),
         "funding": round(sum(float(t.get("funding") or 0.0) for t in trades), 8),
@@ -540,6 +545,20 @@ def plan(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str,
             if abs(_net(trade) - float(trade.get("pnl_net") or 0.0)) > 1e-9
         ),
     }
+
+
+def _hold_minutes(trades: list[dict[str, Any]]) -> list[float]:
+    holds: list[float] = []
+    for trade in trades:
+        try:
+            opened = _instant(trade.get("opened_ts"))
+            closed = _instant(trade["closed_ts"])
+        except BookError:
+            continue
+        minutes = (closed - opened).total_seconds() / 60
+        if minutes >= 0:
+            holds.append(minutes)
+    return holds
 
 
 def ensure_schema(db_path: Path) -> None:
@@ -571,7 +590,7 @@ def apply(
     backup_dir = backup_dir or Path(".build") / "books-backup"
     backup_dir.mkdir(parents=True, exist_ok=True)
     backup = _backup_path(db_path, backup_dir)
-    shutil.copy2(db_path, backup)
+    _copy_book(db_path, backup)
 
     conn = sqlite3.connect(db_path)
     repaired = 0
@@ -634,6 +653,21 @@ def apply(
     return backup
 
 
+def _copy_book(db_path: Path, backup: Path) -> None:
+    """A consistent copy, WAL included.
+
+    A stopped engine can leave committed rows in `terminal.db-wal`; copying
+    the `.db` alone dropped them exactly when this tool runs after a crash.
+    """
+    source = sqlite3.connect(f"file:{db_path.resolve().as_posix()}?mode=ro", uri=True)
+    target = sqlite3.connect(backup)
+    try:
+        source.backup(target)
+    finally:
+        target.close()
+        source.close()
+
+
 def _backup_path(db_path: Path, backup_dir: Path, now: datetime | None = None) -> Path:
     """A free backup name; two repairs in the same second must both keep a copy."""
     stamp = (now or datetime.now(timezone.utc)).strftime("%Y%m%d-%H%M%S")
@@ -661,7 +695,7 @@ def reset_peak(
     backup_dir = backup_dir or Path(".build") / "books-backup"
     backup_dir.mkdir(parents=True, exist_ok=True)
     backup = _backup_path(db_path, backup_dir)
-    shutil.copy2(db_path, backup)
+    _copy_book(db_path, backup)
     now = datetime.now(timezone.utc).isoformat()
     conn = sqlite3.connect(db_path)
     try:
@@ -857,6 +891,9 @@ def _main(argv: list[str] | None = None) -> int:
             + ("-" if planned["avg_loss"] is None else f"{planned['avg_loss']:+.2f}")
             + " · expectancy: "
             + ("-" if planned["expectancy"] is None else f"{planned['expectancy']:+.2f}")
+            + " · hold: "
+            + ("-" if planned["avg_hold_minutes"] is None
+               else f"{planned['avg_hold_minutes']:.0f} min avg")
         )
         if report["after"]["peak_kept"]:
             print(

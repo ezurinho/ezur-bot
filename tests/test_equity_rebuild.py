@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
@@ -133,6 +134,42 @@ def test_apply_deja_curva_y_estado_en_la_misma_cifra(tmp_path):
     assert after["last_equity"] == pytest.approx(24825.77)
     assert after["kv_equity"] == pytest.approx(24825.77)
     assert after["kv_day_stats"]["trades"] == 3
+
+
+def test_the_repair_copy_keeps_committed_rows_still_in_the_wal(tmp_path):
+    # An engine that stopped without a clean close leaves committed rows in
+    # terminal.db-wal. A plain file copy passed integrity_check and lost them.
+    db = _db(tmp_path)
+    writer = sqlite3.connect(db)
+    try:
+        writer.execute("PRAGMA journal_mode=WAL")
+        writer.execute(
+            "INSERT INTO trades "
+            "(symbol, side, units, entry_price, exit_price, opened_ts, closed_ts, signal_key, pnl_net) "
+            "VALUES ('ETH','short',1,100.0,99.0,"
+            "'2026-11-23T03:00:00+00:00','2026-11-23T03:10:00+00:00','d',1.0)"
+        )
+        writer.commit()
+        naive = tmp_path / "naive.db"
+        shutil.copy2(db, naive)
+        with sqlite3.connect(naive) as copy:
+            naive_rows = copy.execute("SELECT COUNT(*) FROM trades").fetchone()[0]
+        assert naive_rows == 3, "the file copy is missing the row that lives in the WAL"
+
+        backup = equity.apply(db, 25000.0, backup_dir=tmp_path / "copias")
+        with sqlite3.connect(backup) as copy:
+            kept = copy.execute("SELECT COUNT(*) FROM trades").fetchone()[0]
+        assert kept == 4
+    finally:
+        writer.close()
+
+
+def test_the_plan_averages_only_the_holds_that_close_after_they_open(tmp_path):
+    planned = equity.plan(_db(tmp_path), 25_000.0)
+
+    # One row holds three minutes; the other two open after they close, as a
+    # hand-edited or clock-shifted row does, and are not a negative hold.
+    assert planned["avg_hold_minutes"] == pytest.approx(3.0)
 
 
 def test_apply_es_idempotente(tmp_path):
