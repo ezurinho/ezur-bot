@@ -703,3 +703,55 @@ def test_el_mejor_y_peor_dia_usan_la_fecha_utc():
     assert result["worst_day"] == "2026-11-24"
     assert result["worst_day_pnl"] == -20.0
     assert equity.best_and_worst_day([])["best_day"] is None
+
+
+def test_un_archivo_que_no_es_una_base_se_nombra(tmp_path):
+    db = tmp_path / "roto.db"
+    db.write_bytes(b"not a database at all")
+
+    with pytest.raises(equity.BookError, match="cannot be read"):
+        equity.plan(db, 25_000.0)
+
+    # The CLI names the damage instead of showing a traceback.
+    assert equity.main(["--db", str(db)]) == 2
+
+
+def test_un_timestamp_corrupto_en_la_curva_no_aborta_la_auditoria(tmp_path):
+    db = _db(tmp_path)
+    equity.apply(db, 25_000.0, backup_dir=tmp_path / "copias")
+    conn = sqlite3.connect(db)
+    try:
+        conn.execute(
+            "UPDATE equity SET ts = 'sin fecha' WHERE id = (SELECT MAX(id) FROM equity)"
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    result = equity.audit(db, 25_000.0)
+
+    assert result["ok"] is False
+    assert "bad_curve" in result["issues"]
+
+    # The repair tool can still rebuild the curve it was called to fix.
+    equity.apply(db, 25_000.0, backup_dir=tmp_path / "copias")
+    assert equity.audit(db, 25_000.0)["ok"] is True
+
+
+def test_el_plan_mide_las_dos_rachas(tmp_path):
+    planned = equity.plan(_db(tmp_path), 25_000.0)
+
+    assert planned["max_win_streak"] == 1
+    assert planned["max_loss_streak"] == 1
+
+
+def test_una_plana_no_corta_la_racha_de_ganancias():
+    trades = [
+        {"pnl_net": 4.0},
+        {"pnl_net": 2.0},
+        {"pnl_net": -1.0},
+        {"pnl_net": 0.0},
+        {"pnl_net": 3.0},
+    ]
+
+    assert equity.max_win_streak(trades) == 2

@@ -51,18 +51,26 @@ def _instant(value: Any) -> datetime:
 
 
 def load_trades(db_path: Path, mode: str | None = "paper") -> list[dict[str, Any]]:
-    conn = sqlite3.connect(f"file:{db_path.resolve().as_posix()}?mode=ro", uri=True)
+    try:
+        conn = sqlite3.connect(f"file:{db_path.resolve().as_posix()}?mode=ro", uri=True)
+    except sqlite3.Error as error:
+        raise BookError(f"the database cannot be opened: {error}") from None
     conn.row_factory = sqlite3.Row
     try:
-        columns = {row["name"] for row in conn.execute("PRAGMA table_info(trades)")}
-        funding = "funding" if "funding" in columns else "0.0 AS funding"
-        where = "WHERE mode = ?" if mode else ""
-        params: tuple[Any, ...] = (mode,) if mode else ()
-        rows = conn.execute(
-            "SELECT id, opened_ts, closed_ts, pnl_gross, fees, "
-            f"{funding}, pnl_net FROM trades {where}",
-            params,
-        ).fetchall()
+        try:
+            columns = {row["name"] for row in conn.execute("PRAGMA table_info(trades)")}
+            funding = "funding" if "funding" in columns else "0.0 AS funding"
+            where = "WHERE mode = ?" if mode else ""
+            params: tuple[Any, ...] = (mode,) if mode else ()
+            rows = conn.execute(
+                "SELECT id, opened_ts, closed_ts, pnl_gross, fees, "
+                f"{funding}, pnl_net FROM trades {where}",
+                params,
+            ).fetchall()
+        except sqlite3.Error as error:
+            # A file that is not a book (a copy interrupted, another format)
+            # is damage to name, not a traceback before the tool can say so.
+            raise BookError(f"the database cannot be read: {error}") from None
     finally:
         conn.close()
     trades = [dict(row) for row in rows]
@@ -139,6 +147,21 @@ def max_loss_streak(trades: list[dict[str, Any]]) -> int:
             current += 1
             longest = max(longest, current)
         elif net > FLAT_EPSILON:
+            current = 0
+    return longest
+
+
+def max_win_streak(trades: list[dict[str, Any]]) -> int:
+    """Longest run of winning closes in the book; a flat close keeps it going,
+    the same rule as `max_loss_streak`."""
+    longest = 0
+    current = 0
+    for trade in trades:
+        net = _net(trade)
+        if net > FLAT_EPSILON:
+            current += 1
+            longest = max(longest, current)
+        elif net < -FLAT_EPSILON:
             current = 0
     return longest
 
@@ -220,7 +243,7 @@ def engine_alive(db_path: Path, *, window_s: float = 120.0) -> bool:
             row = conn.execute("SELECT value FROM kv WHERE key = 'heartbeat'").fetchone()
         finally:
             conn.close()
-    except sqlite3.OperationalError:
+    except sqlite3.DatabaseError:
         return False
     if not row:
         return False
@@ -366,7 +389,20 @@ def audit(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str
         differences["curve_rows"] = len(points) - len(planned["curve"])
         issues.append("curve_rows")
     for index, (got, want) in enumerate(zip(points, planned["curve"], strict=False)):
-        if _instant(got["ts"]) != _instant(want["ts"]):
+        try:
+            got_ts = _instant(got["ts"])
+        except BookError:
+            # The book is fine; the stored copy is the damaged one. The audit
+            # must name that row and keep going, not abort as if the book
+            # could not be read at all.
+            differences[f"curve_ts_{index}"] = {
+                "stored": str(got["ts"]),
+                "ledger": str(want["ts"]),
+            }
+            if "bad_curve" not in issues:
+                issues.append("bad_curve")
+            break
+        if got_ts != _instant(want["ts"]):
             differences[f"curve_ts_{index}"] = {
                 "stored": str(got["ts"]),
                 "ledger": str(want["ts"]),
@@ -429,6 +465,7 @@ def plan(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str,
         "peak_equity": max([float(initial)] + [p["equity"] for p in points]),
         "drawdown": drawdown(points, initial),
         "max_loss_streak": max_loss_streak(trades),
+        "max_win_streak": max_win_streak(trades),
         **best_and_worst_day(trades),
         # Wins and losses by the same flat rule the engine uses; a book with no
         # decided close has no rate and a book with no losing close has no PF.
@@ -722,7 +759,14 @@ def _main(argv: list[str] | None = None) -> int:
             "worst drop from peak: "
             f"{planned['drawdown']['pct']:.2f}% ({planned['drawdown']['money']})"
         )
-        print(f"longest loss streak: {planned['max_loss_streak']}")
+        wins_in_a_row = planned["max_win_streak"]
+        losses_in_a_row = planned["max_loss_streak"]
+        print(
+            "longest run: "
+            + ("1 win" if wins_in_a_row == 1 else f"{wins_in_a_row} wins")
+            + " · "
+            + ("1 loss" if losses_in_a_row == 1 else f"{losses_in_a_row} losses")
+        )
         if planned["best_day"] is not None:
             print(
                 f"best day: {planned['best_day']} {planned['best_day_pnl']:+.2f} · "
