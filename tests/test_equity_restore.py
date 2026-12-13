@@ -44,6 +44,26 @@ def test_la_equity_sale_del_libro_aunque_kv_diga_otra_cosa(tmp_path):
         store.close()
 
 
+def test_una_copia_de_equity_ilegible_no_tumba_el_arranque(tmp_path):
+    store = Store(tmp_path / "roto.db")
+    try:
+        store.insert_trade(_trade(-100.0, "a"))
+        store.kv_set("equity", "oops")
+
+        engine = TradingEngine(Settings(), store, feed=None)
+
+        initial = Settings().risk.initial_capital
+        assert engine.state.equity == pytest.approx(initial - 100.0)
+        warning = [
+            row
+            for row in store.list_events()
+            if row["category"] == "accounting" and "equity" in row["message"]
+        ]
+        assert warning and warning[0]["level"] == "warn"
+    finally:
+        store.close()
+
+
 def test_sin_operaciones_la_equity_es_el_capital_inicial(tmp_path):
     store = Store(tmp_path / "vacio.db")
     try:

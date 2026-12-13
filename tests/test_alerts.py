@@ -742,6 +742,57 @@ def test_daily_summary_is_sent_once_per_session(tmp_path: Path):
         store.close()
 
 
+def test_daily_summary_names_the_best_and_worst_trade(tmp_path: Path):
+    capture = Capture()
+    notifier = _notifier(capture)
+    store = Store(tmp_path / "daily-extremes.db")
+    engine = TradingEngine(Settings(), store, feed=None, strategy=NullStrategy(), notifier=notifier)
+    start = datetime(2026, 2, 3, 0, 0, tzinfo=timezone.utc)
+    end = datetime(2026, 2, 3, 23, 59, tzinfo=timezone.utc)
+    previous = SessionInfo(
+        id="2026-02-03:CRYPTO24",
+        open_ts=start,
+        close_ts=end,
+        phase="closed",
+    )
+    current = SessionInfo(
+        id="2026-02-04:CRYPTO24",
+        is_open=True,
+        open_ts=end,
+        close_ts=end + timedelta(days=1),
+        phase="open",
+    )
+    for signal_key, pnl in (("a", 10.0), ("b", -4.5), ("c", 2.5)):
+        store.insert_trade(
+            TradeRecord(
+                symbol=engine.settings.instruments.primary,
+                side="long",
+                units=1,
+                entry_price=100.0,
+                exit_price=100.0 + pnl,
+                opened_ts=start + timedelta(hours=10),
+                closed_ts=start + timedelta(hours=11),
+                pnl_gross=pnl,
+                pnl_net=pnl,
+                signal_key=signal_key,
+            )
+        )
+    engine.state.session = previous
+    try:
+        engine._on_new_session(current)
+        _drain(notifier)
+
+        assert len(capture.sent) == 1
+        payload = capture.sent[0]
+        assert "3 cerradas (2 ganadoras, 1 perdedoras)" in payload["message"]
+        assert "P&L +8.00, mejor +10.00, peor -4.50" in payload["message"]
+        assert payload["meta"]["best"] == pytest.approx(10.0)
+        assert payload["meta"]["worst"] == pytest.approx(-4.5)
+    finally:
+        notifier.close()
+        store.close()
+
+
 def test_start_sends_the_previous_session_summary_once(tmp_path: Path, monkeypatch):
     """If the process was turned off at the time of the change, the summary appears at startup."""
     now = datetime(2026, 1, 14, 15, 0, tzinfo=timezone.utc)

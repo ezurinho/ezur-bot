@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import csv
 import json
+import math
 import random
 import time
 import logging
@@ -1683,12 +1684,27 @@ class TradingEngine:
         # reconstruya a mano.
         computed = self.settings.risk.initial_capital + self.store.realized_pnl(mode=self.mode)
         saved = self.store.kv_get("equity")
-        if saved is not None and abs(float(saved) - computed) > 0.01:
-            logger.warning(
-                "stored equity %.2f != book %.2f; the book wins",
-                float(saved),
-                computed,
-            )
+        if saved is not None:
+            # The copy is a repair aid, not the truth: a hand-edited row must not
+            # take the engine down before the panel can say what is wrong.
+            try:
+                stored = float(saved)
+            except (TypeError, ValueError):
+                stored = None
+            if stored is None or not math.isfinite(stored):
+                logger.warning("discarded unreadable stored equity: %r", saved)
+                self.store.insert_event(
+                    "warn",
+                    "accounting",
+                    "discarded an unreadable stored equity; the book sets it",
+                    {"stored": repr(saved)},
+                )
+            elif abs(stored - computed) > 0.01:
+                logger.warning(
+                    "stored equity %.2f != book %.2f; the book wins",
+                    stored,
+                    computed,
+                )
         self.state.equity = computed
         # The peak is what measures the drawdown: if it is not saved, each restart
         # returns the brake to full size as if nothing had happened.
@@ -2020,12 +2036,19 @@ class TradingEngine:
         if self.store.kv_get(key):
             return True
         trades, wins, losses, pnl = self._session_closed_stats(session)
+        closed = self._session_closed_trades(session) if trades else []
+        best = max((trade.pnl_net for trade in closed), default=None)
+        worst = min((trade.pnl_net for trade in closed), default=None)
         position = self.state.position
         if trades:
             result = (
                 f"{trades} cerradas ({wins} ganadoras, "
                 f"{losses} perdedoras), P&L {pnl:+.2f}"
             )
+            # Totals hide whether the result came from one good trade or many:
+            # the two extremes are the same line the operator reads in the book.
+            if best is not None and worst is not None:
+                result += f", mejor {best:+.2f}, peor {worst:+.2f}"
         else:
             result = "no closed operations"
         if position is not None:
@@ -2056,6 +2079,8 @@ class TradingEngine:
                 "wins": wins,
                 "losses": losses,
                 "pnl": pnl,
+                "best": best,
+                "worst": worst,
                 "equity": self.state.equity,
                 "position": position.model_dump(mode="json") if position else None,
             },
@@ -2064,6 +2089,20 @@ class TradingEngine:
         if accepted:
             self.store.kv_set(key, True)
         return bool(accepted)
+
+    def _session_closed_trades(self, session: SessionInfo) -> list[TradeRecord]:
+        """Closed trades inside the session, oldest first."""
+        if session.open_ts is None or session.close_ts is None:
+            return []
+        start = _aware(session.open_ts)
+        end = _aware(session.close_ts)
+        closed = [
+            trade
+            for trade in self.store.all_trades(mode=self.mode)
+            if start <= _aware(trade.closed_ts) <= end
+        ]
+        closed.sort(key=lambda trade: _aware(trade.closed_ts))
+        return closed
 
     def _session_closed_stats(self, session: SessionInfo) -> tuple[int, int, int, float]:
         """Close the summary from the workbook, not from a process cache.
@@ -2074,13 +2113,7 @@ class TradingEngine:
         if session.open_ts is None or session.close_ts is None:
             stats = self.state.day_stats
             return stats.trades, stats.wins, stats.losses, stats.pnl
-        start = _aware(session.open_ts)
-        end = _aware(session.close_ts)
-        closed = [
-            trade
-            for trade in self.store.all_trades(mode=self.mode)
-            if start <= _aware(trade.closed_ts) <= end
-        ]
+        closed = self._session_closed_trades(session)
         return (
             len(closed),
             sum(1 for trade in closed if trade.pnl_net > 0),
