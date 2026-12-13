@@ -33,5 +33,6 @@ if not exist "frontend\dist\index.html" (
 
 set EZUR_PROFILE_DIR=profiles\okx
 echo [%date% %time%] arranque del motor >> "data\run\start_paper.log"
-start "" /b ".venv\Scripts\pythonw.exe" run.py >> "data\run\engine.log" 2>&1
+rem El launcher escribe el log y rota: pythonw no tiene consola que capturar.
+start "" /b ".venv\Scripts\pythonw.exe" start_paper.py
 endlocal

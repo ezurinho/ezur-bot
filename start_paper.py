@@ -1,0 +1,69 @@
+"""Start the paper bot with no window: double-click start_paper.vbs.
+
+Real OKX candles, paper execution, one process per profile. The dashboard does
+not open by itself; browse to http://127.0.0.1:8765 when you want it. The log
+lives in data/run/engine.log and rotates at 5 MB so a long run does not fill
+the disk.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+LOG_DIR = ROOT / "data" / "run"
+LOG = LOG_DIR / "engine.log"
+PROFILE = ROOT / "profiles" / "okx"
+PORT = 8765
+LOG_LIMIT = 5_000_000
+
+
+def rotate_log(path: Path = LOG, limit: int = LOG_LIMIT) -> bool:
+    """Move the log to .log.1 once it passes the limit. True when it moved."""
+    try:
+        if path.stat().st_size <= limit:
+            return False
+        os.replace(path, path.with_name(path.name + ".1"))
+        return True
+    except OSError:
+        return False
+
+
+def already_running(port: int = PORT, timeout_s: float = 2.0) -> bool:
+    """True when the dashboard answers: a second engine would fight for the book."""
+    try:
+        with urllib.request.urlopen(
+            f"http://127.0.0.1:{port}/health", timeout=timeout_s
+        ) as response:
+            return response.status == 200
+    except OSError:
+        return False
+
+
+def main() -> int:
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    rotate_log()
+    stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+    if already_running():
+        with open(LOG, "a", encoding="utf-8") as log:
+            log.write(f"{stamp} already running on port {PORT}\n")
+        return 0
+    log = open(LOG, "a", encoding="utf-8", buffering=1)
+    sys.stdout = log
+    sys.stderr = log
+    os.chdir(ROOT)
+    os.environ["EZUR_PROFILE_DIR"] = str(PROFILE)
+    os.environ.pop("EZUR_OPEN", None)
+    print(f"{stamp} start paper bot on port {PORT}")
+    import uvicorn
+
+    uvicorn.run("server.main:app", host="127.0.0.1", port=PORT, log_level="info")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

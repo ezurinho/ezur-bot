@@ -37,6 +37,8 @@ EZUR_PROFILE_DIR=profiles/okx python run.py
 
 The account lives in the profile's `terminal.db`, so stopping and starting the process does not erase history.
 
+For an unattended run, double-click `start_paper.vbs`: it starts the same profile with no console window and no browser window, keeps one process, and appends to `data/run/engine.log` (rotated at 5 MB). The last feed cycle is written to the profile's `health.json` and served read-only at `http://127.0.0.1:8765/health/feed`: last candle, its age, the poll latency and the errors in a row.
+
 ## Flags
 
 `python run.py`:
