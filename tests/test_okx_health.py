@@ -8,7 +8,6 @@ import pytest
 
 from server.health import HealthLog, read_health
 from server.market.okx import FeedError, OKXFeed, parse_candles
-from server.models import Quote
 
 START_MS = 1795404000000
 
@@ -70,10 +69,10 @@ def test_a_quote_failure_is_visible_and_the_feed_still_runs(tmp_path, monkeypatc
     health = HealthLog(tmp_path / "health.json")
     feed = OKXFeed({"BTC": "BTC-USDT"}, health=health)
 
-    def boom(self):
+    def boom(self, inst_id):
         raise OSError("ticker down")
 
-    monkeypatch.setattr(OKXFeed, "fetch_quotes", boom)
+    monkeypatch.setattr(OKXFeed, "_ticker_request", boom)
     assert feed._safe_quotes() == {}
     payload = read_health(tmp_path / "health.json")
     assert payload["quote_failures"] == 1
@@ -82,12 +81,39 @@ def test_a_quote_failure_is_visible_and_the_feed_still_runs(tmp_path, monkeypatc
     assert payload["status"] == "starting"
 
     monkeypatch.setattr(
-        OKXFeed, "fetch_quotes", lambda self: {"BTC": Quote(bid=100.4, ask=100.6)}
+        OKXFeed,
+        "_ticker_request",
+        lambda self, inst_id: _payload(
+            {"last": "100.5", "bidPx": "100.4", "askPx": "100.6", "ts": str(START_MS)}
+        ),
     )
     assert set(feed._safe_quotes()) == {"BTC"}
     payload = read_health(tmp_path / "health.json")
     assert payload["quote_polls"] == 1
     assert payload["last_quote_error"] is None
+
+
+def test_one_bad_ticker_keeps_the_healthy_quote(tmp_path, monkeypatch):
+    health = HealthLog(tmp_path / "health.json")
+    feed = OKXFeed({"BTC": "BTC-USDT", "ETH": "ETH-USDT"}, health=health)
+
+    def ticker(self, inst_id):
+        if inst_id == "ETH-USDT":
+            raise OSError("ticker down")
+        return _payload(
+            {"last": "100.5", "bidPx": "100.4", "askPx": "100.6", "ts": str(START_MS)}
+        )
+
+    monkeypatch.setattr(OKXFeed, "_ticker_request", ticker)
+
+    quotes = feed._safe_quotes()
+
+    assert set(quotes) == {"BTC"}
+    assert quotes["BTC"].ask == 100.6
+    payload = read_health(tmp_path / "health.json")
+    assert payload["quote_failures"] == 1
+    assert payload["quote_polls"] == 0
+    assert "ETH" in payload["last_quote_error"]
 
 
 def test_a_failed_backfill_is_counted_before_it_raises(tmp_path, monkeypatch):

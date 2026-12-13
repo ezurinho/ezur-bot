@@ -241,15 +241,31 @@ class OKXFeed(MarketFeed):
         }
 
     def _safe_quotes(self) -> dict[str, Quote]:
-        """A fallen ticker cannot knock down the candles: it falls to the fixed spread."""
-        try:
-            quotes = self.fetch_quotes()
-        except Exception as error:  # noqa: BLE001 - degradar es el contrato del feed
+        """A fallen ticker cannot knock down the candles or the other quotes.
+
+        One poison ticker used to discard the whole round: the healthy symbol
+        lost its measured spread and fell to the fixed value for no reason.
+        """
+        quotes: dict[str, Quote] = {}
+        errors: list[str] = []
+        for internal, inst_id in self.symbol_map.items():
+            try:
+                quotes[internal] = parse_ticker(self._ticker_request(inst_id))
+            except Exception as error:  # noqa: BLE001 - degrading is the feed contract
+                errors.append(f"{internal}: {error}")
+        if not quotes:
             self.quote_failures += 1
-            self.last_quote_error = str(error)
+            self.last_quote_error = "; ".join(errors) or "no ticker answered"
             if self.health is not None:
-                self.health.quote_failed(error)
+                self.health.quote_failed(self.last_quote_error)
             return {}
+        if errors:
+            # Part of the spread is still measured; say which symbol fell back.
+            self.quote_failures += 1
+            self.last_quote_error = "; ".join(errors)
+            if self.health is not None:
+                self.health.quote_failed(self.last_quote_error)
+            return quotes
         self.quote_polls += 1
         self.last_quote_error = None
         if self.health is not None:
