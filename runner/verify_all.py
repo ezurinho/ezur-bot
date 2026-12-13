@@ -57,6 +57,7 @@ JS_FILES = [
     APP / "ui" / "picks.js",
     APP / "ui" / "risk.js",
     APP / "ui" / "underwater.js",
+    APP / "ui" / "months.js",
     APP / "ui" / "doctor.js",
     ROOT / "tests" / "ui" / "family-picks.test.js",
     ROOT / "tests" / "ui" / "gate-failures.test.js",

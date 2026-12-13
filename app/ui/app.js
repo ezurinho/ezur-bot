@@ -373,6 +373,12 @@ function viewResumen() {
     ${Underwater.chart(Underwater.points(d.runs))}
   </div>
 
+  <div class="card" style="margin-bottom:12px" data-month-spread-card>
+    <header><h3>Month spread</h3><span class="meta">monthly returns across saved runs</span></header>
+    <p class="hint">Each month is one step in a saved equity curve. The chart pools every run, so a single good month cannot hide a losing one. A curve with fewer than two points is not drawn.</p>
+    ${Months.chart(Months.points(d.runs))}
+  </div>
+
   <div class="section"><h2>Tested families</h2><span class="meta">${fint(d.project?.dataset?.rows)} 5m bars</span></div>
   <div class="card" style="margin-bottom:12px">
     <header><h3>Best net PF by family</h3><span class="meta">1.00 = break-even</span></header>

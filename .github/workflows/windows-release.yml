@@ -36,6 +36,8 @@ jobs:
           pyinstaller --noconfirm --clean --onefile --console --name MotorIA-Registry `
             --distpath dist --workpath build/pyinstaller --specpath build `
             --paths "$root" --hidden-import app.server `
+            --exclude-module unittest --exclude-module doctest --exclude-module pydoc `
+            --exclude-module tkinter --exclude-module numpy --exclude-module pandas `
             --add-data "$root/app/ui;app/ui" `
             --add-data "$root/research/cache;research/cache" `
             --add-data "$root/runner/specs;runner/specs" `

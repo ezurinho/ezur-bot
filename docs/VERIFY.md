@@ -15,4 +15,6 @@ Open **Overview** after the setup check. The `Why runs fail` card must show one 
 
 The `Risk map` card must show one dot per saved run with both a net PF and a max drawdown. The dashed line is PF 1.00. A run with a missing number must not be drawn. The summary must count the runs above 1.00 and the worst drawdown.
 
+The `Month spread` card must pool month-over-month returns from every saved run with at least two positive equity points. It shows six fixed bins from `≤ -10%` to `≥ 10%`, the count above each bar, the pooled median, the share of positive months, and a text table per run. A run with one point is not drawn. An empty registry says it has no curve; it must not draw a fake bar.
+
 The `Underwater time` card must show one bar for each saved run with at least two monthly equity points. The bar length is the number of months below the prior high; the label is that length and the depth. A run that recovered stays blue; a run still under the prior high stays red. The summary shows runs mapped, longest episode, still under and deepest episode. An empty registry says it has no runs; it must not draw a fake bar.
