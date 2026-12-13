@@ -19,8 +19,14 @@
     const keep = limit === "5" || limit === "10" ? Number(limit) : all.length;
     const rows = all.slice(Math.max(0, all.length - keep));
     let running = 0;
+    let broken = false;
     const cumulative = rows.map((row) => {
-      running += Number(row.net_usd) || 0;
+      const value = toNumber(row.net_usd);
+      // A missing net stops the line: adding it as zero made the running total
+      // claim a result the report never measured.
+      if (!Number.isFinite(value)) broken = true;
+      if (broken) return null;
+      running += value;
       return Math.round(running * 100) / 100;
     });
     // The chart must show a gap where the net is missing: Number(null) is 0,
@@ -399,7 +405,8 @@
       target._walkforwardChart.setSize({ width: target.clientWidth, height: 150 });
     }
     target.dataset.windows = String(data.rows.length);
-    target.dataset.cumulative = String(data.cumulative[data.cumulative.length - 1]);
+    const lastTotal = data.cumulative[data.cumulative.length - 1];
+    target.dataset.cumulative = lastTotal === null ? "" : String(lastTotal);
     target.dataset.net5 = data.net5Total === null ? "" : String(data.net5Total);
     target.dataset.series = String(spec.series.length);
     chip.textContent = `${data.summary.passed_windows || 0}/${data.summary.windows || data.rows.length} pass`

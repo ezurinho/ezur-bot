@@ -87,6 +87,15 @@ def test_the_walkforward_panel_names_a_window_without_a_net() -> None:
     assert "without net" in source
 
 
+def test_a_missing_walkforward_net_stops_the_running_total() -> None:
+    # Number(null) is 0: the line continued through a hole and the total was
+    # short by the unmeasured window. It now breaks at the first gap.
+    source = WALKFORWARD.read_text(encoding="utf-8")
+    assert "if (!Number.isFinite(value)) broken = true;" in source
+    assert "if (broken) return null;" in source
+    assert "running += Number(row.net_usd) || 0" not in source
+
+
 def test_a_missing_walkforward_net_is_not_colored_positive() -> None:
     source = WALKFORWARD.read_text(encoding="utf-8")
     assert (
