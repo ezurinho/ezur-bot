@@ -100,6 +100,32 @@ class ApiGuardTest(unittest.TestCase):
             handler.send_file(Path(folder) / "missing.js", "text/javascript")
         self.assertEqual(seen, [404])
 
+    def test_a_corrupt_project_row_keeps_the_state_readable(self) -> None:
+        con = server.connect(self.db)
+        try:
+            old = con.execute("SELECT value FROM meta WHERE key='project'").fetchone()
+            con.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('project', '{')")
+            con.commit()
+        finally:
+            con.close()
+        try:
+            status, body, _headers = self.get("/api/state")
+            payload = json.loads(body)
+            self.assertEqual(status, 200)
+            self.assertEqual(payload["project"], {})
+            self.assertIn("not JSON", payload["project_error"])
+        finally:
+            con = server.connect(self.db)
+            try:
+                if old:
+                    con.execute("INSERT OR REPLACE INTO meta(key, value) VALUES('project', ?)",
+                                (old["value"],))
+                else:
+                    con.execute("DELETE FROM meta WHERE key='project'")
+                con.commit()
+            finally:
+                con.close()
+
     def post(self, path: str, body: dict) -> tuple[int, dict]:
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
         conn.request("POST", path, body=json.dumps(body),

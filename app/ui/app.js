@@ -1386,6 +1386,9 @@ async function refresh() {
     renderContext();
     renderFoot();
     banner("");
+    if (S.data.project_error) {
+      banner(`Project metadata is unreadable: ${S.data.project_error}`, "bad");
+    }
     await loadResults();
   } catch (e) {
     S.error = e.message;

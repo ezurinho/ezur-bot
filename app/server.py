@@ -539,7 +539,16 @@ class Handler(BaseHTTPRequestHandler):
         con = connect(self.db)
         try:
             meta = con.execute("SELECT value FROM meta WHERE key='project'").fetchone()
-            project = json.loads(meta["value"]) if meta else {}
+            project, project_error = {}, None
+            if meta:
+                try:
+                    project = json.loads(meta["value"])
+                    if not isinstance(project, dict):
+                        project, project_error = {}, "the stored project value is not an object"
+                except (TypeError, ValueError) as exc:
+                    # A hand-edited or half-written row used to raise here and
+                    # take the whole dashboard down. Say what is wrong instead.
+                    project, project_error = {}, f"the stored project value is not JSON: {exc}"
             strategies = [dict(r) for r in con.execute("SELECT * FROM strategies ORDER BY family, timeframe, id")]
             cycles = []
             for r in con.execute("SELECT * FROM cycles ORDER BY created_at DESC"):
@@ -580,7 +589,8 @@ class Handler(BaseHTTPRequestHandler):
             # The log is cut at 500 for the page. The total lets the view say so,
             # instead of making an old audit trail look empty.
             event_total = int(con.execute("SELECT COUNT(*) FROM events").fetchone()[0])
-            return {"project": project, "strategies": strategies, "cycles": cycles,
+            return {"project": project, "project_error": project_error,
+                    "strategies": strategies, "cycles": cycles,
                     "runs": runs, "events": events, "event_total": event_total,
                     "files": project_files(), "generated_at": now()}
         finally:
