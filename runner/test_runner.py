@@ -910,6 +910,30 @@ class TestGateVerdicts(unittest.TestCase):
         self.assertEqual(failed, [])
         self.assertEqual(verdict, "APPROVED")
 
+    def test_a_tiny_out_of_sample_sample_cannot_pass_the_oos_gates(self):
+        # Five lucky OOS trades cleared both gates: t 4.0 and a CI above 1.00.
+        # Under 30 trades neither number says anything, so neither may pass.
+        spec, data, all_m, oos_m, stress, bench, validation = self._inputs()
+        gates, failed, verdict = rs.evaluate(spec, data, all_m, {**oos_m, "n": 5},
+                                             stress, {"pass": True}, bench, [],
+                                             validation)
+        self.assertIsNone(gates["oos_t_stat"]["pass"])
+        self.assertIsNone(gates["oos_pf_ci_low"]["pass"])
+        self.assertEqual(gates["oos_t_stat"]["value"], 4.0, "the value is kept")
+        self.assertEqual(failed, [])
+        self.assertEqual(verdict, "INCONCLUSIVE")
+
+    def test_thirty_out_of_sample_trades_are_enough_to_judge(self):
+        spec, data, all_m, oos_m, stress, bench, validation = self._inputs()
+        gates, failed, verdict = rs.evaluate(spec, data, all_m,
+                                             {**oos_m, "n": rs.MIN_OOS_TRADES},
+                                             stress, {"pass": True}, bench, [],
+                                             validation)
+        self.assertIs(gates["oos_t_stat"]["pass"], True)
+        self.assertIs(gates["oos_pf_ci_low"]["pass"], True)
+        self.assertEqual(failed, [])
+        self.assertEqual(verdict, "APPROVED")
+
 
 class SpecReadErrors(unittest.TestCase):
     """A bad --spec path must be a sentence, not a Python traceback."""

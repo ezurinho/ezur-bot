@@ -29,7 +29,6 @@ import sys
 import urllib.error
 import tempfile
 import urllib.request
-from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -62,6 +61,11 @@ REJECT_ON_FAIL = (
     "cost_stress_2x", "funding_included", "plateau", "benchmark_alpha", "mdd_budget",
 )
 INCONCLUSIVE_ON_FAIL = ("trades", "wfa_min_trades")
+# An out-of-sample window with fewer trades than this cannot carry a t-stat or
+# a PF interval: under 30 trades a couple of outcomes move both. The cycle's
+# walk-forward uses the same floor per fold; the OOS block had none, so a spec
+# with five lucky OOS trades could pass both gates and reach APPROVED.
+MIN_OOS_TRADES = 30
 
 
 # --------------------------------------------------------------------- schema
@@ -774,10 +778,12 @@ def evaluate(spec: dict, data: dict, all_m: dict, oos_m: dict, stress: dict,
     wfa_v = (val.get("wfa") or {}).get("min_trades_per_fold")
     g["pbo"] = gate(pbo_v, 0.20, "≤", (pbo_v <= 0.20) if pbo_v is not None else None)
     g["dsr"] = gate(dsr_v, 0.95, "≥", (dsr_v >= 0.95) if dsr_v is not None else None)
+    oos_ready = int(oos_m.get("n") or 0) >= MIN_OOS_TRADES
     g["oos_t_stat"] = gate(oos_m.get("t_stat"), 3.0, "≥",
-                           (oos_m.get("t_stat") or 0) >= 3.0 if oos_m.get("n") else None)
+                           (oos_m.get("t_stat") or 0) >= 3.0 if oos_ready else None)
     ci_low = (oos_m.get("pf_ci95") or [None])[0]
-    g["oos_pf_ci_low"] = gate(ci_low, 1.0, ">", (ci_low > 1.0) if ci_low is not None else None)
+    g["oos_pf_ci_low"] = gate(ci_low, 1.0, ">",
+                              (ci_low > 1.0) if (ci_low is not None and oos_ready) else None)
     g["trades"] = gate(all_m.get("n"), 300, "≥", (all_m.get("n") or 0) >= 300)
     g["wfa_min_trades"] = gate(wfa_v, 30, "≥", (wfa_v >= 30) if wfa_v is not None else None)
     g["cost_stress_2x"] = gate(stress["pf"], 1.0, ">", stress["pf"] > 1.0 if stress["pf"] is not None else None)
@@ -968,7 +974,6 @@ def main() -> None:
     elif not args.quiet:
         print("warning: no validation artifact; PBO/DSR/WFA have no data", file=sys.stderr)
 
-    entries = build_entries(bars, spec)
     trades, weights = run_portfolio(bars, spec, trades_of=run_trades, entries_of=build_entries)
     if trades.empty:
         raise SystemExit("no trades: the spec does not trade on this dataset")
@@ -1029,8 +1034,16 @@ def main() -> None:
                          + "): without PBO/DSR/WFA the verdict cannot be APPROVED")
     # The verdict no longer passes a gate without data; the report must name it,
     # or the operator reads INCONCLUSIVE with no line explaining why.
+    oos_n = m_oos.get("n")
+    thin_oos = oos_n is not None and oos_n < MIN_OOS_TRADES
     for name in unevaluated_gates(gates):
+        if thin_oos and name in ("oos_t_stat", "oos_pf_ci_low"):
+            continue
         reasoning.append("gate without data: " + name)
+    if thin_oos:
+        reasoning.append(
+            f"{int(oos_n or 0)} out-of-sample trades < {MIN_OOS_TRADES}: the OOS "
+            "t-stat and PF interval cannot pass on this sample")
 
     # Traceability: the artifact must name the cycle that actually judged it, not
     # the label passed on the command line. Otherwise a run can claim one cycle
