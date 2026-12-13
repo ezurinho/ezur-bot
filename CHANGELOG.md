@@ -1,3 +1,8 @@
+## 0.1.62 - 2026-12-13
+
+- Fix the setup check state age.
+- Add the verification page to the docs index.
+
 ## 0.1.61 - 2026-12-13
 
 - Add a Check my setup page with saved state only.
