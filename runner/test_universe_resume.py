@@ -144,6 +144,48 @@ class UniverseResumeTest(unittest.TestCase):
         self.assertNotIn("Infinity", text)
         json.loads(text, parse_constant=lambda value: self.fail(f"invalid JSON: {value}"))
 
+    def test_a_repeated_symbol_is_run_once(self) -> None:
+        out = self.dir / "duplicates"
+        calls: list[str] = []
+
+        def run_symbol(spec, symbol, df5, fund):
+            calls.append(symbol)
+            return self._run_symbol(spec, symbol, df5, fund)
+
+        argv = ["run_universe.py", "--spec", str(self.spec),
+                "--symbols", "AAAUSDT", "AAAUSDT", "--out", str(out), "--quiet"]
+        with mock.patch.object(run_universe, "load_symbol", side_effect=self._load), \
+                mock.patch.object(run_universe, "run_symbol", side_effect=run_symbol), \
+                mock.patch.object(sys, "argv", argv), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(run_universe.main(), 0)
+
+        payload = self._payload(out)
+        self.assertEqual(calls, ["AAAUSDT"])
+        self.assertEqual(payload["aggregate"]["n"], 30)
+        self.assertEqual(payload["aggregate"]["assets_traded"], 1)
+        self.assertEqual(payload["aggregate"]["symbols"], ["AAAUSDT"])
+        self.assertEqual(len(payload["universe"]), 1)
+
+    def test_strict_data_refuses_a_duplicated_cache(self) -> None:
+        out = self.dir / "strict"
+
+        def load_with_duplicate(symbol: str):
+            info = {"symbol": symbol, "sha256": "sha-" + symbol, "duplicates": 2}
+            return _bars(), None, info
+
+        argv = ["run_universe.py", "--spec", str(self.spec), "--symbols", "AAAUSDT",
+                "--out", str(out), "--quiet", "--strict-data"]
+        with mock.patch.object(run_universe, "load_symbol", side_effect=load_with_duplicate), \
+                mock.patch.object(sys, "argv", argv), \
+                contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(SystemExit) as raised:
+                run_universe.main()
+
+        self.assertIn("duplicated bars", str(raised.exception))
+        self.assertFalse((out / "TEST-U-v0.1-universe.json").exists())
+
     def test_a_checkpoint_that_is_not_an_object_is_ignored(self) -> None:
         out = self.dir / "corrupt"
         out.mkdir()

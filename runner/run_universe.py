@@ -245,8 +245,20 @@ def main() -> int:
     ap.add_argument("--out", type=Path, default=OUT)
     ap.add_argument("--fresh", action="store_true",
                     help="ignore a saved checkpoint and run every symbol again")
+    ap.add_argument("--strict-data", action="store_true",
+                    help="refuse a symbol whose cache has duplicated timestamps")
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args()
+
+    # One row per symbol: the same name twice used to double the trade count,
+    # the assets traded and the t-stat while the book was the same book.
+    symbols = list(dict.fromkeys(args.symbols))
+    if not symbols:
+        ap.error("at least one symbol is needed")
+    if len(symbols) != len(args.symbols):
+        dropped = len(args.symbols) - len(symbols)
+        print(f"note: {dropped} repeated symbol{'s' if dropped != 1 else ''} run once",
+              file=sys.stderr)
 
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -259,13 +271,18 @@ def main() -> int:
 
     spec_hash = rs.canonical_hash(spec)
     checkpoint = checkpoint_path(args.out, spec)
-    done = {} if args.fresh else load_checkpoint(checkpoint, spec_hash, args.symbols)
+    done = {} if args.fresh else load_checkpoint(checkpoint, spec_hash, symbols)
 
     per_symbol, summary, infos, frames = {}, [], [], []
     price_daily: dict[str, pd.Series] = {}
-    for sym in args.symbols:
+    for sym in symbols:
         df5, fund, info = load_symbol(sym)
         infos.append(info)
+        if args.strict_data and info.get("duplicates"):
+            raise SystemExit(
+                f"{sym}: {info['duplicates']} duplicated bars in the cache; "
+                "fix the file or drop --strict-data"
+            )
         # The symbol's own data hash decides whether a saved result still
         # describes this file. A refetched cache is not the same run.
         saved = done.get(sym)
@@ -278,7 +295,7 @@ def main() -> int:
             trades, row = run_symbol(spec, sym, df5, fund)
             done[sym] = {"sha256": info["sha256"], "info": info, "row": row,
                          "trades": _frame_records(trades)}
-            save_checkpoint(checkpoint, spec_hash, args.symbols, done)
+            save_checkpoint(checkpoint, spec_hash, symbols, done)
         per_symbol[sym] = trades
         summary.append(row)
         price_daily[sym] = (df5.set_index("ts")["close"].resample("D").last()
@@ -321,7 +338,7 @@ def main() -> int:
     corr = correlation_penalty(per_symbol, price_daily)
 
     agg = {
-        "symbols": args.symbols,
+        "symbols": symbols,
         "assets_traded": k,
         "n": int(len(merged)),
         "pf_net": round(pf, 3) if pf else None,
