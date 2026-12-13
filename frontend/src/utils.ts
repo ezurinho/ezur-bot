@@ -67,7 +67,10 @@ export function formatValue(
 
 /** `Number(null)` is 0: for server data, absent remains absent. */
 export function toFinite(value: unknown): number | null {
-  if (value === null || value === undefined || value === "") return null;
+  if (value === null || value === undefined) return null;
+  // `Number("")`, `Number(" ")` and `Number("\n")` are all 0: a blank cell
+  // must stay missing, not become a measured zero.
+  if (typeof value === "string" && !value.trim()) return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
 }

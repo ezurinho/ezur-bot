@@ -2,12 +2,16 @@ import { useStore } from "../store";
 import { DispatchButton } from "../components/Controls";
 import { DynamicTable, type Column } from "../components/DynamicTable";
 import { PositionRiskLine } from "../components/PositionRiskLine";
-import { countCap, formatDateTime, formatValue, sideLabel, toFinite } from "../utils";
+import { useClock } from "../components/Sparkline";
+import { ageLabel, countCap, formatDateTime, formatValue, sideLabel, toFinite } from "../utils";
 
 type Row = Record<string, unknown>;
 
 export function OperationsPage() {
   const { snapshot } = useStore();
+  // The order age has to move while the page stays open, not only when a
+  // snapshot happens to arrive.
+  const tick = useClock(5_000);
   if (!snapshot) return <p className="empty">Connecting…</p>;
 
   const lossLimit = snapshot.risk.limits.daily_loss_limit;
@@ -41,18 +45,25 @@ export function OperationsPage() {
       // An order to market may not bring price: `Number(null)` would give 0.00.
       render: (row) => formatValue(toFinite(row.price), "price"),
     },
+    {
+      key: "created_ts",
+      header: "Age",
+      render: (row) => {
+        const stamp = typeof row.created_ts === "string" ? Date.parse(row.created_ts) : NaN;
+        return Number.isFinite(stamp) ? ageLabel(tick.getTime() - stamp) : "—";
+      },
+    },
     { key: "status", header: "State" },
     {
       key: "stop_price",
       header: "Stop",
-      render: (row) =>
-        row.stop_price === null ? "—" : formatValue(Number(row.stop_price), "price"),
+      // Number("") and Number(" ") are 0: a blank stop is not a stop at zero.
+      render: (row) => formatValue(toFinite(row.stop_price), "price"),
     },
     {
       key: "target_price",
       header: "Target",
-      render: (row) =>
-        row.target_price === null ? "—" : formatValue(Number(row.target_price), "price"),
+      render: (row) => formatValue(toFinite(row.target_price), "price"),
     },
   ];
 

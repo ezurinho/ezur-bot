@@ -23,6 +23,8 @@ describe("formatValue", () => {
     expect(toFinite(null)).toBeNull();
     expect(toFinite(undefined)).toBeNull();
     expect(toFinite("")).toBeNull();
+    expect(toFinite("  ")).toBeNull();
+    expect(toFinite("\n")).toBeNull();
     expect(toFinite("n/a")).toBeNull();
     expect(toFinite(0)).toBe(0);
     expect(toFinite("3.5")).toBe(3.5);
