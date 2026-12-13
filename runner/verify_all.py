@@ -116,13 +116,17 @@ def check_tests(check: Check) -> Check:
             return check.fail(f"{name}: " + (" | ".join(tail) or r.stderr[-300:]))
         parts.append(" ".join(tail).replace("Ran ", "").replace(" tests in", " tests,"))
     # The registry is half the product and had no test in this gate: a broken
-    # POST guard or CSV export still printed "everything passes".
-    for module in ("app.test_server", "app.test_export_csv"):
-        r = _run([sys.executable, "-m", module], cwd=ROOT)
-        tail = [ln for ln in r.stderr.splitlines() if ln.startswith("Ran ") or ln == "OK"]
-        if r.returncode != 0:
-            return check.fail(f"{module}: " + (" | ".join(tail) or r.stderr[-300:]))
-        parts.append(" ".join(tail).replace("Ran ", "").replace(" tests in", " tests,"))
+    # POST guard or CSV export still printed "everything passes". Discover
+    # the app suite instead of naming two modules: a new test file used to sit
+    # outside the gate until someone remembered to add it here.
+    r = _run(
+        [sys.executable, "-m", "unittest", "discover", "-s", "app", "-t", ".", "-p", "test_*.py"],
+        cwd=ROOT,
+    )
+    tail = [ln for ln in r.stderr.splitlines() if ln.startswith("Ran ") or ln == "OK"]
+    if r.returncode != 0:
+        return check.fail("app tests: " + (" | ".join(tail) or r.stderr[-300:]))
+    parts.append(" ".join(tail).replace("Ran ", "").replace(" tests in", " tests,"))
     check.detail = " · ".join(parts)
     return check
 
