@@ -148,12 +148,13 @@ who did not operate.
 
 ## Statistics: where does the result come from?
 
-Three pieces that answer the same question from different angles:
+Four pieces that answer the same question from different angles:
 
 | Piece | What it teaches |
 |---|---|
 | Distribution of R | the actual `stats.r_distribution` buckets; the form of advantage |
 | Underwater | how much the account deviated from its maximum, and when |
+| Drawdown recovery | net result divided by the deepest drawdown, plus the time underwater |
 | Concentration | what part of the gross profit do the top 5 contribute, and the P&L without them |
 
 The concentration phrase changes with the data: with less than 10 operations it says

@@ -62,6 +62,7 @@
 - [PROTOCOLO_BACKTEST.md](PROTOCOLO_BACKTEST.md) - Validation protocol (pre-registration)
 - [QUERIES.md](QUERIES.md) - Consultas exploratorias
 - [REPASO-VIDEOS-ESTRATEGIAS.md](REPASO-VIDEOS-ESTRATEGIAS.md) - Review of six strategy videos
+- [RESEARCH-R50.md](RESEARCH-R50.md) - Three dashboard ideas for round 50
 - [REVIEW-2025-15M.md](REVIEW-2025-15M.md) - Review 2025: 15m profile, five variants and comparison
 - [REVIEW-2026-11-26.md](REVIEW-2026-11-26.md) - Review integral — 2026-11-26
 - [REVISION-DISENO-H10.md](REVISION-DISENO-H10.md) - H7-H9 design review → H10 decision
