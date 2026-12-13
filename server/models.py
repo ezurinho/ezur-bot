@@ -33,6 +33,19 @@ class Bar(_Model):
     c: float
     v: float = 0.0
 
+    @model_validator(mode="after")
+    def _prices(self) -> "Bar":
+        # The OKX parser checks this, but the CSV paths built a Bar straight
+        # from the text: a `nan` or an inverted range went into the indicators
+        # and poisoned every later signal.
+        if not all(math.isfinite(value) for value in (self.o, self.h, self.l, self.c, self.v)):
+            raise ValueError("bar values must be finite")
+        if min(self.o, self.h, self.l, self.c) <= 0 or self.v < 0:
+            raise ValueError("prices must be positive and volume cannot be negative")
+        if self.h < self.l:
+            raise ValueError("high cannot be below low")
+        return self
+
 
 class Quote(_Model):
     """Bid/ask an instrument in an instant.

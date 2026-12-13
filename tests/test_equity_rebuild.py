@@ -637,6 +637,8 @@ def test_el_plan_mide_aciertos_y_factor_de_beneficio(tmp_path):
     # -133.09, +105.18, -146.32 by the flat rule.
     assert planned["win_rate"] == pytest.approx(1 / 3, abs=1e-4)
     assert planned["profit_factor"] == pytest.approx(105.18 / (133.09 + 146.32), abs=1e-3)
+    assert planned["avg_win"] == pytest.approx(105.18, abs=1e-6)
+    assert planned["avg_loss"] == pytest.approx(-(133.09 + 146.32) / 2, abs=1e-6)
 
 
 def test_el_plan_cuenta_los_pnl_net_que_no_cuadran(tmp_path):

@@ -471,6 +471,10 @@ def plan(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str,
         # decided close has no rate and a book with no losing close has no PF.
         "win_rate": round(len(wins) / (len(wins) + len(losses)), 4) if wins or losses else None,
         "profit_factor": round(gross_profit / gross_loss, 3) if gross_loss > 0 else None,
+        # A profit factor of 1.4 means little without the size of the average
+        # win and loss that produced it. The loss keeps its sign.
+        "avg_win": round(gross_profit / len(wins), 8) if wins else None,
+        "avg_loss": round(-gross_loss / len(losses), 8) if losses else None,
         "gross": round(sum(float(t.get("pnl_gross") or 0.0) for t in trades), 8),
         "fees": round(sum(float(t.get("fees") or 0.0) for t in trades), 8),
         "funding": round(sum(float(t.get("funding") or 0.0) for t in trades), 8),
@@ -777,6 +781,10 @@ def _main(argv: list[str] | None = None) -> int:
         print(
             "win rate: " + ("-" if rate is None else f"{rate:.1%}")
             + " · profit factor: " + ("-" if factor is None else f"{factor:.2f}")
+            + " · avg win/loss: "
+            + ("-" if planned["avg_win"] is None else f"{planned['avg_win']:+.2f}")
+            + "/"
+            + ("-" if planned["avg_loss"] is None else f"{planned['avg_loss']:+.2f}")
         )
         if report["after"]["peak_kept"]:
             print(
