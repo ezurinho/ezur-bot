@@ -67,6 +67,7 @@ class CheckResult:
     funding_expected: int = 0
     funding_missing: int = 0
     funding_missing_samples: list[int] = field(default_factory=list)
+    funding_missing_ranges: list[dict[str, int]] = field(default_factory=list)
     interval_h: int | None = None
     divergence_median: float | None = None
     divergence_p95: float | None = None
@@ -114,6 +115,8 @@ class CheckResult:
             payload["funding_missing"] = self.funding_missing
             if self.funding_missing_samples:
                 payload["funding_missing_samples"] = self.funding_missing_samples[:5]
+            if self.funding_missing_ranges:
+                payload["funding_missing_ranges"] = self.funding_missing_ranges[:3]
         if self.interval_h:
             payload["interval_h"] = self.interval_h
         if self.divergence_median is not None:
@@ -596,7 +599,11 @@ def check_funding(
         bad_rates = 0
 
     # Hard-coding 8 h would overstate cost on 4 h contracts.
-    interval_h = infer_funding_interval_h(ordered, default=interval_h)
+    inferred = infer_funding_interval_h(ordered, default=interval_h)
+    # The data can shorten the documented interval (a 4 h contract), but it
+    # cannot lengthen it: when every other settlement is missing, the spacing
+    # doubles and the gate would check the holes against their own spacing.
+    interval_h = inferred if inferred <= interval_h else interval_h
     result.interval_h = interval_h
     step = interval_h * 3600 * 1000
     # Settlements are not always phase-aligned with the window edges, so round
@@ -626,6 +633,16 @@ def check_funding(
                if result.first_ts + index * step not in present]
     result.funding_missing = len(missing)
     result.funding_missing_samples = missing[:5]
+    # Consecutive holes are one refetch, as in the bar window: a two-settlement
+    # outage is a range, not two separate stamps the caller has to rejoin.
+    for stamp in missing[:MAX_RANGES]:
+        if result.funding_missing_ranges and stamp - result.funding_missing_ranges[-1]["end_ts"] == step:
+            result.funding_missing_ranges[-1]["end_ts"] = stamp
+            result.funding_missing_ranges[-1]["bars"] += 1
+        else:
+            result.funding_missing_ranges.append(
+                {"start_ts": stamp, "end_ts": stamp, "bars": 1}
+            )
     result.coverage = settlements / result.expected_bars if result.expected_bars else 0.0
     if result.funding_missing > 1:
         result.failures.append(f"{result.funding_missing} missing settlements")

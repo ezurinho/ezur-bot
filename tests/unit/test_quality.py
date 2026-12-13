@@ -255,6 +255,32 @@ def test_a_missing_settlement_does_not_change_the_interval() -> None:
     assert infer_funding_interval_h(frame) == 8
 
 
+def test_a_sparse_series_cannot_double_its_own_funding_interval() -> None:
+    # Every other settlement missing made every delta 16 h, so the inferred
+    # interval doubled and the holes were measured against themselves: 3/3
+    # settlements, 100% coverage, gate passed. The documented 8 h is a floor.
+    hour = 3_600_000
+    stamps = [0, 16 * hour, 32 * hour]
+    frame = pd.DataFrame({"funding_ts": stamps, "rate": [0.0001] * len(stamps)})
+    result = check_funding(frame, name="sparse", interval_h=8)
+    assert result.interval_h == 8
+    assert result.expected_bars == 5
+    assert result.funding_missing == 2
+    assert not result.passed
+
+
+def test_consecutive_funding_holes_are_one_range() -> None:
+    hour = 3_600_000
+    stamps = [0, 8 * hour, 32 * hour]
+    frame = pd.DataFrame({"funding_ts": stamps, "rate": [0.0001] * len(stamps)})
+    result = check_funding(frame, name="funding", interval_h=8)
+    assert result.funding_missing_samples == [16 * hour, 24 * hour]
+    assert result.funding_missing_ranges == [
+        {"start_ts": 16 * hour, "end_ts": 24 * hour, "bars": 2}
+    ]
+    assert result.as_dict()["funding_missing_ranges"] == result.funding_missing_ranges
+
+
 def test_a_missing_settlement_is_named() -> None:
     hour = 3_600_000
     stamps = [0, 8 * hour, 24 * hour]
