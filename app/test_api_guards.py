@@ -224,6 +224,11 @@ class HealthFactsTest(unittest.TestCase):
                      "{}", "{}", "{}", "{}", "APPROVED", "{}", "[]", ""),
                 )
                 con.execute(
+                    "INSERT INTO cycles VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    ("CYCLE-2026-11", "cycle", "2026-01-01", 0.1, 0.97, 0.95,
+                     None, None, 1.0, 3.0, 10, 40, 5, 200, "APPROVED", ""),
+                )
+                con.execute(
                     "INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
                     ("2026-12-02T10:00:00Z", "test", "note", None, "still here"),
                 )
@@ -235,8 +240,35 @@ class HealthFactsTest(unittest.TestCase):
             out = handler.health()
 
         self.assertEqual(out["runs"], 1)
+        self.assertEqual(out["cycles"], 1)
         self.assertEqual(out["last_run_at"], "2026-12-01T10:00:00Z")
         self.assertEqual(out["last_event_at"], "2026-12-02T10:00:00Z")
+
+
+class CorruptCycleTest(unittest.TestCase):
+    def test_a_text_gate_value_does_not_take_the_state_down(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            db = Path(folder) / "registry.db"
+            con = server.connect(db)
+            try:
+                con.execute(
+                    "INSERT INTO cycles VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    ("CYCLE-TEXT", "cycle", "2026-01-01", "oops", "high", 0.95,
+                     None, None, "1.0", "3.0", 10, 40, 5, 200, "APPROVED", ""),
+                )
+                con.commit()
+            finally:
+                con.close()
+            handler = object.__new__(server.Handler)
+            handler.db = db
+            state = handler.state()
+
+        cycle = next(row for row in state["cycles"] if row["id"] == "CYCLE-TEXT")
+        for gate in ("pbo", "dsr"):
+            self.assertFalse(cycle["gates"][gate]["pass"], gate)
+        # A numeric string becomes a REAL in SQLite; the gate still reads it.
+        self.assertTrue(cycle["gates"]["minbtl"]["pass"])
+        self.assertTrue(cycle["gates"]["wfa"]["pass"], "a numeric gate still works")
 
 
 class StateTotalsTest(unittest.TestCase):

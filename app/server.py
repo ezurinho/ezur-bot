@@ -146,6 +146,11 @@ def finite_number(value) -> bool:
             and math.isfinite(value))
 
 
+def real_number(value) -> float | None:
+    """A finite stored number as a float, or None for text, bool or NaN."""
+    return float(value) if finite_number(value) else None
+
+
 def runs_csv(payload: dict) -> str:
     """Return the run registry as CSV, with gate counts and no invented values."""
     out = io.StringIO(newline="")
@@ -526,13 +531,25 @@ class Handler(BaseHTTPRequestHandler):
             cycles = []
             for r in con.execute("SELECT * FROM cycles ORDER BY created_at DESC"):
                 d = dict(r)
+                # SQLite does not enforce a column type: an imported or hand-made
+                # database can hold text in pbo. A raw comparison raised TypeError
+                # and took the whole dashboard down. The raw value stays visible;
+                # only a real finite number can pass a gate.
+                pbo = real_number(d["pbo"])
+                dsr = real_number(d["dsr"])
+                minbtl = real_number(d["minbtl_years"])
+                coverage = real_number(d["coverage_years"])
+                wfa = real_number(d["wfa_min_trades"])
                 d["gates"] = {
-                    "pbo": {"value": d["pbo"], "threshold": 0.20, "pass": d["pbo"] is not None and d["pbo"] <= 0.20},
-                    "dsr": {"value": d["dsr"], "threshold": 0.95, "pass": d["dsr"] is not None and d["dsr"] >= 0.95},
+                    "pbo": {"value": d["pbo"], "threshold": 0.20,
+                            "pass": pbo is not None and pbo <= 0.20},
+                    "dsr": {"value": d["dsr"], "threshold": 0.95,
+                            "pass": dsr is not None and dsr >= 0.95},
                     "minbtl": {"value": d["minbtl_years"], "threshold": d["coverage_years"],
-                               "pass": d["minbtl_years"] is not None and d["minbtl_years"] <= (d["coverage_years"] or 0)},
+                               "pass": minbtl is not None and coverage is not None
+                               and minbtl <= coverage},
                     "wfa": {"value": d["wfa_min_trades"], "threshold": 30,
-                            "pass": d["wfa_min_trades"] is not None and d["wfa_min_trades"] >= 30},
+                            "pass": wfa is not None and wfa >= 30},
                 }
                 cycles.append(d)
             runs = []
@@ -567,7 +584,7 @@ class Handler(BaseHTTPRequestHandler):
         out = {"ok": True, "ts": now(), "db": str(self.db),
                "version": APP_VERSION,
                "uptime_s": int(time.monotonic() - STARTED_MONO),
-               "runs": None, "last_run_at": None, "last_event_at": None,
+               "runs": None, "cycles": None, "last_run_at": None, "last_event_at": None,
                "integrity": {"verified": None, "failures": None,
                              "data_hash": None, "artifacts_unknown_gates": None,
                              "cycle_matches_artifacts": None}}
@@ -743,10 +760,11 @@ class Handler(BaseHTTPRequestHandler):
             row = con.execute(
                 "SELECT (SELECT COUNT(*) FROM runs),"
                 " (SELECT MAX(created_at) FROM runs),"
-                " (SELECT MAX(ts) FROM events)"
+                " (SELECT MAX(ts) FROM events),"
+                " (SELECT COUNT(*) FROM cycles)"
             ).fetchone()
             return {"runs": int(row[0]), "last_run_at": row[1],
-                    "last_event_at": row[2]}
+                    "last_event_at": row[2], "cycles": int(row[3])}
         finally:
             con.close()
 
@@ -820,7 +838,10 @@ class Handler(BaseHTTPRequestHandler):
 
             gates = compute_gates(metrics, body["costs"], extra=body)
             verdict, reason = verdict_for(metrics, gates)
-            cycle_ok = (cyc["pbo"] or 0) <= 0.20 and (cyc["dsr"] or 0) >= 0.95
+            cycle_pbo = real_number(cyc["pbo"])
+            cycle_dsr = real_number(cyc["dsr"])
+            cycle_ok = (cycle_pbo is not None and cycle_pbo <= 0.20
+                        and cycle_dsr is not None and cycle_dsr >= 0.95)
             if verdict == "APPROVED" and not cycle_ok:
                 verdict, reason = "INCONCLUSIVE", "cycle does not exceed PBO/DSR; approval blocked"
 
