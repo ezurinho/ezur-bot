@@ -78,6 +78,34 @@ class ReportTest(unittest.TestCase):
         self.assertFalse(check.ok)
         self.assertIn("no gate table", check.detail)
 
+    def test_a_gate_that_is_not_an_object_fails_the_gate_check(self):
+        gates = {name: {"pass": True} for name in verify_all.GATE_NAMES}
+        gates["pbo"] = True
+        check = self._gate_check({"gates": gates})
+        self.assertFalse(check.ok)
+        self.assertIn("pbo is not an object", check.detail)
+
+    def test_a_gate_verdict_must_be_a_boolean(self):
+        # `pass: 1` is truthy and used to count as an evaluated gate.
+        gates = {name: {"pass": True} for name in verify_all.GATE_NAMES}
+        gates["dsr"] = {"pass": 1}
+        check = self._gate_check({"gates": gates})
+        self.assertFalse(check.ok)
+        self.assertIn("dsr pass is int, not a boolean", check.detail)
+
+    def test_a_non_finite_gate_value_fails_the_gate_check(self):
+        gates = {name: {"pass": True, "value": 1.0} for name in verify_all.GATE_NAMES}
+        gates["mdd_budget"] = {"pass": True, "value": float("nan")}
+        check = self._gate_check({"gates": gates})
+        self.assertFalse(check.ok)
+        self.assertIn("mdd_budget value is not finite", check.detail)
+
+    def test_the_gate_detail_counts_the_passing_verdicts(self):
+        gates = {name: {"pass": name == "dsr"} for name in verify_all.GATE_NAMES}
+        check = self._gate_check({"gates": gates})
+        self.assertTrue(check.ok, check.detail)
+        self.assertIn("12 gates evaluated · 1 pass", check.detail)
+
     def test_a_corrupt_cycle_fails_instead_of_raising(self):
         with tempfile.TemporaryDirectory() as folder:
             cycle = Path(folder) / "cycle.json"

@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import math
 import subprocess
 import sys
 import time
@@ -213,13 +214,28 @@ def check_registry(check: Check) -> Check:
     return check
 
 
+def _gate_problem(gate) -> str | None:
+    """Why a gate row is not a usable verdict, or None when it is."""
+    if not isinstance(gate, dict):
+        return "is not an object"
+    verdict = gate.get("pass")
+    if verdict is None:
+        return "has no pass verdict"
+    if not isinstance(verdict, bool):
+        return f"pass is {type(verdict).__name__}, not a boolean"
+    value = gate.get("value")
+    if isinstance(value, float) and not math.isfinite(value):
+        return "value is not finite"
+    return None
+
+
 def check_gates(check: Check) -> Check:
     if not OUT_DIR.is_dir():
         return check.fail("no runner artifacts")
     files = sorted(OUT_DIR.glob("*.json"))
     if not files:
         return check.fail("no runner artifacts")
-    missing, total = [], 0
+    missing, total, passed = [], 0, 0
     for path in files:
         try:
             art = json.loads(path.read_text(encoding="utf-8"))
@@ -236,16 +252,21 @@ def check_gates(check: Check) -> Check:
         total += len(gates)
         absent = sorted(GATE_NAMES - set(gates))
         extra = sorted(set(gates) - GATE_NAMES)
-        unknown = [k for k, g in gates.items() if isinstance(g, dict) and g.get("pass") is None]
+        # A bare `true` or a `pass: "yes"` used to count as an evaluated gate:
+        # only the dict/None shape was checked, so a rewritten artifact passed.
+        problems = [f"{key} {why}" for key, gate in gates.items()
+                    if (why := _gate_problem(gate))]
+        passed += sum(1 for gate in gates.values()
+                      if isinstance(gate, dict) and gate.get("pass") is True)
         if absent:
             missing.append(f"{path.name}: missing {', '.join(absent)}")
         if extra:
             missing.append(f"{path.name}: unknown {', '.join(extra)}")
-        if unknown:
-            missing.append(f"{path.name}: {', '.join(unknown)}")
+        if problems:
+            missing.append(f"{path.name}: " + ", ".join(problems[:4]))
     if missing:
         return check.fail(" · ".join(missing))
-    check.detail = f"{len(files)} artifacts · {total} gates evaluated"
+    check.detail = f"{len(files)} artifacts · {total} gates evaluated · {passed} pass"
     return check
 
 
