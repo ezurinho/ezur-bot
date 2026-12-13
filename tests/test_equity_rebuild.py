@@ -777,6 +777,51 @@ def test_un_timestamp_corrupto_en_la_curva_no_aborta_la_auditoria(tmp_path):
     assert equity.audit(db, 25_000.0)["ok"] is True
 
 
+def test_la_auditoria_nombra_el_pnl_net_derivado_que_no_cuadra(tmp_path):
+    # A derived copy can drift from its inputs while every other check passes.
+    # The dry run counted the rows apply would fix but the audit called the
+    # book clean, so --strict exited 0 on a book the repair still changes.
+    db = _funded_db(tmp_path)
+    equity.apply(db, 25_000.0, backup_dir=tmp_path / "copias")
+    conn = sqlite3.connect(db)
+    try:
+        conn.execute("UPDATE trades SET pnl_net = 1.0")
+        conn.commit()
+    finally:
+        conn.close()
+
+    result = equity.audit(db, 25_000.0)
+    assert result["ok"] is False
+    assert "pnl_net" in result["issues"]
+    assert result["differences"]["pnl_net_mismatches"] == 1
+    assert equity.main(["--db", str(db), "--strict"]) == 2
+
+    equity.apply(db, 25_000.0, backup_dir=tmp_path / "copias")
+    assert equity.audit(db, 25_000.0)["ok"] is True
+
+
+def test_el_plan_mide_el_lapso_del_libro(tmp_path, capsys):
+    db = _funded_db(tmp_path)
+    conn = sqlite3.connect(db)
+    try:
+        conn.execute(
+            "INSERT INTO trades "
+            "(symbol, side, units, entry_price, exit_price, opened_ts, closed_ts, "
+            " signal_key, pnl_gross, fees, funding, pnl_net) "
+            "VALUES ('ETH','long',1,100.0,100.5,'2026-11-24T01:00:00+00:00',"
+            "'2026-11-24T02:00:00+00:00','next',10.0,0.0,0.0,10.0)"
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    planned = equity.plan(db, 25_000.0)
+    assert planned["active_days"] == 2
+    assert planned["trades_per_day"] == 1.0
+    assert equity.main(["--db", str(db)]) == 0
+    assert "span: 2 closes over 2 UTC days · 1.00 per day" in capsys.readouterr().out
+
+
 def test_el_plan_mide_las_dos_rachas(tmp_path):
     planned = equity.plan(_db(tmp_path), 25_000.0)
 

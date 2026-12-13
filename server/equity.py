@@ -459,6 +459,14 @@ def audit(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str
     stats = stored["kv_day_stats"]
     if "day_stats" in stored["kv_bad"] or (stats is not None and not isinstance(stats, dict)):
         issues.append("bad_day_stats")
+    # `pnl_net` is a stored copy of gross - fees + funding, the same kind of
+    # derived value as a STORED generated column: it can disagree with its
+    # inputs while an integrity check still says ok. `apply` rewrites it, so a
+    # dry run that calls the book clean while the repair would change it lies.
+    mismatched_net = int(planned["pnl_net_mismatches"])
+    if mismatched_net:
+        differences["pnl_net_mismatches"] = mismatched_net
+        issues.append("pnl_net")
     if state is not None and abs(float(state) - expected) > EQUITY_TOLERANCE:
         differences["state_vs_ledger"] = round(float(state) - expected, 8)
         issues.append("state")
@@ -491,6 +499,7 @@ def audit(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str
 
 def plan(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str, Any]:
     trades = load_trades(db_path, mode)
+    days = daily_pnl(trades)
     points = curve(trades, initial)
     wins = [trade for trade in trades if _net(trade) > FLAT_EPSILON]
     losses = [trade for trade in trades if _net(trade) < -FLAT_EPSILON]
@@ -499,6 +508,10 @@ def plan(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str,
     return {
         "mode": mode,
         "trades": len(trades),
+        # The span the summary covers: twelve closes in one afternoon and
+        # twelve over three weeks are not the same sample.
+        "active_days": len(days),
+        "trades_per_day": round(len(trades) / len(days), 2) if days else None,
         "curve": points,
         "last_equity": points[-1]["equity"] if points else float(initial),
         # The peak is what measures the drawdown: it is also reconstructed.
@@ -860,6 +873,12 @@ def _main(argv: list[str] | None = None) -> int:
             + " · "
             + ("1 loss" if losses_in_a_row == 1 else f"{losses_in_a_row} losses")
         )
+        if planned["active_days"]:
+            print(
+                f"span: {planned['trades']} closes over {planned['active_days']} UTC "
+                + ("day" if planned["active_days"] == 1 else "days")
+                + f" · {planned['trades_per_day']:.2f} per day"
+            )
         if planned["best_day"] is not None:
             print(
                 f"best day: {planned['best_day']} {planned['best_day_pnl']:+.2f} · "
