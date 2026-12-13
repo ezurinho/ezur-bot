@@ -757,3 +757,89 @@ def test_una_plana_no_corta_la_racha_de_ganancias():
     ]
 
     assert equity.max_win_streak(trades) == 2
+
+
+def test_el_plan_nombra_la_mejor_y_la_peor_operacion(tmp_path, capsys):
+    db = _db(tmp_path)
+    planned = equity.plan(db, 25_000.0)
+
+    assert planned["best_trade"]["net"] == pytest.approx(105.18)
+    assert planned["worst_trade"]["net"] == pytest.approx(-146.32)
+    assert planned["best_trade"]["id"] is not None
+    assert planned["best_trade"]["closed_ts"] == "2026-11-23T01:57:00+00:00"
+
+    assert equity.main(["--db", str(db), "--capital", "25000"]) == 0
+    out = capsys.readouterr().out
+    assert "trade extremes:" in out
+    assert "best +105.18" in out
+    assert "worst -146.32" in out
+
+
+def test_la_auditoria_nombra_un_ultimo_cierre_desfasado(tmp_path):
+    db = _db(tmp_path)
+    equity.apply(db, 25_000.0, backup_dir=tmp_path / "copias")
+    assert equity.audit(db, 25_000.0)["ok"] is True
+
+    conn = sqlite3.connect(db)
+    try:
+        conn.execute(
+            "UPDATE kv SET value = ? WHERE key = 'last_exit_ts'",
+            (json.dumps("2027-01-01T00:00:00+00:00"),),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    result = equity.audit(db, 25_000.0)
+
+    # A future anchor keeps the cooldown and the loss-streak pause alive after
+    # their real end; the audit used to call this book clean.
+    assert result["ok"] is False
+    assert "last_exit" in result["issues"]
+    assert equity.main(["--db", str(db), "--strict"]) == 2
+
+    equity.apply(db, 25_000.0, backup_dir=tmp_path / "copias")
+    assert equity.audit(db, 25_000.0)["ok"] is True
+    assert equity.current(db)["kv_last_exit"] == "2026-11-23T02:27:00+00:00"
+
+
+def test_la_auditoria_nombra_un_ultimo_cierre_ilegible(tmp_path):
+    db = _db(tmp_path)
+    equity.apply(db, 25_000.0, backup_dir=tmp_path / "copias")
+    conn = sqlite3.connect(db)
+    try:
+        conn.execute(
+            "UPDATE kv SET value = ? WHERE key = 'last_exit_ts'",
+            (json.dumps("not a date"),),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    result = equity.audit(db, 25_000.0)
+
+    assert result["ok"] is False
+    assert "bad_last_exit" in result["issues"]
+    equity.apply(db, 25_000.0, backup_dir=tmp_path / "copias")
+    assert equity.audit(db, 25_000.0)["ok"] is True
+
+
+def test_apply_borra_el_ultimo_cierre_de_un_libro_vacio(tmp_path):
+    db = tmp_path / "vacia.db"
+    conn = sqlite3.connect(db)
+    try:
+        apply_migrations(conn)
+        conn.execute(
+            "INSERT INTO kv (key, value) VALUES ('last_exit_ts', ?)",
+            (json.dumps("2026-12-01T00:00:00+00:00"),),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    equity.apply(db, 25_000.0, backup_dir=tmp_path / "copias")
+
+    # No book means no last exit; a value left behind anchors a cooldown to a
+    # trade that no longer exists.
+    assert equity.current(db)["kv_last_exit"] is None
+    assert equity.audit(db, 25_000.0)["ok"] is True

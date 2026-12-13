@@ -110,6 +110,13 @@ def _net(trade: dict[str, Any]) -> float:
     return gross - fees + funding
 
 
+def _trade_view(trade: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The row a summary names: id, close and net, not the whole record."""
+    if trade is None:
+        return None
+    return {"id": trade["id"], "closed_ts": trade["closed_ts"], "net": round(_net(trade), 8)}
+
+
 def curve(trades: list[dict[str, Any]], initial: float) -> list[dict[str, Any]]:
     """One point per closed transaction, in closing order, accumulating the net P&L."""
     running = float(initial)
@@ -304,12 +311,24 @@ def current(db_path: Path) -> dict[str, Any]:
         kv = conn.execute("SELECT value FROM kv WHERE key = 'equity'").fetchone()
         stats = conn.execute("SELECT value FROM kv WHERE key = 'day_stats'").fetchone()
         peak = conn.execute("SELECT value FROM kv WHERE key = 'peak_equity'").fetchone()
+        exit = conn.execute("SELECT value FROM kv WHERE key = 'last_exit_ts'").fetchone()
     finally:
         conn.close()
     equity_value, equity_bad = _kv_number(kv["value"] if kv else None)
     peak_value, peak_bad = _kv_number(peak["value"] if peak else None)
     stats_value, stats_bad = _kv_value(stats["value"] if stats else None)
     last_value = _curve_number(last["equity"]) if last else None
+    # A stale or unreadable `last_exit_ts` moves the cooldown and the loss-streak
+    # expiry: it is a derived copy the audit must compare with the book.
+    exit_value: str | None = None
+    exit_bad = False
+    if exit is not None:
+        raw_exit, exit_bad = _kv_value(exit["value"])
+        if not exit_bad:
+            try:
+                exit_value = _instant(raw_exit).isoformat()
+            except BookError:
+                exit_bad = True
     bad = [
         name
         for name, broken in (
@@ -319,6 +338,7 @@ def current(db_path: Path) -> dict[str, Any]:
             # A hand-edited curve row is damage the repair tool must name, not
             # a value to crash on before it can rebuild the curve.
             ("curve", last is not None and last_value is None),
+            ("last_exit", exit_bad),
         )
         if broken
     ]
@@ -329,6 +349,7 @@ def current(db_path: Path) -> dict[str, Any]:
         "kv_equity": equity_value,
         "kv_peak": peak_value,
         "kv_day_stats": stats_value,
+        "kv_last_exit": exit_value,
         "kv_bad": bad,
     }
 
@@ -419,6 +440,19 @@ def audit(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str
             differences[f"curve_equity_{index}"] = round(delta, 8)
             issues.append("curve_equity")
             break
+    if "last_exit" in stored["kv_bad"]:
+        issues.append("bad_last_exit")
+    # A stored exit later or earlier than the last close extends or cuts the
+    # cooldown and the loss-streak pause. A missing value is not an issue: the
+    # engine falls back to the latest trade at boot.
+    stored_exit = stored["kv_last_exit"]
+    if (planned["last_exit_ts"] is not None and stored_exit is not None
+            and _instant(stored_exit) != _instant(planned["last_exit_ts"])):
+        differences["last_exit_vs_ledger"] = {
+            "stored": stored_exit,
+            "ledger": str(planned["last_exit_ts"]),
+        }
+        issues.append("last_exit")
     if state is not None and abs(float(state) - expected) > EQUITY_TOLERANCE:
         differences["state_vs_ledger"] = round(float(state) - expected, 8)
         issues.append("state")
@@ -466,6 +500,10 @@ def plan(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str,
         "drawdown": drawdown(points, initial),
         "max_loss_streak": max_loss_streak(trades),
         "max_win_streak": max_win_streak(trades),
+        # The single best and worst decided closes, with the row that carries
+        # them: the averages say how the book behaves, these say what happened.
+        "best_trade": _trade_view(max(wins, key=_net) if wins else None),
+        "worst_trade": _trade_view(min(losses, key=_net) if losses else None),
         **best_and_worst_day(trades),
         # Wins and losses by the same flat rule the engine uses; a book with no
         # decided close has no rate and a book with no losing close has no PF.
@@ -552,6 +590,10 @@ def apply(
                     "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                     (json.dumps(planned["last_exit_ts"]),),
                 )
+            else:
+                # No book, no last exit: a value left from a deleted trade
+                # would anchor the cooldown to an operation that no longer exists.
+                conn.execute("DELETE FROM kv WHERE key = 'last_exit_ts'")
             # `pnl_net` is a derived copy: if it does not match its
             # components, is corrected in the same transaction. It is not touched
             # `r_multiple` because it cannot be reconstructed without the original risk.
@@ -776,6 +818,21 @@ def _main(argv: list[str] | None = None) -> int:
                 f"best day: {planned['best_day']} {planned['best_day_pnl']:+.2f} · "
                 f"worst: {planned['worst_day']} {planned['worst_day_pnl']:+.2f}"
             )
+        best_trade = planned["best_trade"]
+        worst_trade = planned["worst_trade"]
+        if best_trade is not None or worst_trade is not None:
+            shown = []
+            if best_trade is not None:
+                shown.append(
+                    f"best {best_trade['net']:+.2f} "
+                    f"({best_trade['id']}, {best_trade['closed_ts']})"
+                )
+            if worst_trade is not None:
+                shown.append(
+                    f"worst {worst_trade['net']:+.2f} "
+                    f"({worst_trade['id']}, {worst_trade['closed_ts']})"
+                )
+            print("trade extremes: " + " · ".join(shown))
         rate = planned["win_rate"]
         factor = planned["profit_factor"]
         print(
