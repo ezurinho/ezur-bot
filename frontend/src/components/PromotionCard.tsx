@@ -13,8 +13,16 @@ const GATE_LABELS: Record<string, string> = {
   dsr_del_ciclo: "Cycle DSR",
 };
 
-function gateLabel(name: string): string {
-  return GATE_LABELS[name] ?? name.split("_").join("");
+export function gateLabel(name: string): string {
+  // The table covers the gates this build knows. A gate added by the cycle must
+  // still read as words: removing the underscores glued it into one token.
+  return GATE_LABELS[name] ?? name.replace(/_/g, " ");
+}
+
+/** How many published gates are red, for the card header. */
+export function gateSummary(failed: number, total: number): string | null {
+  if (total <= 0 || failed <= 0) return null;
+  return `${failed} of ${total} gates in red`;
 }
 
 function decimal(value: number | null | undefined, digits = 3): string {
@@ -75,6 +83,7 @@ export function PromotionCard({
       : "badge badge-error";
   const factor =
     typeof promotion.size_factor === "number" ? percent(promotion.size_factor * 100) : null;
+  const summary = gateSummary(failed.length, checks.length);
 
   const statusText = promotion.passed
     ? "The door is approved: the bot can use the full risk."
@@ -107,6 +116,12 @@ export function PromotionCard({
           {statusText}
         </p>
 
+        {summary ? (
+          <span className="muted small" data-promotion-summary>
+            {summary}
+          </span>
+        ) : null}
+
         {failed.length > 0 && blocking ? (
           <p className="promotion-gate-detail" data-promotion-blocking>
             <span className="muted small">Blocking:</span>{""}
@@ -116,6 +131,12 @@ export function PromotionCard({
               <span className="muted small"> {blocking.threshold}</span>
             ) : null}
           </p>
+        ) : null}
+
+        {failed.length > 1 ? (
+          <span className="muted small" data-promotion-more>
+            {failed.length - 1} more in red
+          </span>
         ) : null}
 
         <div className="promotion-size">
@@ -145,6 +166,7 @@ export function PromotionCard({
           <span className="muted small">
             {promotion.candidate ? `Candidate ${promotion.candidate} · ` : ""}
             PBO · DSR · WFA of the cycle used by the profile
+            {summary ? ` · ${summary}` : ""}
           </span>
         </div>
         <span className={badgeClass}>{status}</span>
