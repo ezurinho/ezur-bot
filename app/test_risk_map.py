@@ -68,6 +68,8 @@ class RiskMapTest(unittest.TestCase):
           if ((html.match(/data-risk-run=/g) || []).length !== 3) throw new Error('wrong dot count');
           if (!html.includes('PF 1.00')) throw new Error('missing break-even line');
           if (!html.includes('Worst drawdown')) throw new Error('missing summary');
+          if (!html.includes('tabindex="0"')) throw new Error('dots are not in the tab order');
+          if (!html.includes('All risk points, in text')) throw new Error('missing text table');
           if (/gradient|box-shadow|drop-shadow|text-shadow/.test(html)) throw new Error('not flat');
           process.stdout.write(html);
         """

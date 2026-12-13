@@ -367,6 +367,12 @@ function viewResumen() {
     ${Risk.chart(Risk.points(d.runs))}
   </div>
 
+  <div class="card" style="margin-bottom:12px" data-underwater-card>
+    <header><h3>Underwater time</h3><span class="meta">months below the prior high</span></header>
+    <p class="hint">Depth is not duration. Each bar starts at a saved monthly equity peak and ends when the curve gets back to that high. A long shallow dip stays visible.</p>
+    ${Underwater.chart(Underwater.points(d.runs))}
+  </div>
+
   <div class="section"><h2>Tested families</h2><span class="meta">${fint(d.project?.dataset?.rows)} 5m bars</span></div>
   <div class="card" style="margin-bottom:12px">
     <header><h3>Best net PF by family</h3><span class="meta">1.00 = break-even</span></header>
@@ -905,7 +911,21 @@ async function doctorModal() {
     missing: S.error ? "the local registry is offline" : !runs.length ? "no runs in the registry" : !S.results ? "runner artifacts are missing" : "nothing",
     lastError: S.error || (!S.results ? "runner artifacts are missing" : "none"),
   };
-  modal(SetupCheck.html(SetupCheck.rows(info)));
+  const rows = SetupCheck.rows(info);
+  modal(SetupCheck.html(rows));
+  const copy = $("#doctor-copy");
+  if (copy) {
+    copy.onclick = async () => {
+      const note = $("#doctor-copy-msg");
+      try {
+        await navigator.clipboard.writeText(SetupCheck.plain(rows));
+        copy.textContent = "Copied";
+        if (note) note.textContent = "Report copied as plain text.";
+      } catch (_) {
+        if (note) note.textContent = "Copy failed. Select the rows by hand.";
+      }
+    };
+  }
 }
 
 function noteModal() {

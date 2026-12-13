@@ -33,6 +33,8 @@ def test_doctor_rows_show_the_missing_data_and_last_error() -> None:
       if (!html.includes('12 runs')) throw new Error('missing registry');
       if (!html.includes('runner artifacts are missing')) throw new Error('missing data is hidden');
       if (!html.includes('HTTP 404')) throw new Error('last error is hidden');
+      if (!html.includes('Restore the runner artifacts')) throw new Error('next step is hidden');
+      if (!html.includes('id="doctor-copy"')) throw new Error('copy button is missing');
       if (/gradient|box-shadow|drop-shadow|text-shadow/.test(html)) throw new Error('not flat');
       process.stdout.write(html);
     """
@@ -78,6 +80,26 @@ def test_doctor_reports_a_failed_release_check_without_inventing_a_version() -> 
     assert run.returncode == 0, run.stderr
 
 
+def test_doctor_names_one_action_and_makes_a_plain_report() -> None:
+    script = """
+      const check = require(process.argv[1]);
+      const missing = check.rows({registry: 12, missing: 'runner artifacts are missing'}).find((row) => row[0] === 'Next step');
+      if (!missing[1].includes('Restore the runner artifacts')) throw new Error(missing[1]);
+      const offline = check.rows({registry: 12, latest: null, releaseError: 'release feed offline'}).find((row) => row[0] === 'Next step');
+      if (!offline[1].includes('GH_TOKEN')) throw new Error(offline[1]);
+      const empty = check.rows({registry: 0, missing: 'no runs in the registry'});
+      if (empty.find((row) => row[0] === 'Registry')[1] !== '0 runs') throw new Error('empty registry hidden');
+      if (!empty.find((row) => row[0] === 'Next step')[1].includes('Run a spec')) throw new Error('empty next step');
+      const fresh = check.rows({registry: 12, version: '1.0.44', latest: '1.0.44'}).find((row) => row[0] === 'Next step');
+      if (fresh[1] !== 'No action needed.') throw new Error(fresh[1]);
+      const text = check.plain(check.rows({version: '1.0.44', registry: 12}));
+      if (!text.startsWith('Check my setup' + String.fromCharCode(10)) || text.includes('<') || !text.includes('Registry: 12 runs')) throw new Error(text);
+      process.stdout.write(text);
+    """
+    run = _run(script)
+    assert run.returncode == 0, run.stderr
+
+
 def test_doctor_does_not_call_the_installed_release_newer() -> None:
     info = {"version": "1.0.42", "latest": "1.0.42"}
     script = """
@@ -107,3 +129,6 @@ class DoctorTest(unittest.TestCase):
 
     def test_installed_release_is_not_called_newer(self) -> None:
         test_doctor_does_not_call_the_installed_release_newer()
+
+    def test_next_step_and_plain_report(self) -> None:
+        test_doctor_names_one_action_and_makes_a_plain_report()

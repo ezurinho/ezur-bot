@@ -24,10 +24,10 @@ class ReleaseFeedTest(unittest.TestCase):
 
     def test_a_valid_tag_becomes_the_latest_version(self):
         response = mock.MagicMock()
-        response.__enter__.return_value.read.return_value = b'{"tag_name": "v1.0.43"}'
+        response.__enter__.return_value.read.return_value = b'{"tag_name": "v1.0.44"}'
         with mock.patch.object(server, "urlopen", return_value=response):
             result = server.release_info(now=1000)
-        self.assertEqual(result, {"latest": "1.0.43", "error": None})
+        self.assertEqual(result, {"latest": "1.0.44", "error": None})
 
     def test_offline_is_not_a_made_up_latest_version(self):
         with mock.patch.object(server, "urlopen", side_effect=OSError("offline")):

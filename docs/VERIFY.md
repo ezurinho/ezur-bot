@@ -14,3 +14,5 @@ The one step that needs your files: download the BTC 5m cache with `python resea
 Open **Overview** after the setup check. The `Why runs fail` card must show one bar for each gate with `pass === false`. A gate with `null` is missing data and has no bar.
 
 The `Risk map` card must show one dot per saved run with both a net PF and a max drawdown. The dashed line is PF 1.00. A run with a missing number must not be drawn. The summary must count the runs above 1.00 and the worst drawdown.
+
+The `Underwater time` card must show one bar for each saved run with at least two monthly equity points. The bar length is the number of months below the prior high; the label is that length and the depth. A run that recovered stays blue; a run still under the prior high stays red. The summary shows runs mapped, longest episode, still under and deepest episode. An empty registry says it has no runs; it must not draw a fake bar.

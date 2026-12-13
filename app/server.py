@@ -852,6 +852,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_file(UI / "picks.js", "text/javascript; charset=utf-8")
         if path == "/risk.js":
             return self.send_file(UI / "risk.js", "text/javascript; charset=utf-8")
+        if path == "/underwater.js":
+            return self.send_file(UI / "underwater.js", "text/javascript; charset=utf-8")
         if path == "/walkforward.js":
             return self.send_file(UI / "walkforward.js", "text/javascript; charset=utf-8")
         if path == "/doctor.js":

@@ -28,23 +28,44 @@
     return "not checked · " + (i.releaseError || "no release feed");
   }
 
+  function nextStep(info) {
+    var i = info || {};
+    if (i.registry == null || i.registry === "") return "Start app/server.py --port 8787, then reload this page.";
+    if (i.missing && i.missing !== "nothing") {
+      if (i.missing === "no runs in the registry") return "Run a spec, or open a registry with saved runs.";
+      return "Restore the runner artifacts under runner/out and runner/validation, then reload.";
+    }
+    if (i.releaseError || !i.latest) return "Set GH_TOKEN with read access, then run this check again.";
+    if (newerVersion(i.latest, i.version)) return "Download the newer release from the project page.";
+    return "No action needed.";
+  }
+
   function setupRows(info) {
     var i = info || {};
     return [
       ["Installed version", i.version || "unknown"],
       ["Newer release", releaseText(i)],
       ["Browser", i.browser ? "connected" : "not connected"],
-      ["Registry", i.registry ? i.registry + " runs" : "not loaded"],
+      ["Registry", i.registry == null ? "not loaded" : i.registry + " runs"],
       ["What is missing", i.missing || "nothing"],
-      ["Last error", i.lastError || "none"]
+      ["Last error", i.lastError || "none"],
+      ["Next step", nextStep(i)]
     ];
+  }
+
+  function plain(rows) {
+    return ["Check my setup"].concat((Array.isArray(rows) ? rows : []).map(function (row) {
+      return row[0] + ": " + row[1];
+    })).join("\n");
   }
 
   function setupHtml(rows) {
     var body = (Array.isArray(rows) ? rows : []).map(function (row) {
       return '<div class="doctor-row"><span>' + esc(row[0]) + '</span><b>' + esc(row[1]) + '</b></div>';
     }).join("");
-    return '<h3 id="modal-title">Check my setup</h3><div class="doctor">' + body + '</div><p class="hint">This screen reads saved data. It does not run a backtest or change the registry.</p>';
+    return '<h3 id="modal-title">Check my setup</h3><div class="doctor">' + body + '</div>' +
+      '<div class="doctor-actions"><button class="btn small ghost" id="doctor-copy" type="button">Copy report</button><span class="hint" id="doctor-copy-msg" aria-live="polite"></span></div>' +
+      '<p class="hint">This screen reads saved data. It does not run a backtest or change the registry.</p>';
   }
 
   function esc(value) {
@@ -53,5 +74,5 @@
     });
   }
 
-  return { rows: setupRows, html: setupHtml };
+  return { rows: setupRows, plain: plain, html: setupHtml };
 }));

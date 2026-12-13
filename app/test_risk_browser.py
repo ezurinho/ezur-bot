@@ -14,9 +14,9 @@ ROOT = Path(__file__).resolve().parent.parent
 UI = ROOT / "app" / "ui"
 
 RUNS = [
-    {"id": "a", "label": "alpha", "verdict": "APPROVED", "status": "ok", "metrics": {"pf_net": 1.25, "mdd": -0.12, "n": 400}, "gates": []},
-    {"id": "b", "label": "beta", "verdict": "REJECTED", "status": "ok", "metrics": {"pf_net": 0.82, "mdd": -0.31, "n": 900}, "gates": []},
-    {"id": "c", "label": "gamma", "verdict": "INCONCLUSIVE", "status": "ok", "metrics": {"pf_net": 1.01, "mdd": -0.08, "n": 120}, "gates": []},
+    {"id": "a", "label": "alpha", "verdict": "APPROVED", "status": "ok", "metrics": {"pf_net": 1.25, "mdd": -0.12, "n": 400}, "gates": [], "equity": [1, 1.2, 0.9, 1.0, 1.3]},
+    {"id": "b", "label": "beta", "verdict": "REJECTED", "status": "ok", "metrics": {"pf_net": 0.82, "mdd": -0.31, "n": 900}, "gates": [], "equity": [1, 1.1, 0.8, 0.9]},
+    {"id": "c", "label": "gamma", "verdict": "INCONCLUSIVE", "status": "ok", "metrics": {"pf_net": 1.01, "mdd": -0.08, "n": 120}, "gates": [], "equity": [1, 1.05, 1.01]},
     {"id": "d", "label": "no drawdown", "verdict": "REJECTED", "status": "ok", "metrics": {"pf_net": 0.95, "n": 10}, "gates": []},
 ]
 STATE = {
@@ -85,6 +85,11 @@ class RiskMapBrowserTest(unittest.TestCase):
                 self.assertIn("WORST DRAWDOWN", card.inner_text())
                 self.assertIn("31.0%", card.inner_text())
                 self.assertIn("2/3", card.inner_text())
+                underwater = page.locator("[data-underwater-card]")
+                self.assertEqual(underwater.locator("[data-underwater-run]").count(), 3)
+                self.assertIn("UNDERWATER TIME", underwater.inner_text())
+                self.assertIn("LONGEST", underwater.inner_text())
+                self.assertIn("ALL UNDERWATER RUNS, IN TEXT", underwater.inner_text())
                 self.assertEqual(errors, [])
                 page.set_viewport_size({"width": 390, "height": 844})
                 page.wait_for_timeout(150)

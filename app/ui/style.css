@@ -716,6 +716,16 @@ img, svg { max-width: 100%; }
 .risk-summary b { display: block; margin-top: 3px; font: 600 13px/1.1 var(--mono); font-variant-numeric: tabular-nums; }
 @media (max-width: 620px) { .risk-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .chart-legend { display: flex; gap: 18px; font-size: 11px; color: var(--faint); margin-top: 10px; }
+.chart-data, .uw-data { margin: 12px 0 0; border-top: 1px solid var(--line-2); background: transparent; }
+.chart-data > summary, .uw-data > summary { padding: 9px 2px; font-size: 10.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--faint); cursor: pointer; }
+.chart-data > summary:hover, .uw-data > summary:hover { color: var(--fg); }
+.chart-data .table-wrap, .uw-data .table-wrap { padding: 0; }
+.table caption { text-align: left; padding: 10px 12px 5px; color: var(--faint); font-size: 11px; }
+.risk-dot { cursor: default; }
+.risk-dot:focus { stroke: var(--fg); stroke-width: 2; outline: none; }
+.risk-dot:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.doctor-actions { display: flex; align-items: center; gap: 10px; margin: 12px 0 2px; }
+.doctor-actions .hint { margin: 0; }
 .wf-chart { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
 .wf-chart svg { display: block; width: 100%; height: auto; }
 .wf-axis { fill: var(--faint); font-size: 10px; }
