@@ -205,16 +205,8 @@
       const net = Number(row.net_usd);
       const legs = Number(row.legs);
       const perLeg = legs > 0 && Number.isFinite(net) ? net / legs : null;
-      const wins = Number(row.wins);
-      const losses = Number(row.losses);
-      const rate = Number.isFinite(Number(row.win_rate))
-        ? Number(row.win_rate)
-        : legs > 0 && Number.isFinite(wins) && Number.isFinite(losses) ? wins / legs : null;
-      const rateCell = doc.createElement("td");
-      rateCell.className = "num";
-      rateCell.dataset.winRate = rate === null ? "" : String(Math.round(rate * 100));
-      rateCell.textContent = rate === null ? "—" : `${Math.round(rate * 100)}%`;
       const dd = Number(row.drawdown_usd);
+      const ddPerLeg = legs > 0 && Number.isFinite(dd) ? dd / legs : null;
       const perLegCell = doc.createElement("td");
       perLegCell.className = "num";
       perLegCell.dataset.netLeg = perLeg === null ? "" : perLeg.toFixed(2);
@@ -229,10 +221,13 @@
         : "0%";
       ddBar.append(ddFill);
       ddCell.append(ddBar, doc.createTextNode(Number.isFinite(dd) ? money.format(dd) : "—"));
+      const ddLegCell = doc.createElement("td");
+      ddLegCell.className = "num";
+      ddLegCell.dataset.ddLeg = ddPerLeg === null ? "" : ddPerLeg.toFixed(2);
+      ddLegCell.textContent = ddPerLeg === null ? "—" : money.format(ddPerLeg);
       tr.append(
         cell(String(row.symbol || "—")),
         cell(String(row.legs === null || row.legs === undefined ? "—" : row.legs), "num"),
-        rateCell,
         cell(money.format(Number(row.fees_usd) || 0), "num"),
         cell(money.format(Number(row.slippage_usd) || 0), "num"),
         cell(money.format(Number(row.funding_usd) || 0), "num"),
@@ -240,6 +235,7 @@
         cell(Number.isFinite(net) ? money.format(net) : "—", net < 0 ? "num neg" : "num pos"),
         perLegCell,
         ddCell,
+        ddLegCell,
         shareCell,
       );
       body.append(tr);

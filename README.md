@@ -2,7 +2,7 @@
 
 Pares is a statistical-arbitrage research tool for crypto pairs, written for people who want a reproducible data lake, a quality gate and a paper-only walk-forward instead of a trading bot.
 
-Release [0.2.44](https://github.com/ezurinho/pares/releases/tag/v0.2.44) (2026-12-12) carries `pares.exe`, `Pares-0.2.44-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The walk-forward cost table shows the win rate, the best net result per leg and the drawdown of each symbol. The zip contains `pares.exe`, the dashboard assets, the default configuration and the license. Unzip it and run `pares.exe serve` from that folder; the dashboard uses the bundled `web/` and `config.default/`. It is unsigned, so SmartScreen may warn.
+Release [0.2.45](https://github.com/ezurinho/pares/releases/tag/v0.2.45) (2026-12-12) carries `pares.exe`, `Pares-0.2.45-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The walk-forward cost table shows the best net result per leg, the drawdown of each symbol and the drawdown per leg. The zip contains `pares.exe`, the dashboard assets, the default configuration and the license. Unzip it and run `pares.exe serve` from that folder; the dashboard uses the bundled `web/` and `config.default/`. It is unsigned, so SmartScreen may warn.
 
 ## Run from source
 
