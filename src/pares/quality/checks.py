@@ -54,6 +54,8 @@ class CheckResult:
     divergence_median: float | None = None
     divergence_p95: float | None = None
     divergence_samples: list[dict[str, object]] = field(default_factory=list)
+    uncomparable_closes: int = 0
+    uncomparable_samples: list[dict[str, object]] = field(default_factory=list)
     passed: bool = False
     failures: list[str] = field(default_factory=list)
 
@@ -94,6 +96,9 @@ class CheckResult:
             payload["divergence_p95"] = round(self.divergence_p95 or 0.0, 6)
         if self.divergence_samples:
             payload["divergence_samples"] = self.divergence_samples[:3]
+        if self.uncomparable_closes:
+            payload["uncomparable_closes"] = self.uncomparable_closes
+            payload["uncomparable_samples"] = self.uncomparable_samples[:3]
         return payload
 
 
@@ -264,6 +269,29 @@ def compare_venues(
         result.failures.append("one side has no data")
         return result
 
+    # A corrupt venue file must fail the gate, not crash it. A missing column
+    # raised KeyError in the merge, and a text close raised in the subtraction.
+    required = ("open_ts", "close")
+    missing = sorted({column for column in required
+                     for side in (left, right) if column not in side.columns})
+    if missing:
+        result.failures.append("missing column: " + ", ".join(missing))
+        return result
+    left_stamps = pd.to_numeric(left["open_ts"], errors="coerce")
+    right_stamps = pd.to_numeric(right["open_ts"], errors="coerce")
+    bad_stamps = int(left_stamps.isna().sum() + right_stamps.isna().sum())
+    if bad_stamps:
+        result.failures.append(f"{bad_stamps} rows with a non-numeric timestamp")
+        return result
+    left = pd.DataFrame(
+        {"open_ts": left_stamps.astype("int64"),
+         "close": pd.to_numeric(left["close"], errors="coerce")}
+    )
+    right = pd.DataFrame(
+        {"open_ts": right_stamps.astype("int64"),
+         "close": pd.to_numeric(right["close"], errors="coerce")}
+    )
+
     # A duplicate timestamp makes the merge emit more rows than either side
     # holds. The alignment ratio then goes over 1 and a pair with a missing bar
     # can look fully covered. Reject the frame before the join.
@@ -298,9 +326,22 @@ def compare_venues(
     # are a failure, not a silent omission.
     finite = np.isfinite(basis.to_numpy(dtype=float))
     if not finite.all():
+        result.uncomparable_closes = int((~finite).sum())
         result.failures.append(
-            f"{int((~finite).sum())} of {len(basis)} closes are not comparable (zero or not finite)"
+            f"{result.uncomparable_closes} of {len(basis)} closes are not comparable (zero or not finite)"
         )
+        for index, ok in zip(merged.index, finite, strict=True):
+            if ok or len(result.uncomparable_samples) >= 3:
+                continue
+            close_a = float(merged.loc[index, "close_a"])
+            close_b = float(merged.loc[index, "close_b"])
+            result.uncomparable_samples.append(
+                {
+                    "open_ts": int(merged.loc[index, "open_ts"]),
+                    "close_a": close_a if np.isfinite(close_a) else None,
+                    "close_b": close_b if np.isfinite(close_b) else None,
+                }
+            )
     comparable = basis[finite]
     if comparable.empty:
         result.failures.append("no comparable closes")
