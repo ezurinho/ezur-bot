@@ -90,6 +90,10 @@
           { symbol: "BTC", window: 2, window_index: 1, net_usd: -34, prior_worst_usd: -20 },
         ],
       };
+    if (mode === "alertunknown") {
+      payload.worst_window_alerts[0].net_usd = null;
+      payload.worst_window_alerts[0].prior_worst_usd = null;
+    }
     if (mode === "cost5unknown") windows[1].net_5x_usd = null;
     if (mode === "edgeunknown") {
       // A saved cost row with no measured net must not rank as a zero.

@@ -113,6 +113,20 @@ def test_the_chart_draws_one_bar_per_window_and_the_running_total() -> None:
     assert "BTC: -$34 in window 2, worse than -$20." in dom
 
 
+def test_an_alert_with_no_figure_is_not_a_zero() -> None:
+    # Number(null) is 0: an alert whose figures were not measured used to read
+    # "$0 ... worse than $0", a result the report never had.
+    dom = _dom("alertunknown")
+
+    assert "BTC: net unknown in window 2, worse than unknown." in dom
+    assert '$0 in window 2' not in dom
+    assert 'data-net=""' in dom
+    assert 'data-prior=""' in dom
+    # The box counts the alerts it could not measure, so a reader knows the
+    # list is shorter on figures than it looks.
+    assert "1 symbol · 1 without figures" in dom
+
+
 def test_a_missing_five_times_net_is_not_a_zero_total() -> None:
     # Number(null) is 0: one window without a 5x figure used to leave a total
     # that the report never measured, and the "no bill" phrase was unreachable.

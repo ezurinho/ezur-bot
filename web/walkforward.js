@@ -370,14 +370,26 @@
     body.replaceChildren();
     box.dataset.alerts = String(alerts.length);
     empty.hidden = alerts.length > 0;
-    count.textContent = alerts.length ? `${alerts.length} symbol${alerts.length === 1 ? "" : "s"}` : "none";
+    const unknown = alerts.filter((alert) =>
+      !Number.isFinite(toNumber(alert.net_usd)) ||
+      !Number.isFinite(toNumber(alert.prior_worst_usd))).length;
+    count.textContent = alerts.length
+      ? `${alerts.length} symbol${alerts.length === 1 ? "" : "s"}` +
+        (unknown ? ` · ${unknown} without figures` : "")
+      : "none";
     for (const alert of alerts) {
       const li = doc.createElement("li");
       const symbol = String(alert.symbol || "—");
-      const net = Number(alert.net_usd);
-      const prior = Number(alert.prior_worst_usd);
+      const net = toNumber(alert.net_usd);
+      const prior = toNumber(alert.prior_worst_usd);
       li.dataset.symbol = symbol;
-      li.textContent = `${symbol}: ${money.format(Number.isFinite(net) ? net : 0)} in window ${alert.window}, worse than ${money.format(Number.isFinite(prior) ? prior : 0)}.`;
+      li.dataset.net = Number.isFinite(net) ? String(net) : "";
+      li.dataset.prior = Number.isFinite(prior) ? String(prior) : "";
+      // $0 is a measured break-even. A missing alert figure is unknown, the
+      // same rule the window and cost tables already follow.
+      li.textContent = `${symbol}: ${Number.isFinite(net) ? money.format(net) : "net unknown"} ` +
+        `in window ${alert.window}, worse than ` +
+        `${Number.isFinite(prior) ? money.format(prior) : "unknown"}.`;
       body.append(li);
     }
   }
