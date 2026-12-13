@@ -290,6 +290,44 @@ class SymbolContribution(unittest.TestCase):
         self.assertIsNone(run_universe.symbol_contributions(
             empty, [{"symbol": "AAAUSDT"}]))
 
+    def test_the_worst_symbol_is_named_when_the_split_book_loses(self) -> None:
+        merged = pd.concat([_trades("AAAUSDT").assign(r_net=0.01),
+                            _trades("BBBUSDT").assign(r_net=-0.004)],
+                           ignore_index=True)
+        rows = [{"symbol": "AAAUSDT"}, {"symbol": "BBBUSDT"}]
+        run_universe.symbol_contributions(merged, rows, scale=0.5)
+        worst = run_universe.worst_contributor(rows)
+        self.assertEqual(worst, {"symbol": "BBBUSDT", "net_r": -0.06})
+
+    def test_an_all_positive_book_has_no_worst_symbol(self) -> None:
+        self.assertIsNone(run_universe.worst_contributor(
+            [{"symbol": "AAAUSDT", "net_r": 0.15}, {"symbol": "CCCUSDT", "net_r": 0.0}]))
+
+
+class CheckpointRow(unittest.TestCase):
+    """A summary with a readable count but a text figure is not reusable."""
+
+    def _entry(self, **row) -> dict:
+        base = {"symbol": "AAAUSDT", "n": 0}
+        base.update(row)
+        return {"sha256": "sha", "trades": [], "row": base}
+
+    def test_a_row_with_text_metrics_is_rerun(self) -> None:
+        self.assertTrue(run_universe.saved_result(self._entry(), "sha", "AAAUSDT"))
+        # A zero-trade row has no metrics; a traded row must carry numbers, and
+        # the print uses `:.3f` on pf_net.
+        row = {key: 1.0 for key in run_universe.METRICS}
+        row.update(symbol="AAAUSDT", n=2)
+        saved = {"sha256": "sha", "trades": [
+            {"exit_ts": "2026-01-01T01:00:00", "entry_ts": "2026-01-01T00:00:00"},
+            {"exit_ts": "2026-01-01T02:00:00", "entry_ts": "2026-01-01T01:00:00"},
+        ], "row": row}
+        self.assertTrue(run_universe.saved_result(saved, "sha", "AAAUSDT"))
+        row["pf_net"] = "oops"
+        self.assertFalse(run_universe.saved_result(saved, "sha", "AAAUSDT"))
+        row["pf_net"] = 1.0
+        self.assertFalse(run_universe.saved_result(saved, "sha", "BBBUSDT"))
+
 
 if __name__ == "__main__":
     unittest.main()

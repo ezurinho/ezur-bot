@@ -66,7 +66,10 @@ def _frame_from_records(records: list[dict]) -> pd.DataFrame:
     return frame
 
 
-def saved_result(saved, sha256: str) -> bool:
+METRICS = ("pf_net", "pf_stress", "sharpe", "t_stat", "mdd", "exp_net_r", "win")
+
+
+def saved_result(saved, sha256: str, symbol: str | None = None) -> bool:
     """A checkpoint entry is reused only when every part of it is readable.
 
     The checkpoint is written in one step, but a hand-edited or damaged file
@@ -80,8 +83,25 @@ def saved_result(saved, sha256: str) -> bool:
     row = saved.get("row")
     if not isinstance(trades, list) or not isinstance(row, dict):
         return False
-    if not isinstance(row.get("n"), int) or row["n"] != len(trades):
+    if (not isinstance(row.get("n"), int) or isinstance(row.get("n"), bool)
+            or row["n"] != len(trades)):
         return False
+    name = row.get("symbol")
+    if not isinstance(name, str) or not name:
+        return False
+    if symbol is not None and name != symbol:
+        return False
+    # A readable trade list is not enough: a saved row with a text figure used
+    # to be reused and then crash the run at its own print (`:.3f` on a str).
+    # A symbol with no trades has only its name and a zero count.
+    if row["n"] > 0:
+        for key in METRICS:
+            if key not in row:
+                return False
+            value = row[key]
+            if value is not None and (not isinstance(value, (int, float))
+                                      or isinstance(value, bool)):
+                return False
     if not all(isinstance(item, dict) and "exit_ts" in item and "entry_ts" in item
                for item in trades):
         return False
@@ -267,6 +287,24 @@ def correlation_penalty(per_symbol: dict[str, pd.DataFrame],
     }
 
 
+def worst_contributor(summary: list[dict]) -> dict | None:
+    """The asset that drags the split book, when one row is negative.
+
+    The aggregate names the top contributor, and a universe can be carried by
+    one asset while a second one gives most of it back. The losing asset is not
+    removed, so the report has to keep naming it.
+    """
+    rows = [row for row in summary
+            if isinstance(row.get("net_r"), (int, float))
+            and not isinstance(row.get("net_r"), bool)]
+    if not rows:
+        return None
+    low = min(rows, key=lambda row: row["net_r"])
+    if low["net_r"] >= 0:
+        return None
+    return {"symbol": low["symbol"], "net_r": low["net_r"]}
+
+
 def symbol_contributions(merged: pd.DataFrame, summary: list[dict],
                         scale: float = 1.0) -> dict | None:
     """Attach each symbol's net R to its row and name the largest contributor.
@@ -341,7 +379,7 @@ def main() -> int:
         # describes this file. A refetched cache is not the same run.
         saved = done.get(sym)
         resumed = False
-        if saved_result(saved, info["sha256"]):
+        if saved_result(saved, info["sha256"], sym):
             trades = _frame_from_records(saved["trades"])
             row = saved["row"]
             resumed = True
@@ -393,6 +431,7 @@ def main() -> int:
     gps, gls = r_stress[r_stress > 0].sum(), -r_stress[r_stress < 0].sum()
     corr = correlation_penalty(per_symbol, price_daily)
     top = symbol_contributions(merged, summary, scale)
+    worst = worst_contributor(summary)
 
     agg = {
         "symbols": symbols,
@@ -414,6 +453,8 @@ def main() -> int:
         "risk_scale_per_asset": round(scale, 4),
         "top_symbol": top["symbol"] if top else None,
         "top_symbol_net_r": top["net_r"] if top else None,
+        "worst_symbol": worst["symbol"] if worst else None,
+        "worst_symbol_net_r": worst["net_r"] if worst else None,
     }
 
     payload = {
@@ -455,6 +496,8 @@ def main() -> int:
           (f" · condicional {agg['t_stat_conditional']}" if agg["t_stat_conditional"] else ""))
     if top:
         print(f"top contributor {top['symbol']} {top['net_r']:+.1f} R of the split book")
+    if worst:
+        print(f"worst contributor {worst['symbol']} {worst['net_r']:+.1f} R of the split book")
     print(f"\nresult  {path}")
     return 0
 
