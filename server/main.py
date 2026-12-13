@@ -12,6 +12,7 @@ from functools import partial
 from pathlib import Path
 from typing import AsyncIterator
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
@@ -138,7 +139,10 @@ def resolve_paths() -> tuple[Path, Path]:
 def default_session_date(settings) -> str:
     """Most recent trading day for the primary instrument's session template."""
     template = settings.instruments.template_for(settings.instruments.primary)
-    day = date.today()
+    # The machine may sit in another zone: a 01:00 UTC launch is still the
+    # previous evening in New York, and seeding tomorrow would open a session
+    # that has not happened yet.
+    day = datetime.now(ZoneInfo(template.timezone)).date()
     for _ in range(10):
         if day.weekday() in template.weekdays:
             return day.isoformat()
