@@ -287,6 +287,52 @@ def correlation_penalty(per_symbol: dict[str, pd.DataFrame],
     }
 
 
+def profit_factor(values) -> float | None:
+    """The profit factor, or None when there is no losing side.
+
+    A book of only losses has a real factor of 0.0. The old `if pf` check turned
+    that zero into "unknown" in the artifact, which reads like a missing sample.
+    """
+    x = np.asarray(values, dtype=float)
+    gp, gl = x[x > 0].sum(), -x[x < 0].sum()
+    return float(gp / gl) if gl > 0 else None
+
+
+def ex_top_pf(merged: pd.DataFrame, top_symbol: str | None, scale: float) -> float | None:
+    """The split book's profit factor without the asset that carries it.
+
+    The aggregate names the top contributor; this answers the next question,
+    whether the rest of the book still makes money without it.
+    """
+    if not top_symbol or merged.empty:
+        return None
+    rest = merged[merged["symbol"] != top_symbol]
+    if rest.empty:
+        return None
+    return profit_factor(rest["r_net"].to_numpy() * scale)
+
+
+def read_spec(path: Path) -> dict:
+    """The spec as JSON, with a sentence instead of a traceback."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        raise SystemExit(f"cannot read spec: file not found: {path}") from None
+    except IsADirectoryError:
+        raise SystemExit(f"cannot read spec: is a directory: {path}") from None
+    except OSError as exc:
+        raise SystemExit(f"cannot read spec: {path}: {exc.strerror or exc}") from None
+    try:
+        spec = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise SystemExit(
+            f"cannot read spec: {path}: line {exc.lineno} column {exc.colno}: {exc.msg}"
+        ) from None
+    if not isinstance(spec, dict):
+        raise SystemExit(f"invalid spec: the root is not an object: {path}")
+    return spec
+
+
 def worst_contributor(summary: list[dict]) -> dict | None:
     """The asset that drags the split book, when one row is negative.
 
@@ -354,7 +400,7 @@ def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
 
-    spec = json.loads(args.spec.read_text(encoding="utf-8"))
+    spec = read_spec(args.spec)
     if spec.get("portfolio"):
         label = spec["label"]
     else:
@@ -426,8 +472,7 @@ def main() -> int:
     sd = daily.std(ddof=1)
     sharpe = float(daily.mean() / sd * math.sqrt(365)) if sd and sd > 0 else 0.0
     years = len(daily) / 365
-    gp, gl = r_net[r_net > 0].sum(), -r_net[r_net < 0].sum()
-    pf = float(gp / gl) if gl > 0 else None
+    pf = profit_factor(r_net)
     gps, gls = r_stress[r_stress > 0].sum(), -r_stress[r_stress < 0].sum()
     corr = correlation_penalty(per_symbol, price_daily)
     top = symbol_contributions(merged, summary, scale)
@@ -437,7 +482,7 @@ def main() -> int:
         "symbols": symbols,
         "assets_traded": k,
         "n": int(len(merged)),
-        "pf_net": round(pf, 3) if pf else None,
+        "pf_net": round(pf, 3) if pf is not None else None,
         "pf_stress": round(float(gps / gls), 3) if gls > 0 else None,
         "exp_net_r": round(float(r_net.mean()), 4),
         "win": round(float((r_net > 0).mean()), 3),
@@ -455,6 +500,8 @@ def main() -> int:
         "top_symbol_net_r": top["net_r"] if top else None,
         "worst_symbol": worst["symbol"] if worst else None,
         "worst_symbol_net_r": worst["net_r"] if worst else None,
+        "pf_net_ex_top": (round(value, 3) if (value := ex_top_pf(
+            merged, top["symbol"] if top else None, scale)) is not None else None),
     }
 
     payload = {

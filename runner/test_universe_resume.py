@@ -272,6 +272,55 @@ class UniverseResumeTest(unittest.TestCase):
         self.assertIn("--out must be a directory, not a file:", stderr.getvalue())
 
 
+class UniverseInput(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def test_a_missing_spec_is_a_sentence_not_a_traceback(self) -> None:
+        argv = ["run_universe.py", "--spec", str(self.dir / "missing.json")]
+        with mock.patch.object(sys, "argv", argv):
+            with self.assertRaises(SystemExit) as raised:
+                run_universe.main()
+        self.assertIn("cannot read spec: file not found:", str(raised.exception))
+
+    def test_a_spec_whose_root_is_not_an_object_is_refused(self) -> None:
+        bad = self.dir / "bad.json"
+        bad.write_text("[1, 2]", encoding="utf-8")
+        with self.assertRaises(SystemExit) as raised:
+            run_universe.read_spec(bad)
+        self.assertIn("root is not an object", str(raised.exception))
+
+
+def _merged(*rows) -> pd.DataFrame:
+    frames = []
+    for symbol, values in rows:
+        frames.append(pd.DataFrame({"symbol": symbol,
+                                    "exit_ts": pd.date_range("2026-01-01", periods=len(values),
+                                                             freq="D", tz="UTC"),
+                                    "r_net": values}))
+    return pd.concat(frames, ignore_index=True)
+
+
+class ProfitFactorTest(unittest.TestCase):
+    def test_a_book_with_no_winner_has_a_zero_factor_not_unknown(self) -> None:
+        self.assertEqual(run_universe.profit_factor([-0.5, -0.2]), 0.0)
+
+    def test_an_all_win_book_has_no_finite_factor(self) -> None:
+        self.assertIsNone(run_universe.profit_factor([0.1, 0.2]))
+
+    def test_the_rest_of_the_book_has_its_own_factor_beside_the_top(self) -> None:
+        merged = _merged(("AAAUSDT", [2.0, -1.0]), ("BBBUSDT", [-0.5, 0.25]))
+        self.assertEqual(run_universe.ex_top_pf(merged, "AAAUSDT", 0.5), 0.5)
+        self.assertEqual(run_universe.ex_top_pf(merged, "BBBUSDT", 0.5), 2.0)
+        self.assertIsNone(run_universe.ex_top_pf(_merged(("AAAUSDT", [1.0])),
+                                                "AAAUSDT", 0.5))
+        self.assertIsNone(run_universe.ex_top_pf(merged, None, 0.5))
+
+
 class SymbolContribution(unittest.TestCase):
     """A split book must name the asset that carries it."""
 
