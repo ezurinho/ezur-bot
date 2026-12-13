@@ -30,16 +30,19 @@ const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 export function useCountUp(value: number, durationMs = 520): number {
   const reduced = usePrefersReducedMotion();
   const [display, setDisplay] = useState(value);
-  const fromRef = useRef(value);
+  // What is on screen right now, not the last value an animation finished on.
+  // A snapshot can arrive mid-animation; restarting from the old target made
+  // the number jump backwards before moving forward again.
+  const displayRef = useRef(value);
   const frameRef = useRef(0);
 
   useEffect(() => {
     if (reduced || !Number.isFinite(value)) {
+      displayRef.current = value;
       setDisplay(value);
-      fromRef.current = value;
       return;
     }
-    const from = fromRef.current;
+    const from = displayRef.current;
     if (from === value) {
       setDisplay(value);
       return;
@@ -47,12 +50,11 @@ export function useCountUp(value: number, durationMs = 520): number {
     const start = performance.now();
     const step = (now: number) => {
       const progress = Math.min(1, (now - start) / durationMs);
-      const next = from + (value - from) * easeOut(progress);
+      const next = progress < 1 ? from + (value - from) * easeOut(progress) : value;
+      displayRef.current = next;
       setDisplay(next);
       if (progress < 1) {
         frameRef.current = requestAnimationFrame(step);
-      } else {
-        fromRef.current = value;
       }
     };
     frameRef.current = requestAnimationFrame(step);

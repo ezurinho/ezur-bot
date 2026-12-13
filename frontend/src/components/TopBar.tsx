@@ -31,6 +31,14 @@ function money(value: number, signed = false): string {
   })}`;
 }
 
+/** The HUD rounds to whole dollars; the tooltip keeps the cents. */
+function exactMoney(value: number): string {
+  return value.toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
 /** The primary quote, flashing on change so a tick is visible without reading. */
 function PriceFlash({ price }: { price: number | undefined }) {
   const previous = usePrevious(price);
@@ -100,6 +108,7 @@ export function TopBar({ snapshot, connection, lastUpdateMs = null, onOpenPalett
             <AnimatedNumber
               value={equity}
               format={(value) => money(value)}
+              title={exactMoney(equity)}
               className={`hud-value hud-value-lg ${dailyPnl !== null && dailyPnl > 0 ? "tone-good" : dailyPnl !== null && dailyPnl < 0 ? "tone-bad" : ""}`}
             />
           )}
@@ -114,6 +123,7 @@ export function TopBar({ snapshot, connection, lastUpdateMs = null, onOpenPalett
             <AnimatedNumber
               value={dailyPnl}
               format={(value) => money(value, true)}
+              title={exactMoney(dailyPnl)}
               className={`hud-value hud-value-lg ${dailyPnl > 0 ? "tone-good" : dailyPnl < 0 ? "tone-bad" : ""}`}
             />
           )}
