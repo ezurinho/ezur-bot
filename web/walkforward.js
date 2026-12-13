@@ -43,7 +43,7 @@
     });
     const missingNets = nets.filter((value) => value === null).length;
     const net5 = rows.map((row) => {
-      const value = Number(row.net_5x_usd);
+      const value = toNumber(row.net_5x_usd);
       return Number.isFinite(value) ? value : null;
     });
     const net5Total = net5.every((value) => value !== null)
@@ -224,7 +224,7 @@
     body.replaceChildren();
     body.dataset.rows = String(rows.length);
     const perLegRows = rows.map((row) => {
-      const net = Number(row.net_usd);
+      const net = toNumber(row.net_usd);
       const legs = Number(row.legs);
       return { symbol: String(row.symbol || "—"), value: legs > 0 && Number.isFinite(net) ? net / legs : null };
     }).filter((row) => row.value !== null).sort((a, b) => b.value - a.value || a.symbol.localeCompare(b.symbol));
@@ -254,7 +254,7 @@
       fill.style.width = share === null ? "0%" : `${Math.max(0, Math.min(100, share * 100)).toFixed(1)}%`;
       bar.append(fill);
       shareCell.append(bar, doc.createTextNode(share === null ? "—" : `${(share * 100).toFixed(1)}%`));
-      const net = Number(row.net_usd);
+      const net = toNumber(row.net_usd);
       // A missing net is missing, not a pass: Number(null) is 0 and painted
       // green. The window table made this fix first; this table kept the lie.
       const netClass = Number.isFinite(net) ? (net < 0 ? "num neg" : "num pos") : "num";
