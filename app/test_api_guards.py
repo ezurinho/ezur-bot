@@ -304,6 +304,74 @@ class ApiGuardTest(unittest.TestCase):
         page = (Path(server.APP_DIR) / "ui" / "index.html").read_text(encoding="utf-8")
         self.assertIn('href="/api/export/events.csv"', page)
 
+    def test_the_event_export_is_not_cut_at_the_page_limit(self) -> None:
+        # The page shows 500 rows; the export used the same state() call, so an
+        # audit trail silently lost its oldest events. It must carry them all.
+        con = server.connect(self.db)
+        try:
+            top = con.execute("SELECT COALESCE(MAX(id), 0) FROM events").fetchone()[0]
+            before = con.execute("SELECT COUNT(*) FROM events").fetchone()[0]
+            con.executemany(
+                "INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
+                [("2026-12-01T00:00:00Z", "test", "note", None, f"bulk {i}")
+                 for i in range(505)],
+            )
+            con.commit()
+        finally:
+            con.close()
+        try:
+            status, body, headers = self.get("/api/export/events.csv")
+            rows = rows_of(body)
+            self.assertEqual(status, 200)
+            self.assertIn("text/csv", headers["Content-Type"])
+            self.assertEqual(len(rows) - 1, before + 505)
+            self.assertEqual(rows[1][2], "test")
+        finally:
+            con = server.connect(self.db)
+            try:
+                con.execute("DELETE FROM events WHERE id > ?", (top,))
+                con.commit()
+            finally:
+                con.close()
+
+    def test_since_id_returns_only_events_after_the_cursor(self) -> None:
+        con = server.connect(self.db)
+        try:
+            top = con.execute("SELECT COALESCE(MAX(id), 0) FROM events").fetchone()[0]
+            for message in ("first", "second"):
+                con.execute(
+                    "INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
+                    ("2026-12-01T00:00:00Z", "test", "note", None, message),
+                )
+            con.commit()
+            first, second = [r[0] for r in con.execute(
+                "SELECT id FROM events WHERE id > ? ORDER BY id", (top,))]
+        finally:
+            con.close()
+        try:
+            status, body, _headers = self.get(
+                f"/api/export/events.csv?since_id={first}")
+            rows = rows_of(body)
+            self.assertEqual(status, 200)
+            ids = [int(row[0]) for row in rows[1:]]
+            self.assertTrue(ids)
+            self.assertTrue(all(value > first for value in ids))
+            self.assertEqual(ids[0], second)
+        finally:
+            con = server.connect(self.db)
+            try:
+                con.execute("DELETE FROM events WHERE id > ?", (top,))
+                con.commit()
+            finally:
+                con.close()
+
+    def test_a_bad_since_id_is_a_client_error(self) -> None:
+        for value in ("abc", "-1", "1.5"):
+            status, body, _headers = self.get(
+                f"/api/export/events.csv?since_id={value}")
+            self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
+            self.assertIn("since_id", json.loads(body)["error"])
+
     def test_a_text_runner_figure_is_a_client_error(self) -> None:
         body = run_body()
         body["alpha_annual"] = "high"

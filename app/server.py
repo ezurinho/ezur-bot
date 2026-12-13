@@ -27,7 +27,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from ipaddress import ip_address
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 FROZEN = bool(getattr(sys, "frozen", False))
 if FROZEN:
@@ -154,6 +154,22 @@ def whole_count(value) -> bool:
 def real_number(value) -> float | None:
     """A finite stored number as a float, or None for text, bool or NaN."""
     return float(value) if finite_number(value) else None
+
+
+def since_id_from(query: str) -> int:
+    """The optional audit-log cursor: export events newer than this id.
+
+    A page cuts the log at 500 rows; an export must not, because an audit
+    trail that silently loses its oldest rows cannot reconstruct a sequence.
+    """
+    values = parse_qs(query).get("since_id")
+    if not values:
+        return 0
+    try:
+        since = int(values[0])
+    except (TypeError, ValueError):
+        return -1
+    return since if since >= 0 else -1
 
 
 def runs_csv(payload: dict) -> str:
@@ -601,7 +617,7 @@ class Handler(BaseHTTPRequestHandler):
         return None
 
     # -------------------------------------------------------------------- API
-    def state(self) -> dict:
+    def state(self, event_limit: int | None = 500, since_id: int = 0) -> dict:
         con = connect(self.db)
         try:
             meta = con.execute("SELECT value FROM meta WHERE key='project'").fetchone()
@@ -658,8 +674,16 @@ class Handler(BaseHTTPRequestHandler):
                     row["corrupt"] = bad
                     corrupt_runs.append({"id": r["id"], "fields": bad})
                 runs.append(row)
-            events = [dict(r) for r in con.execute(
-                "SELECT * FROM events ORDER BY id DESC LIMIT 500")]
+            events_sql = "SELECT * FROM events"
+            events_args: tuple = ()
+            if since_id:
+                events_sql += " WHERE id > ?"
+                events_args = (since_id,)
+            events_sql += " ORDER BY id DESC"
+            if event_limit is not None:
+                events_sql += " LIMIT ?"
+                events_args += (event_limit,)
+            events = [dict(r) for r in con.execute(events_sql, events_args)]
             # The log is cut at 500 for the page. The total lets the view say so,
             # instead of making an old audit trail look empty.
             event_total = int(con.execute("SELECT COUNT(*) FROM events").fetchone()[0])
@@ -1188,7 +1212,8 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             payload, status = rejection
             return self.send_json(payload, status)
-        path = urlparse(self.path).path
+        parsed = urlparse(self.path)
+        path = parsed.path
         if path in ("/", "/index.html"):
             return self.send_file(UI / "index.html", "text/html; charset=utf-8")
         if path == "/app.js":
@@ -1213,20 +1238,24 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             return self.wfile.write(body)
-        if path == "/api/export/events.csv":
-            body = events_csv(self.state()).encode("utf-8")
+        if path in ("/api/export/events.csv", "/api/export"):
+            since = since_id_from(parsed.query)
+            if since < 0:
+                return self.send_json(
+                    {"error": "since_id must be a non-negative integer"},
+                    HTTPStatus.BAD_REQUEST)
+            payload = self.state(event_limit=None, since_id=since)
+            if path == "/api/export":
+                body = json.dumps(payload, indent=1, ensure_ascii=False).encode("utf-8")
+                filename = "registry_export.json"
+                ctype = "application/json; charset=utf-8"
+            else:
+                body = events_csv(payload).encode("utf-8")
+                filename = "registry_events.csv"
+                ctype = "text/csv; charset=utf-8"
             self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", "text/csv; charset=utf-8")
-            self.send_header("Content-Disposition", 'attachment; filename="registry_events.csv"')
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            return self.wfile.write(body)
-        if path == "/api/export":
-            payload = self.state()
-            body = json.dumps(payload, indent=1, ensure_ascii=False).encode("utf-8")
-            self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Disposition", 'attachment; filename="registry_export.json"')
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             return self.wfile.write(body)
