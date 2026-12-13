@@ -259,6 +259,21 @@ class ApiGuardTest(unittest.TestCase):
         self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
         self.assertIn("trials", payload["error"])
 
+    def test_a_cycle_count_beyond_sqlite_range_is_a_client_error(self) -> None:
+        # 1e308 is finite and whole, so the integer checks passed it and int()
+        # raised when the row was inserted. SQLite counts are signed 64-bit.
+        body = {"id": "C7", "name": "cycle seven", "pbo": 0.1, "dsr": 0.97,
+                "minbtl_years": 1.0, "coverage_years": 3.0,
+                "wfa_min_trades": 40, "trials": 1e308, "validation_ref": CYCLE_REF}
+        status, payload = self.post("/api/cycles", body)
+        self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
+        self.assertIn("trials", payload["error"])
+        body.pop("trials")
+        body["wfa_min_trades"] = 1e308
+        status, payload = self.post("/api/cycles", body)
+        self.assertEqual(status, server.HTTPStatus.BAD_REQUEST)
+        self.assertIn("wfa_min_trades", payload["error"])
+
     def test_the_run_answer_names_the_time_it_stored(self) -> None:
         body = run_body()
         body["label"] = "stamp"

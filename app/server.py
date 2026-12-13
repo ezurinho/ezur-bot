@@ -146,6 +146,11 @@ def finite_number(value) -> bool:
             and math.isfinite(value))
 
 
+def whole_count(value) -> bool:
+    """A stored count: finite, whole and inside SQLite's signed 64-bit range."""
+    return finite_number(value) and float(value).is_integer() and 0 <= value <= 2**63 - 1
+
+
 def real_number(value) -> float | None:
     """A finite stored number as a float, or None for text, bool or NaN."""
     return float(value) if finite_number(value) else None
@@ -946,7 +951,7 @@ class Handler(BaseHTTPRequestHandler):
         # no answer. Validate the figures before the artifact is read.
         bad = [key for key in ("pbo", "dsr", "minbtl_years", "coverage_years")
                if not finite_number(body[key])]
-        if not finite_number(body["wfa_min_trades"]) or not float(body["wfa_min_trades"]).is_integer():
+        if not whole_count(body["wfa_min_trades"]):
             bad.append("wfa_min_trades")
         if bad:
             return ({"error": f"figures must be finite numbers: {bad}"},
@@ -955,8 +960,7 @@ class Handler(BaseHTTPRequestHandler):
         # the artifact check and closed the socket, and a fraction was silently
         # truncated. Validate the whole body before the evidence is read.
         bad_counts = [key for key in ("trials", "wfa_folds", "wfa_total_trades")
-                      if key in body and (not finite_number(body[key])
-                                          or not float(body[key]).is_integer())]
+                      if key in body and not whole_count(body[key])]
         bad_sr = [key for key in ("sr_best", "sr0")
                   if key in body and not finite_number(body[key])]
         if bad_counts or bad_sr:
