@@ -259,6 +259,30 @@ def test_window_coverage_does_not_count_a_bar_before_an_unaligned_start() -> Non
     assert result.passed, result.failures
 
 
+def test_window_coverage_names_the_missing_bars() -> None:
+    frame = _frame([0, STEP, 2 * STEP, 3 * STEP, 5 * STEP])
+    result = check_window_coverage(
+        frame, name="okx/spot/BTC/1h", start_ms=0, end_ms=6 * STEP, timeframe=TF
+    )
+    assert result.missing_bars == 1
+    assert result.missing_samples == [4 * STEP]
+    assert not result.passed
+    payload = result.as_dict()
+    assert payload["missing_bars"] == 1
+    assert payload["missing_samples"] == [4 * STEP]
+
+
+def test_a_text_timestamp_fails_window_coverage_instead_of_raising() -> None:
+    frame = _frame([0, STEP, 2 * STEP])
+    frame["open_ts"] = frame["open_ts"].astype(object)
+    frame.loc[1, "open_ts"] = "oops"
+    result = check_window_coverage(
+        frame, name="okx/spot/BTC/1h", start_ms=0, end_ms=3 * STEP, timeframe=TF
+    )
+    assert not result.passed
+    assert any("non-numeric timestamp" in failure for failure in result.failures)
+
+
 def test_a_duplicate_timestamp_cannot_inflate_the_venue_alignment() -> None:
     stamps = [i * STEP for i in range(100)]
     left = _frame(stamps, 100.0)
@@ -401,6 +425,18 @@ def test_a_text_timestamp_in_a_venue_frame_fails_the_gate() -> None:
     right.loc[2, "open_ts"] = "later"
     result = compare_venues(_frame(stamps), right, name="basis", symbol="BTC")
     assert result.failures == ["1 rows with a non-numeric timestamp"]
+    assert not result.passed
+
+
+def test_a_shared_negative_close_is_not_evidence() -> None:
+    # A sign flip in both venue files agrees with itself. A close is a price,
+    # so a negative one is corrupt even when both sides carry it.
+    stamps = [i * STEP for i in range(20)]
+    result = compare_venues(
+        _frame(stamps, -100.0), _frame(stamps, -100.0), name="basis", symbol="BTC"
+    )
+    assert result.uncomparable_closes == len(stamps)
+    assert any("not comparable" in failure for failure in result.failures)
     assert not result.passed
 
 

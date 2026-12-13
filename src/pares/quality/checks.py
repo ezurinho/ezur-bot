@@ -56,6 +56,8 @@ class CheckResult:
     divergence_samples: list[dict[str, object]] = field(default_factory=list)
     uncomparable_closes: int = 0
     uncomparable_samples: list[dict[str, object]] = field(default_factory=list)
+    missing_bars: int = 0
+    missing_samples: list[int] = field(default_factory=list)
     passed: bool = False
     failures: list[str] = field(default_factory=list)
 
@@ -99,6 +101,9 @@ class CheckResult:
         if self.uncomparable_closes:
             payload["uncomparable_closes"] = self.uncomparable_closes
             payload["uncomparable_samples"] = self.uncomparable_samples[:3]
+        if self.missing_bars:
+            payload["missing_bars"] = self.missing_bars
+            payload["missing_samples"] = self.missing_samples[:5]
         return payload
 
 
@@ -328,11 +333,16 @@ def compare_venues(
     # false against every threshold: a frame with no comparable close used to
     # pass the gate with a NaN median. The gate needs evidence, so those rows
     # are a failure, not a silent omission.
-    finite = np.isfinite(basis.to_numpy(dtype=float))
+    # A negative close is corrupt, not a price. Two venues that share the same
+    # sign flip agreed on it and passed with a zero basis, so positivity is part
+    # of comparability, next to finite and non-zero values.
+    positive = ((merged["close_a"] > 0) & (merged["close_b"] > 0)).to_numpy()
+    finite = np.isfinite(basis.to_numpy(dtype=float)) & positive
     if not finite.all():
         result.uncomparable_closes = int((~finite).sum())
         result.failures.append(
-            f"{result.uncomparable_closes} of {len(basis)} closes are not comparable (zero or not finite)"
+            f"{result.uncomparable_closes} of {len(basis)} closes are not comparable "
+            "(zero, negative or not finite)"
         )
         for index, ok in zip(merged.index, finite, strict=True):
             if ok or len(result.uncomparable_samples) >= 3:
@@ -413,7 +423,19 @@ def check_window_coverage(
         result.failures.append("no bars in the requested window")
         return result
 
-    ordered = frame.sort_values("open_ts")
+    if "open_ts" not in frame.columns:
+        result.failures.append("missing column: open_ts")
+        return result
+    stamps = pd.to_numeric(frame["open_ts"], errors="coerce")
+    bad_stamps = int(stamps.isna().sum())
+    if bad_stamps:
+        result.failures.append(f"{bad_stamps} rows with a non-numeric timestamp")
+        return result
+    fractional = int((stamps % 1 != 0).sum())
+    if fractional:
+        result.failures.append(f"{fractional} rows with a non-integer timestamp")
+        return result
+    ordered = frame.assign(open_ts=stamps).sort_values("open_ts")
     in_window = ordered[
         (ordered["open_ts"] >= start_ms) & (ordered["open_ts"] < end_ms)
     ]
@@ -421,11 +443,8 @@ def check_window_coverage(
     if result.rows:
         result.first_ts = int(in_window["open_ts"].iloc[0])
         result.last_ts = int(in_window["open_ts"].iloc[-1])
-    result.coverage = (
-        int(in_window["open_ts"].nunique()) / result.expected_bars
-        if result.expected_bars
-        else 0.0
-    )
+    present = {int(value) for value in in_window["open_ts"].unique()}
+    result.coverage = len(present) / result.expected_bars if result.expected_bars else 0.0
     # An unaligned window edge cannot hold a bar: the first possible open is the
     # next grid point. Comparing against the raw edge failed a complete series
     # whenever the window started or ended between two bars.
@@ -441,6 +460,18 @@ def check_window_coverage(
         result.failures.append(
             f"window coverage {result.coverage:.4%} below {limits.min_coverage:.2%}"
         )
+    # Count the grid points the window needs but the series does not have, and
+    # name the first few so an operator can refetch them instead of guessing
+    # from a percentage.
+    on_grid = {stamp for stamp in present if stamp % step == 0}
+    result.missing_bars = max(0, result.expected_bars - len(on_grid))
+    if result.missing_bars:
+        for index in range(first_index, last_index + 1):
+            stamp = index * step
+            if stamp not in present:
+                result.missing_samples.append(stamp)
+                if len(result.missing_samples) == 5:
+                    break
     result.passed = not result.failures
     return result
 
