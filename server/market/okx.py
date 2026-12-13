@@ -365,13 +365,21 @@ class OKXFeed(MarketFeed):
                 symbol: [bar for bar in bars if self._last_ts is None or bar.t > self._last_ts]
                 for symbol, bars in batch.items()
             }
-            # A stoppage of the process (not the HTTP) also leaves gaps: if the
-            # new window starts more than two candles after the last one
-            # issued, the backfill is requested to fill them.
-            if not recovering and self._last_ts is not None:
-                oldest = min((bars[0].t for bars in batch.values() if bars), default=None)
-                if oldest is not None and (oldest - self._last_ts).total_seconds() > 120:
-                    batch = await asyncio.to_thread(self.fetch_deep, self.bars)
+            # A stoppage of the process (not the HTTP) or an outage longer
+            # than the window leaves a hole. When the fetched window starts
+            # more than two candles after the last bar issued, ask for enough
+            # minutes to reach it, up to the venue ceiling: a fixed window
+            # lost the first hours of a long outage even though the venue
+            # could still return them.
+            if self._last_ts is not None and any(batch.values()):
+                oldest = min(bars[0].t for bars in batch.values() if bars)
+                newest = max(bars[-1].t for bars in batch.values() if bars)
+                if (oldest - self._last_ts).total_seconds() > 120:
+                    span_minutes = int((newest - self._last_ts).total_seconds() // 60)
+                    limit = self.bars if span_minutes <= self.bars else min(
+                        MAX_BACKFILL, span_minutes + 5
+                    )
+                    batch = await asyncio.to_thread(self.fetch_deep, limit)
                     fresh = {
                         symbol: [
                             bar for bar in bars if bar.t > self._last_ts
@@ -383,6 +391,13 @@ class OKXFeed(MarketFeed):
                     self.health.poll_empty()
                 continue
             fresh_ticks = list(aligned_ticks(fresh))
+            if fresh_ticks and self.health is not None and self._last_ts is not None:
+                gap_s = (fresh_ticks[0].ts - self._last_ts).total_seconds()
+                if gap_s > 120:
+                    # The venue could not return enough history to reach the
+                    # last bar (or the backfill cap did). Keep the hole
+                    # visible in health instead of silently dropping it.
+                    self.health.history_gap(gap_s)
             if not fresh_ticks and self.health is not None:
                 # Every symbol returned bars above, so this is a clock or a
                 # symbol-list mismatch, not a quiet venue.

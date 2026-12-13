@@ -73,6 +73,9 @@ class HealthLog:
         # Stream rebuilds after a drop, and the wait that preceded each one.
         self.feed_restarts = 0
         self.last_retry_s: float | None = None
+        # Longest span between the last emitted bar and the first bar the venue
+        # could return after it: history that was never recovered.
+        self.history_gap_s = 0
         # A record exists before the first poll: a venue that never answers
         # still leaves "starting" beside the book instead of no file at all.
         self._write(self._payload(self.started_at))
@@ -131,6 +134,12 @@ class HealthLog:
             self.unaligned_polls += 1
             self._write(self._payload(self.updated_at or self._clock()))
 
+    def history_gap(self, seconds: float) -> None:
+        """Record a recovery that could not reach the last emitted bar."""
+        with self._lock:
+            self.history_gap_s = max(self.history_gap_s, int(max(0.0, float(seconds))))
+            self._write(self._payload(self.updated_at or self._clock()))
+
     def feed_restarted(self, wait_s: float, *, error: object | None = None) -> None:
         """The engine rebuilt the stream after this wait."""
         with self._lock:
@@ -178,6 +187,7 @@ class HealthLog:
             "empty_polls": self.empty_polls,
             "unaligned_polls": self.unaligned_polls,
             "feed_restarts": self.feed_restarts,
+            "history_gap_s": self.history_gap_s,
             "last_retry_s": (
                 round(self.last_retry_s, 3)
                 if self.last_retry_s is not None

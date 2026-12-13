@@ -402,6 +402,76 @@ def test_tras_un_fallo_recupera_la_ventana_completa(monkeypatch):
     # backfill 3, first poll 5, and after failure the entire window again.
     assert limits == [3, 5, 3]
 
+def test_a_recovery_longer_than_the_window_reaches_the_last_bar(monkeypatch):
+    base = 1795404000000
+    rows = [bar_row(str(base + i * 60_000), str(100 + i)) for i in range(33)]
+    limits: list[int] = []
+    polls = 0
+
+    def fake_deep(self, limit):
+        limits.append(limit)
+        return {"BTC": parse_candles(_payload(*rows[:limit]))}
+
+    def fake_fetch(self, limit, after=None):
+        nonlocal polls
+        polls += 1
+        if polls == 1:
+            raise OSError("venue fall")
+        # The first window after the outage starts at minute 30: 1..29 are
+        # outside it, and the old recovery never asked for them.
+        return {"BTC": parse_candles(_payload(*rows[30:]))}
+
+    monkeypatch.setattr(OKXFeed, "fetch_deep", fake_deep)
+    monkeypatch.setattr(OKXFeed, "fetch", fake_fetch)
+    feed = OKXFeed({"BTC": "BTC-USDT"}, bars=3, poll_interval_s=0, max_ticks=4)
+
+    async def collect():
+        return [tick async for tick in feed.iter_ticks_async()]
+
+    ticks = asyncio.run(collect())
+
+    # backfill 3, then the recovery asks for the 30 missing minutes plus five.
+    assert limits == [3, 35]
+    assert [tick.bars["BTC"].c for tick in ticks] == [100.0, 101.0, 102.0, 103.0]
+
+
+def test_a_recovery_that_cannot_reach_the_last_bar_names_the_hole(monkeypatch, tmp_path):
+    from server.health import HealthLog
+
+    health = HealthLog(tmp_path / "health.json")
+    base = 1795404000000
+    rows = [bar_row(str(base + i * 60_000), str(100 + i)) for i in range(20)]
+    limits: list[int] = []
+    polls = 0
+
+    def fake_deep(self, limit):
+        limits.append(limit)
+        if limit == 3:  # the startup backfill is one bar
+            return {"BTC": parse_candles(_payload(rows[0]))}
+        # The venue returns a window that still starts ten minutes too late.
+        return {"BTC": parse_candles(_payload(*rows[10:12]))}
+
+    def fake_fetch(self, limit, after=None):
+        nonlocal polls
+        polls += 1
+        if polls == 1:
+            raise OSError("venue fall")
+        return {"BTC": parse_candles(_payload(*rows[15:]))}
+
+    monkeypatch.setattr(OKXFeed, "fetch_deep", fake_deep)
+    monkeypatch.setattr(OKXFeed, "fetch", fake_fetch)
+    feed = OKXFeed({"BTC": "BTC-USDT"}, bars=3, poll_interval_s=0, max_ticks=2, health=health)
+
+    async def collect():
+        return [tick async for tick in feed.iter_ticks_async()]
+
+    asyncio.run(collect())
+
+    assert limits == [3, 24]
+    # One backfill tick, then a jump from t0 to t10: nine minutes never came.
+    assert health.snapshot()["history_gap_s"] == 600
+
+
 def test_un_hueco_sin_fallo_tambien_se_recupera(monkeypatch):
     limits: list[int] = []
     base = 1795404000000
