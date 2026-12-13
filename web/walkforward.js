@@ -23,6 +23,13 @@
       running += Number(row.net_usd) || 0;
       return Math.round(running * 100) / 100;
     });
+    // The chart must show a gap where the net is missing: Number(null) is 0,
+    // and a zero bar claims a result the report never measured.
+    const nets = rows.map((row) => {
+      const value = toNumber(row.net_usd);
+      return Number.isFinite(value) ? value : null;
+    });
+    const missingNets = nets.filter((value) => value === null).length;
     const net5 = rows.map((row) => {
       const value = Number(row.net_5x_usd);
       return Number.isFinite(value) ? value : null;
@@ -35,7 +42,8 @@
       rows,
       total: all.length,
       labels: rows.map((row) => Date.parse(`${row.oos_end}T00:00:00Z`) / 1000),
-      nets: rows.map((row) => Number(row.net_usd) || 0),
+      nets,
+      missingNets,
       net5,
       net5Total,
       cumulative,
@@ -179,11 +187,13 @@
           : Number.isFinite(net)
             ? (net < 0 ? "fail" : "pass")
             : "unknown";
+      const netClass = Number.isFinite(net) ? (net < 0 ? "num neg" : "num pos") : "num";
+      const net5Class = net5 === null ? "num" : net5 < 0 ? "num neg" : "num pos";
       tr.append(
         cell(String(label)),
         cell(oos || "—"),
-        cell(Number.isFinite(net) ? money.format(net) : "—", net < 0 ? "num neg" : "num pos"),
-        cell(net5 === null ? "—" : money.format(net5), net5 !== null && net5 < 0 ? "num neg" : "num pos"),
+        cell(Number.isFinite(net) ? money.format(net) : "—", netClass),
+        cell(net5 === null ? "—" : money.format(net5), net5Class),
         cell(pf, "num"),
         cell(row.trades === null || row.trades === undefined ? "—" : String(row.trades), "num"),
         cell(result, result === "pass" ? "tag ok" : result === "fail" ? "tag bad" : "tag"),
@@ -401,7 +411,8 @@
       `OOS net ${money.format(data.summary.net_usd || 0)} · ` +
       (data.net5Total === null ? "5x cost: no bill · " : `5x cost ${money.format(data.net5Total)} · `) +
       `cost ${money.format(data.summary.cost_usd || 0)} · ` +
-      `${data.summary.killed_windows || 0} killed · ${data.source}${gate}`;
+      `${data.summary.killed_windows || 0} killed · ${data.source}${gate}` +
+      (data.missingNets ? ` · ${data.missingNets} without net` : "");
     return data;
   }
 

@@ -71,6 +71,31 @@ def test_the_coverage_table_names_a_symbol_days_behind() -> None:
     assert 'class="tag late"' in source
 
 
+def test_the_walkforward_chart_does_not_draw_a_missing_net_as_zero() -> None:
+    # Number(null) is 0: a half-written window used to paint a $0 bar that the
+    # report never measured. The table already said "—" for the same cell.
+    source = WALKFORWARD.read_text(encoding="utf-8")
+    assert "const nets = rows.map((row) => {" in source
+    assert "const value = toNumber(row.net_usd);" in source
+    assert "Number.isFinite(value) ? value : null" in source
+    assert "nets: rows.map((row) => Number(row.net_usd) || 0)" not in source
+
+
+def test_the_walkforward_panel_names_a_window_without_a_net() -> None:
+    source = WALKFORWARD.read_text(encoding="utf-8")
+    assert "nets.filter((value) => value === null).length" in source
+    assert "without net" in source
+
+
+def test_a_missing_walkforward_net_is_not_colored_positive() -> None:
+    source = WALKFORWARD.read_text(encoding="utf-8")
+    assert (
+        'const netClass = Number.isFinite(net) ? (net < 0 ? "num neg" : "num pos") : "num";'
+        in source
+    )
+    assert 'const net5Class = net5 === null ? "num" : net5 < 0 ? "num neg" : "num pos";' in source
+
+
 def test_the_coverage_table_keeps_its_scroll_across_a_refresh() -> None:
     # The page has several .table-scroll panels now. Saving the first one
     # reset the coverage table to the top every minute.
