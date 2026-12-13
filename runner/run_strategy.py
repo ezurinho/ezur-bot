@@ -35,6 +35,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from jsonio import write_json
+
 ROOT = Path(__file__).resolve().parent.parent
 RESEARCH = ROOT / "research"
 sys.path.insert(0, str(RESEARCH))
@@ -1124,7 +1126,9 @@ def main() -> None:
 
     args.out.mkdir(parents=True, exist_ok=True)
     out_path = args.out / f"{spec['id']}-v{spec['version']}.json"
-    out_path.write_text(json.dumps(json_safe(result), indent=1, ensure_ascii=False), encoding="utf-8")
+    # One complete artifact or the previous one: a kill during the write used to
+    # leave a half result that the gate then reported as a corrupt artifact.
+    write_json(out_path, json_safe(result), indent=1)
 
     if not args.quiet:
         if data.get("synthetic"):

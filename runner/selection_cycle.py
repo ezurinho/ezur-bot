@@ -50,6 +50,7 @@ import numpy as np
 import pandas as pd
 
 import run_strategy as rs
+from jsonio import write_json
 
 ROOT = rs.ROOT
 OUT_DIR = ROOT / "runner" / "validation"
@@ -660,7 +661,7 @@ def main() -> None:
 
     args.out.mkdir(parents=True, exist_ok=True)
     path = args.out / f"{args.cycle}.json"
-    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    write_json(path, payload)
 
     def f(v, n=3):
         return "-" if v is None else f"{v:.{n}f}"

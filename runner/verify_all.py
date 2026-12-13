@@ -31,6 +31,8 @@ import sys
 import time
 from pathlib import Path
 
+from jsonio import write_json
+
 ROOT = Path(__file__).resolve().parent.parent
 RUNNER = ROOT / "runner"
 APP = ROOT / "app"
@@ -38,6 +40,7 @@ APP = ROOT / "app"
 PY_FILES = [
     APP / "server.py",
     RUNNER / "run_strategy.py",
+    RUNNER / "jsonio.py",
     RUNNER / "sample_data.py",
     RUNNER / "selection_cycle.py",
     RUNNER / "verify_registry.py",
@@ -46,6 +49,8 @@ PY_FILES = [
     RUNNER / "test_engine_fingerprint.py",
     RUNNER / "test_ui_picks.py",
     RUNNER / "test_ui_family_picks.py",
+    RUNNER / "test_jsonio.py",
+    RUNNER / "test_universe_resume.py",
     APP / "test_server.py",
     APP / "test_export_csv.py",
     ROOT / "research" / "load_data.py",
@@ -73,6 +78,8 @@ RUNNER_TESTS = (
     "test_ui_family_picks.py",
     "test_english_copy.py",
     "test_verify_all.py",
+    "test_jsonio.py",
+    "test_universe_resume.py",
 )
 
 
@@ -113,10 +120,9 @@ def report_payload(checks: list[Check], moment: float | None = None) -> dict:
 
 
 def write_report(path: Path, checks: list[Check]) -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(report_payload(checks), indent=2, ensure_ascii=False) + "\n",
-                    encoding="utf-8")
-    return path
+    # A CI job may read this file while a second run rewrites it; the swap keeps
+    # the old report complete until the new one is ready.
+    return write_json(path, report_payload(checks))
 
 
 def check_syntax(check: Check) -> Check:
