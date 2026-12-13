@@ -15,6 +15,10 @@ Side = Literal["long", "short"]
 EngineStatus = Literal["stopped", "running", "paused", "error"]
 RunMode = Literal["backtest", "dry_run", "paper", "live"]
 
+# A net result below this is flat: 1.1 - 1.0 - 0.1 leaves 9.7e-18 in binary
+# floating point, and that residue is not a win, a loss or a broken streak.
+FLAT_EPSILON = 1e-9
+
 
 class _Model(BaseModel):
     model_config = ConfigDict(extra="forbid")

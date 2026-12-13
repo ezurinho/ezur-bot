@@ -25,6 +25,7 @@ from .execution import ExecutionEngine
 from .market.feed import MarketFeed
 from .market.sessions import Calendar
 from .models import (
+    FLAT_EPSILON,
     Bar,
     DayStats,
     EngineState,
@@ -1464,10 +1465,10 @@ class TradingEngine:
             # the live account. Handling it only here when rebuilding the day could
             # turn a tie into a losing streak after a restart and cut size for an
             # event that never happened.
-            if trade.pnl_net > 0:
+            if trade.pnl_net > FLAT_EPSILON:
                 self.state.day_stats.wins += 1
                 self.state.day_stats.consecutive_losses = 0
-            elif trade.pnl_net < 0:
+            elif trade.pnl_net < -FLAT_EPSILON:
                 self.state.day_stats.losses += 1
                 self.state.day_stats.consecutive_losses += 1
         self.store.kv_set("session_id", current.id)
@@ -1565,10 +1566,10 @@ class TradingEngine:
         self.peak_equity = max(self.peak_equity, self.state.equity)
         self.state.day_stats.trades += 1
         self.state.day_stats.pnl += trade.pnl_net
-        if trade.pnl_net > 0:
+        if trade.pnl_net > FLAT_EPSILON:
             self.state.day_stats.wins += 1
             self.state.day_stats.consecutive_losses = 0
-        elif trade.pnl_net < 0:
+        elif trade.pnl_net < -FLAT_EPSILON:
             self.state.day_stats.losses += 1
             self.state.day_stats.consecutive_losses += 1
         self.last_exit_ts = trade.closed_ts
