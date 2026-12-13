@@ -67,8 +67,11 @@ function verdictOfStrategy(sid) {
 function vtag(v) {
   return `<span class="vtag ${esc(v)}"><span class="dot"></span>${esc(VERDICT_TAG[v] || v)}</span>`;
 }
-function fileTag(ok) {
-  return `<span class="vtag ${ok ? "APPROVED" : "REJECTED"}"><span class="dot"></span>${ok ? "Verified" : "Missing"}</span>`;
+function fileTag(file) {
+  if (file.unreadable) {
+    return `<span class="vtag REJECTED"><span class="dot"></span>Unreadable</span>`;
+  }
+  return `<span class="vtag ${file.exists ? "APPROVED" : "REJECTED"}"><span class="dot"></span>${file.exists ? "Verified" : "Missing"}</span>`;
 }
 function pill(v) {
   return `<span class="pill ${esc(v)}"><span class="dot"></span>${esc(VERDICT_ES[v] || v)}</span>`;
@@ -728,14 +731,14 @@ function viewProyecto() {
     </section>
   </div>
 
-  <div class="section"><h2>Project artifacts</h2><span class="meta">${files.filter((f) => f.exists).length}/${files.length} verified</span></div>
+  <div class="section"><h2>Project artifacts</h2><span class="meta">${files.filter((f) => f.exists && !f.unreadable).length}/${files.length} verified${files.some((f) => !f.exists) ? ` · ${files.filter((f) => !f.exists).length} missing` : ""}${files.some((f) => f.unreadable) ? ` · ${files.filter((f) => f.unreadable).length} unreadable` : ""}</span></div>
   <div class="card table-wrap"><table class="table files">
     <thead><tr><th>Path</th><th class="num bytes">Bytes</th><th>Modified</th><th>Status</th></tr></thead>
     <tbody>${files.map((f) => `<tr>
       <td class="id"><span class="fname" title="${esc(f.path)}">${esc(f.path)}</span><div class="sub mono" title="${esc(f.sha256 || "")}">${esc(f.sha256 || "—")}</div></td>
       <td class="num bytes">${f.exists ? fint(f.bytes) : "—"}</td>
       <td class="mono faint">${esc(f.mtime || "—")}</td>
-      <td>${fileTag(f.exists)}</td>
+      <td>${fileTag(f)}</td>
     </tr>`).join("")}</tbody>
   </table></div>
 

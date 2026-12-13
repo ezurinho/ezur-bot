@@ -469,24 +469,41 @@ _FILE_HASHES: dict[str, tuple[int, int, str]] = {}
 
 
 def project_files() -> list[dict]:
-    """Watched files with a hash, reusing the hash while the file is unchanged."""
+    """Watched files with a hash, reusing the hash while the file is unchanged.
+
+    A file can vanish or be locked between the stat and the read: an editor
+    replaces it, or the runner rotates it. That is a row, not a traceback
+    inside /api/state.
+    """
     rows = []
     for rel in WATCH:
         p = ROOT / rel
-        if not p.exists():
+        stat = file_stat(p)
+        if stat is None:
             rows.append({"path": rel, "exists": False})
             continue
-        stat = p.stat()
+        stamp = datetime.fromtimestamp(stat.st_mtime, timezone.utc).strftime("%Y-%m-%d %H:%MZ")
         cached = _FILE_HASHES.get(rel)
         if cached and cached[0] == stat.st_mtime_ns and cached[1] == stat.st_size:
             digest = cached[2]
         else:
-            digest = hashlib.sha256(p.read_bytes()).hexdigest()[:16]
+            try:
+                digest = hashlib.sha256(p.read_bytes()).hexdigest()[:16]
+            except FileNotFoundError:
+                _FILE_HASHES.pop(rel, None)
+                rows.append({"path": rel, "exists": False})
+                continue
+            except OSError:
+                # stat found it but the bytes cannot be read (locked, denied).
+                # Saying "missing" would hide a real file; "verified" would lie.
+                _FILE_HASHES.pop(rel, None)
+                rows.append({"path": rel, "exists": True, "unreadable": True,
+                             "bytes": stat.st_size, "mtime": stamp})
+                continue
             _FILE_HASHES[rel] = (stat.st_mtime_ns, stat.st_size, digest)
         rows.append({
             "path": rel, "exists": True, "bytes": stat.st_size,
-            "mtime": datetime.fromtimestamp(stat.st_mtime, timezone.utc).strftime("%Y-%m-%d %H:%MZ"),
-            "sha256": digest,
+            "mtime": stamp, "sha256": digest,
         })
     return rows
 

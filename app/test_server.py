@@ -387,6 +387,33 @@ class FileHashCacheTest(unittest.TestCase):
             self.assertEqual(first, second)
             self.assertNotEqual(first, third)
 
+    def test_a_file_removed_before_the_read_is_missing_not_a_crash(self):
+        # exists() then read_bytes() has a window: an editor replacing a watched
+        # file used to raise inside /api/state and close the connection.
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "watched.txt").write_text("first", encoding="utf-8")
+            server._FILE_HASHES.clear()
+            with mock.patch.object(server, "ROOT", root), \
+                    mock.patch.object(server, "WATCH", ["watched.txt"]), \
+                    mock.patch.object(Path, "read_bytes", side_effect=FileNotFoundError):
+                rows = server.project_files()
+            self.assertEqual(rows, [{"path": "watched.txt", "exists": False}])
+
+    def test_a_locked_file_is_named_unreadable_not_verified(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "watched.txt").write_text("first", encoding="utf-8")
+            server._FILE_HASHES.clear()
+            with mock.patch.object(server, "ROOT", root), \
+                    mock.patch.object(server, "WATCH", ["watched.txt"]), \
+                    mock.patch.object(Path, "read_bytes", side_effect=PermissionError):
+                rows = server.project_files()
+            self.assertTrue(rows[0]["exists"])
+            self.assertTrue(rows[0]["unreadable"])
+            self.assertNotIn("sha256", rows[0])
+            self.assertEqual(rows[0]["bytes"], 5)
+
 
 class RunCycleGuardTest(unittest.TestCase):
     """A run cannot quote a PBO/DSR the cycle it cites does not have."""

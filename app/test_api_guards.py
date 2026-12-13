@@ -33,6 +33,15 @@ def run_body(**metrics) -> dict:
             "costs": {"funding": False}}
 
 
+class ProjectFileStatusTest(unittest.TestCase):
+    def test_the_page_names_an_unreadable_watched_file(self) -> None:
+        page = (Path(server.APP_DIR) / "ui" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("function fileTag(file)", page)
+        self.assertIn("Unreadable", page)
+        self.assertIn("unreadable", page)
+        self.assertIn("missing", page)
+
+
 class CsvFormulaTest(unittest.TestCase):
     def test_a_text_cell_that_starts_a_formula_is_text(self) -> None:
         payload = {"runs": [{
