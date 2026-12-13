@@ -509,6 +509,41 @@ def test_a_symbol_with_no_fresh_bar_is_named_and_ends_the_stream(monkeypatch, tm
     assert "ALT" in snapshot["last_error"]
 
 
+def test_a_quiet_venue_is_not_a_lagging_symbol(monkeypatch, tmp_path):
+    # No symbol advances between two candles. Counting that as a laggard turned
+    # a normal minute into "no fresh bar" three polls later, and the engine
+    # rebuilt the feed on every quiet stretch.
+    from server.health import HealthLog
+
+    health = HealthLog(tmp_path / "health.json")
+    base = 1795404000000
+    rows = [bar_row(str(base + i * 60_000), str(100 + i)) for i in range(4)]
+    polls = 0
+
+    def fake_deep(self, limit):
+        return {"BTC": parse_candles(_payload(rows[0]))}
+
+    def fake_fetch(self, limit, after=None):
+        nonlocal polls
+        polls += 1
+        index = 1 if polls > 3 else 0
+        return {"BTC": parse_candles(_payload(rows[index]))}
+
+    monkeypatch.setattr(OKXFeed, "fetch_deep", fake_deep)
+    monkeypatch.setattr(OKXFeed, "fetch", fake_fetch)
+    feed = OKXFeed({"BTC": "BTC-USDT"}, bars=3, poll_interval_s=0,
+                   max_ticks=2, health=health)
+
+    async def collect():
+        return [tick async for tick in feed.iter_ticks_async()]
+
+    ticks = asyncio.run(collect())
+    assert len(ticks) == 2
+    snapshot = health.snapshot()
+    assert snapshot["lagging_symbols"] == []
+    assert snapshot["empty_polls"] >= 3
+
+
 def test_un_hueco_sin_fallo_tambien_se_recupera(monkeypatch):
     limits: list[int] = []
     base = 1795404000000

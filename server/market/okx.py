@@ -389,6 +389,16 @@ class OKXFeed(MarketFeed):
                         for symbol, bars in batch.items()
                     }
             if not all(fresh.values()):
+                moved = [symbol for symbol, bars in fresh.items() if bars]
+                if not moved:
+                    # Between candles no instrument advances. That is a quiet
+                    # venue, not a stalled symbol: counting it raised "no fresh
+                    # bar" every minute at a 5 s poll and rebuilt the feed.
+                    self._lagging_polls = 0
+                    if self.health is not None:
+                        self.health.lagging([])
+                        self.health.poll_empty()
+                    continue
                 # One instrument with no fresh bar while the rest move used to
                 # leave the feed silent forever: empty polls and no rebuild.
                 # Name the laggard, and after three rounds let the engine
