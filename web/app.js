@@ -274,9 +274,12 @@ function renderTable(ov) {
     .join("");
 
   const body = $("#coverage tbody");
-  const scroll = $(".table-scroll").scrollTop;
+  // The first .table-scroll on the page belongs to the walk-forward panel;
+  // saving that one reset this table to the top on every refresh.
+  const scroller = $("#coverage-table-scroll");
+  const scroll = scroller.scrollTop;
   body.innerHTML = rows;
-  $(".table-scroll").scrollTop = scroll;
+  scroller.scrollTop = scroll;
 
   const noCandles = ov.series.length > 0 && ov.series.every((row) => !row.rows);
   $("#coverage-table-scroll").hidden = noCandles;
