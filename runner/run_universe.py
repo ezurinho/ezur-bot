@@ -70,46 +70,60 @@ METRICS = ("pf_net", "pf_stress", "sharpe", "t_stat", "mdd", "exp_net_r", "win")
 
 
 def saved_result(saved, sha256: str, symbol: str | None = None) -> bool:
-    """A checkpoint entry is reused only when every part of it is readable.
+    """A checkpoint entry is reused only when every part of it is readable."""
+    return saved_problem(saved, sha256, symbol) is None
+
+
+def saved_problem(saved, sha256: str, symbol: str | None = None) -> str | None:
+    """Why a saved entry cannot be reused, or None when it can.
 
     The checkpoint is written in one step, but a hand-edited or damaged file
     can still hold a matching hash with a missing summary or a bad trade row.
     Reusing that entry writes an artifact with a null row or crashes while
     printing it. A broken entry is simply run again.
     """
-    if not isinstance(saved, dict) or saved.get("sha256") != sha256:
-        return False
+    if not isinstance(saved, dict):
+        return "the entry is not an object"
+    if saved.get("sha256") != sha256:
+        return "the cached data hash changed"
     trades = saved.get("trades")
     row = saved.get("row")
     if not isinstance(trades, list) or not isinstance(row, dict):
-        return False
+        return "the summary or the trade list is missing"
     if (not isinstance(row.get("n"), int) or isinstance(row.get("n"), bool)
             or row["n"] != len(trades)):
-        return False
+        return f"the summary says {row.get('n')!r} trades but the list has {len(trades)}"
     name = row.get("symbol")
     if not isinstance(name, str) or not name:
-        return False
+        return "the summary has no symbol"
     if symbol is not None and name != symbol:
-        return False
+        return f"the entry names {name}"
     # A readable trade list is not enough: a saved row with a text figure used
     # to be reused and then crash the run at its own print (`:.3f` on a str).
     # A symbol with no trades has only its name and a zero count.
     if row["n"] > 0:
         for key in METRICS:
             if key not in row:
-                return False
+                return f"the summary has no {key}"
             value = row[key]
             if value is not None and (not isinstance(value, (int, float))
                                       or isinstance(value, bool)):
-                return False
-    if not all(isinstance(item, dict) and "exit_ts" in item and "entry_ts" in item
-               for item in trades):
-        return False
+                return f"the summary has a non-numeric {key}"
+    for index, item in enumerate(trades):
+        if not isinstance(item, dict) or "exit_ts" not in item or "entry_ts" not in item:
+            return f"trade {index + 1} has no timestamps"
+        # Only the timestamps used to be read. A text figure passed the check
+        # and the merge then multiplied an object array of strings and crashed.
+        for key in ("r_net", "r_stress"):
+            value = item.get(key)
+            if (not isinstance(value, (int, float)) or isinstance(value, bool)
+                    or not math.isfinite(value)):
+                return f"trade {index + 1} has no finite {key}"
     try:
         _frame_from_records(trades)
     except (TypeError, ValueError):
-        return False
-    return True
+        return "the trade timestamps cannot be read"
+    return None
 
 
 def load_checkpoint(path: Path, spec_hash: str, symbols: list[str]) -> dict:
@@ -425,11 +439,17 @@ def main() -> int:
         # describes this file. A refetched cache is not the same run.
         saved = done.get(sym)
         resumed = False
-        if saved_result(saved, info["sha256"], sym):
+        # A saved entry can be rejected for one reason; saying which one turns
+        # a mysteriously slow rerun into something the operator can fix.
+        ignored = (saved_problem(saved, info["sha256"], sym)
+                   if saved is not None else None)
+        if saved is not None and ignored is None:
             trades = _frame_from_records(saved["trades"])
             row = saved["row"]
             resumed = True
         else:
+            if ignored is not None and not args.quiet:
+                print(f"  {sym:9s} saved result ignored: {ignored}", file=sys.stderr)
             trades, row = run_symbol(spec, sym, df5, fund)
             done[sym] = {"sha256": info["sha256"], "info": info, "row": row,
                          "trades": _frame_records(trades)}

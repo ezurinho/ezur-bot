@@ -215,6 +215,48 @@ class UniverseResumeTest(unittest.TestCase):
         self.assertTrue(all(isinstance(row, dict) and row["n"] == 30
                             for row in payload["by_symbol"]))
 
+    def test_a_saved_trade_with_text_figures_is_rerun(self) -> None:
+        # The timestamps were present, so the old check reused the entry; the
+        # merge then multiplied an object array of text by the risk scale and
+        # crashed after announcing the resume.
+        sha = "sha-AAAUSDT"
+        saved = {
+            "sha256": sha,
+            "trades": [{"exit_ts": "2026-01-01T01:00:00",
+                        "entry_ts": "2026-01-01T00:00:00",
+                        "r_net": "oops", "r_stress": 0.004}],
+            "row": {"symbol": "AAAUSDT", "n": 1, "pf_net": 1.2,
+                    "pf_stress": 1.0, "sharpe": 0.8, "t_stat": 1.0,
+                    "mdd": -0.1, "exp_net_r": 0.005, "win": 1.0},
+        }
+        self.assertFalse(run_universe.saved_result(saved, sha, "AAAUSDT"))
+        problem = run_universe.saved_problem(saved, sha, "AAAUSDT")
+        self.assertIsNotNone(problem)
+        self.assertIn("r_net", problem)
+
+    def test_a_rejected_entry_names_the_reason_on_stderr(self) -> None:
+        out = self.dir / "reason"
+        spec = json.loads(self.spec.read_text(encoding="utf-8"))
+        run_universe.save_checkpoint(
+            run_universe.checkpoint_path(out, spec),
+            run_universe.rs.canonical_hash(spec),
+            list(SYMBOLS),
+            {"AAAUSDT": {"sha256": "sha-AAAUSDT", "trades": [],
+                         "row": {"symbol": "AAAUSDT", "n": 3}}},
+        )
+        argv = ["run_universe.py", "--spec", str(self.spec), "--symbols", *SYMBOLS,
+                "--out", str(out)]
+        err = io.StringIO()
+        with mock.patch.object(run_universe, "load_symbol", side_effect=self._load), \
+                mock.patch.object(run_universe, "run_symbol",
+                                  side_effect=self._run_symbol), \
+                mock.patch.object(sys, "argv", argv), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(err):
+            self.assertEqual(run_universe.main(), 0)
+        self.assertIn("saved result ignored", err.getvalue())
+        self.assertIn("3 trades", err.getvalue())
+
     def test_a_checkpoint_with_an_infinite_metric_stays_strict_json(self) -> None:
         path = self.dir / "strict.json"
         run_universe.save_checkpoint(
@@ -368,8 +410,10 @@ class CheckpointRow(unittest.TestCase):
         row = {key: 1.0 for key in run_universe.METRICS}
         row.update(symbol="AAAUSDT", n=2)
         saved = {"sha256": "sha", "trades": [
-            {"exit_ts": "2026-01-01T01:00:00", "entry_ts": "2026-01-01T00:00:00"},
-            {"exit_ts": "2026-01-01T02:00:00", "entry_ts": "2026-01-01T01:00:00"},
+            {"exit_ts": "2026-01-01T01:00:00", "entry_ts": "2026-01-01T00:00:00",
+             "r_net": 0.005, "r_stress": 0.004},
+            {"exit_ts": "2026-01-01T02:00:00", "entry_ts": "2026-01-01T01:00:00",
+             "r_net": 0.005, "r_stress": 0.004},
         ], "row": row}
         self.assertTrue(run_universe.saved_result(saved, "sha", "AAAUSDT"))
         row["pf_net"] = "oops"
