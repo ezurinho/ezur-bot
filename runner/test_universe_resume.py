@@ -1,0 +1,158 @@
+"""A universe run that stopped continues from its checkpoint.
+
+The expensive part is `run_symbol` (metrics plus a 4000-rep bootstrap). A run
+across four symbols can take minutes, so a stopped run must not repeat the
+symbols it already finished.
+
+Python only, no pytest: `python runner/test_universe_resume.py`.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "runner"))
+
+import run_universe  # noqa: E402
+
+SYMBOLS = ("AAAUSDT", "BBBUSDT")
+
+
+def _bars() -> pd.DataFrame:
+    stamps = pd.date_range("2026-01-01", periods=40, freq="D", tz="UTC")
+    return pd.DataFrame({"ts": stamps, "close": 100.0 + np.arange(40)})
+
+
+def _trades(symbol: str) -> pd.DataFrame:
+    stamps = pd.date_range("2026-01-01", periods=30, freq="D", tz="UTC")
+    return pd.DataFrame({
+        "symbol": symbol,
+        "exit_ts": stamps + pd.Timedelta(hours=1),
+        "entry_ts": stamps,
+        "r_gross": np.full(30, 0.01),
+        "r_net": np.full(30, 0.005),
+        "r_stress": np.full(30, 0.004),
+        "fee_r": np.full(30, 0.001),
+        "fund_r": np.zeros(30),
+    })
+
+
+class UniverseResumeTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.spec = self.dir / "spec.json"
+        self.spec.write_text(json.dumps(
+            {"id": "TEST-U", "version": "0.1", "label": "test"}), encoding="utf-8")
+
+    def tearDown(self) -> None:
+        self.tmp.cleanup()
+
+    def _load(self, symbol: str):
+        info = {"symbol": symbol, "sha256": "sha-" + symbol}
+        return _bars(), None, info
+
+    @staticmethod
+    def _run_symbol(_spec, symbol, _df5, _fund):
+        return _trades(symbol), {
+            "symbol": symbol, "n": 30, "pf_net": 1.2, "pf_stress": 1.0,
+            "sharpe": 0.8, "t_stat": 1.0, "mdd": -0.1, "exp_net_r": 0.005,
+            "win": 1.0,
+        }
+
+    def _run(self, out: Path, *, failing: str | None = None, fresh: bool = False):
+        calls: list[str] = []
+
+        def run_symbol(spec, symbol, df5, fund):
+            calls.append(symbol)
+            if failing == symbol:
+                raise RuntimeError("stopped on purpose")
+            return self._run_symbol(spec, symbol, df5, fund)
+
+        argv = ["run_universe.py", "--spec", str(self.spec),
+                "--symbols", *SYMBOLS, "--out", str(out), "--quiet"]
+        if fresh:
+            argv.append("--fresh")
+        with mock.patch.object(run_universe, "load_symbol", side_effect=self._load), \
+                mock.patch.object(run_universe, "run_symbol", side_effect=run_symbol), \
+                mock.patch.object(sys, "argv", argv), \
+                contextlib.redirect_stdout(io.StringIO()):
+            code = run_universe.main()
+        return code, calls
+
+    def _payload(self, out: Path) -> dict:
+        path = out / "TEST-U-v0.1-universe.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data.pop("generated_at")
+        return data
+
+    def test_a_stopped_run_skips_the_finished_symbol_on_retry(self) -> None:
+        one = self.dir / "one"
+        self.assertEqual(self._run(one), (0, list(SYMBOLS)))
+        self.assertFalse(run_universe.checkpoint_path(one, {"id": "TEST-U"}).exists())
+
+        stopped = self.dir / "stopped"
+        with self.assertRaises(RuntimeError):
+            self._run(stopped, failing="BBBUSDT")
+        checkpoint = run_universe.checkpoint_path(stopped, {"id": "TEST-U"})
+        self.assertTrue(checkpoint.exists())
+
+        code, calls = self._run(stopped)
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, ["BBBUSDT"])
+        self.assertEqual(self._payload(stopped), self._payload(one))
+        self.assertFalse(checkpoint.exists())
+
+    def test_fresh_ignores_the_checkpoint(self) -> None:
+        out = self.dir / "fresh"
+        with self.assertRaises(RuntimeError):
+            self._run(out, failing="BBBUSDT")
+        _code, calls = self._run(out, fresh=True)
+        self.assertEqual(calls, list(SYMBOLS))
+
+    def test_one_symbol_does_not_crash_the_summary(self) -> None:
+        out = self.dir / "single"
+        argv = ["run_universe.py", "--spec", str(self.spec), "--symbols", "AAAUSDT",
+                "--out", str(out), "--quiet"]
+        with mock.patch.object(run_universe, "load_symbol", side_effect=self._load), \
+                mock.patch.object(run_universe, "run_symbol", side_effect=self._run_symbol), \
+                mock.patch.object(sys, "argv", argv), \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(run_universe.main(), 0)
+        correlation = self._payload(out)["correlation"]
+        self.assertIsNone(correlation["mean_rho"])
+        self.assertEqual(correlation["effective_multiplier"], 1.0)
+
+    def test_a_flat_book_writes_valid_json(self) -> None:
+        # Constant returns leave every correlation undefined; NaN in the file
+        # is not JSON and a strict reader rejects it.
+        out = self.dir / "flat"
+        self._run(out)
+        text = (out / "TEST-U-v0.1-universe.json").read_text(encoding="utf-8")
+        self.assertNotIn("NaN", text)
+        self.assertNotIn("Infinity", text)
+        json.loads(text, parse_constant=lambda value: self.fail(f"invalid JSON: {value}"))
+
+    def test_a_checkpoint_that_is_not_an_object_is_ignored(self) -> None:
+        out = self.dir / "corrupt"
+        out.mkdir()
+        run_universe.checkpoint_path(out, {"id": "TEST-U"}).write_text("[]", encoding="utf-8")
+        code, calls = self._run(out)
+        self.assertEqual(code, 0)
+        self.assertEqual(calls, list(SYMBOLS))
+        self.assertEqual(self._payload(out)["aggregate"]["assets_traded"], 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

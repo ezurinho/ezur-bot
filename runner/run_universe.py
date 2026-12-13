@@ -29,11 +29,60 @@ import numpy as np
 import pandas as pd
 
 import run_strategy as rs
+from jsonio import write_json
 
 ROOT = Path(__file__).resolve().parent.parent
 MULTI = ROOT / "research" / "cache" / "multi"
 OUT = Path(__file__).resolve().parent / "out-universe"
 DEFAULT_SYMBOLS = ["BTCUSDT", "ETHUSDT", "BNBUSDT", "XRPUSDT"]
+CHECKPOINT_VERSION = 1
+
+
+def checkpoint_path(out: Path, spec: dict) -> Path:
+    return out / f".{spec['id']}-universe.checkpoint.json"
+
+
+def _jsonable(value):
+    """A numpy scalar as a plain number; anything else is a real error."""
+    if hasattr(value, "item"):
+        return value.item()
+    raise TypeError(f"not JSON serializable: {type(value).__name__}")
+
+
+def _frame_records(frame: pd.DataFrame) -> list[dict]:
+    """The trades as JSON rows; timestamps keep their offset."""
+    data = frame.copy()
+    for column in ("exit_ts", "entry_ts"):
+        if column in data:
+            data[column] = pd.to_datetime(data[column]).map(lambda stamp: stamp.isoformat())
+    return data.to_dict("records")
+
+
+def _frame_from_records(records: list[dict]) -> pd.DataFrame:
+    frame = pd.DataFrame(records)
+    for column in ("exit_ts", "entry_ts"):
+        if column in frame:
+            frame[column] = pd.to_datetime(frame[column])
+    return frame
+
+
+def load_checkpoint(path: Path, spec_hash: str, symbols: list[str]) -> dict:
+    """Finished symbols from a previous run of this same spec and list."""
+    try:
+        state = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(state, dict) or state.get("version") != CHECKPOINT_VERSION:
+        return {}
+    if state.get("spec_hash") != spec_hash or state.get("symbols") != list(symbols):
+        return {}
+    done = state.get("done")
+    return done if isinstance(done, dict) else {}
+
+
+def save_checkpoint(path: Path, spec_hash: str, symbols: list[str], done: dict) -> None:
+    write_json(path, {"version": CHECKPOINT_VERSION, "spec_hash": spec_hash,
+                      "symbols": list(symbols), "done": done}, default=_jsonable)
 
 
 def load_symbol(symbol: str) -> tuple[pd.DataFrame, pd.DataFrame | None, dict]:
@@ -123,14 +172,24 @@ def correlation_penalty(per_symbol: dict[str, pd.DataFrame],
         s = t.set_index("exit_ts")["r_net"].groupby(level=0).sum()
         series[sym] = s.resample("D").sum()
     if len(series) < 2:
-        return {"pairs": {}, "mean_rho": None, "effective_multiplier": 1.0}
+        # The caller prints every one of these keys. A short dict used to turn
+        # a one-symbol run into a KeyError after the artifact was written.
+        return {"pairs": {}, "mean_rho": None, "mean_rho_market": None,
+                "mean_rho_conditional": None, "market_pairs": None,
+                "rho_used": 0.0, "effective_multiplier": 1.0,
+                "effective_multiplier_conditional": None,
+                "note": "one symbol: there is no pair to correlate"}
 
-    def mean_offdiag(corr: pd.DataFrame) -> float:
+    def mean_offdiag(corr: pd.DataFrame) -> float | None:
         off = corr.to_numpy()[~np.eye(len(corr), dtype=bool)]
-        return float(np.nanmean(off))
+        finite = off[np.isfinite(off)]
+        # A book that never moves has no correlation, not a zero one. The
+        # caller treats None as "assume full overlap", the conservative side.
+        return float(finite.mean()) if finite.size else None
 
     def pairs_of(corr: pd.DataFrame) -> dict:
-        return {f"{a}~{b}": round(float(corr.loc[a, b]), 3)
+        return {f"{a}~{b}": (round(float(corr.loc[a, b]), 3)
+                             if np.isfinite(corr.loc[a, b]) else None)
                 for i, a in enumerate(corr.columns) for b in list(corr.columns)[i + 1:]}
 
     strat = pd.DataFrame(series).fillna(0.0).corr()
@@ -158,12 +217,15 @@ def correlation_penalty(per_symbol: dict[str, pd.DataFrame],
         market = mframe.corr()
         rho_market = mean_offdiag(market)
 
-    used = max(rho_strat, rho_market) if rho_market is not None else rho_strat
+    measured = [value for value in (rho_strat, rho_market) if value is not None]
+    # No readable pair is assumed fully correlated: that is the reading that
+    # discounts the t-stat the most, never the one that flatters it.
+    used = max(measured) if measured else 1.0
     mult = 1.0 / (1.0 + (k - 1) * max(used, 0.0))
     mult_cond = (1.0 / (1.0 + (k - 1) * max(rho_cond, 0.0))) if rho_cond is not None else None
     return {
         "pairs": pairs_of(strat),
-        "mean_rho": round(rho_strat, 3),
+        "mean_rho": round(rho_strat, 3) if rho_strat is not None else None,
         "mean_rho_market": round(rho_market, 3) if rho_market is not None else None,
         "mean_rho_conditional": round(rho_cond, 3) if rho_cond is not None else None,
         "market_pairs": pairs_of(market) if market is not None else None,
@@ -181,6 +243,8 @@ def main() -> int:
     ap.add_argument("--spec", type=Path, required=True)
     ap.add_argument("--symbols", nargs="*", default=DEFAULT_SYMBOLS)
     ap.add_argument("--out", type=Path, default=OUT)
+    ap.add_argument("--fresh", action="store_true",
+                    help="ignore a saved checkpoint and run every symbol again")
     ap.add_argument("--quiet", action="store_true")
     args = ap.parse_args()
 
@@ -193,12 +257,28 @@ def main() -> int:
     else:
         label = spec.get("label") or args.spec.stem
 
+    spec_hash = rs.canonical_hash(spec)
+    checkpoint = checkpoint_path(args.out, spec)
+    done = {} if args.fresh else load_checkpoint(checkpoint, spec_hash, args.symbols)
+
     per_symbol, summary, infos, frames = {}, [], [], []
     price_daily: dict[str, pd.Series] = {}
     for sym in args.symbols:
         df5, fund, info = load_symbol(sym)
         infos.append(info)
-        trades, row = run_symbol(spec, sym, df5, fund)
+        # The symbol's own data hash decides whether a saved result still
+        # describes this file. A refetched cache is not the same run.
+        saved = done.get(sym)
+        resumed = False
+        if saved and saved.get("sha256") == info["sha256"] and isinstance(saved.get("trades"), list):
+            trades = _frame_from_records(saved["trades"])
+            row = saved["row"]
+            resumed = True
+        else:
+            trades, row = run_symbol(spec, sym, df5, fund)
+            done[sym] = {"sha256": info["sha256"], "info": info, "row": row,
+                         "trades": _frame_records(trades)}
+            save_checkpoint(checkpoint, spec_hash, args.symbols, done)
         per_symbol[sym] = trades
         summary.append(row)
         price_daily[sym] = (df5.set_index("ts")["close"].resample("D").last()
@@ -206,7 +286,9 @@ def main() -> int:
         if not trades.empty:
             frames.append(trades)
         if not args.quiet:
-            if row["n"]:
+            if resumed:
+                print(f"  {sym:9s} resumed from the checkpoint")
+            elif row["n"]:
                 print(f"  {sym:9s} n={row['n']:5d}  PF {row['pf_net']:.3f}  "
                       f"SR {row['sharpe']:.2f}  t {row['t_stat']:.2f}  "
                       f"MDD {row['mdd']:.1%}")
@@ -281,7 +363,9 @@ def main() -> int:
     }
     args.out.mkdir(parents=True, exist_ok=True)
     path = args.out / f"{spec['id']}-v{spec['version']}-universe.json"
-    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+    write_json(path, payload, default=_jsonable)
+    # The finished artifact replaces the progress file in one step.
+    checkpoint.unlink(missing_ok=True)
 
     print()
     print(f"aggregate n={agg['n']}  PF {agg['pf_net']}  2x {agg['pf_stress']}  "
