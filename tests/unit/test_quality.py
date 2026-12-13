@@ -42,6 +42,49 @@ def test_gap_is_measured_in_bars() -> None:
     assert not result.passed
 
 
+def test_a_non_finite_price_fails_the_gate() -> None:
+    # NaN <= 0 is false and pct_change drops it, so this bar used to pass.
+    frame = _frame([i * STEP for i in range(20)])
+    frame.loc[3, "close"] = float("nan")
+    result = check_bars(frame, name="nan", timeframe=TF)
+    assert result.nonfinite == 1
+    assert any("non-finite" in failure for failure in result.failures)
+    assert result.bad_price_samples == [{"open_ts": 3 * STEP, "reason": "not finite"}]
+    assert not result.passed
+
+
+def test_a_bar_with_high_below_low_fails_the_gate() -> None:
+    frame = _frame([i * STEP for i in range(20)])
+    frame.loc[4, "high"] = 50.0
+    result = check_bars(frame, name="inverted", timeframe=TF)
+    assert result.invalid_range == 1
+    assert any("high-low range" in failure for failure in result.failures)
+    assert not result.passed
+
+
+def test_a_body_outside_the_high_low_range_fails_the_gate() -> None:
+    frame = _frame([i * STEP for i in range(20)])
+    frame.loc[5, "close"] = 500.0
+    result = check_bars(frame, name="body", timeframe=TF)
+    assert result.invalid_range == 1
+    assert not result.passed
+
+
+def test_negative_volume_fails_the_gate() -> None:
+    frame = _frame([i * STEP for i in range(20)])
+    frame.loc[6, "volume_base"] = -1.0
+    result = check_bars(frame, name="volume", timeframe=TF)
+    assert result.bad_volume == 1
+    assert any("volume" in failure for failure in result.failures)
+    assert not result.passed
+
+
+def test_a_clean_series_has_no_price_problem() -> None:
+    result = check_bars(_frame([i * STEP for i in range(20)]), name="ok", timeframe=TF)
+    assert (result.nonfinite, result.invalid_range, result.bad_volume) == (0, 0, 0)
+    assert result.bad_price_samples == []
+
+
 def test_duplicates_fail() -> None:
     stamps = [i * STEP for i in range(5)] + [4 * STEP]
     result = check_bars(_frame(stamps), name="dupes", timeframe=TF)

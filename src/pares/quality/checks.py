@@ -37,6 +37,10 @@ class CheckResult:
     aligned_ratio: float = 0.0
     duplicates: int = 0
     nonpositive: int = 0
+    nonfinite: int = 0
+    invalid_range: int = 0
+    bad_volume: int = 0
+    bad_price_samples: list[dict[str, object]] = field(default_factory=list)
     flat_ratio: float = 0.0
     outlier_ratio: float = 0.0
     max_gap_bars: int = 0
@@ -61,6 +65,9 @@ class CheckResult:
             "aligned_ratio": round(self.aligned_ratio, 6),
             "duplicates": self.duplicates,
             "nonpositive": self.nonpositive,
+            "nonfinite": self.nonfinite,
+            "invalid_range": self.invalid_range,
+            "bad_volume": self.bad_volume,
             "flat_ratio": round(self.flat_ratio, 6),
             "outlier_ratio": round(self.outlier_ratio, 6),
             "max_gap_bars": self.max_gap_bars,
@@ -69,6 +76,8 @@ class CheckResult:
             "passed": self.passed,
             "failures": self.failures,
         }
+        if self.bad_price_samples:
+            payload["bad_price_samples"] = self.bad_price_samples[:5]
         if self.funding_expected:
             payload["funding_expected"] = self.funding_expected
             payload["funding_missing"] = self.funding_missing
@@ -109,7 +118,35 @@ def check_bars(
     result.coverage = unique_bars / result.expected_bars if result.expected_bars else 0.0
 
     prices = ordered[["open", "high", "low", "close"]]
-    result.nonpositive = int((prices <= 0).any(axis=1).sum())
+    values = prices.to_numpy(dtype=float)
+    finite = np.isfinite(values)
+    # NaN and infinity pass every comparison: `nan <= 0` is false and a NaN
+    # close is dropped by pct_change, so a corrupt bar used to reach the gate
+    # with no failure at all. Finiteness is checked first.
+    result.nonfinite = int((~finite).any(axis=1).sum())
+    result.nonpositive = int(((values <= 0) & finite).any(axis=1).sum())
+    # A candle is a range: the high is the maximum of the interval and the
+    # low the minimum (Binance and OKX define them that way). A body outside
+    # that range is corrupt data, not a price, even when high >= low.
+    finite_rows = finite.all(axis=1)
+    body_top = np.maximum(values[:, 0], values[:, 3])
+    body_bottom = np.minimum(values[:, 0], values[:, 3])
+    malformed = finite_rows & (
+        (values[:, 1] < values[:, 2])
+        | (values[:, 1] < body_top)
+        | (values[:, 2] > body_bottom)
+    )
+    result.invalid_range = int(malformed.sum())
+    for index in np.flatnonzero((~finite).any(axis=1) | malformed)[:5]:
+        reason = "not finite" if not finite[index].all() else "outside its high-low range"
+        result.bad_price_samples.append(
+            {"open_ts": int(ordered["open_ts"].iloc[index]), "reason": reason}
+        )
+    if "volume_base" in ordered.columns:
+        volume = pd.to_numeric(ordered["volume_base"], errors="coerce").to_numpy(dtype=float)
+        # A negative or missing volume is corrupt data too: the writer keeps
+        # volume non-negative, and a gate that ignores it admits a bad file.
+        result.bad_volume = int((~np.isfinite(volume) | (volume < 0)).sum())
 
     flat = (
         (ordered["open"] == ordered["high"])
@@ -154,6 +191,12 @@ def check_bars(
         result.failures.append(f"{result.duplicates} duplicate timestamps")
     if result.nonpositive:
         result.failures.append(f"{result.nonpositive} non-positive prices")
+    if result.nonfinite:
+        result.failures.append(f"{result.nonfinite} bars with a non-finite price")
+    if result.invalid_range:
+        result.failures.append(f"{result.invalid_range} bars with an invalid high-low range")
+    if result.bad_volume:
+        result.failures.append(f"{result.bad_volume} bars with negative or non-finite volume")
     if result.flat_ratio >= limits.max_flat_ratio:
         result.failures.append(f"flat bars ratio {result.flat_ratio:.4%} too high")
 
