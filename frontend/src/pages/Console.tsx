@@ -75,6 +75,22 @@ export function newestEventAge(events: { ts: string }[], now: number): string | 
  * background, the array is empty by construction: say "no events"
  * then he stated something that has not been proven.
  */
+/**
+ * A category that rolled out of the last 300 events is not a filter any more.
+ * The select kept the old value, the browser showed "all", and the list went
+ * empty with "No events with that filter" and no control to explain it.
+ */
+export function categoryFilter(categories: string[], category: string): string {
+  return category === "all" || categories.includes(category) ? category : "all";
+}
+
+/** One visible event per line, ready to paste into a report. */
+export function consoleText(events: EventRow[]): string {
+  return events
+    .map((event) => `${event.ts} ${event.level} ${event.category} ${event.message}`)
+    .join("\n");
+}
+
 export function consoleEmptyText(state: ConsoleEmptyState): string {
   if (state.events > 0) return "No events with that filter";
   if (state.paused) return "Paused list: Events are loaded when resumed.";
@@ -95,6 +111,7 @@ export function ConsolePage() {
   const [category, setCategory] = useState("all");
   const [query, setQuery] = useState("");
   const [paused, setPaused] = useState(false);
+  const [copied, setCopied] = useState(false);
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
   const now = useClock(1000);
@@ -139,16 +156,24 @@ export function ConsolePage() {
     () => ["all", ...Array.from(new Set(events.map((event) => event.category))).sort()],
     [events],
   );
+  const activeCategory = useMemo(
+    () => categoryFilter(categories, category),
+    [categories, category],
+  );
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return events.filter((event) => {
       if (level !== "all" && event.level !== level) return false;
-      if (category !== "all" && event.category !== category) return false;
+      if (activeCategory !== "all" && event.category !== activeCategory) return false;
       if (needle && !event.message.toLowerCase().includes(needle)) return false;
       return true;
     });
-  }, [events, level, category, query]);
+  }, [events, level, activeCategory, query]);
+
+  // "Copied" describes one filtered list: a new filter or a refresh makes the
+  // label wrong, so the next selection takes it back to the action.
+  useEffect(() => setCopied(false), [visible]);
 
   return (
     <div className="page">
@@ -186,7 +211,10 @@ export function ConsolePage() {
         </div>
         <label className="console-field">
           <span className="sr-only">Category</span>
-          <select value={category} onChange={(event) => setCategory(event.target.value)}>
+          <select
+            value={activeCategory}
+            onChange={(event) => setCategory(event.target.value)}
+          >
             {categories.map((value) => (
               <option key={value} value={value}>
                 {value}
@@ -210,6 +238,20 @@ export function ConsolePage() {
           aria-pressed={paused}
         >
           {paused ? "Resume list (paused)" : "Pause the list"}
+        </button>
+        <button
+          type="button"
+          className="btn"
+          disabled={visible.length === 0}
+          onClick={() => {
+            navigator.clipboard.writeText(consoleText(visible)).then(
+              () => setCopied(true),
+              (cause: Error) => setError(`Could not copy the list: ${cause.message}`),
+            );
+          }}
+          title="Copies the rows this filter shows, one per line"
+        >
+          {copied ? "Copied" : "Copy visible"}
         </button>
       </div>
 

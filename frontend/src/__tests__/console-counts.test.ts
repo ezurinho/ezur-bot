@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../api", () => ({ api: {} }));
 
-import { newestEventAge, levelCounts } from "../pages/Console";
+import { newestEventAge, levelCounts, categoryFilter, consoleText } from "../pages/Console";
 
 const event = (level: string, ts: string) => ({ id: 1, ts, level, category: "bot", message: "" });
 
@@ -23,6 +23,35 @@ describe("console level counts", () => {
     const counts = levelCounts([event("debug", "2026-12-13T10:00:00Z")]);
     expect(counts.all).toBe(1);
     expect(counts.info + counts.warn + counts.error).toBe(0);
+  });
+});
+
+describe("console category filter", () => {
+  it("keeps a category that the list still has", () => {
+    expect(categoryFilter(["all", "bot", "market"], "market")).toBe("market");
+  });
+
+  it("falls back to all when the category rolled out of the last events", () => {
+    // The select showed "all" while the state filtered by "market": the list
+    // was empty and nothing on screen explained the filter.
+    expect(categoryFilter(["all", "bot"], "market")).toBe("all");
+  });
+});
+
+describe("console text", () => {
+  it("writes the visible rows one per line with the exact stamp", () => {
+    expect(
+      consoleText([
+        { id: 2, ts: "2026-12-13T10:00:02Z", level: "warn", category: "feed", message: "late" },
+        { id: 1, ts: "2026-12-13T10:00:01Z", level: "info", category: "bot", message: "ok" },
+      ]),
+    ).toBe(
+      "2026-12-13T10:00:02Z warn feed late\n2026-12-13T10:00:01Z info bot ok",
+    );
+  });
+
+  it("writes an empty string for an empty list", () => {
+    expect(consoleText([])).toBe("");
   });
 });
 
