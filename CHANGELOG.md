@@ -1,3 +1,10 @@
+## 0.1.63 - 2026-12-13
+
+- Mark a setup state older than 15 seconds as stale.
+- Keep release-check errors out of the missing-data line.
+- Name the best hour only when it has at least three closed trades.
+- Show hour coverage and total closed trades in the hourly chart.
+
 ## 0.1.62 - 2026-12-13
 
 - Fix the setup check state age.
