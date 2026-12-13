@@ -32,8 +32,8 @@ const dated = [
 describe("pair performance", () => {
   it("adds the net result for each pair and skips unmeasured closes", () => {
     expect(pairRows(trades)).toEqual([
-      { symbol: "BTC", trades: 2, wins: 1, losses: 1, net: 8, drawdown: 4 },
-      { symbol: "ETH", trades: 1, wins: 1, losses: 0, net: 6, drawdown: 0 },
+      { symbol: "BTC", trades: 2, wins: 1, losses: 1, net: 8, drawdown: 4, exposure: null },
+      { symbol: "ETH", trades: 1, wins: 1, losses: 0, net: 6, drawdown: 0, exposure: null },
     ]);
   });
 
@@ -136,9 +136,9 @@ describe("pair performance", () => {
 
   it("ranks the best, the worst and the best recovery from real rows", () => {
     const rows = [
-      { symbol: "A", trades: 2, wins: 1, losses: 1, net: 10, drawdown: 5 },
-      { symbol: "B", trades: 3, wins: 1, losses: 2, net: -3, drawdown: 8 },
-      { symbol: "C", trades: 1, wins: 1, losses: 0, net: 4, drawdown: 0 },
+      { symbol: "A", trades: 2, wins: 1, losses: 1, net: 10, drawdown: 5, exposure: null },
+      { symbol: "B", trades: 3, wins: 1, losses: 2, net: -3, drawdown: 8, exposure: null },
+      { symbol: "C", trades: 1, wins: 1, losses: 0, net: 4, drawdown: 0, exposure: null },
     ];
     const leaders = pairLeaders(rows);
     expect(leaders.best?.symbol).toBe("A");
@@ -179,6 +179,32 @@ describe("pair performance", () => {
     expect(screen.getByText("The start date is after the end date.")).toBeInTheDocument();
     expect(screen.getByText("Choose a start date on or before the end date.")).toBeInTheDocument();
     expect(container.querySelector(".pair-bar")).toBeNull();
+  });
+
+  it("measures exposure as the share of the range with an open position", () => {
+    const rows = pairRows([
+      { symbol: "BTC", pnl_net: 1, opened_ts: "2026-11-01T00:00:00Z", closed_ts: "2026-11-01T12:00:00Z" },
+      { symbol: "ETH", pnl_net: 1, opened_ts: "2026-11-02T00:00:00Z", closed_ts: "2026-11-03T00:00:00Z" },
+    ]);
+    expect(rows.find((row) => row.symbol === "BTC")?.exposure).toBeCloseTo(0.25, 5);
+    expect(rows.find((row) => row.symbol === "ETH")?.exposure).toBeCloseTo(0.5, 5);
+  });
+
+  it("merges overlapping trades instead of counting them twice", () => {
+    const rows = pairRows([
+      { symbol: "BTC", pnl_net: 1, opened_ts: "2026-11-01T00:00:00", closed_ts: "2026-11-01T12:00:00" },
+      { symbol: "BTC", pnl_net: 1, opened_ts: "2026-11-01T06:00:00", closed_ts: "2026-11-02T00:00:00" },
+    ]);
+    expect(rows[0].exposure).toBeCloseTo(1, 5);
+  });
+
+  it("shows the exposure next to the closes", () => {
+    const { container } = render(<PairPerformance trades={[
+      { symbol: "BTC", pnl_net: 1, opened_ts: "2026-11-01T00:00:00Z", closed_ts: "2026-11-01T12:00:00Z" },
+      { symbol: "ETH", pnl_net: 1, opened_ts: "2026-11-02T00:00:00Z", closed_ts: "2026-11-03T00:00:00Z" },
+    ]} />);
+    expect(container.textContent).toContain("25%");
+    expect(container.textContent).toContain("50%");
   });
 
   it("measures the worst fall from a peak, not the final result", () => {

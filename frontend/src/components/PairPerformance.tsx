@@ -9,6 +9,9 @@ export interface PairRow {
   losses: number;
   net: number;
   drawdown: number;
+  // Share of the measured range where this pair had an open position.
+  // null means the closes carry no open timestamp: unknown, not zero.
+  exposure: number | null;
 }
 
 const WIDTH = 760;
@@ -62,13 +65,14 @@ export function pairRows(trades: Trade[]): PairRow[] {
   if (cached) return cached;
   const rows = new Map<string, PairRow>();
   const closes: { symbol: string; net: number; time: number; index: number }[] = [];
+  const spans: { symbol: string; start: number; end: number }[] = [];
   trades.forEach((trade, index) => {
     const symbol = String(trade.symbol ?? "").trim();
     const raw = trade.pnl_net;
     if (raw === null || raw === undefined || raw === "") return;
     const net = Number(raw);
     if (!symbol || !Number.isFinite(net)) return;
-    const current = rows.get(symbol) ?? { symbol, trades: 0, wins: 0, losses: 0, net: 0, drawdown: 0 };
+    const current = rows.get(symbol) ?? { symbol, trades: 0, wins: 0, losses: 0, net: 0, drawdown: 0, exposure: null };
     current.trades += 1;
     current.net += net;
     if (net > 0) current.wins += 1;
@@ -78,6 +82,10 @@ export function pairRows(trades: Trade[]): PairRow[] {
     if (stamp === null || stamp === undefined || stamp === "") return;
     const time = Date.parse(String(stamp));
     if (!Number.isNaN(time)) closes.push({ symbol, net, time, index });
+    const opened = Date.parse(String(trade.opened_ts ?? ""));
+    if (!Number.isNaN(opened) && !Number.isNaN(time) && time >= opened) {
+      spans.push({ symbol, start: opened, end: time });
+    }
   });
   // One pass in close order gives every pair its peak and worst fall. The
   // previous version walked the whole list once per pair on every render.
@@ -91,6 +99,42 @@ export function pairRows(trades: Trade[]): PairRow[] {
     curves.set(close.symbol, curve);
   }
   for (const row of rows.values()) row.drawdown = curves.get(row.symbol)?.worst ?? 0;
+  // Exposure is the share of the measured range where the pair held a
+  // position. Overlapping trades are merged first: adding their durations
+  // counts the same hour twice. Without an open timestamp it stays null.
+  if (spans.length) {
+    let rangeStart = Infinity;
+    let rangeEnd = -Infinity;
+    const byPair = new Map<string, { start: number; end: number }[]>();
+    for (const span of spans) {
+      rangeStart = Math.min(rangeStart, span.start);
+      rangeEnd = Math.max(rangeEnd, span.end);
+      const list = byPair.get(span.symbol) ?? [];
+      list.push({ start: span.start, end: span.end });
+      byPair.set(span.symbol, list);
+    }
+    const range = rangeEnd - rangeStart;
+    for (const [symbol, intervals] of byPair) {
+      intervals.sort((a, b) => a.start - b.start);
+      let covered = 0;
+      let current: { start: number; end: number } | null = null;
+      for (const interval of intervals) {
+        if (!current) {
+          current = { start: interval.start, end: interval.end };
+          continue;
+        }
+        if (interval.start <= current.end) {
+          current.end = Math.max(current.end, interval.end);
+          continue;
+        }
+        covered += current.end - current.start;
+        current = { start: interval.start, end: interval.end };
+      }
+      if (current) covered += current.end - current.start;
+      const row = rows.get(symbol);
+      if (row && range > 0) row.exposure = Math.min(1, covered / range);
+    }
+  }
   const result = [...rows.values()].sort((a, b) => b.net - a.net || a.symbol.localeCompare(b.symbol));
   pairRowCache.set(trades, result);
   return result;
@@ -328,7 +372,10 @@ export function PairPerformance({ trades }: { trades: Trade[] }) {
           <article>
             <span>Only one pair</span>
             <b>{rows[0].symbol} {rows[0].net > 0 ? "+" : ""}{money(rows[0].net)}</b>
-            <small>{rows[0].trades} {rows[0].trades === 1 ? "close" : "closes"}</small>
+            <small>
+              {rows[0].trades} {rows[0].trades === 1 ? "close" : "closes"}
+              {rows[0].exposure != null ? ` · ${Math.round(rows[0].exposure * 100)}% in market` : ""}
+            </small>
           </article>
         </div>
       ) : leaders.best && leaders.worst ? (
@@ -437,7 +484,7 @@ export function PairPerformance({ trades }: { trades: Trade[] }) {
           className="pair-chart"
           viewBox={`0 0 ${WIDTH} ${height}`}
           role="img"
-          aria-label={`Net result by pair: ${rows.map((row) => `${row.symbol} ${money(row.net)}, drawdown ${money(row.drawdown)}`).join(", ")}`}
+          aria-label={`Net result by pair: ${rows.map((row) => `${row.symbol} ${money(row.net)}, drawdown ${money(row.drawdown)}${row.exposure != null ? `, ${Math.round(row.exposure * 100)}% in market` : ""}`).join(", ")}`}
         >
           <line className="pair-zero" x1={zero} x2={zero} y1={PAD.top} y2={height - PAD.bottom} />
           {rows.map((row, index) => {
@@ -488,6 +535,7 @@ export function PairPerformance({ trades }: { trades: Trade[] }) {
                 </text>
                 <text className="pair-count" x={PAD.left - 12} y={y + 27} textAnchor="end">
                   {row.trades} {row.trades === 1 ? "trade" : "trades"}
+                  {row.exposure != null ? ` · ${Math.round(row.exposure * 100)}%` : ""}
                 </text>
                 <text
                   className={row.drawdown > 0 ? "pair-dd tone-bad" : "pair-dd"}
@@ -557,7 +605,7 @@ export function PairPerformance({ trades }: { trades: Trade[] }) {
         </div>
       ) : null}
       <p className="pair-foot">
-        Positive bars are net wins after fees. Negative bars are net losses. DD is the deepest fall from a previous net peak. Recovery is the net result divided by DD. Pick a pair to see its realised equity. Dates use your clock. made by ezur
+        Positive bars are net wins after fees. Negative bars are net losses. DD is the deepest fall from a previous net peak. The percentage after the closes is the share of the range with an open position. Recovery is the net result divided by DD. Pick a pair to see its realised equity. Dates use your clock. made by ezur
       </p>
     </section>
   );
