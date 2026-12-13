@@ -41,6 +41,11 @@ const reportsView = {
   scroll: $("#reports-table-scroll"),
   rows: $("#reports-rows"),
 };
+const coverageView = window.ParesCoverage.create({
+  root: $("#calendar-body"),
+  sub: $("#calendar-sub"),
+  chip: $("#calendar-chip"),
+});
 
 /* ---------- formatting ---------- */
 
@@ -256,9 +261,10 @@ function renderTable(ov) {
     .join("");
 
   const body = $("#coverage tbody");
-  const scroll = $(".table-scroll").scrollTop;
+  const coverageScroll = $("#coverage-table-scroll");
+  const scrollTop = coverageScroll.scrollTop;
   body.innerHTML = rows;
-  $(".table-scroll").scrollTop = scroll;
+  coverageScroll.scrollTop = scrollTop;
 
   const noCandles = ov.series.length > 0 && ov.series.every((row) => !row.rows);
   $("#coverage-table-scroll").hidden = noCandles;
@@ -401,6 +407,7 @@ async function loadSymbol() {
   $("#chart-sub").textContent = hasPrice
     ? `1 h close in UTC · ${fmtPrice(series.c[series.c.length - 1])} USD · ${days} days`
     : "No 1-hour candles in range";
+  coverageView.paint({ symbol, market, t: series.t, days, now: Date.now() });
 
   const hasFunding = funding.t.length > 0;
   mount("funding", hasFunding, [funding.t, funding.rate]);
@@ -627,6 +634,7 @@ function renderDoctor(report) {
   const rows = $("#doctor-rows");
   rows.replaceChildren();
   const data = report.data || {};
+  const paper = report.paper || { ok: true, mode: "paper", live_enabled: false };
   const update = report.update === "newer" ? report.update_text
     : report.update === "unknown" ? report.update_text : `Current. ${report.update_text}`;
   const missing = Array.isArray(report.missing) ? report.missing.join(" ") : "Unknown.";
@@ -638,6 +646,10 @@ function renderDoctor(report) {
       : "No quality report.";
   rows.append(...doctorRow("Installed", report.version || "Unknown"));
   rows.append(...doctorRow("Latest release", update));
+  rows.append(...doctorRow(
+    "Paper mode",
+    paper.ok ? `On. live_enabled is ${paper.live_enabled}.` : "Off. Set live_enabled to false.",
+  ));
   rows.append(...doctorRow("Data quality", quality));
   const windows = Number(data.walkforward_windows || 0);
   const walkforward = data.walkforward

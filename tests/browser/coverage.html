@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>coverage calendar harness</title>
+  <link rel="stylesheet" href="../../web/styles.css" />
+  <style>body { display: block; height: auto; padding: 14px; overflow: visible; } .panel { max-width: 900px; }</style>
+</head>
+<body>
+  <section class="panel panel-calendar" id="calendar-panel">
+    <div class="panel-head">
+      <div>
+        <h2>Coverage calendar</h2>
+        <p class="sub" id="calendar-sub">UTC days with 1 h bars</p>
+      </div>
+      <span class="chip" id="calendar-chip">—</span>
+    </div>
+    <div id="calendar-body"></div>
+  </section>
+  <script src="../../web/coverage.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const mode = params.get("case") || "data";
+    function bars(date, count) {
+      return Array.from({ length: count }, (_, hour) =>
+        Date.parse(`${date}T${String(hour).padStart(2, "0")}:00:00Z`) / 1000);
+    }
+    const times = mode === "empty" ? [] : [
+      ...bars("2026-03-02", 24),
+      ...bars("2026-03-03", 5),
+      ...bars("2026-03-05", 24),
+      ...bars("2026-03-06", 1),
+      ...bars("2026-03-07", 24),
+      ...bars("2026-03-08", 24),
+      ...bars("2026-03-09", 24),
+      ...bars("2026-03-10", 24),
+      ...bars("2026-03-11", 24),
+    ];
+    let days = mode === "empty" ? 5 : 10;
+    let now = Date.parse("2026-03-11T12:00:00Z");
+    if (mode === "quarter") {
+      const start = Date.parse("2025-12-15T00:00:00Z");
+      for (let index = 0; index < 90; index += 1) {
+        const day = new Date(start + index * 86_400_000).toISOString().slice(0, 10);
+        const count = index % 13 === 5 ? 0 : index % 7 === 3 ? 6 : 24;
+        times.push(...bars(day, count));
+      }
+      days = 90;
+      now = start + 89 * 86_400_000 + 3_600_000;
+    }
+    const payload = {
+      symbol: "BTC",
+      market: "spot",
+      t: times,
+      days,
+      now,
+    };
+    const view = window.ParesCoverage.create({
+      root: document.querySelector("#calendar-body"),
+      sub: document.querySelector("#calendar-sub"),
+      chip: document.querySelector("#calendar-chip"),
+    });
+    view.paint(payload);
+    view.paint(payload);
+    const root = document.querySelector("#calendar-body");
+    document.body.dataset.renders = root.dataset.renders || "0";
+    document.body.dataset.days = root.dataset.days || "";
+    document.body.dataset.start = root.dataset.start || "";
+    document.body.dataset.end = root.dataset.end || "";
+    document.body.dataset.complete = root.dataset.complete || "";
+    document.body.dataset.partial = root.dataset.partial || "";
+    document.body.dataset.missing = root.dataset.missing || "";
+    document.body.dataset.empty = root.dataset.empty || "";
+    document.body.dataset.cells = String(root.querySelectorAll(".cal-cell").length);
+    document.body.dataset.out = String(root.querySelectorAll(".cal-out").length);
+    document.body.dataset.ready = "1";
+  </script>
+</body>
+</html>

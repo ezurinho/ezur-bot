@@ -52,6 +52,8 @@ def build_doctor(
     walkforward: dict[str, Any] | None,
     error: str | None = None,
     reports_payload: dict[str, Any] | None = None,
+    mode: str = "paper",
+    live_enabled: bool = False,
 ) -> dict[str, Any]:
     """Build the screen from saved data. No network and no writes here."""
     overview = overview or {}
@@ -108,6 +110,10 @@ def build_doctor(
         missing.append("No saved walk-forward report. Run `pares walkforward --save`.")
     if not reports:
         missing.append("No saved report manifest.")
+    paper_ok = mode == "paper" and not live_enabled
+    if not paper_ok:
+        # This is the first thing to fix, even when the data is ready.
+        missing.insert(0, "Live mode is on. Stop and set live_enabled to false.")
 
     if latest is None:
         update = "unknown"
@@ -126,6 +132,7 @@ def build_doctor(
         "update_text": update_text,
         "browser": "connected",
         "browser_text": "This page is open in a browser.",
+        "paper": {"mode": mode, "live_enabled": live_enabled, "ok": paper_ok},
         "data": {
             "symbols": len(symbols),
             "walkforward": bool(walkforward.get("available")),

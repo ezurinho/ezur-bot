@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.53 - 2026-12-13
+
+- Add a coverage calendar under the price chart. One cell is one UTC day for the selected symbol and market; the bar is the share of the 24 hourly bars that exist. Complete, partial and missing days are counted in the summary. A missing day is drawn as missing, never as a zero price.
+- The calendar is a real table with weekday row headers and a full-date label on every day cell. The summary is linked with `aria-describedby`, and the bar length plus the named legend carry the state without colour.
+- Reuse the series already loaded for the price chart, so the calendar adds no request. A minute refresh with the same timestamps skips the DOM rebuild; a browser test paints twice and reads one render.
+- Check my setup now shows the paper mode. A live flag is the first missing item, before any data problem.
+- Restore the coverage table scroll position from its own scroll box. The old code read the first `.table-scroll` on the page.
+- Add browser tests for the calendar states, the empty range and the unchanged redraw, plus doctor tests for paper and live mode. Save the research sources and decisions in `docs/RESEARCH-R53.md`.
+
 ## 0.2.52 - 2026-12-13
 
 - Add a window timeline to the walk-forward panel. One row per saved window on a shared date axis: the muted span is in-sample, the solid span is out-of-sample, and the net value says whether the window finished positive or negative. A window without a complete date pair stays out of the drawing and is counted in the note.

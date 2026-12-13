@@ -5,12 +5,23 @@ Run `pares.exe serve` and open the dashboard. It is paper only.
 ## Check my setup
 
 1. Press **Check my setup**.
-2. Read the rows: installed version, latest release, data quality, walk-forward windows, latest candle, browser, account, missing data, next step and last error.
+2. Read the rows: installed version, latest release, paper mode, data quality, walk-forward windows, latest candle, browser, account, missing data, next step and last error.
 3. The data quality row must say `Passed`. If it says `Failed`, run `pares verify-data` and read the first failed check.
 4. The latest candle row must show the last saved UTC day. If it says `Unknown`, run `pares backfill`.
 5. Read **Next step**. It names the first item to fix, or the walk-forward check when the setup is ready.
 6. The walk-forward row names the saved window count and the latest out-of-sample day. If it says `No saved study`, run `pares walkforward --save`.
-7. The one real-account step: none. Pares uses saved data and a local dashboard.
+7. The paper mode row must say `On. live_enabled is false.` If it says `Off`, stop and set `live_enabled` to false.
+8. The one real-account step: none. Pares uses saved data and a local dashboard.
+
+## Coverage calendar
+
+1. Select a symbol and market with saved 1 h bars. The calendar sits under the price chart.
+2. One cell is one UTC day. A full bar means 24 bars, a short bar means 1 to 23, and a dashed cell means none.
+3. The summary must give the start date, the end date and the complete, partial and missing counts.
+4. A missing day must show `0 of 24 hourly bars` in its label and must not draw a price or a synthetic bar.
+5. Change the range to 30 d, 90 d and 1 y. The calendar must follow the range and scroll sideways on a narrow screen.
+6. Press Tab to the calendar. The table must read the weekday, the full date and the bar count. The summary is linked to the table.
+7. The browser test uses saved fixtures because this checkout has no `data/` lake. I did not run the calendar against a live lake in this round.
 
 ## Window timeline
 

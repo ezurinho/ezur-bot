@@ -144,3 +144,35 @@ def test_doctor_survives_a_failed_release_check():
     assert report["update"] == "unknown"
     assert report["update_text"] == "Could not read the latest release."
     assert report["missing"][0].startswith("No market data.")
+
+
+def test_doctor_reports_paper_mode_first():
+    report = build_doctor(
+        "0.2.53",
+        "0.2.53",
+        {
+            "symbols": ["BTC"],
+            "reports": [{"name": "walkforward"}],
+            "last_bar_ts": 1_767_225_600_000,
+            "quality": {"passed": True, "checks": [{"passed": True}]},
+        },
+        {"available": True},
+        mode="paper",
+        live_enabled=False,
+    )
+    assert report["paper"] == {"mode": "paper", "live_enabled": False, "ok": True}
+    assert report["missing"] == ["Everything needed for a paper run is present."]
+
+
+def test_doctor_puts_a_live_flag_before_every_other_problem():
+    report = build_doctor(
+        "0.2.53",
+        "0.2.53",
+        {"symbols": [], "reports": []},
+        {"available": False},
+        mode="live",
+        live_enabled=True,
+    )
+    assert report["paper"] == {"mode": "live", "live_enabled": True, "ok": False}
+    assert report["missing"][0] == "Live mode is on. Stop and set live_enabled to false."
+    assert report["next_step"] == "Fix the first missing item above."

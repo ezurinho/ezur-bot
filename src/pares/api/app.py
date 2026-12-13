@@ -99,6 +99,8 @@ def create_app(cfg: AppConfig, allowed_host: str | None = None) -> FastAPI:
                 walkforward_payload,
                 error,
                 reports_payload,
+                mode=cfg.settings.mode,
+                live_enabled=cfg.settings.live_enabled,
             )
         )
 

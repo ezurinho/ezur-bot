@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Pares · paper</title>
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/static/vendor/uplot.min.css" />
     <link rel="stylesheet" href="/static/styles.css" />
   </head>
@@ -74,6 +75,17 @@
             </div>
           </div>
           <div class="chart" id="price-chart"></div>
+        </section>
+
+        <section class="panel panel-calendar" id="calendar-panel">
+          <div class="panel-head">
+            <div>
+              <h2>Coverage calendar</h2>
+              <p class="sub" id="calendar-sub">UTC days with 1 h bars</p>
+            </div>
+            <span class="chip" id="calendar-chip">—</span>
+          </div>
+          <div id="calendar-body"></div>
         </section>
 
         <div class="pair">
@@ -345,6 +357,7 @@
 
     <script src="/static/vendor/uplot.iife.min.js"></script>
     <script src="/static/graph.js"></script>
+    <script src="/static/coverage.js"></script>
     <script src="/static/walkforward.js"></script>
     <script src="/static/screen.js"></script>
     <script src="/static/app.js"></script>
