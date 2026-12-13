@@ -5,7 +5,12 @@ def test_doctor_reports_ready_data_without_an_account():
     report = build_doctor(
         "0.2.46",
         "0.2.46",
-        {"symbols": ["BTC", "ETH"], "reports": [{"name": "walkforward"}]},
+        {
+            "symbols": ["BTC", "ETH"],
+            "reports": [{"name": "walkforward"}],
+            "last_bar_ts": 1_767_225_600_000,
+            "quality": {"passed": True, "checks": [{"passed": True}]},
+        },
         {"available": True, "source": "walkforward.json"},
     )
     assert report["version"] == "0.2.46"
@@ -16,8 +21,13 @@ def test_doctor_reports_ready_data_without_an_account():
         "walkforward": True,
         "reports": 1,
         "source": "walkforward.json",
+        "latest_bar": "2026-01-01",
+        "quality": "passed",
+        "quality_checks": 1,
+        "quality_failed": 0,
     }
     assert report["missing"] == ["Everything needed for a paper run is present."]
+    assert report["next_step"] == "Open the walk-forward cost hurdle and check the windows."
     assert report["last_error"] == {"message": "No error recorded.", "cause": "None."}
 
 
@@ -33,11 +43,57 @@ def test_doctor_names_a_newer_release_and_missing_data():
     assert report["update_text"] == "Release 0.2.46 is newer."
     assert report["data"]["symbols"] == 3
     assert report["missing"] == [
+        "No recent candle is visible. Run `pares backfill`.",
         "No saved walk-forward report. Run `pares walkforward --save`.",
         "No saved report manifest.",
     ]
+    assert report["next_step"] == "Fix the first missing item above."
     assert report["last_error"]["message"] == "Walk-forward report: file is empty"
     assert report["last_error"]["cause"] == "Fix the first missing item above."
+
+
+def test_a_failed_quality_report_is_named_with_a_command():
+    report = build_doctor(
+        "0.2.51",
+        "0.2.51",
+        {
+            "symbols": ["BTC"],
+            "reports": [{"name": "walkforward"}],
+            "last_bar_ts": 1_767_225_600_000,
+            "quality": {"passed": False, "checks": [{"passed": False}, {"passed": True}]},
+        },
+        {"available": True},
+    )
+    assert report["data"]["quality"] == "failed"
+    assert report["data"]["quality_failed"] == 1
+    assert report["missing"] == [
+        "The data quality report has failed checks. Run `pares verify-data`.",
+    ]
+    assert report["next_step"] == "Fix the first missing item above."
+
+
+def test_doctor_reads_the_live_overview_shape_and_report_list():
+    report = build_doctor(
+        "0.2.51",
+        "0.2.50",
+        {
+            "series": [
+                {"symbol": "BTC", "market": "spot"},
+                {"symbol": "BTC", "market": "perp"},
+                {"symbol": "ETH", "market": "spot"},
+            ],
+            "last_bar_ts": 1_767_225_600_000,
+            "quality": {"passed": True, "checks": 73, "failed": 0},
+        },
+        {"available": True, "source": "walkforward.json"},
+        reports_payload={"reports": [{"report": "a.json"}, {"report": "b.json"}]},
+    )
+    assert report["data"]["symbols"] == 2
+    assert report["data"]["reports"] == 2
+    assert report["data"]["quality"] == "passed"
+    assert report["data"]["quality_checks"] == 73
+    assert report["data"]["quality_failed"] == 0
+    assert report["missing"] == ["Everything needed for a paper run is present."]
 
 
 def test_doctor_survives_a_failed_release_check():

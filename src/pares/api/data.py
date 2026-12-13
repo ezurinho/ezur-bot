@@ -138,13 +138,18 @@ class DashboardData:
 
     # -- walk-forward report ----------------------------------------------
     def walkforward(self) -> dict:
-        """Per-window OOS result from the newest saved walk-forward study."""
+        """Per-window OOS result, cached for one page refresh."""
+        return self._cached("walkforward", 10.0, self._walkforward_payload)
+
+    def _walkforward_payload(self) -> dict:
+        """Read the newest saved walk-forward study and present its windows."""
         empty = {"available": False, "windows": [], "summary": None,
                  "cost_by_symbol": [], "worst_window_alerts": []}
         directory = self.cfg.reports_dir
         if not directory.is_dir():
             return {**empty, "reason": "no reports directory"}
-        reports = sorted(directory.glob("walkforward_*.json"))
+        reports = [path for path in sorted(directory.glob("walkforward_*.json"))
+                   if not path.name.endswith(".manifest.json")]
         if not reports:
             return {**empty, "reason": "no saved walk-forward report"}
         path = reports[-1]
@@ -262,17 +267,31 @@ class DashboardData:
             # slippage stress is the same trades at five times those costs;
             # funding is signed and stays as reported. An old report without
             # the bill is not guessed: the field stays null.
+            gross: float | None = None
+            cost: float | None = None
             net_5x = None
             try:
-                gross = float(window["gross_usd"])
+                raw_gross = float(window["gross_usd"])
+                if math.isfinite(raw_gross):
+                    gross = round(raw_gross, 2)
+            except (KeyError, TypeError, ValueError):
+                pass
+            try:
                 fees = float(window["fees_usd"])
                 slippage = float(window["slippage_usd"])
                 funding = float(window["funding_usd"])
-                stressed = gross - 5.0 * (fees + slippage) + funding
-                if math.isfinite(stressed):
-                    net_5x = round(stressed, 2)
+                raw_cost = fees + slippage - funding
+                if math.isfinite(raw_cost):
+                    cost = round(raw_cost, 2)
             except (KeyError, TypeError, ValueError):
-                net_5x = None
+                pass
+            if gross is not None:
+                try:
+                    stressed = gross - 5.0 * (float(window["fees_usd"]) + float(window["slippage_usd"])) + float(window["funding_usd"])
+                    if math.isfinite(stressed):
+                        net_5x = round(stressed, 2)
+                except (KeyError, TypeError, ValueError):
+                    net_5x = None
             rows.append({
                 "index": index,
                 "is_start": window.get("is_start"),
@@ -280,6 +299,8 @@ class DashboardData:
                 "oos_start": window.get("oos_start"),
                 "oos_end": window.get("oos_end"),
                 "net_usd": net,
+                "gross_usd": gross,
+                "cost_usd": cost,
                 "net_5x_usd": net_5x,
                 "pf": round(pf, 4) if pf is not None else None,
                 "cumulative_usd": running,
@@ -314,6 +335,17 @@ class DashboardData:
                     "prior_worst_usd": round(prior_worst, 2),
                 })
         alerts.sort(key=lambda row: (row["net_usd"], row["symbol"]))
+        gross_values = [row["gross_usd"] for row in rows]
+        gross_total = (round(sum(gross_values), 2)
+                       if gross_values and all(value is not None for value in gross_values)
+                       else None)
+        cost_share = (round(total_cost / gross_total, 4)
+                      if gross_total is not None and gross_total > 0 else None)
+        hurdle_windows = sum(
+            1 for row in rows
+            if row["gross_usd"] is not None and row["cost_usd"] is not None
+            and row["gross_usd"] > 0 and row["net_usd"] < 0
+        )
         return {
             "available": True,
             "source": path.name,
@@ -321,6 +353,9 @@ class DashboardData:
             "summary": {
                 "windows": len(rows),
                 "net_usd": round(running, 2),
+                "gross_usd": gross_total,
+                "cost_share": cost_share,
+                "positive_gross_negative_net": hurdle_windows,
                 "passed_windows": sum(1 for row in rows if row["passed"]),
                 "killed_windows": sum(1 for row in rows if row["killed"]),
                 "cost_usd": total_cost,

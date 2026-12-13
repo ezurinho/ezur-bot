@@ -86,6 +86,11 @@ def create_app(cfg: AppConfig, allowed_host: str | None = None) -> FastAPI:
         except Exception as exc:
             walkforward_payload = {}
             error = error or f"Walk-forward report: {exc}"
+        try:
+            reports_payload = data.reports()
+        except Exception as exc:
+            reports_payload = {}
+            error = error or f"Saved reports: {exc}"
         return JSONResponse(
             build_doctor(
                 __version__,
@@ -93,6 +98,7 @@ def create_app(cfg: AppConfig, allowed_host: str | None = None) -> FastAPI:
                 overview_payload,
                 walkforward_payload,
                 error,
+                reports_payload,
             )
         )
 

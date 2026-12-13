@@ -1,3 +1,14 @@
+# Changelog
+
+## 0.2.51 - 2026-12-13
+
+- Add a flat cost hurdle chart to the walk-forward panel. It reads the saved gross result and cost bill for each window, says which positive-gross windows clear cost and which end below zero after cost, and marks the others `no edge`. The API exposes `gross_usd` and `cost_usd` per window and the positive-gross count in the summary.
+- Cache the saved walk-forward read for ten seconds, so the dashboard does not reparse a large report on every refresh.
+- Check my setup now shows the latest candle, the quality state and one next step. A failed quality report names `pares verify-data`. The panel opens on the close button, closes with Escape and keeps focus on the button.
+- Fix the walk-forward panel when a newer `.manifest.json` sits beside the report. The panel now ignores manifests and reads the saved study.
+- Add a browser test for the cost hurdle, API tests for the new fields and doctor tests for passed and failed quality states.
+- Save the three research sources and decisions in `docs/RESEARCH-R51.md`.
+
 ## 0.2.50 - 2026-12-13
 
 - Show a flat 5x cost survival strip in the walk-forward panel. Each cell is a real window with a 5x bill: green when its net stays positive, red when it does not. The note names the worst 5x window.
@@ -29,8 +40,6 @@
 ## 0.2.44 - 2026-12-12
 
 - Show the win rate of each symbol in the cost table. It uses the stored wins, losses and legs.
-
-# Changelog
 
 ## 0.2.43 - 2026-12-12
 

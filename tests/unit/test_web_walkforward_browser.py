@@ -80,6 +80,14 @@ def test_the_chart_draws_one_bar_per_window_and_the_running_total() -> None:
     assert 'id="walkforward-streak" data-longest="1" data-worst="-20.5"' in dom
     assert 'id="walkforward-survival" data-known="2" data-pass="1" data-worst="-62.5"' in dom
     assert "1/2 survive 5" in dom
+    assert 'id="walkforward-hurdle" data-known="2" data-rows="2" data-cleared="1" data-hurdle="0" data-no-edge="1"' in dom
+    assert "1/1 clear cost" in dom
+    assert "Every positive-gross window stays positive after cost." in dom
+    assert 'data-window="1" data-gross="140" data-cost="19.5" data-net="120.5" data-cleared="1" data-no-edge="0"' in dom
+    assert 'data-window="2" data-gross="-10" data-cost="10.5" data-net="-20.5" data-cleared="0" data-no-edge="1"' in dom
+    assert "$140 gross" in dom
+    assert ">clears<" in dom
+    assert ">no edge<" in dom
     assert "w1</b>" in dom
     assert "w2</b>" in dom
     assert "2 of 2 windows carry a 5" in dom
@@ -122,6 +130,15 @@ def test_the_chart_draws_one_bar_per_window_and_the_running_total() -> None:
     assert 'id="walkforward-alert" data-alerts="1"' in dom
     assert "new worst window" in dom
     assert "BTC: -$34 in window 2, worse than -$20." in dom
+
+
+def test_a_study_without_positive_gross_states_it_without_a_fake_bar() -> None:
+    dom = _dom("negative")
+
+    assert 'id="walkforward-hurdle" data-known="1" data-rows="1" data-cleared="0" data-hurdle="0" data-no-edge="1"' in dom
+    assert "No positive gross window." in dom
+    assert "1 window with a cost bill has no positive gross." in dom
+    assert 'data-window="2" data-gross="-10" data-cost="10.5" data-net="-20.5" data-cleared="0" data-no-edge="1"' in dom
 
 
 def test_a_one_window_study_uses_its_own_net_as_the_running_total() -> None:
@@ -177,3 +194,4 @@ def test_an_empty_study_says_how_to_create_one_and_draws_nothing() -> None:
     assert re.search(r'id="walkforward-edge-scroll"[^>]*hidden', dom)
     assert 'id="walkforward-streak" hidden' in dom
     assert 'id="walkforward-survival" hidden' in dom
+    assert 'id="walkforward-hurdle" hidden' in dom

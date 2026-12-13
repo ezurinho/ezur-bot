@@ -72,12 +72,17 @@ def test_walkforward_endpoint_returns_one_bar_per_oos_window(tmp_path: Path) -> 
     assert payload["summary"] == {
         "windows": 2,
         "net_usd": 100.0,
+        "gross_usd": 130.0,
+        "cost_share": 0.2692,
+        "positive_gross_negative_net": 0,
         "passed_windows": 1,
         "killed_windows": 1,
         "cost_usd": 35.0,
         "symbols": 3,
     }
     assert [row["net_usd"] for row in payload["windows"]] == [120.5, -20.5]
+    assert [row["gross_usd"] for row in payload["windows"]] == [140.0, -10.0]
+    assert [row["cost_usd"] for row in payload["windows"]] == [19.5, 10.5]
     assert [row["net_5x_usd"] for row in payload["windows"]] == [42.5, -62.5]
     assert payload["windows"][0]["cumulative_usd"] == 120.5
     assert payload["windows"][1]["cumulative_usd"] == 100.0
@@ -123,7 +128,20 @@ def test_a_report_without_a_cost_bill_does_not_invent_5x(tmp_path: Path) -> None
     payload = client.get("/api/walkforward").json()
 
     assert payload["windows"][0]["net_5x_usd"] is None
+    assert payload["windows"][0]["cost_usd"] is None
     assert payload["windows"][1]["net_5x_usd"] == -62.5
+
+
+def test_positive_gross_negative_net_is_named(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    path = tmp_path / "data" / "reports" / "walkforward_demo.json"
+    report = json.loads(path.read_text(encoding="utf-8"))
+    report["windows"][0]["net_usd"] = -1.0
+    path.write_text(json.dumps(report), encoding="utf-8")
+
+    payload = client.get("/api/walkforward").json()
+
+    assert payload["summary"]["positive_gross_negative_net"] == 1
 
 
 def test_trades_without_both_legs_do_not_invent_symbol_costs(tmp_path: Path) -> None:
@@ -151,6 +169,17 @@ def test_walkforward_endpoint_explains_an_empty_directory(tmp_path: Path) -> Non
     assert payload["windows"] == []
     assert payload["worst_window_alerts"] == []
     assert payload["reason"] == "no saved walk-forward report"
+
+
+def test_a_newer_manifest_is_not_read_as_a_report(tmp_path: Path) -> None:
+    client = _client(tmp_path)
+    manifest = tmp_path / "data" / "reports" / "walkforward_demo.manifest.json"
+    manifest.write_text(json.dumps({"meta": {"kind": "walkforward"}}), encoding="utf-8")
+
+    payload = client.get("/api/walkforward").json()
+
+    assert payload["available"] is True
+    assert payload["source"] == "walkforward_demo.json"
 
 
 def test_the_dashboard_has_the_walkforward_panel(tmp_path: Path) -> None:

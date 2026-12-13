@@ -53,6 +53,39 @@
         };
       }
     });
+    const gross = rows.map((row) => {
+      const raw = row.gross_usd;
+      if (raw === null || raw === undefined || raw === "") return null;
+      const value = Number(raw);
+      return Number.isFinite(value) ? value : null;
+    });
+    const cost = rows.map((row) => {
+      const raw = row.cost_usd;
+      if (raw === null || raw === undefined || raw === "") return null;
+      const value = Number(raw);
+      return Number.isFinite(value) ? value : null;
+    });
+    const hurdleRows = [];
+    rows.forEach((row, index) => {
+      const grossValue = gross[index];
+      const costValue = cost[index];
+      if (grossValue === null || costValue === null) return;
+      const positive = grossValue > 0;
+      const netValue = Number(row.net_usd) || 0;
+      hurdleRows.push({
+        label: row.index === null || row.index === undefined ? index + 1 : Number(row.index) + 1,
+        gross: grossValue,
+        cost: costValue,
+        net: netValue,
+        positive,
+        noEdge: !positive,
+        cleared: positive && netValue > 0,
+        costPct: positive ? costValue / grossValue : null,
+      });
+    });
+    const hurdlePositive = hurdleRows.filter((row) => row.positive);
+    const hurdleGross = hurdlePositive.reduce((sum, row) => sum + row.gross, 0);
+    const hurdleCost = hurdlePositive.reduce((sum, row) => sum + row.cost, 0);
     const cost5Rows = [];
     rows.forEach((row, index) => {
       const raw = row.net_5x_usd;
@@ -72,6 +105,15 @@
       nets: rows.map((row) => Number(row.net_usd) || 0),
       net5,
       net5Total,
+      gross,
+      cost,
+      hurdleRows,
+      hurdleKnown: hurdleRows.length,
+      hurdlePositive: hurdlePositive.length,
+      hurdleCleared: hurdleRows.filter((row) => row.cleared).length,
+      hurdleHurdle: hurdleRows.filter((row) => row.positive && !row.cleared).length,
+      hurdleNoEdge: hurdleRows.filter((row) => row.noEdge).length,
+      hurdleCostPct: hurdleGross > 0 ? hurdleCost / hurdleGross : null,
       positive,
       positivePct,
       longestLoss,
@@ -343,6 +385,76 @@
       : "—";
   }
 
+  function paintHurdle(doc, data, money) {
+    const box = doc.querySelector("#walkforward-hurdle");
+    const label = doc.querySelector("#walkforward-hurdle-label");
+    const note = doc.querySelector("#walkforward-hurdle-note");
+    const chart = doc.querySelector("#walkforward-hurdle-chart");
+    if (!box || !label || !note || !chart) return;
+    const rows = data.hurdleRows;
+    box.hidden = !data.hasData || data.hurdleKnown === 0;
+    box.dataset.known = String(data.hurdleKnown);
+    box.dataset.rows = String(rows.length);
+    box.dataset.cleared = String(data.hurdleCleared);
+    box.dataset.hurdle = String(data.hurdleHurdle);
+    box.dataset.noEdge = String(data.hurdleNoEdge);
+    chart.replaceChildren();
+    if (!rows.length) {
+      label.textContent = "No cost bill.";
+      note.textContent = "No window has a saved gross result and cost bill.";
+      return;
+    }
+    const max = Math.max(1, ...rows.map((row) => Math.max(Math.abs(row.gross), Math.max(0, row.cost))));
+    chart.dataset.max = String(+max.toFixed(2));
+    label.textContent = data.hurdlePositive
+      ? `${data.hurdleCleared}/${data.hurdlePositive} clear cost` +
+        (data.hurdleCostPct === null ? "" : ` · cost ${(data.hurdleCostPct * 100).toFixed(1)}% of gross`)
+      : "No positive gross window.";
+    if (!data.hurdlePositive) {
+      note.textContent = `${data.hurdleKnown} window${data.hurdleKnown === 1 ? "" : "s"} with a cost bill ` +
+        `${data.hurdleKnown === 1 ? "has" : "have"} no positive gross. There is no edge to protect.`;
+    } else {
+      note.textContent = data.hurdleHurdle
+        ? `${data.hurdleHurdle} positive-gross window${data.hurdleHurdle === 1 ? "" : "s"} end below zero after cost.`
+        : "Every positive-gross window stays positive after cost.";
+    }
+    for (const row of rows) {
+      const line = doc.createElement("div");
+      line.className = "wf-hurdle-row";
+      line.setAttribute("role", "listitem");
+      line.dataset.window = String(row.label);
+      line.dataset.gross = String(row.gross);
+      line.dataset.cost = String(row.cost);
+      line.dataset.net = String(row.net);
+      line.dataset.cleared = row.cleared ? "1" : "0";
+      line.dataset.noEdge = row.noEdge ? "1" : "0";
+      line.setAttribute(
+        "aria-label",
+        `Window ${row.label}: gross ${money.format(row.gross)}, cost ${money.format(row.cost)}, net ${money.format(row.net)}. ${row.noEdge ? "No edge before cost." : row.cleared ? "Clears cost." : "Cost hurdle."}`,
+      );
+      const name = doc.createElement("b");
+      name.textContent = `w${row.label}`;
+      const track = doc.createElement("div");
+      track.className = "wf-hurdle-track";
+      track.setAttribute("aria-hidden", "true");
+      const grossBar = doc.createElement("i");
+      grossBar.className = `wf-hurdle-gross${row.gross < 0 ? " negative" : ""}`;
+      grossBar.style.width = `${Math.max(1, (Math.abs(row.gross) / max) * 100).toFixed(1)}%`;
+      const costBar = doc.createElement("i");
+      costBar.className = "wf-hurdle-cost";
+      costBar.style.width = `${Math.max(1, (Math.max(0, row.cost) / max) * 100).toFixed(1)}%`;
+      track.append(grossBar, costBar);
+      const values = doc.createElement("span");
+      values.className = "wf-hurdle-values";
+      values.textContent = `${money.format(row.gross)} gross · ${money.format(row.cost)} cost · ${money.format(row.net)} net`;
+      const tag = doc.createElement("span");
+      tag.className = `tag ${row.noEdge ? "muted" : row.cleared ? "ok" : "bad"}`;
+      tag.textContent = row.noEdge ? "no edge" : row.cleared ? "clears" : "hurdle";
+      line.append(name, track, values, tag);
+      chart.append(line);
+    }
+  }
+
   function paintSurvival(doc, data, money) {
     const box = doc.querySelector("#walkforward-survival");
     const strip = doc.querySelector("#walkforward-survival-strip");
@@ -421,6 +533,7 @@
     paintTable(doc, data, money);
     paintEdgeTable(doc, data, money);
     paintWindowStreak(doc, data, money);
+    paintHurdle(doc, data, money);
     paintSurvival(doc, data, money);
     paintWorstWindowAlerts(doc, data, money);
     paintCostTable(doc, data, money);
@@ -482,5 +595,5 @@
     return data;
   }
 
-  window.ParesWalkforward = { view, options, csv, download, paintTable, paintEdgeTable, paintWindowStreak, paintSurvival, paintWorstWindowAlerts, paintCostTable, paint };
+  window.ParesWalkforward = { view, options, csv, download, paintTable, paintEdgeTable, paintWindowStreak, paintHurdle, paintSurvival, paintWorstWindowAlerts, paintCostTable, paint };
 })();

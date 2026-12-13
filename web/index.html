@@ -20,7 +20,7 @@
         <span class="chip chip-mode" id="mode">paper</span>
       </div>
       <div class="facts" id="facts"></div>
-      <button class="doctor-open" id="doctor-open" type="button">Check my setup</button>
+      <button class="doctor-open" id="doctor-open" type="button" aria-expanded="false" aria-controls="doctor-panel">Check my setup</button>
       <div class="status" id="status" role="status" aria-live="polite">
         <span class="dot" aria-hidden="true"></span>
         <span id="status-text">loading</span>
@@ -29,7 +29,7 @@
 
     <section class="doctor" id="doctor-panel" hidden aria-label="Setup check">
       <div class="doctor-head">
-        <div><strong>Check my setup</strong><span id="doctor-sub">Reading saved data. No account needed.</span></div>
+        <div><strong>Check my setup</strong><span id="doctor-sub" role="status" aria-live="polite">Reading saved data. No account needed.</span></div>
         <button type="button" id="doctor-close">Close</button>
       </div>
       <dl class="doctor-grid" id="doctor-rows"></dl>
@@ -129,6 +129,11 @@
             <div class="wf-survival-head"><span>5× cost survival</span><b id="walkforward-survival-label">—</b></div>
             <div class="wf-survival-strip" id="walkforward-survival-strip" role="list" aria-label="Windows that stay positive at five times the cost"></div>
             <p class="wf-survival-note" id="walkforward-survival-note"></p>
+          </div>
+          <div class="wf-hurdle" id="walkforward-hurdle" hidden>
+            <div class="wf-hurdle-head"><span>Cost hurdle</span><b id="walkforward-hurdle-label">—</b></div>
+            <div class="wf-hurdle-chart" id="walkforward-hurdle-chart" role="list" aria-label="Positive-gross windows and their cost bill"></div>
+            <p class="wf-hurdle-note" id="walkforward-hurdle-note"></p>
           </div>
           <div class="table-scroll wf-edge" id="walkforward-edge-scroll" tabindex="0" role="region" aria-label="Best and worst symbols; horizontally scrollable" hidden>
             <table id="walkforward-edge-table">

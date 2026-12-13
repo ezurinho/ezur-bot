@@ -551,6 +551,29 @@ tbody tr:hover { background: var(--surface-2); }
 .wf-survival-note { margin: 0; padding: 5px 9px; color: var(--dim, #8d86a0); font: 10px/1.4 ui-monospace, monospace; }
 @media (max-width: 480px) { .wf-survival-cell { min-width: 52px; } }
 
+.wf-hurdle { margin: 8px 0 4px; border: 1px solid var(--line, #2b2b36); }
+.wf-hurdle-head { display: flex; justify-content: space-between; gap: 8px; padding: 6px 9px; border-bottom: 1px solid var(--line, #2b2b36); color: var(--dim, #8d86a0); font: 600 10px/1.3 ui-monospace, monospace; }
+.wf-hurdle-head b { color: var(--ink, #e9e4f2); font-weight: 700; }
+.wf-hurdle-chart { display: grid; }
+.wf-hurdle-row { display: grid; grid-template-columns: 28px minmax(72px, 1fr) minmax(180px, auto) 58px; align-items: center; gap: 8px; padding: 5px 9px; border-top: 1px solid var(--line, #2b2b36); }
+.wf-hurdle-row:first-child { border-top: 0; }
+.wf-hurdle-row > b { color: var(--dim, #8d86a0); font: 700 10px/1.2 ui-monospace, monospace; }
+.wf-hurdle-track { position: relative; height: 12px; background: var(--bg, #0a0810); border: 1px solid var(--line, #2b2b36); }
+.wf-hurdle-track i { position: absolute; left: 0; display: block; height: 4px; min-width: 1px; }
+.wf-hurdle-gross { top: 1px; background: var(--ok, #74dcb8); }
+.wf-hurdle-gross.negative { background: var(--bad, #ff8fa3); }
+.wf-hurdle-cost { bottom: 1px; background: var(--warn, #f0c983); }
+.wf-hurdle-values { color: var(--ink, #e9e4f2); font: 10px/1.3 ui-monospace, monospace; white-space: nowrap; }
+.wf-hurdle-row .tag { justify-self: end; }
+.wf-hurdle-empty { margin: 0; padding: 8px 9px; color: var(--dim, #8d86a0); font: 10px/1.4 ui-monospace, monospace; }
+.wf-hurdle-note { margin: 0; padding: 5px 9px; color: var(--dim, #8d86a0); font: 10px/1.4 ui-monospace, monospace; }
+@media (max-width: 640px) {
+  .wf-hurdle-row { grid-template-columns: 28px minmax(0, 1fr) auto; }
+  .wf-hurdle-values { grid-column: 2 / 4; white-space: normal; }
+  .wf-hurdle-row .tag { grid-column: 3; grid-row: 1; }
+}
+.wf-hurdle-row:focus-visible { outline: 2px solid var(--accent, #a78bfa); outline-offset: -2px; }
+
 .doctor-open {
   border: 1px solid var(--line, #2b2b36);
   background: transparent;

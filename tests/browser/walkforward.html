@@ -36,6 +36,11 @@
       <div class="wf-survival-strip" id="walkforward-survival-strip" role="list" aria-label="Windows that stay positive at five times the cost"></div>
       <p class="wf-survival-note" id="walkforward-survival-note"></p>
     </div>
+    <div class="wf-hurdle" id="walkforward-hurdle" hidden>
+      <div class="wf-hurdle-head"><span>Cost hurdle</span><b id="walkforward-hurdle-label">—</b></div>
+      <div class="wf-hurdle-chart" id="walkforward-hurdle-chart" role="list" aria-label="Positive-gross windows and their cost bill"></div>
+      <p class="wf-hurdle-note" id="walkforward-hurdle-note"></p>
+    </div>
     <div class="table-scroll wf-edge" id="walkforward-edge-scroll" tabindex="0" role="region" aria-label="Best and worst symbols; horizontally scrollable" hidden>
       <table id="walkforward-edge-table">
         <caption>Best and worst symbols by net result. Each leg carries half of its pair result.</caption>
@@ -71,8 +76,8 @@
     const params = new URLSearchParams(location.search);
     const mode = params.get("case") || "data";
     const windows = [
-      { index: 0, is_start: "2026-01-01", is_end: "2026-01-30", oos_start: "2026-01-30", oos_end: "2026-02-28", net_usd: 120.5, net_5x_usd: 42.5, pf: 1.8, trades: 4 },
-      { index: 1, is_start: "2026-01-31", is_end: "2026-02-28", oos_start: "2026-02-28", oos_end: "2026-03-30", net_usd: -20.5, net_5x_usd: -62.5, pf: 0.6, trades: 2 },
+      { index: 0, is_start: "2026-01-01", is_end: "2026-01-30", oos_start: "2026-01-30", oos_end: "2026-02-28", net_usd: 120.5, gross_usd: 140, cost_usd: 19.5, net_5x_usd: 42.5, pf: 1.8, trades: 4 },
+      { index: 1, is_start: "2026-01-31", is_end: "2026-02-28", oos_start: "2026-02-28", oos_end: "2026-03-30", net_usd: -20.5, gross_usd: -10, cost_usd: 10.5, net_5x_usd: -62.5, pf: 0.6, trades: 2 },
     ];
     if (mode === "escape") windows[0].oos_start = '2026-01-30, "x"';
     if (mode === "filter") {
@@ -85,8 +90,8 @@
       : {
         available: true,
         source: "walkforward_demo.json",
-        windows: mode === "one" ? windows.slice(0, 1) : windows,
-        summary: { windows: mode === "one" ? 1 : 2, net_usd: mode === "one" ? 120.5 : 100, passed_windows: 1, killed_windows: 1, cost_usd: 30 },
+        windows: mode === "one" ? windows.slice(0, 1) : mode === "negative" ? [windows[1]] : windows,
+        summary: { windows: mode === "one" ? 1 : 2, net_usd: mode === "one" ? 120.5 : 100, gross_usd: mode === "one" ? 140 : 130, cost_share: mode === "one" ? 0.1393 : 0.2308, positive_gross_negative_net: 0, passed_windows: 1, killed_windows: 1, cost_usd: 30 },
         cost_by_symbol: mode === "empty" ? [] : [
           { symbol: "BTC", legs: 2, wins: 2, losses: 0, win_rate: 1, fees_usd: 4, slippage_usd: 10, funding_usd: -1, cost_usd: 15, net_usd: 45, drawdown_usd: 12, share: 0.5 },
           { symbol: "ETH", legs: 1, wins: 1, losses: 0, win_rate: 1, fees_usd: 2, slippage_usd: 5, funding_usd: 0, cost_usd: 7, net_usd: 20, drawdown_usd: 8, share: 0.2333 },

@@ -631,41 +631,65 @@ function doctorRow(term, value) {
 function renderDoctor(report) {
   const rows = $("#doctor-rows");
   rows.replaceChildren();
+  const data = report.data || {};
   const update = report.update === "newer" ? report.update_text
     : report.update === "unknown" ? report.update_text : `Current. ${report.update_text}`;
   const missing = Array.isArray(report.missing) ? report.missing.join(" ") : "Unknown.";
   const error = report.last_error || {};
+  const quality = data.quality === "passed"
+    ? `Passed (${data.quality_checks || 0} checks).`
+    : data.quality === "failed"
+      ? `Failed (${data.quality_failed || 0} of ${data.quality_checks || 0} checks).`
+      : "No quality report.";
   rows.append(...doctorRow("Installed", report.version || "Unknown"));
   rows.append(...doctorRow("Latest release", update));
+  rows.append(...doctorRow("Data quality", quality));
+  rows.append(...doctorRow("Latest candle", data.latest_bar || "Unknown."));
   rows.append(...doctorRow("Browser", report.browser_text || "Connected."));
   rows.append(...doctorRow("Account", "Not needed. This check reads saved data."));
   rows.append(...doctorRow("Missing data", missing));
+  rows.append(...doctorRow("Next step", report.next_step || "Read the first missing item above."));
   rows.append(...doctorRow("Last error", `${error.message || "None."} ${error.cause || ""}`.trim()));
-  $("#doctor-sub").textContent = `${report.data.symbols} symbols · ${report.data.reports} reports · walk-forward ${report.data.walkforward ? "ready" : "missing"}`;
+  $("#doctor-sub").textContent = `${data.symbols || 0} symbols · ${data.reports || 0} reports · ` +
+    `quality ${data.quality || "missing"} · walk-forward ${data.walkforward ? "ready" : "missing"}`;
 }
 
 async function openDoctor() {
   const panel = $("#doctor-panel");
+  const open = $("#doctor-open");
   panel.hidden = false;
+  open.setAttribute("aria-expanded", "true");
   $("#doctor-rows").replaceChildren();
   $("#doctor-sub").textContent = "Reading saved data. No account needed.";
+  $("#doctor-close").focus();
   try {
     renderDoctor(await getJSON("/api/doctor"));
   } catch (error) {
     renderDoctor({
       version: "Unknown", update_text: "Could not read the latest release.", update: "unknown",
       browser_text: "This page is open in a browser.",
-      missing: ["The dashboard API did not answer."], data: { symbols: 0, reports: 0, walkforward: false },
+      missing: ["The dashboard API did not answer."],
+      data: { symbols: 0, reports: 0, walkforward: false, quality: "missing", latest_bar: null },
+      next_step: "Start the local dashboard and press Check my setup again.",
       last_error: { message: "Setup check failed.", cause: error.message },
     });
   }
+}
+
+function closeDoctor() {
+  $("#doctor-panel").hidden = true;
+  $("#doctor-open").setAttribute("aria-expanded", "false");
+  $("#doctor-open").focus();
 }
 
 async function boot() {
   drawMesh();
   setInterval(tickClock, 1000);
   $("#doctor-open").addEventListener("click", openDoctor);
-  $("#doctor-close").addEventListener("click", () => { $("#doctor-panel").hidden = true; });
+  $("#doctor-close").addEventListener("click", closeDoctor);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !$("#doctor-panel").hidden) closeDoctor();
+  });
   try {
     await refresh();
   } catch (error) {
