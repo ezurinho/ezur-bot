@@ -40,6 +40,19 @@ export function sessionDay(iso: string | null | undefined): string | null {
   return new Date(at).toISOString().slice(0, 10);
 }
 
+/** Money in the report keeps cents but never float noise (0.30000000000000004). */
+function moneyText(value: number): string {
+  if (!Number.isFinite(value)) return "—";
+  return String(Math.round(value * 100) / 100);
+}
+
+/** Wins over the operations that measured a result; unmeasured ones do not count. */
+function winRateText(recap: DailyReportRecap): string {
+  const measured = recap.wins + recap.losses;
+  if (!measured) return "—";
+  return `${Math.round((recap.wins / measured) * 100)}% (${recap.wins} of ${measured} measured)`;
+}
+
 /** A plain-text copy of the day, for the user's own records. */
 export function dailyReportText(
   recap: DailyReportRecap,
@@ -57,11 +70,12 @@ export function dailyReportText(
     `Wins: ${recap.wins}`,
     `Losses: ${recap.losses}`,
     `Unmeasured: ${recap.unmeasured}`,
-    `Best: ${recap.best}`,
-    `Worst: ${recap.worst}`,
-    `Gross: ${recap.gross}`,
-    `Fees: ${recap.fees}`,
-    `Net: ${net}`,
+    `Win rate: ${winRateText(recap)}`,
+    `Best: ${moneyText(recap.best)}`,
+    `Worst: ${moneyText(recap.worst)}`,
+    `Gross: ${moneyText(recap.gross)}`,
+    `Fees: ${moneyText(recap.fees)}`,
+    `Net: ${moneyText(net)}`,
     `Most common close: ${recap.mainReason ?? "none"}`,
     "",
     "Paper trading only. This report is not a promise of future results.",

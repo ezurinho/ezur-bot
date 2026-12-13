@@ -29,6 +29,7 @@ describe("daily report text", () => {
     expect(text).toContain("Wins: 2");
     expect(text).toContain("Losses: 1");
     expect(text).toContain("Net: 8");
+    expect(text).toContain("Win rate: 67% (2 of 3 measured)");
     expect(text).toContain("Most common close: target");
     expect(text).toContain("Paper trading only.");
     expect(text).toContain("made by ezur");
@@ -44,6 +45,29 @@ describe("daily report text", () => {
       },
     } as unknown as Date;
     expect(localDay(localOnly)).toBe("2026-12-11");
+  });
+
+  it("rounds money in the report instead of printing float noise", () => {
+    const noisy = {
+      ...recap,
+      best: 0.1 + 0.2,
+      worst: -0.05,
+      fees: 0.1,
+      gross: 0.1 + 0.2,
+    };
+    const text = dailyReportText(noisy, "2026-12-11");
+    expect(text).toContain("Best: 0.3");
+    expect(text).toContain("Worst: -0.05");
+    expect(text).toContain("Net: 0.2");
+    expect(text).not.toContain("30000000000000004");
+  });
+
+  it("does not invent a win rate when no result was measured", () => {
+    const text = dailyReportText(
+      { ...recap, wins: 0, losses: 0, unmeasured: 3 },
+      "2026-12-11",
+    );
+    expect(text).toContain("Win rate: —");
   });
 
   it("does not turn a missing close reason into a word", () => {
