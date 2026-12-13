@@ -13,6 +13,7 @@ from typing import AsyncIterator
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
@@ -371,6 +372,10 @@ def create_app(
     app = FastAPI(title="ezur", version=__version__, lifespan=lifespan)
     app.state.backtest_lock = asyncio.Lock()
     app.add_middleware(LocalOriginMiddleware)
+    # The history and statistics payloads carry hundreds of rows. A local
+    # request is cheap, but a compressed body keeps the 500-row trade read and
+    # a remote bind from moving the full JSON on every refresh.
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
     app.include_router(router)
 
     @app.get("/health", include_in_schema=False)

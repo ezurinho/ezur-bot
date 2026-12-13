@@ -72,6 +72,24 @@ def setup_logging(debug: bool) -> Path:
     return log_file
 
 
+def notify_error(message: str) -> None:
+    """Show a clear failure when the window has no console.
+
+    A windowed PyInstaller build writes stderr to the log file. A user who
+    never opens the log would see the window fail to appear and nothing else,
+    so Windows also gets a native message box with a next step.
+    """
+    if sys.platform == "win32":
+        try:
+            import ctypes
+
+            ctypes.windll.user32.MessageBoxW(None, message, WINDOW_TITLE, 0x10)
+            return
+        except (AttributeError, OSError):
+            pass
+    print(message, file=sys.stderr)
+
+
 def free_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
         probe.bind(("127.0.0.1", 0))
@@ -205,11 +223,12 @@ def main(argv: list[str] | None = None) -> int:
         return 1 if status.get("error") else 0
 
     if not (root / "frontend" / "dist" / "index.html").is_file():
-        LOGGER.error("falta frontend/dist/index.html en %s", root)
-        print(
-            f"falta la interfaz compilada en {root / 'frontend' / 'dist'}",
-            file=sys.stderr,
+        message = (
+            "ezur could not find its dashboard in "
+            f"{root / 'frontend' / 'dist'}. Reinstall ezur.exe."
         )
+        LOGGER.error("%s", message)
+        notify_error(message)
         return 3
 
     port = args.port or free_port()

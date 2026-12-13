@@ -3,6 +3,7 @@ import { ClockHeatmap, type ClockBucket } from "../components/ClockHeatmap";
 import { EquityChart } from "../components/EquityChart";
 import { HoldTimeBands, type HoldBucket } from "../components/HoldTimeBands";
 import { HourWinRate } from "../components/HourWinRate";
+import { RecordHalves } from "../components/RecordHalves";
 import { RecoveryPanel } from "../components/RecoveryPanel";
 import { Underwater } from "../components/Underwater";
 import { KvPanel } from "../components/KvPanel";
@@ -566,6 +567,8 @@ export function StatsPage() {
   const [validation, setValidation] = useState<ValidationPayload | null>(null);
   const [funnel, setFunnel] = useState<FunnelPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [trades, setTrades] = useState<Record<string, unknown>[] | null>(null);
+  const [tradesError, setTradesError] = useState(false);
   const [loadedAt, setLoadedAt] = useState<number | null>(null);
   const [nonce, setNonce] = useState(0);
   const tick = useClock(5_000);
@@ -609,6 +612,16 @@ export function StatsPage() {
         if (!cancelled) setFunnel(payload);
       })
       .catch(() => undefined);
+    api
+      .trades({ limit: 500 })
+      .then((rows) => {
+        if (cancelled) return;
+        setTrades(rows);
+        setTradesError(false);
+      })
+      .catch(() => {
+        if (!cancelled) setTradesError(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -701,6 +714,14 @@ export function StatsPage() {
       {funnel && tab === "summary" ? <FunnelPanel funnel={funnel} /> : null}
 
       {tab === "summary" && stats ? <Evidence closed={stats.closed} /> : null}
+
+      {tab === "summary" ? (
+        <RecordHalves
+          trades={trades ?? []}
+          loading={trades === null && !tradesError}
+          error={tradesError}
+        />
+      ) : null}
 
       {tab === "hold" && stats ? <HoldTimeBands buckets={stats.hold_buckets} /> : null}
 

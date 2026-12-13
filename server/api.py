@@ -302,6 +302,20 @@ def get_update() -> dict[str, Any]:
     return current_status(env("UPDATE_URL", DEFAULT_URL) or DEFAULT_URL, current_version)
 
 
+@router.get("/doctor")
+def get_doctor(request: Request) -> dict[str, Any]:
+    """Read-only file checks for Check my setup. No write and no engine start."""
+    from .doctor import run_checks
+    from .paths import app_dir
+
+    checks = run_checks(
+        app_dir(),
+        Path(request.app.state.config_path),
+        _store(request),
+    )
+    return {"ok": all(check["ok"] for check in checks), "checks": checks}
+
+
 @router.post("/alerts/test")
 def post_alerts_test(request: Request) -> dict[str, Any]:
     """Deliver a test alert and respond if it arrived, not if it was queued."""

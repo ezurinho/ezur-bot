@@ -2,7 +2,7 @@
 
 ezur bot is a local paper-trading terminal for people testing a strategy against recorded or simulated market data, with a deterministic engine and a browser dashboard.
 
-Release [0.1.66](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.66) (2026-12-13) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is a single-file Windows build; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`. Stats > **Clock** draws a flat 7 by 24 heatmap of closed paper trades by weekday and session hour. An empty slot stays empty, and the page names the best or worst slot only with five trades and the matching sign. The grid has a screen-reader table. **Start** now shows a result tape: one mark per measured close, a plus or a minus in each mark, and the current streak. **Check my setup** has a page test that reads saved state, copies the report and checks the release again; a state older than 15 seconds stays amber. `GET /api/stats` now reads the aggregate the engine already caches instead of rebuilding it on every read, and a breakdown row no longer runs the 10,000-resample bootstrap. The app is unsigned, so SmartScreen may warn. Read [docs/VERIFY.md](docs/VERIFY.md) for the exact steps. The three Round 52 ideas and their sources are in [docs/RESEARCH-R52.md](docs/RESEARCH-R52.md).
+Release [0.1.67](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.67) (2026-12-13) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is a single-file Windows build; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`. Stats > **Summary** now has **Record halves**: the latest 500 measured closes split by close time into an older half and a newer half, each with trades, win rate and net result. A sign flip between the halves says the result is not stable. **Check my setup** reads six browser checks and four server file checks: app files, profile file, paper database and data folder. A missing file, a broken profile or less than 50 MB free is a clear amber line. The dashboard keeps the flat session clock, the result tape and the drawdown panels. Large JSON responses are compressed. The app is unsigned, so SmartScreen may warn. Read [docs/VERIFY.md](docs/VERIFY.md) for the exact steps. The three Round 53 ideas and their sources are in [docs/RESEARCH-R53.md](docs/RESEARCH-R53.md).
 
 ## Screenshots
 
@@ -59,7 +59,7 @@ The account lives in the profile's `terminal.db`, so stopping and starting the p
 - `--debug` writes debug details to the log.
 - `--help` prints the options.
 
-With Inno Setup 6, `installer/ezur.iss` builds a local `dist_installer/ezur-setup-0.1.66.exe`. The release download is still the single-file `ezur.exe`.
+With Inno Setup 6, `installer/ezur.iss` builds a local `dist_installer/ezur-setup-0.1.67.exe`. The release download is still the single-file `ezur.exe`.
 
 ## Remove it
 
