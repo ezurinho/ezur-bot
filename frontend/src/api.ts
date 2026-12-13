@@ -239,6 +239,7 @@ export interface BacktestRunResponse {
     rejections?: Record<string, number>;
     rows?: number;
     dataset_sessions?: number;
+    gaps?: number;
     open_position?: Record<string, unknown> | null;
     pending_orders?: number;
     marked_to_market?: boolean;

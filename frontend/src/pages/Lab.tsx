@@ -139,6 +139,10 @@ export function LabPage() {
     () => (single ? endExposureNote(single.diagnostics) : null),
     [single],
   );
+  const gapsNote = useMemo(
+    () => (single ? datasetNote(single.diagnostics) : null),
+    [single],
+  );
 
   const runSingle = async () => {
     if (!dataset) return;
@@ -403,6 +407,11 @@ export function LabPage() {
               {exposureNote}
             </p>
           ) : null}
+          {gapsNote ? (
+            <p className="tone-warn small" data-lab-gaps>
+              {gapsNote}
+            </p>
+          ) : null}
 
           {counts ? (
             <p className="lab-gate-summary">
@@ -636,6 +645,14 @@ export function explainEmptyRun(
     return "No trades: The input rule was not satisfied on any candle in the dataset.";
   }
   return `No trades: risk rejected ${total} ${total === 1 ? "signal" : "signals"}. Most common: ${plainReason(top.code)} (${top.count} ${top.count === 1 ? "time" : "times"}).`;
+}
+
+export function datasetNote(
+  diagnostics: BacktestRunResponse["diagnostics"],
+): string | null {
+  const gaps = diagnostics?.gaps ?? 0;
+  if (!Number.isFinite(gaps) || gaps <= 0) return null;
+  return `The dataset is missing ${gaps} ${gaps === 1 ? "bar" : "bars"} inside a day: the result may differ from a complete file.`;
 }
 
 export function endExposureNote(
