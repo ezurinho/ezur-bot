@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -545,6 +545,47 @@ def test_el_arranque_se_bloquea_si_la_curva_no_cuadra(tmp_path):
         assert engine.state.status == "error"
     finally:
         store.close()
+
+
+def test_audit_repairs_a_corrupt_kv_value_instead_of_crashing(tmp_path):
+    db = _db(tmp_path)
+    equity.apply(db, 25_000.0, backup_dir=tmp_path / "copias")
+    conn = sqlite3.connect(db)
+    try:
+        conn.execute("UPDATE kv SET value = ? WHERE key = 'equity'", ("{broken",))
+        conn.commit()
+    finally:
+        conn.close()
+
+    result = equity.audit(db, 25_000.0)
+
+    assert result["ok"] is False
+    assert "bad_state" in result["issues"]
+    assert result["stored_state"] is None
+
+
+def test_two_repairs_in_the_same_second_keep_both_copies(tmp_path):
+    db = tmp_path / "terminal.db"
+    db.write_bytes(b"x")
+    folder = tmp_path / "copias"
+    folder.mkdir()
+    now = datetime(2026, 12, 13, 5, 0, tzinfo=timezone.utc)
+
+    first = equity._backup_path(db, folder, now)
+    first.write_bytes(b"x")
+    second = equity._backup_path(db, folder, now)
+
+    assert first.name == "terminal-20261213-050000.db"
+    assert second.name == "terminal-20261213-050000-2.db"
+
+
+def test_el_plan_cuenta_los_pnl_net_que_no_cuadran(tmp_path):
+    db = _funded_db(tmp_path, stored_net=999.0)
+
+    assert equity.plan(db, 25_000.0)["pnl_net_mismatches"] == 1
+
+    equity.apply(db, 25_000.0, backup_dir=tmp_path / "copias")
+    assert equity.plan(db, 25_000.0)["pnl_net_mismatches"] == 0
 
 
 def test_el_arranque_pasa_despues_de_reconstruir(tmp_path):

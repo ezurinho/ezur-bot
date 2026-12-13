@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import shutil
 import sqlite3
 import sys
@@ -163,8 +164,37 @@ def engine_alive(db_path: Path, *, window_s: float = 120.0) -> bool:
     return (datetime.now(timezone.utc) - stamp).total_seconds() < window_s
 
 
+def _kv_value(raw: Any) -> tuple[Any, bool]:
+    """Read a stored JSON value; the flag says the text was not valid JSON."""
+    if raw is None:
+        return None, False
+    try:
+        return json.loads(raw), False
+    except (TypeError, ValueError):
+        return None, True
+
+
+def _kv_number(raw: Any) -> tuple[float | None, bool]:
+    """Read a stored number; a broken or non-finite value is not a figure."""
+    value, bad = _kv_value(raw)
+    if bad or value is None:
+        return None, bad
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None, True
+    if not math.isfinite(number):
+        return None, True
+    return number, False
+
+
 def current(db_path: Path) -> dict[str, Any]:
-    """What's in store now: last row of the curve and state equity."""
+    """What's in store now: last row of the curve and state equity.
+
+    A repair tool must survive the damage it is called to repair. A hand-edited
+    `kv` value (or a half-written one) is reported as bad instead of crashing
+    the audit before it can name the problem.
+    """
     conn = sqlite3.connect(f"file:{db_path.resolve().as_posix()}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
     try:
@@ -175,13 +205,26 @@ def current(db_path: Path) -> dict[str, Any]:
         peak = conn.execute("SELECT value FROM kv WHERE key = 'peak_equity'").fetchone()
     finally:
         conn.close()
+    equity_value, equity_bad = _kv_number(kv["value"] if kv else None)
+    peak_value, peak_bad = _kv_number(peak["value"] if peak else None)
+    stats_value, stats_bad = _kv_value(stats["value"] if stats else None)
+    bad = [
+        name
+        for name, broken in (
+            ("equity", equity_bad),
+            ("peak_equity", peak_bad),
+            ("day_stats", stats_bad),
+        )
+        if broken
+    ]
     return {
         "rows": rows,
         "last_ts": last["ts"] if last else None,
         "last_equity": float(last["equity"]) if last else None,
-        "kv_equity": float(json.loads(kv["value"])) if kv else None,
-        "kv_peak": float(json.loads(peak["value"])) if peak else None,
-        "kv_day_stats": json.loads(stats["value"]) if stats else None,
+        "kv_equity": equity_value,
+        "kv_peak": peak_value,
+        "kv_day_stats": stats_value,
+        "kv_bad": bad,
     }
 
 
@@ -214,7 +257,7 @@ def audit(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str
     # A newly created database has no saved copies and no book: there is no
     # contradiction to block. A full book without a curve is not new, it is
     # lost state, and the audit must say so.
-    if state is None and not points and not planned["trades"]:
+    if state is None and not points and not planned["trades"] and not stored["kv_bad"]:
         return {
             "ok": True,
             "uninitialized": True,
@@ -229,7 +272,9 @@ def audit(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str
             "differences": {},
         }
 
-    if state is None:
+    if "equity" in stored["kv_bad"]:
+        issues.append("bad_state")
+    elif state is None:
         issues.append("missing_state")
     if not points and planned["trades"]:
         issues.append("missing_curve")
@@ -256,7 +301,9 @@ def audit(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str
         differences["curve_vs_ledger"] = round(float(last) - expected, 8)
         issues.append("curve")
     peak = stored["kv_peak"]
-    if peak is not None:
+    if "peak_equity" in stored["kv_bad"]:
+        issues.append("bad_peak")
+    elif peak is not None:
         required = max(float(initial), float(planned["peak_equity"]), expected)
         if float(peak) < required - EQUITY_TOLERANCE:
             differences["peak_below_equity"] = round(float(peak) - required, 8)
@@ -294,6 +341,13 @@ def plan(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str,
         "net": round(sum(_net(t) for t in trades), 8),
         "day_stats": day_stats(trades),
         "last_exit_ts": trades[-1]["closed_ts"] if trades else None,
+        # The stored `pnl_net` is a copy. Count the rows `--apply` would fix
+        # before writing anything, so the dry run says what the repair touches.
+        "pnl_net_mismatches": sum(
+            1
+            for trade in trades
+            if abs(_net(trade) - float(trade.get("pnl_net") or 0.0)) > 1e-9
+        ),
     }
 
 
@@ -325,8 +379,7 @@ def apply(
     peak = max(planned["peak_equity"], float(stored_peak or 0.0))
     backup_dir = backup_dir or Path(".build") / "books-backup"
     backup_dir.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-    backup = backup_dir / f"{db_path.stem}-{stamp}.db"
+    backup = _backup_path(db_path, backup_dir)
     shutil.copy2(db_path, backup)
 
     conn = sqlite3.connect(db_path)
@@ -386,6 +439,17 @@ def apply(
     return backup
 
 
+def _backup_path(db_path: Path, backup_dir: Path, now: datetime | None = None) -> Path:
+    """A free backup name; two repairs in the same second must both keep a copy."""
+    stamp = (now or datetime.now(timezone.utc)).strftime("%Y%m%d-%H%M%S")
+    candidate = backup_dir / f"{db_path.stem}-{stamp}.db"
+    index = 2
+    while candidate.exists():
+        candidate = backup_dir / f"{db_path.stem}-{stamp}-{index}.db"
+        index += 1
+    return candidate
+
+
 def reset_peak(
     db_path: Path,
     initial: float,
@@ -401,8 +465,7 @@ def reset_peak(
     before = current(db_path)
     backup_dir = backup_dir or Path(".build") / "books-backup"
     backup_dir.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
-    backup = backup_dir / f"{db_path.stem}-{stamp}.db"
+    backup = _backup_path(db_path, backup_dir)
     shutil.copy2(db_path, backup)
     now = datetime.now(timezone.utc).isoformat()
     conn = sqlite3.connect(db_path)
@@ -532,6 +595,8 @@ def main(argv: list[str] | None = None) -> int:
             f"components: gross {planned['gross']}, fees {planned['fees']}, "
             f"funding {planned['funding']}, neto {planned['net']}"
         )
+        if planned["pnl_net_mismatches"]:
+            print(f"pnl_net to correct: {planned['pnl_net_mismatches']}")
         print(
             f"before: curve {before['rows']} rows, last {before['last_equity']}, "
             f"estado {before['kv_equity']}, day{before['kv_day_stats']}"
