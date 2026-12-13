@@ -28,6 +28,10 @@ class ValidationReport:
     sessions: int = 0
     first_ts: datetime | None = None
     last_ts: datetime | None = None
+    # Bars that the dataset's own step says are missing inside a day. A hole
+    # that crosses midnight is a session break or a holiday, and this report
+    # does not have a calendar to tell them apart.
+    gaps: int = 0
     errors: list[ValidationIssue] = field(default_factory=list)
 
     def as_dict(self) -> dict:
@@ -38,6 +42,7 @@ class ValidationReport:
             "sessions": self.sessions,
             "first_ts": self.first_ts.isoformat() if self.first_ts else None,
             "last_ts": self.last_ts.isoformat() if self.last_ts else None,
+            "gaps": self.gaps,
             "errors": [
                 {"code": issue.code, "message": issue.message, "row": issue.row}
                 for issue in self.errors
@@ -49,6 +54,44 @@ def _parse_ts(value: str) -> datetime:
     text = value.strip().replace("Z", "+00:00")
     stamp = datetime.fromisoformat(text)
     return stamp if stamp.tzinfo else stamp.replace(tzinfo=timezone.utc)
+
+
+def _gaps(values: list[datetime]) -> tuple[int, datetime | None]:
+    """Missing bars inside one day, measured against the day's own step.
+
+    The step is the median distance between bars that share a date, so a
+    weekend or an overnight break never becomes the ruler. Only holes inside
+    a day are reported: there the neighbours are contiguous bars, and an
+    overnight hole needs a session calendar this validator does not have.
+    A hole counts when its distance is at least half a step past the step.
+    """
+    ordered = sorted(set(values))
+    steps = [
+        (b - a).total_seconds()
+        for a, b in zip(ordered, ordered[1:], strict=False)
+        if a.date() == b.date()
+    ]
+    if len(steps) < 3:
+        return 0, None
+    steps.sort()
+    step = steps[len(steps) // 2]
+    if step <= 0:
+        return 0, None
+    missing = 0
+    first = None
+    for a, b in zip(ordered, ordered[1:], strict=False):
+        if a.date() != b.date():
+            continue
+        delta = (b - a).total_seconds()
+        if delta <= step * 1.5:
+            continue
+        hole = int(round(delta / step)) - 1
+        if hole < 1:
+            continue
+        missing += hole
+        if first is None:
+            first = a
+    return missing, first
 
 
 def validate_dataset(
@@ -109,15 +152,28 @@ def validate_dataset(
                 errors.append(ValidationIssue("invalid_bar", "high < low", index))
             stamps[symbol].append(stamp)
 
+    gaps = 0
     for symbol in instruments:
         values = stamps[symbol]
         if not values:
-            errors.append(ValidationIssue("empty_symbol", f"no data for{symbol}"))
+            errors.append(ValidationIssue("empty_symbol", f"no data for {symbol}"))
             continue
         if values != sorted(values):
-            errors.append(ValidationIssue("unsorted", f"{symbol}it is not ordered"))
+            errors.append(ValidationIssue("unsorted", f"{symbol} is not ordered"))
         if len(values) != len(set(values)):
-            errors.append(ValidationIssue("duplicate_ts", f"{symbol} tiene timestamps duplicados"))
+            errors.append(
+                ValidationIssue("duplicate_ts", f"{symbol} has duplicate timestamps")
+            )
+        missing, first = _gaps(values)
+        if missing:
+            gaps += missing
+            errors.append(
+                ValidationIssue(
+                    "gap",
+                    f"{symbol} is missing {missing} bar(s) inside a day"
+                    + (f", first after {first.isoformat()}" if first else ""),
+                )
+            )
 
     sets = [set(values) for values in stamps.values() if values]
     if len(sets) > 1:
@@ -138,6 +194,7 @@ def validate_dataset(
         symbols=[symbol for symbol in instruments if stamps[symbol]],
         rows=rows,
         sessions=sessions,
+        gaps=gaps,
         # The actual CSV window allows you to check the holdout lock without
         # reread the file: the validator has already gone through all the rows.
         first_ts=min(all_stamps) if all_stamps else None,

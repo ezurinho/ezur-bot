@@ -79,6 +79,33 @@ def test_duplicate_timestamps_flagged(tmp_path):
     assert "duplicate_ts" in [issue.code for issue in report.errors]
 
 
+def test_a_hole_inside_a_day_is_flagged(tmp_path):
+    # 14:30, 14:31, 14:34: two bars are missing and the step is one minute.
+    rows = [
+        ((START + timedelta(minutes=minute)).isoformat(), "AAA", 100.0 + minute)
+        for minute in (0, 1, 4, 5)
+    ]
+    report = validate_dataset(_write(tmp_path / "hole.csv", rows), ["AAA"])
+    assert report.ok is False
+    assert report.gaps == 2
+    assert "gap" in [issue.code for issue in report.errors]
+
+
+def test_an_overnight_break_is_not_a_hole(tmp_path):
+    # A session that closes at 23:59 and opens at 09:00 is not a hole: the
+    # gap crosses midnight and only a calendar could call it missing.
+    rows = []
+    for minute in range(4):
+        stamp = datetime(2026, 1, 15, 23, 56, tzinfo=timezone.utc) + timedelta(minutes=minute)
+        rows.append((stamp.isoformat(), "AAA", 100.0 + minute))
+    for minute in range(4):
+        stamp = datetime(2026, 1, 16, 9, 0, tzinfo=timezone.utc) + timedelta(minutes=minute)
+        rows.append((stamp.isoformat(), "AAA", 200.0 + minute))
+    report = validate_dataset(_write(tmp_path / "overnight.csv", rows), ["AAA"])
+    assert report.ok is True
+    assert report.gaps == 0
+
+
 def test_report_is_serialisable(tmp_path):
     rows = [(START.isoformat(), "AAA", 100.0)]
     report = validate_dataset(_write(tmp_path / "small.csv", rows), ["AAA"])

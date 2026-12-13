@@ -261,6 +261,7 @@ def run_backtest(
         diagnostics={
             "dataset_sessions": report.sessions,
             "rows": report.rows,
+            "gaps": report.gaps,
             "holdout": holdout,
             "rejections": engine.rejection_totals(),
             # The curve is marked to the market: while there is an open position, each
