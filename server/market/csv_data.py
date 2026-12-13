@@ -150,6 +150,14 @@ def validate_dataset(
                 continue
             if high < low:
                 errors.append(ValidationIssue("invalid_bar", "high < low", index))
+            elif not (low <= open_ <= high and low <= close <= high):
+                # A bar whose body leaves its own range is corrupt even when
+                # high >= low: indicators and stops read it as a real move.
+                errors.append(
+                    ValidationIssue(
+                        "invalid_bar", "open or close outside the high-low range", index
+                    )
+                )
             stamps[symbol].append(stamp)
 
     gaps = 0

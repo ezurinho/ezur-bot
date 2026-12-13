@@ -43,6 +43,24 @@ def test_misaligned_timestamps_flagged(tmp_path):
     assert "misaligned" in [issue.code for issue in report.errors]
 
 
+def test_a_body_outside_the_bar_range_is_flagged(tmp_path):
+    # close above high: high >= low, so the old check let it through.
+    path = tmp_path / "range.csv"
+    with path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["ts", "symbol", "o", "h", "l", "c", "v"])
+        for index in range(4):
+            stamp = (START + timedelta(minutes=index)).isoformat()
+            close = 102.0 if index == 2 else 100.5
+            writer.writerow([stamp, "AAA", 100.0, 101.0, 99.0, close, 10])
+    report = validate_dataset(path, ["AAA"])
+
+    assert report.ok is False
+    assert "open or close outside the high-low range" in [
+        issue.message for issue in report.errors
+    ]
+
+
 def test_unknown_symbol_flagged(tmp_path):
     rows = [(START.isoformat(), "AAA", 100.0), (START.isoformat(), "ZZZ", 100.0)]
     report = validate_dataset(_write(tmp_path / "unknown.csv", rows), ["AAA"])
