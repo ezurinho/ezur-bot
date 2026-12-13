@@ -20,6 +20,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+import os
 import urllib.error
 import urllib.request
 import zipfile
@@ -70,6 +71,15 @@ def url_for(
     return f"{BASE_URL}/{market}/monthly/klines/{symbol}/{interval}/{symbol}-{interval}-{month}.zip"
 
 
+def _usable_zip(path: Path) -> bool:
+    """A cached file the build can actually read: a ZIP with a CSV inside."""
+    try:
+        with zipfile.ZipFile(path) as archive:
+            return any(name.lower().endswith(".csv") for name in archive.namelist())
+    except (OSError, zipfile.BadZipFile):
+        return False
+
+
 def download(
     month: str,
     cache: Path | str,
@@ -80,11 +90,21 @@ def download(
     timeout: float = 60.0,
     verify: bool = True,
 ) -> tuple[Path, str]:
-    """Download (or reuse) the ZIP of the month. Returns (path, state)."""
+    """Download (or reuse) the ZIP of the month. Returns (path, state).
+
+    A cached file is trusted only after it opens as a ZIP with a CSV. An
+    interrupted download left a non-empty truncated file that every later run
+    reused as "cached" and then failed to open, with no way back short of
+    deleting it by hand.
+    """
     target = Path(cache) / f"{symbol}-{interval}-{month}.zip"
     target.parent.mkdir(parents=True, exist_ok=True)
+    repaired = False
     if target.is_file() and target.stat().st_size > 0:
-        return target, "cached"
+        if _usable_zip(target):
+            return target, "cached"
+        target.unlink(missing_ok=True)
+        repaired = True
 
     request = urllib.request.Request(
         url_for(month, symbol=symbol, interval=interval, market=market),
@@ -95,11 +115,20 @@ def download(
     if not payload:
         raise ValueError(f"{month}: Binance returned an empty file")
 
-    target.write_bytes(payload)
-    if verify and not verify_checksum(target, month, symbol=symbol, interval=interval, market=market, timeout=timeout):
-        target.unlink(missing_ok=True)
-        raise ValueError(f"{month}: sha256 does not match Binance .CHECKSUM")
-    return target, "downloaded"
+    # Write beside the target and replace: a crash mid-write must not leave a
+    # half file that the next run mistakes for a cache hit.
+    temporary = target.with_name(target.name + ".part")
+    try:
+        temporary.write_bytes(payload)
+        if verify and not verify_checksum(
+            temporary, month, symbol=symbol, interval=interval, market=market,
+            timeout=timeout,
+        ):
+            raise ValueError(f"{month}: sha256 does not match Binance .CHECKSUM")
+        os.replace(temporary, target)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return target, "repaired" if repaired else "downloaded"
 
 
 def verify_checksum(
@@ -168,6 +197,7 @@ def build(
     first: str | None = None
     last: str | None = None
     downloaded = 0
+    repaired = 0
     with target.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
         writer.writerow(HEADER)
@@ -177,6 +207,7 @@ def build(
             except Exception as error:  # noqa: BLE001 - el mes que falla debe salir en el mensaje
                 raise ValueError(f"{month}: could not prepare the month:{error}") from error
             downloaded += 1 if state == "downloaded" else 0
+            repaired += 1 if state == "repaired" else 0
             count = 0
             for stamp, o, h, low, c, v in rows(path):
                 writer.writerow([stamp, bot_symbol, o, h, low, c, v])
@@ -189,6 +220,7 @@ def build(
     return {
         "path": str(target),
         "months": downloaded,
+        "repaired": repaired,
         "rows": total,
         "first": first,
         "last": last,

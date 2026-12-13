@@ -162,7 +162,8 @@ class _Response:
 
 def test_download_reutiliza_el_zip_cacheado(tmp_path, monkeypatch):
     cached = tmp_path / "BTCUSDT-1m-2020-01.zip"
-    cached.write_bytes(b"zip")
+    with zipfile.ZipFile(cached, "w") as archive:
+        archive.writestr("BTCUSDT-1m-2020-01.csv", "1577836800000,1,1,1,1,1\n")
 
     def explode(*args, **kwargs):
         raise AssertionError("It should not touch the network if the file is already")
@@ -173,6 +174,26 @@ def test_download_reutiliza_el_zip_cacheado(tmp_path, monkeypatch):
 
     assert path == cached
     assert state == "cached"
+
+
+def test_download_repara_un_zip_cacheado_truncado(tmp_path, monkeypatch):
+    # An interrupted write left a non-empty file. Every later run reused it as
+    # "cached" and failed to open it; now it is detected and downloaded again.
+    cached = tmp_path / "BTCUSDT-1m-2020-01.zip"
+    cached.write_bytes(b"PK\x03\x04truncated")
+    source = _zip_with(["1577836800000,1,1,1,1,1"])
+    payload = source.read_bytes()
+    source.unlink()
+    monkeypatch.setattr(
+        bv.urllib.request, "urlopen", lambda *a, **k: _Response(payload)
+    )
+
+    path, state = bv.download("2020-01", tmp_path, verify=False)
+
+    assert state == "repaired"
+    assert path == cached
+    assert bv._usable_zip(cached)
+    assert not cached.with_name(cached.name + ".part").exists()
 
 
 def test_download_guarda_el_zip_sin_verificar(tmp_path, monkeypatch):
@@ -269,6 +290,18 @@ def test_build_convierte_los_zip_en_un_csv_del_bot(tmp_path, monkeypatch):
         "v": "51.64",
     }
     source.unlink()
+
+
+def test_build_cuenta_los_meses_reparados(tmp_path, monkeypatch):
+    source = _zip_with(["1577836800000,1,1,1,1,1"])
+    monkeypatch.setattr(bv, "download", lambda *a, **k: (source, "repaired"))
+
+    result = bv.build(tmp_path / "out.csv", tmp_path / "cache", ["2020-01"])
+
+    source.unlink()
+    assert result["repaired"] == 1
+    assert result["months"] == 0
+    assert result["rows"] == 1
 
 
 def test_build_explica_que_mes_fallo(tmp_path, monkeypatch):
