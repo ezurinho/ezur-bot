@@ -22,6 +22,9 @@ MAX_TS = 2**53 - 1
 # A real funding series is hourly to daily over a few decades. A span that needs
 # more settlements than this is corrupt, and building the list would hang.
 MAX_FUNDING_SAMPLES = 1_000_000
+# A window of a million hourly bars is 114 years, far beyond any study. A bad
+# config date would otherwise build a missing-bar list until memory ran out.
+MAX_WINDOW_BARS = 1_000_000
 # The JSON already shows three ranges; keep the in-memory list bounded too.
 MAX_RANGES = 100
 
@@ -81,6 +84,8 @@ class CheckResult:
     missing_samples: list[int] = field(default_factory=list)
     missing_ranges: list[dict[str, int]] = field(default_factory=list)
     gap_ranges: list[dict[str, int]] = field(default_factory=list)
+    window_start_ts: int | None = None
+    window_end_ts: int | None = None
     passed: bool = False
     failures: list[str] = field(default_factory=list)
 
@@ -142,6 +147,9 @@ class CheckResult:
                 payload["missing_ranges"] = self.missing_ranges[:3]
         if self.gap_ranges:
             payload["gap_ranges"] = self.gap_ranges[:3]
+        if self.window_start_ts is not None and self.window_end_ts is not None:
+            payload["window_start_ts"] = self.window_start_ts
+            payload["window_end_ts"] = self.window_end_ts
         return payload
 
 
@@ -491,7 +499,14 @@ def check_window_coverage(
     """
     limits = thresholds or QualityThresholds()
     result = CheckResult(name=name)
+    result.window_start_ts = int(start_ms)
+    result.window_end_ts = int(end_ms)
     step = timeframe_ms(timeframe)
+    # An inverted window used to report only "coverage 0.00%", which reads like
+    # a short series instead of a caller error.
+    if end_ms <= start_ms:
+        result.failures.append("window ends before it starts")
+        return result
     # Count the grid points whose open falls in [start, end), not the length of
     # the window divided by the step. A window that ends between two bars used
     # to floor the last partial step, and two bars then read as 200% coverage:
@@ -499,6 +514,15 @@ def check_window_coverage(
     first_index = (start_ms + step - 1) // step
     last_index = (end_ms - 1) // step if end_ms > 0 else -1
     result.expected_bars = max(0, last_index - first_index + 1)
+    # The missing list below has one entry per absent grid point. A config date
+    # far in the future (or a bad unit) would allocate millions of them; the
+    # gate names the oversize window instead of exhausting memory.
+    if result.expected_bars > MAX_WINDOW_BARS:
+        result.failures.append(
+            f"window needs {result.expected_bars} bars, "
+            f"more than the {MAX_WINDOW_BARS} this check verifies"
+        )
+        return result
     if frame.empty:
         result.failures.append("no bars in the requested window")
         return result

@@ -460,6 +460,36 @@ def test_window_coverage_names_each_missing_run() -> None:
     assert not result.passed
 
 
+def test_a_window_too_long_for_the_check_fails_before_building_it() -> None:
+    # A bad config date used to build one missing-bar entry per grid point;
+    # 1.5 million entries took memory for a gate that could never pass now.
+    result = check_window_coverage(
+        _frame([0, STEP]), name="huge", start_ms=0, end_ms=1_500_000 * STEP, timeframe=TF
+    )
+    assert not result.passed
+    assert result.missing_bars == 0
+    assert result.missing_ranges == []
+    assert any("more than the 1000000" in failure for failure in result.failures)
+    assert result.as_dict()["window_end_ts"] == 1_500_000 * STEP
+
+
+def test_a_window_that_ends_before_it_starts_names_the_order() -> None:
+    result = check_window_coverage(
+        _frame([0, STEP]), name="inverted", start_ms=6 * STEP, end_ms=0, timeframe=TF
+    )
+    assert not result.passed
+    assert result.failures == ["window ends before it starts"]
+
+
+def test_window_coverage_names_the_window_it_checked() -> None:
+    result = check_window_coverage(
+        _frame([0, STEP, 2 * STEP]), name="window", start_ms=0, end_ms=3 * STEP, timeframe=TF
+    )
+    payload = result.as_dict()
+    assert payload["window_start_ts"] == 0
+    assert payload["window_end_ts"] == 3 * STEP
+
+
 def test_a_text_timestamp_fails_window_coverage_instead_of_raising() -> None:
     frame = _frame([0, STEP, 2 * STEP])
     frame["open_ts"] = frame["open_ts"].astype(object)
