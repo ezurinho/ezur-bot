@@ -142,8 +142,8 @@ def cost_outcome(
         measured=round(expectancy, 4),
         threshold=f"PF >= 1.0 and expectancy > 0 with costs x{multiplier:g}",
         detail=(
-            f"expectativa {base_expectancy:+.3f} R -> {expectancy:+.3f} R "
-            f"(PF {profit_factor:.3f}, costes x{multiplier:g})"
+            f"expectancy {base_expectancy:+.3f} R -> {expectancy:+.3f} R "
+            f"(PF {profit_factor:.3f}, costs x{multiplier:g})"
         ),
     )
 
@@ -151,10 +151,10 @@ def cost_outcome(
 def determinism_outcome(deterministic: bool) -> GateOutcome:
     return GateOutcome(
         id="G2",
-        description="Determinismo",
+        description="Determinism",
         status="pass" if deterministic else "fail",
-        threshold="dos ejecuciones, mismo fingerprint",
-        detail="identical fingerprints" if deterministic else "dos ejecuciones difieren",
+        threshold="two runs, same fingerprint",
+        detail="identical fingerprints" if deterministic else "the two runs differ",
     )
 
 

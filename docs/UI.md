@@ -153,6 +153,7 @@ Four pieces that answer the same question from different angles:
 | Piece | What it teaches |
 |---|---|
 | Distribution of R | the actual `stats.r_distribution` buckets; the form of advantage |
+| Time in trade | six fixed holding-time bands with count, win rate and net result; a table for screen readers |
 | Underwater | how much the account deviated from its maximum, and when |
 | Drawdown recovery | net result divided by the deepest drawdown, plus the time underwater |
 | Concentration | what part of the gross profit do the top 5 contribute, and the P&L without them |

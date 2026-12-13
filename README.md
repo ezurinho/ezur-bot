@@ -2,7 +2,7 @@
 
 ezur bot is a local paper-trading terminal for people testing a strategy against recorded or simulated market data, with a deterministic engine and a browser dashboard.
 
-Release [0.1.64](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.64) (2026-12-13) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is a single-file Windows build; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`. Stats shows the win rate of closed paper trades by local hour and names the best hour when it has at least three closed trades. Stats > Performance now has **Drawdown recovery**: the recovery factor, the deepest drawdown and the longest time underwater, with one flat bar per dip. The factor is net result divided by the deepest drawdown. Time underwater stays separate and does not change the factor. The Setup Check page shows the installed version, the latest release, the browser link, the missing data, the last error and the state age. It reads saved state only and marks a state older than 15 seconds as stale. It is unsigned, so SmartScreen may warn. Read [docs/VERIFY.md](docs/VERIFY.md) to check the screen, the hourly chart and the recovery panel. The three Round 50 ideas and their sources are in [docs/RESEARCH-R50.md](docs/RESEARCH-R50.md).
+Release [0.1.65](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.65) (2026-12-13) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is a single-file Windows build; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`. Stats > **Time in trade** groups closed paper trades into six fixed duration bands and shows the count, win rate and net result per band. The bars have a screen-reader table, and no band is named strongest until it has five trades and a positive net result. The **Check my setup** page now counts the passing checks, copies a plain report and checks the release again. It reads saved state only and marks a state older than 15 seconds as stale. The app is unsigned, so SmartScreen may warn. Read [docs/VERIFY.md](docs/VERIFY.md) for the exact steps. The three Round 51 ideas and their sources are in [docs/RESEARCH-R51.md](docs/RESEARCH-R51.md).
 
 ## Screenshots
 
@@ -59,7 +59,7 @@ The account lives in the profile's `terminal.db`, so stopping and starting the p
 - `--debug` writes debug details to the log.
 - `--help` prints the options.
 
-With Inno Setup 6, `installer/ezur.iss` builds a local `dist_installer/ezur-setup-0.1.64.exe`. The release download is still the single-file `ezur.exe`.
+With Inno Setup 6, `installer/ezur.iss` builds a local `dist_installer/ezur-setup-0.1.65.exe`. The release download is still the single-file `ezur.exe`.
 
 ## Remove it
 

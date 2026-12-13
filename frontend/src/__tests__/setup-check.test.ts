@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { setupLines } from "../pages/SetupCheck";
+import { doctorSummary, setupLines, setupReportText } from "../pages/SetupCheck";
 import type { SnapshotData } from "../types";
 
 const snapshot = { mode: "paper", instruments: [{ symbol: "BTCUSDT" }] } as unknown as SnapshotData;
@@ -65,6 +65,28 @@ describe("setupLines", () => {
     expect(lines[1].value).toBe("Could not check for a release.");
     expect(lines[3].value).toBe("Nothing. The app has the state it needs.");
     expect(lines[4].value).toBe("Release check: network down");
+  });
+
+  it("counts the failing lines in the doctor summary", () => {
+    const lines = setupLines({
+      installed: "0.1.65", latest: "0.1.65", connection: "closed",
+      snapshot: null, error: null, lastUpdate: null, now: 2_000,
+    });
+    const summary = doctorSummary(lines);
+    expect(summary.total).toBe(6);
+    expect(summary.passed).toBe(3);
+    expect(summary.ready).toBe(false);
+    expect(summary.headline).toBe("3 checks need attention.");
+  });
+
+  it("prints a plain report with PASS and CHECK lines", () => {
+    const lines = [
+      { label: "Installed version", value: "0.1.65", ok: true },
+      { label: "Last update", value: "No state received.", ok: false },
+    ];
+    expect(setupReportText(lines)).toBe(
+      "ezur bot · Check my setup\nPASS Installed version: 0.1.65\nCHECK Last update: No state received.",
+    );
   });
 
   it("warns when there are no instruments", () => {
