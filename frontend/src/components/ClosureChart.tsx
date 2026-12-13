@@ -26,16 +26,20 @@ function day(at: number): string {
 /**
  * Cumulative net result of the measured closes, oldest to newest.
  * Only `pnl_net` values that are finite take part: a missing result is not a
- * zero. The line starts at zero so the reader sees the result of the sample.
+ * zero. The line starts at zero so the reader sees the result of the sample,
+ * and the header names its deepest fall from a previous peak.
  */
 export function ClosureChart({ trades }: { trades: Trade[] }) {
   const points = useMemo<Point[]>(() => {
     const rows = trades
-      .map((trade) => ({
-        at: Date.parse(String(trade.closed_ts ?? "")),
-        value: Number(trade.pnl_net),
-      }))
-      .filter((row) => Number.isFinite(row.at) && Number.isFinite(row.value))
+      .map((trade): Point | null => {
+        const raw = trade.pnl_net;
+        // Number(null) and Number("") are 0: an unmeasured close used to enter
+        // the line as a break-even and inflate the count in the subtitle.
+        if (raw === null || raw === undefined || raw === "") return null;
+        return { at: Date.parse(String(trade.closed_ts ?? "")), value: Number(raw) };
+      })
+      .filter((row): row is Point => row !== null && Number.isFinite(row.at) && Number.isFinite(row.value))
       .sort((a, b) => a.at - b.at)
       .slice(-40);
     if (rows.length < 2) return [];
@@ -72,6 +76,12 @@ export function ClosureChart({ trades }: { trades: Trade[] }) {
   const area = `${line} L${x(points.length - 1).toFixed(1)},${PAD.top + innerH} L${PAD.left},${PAD.top + innerH} Z`;
   const last = points[points.length - 1].value;
   const zeroY = y(0);
+  let peak = 0;
+  let drawdown = 0;
+  for (const point of points) {
+    peak = Math.max(peak, point.value);
+    drawdown = Math.max(drawdown, peak - point.value);
+  }
   const ticks = [high, (high + low) / 2, low].filter((value, index, list) => list.indexOf(value) === index);
 
   return (
@@ -82,6 +92,11 @@ export function ClosureChart({ trades }: { trades: Trade[] }) {
           <p className="closure-sub">
             Cumulative net result of the last {points.length - 1} measured closes.
           </p>
+          {drawdown > 0 ? (
+            <p className="muted small" data-closure-dd>
+              Deepest fall {money(drawdown)}
+            </p>
+          ) : null}
         </div>
         <strong className={`closure-total ${last > 0 ? "tone-good" : last < 0 ? "tone-bad" : ""}`}>
           {last > 0 ? "+" : ""}
