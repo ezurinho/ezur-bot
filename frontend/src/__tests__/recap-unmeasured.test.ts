@@ -26,6 +26,16 @@ describe("summary of the day with an operation without result", () => {
     expect(recap.mainReason).toBe("manual");
   });
 
+  it("a missing exit reason is not the most common close", () => {
+    const recap = summarize([
+      { pnl_net: 1 },
+      { pnl_net: 2 },
+      { pnl_net: 3, exit_reason: "target" },
+    ]);
+    expect(recap.mainReason).toBe("target");
+    expect(summarize([{ pnl_net: 1 }]).mainReason).toBeNull();
+  });
+
   it("a null pnl_net is also not a tie", () => {
     // Number(null) is 0: without filtering it, the operation was counted as a measurement.
     const recap = summarize([

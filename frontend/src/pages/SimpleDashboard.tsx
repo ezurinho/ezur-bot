@@ -50,7 +50,11 @@ export function summarize(trades: Trade[]): Recap {
   const pnls = trades
     .map((trade) => toFinite(trade.pnl_net))
     .filter((value): value is number => value !== null);
-  const reasons = trades.map((trade) => String(trade.exit_reason ?? ""));
+  // A close without a reason is not a reason: counting its empty string made
+  // the report say "Most common close: " with nothing after it.
+  const reasons = trades
+    .map((trade) => String(trade.exit_reason ?? "").trim())
+    .filter((reason) => reason !== "");
   const counts = reasons.reduce<Record<string, number>>((acc, reason) => {
     acc[reason] = (acc[reason] ?? 0) + 1;
     return acc;
@@ -101,6 +105,35 @@ function money(value: number): string {
 /** KPI and history only count closings; the open position is separate. */
 export function closedTodayLabel(count: number): string {
   return `${count} ${count === 1 ? "trade" : "trades"} closed today`;
+}
+
+/** Money left before the day's loss wall; 0 once the wall is reached. */
+export function dailyRoomLeft(limit: number | null, pnl: number): number | null {
+  if (limit === null || !Number.isFinite(limit) || limit <= 0) return null;
+  if (!Number.isFinite(pnl)) return null;
+  return Math.max(0, limit + Math.min(0, pnl));
+}
+
+/** The loss sentence, with the room left after today's result. */
+export function dailyLossText(
+  limit: number | null,
+  softBrakeAt: number | null | undefined,
+  pnl: number,
+): string {
+  if (limit === null || !Number.isFinite(limit)) {
+    return "The server did not send the daily loss limit: without that data it cannot be said how much you can lose today.";
+  }
+  const amount = (value: number) =>
+    value.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  const brake = softBrakeAt ? `; at ${amount(softBrakeAt)} size is halved` : "";
+  const room = dailyRoomLeft(limit, pnl);
+  const tail =
+    room === 0
+      ? " The daily wall is reached."
+      : room !== null
+        ? ` ${amount(room)} left.`
+        : "";
+  return `It can lose at most ${amount(limit)} per day${brake}.${tail}`;
 }
 
 /** A small non-zero day is not zero: say it is under one percent. */
@@ -278,6 +311,7 @@ export function SimpleDashboard() {
       : typeof risk.limits.max_daily_loss_pct === "number" && lossBase > 0
         ? (lossBase * risk.limits.max_daily_loss_pct) / 100
         : null;
+  const lossText = dailyLossText(dailyLossLimit, risk.limits.soft_brake_at, risk.daily_pnl);
   // A green day does not erase a red month: it is said how long it has been since the start
   // against the capital with which it started, not against today's equity.
   const sinceStart =
@@ -330,15 +364,7 @@ export function SimpleDashboard() {
           <span className="simple-foot">
             {dailyPercentLabel(dailyPct)} of account money
           </span>
-          <span className="simple-hint">
-            {dailyLossLimit !== null
-              ? `It can lose at most ${money(dailyLossLimit)} per day${
-                  risk.limits.soft_brake_at
-                    ? `; at ${money(risk.limits.soft_brake_at)} size is halved`
-                    : ""
-                }.`
-              : "The server did not send the daily loss limit: without that data it cannot be said how much you can lose today."}
-          </span>
+          <span className="simple-hint">{lossText}</span>
         </article>
 
         <article className="simple-card">
