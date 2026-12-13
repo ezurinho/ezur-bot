@@ -14,7 +14,7 @@ const row = (profitFactor: number, trades: number): BucketStats => ({
 describe("bestSide", () => {
   it("names the side with the higher profit factor", () => {
     const best = bestSide({ long: row(1.8, 12), short: row(0.7, 5) });
-    expect(best).toEqual({ side: "long", profitFactor: 1.8, trades: 12 });
+    expect(best).toEqual({ side: "long", profitFactor: 1.8, trades: 12, net: 0 });
   });
 
   it("ignores a side with no closed trades", () => {

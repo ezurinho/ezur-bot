@@ -5,17 +5,53 @@ import { KvPanel } from "../components/KvPanel";
 import { useClock } from "../components/Sparkline";
 import { api } from "../api";
 import { useStore } from "../store";
-import { ageLabel, formatValue, sideLabel } from "../utils";
+import { ageLabel, formatValue, sideLabel, toFinite } from "../utils";
 import type { KvEntry } from "../types";
 
-export function bestSide(
-  rows: Record<string, BucketStats>,
-): { side: string; profitFactor: number; trades: number } | null {
+export interface BestSide {
+  side: string;
+  profitFactor: number;
+  trades: number;
+  net: number | null;
+}
+
+/**
+ * The side with the best profit factor.
+ *
+ * A book with wins and no losses has no finite factor; the table prints ∞.
+ * Ranking it by the server's numeric stand-in (1.0) crowned a worse side.
+ */
+export function bestSide(rows: Record<string, BucketStats>): BestSide | null {
   const list = Object.entries(rows || {})
-    .map(([side, row]) => ({ side, profitFactor: Number(row.profit_factor), trades: Number(row.trades) }))
-    .filter((row) => row.trades > 0 && Number.isFinite(row.profitFactor))
-    .sort((a, b) => b.profitFactor - a.profitFactor || b.trades - a.trades || a.side.localeCompare(b.side));
+    .map(([side, row]) => {
+      const trades = Number(row.trades);
+      const wins = Number(row.wins ?? 0);
+      const losses = Number(row.losses ?? 0);
+      const stored = Number(row.profit_factor);
+      const profitFactor = losses === 0 && wins > 0
+        ? Infinity
+        : Number.isFinite(stored) ? stored : null;
+      return { side, trades, profitFactor, net: toFinite(row.pnl_net) };
+    })
+    .filter(
+      (row): row is BestSide =>
+        row.profitFactor !== null && Number.isFinite(row.trades) && row.trades > 0,
+    )
+    .sort((a, b) => {
+      if (a.profitFactor !== b.profitFactor) return b.profitFactor - a.profitFactor;
+      return b.trades - a.trades || a.side.localeCompare(b.side);
+    });
   return list[0] ?? null;
+}
+
+/** One line for the direction tab; the factor keeps its decimals. */
+export function bestSideText(view: BestSide | null): string | null {
+  if (!view) return null;
+  const factor = Number.isFinite(view.profitFactor) ? view.profitFactor.toFixed(2) : "∞";
+  const net = view.net === null
+    ? ""
+    : ` · net ${view.net >= 0 ? "+" : ""}${view.net.toFixed(2)}`;
+  return `${sideLabel(view.side)} · profit factor ${factor} · ${view.trades} trades${net}`;
 }
 
 const TABS = ["summary", "performance", "direction", "hour", "month"] as const;
@@ -738,8 +774,7 @@ export function StatsPage() {
               <BreakdownTable rows={stats.by_side ?? {}} />
               {sideBest ? (
                 <p className="muted small" data-best-side>
-                  Better side: {sideLabel(sideBest.side)} · profit factor{" "}
-                  {Math.round(sideBest.profitFactor)} · {sideBest.trades} trades
+                  Better side: {bestSideText(sideBest)}
                 </p>
               ) : null}
             </>
