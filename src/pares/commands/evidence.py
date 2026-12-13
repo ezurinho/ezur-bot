@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import json
 import typer
 from rich.table import Table
 from pares.cli_helpers import (
@@ -28,6 +29,9 @@ def evidence_inventory(
     check: bool = typer.Option(
         False, "--check", help="Exit with an error when the registry and reports disagree."
     ),
+    as_json: bool = typer.Option(
+        False, "--json", help="Print the inventory as JSON on stdout and write no files."
+    ),
     config_dir: Path = typer.Option(Path("config"), "--config-dir"),
 ) -> None:
     """Inventory saved trials and separate OOS runs from IS diagnostics."""
@@ -43,8 +47,9 @@ def evidence_inventory(
     reports = reports_dir if reports_dir is not None else cfg.reports_dir
     output = _evidence_dir(cfg, out_dir)
     try:
-        if check:
-            # A gate must not mutate the archive it is checking.
+        if check or as_json:
+            # A gate must not mutate the archive it is checking, and a
+            # machine-readable run writes no files: stdout is the document.
             payload = inventory_reports(reports, registry_path=output / REGISTRY_NAME)
             json_path = markdown_path = None
         else:
@@ -52,6 +57,12 @@ def evidence_inventory(
     except EvidenceError as exc:
         console.print(f"[red]{exc}[/red]")
         raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(json.dumps(payload, indent=2))
+        if check and inventory_issues(payload):
+            raise typer.Exit(code=1)
+        return
 
     summary = payload["summary"]
     table = Table(title="Trial inventory", header_style="bold")
