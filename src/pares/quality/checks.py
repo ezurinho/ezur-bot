@@ -54,6 +54,7 @@ class CheckResult:
     conflicting_duplicates: int = 0
     duplicate_samples: list[dict[str, object]] = field(default_factory=list)
     misaligned: int = 0
+    misaligned_samples: list[int] = field(default_factory=list)
     nonpositive: int = 0
     nonfinite: int = 0
     invalid_range: int = 0
@@ -110,6 +111,8 @@ class CheckResult:
             payload["duplicate_samples"] = self.duplicate_samples[:3]
         if self.misaligned:
             payload["misaligned"] = self.misaligned
+            if self.misaligned_samples:
+                payload["misaligned_samples"] = self.misaligned_samples[:5]
         if self.bad_price_samples:
             payload["bad_price_samples"] = self.bad_price_samples[:5]
         if self.funding_expected:
@@ -286,6 +289,10 @@ def check_bars(
     misaligned = int((ordered["open_ts"] % step != 0).sum())
     result.misaligned = misaligned
     if misaligned:
+        # Name the first bad stamps: a count alone forces a full re-scan of a
+        # series with one shifted bar.
+        off_grid = ordered.loc[ordered["open_ts"] % step != 0, "open_ts"]
+        result.misaligned_samples = [int(stamp) for stamp in off_grid.iloc[:5]]
         result.failures.append(f"{misaligned} bars not aligned to the {timeframe} grid")
 
     if result.coverage < limits.min_coverage:

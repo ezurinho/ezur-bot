@@ -50,6 +50,21 @@ def test_a_failed_report_write_keeps_the_previous_file(tmp_path, monkeypatch) ->
     assert list(tmp_path.glob("*.tmp")) == []
 
 
+def test_two_runs_in_the_same_second_keep_both_reports(tmp_path) -> None:
+    # The run id stops at the second, and os.replace replaces an existing file
+    # silently: a second run inside the same second erased the first report.
+    first = QualityReport(run_id="20260101T000000Z", generated_at="first", results=[])
+    second = QualityReport(run_id="20260101T000000Z", generated_at="second", results=[])
+
+    first_path = write_report(first, tmp_path)
+    second_path = write_report(second, tmp_path)
+
+    assert first_path.name == "20260101T000000Z.json"
+    assert second_path.name == "20260101T000000Z-2.json"
+    assert json.loads(first_path.read_text(encoding="utf-8"))["generated_at"] == "first"
+    assert json.loads(second_path.read_text(encoding="utf-8"))["generated_at"] == "second"
+
+
 def test_a_report_write_leaves_no_temporary_file(tmp_path) -> None:
     report = QualityReport(run_id="20260102T000000Z", generated_at="x", results=[])
 
@@ -552,6 +567,7 @@ def test_an_off_grid_bar_counts_are_reported_in_the_json() -> None:
     assert not result.passed
     assert result.misaligned == 5
     assert result.as_dict()["misaligned"] == 5
+    assert result.as_dict()["misaligned_samples"] == [i * STEP + STEP // 2 for i in range(5)]
 
 
 def test_a_text_price_fails_the_gate_instead_of_raising() -> None:

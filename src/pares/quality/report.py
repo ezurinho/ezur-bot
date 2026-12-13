@@ -58,6 +58,14 @@ def write_report(report: QualityReport, directory: Path) -> Path:
     """
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"{report.run_id}.json"
+    # run_id has one-second resolution. A retry, or data quality followed by
+    # walkforward in the same second, used to replace the first report: the
+    # final os.replace overwrites a destination silently.
+    if path.exists():
+        index = 2
+        while (directory / f"{report.run_id}-{index}.json").exists():
+            index += 1
+        path = directory / f"{report.run_id}-{index}.json"
     temporary = path.with_name(path.name + ".tmp")
     try:
         temporary.write_text(json.dumps(report.as_dict(), indent=2), encoding="utf-8")
