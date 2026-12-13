@@ -12,7 +12,6 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 BASE = "https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/5m"

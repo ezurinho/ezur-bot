@@ -1,0 +1,7 @@
+# Minimal gate: what breaks the code (syntax, undefined names, unused imports
+# or variables). Style families and line length are not part of it, so the
+# check stays about defects. `runner/verify_all.py` runs it.
+target-version = "py311"
+
+[lint]
+select = ["E4", "E7", "E9", "F"]

@@ -3,10 +3,12 @@
 
 Runs, in order:
   1. syntax of every Python and JS file that matters
-  2. the deterministic test suite
-  3. the registry reproduction check (19 runs re-executed)
-  4. every runner artifact has all 12 gates evaluated (no unknown)
-  5. the canonical selection cycle exists, matches the artifacts, and the
+  2. the deterministic test suites: the runner's, and the registry's own
+     server and CSV tests (the registry gate used to run only the runner)
+  3. lint with the minimal gate in `ruff.toml`; skipped when ruff is absent
+  4. the registry reproduction check (19 runs re-executed)
+  5. every runner artifact has all 12 gates evaluated (no unknown)
+  6. the canonical selection cycle exists, matches the artifacts, and the
      data hash it was measured on is the same one the runner uses
 
 Exit code 0 only if everything passes. Intended as a CI gate and as the
@@ -43,6 +45,8 @@ PY_FILES = [
     RUNNER / "test_engine_fingerprint.py",
     RUNNER / "test_ui_picks.py",
     RUNNER / "test_ui_family_picks.py",
+    APP / "test_server.py",
+    APP / "test_export_csv.py",
     ROOT / "research" / "load_data.py",
     ROOT / "research" / "study_costs.py",
     ROOT / "research" / "funding_study.py",
@@ -111,7 +115,28 @@ def check_tests(check: Check) -> Check:
         if r.returncode != 0:
             return check.fail(f"{name}: " + (" | ".join(tail) or r.stderr[-300:]))
         parts.append(" ".join(tail).replace("Ran ", "").replace(" tests in", " tests,"))
+    # The registry is half the product and had no test in this gate: a broken
+    # POST guard or CSV export still printed "everything passes".
+    for module in ("app.test_server", "app.test_export_csv"):
+        r = _run([sys.executable, "-m", module], cwd=ROOT)
+        tail = [ln for ln in r.stderr.splitlines() if ln.startswith("Ran ") or ln == "OK"]
+        if r.returncode != 0:
+            return check.fail(f"{module}: " + (" | ".join(tail) or r.stderr[-300:]))
+        parts.append(" ".join(tail).replace("Ran ", "").replace(" tests in", " tests,"))
     check.detail = " · ".join(parts)
+    return check
+
+
+def check_lint(check: Check) -> Check:
+    """The minimal ruff gate; a machine without ruff skips it, never passes it."""
+    version = _run([sys.executable, "-m", "ruff", "--version"])
+    if version.returncode != 0:
+        return check.skip("ruff is not installed")
+    result = _run([sys.executable, "-m", "ruff", "check", "."])
+    if result.returncode != 0:
+        lines = [ln for ln in (result.stdout or result.stderr).splitlines() if ln.strip()]
+        return check.fail(lines[-1].strip() if lines else "ruff failed")
+    check.detail = "ruff clean"
     return check
 
 
@@ -232,6 +257,7 @@ def main() -> int:
     checks = []
     checks.append(check_syntax(Check("syntax")))
     checks.append(check_tests(Check("tests")))
+    checks.append(check_lint(Check("lint")))
     if args.quick:
         checks.append(Check("registry").skip("skipped with --quick"))
     else:

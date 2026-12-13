@@ -13,7 +13,6 @@ import json
 import math
 import urllib.request
 import zipfile
-from itertools import combinations
 from pathlib import Path
 
 import numpy as np

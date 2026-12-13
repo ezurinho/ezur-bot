@@ -9,7 +9,6 @@ real script, and that the release version in the README and the server match
 
 from __future__ import annotations
 
-import argparse
 import re
 import subprocess
 import sys
