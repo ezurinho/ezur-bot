@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { EquityChart } from "../components/EquityChart";
 import { HourWinRate } from "../components/HourWinRate";
+import { RecoveryPanel } from "../components/RecoveryPanel";
 import { Underwater } from "../components/Underwater";
 import { KvPanel } from "../components/KvPanel";
 import { useClock } from "../components/Sparkline";
@@ -615,12 +616,13 @@ export function StatsPage() {
           Refresh
         </button>
       </h2>
-      <div className="button-row">
+      <div className="button-row" role="group" aria-label="Statistics sections">
         {TABS.map((value) => (
           <button
             key={value}
             type="button"
             className={value === tab ? "btn active" : "btn"}
+            aria-pressed={value === tab}
             onClick={() => setTab(value)}
           >
             {value}
@@ -698,6 +700,9 @@ export function StatsPage() {
 
       {tab === "performance" && stats ? <RDistribution closed={stats.closed} /> : null}
       {tab === "performance" && stats ? <Concentration closed={stats.closed} /> : null}
+      {tab === "performance" && stats ? (
+        <RecoveryPanel points={stats.equity} baseline={initialCapital} />
+      ) : null}
 
       {tab === "performance" ? (
         <section className="card">

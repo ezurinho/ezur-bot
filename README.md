@@ -2,7 +2,7 @@
 
 ezur bot is a local paper-trading terminal for people testing a strategy against recorded or simulated market data, with a deterministic engine and a browser dashboard.
 
-Release [0.1.63](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.63) (2026-12-13) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is a single-file Windows build; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`. The Direction view now names the better side by profit factor. Stats shows the win rate of closed paper trades by local hour and names the best hour when it has at least three closed trades. The Setup Check page shows the installed version, the latest release, the browser link, the missing data, the last error and the state age. It reads saved state only and marks a state older than 15 seconds as stale. It is unsigned, so SmartScreen may warn. Read [docs/VERIFY.md](docs/VERIFY.md) to check the screen and the hourly chart.
+Release [0.1.64](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.64) (2026-12-13) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is a single-file Windows build; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`. Stats shows the win rate of closed paper trades by local hour and names the best hour when it has at least three closed trades. Stats > Performance now has **Drawdown recovery**: the recovery factor, the deepest drawdown and the longest time underwater, with one flat bar per dip. The factor is net result divided by the deepest drawdown. Time underwater stays separate and does not change the factor. The Setup Check page shows the installed version, the latest release, the browser link, the missing data, the last error and the state age. It reads saved state only and marks a state older than 15 seconds as stale. It is unsigned, so SmartScreen may warn. Read [docs/VERIFY.md](docs/VERIFY.md) to check the screen, the hourly chart and the recovery panel. The three Round 50 ideas and their sources are in [docs/RESEARCH-R50.md](docs/RESEARCH-R50.md).
 
 ## Screenshots
 
@@ -21,7 +21,7 @@ cd ..
 python run.py --profile profiles/demo
 ```
 
-The dashboard starts at `http://127.0.0.1:8765`. Click a table header to sort the trade history and the operations table. A second click reverses the order. Missing values stay at the end. In the result-by-pair card, click a pair to see its realised equity curve under the bars. The date filter applies to both the bars and the curve. The daily net result card shows the last 14 local days; a day with no measured close stays empty. The result-by-pair card also names the best pair, the worst pair and the pair with the highest net result per unit of drawdown. A flat bar chart groups the filtered closes by local weekday. A single pair appears once as "Only one pair". The card warns about the longest losing streak in the current range. The engine starts with the profile when `auto_start` is enabled; `python run.py --help` lists the host, port and profile flags.
+The dashboard starts at `http://127.0.0.1:8765`. Click a table header to sort the trade history and the operations table. A second click reverses the order. Missing values stay at the end. In the result-by-pair card, click a pair to see its realised equity curve under the bars. The date filter applies to both the bars and the curve. The daily net result card shows the last 14 local days; a day with no measured close stays empty. Stats > Performance also shows the drawdown recovery factor and one flat bar per drawdown episode. A dip that never reached its old peak stays marked as open. The result-by-pair card also names the best pair, the worst pair and the pair with the highest net result per unit of drawdown. A flat bar chart groups the filtered closes by local weekday. A single pair appears once as "Only one pair". The card warns about the longest losing streak in the current range. The engine starts with the profile when `auto_start` is enabled; `python run.py --help` lists the host, port and profile flags.
 
 The browser test opens the dashboard in Chromium and clicks the daily report button. It checks the real downloaded file:
 
@@ -59,7 +59,7 @@ The account lives in the profile's `terminal.db`, so stopping and starting the p
 - `--debug` writes debug details to the log.
 - `--help` prints the options.
 
-With Inno Setup 6, `installer/ezur.iss` builds a local `dist_installer/ezur-setup-0.1.63.exe`. The release download is still the single-file `ezur.exe`.
+With Inno Setup 6, `installer/ezur.iss` builds a local `dist_installer/ezur-setup-0.1.64.exe`. The release download is still the single-file `ezur.exe`.
 
 ## Remove it
 

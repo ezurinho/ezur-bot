@@ -1,3 +1,10 @@
+## 0.1.64 - 2026-12-13
+
+- Add a flat drawdown recovery panel with the recovery factor, deepest drawdown and time underwater.
+- Show each drawdown episode as one bar, with an open state when the old peak is not reached.
+- Add three source-backed Round 50 ideas to the docs.
+- Make the Statistics section buttons report their pressed state.
+
 ## 0.1.63 - 2026-12-13
 
 - Mark a setup state older than 15 seconds as stale.
