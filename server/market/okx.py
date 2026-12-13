@@ -358,7 +358,7 @@ class OKXFeed(MarketFeed):
         """Exponential wait, raised to the server's Retry-After when it gave one.
 
         The hint is clipped to the local ceiling: a venue asking for an hour is
-        still retried within the configured window, never earlier than asked.
+        retried at the configured cap, not later.
         """
         wait = self._backoff_delay(failures)
         hinted = getattr(error, "retry_after_s", None)
