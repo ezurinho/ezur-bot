@@ -592,6 +592,30 @@ def test_audit_repairs_a_corrupt_kv_value_instead_of_crashing(tmp_path):
     assert result["stored_state"] is None
 
 
+def test_audit_repairs_a_corrupt_curve_row_instead_of_crashing(tmp_path):
+    db = _db(tmp_path)
+    equity.apply(db, 25_000.0, backup_dir=tmp_path / "copias")
+    conn = sqlite3.connect(db)
+    try:
+        conn.execute(
+            "UPDATE equity SET equity = 'broken' WHERE id = (SELECT MAX(id) FROM equity)"
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    result = equity.audit(db, 25_000.0)
+
+    assert result["ok"] is False
+    assert "bad_curve" in result["issues"]
+    assert result["stored_last"] is None
+    assert equity.current(db)["last_equity"] is None
+
+    # The repair tool can still rebuild the curve it was called to fix.
+    equity.apply(db, 25_000.0, backup_dir=tmp_path / "copias")
+    assert equity.audit(db, 25_000.0)["ok"] is True
+
+
 def test_two_repairs_in_the_same_second_keep_both_copies(tmp_path):
     db = tmp_path / "terminal.db"
     db.write_bytes(b"x")
@@ -605,6 +629,14 @@ def test_two_repairs_in_the_same_second_keep_both_copies(tmp_path):
 
     assert first.name == "terminal-20261213-050000.db"
     assert second.name == "terminal-20261213-050000-2.db"
+
+
+def test_el_plan_mide_aciertos_y_factor_de_beneficio(tmp_path):
+    planned = equity.plan(_db(tmp_path), 25_000.0)
+
+    # -133.09, +105.18, -146.32 by the flat rule.
+    assert planned["win_rate"] == pytest.approx(1 / 3, abs=1e-4)
+    assert planned["profit_factor"] == pytest.approx(105.18 / (133.09 + 146.32), abs=1e-3)
 
 
 def test_el_plan_cuenta_los_pnl_net_que_no_cuadran(tmp_path):

@@ -188,6 +188,15 @@ def _kv_value(raw: Any) -> tuple[Any, bool]:
         return None, True
 
 
+def _curve_number(raw: Any) -> float | None:
+    """A finite equity figure, or None for NULL, text, NaN and infinity."""
+    try:
+        number = float(raw)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
 def _kv_number(raw: Any) -> tuple[float | None, bool]:
     """Read a stored number; a broken or non-finite value is not a figure."""
     value, bad = _kv_value(raw)
@@ -222,19 +231,23 @@ def current(db_path: Path) -> dict[str, Any]:
     equity_value, equity_bad = _kv_number(kv["value"] if kv else None)
     peak_value, peak_bad = _kv_number(peak["value"] if peak else None)
     stats_value, stats_bad = _kv_value(stats["value"] if stats else None)
+    last_value = _curve_number(last["equity"]) if last else None
     bad = [
         name
         for name, broken in (
             ("equity", equity_bad),
             ("peak_equity", peak_bad),
             ("day_stats", stats_bad),
+            # A hand-edited curve row is damage the repair tool must name, not
+            # a value to crash on before it can rebuild the curve.
+            ("curve", last is not None and last_value is None),
         )
         if broken
     ]
     return {
         "rows": rows,
         "last_ts": last["ts"] if last else None,
-        "last_equity": float(last["equity"]) if last else None,
+        "last_equity": last_value,
         "kv_equity": equity_value,
         "kv_peak": peak_value,
         "kv_day_stats": stats_value,
@@ -292,6 +305,8 @@ def audit(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str
         issues.append("missing_state")
     if not points and planned["trades"]:
         issues.append("missing_curve")
+    if "curve" in stored["kv_bad"]:
+        issues.append("bad_curve")
     if len(points) != len(planned["curve"]):
         differences["curve_rows"] = len(points) - len(planned["curve"])
         issues.append("curve_rows")
@@ -303,7 +318,12 @@ def audit(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str
             }
             issues.append("curve_timestamp")
             break
-        delta = float(got["equity"]) - float(want["equity"])
+        got_value = _curve_number(got["equity"])
+        if got_value is None:
+            if "bad_curve" not in issues:
+                issues.append("bad_curve")
+            break
+        delta = got_value - float(want["equity"])
         if abs(delta) > EQUITY_TOLERANCE:
             differences[f"curve_equity_{index}"] = round(delta, 8)
             issues.append("curve_equity")
@@ -341,6 +361,10 @@ def audit(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str
 def plan(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str, Any]:
     trades = load_trades(db_path, mode)
     points = curve(trades, initial)
+    wins = [trade for trade in trades if _net(trade) > FLAT_EPSILON]
+    losses = [trade for trade in trades if _net(trade) < -FLAT_EPSILON]
+    gross_profit = sum(_net(trade) for trade in wins)
+    gross_loss = -sum(_net(trade) for trade in losses)
     return {
         "mode": mode,
         "trades": len(trades),
@@ -350,6 +374,10 @@ def plan(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str,
         "peak_equity": max([float(initial)] + [p["equity"] for p in points]),
         "drawdown": drawdown(points, initial),
         "max_loss_streak": max_loss_streak(trades),
+        # Wins and losses by the same flat rule the engine uses; a book with no
+        # decided close has no rate and a book with no losing close has no PF.
+        "win_rate": round(len(wins) / (len(wins) + len(losses)), 4) if wins or losses else None,
+        "profit_factor": round(gross_profit / gross_loss, 3) if gross_loss > 0 else None,
         "gross": round(sum(float(t.get("pnl_gross") or 0.0) for t in trades), 8),
         "fees": round(sum(float(t.get("fees") or 0.0) for t in trades), 8),
         "funding": round(sum(float(t.get("funding") or 0.0) for t in trades), 8),
@@ -631,6 +659,12 @@ def main(argv: list[str] | None = None) -> int:
             f"{planned['drawdown']['pct']:.2f}% ({planned['drawdown']['money']})"
         )
         print(f"longest loss streak: {planned['max_loss_streak']}")
+        rate = planned["win_rate"]
+        factor = planned["profit_factor"]
+        print(
+            "win rate: " + ("-" if rate is None else f"{rate:.1%}")
+            + " · profit factor: " + ("-" if factor is None else f"{factor:.2f}")
+        )
         if report["after"]["peak_kept"]:
             print(
                 f"peak kept at {effective_peak}: the curve does not exceed it "
