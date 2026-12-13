@@ -416,6 +416,19 @@ def _reject_constant(name: str) -> None:
     raise ValueError(f"{name} is not a JSON number")
 
 
+def file_stat(path: Path):
+    """A stat result, or None when a writer removes the file mid-listing."""
+    try:
+        return path.stat()
+    except OSError:
+        return None
+
+
+def file_mtime(path: Path) -> float:
+    info = file_stat(path)
+    return info.st_mtime if info else 0.0
+
+
 def parse_json_body(raw: bytes) -> dict:
     """A request body as a JSON object, with no values the spec rejects."""
     payload = json.loads(raw.decode("utf-8"), parse_constant=_reject_constant)
@@ -581,9 +594,12 @@ class Handler(BaseHTTPRequestHandler):
         Nothing here runs a backtest: it reads artifacts, so it is cheap enough
         to poll.
         """
+        info = file_stat(self.db)
         out = {"ok": True, "ts": now(), "db": str(self.db),
                "version": APP_VERSION,
                "uptime_s": int(time.monotonic() - STARTED_MONO),
+               "db_bytes": info.st_size if info else None,
+               "db_writable": bool(info and os.access(self.db, os.W_OK)),
                "runs": None, "cycles": None, "last_run_at": None, "last_event_at": None,
                "integrity": {"verified": None, "failures": None,
                              "data_hash": None, "artifacts_unknown_gates": None,
@@ -623,7 +639,7 @@ class Handler(BaseHTTPRequestHandler):
         integ["artifacts_unknown_gates"] = unknown
 
         cands = sorted(RUNNER_VALIDATION.glob("*.json"),
-                       key=lambda p: p.stat().st_mtime, reverse=True)
+                       key=file_mtime, reverse=True)
         if cands:
             try:
                 newest = json.loads(cands[0].read_text(encoding="utf-8"))
@@ -651,7 +667,9 @@ class Handler(BaseHTTPRequestHandler):
                 results.append({"error": f"{path.name}: expected a JSON object"})
                 continue
             r["_file"] = path.name
-            r["_bytes"] = path.stat().st_size
+            info = file_stat(path)
+            if info:
+                r["_bytes"] = info.st_size
             results.append(r)
         for path in sorted(RUNNER_SPECS.glob("*.json")):
             try:
@@ -667,7 +685,7 @@ class Handler(BaseHTTPRequestHandler):
         validation = None
         if RUNNER_VALIDATION.is_dir():
             cands = sorted(RUNNER_VALIDATION.glob("*.json"),
-                           key=lambda p: p.stat().st_mtime, reverse=True)
+                           key=file_mtime, reverse=True)
             if cands:
                 path = cands[0]
                 try:
@@ -676,7 +694,9 @@ class Handler(BaseHTTPRequestHandler):
                     parsed = {"error": f"{path.name}: {exc}"}
                 if isinstance(parsed, dict):
                     parsed["_file"] = str(path.relative_to(ROOT)).replace("\\", "/")
-                    parsed["_bytes"] = path.stat().st_size
+                    info = file_stat(path)
+                    if info:
+                        parsed["_bytes"] = info.st_size
                     validation = parsed
                 else:
                     validation = {"error": f"{path.name}: expected a JSON object"}
@@ -691,8 +711,10 @@ class Handler(BaseHTTPRequestHandler):
                 if isinstance(parsed, dict):
                     verification = parsed
                     verification["_file"] = "runner/verification.json"
-                    verification["_mtime"] = datetime.fromtimestamp(
-                        vpath.stat().st_mtime, timezone.utc).strftime("%Y-%m-%d %H:%M")
+                    info = file_stat(vpath)
+                    if info:
+                        verification["_mtime"] = datetime.fromtimestamp(
+                            info.st_mtime, timezone.utc).strftime("%Y-%m-%d %H:%M")
                 else:
                     verification = {"error": f"{vpath.name}: expected a JSON object"}
         sensitivity = None

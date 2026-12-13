@@ -243,6 +243,14 @@ class HealthFactsTest(unittest.TestCase):
         self.assertEqual(out["cycles"], 1)
         self.assertEqual(out["last_run_at"], "2026-12-01T10:00:00Z")
         self.assertEqual(out["last_event_at"], "2026-12-02T10:00:00Z")
+        self.assertGreater(out["db_bytes"], 0)
+        self.assertTrue(out["db_writable"])
+
+    def test_a_vanished_file_has_no_stat(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            gone = Path(folder) / "gone.json"
+            self.assertIsNone(server.file_stat(gone))
+            self.assertEqual(server.file_mtime(gone), 0.0)
 
 
 class CorruptCycleTest(unittest.TestCase):
