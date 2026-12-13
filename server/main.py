@@ -142,12 +142,14 @@ def default_session_date(settings) -> str:
     # The machine may sit in another zone: a 01:00 UTC launch is still the
     # previous evening in New York, and seeding tomorrow would open a session
     # that has not happened yet.
-    day = datetime.now(ZoneInfo(template.timezone)).date()
+    today = datetime.now(ZoneInfo(template.timezone)).date()
+    day = today
     for _ in range(10):
         if day.weekday() in template.weekdays:
             return day.isoformat()
         day -= timedelta(days=1)
-    return date.today().isoformat()
+    # A template with no weekdays matches nothing; still follow its clock.
+    return today.isoformat()
 
 
 def _backfill_bars(settings) -> int:

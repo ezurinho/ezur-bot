@@ -29,3 +29,27 @@ def test_the_seed_day_uses_the_session_timezone(monkeypatch):
 
     # Tuesday has not started in New York: the latest session is Monday.
     assert main.default_session_date(settings) == "2026-12-14"
+
+
+def test_a_template_without_weekdays_still_uses_its_zone(monkeypatch):
+    from types import SimpleNamespace
+
+    template = SimpleNamespace(timezone="America/New_York", weekdays=set())
+    settings = SimpleNamespace(instruments=SimpleNamespace(
+        primary="BTC", template_for=lambda _name: template))
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return FIXED.astimezone(tz) if tz is not None else FIXED.replace(tzinfo=None)
+
+    class FixedDate(date):
+        @classmethod
+        def today(cls):
+            return date(2026, 12, 15)  # still Tuesday in UTC
+
+    monkeypatch.setattr(main, "datetime", FixedDateTime)
+    monkeypatch.setattr(main, "date", FixedDate)
+
+    # No weekday matches, so the fallback is today in New York, not in UTC.
+    assert main.default_session_date(settings) == "2026-12-14"
