@@ -824,6 +824,38 @@ def test_la_auditoria_nombra_un_ultimo_cierre_ilegible(tmp_path):
     assert equity.audit(db, 25_000.0)["ok"] is True
 
 
+def test_la_auditoria_nombra_un_day_stats_ilegible(tmp_path):
+    db = _db(tmp_path)
+    equity.apply(db, 25_000.0, backup_dir=tmp_path / "copias")
+    conn = sqlite3.connect(db)
+    try:
+        conn.execute(
+            "UPDATE kv SET value = ? WHERE key = 'day_stats'",
+            ("{not json",),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    result = equity.audit(db, 25_000.0)
+
+    assert result["ok"] is False
+    assert "bad_day_stats" in result["issues"]
+    assert equity.main(["--db", str(db), "--strict"]) == 2
+    equity.apply(db, 25_000.0, backup_dir=tmp_path / "copias")
+    assert equity.audit(db, 25_000.0)["ok"] is True
+
+
+def test_el_plan_da_la_ganancia_media_por_operacion_decidida(tmp_path, capsys):
+    db = _db(tmp_path)
+    planned = equity.plan(db, 25_000.0)
+
+    # (105.18 - 133.09 - 146.32) / 3 decided closes
+    assert planned["expectancy"] == pytest.approx(-58.07666667, abs=1e-6)
+    assert equity.main(["--db", str(db), "--capital", "25000"]) == 0
+    assert "expectancy: -58.08" in capsys.readouterr().out
+
+
 def test_apply_borra_el_ultimo_cierre_de_un_libro_vacio(tmp_path):
     db = tmp_path / "vacia.db"
     conn = sqlite3.connect(db)

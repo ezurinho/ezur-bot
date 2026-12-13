@@ -453,6 +453,13 @@ def audit(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str
             "ledger": str(planned["last_exit_ts"]),
         }
         issues.append("last_exit")
+    # `day_stats` is a derived copy `apply` rewrites; the engine restores it at
+    # boot for the current session, so the audit cannot compare its counts with
+    # the book's last day. It can still name a copy that is not readable: that
+    # used to pass `--strict` while `current()` reported it as damage.
+    stats = stored["kv_day_stats"]
+    if "day_stats" in stored["kv_bad"] or (stats is not None and not isinstance(stats, dict)):
+        issues.append("bad_day_stats")
     if state is not None and abs(float(state) - expected) > EQUITY_TOLERANCE:
         differences["state_vs_ledger"] = round(float(state) - expected, 8)
         issues.append("state")
@@ -513,6 +520,12 @@ def plan(db_path: Path, initial: float, mode: str | None = "paper") -> dict[str,
         # win and loss that produced it. The loss keeps its sign.
         "avg_win": round(gross_profit / len(wins), 8) if wins else None,
         "avg_loss": round(-gross_loss / len(losses), 8) if losses else None,
+        # What one decided close is worth on average: the win rate says how
+        # often it wins, this says how much each decision returns.
+        "expectancy": (
+            round((gross_profit - gross_loss) / (len(wins) + len(losses)), 8)
+            if wins or losses else None
+        ),
         "gross": round(sum(float(t.get("pnl_gross") or 0.0) for t in trades), 8),
         "fees": round(sum(float(t.get("fees") or 0.0) for t in trades), 8),
         "funding": round(sum(float(t.get("funding") or 0.0) for t in trades), 8),
@@ -842,6 +855,8 @@ def _main(argv: list[str] | None = None) -> int:
             + ("-" if planned["avg_win"] is None else f"{planned['avg_win']:+.2f}")
             + "/"
             + ("-" if planned["avg_loss"] is None else f"{planned['avg_loss']:+.2f}")
+            + " · expectancy: "
+            + ("-" if planned["expectancy"] is None else f"{planned['expectancy']:+.2f}")
         )
         if report["after"]["peak_kept"]:
             print(
