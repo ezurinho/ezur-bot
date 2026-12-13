@@ -204,7 +204,7 @@ def evidence_freeze(
         table.add_row(name, digest[:16] + "…")
     console.print(table)
     console.print(f"Freeze: [bold]{payload['freeze_id']}[/bold]")
-    console.print(f"Config combinada: {payload['combined_sha256']}")
+    console.print(f"Combined config: {payload['combined_sha256']}")
     console.print(
         f"Code: {len(payload.get('source') or {})} files · "
         f"{str(payload.get('source_combined_sha256') or '—')[:16]}…"
