@@ -56,6 +56,22 @@ class CompareTest(unittest.TestCase):
     def test_a_metric_inside_the_tolerance_passes(self) -> None:
         self.assertEqual(compare({"n": 5, "pf_net": 1.2}, {"n": 5, "pf_net": 1.2005}), [])
 
+    def test_a_nan_metric_fails_instead_of_passing(self) -> None:
+        # NaN compares false with every number, so the old rule certified it.
+        diffs = compare({"n": 5, "pf_net": float("nan")}, {"n": 5, "pf_net": 1.2})
+        self.assertEqual(len(diffs), 1)
+        self.assertIn("not a finite number", diffs[0])
+
+    def test_a_text_metric_fails_instead_of_raising(self) -> None:
+        diffs = compare({"n": 5, "mdd": "high"}, {"n": 5, "mdd": 0.3})
+        self.assertEqual(len(diffs), 1)
+        self.assertIn("not a finite number", diffs[0])
+
+    def test_an_infinite_engine_metric_fails(self) -> None:
+        diffs = compare({"n": 5, "t_stat": 1.2}, {"n": 5, "t_stat": float("inf")})
+        self.assertEqual(len(diffs), 1)
+        self.assertIn("not a finite number", diffs[0])
+
     def test_a_metric_outside_the_tolerance_fails(self) -> None:
         diffs = compare({"n": 5, "pf_net": 1.2}, {"n": 5, "pf_net": 1.9})
         self.assertEqual(len(diffs), 1)
@@ -167,6 +183,16 @@ class ResumeTest(unittest.TestCase):
                     checkpoint=self.dir / name, json_path=path, fresh=True))
             self.assertEqual(code, 0)
         self.assertEqual(first.read_bytes(), second.read_bytes())
+
+    def test_the_report_names_the_engine_and_tolerances(self) -> None:
+        out = self.dir / "meta.json"
+        calls: list[str] = []
+        with self.patched(calls), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(verify_registry.run(self.args(
+                checkpoint=self.dir / "meta-ck.json", json_path=out, fresh=True)), 0)
+        payload = json.loads(out.read_text(encoding="utf-8"))
+        self.assertEqual(payload["engine_sha256"], verify_registry.engine_fingerprint())
+        self.assertEqual(set(payload["tolerances"]), set(verify_registry.TOL))
 
     def test_a_reordered_case_list_resumes_and_matches_one_shot(self) -> None:
         one_shot_json = self.dir / "ordered.json"

@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 import sqlite3
 import sys
@@ -241,6 +242,15 @@ def vol_matched_alpha(strategy_daily: pd.Series, bh_daily: pd.Series, plain: dic
     }
 
 
+def _finite(value) -> float | None:
+    """A real number from a JSON cell, or None for text, NaN and infinity."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
 def compare(expected: dict, got: dict) -> list[str]:
     diffs: list[str] = []
     if expected.get("n") != got.get("n"):
@@ -257,8 +267,14 @@ def compare(expected: dict, got: dict) -> list[str]:
             # come back as a clean pass, so a lost measurement certified the run.
             diffs.append(f"{key} missing on one side: registry {e!r} → engine {g!r}")
             continue
-        if abs(float(e) - float(g)) > tol:
-            diffs.append(f"{key} {e} → {round(float(g), 4)}")
+        e_num, g_num = _finite(e), _finite(g)
+        if e_num is None or g_num is None:
+            # NaN compares false with every number, so the old rule let a
+            # corrupt cell pass as equal. Text crashed the whole check.
+            diffs.append(f"{key} not a finite number: registry {e!r} → engine {g!r}")
+            continue
+        if abs(e_num - g_num) > tol:
+            diffs.append(f"{key} {e} → {round(g_num, 4)}")
     return diffs
 
 
@@ -500,6 +516,8 @@ def run(args: argparse.Namespace) -> int:
         beat = [r for r in measured if r["alpha_verdict"] == "bate"]
         write_json(args.json, {
             "data_hash": data["sha256"][:16],
+            "engine_sha256": key["engine_sha256"],
+            "tolerances": dict(TOL),
             "checked": len(rows), "failures": failures, "runs": report,
             "benchmark": {
                 "bate": len(beat),
