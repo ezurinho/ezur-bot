@@ -1,0 +1,72 @@
+"""The feed health record: counters, atomic replace and a failed write."""
+
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+
+from server.health import HealthLog, read_health
+
+NOW = datetime(2026, 12, 13, 5, 0, tzinfo=timezone.utc)
+
+
+def test_a_good_poll_records_the_candle_and_the_latency(tmp_path):
+    log = HealthLog(tmp_path / "health.json")
+
+    log.poll_ok(last_bar=NOW, latency_s=0.25, now=NOW.timestamp())
+
+    payload = read_health(tmp_path / "health.json")
+    assert payload["status"] == "ok"
+    assert payload["mode"] == "paper"
+    assert payload["last_bar"] == NOW.isoformat()
+    assert payload["last_bar_age_s"] == 0
+    assert payload["latency_ms"] == 250.0
+    assert payload["consecutive_errors"] == 0
+
+
+def test_errors_in_a_row_reset_after_a_good_poll(tmp_path):
+    log = HealthLog(tmp_path / "health.json")
+    log.poll_failed(OSError("venue down"), now=NOW.timestamp())
+    log.poll_failed(OSError("venue down"), now=NOW.timestamp())
+
+    assert log.snapshot()["consecutive_errors"] == 2
+    assert log.snapshot()["total_errors"] == 2
+
+    log.poll_ok(last_bar=NOW, latency_s=0.1, now=NOW.timestamp())
+    payload = log.snapshot()
+    assert payload["consecutive_errors"] == 0
+    assert payload["total_errors"] == 2
+    assert payload["last_error"] is None
+
+
+def test_the_file_is_replaced_and_no_temporary_stays(tmp_path):
+    log = HealthLog(tmp_path / "health.json")
+
+    log.poll_ok(last_bar=NOW, latency_s=0.1)
+
+    assert [path.name for path in tmp_path.iterdir()] == ["health.json"]
+    payload = json.loads((tmp_path / "health.json").read_text(encoding="utf-8"))
+    assert payload["status"] == "ok"
+
+
+def test_a_failed_write_keeps_the_last_good_record(tmp_path, monkeypatch):
+    path = tmp_path / "health.json"
+    log = HealthLog(path)
+    log.poll_ok(last_bar=NOW, latency_s=0.1, now=NOW.timestamp())
+    before = path.read_text(encoding="utf-8")
+
+    def full_disk(*_args, **_kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr("server.health.os.replace", full_disk)
+    log.poll_failed("boom", now=NOW.timestamp())
+
+    assert path.read_text(encoding="utf-8") == before
+    assert not (tmp_path / "health.json.tmp").exists()
+
+
+def test_read_health_ignores_a_missing_or_broken_file(tmp_path):
+    assert read_health(tmp_path / "missing.json") is None
+    broken = tmp_path / "broken.json"
+    broken.write_text("{", encoding="utf-8")
+    assert read_health(broken) is None

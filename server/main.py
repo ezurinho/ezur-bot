@@ -8,6 +8,7 @@ import logging
 import shutil
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta, timezone
+from functools import partial
 from pathlib import Path
 from typing import AsyncIterator
 from urllib.parse import urlsplit
@@ -22,6 +23,7 @@ from .config import load_settings
 from .db import Store
 from .engine import TradingEngine
 from .env import env
+from .health import HealthLog, read_health
 from .instance_lock import InstanceAlreadyRunning, InstanceLock
 from .market.feed import CSVFeed, LiveFeed, MarketFeed, SimulatedFeed
 from .market.okx import OKXFeed
@@ -163,7 +165,7 @@ def _backfill_bars(settings) -> int:
     return max(settings.feed.backfill_bars, warmup * minutes + 30)
 
 
-def build_feed(settings) -> MarketFeed:
+def build_feed(settings, health: HealthLog | None = None) -> MarketFeed:
     symbols = settings.instruments.symbols
     provider = settings.feed.provider
     if provider == "csv":
@@ -178,6 +180,7 @@ def build_feed(settings) -> MarketFeed:
             },
             bars=_backfill_bars(settings),
             poll_interval_s=settings.feed.poll_interval_s,
+            health=health,
         )
     seed = settings.feed.start_date or default_session_date(settings)
     template = settings.instruments.template_for(settings.instruments.primary)
@@ -209,6 +212,7 @@ def create_app(
     ledger_path = Path(
         experiment_ledger or env("EXPERIMENT_LEDGER", "reports/experiments.jsonl")
     )
+    health_path = db_path.parent / "health.json"
     db_existed = db_path.exists() and db_path.stat().st_size > 0
     hub = EventHub()
 
@@ -224,6 +228,9 @@ def create_app(
             raise
         app.state.instance_lock = lock
         store = Store(db_path)
+        # One small record beside the book: the operator can read the last
+        # candle, the latency and the error run without opening the dashboard.
+        feed_health_log = HealthLog(health_path, mode="paper")
         backup_dir = db_path.parent / "backups"
 
         def make_backup() -> Path:
@@ -280,9 +287,9 @@ def create_app(
         engine = TradingEngine(
             settings,
             store,
-            feed=build_feed(settings),
+            feed=build_feed(settings, health=feed_health_log),
             strategy=resolve_strategy(settings.strategy.id, settings.strategy.params),
-            feed_factory=build_feed,
+            feed_factory=partial(build_feed, health=feed_health_log),
             strategy_factory=lambda cfg: resolve_strategy(cfg.strategy.id, cfg.strategy.params),
             notifier=notifier,
         )
@@ -370,6 +377,7 @@ def create_app(
 
     app = FastAPI(title="ezur", version=__version__, lifespan=lifespan)
     app.state.backtest_lock = asyncio.Lock()
+    app.state.health_path = health_path
     app.add_middleware(LocalOriginMiddleware)
     app.include_router(router)
 
@@ -377,6 +385,12 @@ def create_app(
     def health() -> dict[str, str]:
         """Liveness of the process: it does not depend on the engine or the paper."""
         return {"status": "ok", "service": "ezur"}
+
+    @app.get("/health/feed", include_in_schema=False)
+    def feed_health() -> dict:
+        """The last feed cycle, read from its file: no engine call, no side effect."""
+        payload = read_health(app.state.health_path)
+        return payload if payload is not None else {"status": "unknown"}
 
     # Pinned path to repo: launched from another folder (Task Scheduler),
     # a relative "frontend/dist" does not exist and the panel is left unmounted.
