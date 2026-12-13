@@ -113,7 +113,7 @@ def validate_dataset(
             return ValidationReport(
                 ok=False,
                 errors=[
-                    ValidationIssue("missing_columns", f"columnas ausentes: {sorted(missing)}")
+                    ValidationIssue("missing_columns", f"missing columns: {sorted(missing)}")
                 ],
             )
         for index, row in enumerate(reader, start=2):
@@ -123,7 +123,7 @@ def validate_dataset(
                 if symbol not in seen_unknown:
                     seen_unknown.add(symbol)
                     errors.append(
-                        ValidationIssue("unknown_symbol", f"symbol not set:{symbol}", index)
+                        ValidationIssue("unknown_symbol", f"{symbol} is not in the instrument list", index)
                     )
                 continue
             try:
@@ -145,7 +145,7 @@ def validate_dataset(
                 # `nan`/`inf` pass any comparison (nan < low is false) and
                 # a non-positive price breaks the dividing indicators.
                 errors.append(
-                    ValidationIssue("invalid_bar", "precio no finito o no positivo", index)
+                    ValidationIssue("invalid_bar", "price is not finite and positive", index)
                 )
                 continue
             if high < low:
