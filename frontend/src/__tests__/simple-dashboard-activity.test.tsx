@@ -181,6 +181,27 @@ describe("closures in basic view", () => {
     expect(container.querySelector("[data-decision-network]")).toBeNull();
   });
 
+  it("retries the trade history after a failed load", async () => {
+    api.trades.mockRejectedValueOnce(new Error("network down")).mockResolvedValueOnce([]);
+
+    render(
+      <UiModeProvider>
+        <ToastProvider>
+          <SimpleDashboard />
+        </ToastProvider>
+      </UiModeProvider>,
+    );
+
+    const retry = await screen.findByRole("button", { name: "Try again" });
+    fireEvent.click(retry);
+
+    await waitFor(() => {
+      expect(screen.getByText("No transaction has been closed yet.")).toBeInTheDocument();
+    });
+    expect(api.trades).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText(/Could not load trade history/)).not.toBeInTheDocument();
+  });
+
   it("downloads the daily report with the button and a real file name", async () => {
     api.trades.mockResolvedValue([
       { id: 1, closed_ts: "2026-11-28T10:00:00Z", pnl_net: 8, fees: 1, exit_reason: "target" },

@@ -159,6 +159,7 @@ export function SimpleDashboard() {
   const [trades, setTrades] = useState<Trade[]>([]);
   const [tradesLoaded, setTradesLoaded] = useState(false);
   const [tradesError, setTradesError] = useState(false);
+  const [tradesReload, setTradesReload] = useState(0);
   const now = useClock(15_000);
 
   useEffect(() => {
@@ -177,7 +178,7 @@ export function SimpleDashboard() {
     return () => {
       alive = false;
     };
-  }, [snapshot?.risk.daily_trades]);
+  }, [snapshot?.risk.daily_trades, tradesReload]);
 
   if (!snapshot) {
     return (
@@ -404,7 +405,18 @@ export function SimpleDashboard() {
         </header>
         {tradesError ? (
           <p className="empty tone-warn">
-            Could not load trade history. The Today card still uses engine data.
+            Could not load trade history. The Today card still uses engine data.{" "}
+            <button
+              type="button"
+              className="btn btn-ghost"
+              data-retry-trades
+              onClick={() => {
+                setTradesError(false);
+                setTradesReload((count) => count + 1);
+              }}
+            >
+              Try again
+            </button>
           </p>
         ) : trades.length === 0 ? (
           <p className="empty">
