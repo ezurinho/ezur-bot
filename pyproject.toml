@@ -44,3 +44,13 @@ ignore = ["B008"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+# A warning that turns into a failure is cheaper than a deprecation that ships:
+# pytest's own guidance. `xfail_strict` keeps a passing xfail from hiding.
+xfail_strict = true
+filterwarnings = [
+    "error",
+    # Starlette's TestClient now asks for httpx2. Swapping it touches every
+    # API test, so the migration waits for the dependency bump; nothing in
+    # our own code is exempt.
+    "ignore:Using .httpx. with .starlette.testclient. is deprecated:starlette.exceptions.StarletteDeprecationWarning",
+]
