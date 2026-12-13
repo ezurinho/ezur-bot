@@ -24,7 +24,9 @@
       return Math.round(running * 100) / 100;
     });
     const net5 = rows.map((row) => {
-      const value = Number(row.net_5x_usd);
+      const raw = row.net_5x_usd;
+      if (raw === null || raw === undefined || raw === "") return null;
+      const value = Number(raw);
       return Number.isFinite(value) ? value : null;
     });
     const net5Total = net5.every((value) => value !== null)
@@ -51,6 +53,17 @@
         };
       }
     });
+    const cost5Rows = [];
+    rows.forEach((row, index) => {
+      const raw = row.net_5x_usd;
+      if (raw === null || raw === undefined || raw === "") return;
+      const value = Number(raw);
+      if (!Number.isFinite(value)) return;
+      cost5Rows.push({
+        net: value,
+        label: row.index === null || row.index === undefined ? index + 1 : Number(row.index) + 1,
+      });
+    });
     return {
       hasData: rows.length > 0,
       rows,
@@ -63,6 +76,12 @@
       positivePct,
       longestLoss,
       worst,
+      cost5Rows,
+      cost5Known: cost5Rows.length,
+      cost5Pass: cost5Rows.filter((row) => row.net > 0).length,
+      cost5Worst: cost5Rows.length
+        ? cost5Rows.reduce((low, row) => (row.net < low.net ? row : low), cost5Rows[0])
+        : null,
       cumulative,
       costs: Array.isArray(payload.cost_by_symbol) ? payload.cost_by_symbol : [],
       alerts: Array.isArray(payload.worst_window_alerts) ? payload.worst_window_alerts : [],
@@ -324,6 +343,48 @@
       : "—";
   }
 
+  function paintSurvival(doc, data, money) {
+    const box = doc.querySelector("#walkforward-survival");
+    const strip = doc.querySelector("#walkforward-survival-strip");
+    const label = doc.querySelector("#walkforward-survival-label");
+    const note = doc.querySelector("#walkforward-survival-note");
+    if (!box || !strip || !label || !note) return;
+    const known = data.cost5Known;
+    box.hidden = !data.hasData || !known;
+    box.dataset.known = String(known);
+    box.dataset.pass = String(data.cost5Pass);
+    box.dataset.worst = data.cost5Worst ? String(data.cost5Worst.net) : "";
+    if (!known) {
+      strip.replaceChildren();
+      label.textContent = "—";
+      note.textContent = "No window carries a 5× cost bill.";
+      return;
+    }
+    label.textContent = `${data.cost5Pass}/${known} survive 5×`;
+    strip.replaceChildren();
+    for (const row of data.cost5Rows) {
+      const cell = doc.createElement("span");
+      const positive = row.net > 0;
+      cell.className = `wf-survival-cell ${positive ? "ok" : "bad"}`;
+      cell.setAttribute("role", "listitem");
+      cell.title = `Window ${row.label}: ${money.format(row.net)} at 5× cost`;
+      cell.setAttribute(
+        "aria-label",
+        `Window ${row.label}: ${positive ? "survives" : "fails"} 5× cost, ${money.format(row.net)}`,
+      );
+      const name = doc.createElement("b");
+      name.textContent = `w${row.label}`;
+      const value = doc.createElement("i");
+      value.textContent = money.format(row.net);
+      cell.append(name, value);
+      strip.append(cell);
+    }
+    const worst = data.cost5Worst;
+    note.textContent = worst
+      ? `Worst ${money.format(worst.net)} in window ${worst.label} · ${known} of ${data.rows.length} windows carry a 5× bill.`
+      : "No window carries a 5× cost bill.";
+  }
+
   function paintWorstWindowAlerts(doc, data, money) {
     const box = doc.querySelector("#walkforward-alert");
     const body = doc.querySelector("#walkforward-alert-rows");
@@ -360,6 +421,7 @@
     paintTable(doc, data, money);
     paintEdgeTable(doc, data, money);
     paintWindowStreak(doc, data, money);
+    paintSurvival(doc, data, money);
     paintWorstWindowAlerts(doc, data, money);
     paintCostTable(doc, data, money);
     const exportBtn = query("#walkforward-export");
@@ -376,6 +438,8 @@
       sub.textContent = data.reason;
       const positive = query("#walkforward-positive");
       if (positive) positive.hidden = true;
+      const survival = query("#walkforward-survival");
+      if (survival) survival.hidden = true;
       return data;
     }
 
@@ -395,6 +459,10 @@
     target.dataset.cumulative = String(data.cumulative[data.cumulative.length - 1]);
     target.dataset.net5 = data.net5Total === null ? "" : String(data.net5Total);
     target.dataset.series = String(spec.series.length);
+    target.setAttribute(
+      "aria-label",
+      `Walk-forward chart. ${data.rows.length} windows, running total ${money.format(data.cumulative[data.cumulative.length - 1])}, ${data.positive} positive at 1× cost.`,
+    );
     const positive = query("#walkforward-positive");
     if (positive) {
       positive.hidden = false;
@@ -414,5 +482,5 @@
     return data;
   }
 
-  window.ParesWalkforward = { view, options, csv, download, paintTable, paintEdgeTable, paintWindowStreak, paintWorstWindowAlerts, paintCostTable, paint };
+  window.ParesWalkforward = { view, options, csv, download, paintTable, paintEdgeTable, paintWindowStreak, paintSurvival, paintWorstWindowAlerts, paintCostTable, paint };
 })();

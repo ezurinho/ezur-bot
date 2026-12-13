@@ -20,6 +20,13 @@ The one real-account step: none. Pares uses saved data and a local dashboard.
 5. If the bar is missing, the study has no completed windows.
 6. The **Longest losing run** and **Worst window** boxes use the windows in the selector. A run of negative net results counts as a loss; a zero or positive window breaks the run. The worst window shows the original window number, even after a filter.
 
+## 5x cost survival
+
+1. Open the Walk-forward screen with a saved study that has a 5x cost bill.
+2. The **5x cost survival** strip shows one cell per window. Green means the window still has a positive net at 5x cost; red means it does not.
+3. The note names the worst 5x window. A missing 5x bill hides the strip; it never treats a missing bill as zero.
+4. Press Tab. The three scrollable tables take focus and show their labels.
+
 ## Paper check
 
 The dashboard must show `paper`. If it shows anything else, stop and send a screenshot. Pares has no live order path.

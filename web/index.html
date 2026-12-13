@@ -116,7 +116,7 @@
             </div>
           </div>
           <p class="screen-empty" id="walkforward-empty" hidden>Run <code>pares walkforward --save</code> to chart the out-of-sample windows.</p>
-          <div class="chart chart-sm" id="walkforward-chart" hidden></div>
+          <div class="chart chart-sm" id="walkforward-chart" role="img" aria-label="Walk-forward windows chart" hidden></div>
           <div class="wf-positive" id="walkforward-positive" hidden>
             <div class="wf-positive-head"><span>Positive windows</span><b id="walkforward-positive-label">—</b></div>
             <div class="wf-positive-bar"><i id="walkforward-positive-fill"></i></div>
@@ -125,7 +125,12 @@
             <div><span>Longest losing run</span><b id="walkforward-streak-label">—</b></div>
             <div><span>Worst window</span><b id="walkforward-worst-label">—</b></div>
           </div>
-          <div class="table-scroll wf-edge" id="walkforward-edge-scroll" hidden>
+          <div class="wf-survival" id="walkforward-survival" hidden>
+            <div class="wf-survival-head"><span>5× cost survival</span><b id="walkforward-survival-label">—</b></div>
+            <div class="wf-survival-strip" id="walkforward-survival-strip" role="list" aria-label="Windows that stay positive at five times the cost"></div>
+            <p class="wf-survival-note" id="walkforward-survival-note"></p>
+          </div>
+          <div class="table-scroll wf-edge" id="walkforward-edge-scroll" tabindex="0" role="region" aria-label="Best and worst symbols; horizontally scrollable" hidden>
             <table id="walkforward-edge-table">
               <caption>Best and worst symbols by net result. Each leg carries half of its pair result.</caption>
               <thead>
@@ -145,7 +150,7 @@
             <ul id="walkforward-alert-rows"></ul>
             <p id="walkforward-alert-empty" hidden>No symbol broke its prior worst window.</p>
           </div>
-          <div class="table-scroll wf-table" id="walkforward-table-scroll" hidden>
+          <div class="table-scroll wf-table" id="walkforward-table-scroll" tabindex="0" role="region" aria-label="Walk-forward windows; horizontally scrollable" hidden>
             <table id="walkforward-table">
               <caption>Out-of-sample result for each window in the saved study</caption>
               <thead>
@@ -162,7 +167,7 @@
               <tbody id="walkforward-rows"></tbody>
             </table>
           </div>
-          <div class="table-scroll wf-costs" id="walkforward-cost-scroll" hidden>
+          <div class="table-scroll wf-costs" id="walkforward-cost-scroll" tabindex="0" role="region" aria-label="Cost and drawdown by symbol; horizontally scrollable" hidden>
             <table id="walkforward-cost-table">
               <caption>Cost and drawdown by symbol. Each pair trade splits its bill and result equally between its two legs.</caption>
               <thead>

@@ -1,3 +1,8 @@
+## 0.2.50 - 2026-12-13
+
+- Show a flat 5x cost survival strip in the walk-forward panel. Each cell is a real window with a 5x bill: green when its net stays positive, red when it does not. The note names the worst 5x window.
+- Add keyboard focus and labels to the scrollable walk-forward tables, and describe the chart for screen readers.
+
 ## 0.2.49 - 2026-12-13
 
 - Decode the browser harness output as UTF-8 on Windows and check the new labels without a non-ASCII separator.

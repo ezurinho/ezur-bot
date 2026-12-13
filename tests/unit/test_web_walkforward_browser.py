@@ -8,6 +8,7 @@ live DOM and the canvas pixels.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -77,6 +78,11 @@ def test_the_chart_draws_one_bar_per_window_and_the_running_total() -> None:
     assert "1/2 positive windows" in dom
     assert "50%" in dom
     assert 'id="walkforward-streak" data-longest="1" data-worst="-20.5"' in dom
+    assert 'id="walkforward-survival" data-known="2" data-pass="1" data-worst="-62.5"' in dom
+    assert "1/2 survive 5" in dom
+    assert "w1</b>" in dom
+    assert "w2</b>" in dom
+    assert "2 of 2 windows carry a 5" in dom
     assert ">Longest losing run<" in dom
     assert ">1 window<" in dom
     assert ">Worst window<" in dom
@@ -85,7 +91,7 @@ def test_the_chart_draws_one_bar_per_window_and_the_running_total() -> None:
     assert "OOS net $100" in dom
     assert "5x cost -$20" in dom
     assert 'id="walkforward-empty" hidden' in dom
-    assert 'id="walkforward-chart" style="width:600px;height:150px"' in dom
+    assert re.search(r'id="walkforward-chart"[^>]*style="width:600px;height:150px"', dom)
     assert 'data-rows="2"' in dom
     assert 'data-bar-width="53568"' in dom
     assert 'data-bars-painted="1"' in dom
@@ -126,6 +132,7 @@ def test_a_one_window_study_uses_its_own_net_as_the_running_total() -> None:
     assert 'data-cumulative="120.5"' in dom
     assert "1/1 pass" in dom
     assert 'id="walkforward-streak" data-longest="0" data-worst="120.5"' in dom
+    assert 'id="walkforward-survival" data-known="1" data-pass="1" data-worst="42.5"' in dom
     assert ">0 windows<" in dom
 
 
@@ -162,10 +169,11 @@ def test_an_empty_study_says_how_to_create_one_and_draws_nothing() -> None:
     assert "no study" in dom
     assert "No saved walk-forward report" in dom
     assert 'id="walkforward-empty" style=""' not in dom
-    assert 'id="walkforward-chart" style="width:600px;height:150px" hidden' in dom
+    assert re.search(r'id="walkforward-chart"[^>]*style="width:600px;height:150px" hidden', dom)
     assert 'data-painted="0"' in dom
     assert 'data-export-disabled="1"' in dom
     assert 'data-rows="0"' in dom
-    assert 'id="walkforward-table-scroll" hidden' in dom
-    assert 'id="walkforward-edge-scroll" hidden' in dom
+    assert re.search(r'id="walkforward-table-scroll"[^>]*hidden', dom)
+    assert re.search(r'id="walkforward-edge-scroll"[^>]*hidden', dom)
     assert 'id="walkforward-streak" hidden' in dom
+    assert 'id="walkforward-survival" hidden' in dom
