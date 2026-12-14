@@ -12,7 +12,7 @@ describe("setupLines", () => {
     });
     expect(lines.map((line) => line.label)).toEqual([
       "Installed version", "New release", "Account and browser",
-      "Missing data", "Last error", "Last update",
+      "Missing data", "Last error", "Last update", "Risk budget",
     ]);
     expect(lines[0].value).toBe("0.1.61");
     expect(lines[1].value).toBe("New release 0.1.62 is ready.");
@@ -21,6 +21,8 @@ describe("setupLines", () => {
     expect(lines[3].value).toBe("Nothing. The app has the state it needs.");
     expect(lines[4].value).toBe("None.");
     expect(lines[5].value).toBe("Last state 3s ago.");
+    expect(lines[6].value).toBe("No daily loss limit or trade cap set.");
+    expect(lines[6].ok).toBe(true);
   });
 
   it("says what is missing when there is no state or link", () => {
@@ -73,10 +75,10 @@ describe("setupLines", () => {
       snapshot: null, error: null, lastUpdate: null, now: 2_000,
     });
     const summary = doctorSummary(lines);
-    expect(summary.total).toBe(6);
+    expect(summary.total).toBe(7);
     expect(summary.passed).toBe(3);
     expect(summary.ready).toBe(false);
-    expect(summary.headline).toBe("3 checks need attention.");
+    expect(summary.headline).toBe("4 checks need attention.");
   });
 
   it("prints a plain report with PASS and CHECK lines", () => {
@@ -100,9 +102,29 @@ describe("setupLines", () => {
         { label: "Data folder", value: "not writable", ok: false },
       ],
     });
-    expect(lines).toHaveLength(10);
+    expect(lines).toHaveLength(11);
     expect(lines[9].label).toBe("Data folder");
-    expect(doctorSummary(lines).passed).toBe(9);
+    expect(lines[10].label).toBe("Risk budget");
+    expect(doctorSummary(lines).passed).toBe(10);
+    expect(doctorSummary(lines).headline).toBe("1 check needs attention.");
+  });
+
+  it("fails the risk line when the paper engine reached a limit", () => {
+    const limited = {
+      ...snapshot,
+      risk: {
+        daily_pnl: -500,
+        daily_trades: 8,
+        equity: 25000,
+        limits: { daily_loss_limit: 500, max_trades_per_day: 8 },
+      },
+    } as unknown as SnapshotData;
+    const lines = setupLines({
+      installed: "0.1.68", latest: "0.1.68", connection: "open",
+      snapshot: limited, error: null, lastUpdate: 1_000, now: 2_000,
+    });
+    expect(lines[6].value).toBe("Daily limit reached. New entries are blocked.");
+    expect(lines[6].ok).toBe(false);
     expect(doctorSummary(lines).headline).toBe("1 check needs attention.");
   });
 

@@ -146,6 +146,24 @@ who did not operate.
 | Chart with averages and volume | `docs/img/chart-layers.png` |
 | Laboratorio | `docs/img/lab.png` |
 
+## Risk budget (0.1.68)
+
+Start answers one question before the charts: can the paper engine take more
+risk today? The **Risk budget** card reads `risk.daily_pnl`,
+`risk.daily_trades` and `risk.limits` from the snapshot. It adds no request.
+
+- Two meters: loss in money and trades. Each one shows used, limit and left.
+- The bar is one flat colour. A blocked budget is red and says `Blocked`.
+- A missing limit says `No daily loss limit set.`. It does not draw a fake bar.
+- The bars are `progressbar` elements with a text value. The state is also a
+  word, so colour is not the only signal.
+- `riskBudget()` in `frontend/src/riskBudget.ts` is the only calculation. The
+  Check my setup line reads the same function.
+
+The Start page uses the same hierarchy at every width: session line, headline,
+risk budget, result tape, then the three cards. Today takes more width at wide
+sizes; all cards stack at 700 px. No gradient and no shadow.
+
 ## Statistics: where does the result come from?
 
 Four pieces that answer the same question from different angles:

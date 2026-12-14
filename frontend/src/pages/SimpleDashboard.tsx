@@ -5,6 +5,7 @@ import { ClosureChart } from "../components/ClosureChart";
 import { DailyResults } from "../components/DailyResults";
 import { PairPerformance } from "../components/PairPerformance";
 import { ResultTape } from "../components/ResultTape";
+import { RiskBudgetCard } from "../components/RiskBudget";
 import { DispatchButton } from "../components/Controls";
 import { useClock } from "../components/Sparkline";
 import { AnimatedNumber } from "../components/AnimatedNumber";
@@ -281,6 +282,7 @@ export function SimpleDashboard() {
       >
         <span className="simple-led" aria-hidden="true" />
         <div className="hero-copy">
+          <span className="simple-kicker">Paper · {session.label}</span>
           <span
             className={`fresh-chip fresh-${fresh.tone}`}
             title="Age of the last candle received from the market"
@@ -308,10 +310,17 @@ export function SimpleDashboard() {
         </div>
       </section>
 
+      <RiskBudgetCard
+        dailyPnl={risk.daily_pnl}
+        dailyTrades={risk.daily_trades}
+        equity={risk.equity}
+        limits={risk.limits}
+      />
+
       <ResultTape trades={trades} loading={!tradesLoaded && !tradesError} />
 
       <div className="simple-cards">
-        <article className="simple-card">
+        <article className="simple-card primary" data-simple-today>
           <span className="simple-card-index" aria-hidden="true">01</span>
           <span className="simple-label">Today</span>
           <strong className={`simple-big ${risk.daily_pnl > 0 ? "tone-good" : risk.daily_pnl < 0 ? "tone-bad" : ""}`}>

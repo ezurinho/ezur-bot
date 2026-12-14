@@ -7208,3 +7208,244 @@ td .num,
     display: none;
   }
 }
+
+/* ========================================================================
+   Round 54: the Start page answers the risk question first.
+   Flat surfaces only: no gradient, no shadow. The bars are one solid colour.
+   ======================================================================== */
+
+.page.simple {
+  max-width: 1080px;
+}
+
+.simple-kicker {
+  display: inline-block;
+  margin-bottom: 7px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.simple-hero {
+  padding: 28px 30px 30px;
+  border-radius: 14px;
+}
+
+.hero-copy {
+  width: 100%;
+  min-width: 0;
+}
+
+.simple-hero h2 {
+  max-width: none;
+  margin-bottom: 8px;
+  font-size: clamp(1.85rem, 2.6vw, 2.55rem);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  white-space: normal;
+}
+
+.simple-hero p {
+  font-size: 0.92rem;
+}
+
+.simple-cards {
+  grid-template-columns: 1.35fr 1fr 1fr;
+  gap: 12px;
+  margin: 14px 0 16px;
+}
+
+.simple-card {
+  padding: 20px;
+  border-radius: 12px;
+}
+
+.simple-card.primary .simple-big {
+  font-size: 2.45rem;
+}
+
+.simple-card:hover {
+  transform: none;
+}
+
+.simple-card::after {
+  display: none;
+}
+
+.risk-budget {
+  margin: 14px 0 16px;
+  padding: 20px 22px;
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--line));
+  border-left: 3px solid var(--accent);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.risk-budget-blocked {
+  border-left-color: var(--bad);
+}
+
+.risk-budget-unknown {
+  border-left-color: var(--muted);
+}
+
+.risk-budget-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.risk-budget-head h3 {
+  margin: 3px 0 0;
+  color: var(--text);
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  text-transform: none;
+}
+
+.risk-budget-word {
+  flex: none;
+}
+
+.risk-budget-word-ok {
+  color: var(--good);
+  border-color: color-mix(in srgb, var(--good) 42%, var(--line));
+}
+
+.risk-budget-word-blocked {
+  color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 42%, var(--line));
+}
+
+.risk-budget-meters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-top: 16px;
+}
+
+.budget-meter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.budget-meter-head b {
+  color: var(--text);
+  font-size: 0.8rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.budget-track {
+  height: 6px;
+  margin: 8px 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+
+.budget-fill {
+  display: block;
+  height: 100%;
+  background: var(--warn);
+}
+
+.budget-fill-trades {
+  background: var(--accent);
+}
+
+.risk-budget-blocked .budget-fill {
+  background: var(--bad);
+}
+
+.budget-meter-foot {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.risk-budget-note {
+  margin: 13px 0 0;
+  color: var(--text-dim);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 1100px) {
+  .simple-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .simple-card.primary {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 700px) {
+  .simple-hero {
+    padding: 20px;
+  }
+
+  .simple-hero h2 {
+    font-size: 1.8rem;
+  }
+
+  .simple-cards {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .simple-card.primary {
+    grid-column: auto;
+  }
+
+  .risk-budget {
+    padding: 17px 18px;
+  }
+
+  .risk-budget-meters {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+
+@media (max-width: 430px) {
+  .simple-hero {
+    padding: 17px 16px 19px;
+  }
+
+  .simple-hero h2 {
+    font-size: 1.6rem;
+  }
+
+  .simple-card {
+    padding: 17px 16px;
+  }
+
+  .simple-card.primary .simple-big {
+    font-size: 2.1rem;
+  }
+
+  .risk-budget-head {
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .simple-card:hover {
+    transform: none;
+  }
+}

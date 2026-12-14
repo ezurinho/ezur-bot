@@ -4,16 +4,16 @@ Start `ezur.exe` and open the dashboard at `http://127.0.0.1:8765`.
 
 ## This round
 
-Tested on 2026-12-13 on Linux with Python 3.12.3 and Node 22:
+Tested on 2026-12-14 on Linux with Python 3.12.3 and Node 22:
 
-- `python3 -m pytest -q --cov=server --cov-fail-under=85`: 1436 passed, 2 skipped, coverage 89.99% (gate 85%).
+- `python3 -m pytest -q --cov=server --cov-fail-under=85`: 1437 passed, 2 skipped, coverage 89.97% (gate 85%).
 - `python3 -m ruff check server tests research_engine installer run.py scripts`: pass.
 - `python3 tools/check_english.py`: pass.
 - `cd frontend && npm run build`: pass.
-- `npm test`: 373 tests in 59 files pass.
+- `npm test`: 383 tests in 61 files pass.
+- `npm audit --omit=dev --audit-level=high`: 0 vulnerabilities.
 - `python3 desktop.py --self-test`: pass. The launcher started the server, read `/api/health`, `/api/status` and the dashboard HTML.
-- `python3 -m pytest tests/test_ui_browser.py -q`: 2 tests pass. The real Chromium walk opened the dashboard and the daily report download.
-- `GET /api/status` with and without gzip: 22,648 bytes plain and 4,850 bytes compressed, 78.6% less. The response carried `content-encoding: gzip`.
+- `python3 -m pytest tests/test_ui_browser.py -o addopts="" -q`: 3 tests pass. The real Chromium walk opened Start, the risk budget, the 360 px layout, the tabs and the daily report download.
 
 Not tested here: a signed Windows build, the real WebView2 window on a Windows desktop, and a real broker account. The app is paper only. The Windows workflow runs `ezur.exe --self-test` and the window smoke test on `windows-latest`; this Linux machine cannot run that binary.
 
@@ -22,13 +22,31 @@ Not tested here: a signed Windows build, the real WebView2 window on a Windows d
 1. Open **Setup Check** in the sidebar.
 2. The page must show installed version, new release, account and browser, missing data, last error, last update, and four file lines: app files, profile file, paper database, data folder.
 3. A ready paper setup says `Browser connected. Paper engine. No broker account is used.`
-4. The header badge counts the passing checks, for example `10/10 checks pass`. A failed line makes it amber.
+4. The header badge counts the passing checks, for example `11/11 checks pass`. A failed line makes it amber.
 5. If it says `Check the local server and the browser link`, reload the page and start the engine.
 6. Press **Copy report**. The status must say `Report copied. It contains saved state only.` Paste it in a text editor: each line starts with `PASS` or `CHECK`.
 7. Press **Check again**. The button must say `Checking…` while it works and the status must end with `Release and file checks are current.` or a clear failure cause.
 8. Stop the engine for 20 seconds. The state line changes to `Not updated for more than 15s` and turns amber.
 9. The page is read-only. It does not place an order and it does not write a probe file.
 10. The file lines name real values: the database line counts saved paper trades and the data-folder line gives free space. A failure names the path and the next step.
+11. The last line is **Risk budget**. It reads the same loss and trade figures as Start. A blocked budget is amber. No limit says so and does not block the page.
+
+## Risk budget
+
+1. Open **Start** with a paper snapshot that has a daily loss limit of 500 and a daily trade cap of 8.
+2. The card sits below the headline and above the result tape. It shows `500 left to lose today`, the loss meter `0 of 500 used` and the trade meter `3 of 8 used`.
+3. With a daily loss of 80, the loss meter reads `80 of 500 used` and `420 left`. The bar is 16% full.
+4. At a loss of 500 the state says `Blocked` and `Daily loss limit reached.`. The trades meter at 8 of 8 also says `Blocked`.
+5. Turn on a screen reader. Both meters read as progress bars with a text value. The state is also a word: `Room left`, `Blocked` or `Not set`.
+6. With no limit in the snapshot, the card says `No risk budget is set.` and draws no bar. It does not show a fake zero.
+7. Open **Check my setup**. The last line reads the same figures. A blocked budget is amber.
+
+## Start page at 360 px
+
+1. Set the browser to 360 by 800 and open **Start**.
+2. The session line and the headline wrap inside the card. The risk budget and the three cards fit.
+3. The page has no sideways scroll. The meters stack in one column.
+4. The README screenshots at 1440 by 900 and 390 by 844 show the same layout.
 
 ## Time in trade
 

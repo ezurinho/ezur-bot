@@ -1,3 +1,10 @@
+## 0.1.68 - 2026-12-14
+
+- Add a **Risk budget** card to Start. It shows the daily loss budget and the trade count with used, limit, left and a flat bar. A blocked limit says so in words. It reads the snapshot, so it adds no request.
+- Add the eleventh **Check my setup** line from the same risk function, so the Start card and the doctor cannot disagree.
+- Add a paper session kicker and a larger state headline. Today now leads the three cards. Remove the card hover lift and overlay. The Start page fits 360 px.
+- Add six tests for the risk calculation, three for the card and one 360 px browser test. The daily report browser test also checks the card.
+
 ## 0.1.67 - 2026-12-13
 
 - Add **Record halves** on Statistics > Summary: the latest 500 measured closes split by close time, with trades, win rate and net result for each half, a plain sign-flip warning and a screen-reader table.
