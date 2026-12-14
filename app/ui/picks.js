@@ -16,7 +16,34 @@
     return list.sort((a, b) => pfValue(b) - pfValue(a))[0];
   }
 
-  const api = { pfValue: pfValue, bestRunOf: bestRunOf };
+  /* One pass over the run list. The views call runsOf() many times per paint;
+   * filtering the full list each time is O(strategies * runs). */
+  function groupRuns(runs) {
+    const out = Object.create(null);
+    (Array.isArray(runs) ? runs : []).forEach((run) => {
+      const key = run && run.strategy_id;
+      if (!key) return;
+      if (!out[key]) out[key] = [];
+      out[key].push(run);
+    });
+    return out;
+  }
+
+  function gateFailures(runs) {
+    const counts = new Map();
+    (Array.isArray(runs) ? runs : []).forEach((run) => {
+      const gates = run && run.gates;
+      if (!gates || typeof gates !== "object") return;
+      Object.entries(gates).forEach(([key, gate]) => {
+        if (gate && gate.pass === false) counts.set(key, (counts.get(key) || 0) + 1);
+      });
+    });
+    return [...counts.entries()]
+      .map(([key, count]) => ({ key, count }))
+      .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+  }
+
+  const api = { pfValue: pfValue, bestRunOf: bestRunOf, gateFailures: gateFailures, groupRuns: groupRuns };
   if (typeof module !== "undefined" && module.exports) {
     module.exports = api;
   } else {

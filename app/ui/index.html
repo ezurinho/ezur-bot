@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<a class="skip" href="#view">Skip to content</a>
 <div class="app">
   <aside class="rail">
     <div class="brand">
@@ -52,27 +53,48 @@
   <main class="main">
     <div class="wrap">
       <div class="page-head">
-        <div>
+        <div class="page-title">
+          <p class="eyebrow">BTC Quant · research registry</p>
           <h1 id="page-title">Overview</h1>
           <p class="sub" id="page-sub"></p>
         </div>
-        <div class="page-actions">
-          <button class="btn ghost" id="btn-note">add note</button>
-          <button class="btn primary" id="btn-new">new run</button>
+        <div class="page-actions" role="group" aria-label="page actions">
+          <button class="btn primary" id="btn-new" type="button">new run</button>
+          <button class="btn ghost" id="btn-doctor" type="button">check my setup</button>
+          <button class="btn ghost" id="btn-note" type="button">add note</button>
           <a class="btn ghost" href="/api/export.csv">export csv</a>
           <a class="btn ghost" href="/api/export/events.csv">export events</a>
+          <a class="btn ghost" href="/api/export">export</a>
         </div>
       </div>
 
       <div class="context" id="context"></div>
-      <div id="banner"></div>
-      <div id="view"><div class="card empty-card"><p class="k">Loading registry</p><p class="muted">Reading the local result files.</p></div></div>
+      <div id="banner" role="status" aria-live="polite"></div>
+      <div id="view" tabindex="-1" aria-busy="true">
+        <div class="skeleton" aria-hidden="true">
+          <div class="sk-band"></div>
+          <div class="sk-grid"><div class="sk-card"></div><div class="sk-card"></div></div>
+          <div class="sk-card tall"></div>
+        </div>
+        <p class="sr-only" role="status">Loading the local registry.</p>
+      </div>
       <footer class="pagefoot" id="pagefoot"></footer>
     </div>
   </main>
 </div>
 <div id="modal-root"></div>
+<script src="/format.js"></script>
+<script src="/charts.js"></script>
+<script src="/nextstep.js"></script>
+<script src="/overview.js"></script>
 <script src="/picks.js"></script>
+<script src="/risk.js"></script>
+<script src="/underwater.js"></script>
+<script src="/months.js"></script>
+<script src="/sparkline.js"></script>
+<script src="/doctor.js"></script>
+<script src="/coverage.js"></script>
+<script src="/paper.js"></script>
 <script src="/walkforward.js"></script>
 <script src="/app.js"></script>
 </body>

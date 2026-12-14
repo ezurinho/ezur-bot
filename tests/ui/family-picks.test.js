@@ -108,11 +108,39 @@ function main() {
     ordered.map((run) => run.id).join(' > ')
   );
 
+  // One grouping pass feeds every runsOf() call in the dashboard.
+  const grouped = Picks.groupRuns(seed.runs);
+  check(
+    'grouping keeps every run',
+    Object.values(grouped).reduce((total, list) => total + list.length, 0) === seed.runs.length,
+    `${seed.runs.length} runs`
+  );
+  check(
+    'grouping keeps the original run objects',
+    grouped[seed.runs[0].strategy_id][0] === seed.runs[0]
+  );
+  check(
+    'a strategy with two runs has both',
+    Object.values(grouped).some((list) => list.length >= 2)
+  );
+  check('a missing run has no group', Picks.groupRuns([]).missing === undefined);
+  check(
+    'a run without a strategy is not grouped',
+    Object.keys(Picks.groupRuns([{ id: 'x' }, { strategy_id: 's', id: 'y' }])).join() === 's'
+  );
+
+  const bulk = Array.from({ length: 20000 }, (_, i) => ({ id: String(i), strategy_id: `s${i % 40}` }));
+  const started = process.hrtime.bigint();
+  const many = Picks.groupRuns(bulk);
+  const ms = Number(process.hrtime.bigint() - started) / 1e6;
+  check('grouping 20k runs is one pass', Object.keys(many).length === 40 && many.s0.length === 500);
+  check('grouping 20k runs stays under 100 ms', ms < 100, `${ms.toFixed(1)} ms`);
+
   if (failed) {
     console.log(`family picks: ${failed} check(s) failed`);
     process.exit(1);
   }
-  console.log('family picks: shipped seed and the blank-PF fixture pass');
+  console.log(`family picks: shipped seed and the blank-PF fixture pass (group 20k in ${ms.toFixed(1)} ms)`);
 }
 
 main();
