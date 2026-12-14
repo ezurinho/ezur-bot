@@ -899,6 +899,66 @@ function newRunModal() {
   $("#m-json").focus();
 }
 
+const UPDATE_HIDDEN_KEY = "btcquant.update.hidden";
+
+function updateHidden() {
+  try { return sessionStorage.getItem(UPDATE_HIDDEN_KEY) === "1"; }
+  catch (_) { return false; }
+}
+
+function renderUpdate(status) {
+  const card = $("#update-card");
+  if (!card || !window.UpdateCheck) return;
+  card.innerHTML = UpdateCheck.html(status);
+  card.hidden = updateHidden();
+}
+
+async function loadUpdate(force) {
+  const card = $("#update-card");
+  const button = card && card.querySelector("[data-update-check]");
+  const label = button ? button.textContent : "";
+  if (button) { button.disabled = true; button.textContent = "Checking..."; }
+  try {
+    const response = await fetch(`/api/update${force ? "?force=1" : ""}`, { cache: "no-store" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    renderUpdate(await response.json());
+  } catch (_) {
+    // The release feed is optional. A failure never blocks the registry.
+    if (button && button.isConnected) { button.disabled = false; button.textContent = label; }
+    if (force && card && !card.hidden) banner("Update check failed. Nothing was changed.", "bad");
+  }
+}
+
+async function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  const ok = document.execCommand("copy");
+  area.remove();
+  if (!ok) throw new Error("copy failed");
+}
+
+async function copyUpdateCommand(button) {
+  const command = button.getAttribute("data-update-copy") || "";
+  const label = button.textContent;
+  try {
+    await copyText(command);
+    button.textContent = "Copied";
+    setTimeout(() => { if (button.isConnected) button.textContent = label; }, 1600);
+  } catch (_) {
+    button.textContent = "Copy failed";
+    setTimeout(() => { if (button.isConnected) button.textContent = label; }, 1600);
+  }
+}
+
 async function doctorModal() {
   if (!window.SetupCheck) return;
   if (!S.data) {
@@ -1599,6 +1659,18 @@ $("#btn-new").onclick = () => newRunModal();
 $("#btn-note").onclick = () => noteModal();
 $("#btn-doctor").onclick = () => doctorModal();
 
+$("#update-card").addEventListener("click", (e) => {
+  const check = e.target.closest("[data-update-check]");
+  if (check) { loadUpdate(true); return; }
+  const copy = e.target.closest("[data-update-copy]");
+  if (copy) { copyUpdateCommand(copy); return; }
+  const hide = e.target.closest("[data-update-hide]");
+  if (hide) {
+    try { sessionStorage.setItem(UPDATE_HIDDEN_KEY, "1"); } catch (_) { /* private mode */ }
+    $("#update-card").hidden = true;
+  }
+});
+
 let lastNarrow = window.innerWidth < 760;
 window.addEventListener("resize", () => {
   const n = window.innerWidth < 760;
@@ -1668,6 +1740,7 @@ function errorState() {
 
 (async function boot() {
   initTheme();
+  loadUpdate(false);
   await refresh();
   if (S.data) route();
   else errorState();

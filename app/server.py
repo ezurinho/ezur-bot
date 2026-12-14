@@ -29,8 +29,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from ipaddress import ip_address
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 from urllib.request import Request, urlopen
+
+try:
+    from app import update_check
+except ImportError:  # `python app/server.py` puts app/ on sys.path
+    import update_check
 
 FROZEN = bool(getattr(sys, "frozen", False))
 if FROZEN:
@@ -57,7 +62,9 @@ def read_version() -> str:
 
 
 APP_VERSION = read_version()
-RELEASES_API = "https://api.github.com/repos/ezurinho/motor-ia-estrategias-btc/releases/latest"
+RELEASES_API = (
+    "https://api.github.com/repos/ezurinho/motor-ia-estrategias-btc/releases/latest"
+)
 _RELEASE_CACHE: dict[str, object] = {"at": 0.0, "latest": None, "error": None}
 
 
@@ -70,7 +77,10 @@ def release_info(now: float | None = None) -> dict:
     current = time.time() if now is None else now
     cached_at = float(_RELEASE_CACHE.get("at") or 0)
     if cached_at and current - cached_at < 600:
-        return {"latest": _RELEASE_CACHE.get("latest"), "error": _RELEASE_CACHE.get("error")}
+        return {
+            "latest": _RELEASE_CACHE.get("latest"),
+            "error": _RELEASE_CACHE.get("error"),
+        }
     result = {"latest": None, "error": "release feed offline"}
     try:
         headers = {
@@ -91,14 +101,19 @@ def release_info(now: float | None = None) -> dict:
             result = {"latest": latest, "error": None}
     except HTTPError as error:
         if error.code in (401, 403, 404):
-            result = {"latest": None, "error": "private release feed; set GH_TOKEN to check"}
+            result = {
+                "latest": None,
+                "error": "private release feed; set GH_TOKEN to check",
+            }
         else:
             result = {"latest": None, "error": f"release feed returned {error.code}"}
     except (URLError, TimeoutError, OSError):
         result = {"latest": None, "error": "release feed offline"}
     except Exception:  # noqa: BLE001
         result = {"latest": None, "error": "release feed returned bad data"}
-    _RELEASE_CACHE.update({"at": current, "latest": result["latest"], "error": result["error"]})
+    _RELEASE_CACHE.update(
+        {"at": current, "latest": result["latest"], "error": result["error"]}
+    )
     return result
 
 
@@ -108,6 +123,8 @@ def fallback_db_path() -> Path:
     if not base:
         base = str(Path.home() / "AppData" / "Local")
     return Path(base) / "MotorIA" / "registry.db"
+
+
 RUNNER_OUT = ROOT / "runner" / "out"
 RUNNER_SPECS = ROOT / "runner" / "specs"
 RUNNER_VALIDATION = ROOT / "runner" / "validation"
@@ -159,9 +176,21 @@ CREATE TABLE IF NOT EXISTS events (
 
 VERDICTS = ("APPROVED", "INCONCLUSIVE", "REJECTED")
 CSV_COLUMNS = (
-    "id", "strategy_id", "cycle_id", "version", "created_at", "label",
-    "verdict", "trades", "pf_net", "t_stat", "mdd", "gates_pass",
-    "gates_fail", "gates_unknown", "notes",
+    "id",
+    "strategy_id",
+    "cycle_id",
+    "version",
+    "created_at",
+    "label",
+    "verdict",
+    "trades",
+    "pf_net",
+    "t_stat",
+    "mdd",
+    "gates_pass",
+    "gates_fail",
+    "gates_unknown",
+    "notes",
 )
 
 
@@ -182,14 +211,28 @@ def runs_csv(payload: dict) -> str:
                 failed += 1
             else:
                 unknown += 1
-        writer.writerow([
-            run.get("id", ""), run.get("strategy_id", ""), run.get("cycle_id", ""),
-            run.get("version", ""), run.get("created_at", ""), run.get("label", ""),
-            run.get("verdict", ""), metrics.get("n", ""), metrics.get("pf_net", ""),
-            metrics.get("t_stat", ""), metrics.get("mdd", ""), passed, failed,
-            unknown, run.get("notes", ""),
-        ])
+        writer.writerow(
+            [
+                run.get("id", ""),
+                run.get("strategy_id", ""),
+                run.get("cycle_id", ""),
+                run.get("version", ""),
+                run.get("created_at", ""),
+                run.get("label", ""),
+                run.get("verdict", ""),
+                metrics.get("n", ""),
+                metrics.get("pf_net", ""),
+                metrics.get("t_stat", ""),
+                metrics.get("mdd", ""),
+                passed,
+                failed,
+                unknown,
+                run.get("notes", ""),
+            ]
+        )
     return out.getvalue()
+
+
 REQUIRED_METRICS = ("n", "pf_net", "pf_stress", "pf_ci95", "t_stat", "mdd")
 MAX_BODY_BYTES = 1024 * 1024
 ALLOWED_HOSTS = {"127.0.0.1", "localhost", "::1"}
@@ -203,14 +246,17 @@ def is_loopback_host(host: str) -> bool:
 def registry_writable(db: Path) -> bool:
     """Test the database folder with a real write, not a permission guess."""
     try:
-        with tempfile.NamedTemporaryFile(dir=db.parent, prefix=".write-check-", delete=True):
+        with tempfile.NamedTemporaryFile(
+            dir=db.parent, prefix=".write-check-", delete=True
+        ):
             return True
     except OSError:
         return False
 
 
-def host_allowed(hostname: str, host_port: int | None, server_port: int,
-                 extra: str | None = None) -> bool:
+def host_allowed(
+    hostname: str, host_port: int | None, server_port: int, extra: str | None = None
+) -> bool:
     """Accept loopback, plus the exact host passed with --allow-remote."""
     if host_port != server_port:
         return False
@@ -244,7 +290,9 @@ def connect(db: Path) -> sqlite3.Connection:
         raise
 
 
-def open_registry(path: Path, allow_fallback: bool = False) -> tuple[sqlite3.Connection, Path]:
+def open_registry(
+    path: Path, allow_fallback: bool = False
+) -> tuple[sqlite3.Connection, Path]:
     """Open the registry, falling back to a writable folder for frozen builds."""
     try:
         return connect(path), path
@@ -253,8 +301,10 @@ def open_registry(path: Path, allow_fallback: bool = False) -> tuple[sqlite3.Con
             raise
         fallback = fallback_db_path()
         fallback.parent.mkdir(parents=True, exist_ok=True)
-        print(f"registry: cannot write {path} ({error}); using {fallback}",
-              file=sys.stderr)
+        print(
+            f"registry: cannot write {path} ({error}); using {fallback}",
+            file=sys.stderr,
+        )
         return connect(fallback), fallback
     except sqlite3.DatabaseError as error:
         # A truncated or overwritten file is not a database. Keep the damaged
@@ -264,10 +314,15 @@ def open_registry(path: Path, allow_fallback: bool = False) -> tuple[sqlite3.Con
             path.replace(backup)
         except OSError:
             backup = None
-        print(f"registry: {path.name} was unreadable ({error}); "
-              + (f"moved it to {backup.name} and started a new registry."
-                 if backup else "starting a new registry."),
-              file=sys.stderr)
+        print(
+            f"registry: {path.name} was unreadable ({error}); "
+            + (
+                f"moved it to {backup.name} and started a new registry."
+                if backup
+                else "starting a new registry."
+            ),
+            file=sys.stderr,
+        )
         return connect(path), path
 
 
@@ -285,37 +340,94 @@ def seed_db(con: sqlite3.Connection) -> None:
     try:
         data = json.loads(SEED.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as error:
-        print(f"[seed] {SEED.name} is unreadable ({error}); starting empty.",
-              file=sys.stderr)
+        print(
+            f"[seed] {SEED.name} is unreadable ({error}); starting empty.",
+            file=sys.stderr,
+        )
         return
-    con.execute("INSERT OR REPLACE INTO meta(key, value) VALUES (?, ?)",
-                ("project", json.dumps({**data["project"], "dataset": data["dataset"],
-                                        "budget": data.get("budget", {})})))
+    con.execute(
+        "INSERT OR REPLACE INTO meta(key, value) VALUES (?, ?)",
+        (
+            "project",
+            json.dumps(
+                {
+                    **data["project"],
+                    "dataset": data["dataset"],
+                    "budget": data.get("budget", {}),
+                }
+            ),
+        ),
+    )
     for s in data["strategies"]:
-        con.execute("INSERT OR IGNORE INTO strategies VALUES (?,?,?,?,?,?,?,?)",
-                    (s["id"], s["name"], s["family"], s["timeframe"],
-                     s["hypothesis"], s["rules"], s["risks"], s["created_at"]))
+        con.execute(
+            "INSERT OR IGNORE INTO strategies VALUES (?,?,?,?,?,?,?,?)",
+            (
+                s["id"],
+                s["name"],
+                s["family"],
+                s["timeframe"],
+                s["hypothesis"],
+                s["rules"],
+                s["risks"],
+                s["created_at"],
+            ),
+        )
     for c in data["cycles"]:
-        con.execute("INSERT OR IGNORE INTO cycles VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                    (c["id"], c["name"], c["created_at"], c["pbo"], c["dsr"],
-                     c.get("dsr_threshold"), c.get("sr_best"), c.get("sr0"),
-                     c.get("minbtl_years"), c.get("coverage_years"), c.get("trials"),
-                     c.get("wfa_min_trades"), c.get("wfa_folds"), c.get("wfa_total_trades"),
-                     c["verdict"], c.get("notes", "")))
+        con.execute(
+            "INSERT OR IGNORE INTO cycles VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                c["id"],
+                c["name"],
+                c["created_at"],
+                c["pbo"],
+                c["dsr"],
+                c.get("dsr_threshold"),
+                c.get("sr_best"),
+                c.get("sr0"),
+                c.get("minbtl_years"),
+                c.get("coverage_years"),
+                c.get("trials"),
+                c.get("wfa_min_trades"),
+                c.get("wfa_folds"),
+                c.get("wfa_total_trades"),
+                c["verdict"],
+                c.get("notes", ""),
+            ),
+        )
     for r in data["runs"]:
-        con.execute("INSERT OR IGNORE INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                    (r["id"], r["strategy_id"], r["cycle_id"], r["version"], r["created_at"],
-                     r["label"], json.dumps(r["params"]), json.dumps(r["costs"]),
-                     json.dumps(r["metrics"]), json.dumps(r["gates"]), r["verdict"],
-                     json.dumps(r["artifacts"]), json.dumps(r["equity"]), r.get("notes", "")))
+        con.execute(
+            "INSERT OR IGNORE INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                r["id"],
+                r["strategy_id"],
+                r["cycle_id"],
+                r["version"],
+                r["created_at"],
+                r["label"],
+                json.dumps(r["params"]),
+                json.dumps(r["costs"]),
+                json.dumps(r["metrics"]),
+                json.dumps(r["gates"]),
+                r["verdict"],
+                json.dumps(r["artifacts"]),
+                json.dumps(r["equity"]),
+                r.get("notes", ""),
+            ),
+        )
     for e in data["events"]:
-        con.execute("INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
-                    (e["ts"], e["actor"], e["type"], e.get("run_id"), e["message"]))
+        con.execute(
+            "INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
+            (e["ts"], e["actor"], e["type"], e.get("run_id"), e["message"]),
+        )
     con.commit()
-    print(f"[seed] imported {len(data['runs'])} runs / {len(data['strategies'])} strategies")
+    print(
+        f"[seed] imported {len(data['runs'])} runs / {len(data['strategies'])} strategies"
+    )
 
 
-def compute_gates(metrics: dict, costs: dict, max_mdd: float = 0.25, extra: dict | None = None) -> dict:
+def compute_gates(
+    metrics: dict, costs: dict, max_mdd: float = 0.25, extra: dict | None = None
+) -> dict:
     def g(value, threshold, op, ok):
         return {"value": value, "threshold": threshold, "op": op, "pass": bool(ok)}
 
@@ -327,41 +439,73 @@ def compute_gates(metrics: dict, costs: dict, max_mdd: float = 0.25, extra: dict
         "trades": g(int(metrics["n"]), 300, ">=", int(metrics["n"]) >= 300),
         "cost_stress_2x": g(metrics["pf_stress"], 1.0, ">", metrics["pf_stress"] > 1.0),
         "mdd_budget": g(metrics["mdd"], max_mdd, ">=", metrics["mdd"] >= -max_mdd),
-        "funding": g("included" if costs.get("funding") else "n/a (intraday)",
-                     "required", "=", True),
+        "funding": g(
+            "included" if costs.get("funding") else "n/a (intraday)",
+            "required",
+            "=",
+            True,
+        ),
     }
     # Gates only the runner can evaluate (source: its result.json).
     if extra:
         if extra.get("alpha_annual") is not None:
-            gates["benchmark_alpha"] = g(round(float(extra["alpha_annual"]), 4), 0.0, ">",
-                                          float(extra["alpha_annual"]) > 0.0)
+            gates["benchmark_alpha"] = g(
+                round(float(extra["alpha_annual"]), 4),
+                0.0,
+                ">",
+                float(extra["alpha_annual"]) > 0.0,
+            )
         if extra.get("plateau_pass") is not None:
-            gates["plateau"] = g("plano" if extra["plateau_pass"] else "pico aislado",
-                                 "±20%", "=", bool(extra["plateau_pass"]))
+            gates["plateau"] = g(
+                "plano" if extra["plateau_pass"] else "pico aislado",
+                "±20%",
+                "=",
+                bool(extra["plateau_pass"]),
+            )
         if extra.get("pbo") is not None:
-            gates["pbo"] = g(round(float(extra["pbo"]), 4), 0.20, "≤",
-                             float(extra["pbo"]) <= 0.20)
+            gates["pbo"] = g(
+                round(float(extra["pbo"]), 4), 0.20, "≤", float(extra["pbo"]) <= 0.20
+            )
         if extra.get("dsr") is not None:
-            gates["dsr"] = g(round(float(extra["dsr"]), 4), 0.95, "≥",
-                             float(extra["dsr"]) >= 0.95)
+            gates["dsr"] = g(
+                round(float(extra["dsr"]), 4), 0.95, "≥", float(extra["dsr"]) >= 0.95
+            )
         if extra.get("wfa_min_trades") is not None:
-            gates["wfa"] = g(int(extra["wfa_min_trades"]), 30, "≥",
-                             int(extra["wfa_min_trades"]) >= 30)
+            gates["wfa"] = g(
+                int(extra["wfa_min_trades"]),
+                30,
+                "≥",
+                int(extra["wfa_min_trades"]) >= 30,
+            )
     return gates
 
 
 def verdict_for(metrics: dict, gates: dict) -> tuple[str, str]:
-    if metrics["pf_net"] <= 1.0 or not gates["cost_stress_2x"]["pass"] or not gates["mdd_budget"]["pass"]:
+    if (
+        metrics["pf_net"] <= 1.0
+        or not gates["cost_stress_2x"]["pass"]
+        or not gates["mdd_budget"]["pass"]
+    ):
         return "REJECTED", "Net PF, cost stress or MDD out of budget"
     if gates.get("pbo", {}).get("pass") is False:
-        return "REJECTED", "PBO out of threshold: selection does not distinguish signal from noise"
+        return (
+            "REJECTED",
+            "PBO out of threshold: selection does not distinguish signal from noise",
+        )
     if gates.get("dsr", {}).get("pass") is False:
-        return "REJECTED", "DSR out of threshold: Sharpe does not survive adjustment by multiple tests"
+        return (
+            "REJECTED",
+            "DSR out of threshold: Sharpe does not survive adjustment by multiple tests",
+        )
     if gates.get("benchmark_alpha", {}).get("pass") is False:
         return "REJECTED", "null or negative alpha vs buy & hold"
     if gates.get("plateau", {}).get("pass") is False:
         return "REJECTED", "performance concentrated in an isolated peak of parameters"
-    if not (gates["trades"]["pass"] and gates["t_stat"]["pass"] and gates["pf_ci_low"]["pass"]):
+    if not (
+        gates["trades"]["pass"]
+        and gates["t_stat"]["pass"]
+        and gates["pf_ci_low"]["pass"]
+    ):
         return "INCONCLUSIVE", "without statistical power (trades, t-stat or PF CI)"
     if gates.get("wfa", {}).get("pass") is False:
         return "INCONCLUSIVE", "no statistical power due to folding in the walk-forward"
@@ -386,11 +530,17 @@ def project_files() -> list[dict]:
         else:
             digest = hashlib.sha256(p.read_bytes()).hexdigest()[:16]
             _FILE_HASHES[rel] = (stat.st_mtime_ns, stat.st_size, digest)
-        rows.append({
-            "path": rel, "exists": True, "bytes": stat.st_size,
-            "mtime": datetime.fromtimestamp(stat.st_mtime, timezone.utc).strftime("%Y-%m-%d %H:%MZ"),
-            "sha256": digest,
-        })
+        rows.append(
+            {
+                "path": rel,
+                "exists": True,
+                "bytes": stat.st_size,
+                "mtime": datetime.fromtimestamp(stat.st_mtime, timezone.utc).strftime(
+                    "%Y-%m-%d %H:%MZ"
+                ),
+                "sha256": digest,
+            }
+        )
     return rows
 
 
@@ -445,19 +595,29 @@ class Handler(BaseHTTPRequestHandler):
         """Reject a request whose Host is not this loopback server."""
         hostname, host_port, valid = self.request_host()
         if not valid or not host_allowed(
-            hostname, host_port, self.server.server_port,
+            hostname,
+            host_port,
+            self.server.server_port,
             getattr(self.server, "allowed_host", None),
         ):
-            return ({"error": "host not allowed: use a loopback host or an address allowed by --allow-remote"},
-                    HTTPStatus.FORBIDDEN)
+            return (
+                {
+                    "error": "host not allowed: use a loopback host or an address allowed by --allow-remote"
+                },
+                HTTPStatus.FORBIDDEN,
+            )
         return None
 
     def post_rejection(self) -> tuple[dict, int] | None:
         """Reject a POST that is not same-origin JSON of a sane size."""
-        ctype = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+        ctype = (
+            (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+        )
         if ctype != "application/json":
-            return ({"error": "content type must be application/json"},
-                    HTTPStatus.UNSUPPORTED_MEDIA_TYPE)
+            return (
+                {"error": "content type must be application/json"},
+                HTTPStatus.UNSUPPORTED_MEDIA_TYPE,
+            )
 
         raw_length = self.headers.get("Content-Length")
         try:
@@ -467,8 +627,10 @@ class Handler(BaseHTTPRequestHandler):
         if length <= 0:
             return {"error": "Content-Length is required"}, HTTPStatus.LENGTH_REQUIRED
         if length > MAX_BODY_BYTES:
-            return ({"error": f"body exceeds {MAX_BODY_BYTES} bytes"},
-                    HTTPStatus.REQUEST_ENTITY_TOO_LARGE)
+            return (
+                {"error": f"body exceeds {MAX_BODY_BYTES} bytes"},
+                HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+            )
 
         origin = self.headers.get("Origin")
         if origin:
@@ -483,9 +645,11 @@ class Handler(BaseHTTPRequestHandler):
                     origin_port = 80
                 elif parsed.scheme == "https":
                     origin_port = 443
-            if (parsed.scheme not in ("http", "https")
-                    or (parsed.hostname or "").lower() != hostname
-                    or origin_port != host_port):
+            if (
+                parsed.scheme not in ("http", "https")
+                or (parsed.hostname or "").lower() != hostname
+                or origin_port != host_port
+            ):
                 return ({"error": "cross-origin POST rejected"}, HTTPStatus.FORBIDDEN)
         return None
 
@@ -495,35 +659,74 @@ class Handler(BaseHTTPRequestHandler):
         try:
             meta = con.execute("SELECT value FROM meta WHERE key='project'").fetchone()
             project = json.loads(meta["value"]) if meta else {}
-            strategies = [dict(r) for r in con.execute("SELECT * FROM strategies ORDER BY family, timeframe, id")]
+            strategies = [
+                dict(r)
+                for r in con.execute(
+                    "SELECT * FROM strategies ORDER BY family, timeframe, id"
+                )
+            ]
             cycles = []
             for r in con.execute("SELECT * FROM cycles ORDER BY created_at DESC"):
                 d = dict(r)
                 d["gates"] = {
-                    "pbo": {"value": d["pbo"], "threshold": 0.20, "pass": d["pbo"] is not None and d["pbo"] <= 0.20},
-                    "dsr": {"value": d["dsr"], "threshold": 0.95, "pass": d["dsr"] is not None and d["dsr"] >= 0.95},
-                    "minbtl": {"value": d["minbtl_years"], "threshold": d["coverage_years"],
-                               "pass": d["minbtl_years"] is not None and d["minbtl_years"] <= (d["coverage_years"] or 0)},
-                    "wfa": {"value": d["wfa_min_trades"], "threshold": 30,
-                            "pass": d["wfa_min_trades"] is not None and d["wfa_min_trades"] >= 30},
+                    "pbo": {
+                        "value": d["pbo"],
+                        "threshold": 0.20,
+                        "pass": d["pbo"] is not None and d["pbo"] <= 0.20,
+                    },
+                    "dsr": {
+                        "value": d["dsr"],
+                        "threshold": 0.95,
+                        "pass": d["dsr"] is not None and d["dsr"] >= 0.95,
+                    },
+                    "minbtl": {
+                        "value": d["minbtl_years"],
+                        "threshold": d["coverage_years"],
+                        "pass": d["minbtl_years"] is not None
+                        and d["minbtl_years"] <= (d["coverage_years"] or 0),
+                    },
+                    "wfa": {
+                        "value": d["wfa_min_trades"],
+                        "threshold": 30,
+                        "pass": d["wfa_min_trades"] is not None
+                        and d["wfa_min_trades"] >= 30,
+                    },
                 }
                 cycles.append(d)
             runs = []
             for r in con.execute("SELECT * FROM runs ORDER BY created_at DESC, id"):
-                runs.append({
-                    "id": r["id"], "strategy_id": r["strategy_id"], "cycle_id": r["cycle_id"],
-                    "version": r["version"], "created_at": r["created_at"], "label": r["label"],
-                    "params": json_field(r, "params", {}), "costs": json_field(r, "costs", {}),
-                    "metrics": json_field(r, "metrics", {}), "gates": json_field(r, "gates", {}),
-                    "verdict": r["verdict"], "artifacts": json_field(r, "artifacts", {}),
-                    "equity": json_field(r, "equity", []), "notes": r["notes"],
-                })
-            events = [dict(r) for r in con.execute(
-                "SELECT * FROM events ORDER BY id DESC LIMIT 500")]
+                runs.append(
+                    {
+                        "id": r["id"],
+                        "strategy_id": r["strategy_id"],
+                        "cycle_id": r["cycle_id"],
+                        "version": r["version"],
+                        "created_at": r["created_at"],
+                        "label": r["label"],
+                        "params": json_field(r, "params", {}),
+                        "costs": json_field(r, "costs", {}),
+                        "metrics": json_field(r, "metrics", {}),
+                        "gates": json_field(r, "gates", {}),
+                        "verdict": r["verdict"],
+                        "artifacts": json_field(r, "artifacts", {}),
+                        "equity": json_field(r, "equity", []),
+                        "notes": r["notes"],
+                    }
+                )
+            events = [
+                dict(r)
+                for r in con.execute("SELECT * FROM events ORDER BY id DESC LIMIT 500")
+            ]
             project = {**project, "app_version": APP_VERSION}
-            return {"project": project, "strategies": strategies, "cycles": cycles,
-                    "runs": runs, "events": events, "files": project_files(),
-                    "generated_at": now()}
+            return {
+                "project": project,
+                "strategies": strategies,
+                "cycles": cycles,
+                "runs": runs,
+                "events": events,
+                "files": project_files(),
+                "generated_at": now(),
+            }
         finally:
             con.close()
 
@@ -535,11 +738,20 @@ class Handler(BaseHTTPRequestHandler):
         Nothing here runs a backtest: it reads artifacts, so it is cheap enough
         to poll.
         """
-        out = {"ok": True, "ts": now(), "db": str(self.db), "runs": None,
-               "writable": registry_writable(self.db),
-               "integrity": {"verified": None, "failures": None,
-                             "data_hash": None, "artifacts_unknown_gates": None,
-                             "cycle_matches_artifacts": None}}
+        out = {
+            "ok": True,
+            "ts": now(),
+            "db": str(self.db),
+            "runs": None,
+            "writable": registry_writable(self.db),
+            "integrity": {
+                "verified": None,
+                "failures": None,
+                "data_hash": None,
+                "artifacts_unknown_gates": None,
+                "cycle_matches_artifacts": None,
+            },
+        }
         try:
             out["runs"] = self.count_runs()
         except Exception as exc:  # noqa: BLE001
@@ -565,20 +777,25 @@ class Handler(BaseHTTPRequestHandler):
                 art = json.loads(path.read_text(encoding="utf-8"))
             except Exception:  # noqa: BLE001
                 continue
-            unknown += sum(1 for g in (art.get("gates") or {}).values()
-                           if g.get("pass") is None)
+            unknown += sum(
+                1 for g in (art.get("gates") or {}).values() if g.get("pass") is None
+            )
             if art.get("cycle_id"):
                 artifact_cycles.add(art["cycle_id"])
         integ["artifacts_unknown_gates"] = unknown
 
-        cands = sorted(RUNNER_VALIDATION.glob("*.json"),
-                       key=lambda p: p.stat().st_mtime, reverse=True)
+        cands = sorted(
+            RUNNER_VALIDATION.glob("*.json"),
+            key=lambda p: p.stat().st_mtime,
+            reverse=True,
+        )
         if cands:
             try:
                 newest = json.loads(cands[0].read_text(encoding="utf-8"))
                 integ["cycle"] = newest.get("cycle_id")
-                integ["cycle_matches_artifacts"] = (not artifact_cycles
-                                                    or artifact_cycles == {newest.get("cycle_id")})
+                integ["cycle_matches_artifacts"] = (
+                    not artifact_cycles or artifact_cycles == {newest.get("cycle_id")}
+                )
             except Exception:  # noqa: BLE001
                 pass
         return out
@@ -600,16 +817,28 @@ class Handler(BaseHTTPRequestHandler):
                 s = json.loads(path.read_text(encoding="utf-8"))
             except Exception:  # noqa: BLE001
                 continue
-            specs.append({"file": path.name, "id": s.get("id"), "label": s.get("label"),
-                          "version": s.get("version"), "family": s.get("family"),
-                          "timeframe": s.get("timeframe_signal"),
-                          "rule": (s.get("entry") or {}).get("rule"),
-                          "params": s.get("params", {}),
-                          "trials_declared": (s.get("validation") or {}).get("trials_declared")})
+            specs.append(
+                {
+                    "file": path.name,
+                    "id": s.get("id"),
+                    "label": s.get("label"),
+                    "version": s.get("version"),
+                    "family": s.get("family"),
+                    "timeframe": s.get("timeframe_signal"),
+                    "rule": (s.get("entry") or {}).get("rule"),
+                    "params": s.get("params", {}),
+                    "trials_declared": (s.get("validation") or {}).get(
+                        "trials_declared"
+                    ),
+                }
+            )
         validation = None
         if RUNNER_VALIDATION.is_dir():
-            cands = sorted(RUNNER_VALIDATION.glob("*.json"),
-                           key=lambda p: p.stat().st_mtime, reverse=True)
+            cands = sorted(
+                RUNNER_VALIDATION.glob("*.json"),
+                key=lambda p: p.stat().st_mtime,
+                reverse=True,
+            )
             if cands:
                 path = cands[0]
                 try:
@@ -625,7 +854,8 @@ class Handler(BaseHTTPRequestHandler):
                 verification = json.loads(vpath.read_text(encoding="utf-8"))
                 verification["_file"] = "runner/verification.json"
                 verification["_mtime"] = datetime.fromtimestamp(
-                    vpath.stat().st_mtime, timezone.utc).strftime("%Y-%m-%d %H:%M")
+                    vpath.stat().st_mtime, timezone.utc
+                ).strftime("%Y-%m-%d %H:%M")
             except Exception as exc:  # noqa: BLE001
                 verification = {"error": f"{vpath.name}: {exc}"}
         sensitivity = None
@@ -653,19 +883,23 @@ class Handler(BaseHTTPRequestHandler):
         benchmark = None
         if BENCHMARK.is_file():
             try:
-                value = json.loads(BENCHMARK.read_text(encoding="utf-8")).get("buy_and_hold")
+                value = json.loads(BENCHMARK.read_text(encoding="utf-8")).get(
+                    "buy_and_hold"
+                )
                 if isinstance(value, dict):
                     benchmark = {**value, "_file": "research/cache/study_results.json"}
             except (OSError, json.JSONDecodeError) as exc:
                 benchmark = {"error": f"{BENCHMARK.name}: {exc}"}
-        return {"results": sorted(results, key=lambda r: (r.get("spec_id") or "").lower()),
-                "specs": specs,
-                "validation": validation,
-                "verification": verification,
-                "sensitivity": sensitivity,
-                "universe": universe,
-                "benchmark": benchmark,
-                "db_runs": self.count_runs()}
+        return {
+            "results": sorted(results, key=lambda r: (r.get("spec_id") or "").lower()),
+            "specs": specs,
+            "validation": validation,
+            "verification": verification,
+            "sensitivity": sensitivity,
+            "universe": universe,
+            "benchmark": benchmark,
+            "db_runs": self.count_runs(),
+        }
 
     def count_runs(self) -> int:
         con = connect(self.db)
@@ -679,7 +913,9 @@ class Handler(BaseHTTPRequestHandler):
             body = self.read_body()
         except Exception as exc:  # noqa: BLE001
             return {"error": f"Invalid JSON: {exc}"}, HTTPStatus.BAD_REQUEST
-        missing = [k for k in ("strategy_id", "label", "metrics", "costs") if k not in body]
+        missing = [
+            k for k in ("strategy_id", "label", "metrics", "costs") if k not in body
+        ]
         if missing:
             return {"error": f"missing fields: {missing}"}, HTTPStatus.BAD_REQUEST
         # A list or a string here used to pass the key test and then crash the
@@ -693,55 +929,98 @@ class Handler(BaseHTTPRequestHandler):
         # The log is evidence: a synthetic fixture's numbers must never enter it,
         # even if a client posts them directly.
         if body.get("synthetic"):
-            return ({"error": "a synthetic run is not recorded: the log is evidence"},
-                    HTTPStatus.UNPROCESSABLE_ENTITY)
+            return (
+                {"error": "a synthetic run is not recorded: the log is evidence"},
+                HTTPStatus.UNPROCESSABLE_ENTITY,
+            )
         bad = [k for k in REQUIRED_METRICS if k not in metrics]
         if bad:
             return {"error": f"missing metrics: {bad}"}, HTTPStatus.BAD_REQUEST
         if not (isinstance(metrics["pf_ci95"], list) and len(metrics["pf_ci95"]) == 2):
-            return {"error": "metrics.pf_ci95 should be [low, high]"}, HTTPStatus.BAD_REQUEST
+            return {
+                "error": "metrics.pf_ci95 should be [low, high]"
+            }, HTTPStatus.BAD_REQUEST
 
         con = connect(self.db)
         try:
-            if not con.execute("SELECT 1 FROM strategies WHERE id=?", (body["strategy_id"],)).fetchone():
+            if not con.execute(
+                "SELECT 1 FROM strategies WHERE id=?", (body["strategy_id"],)
+            ).fetchone():
                 return {"error": "unknown strategy_id"}, HTTPStatus.BAD_REQUEST
             cycle_id = body.get("cycle_id", "CYCLE-2026-11")
             cyc = con.execute("SELECT * FROM cycles WHERE id=?", (cycle_id,)).fetchone()
             if not cyc:
                 return {"error": "unknown cycle_id"}, HTTPStatus.BAD_REQUEST
-            run_id = f"{body['strategy_id']}-v{body.get('version', '1.0.1')}-{body['label']}"
+            run_id = (
+                f"{body['strategy_id']}-v{body.get('version', '1.0.1')}-{body['label']}"
+            )
             if con.execute("SELECT 1 FROM runs WHERE id=?", (run_id,)).fetchone():
-                return {"error": f"run already registered: {run_id} (append-only)"}, HTTPStatus.CONFLICT
+                return {
+                    "error": f"run already registered: {run_id} (append-only)"
+                }, HTTPStatus.CONFLICT
 
             gates = compute_gates(metrics, body["costs"], extra=body)
             verdict, reason = verdict_for(metrics, gates)
             cycle_ok = (cyc["pbo"] or 0) <= 0.20 and (cyc["dsr"] or 0) >= 0.95
             if verdict == "APPROVED" and not cycle_ok:
-                verdict, reason = "INCONCLUSIVE", "cycle does not exceed PBO/DSR; approval blocked"
+                verdict, reason = (
+                    "INCONCLUSIVE",
+                    "cycle does not exceed PBO/DSR; approval blocked",
+                )
 
             runner_verdict = body.get("runner_verdict")
             conflict = None
             if runner_verdict and runner_verdict != verdict:
-                conflict = (f"verdict mismatch in {run_id}: runner {runner_verdict} vs "
-                            f"registry {verdict} (the runner evaluates 12 gates, the registry "
-                            f"{len(gates)})")
+                conflict = (
+                    f"verdict mismatch in {run_id}: runner {runner_verdict} vs "
+                    f"registry {verdict} (the runner evaluates 12 gates, the registry "
+                    f"{len(gates)})"
+                )
 
-            con.execute("INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                        (run_id, body["strategy_id"], cycle_id, body.get("version", "1.0.1"), now(),
-                         body["label"], json.dumps(body.get("params", {})), json.dumps(body["costs"]),
-                         json.dumps(metrics), json.dumps(gates), verdict,
-                         json.dumps(body.get("artifacts", {})),
-                         json.dumps(body.get("equity", [])), body.get("notes", "")))
-            con.execute("INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
-                        (now(), body.get("actor", "runner"), "run", run_id,
-                         f"run registered: net PF {metrics['pf_net']} · verdict {verdict}"
-                         + (f" ({reason})" if reason else "")))
+            con.execute(
+                "INSERT INTO runs VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    run_id,
+                    body["strategy_id"],
+                    cycle_id,
+                    body.get("version", "1.0.1"),
+                    now(),
+                    body["label"],
+                    json.dumps(body.get("params", {})),
+                    json.dumps(body["costs"]),
+                    json.dumps(metrics),
+                    json.dumps(gates),
+                    verdict,
+                    json.dumps(body.get("artifacts", {})),
+                    json.dumps(body.get("equity", [])),
+                    body.get("notes", ""),
+                ),
+            )
+            con.execute(
+                "INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
+                (
+                    now(),
+                    body.get("actor", "runner"),
+                    "run",
+                    run_id,
+                    f"run registered: net PF {metrics['pf_net']} · verdict {verdict}"
+                    + (f" ({reason})" if reason else ""),
+                ),
+            )
             if conflict:
-                con.execute("INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
-                            (now(), "system", "audit", run_id, conflict))
+                con.execute(
+                    "INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
+                    (now(), "system", "audit", run_id, conflict),
+                )
             con.commit()
-            return {"id": run_id, "verdict": verdict, "gates": gates, "reason": reason,
-                    "runner_verdict": runner_verdict, "conflict": conflict}, HTTPStatus.CREATED
+            return {
+                "id": run_id,
+                "verdict": verdict,
+                "gates": gates,
+                "reason": reason,
+                "runner_verdict": runner_verdict,
+                "conflict": conflict,
+            }, HTTPStatus.CREATED
         finally:
             con.close()
 
@@ -756,9 +1035,20 @@ class Handler(BaseHTTPRequestHandler):
             body = self.read_body()
         except Exception as exc:  # noqa: BLE001
             return {"error": f"Invalid JSON: {exc}"}, HTTPStatus.BAD_REQUEST
-        missing = [k for k in ("id", "name", "pbo", "dsr", "minbtl_years",
-                               "coverage_years", "wfa_min_trades", "validation_ref")
-                   if k not in body]
+        missing = [
+            k
+            for k in (
+                "id",
+                "name",
+                "pbo",
+                "dsr",
+                "minbtl_years",
+                "coverage_years",
+                "wfa_min_trades",
+                "validation_ref",
+            )
+            if k not in body
+        ]
         if missing:
             return {"error": f"missing fields: {missing}"}, HTTPStatus.BAD_REQUEST
 
@@ -774,10 +1064,15 @@ class Handler(BaseHTTPRequestHandler):
             "minbtl_years": (artifact.get("minbtl") or {}).get("minbtl_years"),
             "wfa_min_trades": (artifact.get("wfa") or {}).get("min_trades_per_fold"),
         }
-        drift = [k for k, v in checks.items()
-                 if v is not None and abs(float(v) - float(body[k])) > 1e-6]
+        drift = [
+            k
+            for k, v in checks.items()
+            if v is not None and abs(float(v) - float(body[k])) > 1e-6
+        ]
         if drift:
-            return {"error": f"figures do not match the artifact: {drift}"}, HTTPStatus.CONFLICT
+            return {
+                "error": f"figures do not match the artifact: {drift}"
+            }, HTTPStatus.CONFLICT
 
         pbo, dsr = float(body["pbo"]), float(body["dsr"])
         minbtl, cover = float(body["minbtl_years"]), float(body["coverage_years"])
@@ -788,20 +1083,47 @@ class Handler(BaseHTTPRequestHandler):
         con = connect(self.db)
         try:
             if con.execute("SELECT 1 FROM cycles WHERE id=?", (body["id"],)).fetchone():
-                return {"error": f"cycle already registered: {body['id']} (append-only)"}, HTTPStatus.CONFLICT
-            con.execute("INSERT INTO cycles VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                        (body["id"], body["name"], now(), pbo, dsr, 0.95,
-                         body.get("sr_best"), body.get("sr0"), minbtl, cover,
-                         int(body.get("trials") or 0), wfa,
-                         int(body.get("wfa_folds") or 0), int(body.get("wfa_total_trades") or 0),
-                         verdict, body.get("notes", "")))
-            con.execute("INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
-                        (now(), body.get("actor", "runner"), "cycle", None,
-                         f"cycle {body['id']} registered: PBO {pbo:.3f} · DSR {dsr:.3f} · "
-                         f"MinBTL {minbtl:.1f}a · WFA {wfa} trades/fold → {verdict}"))
+                return {
+                    "error": f"cycle already registered: {body['id']} (append-only)"
+                }, HTTPStatus.CONFLICT
+            con.execute(
+                "INSERT INTO cycles VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    body["id"],
+                    body["name"],
+                    now(),
+                    pbo,
+                    dsr,
+                    0.95,
+                    body.get("sr_best"),
+                    body.get("sr0"),
+                    minbtl,
+                    cover,
+                    int(body.get("trials") or 0),
+                    wfa,
+                    int(body.get("wfa_folds") or 0),
+                    int(body.get("wfa_total_trades") or 0),
+                    verdict,
+                    body.get("notes", ""),
+                ),
+            )
+            con.execute(
+                "INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
+                (
+                    now(),
+                    body.get("actor", "runner"),
+                    "cycle",
+                    None,
+                    f"cycle {body['id']} registered: PBO {pbo:.3f} · DSR {dsr:.3f} · "
+                    f"MinBTL {minbtl:.1f}a · WFA {wfa} trades/fold → {verdict}",
+                ),
+            )
             con.commit()
-            return {"id": body["id"], "verdict": verdict,
-                    "validation_ref": ref}, HTTPStatus.CREATED
+            return {
+                "id": body["id"],
+                "verdict": verdict,
+                "validation_ref": ref,
+            }, HTTPStatus.CREATED
         finally:
             con.close()
 
@@ -812,21 +1134,25 @@ class Handler(BaseHTTPRequestHandler):
             return {"error": f"Invalid JSON: {exc}"}, HTTPStatus.BAD_REQUEST
         message = body.get("message")
         if not isinstance(message, str) or not message.strip():
-            return {"error": "message must be a non-empty string"}, HTTPStatus.BAD_REQUEST
+            return {
+                "error": "message must be a non-empty string"
+            }, HTTPStatus.BAD_REQUEST
         # A misspelled kind must not be silently downgraded to `note`: an audit
         # that arrives as a note loses its meaning in the log.
         unknown = [k for k in body if k not in ("type", "actor", "run_id", "message")]
         if unknown:
-            return {"error": f"unknown fields: {unknown}; use 'type', not 'kind'"}, \
-                HTTPStatus.BAD_REQUEST
+            return {
+                "error": f"unknown fields: {unknown}; use 'type', not 'kind'"
+            }, HTTPStatus.BAD_REQUEST
         kind = body.get("type", "note")
         # A list or object here used to raise TypeError inside the set test and
         # return a 500. A JSON body is a client error, not a server crash.
         if not isinstance(kind, str):
             return {"error": "type must be a string"}, HTTPStatus.BAD_REQUEST
         if kind not in EVENT_TYPES:
-            return {"error": f"invalid type: {kind!r}; valid: {sorted(EVENT_TYPES)}"}, \
-                HTTPStatus.BAD_REQUEST
+            return {
+                "error": f"invalid type: {kind!r}; valid: {sorted(EVENT_TYPES)}"
+            }, HTTPStatus.BAD_REQUEST
         actor = body.get("actor", "human")
         if not isinstance(actor, str) or not actor.strip():
             return {"error": "actor must be a non-empty string"}, HTTPStatus.BAD_REQUEST
@@ -840,8 +1166,10 @@ class Handler(BaseHTTPRequestHandler):
         con = connect(self.db)
         try:
             stamp = now()
-            cur = con.execute("INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
-                              (stamp, actor.strip(), kind, run_id, message))
+            cur = con.execute(
+                "INSERT INTO events(ts, actor, type, run_id, message) VALUES (?,?,?,?,?)",
+                (stamp, actor.strip(), kind, run_id, message),
+            )
             con.commit()
             return {"id": cur.lastrowid, "ts": stamp, "type": kind}, HTTPStatus.CREATED
         finally:
@@ -864,17 +1192,23 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/risk.js":
             return self.send_file(UI / "risk.js", "text/javascript; charset=utf-8")
         if path == "/underwater.js":
-            return self.send_file(UI / "underwater.js", "text/javascript; charset=utf-8")
+            return self.send_file(
+                UI / "underwater.js", "text/javascript; charset=utf-8"
+            )
         if path == "/months.js":
             return self.send_file(UI / "months.js", "text/javascript; charset=utf-8")
         if path == "/sparkline.js":
             return self.send_file(UI / "sparkline.js", "text/javascript; charset=utf-8")
         if path == "/walkforward.js":
-            return self.send_file(UI / "walkforward.js", "text/javascript; charset=utf-8")
+            return self.send_file(
+                UI / "walkforward.js", "text/javascript; charset=utf-8"
+            )
         if path == "/doctor.js":
             return self.send_file(UI / "doctor.js", "text/javascript; charset=utf-8")
         if path == "/coverage.js":
             return self.send_file(UI / "coverage.js", "text/javascript; charset=utf-8")
+        if path == "/update.js":
+            return self.send_file(UI / "update.js", "text/javascript; charset=utf-8")
         if path == "/style.css":
             return self.send_file(UI / "style.css", "text/css; charset=utf-8")
         if path == "/api/state":
@@ -885,11 +1219,21 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(self.runner_results())
         if path == "/api/release":
             return self.send_json({"current": APP_VERSION, **release_info()})
+        if path == "/api/update":
+            query = parse_qs(urlparse(self.path).query)
+            force = query.get("force", ["0"])[0].lower() in ("1", "true", "yes")
+            try:
+                payload = update_check.update_status(force=force)
+            except Exception:  # noqa: BLE001 - the check is optional, the server is not
+                payload = update_check.unknown_status()
+            return self.send_json(payload)
         if path == "/api/export.csv":
             body = runs_csv(self.state()).encode("utf-8")
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/csv; charset=utf-8")
-            self.send_header("Content-Disposition", 'attachment; filename="registry_runs.csv"')
+            self.send_header(
+                "Content-Disposition", 'attachment; filename="registry_runs.csv"'
+            )
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             return self.wfile.write(body)
@@ -898,7 +1242,9 @@ class Handler(BaseHTTPRequestHandler):
             body = json.dumps(payload, indent=1, ensure_ascii=False).encode("utf-8")
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Disposition", 'attachment; filename="registry_export.json"')
+            self.send_header(
+                "Content-Disposition", 'attachment; filename="registry_export.json"'
+            )
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             return self.wfile.write(body)
@@ -932,16 +1278,19 @@ def bind_host(value: str) -> str:
         raise argparse.ArgumentTypeError("host must not be empty")
     if "://" in text or "/" in text:
         raise argparse.ArgumentTypeError(
-            "host must be a bare address, not a URL; pass the port with --port")
+            "host must be a bare address, not a URL; pass the port with --port"
+        )
     if text.startswith("["):
         end = text.find("]")
-        if end < 0 or text[end + 1:]:
+        if end < 0 or text[end + 1 :]:
             raise argparse.ArgumentTypeError(
-                "host must be a bare address, not host:port; pass the port with --port")
+                "host must be a bare address, not host:port; pass the port with --port"
+            )
         return text[1:end]
     if text.count(":") == 1:
         raise argparse.ArgumentTypeError(
-            "host must be a bare address, not host:port; pass the port with --port")
+            "host must be a bare address, not host:port; pass the port with --port"
+        )
     return text
 
 
@@ -958,21 +1307,29 @@ def port_number(value: str) -> int:
 
 def main() -> None:
     ap = argparse.ArgumentParser(epilog="made by ezur")
-    ap.add_argument("--version", action="version",
-                    version=f"Motor IA Registry {APP_VERSION}")
+    ap.add_argument(
+        "--version", action="version", version=f"Motor IA Registry {APP_VERSION}"
+    )
     ap.add_argument("--port", type=port_number, default=8787)
     ap.add_argument("--host", type=bind_host, default="127.0.0.1")
-    ap.add_argument("--allow-remote", action="store_true",
-                    help="bind a non-loopback host (no authentication)")
+    ap.add_argument(
+        "--allow-remote",
+        action="store_true",
+        help="bind a non-loopback host (no authentication)",
+    )
     ap.add_argument("--db", type=Path, default=DB_DEFAULT)
     args = ap.parse_args()
 
     if not is_loopback_host(args.host) and not args.allow_remote:
-        ap.error("--host must be loopback; pass --allow-remote to expose the "
-                 "unauthenticated dashboard")
+        ap.error(
+            "--host must be loopback; pass --allow-remote to expose the "
+            "unauthenticated dashboard"
+        )
     if not is_loopback_host(args.host):
-        print("warning: the registry has no authentication and is bound to "
-              f"{args.host}", file=sys.stderr)
+        print(
+            f"warning: the registry has no authentication and is bound to {args.host}",
+            file=sys.stderr,
+        )
 
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -980,8 +1337,10 @@ def main() -> None:
     try:
         con, args.db = open_registry(args.db, allow_fallback=args.db == DB_DEFAULT)
     except (sqlite3.OperationalError, OSError) as error:
-        ap.error(f"cannot open registry database {args.db}: {error}. "
-                 "Choose a writable --db path.")
+        ap.error(
+            f"cannot open registry database {args.db}: {error}. "
+            "Choose a writable --db path."
+        )
     seed_db(con)
     con.close()
     Handler.db = args.db
@@ -989,11 +1348,15 @@ def main() -> None:
         httpd = ThreadingHTTPServer((args.host, args.port), Handler)
     except OSError as error:
         reason = error.strerror or str(error)
-        ap.error(f"cannot listen on {args.host}:{args.port}: {reason}. "
-                 "Use --host or --port to choose another address.")
+        ap.error(
+            f"cannot listen on {args.host}:{args.port}: {reason}. "
+            "Use --host or --port to choose another address."
+        )
     # The Host guard accepts the exact address chosen with --allow-remote;
     # binding alone used to answer 403 to every request from that network.
-    httpd.allowed_host = None if is_loopback_host(args.host) else args.host.strip().strip("[]").lower()
+    httpd.allowed_host = (
+        None if is_loopback_host(args.host) else args.host.strip().strip("[]").lower()
+    )
     print(f"registry: http://{args.host}:{args.port}  db={args.db}")
     httpd.serve_forever()
 

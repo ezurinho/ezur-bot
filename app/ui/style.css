@@ -371,6 +371,46 @@ img, svg { max-width: 100%; }
 .context .sep { width: 1px; height: 12px; background: var(--line); }
 .context .right { margin-left: auto; display: inline-flex; align-items: center; gap: 9px; }
 
+/* ---------------------------------------------------------------- update */
+.update-card {
+  margin: 0 0 20px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+  font-size: 12px;
+}
+.update-card[hidden] { display: none; }
+.update-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.update-card-head strong {
+  font-size: 11px;
+  font-weight: 680;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+}
+.update-card-head .hint { color: var(--faint); font-family: var(--mono); font-size: 10.5px; }
+.update-facts { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; color: var(--mut); font-size: 11.5px; }
+.update-facts b { color: var(--fg); font-family: var(--mono); font-size: 12px; font-weight: 600; }
+.update-msg { margin: 5px 0 8px; color: var(--mut); font-size: 12px; }
+.update-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.update-actions a,
+.update-actions button {
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--fg);
+  font: 600 11px/1 var(--sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+.update-actions a:hover,
+.update-actions button:hover { border-color: var(--accent-line); color: var(--accent); }
+.update-actions button:disabled { opacity: .55; cursor: default; }
+
 /* ---------------------------------------------------------------- buttons */
 .btn {
   display: inline-flex;

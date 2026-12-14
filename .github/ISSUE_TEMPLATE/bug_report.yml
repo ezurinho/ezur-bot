@@ -1,0 +1,65 @@
+name: Bug report
+description: Report a reproducible problem with the registry, the runner or the packaged app.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report a security vulnerability here. Use the private channel in
+        [SECURITY.md](https://github.com/ezurinho/motor-ia-estrategias-btc/blob/main/SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The value printed by `MotorIA-Registry.exe --version` or stored in `.github/version`.
+      placeholder: "1.0.48"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How are you running it?
+      options:
+        - Packaged Windows executable
+        - Source checkout with `python app/server.py`
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the exact command and the smallest sequence that shows the problem.
+      placeholder: |
+        1. Run ...
+        2. Open ...
+        3. See ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Paste the error text or the terminal output. Remove tokens and personal paths.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Windows version, Python version, Node version if the dashboard is involved.
+      placeholder: "Windows 11, Python 3.12, Node 22"
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I removed tokens, account details and other secrets from this report.
+          required: true
