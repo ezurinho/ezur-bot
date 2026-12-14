@@ -2,7 +2,7 @@
 
 Motor IA BTC is a deterministic research runner for BTC strategy specifications, with a local registry and a browser view for people who want the numbers to come from code rather than from a model.
 
-Release 1.0.53 (2026-12-14) carries `MotorIA-Registry.exe`, `MotorIA-1.0.53-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The zip contains the registry executable, a README and the license. Unzip it and run `MotorIA-Registry.exe`; it serves the local registry at `http://127.0.0.1:8787` and does not run a backtest. See [docs/VERIFY.md](docs/VERIFY.md) for the setup check.
+Release 1.0.53 (2026-12-14) carries `MotorIA-Registry.exe`, `MotorIA-1.0.53-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The zip contains the registry executable, a README and the license. Unzip it and run `MotorIA-Registry.exe`; it serves the local registry at `http://127.0.0.1:8787` and does not run a backtest. See [docs/VERIFY.md](docs/VERIFY.md) for the setup check, and the [release page](https://github.com/ezurinho/motor-ia-estrategias-btc/releases/tag/v1.0.53) for the download.
 
 The 1.0.53 release splits the dashboard into 27 modules with one job each; `app.js` keeps the shell and the router. The server serves the scripts that `index.html` asks for, so a new module cannot 404 and leave the page on its skeleton. **Check my setup** has a **UI split** row with the count. The note action now opens **Events**, and the Runner and Compare pages fit at 360 px.
 
