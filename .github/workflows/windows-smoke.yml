@@ -84,8 +84,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           New-Item -ItemType Directory -Force smoke | Out-Null
-          gh release download --pattern "ezur.exe" --dir smoke
-          if (-not (Test-Path "smoke/ezur.exe")) { throw "ezur.exe was not downloaded" }
+          # The release job returns before GitHub marks the release as
+          # published. The run on 2026-12-14 06:37:05 asked 15 seconds before
+          # published_at and got "release not found". Retry like the
+          # release-only job instead of failing on that race.
+          $downloaded = $false
+          for ($attempt = 0; $attempt -lt 12; $attempt++) {
+            gh release download $env:RELEASE_TAG --repo $env:GITHUB_REPOSITORY --pattern "ezur.exe" --dir smoke 2>$null
+            if ($LASTEXITCODE -eq 0 -and (Test-Path "smoke/ezur.exe")) { $downloaded = $true; break }
+            Start-Sleep -Seconds 10
+          }
+          if (-not $downloaded) { throw "ezur.exe was not downloaded after 2 minutes" }
       - name: Run the self-test, change one setting, then capture the dashboard
         shell: pwsh
         run: |
