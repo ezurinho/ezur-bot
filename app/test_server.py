@@ -359,6 +359,16 @@ class PostGuardTest(unittest.TestCase):
         self.assertIn("text/javascript", response.getheader("Content-Type", ""))
         self.assertIn(b"Sparkline", body)
 
+    def test_coverage_script_is_served(self):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        conn.request("GET", "/coverage.js")
+        response = conn.getresponse()
+        body = response.read()
+        conn.close()
+        self.assertEqual(response.status, 200)
+        self.assertIn("text/javascript", response.getheader("Content-Type", ""))
+        self.assertIn(b"Coverage", body)
+
     def test_walkforward_script_is_served(self):
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
         conn.request("GET", "/walkforward.js")

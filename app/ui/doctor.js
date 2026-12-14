@@ -36,6 +36,7 @@
       return "Restore the runner artifacts under runner/out and runner/validation, then reload.";
     }
     if (i.writable === false) return "Move the registry to a writable folder, or start it with --db on a writable path.";
+    if (i.gateGaps) return "Run the selection cycle to fill the gates without data.";
     if (i.releaseError || !i.latest) return "Set GH_TOKEN with read access, then run this check again.";
     if (newerVersion(i.latest, i.version)) return "Download the newer release from the project page.";
     return "No action needed.";
@@ -48,6 +49,7 @@
       ["Newer release", releaseText(i)],
       ["Browser", i.browser ? "connected" : "not connected"],
       ["Registry", i.registry == null ? "not loaded" : i.registry + " runs"],
+      ["Gate data", i.gateData || "not checked"],
       ["Storage", i.writable == null ? "not checked" : i.writable ? "writable" : "read-only"],
       ["What is missing", i.missing || "nothing"],
       ["Last error", i.lastError || "none"],

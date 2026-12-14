@@ -8,6 +8,16 @@
 6. `Storage: writable` means the server wrote a temporary file in the database folder and removed it. `Storage: read-only` names the folder problem in **Next step**.
 7. If `Registry: not loaded`, the server is not serving `/api/state`; open the page from the running exe.
 
+## Gate coverage (1.0.47)
+
+1. Open **Overview**.
+2. Find the **Gate coverage** card. It has one row for each of the twelve saved gates.
+3. A green row passed. A red row failed. A gray `NO DATA` row has no result for that gate. Gray is not a pass.
+4. The card puts the gates with a blind spot first. Press **Gate coverage, in text** to read the same counts in a table.
+5. At 360 px wide the page must not scroll sideways. Each row stays readable.
+
+The test `app/test_coverage_browser.py` serves three fixture runs in Chromium. It checks the twelve rows, the `NO DATA` label and its screen-reader text, the text table, and the 360 px layout. The screenshot `docs/screenshots/registry-360x800.png` comes from that fixture at 360x800.
+
 The check reads the local registry and asks the GitHub release feed for the latest tag with a 2.5 second timeout. This repo is private, so set `GH_TOKEN` with read access before starting the exe if you want the newer-release row. Without it, the row says `not checked` and names the missing token. It does not run a backtest and does not change a run. The feed result is cached for ten minutes.
 
 The one step that needs your files: download the BTC 5m cache with `python research/load_data.py` before a full check. The quick check does not need it.
@@ -28,6 +38,18 @@ The one step that needs your files: download the BTC 5m cache with `python resea
 6. At 390 px wide the page must not scroll sideways. The percentage is hidden; the line stays.
 
 The test `app/test_sparkline_browser.py` starts a local server with three saved runs and checks this path in Chromium. The unit test `tests/ui/sparkline.test.js` checks the shared domain, the missing curve and the accessible name. The screenshot `docs/screenshots/runs-sparkline-1440x900.png` comes from that fixture at 1440x900; it shows the Shape column and the `made by ezur` line.
+
+## Round 54 checks
+
+Run from a source checkout on Linux with Python 3.12 and Node 22:
+
+- `python3 runner/verify_all.py --quick` -> the app, data, UI and docs checks pass; the registry check is skipped with `--quick`.
+- `python3 app/test_coverage_browser.py` -> 1 test OK in Chromium at 1440 and 360 px.
+- `python3 tools/check_readme_truth.py` -> the README flags and commands match, version current.
+- `python3 tools/check_english.py` -> clean.
+- `python3 -m unittest app.test_doctor app.test_server app.test_coverage_map` -> OK.
+
+The Windows `.exe` is built by `.github/workflows/windows-release.yml` on `windows-latest`. It runs `--help`, `--version`, `/api/health`, the first page and the read-only database fallback. This Linux machine does not start the `.exe`.
 
 ## Round 53 checks
 

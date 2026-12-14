@@ -131,6 +131,21 @@ def test_doctor_reports_storage_from_the_real_write_test() -> None:
     assert run.returncode == 0, run.stderr
 
 
+def test_doctor_reports_gate_data_and_names_the_selection_cycle() -> None:
+    script = """
+      const check = require(process.argv[1]);
+      const rows = check.rows({registry: 12, gateData: '7 of 12 gates with data', gateGaps: true});
+      const row = rows.find((item) => item[0] === 'Gate data');
+      if (row[1] !== '7 of 12 gates with data') throw new Error('gate data hidden');
+      const next = rows.find((item) => item[0] === 'Next step')[1];
+      if (!next.includes('selection cycle')) throw new Error(next);
+      const clean = check.rows({registry: 12, version: '1.0.47', latest: '1.0.47', gateData: '12 of 12 gates with data', gateGaps: false});
+      if (clean.find((item) => item[0] === 'Next step')[1] !== 'No action needed.') throw new Error('clean gate data');
+    """
+    run = _run(script)
+    assert run.returncode == 0, run.stderr
+
+
 class DoctorTest(unittest.TestCase):
     """Make the saved-data doctor checks visible to unittest discovery."""
 
@@ -154,3 +169,6 @@ class DoctorTest(unittest.TestCase):
 
     def test_storage_row_and_next_step(self) -> None:
         test_doctor_reports_storage_from_the_real_write_test()
+
+    def test_gate_data_and_next_step(self) -> None:
+        test_doctor_reports_gate_data_and_names_the_selection_cycle()

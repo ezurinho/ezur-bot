@@ -873,6 +873,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_file(UI / "walkforward.js", "text/javascript; charset=utf-8")
         if path == "/doctor.js":
             return self.send_file(UI / "doctor.js", "text/javascript; charset=utf-8")
+        if path == "/coverage.js":
+            return self.send_file(UI / "coverage.js", "text/javascript; charset=utf-8")
         if path == "/style.css":
             return self.send_file(UI / "style.css", "text/css; charset=utf-8")
         if path == "/api/state":

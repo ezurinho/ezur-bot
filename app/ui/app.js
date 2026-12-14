@@ -33,6 +33,12 @@ const GATE_LABEL = {
   pbo: "PBO", dsr: "DSR", minbtl: "MinBTL", wfa: "Trades per fold",
   benchmark_alpha: "Alpha vs B&H", plateau: "Plateau ±20%",
 };
+// The saved runs carry these twelve gates. Plateau belongs to the runner
+// artifact and is not part of the registry coverage.
+const SAVED_GATE_KEYS = [
+  "pf_net", "pf_ci_low", "t_stat", "trades", "cost_stress_2x", "mdd_budget",
+  "funding", "pbo", "dsr", "minbtl", "wfa", "benchmark_alpha",
+];
 const OP_DEFAULT = { pbo: "≤", dsr: "≥", minbtl: "≤", wfa: "≥", mdd_budget: "≥", trades: "≥", t_stat: "≥", pf_net: ">", pf_ci_low: ">", cost_stress_2x: ">" };
 
 const PAGE = {
@@ -356,6 +362,12 @@ function viewResumen() {
   </div>
 
   <div class="section"><h2>Diagnostics</h2><span class="meta">saved runs · counts only</span></div>
+  <div class="card" style="margin-bottom:12px" data-gate-coverage-card>
+    <header><h3>Gate coverage</h3><span class="meta">saved runs · ${SAVED_GATE_KEYS.length} gates</span></header>
+    <p class="hint">Each bar counts saved runs. Gray means the gate has no data. A gate with no data is not a pass.</p>
+    ${Coverage.chart(Coverage.points(d.runs, SAVED_GATE_KEYS), GATE_LABEL)}
+  </div>
+
   <div class="card" style="margin-bottom:12px" data-gate-failure-card>
     <header><h3>Why runs fail</h3><span class="meta">failed gates · ${d.runs.length} saved runs</span></header>
     <p class="hint">Each bar counts saved runs where that gate failed. A gate that could not run is not counted.</p>
@@ -922,6 +934,8 @@ async function doctorModal() {
   } catch (_) {
     writable = null;
   }
+  const gateRows = typeof Coverage === "object" ? Coverage.points(runs, SAVED_GATE_KEYS) : [];
+  const blind = gateRows.filter((row) => row.missing > 0).length;
   const info = {
     version: S.data.project?.app_version || S.data.project?.engine_version || "unknown",
     latest,
@@ -929,6 +943,8 @@ async function doctorModal() {
     writable,
     browser: true,
     registry: runs.length,
+    gateData: gateRows.length ? `${gateRows.length - blind} of ${gateRows.length} gates with data` : "not checked",
+    gateGaps: blind > 0,
     missing: S.error ? "the local registry is offline" : !runs.length ? "no runs in the registry" : !S.results ? "runner artifacts are missing" : "nothing",
     lastError: S.error || (!S.results ? "runner artifacts are missing" : "none"),
   };
@@ -1448,7 +1464,12 @@ function route(scroll = true) {
   const id = decodeURIComponent(rest.join("/"));
   const name = PAGE[view] ? view : "summary";
 
-  document.querySelectorAll("#nav a").forEach((a) => a.classList.toggle("active", a.dataset.view === name));
+  document.querySelectorAll("#nav a").forEach((a) => {
+    const on = a.dataset.view === name;
+    a.classList.toggle("active", on);
+    if (on) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
   const navEl = $("#nav");
   const activeLink = navEl && navEl.querySelector("a.active");
   if (navEl && activeLink) {
@@ -1471,43 +1492,38 @@ function route(scroll = true) {
   else if (name === "runner") html = viewRunner();
   else if (name === "events") html = viewLog();
   else html = viewProyecto();
-  $("#view").innerHTML = html;
+  const viewEl = $("#view");
+  viewEl.innerHTML = html;
+  viewEl.setAttribute("aria-busy", "false");
 
   const detail = id && (name === "runs" || name === "strategies") ? ` · ${id.split("-v")[0]}` : "";
   document.title = `${PAGE[name][0]}${detail} — BTC Quant`;
   if (scroll) window.scrollTo({ top: 0, behavior: "instant" });
 }
 
-async function loadResults() {
-  try {
-    const res = await fetch("/api/results", { cache: "no-store" });
-    S.results = res.ok ? await res.json() : null;
-  } catch {
-    S.results = null;
-  }
-  const n = (S.results?.specs || []).length;
-  const el = $("#nav-specs");
-  if (el) el.textContent = n || "";
-}
-
 /* ------------------------------------------------------------------- wiring */
 async function refresh() {
   try {
-    const res = await fetch("/api/state", { cache: "no-store" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    S.data = await res.json();
+    // Both reads are independent. Waiting for /api/state before starting
+    // /api/results made the first screen wait for two round trips.
+    const [stateRes, resultsRes] = await Promise.all([
+      fetch("/api/state", { cache: "no-store" }),
+      fetch("/api/results", { cache: "no-store" }).catch(() => null),
+    ]);
+    if (!stateRes.ok) throw new Error(`HTTP ${stateRes.status}`);
+    S.data = await stateRes.json();
+    S.results = resultsRes && resultsRes.ok ? await resultsRes.json() : null;
     S.byStrategy = Picks.groupRuns(S.data.runs || []);
     S.error = null;
-    const c = counts();
     $("#nav-runs").textContent = S.data.runs.length;
     $("#nav-strategies").textContent = S.data.strategies.length;
+    $("#nav-specs").textContent = (S.results?.specs || []).length || "";
     $("#health-dot").className = "dot ok";
     $("#health-text").textContent = "local registry";
     $("#engine").textContent = `v${S.data.project?.engine_version || "4.0.0"}`;
     renderContext();
     renderFoot();
     banner("");
-    await loadResults();
   } catch (e) {
     S.error = e.message;
     $("#health-dot").className = "dot";
@@ -1636,8 +1652,16 @@ function errorState() {
   view.innerHTML = `<div class="card empty-card">
     <p class="k">Registry unavailable</p>
     <p class="muted">The dashboard could not read the local registry. Start <b class="mono">app/server.py</b> and retry.</p>
+    <details class="error-help"><summary>What to check</summary>
+      <ul class="reasons">
+        <li>The server is running on <b class="mono">127.0.0.1:8787</b>.</li>
+        <li>The page was opened from that address, not a copied file.</li>
+        <li>The terminal did not print a database error.</li>
+      </ul>
+    </details>
     <p><button class="btn small" id="retry-registry" type="button">Retry</button></p>
   </div>`;
+  view.setAttribute("aria-busy", "false");
   const button = $("#retry-registry");
   if (button) button.onclick = async () => { await refresh(); if (S.data) route(); else errorState(); };
 }

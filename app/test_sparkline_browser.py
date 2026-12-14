@@ -67,7 +67,7 @@ STATE = {
     "generated_at": "2026-12-13T10:00:00Z",
     "project": {
         "engine_version": "4.0.0",
-        "app_version": "1.0.46",
+        "app_version": "1.0.47",
         "dataset": {"instrument": "BTC", "rows": 1, "gaps": 0, "duplicates": 0},
     },
 }

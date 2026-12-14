@@ -1,0 +1,135 @@
+"""The gate coverage card in a real browser."""
+from __future__ import annotations
+
+import json
+import threading
+import unittest
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+UI = ROOT / "app" / "ui"
+
+GATES = [
+    "pf_net", "pf_ci_low", "t_stat", "trades", "cost_stress_2x", "mdd_budget",
+    "funding", "pbo", "dsr", "minbtl", "wfa", "benchmark_alpha",
+]
+RUNS = [
+    {
+        "id": "a", "strategy_id": "trend", "label": "alpha", "version": "1.0.0",
+        "verdict": "REJECTED", "created_at": "2026-12-01T00:00:00Z",
+        "params": {"bar": "1d"},
+        "metrics": {"n": 120, "pf_net": 1.1, "pf_ci95": [0.9, 1.2], "t_stat": 1.0, "mdd": -0.2, "sharpe": 0.5},
+        "gates": {"pf_net": {"pass": True}, "trades": {"pass": True}},
+        "equity": [1, 1.1, 1.05],
+    },
+    {
+        "id": "b", "strategy_id": "trend", "label": "beta", "version": "1.0.1",
+        "verdict": "REJECTED", "created_at": "2026-12-02T00:00:00Z",
+        "params": {"bar": "1d"},
+        "metrics": {"n": 90, "pf_net": 0.9, "pf_ci95": [0.7, 1.1], "t_stat": -0.2, "mdd": -0.3, "sharpe": -0.1},
+        "gates": {"pf_net": {"pass": False}, "trades": {"pass": False}},
+        "equity": [1, 0.9, 0.95],
+    },
+    {
+        "id": "c", "strategy_id": "trend", "label": "gamma", "version": "1.0.2",
+        "verdict": "INCONCLUSIVE", "created_at": "2026-12-03T00:00:00Z",
+        "params": {"bar": "1d"},
+        "metrics": {"n": 60, "pf_net": 1.01, "pf_ci95": [0.8, 1.2], "t_stat": 0.1, "mdd": -0.1, "sharpe": 0.2},
+        "gates": {},
+        "equity": [1, 1.02],
+    },
+]
+STATE = {
+    "runs": RUNS,
+    "strategies": [{"id": "trend", "name": "Trend", "family": "trend", "timeframe": "1d"}],
+    "cycles": [{"id": "CYCLE-2026-11", "verdict": "REJECTED", "gates": {}}],
+    "events": [],
+    "files": [],
+    "generated_at": "2026-12-14T10:00:00Z",
+    "project": {
+        "engine_version": "4.0.0",
+        "app_version": "1.0.47",
+        "dataset": {
+            "instrument": "BTCUSDT_PERP", "rows": 100, "gaps": 0, "duplicates": 0,
+            "start": "2026-01-01", "end": "2026-01-02",
+        },
+    },
+}
+
+
+class Handler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=str(UI), **kwargs)
+
+    def do_GET(self):  # noqa: N802
+        path = self.path.split("?")[0]
+        if path in ("/api/state", "/api/results", "/api/health"):
+            payload = {
+                "/api/state": STATE,
+                "/api/results": {"results": [], "specs": []},
+                "/api/health": {"ok": True, "writable": True, "runs": len(RUNS)},
+            }[path]
+            body = json.dumps(payload).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        super().do_GET()
+
+    def log_message(self, *_args):
+        return
+
+
+class CoverageBrowserTest(unittest.TestCase):
+    def test_card_counts_missing_gates_and_stays_clean_at_360(self) -> None:
+        server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler))
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        origin = f"http://127.0.0.1:{server.server_address[1]}"
+        try:
+            with sync_playwright() as pw:
+                browser = pw.chromium.launch()
+                page = browser.new_page(viewport={"width": 1440, "height": 900})
+                errors = []
+                page.on("pageerror", lambda error: errors.append(str(error)))
+                page.goto(origin + "/#/summary")
+                card = page.locator("[data-gate-coverage-card]")
+                card.wait_for(timeout=15000)
+
+                self.assertEqual(card.locator(".cov-row").count(), len(GATES))
+                self.assertIn("SAVED RUNS", card.inner_text())
+                self.assertIn("3", card.inner_text())
+                blind = card.locator('[data-gate="pbo"]')
+                self.assertEqual(blind.locator(".cov-badge").inner_text(), "NO DATA")
+                label = blind.locator(".cov-track").get_attribute("aria-label")
+                self.assertEqual(label, "PBO: 0 pass, 0 fail, 3 no data")
+                self.assertIn("ALL GATE COVERAGE, IN TEXT", card.inner_text())
+                page.locator("[data-gate-coverage-card] details.cov-data").click()
+                self.assertEqual(card.locator("details.cov-data tbody tr").count(), len(GATES))
+                self.assertEqual(errors, [])
+
+                page.set_viewport_size({"width": 360, "height": 800})
+                page.wait_for_timeout(150)
+                self.assertTrue(page.locator("body").evaluate("el => el.scrollWidth <= el.clientWidth"))
+                self.assertTrue(card.is_visible())
+                self.assertEqual(card.locator(".cov-row").count(), len(GATES))
+
+                skip = page.locator(".skip")
+                skip.focus()
+                self.assertTrue(skip.is_visible())
+                self.assertEqual(skip.get_attribute("href"), "#view")
+                self.assertEqual(page.locator('#nav a[href="#/summary"]').get_attribute("aria-current"), "page")
+                browser.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+
+
+if __name__ == "__main__":
+    unittest.main()
