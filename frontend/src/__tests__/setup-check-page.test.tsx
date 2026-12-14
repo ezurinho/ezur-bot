@@ -5,7 +5,16 @@ let lastUpdate = Date.now() - 1_000;
 
 vi.mock("../store", () => ({
   useStore: () => ({
-    snapshot: { mode: "paper", instruments: [{ symbol: "BTCUSDT" }] },
+    snapshot: {
+      mode: "paper",
+      instruments: [{ symbol: "BTCUSDT" }],
+      risk: {
+        daily_pnl: -80,
+        daily_trades: 3,
+        equity: 25008,
+        limits: { daily_loss_limit: 500, max_trades_per_day: 8 },
+      },
+    },
     connection: "open",
     error: null,
     lastUpdate,
@@ -24,8 +33,8 @@ const doctor = vi.mocked(api.doctor);
 
 function updateInfo() {
   return {
-    current: "0.1.67",
-    latest: "0.1.67",
+    current: "0.1.68",
+    latest: "0.1.68",
     available: false,
     url: null,
     notes: null,
@@ -62,26 +71,27 @@ describe("Check my setup page", () => {
     });
   });
 
-  it("shows ten passing checks from saved state and the local files", async () => {
+  it("shows eleven passing checks from saved state and the local files", async () => {
     render(<SetupCheckPage />);
-    expect(await screen.findByText("10/10 checks pass")).toBeInTheDocument();
+    expect(await screen.findByText("11/11 checks pass")).toBeInTheDocument();
     expect(screen.getByText("Ready for paper.")).toBeInTheDocument();
-    expect(screen.getByText("0.1.67 is the newest release.")).toBeInTheDocument();
+    expect(screen.getByText("0.1.68 is the newest release.")).toBeInTheDocument();
     expect(screen.getByText(/Browser connected\. Paper engine\./)).toBeInTheDocument();
     expect(screen.getByText("Readable and consistent; 12 closed paper trades saved.")).toBeInTheDocument();
     expect(screen.getByText("Writable. 12.5 GB free.")).toBeInTheDocument();
+    expect(screen.getByText("420 of 500 loss budget left; 5 of 8 trades left.")).toBeInTheDocument();
   });
 
   it("copies the plain report and checks the release and files again", async () => {
     render(<SetupCheckPage />);
-    await screen.findByText("10/10 checks pass");
+    await screen.findByText("11/11 checks pass");
     const clipboard = navigator.clipboard.writeText as ReturnType<typeof vi.fn>;
 
     fireEvent.click(screen.getByText("Copy report"));
     await waitFor(() => expect(clipboard).toHaveBeenCalledTimes(1));
     const report = String(clipboard.mock.calls[0][0]);
     expect(report).toContain("ezur bot · Check my setup");
-    expect(report).toContain("PASS Installed version: 0.1.67");
+    expect(report).toContain("PASS Installed version: 0.1.68");
     expect(report).toContain("PASS Data folder: Writable. 12.5 GB free.");
     expect(report.split("\n").filter((line) => line.startsWith("CHECK"))).toHaveLength(0);
     expect(
@@ -97,7 +107,7 @@ describe("Check my setup page", () => {
   it("turns the stale state line amber and does not claim ready", async () => {
     lastUpdate = Date.now() - 20_000;
     render(<SetupCheckPage />);
-    expect(await screen.findByText("9/10 checks pass")).toBeInTheDocument();
+    expect(await screen.findByText("10/11 checks pass")).toBeInTheDocument();
     expect(
       screen.getByText(/Not updated for more than 15s\./),
     ).toBeInTheDocument();
@@ -116,7 +126,7 @@ describe("Check my setup page", () => {
     });
     render(<SetupCheckPage />);
 
-    expect(await screen.findByText("9/10 checks pass")).toBeInTheDocument();
+    expect(await screen.findByText("10/11 checks pass")).toBeInTheDocument();
     expect(screen.getByText("The data folder is not writable: /data")).toBeInTheDocument();
     expect(screen.getByText("1 check needs attention.")).toBeInTheDocument();
   });

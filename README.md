@@ -2,7 +2,7 @@
 
 ezur bot is a local paper-trading terminal for people testing a strategy against recorded or simulated market data, with a deterministic engine and a browser dashboard.
 
-Release [0.1.67](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.67) (2026-12-13) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is a single-file Windows build; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`. Stats > **Summary** now has **Record halves**: the latest 500 measured closes split by close time into an older half and a newer half, each with trades, win rate and net result. A sign flip between the halves says the result is not stable. **Check my setup** reads six browser checks and four server file checks: app files, profile file, paper database and data folder. A missing file, a broken profile or less than 50 MB free is a clear amber line. The dashboard keeps the flat session clock, the result tape and the drawdown panels. Large JSON responses are compressed. The app is unsigned, so SmartScreen may warn. Read [docs/VERIFY.md](docs/VERIFY.md) for the exact steps. The three Round 53 ideas and their sources are in [docs/RESEARCH-R53.md](docs/RESEARCH-R53.md).
+Release [0.1.68](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.68) (2026-12-14) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is a single-file Windows build; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`. **Start** now opens with a paper session line, a larger state headline and a flat **Risk budget** card. The card shows the daily loss budget and the trade count: used, limit and left. A blocked limit says so in words. The card reads the snapshot, so it adds no request. **Check my setup** now reads seven browser checks and four server file checks; the risk line uses the same calculation. Stats > **Summary** still has **Record halves**: the latest 500 measured closes split by close time into an older half and a newer half, each with trades, win rate and net result. A sign flip between the halves says the result is not stable. The dashboard keeps the flat session clock, the result tape and the drawdown panels. Large JSON responses are compressed. The app is unsigned, so SmartScreen may warn. Read [docs/VERIFY.md](docs/VERIFY.md) for the exact steps. The three Round 54 ideas and their sources are in [docs/RESEARCH-54.md](docs/RESEARCH-54.md).
 
 ## Screenshots
 
@@ -23,7 +23,7 @@ python run.py --profile profiles/demo
 
 The dashboard starts at `http://127.0.0.1:8765`. Click a table header to sort the trade history and the operations table. A second click reverses the order. Missing values stay at the end. In the result-by-pair card, click a pair to see its realised equity curve under the bars. The date filter applies to both the bars and the curve. The daily net result card shows the last 14 local days; a day with no measured close stays empty. Stats > Performance also shows the drawdown recovery factor and one flat bar per drawdown episode. A dip that never reached its old peak stays marked as open. The result-by-pair card also names the best pair, the worst pair and the pair with the highest net result per unit of drawdown. A flat bar chart groups the filtered closes by local weekday. A single pair appears once as "Only one pair". The card warns about the longest losing streak in the current range. The engine starts with the profile when `auto_start` is enabled; `python run.py --help` lists the host, port and profile flags.
 
-The browser test opens the dashboard in Chromium and clicks the daily report button. It checks the real downloaded file:
+The browser test opens Start in Chromium, checks the risk budget at 1440 and 360 px, and clicks the daily report button. It checks the real downloaded file:
 
 ```bash
 python -m pytest tests/test_ui_browser.py -q
@@ -59,7 +59,7 @@ The account lives in the profile's `terminal.db`, so stopping and starting the p
 - `--debug` writes debug details to the log.
 - `--help` prints the options.
 
-With Inno Setup 6, `installer/ezur.iss` builds a local `dist_installer/ezur-setup-0.1.67.exe`. The release download is still the single-file `ezur.exe`.
+With Inno Setup 6, `installer/ezur.iss` builds a local `dist_installer/ezur-setup-0.1.68.exe`. The release download is still the single-file `ezur.exe`.
 
 ## Remove it
 

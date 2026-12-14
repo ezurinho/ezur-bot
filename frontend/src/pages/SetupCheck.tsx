@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type UpdateInfo } from "../api";
 import { useStore } from "../store";
+import { riskBudget } from "../riskBudget";
 import type { SnapshotData } from "../types";
 
 export interface DoctorLine {
@@ -75,6 +76,14 @@ export function setupLines(input: DoctorInput): DoctorLine[] {
     ? "No state received."
     : `Last state ${agePhrase(seconds)} ago.${stale ? ` Not updated for more than ${STALE_AFTER_SECONDS}s.` : ""}`;
 
+  const risk = input.snapshot?.risk;
+  const budget = riskBudget({
+    dailyPnl: risk?.daily_pnl ?? 0,
+    dailyTrades: risk?.daily_trades ?? 0,
+    equity: risk?.equity ?? 0,
+    limits: risk?.limits,
+  });
+
   return [
     { label: "Installed version", value: installed, ok: installed !== "unknown" },
     { label: "New release", value: release, ok: Boolean(latest && latest === installed) },
@@ -83,6 +92,11 @@ export function setupLines(input: DoctorInput): DoctorLine[] {
     { label: "Last error", value: last || "None.", ok: !last },
     { label: "Last update", value: fresh, ok: input.lastUpdate !== null && !stale },
     ...(input.server ?? []),
+    {
+      label: "Risk budget",
+      value: input.snapshot ? budget.doctor : "No engine state yet.",
+      ok: input.snapshot ? budget.state !== "blocked" : false,
+    },
   ];
 }
 

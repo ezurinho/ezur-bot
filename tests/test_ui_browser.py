@@ -165,6 +165,14 @@ class BrowserWalkTest(unittest.TestCase):
                 lambda route: route.fulfill(
                     status=200, content_type="application/json", body=json.dumps(trades)))
             page.goto(f"http://127.0.0.1:{self.port}/", wait_until="networkidle")
+            budget = page.locator("[data-risk-budget]")
+            budget.wait_for(state="visible", timeout=15000)
+            budget_text = budget.inner_text()
+            self.assertIn("500 left to lose today", budget_text)
+            self.assertIn("5 trades left", budget_text)
+            self.assertIn("0 of 500 loss budget used", budget_text)
+            self.assertEqual(budget.get_by_role("progressbar").count(), 2)
+            page.screenshot(path=str(self.shots / "start-1440.png"), full_page=False)
             button = page.locator("[data-daily-report]")
             button.wait_for(state="visible", timeout=15000)
             with page.expect_download(timeout=15000) as info:
@@ -215,6 +223,20 @@ class BrowserWalkTest(unittest.TestCase):
             self.assertIn("No measured closes in this range.", panel.inner_text())
             panel.get_by_role("button", name="Show all").click()
             self.assertEqual(panel.locator("[data-pair-row]").count(), 3)
+            browser.close()
+
+    def test_start_page_fits_360(self) -> None:
+        """The new budget card must not push the page sideways at 360 px."""
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            page = browser.new_page(viewport={"width": 360, "height": 800})
+            page.goto(f"http://127.0.0.1:{self.port}/", wait_until="networkidle")
+            page.get_by_role("button", name="Start").first.click()
+            page.locator("[data-risk-budget]").wait_for(state="visible", timeout=20000)
+            overflow = page.evaluate(
+                "() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
+            self.assertLessEqual(overflow, 1, "the Start page overflows at 360 px")
+            page.screenshot(path=str(self.shots / "start-360.png"), full_page=False)
             browser.close()
 
     def test_every_tab_is_english_and_whole(self) -> None:
