@@ -2508,7 +2508,7 @@ label {
   font-family: var(--font-mono);
   font-size: 0.62rem;
   letter-spacing: 0.18em;
-  text-transform: uppercase;
+  text-transform: lowercase;
   color: var(--muted);
 }
 
@@ -5610,6 +5610,17 @@ button.badge-update:disabled {
   border-color: color-mix(in srgb, var(--accent) 14%, var(--line));
   background:
     var(--panel-2);
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.simple-hint .day-change {
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .simple-card {
+    transition: none;
+  }
 }
 
 .simple-card-index {
@@ -5627,6 +5638,7 @@ button.badge-update:disabled {
   color: color-mix(in srgb, var(--accent) 38%, var(--muted));
   font-size: 0.64rem;
   letter-spacing: 0.22em;
+  text-transform: lowercase;
 }
 
 .simple-big {

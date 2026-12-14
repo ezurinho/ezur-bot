@@ -143,6 +143,13 @@ export function dailyPercentLabel(pct: number): string {
   return `${pct > 0 ? "+" : ""}${Math.round(pct)}%`;
 }
 
+/** The quote's day change, short enough for the hero hint. */
+export function dayChangeLabel(pct: number | null | undefined): string | null {
+  if (pct === null || pct === undefined || !Number.isFinite(pct)) return null;
+  if (Math.abs(pct) < 0.005) return "flat today";
+  return `${pct > 0 ? "+" : ""}${pct.toFixed(2)}% today`;
+}
+
 /** A single sentence, without indicator names: what is missing to operate again. */
 export function nextOperationLabel({
   hasPosition,
@@ -244,7 +251,9 @@ export function SimpleDashboard() {
   const capital = risk.equity - risk.daily_pnl || risk.equity;
   const dailyPct = capital ? (risk.daily_pnl / capital) * 100 : 0;
   const primarySymbol = snapshot.instruments.find((item) => item.role === "primary")?.symbol;
-  const price = primarySymbol ? (quotes[primarySymbol]?.last ?? null) : null;
+  const primaryQuote = primarySymbol ? quotes[primarySymbol] : null;
+  const price = primaryQuote?.last ?? null;
+  const dayChange = dayChangeLabel(primaryQuote?.change_pct);
   // The engine counts a UTC session, which can start yesterday on a local
   // clock. The report names the session and takes its day from the start.
   const hours = sessionWindow(session.open_ts, session.close_ts);
@@ -338,9 +347,20 @@ export function SimpleDashboard() {
           <p>{explanation}</p>
           {reason ? <p className="simple-reason">{reason}</p> : null}
           {unlock ? <p className="simple-unlock">{unlock}</p> : null}
-          <div className="simple-hint">
-            {primarySymbol ?? "—"} · {price !== null ? <LivePrice price={price} /> : "no price yet"} ·{" "}
-            last candle {lastBarLabel}
+          <div className="simple-hint" data-hero-hint>
+            {primarySymbol ?? "—"} · {price !== null ? <LivePrice price={price} /> : "no price yet"}
+            {dayChange ? (
+              <>
+                {" "}·{" "}
+                <span
+                  className={`day-change ${primaryQuote && primaryQuote.change_pct && primaryQuote.change_pct > 0 ? "tone-good" : primaryQuote && primaryQuote.change_pct && primaryQuote.change_pct < 0 ? "tone-bad" : "muted"}`}
+                  data-day-change
+                >
+                  {dayChange}
+                </span>
+              </>
+            ) : null}{" "}
+            · last candle {lastBarLabel}
           </div>
           {state === "working" && !blind ? (
             <p className="simple-hint" data-next-step>
@@ -357,7 +377,7 @@ export function SimpleDashboard() {
       <div className="simple-cards">
         <article className="simple-card">
           <span className="simple-card-index" aria-hidden="true">01</span>
-          <span className="simple-label">Today</span>
+          <span className="simple-label">today</span>
           <strong className={`simple-big ${risk.daily_pnl > 0 ? "tone-good" : risk.daily_pnl < 0 ? "tone-bad" : ""}`}>
             <AnimatedNumber value={risk.daily_pnl} format={(value) => `${value > 0 ? "+" : ""}${money(value)}`} />
           </strong>
@@ -369,7 +389,7 @@ export function SimpleDashboard() {
 
         <article className="simple-card">
           <span className="simple-card-index" aria-hidden="true">02</span>
-          <span className="simple-label">Account balance</span>
+          <span className="simple-label">account balance</span>
           <strong className="simple-big">
             <AnimatedNumber value={risk.equity} format={money} />
           </strong>
@@ -399,7 +419,7 @@ export function SimpleDashboard() {
 
         <article className="simple-card">
           <span className="simple-card-index" aria-hidden="true">03</span>
-          <span className="simple-label">Open position</span>
+          <span className="simple-label">open position</span>
           {position ? (
             <>
               <strong className="simple-big">
@@ -438,7 +458,7 @@ export function SimpleDashboard() {
 
       <section className="card simple-history">
         <header className="card-header">
-          <h3>Recent closes</h3>
+          <h3>recent closes</h3>
           <span className="badge">{session.label}</span>
         </header>
         {tradesError ? (

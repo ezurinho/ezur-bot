@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dailyLossText, dailyPercentLabel, dailyRoomLeft } from "../pages/SimpleDashboard";
+import { dailyLossText, dailyPercentLabel, dailyRoomLeft, dayChangeLabel } from "../pages/SimpleDashboard";
 
 describe("the Today percentage", () => {
   it("does not turn a small gain or loss into zero", () => {
@@ -12,6 +12,16 @@ describe("the Today percentage", () => {
     expect(dailyPercentLabel(2.4)).toBe("+2%");
     expect(dailyPercentLabel(-2.4)).toBe("-2%");
     expect(dailyPercentLabel(0)).toBe("0%");
+  });
+});
+
+describe("the quote day change", () => {
+  it("names a real move, a flat day and a missing quote", () => {
+    expect(dayChangeLabel(1.234)).toBe("+1.23% today");
+    expect(dayChangeLabel(-0.5)).toBe("-0.50% today");
+    expect(dayChangeLabel(0)).toBe("flat today");
+    expect(dayChangeLabel(null)).toBeNull();
+    expect(dayChangeLabel(Number.NaN)).toBeNull();
   });
 });
 

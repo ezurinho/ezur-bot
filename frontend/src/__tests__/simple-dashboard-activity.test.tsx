@@ -172,7 +172,8 @@ describe("closures in basic view", () => {
     expect(container.querySelector("[data-next-step]")?.textContent).toContain(
       "You need to close the open position.",
     );
-    expect(screen.getByRole("heading", { name: "Recent closes" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "recent closes" })).toBeInTheDocument();
+    expect(screen.getByText("+0.07% today")).toBeInTheDocument();
     expect(container.querySelector("[data-open-activity]")).toBeNull();
     expect(screen.queryByText("Cerradas")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("How it works")).not.toBeInTheDocument();
