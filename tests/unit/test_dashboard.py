@@ -152,6 +152,19 @@ def test_funding_coverage_is_measured_when_the_report_is_missing(
     assert row["last_ts"] == 48 * 3600 * 1000
 
 
+def test_an_old_funding_report_says_unknown_instead_of_zero(tmp_path: Path) -> None:
+    cfg = _cfg(tmp_path)
+    old = _funding_entry(cfg.universe.symbols[0])
+    old.pop("coverage")
+    old.pop("funding_missing")
+    _write_report(cfg, [old])
+
+    funding = DashboardData(cfg).overview()["funding"]
+
+    assert funding[0]["coverage"] is None
+    assert funding[0]["missing"] == 0
+
+
 def test_partial_report_is_labelled_mixed(tmp_path: Path) -> None:
     cfg = _cfg(tmp_path)
     only_btc = next(spec for spec in cfg.universe.symbols if spec.symbol == "BTC")

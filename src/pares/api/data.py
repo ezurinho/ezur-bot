@@ -623,7 +623,10 @@ class DashboardData:
                         # The report already counted the settlements on the
                         # grid. Without them the table can only print a row
                         # count, which reads as complete while half is missing.
-                        "coverage": float(fentry.get("coverage") or 0.0),
+                        # An old report has no coverage: null says unknown, not
+                        # a false 0% that looks like a measured outage.
+                        "coverage": (None if fentry.get("coverage") is None
+                                     else float(fentry["coverage"])),
                         "missing": int(fentry.get("funding_missing") or 0),
                     }
                 )
