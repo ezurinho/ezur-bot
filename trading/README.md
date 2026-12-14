@@ -21,4 +21,7 @@ cd trading/motor && python -m pytest -q
 ```
 
 The root `pytest` and `ruff` gates do not collect or lint these folders: each
-subproject keeps its own gate.
+subproject keeps its own gate, and the root `ci` workflow has a `trading` job
+that runs both. The workflow copies that came with the imported projects were
+removed because GitHub only reads `.github/workflows` at the repository root;
+they never ran here. Their history and docs stay in the merge.
