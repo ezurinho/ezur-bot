@@ -1,0 +1,56 @@
+# Normative rules (design section 7.0). They are evaluated at bar close.
+entry_z: 2.0
+exit_z: 0.5
+stop_z: 3.5
+time_stop_days: 7
+time_stop_sweep_days: [5, 7, 10]
+neutrality: dollar          # dollar | beta ; dollar is the base case
+
+walkforward:
+  is_days: 180
+  oos_days: 30
+  step_days: 30
+
+selection:
+  min_daily_corr: 0.5
+  eg_alpha: 0.05
+  fdr_q: 0.10
+  # A 180 d IS has 72 % ADF/KPSS-only power at 5 d, 47 % at 8 d and 6 % at
+  # 30 d; the full funnel is lower (~27 % at 4 d). 8 d is the absolute ceiling;
+  # the operational cap is 5 d because a coin-flip gate is not defensible. A
+  # longer IS is required to raise it (docs/decisions/gate-2026-11-28.md).
+  max_half_life_days: 5
+  adf_kpss_ceiling_days: 8
+  adf_alpha: 0.05
+  kpss_alpha: 0.05
+  min_phi_tstat: -3.0
+  min_half_life_hours: 2
+  # R/S at n=180 is biased; Hurst stays off until Anis-Lloyd/DFA is calibrated.
+  hurst_filter: "off"
+  # EG is fixed A->B; the reverse p-value is reported and flagged, not gated.
+  eg_direction: fixed
+  require_bidirectional: false
+  reverse_eg_alpha: 0.10
+  beta_divergence_flag: 0.20
+  # Exclude beta-divergent pairs from the shortlist; no reduced-size variant yet.
+  beta_divergence_action: exclude
+  # Regime gate: no new pairs while BTC is down more than 20% over 30 days.
+  # It is measured on the IS window and does not look at OOS closes.
+  regime_filter: true
+  regime_symbol: BTC
+  regime_trend_days: 30
+  regime_max_drawdown_pct: 0.20
+
+risk:
+  max_pairs: 5
+  per_pair_gross_pct: 0.10        # 10% of equity per leg
+  aggregate_stop_risk_usd: 500    # half of the drawdown budget
+  min_free_margin_pct: 0.40
+  stops_budget: 8                 # 1,000 USD / 8 = 125 USD per trade
+
+kill:
+  max_drawdown_usd: 1000          # 5% sobre 20.000
+  per_pair_drawdown_usd: 300
+  min_net_cost_ratio: 2.0
+  min_closed_trades: 40
+  min_oos_days: 60

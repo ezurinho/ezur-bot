@@ -1,0 +1,11 @@
+[Unit]
+Description=Pares - daily nightly run
+
+[Timer]
+OnCalendar=*-*-* 03:10:00
+# If the machine was off at that time, run on the next boot.
+Persistent=true
+RandomizedDelaySec=600
+
+[Install]
+WantedBy=timers.target

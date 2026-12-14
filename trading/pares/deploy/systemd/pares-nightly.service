@@ -1,0 +1,9 @@
+[Unit]
+Description=Pares - incremental backfill + quality gate
+
+[Service]
+Type=oneshot
+# Adjust the path if you cloned the repository somewhere else.
+WorkingDirectory=%h/pares
+ExecStart=/bin/bash -lc 'uv run pares backfill --from 2023-01-01 --timeframe 1h && uv run pares verify-data'
+TimeoutStartSec=3600

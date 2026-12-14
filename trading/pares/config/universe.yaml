@@ -1,0 +1,42 @@
+# Universe of 23 symbols. The ids are explicit because not all follow the
+# symbol-USDT pattern: ticker migrations break the series if they are guessed.
+venue: okx
+quote: USDT
+
+# Inclusion rule, evaluated per window in Phase 2 (not once).
+# ADV is measured in the first adv_days of the IS because the lake starts with
+# the window; it requires min_adv_days full days to count as measured.
+universe_filters:
+  min_adv_usd: 25000000      # minimum average daily notional in the perpetual
+  adv_days: 30
+  min_adv_days: 25
+  min_listed_days: 365
+  require_spot_and_perp: true
+
+symbols:
+  - {symbol: BTC, group: core,       okx_spot: BTC-USDT,  okx_perp: BTC-USDT-SWAP}
+  - {symbol: ETH, group: core,       okx_spot: ETH-USDT,  okx_perp: ETH-USDT-SWAP}
+  - {symbol: SOL, group: core,       okx_spot: SOL-USDT,  okx_perp: SOL-USDT-SWAP}
+  - {symbol: XRP, group: liquid,     okx_spot: XRP-USDT,  okx_perp: XRP-USDT-SWAP}
+  - {symbol: DOGE, group: liquid,    okx_spot: DOGE-USDT, okx_perp: DOGE-USDT-SWAP}
+  - {symbol: ADA, group: liquid,     okx_spot: ADA-USDT,  okx_perp: ADA-USDT-SWAP}
+  - {symbol: AVAX, group: liquid,    okx_spot: AVAX-USDT, okx_perp: AVAX-USDT-SWAP}
+  - {symbol: LINK, group: liquid,    okx_spot: LINK-USDT, okx_perp: LINK-USDT-SWAP}
+  - {symbol: DOT, group: liquid,     okx_spot: DOT-USDT,  okx_perp: DOT-USDT-SWAP}
+  - {symbol: LTC, group: liquid,     okx_spot: LTC-USDT,  okx_perp: LTC-USDT-SWAP}
+  - {symbol: BCH, group: liquid,     okx_spot: BCH-USDT,  okx_perp: BCH-USDT-SWAP}
+  - {symbol: TRX, group: liquid,     okx_spot: TRX-USDT,  okx_perp: TRX-USDT-SWAP}
+  - {symbol: ATOM, group: alt_l1,    okx_spot: ATOM-USDT, okx_perp: ATOM-USDT-SWAP}
+  - {symbol: NEAR, group: alt_l1,    okx_spot: NEAR-USDT, okx_perp: NEAR-USDT-SWAP}
+  - {symbol: APT, group: alt_l1,     okx_spot: APT-USDT,  okx_perp: APT-USDT-SWAP}
+  - {symbol: SUI, group: alt_l1,     okx_spot: SUI-USDT,  okx_perp: SUI-USDT-SWAP}
+  - {symbol: SEI, group: alt_l1,     okx_spot: SEI-USDT,  okx_perp: SEI-USDT-SWAP}
+  - {symbol: TIA, group: alt_l1,     okx_spot: TIA-USDT,  okx_perp: TIA-USDT-SWAP}
+  - {symbol: INJ, group: alt_l1,     okx_spot: INJ-USDT,  okx_perp: INJ-USDT-SWAP}
+  - {symbol: ARB, group: l2_defi,    okx_spot: ARB-USDT,  okx_perp: ARB-USDT-SWAP}
+  - {symbol: OP, group: l2_defi,     okx_spot: OP-USDT,   okx_perp: OP-USDT-SWAP}
+  - {symbol: POL, group: l2_defi,    okx_spot: POL-USDT,  okx_perp: POL-USDT-SWAP}
+  - {symbol: UNI, group: l2_defi,    okx_spot: UNI-USDT,  okx_perp: UNI-USDT-SWAP}
+
+# Exclusiones deliberadas: stablecoins (USDC, DAI) y duplicados sinteticos
+# (WBTC/BTC, stETH/ETH): their correlation is structural, not an opportunity.
