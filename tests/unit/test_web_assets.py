@@ -242,3 +242,30 @@ def test_the_coverage_table_keeps_its_scroll_across_a_refresh() -> None:
     assert 'scroller.scrollTop = scroll;' in source
     assert 'const scroller = $("#coverage-table-scroll");' in source
     assert 'const scroll = $(".table-scroll").scrollTop;' not in source
+
+
+def test_the_dashboard_starts_dark_and_keeps_one_theme_toggle() -> None:
+    page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    source = APP.read_text(encoding="utf-8")
+    css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
+
+    # Dark is applied before the stylesheet paints, so there is no light flash.
+    assert 'id="theme-toggle"' in page
+    assert page.index("pares:theme") < page.index("/static/styles.css")
+    assert 'var theme = "dark"' in page
+    assert 'dataset.theme = theme' in page
+
+    # One control, stored, with the label and state kept in sync.
+    assert "THEME_KEY = \"pares:theme\"" in source
+    assert 'saved === "light" || saved === "dark"' in source
+    assert 'button.setAttribute("aria-pressed", String(theme === "dark"))' in source
+    assert "localStorage.setItem(THEME_KEY, theme)" in source
+    assert source.count('id="theme-toggle"') == 0  # only the page owns the node
+
+    # The base palette is dark and the paper one is opt-in.
+    base = css[: css.index(':root[data-theme="light"]')]
+    assert "--bg: #0e1011;" in base
+    assert "color-scheme: dark;" in base
+    assert 'color-scheme: light;' in css
+    assert "prefers-reduced-motion: reduce" in css
+    assert "text-transform: uppercase" not in css

@@ -968,7 +968,45 @@ function closeDoctor() {
   $("#doctor-open").focus();
 }
 
+const THEME_KEY = "pares:theme";
+
+function storedTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    return saved === "light" || saved === "dark" ? saved : "dark";
+  } catch (error) {
+    return "dark";
+  }
+}
+
+function applyTheme(theme, persist) {
+  document.documentElement.dataset.theme = theme;
+  const button = $("#theme-toggle");
+  if (button) {
+    button.textContent = theme;
+    button.title = theme === "dark" ? "switch to light" : "switch to dark";
+    button.setAttribute("aria-pressed", String(theme === "dark"));
+  }
+  if (!persist) return;
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+  } catch (error) {
+    // Storage is off: the theme still switches for this tab.
+  }
+}
+
+function initTheme() {
+  applyTheme(storedTheme(), false);
+  const button = $("#theme-toggle");
+  if (!button) return;
+  button.addEventListener("click", () => {
+    const current = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+    applyTheme(current === "dark" ? "light" : "dark", true);
+  });
+}
+
 async function boot() {
+  initTheme();
   drawMesh();
   paintHealth();
   focusView.setLoading(state.symbol);
