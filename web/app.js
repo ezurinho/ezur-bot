@@ -273,7 +273,7 @@ function renderTable(ov) {
       const fundCoverage = fund && Number.isFinite(fund.coverage) ? fund.coverage : null;
       const fundMissing = fund?.missing || 0;
       const fundTag = fundCoverage !== null && fundCoverage < 1
-        ? ` · <span class="tag late" title="${int.format(fundMissing)} settlements missing">${Math.round(fundCoverage * 100)}%</span>`
+        ? ` · <span class="tag late" title="${int.format(fundMissing)} settlement${fundMissing === 1 ? "" : "s"} missing">${Math.round(fundCoverage * 100)}%</span>`
         : "";
       const fundingCell = fund
         ? `${int.format(fund.rows)} · ${fund.interval_h} h${fundTag}`
