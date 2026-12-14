@@ -22,6 +22,8 @@ def test_doctor_reports_ready_data_without_an_account():
         "walkforward_windows": 0,
         "latest_oos": None,
         "reports": 1,
+        "screen_reports": 0,
+        "latest_screen": None,
         "source": "walkforward.json",
         "latest_bar": "2026-01-01",
         "quality": "passed",
@@ -176,3 +178,24 @@ def test_doctor_puts_a_live_flag_before_every_other_problem():
     assert report["paper"] == {"mode": "live", "live_enabled": True, "ok": False}
     assert report["missing"][0] == "Live mode is on. Stop and set live_enabled to false."
     assert report["next_step"] == "Fix the first missing item above."
+
+
+def test_doctor_names_the_saved_screen_report():
+    report = build_doctor(
+        "0.2.55",
+        "0.2.55",
+        {
+            "symbols": ["BTC"],
+            "last_bar_ts": 1_767_225_600_000,
+            "quality": {"passed": True, "checks": [{"passed": True}]},
+        },
+        {"available": True},
+        reports_payload={
+            "reports": [
+                {"report": "walkforward_abc", "kind": "walkforward"},
+                {"report": "screen_okx_perp_abc", "kind": "screen"},
+            ],
+        },
+    )
+    assert report["data"]["screen_reports"] == 1
+    assert report["data"]["latest_screen"] == "screen_okx_perp_abc"

@@ -73,6 +73,18 @@ def build_doctor(
         reports = (reports_payload or {}).get("reports")
     if not isinstance(reports, list):
         reports = []
+    screen_reports = [
+        row for row in reports
+        if isinstance(row, dict)
+        and "screen" in str(row.get("kind") or row.get("report") or "").lower()
+    ]
+    latest_screen = None
+    if screen_reports:
+        latest = max(
+            screen_reports,
+            key=lambda row: str(row.get("modified_at") or row.get("report") or ""),
+        )
+        latest_screen = str(latest.get("report") or "") or None
     quality = overview.get("quality")
     if not isinstance(quality, dict):
         quality = None
@@ -139,6 +151,8 @@ def build_doctor(
             "walkforward_windows": len(windows),
             "latest_oos": latest_oos,
             "reports": len(reports),
+            "screen_reports": len(screen_reports),
+            "latest_screen": latest_screen,
             "source": walkforward.get("source") or "",
             "latest_bar": latest_bar,
             "quality": quality_state,

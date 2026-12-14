@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>data health harness</title>
+  <link rel="stylesheet" href="../../web/styles.css" />
+  <style>
+    body { display: block; width: 360px; height: auto; padding: 14px; overflow: visible; }
+    .health-band { max-width: 1100px; }
+  </style>
+</head>
+<body>
+  <section class="health-band" id="health-band" aria-labelledby="health-heading">
+    <div class="health-head">
+      <div>
+        <h2 id="health-heading">Data health</h2>
+        <p class="health-note" id="health-note">Saved data only. A missing value stays missing.</p>
+      </div>
+      <span class="health-scope">paper</span>
+    </div>
+    <div class="health-grid" id="health-grid" aria-describedby="health-note"></div>
+  </section>
+  <script src="../../web/health.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const mode = params.get("case") || "ready";
+    const now = Date.parse("2026-12-14T12:00:00Z");
+    const root = document.querySelector("#health-grid");
+    const view = window.ParesHealth.create({ root });
+    const ready = {
+      now,
+      quality: { passed: true, checks: 73, failed: 0 },
+      latestBar: now - 3_600_000,
+      walkforward: { available: true, windows: 7, latestOos: "2026-12-10" },
+      screen: { available: true, shortlist: 12, savedAt: "2026-12-13T08:00:00Z" },
+    };
+    if (mode === "loading") view.paint({ loading: true, now });
+    else if (mode === "empty") view.paint({ now });
+    else if (mode === "stale") view.paint({ ...ready, latestBar: now - 10 * 3_600_000 });
+    else if (mode === "unavailable") view.paint({ ...ready, walkforward: "error", screen: "error" });
+    else view.paint(ready);
+    document.body.dataset.ready = "1";
+    document.body.dataset.state = root.dataset.state || "";
+    document.body.dataset.pageScroll = String(document.body.scrollWidth);
+    document.body.dataset.columns = String(
+      getComputedStyle(root).gridTemplateColumns.split(" ").filter(Boolean).length,
+    );
+  </script>
+</body>
+</html>

@@ -10,9 +10,20 @@ Run `pares.exe serve` and open the dashboard. It is paper only.
 4. The latest candle row must show the last saved UTC day. If it says `Unknown`, run `pares backfill`.
 5. Read **Next step**. It names the first item to fix, or the walk-forward check when the setup is ready.
 6. The walk-forward row names the saved window count and the latest out-of-sample day. If it says `No saved study`, run `pares walkforward --save`.
-7. The paper mode row must say `On. live_enabled is false.` If it says `Off`, stop and set `live_enabled` to false.
-8. The one real-account step: none. Pares uses saved data and a local dashboard.
-9. The topbar must show a bordered stamp with `paper` and `no orders`. A live mode is a stop sign, not a colour-only chip.
+7. The saved screen row names the screen count and the latest screen report. If it says `No saved screen report.`, run `pares screen --from 2023-01-01 --save`.
+8. The paper mode row must say `On. live_enabled is false.` If it says `Off`, stop and set `live_enabled` to false.
+9. The one real-account step: none. Pares uses saved data and a local dashboard.
+10. The topbar must show a bordered stamp with `paper` and `no orders`. A live mode is a stop sign, not a colour-only chip.
+
+## Data health
+
+1. Open the dashboard. The band sits above the price chart and reads saved data only.
+2. The quality cell says the check count and `pass`, `fail`, `no report` or `unavailable`. A failed cell names the count; do not read it as ready.
+3. The latest candle cell names the last UTC day and `fresh` or `stale`. The stale rule is three hours for a 1 h candle. A missing candle says `none`; it is not zero.
+4. The walk-forward cell names the saved window count and the latest out-of-sample day. The screen cell names the shortlist count and the saved date.
+5. Each cell has an `open` word and a real link to the panel that owns the detail. The link has a plain label for a screen reader.
+6. At 640 px and narrower the band uses two columns. At 360 px the page must not scroll sideways.
+7. Stop the API while the page is open. The affected cells say `unavailable`; the other cells keep their values. A load in progress says `reading`, not an empty box.
 
 ## Focus pair
 
@@ -96,13 +107,15 @@ Run `pares.exe serve` and open the dashboard. It is paper only.
 - The focus pair in headless Chrome: a passed pair, a symbol with no pair, no saved report, an API error, the loading state and the table handoff.
 - The flat theme: no gradient and no `box-shadow` in the shipped CSS.
 - The real dashboard at 360 px with no saved data. The topbar wrapped and the page did not scroll sideways.
+- The data health band in headless Chrome: ready, stale, empty, loading and unavailable states, plus two columns and no page scroll at 360 px.
+- A full saved-screen fixture at 360 px with 40 pairs. The full pair table scrolled inside its box and the page stayed at 360 px. This closes the round 54 layout gap.
 - A saved-screen fixture at 360 px with the focus pair and the table handoff. The page still did not scroll sideways.
-- 0.2.54 unit and API tests, including the screen cache.
-- The doctor still shows paper mode first and keeps its keyboard close.
+- 0.2.55 unit, API and browser tests, including the screen cache.
+- The doctor shows the saved screen, a loading row, paper mode first and keeps its keyboard close.
 
 ## What this round did not test
 
-- A real saved report from the lake at 360 px. The 360 px run used a fixture, not the lake.
+- A real saved screen from the lake at 360 px. The new 40-pair test uses a fixture, not the lake.
 - The Windows `.exe` in this checkout. The Windows workflow builds it and runs the packaged smoke test.
 - A live data lake. The browser tests use saved fixtures.
 - A screen reader on real hardware. The labels and focus order are checked in the DOM only.

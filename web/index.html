@@ -60,6 +60,17 @@
       </aside>
 
       <main class="main" id="main">
+        <section class="health-band" id="health-band" aria-labelledby="health-heading">
+          <div class="health-head">
+            <div>
+              <h2 id="health-heading">Data health</h2>
+              <p class="health-note" id="health-note">Saved data only. A missing value stays missing.</p>
+            </div>
+            <span class="health-scope">paper</span>
+          </div>
+          <div class="health-grid" id="health-grid" aria-describedby="health-note"></div>
+        </section>
+
         <section class="panel panel-chart">
           <div class="panel-head">
             <div>
@@ -376,6 +387,7 @@
     <script src="/static/focus.js"></script>
     <script src="/static/walkforward.js"></script>
     <script src="/static/screen.js"></script>
+    <script src="/static/health.js"></script>
     <script src="/static/app.js"></script>
   </body>
 </html>

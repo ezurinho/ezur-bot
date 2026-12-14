@@ -53,6 +53,18 @@ const focusView = window.ParesFocus.create({
     screenView.reveal(a, b);
   },
 });
+const healthView = window.ParesHealth.create({ root: $("#health-grid") });
+const health = {
+  loading: true,
+  quality: null,
+  latestBar: null,
+  walkforward: null,
+  screen: null,
+};
+
+function paintHealth() {
+  healthView.paint({ ...health, now: Date.now() });
+}
 
 /* ---------- formatting ---------- */
 
@@ -318,6 +330,12 @@ async function loadScreen(showLoading = false) {
     focusView.paint({ symbol: state.symbol, payload });
     $("#focus-chip").textContent = payload.report ? "saved screen" : "no report";
     $("#focus-chip").className = payload.report ? "chip ok" : "chip";
+    health.screen = {
+      available: Boolean(payload.report),
+      shortlist: Number(payload.report?.stages?.passed || 0),
+      savedAt: payload.saved_at || null,
+    };
+    paintHealth();
   } catch (error) {
     if (request !== screenRequest) return;
     // A saved report can disappear between refreshes. Fall back to the latest
@@ -331,6 +349,8 @@ async function loadScreen(showLoading = false) {
     focusView.showError("The rest of the dashboard still works.");
     $("#focus-chip").textContent = "no data";
     $("#focus-chip").className = "chip bad";
+    health.screen = "error";
+    paintHealth();
   }
 }
 
@@ -444,10 +464,22 @@ async function loadWalkforward() {
   try {
     const payload = await getJSON("/api/walkforward");
     window.ParesWalkforward.paint(document, payload, money);
+    const windows = Array.isArray(payload.windows) ? payload.windows : [];
+    let latestOos = null;
+    for (let i = windows.length - 1; i >= 0; i -= 1) {
+      if (windows[i]?.oos_end) {
+        latestOos = windows[i].oos_end;
+        break;
+      }
+    }
+    health.walkforward = { available: Boolean(payload.available), windows: windows.length, latestOos };
+    paintHealth();
   } catch (error) {
     $("#walkforward-empty").hidden = false;
     $("#walkforward-empty").textContent = "Walk-forward data is unavailable. The rest of the dashboard still works.";
     $("#walkforward-chip").textContent = "unavailable";
+    health.walkforward = "error";
+    paintHealth();
   }
 }
 
@@ -614,6 +646,10 @@ async function refresh() {
   try {
     const overview = await getJSON("/api/overview");
     state.overview = overview;
+    health.loading = false;
+    health.quality = overview.quality;
+    health.latestBar = overview.last_bar_ts;
+    paintHealth();
     renderFacts(overview);
     renderSymbols(overview);
     applyFilter();
@@ -670,6 +706,10 @@ function renderDoctor(report) {
     ? `${windows} window${windows === 1 ? "" : "s"} · latest OOS ${data.latest_oos || "unknown"}`
     : "No saved study.";
   rows.append(...doctorRow("Walk-forward", walkforward));
+  const screens = Number(data.screen_reports || 0);
+  rows.append(...doctorRow("Saved screen", screens
+    ? `${screens} saved · ${data.latest_screen || "latest"}`
+    : "No saved screen report."));
   rows.append(...doctorRow("Latest candle", data.latest_bar || "Unknown."));
   rows.append(...doctorRow("Browser", report.browser_text || "Connected."));
   rows.append(...doctorRow("Account", "Not needed. This check reads saved data."));
@@ -685,7 +725,7 @@ async function openDoctor() {
   const open = $("#doctor-open");
   panel.hidden = false;
   open.setAttribute("aria-expanded", "true");
-  $("#doctor-rows").replaceChildren();
+  $("#doctor-rows").replaceChildren(...doctorRow("Status", "Reading saved data..."));
   $("#doctor-sub").textContent = "Reading saved data. No account needed.";
   $("#doctor-close").focus();
   try {
@@ -710,6 +750,7 @@ function closeDoctor() {
 
 async function boot() {
   drawMesh();
+  paintHealth();
   focusView.setLoading(state.symbol);
   setInterval(tickClock, 1000);
   $("#doctor-open").addEventListener("click", openDoctor);

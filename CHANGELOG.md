@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.55 - 2026-12-14
+
+- Add a **Data health** band above the charts. It shows data quality, the latest candle, the latest saved out-of-sample day and the saved screen. Each cell has a value, a plain state word and a link to the panel that owns the detail. The band reads the payloads the page already fetched, so it adds no request. A missing value stays missing.
+- Give the first read more room: larger body type, wider panel spacing and a two-column health band at 360 px. The flat theme stays: solid rules only, no gradient and no card shadow.
+- Add the saved screen to **Check my setup** and show a loading row while the saved-data check runs.
+- Add browser tests for the health cell states and the two-column 360 px layout. Add a full saved-screen fixture at 360 px with 40 pairs; the table scrolls inside its box and the page stays at 360 px.
+- Save the research sources and decisions in `docs/ROUND55.md`.
+
 ## 0.2.54 - 2026-12-14
 
 - Add a **Focus pair** panel for the selected symbol. It reads the saved screening payload, picks the best passed pair, and shows beta, half-life, BH q and EG p. It says when the saved window has no pair for that symbol. It never runs a screen and never writes a report.
