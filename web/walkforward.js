@@ -8,9 +8,9 @@
  */
 (() => {
   const AXIS = {
-    stroke: "#a893c4",
-    grid: { stroke: "rgba(203,178,232,0.07)", width: 1 },
-    ticks: { stroke: "rgba(203,178,232,0.10)", width: 1 },
+    stroke: "#6b6353",
+    grid: { stroke: "rgba(29,27,22,0.09)", width: 1 },
+    ticks: { stroke: "rgba(29,27,22,0.14)", width: 1 },
     font: "11px ui-monospace, monospace",
   };
 
@@ -18,6 +18,24 @@
   function studyDay(iso) {
     const then = Date.parse(iso);
     return Number.isFinite(then) ? new Date(then).toISOString().slice(0, 10) : "";
+  }
+
+  function dayMs(value) {
+    if (typeof value !== "string" || !value) return null;
+    const ms = Date.parse(`${value.slice(0, 10)}T00:00:00Z`);
+    return Number.isFinite(ms) ? ms : null;
+  }
+
+  function isoDay(ms) {
+    return new Date(ms).toISOString().slice(0, 10);
+  }
+
+  function windowLabel(row, index) {
+    return row.index === null || row.index === undefined ? index + 1 : Number(row.index) + 1;
+  }
+
+  function pct(value) {
+    return Math.max(0, Math.min(100, value));
   }
 
   function view(payload, limit) {
@@ -43,12 +61,135 @@
     });
     const missingNets = nets.filter((value) => value === null).length;
     const net5 = rows.map((row) => {
+      // toNumber maps null, undefined and "" to NaN; a missing 5x figure must
+      // stay missing instead of becoming a zero total.
       const value = toNumber(row.net_5x_usd);
       return Number.isFinite(value) ? value : null;
     });
     const net5Total = net5.every((value) => value !== null)
       ? Math.round(net5.reduce((sum, value) => sum + value, 0) * 100) / 100
       : null;
+    const positive = rows.filter((row) => (Number(row.net_usd) || 0) > 0).length;
+    const positivePct = rows.length ? Math.round((positive / rows.length) * 100) : 0;
+    let losing = 0;
+    let longestLoss = 0;
+    let worst = null;
+    rows.forEach((row, index) => {
+      const net = Number(row.net_usd);
+      if (Number.isFinite(net) && net < 0) {
+        losing += 1;
+        longestLoss = Math.max(longestLoss, losing);
+      } else {
+        losing = 0;
+      }
+      if (Number.isFinite(net) && (worst === null || net < worst.net)) {
+        worst = {
+          net,
+          label: windowLabel(row, index),
+          oosEnd: row.oos_end || "",
+        };
+      }
+    });
+    // The timeline uses the saved in-sample and out-of-sample dates. A window
+    // with a missing or reversed date stays out of the drawing; it is counted
+    // in the note instead of being placed on a guessed day.
+    const timeline = [];
+    let timelineStart = null;
+    let timelineEnd = null;
+    rows.forEach((row, index) => {
+      const isStart = dayMs(row.is_start);
+      const isEnd = dayMs(row.is_end);
+      const oosStart = dayMs(row.oos_start);
+      const oosEnd = dayMs(row.oos_end);
+      if (isStart === null || isEnd === null || oosStart === null || oosEnd === null) return;
+      if (isEnd < isStart || oosEnd < oosStart) return;
+      const start = Math.min(isStart, oosStart);
+      const end = Math.max(isEnd, oosEnd);
+      timelineStart = timelineStart === null ? start : Math.min(timelineStart, start);
+      timelineEnd = timelineEnd === null ? end : Math.max(timelineEnd, end);
+      const net = Number(row.net_usd) || 0;
+      timeline.push({
+        label: windowLabel(row, index),
+        isStart,
+        isEnd,
+        oosStart,
+        oosEnd,
+        net,
+        tone: net > 0 ? "ok" : net < 0 ? "bad" : "flat",
+      });
+    });
+    if (timeline.length && !(timelineEnd > timelineStart)) timeline.length = 0;
+    if (timeline.length && timelineEnd > timelineStart) {
+      const span = timelineEnd - timelineStart;
+      for (const row of timeline) {
+        row.isLeft = pct(((row.isStart - timelineStart) / span) * 100);
+        row.isWidth = pct(((row.isEnd - row.isStart) / span) * 100);
+        row.oosLeft = pct(((row.oosStart - timelineStart) / span) * 100);
+        row.oosWidth = pct(((row.oosEnd - row.oosStart) / span) * 100);
+        row.isText = `${isoDay(row.isStart)} to ${isoDay(row.isEnd)}`;
+        row.oosText = `${isoDay(row.oosStart)} to ${isoDay(row.oosEnd)}`;
+      }
+    }
+    // The stitched out-of-sample curve starts at zero. Its peak-to-trough
+    // drop is the drawdown of the saved window sequence, not a new backtest.
+    let peak = 0;
+    let equity = 0;
+    let drawdown = 0;
+    let drawdownWindow = null;
+    rows.forEach((row, index) => {
+      equity += Number(row.net_usd) || 0;
+      if (equity > peak) peak = equity;
+      const drop = peak - equity;
+      if (drop > drawdown + 1e-9) {
+        drawdown = drop;
+        drawdownWindow = windowLabel(row, index);
+      }
+    });
+    drawdown = Math.round(drawdown * 100) / 100;
+    const gross = rows.map((row) => {
+      const raw = row.gross_usd;
+      if (raw === null || raw === undefined || raw === "") return null;
+      const value = Number(raw);
+      return Number.isFinite(value) ? value : null;
+    });
+    const cost = rows.map((row) => {
+      const raw = row.cost_usd;
+      if (raw === null || raw === undefined || raw === "") return null;
+      const value = Number(raw);
+      return Number.isFinite(value) ? value : null;
+    });
+    const hurdleRows = [];
+    rows.forEach((row, index) => {
+      const grossValue = gross[index];
+      const costValue = cost[index];
+      if (grossValue === null || costValue === null) return;
+      const positive = grossValue > 0;
+      const netValue = Number(row.net_usd) || 0;
+      hurdleRows.push({
+        label: row.index === null || row.index === undefined ? index + 1 : Number(row.index) + 1,
+        gross: grossValue,
+        cost: costValue,
+        net: netValue,
+        positive,
+        noEdge: !positive,
+        cleared: positive && netValue > 0,
+        costPct: positive ? costValue / grossValue : null,
+      });
+    });
+    const hurdlePositive = hurdleRows.filter((row) => row.positive);
+    const hurdleGross = hurdlePositive.reduce((sum, row) => sum + row.gross, 0);
+    const hurdleCost = hurdlePositive.reduce((sum, row) => sum + row.cost, 0);
+    const cost5Rows = [];
+    rows.forEach((row, index) => {
+      const raw = row.net_5x_usd;
+      if (raw === null || raw === undefined || raw === "") return;
+      const value = Number(raw);
+      if (!Number.isFinite(value)) return;
+      cost5Rows.push({
+        net: value,
+        label: row.index === null || row.index === undefined ? index + 1 : Number(row.index) + 1,
+      });
+    });
     return {
       hasData: rows.length > 0,
       rows,
@@ -58,7 +199,32 @@
       missingNets,
       net5,
       net5Total,
+      gross,
+      cost,
+      hurdleRows,
+      hurdleKnown: hurdleRows.length,
+      hurdlePositive: hurdlePositive.length,
+      hurdleCleared: hurdleRows.filter((row) => row.cleared).length,
+      hurdleHurdle: hurdleRows.filter((row) => row.positive && !row.cleared).length,
+      hurdleNoEdge: hurdleRows.filter((row) => row.noEdge).length,
+      hurdleCostPct: hurdleGross > 0 ? hurdleCost / hurdleGross : null,
+      positive,
+      positivePct,
+      longestLoss,
+      worst,
+      cost5Rows,
+      cost5Known: cost5Rows.length,
+      cost5Pass: cost5Rows.filter((row) => row.net > 0).length,
+      cost5Worst: cost5Rows.length
+        ? cost5Rows.reduce((low, row) => (row.net < low.net ? row : low), cost5Rows[0])
+        : null,
       cumulative,
+      timeline,
+      timelineSkipped: rows.length - timeline.length,
+      timelineStart: timelineStart === null ? null : isoDay(timelineStart),
+      timelineEnd: timelineEnd === null ? null : isoDay(timelineEnd),
+      drawdown,
+      drawdownWindow,
       costs: Array.isArray(payload.cost_by_symbol) ? payload.cost_by_symbol : [],
       alerts: Array.isArray(payload.worst_window_alerts) ? payload.worst_window_alerts : [],
       kill: payload.kill || null,
@@ -87,15 +253,16 @@
     return {
       height: 150,
       padding: [10, 8, 4, 8],
-      legend: { show: true },
+      // The static legend above the chart is labelled text, not a hover table.
+      legend: { show: false },
       scales: { x: { time: true } },
       axes: [AXIS, { ...AXIS, size: 58, label: "USD" }],
       series: [
         {},
         {
           label: "window net",
-          stroke: "#74dcb8",
-          fill: "rgba(116,220,184,0.22)",
+          stroke: "#2f6b4f",
+          fill: "rgba(47,107,79,0.20)",
           paths: () => null,
           points: { show: false },
           // One day in seconds: a 0.62 s bar is invisible at a daily scale.
@@ -103,13 +270,13 @@
         },
         {
           label: "running total",
-          stroke: "#b9a2ff",
+          stroke: "#1d1b16",
           width: 1.4,
           points: { show: true, size: 4 },
         },
         {
           label: "5x cost net",
-          stroke: "#ffbf69",
+          stroke: "#8a5f1a",
           width: 1.2,
           points: { show: true, size: 3 },
         },
@@ -164,6 +331,71 @@
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     return text;
+  }
+
+  // One first read above the charts. The rule is a plain majority: more than
+  // half of the saved windows must end positive at 1× cost, and more than half
+  // of the windows with a 5× bill must survive it. Fewer than five windows is
+  // named as a thin sample, not scored.
+  function verdict(data) {
+    const n = data.rows.length;
+    const positive = data.positive;
+    const known = data.cost5Known;
+    const pass = data.cost5Pass;
+    if (!data.hasData) {
+      return {
+        state: "none", label: "no study", count: "—", facts: "No saved windows.",
+        note: "Run pares walkforward --save to read the saved windows.",
+      };
+    }
+    const facts = `${positive} of ${n} positive` +
+      (known ? ` · ${pass} of ${known} clear 5× cost` : " · no 5× cost bill");
+    if (n < 5) {
+      return {
+        state: "thin", label: "thin sample", count: `${positive}/${n}`, facts,
+        note: `Only ${n} saved window${n === 1 ? "" : "s"}. Read the table before you trust the sign.`,
+      };
+    }
+    if (positive * 2 <= n) {
+      return {
+        state: "no-edge", label: "no edge", count: `${positive}/${n}`, facts,
+        note: `${n - positive} of ${n} windows end at or below zero at 1× cost.`,
+      };
+    }
+    if (!known) {
+      return {
+        state: "unknown", label: "cost unknown", count: `${positive}/${n}`, facts,
+        note: "Most windows win at 1× cost. No saved window carries a 5× cost bill.",
+      };
+    }
+    if (pass * 2 <= known) {
+      return {
+        state: "fragile", label: "cost fragile", count: `${positive}/${n}`, facts,
+        note: `Most windows win at 1× cost, but ${known - pass} of ${known} fail at 5× cost.`,
+      };
+    }
+    return {
+      state: "holds", label: "evidence holds", count: `${positive}/${n}`, facts,
+      note: "Most windows stay positive at 1× and 5× cost.",
+    };
+  }
+
+  function paintVerdict(doc, data) {
+    const box = doc.querySelector("#walkforward-verdict");
+    const count = doc.querySelector("#walkforward-verdict-count");
+    const state = doc.querySelector("#walkforward-verdict-state");
+    const facts = doc.querySelector("#walkforward-verdict-facts");
+    const note = doc.querySelector("#walkforward-verdict-note");
+    if (!box || !count || !state || !facts || !note) return;
+    const view = verdict(data);
+    box.dataset.state = view.state;
+    box.dataset.positive = String(data.positive);
+    box.dataset.windows = String(data.rows.length);
+    count.textContent = view.count;
+    state.textContent = view.label;
+    facts.textContent = view.facts;
+    note.textContent = view.note;
+    box.setAttribute("aria-label", `Evidence: ${view.label}. ${view.facts}. ${view.note}`);
   }
 
   function paintTable(doc, data, money) {
@@ -359,6 +591,232 @@
     }
   }
 
+  function paintTimeline(doc, data, money) {
+    const box = doc.querySelector("#walkforward-timeline");
+    const label = doc.querySelector("#walkforward-timeline-label");
+    const rowsBox = doc.querySelector("#walkforward-timeline-rows");
+    const note = doc.querySelector("#walkforward-timeline-note");
+    if (!box || !label || !rowsBox || !note) return;
+    const rows = data.timeline || [];
+    box.hidden = !data.hasData || rows.length === 0;
+    box.dataset.rows = String(rows.length);
+    box.dataset.skipped = String(data.timelineSkipped || 0);
+    box.dataset.start = data.timelineStart || "";
+    box.dataset.end = data.timelineEnd || "";
+    rowsBox.replaceChildren();
+    if (!rows.length) {
+      label.textContent = "—";
+      note.textContent = data.hasData
+        ? "No window has a complete in-sample and out-of-sample date pair."
+        : "";
+      return;
+    }
+    label.textContent = `${rows.length} window${rows.length === 1 ? "" : "s"} · ` +
+      `${data.timelineStart} → ${data.timelineEnd}`;
+    for (const row of rows) {
+      const li = doc.createElement("li");
+      li.className = "wf-timeline-row";
+      li.dataset.window = String(row.label);
+      li.dataset.isStart = isoDay(row.isStart);
+      li.dataset.oosEnd = isoDay(row.oosEnd);
+      li.dataset.net = String(row.net);
+      li.dataset.tone = row.tone;
+      li.setAttribute(
+        "aria-label",
+        `Window ${row.label}. In sample ${row.isText}. Out of sample ${row.oosText}. ` +
+        `Net ${money.format(row.net)}, ${row.tone === "ok" ? "positive" : row.tone === "bad" ? "negative" : "flat"}.`,
+      );
+      const name = doc.createElement("b");
+      name.textContent = `w${row.label}`;
+      const track = doc.createElement("span");
+      track.className = "wf-timeline-track";
+      track.setAttribute("aria-hidden", "true");
+      const isBar = doc.createElement("i");
+      isBar.className = "wf-timeline-is";
+      isBar.style.left = `${row.isLeft.toFixed(3)}%`;
+      isBar.style.width = `${Math.max(0.6, row.isWidth).toFixed(3)}%`;
+      const oosBar = doc.createElement("i");
+      oosBar.className = `wf-timeline-oos ${row.tone}`;
+      oosBar.style.left = `${row.oosLeft.toFixed(3)}%`;
+      oosBar.style.width = `${Math.max(0.6, row.oosWidth).toFixed(3)}%`;
+      track.append(isBar, oosBar);
+      const value = doc.createElement("span");
+      value.className = "wf-timeline-value";
+      value.textContent = money.format(row.net);
+      li.append(name, track, value);
+      rowsBox.append(li);
+    }
+    note.textContent = data.timelineSkipped
+      ? `${data.timelineSkipped} window${data.timelineSkipped === 1 ? "" : "s"} ` +
+        `without a complete date pair ${data.timelineSkipped === 1 ? "stays" : "stay"} out of the timeline.`
+      : "Each row is a saved window. The muted span is in-sample; the solid span is out-of-sample.";
+  }
+
+  function paintSummary(doc, data, money) {
+    const node = doc.querySelector("#walkforward-summary");
+    if (!node) return;
+    node.dataset.windows = String(data.rows.length);
+    node.dataset.drawdown = String(data.drawdown);
+    if (!data.hasData) {
+      node.textContent = "No saved walk-forward study. Run pares walkforward --save to chart the out-of-sample windows.";
+      return;
+    }
+    const first = data.rows[0];
+    const last = data.rows[data.rows.length - 1];
+    const start = first.oos_start || data.timelineStart || "unknown";
+    const end = last.oos_end || data.timelineEnd || "unknown";
+    const total = data.cumulative[data.cumulative.length - 1];
+    const cost5 = data.net5Total === null
+      ? ""
+      : `, ${money.format(data.net5Total)} at 5× cost`;
+    const drop = data.drawdownWindow
+      ? `Max OOS drawdown ${money.format(data.drawdown)} after window ${data.drawdownWindow}.`
+      : "No out-of-sample drawdown in this sequence.";
+    node.textContent = `${data.rows.length} out-of-sample windows from ${start} to ${end}. ` +
+      `Net ${money.format(total)} at 1× cost${cost5}. ` +
+      `${data.positive} of ${data.rows.length} windows positive. ${drop} ` +
+      "Chart bars sit at each window's out-of-sample end.";
+  }
+
+  function paintWindowStreak(doc, data, money) {
+    const box = doc.querySelector("#walkforward-streak");
+    const run = doc.querySelector("#walkforward-streak-label");
+    const worst = doc.querySelector("#walkforward-worst-label");
+    const draw = doc.querySelector("#walkforward-drawdown-label");
+    if (!box || !run || !worst) return;
+    box.hidden = !data.hasData;
+    box.dataset.longest = String(data.longestLoss);
+    box.dataset.worst = data.worst ? String(data.worst.net) : "";
+    box.dataset.drawdown = String(data.drawdown);
+    if (!data.hasData) {
+      run.textContent = "—";
+      worst.textContent = "—";
+      if (draw) draw.textContent = "—";
+      return;
+    }
+    run.textContent = `${data.longestLoss} window${data.longestLoss === 1 ? "" : "s"}`;
+    worst.textContent = data.worst
+      ? `${money.format(data.worst.net)} · w${data.worst.label}`
+      : "—";
+    if (draw) {
+      draw.textContent = data.drawdownWindow
+        ? `${money.format(data.drawdown)} · w${data.drawdownWindow}`
+        : money.format(0);
+    }
+  }
+
+  function paintHurdle(doc, data, money) {
+    const box = doc.querySelector("#walkforward-hurdle");
+    const label = doc.querySelector("#walkforward-hurdle-label");
+    const note = doc.querySelector("#walkforward-hurdle-note");
+    const chart = doc.querySelector("#walkforward-hurdle-chart");
+    if (!box || !label || !note || !chart) return;
+    const rows = data.hurdleRows;
+    box.hidden = !data.hasData || data.hurdleKnown === 0;
+    box.dataset.known = String(data.hurdleKnown);
+    box.dataset.rows = String(rows.length);
+    box.dataset.cleared = String(data.hurdleCleared);
+    box.dataset.hurdle = String(data.hurdleHurdle);
+    box.dataset.noEdge = String(data.hurdleNoEdge);
+    chart.replaceChildren();
+    if (!rows.length) {
+      label.textContent = "No cost bill.";
+      note.textContent = "No window has a saved gross result and cost bill.";
+      return;
+    }
+    const max = Math.max(1, ...rows.map((row) => Math.max(Math.abs(row.gross), Math.max(0, row.cost))));
+    chart.dataset.max = String(+max.toFixed(2));
+    label.textContent = data.hurdlePositive
+      ? `${data.hurdleCleared}/${data.hurdlePositive} clear cost` +
+        (data.hurdleCostPct === null ? "" : ` · cost ${(data.hurdleCostPct * 100).toFixed(1)}% of gross`)
+      : "No positive gross window.";
+    if (!data.hurdlePositive) {
+      note.textContent = `${data.hurdleKnown} window${data.hurdleKnown === 1 ? "" : "s"} with a cost bill ` +
+        `${data.hurdleKnown === 1 ? "has" : "have"} no positive gross. There is no edge to protect.`;
+    } else {
+      note.textContent = data.hurdleHurdle
+        ? `${data.hurdleHurdle} positive-gross window${data.hurdleHurdle === 1 ? "" : "s"} end below zero after cost.`
+        : "Every positive-gross window stays positive after cost.";
+    }
+    for (const row of rows) {
+      const line = doc.createElement("div");
+      line.className = "wf-hurdle-row";
+      line.setAttribute("role", "listitem");
+      line.dataset.window = String(row.label);
+      line.dataset.gross = String(row.gross);
+      line.dataset.cost = String(row.cost);
+      line.dataset.net = String(row.net);
+      line.dataset.cleared = row.cleared ? "1" : "0";
+      line.dataset.noEdge = row.noEdge ? "1" : "0";
+      line.setAttribute(
+        "aria-label",
+        `Window ${row.label}: gross ${money.format(row.gross)}, cost ${money.format(row.cost)}, net ${money.format(row.net)}. ${row.noEdge ? "No edge before cost." : row.cleared ? "Clears cost." : "Cost hurdle."}`,
+      );
+      const name = doc.createElement("b");
+      name.textContent = `w${row.label}`;
+      const track = doc.createElement("div");
+      track.className = "wf-hurdle-track";
+      track.setAttribute("aria-hidden", "true");
+      const grossBar = doc.createElement("i");
+      grossBar.className = `wf-hurdle-gross${row.gross < 0 ? " negative" : ""}`;
+      grossBar.style.width = `${Math.max(1, (Math.abs(row.gross) / max) * 100).toFixed(1)}%`;
+      const costBar = doc.createElement("i");
+      costBar.className = "wf-hurdle-cost";
+      costBar.style.width = `${Math.max(1, (Math.max(0, row.cost) / max) * 100).toFixed(1)}%`;
+      track.append(grossBar, costBar);
+      const values = doc.createElement("span");
+      values.className = "wf-hurdle-values";
+      values.textContent = `${money.format(row.gross)} gross · ${money.format(row.cost)} cost · ${money.format(row.net)} net`;
+      const tag = doc.createElement("span");
+      tag.className = `tag ${row.noEdge ? "muted" : row.cleared ? "ok" : "bad"}`;
+      tag.textContent = row.noEdge ? "no edge" : row.cleared ? "clears" : "hurdle";
+      line.append(name, track, values, tag);
+      chart.append(line);
+    }
+  }
+
+  function paintSurvival(doc, data, money) {
+    const box = doc.querySelector("#walkforward-survival");
+    const strip = doc.querySelector("#walkforward-survival-strip");
+    const label = doc.querySelector("#walkforward-survival-label");
+    const note = doc.querySelector("#walkforward-survival-note");
+    if (!box || !strip || !label || !note) return;
+    const known = data.cost5Known;
+    box.hidden = !data.hasData || !known;
+    box.dataset.known = String(known);
+    box.dataset.pass = String(data.cost5Pass);
+    box.dataset.worst = data.cost5Worst ? String(data.cost5Worst.net) : "";
+    if (!known) {
+      strip.replaceChildren();
+      label.textContent = "—";
+      note.textContent = "No window carries a 5× cost bill.";
+      return;
+    }
+    label.textContent = `${data.cost5Pass}/${known} survive 5×`;
+    strip.replaceChildren();
+    for (const row of data.cost5Rows) {
+      const cell = doc.createElement("span");
+      const positive = row.net > 0;
+      cell.className = `wf-survival-cell ${positive ? "ok" : "bad"}`;
+      cell.setAttribute("role", "listitem");
+      cell.title = `Window ${row.label}: ${money.format(row.net)} at 5× cost`;
+      cell.setAttribute(
+        "aria-label",
+        `Window ${row.label}: ${positive ? "survives" : "fails"} 5× cost, ${money.format(row.net)}`,
+      );
+      const name = doc.createElement("b");
+      name.textContent = `w${row.label}`;
+      const value = doc.createElement("i");
+      value.textContent = money.format(row.net);
+      cell.append(name, value);
+      strip.append(cell);
+    }
+    const worst = data.cost5Worst;
+    note.textContent = worst
+      ? `Worst ${money.format(worst.net)} in window ${worst.label} · ${known} of ${data.rows.length} windows carry a 5× bill.`
+      : "No window carries a 5× cost bill.";
+  }
+
   function paintWorstWindowAlerts(doc, data, money) {
     const box = doc.querySelector("#walkforward-alert");
     const body = doc.querySelector("#walkforward-alert-rows");
@@ -404,8 +862,14 @@
     const limit = query("#walkforward-limit");
     const data = view(payload, limit ? limit.value : "all");
     if (limit) limit.onchange = () => paint(doc, payload, money);
+    paintVerdict(doc, data, money);
+    paintTimeline(doc, data, money);
+    paintSummary(doc, data, money);
     paintTable(doc, data, money);
     paintEdgeTable(doc, data, money);
+    paintWindowStreak(doc, data, money);
+    paintHurdle(doc, data, money);
+    paintSurvival(doc, data, money);
     paintWorstWindowAlerts(doc, data, money);
     paintCostTable(doc, data, money);
     const exportBtn = query("#walkforward-export");
@@ -417,12 +881,18 @@
         : "No windows to export";
     }
 
-    empty.hidden = data.hasData;
+    // The summary carries the empty message; this older paragraph would
+    // repeat it when the panel has no study.
+    empty.hidden = true;
     target.hidden = !data.hasData;
     panel.classList.toggle("is-empty", !data.hasData);
     if (!data.hasData) {
       chip.textContent = "no study";
       sub.textContent = data.reason;
+      const positive = query("#walkforward-positive");
+      if (positive) positive.hidden = true;
+      const survival = query("#walkforward-survival");
+      if (survival) survival.hidden = true;
       return data;
     }
 
@@ -432,6 +902,13 @@
     const values = [data.labels, data.nets, data.cumulative, data.net5];
     if (!target._walkforwardChart) {
       target._walkforwardChart = new window.uPlot(spec, values, target);
+      // The page can rotate or the panel can change width without a repaint.
+      // Follow the container so the canvas never keeps a desktop width.
+      target._walkforwardResize = new ResizeObserver(() => {
+        if (target.hidden || !target._walkforwardChart) return;
+        target._walkforwardChart.setSize({ width: target.clientWidth, height: 150 });
+      });
+      target._walkforwardResize.observe(target);
     } else {
       target._walkforwardChart.setData(values);
     }
@@ -443,6 +920,19 @@
     target.dataset.cumulative = lastTotal === null ? "" : String(lastTotal);
     target.dataset.net5 = data.net5Total === null ? "" : String(data.net5Total);
     target.dataset.series = String(spec.series.length);
+    target.setAttribute(
+      "aria-label",
+      `Walk-forward chart. ${data.rows.length} windows, running total ${money.format(data.cumulative[data.cumulative.length - 1])}, ${data.positive} positive at 1× cost.`,
+    );
+    const positive = query("#walkforward-positive");
+    if (positive) {
+      positive.hidden = false;
+      positive.dataset.positive = String(data.positive);
+      positive.dataset.pct = String(data.positivePct);
+      query("#walkforward-positive-label").textContent =
+        `${data.positive}/${data.rows.length} positive windows · ${data.positivePct}%`;
+      query("#walkforward-positive-fill").style.width = `${data.positivePct}%`;
+    }
     chip.textContent = `${data.summary.passed_windows || 0}/${data.summary.windows || data.rows.length} pass`
       + (data.total > data.rows.length ? ` · ${data.rows.length}/${data.total}` : "");
     const gate = data.kill && data.kill.passed === false
@@ -458,5 +948,5 @@
     return data;
   }
 
-  window.ParesWalkforward = { view, options, csv, download, paintTable, paintEdgeTable, paintWorstWindowAlerts, paintCostTable, paint };
+  window.ParesWalkforward = { view, verdict, paintVerdict, options, csv, download, paintTable, paintEdgeTable, paintTimeline, paintSummary, paintWindowStreak, paintHurdle, paintSurvival, paintWorstWindowAlerts, paintCostTable, paint };
 })();

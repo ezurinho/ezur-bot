@@ -8,6 +8,7 @@ live DOM and the canvas pixels.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -57,6 +58,7 @@ def _dom(case: str) -> str:
         # Chrome writes UTF-8; the Windows locale decoder turned an em dash
         # into three mojibake characters and hid the cell this test checks.
         encoding="utf-8",
+        errors="replace",
         timeout=45,
     )
     assert result.returncode == 0, result.stderr
@@ -74,11 +76,44 @@ def test_the_chart_draws_one_bar_per_window_and_the_running_total() -> None:
     assert 'data-series="4"' in dom
     assert "Net 5x" in dom
     assert "1/2 pass" in dom
+    assert 'id="walkforward-positive" data-positive="1" data-pct="50"' in dom
+    assert "1/2 positive windows" in dom
+    assert "50%" in dom
+    assert 'id="walkforward-streak" data-longest="1" data-worst="-20.5"' in dom
+    assert 'data-drawdown="20.5"' in dom
+    assert 'id="walkforward-timeline" data-rows="2" data-skipped="0" data-start="2026-01-01" data-end="2026-03-30"' in dom
+    assert 'data-window="1" data-is-start="2026-01-01" data-oos-end="2026-02-28" data-net="120.5" data-tone="ok"' in dom
+    assert 'data-window="2" data-is-start="2026-01-31" data-oos-end="2026-03-30" data-net="-20.5" data-tone="bad"' in dom
+    assert "wf-timeline-oos ok" in dom
+    assert "wf-timeline-oos bad" in dom
+    assert "2 out-of-sample windows from 2026-01-30 to 2026-03-30." in dom
+    assert "1 of 2 windows positive." in dom
+    assert "Max OOS drawdown $21 after window 2." in dom
+    assert "Chart bars sit at each window's out-of-sample end." in dom
+    assert 'aria-describedby="walkforward-summary"' in dom
+    assert 'id="walkforward-survival" data-known="2" data-pass="1" data-worst="-62.5"' in dom
+    assert "1/2 survive 5" in dom
+    assert 'id="walkforward-hurdle" data-known="2" data-rows="2" data-cleared="1" data-hurdle="0" data-no-edge="1"' in dom
+    assert "1/1 clear cost" in dom
+    assert "Every positive-gross window stays positive after cost." in dom
+    assert 'data-window="1" data-gross="140" data-cost="19.5" data-net="120.5" data-cleared="1" data-no-edge="0"' in dom
+    assert 'data-window="2" data-gross="-10" data-cost="10.5" data-net="-20.5" data-cleared="0" data-no-edge="1"' in dom
+    assert "$140 gross" in dom
+    assert ">clears<" in dom
+    assert ">no edge<" in dom
+    assert "w1</b>" in dom
+    assert "w2</b>" in dom
+    assert "2 of 2 windows carry a 5" in dom
+    assert ">Longest losing run<" in dom
+    assert ">1 window<" in dom
+    assert ">Worst window<" in dom
+    assert "-$21" in dom
+    assert "w2</b>" in dom
     assert "OOS net $100" in dom
     assert "5x cost -$20" in dom
     assert "study 2026-03-30" in dom
     assert 'id="walkforward-empty" hidden' in dom
-    assert 'id="walkforward-chart" style="width:600px;height:150px"' in dom
+    assert re.search(r'id="walkforward-chart"[^>]*style="width:600px;height:150px"', dom)
     assert 'data-rows="2"' in dom
     assert 'data-bar-width="53568"' in dom
     assert 'data-bars-painted="1"' in dom
@@ -165,6 +200,15 @@ def test_a_window_without_a_net_result_is_not_a_pass() -> None:
     assert dom.count(">pass<") == 1
 
 
+def test_a_study_without_positive_gross_states_it_without_a_fake_bar() -> None:
+    dom = _dom("negative")
+
+    assert 'id="walkforward-hurdle" data-known="1" data-rows="1" data-cleared="0" data-hurdle="0" data-no-edge="1"' in dom
+    assert "No positive gross window." in dom
+    assert "1 window with a cost bill has no positive gross." in dom
+    assert 'data-window="2" data-gross="-10" data-cost="10.5" data-net="-20.5" data-cleared="0" data-no-edge="1"' in dom
+
+
 def test_a_one_window_study_uses_its_own_net_as_the_running_total() -> None:
     dom = _dom("one")
 
@@ -172,6 +216,9 @@ def test_a_one_window_study_uses_its_own_net_as_the_running_total() -> None:
     assert 'data-windows="1"' in dom
     assert 'data-cumulative="120.5"' in dom
     assert "1/1 pass" in dom
+    assert 'id="walkforward-streak" data-longest="0" data-worst="120.5"' in dom
+    assert 'id="walkforward-survival" data-known="1" data-pass="1" data-worst="42.5"' in dom
+    assert ">0 windows<" in dom
 
 
 def test_the_export_button_downloads_a_csv_with_every_column() -> None:
@@ -190,6 +237,16 @@ def test_csv_quotes_a_field_with_a_comma_and_a_quote() -> None:
     assert '"2026-01-30, ""x""' in dom
 
 
+def test_a_window_without_a_complete_date_pair_stays_out_of_the_timeline() -> None:
+    dom = _dom("nodates")
+
+    assert 'data-timeline-rows="1"' in dom
+    assert 'data-timeline-skipped="1"' in dom
+    assert 'id="walkforward-timeline" data-rows="1" data-skipped="1" data-start="2026-01-31" data-end="2026-03-30"' in dom
+    assert "1 window without a complete date pair stays out of the timeline." in dom
+    assert 'data-window="2"' in dom
+
+
 def test_the_window_filter_paints_only_the_last_five() -> None:
     dom = _dom("filter")
 
@@ -206,10 +263,15 @@ def test_an_empty_study_says_how_to_create_one_and_draws_nothing() -> None:
     assert 'data-ready="1"' in dom
     assert "no study" in dom
     assert "No saved walk-forward report" in dom
-    assert 'id="walkforward-empty" style=""' not in dom
-    assert 'id="walkforward-chart" style="width:600px;height:150px" hidden' in dom
+    assert 'id="walkforward-empty" hidden' in dom
+    assert re.search(r'id="walkforward-chart"[^>]*style="width:600px;height:150px" hidden', dom)
     assert 'data-painted="0"' in dom
     assert 'data-export-disabled="1"' in dom
     assert 'data-rows="0"' in dom
-    assert 'id="walkforward-table-scroll" hidden' in dom
-    assert 'id="walkforward-edge-scroll" hidden' in dom
+    assert re.search(r'id="walkforward-table-scroll"[^>]*hidden', dom)
+    assert re.search(r'id="walkforward-edge-scroll"[^>]*hidden', dom)
+    assert 'id="walkforward-streak" hidden' in dom
+    assert 'id="walkforward-survival" hidden' in dom
+    assert 'id="walkforward-hurdle" hidden' in dom
+    assert 'id="walkforward-timeline" hidden' in dom
+    assert "No saved walk-forward study." in dom

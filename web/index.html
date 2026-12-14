@@ -4,10 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Pares · paper</title>
+    <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/static/vendor/uplot.min.css" />
     <link rel="stylesheet" href="/static/styles.css" />
   </head>
   <body>
+    <a class="skip" href="#main">Skip to content</a>
     <div class="error-banner" id="error-banner" role="alert" hidden>
       <span>Dashboard data is not responding. Retrying every 15 seconds.</span>
       <button type="button" id="retry">Retry now</button>
@@ -17,14 +19,27 @@
       <div class="brand">
         <canvas id="mesh" width="120" height="40" aria-hidden="true"></canvas>
         <span class="wordmark">Pares</span>
-        <span class="chip chip-mode" id="mode">paper</span>
+        <span class="mode-stamp" aria-label="Paper mode. No orders.">
+          <span class="mode-k">mode</span>
+          <span class="mode-v" id="mode">paper</span>
+          <span class="mode-sub">no orders</span>
+        </span>
       </div>
       <div class="facts" id="facts"></div>
+      <button class="doctor-open" id="doctor-open" type="button" aria-expanded="false" aria-controls="doctor-panel">Check my setup</button>
       <div class="status" id="status" role="status" aria-live="polite">
         <span class="dot" aria-hidden="true"></span>
         <span id="status-text">loading</span>
       </div>
     </header>
+
+    <section class="doctor" id="doctor-panel" hidden aria-label="Setup check">
+      <div class="doctor-head">
+        <div><strong>Check my setup</strong><span id="doctor-sub" role="status" aria-live="polite">Reading saved data. No account needed.</span></div>
+        <button type="button" id="doctor-close">Close</button>
+      </div>
+      <dl class="doctor-grid" id="doctor-rows"></dl>
+    </section>
 
     <div class="shell">
       <aside class="rail">
@@ -44,7 +59,25 @@
         <div class="rail-foot" id="rail-foot"></div>
       </aside>
 
-      <main class="main">
+      <main class="main" id="main">
+        <section class="health-band" id="health-band" aria-labelledby="health-heading">
+          <div class="health-head">
+            <div>
+              <h2 id="health-heading">Data health</h2>
+              <p class="health-note" id="health-note">Saved data only. A missing value stays missing.</p>
+            </div>
+            <div class="health-head-side">
+              <div class="health-score" id="health-score" data-state="loading" role="status" aria-live="polite" aria-label="Saved setup score">
+                <b id="health-score-value">—</b>
+                <span>reading setup</span>
+                <em>saved data</em>
+              </div>
+              <span class="health-scope">paper</span>
+            </div>
+          </div>
+          <div class="health-grid" id="health-grid" aria-describedby="health-note"></div>
+        </section>
+
         <section class="panel panel-chart">
           <div class="panel-head">
             <div>
@@ -64,6 +97,28 @@
             </div>
           </div>
           <div class="chart" id="price-chart"></div>
+        </section>
+
+        <section class="panel panel-focus" id="focus-panel" aria-labelledby="focus-heading">
+          <div class="panel-head">
+            <div>
+              <h2 id="focus-heading">Focus pair</h2>
+              <p class="sub" id="focus-sub">Best saved screen pair for the selected symbol</p>
+            </div>
+            <span class="chip" id="focus-chip">reading</span>
+          </div>
+          <div id="focus-body"></div>
+        </section>
+
+        <section class="panel panel-calendar" id="calendar-panel">
+          <div class="panel-head">
+            <div>
+              <h2>Coverage calendar</h2>
+              <p class="sub" id="calendar-sub">UTC days with 1 h bars</p>
+            </div>
+            <span class="chip" id="calendar-chip">—</span>
+          </div>
+          <div id="calendar-body"></div>
         </section>
 
         <div class="pair">
@@ -106,9 +161,56 @@
               <button type="button" class="wf-export" id="walkforward-export" disabled>Export CSV</button>
             </div>
           </div>
+          <div class="wf-verdict" id="walkforward-verdict" data-state="none" role="status" aria-live="polite">
+            <div class="wf-verdict-num">
+              <span class="wf-verdict-k">Evidence</span>
+              <b id="walkforward-verdict-count">—</b>
+              <span class="wf-verdict-unit">positive windows</span>
+            </div>
+            <div class="wf-verdict-body">
+              <strong id="walkforward-verdict-state">no study</strong>
+              <span id="walkforward-verdict-facts">No saved windows.</span>
+              <p id="walkforward-verdict-note">Run <code>pares walkforward --save</code> to read the saved windows.</p>
+            </div>
+          </div>
           <p class="screen-empty" id="walkforward-empty" hidden>Run <code>pares walkforward --save</code> to chart the out-of-sample windows.</p>
-          <div class="chart chart-sm" id="walkforward-chart" hidden></div>
-          <div class="table-scroll wf-edge" id="walkforward-edge-scroll" hidden>
+          <div class="wf-legend" aria-hidden="true">
+            <span><i class="net"></i>window net</span>
+            <span><i class="total"></i>running total</span>
+            <span><i class="cost"></i>5× cost net</span>
+          </div>
+          <div class="chart chart-sm" id="walkforward-chart" role="img" aria-label="Walk-forward windows chart" aria-describedby="walkforward-summary" hidden></div>
+          <p class="wf-summary" id="walkforward-summary">No saved walk-forward study.</p>
+          <div class="wf-timeline" id="walkforward-timeline" hidden>
+            <div class="wf-timeline-head"><span>In-sample → out-of-sample</span><b id="walkforward-timeline-label">—</b></div>
+            <div class="wf-timeline-legend" aria-hidden="true">
+              <span><i class="is"></i>in-sample</span>
+              <span><i class="oos ok"></i>positive out-of-sample</span>
+              <span><i class="oos bad"></i>negative out-of-sample</span>
+            </div>
+            <ol class="wf-timeline-rows" id="walkforward-timeline-rows"></ol>
+            <p class="wf-timeline-note" id="walkforward-timeline-note"></p>
+          </div>
+          <div class="wf-positive" id="walkforward-positive" hidden>
+            <div class="wf-positive-head"><span>Positive windows</span><b id="walkforward-positive-label">—</b></div>
+            <div class="wf-positive-bar"><i id="walkforward-positive-fill"></i></div>
+          </div>
+          <div class="wf-streak" id="walkforward-streak" hidden>
+            <div><span>Longest losing run</span><b id="walkforward-streak-label">—</b></div>
+            <div><span>Worst window</span><b id="walkforward-worst-label">—</b></div>
+            <div><span>Out-of-sample drawdown</span><b id="walkforward-drawdown-label">—</b></div>
+          </div>
+          <div class="wf-survival" id="walkforward-survival" hidden>
+            <div class="wf-survival-head"><span>5× cost survival</span><b id="walkforward-survival-label">—</b></div>
+            <div class="wf-survival-strip" id="walkforward-survival-strip" role="list" aria-label="Windows that stay positive at five times the cost"></div>
+            <p class="wf-survival-note" id="walkforward-survival-note"></p>
+          </div>
+          <div class="wf-hurdle" id="walkforward-hurdle" hidden>
+            <div class="wf-hurdle-head"><span>Cost hurdle</span><b id="walkforward-hurdle-label">—</b></div>
+            <div class="wf-hurdle-chart" id="walkforward-hurdle-chart" role="list" aria-label="Positive-gross windows and their cost bill"></div>
+            <p class="wf-hurdle-note" id="walkforward-hurdle-note"></p>
+          </div>
+          <div class="table-scroll wf-edge" id="walkforward-edge-scroll" tabindex="0" role="region" aria-label="Best and worst symbols; horizontally scrollable" hidden>
             <table id="walkforward-edge-table">
               <caption>Best and worst symbols by net result. Each leg carries half of its pair result. <span id="walkforward-edge-note"></span></caption>
               <thead>
@@ -129,7 +231,7 @@
             <ul id="walkforward-alert-rows"></ul>
             <p id="walkforward-alert-empty" hidden>No symbol broke its prior worst window.</p>
           </div>
-          <div class="table-scroll wf-table" id="walkforward-table-scroll" hidden>
+          <div class="table-scroll wf-table" id="walkforward-table-scroll" tabindex="0" role="region" aria-label="Walk-forward windows; horizontally scrollable" hidden>
             <table id="walkforward-table">
               <caption>Out-of-sample result for each window in the saved study</caption>
               <thead>
@@ -146,7 +248,7 @@
               <tbody id="walkforward-rows"></tbody>
             </table>
           </div>
-          <div class="table-scroll wf-costs" id="walkforward-cost-scroll" hidden>
+          <div class="table-scroll wf-costs" id="walkforward-cost-scroll" tabindex="0" role="region" aria-label="Cost and drawdown by symbol; horizontally scrollable" hidden>
             <table id="walkforward-cost-table">
               <caption>Cost and drawdown by symbol. Each pair trade splits its bill and result equally between its two legs.</caption>
               <thead>
@@ -311,8 +413,11 @@
 
     <script src="/static/vendor/uplot.iife.min.js"></script>
     <script src="/static/graph.js"></script>
+    <script src="/static/coverage.js"></script>
+    <script src="/static/focus.js"></script>
     <script src="/static/walkforward.js"></script>
     <script src="/static/screen.js"></script>
+    <script src="/static/health.js"></script>
     <script src="/static/app.js"></script>
   </body>
 </html>

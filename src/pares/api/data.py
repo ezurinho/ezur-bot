@@ -139,13 +139,18 @@ class DashboardData:
 
     # -- walk-forward report ----------------------------------------------
     def walkforward(self) -> dict:
-        """Per-window OOS result from the newest saved walk-forward study."""
+        """Per-window OOS result, cached for one page refresh."""
+        return self._cached("walkforward", 10.0, self._walkforward_payload)
+
+    def _walkforward_payload(self) -> dict:
+        """Read the newest saved walk-forward study and present its windows."""
         empty = {"available": False, "windows": [], "summary": None,
                  "cost_by_symbol": [], "worst_window_alerts": [], "kill": None}
         directory = self.cfg.reports_dir
         if not directory.is_dir():
             return {**empty, "reason": "no reports directory"}
-        reports = sorted(directory.glob("walkforward_*.json"))
+        reports = [path for path in sorted(directory.glob("walkforward_*.json"))
+                   if not path.name.endswith(".manifest.json")]
         if not reports:
             return {**empty, "reason": "no saved walk-forward report"}
         path = reports[-1]
@@ -276,17 +281,31 @@ class DashboardData:
             # slippage stress is the same trades at five times those costs;
             # funding is signed and stays as reported. An old report without
             # the bill is not guessed: the field stays null.
+            gross: float | None = None
+            cost: float | None = None
             net_5x = None
             try:
-                gross = float(window["gross_usd"])
+                raw_gross = float(window["gross_usd"])
+                if math.isfinite(raw_gross):
+                    gross = round(raw_gross, 2)
+            except (KeyError, TypeError, ValueError):
+                pass
+            try:
                 fees = float(window["fees_usd"])
                 slippage = float(window["slippage_usd"])
                 funding = float(window["funding_usd"])
-                stressed = gross - 5.0 * (fees + slippage) + funding
-                if math.isfinite(stressed):
-                    net_5x = round(stressed, 2)
+                raw_cost = fees + slippage - funding
+                if math.isfinite(raw_cost):
+                    cost = round(raw_cost, 2)
             except (KeyError, TypeError, ValueError):
-                net_5x = None
+                pass
+            if gross is not None:
+                try:
+                    stressed = gross - 5.0 * (float(window["fees_usd"]) + float(window["slippage_usd"])) + float(window["funding_usd"])
+                    if math.isfinite(stressed):
+                        net_5x = round(stressed, 2)
+                except (KeyError, TypeError, ValueError):
+                    net_5x = None
             rows.append({
                 "index": index,
                 "is_start": window.get("is_start"),
@@ -294,6 +313,8 @@ class DashboardData:
                 "oos_start": window.get("oos_start"),
                 "oos_end": window.get("oos_end"),
                 "net_usd": net,
+                "gross_usd": gross,
+                "cost_usd": cost,
                 "net_5x_usd": net_5x,
                 "pf": round(pf, 4) if pf is not None else None,
                 "cumulative_usd": running,
@@ -340,6 +361,19 @@ class DashboardData:
                 "reasons": [str(reason) for reason in reasons]
                 if isinstance(reasons, list) else [],
             }
+        # A positive gross that the cost bill eats is the failure this study
+        # exists to catch; the share makes it visible without opening a window.
+        gross_values = [row["gross_usd"] for row in rows]
+        gross_total = (round(sum(gross_values), 2)
+                       if gross_values and all(value is not None for value in gross_values)
+                       else None)
+        cost_share = (round(total_cost / gross_total, 4)
+                      if gross_total is not None and gross_total > 0 else None)
+        hurdle_windows = sum(
+            1 for row in rows
+            if row["gross_usd"] is not None and row["cost_usd"] is not None
+            and row["gross_usd"] > 0 and row["net_usd"] < 0
+        )
         return {
             "available": True,
             "source": path.name,
@@ -347,6 +381,9 @@ class DashboardData:
             "summary": {
                 "windows": len(rows),
                 "net_usd": round(running, 2),
+                "gross_usd": gross_total,
+                "cost_share": cost_share,
+                "positive_gross_negative_net": hurdle_windows,
                 "passed_windows": sum(1 for row in rows if row["passed"]),
                 "killed_windows": sum(1 for row in rows if row["killed"]),
                 "cost_usd": total_cost,
@@ -465,10 +502,15 @@ class DashboardData:
     def screen(self, window: str | None = None) -> dict:
         """Latest screen report, or the one named by its stable id.
 
-        ``window`` is matched against the discovered ids, never joined to a
-        path. No reports is a normal empty state: the UI must say there is no
-        run rather than invent one.
+        A page refresh polls this endpoint every minute. The saved report can
+        be large, so the parsed payload is kept for ten seconds. A new report
+        appears on the next poll after that; no value is invented while the
+        cache is warm.
         """
+        key = f"screen:{window or 'latest'}"
+        return self._cached(key, 10.0, lambda: self._screen_payload(window))
+
+    def _screen_payload(self, window: str | None) -> dict:
         entries = self._screen_index()
         if not entries:
             return {"windows": [], "selected": None, "saved_at": None, "report": None}
@@ -692,6 +734,12 @@ class DashboardData:
         if market not in {"spot", "perp"}:
             raise ApiError("market must be 'spot' or 'perp'")
         days = max(1, min(days, 400))
+        # The page polls every minute and the range buttons reload the same
+        # series. One short cache avoids a parquet read for the same request.
+        key = f"series:{spec.symbol}:{market}:{days}"
+        return self._cached(key, 10.0, lambda: self._series_payload(spec, market, days))
+
+    def _series_payload(self, spec: SymbolSpec, market: str, days: int) -> dict:
         start = int(time.time() * 1000) - days * 86_400_000
         frame = self.reader.read_bars(
             venue=self.venue, market=market, symbol=spec.symbol, timeframe=TF, start_ms=start
@@ -711,6 +759,13 @@ class DashboardData:
     def basis(self, symbol: str, days: int) -> dict:
         spec = self._symbol(symbol)
         days = max(1, min(days, 400))
+        return self._cached(
+            f"basis:{spec.symbol}:{days}",
+            10.0,
+            lambda: self._basis_payload(spec, days),
+        )
+
+    def _basis_payload(self, spec: SymbolSpec, days: int) -> dict:
         start = int(time.time() * 1000) - days * 86_400_000
         reference = self.cfg.settings.secondary_venue
         empty = {

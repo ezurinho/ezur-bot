@@ -1,3 +1,98 @@
+# Changelog
+
+## 0.2.58 — 2026-12-14
+
+- Add the **candle age** to the Data health band: the saved candle shows `2h 14m old` plus `fresh under 3h` or `stale at 3h`, with the same rule as the setup score.
+- Return `latest_bar_age` from the doctor and append it to the **Latest candle** row in **Check my setup**.
+- Test a fresh candle, a stale candle and the doctor field; the band still fits 360 px with no sideways scroll.
+- Save the sources and decisions in `docs/ROUND58.md`.
+
+## 0.2.57 — 2026-12-14
+
+- Add a **Setup score** to the Data health band: one `N/5` number for quality, fresh candle, walk-forward study, saved screen and paper lock, with the first gap named in words.
+- Return the same score and first gap from the doctor, and add a **Setup score** row to **Check my setup**.
+- Give the score a large tabular number and a flat rule; the health band stays readable at 360 px with no page scroll.
+- Test the 5/5, 4/5 and 1/5 states, the first gap, the doctor row and the 360 px layout.
+
+## 0.2.56 - 2026-12-14
+
+- Add an **Evidence verdict** above the walk-forward chart. It counts the windows that end positive at 1x cost and the windows that stay positive at 5x cost, then gives one plain state: `evidence holds`, `cost fragile`, `no edge`, `cost unknown`, `thin sample` or `no study`. The rule is a plain majority; a missing 5x bill is not a zero.
+- Enlarge the longest losing run, worst window and out-of-sample drawdown numbers to 18 px tabular figures with small uppercase labels.
+- Add an **Evidence** row to **Check my setup** with the same state, and test every state.
+- Add browser tests for the verdict states and the 360 px width; the page must not scroll sideways.
+- Save the research sources and decisions in `docs/ROUND56.md`.
+
+## 0.2.55 - 2026-12-14
+
+- Add a **Data health** band above the charts. It shows data quality, the latest candle, the latest saved out-of-sample day and the saved screen. Each cell has a value, a plain state word and a link to the panel that owns the detail. The band reads the payloads the page already fetched, so it adds no request. A missing value stays missing.
+- Give the first read more room: larger body type, wider panel spacing and a two-column health band at 360 px. The flat theme stays: solid rules only, no gradient and no card shadow.
+- Add the saved screen to **Check my setup** and show a loading row while the saved-data check runs.
+- Add browser tests for the health cell states and the two-column 360 px layout. Add a full saved-screen fixture at 360 px with 40 pairs; the table scrolls inside its box and the page stays at 360 px.
+- Save the research sources and decisions in `docs/ROUND55.md`.
+
+## 0.2.54 - 2026-12-14
+
+- Add a **Focus pair** panel for the selected symbol. It reads the saved screening payload, picks the best passed pair, and shows beta, half-life, BH q and EG p. It says when the saved window has no pair for that symbol. It never runs a screen and never writes a report.
+- The panel has a button that moves focus to the same row in the pair table. The table row takes keyboard focus and marks the match.
+- Rework the topbar into a paper stamp with `paper / no orders`, and number every dashboard section. The headings, spacing and table focus ring are flat: no gradient and no card shadow.
+- Rework the layout at 360 px: the topbar wraps, the focus stats use two columns, the chart is shorter, and the focus button is full width. The page has no horizontal scroll.
+- Cache the parsed `/api/screen` payload for ten seconds. A repeated poll reads no report file; a test counts the reads.
+- Add browser tests for the focus pair states and the table handoff. Add static tests for the paper stamp, the flat theme and the narrow layout.
+- Save the research sources and decisions in `docs/RESEARCH-R54.md`.
+
+## 0.2.53 - 2026-12-13
+
+- Add a coverage calendar under the price chart. One cell is one UTC day for the selected symbol and market; the bar is the share of the 24 hourly bars that exist. Complete, partial and missing days are counted in the summary. A missing day is drawn as missing, never as a zero price.
+- The calendar is a real table with weekday row headers and a full-date label on every day cell. The summary is linked with `aria-describedby`, and the bar length plus the named legend carry the state without colour.
+- Reuse the series already loaded for the price chart, so the calendar adds no request. A minute refresh with the same timestamps skips the DOM rebuild; a browser test paints twice and reads one render.
+- Check my setup now shows the paper mode. A live flag is the first missing item, before any data problem.
+- Restore the coverage table scroll position from its own scroll box. The old code read the first `.table-scroll` on the page.
+- Add browser tests for the calendar states, the empty range and the unchanged redraw, plus doctor tests for paper and live mode. Save the research sources and decisions in `docs/RESEARCH-R53.md`.
+
+## 0.2.52 - 2026-12-13
+
+- Add a window timeline to the walk-forward panel. One row per saved window on a shared date axis: the muted span is in-sample, the solid span is out-of-sample, and the net value says whether the window finished positive or negative. A window without a complete date pair stays out of the drawing and is counted in the note.
+- Show the drawdown of the stitched out-of-sample sequence and the window where the drop happened.
+- Add a text summary beside the walk-forward chart with the window count, net at 1x and 5x cost, positive windows and drawdown. The chart points to it with `aria-describedby`.
+- Rework the dashboard in a flat paper theme with solid rules, no gradients and no rounded cards. The price, funding, basis and pair charts use the same saved data with ink colours that hold contrast on the light surface.
+- Check my setup now names the saved walk-forward window count and the latest out-of-sample day.
+- Cache the price series and basis payloads for ten seconds. A repeated panel request no longer reads the same Parquet range again; the new test measures the skipped read.
+- Add tests for the timeline, the drawdown, the text summary, a window with no dates and the series cache.
+- Save the three research sources and decisions in `docs/RESEARCH-R52.md`.
+
+## 0.2.51 - 2026-12-13
+
+- Add a flat cost hurdle chart to the walk-forward panel. It reads the saved gross result and cost bill for each window, says which positive-gross windows clear cost and which end below zero after cost, and marks the others `no edge`. The API exposes `gross_usd` and `cost_usd` per window and the positive-gross count in the summary.
+- Cache the saved walk-forward read for ten seconds, so the dashboard does not reparse a large report on every refresh.
+- Check my setup now shows the latest candle, the quality state and one next step. A failed quality report names `pares verify-data`. The panel opens on the close button, closes with Escape and keeps focus on the button.
+- Fix the walk-forward panel when a newer `.manifest.json` sits beside the report. The panel now ignores manifests and reads the saved study.
+- Add a browser test for the cost hurdle, API tests for the new fields and doctor tests for passed and failed quality states.
+- Save the three research sources and decisions in `docs/RESEARCH-R51.md`.
+
+## 0.2.50 - 2026-12-13
+
+- Show a flat 5x cost survival strip in the walk-forward panel. Each cell is a real window with a 5x bill: green when its net stays positive, red when it does not. The note names the worst 5x window.
+- Add keyboard focus and labels to the scrollable walk-forward tables, and describe the chart for screen readers.
+
+## 0.2.49 - 2026-12-13
+
+- Decode the browser harness output as UTF-8 on Windows and check the new labels without a non-ASCII separator.
+
+## 0.2.48 - 2026-12-13
+
+- Show the longest losing run and the worst window in the walk-forward panel.
+  Both use the saved windows, and the worst label keeps the original window number.
+- Load the independent dashboard panels together instead of one after another.
+
+## 0.2.47 - 2026-12-13
+
+- Refresh the locked environment for the 0.2.46 feature release.
+
+## 0.2.46 - 2026-12-13
+
+- Add Check my setup, a local doctor for version, release, browser, data and the last error.
+- Show the positive-window share in the walk-forward screen.
+
 ## 0.2.45 - 2026-12-12
 
 - Show the drawdown per leg for each symbol in the cost table. It normalizes risk by the number of legs.
@@ -5,8 +100,6 @@
 ## 0.2.44 - 2026-12-12
 
 - Show the win rate of each symbol in the cost table. It uses the stored wins, losses and legs.
-
-# Changelog
 
 ## 0.2.43 - 2026-12-12
 

@@ -2,10 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>walk-forward harness</title>
   <link rel="stylesheet" href="../../web/vendor/uplot.min.css" />
   <link rel="stylesheet" href="../../web/styles.css" />
-  <style>body { display: block; height: auto; padding: 14px; overflow: visible; } .panel { max-width: 900px; }</style>
+  <style>body { display: block; height: auto; padding: 14px; overflow: visible; } .panel { max-width: 900px; }
+    @media (max-width: 500px) { body { width: 360px; } }</style>
 </head>
 <body>
   <section class="panel panel-walkforward" id="walkforward-panel">
@@ -21,9 +23,56 @@
       <button type="button" class="wf-export" id="walkforward-export" disabled>Export CSV</button>
     </div>
     <p class="sub" id="walkforward-sub"></p>
+    <div class="wf-verdict" id="walkforward-verdict" data-state="none" role="status" aria-live="polite">
+      <div class="wf-verdict-num">
+        <span class="wf-verdict-k">Evidence</span>
+        <b id="walkforward-verdict-count">—</b>
+        <span class="wf-verdict-unit">positive windows</span>
+      </div>
+      <div class="wf-verdict-body">
+        <strong id="walkforward-verdict-state">no study</strong>
+        <span id="walkforward-verdict-facts">No saved windows.</span>
+        <p id="walkforward-verdict-note">Run <code>pares walkforward --save</code> to read the saved windows.</p>
+      </div>
+    </div>
     <p class="screen-empty" id="walkforward-empty" hidden></p>
-    <div class="chart chart-sm" id="walkforward-chart" style="width:600px;height:150px" hidden></div>
-    <div class="table-scroll wf-edge" id="walkforward-edge-scroll" hidden>
+    <div class="wf-legend" aria-hidden="true">
+      <span><i class="net"></i>window net</span>
+      <span><i class="total"></i>running total</span>
+      <span><i class="cost"></i>5× cost net</span>
+    </div>
+    <div class="chart chart-sm" id="walkforward-chart" role="img" aria-label="Walk-forward windows chart" aria-describedby="walkforward-summary" style="width:600px;height:150px" hidden></div>
+    <p class="wf-summary" id="walkforward-summary">No saved walk-forward study.</p>
+    <div class="wf-timeline" id="walkforward-timeline" hidden>
+      <div class="wf-timeline-head"><span>In-sample → out-of-sample</span><b id="walkforward-timeline-label">—</b></div>
+      <div class="wf-timeline-legend" aria-hidden="true">
+        <span><i class="is"></i>in-sample</span>
+        <span><i class="oos ok"></i>positive out-of-sample</span>
+        <span><i class="oos bad"></i>negative out-of-sample</span>
+      </div>
+      <ol class="wf-timeline-rows" id="walkforward-timeline-rows"></ol>
+      <p class="wf-timeline-note" id="walkforward-timeline-note"></p>
+    </div>
+    <div class="wf-positive" id="walkforward-positive" hidden>
+      <div class="wf-positive-head"><span>Positive windows</span><b id="walkforward-positive-label">—</b></div>
+      <div class="wf-positive-bar"><i id="walkforward-positive-fill"></i></div>
+    </div>
+    <div class="wf-streak" id="walkforward-streak" hidden>
+      <div><span>Longest losing run</span><b id="walkforward-streak-label">—</b></div>
+      <div><span>Worst window</span><b id="walkforward-worst-label">—</b></div>
+      <div><span>Out-of-sample drawdown</span><b id="walkforward-drawdown-label">—</b></div>
+    </div>
+    <div class="wf-survival" id="walkforward-survival" hidden>
+      <div class="wf-survival-head"><span>5× cost survival</span><b id="walkforward-survival-label">—</b></div>
+      <div class="wf-survival-strip" id="walkforward-survival-strip" role="list" aria-label="Windows that stay positive at five times the cost"></div>
+      <p class="wf-survival-note" id="walkforward-survival-note"></p>
+    </div>
+    <div class="wf-hurdle" id="walkforward-hurdle" hidden>
+      <div class="wf-hurdle-head"><span>Cost hurdle</span><b id="walkforward-hurdle-label">—</b></div>
+      <div class="wf-hurdle-chart" id="walkforward-hurdle-chart" role="list" aria-label="Positive-gross windows and their cost bill"></div>
+      <p class="wf-hurdle-note" id="walkforward-hurdle-note"></p>
+    </div>
+    <div class="table-scroll wf-edge" id="walkforward-edge-scroll" tabindex="0" role="region" aria-label="Best and worst symbols; horizontally scrollable" hidden>
       <table id="walkforward-edge-table">
         <caption>Best and worst symbols by net result. Each leg carries half of its pair result. <span id="walkforward-edge-note"></span></caption>
         <thead><tr><th scope="col">Group</th><th scope="col">Symbol</th><th scope="col" class="num">Net</th><th scope="col" class="num">Win rate</th><th scope="col" class="num">Legs</th><th scope="col" class="num">Worst leg</th></tr></thead>
@@ -35,14 +84,14 @@
       <ul id="walkforward-alert-rows"></ul>
       <p id="walkforward-alert-empty" hidden>No symbol broke its prior worst window.</p>
     </div>
-    <div class="table-scroll wf-table" id="walkforward-table-scroll" hidden>
+    <div class="table-scroll wf-table" id="walkforward-table-scroll" tabindex="0" role="region" aria-label="Walk-forward windows; horizontally scrollable" hidden>
       <table id="walkforward-table">
         <caption>Out-of-sample result for each window in the saved study</caption>
         <thead><tr><th scope="col">Window</th><th scope="col">OOS dates</th><th scope="col" class="num">Net</th><th scope="col" class="num">Net 5x</th><th scope="col" class="num">PF</th><th scope="col" class="num">Trades</th><th scope="col">Result</th></tr></thead>
         <tbody id="walkforward-rows"></tbody>
       </table>
     </div>
-    <div class="table-scroll wf-costs" id="walkforward-cost-scroll" hidden>
+    <div class="table-scroll wf-costs" id="walkforward-cost-scroll" tabindex="0" role="region" aria-label="Cost and drawdown by symbol; horizontally scrollable" hidden>
       <table id="walkforward-cost-table">
         <caption>Cost and drawdown by symbol. Each pair trade splits its bill and result equally between its two legs.</caption>
         <thead><tr><th scope="col">Symbol</th><th scope="col" class="num">Legs</th><th scope="col" class="num">Fees</th><th scope="col" class="num">Slip</th><th scope="col" class="num">Funding</th><th scope="col" class="num">Cost</th><th scope="col" class="num">Net</th><th scope="col" class="num">Drawdown</th><th scope="col">Share</th></tr></thead>
@@ -57,9 +106,10 @@
   <script>
     const params = new URLSearchParams(location.search);
     const mode = params.get("case") || "data";
+    const narrow = params.get("narrow") === "1";
     const windows = [
-      { index: 0, is_start: "2026-01-01", is_end: "2026-01-30", oos_start: "2026-01-30", oos_end: "2026-02-28", net_usd: 120.5, net_5x_usd: 42.5, pf: 1.8, trades: 4 },
-      { index: 1, is_start: "2026-01-31", is_end: "2026-02-28", oos_start: "2026-02-28", oos_end: "2026-03-30", net_usd: -20.5, net_5x_usd: -62.5, pf: 0.6, trades: 2 },
+      { index: 0, is_start: "2026-01-01", is_end: "2026-01-30", oos_start: "2026-01-30", oos_end: "2026-02-28", net_usd: 120.5, gross_usd: 140, cost_usd: 19.5, net_5x_usd: 42.5, pf: 1.8, trades: 4 },
+      { index: 1, is_start: "2026-01-31", is_end: "2026-02-28", oos_start: "2026-02-28", oos_end: "2026-03-30", net_usd: -20.5, gross_usd: -10, cost_usd: 10.5, net_5x_usd: -62.5, pf: 0.6, trades: 2 },
     ];
     if (mode === "escape") windows[0].oos_start = '2026-01-30, "x"';
     if (mode === "unknown") windows[1] = { ...windows[1], net_usd: undefined };
@@ -73,14 +123,15 @@
         windows.push({ index: i + 2, is_start: "2026-03-01", is_end: "2026-03-30", oos_start: "2026-03-30", oos_end: `2026-04-${String(i + 1).padStart(2, "0")}`, net_usd: i + 1, pf: 1.1, trades: 1 });
       }
     }
+    if (mode === "nodates") windows[0].is_start = null;
     const payload = mode === "empty"
       ? { available: false, reason: "No saved walk-forward report" }
       : {
         available: true,
         source: "walkforward_demo.json",
         generated_at: "2026-03-30T09:15:00Z",
-        windows: mode === "one" ? windows.slice(0, 1) : windows,
-        summary: { windows: mode === "one" ? 1 : 2, net_usd: mode === "one" ? 120.5 : 100, passed_windows: 1, killed_windows: 1, cost_usd: 30 },
+        windows: mode === "one" ? windows.slice(0, 1) : mode === "negative" ? [windows[1]] : windows,
+        summary: { windows: mode === "one" ? 1 : 2, net_usd: mode === "one" ? 120.5 : 100, gross_usd: mode === "one" ? 140 : 130, cost_share: mode === "one" ? 0.1393 : 0.2308, positive_gross_negative_net: 0, passed_windows: 1, killed_windows: 1, cost_usd: 30 },
         cost_by_symbol: mode === "empty" ? [] : [
           { symbol: "BTC", legs: 2, wins: 2, losses: 0, win_rate: 1, fees_usd: 4, slippage_usd: 10, funding_usd: -1, cost_usd: 15, net_usd: mode === "costunknown" ? undefined : 45, drawdown_usd: 12, share: 0.5, worst_trade_usd: -12 },
           { symbol: "ETH", legs: 1, wins: 1, losses: 0, win_rate: 1, fees_usd: 2, slippage_usd: 5, funding_usd: 0, cost_usd: 7, net_usd: 20, drawdown_usd: 8, share: 0.2333, worst_trade_usd: -3 },
@@ -100,8 +151,23 @@
       payload.cost_by_symbol[1].net_usd = null;
       payload.cost_by_symbol[1].win_rate = null;
     }
+    if (mode.startsWith("verdict-")) {
+      const spec = { holds: [6, 6], fragile: [6, 0], noedge: [2, 2], unknown: [6, null] }[mode.slice(8)] || [6, 6];
+      payload.windows = Array.from({ length: 6 }, (_, i) => ({
+        index: i, is_start: "2026-01-01", is_end: "2026-01-30",
+        oos_start: "2026-02-01", oos_end: `2026-02-${String(i + 2).padStart(2, "0")}`,
+        net_usd: i < spec[0] ? 10 : -10, gross_usd: 10, cost_usd: 1,
+        net_5x_usd: spec[1] === null ? null : (i < spec[1] ? 5 : -5),
+        pf: 1.1, trades: 2,
+      }));
+      payload.summary = { ...payload.summary, windows: 6 };
+    }
+    if (narrow) document.querySelector("#walkforward-chart").style.width = "100%";
     const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
     window.ParesWalkforward.paint(document, payload, money);
+    document.body.dataset.verdict = document.querySelector("#walkforward-verdict").dataset.state;
+    document.body.dataset.verdictCount = document.querySelector("#walkforward-verdict-count").textContent;
+    document.body.dataset.pageScroll = String(document.body.scrollWidth);
     if (mode === "filter") {
       const select = document.querySelector("#walkforward-limit");
       select.value = "5";
@@ -120,6 +186,10 @@
     document.body.dataset.painted = "0";
     document.body.dataset.exportDisabled = document.querySelector("#walkforward-export").disabled ? "1" : "0";
     document.body.dataset.windows = document.querySelector("#walkforward-chart").dataset.windows || "0";
+    document.body.dataset.timelineRows = document.querySelector("#walkforward-timeline").dataset.rows || "0";
+    document.body.dataset.timelineSkipped = document.querySelector("#walkforward-timeline").dataset.skipped || "0";
+    document.body.dataset.drawdown = document.querySelector("#walkforward-streak").dataset.drawdown || "";
+    document.body.dataset.summary = document.querySelector("#walkforward-summary").textContent;
     document.body.dataset.barWidth = String(window.ParesWalkforward.options().series[1].bars.size[0]);
     let frames = 0;
     function checkPainted() {
@@ -131,7 +201,7 @@
         const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
         for (let i = 0; i < pixels.length; i += 4) {
           if (pixels[i + 3] > 0) painted += 1;
-          if (pixels[i + 1] > 150 && pixels[i] < 160 && pixels[i + 3] > 0) bars += 1;
+          if (pixels[i + 1] > 80 && pixels[i] < 90 && pixels[i + 2] < 120 && pixels[i + 3] > 0) bars += 1;
         }
       }
       document.body.dataset.barsPainted = bars > 0 ? "1" : "0";

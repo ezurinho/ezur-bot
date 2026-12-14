@@ -44,6 +44,30 @@ const reportsView = {
   scroll: $("#reports-table-scroll"),
   rows: $("#reports-rows"),
 };
+const coverageView = window.ParesCoverage.create({
+  root: $("#calendar-body"),
+  sub: $("#calendar-sub"),
+  chip: $("#calendar-chip"),
+});
+const focusView = window.ParesFocus.create({
+  root: $("#focus-body"),
+  onShow: (a, b) => {
+    $("#screen-panel").scrollIntoView({ block: "start", behavior: "smooth" });
+    screenView.reveal(a, b);
+  },
+});
+const healthView = window.ParesHealth.create({ root: $("#health-grid"), score: $("#health-score") });
+const health = {
+  loading: true,
+  quality: null,
+  latestBar: null,
+  walkforward: null,
+  screen: null,
+};
+
+function paintHealth() {
+  healthView.paint({ ...health, now: Date.now() });
+}
 
 /* ---------- formatting ---------- */
 
@@ -115,9 +139,9 @@ function axisDate(u, splits) {
 }
 
 const AXIS = {
-  stroke: "#a893c4",
-  grid: { stroke: "rgba(203,178,232,0.07)", width: 1 },
-  ticks: { stroke: "rgba(203,178,232,0.10)", width: 1 },
+  stroke: "#6b6353",
+  grid: { stroke: "rgba(29,27,22,0.09)", width: 1 },
+  ticks: { stroke: "rgba(29,27,22,0.14)", width: 1 },
   font: "11px ui-monospace, monospace",
 };
 
@@ -167,24 +191,19 @@ function ensureChart(kind) {
       height: 300,
       yLabel: "USD",
       label: "close",
-      stroke: "#b9a2ff",
+      stroke: "#2e5b4f",
       width: 1.4,
-      fill: (u) => {
-        const g = u.ctx.createLinearGradient(0, 0, 0, u.bbox.height);
-        g.addColorStop(0, "rgba(167,139,250,0.20)");
-        g.addColorStop(1, "rgba(167,139,250,0.00)");
-        return g;
-      },
+      fill: "rgba(46,91,79,0.12)",
     },
     funding: {
       height: 150,
       yLabel: "%",
       label: "rate",
-      stroke: "#74dcb8",
-      fill: "rgba(116,220,184,0.22)",
+      stroke: "#2f6b4f",
+      fill: "rgba(47,107,79,0.18)",
       bars: true,
     },
-    basis: { height: 150, yLabel: "bp", label: "basis", stroke: "#f0c983" },
+    basis: { height: 150, yLabel: "bp", label: "basis", stroke: "#8a5f1a" },
   };
   charts[kind] = makeChart(`${kind}-chart`, specs[kind]);
   return charts[kind];
@@ -388,6 +407,8 @@ function renderTable(ov) {
           `<td>${status}</td></tr>`,
       };
     });
+  // The table is painted from the row objects so the filter and the CSV use
+  // the same rows the screen shows.
   renderCoverageRows();
 
   const quality = ov.quality;
@@ -425,6 +446,15 @@ async function loadScreen(showLoading = false) {
     const payload = await getJSON(`/api/screen${query}`);
     if (request !== screenRequest) return;
     state.screenWindow = screenView.render(payload);
+    focusView.paint({ symbol: state.symbol, payload });
+    $("#focus-chip").textContent = payload.report ? "saved screen" : "no report";
+    $("#focus-chip").className = payload.report ? "chip ok" : "chip";
+    health.screen = {
+      available: Boolean(payload.report),
+      shortlist: Number(payload.report?.stages?.passed || 0),
+      savedAt: payload.saved_at || null,
+    };
+    paintHealth();
   } catch (error) {
     if (request !== screenRequest) return;
     // A saved report can disappear between refreshes. Fall back to the latest
@@ -435,6 +465,11 @@ async function loadScreen(showLoading = false) {
     }
     console.warn("screen unavailable", error);
     screenView.showError("Could not read the screening report.");
+    focusView.showError("The rest of the dashboard still works.");
+    $("#focus-chip").textContent = "no data";
+    $("#focus-chip").className = "chip bad";
+    health.screen = "error";
+    paintHealth();
   }
 }
 
@@ -540,6 +575,7 @@ async function loadSymbol() {
   $("#chart-sub").textContent = hasPrice
     ? `1 h close in UTC · ${fmtPrice(series.c[series.c.length - 1])} USD · ${days} days`
     : "No 1-hour candles in range";
+  coverageView.paint({ symbol, market, t: series.t, days, now: Date.now() });
 
   const hasFunding = funding.t.length > 0;
   mount("funding", hasFunding, [funding.t, funding.rate]);
@@ -563,10 +599,22 @@ async function loadWalkforward() {
   try {
     const payload = await getJSON("/api/walkforward");
     window.ParesWalkforward.paint(document, payload, money);
+    const windows = Array.isArray(payload.windows) ? payload.windows : [];
+    let latestOos = null;
+    for (let i = windows.length - 1; i >= 0; i -= 1) {
+      if (windows[i]?.oos_end) {
+        latestOos = windows[i].oos_end;
+        break;
+      }
+    }
+    health.walkforward = { available: Boolean(payload.available), windows: windows.length, latestOos };
+    paintHealth();
   } catch (error) {
     $("#walkforward-empty").hidden = false;
     $("#walkforward-empty").textContent = "Walk-forward data is unavailable. The rest of the dashboard still works.";
     $("#walkforward-chip").textContent = "unavailable";
+    health.walkforward = "error";
+    paintHealth();
   }
 }
 
@@ -628,8 +676,8 @@ function drawMesh() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.lineWidth = 1;
   for (const [a, b] of edges) {
-    const pulse = 0.05 + 0.05 * Math.sin(a);
-    ctx.strokeStyle = `rgba(167,139,250,${pulse.toFixed(3)})`;
+    const pulse = 0.18 + 0.10 * Math.sin(a);
+    ctx.strokeStyle = `rgba(46,91,79,${pulse.toFixed(3)})`;
     ctx.beginPath();
     ctx.moveTo(nodes[a][0], nodes[a][1]);
     ctx.lineTo(nodes[b][0], nodes[b][1]);
@@ -640,14 +688,14 @@ function drawMesh() {
     const phase = flow.offset;
     const x = nodes[from][0] + (nodes[to][0] - nodes[from][0]) * phase;
     const y = nodes[from][1] + (nodes[to][1] - nodes[from][1]) * phase;
-    ctx.fillStyle = "rgba(237,226,255,0.7)";
+    ctx.fillStyle = "rgba(29,27,22,0.65)";
     ctx.beginPath();
     ctx.arc(x, y, 1.2, 0, Math.PI * 2);
     ctx.fill();
   }
   for (let i = 0; i < nodes.length; i += 1) {
-    const glow = 0.35 + 0.35 * Math.sin(i * 0.9);
-    ctx.fillStyle = `rgba(203,178,232,${glow.toFixed(3)})`;
+    const glow = 0.55 + 0.25 * Math.sin(i * 0.9);
+    ctx.fillStyle = `rgba(29,27,22,${glow.toFixed(3)})`;
     ctx.beginPath();
     ctx.arc(nodes[i][0], nodes[i][1], 1.5, 0, Math.PI * 2);
     ctx.fill();
@@ -679,6 +727,7 @@ $("#symbols").addEventListener("click", (event) => {
   for (const el of document.querySelectorAll(".sym")) {
     el.setAttribute("aria-current", String(el === button));
   }
+  focusView.setSymbol(state.symbol);
   loadSymbol().catch(reportError);
 });
 
@@ -737,16 +786,24 @@ async function refresh() {
   try {
     const overview = await getJSON("/api/overview");
     state.overview = overview;
+    health.loading = false;
+    health.quality = overview.quality;
+    health.latestBar = overview.last_bar_ts;
+    paintHealth();
     renderFacts(overview);
     renderSymbols(overview);
     applyFilter();
     renderTable(overview);
     tickClock();
-    await loadSymbol();
-    await loadScreen();
-    await loadReports();
-    await loadWalkforward();
-    await loadGraph();
+    // These panels are independent. Load them together so a slow report
+    // cannot hold back the chart or the graph.
+    await Promise.all([
+      loadSymbol(),
+      loadScreen(),
+      loadReports(),
+      loadWalkforward(),
+      loadGraph(),
+    ]);
     dataError = false;
     $("#error-banner").hidden = true;
     document.body.classList.remove("has-error");
@@ -755,9 +812,107 @@ async function refresh() {
   }
 }
 
+function doctorRow(term, value) {
+  const dt = document.createElement("dt");
+  const dd = document.createElement("dd");
+  dt.textContent = term;
+  dd.textContent = value;
+  return [dt, dd];
+}
+
+function renderDoctor(report) {
+  const rows = $("#doctor-rows");
+  rows.replaceChildren();
+  const data = report.data || {};
+  const paper = report.paper || { ok: true, mode: "paper", live_enabled: false };
+  const update = report.update === "newer" ? report.update_text
+    : report.update === "unknown" ? report.update_text : `Current. ${report.update_text}`;
+  const missing = Array.isArray(report.missing) ? report.missing.join(" ") : "Unknown.";
+  const error = report.last_error || {};
+  const quality = data.quality === "passed"
+    ? `Passed (${data.quality_checks || 0} checks).`
+    : data.quality === "failed"
+      ? `Failed (${data.quality_failed || 0} of ${data.quality_checks || 0} checks).`
+      : "No quality report.";
+  rows.append(...doctorRow("Installed", report.version || "Unknown"));
+  rows.append(...doctorRow("Latest release", update));
+  rows.append(...doctorRow(
+    "Paper mode",
+    paper.ok ? `On. live_enabled is ${paper.live_enabled}.` : "Off. Set live_enabled to false.",
+  ));
+  if (report.setup) {
+    rows.append(...doctorRow(
+      "Setup score",
+      `${report.setup.score}/${report.setup.total}. ${report.setup.text}`,
+    ));
+  }
+  rows.append(...doctorRow("Data quality", quality));
+  const windows = Number(data.walkforward_windows || 0);
+  const walkforward = data.walkforward
+    ? `${windows} window${windows === 1 ? "" : "s"} · latest OOS ${data.latest_oos || "unknown"}`
+    : "No saved study.";
+  rows.append(...doctorRow("Walk-forward", walkforward));
+  if (report.evidence) {
+    rows.append(...doctorRow(
+      "Evidence",
+      `${report.evidence.label}. ${report.evidence.text || ""}`.trim(),
+    ));
+  }
+  const screens = Number(data.screen_reports || 0);
+  rows.append(...doctorRow("Saved screen", screens
+    ? `${screens} saved · ${data.latest_screen || "latest"}`
+    : "No saved screen report."));
+  rows.append(...doctorRow("Latest candle", data.latest_bar
+    ? data.latest_bar + (data.latest_bar_age ? " · " + data.latest_bar_age : "")
+    : "Unknown."));
+  rows.append(...doctorRow("Browser", report.browser_text || "Connected."));
+  rows.append(...doctorRow("Account", "Not needed. This check reads saved data."));
+  rows.append(...doctorRow("Missing data", missing));
+  rows.append(...doctorRow("Next step", report.next_step || "Read the first missing item above."));
+  rows.append(...doctorRow("Last error", `${error.message || "None."} ${error.cause || ""}`.trim()));
+  $("#doctor-sub").textContent = `${data.symbols || 0} symbols · ${data.reports || 0} reports · ` +
+    `quality ${data.quality || "missing"} · walk-forward ${data.walkforward ? "ready" : "missing"}` +
+    (report.setup ? ` · setup ${report.setup.score}/${report.setup.total}` : "");
+}
+
+async function openDoctor() {
+  const panel = $("#doctor-panel");
+  const open = $("#doctor-open");
+  panel.hidden = false;
+  open.setAttribute("aria-expanded", "true");
+  $("#doctor-rows").replaceChildren(...doctorRow("Status", "Reading saved data..."));
+  $("#doctor-sub").textContent = "Reading saved data. No account needed.";
+  $("#doctor-close").focus();
+  try {
+    renderDoctor(await getJSON("/api/doctor"));
+  } catch (error) {
+    renderDoctor({
+      version: "Unknown", update_text: "Could not read the latest release.", update: "unknown",
+      browser_text: "This page is open in a browser.",
+      missing: ["The dashboard API did not answer."],
+      data: { symbols: 0, reports: 0, walkforward: false, walkforward_windows: 0, latest_oos: null, quality: "missing", latest_bar: null },
+      next_step: "Start the local dashboard and press Check my setup again.",
+      last_error: { message: "Setup check failed.", cause: error.message },
+    });
+  }
+}
+
+function closeDoctor() {
+  $("#doctor-panel").hidden = true;
+  $("#doctor-open").setAttribute("aria-expanded", "false");
+  $("#doctor-open").focus();
+}
+
 async function boot() {
   drawMesh();
+  paintHealth();
+  focusView.setLoading(state.symbol);
   setInterval(tickClock, 1000);
+  $("#doctor-open").addEventListener("click", openDoctor);
+  $("#doctor-close").addEventListener("click", closeDoctor);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !$("#doctor-panel").hidden) closeDoctor();
+  });
   try {
     await refresh();
   } catch (error) {

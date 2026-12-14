@@ -16,6 +16,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from pares.api.data import ApiError, DashboardData
+from pares.api.doctor import build_doctor, latest_release
+from pares import __version__
 from pares.config.loaders import AppConfig
 
 
@@ -69,6 +71,38 @@ def create_app(cfg: AppConfig, allowed_host: str | None = None) -> FastAPI:
     @app.get("/api/overview")
     def overview() -> JSONResponse:
         return JSONResponse(data.overview())
+
+    @app.get("/api/doctor")
+    def doctor() -> JSONResponse:
+        """Read-only setup check. It never starts a run or opens an order."""
+        error = None
+        try:
+            overview_payload = data.overview()
+        except Exception as exc:  # the doctor must still answer
+            overview_payload = {}
+            error = f"Market data: {exc}"
+        try:
+            walkforward_payload = data.walkforward()
+        except Exception as exc:
+            walkforward_payload = {}
+            error = error or f"Walk-forward report: {exc}"
+        try:
+            reports_payload = data.reports()
+        except Exception as exc:
+            reports_payload = {}
+            error = error or f"Saved reports: {exc}"
+        return JSONResponse(
+            build_doctor(
+                __version__,
+                latest_release(),
+                overview_payload,
+                walkforward_payload,
+                error,
+                reports_payload,
+                mode=cfg.settings.mode,
+                live_enabled=cfg.settings.live_enabled,
+            )
+        )
 
     @app.get("/api/series/{symbol}")
     def series(

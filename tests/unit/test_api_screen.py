@@ -10,6 +10,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from pares.api.app import create_app
+from pares.api.data import DashboardData
 from pares.config.loaders import AppConfig, load_config
 
 
@@ -158,6 +159,33 @@ def test_screen_window_parameter_selects_a_saved_run(tmp_path: Path) -> None:
     payload = response.json()
     assert payload["selected"] == "screen_okx_perp_2023-01-01_180d"
     assert payload["report"]["window"]["days"] == 180
+
+
+def test_screen_reuses_the_parsed_report_for_a_repeated_poll(
+    tmp_path: Path, monkeypatch
+) -> None:
+    cfg = _cfg(tmp_path)
+    _write(
+        cfg,
+        "screen_okx_perp_2023-01-01_180d.json",
+        _report(1_672_531_200_000, 180, universe=_universe()),
+        1_700_000_000,
+    )
+    data = DashboardData(cfg)
+    calls = {"index": 0}
+    original = data._screen_index
+
+    def counted() -> list[dict]:
+        calls["index"] += 1
+        return original()
+
+    monkeypatch.setattr(data, "_screen_index", counted)
+    first = data.screen()
+    second = data.screen()
+
+    assert calls["index"] == 1
+    assert first is second
+    assert first["report"]["pairs"][0]["q"] == 0.0114
 
 
 def test_screen_without_reports_is_an_empty_state(tmp_path: Path) -> None:
