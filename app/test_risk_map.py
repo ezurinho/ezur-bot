@@ -119,7 +119,7 @@ class RiskMapTest(unittest.TestCase):
         self.assertIn('src="/risk.js"', html)
         self.assertIn("Risk.chart(Risk.points(d.runs))", app)
         self.assertIn("data-risk-map", app)
-        self.assertIn('path == "/risk.js"', server)
+        self.assertIn("UI_ASSETS.get(path)", server)
 
 
 if __name__ == "__main__":

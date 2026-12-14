@@ -105,7 +105,7 @@ class UnderwaterMapTest(unittest.TestCase):
         self.assertIn('src="/underwater.js"', html)
         self.assertIn("Underwater.chart(Underwater.points(d.runs))", app)
         self.assertIn("data-underwater-card", app)
-        self.assertIn('path == "/underwater.js"', server)
+        self.assertIn("UI_ASSETS.get(path)", server)
         self.assertIn('APP / "ui" / "underwater.js"', verify)
 
 

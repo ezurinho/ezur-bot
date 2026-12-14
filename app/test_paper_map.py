@@ -18,7 +18,7 @@ class PaperReadinessTest(unittest.TestCase):
 
     def test_the_card_is_wired_into_the_page_and_server(self) -> None:
         index = (ROOT / "app" / "ui" / "index.html").read_text(encoding="utf-8")
-        app = (ROOT / "app" / "ui" / "app.js").read_text(encoding="utf-8")
+        panel = (ROOT / "app" / "ui" / "setup-panel.js").read_text(encoding="utf-8")
         view = (ROOT / "app" / "ui" / "overview.js").read_text(encoding="utf-8")
         server = (ROOT / "app" / "server.py").read_text(encoding="utf-8")
         verify = (ROOT / "runner" / "verify_all.py").read_text(encoding="utf-8")
@@ -32,8 +32,8 @@ class PaperReadinessTest(unittest.TestCase):
         self.assertIn("data-nearest-card", view)
         self.assertIn('"Strategy readiness"', doctor)
         self.assertIn('"One gate away"', doctor)
-        self.assertIn('paperOnly: true', app)
-        self.assertIn('path == "/paper.js"', server)
+        self.assertIn('paperOnly: true', panel)
+        self.assertIn("UI_ASSETS.get(path)", server)
         self.assertIn('"paper.js"', verify)
         self.assertIn("Paper only", doctor)
 

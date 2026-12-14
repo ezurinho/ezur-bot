@@ -282,13 +282,14 @@ class WiringTest(unittest.TestCase):
         server = (root / "app" / "server.py").read_text(encoding="utf-8")
         html = (root / "app" / "ui" / "index.html").read_text(encoding="utf-8")
         app = (root / "app" / "ui" / "app.js").read_text(encoding="utf-8")
+        wiring = (root / "app" / "ui" / "wiring.js").read_text(encoding="utf-8")
         self.assertIn('path == "/api/update"', server)
         self.assertIn("update_check.update_status(force=force)", server)
-        self.assertIn('path == "/update.js"', server)
+        self.assertIn("UI_ASSETS.get(path)", server)
         self.assertIn('src="/update.js"', html)
         self.assertIn('id="update-card"', html)
         self.assertIn("loadUpdate(false)", app)
-        self.assertIn("loadUpdate(true)", app)
+        self.assertIn("loadUpdate(true)", wiring)
 
     def test_update_card_markup_reports_versions_and_honest_actions(self) -> None:
         import subprocess

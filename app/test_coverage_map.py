@@ -97,7 +97,7 @@ class CoverageMapTest(unittest.TestCase):
         self.assertIn('src="/coverage.js"', html)
         self.assertIn("Coverage.chart(Coverage.points(d.runs", app)
         self.assertIn("data-gate-coverage-card", app)
-        self.assertIn('path == "/coverage.js"', server)
+        self.assertIn("UI_ASSETS.get(path)", server)
         self.assertIn('APP / "ui" / "coverage.js"', verify)
 
 

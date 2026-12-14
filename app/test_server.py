@@ -51,6 +51,27 @@ class ReleaseFeedTest(unittest.TestCase):
         self.assertEqual(result, {"latest": None, "error": "private release feed; set GH_TOKEN to check"})
 
 
+class UIAssetsTest(unittest.TestCase):
+    """The page asks for a script; the server must answer it."""
+
+    def test_every_script_and_style_in_the_page_has_a_route(self):
+        page = (server.UI / "index.html").read_text(encoding="utf-8")
+        names = re.findall(r'(?:src|href)="/([\w.-]+\.(?:js|css))"', page)
+        self.assertGreater(len(names), 20)
+        for name in names:
+            self.assertEqual(server.UI_ASSETS.get(f"/{name}"), name)
+            self.assertTrue((server.UI / name).is_file(), name)
+
+    def test_a_missing_module_is_not_in_the_map(self):
+        self.assertIsNone(server.UI_ASSETS.get("/module-that-was-never-created.js"))
+
+    def test_the_map_keeps_the_content_type_of_each_kind(self):
+        self.assertEqual(server.ui_content_type("style.css"), "text/css; charset=utf-8")
+        self.assertEqual(
+            server.ui_content_type("app.js"), "text/javascript; charset=utf-8"
+        )
+
+
 class BindGuardTest(unittest.TestCase):
     def test_loopback_hosts_are_accepted(self):
         for host in ("127.0.0.1", "localhost", "::1", "[::1]"):
