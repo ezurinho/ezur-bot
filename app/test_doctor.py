@@ -228,7 +228,7 @@ class DoctorTest(unittest.TestCase):
 
 def test_doctor_reports_the_one_gate_away_row_and_next_step() -> None:
     info = {
-        "version": "1.0.50",
+        "version": "1.0.51",
         "browser": True,
         "registry": 4,
         "missing": "nothing",

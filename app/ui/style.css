@@ -1613,3 +1613,10 @@ html { scroll-padding-top: 52px; }
   html { scroll-padding-top: 0; }
 }
 
+
+.nextstep { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-left: 3px solid var(--muted); border-radius: 4px; background: var(--card); }
+.nextstep .k { font: 700 9px/1.2 ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.nextstep b { font-size: 13px; color: var(--ink); }
+.nextstep .muted { font-size: 11px; color: var(--muted); }
+.nextstep[data-state="bad"] { border-left-color: var(--bad); }
+.nextstep[data-state="ok"] { border-left-color: var(--ok); }

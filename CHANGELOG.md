@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.51 — 2026-12-14
+
+- Split `app/ui/app.js` by responsibility: `format.js`, `charts.js`, `overview.js` and `nextstep.js`. `app.js` keeps the shell, router and wiring. No view changes behaviour.
+- Add the **Next step** strip to Overview. It names one action: review the first failed saved cycle gate, add the first run, or keep paper mode. It reads saved data only.
+- Replace the cropped 360 capture with a full 360x800 window capture of the page with the card in view.
+- Add `app/test_ui_modules.py` and `tests/ui/nextstep.test.js`; keep every existing test green.
+
 ## 1.0.50 — 2026-12-14
 
 - Add a flat **One gate away** card to Overview. The large number counts the saved runs that block on exactly one gate, and the card names the closest run and its `fail` or `no data` blockers.

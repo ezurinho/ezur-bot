@@ -60,7 +60,7 @@ STATE = {
     "generated_at": "2026-12-14T10:00:00Z",
     "project": {
         "engine_version": "4.0.0",
-        "app_version": "1.0.50",
+        "app_version": "1.0.51",
         "dataset": {
             "instrument": "BTCUSDT_PERP", "rows": 100, "gaps": 0, "duplicates": 0,
             "start": "2026-01-01", "end": "2026-01-02",
@@ -166,7 +166,8 @@ class CoverageBrowserTest(unittest.TestCase):
                 nearest_box = nearest.bounding_box()
                 self.assertIsNotNone(nearest_box)
                 self.assertLessEqual(nearest_box["x"] + nearest_box["width"], 361)
-                nearest.screenshot(path=str(ROOT / "docs" / "screenshots" / "one-gate-away-360x800.png"))
+                nearest.scroll_into_view_if_needed()
+                page.screenshot(path=str(ROOT / "docs" / "screenshots" / "one-gate-away-360x800.png"))
                 page.screenshot(path=str(ROOT / "docs" / "screenshots" / "registry-360x800.png"))
 
                 skip = page.locator(".skip")

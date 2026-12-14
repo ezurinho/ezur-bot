@@ -120,3 +120,25 @@ The `Risk map` card must show one dot per saved run with both a net PF and a max
 The `Month spread` card must pool month-over-month returns from every saved run with at least two positive equity points. It shows six fixed bins from `≤ -10%` to `≥ 10%`, the count above each bar, the pooled median, the share of positive months, and a text table per run. A run with one point is not drawn. An empty registry says it has no curve; it must not draw a fake bar.
 
 The `Underwater time` card must show one bar for each saved run with at least two monthly equity points. The bar length is the number of months below the prior high; the label is that length and the depth. A run that recovered stays blue; a run still under the prior high stays red. The summary shows runs mapped, longest episode, still under and deepest episode. An empty registry says it has no runs; it must not draw a fake bar.
+
+## Next step (1.0.51)
+
+1. Open **Overview**.
+2. Read the **Next step** strip above the cycle band.
+3. A saved cycle gate with `pass: false` gives `Review <gate>.` and the count
+   of failed gates.
+4. With no failed cycle gate and no saved run, it says `Add the first saved run.`
+5. With saved runs and no failed gate, it says `All saved cycle gates pass.` and
+   counts the runs.
+6. The strip is a status region. The colours are words first. At 360 px it
+   wraps and the page does not scroll sideways.
+
+The test `tests/ui/nextstep.test.js` covers the three states and the gate
+label. `app/test_ui_modules.py` checks the script order and the split.
+
+## Dashboard modules (1.0.51)
+
+`app/ui/app.js` keeps the shell, router, modal, runner and theme. The scripts
+load in this order: `format.js`, `charts.js`, `nextstep.js`, `overview.js`,
+then the card modules, then `app.js`. A Node test calls `nextstep.js`. The
+browser test loads the same page as the exe.
