@@ -1543,6 +1543,13 @@ ul.reasons li { line-height: 1.5; }
   .page-head { padding-bottom: 14px; }
 }
 
+/* A long artifact path and the cycle controls must wrap at 360 px. */
+@media (max-width: 560px) {
+  .card > header { flex-wrap: wrap; row-gap: 4px; }
+  .card > header .meta { white-space: normal; overflow-wrap: anywhere; }
+  .wf-head { flex-wrap: wrap; row-gap: 6px; }
+}
+
 @media (max-width: 420px) {
   .wrap { padding: 16px 12px 28px; }
   .context { margin: 12px 0 16px; }

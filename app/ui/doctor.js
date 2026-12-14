@@ -51,6 +51,7 @@
       ["Installed version", i.version || "unknown"],
       ["Newer release", releaseText(i)],
       ["Browser", i.browser ? "connected" : "not connected"],
+      ["UI split", i.uiScripts ? (i.uiScripts - 1) + " modules + app.js" : "not checked"],
       ["Registry", i.registry == null ? "not loaded" : i.registry + " runs"],
       ["Gate data", i.gateData || "not checked"],
       ["Strategy readiness", i.strategyReadiness || "not checked"],
