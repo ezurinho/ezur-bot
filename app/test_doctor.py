@@ -45,16 +45,32 @@ def test_doctor_rows_show_the_missing_data_and_last_error() -> None:
 
 def test_doctor_button_and_script_are_wired() -> None:
     html = (ROOT / "app" / "ui" / "index.html").read_text(encoding="utf-8")
-    app = (ROOT / "app" / "ui" / "app.js").read_text(encoding="utf-8")
+    panel = (ROOT / "app" / "ui" / "setup-panel.js").read_text(encoding="utf-8")
+    wiring = (ROOT / "app" / "ui" / "wiring.js").read_text(encoding="utf-8")
     assert 'id="btn-doctor"' in html
     assert 'src="/doctor.js"' in html
-    server = (ROOT / "app" / "server.py").read_text(encoding="utf-8")
-    assert 'path == "/doctor.js"' in server
-    assert 'window.SetupCheck' in app
+    # The server builds one route per script in the page; doctor.js must be one.
+    from app import server
+    assert "/doctor.js" in server.UI_ASSETS
+    assert 'window.SetupCheck' in panel
     source = (ROOT / "app" / "ui" / "doctor.js").read_text(encoding="utf-8")
     assert "root.SetupCheck = factory()" in source
-    assert 'doctorModal' in app
-    assert '$("#btn-doctor").onclick' in app
+    assert 'async function doctorModal()' in panel
+    assert '$("#btn-doctor").onclick = () => doctorModal()' in wiring
+
+
+def test_doctor_reports_the_ui_split_row() -> None:
+    script = """
+      const check = require(process.argv[1]);
+      const row = check.rows({registry: 12, uiScripts: 28}).find((item) => item[0] === 'UI split');
+      if (row[1] !== '27 modules + app.js') throw new Error(row[1]);
+      const empty = check.rows({registry: 12}).find((item) => item[0] === 'UI split');
+      if (empty[1] !== 'not checked') throw new Error(empty[1]);
+      const text = check.plain(check.rows({registry: 12, uiScripts: 28}));
+      if (!text.includes('UI split: 27 modules + app.js')) throw new Error(text);
+    """
+    run = _run(script)
+    assert run.returncode == 0, run.stderr
 
 
 def test_doctor_html_escapes_saved_text() -> None:
@@ -224,6 +240,9 @@ class DoctorTest(unittest.TestCase):
 
     def test_strategy_readiness_default(self) -> None:
         test_doctor_without_readiness_says_not_checked()
+
+    def test_ui_split_row(self) -> None:
+        test_doctor_reports_the_ui_split_row()
 
 
 def test_doctor_reports_the_one_gate_away_row_and_next_step() -> None:

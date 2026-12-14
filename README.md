@@ -2,7 +2,11 @@
 
 Motor IA BTC is a deterministic research runner for BTC strategy specifications, with a local registry and a browser view for people who want the numbers to come from code rather than from a model.
 
-Release 1.0.51 (2026-12-14) carries `MotorIA-Registry.exe`, `MotorIA-1.0.51-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The zip contains the registry executable, a README and the license. Unzip it and run `MotorIA-Registry.exe`; it serves the local registry at `http://127.0.0.1:8787` and does not run a backtest. See [docs/VERIFY.md](docs/VERIFY.md) for the setup check.
+Release 1.0.53 (2026-12-14) carries `MotorIA-Registry.exe`, `MotorIA-1.0.53-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The zip contains the registry executable, a README and the license. Unzip it and run `MotorIA-Registry.exe`; it serves the local registry at `http://127.0.0.1:8787` and does not run a backtest. See [docs/VERIFY.md](docs/VERIFY.md) for the setup check.
+
+The 1.0.53 release splits the dashboard into 27 modules with one job each; `app.js` keeps the shell and the router. The server serves the scripts that `index.html` asks for, so a new module cannot 404 and leave the page on its skeleton. **Check my setup** has a **UI split** row with the count. The note action now opens **Events**, and the Runner and Compare pages fit at 360 px.
+
+The 1.0.52 release adds a flat **Update** strip to the dashboard. It shows the installed release, the latest public release, a **Check now** button and a release-notes link. The answer is cached for six hours. A failed check says so and stays `unknown`; it never invents a version. In a source checkout the upgrade action copies the `git pull` command; the packaged app links to the release page and never replaces its own executable.
 
 The 1.0.51 release adds a flat **Next step** strip above the cycle band. It names one action: review the first failed saved cycle gate, add the first run, or keep paper mode. The dashboard scripts now split by responsibility (`format.js`, `charts.js`, `overview.js`, `nextstep.js`), and `app.js` keeps only the shell and router. The 1.0.50 **One gate away** card stays: The large number counts the saved runs that block on exactly one gate. The card names the closest run, the gates that block it with `fail` or `no data`, and keeps the same rows in a text table. A run with no blocker is clear; a missing gate is not a pass. **Check my setup** adds a **One gate away** row and names the first blocker in the next step. The card uses saved runs only, stays flat and has no horizontal scroll at 360 px.
 
@@ -65,6 +69,10 @@ The registry starts at `http://127.0.0.1:8787`. `--allow-remote` binds a non-loo
 ## Flags
 
 The registry accepts `--port`, `--host`, `--allow-remote`, `--db`, `--version` and `--help`. Use `--db` to choose a different registry file. The runner accepts `--spec`, `--sample`, `--out`, `--cycle`, `--register`, `--dry-run`, `--quiet`, `--validation` and `--help`. The project check accepts `--quick` and `--help`.
+
+## Updates
+
+The dashboard has a flat **Update** strip that names the installed and latest release, the last check time, a **Check now** button and a release-notes link. It reads the public release feed once per page load and caches the answer for six hours in the user cache directory; a failed read, a missing release or a malformed tag reports `unknown`. In a source checkout the only upgrade action is **Copy git pull** plus the release page. The packaged app links to the release page and never replaces its own executable.
 
 ## Remove it
 

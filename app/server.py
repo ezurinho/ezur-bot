@@ -33,6 +33,11 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlparse
 from urllib.request import Request, urlopen
 
+try:
+    from app import update_check
+except ImportError:  # `python app/server.py` puts app/ on sys.path
+    import update_check
+
 FROZEN = bool(getattr(sys, "frozen", False))
 if FROZEN:
     # One-file builds unpack the read-only assets under _MEIPASS; the
@@ -47,6 +52,30 @@ else:
 UI = APP_DIR / "ui"
 SEED = ROOT / "research" / "cache" / "registry_seed.json"
 VERSION_FILE = ROOT / ".github" / "version"
+
+
+def ui_assets() -> dict[str, str]:
+    """Name one route for every script and stylesheet the page asks for.
+
+    The page is the source of truth. A dashboard module used to load from the
+    local browser fixture and return 404 here, so the shipped page stayed on
+    its loading skeleton. Reading index.html keeps the two lists together.
+    """
+    try:
+        page = (UI / "index.html").read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    names = re.findall(r'(?:src|href)="/([\w.-]+\.(?:js|css))"', page)
+    return {f"/{name}": name for name in names}
+
+
+UI_ASSETS = ui_assets()
+
+
+def ui_content_type(name: str) -> str:
+    if name.endswith(".css"):
+        return "text/css; charset=utf-8"
+    return "text/javascript; charset=utf-8"
 
 
 def read_version() -> str:
@@ -1293,28 +1322,9 @@ class Handler(BaseHTTPRequestHandler):
         path = parsed.path
         if path in ("/", "/index.html"):
             return self.send_file(UI / "index.html", "text/html; charset=utf-8")
-        if path == "/app.js":
-            return self.send_file(UI / "app.js", "text/javascript; charset=utf-8")
-        if path == "/picks.js":
-            return self.send_file(UI / "picks.js", "text/javascript; charset=utf-8")
-        if path == "/risk.js":
-            return self.send_file(UI / "risk.js", "text/javascript; charset=utf-8")
-        if path == "/underwater.js":
-            return self.send_file(UI / "underwater.js", "text/javascript; charset=utf-8")
-        if path == "/months.js":
-            return self.send_file(UI / "months.js", "text/javascript; charset=utf-8")
-        if path == "/sparkline.js":
-            return self.send_file(UI / "sparkline.js", "text/javascript; charset=utf-8")
-        if path == "/walkforward.js":
-            return self.send_file(UI / "walkforward.js", "text/javascript; charset=utf-8")
-        if path == "/doctor.js":
-            return self.send_file(UI / "doctor.js", "text/javascript; charset=utf-8")
-        if path == "/coverage.js":
-            return self.send_file(UI / "coverage.js", "text/javascript; charset=utf-8")
-        if path == "/paper.js":
-            return self.send_file(UI / "paper.js", "text/javascript; charset=utf-8")
-        if path == "/style.css":
-            return self.send_file(UI / "style.css", "text/css; charset=utf-8")
+        asset = UI_ASSETS.get(path)
+        if asset:
+            return self.send_file(UI / asset, ui_content_type(asset))
         if path == "/api/state":
             return self.send_json(self.state())
         if path == "/api/health":
@@ -1323,6 +1333,14 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(self.runner_results())
         if path == "/api/release":
             return self.send_json({"current": APP_VERSION, **release_info()})
+        if path == "/api/update":
+            query = parse_qs(parsed.query)
+            force = query.get("force", ["0"])[0].lower() in ("1", "true", "yes")
+            try:
+                payload = update_check.update_status(force=force)
+            except Exception:  # noqa: BLE001 - the check is optional, the server is not
+                payload = update_check.unknown_status()
+            return self.send_json(payload)
         if path == "/api/export.csv":
             body = runs_csv(self.state()).encode("utf-8")
             self.send_response(HTTPStatus.OK)

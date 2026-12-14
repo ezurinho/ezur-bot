@@ -1,4 +1,5 @@
 """The risk map reads saved run metrics and draws a flat SVG."""
+
 from __future__ import annotations
 
 import json
@@ -10,11 +11,36 @@ ROOT = Path(__file__).resolve().parent.parent
 JS = ROOT / "app" / "ui" / "risk.js"
 
 RUNS = [
-    {"id": "a", "label": "alpha", "verdict": "APPROVED", "metrics": {"pf_net": 1.25, "mdd": -0.12, "n": 400}},
-    {"id": "b", "label": "beta", "verdict": "REJECTED", "metrics": {"pf_net": 0.82, "mdd": -0.31, "n": 900}},
-    {"id": "c", "label": "gamma", "verdict": "INCONCLUSIVE", "metrics": {"pf_net": 1.01, "mdd": -0.08, "n": 120}},
-    {"id": "d", "label": "missing drawdown", "verdict": "REJECTED", "metrics": {"pf_net": 0.95, "n": 10}},
-    {"id": "e", "label": "bad pf", "verdict": "REJECTED", "metrics": {"pf_net": "n/a", "mdd": -0.2}},
+    {
+        "id": "a",
+        "label": "alpha",
+        "verdict": "APPROVED",
+        "metrics": {"pf_net": 1.25, "mdd": -0.12, "n": 400},
+    },
+    {
+        "id": "b",
+        "label": "beta",
+        "verdict": "REJECTED",
+        "metrics": {"pf_net": 0.82, "mdd": -0.31, "n": 900},
+    },
+    {
+        "id": "c",
+        "label": "gamma",
+        "verdict": "INCONCLUSIVE",
+        "metrics": {"pf_net": 1.01, "mdd": -0.08, "n": 120},
+    },
+    {
+        "id": "d",
+        "label": "missing drawdown",
+        "verdict": "REJECTED",
+        "metrics": {"pf_net": 0.95, "n": 10},
+    },
+    {
+        "id": "e",
+        "label": "bad pf",
+        "verdict": "REJECTED",
+        "metrics": {"pf_net": "n/a", "mdd": -0.2},
+    },
 ]
 
 
@@ -79,7 +105,9 @@ class RiskMapTest(unittest.TestCase):
         self.assertIn("alpha", run.stdout)
 
     def test_chart_explains_the_empty_state(self) -> None:
-        script = "const risk=require(process.argv[1]); process.stdout.write(risk.chart([]));"
+        script = (
+            "const risk=require(process.argv[1]); process.stdout.write(risk.chart([]));"
+        )
         run = run_js(script)
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertIn("No saved run has both a net PF and a max drawdown.", run.stdout)
@@ -91,7 +119,7 @@ class RiskMapTest(unittest.TestCase):
         self.assertIn('src="/risk.js"', html)
         self.assertIn("Risk.chart(Risk.points(d.runs))", app)
         self.assertIn("data-risk-map", app)
-        self.assertIn('path == "/risk.js"', server)
+        self.assertIn("UI_ASSETS.get(path)", server)
 
 
 if __name__ == "__main__":

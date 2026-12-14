@@ -17,7 +17,7 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
 const css = read('app/ui/style.css');
 const html = read('app/ui/index.html');
-const js = read('app/ui/app.js');
+const js = read('app/ui/theme.js');
 
 // 1. Dark tokens are the base; light is scoped to the opt-in attribute.
 const root = css.match(/:root \{([\s\S]*?)\n\}/);
@@ -41,7 +41,7 @@ assert.ok(early > -1 && early < sheet, 'the stored theme is read after the style
 assert.ok(html.includes('aria-pressed="true"'), 'the toggle does not start pressed');
 
 // 4. One toggle, persisted, dark unless light was chosen.
-assert.ok(js.includes('saved === "light" ? "light" : "dark"'), 'the default is not dark');
+assert.ok(js.includes('saved === "light" ? false : true'), 'the default is not dark');
 assert.ok(js.includes('localStorage.setItem(THEME_KEY, next)'), 'the choice is not saved');
 assert.ok(js.includes('dataset.theme = dark ? "dark" : "light"'), 'the toggle does not set light');
 

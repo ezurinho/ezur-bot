@@ -7,6 +7,7 @@ import http.client
 import io
 import json
 import os
+import re
 import socket
 import sys
 import tempfile
@@ -48,6 +49,27 @@ class ReleaseFeedTest(unittest.TestCase):
         with mock.patch.object(server, "urlopen", side_effect=error):
             result = server.release_info(now=1000)
         self.assertEqual(result, {"latest": None, "error": "private release feed; set GH_TOKEN to check"})
+
+
+class UIAssetsTest(unittest.TestCase):
+    """The page asks for a script; the server must answer it."""
+
+    def test_every_script_and_style_in_the_page_has_a_route(self):
+        page = (server.UI / "index.html").read_text(encoding="utf-8")
+        names = re.findall(r'(?:src|href)="/([\w.-]+\.(?:js|css))"', page)
+        self.assertGreater(len(names), 20)
+        for name in names:
+            self.assertEqual(server.UI_ASSETS.get(f"/{name}"), name)
+            self.assertTrue((server.UI / name).is_file(), name)
+
+    def test_a_missing_module_is_not_in_the_map(self):
+        self.assertIsNone(server.UI_ASSETS.get("/module-that-was-never-created.js"))
+
+    def test_the_map_keeps_the_content_type_of_each_kind(self):
+        self.assertEqual(server.ui_content_type("style.css"), "text/css; charset=utf-8")
+        self.assertEqual(
+            server.ui_content_type("app.js"), "text/javascript; charset=utf-8"
+        )
 
 
 class BindGuardTest(unittest.TestCase):
@@ -650,6 +672,68 @@ class RegistryFallbackTest(unittest.TestCase):
                                       side_effect=server.sqlite3.OperationalError("read-only")):
                 with self.assertRaises(server.sqlite3.OperationalError):
                     server.open_registry(blocked, allow_fallback=False)
+
+
+class StaticUiTest(unittest.TestCase):
+    """Every script the page loads must have a route on this server.
+
+    The browser tests serve app/ui with SimpleHTTPRequestHandler. A module that
+    was missing here still passed them and left the packaged page on its
+    loading skeleton, so this class reads index.html and asks the real handler.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.temp = tempfile.TemporaryDirectory()
+        cls.db = Path(cls.temp.name) / "registry.db"
+        server.connect(cls.db).close()
+        cls.old_db = server.Handler.db
+        server.Handler.db = cls.db
+        cls.httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        cls.port = cls.httpd.server_address[1]
+        cls.thread = threading.Thread(target=cls.httpd.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+        cls.httpd.server_close()
+        cls.thread.join(timeout=5)
+        server.Handler.db = cls.old_db
+        cls.temp.cleanup()
+
+    def page_assets(self) -> list[str]:
+        page = (server.UI / "index.html").read_text(encoding="utf-8")
+        return re.findall(r'(?:src|href)="/([\w.-]+\.(?:js|css))"', page)
+
+    def get(self, path: str) -> tuple[int, str, bytes]:
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        conn.request("GET", path)
+        response = conn.getresponse()
+        body = response.read()
+        ctype = response.getheader("Content-Type") or ""
+        conn.close()
+        return response.status, ctype, body
+
+    def test_every_asset_in_the_page_has_a_route(self):
+        names = self.page_assets()
+        self.assertIn("app.js", names)
+        self.assertIn("style.css", names)
+        self.assertEqual(len(names), len(set(names)), "a script is loaded twice")
+        for name in names:
+            self.assertIn(f"/{name}", server.UI_ASSETS, name)
+            self.assertTrue((server.UI / name).is_file(), name)
+
+    def test_the_server_serves_every_asset_in_the_page(self):
+        for name in self.page_assets():
+            status, ctype, body = self.get(f"/{name}")
+            self.assertEqual(status, 200, name)
+            self.assertTrue(body, name)
+            self.assertIn("css" if name.endswith(".css") else "javascript", ctype)
+
+    def test_a_script_that_is_not_in_the_page_is_still_missing(self):
+        status, _, _ = self.get("/missing.js")
+        self.assertEqual(status, 404)
 
 
 if __name__ == "__main__":

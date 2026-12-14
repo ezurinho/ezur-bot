@@ -1,4 +1,5 @@
 """Month spread reads saved monthly equity; it does not invent a month."""
+
 from __future__ import annotations
 
 import json
@@ -99,7 +100,7 @@ class MonthSpreadTest(unittest.TestCase):
         self.assertIn('src="/months.js"', html)
         self.assertIn("Months.chart(Months.points(d.runs))", app)
         self.assertIn("data-month-spread-card", app)
-        self.assertIn('path == "/months.js"', server)
+        self.assertIn("UI_ASSETS.get(path)", server)
         self.assertIn('APP / "ui" / "months.js"', verify)
 
 

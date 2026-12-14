@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.0.53 — 2026-12-14
+
+- Split `app/ui/app.js` into 13 modules with one job each: `state.js`, `labels.js`, `views-registry.js`, `views-compare.js`, `views-audit.js`, `views-runner.js`, `runner-card.js`, `runner-cycle.js`, `runner-verify.js`, `modal.js`, `setup-panel.js`, `theme.js` and `wiring.js`. `app.js` keeps the shell, the router and the boot.
+- Build the script and style routes from `index.html`: the server answers every `src` and `href` the page asks for. A new module can no longer return 404 and leave the page on its loading skeleton. This also fixes the old 404 for `format.js`, `charts.js`, `overview.js` and `nextstep.js`.
+- Add the **UI split** row to **Check my setup**. It counts the scripts the page loaded: `27 modules + app.js`.
+- Fix the note action: it opens the **Events** page, not the fallback Summary page. The English gate reads every dashboard module, not only `app.js`, and ignores repository URLs.
+- Wrap the card headers and the cycle controls at 360 px. The Runner page no longer scrolls sideways (406 px before) and Compare fits (361 px before).
+- Replace the cropped 336x333 strategy capture with a real 360x800 window capture.
+- No behaviour change: 18 captures (9 pages at 1440 and 360) match the old monolith in text, element count, tables, rows and cards, except file timestamps. `app/test_ui_modules.py` checks the load order, the owner of every function, the router without views and every hash target.
+
+## 1.0.52 — 2026-12-14
+
+- Add a flat **Update** strip to the dashboard. It shows the installed and latest release, a **Check now** button, a release-notes link and the last check time.
+- Check the public GitHub release feed once per page load, cached for six hours in the user cache directory. A network failure, a missing release or a malformed tag reports `unknown`; it never invents a version.
+- In a source checkout the only upgrade action is **Copy git pull** plus the release page. The packaged app links to the release page and never replaces its own executable.
+- Add `SECURITY.md` and a bug-report issue template.
+
 ## 1.0.51 — 2026-12-14
 
 - Split `app/ui/app.js` by responsibility: `format.js`, `charts.js`, `overview.js` and `nextstep.js`. `app.js` keeps the shell, router and wiring. No view changes behaviour.
