@@ -146,7 +146,7 @@ who did not operate.
 | Chart with averages and volume | `docs/img/chart-layers.png` |
 | Laboratorio | `docs/img/lab.png` |
 
-## Risk budget (0.1.68)
+## Risk budget (0.1.69)
 
 Start answers one question before the charts: can the paper engine take more
 risk today? The **Risk budget** card reads `risk.daily_pnl`,
