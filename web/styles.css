@@ -1090,6 +1090,7 @@ h2 { font-size: 10.5px; }
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+.health-age { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; letter-spacing: .01em; }
 .health-sub {
   display: block;
   margin-top: 2px;

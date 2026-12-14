@@ -16,6 +16,8 @@ def test_doctor_reports_ready_data_without_an_account():
     assert report["version"] == "0.2.46"
     assert report["update"] == "current"
     assert report["browser"] == "connected"
+    age = report["data"].pop("latest_bar_age")
+    assert age.endswith("old")
     assert report["data"] == {
         "symbols": 2,
         "walkforward": True,
@@ -55,6 +57,7 @@ def test_doctor_scores_a_fresh_setup_and_names_all_five_facts():
         },
         {"available": True, "windows": []},
     )
+    assert report["data"]["latest_bar_age"].endswith("old")
     assert report["setup"] == {
         "score": 5,
         "total": 5,

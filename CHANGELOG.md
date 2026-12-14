@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.58 — 2026-12-14
+
+- Add the **candle age** to the Data health band: the saved candle shows `2h 14m old` plus `fresh under 3h` or `stale at 3h`, with the same rule as the setup score.
+- Return `latest_bar_age` from the doctor and append it to the **Latest candle** row in **Check my setup**.
+- Test a fresh candle, a stale candle and the doctor field; the band still fits 360 px with no sideways scroll.
+- Save the sources and decisions in `docs/ROUND58.md`.
+
 ## 0.2.57 — 2026-12-14
 
 - Add a **Setup score** to the Data health band: one `N/5` number for quality, fresh candle, walk-forward study, saved screen and paper lock, with the first gap named in words.

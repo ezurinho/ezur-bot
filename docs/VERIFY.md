@@ -145,3 +145,15 @@ The tests `tests/unit/test_web_health_browser.py` (5/5, 4/5, 1/5 and 360 px), `t
 ## Paper check
 
 The dashboard must show `paper`. If it shows anything else, stop and send a screenshot. Pares has no live order path.
+
+## Candle age (0.2.58)
+
+1. Open the dashboard and find **Latest candle** in the Data health band.
+2. Read the small line under the date.
+
+Pass: it says `Nh Nm old` and `fresh under 3h`, or `stale at 3h` when the saved
+candle is older than three hours. A missing candle shows `none`, not a zero.
+3. Press **Check my setup**. The **Latest candle** row shows the same date and
+   the same age.
+4. At 360 px the line stays inside its cell and the page does not scroll
+   sideways. The browser test covers the fresh and stale cases.

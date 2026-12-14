@@ -73,6 +73,7 @@ def test_health_ready_names_each_value_and_links_to_the_panel() -> None:
     assert ">pass<" in dom
     assert "2026-12-14" in dom
     assert ">fresh<" in dom
+    assert ">1h old · fresh under 3h<" in dom
     assert "7 windows" in dom
     assert "latest OOS 2026-12-10" in dom
     assert "12 in shortlist" in dom
@@ -91,6 +92,7 @@ def test_health_stale_data_is_named_and_not_only_coloured() -> None:
     assert 'data-tone="warn"' in dom
     assert ">stale<" in dom
     assert ">fresh<" not in dom
+    assert "10h old · stale at 3h" in dom
 
 
 def test_health_empty_state_keeps_every_cell_missing() -> None:

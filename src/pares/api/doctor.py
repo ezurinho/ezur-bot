@@ -45,6 +45,22 @@ def _bar_day(value: object) -> str | None:
         return None
 
 
+def _bar_age(value: object) -> str | None:
+    """Age of the saved candle in words. Bad input stays unknown."""
+    try:
+        stamp = float(value)
+        if not stamp or stamp < 0:
+            return None
+        age = max(0.0, datetime.now(timezone.utc).timestamp() * 1000 - stamp)
+    except (TypeError, ValueError, OSError, OverflowError):
+        return None
+    minutes = round(age / 60_000)
+    if minutes < 60:
+        return f"{minutes}m old"
+    hours, rest = divmod(minutes, 60)
+    return f"{hours}h" + (f" {rest}m" if rest else "") + " old"
+
+
 def _evidence(walkforward: dict[str, Any]) -> dict[str, Any]:
     """Name the saved evidence in one line. The rule is a plain majority."""
     windows = walkforward.get("windows")
@@ -150,6 +166,7 @@ def build_doctor(
                      else "empty" if quality_checks == 0
                      else "passed")
     latest_bar = _bar_day(overview.get("last_bar_ts"))
+    latest_bar_age = _bar_age(overview.get("last_bar_ts"))
     windows = walkforward.get("windows")
     windows = windows if isinstance(windows, list) else []
     latest_oos = None
@@ -223,6 +240,7 @@ def build_doctor(
             "latest_screen": latest_screen,
             "source": walkforward.get("source") or "",
             "latest_bar": latest_bar,
+            "latest_bar_age": latest_bar_age,
             "quality": quality_state,
             "quality_checks": quality_checks,
             "quality_failed": quality_failed,

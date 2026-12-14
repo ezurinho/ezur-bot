@@ -44,6 +44,16 @@
       : ["ok", label, "fresh"];
   }
 
+  function ageText(latestBar, now) {
+    const age = Math.max(0, Number(now) - Number(latestBar));
+    if (!Number.isFinite(age)) return null;
+    const minutes = Math.round(age / 60_000);
+    if (minutes < 60) return minutes + "m old";
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    return hours + "h" + (rest ? " " + rest + "m" : "") + " old";
+  }
+
   function walkCell(walkforward, loading) {
     if (loading) return ["missing", "reading", "saved data"];
     if (walkforward === "error") return ["bad", "unavailable", "the API did not answer"];
@@ -62,13 +72,14 @@
     return ["ok", `${shortlist} in shortlist`, saved ? `saved ${saved}` : "saved report"];
   }
 
-  function cell(kind, label, value, note, href, tone) {
+  function cell(kind, label, value, note, href, tone, extra) {
     return (
       `<a class="health-cell" href="${href}" data-kind="${kind}" data-tone="${tone}" ` +
       `aria-label="${label}: ${value}. ${note}. Open the ${kind} panel.">` +
       `<span class="health-k">${label}</span>` +
       `<span class="health-v">${value}</span>` +
       `<span class="health-sub">${note}</span>` +
+      (extra ? `<span class="health-age">${extra}</span>` : "") +
       `<span class="health-open" aria-hidden="true">open</span>` +
       `</a>`
     );
@@ -98,11 +109,13 @@
       const now = Number(data.now) || Date.now();
       const quality = qualityCell(data.quality, loading);
       const latest = latestCell(data.latestBar, now, loading);
+      const age = data.latestBar ? ageText(data.latestBar, now) : null;
       const walk = walkCell(data.walkforward, loading);
       const screen = screenCell(data.screen, loading);
       const cells = [
         cell("quality", "Data quality", quality[1], quality[2], "#coverage-panel", quality[0]),
-        cell("candle", "Latest candle", latest[1], latest[2], "#calendar-panel", latest[0]),
+        cell("candle", "Latest candle", latest[1], latest[2], "#calendar-panel", latest[0],
+          loading ? "" : age ? age + (latest[0] === "warn" ? " · stale at 3h" : " · fresh under 3h") : ""),
         cell("walkforward", "Walk-forward", walk[1], walk[2], "#walkforward-panel", walk[0]),
         cell("screen", "Saved screen", screen[1], screen[2], "#screen-panel", screen[0]),
       ];

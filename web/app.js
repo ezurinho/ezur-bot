@@ -722,7 +722,9 @@ function renderDoctor(report) {
   rows.append(...doctorRow("Saved screen", screens
     ? `${screens} saved · ${data.latest_screen || "latest"}`
     : "No saved screen report."));
-  rows.append(...doctorRow("Latest candle", data.latest_bar || "Unknown."));
+  rows.append(...doctorRow("Latest candle", data.latest_bar
+    ? data.latest_bar + (data.latest_bar_age ? " · " + data.latest_bar_age : "")
+    : "Unknown."));
   rows.append(...doctorRow("Browser", report.browser_text || "Connected."));
   rows.append(...doctorRow("Account", "Not needed. This check reads saved data."));
   rows.append(...doctorRow("Missing data", missing));
