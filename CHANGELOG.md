@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.49 — 2026-12-14
+
+- Add a flat **Strategy readiness** card to Overview. It counts the strategies with at least one saved run that clears every gate, lists each strategy with its clear, blind and fail counts, and keeps a text table.
+- Add a **Strategy readiness** row to **Check my setup**. When no strategy has a clear run, the next step says to keep the registry as raw evidence.
+- Enlarge the lead number and stack the strategy rows at 360 px. No gradient and no shadow.
+- Keep the paper-only lock and the dash for missing data.
+
 ## 1.0.48 — 2026-12-14
 
 - Add a flat **Paper readiness** card to Overview. It counts saved runs that clear every gate and runs with a blind gate. A missing gate is not a pass.

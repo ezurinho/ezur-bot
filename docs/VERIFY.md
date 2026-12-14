@@ -8,6 +8,16 @@
 6. `Storage: writable` means the server wrote a temporary file in the database folder and removed it. `Storage: read-only` names the folder problem in **Next step**.
 7. If `Registry: not loaded`, the server is not serving `/api/state`; open the page from the running exe.
 
+## Strategy readiness (1.0.49)
+
+1. Open **Overview**.
+2. Find **Strategy readiness** below **Paper readiness**. The large number is the count of strategies with at least one saved run that clears every gate.
+3. Each row names the strategy, its saved run count and `N of M clear`. The state is a word: `has a clear run`, `blind gate` or `fails a gate`. A strategy with no clear run is not ready.
+4. Open **Strategies, in text** and check the table has the same counts, a caption and header cells.
+5. At 360 px the page must not scroll sideways. The strategy rows stack.
+
+The screenshot `docs/screenshots/strategy-360x800.png` shows the card at 360 px. The tests `app/test_paper_map.py` and `tests/ui/paper.test.js` call the shipped script. They check the group counts, the sort order, the empty state and the flat markup. `python3 -m unittest app.test_doctor` checks the new **Strategy readiness** row and its next step. `app/test_coverage_browser.py` checks the card in Chromium at 1440 and 360 px; the screenshots `registry-1440x900.png` and `registry-360x800.png` come from that fixture.
+
 ## Paper readiness (1.0.48)
 
 1. Open **Overview**.

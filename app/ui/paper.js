@@ -126,6 +126,62 @@
       "</tbody></table></div></details>";
   }
 
+  function strategySummary(runs, keys) {
+    var list = Array.isArray(runs) ? runs : [];
+    var gateKeys = Array.isArray(keys) ? keys : [];
+    var byId = {};
+    var order = [];
+    list.forEach(function (run) {
+      var id = (run && run.strategy_id) || "no strategy";
+      if (!byId[id]) {
+        byId[id] = { id: id, runs: 0, clear: 0, blind: 0, fail: 0 };
+        order.push(id);
+      }
+      var row = rowFor(run, gateKeys);
+      var entry = byId[id];
+      entry.runs += 1;
+      if (row.clear) entry.clear += 1;
+      else if (row.missing > 0) entry.blind += 1;
+      else entry.fail += 1;
+    });
+    return order.map(function (id) { return byId[id]; }).sort(function (a, b) {
+      if (a.clear !== b.clear) return b.clear - a.clear;
+      if (a.runs !== b.runs) return b.runs - a.runs;
+      return a.id.localeCompare(b.id);
+    });
+  }
+
+  function strategyChart(runs, keys) {
+    var gateKeys = Array.isArray(keys) ? keys : [];
+    if (!Array.isArray(runs) || !runs.length) {
+      return '<div class="paper-empty" role="status">No saved runs yet. Register a run to see which strategy has clear evidence.</div>';
+    }
+    if (!gateKeys.length) {
+      return '<div class="paper-empty" role="status">No gate list is configured.</div>';
+    }
+    var rows = strategySummary(runs, gateKeys);
+    var withClear = rows.filter(function (row) { return row.clear > 0; }).length;
+    var body = rows.map(function (row) {
+      var state = row.clear > 0 ? "clear" : row.blind > 0 ? "blind" : "fail";
+      var label = row.clear > 0 ? "has a clear run" : row.blind > 0 ? "blind gate" : "fails a gate";
+      return '<li data-strategy="' + esc(row.id) + '">' +
+        '<div class="strategy-name"><b>' + esc(row.id) + '</b><span>' + row.runs + ' saved run' + (row.runs === 1 ? "" : "s") + '</span></div>' +
+        '<span class="strategy-figure"><b>' + row.clear + '</b> of ' + row.runs + ' clear</span>' +
+        '<span class="paper-state ' + state + '">' + label + '</span></li>';
+    }).join("");
+    var table = rows.map(function (row) {
+      return "<tr><td>" + esc(row.id) + '</td><td class="num">' + row.runs + '</td><td class="num">' + row.clear +
+        '</td><td class="num">' + row.blind + '</td><td class="num">' + row.fail + "</td></tr>";
+    }).join("");
+    return '<div class="paper-strategy-lead"><b>' + withClear + '</b><span>of ' + rows.length +
+      ' strategies have a clear run</span></div>' +
+      '<ul class="paper-strategies" aria-label="Clear runs by strategy">' + body + '</ul>' +
+      '<details class="paper-data"><summary>Strategies, in text</summary><div class="table-wrap"><table class="table">' +
+      '<caption>Saved runs and clear runs by strategy</caption><thead><tr><th>Strategy</th><th class="num">Runs</th>' +
+      '<th class="num">Clear</th><th class="num">Blind</th><th class="num">Fail</th></tr></thead><tbody>' + table +
+      "</tbody></table></div></details>";
+  }
+
   function chart(runs, keys) {
     var list = Array.isArray(runs) ? runs : [];
     var gateKeys = Array.isArray(keys) ? keys : [];
@@ -153,5 +209,5 @@
       '<h4 class="paper-sub">Latest runs</h4>' + latestList(s.latest) + latestTable(s.latest);
   }
 
-  return { row: rowFor, summary: summary, chart: chart };
+  return { row: rowFor, summary: summary, strategies: strategySummary, chart: chart, strategyChart: strategyChart };
 }));

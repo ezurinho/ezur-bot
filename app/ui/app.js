@@ -368,6 +368,12 @@ function viewResumen() {
     ${Paper.chart(d.runs, SAVED_GATE_KEYS)}
   </section>
 
+  <section class="card paper-strategy-card" data-paper-strategy-card aria-labelledby="paper-strategy-title">
+    <header><h3 id="paper-strategy-title">Strategy readiness</h3><span class="meta">clear runs by strategy</span></header>
+    <p class="hint">A strategy is ready only when one of its saved runs clears every gate. A missing gate is not a pass. This card reads saved runs and does not run a backtest.</p>
+    ${Paper.strategyChart(d.runs, SAVED_GATE_KEYS)}
+  </section>
+
   <div class="section"><h2>Diagnostics</h2><span class="meta">saved runs · counts only</span></div>
   <div class="card" style="margin-bottom:12px" data-gate-coverage-card>
     <header><h3>Gate coverage</h3><span class="meta">saved runs · ${SAVED_GATE_KEYS.length} gates</span></header>
@@ -953,6 +959,11 @@ async function doctorModal() {
     registry: runs.length,
     gateData: gateRows.length ? `${gateRows.length - blind} of ${gateRows.length} gates with data` : "not checked",
     gateGaps: blind > 0,
+    strategyReadiness: (() => {
+      const rows = Paper.strategies(runs, SAVED_GATE_KEYS);
+      const clear = rows.filter((row) => row.clear > 0).length;
+      return `${clear} of ${rows.length} strategies clear`;
+    })(),
     missing: S.error ? "the local registry is offline" : !runs.length ? "no runs in the registry" : !S.results ? "runner artifacts are missing" : "nothing",
     lastError: S.error || (!S.results ? "runner artifacts are missing" : "none"),
   };

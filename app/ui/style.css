@@ -1569,7 +1569,24 @@ html { scroll-padding-top: 52px; }
 .paper-data > summary:hover { color: var(--fg); }
 .paper-data .table-wrap { padding: 0; }
 .paper-empty { padding: 24px 0 10px; color: var(--faint); font-size: 12.5px; }
+.paper-strategy-card { margin-top: 12px; }
+.paper-strategy-lead { display: flex; align-items: baseline; gap: 12px; margin-top: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.paper-strategy-lead b { font-family: var(--sans); font-size: clamp(34px, 4vw, 48px); font-weight: 680; line-height: .9; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.paper-strategy-lead span { max-width: 24ch; color: var(--mut); font-size: 12px; font-weight: 500; line-height: 1.35; }
+.paper-strategies { border-top: 0; }
+.paper-strategies li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--line-2); }
+.strategy-name { display: flex; min-width: 0; flex-direction: column; gap: 1px; }
+.strategy-name b { font-size: 12.5px; font-weight: 600; overflow-wrap: anywhere; }
+.strategy-name span { color: var(--faint); font-family: var(--mono); font-size: 10.5px; overflow-wrap: anywhere; }
+.strategy-figure { color: var(--mut); font-family: var(--mono); font-size: 11px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.strategy-figure b { color: var(--fg); font-weight: 650; }
 @media (max-width: 820px) {
+  .paper-strategy-lead { flex-direction: column; gap: 4px; }
+  .paper-strategy-lead b { font-size: 38px; }
+  .paper-strategies li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 4px; }
+  .paper-strategies .strategy-figure { grid-column: 2; grid-row: 1; justify-self: end; }
+  .paper-strategies .paper-state { grid-column: 2; justify-self: end; }
+  .paper-strategies .strategy-name { grid-column: 1; grid-row: 1 / span 2; }
   .paper-hero { grid-template-columns: minmax(0, 1fr); gap: 18px; padding-top: 2px; }
   .paper-count b { font-size: 62px; }
   .paper-count span { max-width: 18ch; font-size: 12.5px; }

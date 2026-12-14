@@ -68,6 +68,23 @@ function main() {
   const empty = Paper.chart([], KEYS);
   check('the empty state has no fake row', !empty.includes('paper-run'));
 
+  const strategies = Paper.strategies(RUNS, KEYS);
+  check('strategies are grouped and sorted by clear runs',
+    strategies.length === 2 && strategies[0].id === 'trend' && strategies[0].runs === 2 &&
+    strategies[0].clear === 1 && strategies[0].blind === 1,
+    JSON.stringify(strategies));
+  check('a strategy without a clear run is not ready',
+    strategies[1].id === 'reversion' && strategies[1].clear === 0 &&
+    strategies[1].blind === 1 && strategies[1].fail === 1);
+  const strategyHtml = Paper.strategyChart(RUNS, KEYS);
+  check('the strategy card names the clear count',
+    strategyHtml.includes('>1</b><span>of 2 strategies have a clear run'));
+  check('the strategy card keeps a text table',
+    strategyHtml.includes('Saved runs and clear runs by strategy'));
+  check('the strategy card is flat', !/gradient|box-shadow|text-shadow/.test(strategyHtml));
+  check('an empty registry says what to do for strategies',
+    Paper.strategyChart([], KEYS).includes('Register a run'));
+
   const bulk = Array.from({ length: 20000 }, (_, i) => ({
     id: `r${i}`,
     strategy_id: `s${i % 40}`,

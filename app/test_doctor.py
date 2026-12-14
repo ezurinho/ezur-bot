@@ -164,6 +164,31 @@ def test_doctor_reports_the_paper_lock_and_next_step() -> None:
     assert "Paper only" in run.stdout
 
 
+def test_doctor_reports_strategy_readiness_and_next_step() -> None:
+    script = """
+      const check = require(process.argv[1]);
+      const empty = check.rows({registry: 12, strategyReadiness: '0 of 3 strategies clear'});
+      if (empty.find((row) => row[0] === 'Strategy readiness')[1] !== '0 of 3 strategies clear') throw new Error('readiness row');
+      const next = empty.find((row) => row[0] === 'Next step')[1];
+      if (!next.includes('No strategy has a clear run')) throw new Error(next);
+      const ready = check.rows({registry: 12, strategyReadiness: '2 of 3 strategies clear', version: '1.0.49', latest: '1.0.49', gateData: '12 of 12 gates with data', gateGaps: false, writable: true});
+      if (ready.find((row) => row[0] === 'Strategy readiness')[1] !== '2 of 3 strategies clear') throw new Error('ready row');
+      if (ready.find((row) => row[0] === 'Next step')[1] !== 'No action needed.') throw new Error('ready next');
+    """
+    run = _run(script)
+    assert run.returncode == 0, run.stderr
+
+
+def test_doctor_without_readiness_says_not_checked() -> None:
+    script = """
+      const check = require(process.argv[1]);
+      const row = check.rows({registry: 12}).find((item) => item[0] === 'Strategy readiness');
+      if (row[1] !== 'not checked') throw new Error(row[1]);
+    """
+    run = _run(script)
+    assert run.returncode == 0, run.stderr
+
+
 class DoctorTest(unittest.TestCase):
     """Make the saved-data doctor checks visible to unittest discovery."""
 
@@ -193,3 +218,9 @@ class DoctorTest(unittest.TestCase):
 
     def test_paper_lock_and_next_step(self) -> None:
         test_doctor_reports_the_paper_lock_and_next_step()
+
+    def test_strategy_readiness_and_next_step(self) -> None:
+        test_doctor_reports_strategy_readiness_and_next_step()
+
+    def test_strategy_readiness_default(self) -> None:
+        test_doctor_without_readiness_says_not_checked()

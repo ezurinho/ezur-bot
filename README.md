@@ -2,7 +2,9 @@
 
 Motor IA BTC is a deterministic research runner for BTC strategy specifications, with a local registry and a browser view for people who want the numbers to come from code rather than from a model.
 
-Release 1.0.48 (2026-12-14) carries `MotorIA-Registry.exe`, `MotorIA-1.0.48-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The zip contains the registry executable, a README and the license. Unzip it and run `MotorIA-Registry.exe`; it serves the local registry at `http://127.0.0.1:8787` and does not run a backtest. See [docs/VERIFY.md](docs/VERIFY.md) for the setup check.
+Release 1.0.49 (2026-12-14) carries `MotorIA-Registry.exe`, `MotorIA-1.0.49-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The zip contains the registry executable, a README and the license. Unzip it and run `MotorIA-Registry.exe`; it serves the local registry at `http://127.0.0.1:8787` and does not run a backtest. See [docs/VERIFY.md](docs/VERIFY.md) for the setup check.
+
+The 1.0.49 release adds a flat **Strategy readiness** card to Overview. It counts the strategies with at least one saved run that clears every gate, lists each strategy with its clear, blind and fail counts, and repeats the numbers in a text table. A strategy with no clear run is not ready. **Check my setup** adds a **Strategy readiness** row and names the no-clear-run state in the next step. The card uses saved runs only, keeps tabular numerals and stays inside 360 px with no horizontal scroll.
 
 The 1.0.48 release adds a flat **Paper readiness** card to Overview. It counts the saved runs that clear every gate and the runs with a blind gate, and lists the latest runs with their pass and no-data counts. A gate with no data is not a pass. The same numbers stay in a text table. **Check my setup** adds a **Paper only** row; the card and the row do not add an order path. The card uses tabular numerals, a larger count and a narrow layout with no horizontal scroll at 360 px.
 

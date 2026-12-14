@@ -52,7 +52,7 @@ STATE = {
     "generated_at": "2026-12-14T10:00:00Z",
     "project": {
         "engine_version": "4.0.0",
-        "app_version": "1.0.48",
+        "app_version": "1.0.49",
         "dataset": {
             "instrument": "BTCUSDT_PERP", "rows": 100, "gaps": 0, "duplicates": 0,
             "start": "2026-01-01", "end": "2026-01-02",
@@ -128,6 +128,13 @@ class CoverageBrowserTest(unittest.TestCase):
                 self.assertIsNotNone(run_box)
                 if context_box:
                     self.assertGreaterEqual(run_box["y"], context_box["y"] + context_box["height"] - 2)
+                strategy = page.locator("[data-paper-strategy-card]")
+                strategy.wait_for(timeout=15000)
+                self.assertEqual(strategy.locator(".paper-strategies li").count(), 1)
+                self.assertIn("of 1 strategies have a clear run", strategy.inner_text())
+                self.assertEqual(strategy.locator(".paper-strategy-lead b").inner_text(), "0")
+                self.assertIn("0 of 3 clear", strategy.inner_text())
+                self.assertIn("STRATEGIES, IN TEXT", strategy.inner_text())
                 self.assertEqual(errors, [])
                 page.screenshot(path=str(ROOT / "docs" / "screenshots" / "registry-1440x900.png"))
 
@@ -138,6 +145,9 @@ class CoverageBrowserTest(unittest.TestCase):
                 self.assertEqual(card.locator(".cov-row").count(), len(GATES))
                 self.assertTrue(paper.is_visible())
                 self.assertEqual(paper.locator(".paper-runs li").count(), len(RUNS))
+                self.assertTrue(strategy.is_visible())
+                self.assertEqual(strategy.locator(".paper-strategies li").count(), 1)
+                strategy.screenshot(path=str(ROOT / "docs" / "screenshots" / "strategy-360x800.png"))
                 page.screenshot(path=str(ROOT / "docs" / "screenshots" / "registry-360x800.png"))
 
                 skip = page.locator(".skip")
