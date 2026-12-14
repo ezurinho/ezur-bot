@@ -182,6 +182,87 @@
       "</tbody></table></div></details>";
   }
 
+  function blocksOf(run, keys) {
+    var gates = run && run.gates ? run.gates : {};
+    var out = [];
+    keys.forEach(function (key) {
+      var gate = gates[key];
+      if (!gate || gate.pass === null || gate.pass === undefined) out.push({ key: key, state: "no data" });
+      else if (!gate.pass) out.push({ key: key, state: "fail" });
+    });
+    return out;
+  }
+
+  function nearest(runs, keys) {
+    var list = Array.isArray(runs) ? runs : [];
+    var gateKeys = Array.isArray(keys) ? keys : [];
+    if (!list.length || !gateKeys.length) {
+      return { runs: list.length, gates: gateKeys.length, best: null, oneAway: 0, closest: [] };
+    }
+    var rows = list.map(function (run) {
+      var row = rowFor(run, gateKeys);
+      row.blocks = blocksOf(run, gateKeys);
+      row.name = nameOf(run);
+      return row;
+    });
+    rows.sort(function (a, b) {
+      if (a.blocks.length !== b.blocks.length) return a.blocks.length - b.blocks.length;
+      if (a.pass !== b.pass) return b.pass - a.pass;
+      return newer(a, b);
+    });
+    var oneAway = 0;
+    rows.forEach(function (row) { if (row.blocks.length === 1) oneAway += 1; });
+    return { runs: list.length, gates: gateKeys.length, best: rows[0], oneAway: oneAway, closest: rows.slice(0, 3) };
+  }
+
+  function blockerText(blocks) {
+    var shown = blocks.slice(0, 3).map(function (block) { return block.key + " " + block.state; });
+    if (blocks.length > 3) shown.push("+" + (blocks.length - 3) + " more");
+    return shown.join(" · ");
+  }
+
+  function nearestState(row) {
+    if (!row.blocks.length) return { key: "clear", label: "clear" };
+    if (row.blocks.length === 1) return { key: "blind", label: "one gate away" };
+    return { key: "fail", label: row.blocks.length + " gates away" };
+  }
+
+  function nearestChart(runs, keys) {
+    if (!Array.isArray(runs) || !runs.length) {
+      return '<div class="paper-empty" role="status">No saved runs yet. Register a run to see the closest one.</div>';
+    }
+    if (!Array.isArray(keys) || !keys.length) {
+      return '<div class="paper-empty" role="status">No gate list is configured.</div>';
+    }
+    var n = nearest(runs, keys);
+    var best = n.best;
+    var note = n.oneAway
+      ? (n.oneAway === 1 ? "One saved run is one gate away." : n.oneAway + " saved runs are one gate away.")
+      : (best.blocks.length === 0
+        ? "One saved run clears every gate."
+        : "No saved run is one gate away. The closest run is " + best.blocks.length + " gates away.");
+    var closest = '<div class="paper-nearest-run"><b>' + esc(best.name) + '</b><span>' +
+      esc(best.strategy_id || "no strategy") + ' · ' + esc(dateText(best.created_at)) + '</span><em>' +
+      esc(best.blocks.length ? blockerText(best.blocks) : "every gate passes") + '</em></div>';
+    var list = n.closest.map(function (row) {
+      var state = nearestState(row);
+      return '<li data-nearest-run="' + esc(row.id) + '"><b>' + esc(row.name) + '</b><span>' + row.pass + ' of ' + row.total +
+        ' pass</span><span class="paper-state ' + state.key + '">' + state.label + '</span></li>';
+    }).join("");
+    var table = n.closest.map(function (row) {
+      var state = nearestState(row);
+      return "<tr><td>" + esc(row.name) + '<span class="sub">' + esc(row.strategy_id || "no strategy") +
+        '</span></td><td class="num">' + row.pass + '</td><td>' + esc(row.blocks.length ? blockerText(row.blocks) : "none") +
+        '</td><td>' + state.label + "</td></tr>";
+    }).join("");
+    return '<div class="paper-nearest-lead"><b>' + n.oneAway + '</b><span>saved runs are one gate away</span></div>' +
+      '<p class="paper-note">' + esc(note) + '</p>' + closest +
+      '<ul class="paper-nearest-runs" aria-label="Runs closest to a clear">' + list + '</ul>' +
+      '<details class="paper-data"><summary>Closest runs, in text</summary><div class="table-wrap"><table class="table">' +
+      '<caption>Runs closest to a clear</caption><thead><tr><th>Run</th><th class="num">Pass</th><th>Blockers</th>' +
+      '<th>State</th></tr></thead><tbody>' + table + "</tbody></table></div></details>";
+  }
+
   function chart(runs, keys) {
     var list = Array.isArray(runs) ? runs : [];
     var gateKeys = Array.isArray(keys) ? keys : [];
@@ -209,5 +290,5 @@
       '<h4 class="paper-sub">Latest runs</h4>' + latestList(s.latest) + latestTable(s.latest);
   }
 
-  return { row: rowFor, summary: summary, strategies: strategySummary, chart: chart, strategyChart: strategyChart };
+  return { row: rowFor, summary: summary, strategies: strategySummary, nearest: nearest, chart: chart, nearestChart: nearestChart, strategyChart: strategyChart };
 }));

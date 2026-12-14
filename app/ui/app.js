@@ -374,6 +374,12 @@ function viewResumen() {
     ${Paper.strategyChart(d.runs, SAVED_GATE_KEYS)}
   </section>
 
+  <section class="card paper-nearest-card" data-nearest-card aria-labelledby="paper-nearest-title">
+    <header><h3 id="paper-nearest-title">One gate away</h3><span class="meta">closest saved run</span></header>
+    <p class="hint">The closest run is the saved run with the fewest blocked gates. A missing gate counts as blocked. This card reads saved runs and does not run a backtest.</p>
+    ${Paper.nearestChart(d.runs, SAVED_GATE_KEYS)}
+  </section>
+
   <div class="section"><h2>Diagnostics</h2><span class="meta">saved runs · counts only</span></div>
   <div class="card" style="margin-bottom:12px" data-gate-coverage-card>
     <header><h3>Gate coverage</h3><span class="meta">saved runs · ${SAVED_GATE_KEYS.length} gates</span></header>
@@ -949,6 +955,7 @@ async function doctorModal() {
   }
   const gateRows = typeof Coverage === "object" ? Coverage.points(runs, SAVED_GATE_KEYS) : [];
   const blind = gateRows.filter((row) => row.missing > 0).length;
+  const nearestClear = Paper.nearest(runs, SAVED_GATE_KEYS);
   const info = {
     version: S.data.project?.app_version || S.data.project?.engine_version || "unknown",
     latest,
@@ -964,6 +971,10 @@ async function doctorModal() {
       const clear = rows.filter((row) => row.clear > 0).length;
       return `${clear} of ${rows.length} strategies clear`;
     })(),
+    oneAway: nearestClear.oneAway,
+    closestBlocker: nearestClear.best && nearestClear.best.blocks.length
+      ? nearestClear.best.blocks[0].key + " " + nearestClear.best.blocks[0].state
+      : "clear",
     missing: S.error ? "the local registry is offline" : !runs.length ? "no runs in the registry" : !S.results ? "runner artifacts are missing" : "nothing",
     lastError: S.error || (!S.results ? "runner artifacts are missing" : "none"),
   };

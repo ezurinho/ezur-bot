@@ -85,6 +85,23 @@ function main() {
   check('an empty registry says what to do for strategies',
     Paper.strategyChart([], KEYS).includes('Register a run'));
 
+  const near = Paper.nearest(RUNS, KEYS);
+  check('the closest run is the clear run', near.best.id === 'r1', near.best.id + ' ' + JSON.stringify(near.best.blocks));
+  check('no run in the fixture is one gate away', near.oneAway === 0, String(near.oneAway));
+  const withoutClear = RUNS.slice(1).concat([{
+    id: 'r5', strategy_id: 'trend', label: 'almost', created_at: '2026-12-04T00:00:00Z',
+    gates: { a: { pass: true }, b: { pass: true }, c: { pass: false } },
+  }]);
+  const near2 = Paper.nearest(withoutClear, KEYS);
+  check('a run with one blocker is one gate away', near2.oneAway === 1 && near2.best.id === 'r5', JSON.stringify(near2.best.blocks));
+  check('the blocker names the gate and the state', near2.best.blocks[0].key === 'c' && near2.best.blocks[0].state === 'fail');
+  const nearHtml = Paper.nearestChart(withoutClear, KEYS);
+  check('the card names the one-gate-away count', nearHtml.includes('>1</b><span>saved runs are one gate away'));
+  check('the card names the blocker in words', nearHtml.includes('c fail'));
+  check('the card keeps a text table', nearHtml.includes('Runs closest to a clear'));
+  check('the card is flat', !/gradient|box-shadow|text-shadow/.test(nearHtml));
+  check('the empty nearest card says what to do', Paper.nearestChart([], KEYS).includes('Register a run'));
+
   const bulk = Array.from({ length: 20000 }, (_, i) => ({
     id: `r${i}`,
     strategy_id: `s${i % 40}`,

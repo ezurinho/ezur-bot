@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.50 — 2026-12-14
+
+- Add a flat **One gate away** card to Overview. The large number counts the saved runs that block on exactly one gate, and the card names the closest run and its `fail` or `no data` blockers.
+- Keep the three closest runs in a text table with a caption and header cells. A missing gate is not a pass.
+- Add a **One gate away** row to **Check my setup**. The next step names the first blocker when a run is one gate away.
+- Add a real 360 px capture and make the browser test fail on horizontal scroll or a card outside the viewport.
+
 ## 1.0.49 — 2026-12-14
 
 - Add a flat **Strategy readiness** card to Overview. It counts the strategies with at least one saved run that clears every gate, lists each strategy with its clear, blind and fail counts, and keeps a text table.

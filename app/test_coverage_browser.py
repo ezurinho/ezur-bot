@@ -42,6 +42,14 @@ RUNS = [
         "gates": {},
         "equity": [1, 1.02],
     },
+    {
+        "id": "d", "strategy_id": "trend", "label": "delta", "version": "1.0.3",
+        "verdict": "INCONCLUSIVE", "created_at": "2026-12-04T00:00:00Z",
+        "params": {"bar": "1d"},
+        "metrics": {"n": 80, "pf_net": 1.02, "pf_ci95": [0.8, 1.2], "t_stat": 0.2, "mdd": -0.1, "sharpe": 0.3},
+        "gates": {gate: {"pass": True} for gate in GATES if gate != "wfa"},
+        "equity": [1, 1.01],
+    },
 ]
 STATE = {
     "runs": RUNS,
@@ -52,7 +60,7 @@ STATE = {
     "generated_at": "2026-12-14T10:00:00Z",
     "project": {
         "engine_version": "4.0.0",
-        "app_version": "1.0.49",
+        "app_version": "1.0.50",
         "dataset": {
             "instrument": "BTCUSDT_PERP", "rows": 100, "gaps": 0, "duplicates": 0,
             "start": "2026-01-01", "end": "2026-01-02",
@@ -104,11 +112,11 @@ class CoverageBrowserTest(unittest.TestCase):
 
                 self.assertEqual(card.locator(".cov-row").count(), len(GATES))
                 self.assertIn("SAVED RUNS", card.inner_text())
-                self.assertIn("3", card.inner_text())
-                blind = card.locator('[data-gate="pbo"]')
+                self.assertIn("4", card.inner_text())
+                blind = card.locator('[data-gate="wfa"]')
                 self.assertEqual(blind.locator(".cov-badge").inner_text(), "NO DATA")
                 label = blind.locator(".cov-track").get_attribute("aria-label")
-                self.assertEqual(label, "PBO: 0 pass, 0 fail, 3 no data")
+                self.assertEqual(label, "Trades per fold: 0 pass, 0 fail, 4 no data")
                 self.assertIn("ALL GATE COVERAGE, IN TEXT", card.inner_text())
                 page.locator("[data-gate-coverage-card] details.cov-data").click()
                 self.assertEqual(card.locator("details.cov-data tbody tr").count(), len(GATES))
@@ -133,8 +141,14 @@ class CoverageBrowserTest(unittest.TestCase):
                 self.assertEqual(strategy.locator(".paper-strategies li").count(), 1)
                 self.assertIn("of 1 strategies have a clear run", strategy.inner_text())
                 self.assertEqual(strategy.locator(".paper-strategy-lead b").inner_text(), "0")
-                self.assertIn("0 of 3 clear", strategy.inner_text())
+                self.assertIn("0 of 4 clear", strategy.inner_text())
                 self.assertIn("STRATEGIES, IN TEXT", strategy.inner_text())
+                nearest = page.locator("[data-nearest-card]")
+                nearest.wait_for(timeout=15000)
+                self.assertEqual(nearest.locator(".paper-nearest-lead b").inner_text(), "1")
+                self.assertIn("delta", nearest.inner_text())
+                self.assertIn("wfa no data", nearest.inner_text())
+                self.assertEqual(nearest.locator(".paper-nearest-runs li").count(), 3)
                 self.assertEqual(errors, [])
                 page.screenshot(path=str(ROOT / "docs" / "screenshots" / "registry-1440x900.png"))
 
@@ -148,6 +162,11 @@ class CoverageBrowserTest(unittest.TestCase):
                 self.assertTrue(strategy.is_visible())
                 self.assertEqual(strategy.locator(".paper-strategies li").count(), 1)
                 strategy.screenshot(path=str(ROOT / "docs" / "screenshots" / "strategy-360x800.png"))
+                self.assertTrue(nearest.is_visible())
+                nearest_box = nearest.bounding_box()
+                self.assertIsNotNone(nearest_box)
+                self.assertLessEqual(nearest_box["x"] + nearest_box["width"], 361)
+                nearest.screenshot(path=str(ROOT / "docs" / "screenshots" / "one-gate-away-360x800.png"))
                 page.screenshot(path=str(ROOT / "docs" / "screenshots" / "registry-360x800.png"))
 
                 skip = page.locator(".skip")

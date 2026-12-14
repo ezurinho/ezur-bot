@@ -8,6 +8,16 @@
 6. `Storage: writable` means the server wrote a temporary file in the database folder and removed it. `Storage: read-only` names the folder problem in **Next step**.
 7. If `Registry: not loaded`, the server is not serving `/api/state`; open the page from the running exe.
 
+## One gate away (1.0.50)
+
+1. Open **Overview**.
+2. Find **One gate away** below **Strategy readiness**. The large number counts the saved runs that block on exactly one gate.
+3. The card names the closest run and its blockers. A blocker says `fail` or `no data`. A missing gate is not a pass.
+4. Open **Closest runs, in text** and check the table has the same runs, a caption and header cells.
+5. At 360 px the page must not scroll sideways and the card must stay inside the viewport.
+
+The screenshot `docs/screenshots/one-gate-away-360x800.png` shows the card at 360 px. The test `tests/ui/paper.test.js` calls the shipped script and checks the closest run, the one-gate count, the blocker words, the text table, the flat markup and the empty state. `app/test_doctor.py` checks the **One gate away** row and its next step. `app/test_coverage_browser.py` serves four fixture runs in Chromium, checks the card at 1440 and 360 px, and fails when the page scrolls sideways or the card leaves the 360 px viewport.
+
 ## Strategy readiness (1.0.49)
 
 1. Open **Overview**.

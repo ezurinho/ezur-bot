@@ -224,3 +224,24 @@ class DoctorTest(unittest.TestCase):
 
     def test_strategy_readiness_default(self) -> None:
         test_doctor_without_readiness_says_not_checked()
+
+
+def test_doctor_reports_the_one_gate_away_row_and_next_step() -> None:
+    info = {
+        "version": "1.0.50",
+        "browser": True,
+        "registry": 4,
+        "missing": "nothing",
+        "writable": True,
+        "oneAway": 1,
+        "closestBlocker": "pbo fail",
+    }
+    script = """
+      const check = require(process.argv[1]);
+      const html = check.html(check.rows(JSON.parse(process.argv[2])));
+      if (!html.includes('One gate away')) throw new Error('missing row');
+      if (!html.includes('1 runs · closest blocker pbo fail')) throw new Error('missing count');
+      if (!html.includes('Open the closest run and fill pbo fail')) throw new Error('missing next step');
+    """
+    run = _run(script.replace("JSON.parse(process.argv[2])", json.dumps(info)))
+    assert run.returncode == 0, run.stderr
