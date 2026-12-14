@@ -1340,30 +1340,23 @@ window.addEventListener("resize", () => {
 });
 
 /* ------------------------------------------------------------------- theme */
-// "auto" follows the OS; "dark" forces it. Only dark needs forcing, so there is
-// no light override to get out of sync with the prefers-color-scheme blocks.
+// Dark is the default. One toggle switches to light and the choice persists.
+// The OS setting is not followed: the app never changes under the user.
 const THEME_KEY = "btcquant.theme";
 
 function applyTheme(mode) {
-  const osDark = matchMedia("(prefers-color-scheme: dark)").matches;
-  // `forced` decides the attribute; `dark` is the resulting appearance, which is
-  // what the button must report even when the OS is the one making it dark.
-  const forced = mode === "dark";
-  const dark = forced || osDark;
-  if (forced) document.documentElement.dataset.theme = "dark";
-  else delete document.documentElement.dataset.theme;
+  const dark = mode !== "light";
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
   const btn = $("#theme-btn");
-  if (btn) {
-    const label = !dark ? "Dark" : forced ? "Dark active" : "Dark system";
-    btn.setAttribute("aria-pressed", String(dark));
-    btn.title = forced ? "Follow the system topic again" : "Force dark theme";
-    btn.querySelector(".tl").textContent = label;
-  }
+  if (!btn) return;
+  btn.setAttribute("aria-pressed", String(dark));
+  btn.title = dark ? "Switch to the light theme" : "Switch to the dark theme";
+  const label = btn.querySelector(".tl");
+  if (label) label.textContent = dark ? "dark" : "light";
 }
 
 function toggleTheme() {
-  const nowDark = document.documentElement.dataset.theme === "dark";
-  const next = nowDark ? "auto" : "dark";
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   try { localStorage.setItem(THEME_KEY, next); } catch { /* private mode */ }
   applyTheme(next);
 }
@@ -1371,11 +1364,7 @@ function toggleTheme() {
 function initTheme() {
   let saved = null;
   try { saved = localStorage.getItem(THEME_KEY); } catch { /* private mode */ }
-  const mode = saved === "dark" ? "dark" : "auto";
-  applyTheme(mode);
-  if (mode === "auto") {
-    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyTheme("auto"));
-  }
+  applyTheme(saved === "light" ? "light" : "dark");
 }
 
 function errorState() {

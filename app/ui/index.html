@@ -1,10 +1,19 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>btc quant · research registry</title>
 <link rel="icon" href="data:,">
+<script>
+/* Dark is the default. Run before the stylesheet so a saved light choice
+   paints on the first frame instead of flashing dark and then light. */
+try {
+  if (localStorage.getItem("btcquant.theme") === "light") {
+    document.documentElement.dataset.theme = "light";
+  }
+} catch (error) { /* private mode keeps the default */ }
+</script>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -45,8 +54,8 @@
       <div class="status-line"><span class="dot" id="health-dot"></span><span id="health-text">connecting...</span></div>
       <div class="row"><span class="k">engine</span><span class="v" id="engine">v4.0.0</span></div>
       <div class="row"><span class="k">storage</span><span class="v">sqlite · append-only</span></div>
-      <button class="theme-btn" id="theme-btn" type="button" aria-pressed="false"
-              title="Toggle dark theme"><span class="ti">◐</span><span class="tl">dark</span></button>
+      <button class="theme-btn" id="theme-btn" type="button" aria-pressed="true"
+              title="Switch to the light theme"><span class="ti">◐</span><span class="tl">dark</span></button>
     </div>
   </aside>
 
