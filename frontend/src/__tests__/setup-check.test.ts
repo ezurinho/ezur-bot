@@ -13,7 +13,7 @@ describe("setupLines", () => {
     expect(lines.map((line) => line.label)).toEqual([
       "Installed version", "New release", "Account and browser",
       "Missing data", "Last error", "Last update", "Risk budget",
-      "Session clock",
+      "Open risk", "Session clock",
     ]);
     expect(lines[0].value).toBe("0.1.61");
     expect(lines[1].value).toBe("New release 0.1.62 is ready.");
@@ -24,9 +24,11 @@ describe("setupLines", () => {
     expect(lines[5].value).toBe("Last state 3s ago.");
     expect(lines[6].value).toBe("No daily loss limit or trade cap set.");
     expect(lines[6].ok).toBe(true);
-    expect(lines[7].label).toBe("Session clock");
-    expect(lines[7].value).toContain("Risk day resets in");
-    expect(lines[7].ok).toBe(true);
+    expect(lines[7].label).toBe("Open risk");
+    expect(lines[7].ok).toBe(false);
+    expect(lines[8].label).toBe("Session clock");
+    expect(lines[8].value).toContain("Risk day resets in");
+    expect(lines[8].ok).toBe(true);
   });
 
   it("says what is missing when there is no state or link", () => {
@@ -79,10 +81,10 @@ describe("setupLines", () => {
       snapshot: null, error: null, lastUpdate: null, now: 2_000,
     });
     const summary = doctorSummary(lines);
-    expect(summary.total).toBe(8);
+    expect(summary.total).toBe(9);
     expect(summary.passed).toBe(3);
     expect(summary.ready).toBe(false);
-    expect(summary.headline).toBe("5 checks need attention.");
+    expect(summary.headline).toBe("6 checks need attention.");
   });
 
   it("prints a plain report with PASS and CHECK lines", () => {
@@ -98,7 +100,11 @@ describe("setupLines", () => {
   it("appends the four local file checks and counts them", () => {
     const lines = setupLines({
       installed: "0.1.67", latest: "0.1.67", connection: "open",
-      snapshot, error: null, lastUpdate: 1_000, now: 2_000,
+      snapshot: {
+        ...snapshot,
+        risk: { open_risk: 0, equity: 25_000, daily_pnl: 0, daily_trades: 0, limits: { risk_per_trade_pct: 1 } },
+      } as unknown as SnapshotData,
+      error: null, lastUpdate: 1_000, now: 2_000,
       server: [
         { label: "App files", value: "present", ok: true },
         { label: "Profile file", value: "readable", ok: true },
@@ -106,11 +112,12 @@ describe("setupLines", () => {
         { label: "Data folder", value: "not writable", ok: false },
       ],
     });
-    expect(lines).toHaveLength(12);
+    expect(lines).toHaveLength(13);
     expect(lines[9].label).toBe("Data folder");
     expect(lines[10].label).toBe("Risk budget");
-    expect(lines[11].label).toBe("Session clock");
-    expect(doctorSummary(lines).passed).toBe(11);
+    expect(lines[11].label).toBe("Open risk");
+    expect(lines[12].label).toBe("Session clock");
+    expect(doctorSummary(lines).passed).toBe(12);
     expect(doctorSummary(lines).headline).toBe("1 check needs attention.");
   });
 
@@ -121,6 +128,7 @@ describe("setupLines", () => {
         daily_pnl: -500,
         daily_trades: 8,
         equity: 25000,
+        open_risk: 100,
         limits: { daily_loss_limit: 500, max_trades_per_day: 8 },
       },
     } as unknown as SnapshotData;

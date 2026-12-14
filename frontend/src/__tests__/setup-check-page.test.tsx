@@ -12,6 +12,7 @@ vi.mock("../store", () => ({
         daily_pnl: -80,
         daily_trades: 3,
         equity: 25008,
+        open_risk: 0,
         limits: { daily_loss_limit: 500, max_trades_per_day: 8 },
       },
     },
@@ -71,9 +72,9 @@ describe("Check my setup page", () => {
     });
   });
 
-  it("shows twelve passing checks from saved state and the local files", async () => {
+  it("shows thirteen passing checks from saved state and the local files", async () => {
     render(<SetupCheckPage />);
-    expect(await screen.findByText("12/12 checks pass")).toBeInTheDocument();
+    expect(await screen.findByText("13/13 checks pass")).toBeInTheDocument();
     expect(screen.getByText("Ready for paper.")).toBeInTheDocument();
     expect(screen.getByText("0.1.70 is the newest release.")).toBeInTheDocument();
     expect(screen.getByText(/Browser connected\. Paper engine\./)).toBeInTheDocument();
@@ -84,7 +85,7 @@ describe("Check my setup page", () => {
 
   it("copies the plain report and checks the release and files again", async () => {
     render(<SetupCheckPage />);
-    await screen.findByText("12/12 checks pass");
+    await screen.findByText("13/13 checks pass");
     const clipboard = navigator.clipboard.writeText as ReturnType<typeof vi.fn>;
 
     fireEvent.click(screen.getByText("Copy report"));
@@ -107,7 +108,7 @@ describe("Check my setup page", () => {
   it("turns the stale state line amber and does not claim ready", async () => {
     lastUpdate = Date.now() - 20_000;
     render(<SetupCheckPage />);
-    expect(await screen.findByText("11/12 checks pass")).toBeInTheDocument();
+    expect(await screen.findByText("12/13 checks pass")).toBeInTheDocument();
     expect(
       screen.getByText(/Not updated for more than 15s\./),
     ).toBeInTheDocument();
@@ -126,7 +127,7 @@ describe("Check my setup page", () => {
     });
     render(<SetupCheckPage />);
 
-    expect(await screen.findByText("11/12 checks pass")).toBeInTheDocument();
+    expect(await screen.findByText("12/13 checks pass")).toBeInTheDocument();
     expect(screen.getByText("The data folder is not writable: /data")).toBeInTheDocument();
     expect(screen.getByText("1 check needs attention.")).toBeInTheDocument();
   });

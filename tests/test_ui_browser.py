@@ -243,10 +243,21 @@ class BrowserWalkTest(unittest.TestCase):
             clock = page.locator("[data-session-clock]")
             clock.wait_for(state="visible", timeout=20000)
             self.assertIn("Risk day resets in", clock.inner_text())
+            guard = page.locator("[data-risk-guard]")
+            guard.wait_for(state="visible", timeout=20000)
+            self.assertIn("open risk", guard.inner_text().lower())
+            # The guard must sit inside its card and inside the viewport.
+            inside = guard.evaluate(
+                "el => { const card = el.closest('.simple-card');"
+                " const a = el.getBoundingClientRect(); const b = card.getBoundingClientRect();"
+                " return a.left >= b.left - 1 && a.right <= b.right + 1 && b.right <= window.innerWidth + 1; }")
+            self.assertTrue(inside, "the risk guard escapes the card at 360 px")
             overflow = page.evaluate(
                 "() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
             self.assertLessEqual(overflow, 1, "the Start page overflows at 360 px")
-            page.screenshot(path=str(self.shots / "start-360.png"), full_page=False)
+            shot_dir = Path(os.environ.get("EZUR_SHOT_DIR", str(self.shots)))
+            shot_dir.mkdir(parents=True, exist_ok=True)
+            page.screenshot(path=str(shot_dir / "ezur-bot-360x800.png"), full_page=True)
             browser.close()
 
     def test_every_tab_is_english_and_whole(self) -> None:

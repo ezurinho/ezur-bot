@@ -58,6 +58,18 @@ channel configured, the chip stays still and the motif lives in the `title`; a
 trading terminal should not shout for not having a network. The response is reused
 diez minutos en `sessionStorage`.
 
+## Ronda 56: superficie plana y riesgo abierto
+
+Las tarjetas de Start son planas: 8 px de radio, borde de 1 px, relleno
+solido, sin gradiente, sin sombra y sin elevacion al pasar el raton. El
+numero de **Today** manda; el indice de la tarjeta es una marca callada.
+
+La tarjeta **Open position** termina con **Open risk**: el dinero hasta el
+stop, su parte del capital y su parte del presupuesto diario, con una barra
+de 4 px. Las palabras dicen `Below`, `Aligned` o `Above the profile risk`; el
+color solo acompana. Sin posicion, dice cuanto puede arriesgar la siguiente
+operacion. Sin dato, dice que no lo sabe y no inventa un cero.
+
 ## Dos modos, un motor
 
 The same snapshot can be read at two densities. The switch is on the HUD
