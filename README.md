@@ -68,7 +68,7 @@ The registry starts at `http://127.0.0.1:8787`. `--allow-remote` binds a non-loo
 
 ## Flags
 
-The registry accepts `--port`, `--host`, `--allow-remote`, `--db`, `--version` and `--help`. Use `--db` to choose a different registry file. The runner accepts `--spec`, `--sample`, `--out`, `--cycle`, `--register`, `--dry-run`, `--quiet`, `--validation` and `--help`. The project check accepts `--quick` and `--help`.
+The registry accepts `--port`, `--host`, `--allow-remote`, `--db`, `--version` and `--help`. Use `--db` to choose a different registry file. The runner accepts `--spec`, `--sample`, `--out`, `--cycle`, `--register`, `--dry-run`, `--quiet`, `--validation` and `--help`. The project check accepts `--quick` and `--help`. The full verification accepts `--quick`, `--report PATH` and `--help`; `--report` writes the check table as JSON to that path.
 
 ## Updates
 
