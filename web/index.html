@@ -154,6 +154,18 @@
               <button type="button" class="wf-export" id="walkforward-export" disabled>Export CSV</button>
             </div>
           </div>
+          <div class="wf-verdict" id="walkforward-verdict" data-state="none" role="status" aria-live="polite">
+            <div class="wf-verdict-num">
+              <span class="wf-verdict-k">Evidence</span>
+              <b id="walkforward-verdict-count">—</b>
+              <span class="wf-verdict-unit">positive windows</span>
+            </div>
+            <div class="wf-verdict-body">
+              <strong id="walkforward-verdict-state">no study</strong>
+              <span id="walkforward-verdict-facts">No saved windows.</span>
+              <p id="walkforward-verdict-note">Run <code>pares walkforward --save</code> to read the saved windows.</p>
+            </div>
+          </div>
           <p class="screen-empty" id="walkforward-empty" hidden>Run <code>pares walkforward --save</code> to chart the out-of-sample windows.</p>
           <div class="wf-legend" aria-hidden="true">
             <span><i class="net"></i>window net</span>

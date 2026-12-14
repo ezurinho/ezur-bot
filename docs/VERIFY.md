@@ -15,6 +15,16 @@ Run `pares.exe serve` and open the dashboard. It is paper only.
 9. The one real-account step: none. Pares uses saved data and a local dashboard.
 10. The topbar must show a bordered stamp with `paper` and `no orders`. A live mode is a stop sign, not a colour-only chip.
 
+## Evidence verdict
+
+1. Open the dashboard and scroll to **Walk-forward windows**. The verdict block is the first read, above the chart.
+2. Read the big number: positive windows out of all saved windows. The facts line names how many of the windows with a 5× bill stay positive at 5× cost.
+3. More than half positive at 1× and more than half of the known windows positive at 5× says `evidence holds`. A failing 1× majority says `no edge`. A passing 1× majority with a failing 5× majority says `cost fragile`.
+4. A missing 5× bill says `cost unknown`; it is not a zero. Fewer than five saved windows says `thin sample` and is not scored. No saved study says `no study`.
+5. The state is a polite status region. Colour is not the only signal: the state word and the counts are text.
+6. Press **Check my setup**. The **Evidence** row names the same state and counts.
+7. At 360 px the block stacks and the page must not scroll sideways. The browser test reads `document.body.scrollWidth` at 360.
+
 ## Data health
 
 1. Open the dashboard. The band sits above the price chart and reads saved data only.
@@ -107,6 +117,7 @@ Run `pares.exe serve` and open the dashboard. It is paper only.
 - The focus pair in headless Chrome: a passed pair, a symbol with no pair, no saved report, an API error, the loading state and the table handoff.
 - The flat theme: no gradient and no `box-shadow` in the shipped CSS.
 - The real dashboard at 360 px with no saved data. The topbar wrapped and the page did not scroll sideways.
+- The evidence verdict in headless Chrome: holds, fragile, no edge, cost unknown, thin sample and no study, plus no page scroll at 360 px.
 - The data health band in headless Chrome: ready, stale, empty, loading and unavailable states, plus two columns and no page scroll at 360 px.
 - A full saved-screen fixture at 360 px with 40 pairs. The full pair table scrolled inside its box and the page stayed at 360 px. This closes the round 54 layout gap.
 - A saved-screen fixture at 360 px with the focus pair and the table handoff. The page still did not scroll sideways.

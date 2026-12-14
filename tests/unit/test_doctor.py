@@ -199,3 +199,41 @@ def test_doctor_names_the_saved_screen_report():
     )
     assert report["data"]["screen_reports"] == 1
     assert report["data"]["latest_screen"] == "screen_okx_perp_abc"
+
+
+def test_doctor_states_the_saved_evidence_with_a_plain_majority():
+    def doctor(windows):
+        return build_doctor(
+            "0.2.56",
+            "0.2.56",
+            {
+                "symbols": ["BTC"],
+                "last_bar_ts": 1_767_225_600_000,
+                "quality": {"passed": True, "checks": [{"passed": True}]},
+            },
+            {"available": True, "windows": windows},
+        )
+
+    holds = doctor([{"net_usd": 10, "net_5x_usd": 5}] * 6)
+    assert holds["evidence"]["state"] == "holds"
+    assert holds["evidence"]["text"].startswith("6 of 6 positive, 6 of 6 clear 5x cost.")
+
+    fragile = doctor([{"net_usd": 10, "net_5x_usd": -1}] * 6)
+    assert fragile["evidence"]["state"] == "fragile"
+    assert "6 of 6 fail at 5x cost" in fragile["evidence"]["text"]
+
+    no_edge = doctor([{"net_usd": 10, "net_5x_usd": 5}] * 2
+                     + [{"net_usd": -10, "net_5x_usd": -5}] * 4)
+    assert no_edge["evidence"]["state"] == "no-edge"
+    assert "4 of 6 windows end at or below zero" in no_edge["evidence"]["text"]
+
+    thin = doctor([{"net_usd": 10, "net_5x_usd": 5}] * 2)
+    assert thin["evidence"]["state"] == "thin"
+    assert "Only 2 saved windows." in thin["evidence"]["text"]
+
+    unknown = doctor([{"net_usd": 10}] * 6)
+    assert unknown["evidence"]["state"] == "unknown"
+    assert "No saved window carries a 5x cost bill" in unknown["evidence"]["text"]
+
+    nothing = doctor([])
+    assert nothing["evidence"]["state"] == "none"

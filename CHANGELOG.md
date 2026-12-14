@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.56 - 2026-12-14
+
+- Add an **Evidence verdict** above the walk-forward chart. It counts the windows that end positive at 1x cost and the windows that stay positive at 5x cost, then gives one plain state: `evidence holds`, `cost fragile`, `no edge`, `cost unknown`, `thin sample` or `no study`. The rule is a plain majority; a missing 5x bill is not a zero.
+- Enlarge the longest losing run, worst window and out-of-sample drawdown numbers to 18 px tabular figures with small uppercase labels.
+- Add an **Evidence** row to **Check my setup** with the same state, and test every state.
+- Add browser tests for the verdict states and the 360 px width; the page must not scroll sideways.
+- Save the research sources and decisions in `docs/ROUND56.md`.
+
 ## 0.2.55 - 2026-12-14
 
 - Add a **Data health** band above the charts. It shows data quality, the latest candle, the latest saved out-of-sample day and the saved screen. Each cell has a value, a plain state word and a link to the panel that owns the detail. The band reads the payloads the page already fetched, so it adds no request. A missing value stays missing.

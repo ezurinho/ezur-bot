@@ -293,6 +293,71 @@
     return text;
   }
 
+  // One first read above the charts. The rule is a plain majority: more than
+  // half of the saved windows must end positive at 1× cost, and more than half
+  // of the windows with a 5× bill must survive it. Fewer than five windows is
+  // named as a thin sample, not scored.
+  function verdict(data) {
+    const n = data.rows.length;
+    const positive = data.positive;
+    const known = data.cost5Known;
+    const pass = data.cost5Pass;
+    if (!data.hasData) {
+      return {
+        state: "none", label: "no study", count: "—", facts: "No saved windows.",
+        note: "Run pares walkforward --save to read the saved windows.",
+      };
+    }
+    const facts = `${positive} of ${n} positive` +
+      (known ? ` · ${pass} of ${known} clear 5× cost` : " · no 5× cost bill");
+    if (n < 5) {
+      return {
+        state: "thin", label: "thin sample", count: `${positive}/${n}`, facts,
+        note: `Only ${n} saved window${n === 1 ? "" : "s"}. Read the table before you trust the sign.`,
+      };
+    }
+    if (positive * 2 <= n) {
+      return {
+        state: "no-edge", label: "no edge", count: `${positive}/${n}`, facts,
+        note: `${n - positive} of ${n} windows end at or below zero at 1× cost.`,
+      };
+    }
+    if (!known) {
+      return {
+        state: "unknown", label: "cost unknown", count: `${positive}/${n}`, facts,
+        note: "Most windows win at 1× cost. No saved window carries a 5× cost bill.",
+      };
+    }
+    if (pass * 2 <= known) {
+      return {
+        state: "fragile", label: "cost fragile", count: `${positive}/${n}`, facts,
+        note: `Most windows win at 1× cost, but ${known - pass} of ${known} fail at 5× cost.`,
+      };
+    }
+    return {
+      state: "holds", label: "evidence holds", count: `${positive}/${n}`, facts,
+      note: "Most windows stay positive at 1× and 5× cost.",
+    };
+  }
+
+  function paintVerdict(doc, data) {
+    const box = doc.querySelector("#walkforward-verdict");
+    const count = doc.querySelector("#walkforward-verdict-count");
+    const state = doc.querySelector("#walkforward-verdict-state");
+    const facts = doc.querySelector("#walkforward-verdict-facts");
+    const note = doc.querySelector("#walkforward-verdict-note");
+    if (!box || !count || !state || !facts || !note) return;
+    const view = verdict(data);
+    box.dataset.state = view.state;
+    box.dataset.positive = String(data.positive);
+    box.dataset.windows = String(data.rows.length);
+    count.textContent = view.count;
+    state.textContent = view.label;
+    facts.textContent = view.facts;
+    note.textContent = view.note;
+    box.setAttribute("aria-label", `Evidence: ${view.label}. ${view.facts}. ${view.note}`);
+  }
+
   function paintTable(doc, data, money) {
     const wrap = doc.querySelector("#walkforward-table-scroll");
     const body = doc.querySelector("#walkforward-rows");
@@ -706,6 +771,7 @@
     const limit = query("#walkforward-limit");
     const data = view(payload, limit ? limit.value : "all");
     if (limit) limit.onchange = () => paint(doc, payload, money);
+    paintVerdict(doc, data, money);
     paintTimeline(doc, data, money);
     paintSummary(doc, data, money);
     paintTable(doc, data, money);
@@ -782,5 +848,5 @@
     return data;
   }
 
-  window.ParesWalkforward = { view, options, csv, download, paintTable, paintEdgeTable, paintTimeline, paintSummary, paintWindowStreak, paintHurdle, paintSurvival, paintWorstWindowAlerts, paintCostTable, paint };
+  window.ParesWalkforward = { view, verdict, paintVerdict, options, csv, download, paintTable, paintEdgeTable, paintTimeline, paintSummary, paintWindowStreak, paintHurdle, paintSurvival, paintWorstWindowAlerts, paintCostTable, paint };
 })();

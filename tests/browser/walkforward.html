@@ -2,10 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>walk-forward harness</title>
   <link rel="stylesheet" href="../../web/vendor/uplot.min.css" />
   <link rel="stylesheet" href="../../web/styles.css" />
-  <style>body { display: block; height: auto; padding: 14px; overflow: visible; } .panel { max-width: 900px; }</style>
+  <style>body { display: block; height: auto; padding: 14px; overflow: visible; } .panel { max-width: 900px; }
+    @media (max-width: 500px) { body { width: 360px; } }</style>
 </head>
 <body>
   <section class="panel panel-walkforward" id="walkforward-panel">
@@ -21,6 +23,18 @@
       <button type="button" class="wf-export" id="walkforward-export" disabled>Export CSV</button>
     </div>
     <p class="sub" id="walkforward-sub"></p>
+    <div class="wf-verdict" id="walkforward-verdict" data-state="none" role="status" aria-live="polite">
+      <div class="wf-verdict-num">
+        <span class="wf-verdict-k">Evidence</span>
+        <b id="walkforward-verdict-count">—</b>
+        <span class="wf-verdict-unit">positive windows</span>
+      </div>
+      <div class="wf-verdict-body">
+        <strong id="walkforward-verdict-state">no study</strong>
+        <span id="walkforward-verdict-facts">No saved windows.</span>
+        <p id="walkforward-verdict-note">Run <code>pares walkforward --save</code> to read the saved windows.</p>
+      </div>
+    </div>
     <p class="screen-empty" id="walkforward-empty" hidden></p>
     <div class="wf-legend" aria-hidden="true">
       <span><i class="net"></i>window net</span>
@@ -92,6 +106,7 @@
   <script>
     const params = new URLSearchParams(location.search);
     const mode = params.get("case") || "data";
+    const narrow = params.get("narrow") === "1";
     const windows = [
       { index: 0, is_start: "2026-01-01", is_end: "2026-01-30", oos_start: "2026-01-30", oos_end: "2026-02-28", net_usd: 120.5, gross_usd: 140, cost_usd: 19.5, net_5x_usd: 42.5, pf: 1.8, trades: 4 },
       { index: 1, is_start: "2026-01-31", is_end: "2026-02-28", oos_start: "2026-02-28", oos_end: "2026-03-30", net_usd: -20.5, gross_usd: -10, cost_usd: 10.5, net_5x_usd: -62.5, pf: 0.6, trades: 2 },
@@ -119,8 +134,23 @@
           { symbol: "BTC", window: 2, window_index: 1, net_usd: -34, prior_worst_usd: -20 },
         ],
       };
+    if (mode.startsWith("verdict-")) {
+      const spec = { holds: [6, 6], fragile: [6, 0], noedge: [2, 2], unknown: [6, null] }[mode.slice(8)] || [6, 6];
+      payload.windows = Array.from({ length: 6 }, (_, i) => ({
+        index: i, is_start: "2026-01-01", is_end: "2026-01-30",
+        oos_start: "2026-02-01", oos_end: `2026-02-${String(i + 2).padStart(2, "0")}`,
+        net_usd: i < spec[0] ? 10 : -10, gross_usd: 10, cost_usd: 1,
+        net_5x_usd: spec[1] === null ? null : (i < spec[1] ? 5 : -5),
+        pf: 1.1, trades: 2,
+      }));
+      payload.summary = { ...payload.summary, windows: 6 };
+    }
+    if (narrow) document.querySelector("#walkforward-chart").style.width = "100%";
     const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
     window.ParesWalkforward.paint(document, payload, money);
+    document.body.dataset.verdict = document.querySelector("#walkforward-verdict").dataset.state;
+    document.body.dataset.verdictCount = document.querySelector("#walkforward-verdict-count").textContent;
+    document.body.dataset.pageScroll = String(document.body.scrollWidth);
     if (mode === "filter") {
       const select = document.querySelector("#walkforward-limit");
       select.value = "5";

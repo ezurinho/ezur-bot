@@ -706,6 +706,12 @@ function renderDoctor(report) {
     ? `${windows} window${windows === 1 ? "" : "s"} · latest OOS ${data.latest_oos || "unknown"}`
     : "No saved study.";
   rows.append(...doctorRow("Walk-forward", walkforward));
+  if (report.evidence) {
+    rows.append(...doctorRow(
+      "Evidence",
+      `${report.evidence.label}. ${report.evidence.text || ""}`.trim(),
+    ));
+  }
   const screens = Number(data.screen_reports || 0);
   rows.append(...doctorRow("Saved screen", screens
     ? `${screens} saved · ${data.latest_screen || "latest"}`

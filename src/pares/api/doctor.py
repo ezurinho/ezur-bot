@@ -45,6 +45,55 @@ def _bar_day(value: object) -> str | None:
         return None
 
 
+def _evidence(walkforward: dict[str, Any]) -> dict[str, Any]:
+    """Name the saved evidence in one line. The rule is a plain majority."""
+    windows = walkforward.get("windows")
+    rows = [w for w in windows if isinstance(w, dict)] if isinstance(windows, list) else []
+    nets: list[float] = []
+    for row in rows:
+        try:
+            nets.append(float(row.get("net_usd")))
+        except (TypeError, ValueError):
+            continue
+    total = len(nets)
+    positive = sum(1 for net in nets if net > 0)
+    survivals: list[float] = []
+    for row in rows:
+        raw = row.get("net_5x_usd")
+        if raw is None or raw == "":
+            continue
+        try:
+            survivals.append(float(raw))
+        except (TypeError, ValueError):
+            continue
+    known = len(survivals)
+    survived = sum(1 for net in survivals if net > 0)
+    if total == 0:
+        return {"state": "none", "label": "no study", "positive": 0, "windows": 0,
+                "cost5_pass": 0, "cost5_known": 0,
+                "text": "No saved walk-forward windows."}
+    facts = f"{positive} of {total} positive"
+    facts += (f", {survived} of {known} clear 5x cost" if known
+              else ", no 5x cost bill")
+    if total < 5:
+        state, label = "thin", "thin sample"
+        text = f"Only {total} saved window{'s' if total != 1 else ''}. Read the table before you trust the sign."
+    elif positive * 2 <= total:
+        state, label = "no-edge", "no edge"
+        text = f"{total - positive} of {total} windows end at or below zero at 1x cost."
+    elif known == 0:
+        state, label = "unknown", "cost unknown"
+        text = "Most windows win at 1x cost. No saved window carries a 5x cost bill."
+    elif survived * 2 <= known:
+        state, label = "fragile", "cost fragile"
+        text = f"Most windows win at 1x cost, but {known - survived} of {known} fail at 5x cost."
+    else:
+        state, label = "holds", "evidence holds"
+        text = "Most windows stay positive at 1x and 5x cost."
+    return {"state": state, "label": label, "positive": positive, "windows": total,
+            "cost5_pass": survived, "cost5_known": known, "text": f"{facts}. {text}"}
+
+
 def build_doctor(
     version: str,
     latest: str | None,
@@ -159,6 +208,7 @@ def build_doctor(
             "quality_checks": quality_checks,
             "quality_failed": quality_failed,
         },
+        "evidence": _evidence(walkforward),
         "missing": missing or ["Everything needed for a paper run is present."],
         "next_step": ("Fix the first missing item above." if missing
                       else "Open the walk-forward timeline, then check the cost hurdle and drawdown."),
