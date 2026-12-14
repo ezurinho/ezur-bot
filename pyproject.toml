@@ -34,6 +34,9 @@ filterwarnings = [
 
 [tool.ruff]
 target-version = "py311"
+# The two trading subprojects keep their own pyproject, lint rules and tests.
+# The root gate checks the terminal, not their trees.
+extend-exclude = ["trading"]
 
 [tool.ruff.lint]
 # Minimal gate: what breaks the code (undefined names, duplicate keys,

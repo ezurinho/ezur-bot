@@ -2,6 +2,10 @@
 
 ezur bot is a local paper-trading terminal for people testing a strategy against recorded or simulated market data, with a deterministic engine and a browser dashboard.
 
+## Trading subprojects
+
+`trading/pares` and `trading/motor` hold the two trading projects that used to live alone: the quality-gate/lake dashboard and the walk-forward strategy runner. Both came in with their full git history, tests and docs. The old repositories stay archived at [ezurinho/pares](https://github.com/ezurinho/pares) and [ezurinho/motor-ia-estrategias-btc](https://github.com/ezurinho/motor-ia-estrategias-btc). The root gates do not collect or lint their trees; each one runs its own suite.
+
 Release [0.1.60](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.60) (2026-12-12) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is a single-file Windows build; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`. The Direction view now names the better side by profit factor. It is unsigned, so SmartScreen may warn.
 
 ## Screenshots

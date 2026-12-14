@@ -11,6 +11,10 @@ permissions:
 
 jobs:
   release-only:
+    # `workflow_run` fires on completion, not success: without this guard the
+    # release-only job ran after a failed release and failed again looking for
+    # an asset that was never published.
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
@@ -22,8 +26,15 @@ jobs:
           $root = Join-Path $env:RUNNER_TEMP "ezur-release-only"
           Remove-Item $root -Recurse -Force -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Force $root | Out-Null
-          gh release download --repo $env:GITHUB_REPOSITORY --pattern "ezur.exe" --pattern "SHA256SUMS.txt" --dir $root
-          if (-not (Test-Path "$root/ezur.exe")) { throw "the published ezur.exe was not downloaded" }
+          # A release can take a few seconds to become visible after the
+          # publishing workflow ends. Retry before calling it missing.
+          $downloaded = $false
+          for ($attempt = 0; $attempt -lt 12; $attempt++) {
+            gh release download --repo $env:GITHUB_REPOSITORY --pattern "ezur.exe" --pattern "SHA256SUMS.txt" --dir $root 2>$null
+            if ($LASTEXITCODE -eq 0 -and (Test-Path "$root/ezur.exe")) { $downloaded = $true; break }
+            Start-Sleep -Seconds 10
+          }
+          if (-not $downloaded) { throw "the published ezur.exe was not downloaded after 2 minutes" }
           $line = Get-Content "$root/SHA256SUMS.txt" | Where-Object { $_ -match "  ezur\.exe\r?$" } | Select-Object -First 1
           if (-not $line) { throw "SHA256SUMS.txt does not cover ezur.exe" }
           $expected = ($line -split '\s+')[0].ToLower()
