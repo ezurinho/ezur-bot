@@ -3,10 +3,21 @@
 1. Start `MotorIA-Registry.exe`.
 2. Open `http://127.0.0.1:8787`.
 3. Press **Check my setup** in the top bar.
-4. The screen must show the installed release, newer release, browser, registry, storage, what is missing and the last error. If the release feed is offline, `Newer release` must say `not checked`; it must not show a made-up number.
+4. The screen must show the installed release, newer release, browser, registry, paper only, storage, what is missing and the last error. If the release feed is offline, `Newer release` must say `not checked`; it must not show a made-up number.
 5. `Browser: connected` and a run count mean the local page reads the registry.
 6. `Storage: writable` means the server wrote a temporary file in the database folder and removed it. `Storage: read-only` names the folder problem in **Next step**.
 7. If `Registry: not loaded`, the server is not serving `/api/state`; open the page from the running exe.
+
+## Paper readiness (1.0.48)
+
+1. Open **Overview**.
+2. Find **Paper readiness**. The large count is the number of saved runs that clear all twelve gates. It is 0 when no run clears every gate; that is a result, not a loading error.
+3. The facts are **Saved runs**, **Runs with a blind gate** and **Runs that fail a gate**. A run with any missing gate is blind, not clear.
+4. Each row in **Latest runs** has the run label, its strategy and date, the pass count and a text state. A missing date is a dash, not a zero.
+5. Open **Latest runs, in text** and check the table has the same counts. The table has a caption and header cells.
+6. At 360 px the page must not scroll sideways. The details table stays inside its own wrapper.
+
+The tests `app/test_paper_map.py` and `tests/ui/paper.test.js` call the shipped script. They check a missing gate, a clear run, a fail run, the empty state and 20,000 saved runs. `app/test_coverage_browser.py` checks the card in Chromium at 1440 and 360 px. The screenshots `registry-1440x900.png` and `registry-360x800.png` come from that fixture.
 
 ## Gate coverage (1.0.47)
 
@@ -21,6 +32,12 @@ The test `app/test_coverage_browser.py` serves three fixture runs in Chromium. I
 The check reads the local registry and asks the GitHub release feed for the latest tag with a 2.5 second timeout. This repo is private, so set `GH_TOKEN` with read access before starting the exe if you want the newer-release row. Without it, the row says `not checked` and names the missing token. It does not run a backtest and does not change a run. The feed result is cached for ten minutes.
 
 The one step that needs your files: download the BTC 5m cache with `python research/load_data.py` before a full check. The quick check does not need it.
+
+## What round 55 did not test
+
+- The Windows `.exe` was not started on this Linux machine. The `windows-release` workflow builds it and runs the smoke checks on `windows-latest`.
+- The paper card was tested with the fixture registry in Chromium. No new market backtest ran in this round; the card reads saved runs.
+- The release feed was checked with the missing-token and offline paths, not with a live private token.
 
 ## What this round did not test
 
@@ -38,6 +55,18 @@ The one step that needs your files: download the BTC 5m cache with `python resea
 6. At 390 px wide the page must not scroll sideways. The percentage is hidden; the line stays.
 
 The test `app/test_sparkline_browser.py` starts a local server with three saved runs and checks this path in Chromium. The unit test `tests/ui/sparkline.test.js` checks the shared domain, the missing curve and the accessible name. The screenshot `docs/screenshots/runs-sparkline-1440x900.png` comes from that fixture at 1440x900; it shows the Shape column and the `made by ezur` line.
+
+## Round 55 checks
+
+Run from a source checkout on Linux with Python 3.12 and Node 22:
+
+- `python3 app/test_paper_map.py` -> the shipped paper test and the page wiring pass.
+- `node tests/ui/paper.test.js` -> the saved-run, empty, table and 20k speed checks pass.
+- `python3 -m unittest app.test_doctor` -> the new **Paper only** row and next step pass.
+- `python3 app/test_coverage_browser.py` -> 1 test OK in Chromium at 1440 and 360 px; the screenshots are refreshed.
+- `python3 runner/verify_all.py --quick` -> the app, data, UI and docs checks pass; the registry check is skipped with `--quick`.
+- `python3 tools/check_readme_truth.py` -> the README flags and commands match, version current.
+- `python3 tools/check_english.py` -> clean.
 
 ## Round 54 checks
 

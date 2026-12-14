@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.48 — 2026-12-14
+
+- Add a flat **Paper readiness** card to Overview. It counts saved runs that clear every gate and runs with a blind gate. A missing gate is not a pass.
+- List the latest runs with their pass and no-data counts. Keep the same numbers in a text table and use tabular numerals.
+- Add a **Paper only** row to **Check my setup**. The card and the row do not add an order path.
+- Keep the 360 px page free of horizontal scroll.
+
 ## 1.0.47 — 2026-12-14
 
 - Add a flat **Gate coverage** card to Overview. It counts pass, fail and no data for the twelve saved gates. A gate with no result is gray `NO DATA`, not a pass.

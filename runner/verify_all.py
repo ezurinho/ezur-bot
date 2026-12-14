@@ -62,7 +62,9 @@ JS_FILES = [
     APP / "ui" / "sparkline.js",
     APP / "ui" / "doctor.js",
     APP / "ui" / "coverage.js",
+    APP / "ui" / "paper.js",
     ROOT / "tests" / "ui" / "family-picks.test.js",
+    ROOT / "tests" / "ui" / "paper.test.js",
     ROOT / "tests" / "ui" / "gate-failures.test.js",
 ]
 

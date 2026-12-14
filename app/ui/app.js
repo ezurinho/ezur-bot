@@ -361,6 +361,13 @@ function viewResumen() {
     </section>
   </div>
 
+  <div class="section"><h2>Paper readiness</h2><span class="meta">saved runs · paper only</span></div>
+  <section class="card paper-card" data-paper-card aria-labelledby="paper-title">
+    <header><h3 id="paper-title">Can this go to paper?</h3><span class="meta">${SAVED_GATE_KEYS.length} gates · read-only</span></header>
+    <p class="hint">Each saved run is checked against the twelve saved gates. No data is not a pass. The card reads saved runs and does not run a backtest.</p>
+    ${Paper.chart(d.runs, SAVED_GATE_KEYS)}
+  </section>
+
   <div class="section"><h2>Diagnostics</h2><span class="meta">saved runs · counts only</span></div>
   <div class="card" style="margin-bottom:12px" data-gate-coverage-card>
     <header><h3>Gate coverage</h3><span class="meta">saved runs · ${SAVED_GATE_KEYS.length} gates</span></header>
@@ -941,6 +948,7 @@ async function doctorModal() {
     latest,
     releaseError,
     writable,
+    paperOnly: true,
     browser: true,
     registry: runs.length,
     gateData: gateRows.length ? `${gateRows.length - blind} of ${gateRows.length} gates with data` : "not checked",

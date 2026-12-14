@@ -146,6 +146,24 @@ def test_doctor_reports_gate_data_and_names_the_selection_cycle() -> None:
     assert run.returncode == 0, run.stderr
 
 
+def test_doctor_reports_the_paper_lock_and_next_step() -> None:
+    script = """
+      const check = require(process.argv[1]);
+      const on = check.rows({registry: 12, paperOnly: true});
+      if (on.find((row) => row[0] === 'Paper only')[1] !== 'on · no live path') throw new Error('paper row');
+      const off = check.rows({registry: 12, paperOnly: false, version: '1.0.48', latest: '1.0.48'});
+      if (off.find((row) => row[0] === 'Paper only')[1] !== 'off · live path') throw new Error('live row');
+      const next = off.find((row) => row[0] === 'Next step')[1];
+      if (!next.includes('paper only')) throw new Error(next);
+      const text = check.plain(on);
+      if (!text.includes('Paper only: on · no live path')) throw new Error(text);
+      process.stdout.write(text);
+    """
+    run = _run(script)
+    assert run.returncode == 0, run.stderr
+    assert "Paper only" in run.stdout
+
+
 class DoctorTest(unittest.TestCase):
     """Make the saved-data doctor checks visible to unittest discovery."""
 
@@ -172,3 +190,6 @@ class DoctorTest(unittest.TestCase):
 
     def test_gate_data_and_next_step(self) -> None:
         test_doctor_reports_gate_data_and_names_the_selection_cycle()
+
+    def test_paper_lock_and_next_step(self) -> None:
+        test_doctor_reports_the_paper_lock_and_next_step()

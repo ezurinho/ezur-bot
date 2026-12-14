@@ -52,7 +52,7 @@ STATE = {
     "generated_at": "2026-12-14T10:00:00Z",
     "project": {
         "engine_version": "4.0.0",
-        "app_version": "1.0.47",
+        "app_version": "1.0.48",
         "dataset": {
             "instrument": "BTCUSDT_PERP", "rows": 100, "gaps": 0, "duplicates": 0,
             "start": "2026-01-01", "end": "2026-01-02",
@@ -112,13 +112,33 @@ class CoverageBrowserTest(unittest.TestCase):
                 self.assertIn("ALL GATE COVERAGE, IN TEXT", card.inner_text())
                 page.locator("[data-gate-coverage-card] details.cov-data").click()
                 self.assertEqual(card.locator("details.cov-data tbody tr").count(), len(GATES))
+
+                paper = page.locator("[data-paper-card]")
+                paper.wait_for(timeout=15000)
+                self.assertIn("paper only", paper.inner_text().lower())
+                self.assertEqual(paper.locator(".paper-count b").inner_text(), "0")
+                self.assertIn("No saved run clears every gate", paper.inner_text())
+                self.assertEqual(paper.locator(".paper-runs li").count(), len(RUNS))
+                paper.locator("details.paper-data summary").click()
+                self.assertEqual(paper.locator("details.paper-data tbody tr").count(), len(RUNS))
+                paper.locator(".paper-run").first.focus()
+                page.wait_for_timeout(100)
+                run_box = paper.locator(".paper-run").first.bounding_box()
+                context_box = page.locator(".context").bounding_box()
+                self.assertIsNotNone(run_box)
+                if context_box:
+                    self.assertGreaterEqual(run_box["y"], context_box["y"] + context_box["height"] - 2)
                 self.assertEqual(errors, [])
+                page.screenshot(path=str(ROOT / "docs" / "screenshots" / "registry-1440x900.png"))
 
                 page.set_viewport_size({"width": 360, "height": 800})
                 page.wait_for_timeout(150)
                 self.assertTrue(page.locator("body").evaluate("el => el.scrollWidth <= el.clientWidth"))
                 self.assertTrue(card.is_visible())
                 self.assertEqual(card.locator(".cov-row").count(), len(GATES))
+                self.assertTrue(paper.is_visible())
+                self.assertEqual(paper.locator(".paper-runs li").count(), len(RUNS))
+                page.screenshot(path=str(ROOT / "docs" / "screenshots" / "registry-360x800.png"))
 
                 skip = page.locator(".skip")
                 skip.focus()
