@@ -1,0 +1,38 @@
+# Binary caches: 602 MB, regenerated with research/load_data.py and research/load_multi.py
+*.pkl
+*.parquet
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.coverage
+htmlcov/
+
+# Build and packaging output
+dist/
+build/
+*.spec
+
+# Logs
+logs/
+*.log
+app/serve.log
+
+# Local databases (the registry is seeded from research/cache/registry_seed.json)
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+app/registry.db
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+config/prod.env
+
+# Registry checkpoints (runner/verify_registry.py)
+.verify/

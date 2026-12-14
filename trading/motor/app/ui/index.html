@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>btc quant · research registry</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 26 26" width="26" height="26" fill="none">
+          <rect x="6" y="14" width="3.2" height="6" rx="1.1" fill="#fff" opacity=".5"/>
+          <rect x="11.4" y="10" width="3.2" height="10" rx="1.1" fill="#fff" opacity=".8"/>
+          <rect x="16.8" y="6.5" width="3.2" height="13.5" rx="1.1" fill="#7d9cff"/>
+        </svg>
+      </span>
+      <div class="brand-text">
+        <div class="name">BTC Quant</div>
+        <div class="kind">research registry</div>
+      </div>
+    </div>
+
+    <nav class="nav" id="nav" aria-label="Sections">
+      <div class="navgroup">
+        <div class="navgroup-label">registry</div>
+        <a href="#/summary" data-view="summary">overview</a>
+        <a href="#/strategies" data-view="strategies">strategies <span class="count" id="nav-strategies"></span></a>
+        <a href="#/runs" data-view="runs">runs <span class="count" id="nav-runs"></span></a>
+        <a href="#/compare" data-view="compare">compare</a>
+      </div>
+      <div class="navgroup">
+        <div class="navgroup-label">audit</div>
+        <a href="#/runner" data-view="runner">runner <span class="count" id="nav-specs"></span></a>
+        <a href="#/events" data-view="events">events</a>
+        <a href="#/project" data-view="project">project</a>
+      </div>
+    </nav>
+
+    <div class="rail-foot">
+      <div class="status-line"><span class="dot" id="health-dot"></span><span id="health-text">connecting...</span></div>
+      <div class="row"><span class="k">engine</span><span class="v" id="engine">v4.0.0</span></div>
+      <div class="row"><span class="k">storage</span><span class="v">sqlite · append-only</span></div>
+      <button class="theme-btn" id="theme-btn" type="button" aria-pressed="false"
+              title="Toggle dark theme"><span class="ti">◐</span><span class="tl">dark</span></button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="wrap">
+      <div class="page-head">
+        <div>
+          <h1 id="page-title">Overview</h1>
+          <p class="sub" id="page-sub"></p>
+        </div>
+        <div class="page-actions">
+          <button class="btn ghost" id="btn-note">add note</button>
+          <button class="btn primary" id="btn-new">new run</button>
+          <a class="btn ghost" href="/api/export.csv">export csv</a>
+          <a class="btn ghost" href="/api/export/events.csv">export events</a>
+        </div>
+      </div>
+
+      <div class="context" id="context"></div>
+      <div id="banner"></div>
+      <div id="view"><div class="card empty-card"><p class="k">Loading registry</p><p class="muted">Reading the local result files.</p></div></div>
+      <footer class="pagefoot" id="pagefoot"></footer>
+    </div>
+  </main>
+</div>
+<div id="modal-root"></div>
+<script src="/picks.js"></script>
+<script src="/walkforward.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

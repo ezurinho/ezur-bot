@@ -1,0 +1,74 @@
+# Motor IA BTC
+
+Motor IA BTC is a deterministic research runner for BTC strategy specifications, with a local registry and a browser view for people who want the numbers to come from code rather than from a model.
+
+Release 1.0.39 (2026-12-12) carries `MotorIA-Registry.exe`, `MotorIA-1.0.39-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The zip contains the registry executable, a README and the license. Unzip it and run `MotorIA-Registry.exe`; it serves the local registry at `http://127.0.0.1:8787` and does not run a backtest.
+
+The 1.0.39 release adds positive folds to the out-of-sample table by symbol. It counts the folds with real net R above zero and shows the share. The 1.0.38 release adds R/trade to the same table. It divides the real net R by the real trade count. The 1.0.37 release adds a flat out-of-sample result table by symbol. It adds each symbol's net R across every fold, its trades and its worst fold. The 1.0.36 release adds a plain verdict under the out-of-sample consistency strip. It states how many folds fell below a profit factor of 1.00 and names the worst fold with its test window. The 1.0.35 release adds the consistency strip. It shows how many folds beat a profit factor of 1.00, the total out-of-sample trades, and the worst and best fold. The 1.0.34 release adds a flat heatmap of walk-forward folds by symbol. Each cell is the real out-of-sample net R for that symbol in the fold window. A dash means the symbol had no close. The card does not show only the chosen config. The 1.0.32 release ranks the out-of-sample folds by net R. The best fold is first and losing folds stay red; each row keeps its profit factor and trade count. The 1.0.31 release adds an out-of-sample equity curve by fold. It totals the net R of each walk-forward fold in order. The final value is the result of the stitched test windows. An older cycle without R by fold shows the real fold profit factor in a flat strip instead; it does not invent equity. The 1.0.30 release adds `Export CSV` to the dashboard. It downloads the registered runs with their metrics and gate counts. The release also rejects a `metrics` or `costs` value that is not a JSON object with a clear 400. It also returns the same timestamp it stores for an event, and rejects a non-string event `type`, `actor` or `run_id` with a clear 400. The walk-forward card charts in-sample and out-of-sample profit factor for every fold; below-one out-of-sample folds stay red. The dashboard keeps the `made by ezur` line. The registry keeps a checkpoint valid when the case order changes.
+
+The zip is the registry only. It does not contain `runner/`, `research/` or a frozen market cache, so the spec commands below need a source checkout.
+
+## Screenshots
+
+| Desktop 1440x900 | Narrow 390x844 |
+|---|---|
+| ![registry desktop](docs/screenshots/registry-1440x900.png) | ![registry narrow](docs/screenshots/registry-390x844.png) |
+
+## Run a spec from a source checkout
+
+```bash
+python runner/run_strategy.py --spec runner/specs/btc-mom-5m-ema-12-48.json --sample
+```
+
+`--sample` runs a seeded synthetic 5m fixture. It proves the engine executes and is never evidence; its result goes to a temporary folder and cannot be registered. A market run reads the frozen cache and writes `runner/out/<id>-v<version>.json`.
+
+## Market cache
+
+The full check needs `research/cache/btc_5m.pkl`. The file is not in git because it is about 50 MB. Generate it from the public monthly klines:
+
+```bash
+python research/load_data.py
+```
+
+Source: `https://data.binance.vision/data/futures/um/monthly/klines/BTCUSDT/5m/`. The script reads the monthly `BTCUSDT-5m-YYYY-MM.zip` files from 2020-01 through 2026-10. It writes 718,848 rows with UTC timestamps, no gaps and no duplicates. The columns are `ts`, `open`, `high`, `low`, `close`, `volume`, `quote_volume`, `count` and `taker_buy_volume`. Prices use USDT. The script needs `pandas` and `numpy`; the CI install uses the same major versions. A full check re-runs every registered backtest against this cache. The cache stays out of the repository, so a clean checkout must run the command before the full check.
+
+Validate a spec without running the backtest:
+
+```bash
+python runner/run_strategy.py --spec runner/specs/btc-trend-1d-donchian-40.json --dry-run
+```
+
+Run the project checks (Node.js 22 is needed for the JavaScript syntax check):
+
+```bash
+python runner/verify_all.py --quick
+```
+
+`--quick` skips re-running the 19 registered backtests. Without it, the full check can take several minutes.
+
+Open the local registry:
+
+```bash
+python app/server.py --port 8787
+```
+
+The registry starts at `http://127.0.0.1:8787`. `--allow-remote` binds a non-loopback host; the server has no authentication, so keep it local unless the network is trusted.
+
+## Flags
+
+The registry accepts `--port`, `--host`, `--allow-remote`, `--db`, `--version` and `--help`. Use `--db` to choose a different registry file. The runner accepts `--spec`, `--sample`, `--out`, `--cycle`, `--register`, `--dry-run`, `--quiet`, `--validation` and `--help`. The project check accepts `--quick` and `--help`.
+
+## Remove it
+
+Close the registry and delete the extracted folder. If the folder was read-only, the database is in `%LOCALAPPDATA%\MotorIA`; delete that too if the registry history is no longer needed.
+
+## What it does not do
+
+- It is paper-only research. There is no live order path, no broker connection and no position sizing for a real account.
+- It does not let the model calculate metrics. The runner validates the spec, hashes the data, applies the gates and writes the result.
+- It does not claim a working strategy. In the recorded audit, 0 of the 23 recorded runs passed every gate.
+- The sample fixture is synthetic and must not be cited as market evidence.
+
+Read the result's `missing_artifacts` before treating a verdict as complete. A gate that could not run stays `null`; it is not filled in.
+
+Releases before round 47 were published by GitHub Actions. From round 47, ezurinho publishes each release.
