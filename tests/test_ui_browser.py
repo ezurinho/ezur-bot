@@ -170,6 +170,21 @@ class BrowserWalkTest(unittest.TestCase):
                 lambda route: route.fulfill(
                     status=200, content_type="application/json", body=json.dumps(trades)))
             page.goto(f"http://127.0.0.1:{self.port}/", wait_until="networkidle")
+            budget = page.locator("[data-risk-budget]")
+            budget.wait_for(state="visible", timeout=15000)
+            budget_text = budget.inner_text()
+            self.assertIn("500 left to lose today", budget_text)
+            self.assertIn("5 trades left", budget_text)
+            self.assertIn("0 of 500 loss budget used", budget_text)
+            self.assertEqual(budget.get_by_role("progressbar").count(), 2)
+            clock = page.locator("[data-session-clock]")
+            clock.wait_for(state="visible", timeout=15000)
+            clock_text = clock.inner_text()
+            self.assertIn("Risk day resets in", clock_text)
+            self.assertIn("00:00 UTC", clock_text)
+            self.assertIn("No open position", clock_text)
+            self.assertEqual(clock.get_attribute("role"), "timer")
+            page.screenshot(path=str(self.shots / "start-1440.png"), full_page=False)
             button = page.locator("[data-daily-report]")
             button.wait_for(state="visible", timeout=15000)
             with page.expect_download(timeout=15000) as info:
@@ -222,6 +237,34 @@ class BrowserWalkTest(unittest.TestCase):
             self.assertEqual(panel.locator("[data-pair-row]").count(), 3)
             browser.close()
 
+    def test_start_page_fits_360(self) -> None:
+        """The new budget card must not push the page sideways at 360 px."""
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            page = browser.new_page(viewport={"width": 360, "height": 800})
+            page.goto(f"http://127.0.0.1:{self.port}/", wait_until="networkidle")
+            page.get_by_role("button", name="Start").first.click()
+            page.locator("[data-risk-budget]").wait_for(state="visible", timeout=20000)
+            clock = page.locator("[data-session-clock]")
+            clock.wait_for(state="visible", timeout=20000)
+            self.assertIn("Risk day resets in", clock.inner_text())
+            guard = page.locator("[data-risk-guard]")
+            guard.wait_for(state="visible", timeout=20000)
+            self.assertIn("open risk", guard.inner_text().lower())
+            # The guard must sit inside its card and inside the viewport.
+            inside = guard.evaluate(
+                "el => { const card = el.closest('.simple-card');"
+                " const a = el.getBoundingClientRect(); const b = card.getBoundingClientRect();"
+                " return a.left >= b.left - 1 && a.right <= b.right + 1 && b.right <= window.innerWidth + 1; }")
+            self.assertTrue(inside, "the risk guard escapes the card at 360 px")
+            overflow = page.evaluate(
+                "() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
+            self.assertLessEqual(overflow, 1, "the Start page overflows at 360 px")
+            shot_dir = Path(os.environ.get("EZUR_SHOT_DIR", str(self.shots)))
+            shot_dir.mkdir(parents=True, exist_ok=True)
+            page.screenshot(path=str(shot_dir / "ezur-bot-360x800.png"), full_page=True)
+            browser.close()
+
     def test_every_tab_is_english_and_whole(self) -> None:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
@@ -240,6 +283,19 @@ class BrowserWalkTest(unittest.TestCase):
             page.get_by_role("button", name="ADVANCED").first.click()
             page.wait_for_timeout(500)
             page.screenshot(path=str(self.shots / "advanced.png"), full_page=True)
+            page.get_by_role("button", name="Statistics").first.click()
+            page.wait_for_timeout(400)
+            page.get_by_role("button", name="Time in trade").first.click()
+            page.wait_for_selector("[data-hold-time]", timeout=20000)
+            page.wait_for_timeout(300)
+            page.screenshot(path=str(self.shots / "time-in-trade.png"), full_page=True)
+            stats_text = _text(page)
+            self.assertIn("Time in trade", stats_text)
+            self.assertIn("Under 15m", stats_text)
+            self.assertIn("Most trades", stats_text)
+            self.assertIn("Paper data only. made by ezur.", stats_text)
+            table = page.locator("table caption", has_text="Time in trade")
+            self.assertEqual(table.count(), 1, "the screen-reader table is missing")
             text = _text(page)
             self.assertNotIn("Bloqueado", text)
             self.assertNotIn("determinista", text)

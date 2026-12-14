@@ -15,6 +15,16 @@ export default defineConfig({
   build: {
     outDir: "dist",
     emptyOutDir: true,
+    rollupOptions: {
+      output: {
+        // The chart engine and React change less often than the pages. A
+        // separate chunk lets the browser keep them between app updates.
+        manualChunks: {
+          react: ["react", "react-dom"],
+          charts: ["lightweight-charts"],
+        },
+      },
+    },
   },
   test: {
     environment: "jsdom",

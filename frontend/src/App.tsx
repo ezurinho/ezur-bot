@@ -12,6 +12,7 @@ import { ConfigPage } from "./pages/Config";
 import { ConsolePage } from "./pages/Console";
 import { SimpleDashboard } from "./pages/SimpleDashboard";
 import { SimpleSettings } from "./pages/SimpleSettings";
+import { SetupCheckPage } from "./pages/SetupCheck";
 import { LabPage } from "./pages/Lab";
 import { UiModeProvider, useUiMode } from "./mode";
 import { ThemeProvider, THEMES, useTheme } from "./theme";
@@ -32,6 +33,7 @@ const PAGES: Record<string, () => JSX.Element> = {
   config: ConfigPage,
   console: ConsolePage,
   settings: SimpleSettings,
+  setup: SetupCheckPage,
   simple_home: SimpleDashboard,
 };
 

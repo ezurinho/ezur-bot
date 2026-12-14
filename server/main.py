@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
@@ -385,6 +386,10 @@ def create_app(
     app.state.backtest_lock = asyncio.Lock()
     app.state.health_path = health_path
     app.add_middleware(LocalOriginMiddleware)
+    # The history and statistics payloads carry hundreds of rows. A local
+    # request is cheap, but a compressed body keeps the 500-row trade read and
+    # a remote bind from moving the full JSON on every refresh.
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
     app.include_router(router)
 
     @app.get("/health", include_in_schema=False)

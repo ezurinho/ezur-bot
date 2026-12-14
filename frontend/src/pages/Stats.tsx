@@ -1,5 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ClockHeatmap, type ClockBucket } from "../components/ClockHeatmap";
 import { EquityChart } from "../components/EquityChart";
+import { HoldTimeBands, type HoldBucket } from "../components/HoldTimeBands";
+import { HourWinRate } from "../components/HourWinRate";
+import { RecordHalves } from "../components/RecordHalves";
+import { RecoveryPanel } from "../components/RecoveryPanel";
 import { Underwater } from "../components/Underwater";
 import { KvPanel } from "../components/KvPanel";
 import { useClock } from "../components/Sparkline";
@@ -54,8 +59,18 @@ export function bestSideText(view: BestSide | null): string | null {
   return `${sideLabel(view.side)} · profit factor ${factor} · ${view.trades} trades${net}`;
 }
 
-const TABS = ["summary", "performance", "direction", "hour", "month"] as const;
+const TABS = ["summary", "performance", "hold", "direction", "hour", "clock", "month"] as const;
 type Tab = (typeof TABS)[number];
+
+const TAB_LABELS: Record<Tab, string> = {
+  summary: "Summary",
+  performance: "Performance",
+  hold: "Time in trade",
+  direction: "Direction",
+  hour: "Hour",
+  clock: "Clock",
+  month: "Month",
+};
 
 export interface BucketStats {
   trades: number;
@@ -81,9 +96,11 @@ interface StatsPayload {
   // from above already supports them, here they are only named to read them without casts
   by_hour: Record<string, BucketStats>;
   by_weekday: Record<string, BucketStats>;
+  by_weekday_hour?: Record<string, ClockBucket>;
   by_month: Record<string, BucketStats>;
   by_side: Record<string, BucketStats>;
   by_day: Record<string, BucketStats>;
+  hold_buckets?: HoldBucket[];
   equity: { ts: string; equity: number }[];
   equity_marks?: { ts: string; equity: number }[];
 }
@@ -586,6 +603,8 @@ export function StatsPage() {
   const [validation, setValidation] = useState<ValidationPayload | null>(null);
   const [funnel, setFunnel] = useState<FunnelPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [trades, setTrades] = useState<Record<string, unknown>[] | null>(null);
+  const [tradesError, setTradesError] = useState(false);
   const [loadedAt, setLoadedAt] = useState<number | null>(null);
   const [nonce, setNonce] = useState(0);
   const tick = useClock(5_000);
@@ -595,6 +614,7 @@ export function StatsPage() {
   const closed = snapshot?.stats as { closed?: { trades?: number } } | undefined;
   const closedTrades = typeof closed?.closed?.trades === "number" ? closed.closed.trades : null;
   const refreshAfter = closedTrades ?? snapshot?.risk.daily_trades ?? null;
+  const entries = useMemo(() => (stats ? toEntries(stats.closed) : null), [stats]);
   const tradesSeen = useRef<number | null>(null);
   useEffect(() => {
     if (refreshAfter === null) return;
@@ -628,6 +648,16 @@ export function StatsPage() {
         if (!cancelled) setFunnel(payload);
       })
       .catch(() => undefined);
+    api
+      .trades({ limit: 500 })
+      .then((rows) => {
+        if (cancelled) return;
+        setTrades(rows);
+        setTradesError(false);
+      })
+      .catch(() => {
+        if (!cancelled) setTradesError(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -650,19 +680,20 @@ export function StatsPage() {
           Refresh
         </button>
       </h2>
-      <div className="button-row">
+      <div className="button-row" role="group" aria-label="Statistics sections">
         {TABS.map((value) => (
           <button
             key={value}
             type="button"
             className={value === tab ? "btn active" : "btn"}
+            aria-pressed={value === tab}
             onClick={() => setTab(value)}
           >
-            {value}
+            {TAB_LABELS[value]}
           </button>
         ))}
       </div>
-      {stats && (tab === "hour" || tab === "month" || tab === "performance") ? (
+      {stats && (tab === "hour" || tab === "clock" || tab === "month" || tab === "performance") ? (
         <p className="muted small" data-hour-zone>
           {hourZoneNote(stats.timezone)}
         </p>
@@ -691,7 +722,11 @@ export function StatsPage() {
                     : "badge tone-warn"
               }
             >
-              {validation.verdict}
+              {validation.verdict === "APROBADA"
+                ? "Approved"
+                : validation.verdict === "RECHAZADA"
+                  ? "Rejected"
+                  : validation.verdict}
             </span>
           </header>
           {validation.failed.length > 0 ? (
@@ -699,7 +734,7 @@ export function StatsPage() {
           ) : null}
           {validation.not_measured.length > 0 ? (
             <p className="muted small">
-              No medibles en esta execution: {validation.not_measured.join(",")}
+              Not measured in this run: {validation.not_measured.join(", ")}
             </p>
           ) : null}
           <ul className="gate-list">
@@ -717,10 +752,35 @@ export function StatsPage() {
       {tab === "summary" && stats ? <Evidence closed={stats.closed} /> : null}
 
       {tab === "summary" ? (
+        <RecordHalves
+          trades={trades ?? []}
+          loading={trades === null && !tradesError}
+          error={tradesError}
+        />
+      ) : null}
+
+      {tab === "hold" && stats ? <HoldTimeBands buckets={stats.hold_buckets} /> : null}
+
+      {tab === "hold" ? (
         <section className="card">
-          {stats ? (
+          <header className="card-header">
+            <h3>How to read the bands</h3>
+            <span className="badge">fixed before the data</span>
+          </header>
+          <p className="muted small">
+            Each band is one row from open to close. The upper bound belongs to the band: a
+            60 minute trade stays in 15m to 1h. A negative duration is impossible data;
+            it stays out of every band and is named by the warning above. The result describes
+            this paper record only. It does not prove that a longer hold causes a better result.
+          </p>
+        </section>
+      ) : null}
+
+      {tab === "summary" ? (
+        <section className="card">
+          {stats && entries ? (
             <KvPanel
-              entries={toEntries(stats.closed)}
+              entries={entries}
               emptyLabel="No closed operations"
             />
           ) : (
@@ -733,6 +793,9 @@ export function StatsPage() {
 
       {tab === "performance" && stats ? <RDistribution closed={stats.closed} /> : null}
       {tab === "performance" && stats ? <Concentration closed={stats.closed} /> : null}
+      {tab === "performance" && stats ? (
+        <RecoveryPanel points={stats.equity} baseline={initialCapital} />
+      ) : null}
 
       {tab === "performance" ? (
         <section className="card">
@@ -790,6 +853,7 @@ export function StatsPage() {
         <section className="card">
           {stats ? (
             <>
+              <HourWinRate rows={stats.by_hour ?? {}} />
               <BreakdownTable rows={stats.by_hour ?? {}} />
               <h3>By day of the week</h3>
               <BreakdownTable rows={stats.by_weekday ?? {}} />
@@ -800,6 +864,16 @@ export function StatsPage() {
             </p>
           )}
         </section>
+      ) : null}
+
+      {tab === "clock" ? (
+        stats ? (
+          <ClockHeatmap rows={stats.by_weekday_hour} timezone={stats.timezone} />
+        ) : (
+          <p className="empty">
+            {error ? "Statistics could not be loaded." : "Loading…"}
+          </p>
+        )
       ) : null}
 
       {tab === "month" ? (

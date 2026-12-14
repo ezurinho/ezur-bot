@@ -1,3 +1,90 @@
+## 0.1.73 - 2026-12-14
+
+- Add a flat **loss ladder** under the loss runway. Three steps show the room left after one, two and three full-risk losses; a step at the limit says `blocked`.
+- End the **Check my setup** risk line with the room after one full-risk loss. A missing percent or a blocked budget hides the ladder.
+- Make the runway number larger and keep the ladder inside the card at 360 px.
+- Add unit, render and doctor tests for the steps. Update README, VERIFY and ROUND58.
+
+## 0.1.72 - 2026-12-14
+
+- Add a flat **loss runway** to the risk budget card. It counts the full-risk losses that fit in the room left today, from equity and `risk_per_trade_pct`.
+- Show the money one loss risks and its percent on the same strip. A room under one risk unit says so; a blocked budget hides the strip.
+- End the **Check my setup** risk line with the same runway sentence. The page still has 13 checks.
+- Add tests for one loss, zero losses, a missing percent and the doctor text. The 360 px grid keeps no sideways scroll.
+
+## 0.1.71 - 2026-12-14
+
+- Add an **Open risk** guard to the open position card on Start. It shows the money at risk, its share of equity, its share of today's loss budget and a flat 4 px meter. The words say `Below`, `Aligned` or `Above the profile risk`; colour is never the only signal.
+- A flat account says what the next trade can risk, from `risk_per_trade_pct` and equity. A missing `open_risk` stays unknown; the card does not print a zero.
+- Add the thirteenth **Check my setup** line, `Open risk`, from the same function, so the card and the doctor cannot disagree.
+- Flatten the Start cards: 8 px radius, one-pixel rules, no hover lift, no sweep overlay, no gradient and no shadow. The `Today` number is larger and the card index is quieter.
+- Add `frontend/src/riskGuard.ts`, its component, 11 unit and render tests, and doctor assertions. The 360 px browser walk checks the guard, its card bounds and the page width, and saves the new capture.
+- Full frontend suite: 405 tests in 65 files. The backend suite and the browser walk run before the release.
+
+## 0.1.70 - 2026-12-14
+
+- Add a flat **Session clock** beside the risk budget. It shows the next engine-day reset at 00:00 UTC, the same time in local time, and a solid day bar.
+- Show the open position age and its holding-time band, or say `No open position` without a fake age.
+- Show the age of the last state on Start. After 15 seconds without a state the card says `State old` and names the limit.
+- Replace the endless loading skeleton with a clear error, the server message and a **Retry** button when the local link is down.
+- Add **Session clock** to Check my setup. The doctor now has 12 lines; the new line reads the same reset and position values.
+- Fix the visible `just now` age label: it no longer prints literal backticks.
+- Add seven tests for the clock, three for the card, one for the error state and three doctor-page updates. The browser walk checks the clock at 1440 and 360 px.
+
+## 0.1.69 - 2026-12-14
+
+- Add a **Risk budget** card to Start. It shows the daily loss budget and the trade count with used, limit, left and a flat bar. A blocked limit says so in words. It reads the snapshot, so it adds no request.
+- Add the eleventh **Check my setup** line from the same risk function, so the Start card and the doctor cannot disagree.
+- Add a paper session kicker and a larger state headline. Today now leads the three cards. Remove the card hover lift and overlay. The Start page fits 360 px.
+- Add six tests for the risk calculation, three for the card and one 360 px browser test. The daily report browser test also checks the card.
+
+## 0.1.67 - 2026-12-13
+
+- Add **Record halves** on Statistics > Summary: the latest 500 measured closes split by close time, with trades, win rate and net result for each half, a plain sign-flip warning and a screen-reader table.
+- Add four read-only file checks to **Check my setup**: app files, profile file, paper database and data folder. A missing file, a broken profile or less than 50 MB free is a clear amber line.
+- Compress JSON responses over 1 KB, so the 500-row trade read moves less data.
+- Show a native error box when the dashboard files are missing, instead of a silent windowed exit.
+- Remove the last decorative shadows: gauge glow, pulse dot glow and the inset clock-cell ring. The ring is an outline now.
+
+## 0.1.66 - 2026-12-13
+
+- Add **Clock**, a flat 7 by 24 heatmap of closed paper trades by weekday and session hour, with a screen-reader table.
+- Name the best and worst slot only with five trades and the matching sign; an empty slot stays empty.
+- Add a **Result tape** on Start with one plus or minus per measured close and the current streak.
+- Read `GET /api/stats` from the engine cache and stop running the bootstrap for every breakdown row.
+- Add a page test for Check my setup: six passing lines, the copied report and the release recheck.
+
+## 0.1.65 - 2026-12-13
+
+- Add **Time in trade**, a flat chart with six fixed duration bands, their count, win rate and net result.
+- Add a screen-reader table for the bands and name a strongest band only with five trades and a positive result.
+- Count the passing setup checks, copy a plain setup report and recheck the release from the page.
+- Cache the derived statistics rows between tab changes.
+
+## 0.1.64 - 2026-12-13
+
+- Add a flat drawdown recovery panel with the recovery factor, deepest drawdown and time underwater.
+- Show each drawdown episode as one bar, with an open state when the old peak is not reached.
+- Add three source-backed Round 50 ideas to the docs.
+- Make the Statistics section buttons report their pressed state.
+
+## 0.1.63 - 2026-12-13
+
+- Mark a setup state older than 15 seconds as stale.
+- Keep release-check errors out of the missing-data line.
+- Name the best hour only when it has at least three closed trades.
+- Show hour coverage and total closed trades in the hourly chart.
+
+## 0.1.62 - 2026-12-13
+
+- Fix the setup check state age.
+- Add the verification page to the docs index.
+
+## 0.1.61 - 2026-12-13
+
+- Add a Check my setup page with saved state only.
+- Add a flat win rate by hour chart on Stats.
+
 ## 0.1.60 - 2026-12-12
 
 - Show the better side by profit factor in the Direction view.
@@ -8,6 +95,13 @@
 - Remove the old agent memory files. Keep one set of project rules in English.
 
 # Changelog
+
+## 0.1.72 - 2026-12-14
+
+- Add a flat **loss runway** to the risk budget card. It counts the full-risk losses that fit in the room left today, from equity and `risk_per_trade_pct`.
+- Show the money one loss risks and its percent on the same strip. A room under one risk unit says so; a blocked budget hides the strip.
+- End the **Check my setup** risk line with the same runway sentence. The page still has 13 checks.
+- Add tests for one loss, zero losses, a missing percent and the doctor text. The 360 px grid keeps no sideways scroll.
 
 ## 0.1.58 - 2026-12-12
 

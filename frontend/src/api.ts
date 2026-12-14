@@ -58,6 +58,10 @@ export interface UpdateInfo {
 export const api = {
   status: () => request<SnapshotMessage>("/api/status"),
   update: () => request<UpdateInfo>("/api/update"),
+  doctor: () =>
+    request<{ ok: boolean; checks: { label: string; value: string; ok: boolean }[] }>(
+      "/api/doctor",
+    ),
   installUpdate: () =>
     request<{ installed: boolean; version: string; restart: boolean }>("/api/update/install", {
       method: "POST",

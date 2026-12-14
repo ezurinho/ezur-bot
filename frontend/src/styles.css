@@ -474,8 +474,7 @@ a {
   height: 18px;
   flex: none;
   opacity: 0.72;
-  filter: drop-shadow(0 0 6px transparent);
-  transition: filter 160ms ease, opacity 160ms ease;
+  transition: opacity 160ms ease;
 }
 
 .nav-item:hover {
@@ -3924,10 +3923,6 @@ label {
   color: var(--bad);
 }
 
-.gauge-arc {
-  filter: drop-shadow(0 0 6px color-mix(in srgb, currentColor 45%, transparent));
-}
-
 /* ---- esqueletos ---------------------------------------------------------- */
 
 .skeleton {
@@ -4469,7 +4464,6 @@ label {
 }
 
 .pulse-dot {
-  filter: drop-shadow(0 0 6px currentColor);
   animation: dot-pulse 2.2s ease-in-out infinite;
 }
 
@@ -6566,4 +6560,1338 @@ td .num,
 
 .daily-bar-bad {
   fill: var(--bad);
+}
+
+.doctor-card {
+  max-width: 760px;
+}
+
+.doctor-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.doctor-list li {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 14px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+}
+
+.doctor-list li:first-child {
+  border-top: 0;
+}
+
+.doctor-list span {
+  color: var(--muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.doctor-list b {
+  font-weight: 500;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 680px) {
+  .doctor-list li {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+}
+
+.hour-rate {
+  margin: 14px 0 18px;
+}
+
+.hour-rate-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hour-rate-head h3 {
+  margin: 0;
+}
+
+.hour-rate-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.hour-rate-list li {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 92px;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.hour-rate-list span,
+.hour-rate-list em {
+  color: var(--muted);
+  font-size: 11px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.hour-rate-list em {
+  text-align: right;
+}
+
+.hour-rate-list i {
+  display: block;
+  height: 8px;
+  background: var(--line);
+}
+
+.hour-rate-list b {
+  display: block;
+  height: 8px;
+  background: var(--good);
+}
+
+.hour-rate-best {
+  margin: 9px 0 0;
+  padding: 8px 10px;
+  border-left: 2px solid var(--good);
+  background: var(--surface-2);
+  color: var(--text-dim);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.hour-rate-best b {
+  color: var(--good);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.hour-rate-note {
+  margin: 5px 0 0;
+}
+
+/* Time in trade: fixed bands with one flat bar per band. */
+.hold-card {
+  margin-top: 16px;
+}
+
+.hold-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+
+.hold-kpi {
+  padding: 8px 10px;
+  border-left: 2px solid var(--line);
+}
+
+.hold-kpi span,
+.hold-kpi small {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.hold-kpi b {
+  display: block;
+  margin: 2px 0;
+  font-size: 0.95rem;
+}
+
+.hold-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hold-bars li {
+  display: grid;
+  grid-template-columns: minmax(78px, 110px) minmax(0, 1fr) 100px 74px;
+  gap: 8px;
+  align-items: center;
+  min-height: 30px;
+  padding: 3px 0;
+}
+
+.hold-label {
+  color: var(--text-dim);
+  font-size: 11px;
+}
+
+.hold-track {
+  display: block;
+  height: 9px;
+  background: var(--line);
+}
+
+.hold-fill {
+  display: block;
+  height: 9px;
+  background: var(--muted);
+}
+
+.hold-fill.good {
+  background: var(--good);
+}
+
+.hold-fill.bad {
+  background: var(--bad);
+}
+
+.hold-count,
+.hold-money {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hold-count {
+  color: var(--muted);
+}
+
+.hold-money {
+  text-align: right;
+}
+
+.hold-note {
+  margin: 9px 0 0;
+  padding-left: 8px;
+  border-left: 2px solid var(--line);
+  line-height: 1.45;
+}
+
+.doctor-card {
+  border-left: 2px solid var(--line);
+}
+
+.doctor-card.doctor-ready {
+  border-left-color: var(--good);
+}
+
+.doctor-card.doctor-attention {
+  border-left-color: var(--warn);
+}
+
+.doctor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.doctor-actions .btn {
+  min-height: 32px;
+}
+
+.doctor-status {
+  color: var(--muted);
+  font-size: 11px;
+  min-height: 16px;
+}
+
+/* Drawdown recovery: three readings and one flat bar per dip. */
+.recovery-card {
+  margin-top: 16px;
+}
+
+.recovery-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+
+.recovery-kpi {
+  padding: 8px 10px;
+  border-left: 2px solid var(--line);
+}
+
+.recovery-kpi span,
+.recovery-kpi small {
+  display: block;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.recovery-kpi b {
+  display: block;
+  margin: 2px 0;
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.recovery-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.recovery-bars li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 58px 42px;
+  gap: 8px;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.recovery-date,
+.recovery-span,
+.recovery-state {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.recovery-state {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.recovery-track {
+  display: block;
+  height: 8px;
+  background: var(--line);
+}
+
+.recovery-fill {
+  display: block;
+  height: 8px;
+  background: var(--good);
+}
+
+.recovery-fill[data-state="open"] {
+  background: var(--warn);
+}
+
+.recovery-note {
+  margin: 8px 0 0;
+  padding-left: 8px;
+  border-left: 2px solid var(--line);
+  line-height: 1.45;
+}
+
+@media (max-width: 620px) {
+  .hold-bars li {
+    grid-template-columns: 76px minmax(0, 1fr) 70px 46px;
+    gap: 4px;
+  }
+
+  .hold-label,
+  .hold-count,
+  .hold-money {
+    font-size: 10px;
+  }
+
+  .hold-kpi b {
+    font-size: 0.9rem;
+  }
+
+  .recovery-bars li {
+    grid-template-columns: 40px minmax(0, 1fr) 54px;
+  }
+
+  .recovery-state {
+    display: none;
+  }
+
+  .recovery-kpi b {
+    font-size: 1.1rem;
+  }
+}
+
+/* ============================================================================
+   Round 52 — flat session clock and result tape
+   One hairline, solid surfaces, direct labels. No shadow carries meaning.
+   ========================================================================== */
+
+.clock-grid {
+  display: grid;
+  grid-template-columns: 34px repeat(24, minmax(0, 1fr));
+  gap: 2px;
+  align-items: center;
+  margin: 14px 0 6px;
+}
+
+.clock-corner {
+  height: 10px;
+}
+
+.clock-hour {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  line-height: 1;
+  color: var(--muted);
+  text-align: left;
+}
+
+.clock-day {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  color: var(--text-dim);
+}
+
+.clock-cell {
+  display: block;
+  height: 18px;
+  min-width: 0;
+  border: 1px solid var(--line-soft);
+  border-radius: 2px;
+  background: var(--panel);
+}
+
+.clock-cell[data-tone="empty"] {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--line-soft) 55%, transparent);
+}
+
+.clock-cell[data-tone="up"] {
+  background: color-mix(in srgb, var(--good) var(--clock-alpha, 30%), var(--panel));
+  border-color: color-mix(in srgb, var(--good) 34%, var(--line));
+}
+
+.clock-cell[data-tone="down"] {
+  background: color-mix(in srgb, var(--bad) var(--clock-alpha, 30%), var(--panel));
+  border-color: color-mix(in srgb, var(--bad) 34%, var(--line));
+}
+
+.clock-cell[data-tone="flat"] {
+  background: color-mix(in srgb, var(--muted) var(--clock-alpha, 12%), var(--panel));
+  border-color: color-mix(in srgb, var(--muted) 30%, var(--line));
+}
+
+/* A slot with five trades gets a stronger inner line. An outline, not a
+   shadow: the cell keeps the same size and the flat look. */
+.clock-cell[data-sample="enough"] {
+  outline: 1px solid color-mix(in srgb, var(--text-dim) 55%, transparent);
+  outline-offset: -2px;
+}
+
+.clock-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 14px 0 10px;
+}
+
+.clock-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.clock-kpi span {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.clock-kpi b {
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.clock-kpi small {
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+.result-tape {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.tape-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tape-strip {
+  display: flex;
+  gap: 3px;
+  margin: 10px 0 8px;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+}
+
+.tape-mark {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--surface-2, var(--panel-2));
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.tape-mark[data-tone="up"] {
+  color: var(--good);
+  border-color: color-mix(in srgb, var(--good) 34%, var(--line));
+  background: color-mix(in srgb, var(--good) 10%, var(--panel));
+}
+
+.tape-mark[data-tone="down"] {
+  color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 34%, var(--line));
+  background: color-mix(in srgb, var(--bad) 10%, var(--panel));
+}
+
+.tape-mark[data-tone="flat"] {
+  color: var(--muted);
+}
+
+.tape-line {
+  margin: 0 0 6px;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+.tape-note {
+  margin: 0;
+}
+
+@media (max-width: 620px) {
+  .clock-grid {
+    grid-template-columns: 26px repeat(24, minmax(0, 1fr));
+    gap: 1px;
+  }
+
+  .clock-cell {
+    height: 16px;
+  }
+
+  .clock-hour {
+    font-size: 7px;
+  }
+
+  .clock-day {
+    font-size: 8px;
+  }
+
+  .clock-kpis {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .clock-kpi {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 6px;
+  }
+
+  .clock-kpi small {
+    text-align: right;
+  }
+
+  .tape-mark {
+    height: 22px;
+    font-size: 9px;
+  }
+}
+
+
+/* The closure chart is hand-built SVG: without these rules the area path
+   defaults to black and the line disappears into it. */
+.closure-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.closure-sub {
+  margin: 2px 0 0;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.closure-total {
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.closure-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 10px;
+}
+
+.closure-grid-line {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.closure-zero {
+  stroke: var(--text-dim);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+  opacity: 0.55;
+}
+
+.closure-axis {
+  fill: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.closure-area {
+  fill: color-mix(in srgb, var(--accent) 14%, transparent);
+  stroke: none;
+}
+
+.closure-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---- record halves ------------------------------------------------------- */
+
+.halves-card {
+  margin-top: 16px;
+}
+
+.halves-chart {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0 12px;
+  padding: 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-sm);
+  background: var(--surface-1);
+}
+
+.halves-scale {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr) 86px;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.halves-scale span:nth-child(2) {
+  text-align: center;
+}
+
+.halves-scale span:nth-child(3) {
+  text-align: right;
+}
+
+.halves-row {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr) 86px;
+  align-items: center;
+  gap: 12px;
+}
+
+.halves-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.8rem;
+  color: var(--text);
+}
+
+.halves-label small {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+}
+
+.halves-track {
+  position: relative;
+  height: 16px;
+  border: 1px solid var(--line-soft);
+  background: var(--panel);
+}
+
+.halves-mid {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--line);
+}
+
+.halves-bar {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  width: var(--half-width, 0%);
+}
+
+.halves-bar.up {
+  left: 50%;
+  background: var(--good);
+}
+
+.halves-bar.down {
+  right: 50%;
+  background: var(--bad);
+}
+
+.halves-value {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+}
+
+.halves-note {
+  margin: 0;
+}
+
+@media (max-width: 680px) {
+  .halves-scale,
+  .halves-row {
+    grid-template-columns: 112px minmax(0, 1fr) 70px;
+    gap: 8px;
+  }
+
+  .halves-label small {
+    display: none;
+  }
+}
+
+/* ========================================================================
+   Round 54: the Start page answers the risk question first.
+   Flat surfaces only: no gradient, no shadow. The bars are one solid colour.
+   ======================================================================== */
+
+.page.simple {
+  max-width: 1080px;
+}
+
+.simple-kicker {
+  display: inline-block;
+  margin-bottom: 7px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.simple-hero {
+  padding: 28px 30px 30px;
+  border-radius: 14px;
+}
+
+.hero-copy {
+  width: 100%;
+  min-width: 0;
+}
+
+.simple-hero h2 {
+  max-width: none;
+  margin-bottom: 8px;
+  font-size: clamp(1.85rem, 2.6vw, 2.55rem);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  white-space: normal;
+}
+
+.simple-hero p {
+  font-size: 0.92rem;
+}
+
+.simple-cards {
+  grid-template-columns: 1.35fr 1fr 1fr;
+  gap: 12px;
+  margin: 14px 0 16px;
+}
+
+.simple-card {
+  padding: 20px;
+  border-radius: 12px;
+}
+
+.simple-card.primary .simple-big {
+  font-size: 2.45rem;
+}
+
+.simple-card:hover {
+  transform: none;
+}
+
+.simple-card::after {
+  display: none;
+}
+
+.risk-budget {
+  margin: 14px 0 16px;
+  padding: 20px 22px;
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--line));
+  border-left: 3px solid var(--accent);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.risk-budget-blocked {
+  border-left-color: var(--bad);
+}
+
+.risk-budget-unknown {
+  border-left-color: var(--muted);
+}
+
+.risk-budget-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.risk-budget-head h3 {
+  margin: 3px 0 0;
+  color: var(--text);
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  text-transform: none;
+}
+
+.risk-budget-word {
+  flex: none;
+}
+
+.risk-budget-word-ok {
+  color: var(--good);
+  border-color: color-mix(in srgb, var(--good) 42%, var(--line));
+}
+
+.risk-budget-word-blocked {
+  color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 42%, var(--line));
+}
+
+.risk-runway {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.risk-runway b {
+  font: 700 34px/1 var(--mono, ui-monospace, monospace);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.risk-runway span {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.risk-runway em {
+  flex: 1 1 100%;
+  font-style: normal;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.risk-ladder {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  background: var(--line);
+}
+
+.risk-step {
+  min-width: 0;
+  padding: 7px 8px;
+  background: var(--card);
+}
+
+.risk-step span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.risk-step b {
+  display: block;
+  margin-top: 2px;
+  font: 700 0.82rem/1.2 var(--mono, ui-monospace, monospace);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.risk-step.is-blocked b {
+  color: var(--bad);
+}
+
+@media (max-width: 460px) {
+  .risk-runway b {
+    font-size: 30px;
+  }
+}
+
+.risk-budget-meters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-top: 16px;
+}
+
+.budget-meter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.budget-meter-head b {
+  color: var(--text);
+  font-size: 0.8rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.budget-track {
+  height: 6px;
+  margin: 8px 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+
+.budget-fill {
+  display: block;
+  height: 100%;
+  background: var(--warn);
+}
+
+.budget-fill-trades {
+  background: var(--accent);
+}
+
+.risk-budget-blocked .budget-fill {
+  background: var(--bad);
+}
+
+.budget-meter-foot {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.risk-budget-note {
+  margin: 13px 0 0;
+  color: var(--text-dim);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 1100px) {
+  .simple-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .simple-card.primary {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 700px) {
+  .simple-hero {
+    padding: 20px;
+  }
+
+  .simple-hero h2 {
+    font-size: 1.8rem;
+  }
+
+  .simple-cards {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .simple-card.primary {
+    grid-column: auto;
+  }
+
+  .risk-budget {
+    padding: 17px 18px;
+  }
+
+  .risk-budget-meters {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}
+
+@media (max-width: 430px) {
+  .simple-hero {
+    padding: 17px 16px 19px;
+  }
+
+  .simple-hero h2 {
+    font-size: 1.6rem;
+  }
+
+  .simple-card {
+    padding: 17px 16px;
+  }
+
+  .simple-card.primary .simple-big {
+    font-size: 2.1rem;
+  }
+
+  .risk-budget-head {
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .simple-card:hover {
+    transform: none;
+  }
+}
+
+/* ========================================================================
+   Round 55: the risk budget and the session clock answer one question.
+   Flat surfaces only: no gradient, no shadow. The day bar is one colour.
+   ======================================================================== */
+
+.simple-budget-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr);
+  gap: 12px;
+  align-items: stretch;
+  margin: 14px 0 16px;
+}
+
+.simple-budget-grid > .risk-budget {
+  margin: 0;
+}
+
+.session-clock {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 20px 22px;
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--line));
+  border-left: 3px solid var(--accent);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.session-clock-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.session-clock-badge {
+  flex: none;
+}
+
+.session-clock-badge-current {
+  color: var(--good);
+  border-color: color-mix(in srgb, var(--good) 42%, var(--line));
+}
+
+.session-clock-badge-stale {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 42%, var(--line));
+}
+
+.session-clock h3 {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-size: 1.5rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+
+.session-clock-reset {
+  margin: 0;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.02em;
+}
+
+.session-day {
+  height: 5px;
+  margin: 10px 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+
+.session-day span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.session-clock-state {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.session-position {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 7px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+
+.session-position b {
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.session-position > span:not(.simple-label):not(.simple-hint) {
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+.session-clock-note {
+  margin: auto 0 0;
+  padding-top: 10px;
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.4;
+}
+
+.simple-start-error {
+  max-width: 620px;
+  margin: 32px auto;
+  padding: 26px 28px;
+  border: 1px solid color-mix(in srgb, var(--bad) 28%, var(--line));
+  border-left: 3px solid var(--bad);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.simple-start-error h2 {
+  margin: 6px 0 8px;
+  font-size: clamp(1.55rem, 2.4vw, 2rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.simple-start-error p {
+  margin: 0 0 10px;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  max-width: 56ch;
+}
+
+.simple-start-error-actions {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0 10px;
+}
+
+@media (max-width: 980px) {
+  .simple-budget-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .session-clock {
+    padding: 17px 18px;
+  }
+
+  .session-clock h3 {
+    font-size: 1.4rem;
+  }
+}
+
+@media (max-width: 430px) {
+  .session-clock {
+    padding: 17px 16px;
+  }
+
+  .session-clock h3 {
+    font-size: 1.3rem;
+  }
+
+  .simple-start-error {
+    padding: 20px 18px;
+  }
+}
+
+/* ---- round 56: open risk guard and a flat Start surface ----------------- */
+.simple-card {
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+}
+
+.simple-card:hover {
+  transform: none;
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--line));
+}
+
+.simple-card::after,
+.simple-card:hover::after {
+  display: none;
+}
+
+.simple-big {
+  font-size: clamp(2.3rem, 3.6vw, 3rem);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+}
+
+.simple-card-index {
+  color: color-mix(in srgb, var(--accent) 30%, var(--muted));
+  font-size: 0.58rem;
+}
+
+.risk-guard {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.risk-guard-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.risk-guard-word {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.risk-guard-word.tone-good { color: var(--good); }
+.risk-guard-word.tone-warn { color: var(--warn); }
+.risk-guard-word.tone-bad { color: var(--bad); }
+
+.risk-guard-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.risk-guard-big {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.5rem, 2.2vw, 1.9rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+
+.risk-guard-note,
+.risk-guard-profile {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.risk-guard-track {
+  height: 4px;
+  margin-top: 9px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.risk-guard-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.risk-guard-fill-good { background: var(--good); }
+.risk-guard-fill-warn { background: var(--warn); }
+.risk-guard-fill-bad { background: var(--bad); }
+
+.risk-guard-above .risk-guard-big { color: var(--bad); }
+.risk-guard-below .risk-guard-big { color: var(--warn); }
+
+@media (max-width: 420px) {
+  .simple-big { font-size: 2.1rem; }
+  .risk-guard-big { font-size: 1.5rem; }
+  .risk-guard-line { gap: 4px; }
 }

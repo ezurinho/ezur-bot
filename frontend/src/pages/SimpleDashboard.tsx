@@ -4,6 +4,10 @@ import { api } from "../api";
 import { ClosureChart } from "../components/ClosureChart";
 import { DailyResults } from "../components/DailyResults";
 import { PairPerformance } from "../components/PairPerformance";
+import { ResultTape } from "../components/ResultTape";
+import { RiskBudgetCard } from "../components/RiskBudget";
+import { SessionClock } from "../components/SessionClock";
+import { RiskGuard } from "../components/RiskGuard";
 import { DispatchButton } from "../components/Controls";
 import { useClock } from "../components/Sparkline";
 import { AnimatedNumber } from "../components/AnimatedNumber";
@@ -19,6 +23,7 @@ import {
   toFinite,
 } from "../utils";
 import { downloadDailyReport, localDay, sessionDay } from "../dailyReport";
+import { dailyLossLimitOf } from "../riskGuard";
 
 type Trade = Record<string, unknown>;
 
@@ -215,7 +220,7 @@ function LivePrice({ price }: { price: number }) {
  * click away in Pro; here it would only be noise.
  */
 export function SimpleDashboard() {
-  const { snapshot } = useStore();
+  const { snapshot, error, connection, lastUpdate, refresh } = useStore();
   const { setMode } = useUiMode();
   const [trades, setTrades] = useState<Trade[]>([]);
   const [tradesLoaded, setTradesLoaded] = useState(false);
@@ -242,6 +247,30 @@ export function SimpleDashboard() {
   }, [snapshot?.risk.daily_trades, tradesReload]);
 
   if (!snapshot) {
+    // A broken link used to show the skeleton forever. Say what failed, give
+    // the reader one action, and keep the promise clear: no order is placed.
+    if (error || connection === "closed") {
+      return (
+        <div className="page simple">
+          <section className="card simple-start-error" role="alert" data-start-error>
+            <span className="simple-label">Start</span>
+            <h2>The dashboard cannot reach the local server.</h2>
+            <p>Start ezur.exe and wait for the paper engine. Then press Retry.</p>
+            {error ? (
+              <p className="simple-hint" data-start-error-detail>
+                {error}
+              </p>
+            ) : null}
+            <div className="simple-start-error-actions">
+              <button type="button" className="btn btn-ghost" onClick={refresh}>
+                Retry
+              </button>
+            </div>
+            <p className="simple-hint">This page has not placed an order.</p>
+          </section>
+        </div>
+      );
+    }
     return (
       <div className="page" aria-busy="true" aria-label="Loading engine status">
         <div className="simple-hero skeleton-block" />
@@ -327,13 +356,7 @@ export function SimpleDashboard() {
   // day is only the last backup if the snapshot does not include either of the two.
   // Without either figure there is no wall to show: 3% factory
   // It would be a policy that no one has configured.
-  const lossBase = initialCapital ?? capital;
-  const dailyLossLimit =
-    typeof risk.limits.daily_loss_limit === "number"
-      ? risk.limits.daily_loss_limit
-      : typeof risk.limits.max_daily_loss_pct === "number" && lossBase > 0
-        ? (lossBase * risk.limits.max_daily_loss_pct) / 100
-        : null;
+  const dailyLossLimit = dailyLossLimitOf(risk.limits, risk.equity, risk.daily_pnl, initialCapital);
   const lossText = dailyLossText(dailyLossLimit, risk.limits.soft_brake_at, risk.daily_pnl);
   // A green day does not erase a red month: it is said how long it has been since the start
   // against the capital with which it started, not against today's equity.
@@ -350,6 +373,7 @@ export function SimpleDashboard() {
       >
         <span className="simple-led" aria-hidden="true" />
         <div className="hero-copy">
+          <span className="simple-kicker">Paper · {session.label}</span>
           <span
             className={`fresh-chip fresh-${fresh.tone}`}
             title="Age of the last candle received from the market"
@@ -388,8 +412,25 @@ export function SimpleDashboard() {
         </div>
       </section>
 
+      <div className="simple-budget-grid" data-start-budget-grid>
+        <RiskBudgetCard
+          dailyPnl={risk.daily_pnl}
+          dailyTrades={risk.daily_trades}
+          equity={risk.equity}
+          limits={risk.limits}
+        />
+        <SessionClock
+          position={position}
+          session={session}
+          now={now.getTime()}
+          lastUpdate={lastUpdate}
+        />
+      </div>
+
+      <ResultTape trades={trades} loading={!tradesLoaded && !tradesError} />
+
       <div className="simple-cards">
-        <article className="simple-card">
+        <article className="simple-card primary" data-simple-today>
           <span className="simple-card-index" aria-hidden="true">01</span>
           <span className="simple-label">today</span>
           <strong className={`simple-big ${risk.daily_pnl > 0 ? "tone-good" : risk.daily_pnl < 0 ? "tone-bad" : ""}`}>
@@ -463,9 +504,14 @@ export function SimpleDashboard() {
             <>
               <strong className="simple-big muted-big">none</strong>
               <span className="simple-foot">There is no money at risk right now</span>
-              <span className="simple-hint">When you open one, it will appear here with your stop and target.</span>
             </>
           )}
+          <RiskGuard
+            openRisk={risk.open_risk}
+            equity={risk.equity}
+            configuredPct={risk.limits.risk_per_trade_pct}
+            dailyLossLimit={dailyLossLimit}
+          />
         </article>
       </div>
 

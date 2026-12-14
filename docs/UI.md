@@ -58,6 +58,18 @@ channel configured, the chip stays still and the motif lives in the `title`; a
 trading terminal should not shout for not having a network. The response is reused
 diez minutos en `sessionStorage`.
 
+## Ronda 56: superficie plana y riesgo abierto
+
+Las tarjetas de Start son planas: 8 px de radio, borde de 1 px, relleno
+solido, sin gradiente, sin sombra y sin elevacion al pasar el raton. El
+numero de **Today** manda; el indice de la tarjeta es una marca callada.
+
+La tarjeta **Open position** termina con **Open risk**: el dinero hasta el
+stop, su parte del capital y su parte del presupuesto diario, con una barra
+de 4 px. Las palabras dicen `Below`, `Aligned` o `Above the profile risk`; el
+color solo acompana. Sin posicion, dice cuanto puede arriesgar la siguiente
+operacion. Sin dato, dice que no lo sabe y no inventa un cero.
+
 ## Dos modos, un motor
 
 The same snapshot can be read at two densities. The switch is on the HUD
@@ -146,14 +158,54 @@ who did not operate.
 | Chart with averages and volume | `docs/img/chart-layers.png` |
 | Laboratorio | `docs/img/lab.png` |
 
+## Risk budget (0.1.69)
+
+Start answers one question before the charts: can the paper engine take more
+risk today? The **Risk budget** card reads `risk.daily_pnl`,
+`risk.daily_trades` and `risk.limits` from the snapshot. It adds no request.
+
+- Two meters: loss in money and trades. Each one shows used, limit and left.
+- The bar is one flat colour. A blocked budget is red and says `Blocked`.
+- A missing limit says `No daily loss limit set.`. It does not draw a fake bar.
+- The bars are `progressbar` elements with a text value. The state is also a
+  word, so colour is not the only signal.
+- `riskBudget()` in `frontend/src/riskBudget.ts` is the only calculation. The
+  Check my setup line reads the same function.
+
+The Start page uses the same hierarchy at every width: session line, headline,
+risk budget and session clock, result tape, then the three cards. Today takes
+more width at wide sizes; all cards stack at 700 px. No gradient and no shadow.
+
+## Session clock (0.1.70)
+
+`SessionClock` (`frontend/src/components/SessionClock.tsx`) sits beside the
+risk budget at wide widths and below it at 360 px. Its pure calculation lives
+in `frontend/src/sessionClock.ts`.
+
+- The engine day ends at **00:00 UTC**. The card shows the countdown, the UTC
+  reset and the same instant in local time. It does not use local midnight.
+- A solid day bar shows how much of the engine day has passed. It is
+  decorative; the countdown carries the value.
+- An open position shows its side, symbol, age and the same six holding bands
+  as Statistics. A flat account says `No open position`; it does not invent an
+  age.
+- The age of the last state is shown in words. After 15 seconds the badge says
+  `State old` and the line names the limit.
+- The card has `role="timer"` and `aria-live="off"`. A screen reader does not
+  hear every tick.
+- The **Check my setup** line reads `sessionClockView()` from the same module,
+  so the card and the doctor cannot disagree.
+
 ## Statistics: where does the result come from?
 
-Three pieces that answer the same question from different angles:
+Four pieces that answer the same question from different angles:
 
 | Piece | What it teaches |
 |---|---|
 | Distribution of R | the actual `stats.r_distribution` buckets; the form of advantage |
+| Time in trade | six fixed holding-time bands with count, win rate and net result; a table for screen readers |
 | Underwater | how much the account deviated from its maximum, and when |
+| Drawdown recovery | net result divided by the deepest drawdown, plus the time underwater |
 | Concentration | what part of the gross profit do the top 5 contribute, and the P&L without them |
 
 The concentration phrase changes with the data: with less than 10 operations it says

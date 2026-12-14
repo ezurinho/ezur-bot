@@ -16,3 +16,23 @@ def test_a_desktop_port_outside_the_tcp_range_is_a_usage_error(value, capsys):
 
 def test_zero_still_asks_for_a_free_port():
     assert build_parser().parse_args(["--port", "0"]).port == 0
+
+
+def test_notify_error_writes_to_the_log_stream_without_a_window(capsys, monkeypatch):
+    import desktop
+
+    monkeypatch.setattr(desktop.sys, "platform", "linux")
+    desktop.notify_error("ezur could not find its dashboard")
+
+    assert "ezur could not find its dashboard" in capsys.readouterr().err
+
+
+def test_a_missing_dashboard_exits_with_a_clear_message(tmp_path, monkeypatch, capsys):
+    import desktop
+
+    monkeypatch.setattr(desktop, "prepare_frozen_home", lambda: tmp_path)
+    monkeypatch.setattr(desktop, "setup_logging", lambda debug: tmp_path / "desktop.log")
+    monkeypatch.setattr(desktop.sys, "platform", "linux")
+
+    assert desktop.main([]) == 3
+    assert "could not find its dashboard" in capsys.readouterr().err

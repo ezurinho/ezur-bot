@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from server.models import TradeRecord
-from server.stats import aggregate, by_dimension, compute_stats, equity_curve
+from server.stats import aggregate, by_dimension, compute_stats, equity_curve, hold_time_buckets
 
 BASE = datetime(2026, 1, 15, 15, 0, tzinfo=timezone.utc)
 
@@ -113,13 +113,16 @@ def test_aggregate_exposes_every_breakdown():
         "timezone",
         "by_hour",
         "by_weekday",
+        "by_weekday_hour",
         "by_month",
         "by_side",
         "by_day",
+        "hold_buckets",
         "equity",
     }
     assert payload["closed"]["trades"] == 2
     assert len(payload["equity"]) == 2
+    assert sum(row["trades"] for row in payload["hold_buckets"]) == 2
 
 
 def test_aggregate_says_which_clock_the_buckets_use():
@@ -219,10 +222,75 @@ def test_day_buckets_use_the_session_timezone():
     ]
 
 
+def test_breakdowns_do_not_run_the_record_bootstrap(monkeypatch):
+    calls = 0
+
+    def counted(values, **_kwargs):
+        nonlocal calls
+        calls += 1
+        return 0.0
+
+    monkeypatch.setattr("server.stats._bootstrap_low", counted)
+    trades = [_trade(0, 10.0), _trade(1, -5.0)]
+
+    rows = by_dimension(trades, "hour")
+
+    assert calls == 0
+    assert sum(row["trades"] for row in rows.values()) == 2
+
+
+def test_weekday_hour_buckets_use_stable_keys_and_session_timezone():
+    from datetime import datetime, timezone
+
+    # Saturday 00:30 UTC is still Friday 19:30 in New York. The key is
+    # `weekday-hour` with Monday at zero, so the grid does not depend on the
+    # server locale.
+    stamp = datetime(2026, 11, 21, 0, 30, tzinfo=timezone.utc)
+    trades = [_timed_trade(stamp)]
+
+    utc = aggregate(trades, 0.0)
+    ny = aggregate(trades, 0.0, timezone_name="America/New_York")
+
+    assert list(utc["by_weekday_hour"]) == ["5-00"]
+    assert list(ny["by_weekday_hour"]) == ["4-19"]
+    assert utc["by_weekday_hour"]["5-00"]["trades"] == 1
+
+
+def test_stats_endpoint_reads_the_engine_cache(client, monkeypatch):
+    engine = client.app.state.engine
+    engine.stats()  # warm the same aggregate the snapshot already uses
+
+    def recomputed(*_args, **_kwargs):
+        raise AssertionError("the stats endpoint rebuilt the aggregate")
+
+    monkeypatch.setattr("server.api.aggregate", recomputed)
+    response = client.get("/api/stats")
+
+    assert response.status_code == 200
+    assert response.json()["closed"]["trades"] == 0
+
+
+def test_stats_endpoint_sees_a_close_after_invalidation(client):
+    engine = client.app.state.engine
+    engine.stats()
+    store = engine.store
+    store.insert_trade(
+        _timed_trade(datetime(2026, 1, 15, 16, 0, tzinfo=timezone.utc), pnl=5.0)
+    )
+    engine.invalidate_stats()
+
+    payload = client.get("/api/stats").json()
+
+    assert payload["closed"]["trades"] == 1
+    assert payload["closed"]["pnl_net"] == 5.0
+
+
 def test_stats_endpoint_reports_session_hours(client):
     payload = client.get("/api/stats").json()
     assert "by_hour" in payload
     assert "by_day" in payload
+    assert len(payload["hold_buckets"]) == 6
+    assert payload["hold_buckets"][0]["label"] == "Under 15m"
 
 
 def test_r_distribution_buckets_every_trade():
@@ -261,3 +329,51 @@ def test_compute_stats_includes_r_median_and_distribution():
     stats = compute_stats(trades)
     assert "r_median" in stats
     assert sum(stats["r_distribution"].values()) == 3
+
+
+def test_hold_buckets_put_each_boundary_in_one_band():
+    minutes = [0, 15, 60, 240, 720, 1440, 1441]
+    trades = [_trade(index, 5.0, minutes=value) for index, value in enumerate(minutes)]
+    rows = {row["key"]: row["trades"] for row in hold_time_buckets(trades)}
+    assert rows == {
+        "under_15m": 2,  # 0 and 15
+        "15m_1h": 1,  # 60
+        "1h_4h": 1,  # 240
+        "4h_12h": 1,  # 720
+        "12h_1d": 1,  # 1440
+        "over_1d": 1,  # 1441
+    }
+
+
+def test_hold_buckets_keep_count_win_rate_and_net_result():
+    trades = [
+        _trade(0, 20.0, minutes=5),
+        _trade(1, -10.0, minutes=10),
+        _trade(2, 5.0, minutes=30),
+    ]
+    rows = {row["key"]: row for row in hold_time_buckets(trades)}
+    first = rows["under_15m"]
+    assert first["trades"] == 2
+    assert first["wins"] == 1
+    assert first["losses"] == 1
+    assert first["win_rate"] == 0.5
+    assert first["pnl_net"] == 10.0
+    assert first["expectancy_r"] == pytest.approx(0.5)
+    assert rows["15m_1h"]["trades"] == 1
+
+
+def test_hold_buckets_do_not_hide_impossible_durations():
+    good = _trade(0, 5.0, minutes=10)
+    bad = _trade(1, -5.0, minutes=-45)
+    rows = hold_time_buckets([good, bad])
+    assert sum(row["trades"] for row in rows) == 1
+    stats = compute_stats([good, bad])
+    assert stats["impossible_durations"] == 1
+    assert stats["trades"] == 2
+
+
+def test_hold_buckets_keep_fixed_empty_bands():
+    rows = hold_time_buckets([])
+    assert len(rows) == 6
+    assert all(row["trades"] == 0 for row in rows)
+    assert all(row["win_rate"] == 0.0 for row in rows)

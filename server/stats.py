@@ -13,7 +13,7 @@ from typing import Any, Iterable, Literal
 from .models import TradeRecord
 from .timeutil import to_zone
 
-Dimension = Literal["hour", "weekday", "month", "side", "day"]
+Dimension = Literal["hour", "weekday", "weekday_hour", "month", "side", "day"]
 
 EMPTY_STATS: dict[str, Any] = {
     "trades": 0,
@@ -45,7 +45,18 @@ EMPTY_STATS: dict[str, Any] = {
     "r_distribution": {},
 }
 
-# Fixed buckets so two runs are comparable and a histogram cannot flatter a tail.
+# Fixed duration bands, in minutes. The upper bound belongs to the band, so a
+# trade held for exactly 60 minutes is not counted twice. The first lower bound
+# is zero: a same-candle close is a real duration, not a missing value.
+HOLD_BUCKETS: tuple[tuple[str, str, float], ...] = (
+    ("under_15m", "Under 15m", 15.0),
+    ("15m_1h", "15m to 1h", 60.0),
+    ("1h_4h", "1h to 4h", 240.0),
+    ("4h_12h", "4h to 12h", 720.0),
+    ("12h_1d", "12h to 1d", 1440.0),
+    ("over_1d", "Over 1 day", float("inf")),
+)
+
 R_BUCKETS: tuple[tuple[str, float, float], ...] = (
     ("<= -2R", float("-inf"), -2.0),
     ("-2R a -1R", -2.0, -1.0),
@@ -68,6 +79,47 @@ def r_distribution(values: list[float]) -> dict[str, int]:
                 counts[label] += 1
                 break
     return counts
+
+
+def hold_time_buckets(records: Iterable[TradeRecord]) -> list[dict[str, Any]]:
+    """Count closed trades per fixed holding-time band.
+
+    A negative duration is impossible data. It is left out of every band and
+    stays counted by `impossible_durations`, so the bands never add a fake
+    duration to hide a broken timestamp.
+    """
+    groups: dict[str, list[TradeRecord]] = {key: [] for key, _, _ in HOLD_BUCKETS}
+    for trade in records:
+        minutes = (trade.closed_ts - trade.opened_ts).total_seconds() / 60
+        if minutes < 0:
+            continue
+        for key, _, upper in HOLD_BUCKETS:
+            if minutes <= upper:
+                groups[key].append(trade)
+                break
+    rows: list[dict[str, Any]] = []
+    for key, label, upper in HOLD_BUCKETS:
+        group = groups[key]
+        wins = sum(1 for trade in group if trade.pnl_net > 0)
+        losses = sum(1 for trade in group if trade.pnl_net < 0)
+        rows.append(
+            {
+                "key": key,
+                "label": label,
+                "upper_minutes": None if upper == float("inf") else upper,
+                "trades": len(group),
+                "wins": wins,
+                "losses": losses,
+                "win_rate": (wins / len(group)) if group else 0.0,
+                "pnl_net": sum(trade.pnl_net for trade in group),
+                "expectancy_r": (
+                    sum(trade.r_multiple for trade in group) / len(group)
+                    if group
+                    else 0.0
+                ),
+            }
+        )
+    return rows
 
 
 def _max_loss_streak(records: list[TradeRecord]) -> int:
@@ -120,6 +172,8 @@ def compute_stats(
     trades: Iterable[TradeRecord],
     initial_equity: float = 0.0,
     equity: Iterable[float] | None = None,
+    *,
+    bootstrap: bool = True,
 ) -> dict[str, Any]:
     """Statistics of closed operations.
 
@@ -194,9 +248,14 @@ def compute_stats(
         # It is reported, not corrected: the history is the source and delete it or
         # cutting it would be rewriting what happened (even if it was impossible).
         "impossible_durations": sum(1 for minutes in durations if minutes < 0),
+        # A breakdown row is read for its count, win rate and net result; the
+        # 10,000-resample interval is only needed once for the whole record.
+        # Running it for every hour, day and slot made the aggregate quadratic.
         "expectancy_ci80_low": _bootstrap_low(
             [trade.r_multiple for trade in records]
-        ),
+        )
+        if bootstrap
+        else 0.0,
         "r_median": _median([trade.r_multiple for trade in records]),
         "r_distribution": r_distribution([trade.r_multiple for trade in records]),
         "first_ts": min(trade.closed_ts for trade in records).isoformat(),
@@ -212,6 +271,10 @@ def _bucket(trade: TradeRecord, dimension: Dimension, timezone_name: str = "UTC"
         return f"{stamp.hour:02d}:00"
     if dimension == "weekday":
         return stamp.strftime("%a")
+    if dimension == "weekday_hour":
+        # Stable keys, Monday first: the UI builds a 7 by 24 grid from them.
+        # A weekday name would follow the server locale and break that grid.
+        return f"{stamp.weekday()}-{stamp.hour:02d}"
     if dimension == "month":
         return stamp.strftime("%Y-%m")
     if dimension == "day":
@@ -227,7 +290,10 @@ def by_dimension(
     groups: dict[str, list[TradeRecord]] = {}
     for trade in trades:
         groups.setdefault(_bucket(trade, dimension, timezone_name), []).append(trade)
-    return {name: compute_stats(group) for name, group in sorted(groups.items())}
+    return {
+        name: compute_stats(group, bootstrap=False)
+        for name, group in sorted(groups.items())
+    }
 
 
 def equity_curve(
@@ -262,8 +328,10 @@ def aggregate(
         "timezone": timezone_name,
         "by_hour": by_dimension(records, "hour", timezone_name),
         "by_weekday": by_dimension(records, "weekday", timezone_name),
+        "by_weekday_hour": by_dimension(records, "weekday_hour", timezone_name),
         "by_month": by_dimension(records, "month", timezone_name),
         "by_side": by_dimension(records, "side", timezone_name),
         "by_day": by_dimension(records, "day", timezone_name),
+        "hold_buckets": hold_time_buckets(records),
         "equity": equity_curve(records, initial_equity),
     }

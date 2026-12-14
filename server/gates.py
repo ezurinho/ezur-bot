@@ -136,8 +136,8 @@ def _gate_sample(ctx: _Context) -> GateOutcome:
         description="Minimum sample and per address",
         status="pass" if ok else "fail",
         measured=float(trades),
-        threshold=f">= {ctx.thresholds.min_trades} ops, >= {ctx.thresholds.min_trades_per_side}by address",
-        detail=f"{trades}ops, minimum per direction{smallest}",
+        threshold=f">= {ctx.thresholds.min_trades} trades, >= {ctx.thresholds.min_trades_per_side} per side",
+        detail=f"{trades} trades, minimum per side {smallest}",
     )
 
 
@@ -148,11 +148,11 @@ def _gate_edge(ctx: _Context) -> GateOutcome:
     ok = (no_losses or pf >= ctx.thresholds.min_profit_factor) and expectancy >= ctx.thresholds.min_expectancy_r
     return GateOutcome(
         id="G5",
-        description="Profit Factor y expectativa",
+        description="Profit factor and expectancy",
         status="pass" if ok else "fail",
         measured=round(expectancy, 4),
-        threshold=f"PF >= {ctx.thresholds.min_profit_factor} y expectativa >= {ctx.thresholds.min_expectancy_r} R",
-        detail=f"PF {'∞' if no_losses else f'{pf:.3f}'}, expectativa {expectancy:+.3f} R",
+        threshold=f"PF >= {ctx.thresholds.min_profit_factor} and expectancy >= {ctx.thresholds.min_expectancy_r} R",
+        detail=f"PF {'∞' if no_losses else f'{pf:.3f}'}, expectancy {expectancy:+.3f} R",
     )
 
 
@@ -190,7 +190,7 @@ def _gate_bootstrap(ctx: _Context) -> GateOutcome:
     ok = low > ctx.thresholds.min_bootstrap_low
     return GateOutcome(
         id="G11",
-        description="Significancia (IC bootstrap 80 %)",
+        description="Significance (80% bootstrap CI)",
         status="pass" if ok else "fail",
         measured=round(low, 4),
         threshold=f"lower limit >{ctx.thresholds.min_bootstrap_low}",
@@ -205,7 +205,7 @@ def _gate_ambiguous(ctx: _Context) -> GateOutcome:
     ok = pct <= ctx.thresholds.max_ambiguous_pct
     return GateOutcome(
         id="G13",
-        description="Barras ambiguas",
+        description="Ambiguous bars",
         status="pass" if ok else "fail",
         measured=round(pct, 3),
         threshold=f"<= {ctx.thresholds.max_ambiguous_pct}%",
@@ -246,8 +246,8 @@ OPTIONAL_GATES: tuple[tuple[str, str, str], ...] = (
     ),
     (
         "G2",
-        "Determinismo",
-        "It is verified by the golden test of the backtest, not the statistics",
+        "Determinism",
+        "The golden backtest checks this; the statistics page does not",
     ),
     (
         "H1-H5",
