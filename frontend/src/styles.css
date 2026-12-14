@@ -7449,3 +7449,182 @@ td .num,
     transform: none;
   }
 }
+
+/* ========================================================================
+   Round 55: the risk budget and the session clock answer one question.
+   Flat surfaces only: no gradient, no shadow. The day bar is one colour.
+   ======================================================================== */
+
+.simple-budget-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 1fr);
+  gap: 12px;
+  align-items: stretch;
+  margin: 14px 0 16px;
+}
+
+.simple-budget-grid > .risk-budget {
+  margin: 0;
+}
+
+.session-clock {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 20px 22px;
+  border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--line));
+  border-left: 3px solid var(--accent);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.session-clock-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.session-clock-badge {
+  flex: none;
+}
+
+.session-clock-badge-current {
+  color: var(--good);
+  border-color: color-mix(in srgb, var(--good) 42%, var(--line));
+}
+
+.session-clock-badge-stale {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 42%, var(--line));
+}
+
+.session-clock h3 {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-size: 1.5rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+
+.session-clock-reset {
+  margin: 0;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.02em;
+}
+
+.session-day {
+  height: 5px;
+  margin: 10px 0 4px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel-2);
+  overflow: hidden;
+}
+
+.session-day span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.session-clock-state {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.session-position {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 7px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+
+.session-position b {
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.session-position > span:not(.simple-label):not(.simple-hint) {
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+.session-clock-note {
+  margin: auto 0 0;
+  padding-top: 10px;
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.4;
+}
+
+.simple-start-error {
+  max-width: 620px;
+  margin: 32px auto;
+  padding: 26px 28px;
+  border: 1px solid color-mix(in srgb, var(--bad) 28%, var(--line));
+  border-left: 3px solid var(--bad);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.simple-start-error h2 {
+  margin: 6px 0 8px;
+  font-size: clamp(1.55rem, 2.4vw, 2rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.simple-start-error p {
+  margin: 0 0 10px;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  max-width: 56ch;
+}
+
+.simple-start-error-actions {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0 10px;
+}
+
+@media (max-width: 980px) {
+  .simple-budget-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .session-clock {
+    padding: 17px 18px;
+  }
+
+  .session-clock h3 {
+    font-size: 1.4rem;
+  }
+}
+
+@media (max-width: 430px) {
+  .session-clock {
+    padding: 17px 16px;
+  }
+
+  .session-clock h3 {
+    font-size: 1.3rem;
+  }
+
+  .simple-start-error {
+    padding: 20px 18px;
+  }
+}

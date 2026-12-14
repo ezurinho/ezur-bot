@@ -185,7 +185,7 @@ export type LinkState = "connecting" | "open" | "closed";
 /** 42,000 → "42 s ago"; never "0 min ago". */
 export function ageLabel(ms: number): string {
   const seconds = Math.round(Math.max(0, ms) / 1000);
-  if (seconds < 5) return "`just now`";
+  if (seconds < 5) return "just now";
   if (seconds < 90) return `${seconds} s ago`;
   const minutes = Math.round(seconds / 60);
   if (minutes < 90) return `${minutes} min ago`;

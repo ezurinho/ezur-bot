@@ -4,8 +4,8 @@ import { ageLabel, linkBanner } from "../utils";
 
 describe("age of data", () => {
   it("does not say \"0 s ago\": a newly arrived data is \"just now\"", () => {
-    expect(ageLabel(0)).toBe("`just now`");
-    expect(ageLabel(2_000)).toBe("`just now`");
+    expect(ageLabel(0)).toBe("just now");
+    expect(ageLabel(2_000)).toBe("just now");
   });
 
   it("counts seconds, minutes and hours with its unit", () => {
@@ -15,7 +15,7 @@ describe("age of data", () => {
   });
 
   it("a clock going backwards does not produce negative ages", () => {
-    expect(ageLabel(-30_000)).toBe("`just now`");
+    expect(ageLabel(-30_000)).toBe("just now");
   });
 });
 

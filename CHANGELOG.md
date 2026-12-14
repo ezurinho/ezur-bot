@@ -1,3 +1,13 @@
+## 0.1.70 - 2026-12-14
+
+- Add a flat **Session clock** beside the risk budget. It shows the next engine-day reset at 00:00 UTC, the same time in local time, and a solid day bar.
+- Show the open position age and its holding-time band, or say `No open position` without a fake age.
+- Show the age of the last state on Start. After 15 seconds without a state the card says `State old` and names the limit.
+- Replace the endless loading skeleton with a clear error, the server message and a **Retry** button when the local link is down.
+- Add **Session clock** to Check my setup. The doctor now has 12 lines; the new line reads the same reset and position values.
+- Fix the visible `just now` age label: it no longer prints literal backticks.
+- Add seven tests for the clock, three for the card, one for the error state and three doctor-page updates. The browser walk checks the clock at 1440 and 360 px.
+
 ## 0.1.69 - 2026-12-14
 
 - Add a **Risk budget** card to Start. It shows the daily loss budget and the trade count with used, limit, left and a flat bar. A blocked limit says so in words. It reads the snapshot, so it adds no request.

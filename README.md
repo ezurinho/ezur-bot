@@ -1,14 +1,18 @@
 # ezur bot
 
-ezur bot is a local paper-trading terminal for people testing a strategy against recorded or simulated market data, with a deterministic engine and a browser dashboard.
+ezur bot is a local paper-trading terminal. It runs a deterministic engine against recorded or simulated market data and shows the result in a browser dashboard. It never places a real order.
 
-Release [0.1.69](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.69) (2026-12-14) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is a single-file Windows build; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`. **Start** now opens with a paper session line, a larger state headline and a flat **Risk budget** card. The card shows the daily loss budget and the trade count: used, limit and left. A blocked limit says so in words. The card reads the snapshot, so it adds no request. **Check my setup** now reads seven browser checks and four server file checks; the risk line uses the same calculation. Stats > **Summary** still has **Record halves**: the latest 500 measured closes split by close time into an older half and a newer half, each with trades, win rate and net result. A sign flip between the halves says the result is not stable. The dashboard keeps the flat session clock, the result tape and the drawdown panels. Large JSON responses are compressed. The app is unsigned, so SmartScreen may warn. Read [docs/VERIFY.md](docs/VERIFY.md) for the exact steps. The three Round 54 ideas and their sources are in [docs/RESEARCH-54.md](docs/RESEARCH-54.md).
+Release [0.1.70](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.70) (2026-12-14) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is one Windows file. On first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`.
+
+**Start** now pairs the flat **Risk budget** card with a **Session clock**. The clock shows the next engine-day reset at 00:00 UTC and the same time in local time. It shows the age and holding band of an open paper position, or says `No open position`. It also shows the age of the last state; after 15 seconds it says `State old`. A broken local link shows a clear error and a **Retry** button, not an endless skeleton. **Check my setup** has 12 lines, including the session clock. Read [docs/VERIFY.md](docs/VERIFY.md) for the exact checks. The three Round 55 ideas and their sources are in [docs/ROUND55.md](docs/ROUND55.md).
+
+The app is unsigned, so Windows SmartScreen may warn.
 
 ## Screenshots
 
-| Desktop 1440x900 | Narrow 390x844 |
+| Desktop 1440x900 | Narrow 360x800 |
 |---|---|
-| ![ezur bot desktop](docs/screenshots/ezur-bot-1440x900.png) | ![ezur bot narrow](docs/screenshots/ezur-bot-390x844.png) |
+| ![ezur bot desktop](docs/screenshots/ezur-bot-1440x900.png) | ![ezur bot narrow](docs/screenshots/ezur-bot-360x800.png) |
 
 ## Run from source
 
@@ -21,13 +25,7 @@ cd ..
 python run.py --profile profiles/demo
 ```
 
-The dashboard starts at `http://127.0.0.1:8765`. Click a table header to sort the trade history and the operations table. A second click reverses the order. Missing values stay at the end. In the result-by-pair card, click a pair to see its realised equity curve under the bars. The date filter applies to both the bars and the curve. The daily net result card shows the last 14 local days; a day with no measured close stays empty. Stats > Performance also shows the drawdown recovery factor and one flat bar per drawdown episode. A dip that never reached its old peak stays marked as open. The result-by-pair card also names the best pair, the worst pair and the pair with the highest net result per unit of drawdown. A flat bar chart groups the filtered closes by local weekday. A single pair appears once as "Only one pair". The card warns about the longest losing streak in the current range. The engine starts with the profile when `auto_start` is enabled; `python run.py --help` lists the host, port and profile flags.
-
-The browser test opens Start in Chromium, checks the risk budget at 1440 and 360 px, and clicks the daily report button. It checks the real downloaded file:
-
-```bash
-python -m pytest tests/test_ui_browser.py -q
-```
+The dashboard starts at `http://127.0.0.1:8765`. The engine starts with the profile when `auto_start` is enabled. The paper account lives in the profile's `terminal.db`, so stopping the process does not erase the history.
 
 With the operating paper profile:
 
@@ -35,7 +33,11 @@ With the operating paper profile:
 EZUR_PROFILE_DIR=profiles/okx python run.py
 ```
 
-The account lives in the profile's `terminal.db`, so stopping and starting the process does not erase history.
+The browser walk opens Start in Chromium, reads the risk budget and the session clock at 1440 and 360 px, and downloads the daily report:
+
+```bash
+python -m pytest tests/test_ui_browser.py -q
+```
 
 ## Flags
 
@@ -59,19 +61,19 @@ The account lives in the profile's `terminal.db`, so stopping and starting the p
 - `--debug` writes debug details to the log.
 - `--help` prints the options.
 
-With Inno Setup 6, `installer/ezur.iss` builds a local `dist_installer/ezur-setup-0.1.69.exe`. The release download is still the single-file `ezur.exe`.
+With Inno Setup 6, `installer/ezur.iss` builds a local `dist_installer/ezur-setup-0.1.70.exe`. The release download is still the single-file `ezur.exe`.
 
 ## Remove it
 
-Close the app, delete `ezur.exe`, then delete `%LOCALAPPDATA%\ezur`. That folder holds profiles, logs and the paper database, so removing it deletes the recorded account. Back it up first if the paper history matters.
+Close the app, delete `ezur.exe`, then delete `%LOCALAPPDATA%\ezur`. That folder holds the profiles, logs and paper database, so removing it deletes the recorded account. Back it up first if the history matters.
 
 ## What it does not do
 
-- It is paper-only. There is no live order path, and the app never places real orders.
+- It is paper-only. There is no live order path.
 - The included strategy is an unvalidated reference, not a market edge.
 - The dashboard has no authentication. Keep it on `127.0.0.1`; `--allow-remote` exposes it to the network.
-- It updates from the release page only when you press the version chip: the app downloads `ezur.exe` beside the current file, checks the sha256 from the GitHub API and restarts. A failed check leaves the current exe in place.
+- It updates from the release page only when you press the version chip. The app downloads `ezur.exe` beside the current file, checks the sha256 from the GitHub API and restarts. A failed check leaves the current exe in place.
 
-Read the profile and gate files before changing a strategy or a cost assumption. A green backtest is not a promise about future returns.
+Read the profile and gate files before you change a strategy or a cost assumption. A green backtest is not a promise about future returns.
 
 Releases before round 47 were published by GitHub Actions. From round 47, ezurinho publishes each release.
