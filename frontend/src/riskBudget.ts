@@ -11,6 +11,14 @@ export interface BudgetMeter {
   usedPct: number;
 }
 
+export interface LossRunway {
+  /** Full-risk losses that fit in the room left today. */
+  count: number;
+  /** Money at risk on one trade, from equity and risk_per_trade_pct. */
+  riskMoney: number;
+  pct: number;
+}
+
 export interface RiskBudget {
   loss: BudgetMeter;
   trades: BudgetMeter;
@@ -18,6 +26,8 @@ export interface RiskBudget {
   headline: string;
   detail: string;
   doctor: string;
+  runway: LossRunway | null;
+  runwayLabel: string;
 }
 
 export interface RiskBudgetInput {
@@ -83,6 +93,21 @@ export function riskBudget(input: RiskBudgetInput): RiskBudget {
   const state: BudgetState =
     lossBlocked || tradesBlocked ? "blocked" : loss.limit === null && trades.limit === null ? "unknown" : "ok";
 
+  // One full-risk loss costs the same as the engine's risk per trade. The
+  // count is a floor: a part of a loss cannot be taken.
+  const riskPct = numberOrNull(limits.risk_per_trade_pct);
+  const riskMoney = riskPct !== null && riskPct > 0 && equity > 0 ? (equity * riskPct) / 100 : null;
+  const runway: LossRunway | null =
+    state !== "blocked" && loss.left !== null && riskMoney !== null
+      ? { count: Math.floor(loss.left / riskMoney), riskMoney, pct: riskPct as number }
+      : null;
+  const runwayLabel =
+    runway === null
+      ? ""
+      : runway.count === 0
+        ? "Less than one full-risk loss fits today."
+        : `${runway.count} full-risk ${runway.count === 1 ? "loss fits" : "losses fit"} today.`;
+
   let headline: string;
   if (state === "unknown") {
     headline = "No risk budget is set.";
@@ -120,8 +145,9 @@ export function riskBudget(input: RiskBudgetInput): RiskBudget {
       loss.limit !== null ? `${budgetMoney(loss.left ?? 0)} of ${budgetMoney(loss.limit)} loss budget left` : "No loss limit";
     const tradeText =
       trades.limit !== null ? `${trades.left} of ${trades.limit} trades left` : "No trade cap";
-    doctor = `${lossText}; ${tradeText}.`;
+    const runwayText = runway === null ? "" : ` ${runwayLabel}`;
+    doctor = `${lossText}; ${tradeText}.${runwayText}`;
   }
 
-  return { loss, trades, state, headline, detail, doctor };
+  return { loss, trades, state, headline, detail, doctor, runway, runwayLabel };
 }

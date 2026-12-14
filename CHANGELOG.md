@@ -82,6 +82,13 @@
 
 # Changelog
 
+## 0.1.72 - 2026-12-14
+
+- Add a flat **loss runway** to the risk budget card. It counts the full-risk losses that fit in the room left today, from equity and `risk_per_trade_pct`.
+- Show the money one loss risks and its percent on the same strip. A room under one risk unit says so; a blocked budget hides the strip.
+- End the **Check my setup** risk line with the same runway sentence. The page still has 13 checks.
+- Add tests for one loss, zero losses, a missing percent and the doctor text. The 360 px grid keeps no sideways scroll.
+
 ## 0.1.58 - 2026-12-12
 
 - feat: chart the net result by weekday from measured closes

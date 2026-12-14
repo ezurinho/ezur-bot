@@ -7322,6 +7322,44 @@ td .num,
   border-color: color-mix(in srgb, var(--bad) 42%, var(--line));
 }
 
+.risk-runway {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.risk-runway b {
+  font: 700 30px/1 var(--mono, ui-monospace, monospace);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.risk-runway span {
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.risk-runway em {
+  flex: 1 1 100%;
+  font-style: normal;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+@media (max-width: 460px) {
+  .risk-runway b {
+    font-size: 26px;
+  }
+}
+
 .risk-budget-meters {
   display: grid;
   grid-template-columns: 1fr 1fr;
