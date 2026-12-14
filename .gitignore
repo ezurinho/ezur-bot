@@ -41,6 +41,10 @@ profiles/*/terminal.lock.owner
 *.db
 *.db-wal
 *.db-shm
+# A running paper profile writes its feed health and single-instance lock.
+profiles/*/health.json
+profiles/*/terminal.lock
+profiles/*/terminal.lock.owner
 # Empaquetado de escritorio: el venv de build y lo que producen PyInstaller e Inno.
 .build/
 dist_exe/
