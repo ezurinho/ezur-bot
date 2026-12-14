@@ -136,9 +136,36 @@ The `Underwater time` card must show one bar for each saved run with at least tw
 The test `tests/ui/nextstep.test.js` covers the three states and the gate
 label. `app/test_ui_modules.py` checks the script order and the split.
 
-## Dashboard modules (1.0.51)
+## Dashboard modules (1.0.53)
 
-`app/ui/app.js` keeps the shell, router, modal, runner and theme. The scripts
-load in this order: `format.js`, `charts.js`, `nextstep.js`, `overview.js`,
-then the card modules, then `app.js`. A Node test calls `nextstep.js`. The
-browser test loads the same page as the exe.
+1. Start `MotorIA-Registry.exe` and open `http://127.0.0.1:8787`.
+2. Press **Check my setup**. The first rows must include `UI split: 27 modules
+   + app.js`. The row counts the scripts the page loaded, so a page that
+   skipped a module cannot show the full count.
+3. Open the browser console. There must be no `404` for a `.js` file and no
+   `ReferenceError`.
+4. Open **Runner** and **Compare** at 360 px. Neither page scrolls sideways.
+   A long artifact path wraps inside its card header.
+5. Press **Add note**, write one line, save it. The page must open **Events**
+   with the new note at the top. A hash the page does not know falls back to
+   Summary, so this step catches a broken link.
+
+`app/ui/app.js` keeps the shell, the router and the boot. The 13 modules are
+`state.js`, `labels.js`, `views-registry.js`, `views-compare.js`,
+`views-audit.js`, `views-runner.js`, `runner-card.js`, `runner-cycle.js`,
+`runner-verify.js`, `modal.js`, `setup-panel.js`, `theme.js` and `wiring.js`.
+The scripts load in this order: `format.js`, `state.js`, `labels.js`, the
+chart and card modules, the views and runner modules, `modal.js`,
+`setup-panel.js`, `theme.js`, `wiring.js`, then `app.js`.
+
+`python3 -m unittest app.test_ui_modules` checks that every script is listed
+once, that each module owns its functions, that `app.js` keeps no view and
+that every `#/` target has a page. `python3 tools/check_english.py` reads every
+dashboard module. During the round, 18 real page captures (9 pages at 1440 and
+360) were compared with the old monolith: the text, element count, tables,
+rows and cards matched, except file timestamps. The captures are in
+`docs/screenshots/`; `strategy-360x800.png` is a full 360x800 window, not a
+crop.
+
+The old 1.0.51 split left four modules without a server route. This check
+starts with a page that answers every script, so a missing route fails here.
