@@ -38,19 +38,24 @@ def command_path() -> str:
 
 
 def help_text(command: str, *args: str) -> str:
+    # Rich draws the help with box characters. A pipe on Windows is decoded
+    # with the console code page by default, so UTF-8 bytes become a decoder
+    # error and stdout turns into None. Read the bytes as UTF-8 instead.
     result = subprocess.run(
         [command, *args, "--help"],
         cwd=ROOT,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     if result.returncode != 0:
         raise SystemExit(
             "readme-cli: %s %s --help exited %d\n%s"
-            % (command, " ".join(args), result.returncode, result.stderr)
+            % (command, " ".join(args), result.returncode, result.stderr or "")
         )
-    return ANSI.sub("", result.stdout)
+    return ANSI.sub("", result.stdout or "")
 
 
 def version_text(command: str) -> str:
@@ -59,11 +64,13 @@ def version_text(command: str) -> str:
         cwd=ROOT,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     )
     if result.returncode != 0:
         raise SystemExit("readme-cli: pares --version failed")
-    return ANSI.sub("", result.stdout).strip()
+    return ANSI.sub("", result.stdout or "").strip()
 
 
 def root_commands(text: str) -> set[str]:
