@@ -22,6 +22,9 @@ function Probe() {
       <button type="button" onClick={() => setTheme("auto")}>
         auto
       </button>
+      <button type="button" onClick={() => setTheme("daylight")}>
+        day
+      </button>
     </div>
   );
 }
@@ -102,6 +105,24 @@ describe("automatic mode", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it("starts dark on a first visit even when the system is clear", () => {
+    mockSystem(false);
+    renderProbe();
+
+    expect(screen.getByTestId("choice")).toHaveTextContent("wraith");
+    expect(document.documentElement.dataset.theme).toBe("wraith");
+    expect(document.documentElement.style.colorScheme).toBe("dark");
+  });
+
+  it("the day theme flips the native controls to light", () => {
+    mockSystem(true);
+    renderProbe();
+    act(() => screen.getByText("day").click());
+
+    expect(document.documentElement.dataset.theme).toBe("daylight");
+    expect(document.documentElement.style.colorScheme).toBe("light");
   });
 
   it("with the system in dark use the dark theme by default", () => {

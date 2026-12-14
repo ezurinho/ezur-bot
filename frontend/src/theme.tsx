@@ -168,6 +168,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
+    // The meta tag pins `dark`; the only light theme also has to flip the
+    // native controls (scrollbars, selects), or they stay black on the paper.
+    document.documentElement.style.colorScheme = theme === "daylight" ? "light" : "dark";
   }, [theme]);
 
   useEffect(() => {
