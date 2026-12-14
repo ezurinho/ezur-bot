@@ -60,6 +60,17 @@ export function RiskBudgetCard(props: RiskBudgetInput) {
           {STATE_WORD[budget.state]}
         </span>
       </div>
+      {budget.runway ? (
+        <div className="risk-runway" data-risk-runway>
+          <b>{budget.runway.count}</b>
+          <span>
+            {budget.runway.count === 1 ? "full-risk loss fits today" : "full-risk losses fit today"}
+          </span>
+          <em>
+            Each loss risks {budgetMoney(budget.runway.riskMoney)} at {budget.runway.pct}% of equity.
+          </em>
+        </div>
+      ) : null}
       <div className="risk-budget-meters">
         <Meter label="Loss" meter={budget.loss} tone="loss" />
         <Meter label="Trades" meter={budget.trades} tone="trades" />

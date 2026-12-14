@@ -13,7 +13,7 @@ vi.mock("../store", () => ({
         daily_trades: 3,
         equity: 25008,
         open_risk: 0,
-        limits: { daily_loss_limit: 500, max_trades_per_day: 8 },
+        limits: { daily_loss_limit: 500, max_trades_per_day: 8, risk_per_trade_pct: 1 },
       },
     },
     connection: "open",
@@ -80,7 +80,9 @@ describe("Check my setup page", () => {
     expect(screen.getByText(/Browser connected\. Paper engine\./)).toBeInTheDocument();
     expect(screen.getByText("Readable and consistent; 12 closed paper trades saved.")).toBeInTheDocument();
     expect(screen.getByText("Writable. 12.5 GB free.")).toBeInTheDocument();
-    expect(screen.getByText("420 of 500 loss budget left; 5 of 8 trades left.")).toBeInTheDocument();
+    expect(
+      screen.getByText("420 of 500 loss budget left; 5 of 8 trades left. 1 full-risk loss fits today."),
+    ).toBeInTheDocument();
   });
 
   it("copies the plain report and checks the release and files again", async () => {

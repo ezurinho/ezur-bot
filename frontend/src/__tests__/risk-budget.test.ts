@@ -51,6 +51,36 @@ describe("riskBudget", () => {
     expect(budget.trades.left).toBe(0);
   });
 
+  it("counts the full-risk losses that fit in the room left", () => {
+    const budget = riskBudget({
+      dailyPnl: -80,
+      dailyTrades: 3,
+      equity: 25000,
+      limits: { ...limits, risk_per_trade_pct: 1 },
+    });
+    expect(budget.runway).toEqual({ count: 1, riskMoney: 250, pct: 1 });
+    expect(budget.runwayLabel).toBe("1 full-risk loss fits today.");
+    expect(budget.doctor).toContain("1 full-risk loss fits today.");
+  });
+
+  it("hides the runway when no risk per trade is saved", () => {
+    const budget = riskBudget({ dailyPnl: -80, dailyTrades: 3, equity: 25008, limits });
+    expect(budget.runway).toBeNull();
+    expect(budget.runwayLabel).toBe("");
+    expect(budget.doctor).not.toContain("full-risk");
+  });
+
+  it("says less than one loss when the room is under one risk unit", () => {
+    const budget = riskBudget({
+      dailyPnl: -450,
+      dailyTrades: 1,
+      equity: 25000,
+      limits: { daily_loss_limit: 500, risk_per_trade_pct: 1 },
+    });
+    expect(budget.runway?.count).toBe(0);
+    expect(budget.runwayLabel).toBe("Less than one full-risk loss fits today.");
+  });
+
   it("does not invent a limit when the server sends none", () => {
     const budget = riskBudget({ dailyPnl: 0, dailyTrades: 0, equity: 25000, limits: {} });
     expect(budget.state).toBe("unknown");

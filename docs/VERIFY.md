@@ -10,7 +10,7 @@ Tested on 2026-12-14 on Linux with Python 3.12.3 and Node 22:
 - `python3 -m ruff check server tests research_engine installer run.py scripts`: pass.
 - `python3 tools/check_english.py`: pass.
 - `cd frontend && npm run build`: pass.
-- `npm test`: 405 tests in 65 files pass.
+- `npm test`: 409 tests in 65 files pass.
 - `npm audit --omit=dev --audit-level=high`: 0 vulnerabilities.
 - `python3 desktop.py --self-test`: pass. The launcher started the server, read `/api/health`, `/api/status` and the dashboard HTML.
 - `python3 -m pytest tests/test_ui_browser.py -o addopts="" -q`: 3 tests pass. The real Chromium walk opened Start, the risk budget, the session clock, the open risk guard, the 360 px layout, the tabs and the daily report download.
@@ -33,6 +33,19 @@ Not tested here: a signed Windows build, the real WebView2 window on a Windows d
 11. The page ends with **Risk budget** and **Session clock**. The risk line reads the same loss and trade figures as Start. A blocked budget is amber. No limit says so and does not block the page.
 12. The Open risk line reads the same money, equity share and budget share as the Start card. `Above the profile risk` is amber; a missing value fails the line.
 13. The Session clock line reads the same reset and open-position figures as the Start card. A fresh state passes; a stale state is carried by the Last update line.
+
+## Loss runway (0.1.72)
+
+1. Open **Start** with a paper snapshot that has `daily_loss_limit` 500, `risk_per_trade_pct` 1, equity 25000 and a day loss of 80.
+2. The **Risk budget** card shows a strip under the headline: the large number `1`, the words `full-risk loss fits today` and `Each loss risks 250 at 1% of equity.`
+3. The count is a floor. With 420 left, one loss of 250 fits; the second does not.
+4. With a day loss of 450 the room is 50. The strip says `Less than one full-risk loss fits today.` and shows `0`.
+5. Remove `risk_per_trade_pct` from the snapshot. The strip disappears. It does not print a zero.
+6. Reach the loss limit. The card says `Blocked` and hides the strip.
+7. Open **Check my setup**. The **Risk budget** line ends with the same runway sentence, and the page still has 13 checks.
+8. At 360 px the strip wraps inside the card and the page does not scroll sideways.
+
+The unit and render tests are `frontend/src/__tests__/risk-budget.test.ts` and `risk-budget.test.tsx`. The doctor text is checked in `frontend/src/__tests__/setup-check-page.test.tsx`. The 360 px walk is `tests/test_ui_browser.py`.
 
 ## Open risk (0.1.71)
 

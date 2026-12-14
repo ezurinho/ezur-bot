@@ -18,6 +18,21 @@ describe("RiskBudgetCard", () => {
     expect(container.querySelector("[data-budget-state]")?.getAttribute("data-budget-state")).toBe("ok");
   });
 
+  it("shows the loss runway as a big number and words", () => {
+    const { container } = render(
+      <RiskBudgetCard
+        dailyPnl={-80}
+        dailyTrades={3}
+        equity={25000}
+        limits={{ ...limits, risk_per_trade_pct: 1 }}
+      />,
+    );
+    const runway = container.querySelector("[data-risk-runway]");
+    expect(runway?.querySelector("b")?.textContent).toBe("1");
+    expect(screen.getByText("full-risk loss fits today")).toBeInTheDocument();
+    expect(screen.getByText("Each loss risks 250 at 1% of equity.")).toBeInTheDocument();
+  });
+
   it("names a blocked budget without colour", () => {
     const { container } = render(
       <RiskBudgetCard dailyPnl={-500} dailyTrades={3} equity={25000} limits={limits} />,
