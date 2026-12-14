@@ -154,6 +154,44 @@ describe("closures in basic view", () => {
     });
   });
 
+  it("hides the outlook when the stop sits on the entry", async () => {
+    const view = snapshot();
+    view.position!.entry_price = view.position!.stop_price;
+    view.risk.open_risk = 0;
+    store.snapshot = view;
+
+    const { container } = render(
+      <UiModeProvider>
+        <ToastProvider>
+          <SimpleDashboard />
+        </ToastProvider>
+      </UiModeProvider>,
+    );
+
+    await screen.findByText("recent closes");
+    expect(container.querySelector("[data-position-outlook]")).toBeNull();
+  });
+
+  it("keeps the stop outlook and drops the target line when no target is set", async () => {
+    const view = snapshot();
+    view.position!.target_price = null;
+    store.snapshot = view;
+
+    const { container } = render(
+      <UiModeProvider>
+        <ToastProvider>
+          <SimpleDashboard />
+        </ToastProvider>
+      </UiModeProvider>,
+    );
+
+    await screen.findByText("recent closes");
+    const outlook = container.querySelector("[data-position-outlook]")?.textContent ?? "";
+    expect(outlook).toContain("If it hits the stop it loses 240");
+    expect(outlook).toContain("The figure is before fees.");
+    expect(outlook).not.toContain("target");
+  });
+
   it("leaves status, money, position and closures", async () => {
     const { container } = render(
       <UiModeProvider>

@@ -179,19 +179,20 @@ export function positionRewardRatio(position: {
   const risk = Math.abs(position.entry_price - position.stop_price);
   if (!Number.isFinite(risk) || risk <= 0 || position.target_price === null) return null;
   const reward = Math.abs(position.target_price - position.entry_price);
-  if (!Number.isFinite(reward)) return null;
+  // A target at the entry is not a reward: it would print a 0 R target.
+  if (!Number.isFinite(reward) || reward <= 0) return null;
   return reward / risk;
 }
 
 export function positionOutlook(openRisk: number, rewardRatio: number | null): string {
   const stop = `If it hits the stop it loses ${money(openRisk)}.`;
-  const target =
-    rewardRatio !== null
-      ? ` If it hits the target, it gains ${money(openRisk * rewardRatio)} (the target is at ${
-          Math.round(rewardRatio)
-        } R).`
-      : "";
-  return `${stop}${target} Both figures are before fees.`;
+  if (rewardRatio === null) {
+    // With no target there is one figure, not two; "both figures" was false.
+    return `${stop} The figure is before fees.`;
+  }
+  return `${stop} If it hits the target, it gains ${money(
+    openRisk * rewardRatio,
+  )} (the target is at ${Math.round(rewardRatio)} R). Both figures are before fees.`;
 }
 
 /** The price, breathing: it flashes green or red on every change. */

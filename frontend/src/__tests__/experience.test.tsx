@@ -765,6 +765,9 @@ describe("open operation forecast", () => {
     expect(
       positionRewardRatio({ entry_price: 100, stop_price: 90, target_price: null }),
     ).toBeNull();
+    expect(
+      positionRewardRatio({ entry_price: 100, stop_price: 90, target_price: 100 }),
+    ).toBeNull();
   });
 });
 
