@@ -2,7 +2,7 @@
 
 ezur bot is a local paper-trading terminal for people testing a strategy against recorded or simulated market data, with a deterministic engine and a browser dashboard.
 
-Release [0.1.68](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.68) (2026-12-14) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is a single-file Windows build; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`. **Start** now opens with a paper session line, a larger state headline and a flat **Risk budget** card. The card shows the daily loss budget and the trade count: used, limit and left. A blocked limit says so in words. The card reads the snapshot, so it adds no request. **Check my setup** now reads seven browser checks and four server file checks; the risk line uses the same calculation. Stats > **Summary** still has **Record halves**: the latest 500 measured closes split by close time into an older half and a newer half, each with trades, win rate and net result. A sign flip between the halves says the result is not stable. The dashboard keeps the flat session clock, the result tape and the drawdown panels. Large JSON responses are compressed. The app is unsigned, so SmartScreen may warn. Read [docs/VERIFY.md](docs/VERIFY.md) for the exact steps. The three Round 54 ideas and their sources are in [docs/RESEARCH-54.md](docs/RESEARCH-54.md).
+Release [0.1.69](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.69) (2026-12-14) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is a single-file Windows build; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`. **Start** now opens with a paper session line, a larger state headline and a flat **Risk budget** card. The card shows the daily loss budget and the trade count: used, limit and left. A blocked limit says so in words. The card reads the snapshot, so it adds no request. **Check my setup** now reads seven browser checks and four server file checks; the risk line uses the same calculation. Stats > **Summary** still has **Record halves**: the latest 500 measured closes split by close time into an older half and a newer half, each with trades, win rate and net result. A sign flip between the halves says the result is not stable. The dashboard keeps the flat session clock, the result tape and the drawdown panels. Large JSON responses are compressed. The app is unsigned, so SmartScreen may warn. Read [docs/VERIFY.md](docs/VERIFY.md) for the exact steps. The three Round 54 ideas and their sources are in [docs/RESEARCH-54.md](docs/RESEARCH-54.md).
 
 ## Screenshots
 
@@ -59,7 +59,7 @@ The account lives in the profile's `terminal.db`, so stopping and starting the p
 - `--debug` writes debug details to the log.
 - `--help` prints the options.
 
-With Inno Setup 6, `installer/ezur.iss` builds a local `dist_installer/ezur-setup-0.1.68.exe`. The release download is still the single-file `ezur.exe`.
+With Inno Setup 6, `installer/ezur.iss` builds a local `dist_installer/ezur-setup-0.1.69.exe`. The release download is still the single-file `ezur.exe`.
 
 ## Remove it
 

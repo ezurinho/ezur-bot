@@ -1,4 +1,4 @@
-## 0.1.68 - 2026-12-14
+## 0.1.69 - 2026-12-14
 
 - Add a **Risk budget** card to Start. It shows the daily loss budget and the trade count with used, limit, left and a flat bar. A blocked limit says so in words. It reads the snapshot, so it adds no request.
 - Add the eleventh **Check my setup** line from the same risk function, so the Start card and the doctor cannot disagree.
