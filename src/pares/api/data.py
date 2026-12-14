@@ -35,6 +35,7 @@ from pares.lake.reader import LakeReader
 from pares.quality.checks import (
     QualityThresholds,
     check_bars,
+    check_funding,
     infer_funding_interval_h,
 )
 
@@ -619,18 +620,27 @@ class DashboardData:
                         "rows": int(fentry["rows"]),
                         "last_ts": fentry.get("last_ts"),
                         "interval_h": int(fentry.get("interval_h") or 8),
+                        # The report already counted the settlements on the
+                        # grid. Without them the table can only print a row
+                        # count, which reads as complete while half is missing.
+                        "coverage": float(fentry.get("coverage") or 0.0),
+                        "missing": int(fentry.get("funding_missing") or 0),
                     }
                 )
                 continue
 
             rates = self.reader.read_funding(venue=self.venue, symbol=spec.symbol)
             if not rates.empty:
+                interval_h = infer_funding_interval_h(rates)
+                checks = check_funding(rates, name=funding_key, interval_h=interval_h)
                 funding.append(
                     {
                         "symbol": spec.symbol,
                         "rows": int(len(rates)),
                         "last_ts": int(rates["funding_ts"].max()),
-                        "interval_h": infer_funding_interval_h(rates),
+                        "interval_h": interval_h,
+                        "coverage": round(checks.coverage, 6),
+                        "missing": checks.funding_missing,
                     }
                 )
 

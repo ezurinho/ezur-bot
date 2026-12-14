@@ -502,6 +502,18 @@ tbody tr:hover { background: var(--surface-2); }
   .facts { display: none; }
 }
 
+/* Keyboard focus gets a 2px ring with a 3:1 target against the panel, per
+ * WCAG 2.2 focus appearance. The transition list is colour only: no layout or
+ * spatial movement, so it stays on under reduced motion. */
+:where(button, input, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.sym, .seg button, .chip, .tag, .mini-btn, .wf-export, .screen-table-scroll, .reports-table-scroll {
+  transition: background-color 140ms ease, border-color 140ms ease,
+    color 140ms ease, opacity 140ms ease;
+}
+
 @media (prefers-reduced-motion: reduce) {
   #mesh { display: none; }
 }

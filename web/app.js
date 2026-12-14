@@ -268,8 +268,15 @@ function renderTable(ov) {
     .sort((a, b) => a.symbol.localeCompare(b.symbol) || a.market.localeCompare(b.market))
     .map((row) => {
       const fund = row.market === "perp" ? funding.get(row.symbol) : null;
+      // A bare row count hides a funding series with holes. Keep the count and
+      // add the share of settlements present when the gate measured it.
+      const fundCoverage = fund && Number.isFinite(fund.coverage) ? fund.coverage : null;
+      const fundMissing = fund?.missing || 0;
+      const fundTag = fundCoverage !== null && fundCoverage < 1
+        ? ` · <span class="tag late" title="${int.format(fundMissing)} settlements missing">${Math.round(fundCoverage * 100)}%</span>`
+        : "";
       const fundingCell = fund
-        ? `${int.format(fund.rows)} · ${fund.interval_h} h`
+        ? `${int.format(fund.rows)} · ${fund.interval_h} h${fundTag}`
         : `<span class="muted">—</span>`;
       // A symbol that stopped updating while the rest moved on is not visible
       // from a lone date. Name how far behind the newest candle it is.

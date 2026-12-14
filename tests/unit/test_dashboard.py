@@ -10,7 +10,9 @@ import pandas as pd
 
 from pares.api.data import DashboardData, build_edges
 from pares.config.loaders import AppConfig, load_config
+from pares.domain.types import FundingRate
 from pares.evidence import MANIFEST_LABELS
+from pares.lake.writer import LakeWriter
 from pares.manifest import build_manifest, write_manifest
 
 VENUE = "okx"
@@ -46,12 +48,14 @@ def _bar_entry(spec, market: str) -> dict:
     }
 
 
-def _funding_entry(spec) -> dict:
+def _funding_entry(spec, coverage: float = 1.0, missing: int = 0) -> dict:
     return {
         "name": f"{VENUE}/funding/{spec.symbol}",
         "rows": 50,
         "last_ts": 1_700_000_000_000,
         "interval_h": 8,
+        "coverage": coverage,
+        "funding_missing": missing,
         "passed": True,
         "failures": [],
     }
@@ -107,6 +111,45 @@ def test_full_report_is_used_without_reading_the_lake(tmp_path: Path) -> None:
     assert len(overview["funding"]) == len(cfg.universe.symbols)
     assert overview["last_bar_ts"] == 1_700_000_000_000
     assert overview["quality"]["checks"] == len(checks)
+    assert all(row["coverage"] == 1.0 for row in overview["funding"])
+    assert all(row["missing"] == 0 for row in overview["funding"])
+
+
+def test_funding_coverage_comes_from_the_report(tmp_path: Path) -> None:
+    cfg = _cfg(tmp_path)
+    checks = [_funding_entry(spec, coverage=0.5, missing=1)
+              for spec in cfg.universe.symbols]
+    _write_report(cfg, checks)
+
+    funding = DashboardData(cfg).overview()["funding"]
+
+    assert funding and all(row["coverage"] == 0.5 for row in funding)
+    assert all(row["missing"] == 1 for row in funding)
+
+
+def test_funding_coverage_is_measured_when_the_report_is_missing(
+    tmp_path: Path,
+) -> None:
+    cfg = _cfg(tmp_path)
+    writer = LakeWriter(tmp_path / "data" / "lake")
+    # 16 h and 24 h are absent from the 8 h grid: 5 of 7 are present.
+    stamps = [0, 8, 32, 40, 48]
+    for spec in cfg.universe.symbols:
+        writer.append_funding(
+            venue=VENUE,
+            symbol=spec.symbol,
+            rates=[FundingRate(symbol=spec.symbol, funding_ts=h * 3600 * 1000,
+                               rate=0.0001, source="test") for h in stamps],
+        )
+
+    funding = DashboardData(cfg).overview()["funding"]
+
+    assert len(funding) == len(cfg.universe.symbols)
+    row = funding[0]
+    assert row["interval_h"] == 8
+    assert row["missing"] == 2
+    assert row["coverage"] == round(5 / 7, 6)
+    assert row["last_ts"] == 48 * 3600 * 1000
 
 
 def test_partial_report_is_labelled_mixed(tmp_path: Path) -> None:
