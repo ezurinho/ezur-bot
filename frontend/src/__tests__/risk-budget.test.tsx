@@ -33,6 +33,26 @@ describe("RiskBudgetCard", () => {
     expect(screen.getByText("Each loss risks 250 at 1% of equity.")).toBeInTheDocument();
   });
 
+  it("draws the three-step loss ladder with words", () => {
+    const { container } = render(
+      <RiskBudgetCard
+        dailyPnl={-80}
+        dailyTrades={3}
+        equity={25000}
+        limits={{ ...limits, risk_per_trade_pct: 1 }}
+      />,
+    );
+    const ladder = container.querySelector("[data-risk-ladder]");
+    expect(ladder?.tagName).toBe("OL");
+    const steps = ladder?.querySelectorAll("li") ?? [];
+    expect(steps).toHaveLength(3);
+    expect(steps[0].textContent).toContain("1 loss");
+    expect(steps[0].textContent).toContain("170 left");
+    expect(steps[1].textContent).toContain("blocked");
+    expect(steps[2].textContent).toContain("blocked");
+    expect(ladder?.getAttribute("aria-label")).toContain("loss 1: 170 left");
+  });
+
   it("names a blocked budget without colour", () => {
     const { container } = render(
       <RiskBudgetCard dailyPnl={-500} dailyTrades={3} equity={25000} limits={limits} />,

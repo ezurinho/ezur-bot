@@ -156,3 +156,30 @@ The unit and render tests are `frontend/src/__tests__/risk-guard.test.tsx`. The 
 3. Close a paper trade, then open Stats again. The count and the curve include the new close: a close clears the cache.
 
 The one real-account step: none for paper. Run `python run.py --profile profiles/demo`, wait for the first state, and confirm the Setup Check shows `Paper engine`. Do not connect a live account.
+
+## Loss ladder (0.1.73)
+
+1. Open **Start** with a paper snapshot that has `daily_loss_limit` 500,
+   `risk_per_trade_pct` 1, equity 25000 and a day loss of 80.
+2. Under the **Risk budget** headline, read the **loss ladder**.
+
+Pass: step `1 loss` says `170 left`; steps `2 losses` and `3 losses` say
+`blocked`. The strip is three flat cells with one-pixel rules.
+3. Use a screen reader on the ladder.
+
+Pass: it reads as a list named `Room after full-risk losses: loss 1: 170
+left. loss 2: blocked. loss 3: blocked.`
+4. Remove `risk_per_trade_pct` from the snapshot.
+
+Pass: the runway and the ladder both disappear. They do not print a zero.
+5. Reach the day loss limit.
+
+Pass: the card says `Blocked` and the ladder is hidden.
+6. Open **Check my setup**.
+
+Pass: the **Risk budget** line ends with `170 left after one full-risk loss.`
+and the page still has 13 checks.
+7. Set the browser width to 360 px.
+
+Pass: the three cells stay in one row, the numbers fit, and the page does not
+scroll sideways. The Chromium walk covers this path.

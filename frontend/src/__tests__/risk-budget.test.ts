@@ -91,3 +91,37 @@ describe("riskBudget", () => {
     expect(budget.doctor).toBe("No daily loss limit or trade cap set.");
   });
 });
+
+describe("loss ladder", () => {
+  it("shows the room after one, two and three full-risk losses", () => {
+    const budget = riskBudget({
+      dailyPnl: -80,
+      dailyTrades: 3,
+      equity: 25000,
+      limits: { ...limits, risk_per_trade_pct: 1 },
+    });
+    expect(budget.ladder).toEqual([
+      { step: 1, left: 170, blocked: false },
+      { step: 2, left: 0, blocked: true },
+      { step: 3, left: 0, blocked: true },
+    ]);
+    expect(budget.ladderLabel).toBe("loss 1: 170 left. loss 2: blocked. loss 3: blocked.");
+    expect(budget.nextLossLabel).toBe("170 left after one full-risk loss.");
+    expect(budget.doctor).toContain("170 left after one full-risk loss.");
+  });
+
+  it("hides the ladder without a risk percent or on a blocked budget", () => {
+    const noPct = riskBudget({ dailyPnl: -80, dailyTrades: 3, equity: 25000, limits });
+    expect(noPct.ladder).toEqual([]);
+    expect(noPct.ladderLabel).toBe("");
+    expect(noPct.nextLossLabel).toBe("");
+    const blocked = riskBudget({
+      dailyPnl: -500,
+      dailyTrades: 3,
+      equity: 25000,
+      limits: { ...limits, risk_per_trade_pct: 1 },
+    });
+    expect(blocked.ladder).toEqual([]);
+    expect(blocked.nextLossLabel).toBe("");
+  });
+});

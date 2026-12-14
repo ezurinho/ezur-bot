@@ -1,3 +1,10 @@
+## 0.1.73 - 2026-12-14
+
+- Add a flat **loss ladder** under the loss runway. Three steps show the room left after one, two and three full-risk losses; a step at the limit says `blocked`.
+- End the **Check my setup** risk line with the room after one full-risk loss. A missing percent or a blocked budget hides the ladder.
+- Make the runway number larger and keep the ladder inside the card at 360 px.
+- Add unit, render and doctor tests for the steps. Update README, VERIFY and ROUND58.
+
 ## 0.1.72 - 2026-12-14
 
 - Add a flat **loss runway** to the risk budget card. It counts the full-risk losses that fit in the room left today, from equity and `risk_per_trade_pct`.

@@ -81,7 +81,7 @@ describe("Check my setup page", () => {
     expect(screen.getByText("Readable and consistent; 12 closed paper trades saved.")).toBeInTheDocument();
     expect(screen.getByText("Writable. 12.5 GB free.")).toBeInTheDocument();
     expect(
-      screen.getByText("420 of 500 loss budget left; 5 of 8 trades left. 1 full-risk loss fits today."),
+      screen.getByText("420 of 500 loss budget left; 5 of 8 trades left. 1 full-risk loss fits today. 170 left after one full-risk loss."),
     ).toBeInTheDocument();
   });
 

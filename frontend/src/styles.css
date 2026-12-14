@@ -7333,7 +7333,7 @@ td .num,
 }
 
 .risk-runway b {
-  font: 700 30px/1 var(--mono, ui-monospace, monospace);
+  font: 700 34px/1 var(--mono, ui-monospace, monospace);
   color: var(--text);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
@@ -7354,9 +7354,48 @@ td .num,
   color: var(--muted);
 }
 
+.risk-ladder {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  background: var(--line);
+}
+
+.risk-step {
+  min-width: 0;
+  padding: 7px 8px;
+  background: var(--card);
+}
+
+.risk-step span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.risk-step b {
+  display: block;
+  margin-top: 2px;
+  font: 700 0.82rem/1.2 var(--mono, ui-monospace, monospace);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.risk-step.is-blocked b {
+  color: var(--bad);
+}
+
 @media (max-width: 460px) {
   .risk-runway b {
-    font-size: 26px;
+    font-size: 30px;
   }
 }
 
