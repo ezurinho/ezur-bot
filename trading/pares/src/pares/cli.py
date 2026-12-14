@@ -7,7 +7,16 @@ import typer
 from pares import __version__
 from pares.cli_helpers import console as console
 from pares.cli_helpers import plan_windows as plan_windows
-from pares.commands import carry, data, evidence, screen, serve, stability, walkforward
+from pares.commands import (
+    carry,
+    data,
+    evidence,
+    screen,
+    serve,
+    stability,
+    update,
+    walkforward,
+)
 
 app = typer.Typer(
     add_completion=False,
@@ -34,11 +43,13 @@ def main(
 ) -> None:
     """Paper-only research commands; no live orders."""
 
+
 data.register(app)
 screen.register(app)
 stability.register(app)
 walkforward.register(app)
 serve.register(app)
+update.register(app)
 app.add_typer(evidence.app, name="evidence")
 app.add_typer(carry.app, name="carry")
 

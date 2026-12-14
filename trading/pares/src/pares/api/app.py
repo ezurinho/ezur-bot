@@ -16,6 +16,9 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from pares.api.data import ApiError, DashboardData
+from pares.api.doctor import build_doctor
+from pares.update_check import check_for_update
+from pares import __version__
 from pares.config.loaders import AppConfig
 
 
@@ -24,7 +27,10 @@ log = logging.getLogger("pares.api")
 
 def _find_web_dir(cfg: AppConfig) -> Path | None:
     """The UI lives next to the project; fall back to the package's source tree."""
-    for candidate in (Path(cfg.root) / "web", Path(__file__).resolve().parents[3] / "web"):
+    for candidate in (
+        Path(cfg.root) / "web",
+        Path(__file__).resolve().parents[3] / "web",
+    ):
         if (candidate / "index.html").is_file():
             return candidate
     return None
@@ -52,12 +58,16 @@ def create_app(cfg: AppConfig, allowed_host: str | None = None) -> FastAPI:
             allowed = True
         if configured in {"0.0.0.0", "::"}:
             try:
-                allowed = allowed or (bool(hostname) and ip_address(hostname) is not None)
+                allowed = allowed or (
+                    bool(hostname) and ip_address(hostname) is not None
+                )
             except ValueError:
                 pass
         if not allowed:
             return JSONResponse(
-                {"detail": "host not allowed: use a loopback host or the configured bind address"},
+                {
+                    "detail": "host not allowed: use a loopback host or the configured bind address"
+                },
                 status_code=403,
             )
         return await call_next(request)
@@ -70,6 +80,47 @@ def create_app(cfg: AppConfig, allowed_host: str | None = None) -> FastAPI:
     def overview() -> JSONResponse:
         return JSONResponse(data.overview())
 
+    @app.get("/api/update")
+    def update(force: bool = Query(False)) -> JSONResponse:
+        """Installed version and latest public release, cached for six hours."""
+        return JSONResponse(check_for_update(__version__, force=force))
+
+    @app.get("/api/doctor")
+    def doctor(force: bool = Query(False)) -> JSONResponse:
+        """Read-only setup check. It never starts a run or opens an order."""
+        error = None
+        try:
+            overview_payload = data.overview()
+        except Exception as exc:  # the doctor must still answer
+            overview_payload = {}
+            error = f"Market data: {exc}"
+        try:
+            walkforward_payload = data.walkforward()
+        except Exception as exc:
+            walkforward_payload = {}
+            error = error or f"Walk-forward report: {exc}"
+        try:
+            reports_payload = data.reports()
+        except Exception as exc:
+            reports_payload = {}
+            error = error or f"Saved reports: {exc}"
+        release = check_for_update(__version__, force=force)
+        return JSONResponse(
+            build_doctor(
+                __version__,
+                release.get("latest"),
+                overview_payload,
+                walkforward_payload,
+                error,
+                reports_payload,
+                mode=cfg.settings.mode,
+                live_enabled=cfg.settings.live_enabled,
+                release_url=release.get("release_url"),
+                notes_url=release.get("notes_url"),
+                checked_at=release.get("checked_at"),
+            )
+        )
+
     @app.get("/api/series/{symbol}")
     def series(
         symbol: str,
@@ -77,7 +128,9 @@ def create_app(cfg: AppConfig, allowed_host: str | None = None) -> FastAPI:
         days: int = Query(90, ge=1, le=400),
     ) -> JSONResponse:
         if market not in {"spot", "perp"}:
-            raise HTTPException(status_code=400, detail="market must be 'spot' or 'perp'")
+            raise HTTPException(
+                status_code=400, detail="market must be 'spot' or 'perp'"
+            )
         try:
             return JSONResponse(data.series(symbol, market, days))
         except ApiError as exc:

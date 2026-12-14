@@ -94,7 +94,7 @@
           }
           const flagCell = flags.length ? flags.join("") : '<span class="muted">—</span>';
           return (
-            `<tr class="${pair.passed ? "shortlist" : ""}">` +
+            `<tr class="${pair.passed ? "shortlist" : ""}" data-a="${esc(pair.a)}" data-b="${esc(pair.b)}" tabindex="-1">` +
             `<td><span class="pair-name">${esc(pair.a)}–${esc(pair.b)}</span></td>` +
             `<td class="num">${fmtNum(pair.beta, 3)}</td>` +
             `<td class="num">${fmtNum(pair.beta_tls, 3)}</td>` +
@@ -168,11 +168,21 @@
       body.hidden = true;
     }
 
+    function reveal(a, b) {
+      const row = tbody.querySelector(`tr[data-a="${esc(a)}"][data-b="${esc(b)}"]`);
+      if (!row) return false;
+      row.scrollIntoView({ block: "center" });
+      row.focus({ preventScroll: true });
+      row.classList.add("focus-hit");
+      window.setTimeout(() => row.classList.remove("focus-hit"), 1800);
+      return true;
+    }
+
     select.addEventListener("change", () => {
       if (onSelect) onSelect(select.value || null);
     });
 
-    return { render, setLoading, showError };
+    return { render, setLoading, showError, reveal };
   }
 
   window.ParesScreen = { create };
