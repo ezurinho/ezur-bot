@@ -71,6 +71,16 @@ export function RiskBudgetCard(props: RiskBudgetInput) {
           </em>
         </div>
       ) : null}
+      {budget.ladder.length ? (
+        <ol className="risk-ladder" data-risk-ladder aria-label={`Room after full-risk losses: ${budget.ladderLabel}`}>
+          {budget.ladder.map((step) => (
+            <li key={step.step} className={`risk-step${step.blocked ? " is-blocked" : ""}`}>
+              <span>{step.step === 1 ? "1 loss" : `${step.step} losses`}</span>
+              <b>{step.blocked ? "blocked" : `${budgetMoney(step.left)} left`}</b>
+            </li>
+          ))}
+        </ol>
+      ) : null}
       <div className="risk-budget-meters">
         <Meter label="Loss" meter={budget.loss} tone="loss" />
         <Meter label="Trades" meter={budget.trades} tone="trades" />

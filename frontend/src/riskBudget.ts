@@ -11,6 +11,14 @@ export interface BudgetMeter {
   usedPct: number;
 }
 
+export interface LossStep {
+  /** One full-risk loss more than the step before. */
+  step: number;
+  /** Room left after that loss. Zero means blocked. */
+  left: number;
+  blocked: boolean;
+}
+
 export interface LossRunway {
   /** Full-risk losses that fit in the room left today. */
   count: number;
@@ -28,6 +36,10 @@ export interface RiskBudget {
   doctor: string;
   runway: LossRunway | null;
   runwayLabel: string;
+  /** Room after one, two and three full-risk losses. Empty when unknown. */
+  ladder: LossStep[];
+  ladderLabel: string;
+  nextLossLabel: string;
 }
 
 export interface RiskBudgetInput {
@@ -108,6 +120,27 @@ export function riskBudget(input: RiskBudgetInput): RiskBudget {
         ? "Less than one full-risk loss fits today."
         : `${runway.count} full-risk ${runway.count === 1 ? "loss fits" : "losses fit"} today.`;
 
+  const room = loss.left ?? 0;
+  const ladder: LossStep[] = runway
+    ? [1, 2, 3].map((step) => {
+        const left = Math.max(0, room - step * (riskMoney as number));
+        return { step, left, blocked: left <= 0 };
+      })
+    : [];
+  const ladderLabel = ladder.length
+    ? ladder
+        .map((step) =>
+          step.blocked ? `loss ${step.step}: blocked` : `loss ${step.step}: ${budgetMoney(step.left)} left`,
+        )
+        .join(". ") + "."
+    : "";
+  const nextLossLabel =
+    ladder.length === 0
+      ? ""
+      : ladder[0].blocked
+        ? "One full-risk loss would reach the limit."
+        : `${budgetMoney(ladder[0].left)} left after one full-risk loss.`;
+
   let headline: string;
   if (state === "unknown") {
     headline = "No risk budget is set.";
@@ -146,8 +179,9 @@ export function riskBudget(input: RiskBudgetInput): RiskBudget {
     const tradeText =
       trades.limit !== null ? `${trades.left} of ${trades.limit} trades left` : "No trade cap";
     const runwayText = runway === null ? "" : ` ${runwayLabel}`;
-    doctor = `${lossText}; ${tradeText}.${runwayText}`;
+    const nextText = nextLossLabel ? ` ${nextLossLabel}` : "";
+    doctor = `${lossText}; ${tradeText}.${runwayText}${nextText}`;
   }
 
-  return { loss, trades, state, headline, detail, doctor, runway, runwayLabel };
+  return { loss, trades, state, headline, detail, doctor, runway, runwayLabel, ladder, ladderLabel, nextLossLabel };
 }

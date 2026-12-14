@@ -2,9 +2,9 @@
 
 ezur bot is a local paper-trading terminal. It runs a deterministic engine against recorded or simulated market data and shows the result in a browser dashboard. It never places a real order.
 
-Release [0.1.72](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.72) (2026-12-14) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is one Windows file. On first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`.
+Release [0.1.73](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.73) (2026-12-14) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is one Windows file. On first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`.
 
-**Start** pairs the flat **Risk budget** card with a **Session clock** and adds an **Open risk** guard to the open position card. The guard shows the money at risk, its share of equity and its share of today's loss budget, with a 4 px meter and a plain state: `Below`, `Aligned` or `Above the profile risk`. The budget card also shows a **loss runway**: how many full-risk losses fit in the room left today, the money one loss risks and its percent. A room under one risk unit says so; a blocked budget hides the strip. A flat account says what the next trade can risk. The clock shows the next engine-day reset at 00:00 UTC, the same time in local time, and the age and holding band of an open position, or says `No open position`. After 15 seconds without a state it says `State old`. A broken local link shows a clear error and a **Retry** button, not an endless skeleton. The cards are flat: one-pixel rules, solid fills, no gradient, no shadow and no hover lift. **Check my setup** has 13 lines, including open risk and the session clock. Read [docs/VERIFY.md](docs/VERIFY.md) for the exact checks. The three Round 56 ideas and their sources are in [docs/ROUND56.md](docs/ROUND56.md).
+**Start** pairs the flat **Risk budget** card with a **Session clock** and adds an **Open risk** guard to the open position card. The guard shows the money at risk, its share of equity and its share of today's loss budget, with a 4 px meter and a plain state: `Below`, `Aligned` or `Above the profile risk`. The budget card also shows a **loss runway**: how many full-risk losses fit in the room left today, the money one loss risks and its percent. A room under one risk unit says so; a blocked budget hides the strip. A three-step **loss ladder** under the runway shows the room after one, two and three full-risk losses; a step at the limit says `blocked`. A flat account says what the next trade can risk. The clock shows the next engine-day reset at 00:00 UTC, the same time in local time, and the age and holding band of an open position, or says `No open position`. After 15 seconds without a state it says `State old`. A broken local link shows a clear error and a **Retry** button, not an endless skeleton. The cards are flat: one-pixel rules, solid fills, no gradient, no shadow and no hover lift. **Check my setup** has 13 lines, including open risk and the session clock. Read [docs/VERIFY.md](docs/VERIFY.md) for the exact checks. The three Round 56 ideas and their sources are in [docs/ROUND56.md](docs/ROUND56.md).
 
 The app is unsigned, so Windows SmartScreen may warn.
 
@@ -61,7 +61,7 @@ python -m pytest tests/test_ui_browser.py -q
 - `--debug` writes debug details to the log.
 - `--help` prints the options.
 
-With Inno Setup 6, `installer/ezur.iss` builds a local `dist_installer/ezur-setup-0.1.72.exe`. The release download is still the single-file `ezur.exe`.
+With Inno Setup 6, `installer/ezur.iss` builds a local `dist_installer/ezur-setup-0.1.73.exe`. The release download is still the single-file `ezur.exe`.
 
 ## Remove it
 
