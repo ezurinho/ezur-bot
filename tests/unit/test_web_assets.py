@@ -105,6 +105,20 @@ def test_a_missing_walkforward_net_is_not_colored_positive() -> None:
     assert 'const net5Class = net5 === null ? "num" : net5 < 0 ? "num neg" : "num pos";' in source
 
 
+def test_the_coverage_table_can_be_filtered_and_exported() -> None:
+    html = (APP.parent / "index.html").read_text(encoding="utf-8")
+    assert 'id="coverage-filter"' in html
+    assert 'aria-controls="coverage"' in html
+    assert 'id="coverage-export"' in html
+    assert 'id="coverage-count"' in html
+    source = APP.read_text(encoding="utf-8")
+    for name in ("filteredCoverageRows", "renderCoverageRows", "coverageCsv", "downloadCoverageCsv"):
+        assert f"function {name}(" in source
+    assert 'link.download = "pares-lake-coverage.csv";' in source
+    assert 'setTimeout(() => URL.revokeObjectURL(url), 0);' in source
+    assert "row.coverage * 100" in source
+
+
 def test_the_coverage_table_keeps_its_scroll_across_a_refresh() -> None:
     # The page has several .table-scroll panels now. Saving the first one
     # reset the coverage table to the top every minute.

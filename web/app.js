@@ -8,7 +8,10 @@ const money = new Intl.NumberFormat("en-US", {
 });
 const int = new Intl.NumberFormat("en-US");
 
-const state = { symbol: "BTC", market: "spot", days: 90, overview: null, screenWindow: null };
+const state = {
+  symbol: "BTC", market: "spot", days: 90, overview: null, screenWindow: null,
+  coverageRows: [], coverageFilter: "",
+};
 const charts = { price: null, funding: null, basis: null };
 const REFRESH_MS = 60_000;
 const graphView = window.ParesGraph.create({
@@ -258,13 +261,74 @@ function renderSymbols(ov) {
   $("#rail-foot").textContent = `${ov.universe_size} symbols · ${ov.venues.primary.toUpperCase()}${notes ? ` · ${notes}` : ""}`;
 }
 
+function filteredCoverageRows() {
+  const query = state.coverageFilter;
+  if (!query) return state.coverageRows;
+  return state.coverageRows.filter((row) =>
+    `${row.symbol} ${row.market}`.toLowerCase().includes(query));
+}
+
+function renderCoverageRows() {
+  const all = state.coverageRows;
+  const rows = filteredCoverageRows();
+  // The first .table-scroll on the page belongs to the walk-forward panel;
+  // saving that one reset this table to the top on every refresh.
+  const scroller = $("#coverage-table-scroll");
+  const scroll = scroller.scrollTop;
+  $("#coverage tbody").innerHTML = rows.map((row) => row.rowHtml).join("");
+  scroller.scrollTop = scroll;
+
+  const noCandles = all.length > 0 && all.every((row) => !row.rows);
+  const empty = noCandles || rows.length === 0;
+  scroller.hidden = empty;
+  const coverageEmpty = $("#coverage-empty");
+  coverageEmpty.hidden = !empty;
+  coverageEmpty.textContent = noCandles
+    ? "No candles in the lake yet. Run pares backfill to load a range."
+    : "No series match this filter.";
+  $("#coverage-panel").classList.toggle("is-empty", empty);
+  $("#coverage-count").textContent = all.length
+    ? `${rows.length} of ${all.length} series`
+    : "";
+  $("#coverage-export").disabled = rows.length === 0;
+}
+
+function coverageCsv(rows) {
+  const cell = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+  const header = ["series", "candles", "coverage_pct", "gaps", "funding", "last_candle", "status"];
+  const body = rows.map((row) => [
+    `${row.symbol} · ${row.market}`,
+    row.rows || 0,
+    row.coverage === null ? "" : (row.coverage * 100).toFixed(1),
+    row.gaps === null ? "" : row.gaps,
+    row.funding,
+    row.last,
+    row.status,
+  ]);
+  return [header, ...body].map((line) => line.map(cell).join(",")).join("\n") + "\n";
+}
+
+function downloadCoverageCsv() {
+  const rows = filteredCoverageRows();
+  if (!rows.length) return;
+  const blob = new Blob([coverageCsv(rows)], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "pares-lake-coverage.csv";
+  link.click();
+  // The click reads the blob before this turn ends; revoking in the same tick
+  // cancels the download in Chromium.
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
 function renderTable(ov) {
   const funding = new Map(ov.funding.map((f) => [f.symbol, f]));
   const newest = ov.series.reduce(
     (max, row) => Math.max(max, Number(row.last_ts) || 0),
     0,
   );
-  const rows = [...ov.series]
+  state.coverageRows = [...ov.series]
     .sort((a, b) => a.symbol.localeCompare(b.symbol) || a.market.localeCompare(b.market))
     .map((row) => {
       const fund = row.market === "perp" ? funding.get(row.symbol) : null;
@@ -289,39 +353,42 @@ function renderTable(ov) {
             ? ` <span class="tag late" title="Last candle is ${behind} days behind the newest symbol">${behind} d behind</span>`
             : "")
         : "—";
+      const behindText = behind >= 2 ? ` · ${behind} d behind` : "";
       let status;
-      if (row.rows === 0) status = '<span class="tag muted">no data</span>';
-      else if (row.passed) status = '<span class="tag ok">pass</span>';
-      else
+      let statusText;
+      if (row.rows === 0) {
+        status = '<span class="tag muted">no data</span>';
+        statusText = "no data";
+      } else if (row.passed) {
+        status = '<span class="tag ok">pass</span>';
+        statusText = "pass";
+      } else {
         status = `<span class="tag bad" title="${(row.failures || []).join("; ")}">fail</span>`;
-      return (
-        `<tr><td>${row.symbol} · ${row.market}</td>` +
-        `<td class="num">${row.rows ? int.format(row.rows) : "—"}</td>` +
-        `<td class="num">${row.rows ? fmtPct(row.coverage) : "—"}</td>` +
-        `<td class="num">${row.rows ? row.max_gap_bars : "—"}</td>` +
-        `<td class="num">${fundingCell}</td>` +
-        `<td>${dateCell}</td>` +
-        `<td>${status}</td></tr>`
-      );
-    })
-    .join("");
-
-  const body = $("#coverage tbody");
-  // The first .table-scroll on the page belongs to the walk-forward panel;
-  // saving that one reset this table to the top on every refresh.
-  const scroller = $("#coverage-table-scroll");
-  const scroll = scroller.scrollTop;
-  body.innerHTML = rows;
-  scroller.scrollTop = scroll;
-
-  const noCandles = ov.series.length > 0 && ov.series.every((row) => !row.rows);
-  $("#coverage-table-scroll").hidden = noCandles;
-  const coverageEmpty = $("#coverage-empty");
-  coverageEmpty.hidden = !noCandles;
-  coverageEmpty.textContent = noCandles
-    ? "No candles in the lake yet. Run pares backfill to load a range."
-    : "";
-  $("#coverage-panel").classList.toggle("is-empty", noCandles);
+        statusText = "fail";
+      }
+      const fundingText = fund
+        ? `${int.format(fund.rows)} · ${fund.interval_h} h${fundCoverage !== null && fundCoverage < 1 ? ` · ${Math.round(fundCoverage * 100)}%` : ""}`
+        : "";
+      return {
+        symbol: row.symbol,
+        market: row.market,
+        rows: row.rows,
+        coverage: row.rows ? row.coverage : null,
+        gaps: row.rows ? row.max_gap_bars : null,
+        funding: fundingText,
+        last: row.rows ? fmtDay(row.last_ts) + behindText : "",
+        status: statusText,
+        rowHtml:
+          `<tr><td>${row.symbol} · ${row.market}</td>` +
+          `<td class="num">${row.rows ? int.format(row.rows) : "—"}</td>` +
+          `<td class="num">${row.rows ? fmtPct(row.coverage) : "—"}</td>` +
+          `<td class="num">${row.rows ? row.max_gap_bars : "—"}</td>` +
+          `<td class="num">${fundingCell}</td>` +
+          `<td>${dateCell}</td>` +
+          `<td>${status}</td></tr>`,
+      };
+    });
+  renderCoverageRows();
 
   const quality = ov.quality;
   const asOf = quality?.generated_at ? quality.generated_at.slice(0, 10) : null;
@@ -632,6 +699,11 @@ $("#range-seg").addEventListener("click", (event) => {
 });
 
 $("#filter").addEventListener("input", applyFilter);
+$("#coverage-filter").addEventListener("input", (event) => {
+  state.coverageFilter = event.target.value.trim().toLowerCase();
+  renderCoverageRows();
+});
+$("#coverage-export").addEventListener("click", downloadCoverageCsv);
 
 $("#retry").addEventListener("click", () => {
   $("#error-banner").hidden = true;

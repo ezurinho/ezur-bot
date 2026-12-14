@@ -271,7 +271,16 @@
               <h2>Lake coverage</h2>
               <p class="sub" id="coverage-sub">—</p>
             </div>
-            <span class="chip" id="quality-chip">—</span>
+            <div class="coverage-tools">
+              <label class="coverage-filter">
+                <span class="coverage-label">filter series</span>
+                <input id="coverage-filter" type="search" placeholder="symbol or market"
+                       autocomplete="off" aria-controls="coverage">
+              </label>
+              <span class="coverage-count" id="coverage-count" aria-live="polite"></span>
+              <button class="wf-export" id="coverage-export" type="button">export csv</button>
+              <span class="chip" id="quality-chip">—</span>
+            </div>
           </div>
           <p class="screen-empty" id="coverage-empty" hidden></p>
           <div class="table-scroll" id="coverage-table-scroll">
