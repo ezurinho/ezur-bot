@@ -1,4 +1,5 @@
 """Month spread reads saved monthly equity; it does not invent a month."""
+
 from __future__ import annotations
 
 import json
@@ -93,7 +94,7 @@ class MonthSpreadTest(unittest.TestCase):
 
     def test_card_is_wired_into_the_dashboard_and_server(self) -> None:
         html = (ROOT / "app" / "ui" / "index.html").read_text(encoding="utf-8")
-        app = (ROOT / "app" / "ui" / "app.js").read_text(encoding="utf-8")
+        app = (ROOT / "app" / "ui" / "overview.js").read_text(encoding="utf-8")
         server = (ROOT / "app" / "server.py").read_text(encoding="utf-8")
         verify = (ROOT / "runner" / "verify_all.py").read_text(encoding="utf-8")
         self.assertIn('src="/months.js"', html)

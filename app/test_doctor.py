@@ -146,6 +146,49 @@ def test_doctor_reports_gate_data_and_names_the_selection_cycle() -> None:
     assert run.returncode == 0, run.stderr
 
 
+def test_doctor_reports_the_paper_lock_and_next_step() -> None:
+    script = """
+      const check = require(process.argv[1]);
+      const on = check.rows({registry: 12, paperOnly: true});
+      if (on.find((row) => row[0] === 'Paper only')[1] !== 'on · no live path') throw new Error('paper row');
+      const off = check.rows({registry: 12, paperOnly: false, version: '1.0.48', latest: '1.0.48'});
+      if (off.find((row) => row[0] === 'Paper only')[1] !== 'off · live path') throw new Error('live row');
+      const next = off.find((row) => row[0] === 'Next step')[1];
+      if (!next.includes('paper only')) throw new Error(next);
+      const text = check.plain(on);
+      if (!text.includes('Paper only: on · no live path')) throw new Error(text);
+      process.stdout.write(text);
+    """
+    run = _run(script)
+    assert run.returncode == 0, run.stderr
+    assert "Paper only" in run.stdout
+
+
+def test_doctor_reports_strategy_readiness_and_next_step() -> None:
+    script = """
+      const check = require(process.argv[1]);
+      const empty = check.rows({registry: 12, strategyReadiness: '0 of 3 strategies clear'});
+      if (empty.find((row) => row[0] === 'Strategy readiness')[1] !== '0 of 3 strategies clear') throw new Error('readiness row');
+      const next = empty.find((row) => row[0] === 'Next step')[1];
+      if (!next.includes('No strategy has a clear run')) throw new Error(next);
+      const ready = check.rows({registry: 12, strategyReadiness: '2 of 3 strategies clear', version: '1.0.49', latest: '1.0.49', gateData: '12 of 12 gates with data', gateGaps: false, writable: true});
+      if (ready.find((row) => row[0] === 'Strategy readiness')[1] !== '2 of 3 strategies clear') throw new Error('ready row');
+      if (ready.find((row) => row[0] === 'Next step')[1] !== 'No action needed.') throw new Error('ready next');
+    """
+    run = _run(script)
+    assert run.returncode == 0, run.stderr
+
+
+def test_doctor_without_readiness_says_not_checked() -> None:
+    script = """
+      const check = require(process.argv[1]);
+      const row = check.rows({registry: 12}).find((item) => item[0] === 'Strategy readiness');
+      if (row[1] !== 'not checked') throw new Error(row[1]);
+    """
+    run = _run(script)
+    assert run.returncode == 0, run.stderr
+
+
 class DoctorTest(unittest.TestCase):
     """Make the saved-data doctor checks visible to unittest discovery."""
 
@@ -172,3 +215,33 @@ class DoctorTest(unittest.TestCase):
 
     def test_gate_data_and_next_step(self) -> None:
         test_doctor_reports_gate_data_and_names_the_selection_cycle()
+
+    def test_paper_lock_and_next_step(self) -> None:
+        test_doctor_reports_the_paper_lock_and_next_step()
+
+    def test_strategy_readiness_and_next_step(self) -> None:
+        test_doctor_reports_strategy_readiness_and_next_step()
+
+    def test_strategy_readiness_default(self) -> None:
+        test_doctor_without_readiness_says_not_checked()
+
+
+def test_doctor_reports_the_one_gate_away_row_and_next_step() -> None:
+    info = {
+        "version": "1.0.51",
+        "browser": True,
+        "registry": 4,
+        "missing": "nothing",
+        "writable": True,
+        "oneAway": 1,
+        "closestBlocker": "pbo fail",
+    }
+    script = """
+      const check = require(process.argv[1]);
+      const html = check.html(check.rows(JSON.parse(process.argv[2])));
+      if (!html.includes('One gate away')) throw new Error('missing row');
+      if (!html.includes('1 runs · closest blocker pbo fail')) throw new Error('missing count');
+      if (!html.includes('Open the closest run and fill pbo fail')) throw new Error('missing next step');
+    """
+    run = _run(script.replace("JSON.parse(process.argv[2])", json.dumps(info)))
+    assert run.returncode == 0, run.stderr

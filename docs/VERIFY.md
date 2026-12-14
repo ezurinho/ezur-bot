@@ -3,10 +3,41 @@
 1. Start `MotorIA-Registry.exe`.
 2. Open `http://127.0.0.1:8787`.
 3. Press **Check my setup** in the top bar.
-4. The screen must show the installed release, newer release, browser, registry, storage, what is missing and the last error. If the release feed is offline, `Newer release` must say `not checked`; it must not show a made-up number.
+4. The screen must show the installed release, newer release, browser, registry, paper only, storage, what is missing and the last error. If the release feed is offline, `Newer release` must say `not checked`; it must not show a made-up number.
 5. `Browser: connected` and a run count mean the local page reads the registry.
 6. `Storage: writable` means the server wrote a temporary file in the database folder and removed it. `Storage: read-only` names the folder problem in **Next step**.
 7. If `Registry: not loaded`, the server is not serving `/api/state`; open the page from the running exe.
+
+## One gate away (1.0.50)
+
+1. Open **Overview**.
+2. Find **One gate away** below **Strategy readiness**. The large number counts the saved runs that block on exactly one gate.
+3. The card names the closest run and its blockers. A blocker says `fail` or `no data`. A missing gate is not a pass.
+4. Open **Closest runs, in text** and check the table has the same runs, a caption and header cells.
+5. At 360 px the page must not scroll sideways and the card must stay inside the viewport.
+
+The screenshot `docs/screenshots/one-gate-away-360x800.png` shows the card at 360 px. The test `tests/ui/paper.test.js` calls the shipped script and checks the closest run, the one-gate count, the blocker words, the text table, the flat markup and the empty state. `app/test_doctor.py` checks the **One gate away** row and its next step. `app/test_coverage_browser.py` serves four fixture runs in Chromium, checks the card at 1440 and 360 px, and fails when the page scrolls sideways or the card leaves the 360 px viewport.
+
+## Strategy readiness (1.0.49)
+
+1. Open **Overview**.
+2. Find **Strategy readiness** below **Paper readiness**. The large number is the count of strategies with at least one saved run that clears every gate.
+3. Each row names the strategy, its saved run count and `N of M clear`. The state is a word: `has a clear run`, `blind gate` or `fails a gate`. A strategy with no clear run is not ready.
+4. Open **Strategies, in text** and check the table has the same counts, a caption and header cells.
+5. At 360 px the page must not scroll sideways. The strategy rows stack.
+
+The screenshot `docs/screenshots/strategy-360x800.png` shows the card at 360 px. The tests `app/test_paper_map.py` and `tests/ui/paper.test.js` call the shipped script. They check the group counts, the sort order, the empty state and the flat markup. `python3 -m unittest app.test_doctor` checks the new **Strategy readiness** row and its next step. `app/test_coverage_browser.py` checks the card in Chromium at 1440 and 360 px; the screenshots `registry-1440x900.png` and `registry-360x800.png` come from that fixture.
+
+## Paper readiness (1.0.48)
+
+1. Open **Overview**.
+2. Find **Paper readiness**. The large count is the number of saved runs that clear all twelve gates. It is 0 when no run clears every gate; that is a result, not a loading error.
+3. The facts are **Saved runs**, **Runs with a blind gate** and **Runs that fail a gate**. A run with any missing gate is blind, not clear.
+4. Each row in **Latest runs** has the run label, its strategy and date, the pass count and a text state. A missing date is a dash, not a zero.
+5. Open **Latest runs, in text** and check the table has the same counts. The table has a caption and header cells.
+6. At 360 px the page must not scroll sideways. The details table stays inside its own wrapper.
+
+The tests `app/test_paper_map.py` and `tests/ui/paper.test.js` call the shipped script. They check a missing gate, a clear run, a fail run, the empty state and 20,000 saved runs. `app/test_coverage_browser.py` checks the card in Chromium at 1440 and 360 px. The screenshots `registry-1440x900.png` and `registry-360x800.png` come from that fixture.
 
 ## Gate coverage (1.0.47)
 
@@ -21,6 +52,12 @@ The test `app/test_coverage_browser.py` serves three fixture runs in Chromium. I
 The check reads the local registry and asks the GitHub release feed for the latest tag with a 2.5 second timeout. This repo is private, so set `GH_TOKEN` with read access before starting the exe if you want the newer-release row. Without it, the row says `not checked` and names the missing token. It does not run a backtest and does not change a run. The feed result is cached for ten minutes.
 
 The one step that needs your files: download the BTC 5m cache with `python research/load_data.py` before a full check. The quick check does not need it.
+
+## What round 55 did not test
+
+- The Windows `.exe` was not started on this Linux machine. The `windows-release` workflow builds it and runs the smoke checks on `windows-latest`.
+- The paper card was tested with the fixture registry in Chromium. No new market backtest ran in this round; the card reads saved runs.
+- The release feed was checked with the missing-token and offline paths, not with a live private token.
 
 ## What this round did not test
 
@@ -38,6 +75,18 @@ The one step that needs your files: download the BTC 5m cache with `python resea
 6. At 390 px wide the page must not scroll sideways. The percentage is hidden; the line stays.
 
 The test `app/test_sparkline_browser.py` starts a local server with three saved runs and checks this path in Chromium. The unit test `tests/ui/sparkline.test.js` checks the shared domain, the missing curve and the accessible name. The screenshot `docs/screenshots/runs-sparkline-1440x900.png` comes from that fixture at 1440x900; it shows the Shape column and the `made by ezur` line.
+
+## Round 55 checks
+
+Run from a source checkout on Linux with Python 3.12 and Node 22:
+
+- `python3 app/test_paper_map.py` -> the shipped paper test and the page wiring pass.
+- `node tests/ui/paper.test.js` -> the saved-run, empty, table and 20k speed checks pass.
+- `python3 -m unittest app.test_doctor` -> the new **Paper only** row and next step pass.
+- `python3 app/test_coverage_browser.py` -> 1 test OK in Chromium at 1440 and 360 px; the screenshots are refreshed.
+- `python3 runner/verify_all.py --quick` -> the app, data, UI and docs checks pass; the registry check is skipped with `--quick`.
+- `python3 tools/check_readme_truth.py` -> the README flags and commands match, version current.
+- `python3 tools/check_english.py` -> clean.
 
 ## Round 54 checks
 
@@ -71,3 +120,25 @@ The `Risk map` card must show one dot per saved run with both a net PF and a max
 The `Month spread` card must pool month-over-month returns from every saved run with at least two positive equity points. It shows six fixed bins from `≤ -10%` to `≥ 10%`, the count above each bar, the pooled median, the share of positive months, and a text table per run. A run with one point is not drawn. An empty registry says it has no curve; it must not draw a fake bar.
 
 The `Underwater time` card must show one bar for each saved run with at least two monthly equity points. The bar length is the number of months below the prior high; the label is that length and the depth. A run that recovered stays blue; a run still under the prior high stays red. The summary shows runs mapped, longest episode, still under and deepest episode. An empty registry says it has no runs; it must not draw a fake bar.
+
+## Next step (1.0.51)
+
+1. Open **Overview**.
+2. Read the **Next step** strip above the cycle band.
+3. A saved cycle gate with `pass: false` gives `Review <gate>.` and the count
+   of failed gates.
+4. With no failed cycle gate and no saved run, it says `Add the first saved run.`
+5. With saved runs and no failed gate, it says `All saved cycle gates pass.` and
+   counts the runs.
+6. The strip is a status region. The colours are words first. At 360 px it
+   wraps and the page does not scroll sideways.
+
+The test `tests/ui/nextstep.test.js` covers the three states and the gate
+label. `app/test_ui_modules.py` checks the script order and the split.
+
+## Dashboard modules (1.0.51)
+
+`app/ui/app.js` keeps the shell, router, modal, runner and theme. The scripts
+load in this order: `format.js`, `charts.js`, `nextstep.js`, `overview.js`,
+then the card modules, then `app.js`. A Node test calls `nextstep.js`. The
+browser test loads the same page as the exe.

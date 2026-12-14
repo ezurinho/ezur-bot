@@ -1207,6 +1207,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_file(UI / "doctor.js", "text/javascript; charset=utf-8")
         if path == "/coverage.js":
             return self.send_file(UI / "coverage.js", "text/javascript; charset=utf-8")
+        if path == "/paper.js":
+            return self.send_file(UI / "paper.js", "text/javascript; charset=utf-8")
         if path == "/update.js":
             return self.send_file(UI / "update.js", "text/javascript; charset=utf-8")
         if path == "/style.css":

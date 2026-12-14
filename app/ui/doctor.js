@@ -37,6 +37,9 @@
     }
     if (i.writable === false) return "Move the registry to a writable folder, or start it with --db on a writable path.";
     if (i.gateGaps) return "Run the selection cycle to fill the gates without data.";
+    if (i.strategyReadiness && i.strategyReadiness.indexOf("0 of") === 0) return "No strategy has a clear run. Keep the registry as raw evidence.";
+    if (i.oneAway > 0) return "Open the closest run and fill " + (i.closestBlocker || "the first blocked gate") + ".";
+    if (i.paperOnly === false) return "This build is paper only. Remove the live order route before you run it.";
     if (i.releaseError || !i.latest) return "Set GH_TOKEN with read access, then run this check again.";
     if (newerVersion(i.latest, i.version)) return "Download the newer release from the project page.";
     return "No action needed.";
@@ -50,6 +53,9 @@
       ["Browser", i.browser ? "connected" : "not connected"],
       ["Registry", i.registry == null ? "not loaded" : i.registry + " runs"],
       ["Gate data", i.gateData || "not checked"],
+      ["Strategy readiness", i.strategyReadiness || "not checked"],
+      ["One gate away", i.oneAway == null ? "not checked" : i.oneAway + " runs · closest blocker " + (i.closestBlocker || "clear")],
+      ["Paper only", i.paperOnly === false ? "off · live path" : "on · no live path"],
       ["Storage", i.writable == null ? "not checked" : i.writable ? "writable" : "read-only"],
       ["What is missing", i.missing || "nothing"],
       ["Last error", i.lastError || "none"],

@@ -1,4 +1,5 @@
 """Gate coverage counts saved runs, not passes that were never measured."""
+
 from __future__ import annotations
 
 import json
@@ -81,14 +82,16 @@ class CoverageMapTest(unittest.TestCase):
 
     def test_empty_registry_has_an_honest_state(self) -> None:
         script = "const cov=require(process.argv[1]); process.stdout.write(cov.chart([], {}));"
-        run = subprocess.run(["node", "-e", script, str(JS)], text=True, capture_output=True, check=False)
+        run = subprocess.run(
+            ["node", "-e", script, str(JS)], text=True, capture_output=True, check=False
+        )
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertIn("No saved runs yet", run.stdout)
         self.assertNotIn("cov-row", run.stdout)
 
     def test_card_is_wired_into_the_dashboard_and_server(self) -> None:
         html = (ROOT / "app" / "ui" / "index.html").read_text(encoding="utf-8")
-        app = (ROOT / "app" / "ui" / "app.js").read_text(encoding="utf-8")
+        app = (ROOT / "app" / "ui" / "overview.js").read_text(encoding="utf-8")
         server = (ROOT / "app" / "server.py").read_text(encoding="utf-8")
         verify = (ROOT / "runner" / "verify_all.py").read_text(encoding="utf-8")
         self.assertIn('src="/coverage.js"', html)

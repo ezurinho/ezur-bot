@@ -1,4 +1,5 @@
 """Underwater time is computed from saved monthly equity, not from metrics.mdd."""
+
 from __future__ import annotations
 
 import json
@@ -10,10 +11,20 @@ ROOT = Path(__file__).resolve().parent.parent
 JS = ROOT / "app" / "ui" / "underwater.js"
 
 RUNS = [
-    {"id": "a", "label": "alpha", "version": "1.0.0", "verdict": "APPROVED",
-     "equity": [1, 1.2, 0.9, 1.0, 1.3]},
-    {"id": "b", "label": "beta", "version": "1.0.1", "verdict": "REJECTED",
-     "equity": [1, 1.1, 0.8, 0.9]},
+    {
+        "id": "a",
+        "label": "alpha",
+        "version": "1.0.0",
+        "verdict": "APPROVED",
+        "equity": [1, 1.2, 0.9, 1.0, 1.3],
+    },
+    {
+        "id": "b",
+        "label": "beta",
+        "version": "1.0.1",
+        "verdict": "REJECTED",
+        "equity": [1, 1.1, 0.8, 0.9],
+    },
     {"id": "c", "label": "one point", "verdict": "INCONCLUSIVE", "equity": [1]},
     {"id": "d", "label": "no equity", "verdict": "INCONCLUSIVE", "equity": []},
 ]
@@ -79,14 +90,16 @@ class UnderwaterMapTest(unittest.TestCase):
         self.assertIn("beta", run.stdout)
 
     def test_empty_state_names_the_missing_curve(self) -> None:
-        script = "const uw=require(process.argv[1]); process.stdout.write(uw.chart([]));"
+        script = (
+            "const uw=require(process.argv[1]); process.stdout.write(uw.chart([]));"
+        )
         run = run_js(script)
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertIn("at least two points", run.stdout)
 
     def test_card_is_wired_into_the_dashboard_and_server(self) -> None:
         html = (ROOT / "app" / "ui" / "index.html").read_text(encoding="utf-8")
-        app = (ROOT / "app" / "ui" / "app.js").read_text(encoding="utf-8")
+        app = (ROOT / "app" / "ui" / "overview.js").read_text(encoding="utf-8")
         server = (ROOT / "app" / "server.py").read_text(encoding="utf-8")
         verify = (ROOT / "runner" / "verify_all.py").read_text(encoding="utf-8")
         self.assertIn('src="/underwater.js"', html)

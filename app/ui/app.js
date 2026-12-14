@@ -17,11 +17,7 @@ function visibleWfFolds() {
 }
 
 const $ = (sel) => document.querySelector(sel);
-const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const fnum = (v, d = 2) => (v === null || v === undefined || Number.isNaN(Number(v)) ? "—" : Number(v).toLocaleString("en-US", { maximumFractionDigits: d, useGrouping: true }));
-const fint = (v) => (v === null || v === undefined ? "—" : Math.round(Number(v)).toLocaleString("en-US", { useGrouping: true }));
-const fpct = (v, d = 1) => (v === null || v === undefined ? "—" : `${Number((Number(v) * 100).toFixed(d))}%`);
-const fsigned = (v, d = 2) => (v === null || v === undefined ? "—" : `${Number(v) >= 0 ? "+" : ""}${Number(Number(v).toFixed(d))}`);
+
 
 const VERDICT_ES = { APPROVED: "Approved", INCONCLUSIVE: "Inconclusive", REJECTED: "Rejected" };
 const PORT = { donchian_breakout: "Donchian", ema_state: "EMA", zscore_fade: "Reversion", orb_session: "ORB" };
@@ -134,366 +130,7 @@ function failPhrase(key, g) {
   return `${GATE_LABEL[key] || key} ${v}`;
 }
 
-/* ------------------------------------------------------------------- chart */
-function niceStep(span, target = 4) {
-  if (!(span > 0)) return 1;
-  const raw = span / target;
-  const mag = 10 ** Math.floor(Math.log10(raw));
-  const norm = raw / mag;
-  const mult = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10;
-  return mult * mag;
-}
-
-function equityChart(vals, color, label) {
-  if (!vals || vals.length < 2) return `<div class="empty">No capital series</div>`;
-  const narrow = window.innerWidth < 760;
-  const W = narrow ? 380 : 720, H = narrow ? 168 : 220;
-  const m = narrow ? { l: 42, r: 12, t: 12, b: 26 } : { l: 48, r: 16, t: 14, b: 24 };
-  const fs = narrow ? 11.5 : 9.5;
-  const min = Math.min(...vals), max = Math.max(...vals);
-  const logScale = min > 0 && max / min > 6;
-  const tf = (v) => (logScale ? Math.log10(v) : v);
-  const inv = (v) => (logScale ? 10 ** v : v);
-  const lo0 = logScale ? min : min - (max - min) * 0.15;
-  const hi0 = logScale ? max : max + (max - min) * 0.1;
-  const lo = logScale ? tf(lo0) : lo0, hi = logScale ? tf(hi0) : hi0;
-  const pad = (hi - lo) * 0.06 || 0.01;
-  const y = (v) => H - m.b - ((tf(v) - lo + pad) / (hi - lo + 2 * pad)) * (H - m.t - m.b);
-  const x = (i) => m.l + (i / (vals.length - 1)) * (W - m.l - m.r);
-  const span = inv(hi + pad) - inv(lo - pad);
-  const step = niceStep(span, 5);
-  const ticks = [];
-  for (let t = Math.ceil(inv(lo - pad) / step) * step; t <= inv(hi + pad) + 1e-9 && ticks.length < 7; t += step) ticks.push(t);
-
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label || "capital curve")}" preserveAspectRatio="none">`;
-  ticks.forEach((t) => {
-    svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}" stroke="var(--line-2)" stroke-width="1" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/>`;
-    svg += `<text x="${m.l - 6}" y="${(y(t) + 3).toFixed(1)}" text-anchor="end" font-size="${fs}" fill="var(--faint)" font-family="Cascadia Mono, Consolas, monospace">${fnum(t, step < 0.01 ? 3 : 2)}×</text>`;
-  });
-  if (lo - pad <= 1 && hi + pad >= 1) {
-    svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(1).toFixed(1)}" y2="${y(1).toFixed(1)}" stroke="var(--faint)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" opacity=".7"/>`;
-  }
-  for (let i = 0; i < vals.length; i += 12) {
-    svg += `<text x="${x(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="${fs}" fill="var(--faint)" font-family="Cascadia Mono, Consolas, monospace">${2020 + Math.floor(i / 12)}</text>`;
-  }
-  const d = vals.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
-  svg += `<path d="${d}L${x(vals.length - 1).toFixed(1)},${H - m.b}L${x(0).toFixed(1)},${H - m.b}Z" fill="${color}" fill-opacity=".07" stroke="none"/>`;
-  svg += `<path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
-  svg += `<circle cx="${x(vals.length - 1).toFixed(1)}" cy="${y(vals[vals.length - 1]).toFixed(1)}" r="2.6" fill="${color}"/>`;
-  svg += `</svg>`;
-  return `<div class="chart">${svg}</div>`;
-}
-
-// Several capital curves on one axis. Each one is normalised to its own first
-// point, so a v1.0.0 and a v1.4.0 with different starting equity are comparable;
-// the buy & hold line is dashed because it pays no costs and is not a strategy.
-function multiChart(series, label) {
-  const usable = (series || []).filter((s) => s && s.vals && s.vals.length >= 2);
-  if (!usable.length) return `<div class="empty">No capital series</div>`;
-  const normalised = usable.map((s) => {
-    const base = Number(s.vals[0]) || 1;
-    return { ...s, vals: s.vals.map((v) => Number(v) / base) };
-  });
-  const all = normalised.flatMap((s) => s.vals);
-  const min = Math.min(...all), max = Math.max(...all);
-  const narrow = window.innerWidth < 760;
-  const W = narrow ? 380 : 720, H = narrow ? 190 : 240;
-  const m = narrow ? { l: 42, r: 12, t: 12, b: 26 } : { l: 48, r: 16, t: 14, b: 24 };
-  const fs = narrow ? 11.5 : 9.5;
-  const span = max - min || 0.01;
-  const lo = min - span * 0.08, hi = max + span * 0.08;
-  const y = (v) => H - m.b - ((v - lo) / (hi - lo)) * (H - m.t - m.b);
-  const maxLen = Math.max(...normalised.map((s) => s.vals.length));
-  const x = (i, len) => m.l + (i / (Math.max(len, 2) - 1)) * (W - m.l - m.r);
-  const step = niceStep(hi - lo, 5);
-  const ticks = [];
-  for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9 && ticks.length < 7; t += step) ticks.push(t);
-
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label || "capital comparison")}" preserveAspectRatio="none">`;
-  ticks.forEach((t) => {
-    // A tick at -1e-16 is zero; printing -0,00x reads like a real negative level.
-    const shown = Math.abs(t) < step / 1000 ? 0 : t;
-    svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(t).toFixed(1)}" y2="${y(t).toFixed(1)}" stroke="var(--line-2)" stroke-width="1" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/>`;
-    svg += `<text x="${m.l - 6}" y="${(y(t) + 3).toFixed(1)}" text-anchor="end" font-size="${fs}" fill="var(--faint)" font-family="Cascadia Mono, Consolas, monospace">${fnum(shown, step < 0.01 ? 3 : 2)}×</text>`;
-  });
-  if (lo <= 1 && hi >= 1) {
-    svg += `<line x1="${m.l}" x2="${W - m.r}" y1="${y(1).toFixed(1)}" y2="${y(1).toFixed(1)}" stroke="var(--faint)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" opacity=".7"/>`;
-  }
-  for (let i = 0; i < maxLen; i += 12) {
-    svg += `<text x="${x(i, maxLen).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="${fs}" fill="var(--faint)" font-family="Cascadia Mono, Consolas, monospace">${2020 + Math.floor(i / 12)}</text>`;
-  }
-  normalised.forEach((line) => {
-    // Same index, same month: a shorter series ends where its data ends instead of
-    // being stretched across the full axis and pretending to cover the extra months.
-    const d = line.vals.map((v, i) => `${i ? "L" : "M"}${x(i, maxLen).toFixed(1)},${y(v).toFixed(1)}`).join("");
-    svg += `<path d="${d}" fill="none" stroke="${line.color}" stroke-width="${line.dashed ? 1.6 : 2}" stroke-linejoin="round" stroke-linecap="round"${line.dashed ? ' stroke-dasharray="5 4"' : ""} vector-effect="non-scaling-stroke"/>`;
-  });
-  svg += `</svg>`;
-  const legend = `<div class="chart-legend">${normalised.map((line) => `<span><i style="background:${line.color}"></i>${esc(line.label)}</span>`).join("")}</div>`;
-  return `<div class="chart">${svg}</div>${legend}`;
-}
-
-// Best net PF per family. Bars share one axis and a 1.00 break-even line, so
-// a family that loses money after costs is visible at a glance.
-function familyChart(fams) {
-  const rows = fams.map((fam) => {
-    const ids = new Set(S.data.strategies.filter((s) => s.family === fam).map((s) => s.id));
-    const runs = S.data.runs.filter((r) => ids.has(r.strategy_id));
-    const best = Picks.bestRunOf(runs);
-    return { fam, pf: Picks.pfValue(best), runs: runs.length };
-  }).filter((row) => Number.isFinite(row.pf));
-  if (!rows.length) return `<div class="empty">No family results</div>`;
-
-  const W = 720, H = rows.length * 34 + 38;
-  const m = { l: 126, r: 58, t: 12, b: 26 };
-  const max = Math.max(1.2, ...rows.map((row) => row.pf)) * 1.08;
-  const x = (v) => m.l + (v / max) * (W - m.l - m.r);
-  const step = niceStep(max, 4);
-  const ticks = [];
-  for (let t = 0; t <= max + 1e-9 && ticks.length < 7; t += step) ticks.push(t);
-
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Best net profit factor by family" preserveAspectRatio="none">`;
-  ticks.forEach((t) => {
-    svg += `<line x1="${x(t).toFixed(1)}" x2="${x(t).toFixed(1)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--line-2)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
-    svg += `<text x="${x(t).toFixed(1)}" y="${H - 8}" text-anchor="middle" font-size="9.5" fill="var(--faint)" font-family="Cascadia Mono, Consolas, monospace">${fnum(t, 2)}</text>`;
-  });
-  svg += `<line x1="${x(1).toFixed(1)}" x2="${x(1).toFixed(1)}" y1="${m.t}" y2="${H - m.b}" stroke="var(--faint)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" opacity=".8"/>`;
-  rows.forEach((row, i) => {
-    const y = m.t + i * 34 + 8;
-    const good = row.pf >= 1;
-    svg += `<text x="${m.l - 8}" y="${y + 10}" text-anchor="end" font-size="11" fill="var(--fg)" font-weight="550">${esc(row.fam)}</text>`;
-    svg += `<rect x="${m.l}" y="${y}" width="${Math.max(1, x(row.pf) - m.l).toFixed(1)}" height="14" fill="${good ? "var(--accent)" : "var(--bad)"}" opacity=".9"/>`;
-    svg += `<text x="${(x(row.pf) + 6).toFixed(1)}" y="${y + 10}" font-size="10" fill="var(--mut)" font-family="Cascadia Mono, Consolas, monospace">${fnum(row.pf, 3)}</text>`;
-  });
-  svg += `</svg>`;
-  return `<div class="chart">${svg}</div>`;
-}
-
-// Failed gates counted across every saved run. A gate that could not run is
-// not a failure; only pass === false is counted.
-function gateFailureChart(rows) {
-  if (!rows.length) return `<div class="empty">No saved run has a failed gate.</div>`;
-  const W = 720, H = rows.length * 32 + 34;
-  const m = { l: 172, r: 58, t: 12, b: 24 };
-  const max = Math.max(1, ...rows.map((row) => row.count));
-  const x = (v) => m.l + (v / max) * (W - m.l - m.r);
-  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Failed gates across saved runs" preserveAspectRatio="none">`;
-  svg += `<line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H - m.b}" stroke="var(--line-2)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
-  rows.forEach((row, i) => {
-    const y = m.t + i * 32 + 7;
-    svg += `<text x="${m.l - 8}" y="${y + 10}" text-anchor="end" font-size="11" fill="var(--fg)" font-weight="550">${esc(GATE_LABEL[row.key] || row.key)}</text>`;
-    svg += `<rect data-gate-failure="${esc(row.key)}" x="${m.l}" y="${y}" width="${Math.max(1, x(row.count) - m.l).toFixed(1)}" height="14" fill="var(--bad)" opacity=".86"/>`;
-    svg += `<text x="${(x(row.count) + 6).toFixed(1)}" y="${y + 10}" font-size="10" fill="var(--mut)" font-family="Cascadia Mono, Consolas, monospace">${fint(row.count)}</text>`;
-  });
-  svg += `</svg>`;
-  return `<div class="chart">${svg}</div>`;
-}
-
-/* -------------------------------------------------------------------- views */
-function registryAgeDays(createdAt, now = Date.now()) {
-  const at = Date.parse(createdAt || "");
-  if (!Number.isFinite(at)) return null;
-  return Math.max(0, Math.floor((now - at) / 86400000));
-}
-
-function viewResumen() {
-  const d = S.data;
-  const c = counts();
-  const cycle = d.cycles[0] || {};
-  const gates = Object.entries(cycle.gates || {});
-  const failing = gates.filter(([, g]) => g.pass === false);
-  const rows = d.runs.slice(0, 6);
-  const age = registryAgeDays(d.runs[0]?.created_at);
-  const ageText = age === null ? "—" : `${age} d`;
-  const fams = [...new Set(d.strategies.map((s) => s.family))];
-  const cycleName = cycle.name && !/^(ciclo|cycle)/i.test(cycle.name) ? ` · ${cycle.name}` : "";
-  const cycleLabel = String(cycle.id || "").replace(/^CYCLE-/i, "");
-
-  const why = !gates.length
-    ? "No gates registered for this cycle."
-    : !failing.length
-      ? `All ${gates.length} cycle gates pass.`
-      : failing.length === gates.length
-        ? `None of the ${gates.length} cycle gates pass.`
-        : `${failing.length} of ${gates.length} gates fail: ${failing.map(([k]) => GATE_LABEL[k] || k).join(", ")}.`;
-  const whyNote = failing.length && cycle.wfa_total_trades
-    ? `Walk-forward: ${cycle.wfa_total_trades} trades OOS into ${cycle.wfa_folds} folds. No statistical power.`
-    : "";
-
-  const famRow = (fam) => {
-    const sts = d.strategies.filter((s) => s.family === fam);
-    const rs = d.runs.filter((r) => sts.some((s) => s.id === r.strategy_id));
-    const best = rs.slice().sort((a, b) => b.metrics.pf_net - a.metrics.pf_net)[0];
-    const tfs = [...new Set(sts.map((s) => s.timeframe))].join("/");
-    return `<tr class="click" data-strategy="${esc(sts[0]?.id || "")}" role="link" tabindex="0" aria-label="Open strategy ${esc(sts[0]?.id || "")}">
-      <td><span class="strong">${esc(fam)}</span></td>
-      <td class="tf mono faint">${esc(tfs)}</td>
-      <td class="num">${rs.length}</td>
-      <td class="num">${fnum(best?.metrics.pf_net, 3)}</td>
-      <td>${vtag(best ? best.verdict : "INCONCLUSIVE")}</td>
-    </tr>`;
-  };
-
-  return `
-  <section class="band ${esc(cycle.verdict || "INCONCLUSIVE")}">
-    <div class="band-main">
-      <div class="kicker">Cycle <b>${esc(cycleLabel || "—")}</b>${esc(cycleName)}</div>
-      <div class="state"><span class="dot"></span>${esc(VERDICT_ES[cycle.verdict] || "NO CYCLE")}</div>
-      <p class="why">${why}${whyNote ? `<span class="why-note">${esc(whyNote)}</span>` : ""}</p>
-    </div>
-    <dl class="band-stats">
-      <div><dt class="k">Approved</dt><dd class="v ${c.APPROVED ? "ok" : ""}">${fint(c.APPROVED)}</dd><dd class="n">of ${d.runs.length}</dd></div>
-      <div><dt class="k">Inconclusive</dt><dd class="v mid">${fint(c.INCONCLUSIVE)}</dd><dd class="n">no power</dd></div>
-      <div><dt class="k">Rejected</dt><dd class="v bad">${fint(c.REJECTED)}</dd><dd class="n">PF, cost or MDD</dd></div>
-      <div><dt class="k">Registry age</dt><dd class="v">${esc(ageText)}</dd><dd class="n">since latest run</dd></div>
-    </dl>
-  </section>
-
-  <div class="duo even fit" style="margin-top:14px">
-    <section class="card">
-      <header><h3>Cycle gates</h3></header>
-      <div class="chips-gates">${gates.map(([k, g]) => gateChip(k, g)).join("")}</div>
-      <p class="foot-note">The runner computes them from history; the model can only cite them.</p>
-    </section>
-    <section class="card">
-      <header><h3>Validation</h3><span class="meta">${pipelineCount().done} of ${pipelineSteps().length} steps</span></header>
-      ${pipelineBar()}
-    </section>
-  </div>
-
-  <div class="section"><h2>Diagnostics</h2><span class="meta">saved runs · counts only</span></div>
-  <div class="card" style="margin-bottom:12px" data-gate-coverage-card>
-    <header><h3>Gate coverage</h3><span class="meta">saved runs · ${SAVED_GATE_KEYS.length} gates</span></header>
-    <p class="hint">Each bar counts saved runs. Gray means the gate has no data. A gate with no data is not a pass.</p>
-    ${Coverage.chart(Coverage.points(d.runs, SAVED_GATE_KEYS), GATE_LABEL)}
-  </div>
-
-  <div class="card" style="margin-bottom:12px" data-gate-failure-card>
-    <header><h3>Why runs fail</h3><span class="meta">failed gates · ${d.runs.length} saved runs</span></header>
-    <p class="hint">Each bar counts saved runs where that gate failed. A gate that could not run is not counted.</p>
-    ${gateFailureChart(Picks.gateFailures(d.runs))}
-  </div>
-
-  <div class="card" style="margin-bottom:12px" data-risk-map>
-    <header><h3>Risk map</h3><span class="meta">net PF · max drawdown</span></header>
-    <p class="hint">Each dot is a saved run. Right is a deeper max drawdown. Above the dashed line is a net PF over 1.00. A missing number is not drawn.</p>
-    ${Risk.chart(Risk.points(d.runs))}
-  </div>
-
-  <div class="card" style="margin-bottom:12px" data-underwater-card>
-    <header><h3>Underwater time</h3><span class="meta">months below the prior high</span></header>
-    <p class="hint">Depth is not duration. Each bar starts at a saved monthly equity peak and ends when the curve gets back to that high. A long shallow dip stays visible.</p>
-    ${Underwater.chart(Underwater.points(d.runs))}
-  </div>
-
-  <div class="card" style="margin-bottom:12px" data-month-spread-card>
-    <header><h3>Month spread</h3><span class="meta">monthly returns across saved runs</span></header>
-    <p class="hint">Each month is one step in a saved equity curve. The chart pools every run, so a single good month cannot hide a losing one. A curve with fewer than two points is not drawn.</p>
-    ${Months.chart(Months.points(d.runs))}
-  </div>
-
-  <div class="section"><h2>Tested families</h2><span class="meta">${fint(d.project?.dataset?.rows)} 5m bars</span></div>
-  <div class="card" style="margin-bottom:12px">
-    <header><h3>Best net PF by family</h3><span class="meta">1.00 = break-even</span></header>
-    ${familyChart(fams)}
-  </div>
-  <div class="card table-wrap">
-    <table class="table">
-      <thead><tr><th>Family</th><th class="tf">TF</th><th class="num">Runs</th><th class="num">Best PF</th><th>Verdict</th></tr></thead>
-      <tbody>${fams.map(famRow).join("")}</tbody>
-    </table>
-  </div>
-
-  <div class="section"><h2>Latest runs</h2><a href="#/runs" class="meta">See all</a></div>
-  <div class="card table-wrap">
-    <table class="table">
-      <thead><tr><th>Run</th><th class="num">Trades</th><th class="num">Net PF</th><th class="num">t-stat</th><th>Verdict</th></tr></thead>
-      <tbody>${rows.map(runRow).join("")}</tbody>
-    </table>
-  </div>`;
-}
-
-/* Gates as compact chips: one line instead of a table header plus four rows. */
-function gateChip(key, g) {
-  const { val, lim } = gateFormat(key, g);
-  return `<span class="gchip ${g.pass ? "pass" : "fail"}" title="${esc(GATE_LABEL[key] || key)}: ${g.pass ? "pass" : "fail"}">
-    <i></i><b>${esc(GATE_LABEL[key] || key)}</b><span class="num">${val}</span><em>${lim}</em>
-  </span>`;
-}
-
-/* Validation pipeline as twelve segments instead of twelve rows. */
-function pipelineSteps() {
-  const d = S.data;
-  const cyc = d.cycles[0] || {};
-  const gaps = d.project?.dataset?.gaps;
-  const wfaOk = (cyc.wfa_min_trades || 0) >= 30;
-  const results = S.results?.results || [];
-  const r0 = results.slice().sort((a, b) => (b.metrics?.all?.pf_net || 0) - (a.metrics?.all?.pf_net || 0))[0] || {};
-  const val = S.results?.validation || {};
-  const ver = S.results?.verification || {};
-  const plateau = r0.robustness?.perturbation;
-  const reg = r0.robustness?.regimes;
-  const bench = r0.benchmark || {};
-  const hasBootstrap = !!r0.metrics?.all?.pf_ci95;
-  const benchOk = bench.alpha_annual != null && bench.ci95 && bench.ci95[0] > 0;
-  return [
-    ["SPEC", `${results.length} specs against schema`, results.length ? "done" : "missing"],
-    ["DATA", gaps === 0 ? "verified integrity" : `${fint(gaps)} gaps`, gaps === 0 ? "done" : "fail"],
-    ["COST", "fees + spread + funding in R", "done"],
-    ["BACKTEST", ver && !ver.failures ? `${d.runs.length} runs ${ver.checked}/${ver.checked} play`
-      : `${d.runs.length} runs`, "done"],
-    ["PBO", `${fnum(cyc.pbo, 3)} vs 0,20`, cyc.pbo <= 0.2 ? "done" : "fail"],
-    ["DSR", `${fnum(cyc.dsr, 3)} vs 0,95`, cyc.dsr >= 0.95 ? "done" : "fail"],
-    ["ROBUSTNESS", plateau ? "plateau ±10% / ±20%" : "no disturbance artifact",
-     plateau ? (plateau.pass ? "done" : "fail") : "missing"],
-    ["MONTE CARLO", hasBootstrap ? "PF block bootstrap" : "stationary bootstrap pending",
-     hasBootstrap ? "done" : "missing"],
-    ["REGIMES", reg ? (reg.concentrated ? "edge only in some sections" : "edge in all sections")
-      : "no segmentation recorded",
-     reg ? (reg.concentrated ? "fail" : "done") : "missing"],
-    ["WFA", `${cyc.wfa_folds || 0} folds ${cyc.wfa_total_trades || 0} trades OOS`,
-     wfaOk ? "done" : (cyc.wfa_folds ? "fail" : "missing")],
-    ["BENCHMARK", bench.alpha_annual == null ? "alpha vs BTC pending"
-      : `alpha ${fsigned(bench.alpha_annual * 100, 1)}% vs BTC`,
-     bench.alpha_annual == null ? "missing" : (benchOk ? "done" : "fail")],
-    ["DRY-RUN", results.length ? "validated spec and admitted cost" : "not started",
-     results.length ? "done" : "missing"],
-  ];
-}
-
-function pipelineCount() {
-  const n = { done: 0, fail: 0, partial: 0, missing: 0 };
-  pipelineSteps().forEach(([, , st]) => n[st]++);
-  return n;
-}
-
-function pipelineBar() {
-  const steps = pipelineSteps();
-  const n = pipelineCount();
-  const pending = steps.filter(([, , st]) => st === "missing").map(([name]) => name);
-  return `
-  <div class="segments" role="img" aria-label="${n.done} of ${steps.length} steps done, ${n.fail} fail, ${n.missing} pending">
-    ${steps.map(([name, note, st]) => `<span class="seg ${st}" title="${esc(name)} · ${esc(note)}"></span>`).join("")}
-  </div>
-  <div class="seg-legend">
-    <span class="ok"><i></i>${n.done} done</span>
-    ${n.fail ? `<span class="bad"><i></i>${n.fail} fail</span>` : ""}
-    ${n.partial ? `<span class="mid"><i></i>${n.partial} partial</span>` : ""}
-    ${n.missing ? `<span class="none"><i></i>${n.missing} pending</span>` : ""}
-  </div>
-  <p class="foot-note">${pending.length ? `Missing: ${pending.join(", ")}.` : "Pipeline completo."}</p>`;
-}
-
-function runRow(r) {
-  const m = r.metrics || {};
-  return `<tr class="click" data-run="${esc(r.id)}" role="link" tabindex="0" aria-label="Open run ${esc(r.label)}">
-    <td class="id"><span class="row-link">${esc(r.label)}</span><div class="sub">${esc(r.strategy_id)} · v${esc(r.version)}<span class="sub-tf"> · ${esc(r.params?.bar || "")}</span></div></td>
-    <td class="num">${fint(m.n)}</td>
-    <td class="num">${fnum(m.pf_net, 3)}</td>
-    <td class="num">${fsigned(m.t_stat, 2)}</td>
-    <td>${vtag(r.verdict)}</td>
-  </tr>`;
-}
+/* Charts and view renderers live in charts.js and overview.js. */
 
 function viewEstrategias() {
   const rows = S.data.strategies.map((s) => {
@@ -996,15 +633,26 @@ async function doctorModal() {
   }
   const gateRows = typeof Coverage === "object" ? Coverage.points(runs, SAVED_GATE_KEYS) : [];
   const blind = gateRows.filter((row) => row.missing > 0).length;
+  const nearestClear = Paper.nearest(runs, SAVED_GATE_KEYS);
   const info = {
     version: S.data.project?.app_version || S.data.project?.engine_version || "unknown",
     latest,
     releaseError,
     writable,
+    paperOnly: true,
     browser: true,
     registry: runs.length,
     gateData: gateRows.length ? `${gateRows.length - blind} of ${gateRows.length} gates with data` : "not checked",
     gateGaps: blind > 0,
+    strategyReadiness: (() => {
+      const rows = Paper.strategies(runs, SAVED_GATE_KEYS);
+      const clear = rows.filter((row) => row.clear > 0).length;
+      return `${clear} of ${rows.length} strategies clear`;
+    })(),
+    oneAway: nearestClear.oneAway,
+    closestBlocker: nearestClear.best && nearestClear.best.blocks.length
+      ? nearestClear.best.blocks[0].key + " " + nearestClear.best.blocks[0].state
+      : "clear",
     missing: S.error ? "the local registry is offline" : !runs.length ? "no runs in the registry" : !S.results ? "runner artifacts are missing" : "nothing",
     lastError: S.error || (!S.results ? "runner artifacts are missing" : "none"),
   };
