@@ -7,6 +7,7 @@ import { PairPerformance } from "../components/PairPerformance";
 import { ResultTape } from "../components/ResultTape";
 import { RiskBudgetCard } from "../components/RiskBudget";
 import { SessionClock } from "../components/SessionClock";
+import { RiskGuard } from "../components/RiskGuard";
 import { DispatchButton } from "../components/Controls";
 import { useClock } from "../components/Sparkline";
 import { AnimatedNumber } from "../components/AnimatedNumber";
@@ -15,6 +16,7 @@ import { useUiMode } from "../mode";
 import { useStore } from "../store";
 import { formatDateTime, formatValue, marketFreshness, sideLabel, toFinite } from "../utils";
 import { downloadDailyReport, localDay } from "../dailyReport";
+import { dailyLossLimitOf } from "../riskGuard";
 
 type Trade = Record<string, unknown>;
 
@@ -285,13 +287,7 @@ export function SimpleDashboard() {
   // day is only the last backup if the snapshot does not include either of the two.
   // Without either figure there is no wall to show: 3% factory
   // It would be a policy that no one has configured.
-  const lossBase = initialCapital ?? capital;
-  const dailyLossLimit =
-    typeof risk.limits.daily_loss_limit === "number"
-      ? risk.limits.daily_loss_limit
-      : typeof risk.limits.max_daily_loss_pct === "number" && lossBase > 0
-        ? (lossBase * risk.limits.max_daily_loss_pct) / 100
-        : null;
+  const dailyLossLimit = dailyLossLimitOf(risk.limits, risk.equity, risk.daily_pnl, initialCapital);
   // A green day does not erase a red month: it is said how long it has been since the start
   // against the capital with which it started, not against today's equity.
   const sinceStart =
@@ -430,9 +426,14 @@ export function SimpleDashboard() {
             <>
               <strong className="simple-big muted-big">none</strong>
               <span className="simple-foot">There is no money at risk right now</span>
-              <span className="simple-hint">When you open one, it will appear here with your stop and target.</span>
             </>
           )}
+          <RiskGuard
+            openRisk={risk.open_risk}
+            equity={risk.equity}
+            configuredPct={risk.limits.risk_per_trade_pct}
+            dailyLossLimit={dailyLossLimit}
+          />
         </article>
       </div>
 

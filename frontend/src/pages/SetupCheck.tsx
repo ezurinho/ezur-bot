@@ -3,6 +3,7 @@ import { api, type UpdateInfo } from "../api";
 import { useStore } from "../store";
 import { riskBudget } from "../riskBudget";
 import { sessionClockView } from "../sessionClock";
+import { dailyLossLimitOf, riskGuardView } from "../riskGuard";
 import type { SnapshotData } from "../types";
 
 export interface DoctorLine {
@@ -84,6 +85,17 @@ export function setupLines(input: DoctorInput): DoctorLine[] {
     equity: risk?.equity ?? 0,
     limits: risk?.limits,
   });
+  const guard = riskGuardView({
+    openRisk: risk?.open_risk,
+    equity: risk?.equity,
+    configuredPct: risk?.limits?.risk_per_trade_pct,
+    dailyLossLimit: dailyLossLimitOf(
+      risk?.limits,
+      risk?.equity,
+      risk?.daily_pnl,
+      risk?.limits?.initial_capital,
+    ),
+  });
   const clock = sessionClockView({
     now: input.now,
     position: input.snapshot?.position ?? null,
@@ -102,6 +114,11 @@ export function setupLines(input: DoctorInput): DoctorLine[] {
       label: "Risk budget",
       value: input.snapshot ? budget.doctor : "No engine state yet.",
       ok: input.snapshot ? budget.state !== "blocked" : false,
+    },
+    {
+      label: "Open risk",
+      value: input.snapshot ? guard.doctor : "No engine state yet.",
+      ok: input.snapshot ? guard.ok : false,
     },
     {
       label: "Session clock",

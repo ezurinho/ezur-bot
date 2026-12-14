@@ -10,10 +10,11 @@ Tested on 2026-12-14 on Linux with Python 3.12.3 and Node 22:
 - `python3 -m ruff check server tests research_engine installer run.py scripts`: pass.
 - `python3 tools/check_english.py`: pass.
 - `cd frontend && npm run build`: pass.
-- `npm test`: 394 tests in 64 files pass.
+- `npm test`: 405 tests in 65 files pass.
 - `npm audit --omit=dev --audit-level=high`: 0 vulnerabilities.
 - `python3 desktop.py --self-test`: pass. The launcher started the server, read `/api/health`, `/api/status` and the dashboard HTML.
-- `python3 -m pytest tests/test_ui_browser.py -o addopts="" -q`: 3 tests pass. The real Chromium walk opened Start, the risk budget, the session clock, the 360 px layout, the tabs and the daily report download.
+- `python3 -m pytest tests/test_ui_browser.py -o addopts="" -q`: 3 tests pass. The real Chromium walk opened Start, the risk budget, the session clock, the open risk guard, the 360 px layout, the tabs and the daily report download.
+- The 360 px capture `docs/screenshots/ezur-bot-360x800.png` comes from that walk. It checks that the guard stays inside its card and that the page has no sideways scroll.
 
 Not tested here: a signed Windows build, the real WebView2 window on a Windows desktop, and a real broker account. The app is paper only. The Windows workflow runs `ezur.exe --self-test` and the window smoke test on `windows-latest`; this Linux machine cannot run that binary. The 00:00 UTC reset follows the engine day; a signed-in broker clock is not tested because the app has no broker path.
 
@@ -22,7 +23,7 @@ Not tested here: a signed Windows build, the real WebView2 window on a Windows d
 1. Open **Setup Check** in the sidebar.
 2. The page must show installed version, new release, account and browser, missing data, last error, last update, and four file lines: app files, profile file, paper database, data folder.
 3. A ready paper setup says `Browser connected. Paper engine. No broker account is used.`
-4. The header badge counts the passing checks, for example `12/12 checks pass`. A failed line makes it amber.
+4. The header badge counts the passing checks, for example `13/13 checks pass`. A failed line makes it amber.
 5. If it says `Check the local server and the browser link`, reload the page and start the engine.
 6. Press **Copy report**. The status must say `Report copied. It contains saved state only.` Paste it in a text editor: each line starts with `PASS` or `CHECK`.
 7. Press **Check again**. The button must say `Checking…` while it works and the status must end with `Release and file checks are current.` or a clear failure cause.
@@ -30,7 +31,22 @@ Not tested here: a signed Windows build, the real WebView2 window on a Windows d
 9. The page is read-only. It does not place an order and it does not write a probe file.
 10. The file lines name real values: the database line counts saved paper trades and the data-folder line gives free space. A failure names the path and the next step.
 11. The page ends with **Risk budget** and **Session clock**. The risk line reads the same loss and trade figures as Start. A blocked budget is amber. No limit says so and does not block the page.
-12. The Session clock line reads the same reset and open-position figures as the Start card. A fresh state passes; a stale state is carried by the Last update line.
+12. The Open risk line reads the same money, equity share and budget share as the Start card. `Above the profile risk` is amber; a missing value fails the line.
+13. The Session clock line reads the same reset and open-position figures as the Start card. A fresh state passes; a stale state is carried by the Last update line.
+
+## Open risk (0.1.71)
+
+1. Open **Start** with an open paper position. The **Open position** card ends with **Open risk**.
+2. The big number is the money up to the stop. The line names its share of equity and its share of today's loss budget, for example `250 at risk · 1% of equity · 50% of today's loss budget`.
+3. The flat 4 px meter is the share of the daily loss budget. The words carry the state: `Below the profile risk`, `Aligned with the profile` or `Above the profile risk`.
+4. Above 110% of `risk_per_trade_pct` the state is `Above` and the line is amber or red. Between 50% and 110% it is `Aligned`. Below 50% it is `Below`.
+5. With no open position, the card says `No money at risk` and names what the next trade can risk from equity and `risk_per_trade_pct`. It draws no meter.
+6. A missing `open_risk` says `Open risk is not known`; it does not print a zero.
+7. Use a screen reader. The meter is a progress bar with a text value such as `50 percent of today's loss budget at risk.`
+8. Open **Check my setup**. The **Open risk** line must show the same numbers. A mismatch is a bug.
+9. At 360 px the guard stays inside the card and the page does not scroll sideways.
+
+The unit and render tests are `frontend/src/__tests__/risk-guard.test.tsx`. The page test is `frontend/src/__tests__/setup-check-page.test.tsx`. The 360 px check is in `tests/test_ui_browser.py`.
 
 ## Risk budget
 

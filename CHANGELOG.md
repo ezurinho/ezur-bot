@@ -1,3 +1,12 @@
+## 0.1.71 - 2026-12-14
+
+- Add an **Open risk** guard to the open position card on Start. It shows the money at risk, its share of equity, its share of today's loss budget and a flat 4 px meter. The words say `Below`, `Aligned` or `Above the profile risk`; colour is never the only signal.
+- A flat account says what the next trade can risk, from `risk_per_trade_pct` and equity. A missing `open_risk` stays unknown; the card does not print a zero.
+- Add the thirteenth **Check my setup** line, `Open risk`, from the same function, so the card and the doctor cannot disagree.
+- Flatten the Start cards: 8 px radius, one-pixel rules, no hover lift, no sweep overlay, no gradient and no shadow. The `Today` number is larger and the card index is quieter.
+- Add `frontend/src/riskGuard.ts`, its component, 11 unit and render tests, and doctor assertions. The 360 px browser walk checks the guard, its card bounds and the page width, and saves the new capture.
+- Full frontend suite: 405 tests in 65 files. The backend suite and the browser walk run before the release.
+
 ## 0.1.70 - 2026-12-14
 
 - Add a flat **Session clock** beside the risk budget. It shows the next engine-day reset at 00:00 UTC, the same time in local time, and a solid day bar.

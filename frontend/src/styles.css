@@ -7628,3 +7628,107 @@ td .num,
     padding: 20px 18px;
   }
 }
+
+/* ---- round 56: open risk guard and a flat Start surface ----------------- */
+.simple-card {
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+}
+
+.simple-card:hover {
+  transform: none;
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--line));
+}
+
+.simple-card::after,
+.simple-card:hover::after {
+  display: none;
+}
+
+.simple-big {
+  font-size: clamp(2.3rem, 3.6vw, 3rem);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+}
+
+.simple-card-index {
+  color: color-mix(in srgb, var(--accent) 30%, var(--muted));
+  font-size: 0.58rem;
+}
+
+.risk-guard {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.risk-guard-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.risk-guard-word {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.risk-guard-word.tone-good { color: var(--good); }
+.risk-guard-word.tone-warn { color: var(--warn); }
+.risk-guard-word.tone-bad { color: var(--bad); }
+
+.risk-guard-line {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.risk-guard-big {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.5rem, 2.2vw, 1.9rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+
+.risk-guard-note,
+.risk-guard-profile {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.risk-guard-track {
+  height: 4px;
+  margin-top: 9px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.risk-guard-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.risk-guard-fill-good { background: var(--good); }
+.risk-guard-fill-warn { background: var(--warn); }
+.risk-guard-fill-bad { background: var(--bad); }
+
+.risk-guard-above .risk-guard-big { color: var(--bad); }
+.risk-guard-below .risk-guard-big { color: var(--warn); }
+
+@media (max-width: 420px) {
+  .simple-big { font-size: 2.1rem; }
+  .risk-guard-big { font-size: 1.5rem; }
+  .risk-guard-line { gap: 4px; }
+}
