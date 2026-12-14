@@ -174,6 +174,11 @@ describe("closures in basic view", () => {
     );
     expect(screen.getByRole("heading", { name: "recent closes" })).toBeInTheDocument();
     expect(screen.getByText("+0.07% today")).toBeInTheDocument();
+    // The open position names both exits in money and in R, so the risk is
+    // readable without doing the stop arithmetic in your head.
+    const outlook = container.querySelector("[data-position-outlook]")?.textContent ?? "";
+    expect(outlook).toContain("If it hits the stop it loses 240");
+    expect(outlook).toContain("the target is at 1 R");
     expect(container.querySelector("[data-open-activity]")).toBeNull();
     expect(screen.queryByText("Cerradas")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("How it works")).not.toBeInTheDocument();

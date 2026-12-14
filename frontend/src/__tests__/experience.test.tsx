@@ -749,6 +749,23 @@ describe("open operation forecast", () => {
     expect(text).toContain("loses 40");
     expect(text).not.toContain("target");
   });
+
+  it("measures the target in R from the entry, stop and target", async () => {
+    const { positionRewardRatio } = await import("../pages/SimpleDashboard");
+    expect(
+      positionRewardRatio({ entry_price: 100, stop_price: 90, target_price: 130 }),
+    ).toBe(3);
+    // A short has the stop above the entry; the distance is absolute.
+    expect(
+      positionRewardRatio({ entry_price: 100, stop_price: 110, target_price: 70 }),
+    ).toBe(3);
+    expect(
+      positionRewardRatio({ entry_price: 100, stop_price: 100, target_price: 130 }),
+    ).toBeNull();
+    expect(
+      positionRewardRatio({ entry_price: 100, stop_price: 90, target_price: null }),
+    ).toBeNull();
+  });
 });
 
 describe("cropped history", () => {

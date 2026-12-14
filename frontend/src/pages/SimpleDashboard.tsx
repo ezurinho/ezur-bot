@@ -170,6 +170,19 @@ export function nextOperationLabel({
  * gross money. Saying "lose 61.04" without further ado is read as net, alas, the
  * closes sentence by clarifying that the two figures come before commissions.
  */
+/** Distance to the target divided by the distance to the stop, in R. */
+export function positionRewardRatio(position: {
+  entry_price: number;
+  stop_price: number;
+  target_price: number | null;
+}): number | null {
+  const risk = Math.abs(position.entry_price - position.stop_price);
+  if (!Number.isFinite(risk) || risk <= 0 || position.target_price === null) return null;
+  const reward = Math.abs(position.target_price - position.entry_price);
+  if (!Number.isFinite(reward)) return null;
+  return reward / risk;
+}
+
 export function positionOutlook(openRisk: number, rewardRatio: number | null): string {
   const stop = `If it hits the stop it loses ${money(openRisk)}.`;
   const target =
@@ -439,6 +452,11 @@ export function SimpleDashboard() {
                   ? ` · target ${formatValue(position.target_price, "price")}`
                   : ""}
               </span>
+              {Number.isFinite(risk.open_risk) && risk.open_risk > 0 ? (
+                <span className="simple-hint" data-position-outlook>
+                  {positionOutlook(risk.open_risk, positionRewardRatio(position))}
+                </span>
+              ) : null}
             </>
           ) : (
             <>
