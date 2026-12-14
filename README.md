@@ -68,6 +68,10 @@ The registry starts at `http://127.0.0.1:8787`. `--allow-remote` binds a non-loo
 
 The registry accepts `--port`, `--host`, `--allow-remote`, `--db`, `--version` and `--help`. Use `--db` to choose a different registry file. The runner accepts `--spec`, `--sample`, `--out`, `--cycle`, `--register`, `--dry-run`, `--quiet`, `--validation` and `--help`. The project check accepts `--quick` and `--help`.
 
+## Updates
+
+The dashboard has a flat **Update** strip that names the installed and latest release, the last check time, a **Check now** button and a release-notes link. It reads the public release feed once per page load and caches the answer for six hours in the user cache directory; a failed read, a missing release or a malformed tag reports `unknown`. In a source checkout the only upgrade action is **Copy git pull** plus the release page. The packaged app links to the release page and never replaces its own executable.
+
 ## Remove it
 
 Close the registry and delete the extracted folder. If the folder was read-only, the database is in `%LOCALAPPDATA%\MotorIA`; delete that too if the registry history is no longer needed.
