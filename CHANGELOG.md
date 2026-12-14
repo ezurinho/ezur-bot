@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.57 — 2026-12-14
+
+- Add a **Setup score** to the Data health band: one `N/5` number for quality, fresh candle, walk-forward study, saved screen and paper lock, with the first gap named in words.
+- Return the same score and first gap from the doctor, and add a **Setup score** row to **Check my setup**.
+- Give the score a large tabular number and a flat rule; the health band stays readable at 360 px with no page scroll.
+- Test the 5/5, 4/5 and 1/5 states, the first gap, the doctor row and the 360 px layout.
+
 ## 0.2.56 - 2026-12-14
 
 - Add an **Evidence verdict** above the walk-forward chart. It counts the windows that end positive at 1x cost and the windows that stay positive at 5x cost, then gives one plain state: `evidence holds`, `cost fragile`, `no edge`, `cost unknown`, `thin sample` or `no study`. The rule is a plain majority; a missing 5x bill is not a zero.

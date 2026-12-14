@@ -35,6 +35,32 @@ def test_doctor_reports_ready_data_without_an_account():
         "Open the walk-forward timeline, then check the cost hurdle and drawdown."
     )
     assert report["last_error"] == {"message": "No error recorded.", "cause": "None."}
+    assert report["setup"]["score"] == 3
+    assert report["setup"]["total"] == 5
+    assert report["setup"]["first_gap"] == "fresh candle"
+    assert report["setup"]["text"] == "First gap: fresh candle."
+
+
+def test_doctor_scores_a_fresh_setup_and_names_all_five_facts():
+    import time
+
+    report = build_doctor(
+        "0.2.57",
+        "0.2.57",
+        {
+            "symbols": ["BTC"],
+            "reports": [{"kind": "screen"}],
+            "last_bar_ts": int(time.time() * 1000),
+            "quality": {"passed": True, "checks": [{"passed": True}]},
+        },
+        {"available": True, "windows": []},
+    )
+    assert report["setup"] == {
+        "score": 5,
+        "total": 5,
+        "first_gap": None,
+        "text": "All five saved facts pass.",
+    }
 
 
 def test_doctor_names_a_newer_release_and_missing_data():

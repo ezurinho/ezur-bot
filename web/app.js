@@ -53,7 +53,7 @@ const focusView = window.ParesFocus.create({
     screenView.reveal(a, b);
   },
 });
-const healthView = window.ParesHealth.create({ root: $("#health-grid") });
+const healthView = window.ParesHealth.create({ root: $("#health-grid"), score: $("#health-score") });
 const health = {
   loading: true,
   quality: null,
@@ -700,6 +700,12 @@ function renderDoctor(report) {
     "Paper mode",
     paper.ok ? `On. live_enabled is ${paper.live_enabled}.` : "Off. Set live_enabled to false.",
   ));
+  if (report.setup) {
+    rows.append(...doctorRow(
+      "Setup score",
+      `${report.setup.score}/${report.setup.total}. ${report.setup.text}`,
+    ));
+  }
   rows.append(...doctorRow("Data quality", quality));
   const windows = Number(data.walkforward_windows || 0);
   const walkforward = data.walkforward
@@ -723,7 +729,8 @@ function renderDoctor(report) {
   rows.append(...doctorRow("Next step", report.next_step || "Read the first missing item above."));
   rows.append(...doctorRow("Last error", `${error.message || "None."} ${error.cause || ""}`.trim()));
   $("#doctor-sub").textContent = `${data.symbols || 0} symbols · ${data.reports || 0} reports · ` +
-    `quality ${data.quality || "missing"} · walk-forward ${data.walkforward ? "ready" : "missing"}`;
+    `quality ${data.quality || "missing"} · walk-forward ${data.walkforward ? "ready" : "missing"}` +
+    (report.setup ? ` · setup ${report.setup.score}/${report.setup.total}` : "");
 }
 
 async function openDoctor() {

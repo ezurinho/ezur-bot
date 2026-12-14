@@ -15,6 +15,17 @@ Run `pares.exe serve` and open the dashboard. It is paper only.
 9. The one real-account step: none. Pares uses saved data and a local dashboard.
 10. The topbar must show a bordered stamp with `paper` and `no orders`. A live mode is a stop sign, not a colour-only chip.
 
+## Setup score (0.2.57)
+
+1. Open the dashboard. The Data health band shows one score such as `4/5` beside `paper`.
+2. The score counts five facts: quality pass, fresh candle, saved walk-forward study, saved screen and paper lock. A missing fact is a gap, not a zero.
+3. The line under the number names the first gap, for example `first gap: fresh candle`. A full score says `all saved facts pass`.
+4. Press **Check my setup**. The **Setup score** row shows the same number and the same first gap.
+5. At 360 px the score sits beside the paper stamp and the page does not scroll sideways. The browser test reads `data-page-scroll="360"` and `data-score="ok"`.
+6. The score adds no request: it reads the health payloads that the page already fetched.
+
+The tests `tests/unit/test_web_health_browser.py` (5/5, 4/5, 1/5 and 360 px), `tests/unit/test_web_assets.py` (markup and wiring) and `tests/unit/test_doctor.py` (fresh 5/5 and the first gap) cover this path.
+
 ## Evidence verdict
 
 1. Open the dashboard and scroll to **Walk-forward windows**. The verdict block is the first read, above the chart.

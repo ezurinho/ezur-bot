@@ -74,6 +74,19 @@ def test_the_health_band_loads_before_the_app_and_names_the_four_cells():
     assert (ROOT / "web" / "health.js").is_file()
 
 
+def test_the_setup_score_names_the_first_gap_without_a_new_request():
+    page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+    health = (ROOT / "web" / "health.js").read_text(encoding="utf-8")
+    app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")
+
+    assert 'id="health-score"' in page
+    assert 'aria-label="Saved setup score"' in page
+    assert "paintScore" in health
+    assert "first gap: " in health
+    assert 'score: $("#health-score")' in app
+    assert '"Setup score"' in app
+
+
 def test_the_health_band_reads_existing_payloads_and_adds_no_request():
     health = (ROOT / "web" / "health.js").read_text(encoding="utf-8")
     app = (ROOT / "web" / "app.js").read_text(encoding="utf-8")

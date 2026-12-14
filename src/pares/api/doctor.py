@@ -186,6 +186,25 @@ def build_doctor(
         update = "current"
         update_text = "This version is current."
 
+    fresh = False
+    try:
+        stamp = float(overview.get("last_bar_ts") or 0)
+        fresh = 0 < stamp <= (datetime.now(timezone.utc).timestamp() + 3600) * 1000 and \
+            (datetime.now(timezone.utc).timestamp() * 1000 - stamp) <= 3 * 3600 * 1000
+    except (TypeError, ValueError):
+        fresh = False
+    setup_facts = [
+        ("quality report", quality_state == "passed"),
+        ("fresh candle", fresh),
+        ("walk-forward study", bool(walkforward.get("available"))),
+        ("saved screen", bool(screen_reports)),
+        ("paper lock", paper_ok),
+    ]
+    setup_score = sum(1 for _, passed in setup_facts if passed)
+    setup_gap = next((name for name, passed in setup_facts if not passed), None)
+    setup_text = ("All five saved facts pass." if setup_gap is None
+                  else f"First gap: {setup_gap}.")
+
     return {
         "version": str(version),
         "latest_release": latest,
@@ -209,6 +228,12 @@ def build_doctor(
             "quality_failed": quality_failed,
         },
         "evidence": _evidence(walkforward),
+        "setup": {
+            "score": setup_score,
+            "total": len(setup_facts),
+            "first_gap": setup_gap,
+            "text": setup_text,
+        },
         "missing": missing or ["Everything needed for a paper run is present."],
         "next_step": ("Fix the first missing item above." if missing
                       else "Open the walk-forward timeline, then check the cost hurdle and drawdown."),

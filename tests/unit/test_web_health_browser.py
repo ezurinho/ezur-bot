@@ -122,12 +122,30 @@ def test_health_unavailable_keeps_the_other_cells_alive() -> None:
     assert "12 in shortlist" not in dom
 
 
+def test_setup_score_counts_the_saved_facts_and_names_the_first_gap() -> None:
+    dom = _dom(HEALTH, "ready")
+    assert "5/5" in dom
+    assert "setup ready" in dom
+    assert "all saved facts pass" in dom
+
+    stale = _dom(HEALTH, "stale")
+    assert "4/5" in stale
+    assert "setup issues" in stale
+    assert "first gap: fresh candle" in stale
+
+    empty = _dom(HEALTH, "empty")
+    assert "1/5" in empty
+    assert "first gap: quality report" in empty
+
+
 def test_health_360_has_two_columns_and_no_page_scroll() -> None:
     dom = _dom(HEALTH, "ready", width=360)
 
     assert 'data-page-scroll="360"' in dom
     assert 'data-columns="2"' in dom
     assert 'href="#screen-panel"' in dom
+    assert 'data-score="ok"' in dom
+    assert "5/5" in dom
 
 
 def test_a_full_saved_screen_scrolls_the_table_not_the_page_at_360() -> None:

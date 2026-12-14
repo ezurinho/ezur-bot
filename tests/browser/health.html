@@ -17,7 +17,12 @@
         <h2 id="health-heading">Data health</h2>
         <p class="health-note" id="health-note">Saved data only. A missing value stays missing.</p>
       </div>
-      <span class="health-scope">paper</span>
+      <div class="health-head-side">
+        <div class="health-score" id="health-score" data-state="loading" role="status" aria-live="polite" aria-label="Saved setup score">
+          <b>—</b><span>reading setup</span><em>saved data</em>
+        </div>
+        <span class="health-scope">paper</span>
+      </div>
     </div>
     <div class="health-grid" id="health-grid" aria-describedby="health-note"></div>
   </section>
@@ -27,7 +32,8 @@
     const mode = params.get("case") || "ready";
     const now = Date.parse("2026-12-14T12:00:00Z");
     const root = document.querySelector("#health-grid");
-    const view = window.ParesHealth.create({ root });
+    const score = document.querySelector("#health-score");
+    const view = window.ParesHealth.create({ root, score });
     const ready = {
       now,
       quality: { passed: true, checks: 73, failed: 0 },
@@ -43,6 +49,8 @@
     document.body.dataset.ready = "1";
     document.body.dataset.state = root.dataset.state || "";
     document.body.dataset.pageScroll = String(document.body.scrollWidth);
+    document.body.dataset.score = score.dataset.state || "";
+    document.body.dataset.scoreText = score.textContent.replace(/\s+/g, " ").trim();
     document.body.dataset.columns = String(
       getComputedStyle(root).gridTemplateColumns.split(" ").filter(Boolean).length,
     );

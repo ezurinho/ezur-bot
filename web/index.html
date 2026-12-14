@@ -66,7 +66,14 @@
               <h2 id="health-heading">Data health</h2>
               <p class="health-note" id="health-note">Saved data only. A missing value stays missing.</p>
             </div>
-            <span class="health-scope">paper</span>
+            <div class="health-head-side">
+              <div class="health-score" id="health-score" data-state="loading" role="status" aria-live="polite" aria-label="Saved setup score">
+                <b id="health-score-value">—</b>
+                <span>reading setup</span>
+                <em>saved data</em>
+              </div>
+              <span class="health-scope">paper</span>
+            </div>
           </div>
           <div class="health-grid" id="health-grid" aria-describedby="health-note"></div>
         </section>
