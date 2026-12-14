@@ -36,7 +36,10 @@
     <section class="doctor" id="doctor-panel" hidden aria-label="Setup check">
       <div class="doctor-head">
         <div><strong>Check my setup</strong><span id="doctor-sub" role="status" aria-live="polite">Reading saved data. No account needed.</span></div>
-        <button type="button" id="doctor-close">Close</button>
+        <div class="doctor-head-actions">
+          <button type="button" id="doctor-check">Check now</button>
+          <button type="button" id="doctor-close">Close</button>
+        </div>
       </div>
       <dl class="doctor-grid" id="doctor-rows"></dl>
     </section>
@@ -68,7 +71,7 @@
             </div>
             <div class="health-head-side">
               <div class="health-score" id="health-score" data-state="loading" role="status" aria-live="polite" aria-label="Saved setup score">
-                <b id="health-score-value">—</b>
+                <b id="health-score-value">-</b>
                 <span>reading setup</span>
                 <em>saved data</em>
               </div>
@@ -76,6 +79,17 @@
             </div>
           </div>
           <div class="health-grid" id="health-grid" aria-describedby="health-note"></div>
+        </section>
+
+        <section class="update-strip" id="update-strip" hidden aria-label="Update check">
+          <div class="update-fact"><span>Installed</span><b id="update-current">-</b></div>
+          <div class="update-fact"><span>Latest</span><b id="update-latest">-</b></div>
+          <p class="update-text" id="update-text">Checking the release feed.</p>
+          <div class="update-actions">
+            <a id="update-link" href="https://github.com/ezurinho/pares/releases/latest" target="_blank" rel="noopener" hidden>Open release page</a>
+            <button type="button" id="update-command" hidden>Copy git pull</button>
+            <button type="button" id="update-check">Check now</button>
+          </div>
         </section>
 
         <section class="panel panel-chart">

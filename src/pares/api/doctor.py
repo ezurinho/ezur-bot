@@ -6,32 +6,22 @@ start a backtest, open a position or need an exchange account.
 
 from __future__ import annotations
 
-import json
-import re
-import urllib.request
 from datetime import datetime, timezone
 from typing import Any
+
+from pares.update_check import (
+    RELEASE_PAGE,
+    fetch_latest_release,
+    is_newer,
+    parse_version,
+)
 
 RELEASES = "https://api.github.com/repos/ezurinho/pares/releases/latest"
 
 
-def _version(value: str | None) -> tuple[int, ...]:
-    return tuple(int(part) for part in re.findall(r"\d+", str(value or ""))[:3])
-
-
-def latest_release(repo_url: str = RELEASES, timeout: float = 2.0) -> str | None:
-    """Return the latest tag without a token. A failure is not an app error."""
-    request = urllib.request.Request(
-        repo_url,
-        headers={"User-Agent": "pares-doctor", "Accept": "application/vnd.github+json"},
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            payload = json.loads(response.read(200_000))
-        tag = str(payload.get("tag_name") or "").strip().lstrip("v")
-        return tag or None
-    except Exception:
-        return None
+def latest_release(repo_url: str = RELEASES, timeout: float = 2.5) -> str | None:
+    """Return the latest tag without a token. Kept for callers of the old API."""
+    return fetch_latest_release(repo_url, timeout=timeout)["latest"]
 
 
 def _bar_day(value: object) -> str | None:
@@ -119,6 +109,9 @@ def build_doctor(
     reports_payload: dict[str, Any] | None = None,
     mode: str = "paper",
     live_enabled: bool = False,
+    release_url: str | None = None,
+    notes_url: str | None = None,
+    checked_at: str | None = None,
 ) -> dict[str, Any]:
     """Build the screen from saved data. No network and no writes here."""
     overview = overview or {}
@@ -131,8 +124,13 @@ def build_doctor(
         # symbol once, not once for spot and once for perp.
         series = overview.get("series")
         if isinstance(series, list):
-            symbols = sorted({str(row.get("symbol")) for row in series
-                              if isinstance(row, dict) and row.get("symbol")})
+            symbols = sorted(
+                {
+                    str(row.get("symbol"))
+                    for row in series
+                    if isinstance(row, dict) and row.get("symbol")
+                }
+            )
     reports = overview.get("reports")
     if not isinstance(reports, list):
         reports = (reports_payload or {}).get("reports")
@@ -160,11 +158,18 @@ def build_doctor(
     else:
         quality_checks = int(checks or 0) if isinstance(checks, (int, float)) else 0
         failed_value = quality.get("failed") if quality else 0
-        quality_failed = int(failed_value or 0) if isinstance(failed_value, (int, float)) else 0
-    quality_state = ("missing" if quality is None
-                     else "failed" if quality_failed or not quality.get("passed")
-                     else "empty" if quality_checks == 0
-                     else "passed")
+        quality_failed = (
+            int(failed_value or 0) if isinstance(failed_value, (int, float)) else 0
+        )
+    quality_state = (
+        "missing"
+        if quality is None
+        else "failed"
+        if quality_failed or not quality.get("passed")
+        else "empty"
+        if quality_checks == 0
+        else "passed"
+    )
     latest_bar = _bar_day(overview.get("last_bar_ts"))
     latest_bar_age = _bar_age(overview.get("last_bar_ts"))
     windows = walkforward.get("windows")
@@ -181,9 +186,13 @@ def build_doctor(
     if not latest_bar:
         missing.append("No recent candle is visible. Run `pares backfill`.")
     if quality_state == "failed":
-        missing.append("The data quality report has failed checks. Run `pares verify-data`.")
+        missing.append(
+            "The data quality report has failed checks. Run `pares verify-data`."
+        )
     if quality_state == "empty":
-        missing.append("The data quality report has no checks. Run `pares verify-data`.")
+        missing.append(
+            "The data quality report has no checks. Run `pares verify-data`."
+        )
     if not walkforward.get("available"):
         missing.append("No saved walk-forward report. Run `pares walkforward --save`.")
     if not reports:
@@ -193,10 +202,10 @@ def build_doctor(
         # This is the first thing to fix, even when the data is ready.
         missing.insert(0, "Live mode is on. Stop and set live_enabled to false.")
 
-    if latest is None:
+    if latest is None or parse_version(latest) is None:
         update = "unknown"
         update_text = "Could not read the latest release."
-    elif _version(version) and _version(latest) > _version(version):
+    elif is_newer(latest, version):
         update = "newer"
         update_text = f"Release {latest} is newer."
     else:
@@ -224,9 +233,15 @@ def build_doctor(
 
     return {
         "version": str(version),
+        "current_version": str(version),
         "latest_release": latest,
+        "latest_version": latest,
         "update": update,
+        "update_available": update == "newer",
         "update_text": update_text,
+        "release_url": release_url or RELEASE_PAGE,
+        "notes_url": notes_url or release_url or RELEASE_PAGE,
+        "checked_at": checked_at,
         "browser": "connected",
         "browser_text": "This page is open in a browser.",
         "paper": {"mode": mode, "live_enabled": live_enabled, "ok": paper_ok},
@@ -253,8 +268,11 @@ def build_doctor(
             "text": setup_text,
         },
         "missing": missing or ["Everything needed for a paper run is present."],
-        "next_step": ("Fix the first missing item above." if missing
-                      else "Open the walk-forward timeline, then check the cost hurdle and drawdown."),
+        "next_step": (
+            "Fix the first missing item above."
+            if missing
+            else "Open the walk-forward timeline, then check the cost hurdle and drawdown."
+        ),
         "last_error": {
             "message": error or "No error recorded.",
             "cause": "None." if not error else "Fix the first missing item above.",

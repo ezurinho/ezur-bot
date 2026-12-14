@@ -47,6 +47,17 @@ The dashboard runs at `http://127.0.0.1:8088`. The walk-forward panel has a char
 
 The calendar sits under the price chart and follows the selected symbol, market and range. One cell is one UTC day. The number is the day of the month; the bar is the share of the 24 hourly bars that exist. Complete, partial and missing days are named in the summary and in the cell label, so colour is not the only signal. The same saved bars feed the price chart, so the calendar adds no request. A missing day is drawn as missing, not as a zero price.
 
+## Update check
+
+`pares update-check` reads the latest public release from `https://api.github.com/repos/ezurinho/pares/releases/latest` and compares it with the installed version. The comparison is strict `vX.Y.Z`: a prerelease such as `v0.3.0-rc1` and a malformed tag are not treated as newer. The answer is cached for six hours under the user cache folder (`%LOCALAPPDATA%\pares` on Windows, `$XDG_CACHE_HOME/pares` elsewhere); `PARES_UPDATE_CACHE` points the cache at another file.
+
+```bash
+uv run pares update-check
+uv run pares update-check --force
+```
+
+The dashboard runs the same check on page load and every **Check now** press. A newer tag adds a release-page link and a `git pull` step for a source checkout; the Windows build is downloaded from that page. If the feed is offline, the panel says the latest release was not checked and the rest of the dashboard keeps working. The setup check returns `current_version`, `latest_version`, `update_available`, `release_url` and `checked_at` in its JSON.
+
 ## Remove it
 
 Stop the process and delete the extracted folder. The `data/` lake and any `config/` you created live there; there is no installer or service to remove.

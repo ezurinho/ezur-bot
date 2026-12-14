@@ -676,8 +676,64 @@ function doctorRow(term, value) {
   const dt = document.createElement("dt");
   const dd = document.createElement("dd");
   dt.textContent = term;
-  dd.textContent = value;
+  if (value instanceof Node) dd.append(value);
+  else dd.textContent = value;
   return [dt, dd];
+}
+
+function updateStatus() {
+  const panel = $("#update-strip");
+  const current = $("#update-current");
+  const latest = $("#update-latest");
+  const text = $("#update-text");
+  const link = $("#update-link");
+  const command = $("#update-command");
+  if (!panel || !current || !latest || !text || !link || !command) return null;
+  return { panel, current, latest, text, link, command };
+}
+
+function renderUpdate(status) {
+  const view = updateStatus();
+  if (!view) return;
+  view.panel.hidden = false;
+  view.current.textContent = status.current || "unknown";
+  view.latest.textContent = status.latest || "not checked";
+  const checked = status.checked_at ? ` Checked ${status.checked_at}.` : "";
+  if (status.update_available) {
+    view.text.textContent = `${status.latest} is available. Update a source checkout with git pull, or open the release page for the Windows build.${checked}`;
+    view.link.hidden = false;
+    view.link.href = status.release_url || "https://github.com/ezurinho/pares/releases/latest";
+    view.link.textContent = status.notes_url ? "Release notes" : "Open release page";
+    view.command.hidden = false;
+  } else if (status.latest) {
+    view.text.textContent = `This version is current.${checked}`;
+    view.link.hidden = true;
+    view.command.hidden = true;
+  } else {
+    view.text.textContent = `Latest release not checked. The feed may be offline.${checked}`;
+    view.link.hidden = true;
+    view.command.hidden = true;
+  }
+}
+
+async function loadUpdate(force = false) {
+  try {
+    renderUpdate(await getJSON(`/api/update${force ? "?force=1" : ""}`));
+  } catch {
+    // The update check is optional: a failed feed never blocks the dashboard.
+  }
+}
+
+async function copyUpgradeCommand() {
+  const button = $("#update-command");
+  if (!button) return;
+  try {
+    await navigator.clipboard.writeText("git pull");
+    button.textContent = "Copied git pull";
+    setTimeout(() => { button.textContent = "Copy git pull"; }, 1600);
+  } catch {
+    button.textContent = "Copy failed";
+  }
 }
 
 function renderDoctor(report) {
@@ -696,6 +752,15 @@ function renderDoctor(report) {
       : "No quality report.";
   rows.append(...doctorRow("Installed", report.version || "Unknown"));
   rows.append(...doctorRow("Latest release", update));
+  if (report.update_available && report.release_url) {
+    const link = document.createElement("a");
+    link.href = report.release_url;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = "Open release page";
+    rows.append(...doctorRow("Release notes", link));
+    rows.append(...doctorRow("Upgrade", "git pull in a source checkout, or run the newer release."));
+  }
   rows.append(...doctorRow(
     "Paper mode",
     paper.ok ? `On. live_enabled is ${paper.live_enabled}.` : "Off. Set live_enabled to false.",
@@ -735,7 +800,7 @@ function renderDoctor(report) {
     (report.setup ? ` · setup ${report.setup.score}/${report.setup.total}` : "");
 }
 
-async function openDoctor() {
+async function openDoctor(force = false) {
   const panel = $("#doctor-panel");
   const open = $("#doctor-open");
   panel.hidden = false;
@@ -744,7 +809,7 @@ async function openDoctor() {
   $("#doctor-sub").textContent = "Reading saved data. No account needed.";
   $("#doctor-close").focus();
   try {
-    renderDoctor(await getJSON("/api/doctor"));
+    renderDoctor(await getJSON(`/api/doctor${force ? "?force=1" : ""}`));
   } catch (error) {
     renderDoctor({
       version: "Unknown", update_text: "Could not read the latest release.", update: "unknown",
@@ -770,6 +835,10 @@ async function boot() {
   setInterval(tickClock, 1000);
   $("#doctor-open").addEventListener("click", openDoctor);
   $("#doctor-close").addEventListener("click", closeDoctor);
+  $("#doctor-check").addEventListener("click", () => openDoctor(true));
+  $("#update-check").addEventListener("click", () => loadUpdate(true));
+  $("#update-command").addEventListener("click", copyUpgradeCommand);
+  loadUpdate();
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !$("#doctor-panel").hidden) closeDoctor();
   });

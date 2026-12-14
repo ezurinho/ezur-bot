@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.2.58 — 2026-12-14
+## 0.2.59 - 2026-12-14
+
+- Add `pares update-check` and `GET /api/update`. Both compare the installed version with the latest public GitHub release, ignore prereleases and malformed tags, and cache the answer for six hours in the user cache folder. A failed feed is reported as `unknown`, never as a made-up version.
+- **Check my setup** now has **Check now**, a release-page link and the `git pull` upgrade step when a newer tag exists. The dashboard shows a compact update strip with the installed and latest versions, the check time and the same actions. The automatic check runs once on page load and stays silent when the feed is offline.
+- Correct the LICENSE copyright holder to `ezurinho`.
+- Add a security policy and an issue template.
+
+## 0.2.58 - 2026-12-14
 
 - Add the **candle age** to the Data health band: the saved candle shows `2h 14m old` plus `fresh under 3h` or `stale at 3h`, with the same rule as the setup score.
 - Return `latest_bar_age` from the doctor and append it to the **Latest candle** row in **Check my setup**.
