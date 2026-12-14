@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.54 - 2026-12-14
+
+- Add a **Focus pair** panel for the selected symbol. It reads the saved screening payload, picks the best passed pair, and shows beta, half-life, BH q and EG p. It says when the saved window has no pair for that symbol. It never runs a screen and never writes a report.
+- The panel has a button that moves focus to the same row in the pair table. The table row takes keyboard focus and marks the match.
+- Rework the topbar into a paper stamp with `paper / no orders`, and number every dashboard section. The headings, spacing and table focus ring are flat: no gradient and no card shadow.
+- Rework the layout at 360 px: the topbar wraps, the focus stats use two columns, the chart is shorter, and the focus button is full width. The page has no horizontal scroll.
+- Cache the parsed `/api/screen` payload for ten seconds. A repeated poll reads no report file; a test counts the reads.
+- Add browser tests for the focus pair states and the table handoff. Add static tests for the paper stamp, the flat theme and the narrow layout.
+- Save the research sources and decisions in `docs/RESEARCH-R54.md`.
+
 ## 0.2.53 - 2026-12-13
 
 - Add a coverage calendar under the price chart. One cell is one UTC day for the selected symbol and market; the bar is the share of the 24 hourly bars that exist. Complete, partial and missing days are counted in the summary. A missing day is drawn as missing, never as a zero price.

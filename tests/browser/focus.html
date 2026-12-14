@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>focus pair harness</title>
+  <link rel="stylesheet" href="../../web/styles.css" />
+  <style>body { display: block; height: auto; padding: 14px; overflow: visible; } .panel { max-width: 900px; }</style>
+</head>
+<body>
+  <section class="panel panel-focus" id="focus-panel" aria-labelledby="focus-heading">
+    <div class="panel-head">
+      <div>
+        <h2 id="focus-heading">Focus pair</h2>
+        <p class="sub" id="focus-sub">Best saved screen pair for the selected symbol</p>
+      </div>
+      <span class="chip" id="focus-chip">reading</span>
+    </div>
+    <div id="focus-body"></div>
+  </section>
+  <script src="../../web/focus.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const mode = params.get("case") || "data";
+    const pair = {
+      a: "SOL",
+      b: "ADA",
+      corr: 0.81,
+      eg_p: 0.0008,
+      beta: 1.098,
+      q: 0.0114,
+      half_life_days: 4.06,
+      passed: true,
+    };
+    const watch = { ...pair, a: "BTC", b: "ETH", q: 0.001, passed: false };
+    const payload = { report: { pairs: [watch, pair] }, selected: "screen_okx_perp" };
+    const root = document.querySelector("#focus-body");
+    const view = window.ParesFocus.create({
+      root,
+      onShow: (a, b) => { document.body.dataset.shown = `${a}-${b}`; },
+    });
+    if (mode === "loading") view.setLoading("BTC");
+    else if (mode === "empty") view.paint({ symbol: "BTC", payload: { report: null } });
+    else if (mode === "no-pair") view.paint({ symbol: "XRP", payload });
+    else if (mode === "error") view.showError("The rest of the dashboard still works.");
+    else view.paint({ symbol: "SOL", payload });
+    if (mode === "click") root.querySelector(".focus-open")?.click();
+    document.body.dataset.ready = "1";
+    document.body.dataset.state = root.dataset.state || "";
+    document.body.dataset.pair = root.dataset.pair || "";
+    document.body.dataset.symbol = root.dataset.symbol || "";
+    document.body.dataset.beta = root.dataset.beta || "";
+    document.body.dataset.halfLife = root.dataset.halfLife || "";
+    document.body.dataset.q = root.dataset.q || "";
+  </script>
+</body>
+</html>

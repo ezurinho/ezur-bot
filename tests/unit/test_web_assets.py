@@ -34,3 +34,38 @@ def test_the_calendar_panel_loads_before_the_dashboard_app():
     assert 'id="calendar-summary"' not in page
     assert page.index("/static/coverage.js") < page.index("/static/app.js")
     assert (ROOT / "web" / "coverage.js").is_file()
+
+
+def test_the_focus_panel_has_a_place_and_loads_before_the_app():
+    page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+
+    assert 'id="focus-panel"' in page
+    assert 'id="focus-body"' in page
+    assert 'id="focus-heading"' in page
+    assert 'aria-labelledby="focus-heading"' in page
+    assert page.index("/static/focus.js") < page.index("/static/app.js")
+    assert (ROOT / "web" / "focus.js").is_file()
+
+
+def test_the_paper_stamp_says_no_orders_without_colour():
+    page = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
+
+    assert 'class="mode-stamp"' in page
+    assert 'aria-label="Paper mode. No orders."' in page
+    assert 'class="mode-sub">no orders</span>' in page
+
+
+def test_the_flat_paper_theme_has_no_gradient_or_card_shadow():
+    css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
+
+    assert "gradient" not in css
+    assert "box-shadow" not in css
+
+
+def test_the_narrow_layout_keeps_the_topbar_and_charts_usable():
+    css = (ROOT / "web" / "styles.css").read_text(encoding="utf-8")
+
+    assert "@media (max-width: 640px)" in css
+    assert "grid-template-rows: auto minmax(0, 1fr) 34px" in css
+    assert ".chart { height: 240px; }" in css
+    assert ".focus-open { width: 100%; }" in css

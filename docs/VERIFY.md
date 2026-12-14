@@ -12,6 +12,27 @@ Run `pares.exe serve` and open the dashboard. It is paper only.
 6. The walk-forward row names the saved window count and the latest out-of-sample day. If it says `No saved study`, run `pares walkforward --save`.
 7. The paper mode row must say `On. live_enabled is false.` If it says `Off`, stop and set `live_enabled` to false.
 8. The one real-account step: none. Pares uses saved data and a local dashboard.
+9. The topbar must show a bordered stamp with `paper` and `no orders`. A live mode is a stop sign, not a colour-only chip.
+
+## Focus pair
+
+1. Select a symbol with a saved screening report. The **Focus pair** panel sits under the price chart.
+2. The panel names the best saved pair for that symbol. It prefers a pair that passed every stage, then the lowest BH q.
+3. Read beta, half-life, BH q and EG p. The sentence says `Shortlist pair` or `Watch pair`, and it says `Saved screen only. This is not an order.`
+4. Press **Show in table**. The pair table scrolls into view, the matching row takes focus, and a solid outline marks it.
+5. Select a symbol that has no pair in the saved window. The panel must say `No screen pair for SYMBOL in this window` and must not show a button.
+6. Remove every saved screen report. The panel must say `No saved screening run` and name `pares screen --from 2023-01-01 --save`.
+7. Stop the dashboard API while the page is open. The panel must say `The screening report did not answer` and the rest of the page must keep working.
+8. The panel adds no request. It reads the payload that the pair table already fetched.
+
+## 360 px layout
+
+1. Open the dashboard at 360 px wide in a real browser.
+2. The topbar must wrap into two rows: brand and paper stamp, then **Check my setup** and the status.
+3. The focus stats must use two columns. **Show in table** must be full width.
+4. The price chart must be shorter. Wide tables must scroll inside their own box.
+5. The page must not scroll sideways: `document.documentElement.scrollWidth` must stay at 360 or less.
+6. This round tested the empty state at 360 px on the real server. It did not test 360 px with a full saved report and a long pair table. That case is covered by the table scroll rule, not by a browser run.
 
 ## Coverage calendar
 
@@ -62,6 +83,29 @@ Run `pares.exe serve` and open the dashboard. It is paper only.
 2. The **5x cost survival** strip shows one cell per window. Green means the window still has a positive net at 5x cost; red means it does not.
 3. The note names the worst 5x window. A missing 5x bill hides the strip; it never treats a missing bill as zero.
 4. Press Tab. The scrollable tables take focus and show their labels.
+
+## Screen cache
+
+1. Open the dashboard twice within ten seconds.
+2. The second `/api/screen` call must reuse the parsed report. It reads no screen JSON file.
+3. A new saved screen appears on the next poll after ten seconds. The panel never shows a half-written report.
+4. The unit test counts the report index calls: one for two polls.
+
+## What this round tested
+
+- The focus pair in headless Chrome: a passed pair, a symbol with no pair, no saved report, an API error, the loading state and the table handoff.
+- The flat theme: no gradient and no `box-shadow` in the shipped CSS.
+- The real dashboard at 360 px with no saved data. The topbar wrapped and the page did not scroll sideways.
+- A saved-screen fixture at 360 px with the focus pair and the table handoff. The page still did not scroll sideways.
+- 0.2.54 unit and API tests, including the screen cache.
+- The doctor still shows paper mode first and keeps its keyboard close.
+
+## What this round did not test
+
+- A real saved report from the lake at 360 px. The 360 px run used a fixture, not the lake.
+- The Windows `.exe` in this checkout. The Windows workflow builds it and runs the packaged smoke test.
+- A live data lake. The browser tests use saved fixtures.
+- A screen reader on real hardware. The labels and focus order are checked in the DOM only.
 
 ## Paper check
 

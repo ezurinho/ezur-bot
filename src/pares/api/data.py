@@ -473,10 +473,15 @@ class DashboardData:
     def screen(self, window: str | None = None) -> dict:
         """Latest screen report, or the one named by its stable id.
 
-        ``window`` is matched against the discovered ids, never joined to a
-        path. No reports is a normal empty state: the UI must say there is no
-        run rather than invent one.
+        A page refresh polls this endpoint every minute. The saved report can
+        be large, so the parsed payload is kept for ten seconds. A new report
+        appears on the next poll after that; no value is invented while the
+        cache is warm.
         """
+        key = f"screen:{window or 'latest'}"
+        return self._cached(key, 10.0, lambda: self._screen_payload(window))
+
+    def _screen_payload(self, window: str | None) -> dict:
         entries = self._screen_index()
         if not entries:
             return {"windows": [], "selected": None, "saved_at": None, "report": None}

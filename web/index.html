@@ -19,7 +19,11 @@
       <div class="brand">
         <canvas id="mesh" width="120" height="40" aria-hidden="true"></canvas>
         <span class="wordmark">Pares</span>
-        <span class="chip chip-mode" id="mode">paper</span>
+        <span class="mode-stamp" aria-label="Paper mode. No orders.">
+          <span class="mode-k">mode</span>
+          <span class="mode-v" id="mode">paper</span>
+          <span class="mode-sub">no orders</span>
+        </span>
       </div>
       <div class="facts" id="facts"></div>
       <button class="doctor-open" id="doctor-open" type="button" aria-expanded="false" aria-controls="doctor-panel">Check my setup</button>
@@ -75,6 +79,17 @@
             </div>
           </div>
           <div class="chart" id="price-chart"></div>
+        </section>
+
+        <section class="panel panel-focus" id="focus-panel" aria-labelledby="focus-heading">
+          <div class="panel-head">
+            <div>
+              <h2 id="focus-heading">Focus pair</h2>
+              <p class="sub" id="focus-sub">Best saved screen pair for the selected symbol</p>
+            </div>
+            <span class="chip" id="focus-chip">reading</span>
+          </div>
+          <div id="focus-body"></div>
         </section>
 
         <section class="panel panel-calendar" id="calendar-panel">
@@ -358,6 +373,7 @@
     <script src="/static/vendor/uplot.iife.min.js"></script>
     <script src="/static/graph.js"></script>
     <script src="/static/coverage.js"></script>
+    <script src="/static/focus.js"></script>
     <script src="/static/walkforward.js"></script>
     <script src="/static/screen.js"></script>
     <script src="/static/app.js"></script>

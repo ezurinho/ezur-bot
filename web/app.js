@@ -46,6 +46,13 @@ const coverageView = window.ParesCoverage.create({
   sub: $("#calendar-sub"),
   chip: $("#calendar-chip"),
 });
+const focusView = window.ParesFocus.create({
+  root: $("#focus-body"),
+  onShow: (a, b) => {
+    $("#screen-panel").scrollIntoView({ block: "start", behavior: "smooth" });
+    screenView.reveal(a, b);
+  },
+});
 
 /* ---------- formatting ---------- */
 
@@ -308,6 +315,9 @@ async function loadScreen(showLoading = false) {
     const payload = await getJSON(`/api/screen${query}`);
     if (request !== screenRequest) return;
     state.screenWindow = screenView.render(payload);
+    focusView.paint({ symbol: state.symbol, payload });
+    $("#focus-chip").textContent = payload.report ? "saved screen" : "no report";
+    $("#focus-chip").className = payload.report ? "chip ok" : "chip";
   } catch (error) {
     if (request !== screenRequest) return;
     // A saved report can disappear between refreshes. Fall back to the latest
@@ -318,6 +328,9 @@ async function loadScreen(showLoading = false) {
     }
     console.warn("screen unavailable", error);
     screenView.showError("Could not read the screening report.");
+    focusView.showError("The rest of the dashboard still works.");
+    $("#focus-chip").textContent = "no data";
+    $("#focus-chip").className = "chip bad";
   }
 }
 
@@ -547,6 +560,7 @@ $("#symbols").addEventListener("click", (event) => {
   for (const el of document.querySelectorAll(".sym")) {
     el.setAttribute("aria-current", String(el === button));
   }
+  focusView.setSymbol(state.symbol);
   loadSymbol().catch(reportError);
 });
 
@@ -696,6 +710,7 @@ function closeDoctor() {
 
 async function boot() {
   drawMesh();
+  focusView.setLoading(state.symbol);
   setInterval(tickClock, 1000);
   $("#doctor-open").addEventListener("click", openDoctor);
   $("#doctor-close").addEventListener("click", closeDoctor);
