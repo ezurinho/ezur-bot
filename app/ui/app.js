@@ -484,7 +484,7 @@ function viewEstrategia(id) {
   </table></div>`;
 }
 
-function viewCorridas() {
+function filteredRuns() {
   const f = S.filters;
   let rs = S.data.runs.slice();
   if (f.corridor) rs = rs.filter((r) => r.strategy_id === f.corridor);
@@ -493,6 +493,39 @@ function viewCorridas() {
     const q = f.q.toLowerCase();
     rs = rs.filter((r) => `${r.id} ${r.label} ${r.strategy_id}`.toLowerCase().includes(q));
   }
+  return rs;
+}
+
+function runsCsv(rows) {
+  const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const head = ["id", "strategy_id", "label", "version", "created_at", "verdict",
+    "pf_net", "pf_ci_low", "pf_ci_high", "t_stat", "mdd"];
+  const lines = [head.join(",")];
+  for (const r of rows) {
+    const m = r.metrics || {};
+    const ci = Array.isArray(m.pf_ci95) ? m.pf_ci95 : [];
+    lines.push([r.id, r.strategy_id, r.label, r.version, r.created_at, r.verdict,
+      m.pf_net, ci[0], ci[1], m.t_stat, m.mdd].map(cell).join(","));
+  }
+  return lines.join("\n") + "\n";
+}
+
+function downloadRunsCsv() {
+  const rows = filteredRuns();
+  if (!rows.length) return;
+  const blob = new Blob([runsCsv(rows)], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "motor-runs.csv";
+  link.click();
+  // Revoking in the same tick can cancel the download in some browsers.
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+function viewCorridas() {
+  const f = S.filters;
+  const rs = filteredRuns();
   const opts = S.data.strategies.map((s) => `<option value="${esc(s.id)}" ${f.corridor === s.id ? "selected" : ""}>${esc(s.id)}</option>`).join("");
   const rows = rs.map((r) => {
     const m = r.metrics || {};
@@ -506,12 +539,13 @@ function viewCorridas() {
   }).join("");
   return `
   <div class="toolbar">
-    <select id="f-strategy" aria-label="Strategy"><option value="">All strategies</option>${opts}</select>
-    <select id="f-verdict" aria-label="Verdict">
-      <option value="">All verdicts</option>
+    <select id="f-strategy" aria-label="strategy"><option value="">all strategies</option>${opts}</select>
+    <select id="f-verdict" aria-label="verdict">
+      <option value="">all verdicts</option>
       ${["APPROVED", "INCONCLUSIVE", "REJECTED"].map((v) => `<option value="${v}" ${f.verdict === v ? "selected" : ""}>${VERDICT_TAG[v]}</option>`).join("")}
     </select>
-    <input type="text" id="f-q" placeholder="Search" value="${esc(f.q)}" aria-label="Search">
+    <input type="text" id="f-q" placeholder="search" value="${esc(f.q)}" aria-label="search">
+    <button class="btn ghost" id="f-export" type="button" ${rs.length ? "" : "disabled"}>export visible</button>
     <span class="count">${rs.length} of ${S.data.runs.length}</span>
   </div>
   <div class="card table-wrap"><table class="table">
@@ -744,7 +778,7 @@ function viewProyecto() {
 
   <details class="fold">
     <summary>Contract for the runner · POST /api/runs</summary>
-    <pre class="code">curl -X POST http:// 127.0.0.1:8787/api/runs -H "Content-Type: application/json" -d @run.json
+    <pre class="code">curl -X POST http://127.0.0.1:8787/api/runs -H "Content-Type: application/json" -d @run.json
 
 {
   "strategy_id": "BTC-ORB-5M",
@@ -1284,7 +1318,7 @@ function viewRunner() {
     <details class="fold">
       <summary>Runner contract · spec → result.json</summary>
       <pre class="code">python runner/run_strategy.py --spec runner/specs/btc-trend-1d-donchian-40.json \\
-    --register http:// 127.0.0.1:8787
+    --register http://127.0.0.1:8787
 
 # 1. check the spec against runner/strategy_spec.schema.json
 # 2. apply the execution model of PROMPT_V4 §3 (fill open[t+1], stop-first, gap at the open)
@@ -1441,6 +1475,8 @@ document.addEventListener("change", (e) => {
 document.addEventListener("click", (e) => {
   const wfBtn = e.target.closest("[data-wf-export]");
   if (wfBtn) { downloadWalkforwardCsv(); return; }
+  const runsBtn = e.target.closest("#f-export");
+  if (runsBtn) { downloadRunsCsv(); return; }
   const themeBtn = e.target.closest("#theme-btn");
   if (themeBtn) { toggleTheme(); return; }
   const runEl = e.target.closest("[data-run]");  if (runEl) { location.hash = `#/runs/${encodeURIComponent(runEl.dataset.run)}`; return; }

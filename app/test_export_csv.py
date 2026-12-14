@@ -102,7 +102,15 @@ class ExportEndpointTest(unittest.TestCase):
     def test_the_dashboard_links_to_the_csv(self) -> None:
         page = (Path(server.APP_DIR) / "ui" / "index.html").read_text(encoding="utf-8")
         self.assertIn('href="/api/export.csv"', page)
-        self.assertIn("Export CSV", page)
+        self.assertIn("export csv", page)
+
+    def test_ui_copy_has_no_space_after_the_scheme(self) -> None:
+        # A copy-pasted contract with `http:// 127.0.0.1` cannot be run.
+        ui = Path(server.APP_DIR) / "ui"
+        for path in (ui / "index.html", ui / "app.js", ui / "walkforward.js"):
+            text = path.read_text(encoding="utf-8")
+            self.assertNotIn("http:// ", text, f"{path.name} has a broken URL")
+            self.assertNotIn("https:// ", text, f"{path.name} has a broken URL")
 
 
 if __name__ == "__main__":
