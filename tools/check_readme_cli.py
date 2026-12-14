@@ -20,7 +20,7 @@ README = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "README.md"
 ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 FLAG = re.compile(r"--[a-z][a-z0-9-]*")
 COMMANDS_ROW = re.compile(r"^\s*[│|]\s+([a-z][a-z0-9-]*)\s{2,}")
-COMMAND_EXAMPLE = re.compile(r"(?:uv run )?pares(?:\.exe)? ([a-z][a-z0-9-]+)")
+COMMAND_EXAMPLE = re.compile(r"(?<![\w/-])(?:uv run )?pares(?:\.exe)? ([a-z][a-z0-9-]+)")
 EXTERNAL_LINE = re.compile(r"^\s*(?:uv sync|pip|git|docker|cmake|npm|npx|node|python)\b")
 
 
