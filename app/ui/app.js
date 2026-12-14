@@ -523,6 +523,31 @@ function downloadRunsCsv() {
   setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
+function runSummary(rows) {
+  const pfs = rows.map((r) => Number(r.metrics?.pf_net))
+    .filter((value) => Number.isFinite(value))
+    .sort((a, b) => a - b);
+  const median = pfs.length
+    ? (pfs[(pfs.length - 1) >> 1] + pfs[pfs.length >> 1]) / 2
+    : null;
+  return {
+    runs: rows.length,
+    approved: rows.filter((r) => r.verdict === "APPROVED").length,
+    best: pfs.length ? pfs[pfs.length - 1] : null,
+    median,
+  };
+}
+
+function runSummaryText(rows) {
+  const s = runSummary(rows);
+  if (!s.runs) return "no runs with that filter";
+  const label = s.runs === 1 ? "run" : "runs";
+  const pf = s.best === null
+    ? "pf unreadable"
+    : `best pf ${fnum(s.best, 3)} · median pf ${fnum(s.median, 3)}`;
+  return `${s.runs} ${label} · ${s.approved} approved · ${pf}`;
+}
+
 function viewCorridas() {
   const f = S.filters;
   const rs = filteredRuns();
@@ -548,6 +573,7 @@ function viewCorridas() {
     <button class="btn ghost" id="f-export" type="button" ${rs.length ? "" : "disabled"}>export visible</button>
     <span class="count">${rs.length} of ${S.data.runs.length}</span>
   </div>
+  <p class="meta" id="run-summary">${esc(runSummaryText(rs))}</p>
   <div class="card table-wrap"><table class="table">
     <thead><tr><th>Run</th><th class="num">Net PF · 95% CI</th><th class="num">t-stat</th><th class="num">MDD</th><th>Verdict</th></tr></thead>
     <tbody>${rows || `<tr><td colspan="5" class="empty">No runs with that filter</td></tr>`}</tbody>

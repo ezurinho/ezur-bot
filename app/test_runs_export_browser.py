@@ -86,9 +86,17 @@ class RunsExportBrowserTest(unittest.TestCase):
                 page.goto(origin + "/#/runs")
                 page.locator("[data-run]").first.wait_for(timeout=15000)
                 self.assertEqual(page.locator("[data-run]").count(), 2, errors)
+                self.assertEqual(
+                    page.locator("#run-summary").inner_text(),
+                    "2 runs · 1 approved · best pf 1.42 · median pf 1.07",
+                )
                 page.locator("#f-strategy").select_option("btc-trend-1d")
                 page.wait_for_timeout(100)
                 self.assertEqual(page.locator("[data-run]").count(), 1)
+                self.assertEqual(
+                    page.locator("#run-summary").inner_text(),
+                    "1 run · 1 approved · best pf 1.42 · median pf 1.42",
+                )
                 with page.expect_download() as caught:
                     page.locator("#f-export").click()
                 download = caught.value
