@@ -34,8 +34,11 @@ jobs:
       - name: Install the browser used by the UI test
         run: python -m playwright install chromium
       - name: Runner tests with a coverage floor
+        # The whole runner suite, not only test_runner.py: the registry, the
+        # universe resume and the verification tests cover the modules the
+        # floor measures, and running one file left them at zero.
         run: |
-          python -m coverage run --source=runner runner/test_runner.py
+          python -m coverage run --source=runner -m unittest discover -s runner -p "test_*.py"
           python -m coverage report --fail-under=49
       - name: Registry and version tests
         # The release workflow also runs these; keeping them here catches a
