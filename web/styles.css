@@ -660,6 +660,41 @@ tbody tr:hover { background: var(--surface-2); }
   padding: 12px 14px;
 }
 .doctor-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.doctor-head-actions { display: flex; gap: 6px; }
+.update-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+  margin: 10px 16px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line-strong);
+  border-left: 3px solid var(--text);
+  background: var(--surface);
+  font: 11px/1.4 var(--mono);
+}
+.update-strip[hidden] { display: none; }
+.update-fact { display: flex; align-items: baseline; gap: 6px; }
+.update-fact span {
+  color: var(--muted);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.update-fact b { font-size: 12px; }
+.update-text { flex: 1 1 260px; margin: 0; min-width: 0; }
+.update-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.update-actions a, .update-actions button {
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: inherit;
+  padding: 4px 8px;
+  font: 600 10px/1.2 var(--mono);
+  text-decoration: none;
+  cursor: pointer;
+}
+.update-actions a:hover, .update-actions button:hover { border-color: var(--accent); }
+@media (max-width: 640px) { .update-strip { margin: 8px 10px 0; } .update-actions { margin-left: 0; } }
 .doctor-head strong { display: block; font: 700 13px/1.2 ui-monospace, monospace; }
 .doctor-head span { display: block; margin-top: 3px; color: var(--dim, #8d86a0); font: 11px/1.4 ui-monospace, monospace; }
 .doctor-head button { border: 1px solid var(--line, #2b2b36); background: transparent; color: inherit; padding: 4px 8px; cursor: pointer; }
