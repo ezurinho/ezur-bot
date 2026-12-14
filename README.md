@@ -63,6 +63,10 @@ python -m pytest tests/test_ui_browser.py -q
 
 With Inno Setup 6, `installer/ezur.iss` builds a local `dist_installer/ezur-setup-0.1.73.exe`. The release download is still the single-file `ezur.exe`.
 
+## Updates
+
+**Check my setup** compares the installed version with the latest GitHub release, and `ezur.exe --check-update` prints the same answer in a terminal. `GET /update` serves that comparison from a six-hour cache; a failed check reports the reason and never invents a version. In the packaged `ezur.exe`, the card's **Install** action (`POST /update/install`) re-reads the release, downloads `ezur.exe`, verifies its SHA-256 against the digest the GitHub API publishes, starts the new build and stops the old process. A source checkout has no in-app install; `git pull` is the upgrade. `EZUR_UPDATE_CHECK=0` disables the check and `EZUR_UPDATE_URL` points it at another manifest.
+
 ## Remove it
 
 Close the app, delete `ezur.exe`, then delete `%LOCALAPPDATA%\ezur`. That folder holds the profiles, logs and paper database, so removing it deletes the recorded account. Back it up first if the history matters.
