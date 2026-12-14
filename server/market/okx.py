@@ -51,7 +51,7 @@ class FeedError(RuntimeError):
 
 
 class VenueBusy(FeedError):
-    """A 429 answer, with the wait the server asked for if it named one."""
+    """The venue asked us to wait (429 or 503), with its Retry-After hint."""
 
     def __init__(self, message: str, retry_after_s: float | None = None) -> None:
         super().__init__(message)
@@ -218,11 +218,16 @@ class OKXFeed(MarketFeed):
             with urllib.request.urlopen(request, timeout=self.timeout_s) as response:
                 return json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as error:
-            if error.code == 429:
+            # RFC 9110 allows Retry-After on both 429 and 503. The venue uses
+            # 503 while it restarts, and ignoring the hint retried too early.
+            if error.code in (429, 503):
                 hint = retry_after_seconds(error.headers.get("Retry-After"))
+                reason = ("rate limited" if error.code == 429
+                          else "temporarily unavailable")
                 raise VenueBusy(
-                    f"OKX rate limited the request (429, retry after {hint:g}s)"
-                    if hint is not None else "OKX rate limited the request (429)",
+                    f"OKX {reason} the request ({error.code}, "
+                    f"retry after {hint:g}s)"
+                    if hint is not None else f"OKX {reason} the request ({error.code})",
                     retry_after_s=hint,
                 ) from error
             raise

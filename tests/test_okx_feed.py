@@ -125,6 +125,27 @@ def test_aligned_ticks_only_emits_minutes_every_symbol_has():
     assert set(ticks[0].bars) == {"A", "B"}
 
 
+def test_a_503_uses_the_retry_after_hint(monkeypatch):
+    import io
+    import urllib.error
+
+    error = urllib.error.HTTPError(
+        "https://www.okx.com/api/v5/market/candles", 503, "busy",
+        {"Retry-After": "7"}, io.BytesIO(b""),
+    )
+    monkeypatch.setattr(
+        "server.market.okx.urllib.request.urlopen",
+        lambda *args, **kwargs: (_ for _ in ()).throw(error),
+    )
+    feed = OKXFeed({"BTC": "BTC-USDT"})
+
+    with pytest.raises(VenueBusy) as caught:
+        feed._get(CANDLES_PATH, {"instId": "BTC-USDT", "bar": "1m", "limit": "1"})
+
+    assert caught.value.retry_after_s == 7.0
+    assert "temporarily unavailable" in str(caught.value)
+
+
 def test_fetch_builds_the_expected_request(monkeypatch):
     seen: list[str] = []
 

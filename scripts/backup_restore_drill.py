@@ -20,7 +20,12 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from server.db import Store
+# `python scripts/backup_restore_drill.py` puts scripts/ on sys.path, not the
+# repository root; the documented `python -m scripts...` form already works.
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from server.db import Store  # noqa: E402  (the path is fixed above)
 from server.models import TradeRecord
 
 _STAMP = datetime(2026, 1, 15, 15, 0, tzinfo=timezone.utc)
