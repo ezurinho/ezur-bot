@@ -10,26 +10,27 @@ Tested on 2026-12-14 on Linux with Python 3.12.3 and Node 22:
 - `python3 -m ruff check server tests research_engine installer run.py scripts`: pass.
 - `python3 tools/check_english.py`: pass.
 - `cd frontend && npm run build`: pass.
-- `npm test`: 383 tests in 61 files pass.
+- `npm test`: 394 tests in 64 files pass.
 - `npm audit --omit=dev --audit-level=high`: 0 vulnerabilities.
 - `python3 desktop.py --self-test`: pass. The launcher started the server, read `/api/health`, `/api/status` and the dashboard HTML.
-- `python3 -m pytest tests/test_ui_browser.py -o addopts="" -q`: 3 tests pass. The real Chromium walk opened Start, the risk budget, the 360 px layout, the tabs and the daily report download.
+- `python3 -m pytest tests/test_ui_browser.py -o addopts="" -q`: 3 tests pass. The real Chromium walk opened Start, the risk budget, the session clock, the 360 px layout, the tabs and the daily report download.
 
-Not tested here: a signed Windows build, the real WebView2 window on a Windows desktop, and a real broker account. The app is paper only. The Windows workflow runs `ezur.exe --self-test` and the window smoke test on `windows-latest`; this Linux machine cannot run that binary.
+Not tested here: a signed Windows build, the real WebView2 window on a Windows desktop, and a real broker account. The app is paper only. The Windows workflow runs `ezur.exe --self-test` and the window smoke test on `windows-latest`; this Linux machine cannot run that binary. The 00:00 UTC reset follows the engine day; a signed-in broker clock is not tested because the app has no broker path.
 
 ## Check my setup
 
 1. Open **Setup Check** in the sidebar.
 2. The page must show installed version, new release, account and browser, missing data, last error, last update, and four file lines: app files, profile file, paper database, data folder.
 3. A ready paper setup says `Browser connected. Paper engine. No broker account is used.`
-4. The header badge counts the passing checks, for example `11/11 checks pass`. A failed line makes it amber.
+4. The header badge counts the passing checks, for example `12/12 checks pass`. A failed line makes it amber.
 5. If it says `Check the local server and the browser link`, reload the page and start the engine.
 6. Press **Copy report**. The status must say `Report copied. It contains saved state only.` Paste it in a text editor: each line starts with `PASS` or `CHECK`.
 7. Press **Check again**. The button must say `Checking…` while it works and the status must end with `Release and file checks are current.` or a clear failure cause.
 8. Stop the engine for 20 seconds. The state line changes to `Not updated for more than 15s` and turns amber.
 9. The page is read-only. It does not place an order and it does not write a probe file.
 10. The file lines name real values: the database line counts saved paper trades and the data-folder line gives free space. A failure names the path and the next step.
-11. The last line is **Risk budget**. It reads the same loss and trade figures as Start. A blocked budget is amber. No limit says so and does not block the page.
+11. The page ends with **Risk budget** and **Session clock**. The risk line reads the same loss and trade figures as Start. A blocked budget is amber. No limit says so and does not block the page.
+12. The Session clock line reads the same reset and open-position figures as the Start card. A fresh state passes; a stale state is carried by the Last update line.
 
 ## Risk budget
 
@@ -41,12 +42,23 @@ Not tested here: a signed Windows build, the real WebView2 window on a Windows d
 6. With no limit in the snapshot, the card says `No risk budget is set.` and draws no bar. It does not show a fake zero.
 7. Open **Check my setup**. The last line reads the same figures. A blocked budget is amber.
 
+## Session clock
+
+1. Open **Start**. The **Session clock** sits beside the risk budget at wide widths and below it at 360 px.
+2. It says `Risk day resets in ...` and shows `00:00 UTC` plus the same time in local time. The engine day is UTC; this is not a local-midnight countdown.
+3. The solid day bar fills through the UTC day. It is decorative; the words carry the value.
+4. A flat account says `No open position` and does not show a made-up age.
+5. Open a paper position and wait. The card shows the side, the symbol, the age and the same six holding-time bands as Statistics. A boundary trade uses the band it has reached: 60 minutes is `1h to 4h`.
+6. Stop the engine and wait more than 15 seconds. The badge turns to `State old` and the line says `not updated for more than 15s`.
+7. Use a screen reader. The card is one `timer`; it does not announce every tick. The state, countdown and position are also plain text.
+8. The **Check my setup** line reads the same reset, state and position. A mismatch is a bug.
+
 ## Start page at 360 px
 
 1. Set the browser to 360 by 800 and open **Start**.
-2. The session line and the headline wrap inside the card. The risk budget and the three cards fit.
-3. The page has no sideways scroll. The meters stack in one column.
-4. The README screenshots at 1440 by 900 and 390 by 844 show the same layout.
+2. The session line and the headline wrap inside the card. The risk budget, the session clock and the three cards fit.
+3. The page has no sideways scroll. The meters and the clock stack in one column.
+4. The README screenshots at 1440 by 900 and 360 by 800 show the same layout.
 
 ## Time in trade
 

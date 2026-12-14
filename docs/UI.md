@@ -161,8 +161,28 @@ risk today? The **Risk budget** card reads `risk.daily_pnl`,
   Check my setup line reads the same function.
 
 The Start page uses the same hierarchy at every width: session line, headline,
-risk budget, result tape, then the three cards. Today takes more width at wide
-sizes; all cards stack at 700 px. No gradient and no shadow.
+risk budget and session clock, result tape, then the three cards. Today takes
+more width at wide sizes; all cards stack at 700 px. No gradient and no shadow.
+
+## Session clock (0.1.70)
+
+`SessionClock` (`frontend/src/components/SessionClock.tsx`) sits beside the
+risk budget at wide widths and below it at 360 px. Its pure calculation lives
+in `frontend/src/sessionClock.ts`.
+
+- The engine day ends at **00:00 UTC**. The card shows the countdown, the UTC
+  reset and the same instant in local time. It does not use local midnight.
+- A solid day bar shows how much of the engine day has passed. It is
+  decorative; the countdown carries the value.
+- An open position shows its side, symbol, age and the same six holding bands
+  as Statistics. A flat account says `No open position`; it does not invent an
+  age.
+- The age of the last state is shown in words. After 15 seconds the badge says
+  `State old` and the line names the limit.
+- The card has `role="timer"` and `aria-live="off"`. A screen reader does not
+  hear every tick.
+- The **Check my setup** line reads `sessionClockView()` from the same module,
+  so the card and the doctor cannot disagree.
 
 ## Statistics: where does the result come from?
 

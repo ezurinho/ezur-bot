@@ -6,6 +6,7 @@ import { DailyResults } from "../components/DailyResults";
 import { PairPerformance } from "../components/PairPerformance";
 import { ResultTape } from "../components/ResultTape";
 import { RiskBudgetCard } from "../components/RiskBudget";
+import { SessionClock } from "../components/SessionClock";
 import { DispatchButton } from "../components/Controls";
 import { useClock } from "../components/Sparkline";
 import { AnimatedNumber } from "../components/AnimatedNumber";
@@ -156,7 +157,7 @@ function LivePrice({ price }: { price: number }) {
  * click away in Pro; here it would only be noise.
  */
 export function SimpleDashboard() {
-  const { snapshot } = useStore();
+  const { snapshot, error, connection, lastUpdate, refresh } = useStore();
   const { setMode } = useUiMode();
   const [trades, setTrades] = useState<Trade[]>([]);
   const [tradesLoaded, setTradesLoaded] = useState(false);
@@ -182,6 +183,30 @@ export function SimpleDashboard() {
   }, [snapshot?.risk.daily_trades]);
 
   if (!snapshot) {
+    // A broken link used to show the skeleton forever. Say what failed, give
+    // the reader one action, and keep the promise clear: no order is placed.
+    if (error || connection === "closed") {
+      return (
+        <div className="page simple">
+          <section className="card simple-start-error" role="alert" data-start-error>
+            <span className="simple-label">Start</span>
+            <h2>The dashboard cannot reach the local server.</h2>
+            <p>Start ezur.exe and wait for the paper engine. Then press Retry.</p>
+            {error ? (
+              <p className="simple-hint" data-start-error-detail>
+                {error}
+              </p>
+            ) : null}
+            <div className="simple-start-error-actions">
+              <button type="button" className="btn btn-ghost" onClick={refresh}>
+                Retry
+              </button>
+            </div>
+            <p className="simple-hint">This page has not placed an order.</p>
+          </section>
+        </div>
+      );
+    }
     return (
       <div className="page" aria-busy="true" aria-label="Loading engine status">
         <div className="simple-hero skeleton-block" />
@@ -310,12 +335,20 @@ export function SimpleDashboard() {
         </div>
       </section>
 
-      <RiskBudgetCard
-        dailyPnl={risk.daily_pnl}
-        dailyTrades={risk.daily_trades}
-        equity={risk.equity}
-        limits={risk.limits}
-      />
+      <div className="simple-budget-grid" data-start-budget-grid>
+        <RiskBudgetCard
+          dailyPnl={risk.daily_pnl}
+          dailyTrades={risk.daily_trades}
+          equity={risk.equity}
+          limits={risk.limits}
+        />
+        <SessionClock
+          position={position}
+          session={session}
+          now={now.getTime()}
+          lastUpdate={lastUpdate}
+        />
+      </div>
 
       <ResultTape trades={trades} loading={!tradesLoaded && !tradesError} />
 

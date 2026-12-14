@@ -33,8 +33,8 @@ const doctor = vi.mocked(api.doctor);
 
 function updateInfo() {
   return {
-    current: "0.1.69",
-    latest: "0.1.69",
+    current: "0.1.70",
+    latest: "0.1.70",
     available: false,
     url: null,
     notes: null,
@@ -71,11 +71,11 @@ describe("Check my setup page", () => {
     });
   });
 
-  it("shows eleven passing checks from saved state and the local files", async () => {
+  it("shows twelve passing checks from saved state and the local files", async () => {
     render(<SetupCheckPage />);
-    expect(await screen.findByText("11/11 checks pass")).toBeInTheDocument();
+    expect(await screen.findByText("12/12 checks pass")).toBeInTheDocument();
     expect(screen.getByText("Ready for paper.")).toBeInTheDocument();
-    expect(screen.getByText("0.1.69 is the newest release.")).toBeInTheDocument();
+    expect(screen.getByText("0.1.70 is the newest release.")).toBeInTheDocument();
     expect(screen.getByText(/Browser connected\. Paper engine\./)).toBeInTheDocument();
     expect(screen.getByText("Readable and consistent; 12 closed paper trades saved.")).toBeInTheDocument();
     expect(screen.getByText("Writable. 12.5 GB free.")).toBeInTheDocument();
@@ -84,14 +84,14 @@ describe("Check my setup page", () => {
 
   it("copies the plain report and checks the release and files again", async () => {
     render(<SetupCheckPage />);
-    await screen.findByText("11/11 checks pass");
+    await screen.findByText("12/12 checks pass");
     const clipboard = navigator.clipboard.writeText as ReturnType<typeof vi.fn>;
 
     fireEvent.click(screen.getByText("Copy report"));
     await waitFor(() => expect(clipboard).toHaveBeenCalledTimes(1));
     const report = String(clipboard.mock.calls[0][0]);
     expect(report).toContain("ezur bot · Check my setup");
-    expect(report).toContain("PASS Installed version: 0.1.69");
+    expect(report).toContain("PASS Installed version: 0.1.70");
     expect(report).toContain("PASS Data folder: Writable. 12.5 GB free.");
     expect(report.split("\n").filter((line) => line.startsWith("CHECK"))).toHaveLength(0);
     expect(
@@ -107,7 +107,7 @@ describe("Check my setup page", () => {
   it("turns the stale state line amber and does not claim ready", async () => {
     lastUpdate = Date.now() - 20_000;
     render(<SetupCheckPage />);
-    expect(await screen.findByText("10/11 checks pass")).toBeInTheDocument();
+    expect(await screen.findByText("11/12 checks pass")).toBeInTheDocument();
     expect(
       screen.getByText(/Not updated for more than 15s\./),
     ).toBeInTheDocument();
@@ -126,7 +126,7 @@ describe("Check my setup page", () => {
     });
     render(<SetupCheckPage />);
 
-    expect(await screen.findByText("10/11 checks pass")).toBeInTheDocument();
+    expect(await screen.findByText("11/12 checks pass")).toBeInTheDocument();
     expect(screen.getByText("The data folder is not writable: /data")).toBeInTheDocument();
     expect(screen.getByText("1 check needs attention.")).toBeInTheDocument();
   });

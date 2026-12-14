@@ -13,6 +13,7 @@ describe("setupLines", () => {
     expect(lines.map((line) => line.label)).toEqual([
       "Installed version", "New release", "Account and browser",
       "Missing data", "Last error", "Last update", "Risk budget",
+      "Session clock",
     ]);
     expect(lines[0].value).toBe("0.1.61");
     expect(lines[1].value).toBe("New release 0.1.62 is ready.");
@@ -23,6 +24,9 @@ describe("setupLines", () => {
     expect(lines[5].value).toBe("Last state 3s ago.");
     expect(lines[6].value).toBe("No daily loss limit or trade cap set.");
     expect(lines[6].ok).toBe(true);
+    expect(lines[7].label).toBe("Session clock");
+    expect(lines[7].value).toContain("Risk day resets in");
+    expect(lines[7].ok).toBe(true);
   });
 
   it("says what is missing when there is no state or link", () => {
@@ -75,10 +79,10 @@ describe("setupLines", () => {
       snapshot: null, error: null, lastUpdate: null, now: 2_000,
     });
     const summary = doctorSummary(lines);
-    expect(summary.total).toBe(7);
+    expect(summary.total).toBe(8);
     expect(summary.passed).toBe(3);
     expect(summary.ready).toBe(false);
-    expect(summary.headline).toBe("4 checks need attention.");
+    expect(summary.headline).toBe("5 checks need attention.");
   });
 
   it("prints a plain report with PASS and CHECK lines", () => {
@@ -102,10 +106,11 @@ describe("setupLines", () => {
         { label: "Data folder", value: "not writable", ok: false },
       ],
     });
-    expect(lines).toHaveLength(11);
+    expect(lines).toHaveLength(12);
     expect(lines[9].label).toBe("Data folder");
     expect(lines[10].label).toBe("Risk budget");
-    expect(doctorSummary(lines).passed).toBe(10);
+    expect(lines[11].label).toBe("Session clock");
+    expect(doctorSummary(lines).passed).toBe(11);
     expect(doctorSummary(lines).headline).toBe("1 check needs attention.");
   });
 

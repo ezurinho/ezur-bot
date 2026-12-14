@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, type UpdateInfo } from "../api";
 import { useStore } from "../store";
 import { riskBudget } from "../riskBudget";
+import { sessionClockView } from "../sessionClock";
 import type { SnapshotData } from "../types";
 
 export interface DoctorLine {
@@ -83,6 +84,11 @@ export function setupLines(input: DoctorInput): DoctorLine[] {
     equity: risk?.equity ?? 0,
     limits: risk?.limits,
   });
+  const clock = sessionClockView({
+    now: input.now,
+    position: input.snapshot?.position ?? null,
+    lastUpdate: input.lastUpdate,
+  });
 
   return [
     { label: "Installed version", value: installed, ok: installed !== "unknown" },
@@ -96,6 +102,11 @@ export function setupLines(input: DoctorInput): DoctorLine[] {
       label: "Risk budget",
       value: input.snapshot ? budget.doctor : "No engine state yet.",
       ok: input.snapshot ? budget.state !== "blocked" : false,
+    },
+    {
+      label: "Session clock",
+      value: input.snapshot ? clock.doctor : "No engine state yet.",
+      ok: Boolean(input.snapshot),
     },
   ];
 }
