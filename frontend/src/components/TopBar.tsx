@@ -208,6 +208,7 @@ export function TopBar({ snapshot, connection, lastUpdateMs = null, onOpenPalett
             {silent}
           </span>
         ) : null}
+        <VersionBadge />
         {!isSimple ? (
           <>
             <span className="hud-sep" aria-hidden="true" />
@@ -225,7 +226,6 @@ export function TopBar({ snapshot, connection, lastUpdateMs = null, onOpenPalett
               <kbd>⌘</kbd>
               <kbd>K</kbd>
             </button>
-            <VersionBadge />
             <ThemePicker />
           </>
         ) : null}

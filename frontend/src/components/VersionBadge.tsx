@@ -25,20 +25,36 @@ function writeCache(info: UpdateInfo): void {
   }
 }
 
+/** One short line from the release body, without markdown or empty bullets. */
+export function shortNotes(notes: string | null | undefined, max = 150): string {
+  const line = String(notes ?? "")
+    .split(/\r?\n/)
+    .map((part) => part.trim())
+    // A version heading is not a note; the first bullet or sentence is.
+    .filter((part) => part.length > 0 && !/^#+\s/.test(part))
+    .map((part) =>
+      part
+        .replace(/^[-*]\s*/, "")
+        .replace(/[*_`]/g, "")
+        .trim(),
+    )
+    .find((part) => part.length > 0);
+  if (!line) return "";
+  return line.length > max ? `${line.slice(0, max - 1).trimEnd()}…` : line;
+}
+
 /**
  * The version that runs, and if there is another published one.
  *
- * A release with `ezur.exe` and a GitHub sha256 digest installs from here:
- * the server downloads beside the running exe, checks the digest and starts
- * the new process. A release without an asset keeps the link to the page.
- *
- * If the check fails, nothing unusual is displayed: the chip says the version
- * and the reason is in the `title`. A trading app should not shout for not
- * having a network.
+ * The chip is visible in both UI modes: a release is not a detail of the
+ * advanced view. When the release carries `ezur.exe` and a sha256 digest the
+ * button installs from here; otherwise it links to the release. `what's new`
+ * opens the first useful line of the release body and the release page.
  */
 export function VersionBadge() {
   const [info, setInfo] = useState<UpdateInfo | null>(readCache);
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -71,54 +87,45 @@ export function VersionBadge() {
   };
 
   const current = info?.current ?? "";
-  if (info?.available && info.asset_url) {
-    return (
-      <button
-        type="button"
-        className="badge badge-update"
-        onClick={install}
-        disabled={busy}
-        data-version={current}
-        data-update="available"
-        title={
-          error ??
-          (info.latest ? `Install ${info.latest} and restart` : "Install the new version")
-        }
-      >
-        {busy ? "restarting…" : `v${current} ↑`}
-      </button>
-    );
-  }
-
-  if (info?.available && info.url) {
-    return (
-      <a
-        className="badge badge-update"
-        href={info.url}
-        target="_blank"
-        rel="noreferrer"
-        data-version={current}
-        data-update="available"
-        title={info.latest ? `${info.latest} is published` : "There is a new version"}
-      >
-        v{current} ↑
-      </a>
-    );
-  }
+  const latest = info?.latest ?? "";
+  const available = Boolean(info?.available);
+  const note = shortNotes(info?.notes);
+  const label = available ? `v${current} → v${latest}` : current ? `v${current}` : "v—";
 
   return (
-    <span
-      className="badge"
-      data-version={current}
-      data-update={info ? "current" : "pending"}
-      title={
-        error ??
-        (info?.error
-          ? `Could not check for a new version: ${info.error}`
-          : "Installed version")
-      }
-    >
-      {current ? `v${current}` : "v—"}
-    </span>
+    <div className="update-chip" data-update={available ? "available" : info ? "current" : "pending"}>
+      <button
+        type="button"
+        className={`badge${available ? " badge-update" : ""}`}
+        aria-expanded={open}
+        aria-controls="update-notes"
+        onClick={() => setOpen((value) => !value)}
+        title={
+          error ??
+          (info?.error
+            ? `could not check: ${info.error}`
+            : latest
+              ? `${latest} is published: open for the notes`
+              : "installed version: open for the release notes")
+        }
+      >
+        {label}
+      </button>
+      {open ? (
+        <div className="update-pop" id="update-notes" role="dialog" aria-label="update notes">
+          <p className="update-pop-line">{note || "the release has no short note."}</p>
+          {info?.url ? (
+            <a className="update-pop-link" href={info.url} target="_blank" rel="noreferrer">
+              release page
+            </a>
+          ) : null}
+          {available && info?.asset_url ? (
+            <button type="button" className="update-pop-install" onClick={install} disabled={busy}>
+              {busy ? "restarting…" : "install and restart"}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
   );
 }

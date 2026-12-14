@@ -218,7 +218,9 @@ a {
    repeat what the panels already show, and the P&L is what gets cut. */
 @media (max-width: 1500px) {
   .top-bar {
-    gap: 12px;
+    gap: 8px;
+    /* The visible update chip earns the last 24 px at 1440. */
+    padding: 0 12px;
   }
 
   .top-bar-left,
@@ -228,7 +230,8 @@ a {
 
   .top-bar .price-flash,
   .top-bar .session-group,
-  .top-bar .hud-clock {
+  .top-bar .hud-clock,
+  .top-bar .theme-picker {
     display: none;
   }
 }
@@ -1037,6 +1040,76 @@ a {
 
 .badge[data-version] {
   text-transform: none;
+}
+
+/* Update chip: visible in both modes, notes open under it. */
+.update-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.update-chip .badge {
+  text-transform: lowercase;
+  letter-spacing: 0.04em;
+}
+
+.update-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  width: 260px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px #0006;
+  animation: update-pop-in 160ms ease both;
+}
+
+.update-pop-line {
+  margin: 0 0 8px;
+  color: var(--text-dim);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.update-pop-link {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  text-transform: lowercase;
+}
+
+.update-pop-install {
+  margin-top: 8px;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+@keyframes update-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .update-pop { animation: none; }
+  .update-pop-install { transition: none; }
 }
 
 .badge {
