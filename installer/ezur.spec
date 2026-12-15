@@ -23,6 +23,9 @@ ROOT = Path(SPECPATH).resolve().parent  # installer/ -> repository root
 
 DATAS = [
     (str(ROOT / "frontend" / "dist"), "frontend/dist"),
+    # The update chip reads the note for the running version from this file
+    # when the release body is empty or the check is offline.
+    (str(ROOT / "CHANGELOG.md"), "."),
     (str(ROOT / "config" / "gates.json"), "config"),
     (str(ROOT / "data" / "BTC_1m.csv"), "data"),
     (str(ROOT / "profiles" / "demo" / "config.json"), "seed_profiles/demo"),

@@ -71,7 +71,7 @@ With Inno Setup 6, `installer/ezur.iss` builds a local `dist_installer/ezur-setu
 
 ## Updates
 
-**Check my setup** compares the installed version with the latest GitHub release, and `ezur.exe --check-update` prints the same answer in a terminal. `GET /update` serves that comparison from a six-hour cache; a failed check reports the reason and never invents a version. In the packaged `ezur.exe`, the card's **Install** action (`POST /update/install`) re-reads the release, downloads `ezur.exe`, verifies its SHA-256 against the digest the GitHub API publishes, starts the new build and stops the old process. A source checkout has no in-app install; `git pull` is the upgrade. `EZUR_UPDATE_CHECK=0` disables the check and `EZUR_UPDATE_URL` points it at another manifest.
+**Check my setup** compares the installed version with the latest GitHub release, and `ezur.exe --check-update` prints the same answer in a terminal. `GET /update` serves that comparison from a six-hour cache; a failed check reports the reason and never invents a version. The version chip opens a short **what's new** line: the first bullet of the release body, or, when that body is empty or the check is offline, the first bullet for the running version in the shipped `CHANGELOG.md` (`local_notes` in `GET /update`). Escape closes the notes and returns the focus to the chip. In the packaged `ezur.exe`, the card's **Install** action (`POST /update/install`) re-reads the release, downloads `ezur.exe`, verifies its SHA-256 against the digest the GitHub API publishes, starts the new build and stops the old process. A source checkout has no in-app install; `git pull` is the upgrade. `EZUR_UPDATE_CHECK=0` disables the check and `EZUR_UPDATE_URL` points it at another manifest.
 
 ## Remove it
 

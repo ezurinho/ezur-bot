@@ -34,6 +34,8 @@ ASSET_NAME = "ezur.exe"
 _VERSION_RE = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 
 UNCONFIGURED = "no update channel configured (EZUR_UPDATE_URL)"
+CHANGELOG_NAME = "CHANGELOG.md"
+NOTE_MAX = 160
 
 _CACHE: dict[str, Any] = {"key": None, "at": 0.0, "payload": None}
 _LOCK = threading.Lock()
@@ -47,9 +49,63 @@ def empty_status(current: str, error: str | None = None) -> dict[str, Any]:
         "available": False,
         "url": None,
         "notes": None,
+        "local_notes": changelog_note(current),
         "checked_at": None,
         "error": error,
     }
+
+
+def _changelog_dir() -> Path:
+    """The folder that carries CHANGELOG.md, from source and from the exe."""
+    try:
+        from .paths import bundle_dir
+
+        return Path(bundle_dir())
+    except Exception:  # a broken import must not break the update check
+        return Path(__file__).resolve().parents[1]
+
+
+def _clean_note(line: str) -> str:
+    """One release bullet as plain text: no bullet, no markdown, no link target."""
+    text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", line)
+    text = re.sub(r"^[-*+]\s*", "", text.strip())
+    text = re.sub(r"[*_`]", "", text)
+    return " ".join(text.split())
+
+
+def changelog_note(
+    version: str,
+    directory: Path | None = None,
+    max_len: int = NOTE_MAX,
+) -> str | None:
+    """The first bullet under `## <version>` in CHANGELOG.md.
+
+    The release body is empty on many builds and the check can be offline; the
+    shipped changelog still says what is new in the running version. A missing
+    file, a missing heading or an empty section is `None`, never an error.
+    """
+    try:
+        path = Path(directory or _changelog_dir()) / CHANGELOG_NAME
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    heading = re.compile(rf"^##\s+\[?v?{re.escape(version)}\]?(?:\s|$)")
+    inside = False
+    for raw in text.splitlines():
+        line = raw.rstrip()
+        if not inside:
+            if heading.match(line.strip()):
+                inside = True
+            continue
+        if line.startswith("## "):
+            break
+        if not line.strip():
+            continue
+        note = _clean_note(line)
+        if not note:
+            continue
+        return note if len(note) <= max_len else f"{note[: max_len - 1].rstrip()}\u2026"
+    return None
 
 
 def parse_version(text: str) -> tuple[int, int, int]:
@@ -123,6 +179,7 @@ def check(
         "available": False,
         "url": None,
         "notes": None,
+        "local_notes": changelog_note(current),
         "asset_name": None,
         "asset_url": None,
         "digest": None,

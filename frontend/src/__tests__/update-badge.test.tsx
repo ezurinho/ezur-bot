@@ -57,6 +57,39 @@ describe("update chip", () => {
     await waitFor(() => expect(installUpdate).toHaveBeenCalledTimes(1));
   });
 
+  it("falls back to the shipped changelog when the release has no body", async () => {
+    update.mockResolvedValue({
+      current: "0.1.73",
+      latest: null,
+      available: false,
+      url: null,
+      notes: null,
+      local_notes: "Add a flat **loss ladder** under the runway.",
+      error: "URLError: offline",
+    });
+    render(<VersionBadge />);
+    fireEvent.click(await screen.findByText("v0.1.73"));
+    expect(screen.getByText("Add a flat loss ladder under the runway.")).toBeInTheDocument();
+  });
+
+  it("closes the notes with Escape and returns the focus", async () => {
+    update.mockResolvedValue({
+      current: "0.1.73",
+      latest: null,
+      available: false,
+      url: null,
+      notes: "# 0.1.73\n- faster smoke",
+      error: null,
+    });
+    render(<VersionBadge />);
+    const chip = await screen.findByText("v0.1.73");
+    fireEvent.click(chip);
+    expect(screen.getByRole("dialog", { name: "update notes" })).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "update notes" })).not.toBeInTheDocument();
+    expect(chip).toHaveFocus();
+  });
+
   it("keeps the version visible when the check fails", async () => {
     update.mockResolvedValue({
       current: "0.1.60",

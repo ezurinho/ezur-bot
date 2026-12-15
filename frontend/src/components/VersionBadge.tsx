@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { UpdateInfo } from "../api";
 
@@ -49,13 +49,38 @@ export function shortNotes(notes: string | null | undefined, max = 150): string 
  * The chip is visible in both UI modes: a release is not a detail of the
  * advanced view. When the release carries `ezur.exe` and a sha256 digest the
  * button installs from here; otherwise it links to the release. `what's new`
- * opens the first useful line of the release body and the release page.
+ * opens the first useful line of the release body and the release page. When
+ * the body is empty or the check is offline it reads the shipped changelog
+ * for the running version, so the chip always says what is new.
  */
 export function VersionBadge() {
   const [info, setInfo] = useState<UpdateInfo | null>(readCache);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const chip = useRef<HTMLButtonElement | null>(null);
+
+  // Escape closes the notes and puts the focus back on the chip; a click
+  // outside closes it too. The dialog is small and sits over the header.
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      chip.current?.focus();
+    };
+    const onDown = (event: MouseEvent) => {
+      const node = event.target as Node | null;
+      if (node && chip.current?.closest(".update-chip")?.contains(node)) return;
+      setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onDown);
+    };
+  }, [open]);
 
   useEffect(() => {
     if (info) return;
@@ -89,12 +114,13 @@ export function VersionBadge() {
   const current = info?.current ?? "";
   const latest = info?.latest ?? "";
   const available = Boolean(info?.available);
-  const note = shortNotes(info?.notes);
+  const note = shortNotes(info?.notes) || shortNotes(info?.local_notes);
   const label = available ? `v${current} → v${latest}` : current ? `v${current}` : "v—";
 
   return (
     <div className="update-chip" data-update={available ? "available" : info ? "current" : "pending"}>
       <button
+        ref={chip}
         type="button"
         className={`badge${available ? " badge-update" : ""}`}
         aria-expanded={open}

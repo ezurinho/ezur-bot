@@ -48,6 +48,7 @@ export interface UpdateInfo {
   available: boolean;
   url: string | null;
   notes: string | null;
+  local_notes?: string | null;
   asset_name?: string | null;
   asset_url?: string | null;
   digest?: string | null;
