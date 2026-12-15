@@ -3,7 +3,7 @@
 Motor IA BTC is a local registry for BTC strategy research. It runs Python strategy specs, stores every result and shows the numbers in a dashboard.
 It is paper-only research: there is no live order path, no broker connection and no real-money sizing.
 
-Release 1.0.54 (2026-12-14) carries `MotorIA-Registry.exe`, `MotorIA-1.0.54-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. Download it from the [release page](https://github.com/ezurinho/motor-ia-estrategias-btc/releases/tag/v1.0.54).
+Release 1.0.55 (2026-12-15) carries `MotorIA-Registry.exe`, `MotorIA-1.0.55-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. Download it from the [release page](https://github.com/ezurinho/motor-ia-estrategias-btc/releases/tag/v1.0.55).
 
 ## Install
 
