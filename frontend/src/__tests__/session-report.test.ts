@@ -117,6 +117,25 @@ describe("session report", () => {
     expect(text.split("\n").filter((line) => line.startsWith("  - ")).length).toBe(3);
   });
 
+  it("adds journal notes and tags to the closes that have them", () => {
+    const text = sessionReportText({
+      day: "2026-12-15",
+      recap,
+      risk: null,
+      position: null,
+      trades: [
+        { id: 7, closed_ts: "2026-12-15T10:00:00Z", side: "long", exit_reason: "target", pnl_net: 8 },
+        { id: 8, closed_ts: "2026-12-15T09:00:00Z", side: "short", exit_reason: "stop", pnl_net: -4 },
+      ],
+      journal: {
+        "7": { note: "late entry", tags: ["fomo", "late"] },
+        "8": { note: "", tags: [] },
+      },
+    });
+    expect(text).toContain("+8 · note: late entry · tags: fomo, late");
+    expect(text).toMatch(/sell · stop · -4$/m);
+  });
+
   it("builds a text file named after the day", () => {
     const { blob, filename } = sessionReportFile({
       day: "2026-12-15",

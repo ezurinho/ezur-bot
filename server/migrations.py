@@ -10,7 +10,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timezone
 
-CURRENT_VERSION = 6
+CURRENT_VERSION = 7
 
 MIGRATIONS: dict[int, list[str]] = {
     1: [
@@ -188,6 +188,20 @@ MIGRATIONS[6] = [
     """,
     "DROP INDEX IF EXISTS idx_equity_marks_ts",
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_equity_marks_ts ON equity_marks(ts)",
+]
+
+# v7: operator journal for closed trades. A note and a short tag list per trade
+# id live in their own table so clearing the history can clear them too and a
+# trade row keeps its exact shape for every reader that already parses it.
+MIGRATIONS[7] = [
+    """
+    CREATE TABLE IF NOT EXISTS trade_journal (
+        trade_id INTEGER PRIMARY KEY,
+        note TEXT NOT NULL DEFAULT '',
+        tags TEXT NOT NULL DEFAULT '[]',
+        updated_ts TEXT NOT NULL DEFAULT ''
+    )
+    """,
 ]
 
 DUPLICATE_QUERY = """

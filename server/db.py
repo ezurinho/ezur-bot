@@ -277,6 +277,73 @@ class Store:
             params = (mode,)
         return int(self.conn.execute(query, params).fetchone()["c"])
 
+    # --- trade journal ----------------------------------------------------
+    def trade_exists(self, trade_id: int) -> bool:
+        row = self.conn.execute("SELECT 1 FROM trades WHERE id = ?", (trade_id,)).fetchone()
+        return row is not None
+
+    def _journal_row(self, row: sqlite3.Row | dict[str, Any]) -> dict[str, Any]:
+        try:
+            parsed = json.loads(row["tags"])
+        except (TypeError, ValueError):
+            parsed = []
+        tags = [str(tag) for tag in parsed] if isinstance(parsed, list) else []
+        return {
+            "trade_id": int(row["trade_id"]),
+            "note": str(row["note"] or ""),
+            "tags": tags,
+            "updated_ts": str(row["updated_ts"] or ""),
+        }
+
+    def list_journal(self) -> dict[str, dict[str, Any]]:
+        """Every saved journal entry keyed by the trade id as text (JSON object)."""
+        rows = self.conn.execute(
+            "SELECT trade_id, note, tags, updated_ts FROM trade_journal "
+            "ORDER BY updated_ts DESC, trade_id DESC"
+        ).fetchall()
+        return {str(int(row["trade_id"])): self._journal_row(row) for row in rows}
+
+    def get_journal_entry(self, trade_id: int) -> dict[str, Any] | None:
+        row = self.conn.execute(
+            "SELECT trade_id, note, tags, updated_ts FROM trade_journal WHERE trade_id = ?",
+            (int(trade_id),),
+        ).fetchone()
+        return self._journal_row(row) if row is not None else None
+
+    def save_journal_entry(
+        self, trade_id: int, note: str, tags: list[str], ts: datetime | None = None
+    ) -> dict[str, Any]:
+        """Upsert a note; an empty note with no tags deletes the row."""
+        stamp = _iso(ts or datetime.now(timezone.utc)) or ""
+        with self.conn:
+            if not note and not tags:
+                self.conn.execute("DELETE FROM trade_journal WHERE trade_id = ?", (int(trade_id),))
+                return {
+                    "trade_id": int(trade_id),
+                    "note": "",
+                    "tags": [],
+                    "updated_ts": stamp,
+                    "cleared": True,
+                }
+            self.conn.execute(
+                """
+                INSERT INTO trade_journal (trade_id, note, tags, updated_ts)
+                VALUES (?,?,?,?)
+                ON CONFLICT(trade_id) DO UPDATE SET
+                    note = excluded.note,
+                    tags = excluded.tags,
+                    updated_ts = excluded.updated_ts
+                """,
+                (int(trade_id), note, json.dumps(tags, ensure_ascii=False), stamp),
+            )
+        return {
+            "trade_id": int(trade_id),
+            "note": note,
+            "tags": list(tags),
+            "updated_ts": stamp,
+            "cleared": False,
+        }
+
     # --- events -----------------------------------------------------------
     def insert_event(
         self,
@@ -471,10 +538,16 @@ class Store:
         before = self.stats_counts()
         with self.conn:
             if include_backtests:
+                self.conn.execute("DELETE FROM trade_journal")
                 self.conn.execute("DELETE FROM trades")
             elif mode is not None:
+                self.conn.execute(
+                    "DELETE FROM trade_journal WHERE trade_id IN (SELECT id FROM trades WHERE mode = ?)",
+                    (mode,),
+                )
                 self.conn.execute("DELETE FROM trades WHERE mode = ?", (mode,))
             else:
+                self.conn.execute("DELETE FROM trade_journal")
                 self.conn.execute("DELETE FROM trades")
             self.conn.execute("DELETE FROM equity")
             self.conn.execute("DELETE FROM events")

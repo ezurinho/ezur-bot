@@ -1,5 +1,7 @@
 ## 0.1.73 - 2026-12-14
 
+- Add a **trade journal**: a lowercase `journal` column on Record lets you write a note and up to 5 tags for any closed trade (server-backed `GET/PUT/DELETE /api/journal[/{trade_id}]`, schema migration v7, survives reloads and clears with the history). Notes and tags show in the table, filter with `journal tags` chips, can be searched with the new Record search box, travel in `export csv` as `note` and `tags` columns, and appear in the full session report.
+- Add a **search box** to Record: filters trades in place by symbol, side, close reason, result, journal note or tag (every word typed must match), with `showing N of M trades` and a clear button.
 - Add **download full report** on Start: a plain-text session report with the engine state, equity, daily result, risk limits, open position and the recent closes with their reasons, capped at 20 lines. It downloads as `ezur-session-YYYY-MM-DD.txt` even before the first close.
 - Add an outcome filter to **Record** (all / wins / losses) with a `showing N of M trades` note, and show `export csv` in the basic view too with a lowercase label.
 - Show the auto preset strip on Start and list up to three short changelog lines in the update popover.

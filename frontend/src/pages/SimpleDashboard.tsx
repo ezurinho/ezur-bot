@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { usePrevious } from "../motion";
-import { api } from "../api";
+import { api, type JournalEntry } from "../api";
 import { ClosureChart } from "../components/ClosureChart";
 import { DailyResults } from "../components/DailyResults";
 import { PairPerformance } from "../components/PairPerformance";
@@ -228,7 +228,22 @@ export function SimpleDashboard() {
   const [tradesLoaded, setTradesLoaded] = useState(false);
   const [tradesError, setTradesError] = useState(false);
   const [tradesReload, setTradesReload] = useState(0);
+  const [journal, setJournal] = useState<Record<string, JournalEntry>>({});
   const now = useClock(15_000);
+
+  useEffect(() => {
+    let alive = true;
+    if (typeof api.journal !== "function") return;
+    api
+      .journal()
+      .then((data) => {
+        if (alive) setJournal(data?.entries ?? {});
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [snapshot?.risk.daily_trades, tradesReload]);
 
   useEffect(() => {
     let alive = true;
@@ -613,6 +628,7 @@ export function SimpleDashboard() {
                 risk,
                 position,
                 trades: dayTrades,
+                journal,
               })
             }
           >

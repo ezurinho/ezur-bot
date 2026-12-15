@@ -53,6 +53,14 @@ export interface AutoRiskPreset {
   reasons: string[];
 }
 
+export interface JournalEntry {
+  trade_id: number;
+  note: string;
+  tags: string[];
+  updated_ts: string;
+  cleared?: boolean;
+}
+
 export interface UpdateInfo {
   current: string;
   latest: string | null;
@@ -146,6 +154,14 @@ export const api = {
     const query = tradeQuery(params);
     return `/api/trades/export.csv${query ? `?${query}` : ""}`;
   },
+  journal: () => request<{ entries: Record<string, JournalEntry> }>("/api/journal"),
+  saveJournal: (tradeId: number, entry: { note: string; tags: string[] }) =>
+    request<JournalEntry>(`/api/journal/${tradeId}`, {
+      method: "PUT",
+      body: JSON.stringify(entry),
+    }),
+  clearJournal: (tradeId: number) =>
+    request<JournalEntry>(`/api/journal/${tradeId}`, { method: "DELETE" }),
   events: (options: number | { limit?: number; level?: string } = 200) => {
     const { limit, level } = typeof options === "number" ? { limit: options, level: undefined } : options;
     const params = new URLSearchParams({ limit: String(limit ?? 200) });

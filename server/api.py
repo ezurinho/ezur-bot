@@ -125,6 +125,44 @@ class ResetStatsRequest(BaseModel):
     include_backtests: bool = False
 
 
+class JournalRequest(BaseModel):
+    note: str = ""
+    tags: list[str] = Field(default_factory=list)
+
+
+JOURNAL_NOTE_MAX = 600
+JOURNAL_TAGS_MAX = 5
+JOURNAL_TAG_MAX = 24
+
+
+def _clean_journal(body: JournalRequest) -> tuple[str, list[str]]:
+    """Trim and validate a journal entry. A bad tag is an error, not silent data loss."""
+    note = body.note.strip()
+    if len(note) > JOURNAL_NOTE_MAX:
+        raise HTTPException(
+            status_code=422,
+            detail=f"note is too long (max {JOURNAL_NOTE_MAX} characters)",
+        )
+    tags: list[str] = []
+    for raw in body.tags:
+        tag = str(raw).strip().lower()
+        if not tag:
+            continue
+        if len(tag) > JOURNAL_TAG_MAX:
+            raise HTTPException(
+                status_code=422,
+                detail=f"tags are at most {JOURNAL_TAG_MAX} characters",
+            )
+        if tag not in tags:
+            tags.append(tag)
+    if len(tags) > JOURNAL_TAGS_MAX:
+        raise HTTPException(
+            status_code=422,
+            detail=f"at most {JOURNAL_TAGS_MAX} tags per trade",
+        )
+    return note, tags
+
+
 class BacktestRequest(BaseModel):
     dataset_path: str
     save: bool = True
@@ -566,13 +604,41 @@ def export_trades(
     rows = _store(request).list_trades(
         limit=limit, mode=mode, side=side, start=start_ts, end=end_ts
     )
-    buffer = io.StringIO()
     if not rows:
         return ""
+    journal = _store(request).list_journal()
+    for row in rows:
+        entry = journal.get(str(row.get("id")))
+        row["note"] = entry["note"] if entry else ""
+        row["tags"] = " ".join(entry["tags"]) if entry else ""
+    buffer = io.StringIO()
     writer = csv.DictWriter(buffer, fieldnames=list(rows[0].keys()))
     writer.writeheader()
     writer.writerows(rows)
     return buffer.getvalue()
+
+
+@router.get("/journal")
+def get_journal(request: Request) -> dict[str, Any]:
+    """Every trade note and tag, keyed by trade id."""
+    return {"entries": _store(request).list_journal()}
+
+
+@router.put("/journal/{trade_id}")
+def put_journal(trade_id: int, body: JournalRequest, request: Request) -> dict[str, Any]:
+    store = _store(request)
+    if not store.trade_exists(trade_id):
+        raise HTTPException(status_code=404, detail="trade not found")
+    note, tags = _clean_journal(body)
+    return store.save_journal_entry(trade_id, note, tags)
+
+
+@router.delete("/journal/{trade_id}")
+def delete_journal(trade_id: int, request: Request) -> dict[str, Any]:
+    store = _store(request)
+    if not store.trade_exists(trade_id):
+        raise HTTPException(status_code=404, detail="trade not found")
+    return store.save_journal_entry(trade_id, "", [])
 
 
 @router.get("/events")

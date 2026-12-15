@@ -52,6 +52,29 @@ def _text(page) -> str:
     return page.evaluate("document.body.innerText")
 
 
+def _seed_journal_trades(profile: Path) -> None:
+    """Real rows in the server DB so the journal endpoints find their trade ids."""
+    import sqlite3
+
+    conn = sqlite3.connect(profile / "terminal.db")
+    try:
+        for index, reason in enumerate(("target", "stop", "manual", "target"), start=1):
+            conn.execute(
+                """INSERT OR IGNORE INTO trades (
+                    id, symbol, side, units, entry_price, exit_price, opened_ts, closed_ts,
+                    pnl_gross, fees, pnl_net, r_multiple, exit_reason, mode
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (
+                    index, "BTC", "long", 1, 100.0, 101.0,
+                    f"2026-12-15T10:0{index}:00+00:00", f"2026-12-15T10:0{index}:00+00:00",
+                    1.0, 0.0, 1.0 if reason != "stop" else -1.0, 1.0, reason, "paper",
+                ),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+
 @unittest.skipUnless(sync_playwright is not None, "Playwright is not installed")
 @unittest.skipUnless(DASHBOARD.is_file(), "the dashboard is not built")
 class BrowserWalkTest(unittest.TestCase):
@@ -65,18 +88,46 @@ class BrowserWalkTest(unittest.TestCase):
         cls.port = _free_port()
         env = dict(os.environ, EZUR_OPEN="0", PYTHONUNBUFFERED="1")
         env.pop("EZUR_HOST", None)
+        # Server output goes to a file, not a PIPE: nobody reads a PIPE while
+        # the walks run, and once its buffer fills uvicorn blocks on the next
+        # log line and every later navigation hangs.
+        cls.server_log = Path(cls.tmp.name) / "server.log"
+        cls.server_log_handle = open(cls.server_log, "wb")
         cls.server = subprocess.Popen(
             [sys.executable, "run.py", "--profile", str(profile), "--port", str(cls.port)],
-            cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            cwd=ROOT,
+            env=env,
+            stdout=cls.server_log_handle,
+            stderr=subprocess.STDOUT,
         )
         try:
             _wait_for(f"http://127.0.0.1:{cls.port}/")
         except AssertionError:
             cls.server.kill()
-            output = cls.server.stdout.read().decode("utf-8", "replace")[-2000:]
+            cls.server_log_handle.flush()
+            output = cls.server_log.read_text(encoding="utf-8", errors="replace")[-2000:]
             raise AssertionError(f"the dashboard did not start:\n{output}") from None
         cls.shots = Path(cls.tmp.name) / "shots"
         cls.shots.mkdir()
+        cls.profile = profile
+
+    def tearDown(self) -> None:
+        # The journal walk seeds four real rows so the journal endpoints have a
+        # trade to attach to. Leaving them in the profile changes the engine
+        # state of the next walk in this class (a start with today's trades
+        # answers 409), so they go away right after each test.
+        import sqlite3
+
+        conn = sqlite3.connect(self.profile / "terminal.db")
+        try:
+            conn.execute("DELETE FROM trade_journal")
+            conn.execute(
+                "DELETE FROM trades WHERE symbol = 'BTC' AND entry_price = 100.0 "
+                "AND exit_price = 101.0 AND r_multiple = 1.0 AND closed_ts LIKE '2026-12-15T10:0%+00:00'"
+            )
+            conn.commit()
+        finally:
+            conn.close()
 
     @classmethod
     def tearDownClass(cls) -> None:
@@ -85,6 +136,7 @@ class BrowserWalkTest(unittest.TestCase):
             cls.server.wait(timeout=10)
         except subprocess.TimeoutExpired:
             cls.server.kill()
+        cls.server_log_handle.close()
         cls.tmp.cleanup()
 
     def test_daily_report_downloads_a_file_from_the_button(self) -> None:
@@ -169,7 +221,7 @@ class BrowserWalkTest(unittest.TestCase):
                 "**/api/trades*",
                 lambda route: route.fulfill(
                     status=200, content_type="application/json", body=json.dumps(trades)))
-            page.goto(f"http://127.0.0.1:{self.port}/", wait_until="networkidle")
+            page.goto(f"http://127.0.0.1:{self.port}/", wait_until="load")
             budget = page.locator("[data-risk-budget]")
             budget.wait_for(state="visible", timeout=15000)
             budget_text = budget.inner_text()
@@ -276,6 +328,83 @@ class BrowserWalkTest(unittest.TestCase):
             page.wait_for_timeout(150)
             self.assertEqual(table_rows.count(), 4)
             self.assertEqual(page.locator("[data-outcome-note]").count(), 0)
+
+            # Journal: a note and tags saved on the server, shown in the table.
+            _seed_journal_trades(self.profile)
+            page.locator("[data-journal-open='1']").click()
+            editor = page.locator("[data-journal-editor]")
+            editor.wait_for(state="visible", timeout=10000)
+            page.locator("[data-journal-note]").fill("late entry after the break")
+            page.locator("[data-journal-tags]").fill("fomo, Late, fomo")
+            page.locator("[data-journal-save]").click()
+            page.wait_for_selector(".journal-cell-note", timeout=10000)
+            self.assertIn("late entry after the break", page.locator(".journal-cell-note").inner_text())
+            self.assertEqual(page.locator("[data-journal-editor]").count(), 0)
+            self.assertEqual(page.locator(".journal-tag").all_inner_texts(), ["fomo", "late"])
+            self.assertEqual(page.locator("[data-journal-tag='fomo']").count(), 1)
+            self.assertEqual(page.locator("[data-journal-tag='late']").count(), 1)
+
+            # Saved in SQLite: the note and tags survive a full page reload.
+            page.reload(wait_until="load")
+            page.get_by_role("button", name="Record").first.click()
+            page.wait_for_selector(".journal-cell-note", timeout=15000)
+            self.assertIn("late entry after the break", page.locator(".journal-cell-note").inner_text())
+            page.locator("[data-journal-tag='fomo']").click()
+            page.wait_for_timeout(150)
+            self.assertEqual(table_rows.count(), 1)
+            self.assertIn("showing 1 of 4 trades", page.locator("[data-tag-note]").inner_text())
+            page.locator("[data-journal-tag='all']").click()
+            page.wait_for_timeout(150)
+            self.assertEqual(table_rows.count(), 4)
+
+            # Text search covers symbol, reason, result and the journal note or tag.
+            search = page.locator("[data-history-search]")
+            search.fill("late entry")
+            page.wait_for_timeout(150)
+            self.assertEqual(table_rows.count(), 1)
+            self.assertIn("showing 1 of 4 trades", page.locator("[data-search-note]").inner_text())
+            search.fill("eth")
+            page.wait_for_timeout(150)
+            self.assertEqual(table_rows.count(), 1)
+            self.assertIn("manual", table_rows.first.inner_text())
+            search.fill("nope-nothing")
+            page.wait_for_timeout(150)
+            self.assertEqual(table_rows.count(), 0)
+            self.assertIn("No trades match the search", page.locator(".empty").inner_text())
+            page.locator("[data-search-clear]").click()
+            page.wait_for_timeout(150)
+            self.assertEqual(table_rows.count(), 4)
+            self.assertEqual(page.locator("[data-search-note]").count(), 0)
+
+            # The full report carries the note and tags of the day's closes.
+            page.get_by_role("button", name="Start").first.click()
+            full_note = page.locator("[data-session-report]")
+            full_note.wait_for(state="visible", timeout=15000)
+            with page.expect_download(timeout=15000) as note_info:
+                full_note.click()
+            note_body = Path(note_info.value.path()).read_text(encoding="utf-8")
+            self.assertIn("note: late entry after the break", note_body)
+            self.assertIn("tags: fomo, late", note_body)
+
+            # Editing pre-fills the form; clearing a note removes the tag chips.
+            page.get_by_role("button", name="Record").first.click()
+            page.wait_for_selector(".journal-cell-note", timeout=15000)
+            page.locator("[data-journal-open='1']").click()
+            self.assertEqual(page.locator("[data-journal-note]").input_value(), "late entry after the break")
+            self.assertEqual(page.locator("[data-journal-tags]").input_value(), "fomo, late")
+            page.locator("[data-journal-note]").fill("edited after review")
+            page.locator("[data-journal-save]").click()
+            page.wait_for_function(
+                "document.querySelector('.journal-cell-note')?.textContent === 'edited after review'",
+                timeout=10000,
+            )
+            page.locator("[data-journal-open='1']").click()
+            page.locator("[data-journal-clear]").click()
+            page.wait_for_function(
+                "document.querySelectorAll('.journal-cell-note').length === 0",
+                timeout=10000,
+            )
+            self.assertEqual(page.locator("[data-journal-tag='fomo']").count(), 0)
             browser.close()
 
     def test_start_page_fits_360(self) -> None:
@@ -312,7 +441,7 @@ class BrowserWalkTest(unittest.TestCase):
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             page = browser.new_page(viewport={"width": 1440, "height": 900})
-            page.goto(f"http://127.0.0.1:{self.port}/", wait_until="networkidle")
+            page.goto(f"http://127.0.0.1:{self.port}/", wait_until="load")
             for label in ("Start", "Chart", "Record", "Settings"):
                 page.get_by_role("button", name=label).first.click()
                 page.wait_for_timeout(300)
@@ -355,7 +484,7 @@ class BrowserWalkTest(unittest.TestCase):
             # 1280 is a common laptop width; the stale chip used to cut the
             # version and the P&L here.
             narrow = browser.new_page(viewport={"width": 1280, "height": 800})
-            narrow.goto(f"http://127.0.0.1:{self.port}/", wait_until="networkidle")
+            narrow.goto(f"http://127.0.0.1:{self.port}/", wait_until="load")
             narrow.get_by_role("button", name="ADVANCED").first.click()
             narrow.wait_for_timeout(400)
             small = narrow.evaluate(

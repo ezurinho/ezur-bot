@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { DynamicTable, type Column } from "../components/DynamicTable";
 import { KvPanel } from "../components/KvPanel";
 import { useClock } from "../components/Sparkline";
-import { api } from "../api";
+import { api, type JournalEntry } from "../api";
 import { useUiMode } from "../mode";
 import { useStore } from "../store";
 import { ageLabel, formatDateTime, formatValue, sideLabel, toFinite } from "../utils";
@@ -54,6 +54,47 @@ export function filterByOutcome(rows: Row[], outcome: OutcomeFilter): Row[] {
     const pnl = toFinite(row.pnl_net);
     if (pnl === null) return false;
     return outcome === "wins" ? pnl > 0 : pnl < 0;
+  });
+}
+
+/** Keep only rows whose journal entry carries the chosen tag. */
+export function filterByTag(
+  rows: Row[],
+  journal: Record<string, JournalEntry>,
+  tag: string | null,
+): Row[] {
+  if (!tag) return rows;
+  return rows.filter((row) => {
+    const entry = journal[String(row.id ?? "")];
+    return Boolean(entry?.tags?.includes(tag));
+  });
+}
+
+/**
+ * Text search over the columns an operator remembers: symbol, side, reason,
+ * result and the journal note and tags. Every word typed must match somewhere.
+ */
+export function filterBySearch(
+  rows: Row[],
+  journal: Record<string, JournalEntry>,
+  query: string,
+): Row[] {
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return rows;
+  return rows.filter((row) => {
+    const entry = journal[String(row.id ?? "")];
+    const haystack = [
+      row.symbol,
+      row.side,
+      row.exit_reason,
+      row.pnl_net,
+      ...(entry?.note ? [entry.note] : []),
+      ...(entry?.tags ?? []),
+    ]
+      .filter((part) => part !== null && part !== undefined && part !== "")
+      .join(" ")
+      .toLowerCase();
+    return words.every((word) => haystack.includes(word));
   });
 }
 
@@ -422,6 +463,14 @@ export function HistoryPage() {
   const [loadedAt, setLoadedAt] = useState<number | null>(null);
   const [nonce, setNonce] = useState(0);
   const [outcome, setOutcome] = useState<OutcomeFilter>("all");
+  const [journal, setJournal] = useState<Record<string, JournalEntry>>({});
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const [tagsText, setTagsText] = useState("");
+  const [journalSaving, setJournalSaving] = useState(false);
+  const [journalError, setJournalError] = useState<string | null>(null);
+  const [tagFilter, setTagFilter] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
   const tick = useClock(5_000);
   const lastStart = useRef<string | undefined>(undefined);
   // Total closures cross midnight without falling; `daily_trades` restarts
@@ -450,7 +499,141 @@ export function HistoryPage() {
   );
 
   const tableRows = rows.slice(0, TRADE_LIMIT);
-  const visibleRows = filterByOutcome(tableRows, outcome);
+  const outcomeRows = filterByOutcome(tableRows, outcome);
+  const tagRows = filterByTag(outcomeRows, journal, tagFilter);
+  const visibleRows = filterBySearch(tagRows, journal, search);
+  const searching = search.trim() !== "";
+  const journalTags = useMemo(() => {
+    const all = new Set<string>();
+    for (const entry of Object.values(journal)) {
+      for (const tag of entry.tags ?? []) all.add(tag);
+    }
+    return Array.from(all).sort();
+  }, [journal]);
+
+  useEffect(() => {
+    let cancelled = false;
+    // Older test doubles mock only `trades`; a missing reader is not a crash.
+    if (typeof api.journal !== "function") return;
+    api
+      .journal()
+      .then((data) => {
+        if (!cancelled) setJournal(data?.entries ?? {});
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [nonce]);
+
+  const selectedRow = selectedId
+    ? (tableRows.find((row) => String(row.id ?? "") === selectedId) ?? null)
+    : null;
+  const selectedLabel = selectedRow
+    ? [
+        selectedRow.side ? sideLabel(String(selectedRow.side)) : "—",
+        String(selectedRow.symbol ?? ""),
+        selectedRow.closed_ts ? formatDateTime(String(selectedRow.closed_ts)) : "—",
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+
+  const openJournal = (row: Row) => {
+    const id = String(row.id ?? "");
+    if (!id) return;
+    const entry = journal[id];
+    setSelectedId(id);
+    setNote(entry?.note ?? "");
+    setTagsText((entry?.tags ?? []).join(", "));
+    setJournalError(null);
+  };
+
+  const closeJournal = () => {
+    setSelectedId(null);
+    setJournalError(null);
+  };
+
+  const saveJournal = async () => {
+    if (!selectedId) return;
+    setJournalSaving(true);
+    setJournalError(null);
+    const tags = tagsText
+      .split(",")
+      .map((tag) => tag.trim().toLowerCase())
+      .filter(Boolean);
+    try {
+      const saved = await api.saveJournal(Number(selectedId), { note, tags });
+      setJournal((current) => {
+        const next = { ...current };
+        if (saved.cleared) delete next[selectedId];
+        else next[selectedId] = saved;
+        return next;
+      });
+      closeJournal();
+    } catch (cause) {
+      setJournalError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setJournalSaving(false);
+    }
+  };
+
+  const clearJournal = async () => {
+    if (!selectedId) return;
+    setJournalSaving(true);
+    setJournalError(null);
+    try {
+      await api.clearJournal(Number(selectedId));
+      setJournal((current) => {
+        const next = { ...current };
+        delete next[selectedId];
+        return next;
+      });
+      closeJournal();
+    } catch (cause) {
+      setJournalError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setJournalSaving(false);
+    }
+  };
+
+  const journalColumn: Column<Row> = {
+    key: "journal",
+    header: "journal",
+    render: (row) => {
+      const id = String(row.id ?? "");
+      const entry = journal[id];
+      return (
+        <div className="journal-cell">
+          {entry ? (
+            <>
+              {entry.note ? <span className="journal-cell-note">{entry.note}</span> : null}
+              {entry.tags?.length ? (
+                <span className="journal-cell-tags">
+                  {entry.tags.map((tag) => (
+                    <span key={tag} className="journal-tag">
+                      {tag}
+                    </span>
+                  ))}
+                </span>
+              ) : null}
+            </>
+          ) : (
+            <span className="muted">—</span>
+          )}
+          <button
+            type="button"
+            className="journal-edit"
+            data-journal-open={id}
+            onClick={() => openJournal(row)}
+          >
+            {entry ? "edit" : "add note"}
+          </button>
+        </div>
+      );
+    },
+  };
+  const columns = isSimple ? [...SIMPLE_COLUMNS, journalColumn] : [...COLUMNS, journalColumn];
 
   useEffect(() => {
     let cancelled = false;
@@ -551,8 +734,69 @@ export function HistoryPage() {
           ))}
           {outcome !== "all" ? (
             <span className="muted small" data-outcome-note>
-              showing {visibleRows.length} of {tableRows.length} trades
+              showing {outcomeRows.length} of {tableRows.length} trades
             </span>
+          ) : null}
+        </div>
+      ) : null}
+      {view === "trades" && rows.length > 0 && journalTags.length > 0 ? (
+        <div className="button-row journal-tags" role="group" aria-label="Journal tags">
+          <span className="muted small">journal tags</span>
+          <button
+            type="button"
+            className={tagFilter === null ? "btn active" : "btn"}
+            aria-pressed={tagFilter === null}
+            data-journal-tag="all"
+            onClick={() => setTagFilter(null)}
+          >
+            all tags
+          </button>
+          {journalTags.map((tag) => (
+            <button
+              key={tag}
+              type="button"
+              className={tagFilter === tag ? "btn active" : "btn"}
+              aria-pressed={tagFilter === tag}
+              data-journal-tag={tag}
+              onClick={() => setTagFilter(tagFilter === tag ? null : tag)}
+            >
+              {tag}
+            </button>
+          ))}
+          {tagFilter ? (
+            <span className="muted small" data-tag-note>
+              showing {tagRows.length} of {outcomeRows.length} trades
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+      {view === "trades" && rows.length > 0 ? (
+        <div className="history-search">
+          <label className="history-search-field">
+            <span className="muted small">search trades</span>
+            <input
+              data-history-search
+              type="search"
+              value={search}
+              placeholder="symbol, reason, note or tag"
+              aria-label="Search trades"
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </label>
+          {searching ? (
+            <>
+              <span className="muted small" data-search-note>
+                showing {visibleRows.length} of {tagRows.length} trades
+              </span>
+              <button
+                type="button"
+                className="journal-edit"
+                data-search-clear
+                onClick={() => setSearch("")}
+              >
+                clear search
+              </button>
+            </>
           ) : null}
         </div>
       ) : null}
@@ -575,15 +819,82 @@ export function HistoryPage() {
       {error ? <p className="tone-bad">{error}</p> : null}
       {view === "trades" ? (
         <section className="card">
+          {selectedRow ? (
+            <form
+              className="journal-editor"
+              data-journal-editor
+              onSubmit={(event) => {
+                event.preventDefault();
+                void saveJournal();
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") closeJournal();
+              }}
+            >
+              <div className="journal-editor-head">
+                <span className="journal-editor-title">journal · {selectedLabel}</span>
+                <button type="button" className="journal-edit" onClick={closeJournal}>
+                  close
+                </button>
+              </div>
+              <label className="journal-field">
+                <span>note</span>
+                <textarea
+                  data-journal-note
+                  value={note}
+                  maxLength={600}
+                  rows={2}
+                  placeholder="what happened and why"
+                  onChange={(event) => setNote(event.target.value)}
+                />
+              </label>
+              <label className="journal-field">
+                <span>tags</span>
+                <input
+                  data-journal-tags
+                  value={tagsText}
+                  placeholder="comma separated, up to 5"
+                  onChange={(event) => setTagsText(event.target.value)}
+                />
+              </label>
+              {journalError ? (
+                <p className="tone-bad small" data-journal-error>
+                  {journalError}
+                </p>
+              ) : null}
+              <div className="journal-editor-actions">
+                <button type="submit" className="btn" data-journal-save disabled={journalSaving}>
+                  {journalSaving ? "saving…" : "save note"}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  data-journal-clear
+                  disabled={journalSaving}
+                  onClick={() => void clearJournal()}
+                >
+                  clear
+                </button>
+              </div>
+            </form>
+          ) : null}
           <DynamicTable
             rows={visibleRows}
-            columns={isSimple ? SIMPLE_COLUMNS : COLUMNS}
+            columns={columns}
             emptyLabel={
               loaded
-                ? rows.length > 0 && outcome !== "all"
-                  ? outcome === "wins"
-                    ? "No winning trades in this period"
-                    : "No losing trades in this period"
+                ? rows.length > 0
+                  ? searching
+                    ? "No trades match the search"
+                    : tagFilter
+                      ? "No trades with that tag"
+                      : outcome !== "all"
+                        ? outcome === "wins"
+                          ? "No winning trades in this period"
+                          : "No losing trades in this period"
+                        : isSimple
+                          ? "There are no operations yet"
+                          : "No registered operations"
                   : isSimple
                     ? "There are no operations yet"
                     : "No registered operations"

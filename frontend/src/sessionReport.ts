@@ -11,10 +11,16 @@ import type { DailyReportRecap, DailyReportSession } from "./dailyReport";
 import { formatDateTime, sideLabel } from "./utils";
 
 export interface SessionReportTrade {
+  id?: unknown;
   closed_ts?: unknown;
   side?: unknown;
   exit_reason?: unknown;
   pnl_net?: unknown;
+}
+
+export interface SessionReportJournalEntry {
+  note?: string;
+  tags?: string[];
 }
 
 export interface SessionReportRisk {
@@ -47,6 +53,8 @@ export interface SessionReportInput {
   risk?: SessionReportRisk | null;
   position?: SessionReportPosition | null;
   trades?: SessionReportTrade[];
+  /** Notes and tags saved in the trade journal, keyed by trade id. */
+  journal?: Record<string, SessionReportJournalEntry> | null;
   /** How many recent closes go in the list. Bounded so a long day is not a novel. */
   maxTrades?: number;
 }
@@ -86,7 +94,10 @@ function winRateText(recap: DailyReportRecap): string {
   return `${Math.round((recap.wins / measured) * 100)}% (${recap.wins} of ${measured} measured)`;
 }
 
-function tradeLine(trade: SessionReportTrade): string {
+function tradeLine(
+  trade: SessionReportTrade,
+  journal?: Record<string, SessionReportJournalEntry> | null,
+): string {
   const when = trade.closed_ts ? formatDateTime(String(trade.closed_ts)) : "—";
   const side =
     trade.side === null || trade.side === undefined || trade.side === ""
@@ -97,7 +108,11 @@ function tradeLine(trade: SessionReportTrade): string {
       ? "—"
       : String(trade.exit_reason);
   const pnl = finite(trade.pnl_net);
-  return `  - ${when} · ${side} · ${reason} · ${signedMoney(pnl)}`;
+  const entry =
+    trade.id !== null && trade.id !== undefined && journal ? journal[String(trade.id)] : undefined;
+  const note = entry?.note ? ` · note: ${entry.note}` : "";
+  const tags = entry?.tags && entry.tags.length ? ` · tags: ${entry.tags.join(", ")}` : "";
+  return `  - ${when} · ${side} · ${reason} · ${signedMoney(pnl)}${note}${tags}`;
 }
 
 /**
@@ -177,7 +192,7 @@ export function sessionReportText(input: SessionReportInput): string {
   } else {
     const cap = Math.max(1, input.maxTrades ?? MAX_REPORT_TRADES);
     const recent = trades.slice(0, cap);
-    lines.push(...recent.map(tradeLine));
+    lines.push(...recent.map((trade) => tradeLine(trade, input.journal)));
     if (trades.length > recent.length) {
       lines.push(`  ... ${trades.length - recent.length} older closes not listed`);
     }

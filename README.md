@@ -24,7 +24,8 @@ The dashboard starts at `http://127.0.0.1:8765`. With the operating paper profil
 - **RGB** theme in Advanced: a real animated hue across accent, top rule and title, frozen under reduce-motion.
 - Flat Start view: risk budget, loss runway, loss ladder, open-risk guard and session clock.
 - **Download full report** on Start: engine state, equity, daily result, risk limits, open position and the recent closes with reasons, as `ezur-session-YYYY-MM-DD.txt`.
-- **Record** filters trades by outcome (all / wins / losses) and exports `export csv` in both basic and advanced views.
+- **Record** filters trades by outcome (all / wins / losses), by journal tag and by a free-text search over symbol, reason, result, note or tag; `export csv` works in both basic and advanced views and now carries `note` and `tags` columns.
+- **Trade journal** on Record: a `journal` column adds or edits a note and up to 5 lowercase tags per closed trade. Entries live in SQLite (`GET/PUT/DELETE /api/journal[/{trade_id}]`, schema v7), survive reloads and appear in the full session report (`note: … · tags: …`).
 - Direction view names the better side by profit factor.
 - Read-only feed health at `http://127.0.0.1:8765/health/feed`; a record older than 15 minutes is `stale`.
 - `GET /update` serves the version comparison from a six-hour cache and never invents a version; `EZUR_UPDATE_CHECK=0` disables the check and `EZUR_UPDATE_URL` points it at another manifest. The app updates only when you press the version chip. The chip shows up to three short what's new lines from the release body, or the first `CHANGELOG.md` bullet for the running version when the body is empty or the check is offline (`local_notes`). Escape closes the notes.

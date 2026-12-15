@@ -8199,3 +8199,32 @@ td .num,
     transform: none;
   }
 }
+
+/* ---------- trade journal ------------------------------------------------ */
+.journal-tags { flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 0; }
+.journal-tags .btn { text-transform: lowercase; }
+.journal-cell { display: flex; flex-direction: column; gap: 4px; max-width: 320px; }
+.journal-cell-note { color: var(--text); font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
+.journal-cell-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.journal-tag { font-size: 11px; letter-spacing: 0.02em; text-transform: lowercase; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--accent); background: transparent; font-variant-numeric: tabular-nums; }
+.journal-edit { align-self: flex-start; border: 1px solid var(--line); background: transparent; color: var(--text-dim); font: inherit; font-size: 12px; text-transform: lowercase; padding: 2px 8px; border-radius: var(--radius-sm); cursor: pointer; transition: transform 150ms ease, opacity 150ms ease, color 150ms ease, border-color 150ms ease; }
+.journal-edit:hover { color: var(--text); border-color: var(--accent); transform: translateY(-1px); }
+.journal-edit:active { transform: translateY(0); opacity: 0.85; }
+.journal-editor { display: flex; flex-direction: column; gap: 10px; margin: 0 0 14px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-1); animation: journal-in 160ms ease-out both; }
+@keyframes journal-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+.journal-editor-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.journal-editor-title { font-size: 12px; color: var(--text-dim); text-transform: lowercase; font-variant-numeric: tabular-nums; }
+.journal-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); text-transform: lowercase; }
+.journal-field textarea, .journal-field input { font: inherit; font-size: 13px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 8px 10px; resize: vertical; min-height: 34px; }
+.journal-field textarea:focus, .journal-field input:focus { outline: none; border-color: var(--accent); }
+.journal-editor-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.journal-editor .btn { text-transform: lowercase; }
+@media (prefers-reduced-motion: reduce) {
+  .journal-editor, .journal-edit { animation: none; transition: none; }
+  .journal-edit:hover { transform: none; }
+}
+
+.history-search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; }
+.history-search-field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 240px; max-width: 420px; text-transform: lowercase; }
+.history-search-field input { font: inherit; font-size: 13px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 7px 10px; }
+.history-search-field input:focus { outline: none; border-color: var(--accent); }
