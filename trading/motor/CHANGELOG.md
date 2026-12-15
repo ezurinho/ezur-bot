@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — 2026-12-15
+
+- Add a canonical `result_digest` (SHA-256 over data, metrics, stress, robustness, benchmark, gates, verdict and equity; clock, paths, environment and source hash excluded) to every runner result, and print it as `digest` in the normal output.
+- Add `runner/run_strategy.py --sample-bars N` (1000 to 120000 bars; requires `--sample`).
+- Add `runner/reproduce.py`: runs the sample fixture twice, checks both digests match and compares them with the committed pin `runner/sample_fingerprint.json`. Flags: `--spec`, `--bars`, `--fingerprint`, `--update`, `--no-pin` and `--help`. Exit 1 on a mismatch, 2 on bad usage.
+- Add `runner/test_reproduce.py` and wire it into `runner/verify_all.py`, `tools/check_readme_truth.py` and the README flag check.
+
 ## 1.0.55 — 2026-12-15
 
 - Sort the runs page by **Net PF · 95% CI**, **t-stat** or **MDD**: the first click puts the best value on top, the second click flips the direction and the third returns the registry order. A run without the metric sinks to the bottom; it never counts as zero. Each header carries `aria-sort` and its button has a focus ring.

@@ -43,7 +43,7 @@ sys.path.insert(0, str(RESEARCH))
 
 import funding_study as fs  # noqa: E402
 import study_costs as sc  # noqa: E402
-from sample_data import load_sample_data  # noqa: E402
+from sample_data import SAMPLE_BARS, load_sample_data  # noqa: E402
 
 SCHEMA_PATH = Path(__file__).resolve().parent / "strategy_spec.schema.json"
 OUT_DIR = Path(__file__).resolve().parent / "out"
@@ -207,6 +207,31 @@ def code_hash() -> str:
               RESEARCH / "funding_study.py"):
         h.update(p.read_bytes())
     return h.hexdigest()
+
+
+# Fields that change between two runs of the same command on the same code:
+# the clock, the machine paths, the interpreter version and the source hash.
+# Everything else in the result is deterministic and enters the digest.
+DIGEST_VOLATILE_ARTIFACTS = ("code_sha", "env", "spec_path")
+
+
+def result_digest(result: dict) -> str:
+    """Stable hash of the numbers a run produced.
+
+    Two runs of the same spec, data and seed must give the same digest even
+    when `generated_at`, the folder or the Python version differ. The digest
+    covers data, metrics, stress, robustness, benchmark, gates, verdict,
+    reasoning and equity; it leaves out the clock and the environment.
+    """
+    payload = {key: value for key, value in result.items()
+               if key not in ("generated_at", "result_digest")}
+    artifacts = dict(payload.get("artifacts") or {})
+    for key in DIGEST_VOLATILE_ARTIFACTS:
+        artifacts.pop(key, None)
+    payload["artifacts"] = artifacts
+    raw = json.dumps(payload, sort_keys=True, separators=(",", ":"),
+                     allow_nan=False).encode("utf-8")
+    return "sha256:" + hashlib.sha256(raw).hexdigest()
 
 
 # ----------------------------------------------------------------------- data
@@ -902,6 +927,9 @@ def main() -> None:
     ap.add_argument("--sample", action="store_true",
                     help="run a deterministic synthetic 5m fixture; plumbing only, "
                          "never cite its numbers and never register them")
+    ap.add_argument("--sample-bars", type=int, default=None, metavar="N",
+                    help=f"bars of the synthetic fixture with --sample "
+                         f"({1000}..{SAMPLE_BARS}, default {SAMPLE_BARS})")
     ap.add_argument("--out", type=Path, default=None,
                     help="destination directory (sample runs default to a temporary folder)")
     ap.add_argument("--cycle", default="CYCLE-2026-11")
@@ -928,6 +956,10 @@ def main() -> None:
         ap.error("--sample and --dry-run are mutually exclusive")
     if args.sample and args.register:
         ap.error("--sample cannot be registered: the registry holds market evidence only")
+    if args.sample_bars is not None and not args.sample:
+        ap.error("--sample-bars requires --sample")
+    if args.sample_bars is not None and not 1000 <= args.sample_bars <= SAMPLE_BARS:
+        ap.error(f"--sample-bars must be between 1000 and {SAMPLE_BARS}: {args.sample_bars}")
     spec_hash = "sha256:" + canonical_hash(spec)
     seed = int(spec["validation"].get("seed", 7))
     block = int((spec["validation"].get("bootstrap") or {}).get("block", BLOCK))
@@ -951,7 +983,7 @@ def main() -> None:
             ap.error("--sample only runs a 5m spec")
         if spec["costs"]["funding"] == "real_timestamps":
             ap.error("--sample has no funding timestamps")
-        df5, data = load_sample_data()
+        df5, data = load_sample_data(args.sample_bars or SAMPLE_BARS)
     else:
         df5, data = load_data()
     bars, basis = bars_for(df5, tf)
@@ -1124,6 +1156,8 @@ def main() -> None:
                         index=pd.DatetimeIndex(bars["ts"].to_numpy()[trades["exit_i"].to_numpy()][order]))
         result["equity"] = monthly(ser.sort_index())
 
+    result["result_digest"] = result_digest(json_safe(result))
+
     args.out.mkdir(parents=True, exist_ok=True)
     out_path = args.out / f"{spec['id']}-v{spec['version']}.json"
     # One complete artifact or the previous one: a kill during the write used to
@@ -1153,6 +1187,7 @@ def main() -> None:
         print(f"VERDICT {verdict}")
         for line in reasoning:
             print("   ·", line)
+        print(f"digest  {result['result_digest']}")
         print(f"result  {out_path}")
 
     if args.register:

@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = (
     "app/server.py",
     "runner/run_strategy.py",
+    "runner/reproduce.py",
     "runner/run_universe.py",
     "runner/verify_all.py",
     "runner/verify_registry.py",

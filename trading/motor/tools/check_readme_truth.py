@@ -20,6 +20,7 @@ VERSION_FILE = ROOT / ".github" / "version"
 ENTRY_POINTS = (
     "app/server.py",
     "runner/run_strategy.py",
+    "runner/reproduce.py",
     "runner/verify_all.py",
 )
 FLAG = re.compile(r"(?<![\w-])--[a-z][a-z0-9-]*")

@@ -41,11 +41,13 @@ APP = ROOT / "app"
 PY_FILES = [
     APP / "server.py",
     RUNNER / "run_strategy.py",
+    RUNNER / "reproduce.py",
     RUNNER / "jsonio.py",
     RUNNER / "sample_data.py",
     RUNNER / "selection_cycle.py",
     RUNNER / "verify_registry.py",
     RUNNER / "test_runner.py",
+    RUNNER / "test_reproduce.py",
     RUNNER / "test_verify_registry.py",
     RUNNER / "test_engine_fingerprint.py",
     RUNNER / "test_ui_picks.py",
@@ -95,6 +97,7 @@ GATE_NAMES = {
 }
 RUNNER_TESTS = (
     "test_runner.py",
+    "test_reproduce.py",
     "test_verify_registry.py",
     "test_engine_fingerprint.py",
     "test_ui_picks.py",

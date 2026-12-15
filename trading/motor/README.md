@@ -38,6 +38,20 @@ Run the sample fixture. It is synthetic and is never market evidence:
 python runner/run_strategy.py --spec runner/specs/btc-mom-5m-ema-12-48.json --sample
 ```
 
+Reproduce the sample numbers: two quiet runs, same digest, compared with the
+committed pin `runner/sample_fingerprint.json`:
+
+```bash
+python runner/reproduce.py --bars 20000 --no-pin
+python runner/reproduce.py --update
+python runner/reproduce.py
+```
+
+`--sample-bars N` shortens the synthetic fixture (1000 to 120000 bars). The
+result carries `result_digest`, a SHA-256 over data, metrics, stress,
+robustness, benchmark, gates, verdict and equity; the clock, paths, Python
+version and source hash stay out, so two runs on the same code match.
+
 ```bash
 python runner/verify_all.py --quick
 ```
@@ -54,7 +68,7 @@ python runner/verify_all.py --quick
 
 ## Flags
 
-The registry accepts `--port`, `--host`, `--allow-remote`, `--db`, `--version` and `--help`. The runner accepts `--spec`, `--sample`, `--out`, `--cycle`, `--register`, `--dry-run`, `--quiet`, `--validation` and `--help`. The project check accepts `--quick` and `--help`. Full verification accepts `--quick`, `--report` and `--help`.
+The registry accepts `--port`, `--host`, `--allow-remote`, `--db`, `--version` and `--help`. The runner accepts `--spec`, `--sample`, `--sample-bars`, `--out`, `--cycle`, `--register`, `--dry-run`, `--quiet`, `--validation` and `--help`. The reproduction command accepts `--spec`, `--bars`, `--fingerprint`, `--update`, `--no-pin` and `--help`. The project check accepts `--quick` and `--help`. Full verification accepts `--quick`, `--report` and `--help`.
 
 ## Usage notice
 

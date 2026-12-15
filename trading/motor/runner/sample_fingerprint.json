@@ -1,0 +1,8 @@
+{
+  "bars": 120000,
+  "data_hash": "sha256:02e4f01d1bf8e9b18b1e8ebc279d03e296bb3b91fee23259d959ebf0194f4796",
+  "digest": "sha256:e0a003e7d933b40f6f09a6afb23bb2f8ecee414b6f7257e839686ac557c5f11e",
+  "engine": "4.0.0",
+  "spec": "runner/specs/btc-mom-5m-ema-12-48.json",
+  "spec_hash": "sha256:e5f0e00269d2bdb0fb9d0fe3f4a6cb54a0594b2d6b50ae990d3ebe624187f320"
+}
