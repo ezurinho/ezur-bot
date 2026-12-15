@@ -35,9 +35,10 @@ because outside the app there are no CSS variables.
 
 ## Temas y acento
 
-Five themes are sets of tokens, not distinct stylesheets: the same
-components, five spirits. `hud` (cyan), `aurora` (violet), `ember` (amber),
-`matrix` (lime) and `daylight` (clear). The choice lives on `localStorage`
+Seven themes are sets of tokens, not distinct stylesheets: the same
+components, seven spirits. `wraith` (default dark: carbon black with an emerald
+signal), `hud` (cyan), `aurora`, `ember` (amber), `matrix` (lime), `rgb` (an
+animated hue, frozen under reduce-motion) and `daylight` (clear). The choice lives on `localStorage`
 (`ezur.theme`) and **Automatic** resolves it against `prefers-color-scheme` in
 live: If the system changes with the terminal open, the theme changes with it.
 
@@ -214,8 +215,8 @@ congratulations are always decoration.
 
 ## Paleta de comandos
 
-`Ctrl/Cmd+K`. Contains the views of the active mode, the engine control, the five
-themes, mode change, **send test alert** (with reason if fails) and
+`Ctrl/Cmd+K`. Contains the views of the active mode, the engine control, the themes,
+mode change, **send test alert** (with reason if fails) and
 **reset statistics** after a confirmation that says how many operations were
 they erase The `1..n` shortcuts change views and `?` opens the keymap.
 
@@ -311,3 +312,27 @@ roto.
 Ver `docs/INVESTIGACION_COMPETENCIA.md` §7: Grafana (stat panels con sparkline),
 Dear ImGui y egui (densidad y paleta), lucide (trazo de iconos), Bloomberg
 (tabular figures) and HUD language (corners, glow only in the live).
+
+## Record panels (0.1.74)
+
+Record keeps the flat cards and lowercase labels. Under the filters three new
+blocks share one row as space allows and stack on narrow screens:
+
+- **week in review**: two flat columns (`this week`, `last week`) with net
+  result, trades, win rate and profit factor, plus `copy week review` and
+  `download .md` actions. A week without closes says so in plain words.
+- **month calendar**: Monday-first grid; days with closes show the day result
+  as text (`+8`, `-4`, `0`), days without closes stay quiet. Clicking a day
+  filters the table and shows `day YYYY-MM-DD · showing N of M trades`; the
+  header arrows change month and `this month` returns. The grid title is the
+  month name and the selected cell carries `aria-pressed`.
+- **journal insights**: per-tag table with tag, trades, win rate, net, avg R
+  and expectancy; the tag cell is a toggle button (`aria-pressed`) that
+  filters the list. It only appears when at least one trade has a journal
+  entry.
+- **journal export**: `export journal` downloads `ezur-journal.md` with the tag
+  summary and every saved note.
+
+New motion uses 160 ms opacity/transform transitions and stops under
+`prefers-reduced-motion`; colour is never the only signal (signs and words carry
+the result too).

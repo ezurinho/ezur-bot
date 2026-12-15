@@ -61,6 +61,43 @@ export interface JournalEntry {
   cleared?: boolean;
 }
 
+export interface JournalInsightGroup {
+  tag: string;
+  trades: number;
+  measured: number;
+  wins: number;
+  losses: number;
+  flats: number;
+  win_rate: number | null;
+  net_pnl: number | null;
+  avg_r: number | null;
+  expectancy: number | null;
+}
+
+export interface JournalInsights {
+  journaled: number;
+  groups: JournalInsightGroup[];
+  untagged: JournalInsightGroup;
+  start?: string | null;
+  end?: string | null;
+}
+
+export interface CalendarDay {
+  date: string;
+  trades: number;
+  measured: number;
+  wins: number;
+  losses: number;
+  net_pnl: number | null;
+}
+
+export interface CalendarMonth {
+  month: string;
+  days: CalendarDay[];
+  start?: string;
+  end?: string;
+}
+
 export interface UpdateInfo {
   current: string;
   latest: string | null;
@@ -162,6 +199,22 @@ export const api = {
     }),
   clearJournal: (tradeId: number) =>
     request<JournalEntry>(`/api/journal/${tradeId}`, { method: "DELETE" }),
+  journalInsights: (params: { start?: string; end?: string } = {}) => {
+    const query = new URLSearchParams();
+    if (params.start) query.set("start", params.start);
+    if (params.end) query.set("end", params.end);
+    const suffix = query.toString();
+    return request<JournalInsights>(`/api/journal/insights${suffix ? `?${suffix}` : ""}`);
+  },
+  journalExportUrl: (params: { start?: string; end?: string } = {}) => {
+    const query = new URLSearchParams();
+    if (params.start) query.set("start", params.start);
+    if (params.end) query.set("end", params.end);
+    const suffix = query.toString();
+    return `/api/journal/export.md${suffix ? `?${suffix}` : ""}`;
+  },
+  statsCalendar: (month: string) =>
+    request<CalendarMonth>(`/api/stats/calendar?month=${encodeURIComponent(month)}`),
   events: (options: number | { limit?: number; level?: string } = 200) => {
     const { limit, level } = typeof options === "number" ? { limit: options, level: undefined } : options;
     const params = new URLSearchParams({ limit: String(limit ?? 200) });

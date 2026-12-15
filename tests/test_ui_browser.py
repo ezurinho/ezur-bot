@@ -52,8 +52,8 @@ def _text(page) -> str:
     return page.evaluate("document.body.innerText")
 
 
-def _seed_journal_trades(profile: Path) -> None:
-    """Real rows in the server DB so the journal endpoints find their trade ids."""
+def _seed_journal_trades(profile: Path) -> dict:
+    """Return the first trade row; seed four rows only when the demo DB is empty."""
     import sqlite3
 
     conn = sqlite3.connect(profile / "terminal.db")
@@ -71,8 +71,23 @@ def _seed_journal_trades(profile: Path) -> None:
                 ),
             )
         conn.commit()
+        row = conn.execute(
+            "SELECT id, pnl_net, r_multiple FROM trades ORDER BY id LIMIT 1"
+        ).fetchone()
+        return {"id": row[0], "pnl_net": float(row[1] or 0.0), "r_multiple": row[2]}
     finally:
         conn.close()
+
+
+def _day_calendar_row(port: int, month: str, day: str) -> dict:
+    with urllib.request.urlopen(
+        f"http://127.0.0.1:{port}/api/stats/calendar?month={month}", timeout=10
+    ) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    for row in payload.get("days", []):
+        if row.get("date") == day:
+            return row
+    return {"trades": 0, "net_pnl": None}
 
 
 @unittest.skipUnless(sync_playwright is not None, "Playwright is not installed")
@@ -330,8 +345,9 @@ class BrowserWalkTest(unittest.TestCase):
             self.assertEqual(page.locator("[data-outcome-note]").count(), 0)
 
             # Journal: a note and tags saved on the server, shown in the table.
-            _seed_journal_trades(self.profile)
-            page.locator("[data-journal-open='1']").click()
+            first_trade = _seed_journal_trades(self.profile)
+            first_id = first_trade["id"]
+            page.locator(f"[data-journal-open='{first_id}']").click()
             editor = page.locator("[data-journal-editor]")
             editor.wait_for(state="visible", timeout=10000)
             page.locator("[data-journal-note]").fill("late entry after the break")
@@ -349,6 +365,79 @@ class BrowserWalkTest(unittest.TestCase):
             page.get_by_role("button", name="Record").first.click()
             page.wait_for_selector(".journal-cell-note", timeout=15000)
             self.assertIn("late entry after the break", page.locator(".journal-cell-note").inner_text())
+
+            # Journal insights: per-tag table; clicking a tag filters the table.
+            page.wait_for_selector("[data-journal-insights]", timeout=10000)
+            insight_row = page.locator("[data-insight-row='fomo']")
+            insight_row.wait_for(state="visible", timeout=10000)
+            insight_text = insight_row.inner_text()
+            pnl = first_trade["pnl_net"]
+            self.assertIn("fomo", insight_text)
+            self.assertIn("100%" if pnl > 0 else "0%", insight_text)
+            self.assertIn(f"{pnl:+.2f}" if pnl > 0 else f"{pnl:.2f}", insight_text)
+            self.assertIn(str(int(round(first_trade["r_multiple"] or 0))), insight_text)
+            page.locator("[data-insight-tag='fomo']").click()
+            page.wait_for_timeout(150)
+            self.assertEqual(table_rows.count(), 1)
+            self.assertEqual(page.locator("[data-insight-tag='fomo']").get_attribute("aria-pressed"), "true")
+            page.locator("[data-insight-tag='fomo']").click()
+            page.wait_for_timeout(150)
+            self.assertEqual(table_rows.count(), 4)
+
+            # Monthly calendar: the seeded closes show on 2026-12-15 and filter the table.
+            cell = page.locator("[data-calendar-day='2026-12-15']")
+            cell.wait_for(state="visible", timeout=10000)
+            self.assertIn("has-trades", cell.get_attribute("class") or "")
+            cell_text = cell.inner_text()
+            day_row = _day_calendar_row(self.port, "2026-12", "2026-12-15")
+            day_net = round(day_row["net_pnl"] or 0)
+            self.assertIn("15", cell_text)
+            self.assertIn(f"+{day_net}" if day_net > 0 else str(day_net), cell_text)
+            cell.click()
+            page.wait_for_timeout(150)
+            day_note = page.locator("[data-day-note]")
+            self.assertIn("day 2026-12-15", day_note.inner_text())
+            self.assertIn("showing 3 of 4 trades", day_note.inner_text())
+            self.assertEqual(table_rows.count(), 3)
+            page.locator("[data-calendar-clear]").click()
+            page.wait_for_timeout(150)
+            self.assertEqual(page.locator("[data-day-note]").count(), 0)
+            # A month without trades is honest and the arrows move the grid title.
+            month_before = page.locator("[data-month-calendar] h3").inner_text()
+            page.locator("[data-calendar-next]").click()
+            page.wait_for_timeout(200)
+            month_after = page.locator("[data-month-calendar] h3").inner_text()
+            self.assertNotEqual(month_before, month_after)
+            page.locator("[data-calendar-today]").click()
+            page.wait_for_timeout(200)
+            self.assertEqual(page.locator("[data-month-calendar] h3").inner_text(), month_before)
+
+            # Week in review: numbers from this week, copy line and markdown download.
+            week_card = page.locator("[data-week-review]")
+            week_card.wait_for(state="visible", timeout=10000)
+            week_text = week_card.inner_text()
+            self.assertIn("3 trades", week_text)
+            self.assertIn("+8.00", week_text)
+            self.assertIn("win rate 33%", week_text)
+            page.locator("[data-week-copy]").click()
+            page.wait_for_selector("[data-week-copy-note]", timeout=10000)
+            with page.expect_download(timeout=10000) as week_info:
+                page.locator("[data-week-download]").click()
+            self.assertTrue(week_info.value.suggested_filename.endswith(".md"))
+            week_body = Path(week_info.value.path()).read_text(encoding="utf-8")
+            self.assertIn("ezur bot week in review", week_body)
+            self.assertIn("This week", week_body)
+            self.assertIn("3 trades · net +8 · win rate 33%", week_body)
+
+            # Journal export: markdown with the tag summary and the saved note.
+            with page.expect_download(timeout=10000) as journal_info:
+                page.locator("[data-journal-export]").first.click()
+            self.assertEqual(journal_info.value.suggested_filename, "ezur-journal.md")
+            journal_body = Path(journal_info.value.path()).read_text(encoding="utf-8")
+            self.assertIn("# ezur bot journal", journal_body)
+            self.assertIn("note: late entry after the break", journal_body)
+            self.assertIn("| fomo |", journal_body)
+
             page.locator("[data-journal-tag='fomo']").click()
             page.wait_for_timeout(150)
             self.assertEqual(table_rows.count(), 1)
@@ -389,7 +478,7 @@ class BrowserWalkTest(unittest.TestCase):
             # Editing pre-fills the form; clearing a note removes the tag chips.
             page.get_by_role("button", name="Record").first.click()
             page.wait_for_selector(".journal-cell-note", timeout=15000)
-            page.locator("[data-journal-open='1']").click()
+            page.locator(f"[data-journal-open='{first_id}']").click()
             self.assertEqual(page.locator("[data-journal-note]").input_value(), "late entry after the break")
             self.assertEqual(page.locator("[data-journal-tags]").input_value(), "fomo, late")
             page.locator("[data-journal-note]").fill("edited after review")
@@ -398,13 +487,17 @@ class BrowserWalkTest(unittest.TestCase):
                 "document.querySelector('.journal-cell-note')?.textContent === 'edited after review'",
                 timeout=10000,
             )
-            page.locator("[data-journal-open='1']").click()
+            page.locator(f"[data-journal-open='{first_id}']").click()
             page.locator("[data-journal-clear]").click()
             page.wait_for_function(
                 "document.querySelectorAll('.journal-cell-note').length === 0",
                 timeout=10000,
             )
             self.assertEqual(page.locator("[data-journal-tag='fomo']").count(), 0)
+            page.wait_for_function(
+                "document.querySelectorAll('[data-journal-insights]').length === 0",
+                timeout=10000,
+            )
             browser.close()
 
     def test_start_page_fits_360(self) -> None:

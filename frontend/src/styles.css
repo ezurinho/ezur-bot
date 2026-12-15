@@ -8228,3 +8228,37 @@ td .num,
 .history-search-field { display: flex; flex-direction: column; gap: 4px; flex: 1 1 240px; max-width: 420px; text-transform: lowercase; }
 .history-search-field input { font: inherit; font-size: 13px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 7px 10px; }
 .history-search-field input:focus { outline: none; border-color: var(--accent); }
+
+/* ---------- record panels: week review, month calendar, journal insights -- */
+.record-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 12px 0; }
+.record-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.record-panel-head h3 { margin: 0; font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.record-panel-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.record-panel-actions .btn { padding: 4px 10px; font-size: 0.72rem; text-transform: lowercase; border-radius: 8px; transition: transform 160ms ease, opacity 160ms ease, border-color 160ms ease; }
+.record-panel-actions .btn:active { transform: translateY(1px); }
+.week-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+.week-col { display: flex; flex-direction: column; gap: 3px; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-1); min-width: 0; }
+.week-net { font-size: 1.35rem; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.week-col .small { overflow-wrap: anywhere; }
+.month-calendar .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.calendar-weekday { font-size: 0.62rem; letter-spacing: 0.08em; text-transform: lowercase; color: var(--muted); text-align: center; padding-bottom: 2px; }
+.calendar-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 38px; padding: 3px 2px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--text-dim); font: inherit; font-size: 0.72rem; font-variant-numeric: tabular-nums; }
+button.calendar-cell { cursor: pointer; border-color: var(--line); background: var(--surface-1); transition: transform 150ms ease, border-color 150ms ease, opacity 150ms ease; }
+button.calendar-cell:hover { border-color: var(--accent); transform: translateY(-1px); }
+button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
+.calendar-cell.is-pad { visibility: hidden; }
+.calendar-cell.is-today .calendar-day { color: var(--accent); font-weight: 700; }
+.calendar-cell.has-trades { border-color: color-mix(in srgb, var(--accent) 26%, var(--line)); }
+.calendar-cell.is-selected { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface-1)); }
+.calendar-day { line-height: 1; }
+.calendar-net { font-size: 0.6rem; line-height: 1.1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.journal-insights { margin: 12px 0; }
+.journal-insights-scroll { overflow-x: auto; }
+.journal-insights-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+.journal-insights-table th { text-align: left; color: var(--muted); font-weight: 500; font-size: 0.68rem; letter-spacing: 0.06em; text-transform: lowercase; padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.journal-insights-table td { padding: 5px 8px; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); white-space: nowrap; }
+.journal-insights-table th:not(:first-child), .journal-insights-table td:not(:first-child) { text-align: right; }
+@media (prefers-reduced-motion: reduce) {
+  .record-panel-actions .btn, button.calendar-cell { transition: none; }
+  .record-panel-actions .btn:active, button.calendar-cell:hover, button.calendar-cell:active { transform: none; }
+}

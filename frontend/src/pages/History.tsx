@@ -2,7 +2,24 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { DynamicTable, type Column } from "../components/DynamicTable";
 import { KvPanel } from "../components/KvPanel";
 import { useClock } from "../components/Sparkline";
-import { api, type JournalEntry } from "../api";
+import {
+  api,
+  type CalendarMonth,
+  type JournalEntry,
+  type JournalInsights,
+} from "../api";
+import {
+  buildMonthGrid,
+  currentMonth,
+  shiftMonth,
+  WEEKDAYS,
+} from "../calendarMonth";
+import {
+  buildWeekReview,
+  downloadWeekReview,
+  weekReviewText,
+  type WeekStats,
+} from "../weekReview";
 import { useUiMode } from "../mode";
 import { useStore } from "../store";
 import { ageLabel, formatDateTime, formatValue, sideLabel, toFinite } from "../utils";
@@ -35,6 +52,12 @@ const HISTORY_VIEWS: { id: HistoryView; label: string }[] = [
   { id: "trades", label: "Trades" },
   { id: "summary", label: "Summary" },
 ];
+
+/** Keep only rows closed on the chosen UTC calendar day (YYYY-MM-DD). */
+export function filterByDay(rows: Row[], day: string | null): Row[] {
+  if (!day) return rows;
+  return rows.filter((row) => typeof row.closed_ts === "string" && row.closed_ts.startsWith(day));
+}
 
 export type OutcomeFilter = "all" | "wins" | "losses";
 export const OUTCOMES: OutcomeFilter[] = ["all", "wins", "losses"];
@@ -270,6 +293,45 @@ function money(value: number, positiveSign = false): string {
   return `${positiveSign && value > 0 ? "+" : ""}${formatValue(value, "price", 0)}`;
 }
 
+function signedValue(value: number | null, places = 2): string {
+  if (value === null) return "—";
+  return `${value > 0 ? "+" : ""}${formatValue(value, "price", places)}`;
+}
+
+function weekNetTone(stats: WeekStats): string {
+  if (stats.net === null) return "muted";
+  return stats.net > 0 ? "tone-good" : stats.net < 0 ? "tone-bad" : "";
+}
+
+function WeekColumn({ name, stats, mark }: { name: string; stats: WeekStats; mark: string }) {
+  const tone = weekNetTone(stats);
+  return (
+    <div className="week-col" data-week-col={mark}>
+      <span className="muted small">
+        {name} · {stats.start.slice(5, 10)} to {stats.end.slice(5, 10)}
+      </span>
+      <strong className={`week-net ${tone}`}>{signedValue(stats.net)}</strong>
+      <span className="small">
+        {stats.trades} {stats.trades === 1 ? "trade" : "trades"}
+        {" · "}win rate {stats.winRate === null ? "—" : formatValue(stats.winRate * 100, "pct", 0)}
+        {" · "}PF{" "}
+        {stats.profitFactor === null
+          ? stats.measured > 0 && stats.worst !== null && stats.worst >= 0
+            ? "∞"
+            : "—"
+          : formatValue(stats.profitFactor, "ratio", 2)}
+      </span>
+      <span className="muted small">
+        best {signedValue(stats.best)} · worst {signedValue(stats.worst)} · top exit{" "}
+        {stats.topExit ?? "—"}
+      </span>
+      <span className="muted small">
+        best tag {stats.bestTag ?? "—"} · worst tag {stats.worstTag ?? "—"}
+      </span>
+    </div>
+  );
+}
+
 function entry(
   label: string,
   value: number | string | null,
@@ -355,7 +417,7 @@ function HistorySummaryView({
             {hasPnl ? money(summary.grossWin, true) : "—"}
           </span>
           <span className="kpi-foot">
-            <span>{summary.wins} ganadoras</span>
+            <span>{summary.wins} winners</span>
             <span>{periodWord}</span>
           </span>
         </article>
@@ -366,7 +428,7 @@ function HistorySummaryView({
             {hasPnl ? money(summary.grossLoss) : "—"}
           </span>
           <span className="kpi-foot">
-            <span>{summary.losses} perdedoras</span>
+            <span>{summary.losses} losers</span>
             <span>{periodWord}</span>
           </span>
         </article>
@@ -389,7 +451,7 @@ function HistorySummaryView({
           <span className="kpi-value">{summary.rows}</span>
           <span className="kpi-foot">
             <span>
-              {summary.wins} G · {summary.losses} P
+              {summary.wins} W · {summary.losses} L
             </span>
             <span>{summary.missing ? `${summary.missing} without P&L` : periodWord}</span>
           </span>
@@ -400,7 +462,7 @@ function HistorySummaryView({
           <div className="summary-balance-head">
             <span className="summary-balance-title">Period breakdown</span>
             <span className="mono small">
-              {summary.wins} G · {summary.losses} P
+              {summary.wins} W · {summary.losses} L
             </span>
           </div>
           <div
@@ -418,15 +480,15 @@ function HistorySummaryView({
               {summary.wins + summary.losses > 0
                 ? formatValue((summary.wins / (summary.wins + summary.losses)) * 100, "pct", 0)
                 : "0%"}{""}
-              ganadoras
+              winners
             </span>
             <span className="tone-bad">
               {summary.wins + summary.losses > 0
                 ? formatValue((summary.losses / (summary.wins + summary.losses)) * 100, "pct", 0)
                 : "0%"}{""}
-              perdedoras
+              losers
             </span>
-            {summary.flats > 0 ? <span className="muted">{summary.flats} empates</span> : null}
+            {summary.flats > 0 ? <span className="muted">{summary.flats} flats</span> : null}
           </div>
         </section>
       ) : null}
@@ -471,6 +533,12 @@ export function HistoryPage() {
   const [journalError, setJournalError] = useState<string | null>(null);
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [insights, setInsights] = useState<JournalInsights | null>(null);
+  const [insightsTick, setInsightsTick] = useState(0);
+  const [calendarMonth, setCalendarMonth] = useState(() => currentMonth());
+  const [calendar, setCalendar] = useState<CalendarMonth | null>(null);
+  const [calendarDay, setCalendarDay] = useState<string | null>(null);
+  const [weekCopyNote, setWeekCopyNote] = useState<string | null>(null);
   const tick = useClock(5_000);
   const lastStart = useRef<string | undefined>(undefined);
   // Total closures cross midnight without falling; `daily_trades` restarts
@@ -499,10 +567,19 @@ export function HistoryPage() {
   );
 
   const tableRows = rows.slice(0, TRADE_LIMIT);
-  const outcomeRows = filterByOutcome(tableRows, outcome);
+  const dayRows = filterByDay(tableRows, calendarDay);
+  const outcomeRows = filterByOutcome(dayRows, outcome);
   const tagRows = filterByTag(outcomeRows, journal, tagFilter);
   const visibleRows = filterBySearch(tagRows, journal, search);
   const searching = search.trim() !== "";
+  const week = useMemo(
+    () => buildWeekReview(rows, journal, new Date(rangeDay)),
+    [rows, journal, rangeDay],
+  );
+  const grid = useMemo(
+    () => buildMonthGrid(calendarMonth, calendar?.month === calendarMonth ? calendar.days : [], new Date(rangeDay)),
+    [calendarMonth, calendar, rangeDay],
+  );
   const journalTags = useMemo(() => {
     const all = new Set<string>();
     for (const entry of Object.values(journal)) {
@@ -525,6 +602,52 @@ export function HistoryPage() {
       cancelled = true;
     };
   }, [nonce]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (typeof api.journalInsights !== "function") return;
+    api
+      .journalInsights({ start })
+      .then((data) => {
+        if (!cancelled) setInsights(data ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [start, nonce, insightsTick]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (typeof api.statsCalendar !== "function") return;
+    api
+      .statsCalendar(calendarMonth)
+      .then((data) => {
+        if (!cancelled) setCalendar(data ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [calendarMonth, nonce]);
+
+  const toggleCalendarDay = (date: string | null) => {
+    if (!date) return;
+    setCalendarDay((current) => (current === date ? null : date));
+  };
+
+  const copyWeek = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(weekReviewText(week));
+        setWeekCopyNote("week review copied");
+      } else {
+        setWeekCopyNote("clipboard not available");
+      }
+    } catch {
+      setWeekCopyNote("could not copy");
+    }
+  };
 
   const selectedRow = selectedId
     ? (tableRows.find((row) => String(row.id ?? "") === selectedId) ?? null)
@@ -570,6 +693,7 @@ export function HistoryPage() {
         else next[selectedId] = saved;
         return next;
       });
+      setInsightsTick((value) => value + 1);
       closeJournal();
     } catch (cause) {
       setJournalError(cause instanceof Error ? cause.message : String(cause));
@@ -589,6 +713,7 @@ export function HistoryPage() {
         delete next[selectedId];
         return next;
       });
+      setInsightsTick((value) => value + 1);
       closeJournal();
     } catch (cause) {
       setJournalError(cause instanceof Error ? cause.message : String(cause));
@@ -701,7 +826,7 @@ export function HistoryPage() {
           ))}
         </div>
         <span className="history-divider" aria-hidden="true" />
-        <div className="button-row history-periods" role="group" aria-label="Periodo">
+                  <div className="button-row history-periods" role="group" aria-label="Period">
           {PERIODS.map((value) => (
             <button
               key={value}
@@ -716,6 +841,16 @@ export function HistoryPage() {
           <a className="btn" href={api.tradesCsvUrl({ start })} download data-history-csv>
             export csv
           </a>
+          {typeof api.journalExportUrl === "function" ? (
+            <a
+              className="btn"
+              href={api.journalExportUrl({ start })}
+              download="ezur-journal.md"
+              data-journal-export
+            >
+              export journal
+            </a>
+          ) : null}
         </div>
       </div>
       {view === "trades" && rows.length > 0 ? (
@@ -736,6 +871,21 @@ export function HistoryPage() {
             <span className="muted small" data-outcome-note>
               showing {outcomeRows.length} of {tableRows.length} trades
             </span>
+          ) : null}
+          {calendarDay ? (
+            <>
+              <span className="muted small" data-day-note>
+                day {calendarDay} · showing {dayRows.length} of {tableRows.length} trades
+              </span>
+              <button
+                type="button"
+                className="journal-edit"
+                data-calendar-clear
+                onClick={() => setCalendarDay(null)}
+              >
+                clear day
+              </button>
+            </>
           ) : null}
         </div>
       ) : null}
@@ -799,6 +949,171 @@ export function HistoryPage() {
             </>
           ) : null}
         </div>
+      ) : null}
+      {loaded && view === "trades" ? (
+        <div className="record-panels" data-record-panels>
+          <section className="card week-review" data-week-review>
+            <header className="record-panel-head">
+              <h3>week in review</h3>
+              <div className="record-panel-actions">
+                <button type="button" className="btn btn-ghost" data-week-copy onClick={() => void copyWeek()}>
+                  copy week review
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  data-week-download
+                  onClick={() => downloadWeekReview(week)}
+                >
+                  download .md
+                </button>
+              </div>
+            </header>
+            {week.hasData ? (
+              <div className="week-grid">
+                <WeekColumn name="this week" stats={week.thisWeek} mark="this" />
+                <WeekColumn name="last week" stats={week.lastWeek} mark="last" />
+              </div>
+            ) : (
+              <p className="empty">No closed trades this week or last week.</p>
+            )}
+            {weekCopyNote ? (
+              <p className="muted small" data-week-copy-note>
+                {weekCopyNote}
+              </p>
+            ) : null}
+          </section>
+          <section className="card month-calendar" data-month-calendar>
+            <header className="record-panel-head">
+              <h3>{grid.title}</h3>
+              <div className="record-panel-actions">
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  data-calendar-prev
+                  aria-label="previous month"
+                  onClick={() => setCalendarMonth((value) => shiftMonth(value, -1))}
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  data-calendar-today
+                  onClick={() => setCalendarMonth(currentMonth())}
+                >
+                  this month
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  data-calendar-next
+                  aria-label="next month"
+                  onClick={() => setCalendarMonth((value) => shiftMonth(value, 1))}
+                >
+                  →
+                </button>
+              </div>
+            </header>
+            <div className="calendar-grid" role="grid" aria-label={`month calendar ${grid.title}`}>
+              {WEEKDAYS.map((name) => (
+                <span key={name} className="calendar-weekday" aria-hidden="true">
+                  {name}
+                </span>
+              ))}
+              {grid.cells.map((cell) =>
+                cell.date === null ? (
+                  <span key={cell.key} className="calendar-cell is-pad" aria-hidden="true" />
+                ) : (
+                  <button
+                    key={cell.key}
+                    type="button"
+                    className={[
+                      "calendar-cell",
+                      cell.trades > 0 ? "has-trades" : "",
+                      cell.isToday ? "is-today" : "",
+                      calendarDay === cell.date ? "is-selected" : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                    data-calendar-day={cell.date}
+                    aria-pressed={calendarDay === cell.date}
+                    aria-label={cell.label}
+                    title={cell.label}
+                    onClick={() => toggleCalendarDay(cell.date)}
+                  >
+                    <span className="calendar-day">{cell.day}</span>
+                    {cell.trades > 0 ? (
+                      <span
+                        className={`calendar-net ${
+                          cell.net === null ? "muted" : cell.net > 0 ? "tone-good" : cell.net < 0 ? "tone-bad" : ""
+                        }`}
+                      >
+                        {cell.net === null ? `${cell.trades}t` : signedValue(cell.net, 0)}
+                      </span>
+                    ) : null}
+                  </button>
+                ),
+              )}
+            </div>
+          </section>
+        </div>
+      ) : null}
+      {view === "trades" && insights && insights.journaled > 0 ? (
+        <section className="card journal-insights" data-journal-insights>
+          <header className="record-panel-head">
+            <h3>journal insights</h3>
+            <span className="muted small">
+              {insights.journaled} journaled trades · click a tag to filter
+            </span>
+          </header>
+          <div className="journal-insights-scroll">
+            <table className="journal-insights-table">
+              <thead>
+                <tr>
+                  <th>tag</th>
+                  <th>trades</th>
+                  <th>win rate</th>
+                  <th>net</th>
+                  <th>avg R</th>
+                  <th>expectancy</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...insights.groups, ...(insights.untagged.trades > 0 ? [insights.untagged] : [])].map(
+                  (group) => (
+                    <tr key={group.tag} data-insight-row={group.tag}>
+                      <td>
+                        {group.tag === "untagged" ? (
+                          <span className="muted">untagged</span>
+                        ) : (
+                          <button
+                            type="button"
+                            className="journal-edit"
+                            data-insight-tag={group.tag}
+                            aria-pressed={tagFilter === group.tag}
+                            onClick={() => setTagFilter(tagFilter === group.tag ? null : group.tag)}
+                          >
+                            {group.tag}
+                          </button>
+                        )}
+                      </td>
+                      <td>{group.trades}</td>
+                      <td>
+                        {group.win_rate === null ? "—" : formatValue(group.win_rate * 100, "pct", 0)}
+                      </td>
+                      <td className={group.net_pnl === null ? "muted" : group.net_pnl > 0 ? "tone-good" : group.net_pnl < 0 ? "tone-bad" : ""}>
+                        {signedValue(group.net_pnl)}
+                      </td>
+                      <td>{group.avg_r === null ? "—" : formatValue(group.avg_r, "ratio", 2)}</td>
+                      <td>{signedValue(group.expectancy)}</td>
+                    </tr>
+                  ),
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
       ) : null}
       {isSimple && view === "trades" ? (
         <p className="simple-lead">

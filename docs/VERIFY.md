@@ -183,3 +183,21 @@ and the page still has 13 checks.
 
 Pass: the three cells stay in one row, the numbers fit, and the page does not
 scroll sideways. The Chromium walk covers this path.
+
+## Round 59 (0.1.74)
+
+Tested on 2026-12-15 with Python 3.14 on Windows:
+
+- `python -m pytest -q`: full backend suite pass (exit 0).
+- `python -m pytest tests/test_ui_browser.py -o addopts="" -q`: 3 browser walks pass in headless Chromium, including the new journal insights table, month calendar with day filter, week in review card (copy + `.md` download) and journal export.
+- `python -m ruff check server tests research_engine installer run.py scripts`: pass.
+- `python tools/check_english.py`, `scripts/check_docs_index.py`, `scripts/check_docs_placeholders.py`, `tools/check_readme_truth.py`: pass (version 0.1.74).
+- `cd frontend && npm test`: 519 tests in 84 files pass; `npm run build` passes.
+- `python desktop.py --self-test`: pass (health, status, dashboard HTML).
+
+Manual path (headless browser walk mocks `/api/status` and `/api/trades`): open Record
+with at least one journaled trade; the insights table lists the tag, trades, win
+rate, net, average R and expectancy, and clicking the tag filters the table.
+The calendar shows the day result; clicking a day filters the list; the week
+card compares this week and last week and downloads `ezur-week-review-YYYY-MM-DD.md`.
+`export journal` downloads `ezur-journal.md` with the saved note and tag summary.

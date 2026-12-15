@@ -2,11 +2,11 @@
 
 ezur bot is a local paper-trading terminal. It runs a deterministic engine on recorded or simulated market data and shows the result in a browser dashboard. It never places a real order.
 
-Release [0.1.73](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.73) (2026-12-14) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is one Windows file; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`.
+Release [0.1.74](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.74) (2026-12-15) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is one Windows file; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`.
 
 ## Install
 
-- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.73.exe`; the release download is still the single-file exe.
+- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.74.exe`; the release download is still the single-file exe.
 - Source: `python -m pip install -r requirements.txt`, then `cd frontend`, `npm install`, `npm run build`.
 
 ## Use
@@ -25,6 +25,10 @@ The dashboard starts at `http://127.0.0.1:8765`. With the operating paper profil
 - Flat Start view: risk budget, loss runway, loss ladder, open-risk guard and session clock.
 - **Download full report** on Start: engine state, equity, daily result, risk limits, open position and the recent closes with reasons, as `ezur-session-YYYY-MM-DD.txt`.
 - **Record** filters trades by outcome (all / wins / losses), by journal tag and by a free-text search over symbol, reason, result, note or tag; `export csv` works in both basic and advanced views and now carries `note` and `tags` columns.
+- **Journal insights** on Record: a per-tag table (trades, wins, win rate, net result, average R, expectancy) built from `GET /api/journal/insights`; click a tag to filter the list.
+- **Monthly P&L calendar** on Record: each day with closes shows its net result and trade count (`GET /api/stats/calendar`); click a day to filter the table, move months with the arrows.
+- **Week in review** on Record: this week against last week (net, trades, win rate, profit factor, best / worst trade, top exit reason, best / worst tag) with `copy week review` and `download .md`.
+- **Journal export**: `export journal` downloads `ezur-journal.md` with the tag summary and each saved note and tags (`GET /api/journal/export.md`).
 - **Trade journal** on Record: a `journal` column adds or edits a note and up to 5 lowercase tags per closed trade. Entries live in SQLite (`GET/PUT/DELETE /api/journal[/{trade_id}]`, schema v7), survive reloads and appear in the full session report (`note: … · tags: …`).
 - Direction view names the better side by profit factor.
 - Read-only feed health at `http://127.0.0.1:8765/health/feed`; a record older than 15 minutes is `stale`.

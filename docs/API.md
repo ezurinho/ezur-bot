@@ -88,6 +88,18 @@ holding-time bands with count, win rate, net result and expectancy. `equity` are
 curve. Breakdowns use the session time zone, and `closed` includes
 `r_median` y `r_distribution` con buckets fijos de R.
 
+## Journal
+
+| Method | Route | Parameters | Effect |
+|---|---|---|---|
+| GET | `/journal` | — | saved note and tags per trade id |
+| GET | `/journal/{trade_id}` | — | one entry (`404` when the trade has no entry) |
+| PUT | `/journal/{trade_id}` | `{note, tags}` | saves a note (up to 600 chars) and up to 5 lowercase tags; an empty note and empty tags remove the entry |
+| DELETE | `/journal/{trade_id}` | — | removes the entry |
+| GET | `/journal/insights` | `start`, `end` | per-tag groups plus `untagged`: trades, wins, losses, win rate, net result, average R and expectancy; `journaled` counts the trades with a saved entry |
+| GET | `/journal/export.md` | `start`, `end` | markdown journal with the tag summary and each trade note and tags |
+| GET | `/stats/calendar` | `month=YYYY-MM` | daily `trades`, `wins`, `losses`, `net_pnl` for every UTC close day in the month |
+
 ## Data and backtesting
 
 | Method | Route | Effect |

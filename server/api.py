@@ -20,6 +20,13 @@ from pydantic import BaseModel, Field
 
 from .auto_preset import choose_auto_preset, preset_patch
 from .config import Settings, apply_settings, save_settings
+from .journal_insights import (
+    build_journal_insights,
+    journal_markdown,
+    month_bounds,
+    month_calendar,
+    parse_month,
+)
 from .holdout import (
     HoldoutSealed,
     assert_no_compare,
@@ -624,6 +631,42 @@ def get_journal(request: Request) -> dict[str, Any]:
     return {"entries": _store(request).list_journal()}
 
 
+@router.get("/journal/insights")
+def journal_insights(
+    request: Request,
+    start: str | None = None,
+    end: str | None = None,
+) -> dict[str, Any]:
+    """Per-tag result for journaled trades in an optional date range."""
+    start_ts = _trade_bound(start, "start", False)
+    end_ts = _trade_bound(end, "end", True)
+    if start_ts is not None and end_ts is not None and start_ts > end_ts:
+        raise HTTPException(status_code=422, detail="start must be before end")
+    store = _store(request)
+    rows = store.list_trades(limit=1_000_000, start=start_ts, end=end_ts)
+    payload = build_journal_insights(rows, store.list_journal())
+    payload["start"] = start_ts
+    payload["end"] = end_ts
+    return payload
+
+
+@router.get("/journal/export.md", response_class=PlainTextResponse)
+def export_journal_markdown(
+    request: Request,
+    start: str | None = None,
+    end: str | None = None,
+) -> PlainTextResponse:
+    """Journal notes and tags as markdown, with the tag summary up front."""
+    start_ts = _trade_bound(start, "start", False)
+    end_ts = _trade_bound(end, "end", True)
+    if start_ts is not None and end_ts is not None and start_ts > end_ts:
+        raise HTTPException(status_code=422, detail="start must be before end")
+    store = _store(request)
+    rows = store.list_trades(limit=1_000_000, start=start_ts, end=end_ts)
+    body = journal_markdown(rows, store.list_journal(), start=start_ts, end=end_ts)
+    return PlainTextResponse(body, media_type="text/markdown; charset=utf-8")
+
+
 @router.put("/journal/{trade_id}")
 def put_journal(trade_id: int, body: JournalRequest, request: Request) -> dict[str, Any]:
     store = _store(request)
@@ -658,6 +701,21 @@ def get_stats(request: Request) -> dict[str, Any]:
     # separate series so that the graph does not mix them with the audited curve.
     stats["equity_marks"] = store.equity_marks()
     return stats
+
+
+@router.get("/stats/calendar")
+def get_stats_calendar(request: Request, month: str | None = None) -> dict[str, Any]:
+    """Daily net result and trade count for one UTC month (YYYY-MM)."""
+    try:
+        key = parse_month(month)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    start_ts, end_ts = month_bounds(key)
+    rows = _store(request).list_trades(limit=1_000_000, start=start_ts, end=end_ts)
+    payload = month_calendar(rows, key)
+    payload["start"] = start_ts
+    payload["end"] = end_ts
+    return payload
 
 
 @router.get("/stats/reset/preview")

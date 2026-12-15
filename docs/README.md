@@ -71,6 +71,7 @@
 - [ROUND56.md](ROUND56.md) - Round 56 research: the risk in the open position
 - [ROUND57.md](ROUND57.md) - Round 57 research: how many losses still fit
 - [ROUND58.md](ROUND58.md) - Round 58 research: the next loss, not only the count
+- [ROUND59.md](ROUND59.md) - Round 59 research: a journal you can read back
 - [REVIEW-2025-15M.md](REVIEW-2025-15M.md) - Review 2025: 15m profile, five variants and comparison
 - [REVIEW-2026-11-26.md](REVIEW-2026-11-26.md) - Review integral — 2026-11-26
 - [REVISION-DISENO-H10.md](REVISION-DISENO-H10.md) - H7-H9 design review → H10 decision

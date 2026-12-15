@@ -1,3 +1,12 @@
+## 0.1.74 - 2026-12-15
+
+- Add **journal insights** on Record: `GET /api/journal/insights` groups journaled trades by tag (plus an untagged group) with trades, wins, losses, win rate, net result, average R and expectancy. The table sits under the filters in basic and advanced views; clicking a tag filters the trade list.
+- Add a **monthly P&L calendar** on Record: `GET /api/stats/calendar?month=YYYY-MM` returns the daily net result and trade count; the Monday-first grid marks days with closes, shows the day result, lets you click a day to filter the table, and moves between months with previous / this month / next.
+- Add a **week in review** card on Record: this week against last week with net result, trades, win rate, profit factor, best and worst trade, top exit reason and best / worst journal tag; `copy week review` copies the text and `download .md` saves it as `ezur-week-review-YYYY-MM-DD.md`.
+- Add **journal export**: `GET /api/journal/export.md` (and the `export journal` link) writes a markdown log with the tag summary and each journaled trade note and tags.
+- Fix the remaining Spanish strings on Record (`winners`, `losers`, `session`, `flat`, period label) and document `/journal`, `/journal/insights`, `/journal/export.md`, `/stats/calendar` and `/risk/auto` in `docs/API.md`. Refresh `docs/UI.md` theme and journal notes.
+- Add unit tests for the insights, calendar and export helpers, vitest tests for the week review and calendar grid, and browser checks for the new cards.
+
 ## 0.1.73 - 2026-12-14
 
 - Add a **trade journal**: a lowercase `journal` column on Record lets you write a note and up to 5 tags for any closed trade (server-backed `GET/PUT/DELETE /api/journal[/{trade_id}]`, schema migration v7, survives reloads and clears with the history). Notes and tags show in the table, filter with `journal tags` chips, can be searched with the new Record search box, travel in `export csv` as `note` and `tags` columns, and appear in the full session report.
