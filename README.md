@@ -3,7 +3,7 @@
 Pares is a research tool for crypto pairs: a reproducible data lake, a quality gate and a paper-only walk-forward.
 It is not a trading bot. It has no live order path and it never sends an order.
 
-Release [0.2.59](https://github.com/ezurinho/pares/releases/tag/v0.2.59) (2026-12-14) carries `pares.exe`, `Pares-0.2.59-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. Unzip it and run `pares.exe serve`, or check the files against `SHA256SUMS.txt` first.
+Release [0.2.60](https://github.com/ezurinho/pares/releases/tag/v0.2.60) (2026-12-15) adds `--json` to `update-check` and keeps the 0.2.59 build contents: it carries `pares.exe`, `Pares-0.2.59-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. Unzip it and run `pares.exe serve`, or check the files against `SHA256SUMS.txt` first.
 
 ## Install
 
@@ -25,7 +25,7 @@ uv run pares walkforward --windows 12
 uv run pares serve
 ```
 
-`backfill` is resumable. The lake and reports live in `data/`, outside git. The dashboard runs at `http://127.0.0.1:8088`. `uv run pytest` runs the tests, `uv run ruff check .` runs the lint gate and `uv run pares --version` prints the release. The other commands are `instruments`, `stability`, `positive-control`, `evidence` and `carry`. `uv run pares update-check` reads the latest public release and compares it; `--force` skips the six-hour cache.
+`backfill` is resumable. The lake and reports live in `data/`, outside git. The dashboard runs at `http://127.0.0.1:8088`. `uv run pytest` runs the tests, `uv run ruff check .` runs the lint gate and `uv run pares --version` prints the release. The other commands are `instruments`, `stability`, `positive-control`, `evidence` and `carry`. `uv run pares update-check` reads the latest public release and compares it; `--force` skips the six-hour cache and `--json` prints the same status as one JSON object.
 
 ## Features
 

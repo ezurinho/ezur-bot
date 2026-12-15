@@ -1,3 +1,9 @@
+## 0.2.60 - 2026-12-15
+
+- Add `--json` to `pares update-check`. It prints one JSON object with the same fields as `/api/update` and nothing else on stdout, so a script can read the installed version, the latest release and the cache age. The human output stays the same.
+- Give the update strip's action buttons a short hover lift and a press, stop them with reduce-motion, and set its version numbers in tabular figures.
+- Add CLI tests for the JSON output and the human output; update the README examples.
+
 # Changelog
 
 ## 0.2.59 - 2026-12-14
