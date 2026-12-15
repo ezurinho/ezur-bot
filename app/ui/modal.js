@@ -101,3 +101,23 @@ function noteModal() {
   $("#m-note").focus();
 }
 
+
+/* The keys listed here are the ones wiring.js handles. Keep the sheet and the
+   listener together: a key in the sheet that does nothing is a broken promise. */
+const SHORTCUTS = [
+  ["?", "open this shortcut sheet"],
+  ["/", "search runs"],
+  ["t", "switch light or dark"],
+  ["Enter", "open the focused run or strategy"],
+  ["Esc", "close a dialog"],
+];
+
+function shortcutsModal() {
+  const rows = SHORTCUTS.map(([key, what]) =>
+    `<div class="shortcut"><kbd>${esc(key)}</kbd><span>${esc(what)}</span></div>`).join("");
+  modal(`<h3 id="modal-title">Keyboard shortcuts</h3>
+    <p class="hint">These keys work when you are not typing in a field.</p>
+    <div class="shortcut-list">${rows}</div>
+    <div class="row"><span class="spacer"></span><button class="btn ghost" id="m-close" type="button">Close</button></div>`);
+  $("#m-close").onclick = closeModal;
+}

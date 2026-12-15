@@ -169,6 +169,7 @@ function viewCorrida(id) {
   <div class="detail-tools">
     <a class="btn small ghost" href="#/strategies/${esc(r.strategy_id)}">← ${esc(s?.name || r.strategy_id)}</a>
     <a class="btn small ghost" href="#/runs">All runs</a>
+    <button class="btn small ghost" id="copy-run" type="button" data-copy-run="${esc(r.id)}">copy summary</button>
     <span class="spacer"></span>
     <span class="chip">${esc(r.params?.bar ?? "—")}</span>
     <span class="chip">${esc(s?.family || "")}</span>

@@ -169,3 +169,23 @@ crop.
 
 The old 1.0.51 split left four modules without a server route. This check
 starts with a page that answers every script, so a missing route fails here.
+
+## Shortcuts and copy summary (1.0.54)
+
+1. Open the dashboard. Press `?`: the **Keyboard shortcuts** sheet lists `?`, `/`, `t`, `Enter` and `Esc`.
+   Press `Esc`: the sheet closes and the focus returns to where it was.
+2. Press `/`: the page opens **Runs** and focuses the search field. Type `?` there:
+   the character goes into the field and no sheet opens.
+3. Press `t`: the theme switches to light; press `t` again: back to dark.
+4. Open one run. Press **copy summary**: the button says `copied` and the clipboard
+   holds the run name, strategy, verdict, net PF with its 95% CI, t-stat, drawdown,
+   expectancy, 2× cost and cycle. A run id that is not in the registry shows a banner,
+   not a silent click.
+5. The **shortcuts** button in the page actions opens the same sheet as `?`.
+
+`tests/ui/shortcuts.test.js` checks that the sheet lists only keys that
+`wiring.js` handles, that a field keeps its own keys, that an open dialog never
+stacks a second one, and runs `runSummaryText` with the real formatters,
+including a run without a CI or a bar. `runner/test_ui_shortcuts.py` runs that
+test inside `runner/verify_all.py`. `app/test_runs_export_browser.py` drives the
+sheet, the `/` focus, the `t` toggle and the real clipboard copy in Chromium.

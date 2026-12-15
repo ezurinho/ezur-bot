@@ -58,6 +58,10 @@ document.addEventListener("click", (e) => {
   if (wfBtn) { downloadWalkforwardCsv(); return; }
   const themeBtn = e.target.closest("#theme-btn");
   if (themeBtn) { toggleTheme(); return; }
+  const keysBtn = e.target.closest("#btn-keys");
+  if (keysBtn) { shortcutsModal(); return; }
+  const copyRun = e.target.closest("[data-copy-run]");
+  if (copyRun) { copyRunSummary(copyRun, copyRun.dataset.copyRun); return; }
   const exportBtn = e.target.closest("#f-export");
   if (exportBtn) { exportVisibleRuns(); return; }
   const runEl = e.target.closest("[data-run]");
@@ -75,6 +79,23 @@ document.addEventListener("keydown", (e) => {
   e.preventDefault();
   if (el.dataset.run) location.hash = `#/runs/${encodeURIComponent(el.dataset.run)}`;
   else location.hash = `#/strategies/${encodeURIComponent(el.dataset.strategy)}`;
+});
+
+/* The keys the shortcut sheet lists. A field keeps its own keys, and a dialog
+   that is already open keeps the focus. */
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.closest("input, textarea, select, [contenteditable='true']")) return;
+  if (e.key === "?") { e.preventDefault(); if (!$("#modal-root").innerHTML) shortcutsModal(); return; }
+  if (e.key === "/") {
+    if (!S.data || $("#modal-root").innerHTML) return;
+    e.preventDefault();
+    if (location.hash !== "#/runs") { location.hash = "#/runs"; route(); }
+    const search = $("#f-q");
+    if (search) { search.focus(); search.select(); }
+    return;
+  }
+  if (e.key === "t" || e.key === "T") { if (!$("#modal-root").innerHTML) toggleTheme(); }
 });
 
 document.addEventListener("change", (e) => {

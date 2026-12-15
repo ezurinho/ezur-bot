@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.54 — 2026-12-14
+
+- Add a keyboard shortcut sheet: `?` or the **shortcuts** button opens it, `/` focuses the run search on the runs page, `t` switches light or dark and `Esc` closes a dialog. A field keeps its own keys and an open dialog never stacks a second one.
+- Add **copy summary** to the run page: one plain-text block with the run name, strategy, verdict, net PF and its 95% CI, t-stat, drawdown, expectancy, 2× cost and cycle. The button says `copied` or `copy failed`, and a run that is not in the registry says so.
+- Fix the theme button label: it names the theme it switches to in lowercase (`light` while dark), matching its title, instead of the capitalised and mismatched text it showed after boot.
+- Add `tests/ui/shortcuts.test.js` and `runner/test_ui_shortcuts.py`; the browser test drives the sheet, the `/` focus, the `t` toggle and the real clipboard copy in Chromium.
+
 ## 1.0.53 — 2026-12-14
 
 - Split `app/ui/app.js` into 13 modules with one job each: `state.js`, `labels.js`, `views-registry.js`, `views-compare.js`, `views-audit.js`, `views-runner.js`, `runner-card.js`, `runner-cycle.js`, `runner-verify.js`, `modal.js`, `setup-panel.js`, `theme.js` and `wiring.js`. `app.js` keeps the shell, the router and the boot.

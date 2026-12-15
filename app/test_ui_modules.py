@@ -33,10 +33,13 @@ OWNERS = {
     ],
     "runner-cycle.js": ["crossCheck", "cycleCard"],
     "runner-verify.js": ["verifyCard", "sensCard"],
-    "modal.js": ["modal", "escClose", "closeModal", "newRunModal", "noteModal"],
+    "modal.js": [
+        "modal", "escClose", "closeModal", "newRunModal", "noteModal",
+        "shortcutsModal",
+    ],
     "setup-panel.js": [
         "updateHidden", "renderUpdate", "loadUpdate", "copyText",
-        "copyUpdateCommand", "doctorModal",
+        "copyUpdateCommand", "doctorModal", "runSummaryText", "copyRunSummary",
     ],
     "theme.js": ["applyTheme", "toggleTheme", "initTheme"],
     "wiring.js": ["refresh", "downloadWalkforwardCsv"],

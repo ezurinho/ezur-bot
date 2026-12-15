@@ -140,3 +140,32 @@ async function doctorModal() {
   }
 }
 
+
+/* Plain text for one run: short enough to paste into a note or a chat, and
+   every number comes from the same formatters the page shows. */
+function runSummaryText(run) {
+  const m = run.metrics || {};
+  const ci = Array.isArray(m.pf_ci95) && m.pf_ci95[0] != null
+    ? `${fnum(m.pf_ci95[0], 2)}–${fnum(m.pf_ci95[1], 2)}` : "—";
+  const bar = run.params?.bar ? ` ${run.params.bar}` : "";
+  return [
+    `${run.label} · ${run.id}`,
+    `${run.strategy_id}${bar} · v${run.version}`,
+    `verdict: ${run.verdict} · net pf ${fnum(m.pf_net, 2)} (95% ${ci}) · t ${fsigned(m.t_stat, 2)}`,
+    `mdd ${fpct(m.mdd)} · expectancy ${fsigned(m.exp_net_r, 3)} R · with 2× cost ${fsigned(m.exp_stress_r, 3)} R`,
+    `cycle ${run.cycle_id}`,
+  ].join("\n");
+}
+
+async function copyRunSummary(button, id) {
+  const run = (S.data?.runs || []).find((r) => r.id === id);
+  if (!run) { banner("That run is not in the loaded registry.", "bad"); return; }
+  const label = button.textContent;
+  try {
+    await copyText(runSummaryText(run));
+    button.textContent = "copied";
+  } catch (_) {
+    button.textContent = "copy failed";
+  }
+  setTimeout(() => { if (button.isConnected) button.textContent = label; }, 1600);
+}

@@ -12,7 +12,8 @@ function applyTheme(dark) {
     btn.setAttribute("aria-pressed", String(dark));
     btn.title = dark ? "Switch to the light theme" : "Switch to the dark theme";
     const label = btn.querySelector(".tl");
-    if (label) label.textContent = dark ? "Light" : "Dark";
+    // The label names the theme the button switches to, not the current one.
+    if (label) label.textContent = dark ? "light" : "dark";
   }
 }
 
