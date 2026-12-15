@@ -189,3 +189,18 @@ stacks a second one, and runs `runSummaryText` with the real formatters,
 including a run without a CI or a bar. `runner/test_ui_shortcuts.py` runs that
 test inside `runner/verify_all.py`. `app/test_runs_export_browser.py` drives the
 sheet, the `/` focus, the `t` toggle and the real clipboard copy in Chromium.
+
+## Sortable runs (1.0.55)
+
+1. Open **Runs**. Click **Net PF · 95% CI**: the best net PF moves to the top
+   and the header shows `↓` with `aria-sort="descending"`.
+2. Click it again: the worst run moves to the top and the arrow is `↑`. Click a
+   third time: the registry order returns and the arrow clears.
+3. Repeat with **t-stat** and **MDD**. A run with no value for the column stays at
+   the bottom in both directions.
+4. With the OS reduced-motion setting on, the header keeps its focus ring and
+   colour but does not move.
+
+`tests/ui/run-sort.test.js` checks the metric map, the null guard, the direction
+flip, `aria-sort`, the 160 ms transform/opacity motion and the reduced-motion
+guard. `runner/test_ui_run_sort.py` runs it inside `runner/verify_all.py`.

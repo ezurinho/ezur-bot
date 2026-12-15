@@ -627,6 +627,22 @@ img, svg { max-width: 100%; }
 .table th:first-child, .table td:first-child { padding-left: 18px; }
 .table th:last-child, .table td:last-child { padding-right: 18px; }
 .table th.n, .table td.n { text-align: right; }
+/* Sortable header: one 160 ms transform/opacity press, no colour-only state. */
+.th-sort {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit;
+  transition: transform .16s ease, opacity .16s ease;
+}
+.th-sort:hover { color: var(--fg); opacity: .92; }
+.th-sort:active { transform: translateY(1px); }
+.th-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.table th[aria-sort="ascending"] .th-sort, .table th[aria-sort="descending"] .th-sort { color: var(--fg); }
+.sort-arrow { min-width: 8px; font-size: 9px; color: var(--accent); }
+@media (prefers-reduced-motion: reduce) {
+  .th-sort { transition: none; }
+  .th-sort:active { transform: none; }
+}
 .table td { padding: 10px; border-bottom: 1px solid var(--line-2); vertical-align: middle; }
 .table tbody tr:last-child td { border-bottom: 0; }
 .table tbody tr.click { cursor: pointer; }

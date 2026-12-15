@@ -64,6 +64,15 @@ document.addEventListener("click", (e) => {
   if (copyRun) { copyRunSummary(copyRun, copyRun.dataset.copyRun); return; }
   const exportBtn = e.target.closest("#f-export");
   if (exportBtn) { exportVisibleRuns(); return; }
+  const sortBtn = e.target.closest("[data-sort]");
+  if (sortBtn) {
+    const key = sortBtn.dataset.sort;
+    if (S.filters.sort !== key) { S.filters.sort = key; S.filters.dir = -1; }
+    else if (S.filters.dir === -1) S.filters.dir = 1;
+    else { S.filters.sort = ""; S.filters.dir = -1; }
+    route();
+    return;
+  }
   const runEl = e.target.closest("[data-run]");
   if (runEl) { location.hash = `#/runs/${encodeURIComponent(runEl.dataset.run)}`; return; }
   const stEl = e.target.closest("[data-strategy]");

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.55 — 2026-12-15
+
+- Sort the runs page by **Net PF · 95% CI**, **t-stat** or **MDD**: the first click puts the best value on top, the second click flips the direction and the third returns the registry order. A run without the metric sinks to the bottom; it never counts as zero. Each header carries `aria-sort` and its button has a focus ring.
+- The sort buttons press with one 160 ms transform/opacity step and honour `prefers-reduced-motion`; the active header names its arrow in the accent colour.
+- Add `tests/ui/run-sort.test.js` and `runner/test_ui_run_sort.py`.
+
 ## 1.0.54 — 2026-12-14
 
 - Add a keyboard shortcut sheet: `?` or the **shortcuts** button opens it, `/` focuses the run search on the runs page, `t` switches light or dark and `Esc` closes a dialog. A field keeps its own keys and an open dialog never stacks a second one.

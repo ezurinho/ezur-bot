@@ -107,6 +107,7 @@ RUNNER_TESTS = (
     "test_ui_sparkline.py",
     "test_ui_theme.py",
     "test_ui_shortcuts.py",
+    "test_ui_run_sort.py",
 )
 
 

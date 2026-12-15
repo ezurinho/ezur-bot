@@ -4,7 +4,8 @@ const S = {
   data: null,
   results: null,
   error: null,
-  filters: { corridor: "", verdict: "", q: "" },
+  // sort: "" keeps registry order. dir: -1 puts the best value first, 1 the worst.
+  filters: { corridor: "", verdict: "", q: "", sort: "", dir: -1 },
   compare: { strategy: "", for: "", picked: new Set() },
   logFilter: "all",
   byStrategy: null,

@@ -47,6 +47,15 @@ function viewEstrategia(id) {
   </table></div>`;
 }
 
+// The three sortable columns and the metric each one reads. A run without the
+// metric sinks to the bottom; it never counts as a zero.
+const RUN_SORT = { pf: "pf_net", t: "t_stat", mdd: "mdd" };
+
+function runSortValue(run, key) {
+  const v = (run.metrics || {})[RUN_SORT[key]];
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+
 function visibleRuns() {
   const f = S.filters;
   let rs = S.data.runs.slice();
@@ -55,6 +64,17 @@ function visibleRuns() {
   if (f.q) {
     const q = f.q.toLowerCase();
     rs = rs.filter((r) => `${r.id} ${r.label} ${r.strategy_id}`.toLowerCase().includes(q));
+  }
+  if (RUN_SORT[f.sort]) {
+    const dir = f.dir === 1 ? 1 : -1;
+    rs.sort((a, b) => {
+      const va = runSortValue(a, f.sort);
+      const vb = runSortValue(b, f.sort);
+      if (va == null && vb == null) return 0;
+      if (va == null) return 1;
+      if (vb == null) return -1;
+      return (va - vb) * dir;
+    });
   }
   return rs;
 }
@@ -105,6 +125,14 @@ function viewCorridas() {
   const rs = visibleRuns();
   const opts = S.data.strategies.map((s) => `<option value="${esc(s.id)}" ${f.corridor === s.id ? "selected" : ""}>${esc(s.id)}</option>`).join("");
   const sparkDomain = Sparkline.domain(rs);
+  // A header that sorts: first click best value first, second click flips,
+  // third click returns the registry order.
+  const sortTh = (key, label) => {
+    const on = f.sort === key;
+    const dir = on ? (f.dir === 1 ? "ascending" : "descending") : "none";
+    const arrow = on ? (f.dir === 1 ? "\u2191" : "\u2193") : "";
+    return `<th class="num" aria-sort="${dir}"><button class="th-sort" type="button" data-sort="${key}" title="Sort runs by ${esc(label)}">${esc(label)}<span class="sort-arrow" aria-hidden="true">${arrow}</span></button></th>`;
+  };
   const rows = rs.map((r) => {
     const m = r.metrics;
     return `<tr class="click" data-run="${esc(r.id)}" role="link" tabindex="0" aria-label="Open run ${esc(r.label)}">
@@ -128,7 +156,7 @@ function viewCorridas() {
     <button class="btn small ghost" id="f-export" type="button">Export CSV</button>
   </div>
   <div class="card table-wrap"><table class="table">
-    <thead><tr><th>Run</th><th class="spark-col">Shape</th><th class="num">Net PF · 95% CI</th><th class="num">t-stat</th><th class="num">MDD</th><th>Verdict</th></tr></thead>
+    <thead><tr><th>Run</th><th class="spark-col">Shape</th>${sortTh("pf", "Net PF · 95% CI")}${sortTh("t", "t-stat")}${sortTh("mdd", "MDD")}<th>Verdict</th></tr></thead>
     <tbody>${rows || `<tr><td colspan="6" class="empty">No runs with that filter</td></tr>`}</tbody>
   </table></div>`;
 }
