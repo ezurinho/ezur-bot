@@ -25,6 +25,27 @@ The dashboard starts at `http://127.0.0.1:8765`. With the operating paper profil
 - Read-only feed health at `http://127.0.0.1:8765/health/feed`; a record older than 15 minutes is `stale`.
 - `GET /update` serves the version comparison from a six-hour cache and never invents a version; `EZUR_UPDATE_CHECK=0` disables the check and `EZUR_UPDATE_URL` points it at another manifest. The app updates only when you press the version chip. The chip shows one short what's new line from the release body, or the first `CHANGELOG.md` bullet for the running version when the body is empty or the check is offline (`local_notes`). Escape closes the notes.
 
+
+## Quickstart from source
+
+```bash
+python -m pip install -r requirements.txt
+cd frontend && npm ci && npm run build && cd ..
+python run.py --profile profiles/demo
+```
+
+Open `http://127.0.0.1:8765`. If the port already answers with a dashboard, `run.py` says it is already running instead of failing; if another program holds the port, it names the port and asks for `--port`.
+
+## Docker
+
+```bash
+docker compose build
+docker compose up
+# dashboard at http://127.0.0.1:8765, data in the ezur-data volume
+```
+
+The image builds the dashboard with Node 22 and runs the API with Python 3.12. The compose file publishes the port on `127.0.0.1` only; the terminal has no login. Docker is not installed on every machine; the Dockerfile follows the same steps as the Quickstart.
+
 ## Command-line options
 
 `python run.py`:

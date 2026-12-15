@@ -1,0 +1,13 @@
+# The dashboard is published on 127.0.0.1 only: the terminal has no login.
+#   docker compose up --build
+#   http://127.0.0.1:8765
+services:
+  ezur-bot:
+    build: .
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - ezur-data:/data
+    restart: unless-stopped
+volumes:
+  ezur-data:
