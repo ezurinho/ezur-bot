@@ -1,5 +1,7 @@
 # Pares
 
+> Moved here from the archived `ezurinho/pares` repository. The full git history lives in this folder of ezur-bot.
+
 Pares is a research tool for crypto pairs: a reproducible data lake, a quality gate and a paper-only walk-forward.
 It is not a trading bot. It has no live order path and it never sends an order.
 

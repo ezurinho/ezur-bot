@@ -55,4 +55,11 @@ The dashboard starts at `http://127.0.0.1:8765`. With the operating paper profil
 - `trading/pares` and `trading/motor` keep their own suites; the root CI runs a `trading` job for both.
 - To remove it, close the app, delete `ezur.exe`, then delete `%LOCALAPPDATA%\ezur`. Back up that folder first if the paper history matters.
 
+## Moved here
+
+- **motor-ia-estrategias-btc** now lives in [`trading/motor`](trading/motor) with its full git history. The old repository is archived.
+- **pares** now lives in [`trading/pares`](trading/pares) with its full git history. The old repository is archived.
+
+Each folder keeps its own README, tests and lint: run them from that folder, or let the root `trading` CI job run both.
+
 Read the profile and gate files before you change a strategy or a cost assumption. A green backtest is not a promise about future returns. MIT license. Releases before round 47 were published by GitHub Actions; from round 47, ezurinho publishes each release.

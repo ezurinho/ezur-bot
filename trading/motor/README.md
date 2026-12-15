@@ -1,5 +1,7 @@
 # Motor IA BTC
 
+> Moved here from the archived `ezurinho/motor-ia-estrategias-btc` repository. The full git history lives in this folder of ezur-bot.
+
 Motor IA BTC is a local registry for BTC strategy research. It runs Python strategy specs, stores every result and shows the numbers in a dashboard.
 It is paper-only research: there is no live order path, no broker connection and no real-money sizing.
 
