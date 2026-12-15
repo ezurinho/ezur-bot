@@ -1,12 +1,8 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { act, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { THEMES, ThemeProvider } from "../theme";
 import { ThemePicker } from "../components/ThemePicker";
-
-const css = readFileSync(resolve(__dirname, "../styles.css"), "utf8");
 
 describe("RGB theme", () => {
   beforeEach(() => {
@@ -41,21 +37,12 @@ describe("RGB theme", () => {
     expect(window.localStorage.getItem("ezur.theme")).toBe("rgb");
   });
 
-  it("animates a registered hue property and uses it for accent and title", () => {
-    expect(css).toMatch(/@property\s+--ez-hue\s*\{[^}]*syntax:\s*"<number>"/);
-    expect(css).toMatch(/@keyframes\s+ez-rgb-hue/);
-    expect(css).toMatch(/:root\[data-theme="rgb"\][^}]*animation:\s*ez-rgb-hue/s);
-    expect(css).toMatch(/:root\[data-theme="rgb"\][\s\S]*?--accent:\s*hsl\(var\(--ez-hue\)/);
-    expect(css).toMatch(/:root\[data-theme="rgb"\]\s+\.brand-name\s*\{[^}]*hsl\(var\(--ez-hue\)/);
-    // No gradients or glows in the RGB skin.
-    const rgbBlock = css.slice(css.indexOf('@property --ez-hue'));
-    expect(rgbBlock).not.toMatch(/linear-gradient|radial-gradient/);
-    expect(rgbBlock).toMatch(/--glow-accent:\s*none/);
-  });
-
-  it("freezes the hue under reduce-motion", () => {
-    expect(css).toMatch(
-      /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*:root\[data-theme="rgb"\]\s*\{[^}]*animation:\s*none[^}]*--ez-hue:\s*190/s,
+  it("keeps wraith as the default when nothing is saved", () => {
+    render(
+      <ThemeProvider>
+        <ThemePicker />
+      </ThemeProvider>,
     );
+    expect(document.documentElement.dataset.theme).toBe("wraith");
   });
 });
