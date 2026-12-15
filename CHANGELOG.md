@@ -1,5 +1,6 @@
 ## 0.1.73 - 2026-12-14
 
+- Show the shipped changelog note on the update chip when the release body is empty, and close the notes dialog with Escape or a click outside.
 - Add a flat **loss ladder** under the loss runway. Three steps show the room left after one, two and three full-risk losses; a step at the limit says `blocked`.
 - End the **Check my setup** risk line with the room after one full-risk loss. A missing percent or a blocked budget hides the ladder.
 - Make the runway number larger and keep the ladder inside the card at 360 px.
