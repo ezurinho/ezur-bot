@@ -22,7 +22,11 @@ RELEASES = "https://api.github.com/repos/ezurinho/pares/releases/latest"
 RELEASE_PAGE = "https://github.com/ezurinho/pares/releases/latest"
 CACHE_TTL = 6 * 60 * 60
 TIMEOUT = 2.5
+NOTES_LIMIT = 2
+NOTE_WIDTH = 96
 _TAG = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)$")
+_BULLET = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+(.+)$")
+_LINK = re.compile(r"\[([^\]]+)\]\([^)]*\)")
 _OPENER = Callable[..., Any]
 
 
@@ -59,8 +63,63 @@ def _failure(message: str) -> dict[str, Any]:
         "latest": None,
         "release_url": RELEASE_PAGE,
         "notes_url": RELEASE_PAGE,
+        "notes": [],
         "error": message,
     }
+
+
+def release_notes(body: object, limit: int = NOTES_LIMIT, width: int = NOTE_WIDTH) -> list[str]:
+    """The first short bullets of a release body. Headings and prose are skipped."""
+    notes: list[str] = []
+    for line in str(body or "").splitlines():
+        match = _BULLET.match(line)
+        if match is None:
+            continue
+        text = _LINK.sub(r"\1", match.group(1))
+        text = re.sub(r"[*_`]", "", text).strip()
+        if not text:
+            continue
+        if len(text) > width:
+            text = text[: width - 1].rstrip() + "\u2026"
+        notes.append(text)
+        if len(notes) >= limit:
+            break
+    return notes
+
+
+def changelog_notes(version: object, path: Path | None = None) -> list[str]:
+    """The bullets of the running version in the local CHANGELOG, or an empty list."""
+    target = str(version or "").strip()
+    if not target:
+        return []
+    file = path or Path(__file__).resolve().parents[2] / "CHANGELOG.md"
+    try:
+        lines = file.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    inside = False
+    notes: list[str] = []
+    for line in lines:
+        if line.startswith("## "):
+            if inside:
+                break
+            inside = target in line
+            continue
+        if not inside:
+            continue
+        match = _BULLET.match(line)
+        if match is None:
+            continue
+        text = _LINK.sub(r"\1", match.group(1))
+        text = re.sub(r"[*_`]", "", text).strip()
+        if not text:
+            continue
+        if len(text) > NOTE_WIDTH:
+            text = text[: NOTE_WIDTH - 1].rstrip() + "\u2026"
+        notes.append(text)
+        if len(notes) >= NOTES_LIMIT:
+            break
+    return notes
 
 
 def fetch_latest_release(
@@ -100,6 +159,7 @@ def fetch_latest_release(
         "latest": ".".join(str(part) for part in parsed),
         "release_url": page,
         "notes_url": page,
+        "notes": release_notes(payload.get("body")),
         "error": None,
     }
 
@@ -150,6 +210,7 @@ def _status(
     *,
     cached: bool,
     stale: bool = False,
+    notes: list[str] | None = None,
 ) -> dict[str, Any]:
     if latest is not None and parse_version(latest) is None:
         latest = None
@@ -171,6 +232,9 @@ def _status(
         "cached": cached,
         "stale": stale,
         "error": error,
+        # The release body is often empty on this repo, so the running version's
+        # own CHANGELOG entry is the fallback: the strip always says what changed.
+        "notes": list(notes or []) or changelog_notes(current),
     }
 
 
@@ -203,6 +267,7 @@ def check_for_update(
                 float(cached["checked_at"]),
                 cached.get("error"),
                 cached=True,
+                notes=cached.get("notes"),
             )
 
     release = (fetcher or fetch_latest_release)()
@@ -221,6 +286,7 @@ def check_for_update(
                 error,
                 cached=True,
                 stale=True,
+                notes=cached.get("notes"),
             )
         return _status(current, None, None, None, stamp, error, cached=False)
 
@@ -229,6 +295,7 @@ def check_for_update(
         "latest": latest,
         "release_url": release.get("release_url"),
         "notes_url": release.get("notes_url") or release.get("release_url"),
+        "notes": list(release.get("notes") or []),
         "error": None,
     }
     _write_cache(path, payload)
@@ -240,4 +307,5 @@ def check_for_update(
         stamp,
         None,
         cached=False,
+        notes=payload["notes"],
     )

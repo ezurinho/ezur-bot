@@ -9,11 +9,14 @@ from pathlib import Path
 from pares.api.doctor import build_doctor
 from pares.update_check import (
     CACHE_TTL,
+    NOTE_WIDTH,
     RELEASE_PAGE,
+    changelog_notes,
     check_for_update,
     fetch_latest_release,
     is_newer,
     parse_version,
+    release_notes,
 )
 
 
@@ -58,13 +61,18 @@ def test_a_newer_tag_is_newer_and_an_equal_tag_is_not() -> None:
 def test_the_feed_returns_the_tag_and_the_release_page() -> None:
     release = fetch_latest_release(
         opener=_opener(
-            {"tag_name": "v0.2.55", "html_url": "https://example.test/v0.2.55"}
+            {
+                "tag_name": "v0.2.55",
+                "html_url": "https://example.test/v0.2.55",
+                "body": "- Add the update strip.\n- Keep the paper warning first.\n",
+            }
         )
     )
     assert release == {
         "latest": "0.2.55",
         "release_url": "https://example.test/v0.2.55",
         "notes_url": "https://example.test/v0.2.55",
+        "notes": ["Add the update strip.", "Keep the paper warning first."],
         "error": None,
     }
 
@@ -201,3 +209,66 @@ def test_the_doctor_payload_carries_current_latest_and_the_release_page() -> Non
     invalid = build_doctor("0.2.55", "0.2.56-beta", {}, {})
     assert invalid["update"] == "unknown"
     assert invalid["update_available"] is False
+
+
+def test_the_release_body_becomes_two_short_bullets() -> None:
+    body = (
+        "## What changed\n"
+        "Some prose that is not a bullet.\n"
+        "- Add the [update strip](https://example.com) with a short changelog.\n"
+        "* Keep the **paper** warning first.\n"
+        "- A third bullet that must not appear.\n"
+    )
+    notes = release_notes(body)
+    assert notes == [
+        "Add the update strip with a short changelog.",
+        "Keep the paper warning first.",
+    ]
+    long = release_notes("- " + "x" * 200)
+    assert len(long) == 1 and long[0].endswith("\u2026") and len(long[0]) == NOTE_WIDTH
+
+
+def test_the_local_changelog_is_the_fallback_for_the_running_version(tmp_path: Path) -> None:
+    changelog = tmp_path / "CHANGELOG.md"
+    changelog.write_text(
+        "# Changelog\n\n## 0.2.60 - 2026-12-15\n\n- First change.\n- Second change.\n- Third.\n\n"
+        "## 0.2.59 - 2026-12-14\n\n- Old change.\n",
+        encoding="utf-8",
+    )
+    assert changelog_notes("0.2.60", changelog) == ["First change.", "Second change."]
+    assert changelog_notes("9.9.9", changelog) == []
+    assert changelog_notes("", changelog) == []
+
+
+def test_the_status_carries_the_notes_and_the_cache_keeps_them(tmp_path: Path) -> None:
+    cache = tmp_path / "update.json"
+    status = check_for_update(
+        "0.2.60",
+        cache_file=cache,
+        now=1_000,
+        fetcher=lambda: {
+            "latest": "0.2.61",
+            "release_url": RELEASE_PAGE,
+            "notes": ["Add the update strip.", "Keep the paper warning first."],
+            "error": None,
+        },
+    )
+    assert status["notes"] == ["Add the update strip.", "Keep the paper warning first."]
+    cached = check_for_update("0.2.60", cache_file=cache, now=1_100)
+    assert cached["cached"] is True
+    assert cached["notes"] == status["notes"]
+
+
+def test_an_empty_release_body_falls_back_to_the_running_changelog(tmp_path: Path) -> None:
+    status = check_for_update(
+        "0.2.60",
+        cache_file=tmp_path / "update.json",
+        fetcher=lambda: {
+            "latest": "0.2.61",
+            "release_url": RELEASE_PAGE,
+            "notes": [],
+            "error": None,
+        },
+    )
+    assert status["notes"], "the running version has no changelog bullets"
+    assert all(isinstance(line, str) and line for line in status["notes"])

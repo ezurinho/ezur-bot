@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import typer
 
 from pares import __version__
@@ -15,9 +17,19 @@ def update_check(
         "--force",
         help="Ignore the six-hour cache and ask the release feed again.",
     ),
+    as_json: bool = typer.Option(
+        False,
+        "--json",
+        help="Print the status as one JSON object for scripts.",
+    ),
 ) -> None:
     """Show the installed version and the latest public release."""
     status = check_for_update(__version__, force=force)
+    if as_json:
+        # One JSON object on stdout, the same fields as /api/update: current,
+        # latest, update_available, release_url, error, checked_at and cached.
+        print(json.dumps(status, sort_keys=True, ensure_ascii=False))
+        return
     latest = status["latest"] or "not checked"
     console.print(f"[bold]Pares[/bold] {status['current']} · latest {latest}")
     if status.get("error"):
