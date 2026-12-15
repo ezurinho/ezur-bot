@@ -113,6 +113,68 @@ class RunsExportBrowserTest(unittest.TestCase):
             server.shutdown()
             server.server_close()
 
+    def test_the_shortcut_sheet_and_the_run_summary_copy(self) -> None:
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        origin = f"http://127.0.0.1:{server.server_address[1]}"
+        try:
+            with sync_playwright() as pw:
+                browser = pw.chromium.launch()
+                context = browser.new_context(
+                    permissions=["clipboard-read", "clipboard-write"])
+                page = context.new_page()
+                errors: list[str] = []
+                page.on("pageerror", lambda error: errors.append(str(error)))
+                page.goto(origin + "/#/runs")
+                page.locator("[data-run]").first.wait_for(timeout=15000)
+                # ? opens the sheet and Escape closes it.
+                self.assertEqual(page.evaluate("document.documentElement.dataset.theme"), "dark")
+                page.keyboard.press("?")
+                page.locator(".shortcut-list").wait_for(timeout=5000)
+                sheet = page.locator(".shortcut-list").inner_text()
+                for key in ("?", "/", "t", "Enter", "Esc"):
+                    self.assertIn(key, sheet)
+                self.assertIn("search runs", sheet)
+                page.keyboard.press("Escape")
+                self.assertEqual(page.locator(".shortcut-list").count(), 0)
+                # / focuses the run search.
+                page.keyboard.press("/")
+                self.assertEqual(page.evaluate("document.activeElement.id"), "f-q")
+                # A field keeps its own keys: ? is a character there, not a dialog.
+                page.keyboard.type("?")
+                self.assertEqual(page.locator(".shortcut-list").count(), 0)
+                self.assertEqual(page.locator("#f-q").input_value(), "?")
+                page.locator("#f-q").fill("")
+                # The visible button opens the same sheet.
+                page.locator("#btn-keys").click()
+                page.locator(".shortcut-list").wait_for(timeout=5000)
+                page.locator("#m-close").click()
+                self.assertEqual(page.locator(".shortcut-list").count(), 0)
+                # t switches the theme and back; the choice is saved.
+                page.keyboard.press("t")
+                self.assertEqual(page.evaluate("document.documentElement.dataset.theme"), "light")
+                page.keyboard.press("t")
+                self.assertEqual(page.evaluate("document.documentElement.dataset.theme"), "dark")
+                # The run page copies a plain-text summary.
+                page.goto(origin + "/#/runs/btc-trend-1d-a")
+                page.locator("#copy-run").wait_for(timeout=10000)
+                page.locator("#copy-run").click()
+                page.wait_for_function(
+                    "document.querySelector('#copy-run').textContent === 'copied'",
+                    timeout=5000,
+                )
+                copied = page.evaluate("navigator.clipboard.readText()")
+                self.assertIn("trend breakout · btc-trend-1d-a", copied)
+                self.assertIn("verdict: APPROVED", copied)
+                self.assertIn("net pf 1.42 (95% 1.2–1.6)", copied)
+                self.assertIn("cycle c1", copied)
+                self.assertEqual(errors, [])
+                browser.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+
 
 if __name__ == "__main__":
     unittest.main()

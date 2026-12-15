@@ -1,13 +1,23 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>btc quant · research registry</title>
 <link rel="icon" href="data:,">
+<script>
+/* Dark is the default. Run before the stylesheet so a saved light choice
+   paints on the first frame instead of flashing dark and then light. */
+try {
+  if (localStorage.getItem("btcquant.theme") === "light") {
+    document.documentElement.dataset.theme = "light";
+  }
+} catch (error) { /* private mode keeps the default */ }
+</script>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<a class="skip" href="#view">Skip to content</a>
 <div class="app">
   <aside class="rail">
     <div class="brand">
@@ -44,36 +54,74 @@
       <div class="status-line"><span class="dot" id="health-dot"></span><span id="health-text">connecting...</span></div>
       <div class="row"><span class="k">engine</span><span class="v" id="engine">v4.0.0</span></div>
       <div class="row"><span class="k">storage</span><span class="v">sqlite · append-only</span></div>
-      <button class="theme-btn" id="theme-btn" type="button" aria-pressed="false"
-              title="Toggle dark theme"><span class="ti">◐</span><span class="tl">dark</span></button>
+      <div class="row"><span class="k">shortcuts</span><span class="v"><kbd>?</kbd></span></div>
+      <button class="theme-btn" id="theme-btn" type="button" aria-pressed="true"
+              title="Switch to the light theme"><span class="ti">◐</span><span class="tl">light</span></button>
     </div>
   </aside>
 
   <main class="main">
     <div class="wrap">
       <div class="page-head">
-        <div>
+        <div class="page-title">
+          <p class="eyebrow">BTC Quant · research registry</p>
           <h1 id="page-title">Overview</h1>
           <p class="sub" id="page-sub"></p>
         </div>
-        <div class="page-actions">
-          <button class="btn ghost" id="btn-note">add note</button>
-          <button class="btn primary" id="btn-new">new run</button>
+        <div class="page-actions" role="group" aria-label="page actions">
+          <button class="btn primary" id="btn-new" type="button">new run</button>
+          <button class="btn ghost" id="btn-doctor" type="button">check my setup</button>
+          <button class="btn ghost" id="btn-keys" type="button" title="Keyboard shortcuts (?)">shortcuts</button>
+          <button class="btn ghost" id="btn-note" type="button">add note</button>
           <a class="btn ghost" href="/api/export.csv">export csv</a>
           <a class="btn ghost" href="/api/export/events.csv">export events</a>
+          <a class="btn ghost" href="/api/export">export</a>
         </div>
       </div>
 
       <div class="context" id="context"></div>
-      <div id="banner"></div>
-      <div id="view"><div class="card empty-card"><p class="k">Loading registry</p><p class="muted">Reading the local result files.</p></div></div>
+      <div id="banner" role="status" aria-live="polite"></div>
+      <div class="update-card" id="update-card" role="status" aria-live="polite" hidden></div>
+      <div id="view" tabindex="-1" aria-busy="true">
+        <div class="skeleton" aria-hidden="true">
+          <div class="sk-band"></div>
+          <div class="sk-grid"><div class="sk-card"></div><div class="sk-card"></div></div>
+          <div class="sk-card tall"></div>
+        </div>
+        <p class="sr-only" role="status">Loading the local registry.</p>
+      </div>
       <footer class="pagefoot" id="pagefoot"></footer>
     </div>
   </main>
 </div>
 <div id="modal-root"></div>
+<script src="/format.js"></script>
+<script src="/state.js"></script>
+<script src="/labels.js"></script>
+<script src="/charts.js"></script>
+<script src="/nextstep.js"></script>
+<script src="/overview.js"></script>
 <script src="/picks.js"></script>
+<script src="/risk.js"></script>
+<script src="/underwater.js"></script>
+<script src="/months.js"></script>
+<script src="/sparkline.js"></script>
+<script src="/doctor.js"></script>
+<script src="/update.js"></script>
+<script src="/coverage.js"></script>
+<script src="/paper.js"></script>
 <script src="/walkforward.js"></script>
+<script src="/views-registry.js"></script>
+<script src="/views-compare.js"></script>
+<script src="/views-audit.js"></script>
+<script src="/views-runner.js"></script>
+<script src="/runner-card.js"></script>
+<script src="/runner-cycle.js"></script>
+<script src="/runner-verify.js"></script>
+<script src="/modal.js"></script>
+<script src="/setup-panel.js"></script>
+<script src="/theme.js"></script>
+<script src="/wiring.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

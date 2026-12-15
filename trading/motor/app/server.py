@@ -19,15 +19,24 @@ import io
 import json
 import math
 import os
+import re
 import sqlite3
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from ipaddress import ip_address
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlparse
+from urllib.request import Request, urlopen
+
+try:
+    from app import update_check
+except ImportError:  # `python app/server.py` puts app/ on sys.path
+    import update_check
 
 FROZEN = bool(getattr(sys, "frozen", False))
 if FROZEN:
@@ -45,6 +54,30 @@ SEED = ROOT / "research" / "cache" / "registry_seed.json"
 VERSION_FILE = ROOT / ".github" / "version"
 
 
+def ui_assets() -> dict[str, str]:
+    """Name one route for every script and stylesheet the page asks for.
+
+    The page is the source of truth. A dashboard module used to load from the
+    local browser fixture and return 404 here, so the shipped page stayed on
+    its loading skeleton. Reading index.html keeps the two lists together.
+    """
+    try:
+        page = (UI / "index.html").read_text(encoding="utf-8")
+    except OSError:
+        return {}
+    names = re.findall(r'(?:src|href)="/([\w.-]+\.(?:js|css))"', page)
+    return {f"/{name}": name for name in names}
+
+
+UI_ASSETS = ui_assets()
+
+
+def ui_content_type(name: str) -> str:
+    if name.endswith(".css"):
+        return "text/css; charset=utf-8"
+    return "text/javascript; charset=utf-8"
+
+
 def read_version() -> str:
     """The release marker is the only version source; dev and frozen both read it."""
     try:
@@ -55,6 +88,50 @@ def read_version() -> str:
 
 APP_VERSION = read_version()
 STARTED_MONO = time.monotonic()
+RELEASES_API = "https://api.github.com/repos/ezurinho/motor-ia-estrategias-btc/releases/latest"
+_RELEASE_CACHE: dict[str, object] = {"at": 0.0, "latest": None, "error": None}
+
+
+def release_info(now: float | None = None) -> dict:
+    """Latest public tag, with a short timeout and a cached answer.
+
+    The registry stays usable offline. A failed check is reported as failed; it
+    never turns the installed version into a made-up latest version.
+    """
+    current = time.time() if now is None else now
+    cached_at = float(_RELEASE_CACHE.get("at") or 0)
+    if cached_at and current - cached_at < 600:
+        return {"latest": _RELEASE_CACHE.get("latest"), "error": _RELEASE_CACHE.get("error")}
+    result = {"latest": None, "error": "release feed offline"}
+    try:
+        headers = {
+            "Accept": "application/vnd.github+json",
+            "User-Agent": f"MotorIA-Registry/{APP_VERSION}",
+        }
+        token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        request = Request(RELEASES_API, headers=headers)
+        with urlopen(request, timeout=2.5) as response:  # noqa: S310
+            payload = json.loads(response.read().decode("utf-8"))
+        tag = str(payload.get("tag_name") or "").strip()
+        latest = tag[1:] if tag.startswith("v") else tag
+        if not re.fullmatch(r"\d+(?:\.\d+){1,3}", latest):
+            result = {"latest": None, "error": "release tag is not a version"}
+        else:
+            result = {"latest": latest, "error": None}
+    except HTTPError as error:
+        if error.code in (401, 403, 404):
+            result = {"latest": None, "error": "private release feed; set GH_TOKEN to check"}
+        else:
+            result = {"latest": None, "error": f"release feed returned {error.code}"}
+    except (URLError, TimeoutError, OSError):
+        result = {"latest": None, "error": "release feed offline"}
+    except Exception:  # noqa: BLE001
+        result = {"latest": None, "error": "release feed returned bad data"}
+    _RELEASE_CACHE.update({"at": current, "latest": result["latest"], "error": result["error"]})
+    return result
+
 
 def fallback_db_path() -> Path:
     """Writable database location when the executable folder is read-only."""
@@ -219,6 +296,15 @@ ALLOWED_HOSTS = {"127.0.0.1", "localhost", "::1"}
 def is_loopback_host(host: str) -> bool:
     """Return whether a bind address is local-only."""
     return host.strip().strip("[]").lower() in ALLOWED_HOSTS
+
+
+def registry_writable(db: Path) -> bool:
+    """Test the database folder with a real write, not a permission guess."""
+    try:
+        with tempfile.NamedTemporaryFile(dir=db.parent, prefix=".write-check-", delete=True):
+            return True
+    except OSError:
+        return False
 
 
 def host_allowed(hostname: str, host_port: int | None, server_port: int,
@@ -704,6 +790,8 @@ class Handler(BaseHTTPRequestHandler):
             # The log is cut at 500 for the page. The total lets the view say so,
             # instead of making an old audit trail look empty.
             event_total = int(con.execute("SELECT COUNT(*) FROM events").fetchone()[0])
+            if project:
+                project = {**project, "app_version": APP_VERSION}
             return {"project": project, "project_error": project_error,
                     "strategies": strategies, "cycles": cycles,
                     "runs": runs, "corrupt_runs": corrupt_runs,
@@ -727,6 +815,7 @@ class Handler(BaseHTTPRequestHandler):
                "db_bytes": info.st_size if info else None,
                "db_writable": bool(info and os.access(self.db, os.W_OK)),
                "corrupt_runs": None, "corrupt_run_ids": [],
+               "writable": registry_writable(self.db),
                "runs": None, "cycles": None, "last_run_at": None, "last_event_at": None,
                "integrity": {"verified": None, "failures": None,
                              "data_hash": None, "artifacts_unknown_gates": None,
@@ -1233,20 +1322,25 @@ class Handler(BaseHTTPRequestHandler):
         path = parsed.path
         if path in ("/", "/index.html"):
             return self.send_file(UI / "index.html", "text/html; charset=utf-8")
-        if path == "/app.js":
-            return self.send_file(UI / "app.js", "text/javascript; charset=utf-8")
-        if path == "/picks.js":
-            return self.send_file(UI / "picks.js", "text/javascript; charset=utf-8")
-        if path == "/walkforward.js":
-            return self.send_file(UI / "walkforward.js", "text/javascript; charset=utf-8")
-        if path == "/style.css":
-            return self.send_file(UI / "style.css", "text/css; charset=utf-8")
+        asset = UI_ASSETS.get(path)
+        if asset:
+            return self.send_file(UI / asset, ui_content_type(asset))
         if path == "/api/state":
             return self.send_json(self.state())
         if path == "/api/health":
             return self.send_json(self.health())
         if path == "/api/results":
             return self.send_json(self.runner_results())
+        if path == "/api/release":
+            return self.send_json({"current": APP_VERSION, **release_info()})
+        if path == "/api/update":
+            query = parse_qs(parsed.query)
+            force = query.get("force", ["0"])[0].lower() in ("1", "true", "yes")
+            try:
+                payload = update_check.update_status(force=force)
+            except Exception:  # noqa: BLE001 - the check is optional, the server is not
+                payload = update_check.unknown_status()
+            return self.send_json(payload)
         if path == "/api/export.csv":
             body = runs_csv(self.state()).encode("utf-8")
             self.send_response(HTTPStatus.OK)

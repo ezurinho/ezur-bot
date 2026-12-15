@@ -54,6 +54,10 @@ PY_FILES = [
     RUNNER / "test_universe_resume.py",
     APP / "test_server.py",
     APP / "test_export_csv.py",
+    RUNNER / "test_ui_gate_failures.py",
+    RUNNER / "test_ui_sparkline.py",
+    RUNNER / "test_ui_theme.py",
+    RUNNER / "test_ui_shortcuts.py",
     ROOT / "research" / "load_data.py",
     ROOT / "research" / "study_costs.py",
     ROOT / "research" / "funding_study.py",
@@ -65,7 +69,18 @@ PY_FILES = [
 JS_FILES = [
     APP / "ui" / "app.js",
     APP / "ui" / "picks.js",
+    APP / "ui" / "risk.js",
+    APP / "ui" / "underwater.js",
+    APP / "ui" / "months.js",
+    APP / "ui" / "sparkline.js",
+    APP / "ui" / "doctor.js",
+    APP / "ui" / "coverage.js",
+    APP / "ui" / "paper.js",
     ROOT / "tests" / "ui" / "family-picks.test.js",
+    ROOT / "tests" / "ui" / "paper.test.js",
+    ROOT / "tests" / "ui" / "gate-failures.test.js",
+    ROOT / "tests" / "ui" / "theme.test.js",
+    ROOT / "tests" / "ui" / "shortcuts.test.js",
 ]
 
 CANONICAL_CYCLE = RUNNER / "validation" / "CYCLE-2026-11-selection.json"
@@ -88,6 +103,11 @@ RUNNER_TESTS = (
     "test_verify_all.py",
     "test_jsonio.py",
     "test_universe_resume.py",
+    "test_ui_gate_failures.py",
+    "test_ui_sparkline.py",
+    "test_ui_theme.py",
+    "test_ui_shortcuts.py",
+    "test_ui_run_sort.py",
 )
 
 

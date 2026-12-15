@@ -35,11 +35,12 @@ def run_body(**metrics) -> dict:
 
 class ProjectFileStatusTest(unittest.TestCase):
     def test_the_page_names_an_unreadable_watched_file(self) -> None:
-        page = (Path(server.APP_DIR) / "ui" / "app.js").read_text(encoding="utf-8")
-        self.assertIn("function fileTag(file)", page)
+        page = (Path(server.APP_DIR) / "ui" / "labels.js").read_text(encoding="utf-8")
+        self.assertIn("function fileTag(ok, unreadable)", page)
         self.assertIn("Unreadable", page)
-        self.assertIn("unreadable", page)
-        self.assertIn("missing", page)
+        self.assertIn("Missing", page)
+        audit = (Path(server.APP_DIR) / "ui" / "views-audit.js").read_text(encoding="utf-8")
+        self.assertIn("fileTag(f.exists, f.unreadable)", audit)
 
 
 class CsvFormulaTest(unittest.TestCase):
@@ -188,12 +189,13 @@ class ApiGuardTest(unittest.TestCase):
             self.assertEqual(status, 200)
             row = next(r for r in payload["runs"] if r["id"] == "r-shape")
             self.assertEqual(row["corrupt"], ["params", "metrics"])
-            page = (Path(server.APP_DIR) / "ui" / "app.js").read_text(encoding="utf-8")
-            for needle in ("function corruptNote", "unreadable: ",
-                           "r.metrics?.pf_ci95?.[0]", "m.pf_ci95?.[0]",
-                           'r.params?.bar'):
-                self.assertIn(needle, page)
-            self.assertNotIn("r.metrics.pf_ci95[0]", page)
+            labels = (Path(server.APP_DIR) / "ui" / "labels.js").read_text(encoding="utf-8")
+            runs = (Path(server.APP_DIR) / "ui" / "views-registry.js").read_text(encoding="utf-8")
+            self.assertIn("function corruptNote", labels)
+            self.assertIn("Unreadable fields: ", labels)
+            self.assertIn("m.pf_ci95?.[0]", runs)
+            self.assertIn("r.params?.bar", runs)
+            self.assertNotIn("r.metrics.pf_ci95[0]", runs)
         finally:
             con = server.connect(self.db)
             try:
@@ -256,7 +258,7 @@ class ApiGuardTest(unittest.TestCase):
         self.assertIn("actor", payload["error"])
 
     def test_the_dashboard_says_when_the_event_list_is_cut(self) -> None:
-        page = (Path(server.APP_DIR) / "ui" / "app.js").read_text(encoding="utf-8")
+        page = (Path(server.APP_DIR) / "ui" / "views-audit.js").read_text(encoding="utf-8")
         self.assertIn("event_total", page)
 
 
