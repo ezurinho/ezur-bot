@@ -58,13 +58,14 @@ describe("temas", () => {
     expect(screen.getByTestId("theme")).toHaveTextContent("wraith");
   });
 
-  it("publishes six songs and they all have three samples", () => {
+  it("publishes seven themes and they all have three samples", () => {
     expect(THEMES.map((item) => item.id)).toEqual([
       "wraith",
       "hud",
       "aurora",
       "ember",
       "matrix",
+      "rgb",
       "daylight",
     ]);
     for (const theme of THEMES) expect(theme.swatch).toHaveLength(3);

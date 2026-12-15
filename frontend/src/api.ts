@@ -42,6 +42,17 @@ function tradeQuery(params: TradeQuery, withLimit = false): string {
   return query.toString();
 }
 
+export interface AutoRiskPreset {
+  risk_per_trade_pct: number;
+  max_daily_loss_pct: number;
+  max_trades_per_day: number;
+  no_trade_after_consecutive_losses: number;
+  loss_streak_cooldown_min?: number;
+  cooldown_minutes: number;
+  max_concurrent_positions: number;
+  reasons: string[];
+}
+
 export interface UpdateInfo {
   current: string;
   latest: string | null;
@@ -97,6 +108,11 @@ export const api = {
     request<Record<string, unknown>>("/api/config", {
       method: "PUT",
       body: JSON.stringify({ patch }),
+    }),
+  riskAutoPreview: () => request<AutoRiskPreset>("/api/risk/auto"),
+  riskAutoApply: () =>
+    request<{ preset: AutoRiskPreset; config: Record<string, unknown> }>("/api/risk/auto", {
+      method: "POST",
     }),
   statsResetPreview: () =>
     request<{ trades: number; backtests: number; events: number }>("/api/stats/reset/preview"),

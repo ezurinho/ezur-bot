@@ -230,9 +230,13 @@ a {
 
   .top-bar .price-flash,
   .top-bar .session-group,
-  .top-bar .hud-clock,
-  .top-bar .theme-picker {
+  .top-bar .hud-clock {
     display: none;
+  }
+  /* The theme picker stays reachable on laptop widths: it is one icon button,
+     not a readout, and without it an operator at 1366 cannot switch skins. */
+  .top-bar .theme-picker {
+    display: inline-flex;
   }
 }
 
@@ -7894,4 +7898,149 @@ td .num,
   .simple-big { font-size: 2.1rem; }
   .risk-guard-big { font-size: 1.5rem; }
   .risk-guard-line { gap: 4px; }
+}
+
+/* ============================================================================
+   RGB theme: one registered hue drives the accent, the top rule and the title.
+   The hue animates for real (a registered number property, not a gradient);
+   under reduce-motion it stops at teal. Dark surfaces stay neutral.
+   ========================================================================== */
+@property --ez-hue {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+:root[data-theme="rgb"] {
+  color-scheme: dark;
+  --bg: #07090a;
+  --bg-deep: #040606;
+  --bg-wash: #07090a;
+  --panel: #0f1214;
+  --panel-2: #121619;
+  --panel-3: #171c20;
+  --optical-cut: #0f1214;
+  --line: hsl(var(--ez-hue) 45% 24%);
+  --line-soft: hsl(var(--ez-hue) 40% 17%);
+  --text: #e6ebef;
+  --text-dim: #a6b1ba;
+  --muted: #7b8791;
+  --accent: hsl(var(--ez-hue) 92% 64%);
+  --accent-2: hsl(calc(var(--ez-hue) + 70) 92% 68%);
+  --violet: hsl(calc(var(--ez-hue) + 40) 85% 68%);
+  --good: #4fbf7f;
+  --bad: #e05a6a;
+  --warn: #d9a441;
+  --glow-1: transparent;
+  --glow-2: transparent;
+  --surface-1: #0f1214;
+  --surface-2: #121619;
+  --surface-3: #171c20;
+  --surface-4: #0f1214;
+  --surface-5: #0f1214;
+  --grid: transparent;
+  --sheen: transparent;
+  --glow-accent: none;
+  --glow-bad: none;
+  --shadow-pop: 0 24px 52px -22px #000000e6;
+  --shadow-panel: none;
+  animation: ez-rgb-hue 10s linear infinite;
+}
+
+:root[data-theme="rgb"] .brand-name {
+  color: hsl(var(--ez-hue) 92% 72%);
+  transition: color 180ms ease;
+}
+
+:root[data-theme="rgb"] .brand-sub {
+  color: hsl(calc(var(--ez-hue) + 40) 70% 62%);
+}
+
+:root[data-theme="rgb"] .top-bar {
+  border-bottom-color: hsl(var(--ez-hue) 70% 42% / 0.55);
+}
+
+:root[data-theme="rgb"] .brand-mark {
+  color: hsl(var(--ez-hue) 92% 68%);
+}
+
+@keyframes ez-rgb-hue {
+  from { --ez-hue: 0; }
+  to { --ez-hue: 360; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="rgb"] {
+    animation: none;
+    --ez-hue: 190;
+  }
+  :root[data-theme="rgb"] .brand-name {
+    transition: none;
+  }
+}
+
+/* Auto preset card in Simple settings */
+.simple-auto .auto-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.simple-auto .auto-cell {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--surface-2);
+  min-width: 0;
+}
+
+.simple-auto .auto-cell dt {
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+  color: var(--muted);
+  margin: 0 0 3px;
+}
+
+.simple-auto .auto-cell dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.simple-auto .auto-reasons {
+  margin: 6px 0 10px;
+  padding-left: 16px;
+  color: var(--text-dim);
+  font-size: 0.78rem;
+}
+
+.simple-auto .auto-reasons li {
+  margin: 2px 0;
+}
+
+.simple-auto .btn {
+  transition: transform 160ms ease, opacity 160ms ease, border-color 160ms ease;
+}
+
+.simple-auto .btn:active {
+  transform: translateY(1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .simple-auto .btn {
+    transition: none;
+  }
+  .simple-auto .btn:active {
+    transform: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .simple-auto .auto-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }

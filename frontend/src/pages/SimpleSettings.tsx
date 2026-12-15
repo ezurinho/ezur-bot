@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api } from "../api";
+import { api, type AutoRiskPreset } from "../api";
 import { useUiMode } from "../mode";
 import { useToast } from "../toast";
 import { useStore } from "../store";
@@ -76,6 +76,63 @@ export function SimpleSettings() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [autoPreset, setAutoPreset] = useState<AutoRiskPreset | null>(null);
+  const [autoError, setAutoError] = useState<string | null>(null);
+  const [autoBusy, setAutoBusy] = useState(false);
+
+  // Preview the auto preset from the closed history. Nothing is saved until the
+  // operator presses the button; a failure here never blocks the manual form.
+  useEffect(() => {
+    let alive = true;
+    api
+      .riskAutoPreview()
+      .then((preset) => {
+        if (!alive) return;
+        setAutoPreset(preset);
+        setAutoError(null);
+      })
+      .catch((cause: unknown) => {
+        if (!alive) return;
+        setAutoError((cause as Error).message || "Could not read the closed history.");
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const applyAuto = async () => {
+    setAutoBusy(true);
+    setAutoError(null);
+    setMessage(null);
+    try {
+      const result = await api.riskAutoApply();
+      const saved = (result?.config?.risk ?? {}) as Record<string, unknown>;
+      if (
+        typeof saved.risk_per_trade_pct === "number" &&
+        typeof saved.max_daily_loss_pct === "number" &&
+        typeof saved.max_trades_per_day === "number"
+      ) {
+        setFields({
+          risk_per_trade_pct: String(saved.risk_per_trade_pct),
+          max_daily_loss_pct: String(saved.max_daily_loss_pct),
+          max_trades_per_day: String(saved.max_trades_per_day),
+        });
+      }
+      if (result?.preset) setAutoPreset(result.preset);
+      setMessage("Auto preset applied. It is used in the next operation.");
+      push({
+        title: "Auto preset applied",
+        detail: "It is used in the next operation.",
+        tone: "good",
+      });
+    } catch (cause) {
+      const detail = (cause as Error).message || "Could not apply the auto preset.";
+      setAutoError(detail);
+      push({ title: "Could not apply the auto preset", detail, tone: "bad" });
+    } finally {
+      setAutoBusy(false);
+    }
+  };
 
   useEffect(() => {
     let alive = true;
@@ -230,6 +287,68 @@ export function SimpleSettings() {
         </div>
         {message ? <p className="tone-good small">{message}</p> : null}
         {error ? <p className="tone-bad small">{error}</p> : null}
+      </section>
+
+      <section className="card simple-auto" data-auto-preset>
+        <header className="card-header">
+          <h3>auto preset</h3>
+          {autoPreset ? <span className="chip">from history</span> : null}
+        </header>
+        <p className="simple-hint">
+          Reads the closed history: win rate, expectancy, drawdown, losing streak and how spread
+          out the results are. It chooses risk per trade, the daily loss limit, the number of trades
+          and the loss brake. Nothing is saved until you press the button.
+        </p>
+        {autoError ? (
+          <p className="tone-bad small" data-auto-error>
+            {autoError}
+          </p>
+        ) : null}
+        {autoPreset === null && autoError === null ? (
+          <p className="muted small">Reading the closed history…</p>
+        ) : null}
+        {autoPreset ? (
+          <>
+            <dl className="auto-grid">
+              <div className="auto-cell">
+                <dt>risk per trade</dt>
+                <dd>{shownNumber(String(autoPreset.risk_per_trade_pct))}%</dd>
+              </div>
+              <div className="auto-cell">
+                <dt>daily loss limit</dt>
+                <dd>{shownNumber(String(autoPreset.max_daily_loss_pct))}%</dd>
+              </div>
+              <div className="auto-cell">
+                <dt>trades per day</dt>
+                <dd>{autoPreset.max_trades_per_day}</dd>
+              </div>
+              <div className="auto-cell">
+                <dt>brake after losses</dt>
+                <dd>{autoPreset.no_trade_after_consecutive_losses || "off"}</dd>
+              </div>
+              <div className="auto-cell">
+                <dt>cooldown</dt>
+                <dd>{autoPreset.cooldown_minutes ? `${autoPreset.cooldown_minutes} min` : "off"}</dd>
+              </div>
+            </dl>
+            <ul className="auto-reasons">
+              {(autoPreset.reasons ?? []).map((reason) => (
+                <li key={reason}>{reason}</li>
+              ))}
+            </ul>
+            <div className="button-row">
+              <button
+                type="button"
+                className="btn btn-start"
+                onClick={applyAuto}
+                disabled={autoBusy}
+                data-auto-apply
+              >
+                {autoBusy ? "Applying…" : "use this preset"}
+              </button>
+            </div>
+          </>
+        ) : null}
       </section>
 
       <section className="card">

@@ -20,6 +20,8 @@ The dashboard starts at `http://127.0.0.1:8765`. With the operating paper profil
 ## Features
 
 - Paper account saved in the profile's `terminal.db`; stopping the process keeps the history.
+- **Auto preset** in Essential settings: previews the risk preset chosen from win rate, expectancy, drawdown, losing streak and result dispersion, with the reasons, and applies it with one click.
+- **RGB** theme in Advanced: a real animated hue across accent, top rule and title, frozen under reduce-motion.
 - Flat Start view: risk budget, loss runway, loss ladder, open-risk guard and session clock.
 - Direction view names the better side by profit factor.
 - Read-only feed health at `http://127.0.0.1:8765/health/feed`; a record older than 15 minutes is `stale`.

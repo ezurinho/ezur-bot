@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
  * system (`auto`) and the accent colour. Both live in localStorage because they
  * are reading preferences, not engine state.
  */
-export type ThemeId = "wraith" | "hud" | "aurora" | "ember" | "matrix" | "daylight";
+export type ThemeId = "wraith" | "hud" | "aurora" | "ember" | "matrix" | "rgb" | "daylight";
 export type ThemeChoice = ThemeId | "auto";
 
 export interface ThemeDefinition {
@@ -53,6 +53,12 @@ export const THEMES: ThemeDefinition[] = [
     label: "Matrix",
     hint: "lime · console",
     swatch: ["#050a07", "#a3e635", "#22d3ee"],
+  },
+  {
+    id: "rgb",
+    label: "RGB",
+    hint: "animated hue · whole spectrum",
+    swatch: ["#07090a", "#ff5c6c", "#8cf56c"],
   },
   {
     id: "daylight",
