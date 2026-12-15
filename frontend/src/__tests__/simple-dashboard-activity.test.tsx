@@ -7,6 +7,8 @@ const store = vi.hoisted(() => ({ snapshot: null as unknown }));
 const api = vi.hoisted(() => ({
   trades: vi.fn(),
   chart: vi.fn(),
+  riskAutoPreview: vi.fn(),
+  riskAutoApply: vi.fn(),
 }));
 
 vi.mock("../store", () => ({
@@ -131,6 +133,8 @@ beforeEach(() => {
   store.snapshot = snapshot();
   api.trades.mockResolvedValue([]);
   api.chart.mockResolvedValue({ candles: [] });
+  api.riskAutoPreview.mockResolvedValue(null);
+  api.riskAutoApply.mockReset();
   Object.defineProperty(URL, "createObjectURL", { configurable: true, value: createObjectURL });
   Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: revokeObjectURL });
 });

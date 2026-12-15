@@ -8,6 +8,7 @@ import { ResultTape } from "../components/ResultTape";
 import { RiskBudgetCard } from "../components/RiskBudget";
 import { SessionClock } from "../components/SessionClock";
 import { RiskGuard } from "../components/RiskGuard";
+import { AutoPresetStrip } from "../components/AutoPresetStrip";
 import { DispatchButton } from "../components/Controls";
 import { useClock } from "../components/Sparkline";
 import { AnimatedNumber } from "../components/AnimatedNumber";
@@ -426,6 +427,8 @@ export function SimpleDashboard() {
           lastUpdate={lastUpdate}
         />
       </div>
+
+      <AutoPresetStrip />
 
       <ResultTape trades={trades} loading={!tradesLoaded && !tradesError} />
 

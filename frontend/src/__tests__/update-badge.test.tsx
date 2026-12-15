@@ -11,7 +11,7 @@ vi.mock("../api", () => ({
   },
 }));
 
-import { VersionBadge, shortNotes } from "../components/VersionBadge";
+import { VersionBadge, shortNotes, shortNotesList } from "../components/VersionBadge";
 
 describe("update chip", () => {
   beforeEach(() => {
@@ -107,5 +107,55 @@ describe("update chip", () => {
     expect(shortNotes("# release\n\n- **fast** smoke")).toBe("fast smoke");
     expect(shortNotes("")).toBe("");
     expect(shortNotes(null)).toBe("");
+  });
+
+  it("lists up to three short changelog lines without duplicates", () => {
+    expect(
+      shortNotesList("# 0.2.0\n- one\n- **two**\n- one\n- three\n- four\n"),
+    ).toEqual(["one", "two", "three"]);
+    expect(shortNotesList(null)).toEqual([]);
+    expect(shortNotesList("- a very long line that should be cut somewhere", 1, 12)).toEqual([
+      "a very long…",
+    ]);
+    // Plain release bodies skip the version title and keep bullets when present.
+    expect(shortNotesList("**ezur bot 0.1.73**\n\nInstall steps\n- faster smoke\n- calmer log")).toEqual([
+      "faster smoke",
+      "calmer log",
+    ]);
+    expect(shortNotesList("ezur bot 0.1.73\n\nDownload the exe")).toEqual(["Download the exe"]);
+  });
+
+  it("prefers the shipped changelog when the running version is the latest", async () => {
+    update.mockResolvedValue({
+      current: "0.1.73",
+      latest: "0.1.73",
+      available: false,
+      url: null,
+      notes: "ezur bot 0.1.73\n\nDownload the exe and run it",
+      local_notes: "Add an **auto preset** card to Essential settings.",
+      error: null,
+    });
+    render(<VersionBadge />);
+    fireEvent.click(await screen.findByText("v0.1.73"));
+    expect(screen.getByText("Add an auto preset card to Essential settings.")).toBeInTheDocument();
+    expect(screen.queryByText("Download the exe and run it")).not.toBeInTheDocument();
+  });
+
+  it("shows the short changelog list in the popover", async () => {
+    update.mockResolvedValue({
+      current: "0.1.73",
+      latest: "0.2.0",
+      available: true,
+      url: "https://github.com/ezurinho/ezur-bot/releases/tag/v0.2.0",
+      notes: "# 0.2.0\n- faster smoke\n- fixed exit\n- calmer log\n- fourth line",
+      asset_url: null,
+      error: null,
+    });
+    const { container } = render(<VersionBadge />);
+    fireEvent.click(await screen.findByText("v0.1.73 → v0.2.0"));
+    const items = container.querySelectorAll("[data-update-notes] li");
+    expect(items).toHaveLength(3);
+    expect(items[0].textContent).toBe("faster smoke");
+    expect(items[2].textContent).toBe("calmer log");
   });
 });

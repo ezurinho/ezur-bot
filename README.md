@@ -20,12 +20,12 @@ The dashboard starts at `http://127.0.0.1:8765`. With the operating paper profil
 ## Features
 
 - Paper account saved in the profile's `terminal.db`; stopping the process keeps the history.
-- **Auto preset** in Essential settings: previews the risk preset chosen from win rate, expectancy, drawdown, losing streak and result dispersion, with the reasons, and applies it with one click.
+- **Auto preset** on Start and in Essential settings: previews the risk preset chosen from win rate, expectancy, drawdown, losing streak and result dispersion, with the reasons, and applies it with one click.
 - **RGB** theme in Advanced: a real animated hue across accent, top rule and title, frozen under reduce-motion.
 - Flat Start view: risk budget, loss runway, loss ladder, open-risk guard and session clock.
 - Direction view names the better side by profit factor.
 - Read-only feed health at `http://127.0.0.1:8765/health/feed`; a record older than 15 minutes is `stale`.
-- `GET /update` serves the version comparison from a six-hour cache and never invents a version; `EZUR_UPDATE_CHECK=0` disables the check and `EZUR_UPDATE_URL` points it at another manifest. The app updates only when you press the version chip. The chip shows one short what's new line from the release body, or the first `CHANGELOG.md` bullet for the running version when the body is empty or the check is offline (`local_notes`). Escape closes the notes.
+- `GET /update` serves the version comparison from a six-hour cache and never invents a version; `EZUR_UPDATE_CHECK=0` disables the check and `EZUR_UPDATE_URL` points it at another manifest. The app updates only when you press the version chip. The chip shows up to three short what's new lines from the release body, or the first `CHANGELOG.md` bullet for the running version when the body is empty or the check is offline (`local_notes`). Escape closes the notes.
 
 
 ## Quickstart from source

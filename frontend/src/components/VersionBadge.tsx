@@ -25,22 +25,36 @@ function writeCache(info: UpdateInfo): void {
   }
 }
 
-/** One short line from the release body, without markdown or empty bullets. */
-export function shortNotes(notes: string | null | undefined, max = 150): string {
-  const line = String(notes ?? "")
+/**
+ * Up to `limit` short lines from the release body: markdown, headings and
+ * repeated bullets are stripped so the popover stays a short changelog.
+ */
+export function shortNotesList(notes: string | null | undefined, limit = 3, max = 140): string[] {
+  const clean = (part: string) =>
+    part
+      .replace(/^[-*+]\s*/, "")
+      .replace(/[*_`]/g, "")
+      .trim();
+  const raw = String(notes ?? "")
     .split(/\r?\n/)
     .map((part) => part.trim())
-    // A version heading is not a note; the first bullet or sentence is.
-    .filter((part) => part.length > 0 && !/^#+\s/.test(part))
-    .map((part) =>
-      part
-        .replace(/^[-*]\s*/, "")
-        .replace(/[*_`]/g, "")
-        .trim(),
-    )
-    .find((part) => part.length > 0);
-  if (!line) return "";
-  return line.length > max ? `${line.slice(0, max - 1).trimEnd()}…` : line;
+    // A markdown heading is not a note.
+    .filter((part) => part.length > 0 && !/^#+\s/.test(part));
+  // When the body has bullets, those are the changelog; plain paragraphs of
+  // install steps do not push the bullets out of the popover.
+  const bullets = raw.filter((part) => /^[-*+]\s+/.test(part));
+  const lines = (bullets.length ? bullets : raw)
+    .map(clean)
+    .filter((part) => part.length > 0 && !/^(?:ezur bot\s+)?v?\d+\.\d+\.\d+$/i.test(part));
+  const unique = lines.filter((line, index) => lines.indexOf(line) === index);
+  return unique
+    .slice(0, Math.max(0, limit))
+    .map((line) => (line.length > max ? `${line.slice(0, max - 1).trimEnd()}…` : line));
+}
+
+/** One short line from the release body, without markdown or empty bullets. */
+export function shortNotes(notes: string | null | undefined, max = 150): string {
+  return shortNotesList(notes, 1, max)[0] ?? "";
 }
 
 /**
@@ -114,7 +128,17 @@ export function VersionBadge() {
   const current = info?.current ?? "";
   const latest = info?.latest ?? "";
   const available = Boolean(info?.available);
-  const note = shortNotes(info?.notes) || shortNotes(info?.local_notes);
+  const releaseNotes = shortNotesList(info?.notes);
+  const localNotes = shortNotesList(info?.local_notes);
+  // A newer release speaks for itself; on the running version the shipped
+  // changelog is the changelog, not the release page's install paragraph.
+  const notes = available
+    ? releaseNotes.length
+      ? releaseNotes
+      : localNotes
+    : localNotes.length
+      ? localNotes
+      : releaseNotes;
   const label = available ? `v${current} → v${latest}` : current ? `v${current}` : "v—";
 
   return (
@@ -139,7 +163,15 @@ export function VersionBadge() {
       </button>
       {open ? (
         <div className="update-pop" id="update-notes" role="dialog" aria-label="update notes">
-          <p className="update-pop-line">{note || "the release has no short note."}</p>
+          {notes.length ? (
+            <ul className="update-pop-list" data-update-notes>
+              {notes.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="update-pop-line">the release has no short note.</p>
+          )}
           {info?.url ? (
             <a className="update-pop-link" href={info.url} target="_blank" rel="noreferrer">
               release page

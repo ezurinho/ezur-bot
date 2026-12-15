@@ -1,5 +1,6 @@
 ## 0.1.73 - 2026-12-14
 
+- Add an **auto preset strip** on the Start page: it previews `GET /api/risk/auto` and **use this preset** applies it with one click; the update popover now lists up to three short changelog lines.
 - Add an **auto preset** card to Essential settings: it previews `GET /api/risk/auto` (risk per trade, daily loss limit, trades per day, loss brake, cooldown and the reasons) without saving anything, and **use this preset** applies it through `POST /api/risk/auto` and moves the sliders to the saved values.
 - Add an **RGB** theme: a registered `--ez-hue` animates the accent, the top rule and the title; it freezes at teal under reduce-motion. The theme picker stays reachable below 1500 px.
 - Regenerate the 1920x1080 and 1366x768 dark renders and add RGB and auto-preset captures.
