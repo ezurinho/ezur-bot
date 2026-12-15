@@ -18,6 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, WebSocket
 from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
+from .auto_preset import choose_auto_preset, preset_patch
 from .config import Settings, apply_settings, save_settings
 from .holdout import (
     HoldoutSealed,
@@ -392,6 +393,34 @@ async def put_config(request: Request, body: ConfigPatch) -> dict[str, Any]:
     if updated.alerts != previous_alerts:
         _rebuild_notifier(request, engine, updated.alerts)
     return updated.model_dump(mode="json")
+
+
+@router.get("/risk/auto")
+def preview_risk_auto(request: Request) -> dict[str, Any]:
+    """Propose the auto risk preset for the closed history. Nothing is saved."""
+    engine = _engine(request)
+    summary = engine.stats()
+    trades = _store(request).all_trades(mode=engine.mode)
+    return choose_auto_preset(
+        summary,
+        initial_capital=engine.settings.risk.initial_capital,
+        r_values=[trade.r_multiple for trade in trades],
+    )
+
+
+@router.post("/risk/auto")
+async def apply_risk_auto(request: Request) -> dict[str, Any]:
+    """Apply the auto risk preset as a normal risk patch (validated and saved)."""
+    engine = _engine(request)
+    summary = engine.stats()
+    trades = _store(request).all_trades(mode=engine.mode)
+    preset = choose_auto_preset(
+        summary,
+        initial_capital=engine.settings.risk.initial_capital,
+        r_values=[trade.r_multiple for trade in trades],
+    )
+    updated = await put_config(request, ConfigPatch(patch=preset_patch(preset)))
+    return {"preset": preset, "config": updated}
 
 
 @router.post("/config/reset")

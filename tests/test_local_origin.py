@@ -38,3 +38,43 @@ def test_snapshot_does_not_leak_the_alert_webhook_or_deadman_url(client):
     config = client.get("/api/config").json()
     assert config["alerts"]["webhook_url"].endswith("/secret")
     assert config["alerts"]["deadman_url"].endswith("/deadman-secret")
+
+
+def test_localhost_and_loopback_ip_are_the_same_origin(client):
+    # A dashboard opened at localhost:8765 that calls 127.0.0.1:8765 (or the
+    # other way round) is the same machine and the same port: not cross-origin.
+    a = client.get(
+        "/api/status",
+        headers={"host": "127.0.0.1:8765", "origin": "http://localhost:8765"},
+    )
+    assert a.status_code == 200
+    b = client.get(
+        "/api/status",
+        headers={"host": "localhost:8765", "origin": "http://127.0.0.1:8765"},
+    )
+    assert b.status_code == 200
+
+
+def test_loopback_on_another_port_is_still_rejected(client):
+    response = client.get(
+        "/api/status",
+        headers={"host": "127.0.0.1:8765", "origin": "http://localhost:5173"},
+    )
+    assert response.status_code == 403
+
+
+def test_loopback_websocket_with_the_alias_is_accepted(client):
+    with client.websocket_connect(
+        "/api/ws",
+        headers={"host": "127.0.0.1:8765", "origin": "http://localhost:8765"},
+    ):
+        pass
+
+
+def test_cross_site_websocket_with_loopback_port_is_rejected(client):
+    with pytest.raises(WebSocketDisconnect):
+        with client.websocket_connect(
+            "/api/ws",
+            headers={"host": "127.0.0.1:8765", "origin": "https://evil.example:8765"},
+        ):
+            pass

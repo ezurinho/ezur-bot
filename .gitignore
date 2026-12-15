@@ -62,3 +62,5 @@ _chat_archivo/
 
 !data/specs_h1/
 !data/specs_h1/*.json
+
+node_modules/

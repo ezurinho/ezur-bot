@@ -62,6 +62,8 @@ bloquea entradas, no salidas.
 | POST | `/config/reset` | vuelve a los defaults |
 | GET | `/strategy/schema` | strategy list + plugin parameter scheme |
 
+`GET /api/risk/auto` returns the auto risk preset for the closed history (nothing is saved). `POST /api/risk/auto` applies it as a normal risk patch and returns `{"preset": ..., "config": ...}`.
+
 `PUT /config` acepta `{"patch": {"risk": {"max_trades_per_day": 4}}}`. Cambiar
 `strategy.id` rebuilds the plugin hot; some invalid parameters for
 that plugin returns `422` and the engine continues with the previous strategy. a change

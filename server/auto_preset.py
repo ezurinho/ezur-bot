@@ -1,0 +1,133 @@
+"""Auto preset: read the closed history and pick the risk preset.
+
+One pure function over the aggregate stats (plus the list of R multiples for
+the dispersion check), so the rule is testable without a store and the UI can
+show the reasons. The preset is deliberately conservative:
+
+* no closed trades: half size, two trades a day;
+* a win rate below 40%: half size, two trades, a brake after two losses and a
+  60 minute cooldown;
+* a win rate of 55% or more with an expectancy of at least 0.15 R: one step up
+  (1.25% risk, four trades a day);
+* a drawdown of 20% of the initial capital or more: quarter size, one trade a
+  day;
+* a dispersion of the R multiples above 1.5: half size and one trade less;
+* a losing streak of three or more: a brake after two losses and a 45 minute
+  cooldown;
+* the daily loss limit follows the risk per trade: 3% at 1%, 2.0 points up or
+  down per point of risk, clamped to [1, 5] %.
+"""
+
+from __future__ import annotations
+
+import math
+from typing import Any
+
+BASE_RISK = 1.0
+BASE_TRADES = 3
+
+
+def dispersion(r_values: list[float] | tuple[float, ...] | None) -> float | None:
+    """Population standard deviation of the R multiples; None with fewer than 5."""
+    if not r_values:
+        return None
+    values = []
+    for value in r_values:
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(number):
+            values.append(number)
+    if len(values) < 5:
+        return None
+    mean = sum(values) / len(values)
+    variance = sum((number - mean) ** 2 for number in values) / len(values)
+    return round(math.sqrt(variance), 4)
+
+
+def _daily_loss(risk: float) -> float:
+    return round(max(1.0, min(5.0, 3.0 + (risk - 1.0) * 2.0)), 1)
+
+
+def _preset(risk: float, trades: int, brake: int, cooldown: int, reasons: list[str]) -> dict[str, Any]:
+    return {
+        "risk_per_trade_pct": risk,
+        "max_daily_loss_pct": _daily_loss(risk),
+        "max_trades_per_day": trades,
+        "no_trade_after_consecutive_losses": brake,
+        "loss_streak_cooldown_min": cooldown,
+        "cooldown_minutes": cooldown,
+        "max_concurrent_positions": 1,
+        "reasons": reasons,
+    }
+
+
+def choose_auto_preset(
+    summary: dict[str, Any],
+    initial_capital: float,
+    r_values: list[float] | tuple[float, ...] | None = None,
+) -> dict[str, Any]:
+    """Choose the risk preset from the closed-history summary."""
+    trades = int(summary.get("trades") or 0)
+    if trades <= 0:
+        preset = _preset(0.5, 2, 0, 0, ["no history yet: small size until there is a sample"])
+        preset["max_daily_loss_pct"] = 2.0
+        return preset
+
+    win_rate = float(summary.get("win_rate") or 0.0)
+    expectancy = float(summary.get("expectancy_r") or 0.0)
+    drawdown = float(summary.get("max_drawdown") or 0.0)
+    streak = int(summary.get("max_loss_streak") or 0)
+    dd_pct = (drawdown / initial_capital * 100.0) if initial_capital > 0 else 0.0
+
+    risk = BASE_RISK
+    per_day = BASE_TRADES
+    brake = 0
+    cooldown = 0
+    reasons: list[str] = []
+
+    if win_rate < 0.40:
+        risk = 0.5
+        per_day = 2
+        brake = 2
+        cooldown = 60
+        reasons.append("low win rate: half size, two trades and a cooldown after two losses")
+    elif win_rate >= 0.55 and expectancy >= 0.15:
+        risk = 1.25
+        per_day = 4
+        reasons.append("win rate and expectancy positive: one step up")
+
+    if dd_pct >= 20.0:
+        risk = 0.25
+        per_day = 1
+        reasons.append("drawdown above 20% of the capital: quarter size and one trade a day")
+
+    spread = dispersion(r_values)
+    if spread is not None and spread > 1.5:
+        risk = max(0.25, risk / 2.0)
+        per_day = max(1, per_day - 1)
+        reasons.append("high dispersion of the results: half size until they are steadier")
+
+    if streak >= 3:
+        brake = max(brake, 2)
+        cooldown = max(cooldown, 45)
+        reasons.append("losing streak of three or more: brake after two losses and a cooldown")
+
+    if not reasons:
+        reasons.append("normal band: base preset")
+    return _preset(risk, per_day, brake, cooldown, reasons)
+
+
+def preset_patch(preset: dict[str, Any]) -> dict[str, Any]:
+    """The risk patch that applies a preset, and nothing else."""
+    return {
+        "risk": {
+            "risk_per_trade_pct": preset["risk_per_trade_pct"],
+            "max_daily_loss_pct": preset["max_daily_loss_pct"],
+            "max_trades_per_day": preset["max_trades_per_day"],
+            "no_trade_after_consecutive_losses": preset["no_trade_after_consecutive_losses"],
+            "cooldown_minutes": preset["cooldown_minutes"],
+            "max_concurrent_positions": preset["max_concurrent_positions"],
+        }
+    }

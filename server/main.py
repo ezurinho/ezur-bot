@@ -95,7 +95,24 @@ class LocalOriginMiddleware:
         allowed = host_ok and fetch_site != "cross-site"
         if allowed and origin:
             parsed = urlsplit(origin)
-            allowed = parsed.scheme in {"http", "https"} and parsed.netloc.lower() == host.lower()
+            same = parsed.scheme in {"http", "https"} and parsed.netloc.lower() == host.lower()
+            # localhost, 127.0.0.1 and [::1] are the same machine. A dashboard
+            # opened at localhost:8765 that calls 127.0.0.1:8765 (or the other
+            # way round) is the same origin, but the netloc strings differ.
+            if not same and parsed.scheme in {"http", "https"}:
+                try:
+                    origin_host = (parsed.hostname or "").strip("[]").lower()
+                    default_port = 443 if parsed.scheme == "https" else 80
+                    host_port = urlsplit(f"//{host}").port or default_port
+                    origin_port = parsed.port or default_port
+                    same = (
+                        origin_host in LOCAL_HOSTS
+                        and hostname in LOCAL_HOSTS
+                        and origin_port == host_port
+                    )
+                except ValueError:
+                    same = False
+            allowed = same
         if allowed and scope["type"] == "http":
             if scope.get("method") in {"POST", "PUT", "PATCH", "DELETE"}:
                 # A chunked request has no length to check; reject it rather than

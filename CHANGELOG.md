@@ -1,5 +1,8 @@
 ## 0.1.73 - 2026-12-14
 
+- Add the auto risk preset: `GET /api/risk/auto` proposes risk per trade, daily loss limit, trades per day and loss-streak guards from win rate, expectancy, drawdown and R dispersion; `POST /api/risk/auto` applies it as a normal validated risk patch.
+ - The dashboard Origin check accepts localhost and 127.0.0.1 as the same loopback host on the same port; another port or another site stays rejected.
+ - Stop tracking `node_modules/` and ignore it at the root.
 - Show the shipped changelog note on the update chip when the release body is empty, and close the notes dialog with Escape or a click outside.
 - Add a flat **loss ladder** under the loss runway. Three steps show the room left after one, two and three full-risk losses; a step at the limit says `blocked`.
 - End the **Check my setup** risk line with the room after one full-risk loss. A missing percent or a blocked budget hides the ladder.
