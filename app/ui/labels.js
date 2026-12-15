@@ -95,3 +95,16 @@ function failPhrase(key, g) {
 
 /* Charts and view renderers live in charts.js and overview.js. */
 
+
+/* Runs-page sort: the three numeric columns. A metric that is absent returns
+   null so the row sinks; it never counts as zero. */
+const RUN_SORT = { pf: "pf_net", t: "t_stat", mdd: "mdd" };
+function runSortValue(run, key) {
+  const v = (run.metrics || {})[RUN_SORT[key]];
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+function runSortTh(f, key, label) {
+  const on = f.sort === key, dir = on ? (f.dir === 1 ? "ascending" : "descending") : "none";
+  const arrow = on ? (f.dir === 1 ? "\u2191" : "\u2193") : "";
+  return `<th class="num" aria-sort="${dir}"><button class="th-sort" type="button" data-sort="${key}" title="Sort runs by ${esc(label)}">${esc(label)}<span class="sort-arrow" aria-hidden="true">${arrow}</span></button></th>`;
+}
