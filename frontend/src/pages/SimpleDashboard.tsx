@@ -24,6 +24,7 @@ import {
   toFinite,
 } from "../utils";
 import { downloadDailyReport, localDay, sessionDay } from "../dailyReport";
+import { downloadSessionReport } from "../sessionReport";
 import { dailyLossLimitOf } from "../riskGuard";
 
 type Trade = Record<string, unknown>;
@@ -598,6 +599,25 @@ export function SimpleDashboard() {
               Download today's report
             </button>
           ) : null}
+          <button
+            type="button"
+            className="btn btn-ghost"
+            data-session-report
+            onClick={() =>
+              downloadSessionReport({
+                day: reportDay,
+                session: reportSession,
+                mode: snapshot.mode,
+                status: snapshot.status,
+                recap: summarize(dayTrades),
+                risk,
+                position,
+                trades: dayTrades,
+              })
+            }
+          >
+            download full report
+          </button>
           <button type="button" className="btn btn-ghost" onClick={() => setMode("advanced")}>
             View all in Advanced
           </button>

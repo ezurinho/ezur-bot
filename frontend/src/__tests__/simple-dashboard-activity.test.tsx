@@ -296,6 +296,50 @@ describe("closures in basic view", () => {
     click.mockRestore();
   });
 
+  it("downloads the full session report even before any close", async () => {
+    let clicked: HTMLAnchorElement | null = null;
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      clicked = this;
+    });
+
+    const { container } = render(
+      <UiModeProvider>
+        <ToastProvider>
+          <SimpleDashboard />
+        </ToastProvider>
+      </UiModeProvider>,
+    );
+
+    const button = await screen.findByRole("button", { name: "download full report" });
+    fireEvent.click(button);
+
+    expect(createObjectURL).toHaveBeenCalledTimes(1);
+    const blob = createObjectURL.mock.calls[0][0] as Blob;
+    const text = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsText(blob);
+    });
+    expect(text).toContain("ezur bot session report");
+    expect(text).toContain("Equity: 25000");
+    expect(text).toContain("Risk per trade: 1.06%");
+    expect(text).toContain("Daily loss limit: 2%");
+    expect(text).toContain("buy BTC");
+    expect(text).toContain("No closes recorded for this session.");
+    expect(text).toContain("made by ezur");
+    expect(clicked).not.toBeNull();
+    expect(clicked!.download).toMatch(/^ezur-session-\d{4}-\d{2}-\d{2}\.txt$/);
+    expect(container.querySelector("[data-session-report]")).not.toBeNull();
+    click.mockRestore();
+    await waitFor(
+      () => expect(revokeObjectURL).toHaveBeenCalledWith("blob:report"),
+      { timeout: 2500 },
+    );
+  });
+
   it("singles out the KPI when there is a single closing", () => {
     expect(closedTodayLabel(0)).toBe("0 trades closed today");
     expect(closedTodayLabel(1)).toBe("1 trade closed today");

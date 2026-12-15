@@ -197,6 +197,27 @@ class BrowserWalkTest(unittest.TestCase):
             self.assertIn("Net: 8", body)
             self.assertIn("made by ezur", body)
 
+            # The full session report adds risk limits, position and the close list.
+            full = page.locator("[data-session-report]")
+            full.wait_for(state="visible", timeout=15000)
+            with page.expect_download(timeout=15000) as full_info:
+                full.click()
+            full_download = full_info.value
+            self.assertEqual(full_download.suggested_filename, f"ezur-session-{today}.txt")
+            full_body = Path(full_download.path()).read_text(encoding="utf-8")
+            self.assertIn("ezur bot session report", full_body)
+            self.assertIn(f"Day: {today}", full_body)
+            self.assertIn("Equity: 25008", full_body)
+            self.assertIn("Daily P&L: +8", full_body)
+            self.assertIn("Risk per trade: 1.06%", full_body)
+            self.assertIn("Daily loss limit: 2%", full_body)
+            self.assertIn("No open position", full_body)
+            self.assertIn("Operations: 3", full_body)
+            self.assertIn("recent closes", full_body)
+            self.assertIn("· target · +12", full_body)
+            self.assertIn("· stop · -4", full_body)
+            self.assertIn("made by ezur", full_body)
+
             # The daily card groups the closes the user just saw in the report.
             daily = page.locator(".daily-panel")
             daily.wait_for(state="visible", timeout=15000)
@@ -235,6 +256,26 @@ class BrowserWalkTest(unittest.TestCase):
             self.assertIn("No measured closes in this range.", panel.inner_text())
             panel.get_by_role("button", name="Show all").click()
             self.assertEqual(panel.locator("[data-pair-row]").count(), 3)
+
+            # Record: outcome filter and CSV export are visible in basic mode.
+            page.get_by_role("button", name="Record").first.click()
+            page.wait_for_selector("[data-outcome='wins']", timeout=15000)
+            self.assertTrue(page.locator("[data-history-csv]").is_visible())
+            self.assertEqual(page.locator("[data-history-csv]").inner_text().strip(), "export csv")
+            table_rows = page.locator(".dynamic-table tbody tr")
+            self.assertEqual(table_rows.count(), 4)
+            page.locator("[data-outcome='wins']").click()
+            page.wait_for_timeout(150)
+            self.assertEqual(table_rows.count(), 2)
+            self.assertIn("showing 2 of 4 trades", page.locator("[data-outcome-note]").inner_text())
+            page.locator("[data-outcome='losses']").click()
+            page.wait_for_timeout(150)
+            self.assertEqual(table_rows.count(), 1)
+            self.assertIn("showing 1 of 4 trades", page.locator("[data-outcome-note]").inner_text())
+            page.locator("[data-outcome='all']").click()
+            page.wait_for_timeout(150)
+            self.assertEqual(table_rows.count(), 4)
+            self.assertEqual(page.locator("[data-outcome-note]").count(), 0)
             browser.close()
 
     def test_start_page_fits_360(self) -> None:
@@ -242,7 +283,9 @@ class BrowserWalkTest(unittest.TestCase):
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             page = browser.new_page(viewport={"width": 360, "height": 800})
-            page.goto(f"http://127.0.0.1:{self.port}/", wait_until="networkidle")
+            # The live socket keeps the network busy; wait for load and let the
+            # explicit locator waits below say when the snapshot arrived.
+            page.goto(f"http://127.0.0.1:{self.port}/", wait_until="load")
             page.get_by_role("button", name="Start").first.click()
             page.locator("[data-risk-budget]").wait_for(state="visible", timeout=20000)
             clock = page.locator("[data-session-clock]")

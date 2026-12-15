@@ -36,6 +36,27 @@ const HISTORY_VIEWS: { id: HistoryView; label: string }[] = [
   { id: "summary", label: "Summary" },
 ];
 
+export type OutcomeFilter = "all" | "wins" | "losses";
+export const OUTCOMES: OutcomeFilter[] = ["all", "wins", "losses"];
+const OUTCOME_WORDS: Record<OutcomeFilter, string> = {
+  all: "all",
+  wins: "wins",
+  losses: "losses",
+};
+
+/**
+ * Keep only measured results on the chosen side. A row without P&L is neither
+ * a win nor a loss: it stays out of both filters instead of counting as zero.
+ */
+export function filterByOutcome(rows: Row[], outcome: OutcomeFilter): Row[] {
+  if (outcome === "all") return rows;
+  return rows.filter((row) => {
+    const pnl = toFinite(row.pnl_net);
+    if (pnl === null) return false;
+    return outcome === "wins" ? pnl > 0 : pnl < 0;
+  });
+}
+
 /** Beginner columns: when, what, how much. No R, no prices, no diagnostics. */
 export const SIMPLE_COLUMNS: Column<Row>[] = [
   { key: "closed_ts", header: "When", render: (row) => formatDateTime(String(row.closed_ts)) },
@@ -400,6 +421,7 @@ export function HistoryPage() {
   const [error, setError] = useState<string | null>(null);
   const [loadedAt, setLoadedAt] = useState<number | null>(null);
   const [nonce, setNonce] = useState(0);
+  const [outcome, setOutcome] = useState<OutcomeFilter>("all");
   const tick = useClock(5_000);
   const lastStart = useRef<string | undefined>(undefined);
   // Total closures cross midnight without falling; `daily_trades` restarts
@@ -428,6 +450,7 @@ export function HistoryPage() {
   );
 
   const tableRows = rows.slice(0, TRADE_LIMIT);
+  const visibleRows = filterByOutcome(tableRows, outcome);
 
   useEffect(() => {
     let cancelled = false;
@@ -507,13 +530,32 @@ export function HistoryPage() {
               {PERIOD_WORDS[value]}
             </button>
           ))}
-          {isSimple ? null : (
-            <a className="btn" href={api.tradesCsvUrl({ start })} download>
-              Exportar CSV
-            </a>
-          )}
+          <a className="btn" href={api.tradesCsvUrl({ start })} download data-history-csv>
+            export csv
+          </a>
         </div>
       </div>
+      {view === "trades" && rows.length > 0 ? (
+        <div className="button-row history-outcomes" role="group" aria-label="Outcome filter">
+          {OUTCOMES.map((value) => (
+            <button
+              key={value}
+              type="button"
+              className={value === outcome ? "btn active" : "btn"}
+              aria-pressed={value === outcome}
+              data-outcome={value}
+              onClick={() => setOutcome(value)}
+            >
+              {OUTCOME_WORDS[value]}
+            </button>
+          ))}
+          {outcome !== "all" ? (
+            <span className="muted small" data-outcome-note>
+              showing {visibleRows.length} of {tableRows.length} trades
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       {isSimple && view === "trades" ? (
         <p className="simple-lead">
           Each line is an already closed operation. The result is money, already discounted the commissions.
@@ -534,13 +576,17 @@ export function HistoryPage() {
       {view === "trades" ? (
         <section className="card">
           <DynamicTable
-            rows={tableRows}
+            rows={visibleRows}
             columns={isSimple ? SIMPLE_COLUMNS : COLUMNS}
             emptyLabel={
               loaded
-                ? isSimple
-                  ? "There are no operations yet"
-                  : "No registered operations"
+                ? rows.length > 0 && outcome !== "all"
+                  ? outcome === "wins"
+                    ? "No winning trades in this period"
+                    : "No losing trades in this period"
+                  : isSimple
+                    ? "There are no operations yet"
+                    : "No registered operations"
                 : error
                   ? "Operations could not be loaded"
                   : "Reading trades…"

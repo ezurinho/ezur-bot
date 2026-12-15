@@ -1,5 +1,8 @@
 ## 0.1.73 - 2026-12-14
 
+- Add **download full report** on Start: a plain-text session report with the engine state, equity, daily result, risk limits, open position and the recent closes with their reasons, capped at 20 lines. It downloads as `ezur-session-YYYY-MM-DD.txt` even before the first close.
+- Add an outcome filter to **Record** (all / wins / losses) with a `showing N of M trades` note, and show `export csv` in the basic view too with a lowercase label.
+- Show the auto preset strip on Start and list up to three short changelog lines in the update popover.
 - Add an **auto preset strip** on the Start page: it previews `GET /api/risk/auto` and **use this preset** applies it with one click; the update popover now lists up to three short changelog lines.
 - Add an **auto preset** card to Essential settings: it previews `GET /api/risk/auto` (risk per trade, daily loss limit, trades per day, loss brake, cooldown and the reasons) without saving anything, and **use this preset** applies it through `POST /api/risk/auto` and moves the sliders to the saved values.
 - Add an **RGB** theme: a registered `--ez-hue` animates the accent, the top rule and the title; it freezes at teal under reduce-motion. The theme picker stays reachable below 1500 px.
