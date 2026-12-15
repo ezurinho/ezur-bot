@@ -1,3 +1,9 @@
+## 0.2.61 - 2026-12-15
+
+- Show a short **what's new** under the update strip: the first two bullets of the latest release body, or the running version's own changelog entry when the body is empty. The API and `update-check --json` carry the same `notes` list.
+- Keep the notes in the six-hour cache, so a cached answer still says what changed.
+- Add tests for the bullet extraction, the changelog fallback and the cache round trip.
+
 ## 0.2.60 - 2026-12-15
 
 - Add `--json` to `pares update-check`. It prints one JSON object with the same fields as `/api/update` and nothing else on stdout, so a script can read the installed version, the latest release and the cache age. The human output stays the same.

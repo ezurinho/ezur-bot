@@ -10,13 +10,14 @@ from pares.cli import app
 from pares.commands import update as update_cmd
 
 STATUS = {
-    "current": "0.2.60",
+    "current": "0.2.61",
     "latest": "0.2.61",
     "update_available": True,
     "release_url": "https://github.com/ezurinho/pares/releases/tag/v0.2.61",
     "error": None,
     "checked_at": 1_700_000_000.0,
     "cached": False,
+    "notes": ["Add the update strip.", "Keep the paper warning first."],
 }
 
 
@@ -33,7 +34,7 @@ def test_update_check_json_prints_one_object(monkeypatch) -> None:
     assert result.exit_code == 0, result.output
     payload = json.loads(result.stdout)
     assert payload == STATUS
-    assert seen == [("0.2.60", True)]
+    assert seen == [("0.2.61", True)]
 
 
 def test_update_check_json_keeps_a_failed_feed_as_unknown(monkeypatch) -> None:
@@ -55,6 +56,6 @@ def test_update_check_human_output_is_unchanged(monkeypatch) -> None:
     result = CliRunner().invoke(app, ["update-check"])
 
     assert result.exit_code == 0, result.output
-    assert "Pares 0.2.60" in result.output
+    assert "Pares 0.2.61" in result.output
     assert "Update available" in result.output
     assert result.stdout.lstrip().startswith("{") is False

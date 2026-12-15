@@ -828,8 +828,23 @@ function updateStatus() {
   const text = $("#update-text");
   const link = $("#update-link");
   const command = $("#update-command");
+  const notes = $("#update-notes");
+  const notesList = $("#update-notes-list");
   if (!panel || !current || !latest || !text || !link || !command) return null;
-  return { panel, current, latest, text, link, command };
+  return { panel, current, latest, text, link, command, notes, notesList };
+}
+
+// One or two short lines under the status: the release body when it has bullets,
+// otherwise the running version's own CHANGELOG entry from the API.
+function renderUpdateNotes(view, notes) {
+  if (!view.notes || !view.notesList) return;
+  const lines = Array.isArray(notes) ? notes.filter((line) => typeof line === "string" && line.trim()) : [];
+  view.notesList.replaceChildren(...lines.slice(0, 2).map((line) => {
+    const item = document.createElement("li");
+    item.textContent = line;
+    return item;
+  }));
+  view.notes.hidden = lines.length === 0;
 }
 
 function renderUpdate(status) {
@@ -838,6 +853,7 @@ function renderUpdate(status) {
   view.panel.hidden = false;
   view.current.textContent = status.current || "unknown";
   view.latest.textContent = status.latest || "not checked";
+  renderUpdateNotes(view, status.notes);
   const checked = status.checked_at ? ` Checked ${status.checked_at}.` : "";
   if (status.update_available) {
     view.text.textContent = `${status.latest} is available. Update a source checkout with git pull, or open the release page for the Windows build.${checked}`;

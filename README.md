@@ -3,7 +3,7 @@
 Pares is a research tool for crypto pairs: a reproducible data lake, a quality gate and a paper-only walk-forward.
 It is not a trading bot. It has no live order path and it never sends an order.
 
-Release [0.2.60](https://github.com/ezurinho/pares/releases/tag/v0.2.60) (2026-12-15) adds `--json` to `update-check` and keeps the 0.2.59 build contents: it carries `pares.exe`, `Pares-0.2.59-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. Unzip it and run `pares.exe serve`, or check the files against `SHA256SUMS.txt` first.
+Release [0.2.61](https://github.com/ezurinho/pares/releases/tag/v0.2.61) (2026-12-15) shows the first two lines of what changed under the update strip, from the release body or the running version's own changelog, and keeps the 0.2.59 build contents: it carries `pares.exe`, `Pares-0.2.59-windows-x64.zip`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. Unzip it and run `pares.exe serve`, or check the files against `SHA256SUMS.txt` first.
 
 ## Install
 

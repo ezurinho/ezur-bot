@@ -734,6 +734,17 @@ button:disabled { opacity: 0.45; }
 }
 .update-fact b { font-size: 12px; font-variant-numeric: tabular-nums; }
 .update-text { flex: 1 1 260px; margin: 0; min-width: 0; }
+.update-notes { flex: 1 1 100%; display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.update-notes[hidden] { display: none; }
+.update-notes-label {
+  flex: none;
+  color: var(--muted);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: lowercase;
+}
+.update-notes ul { margin: 0; padding-left: 14px; min-width: 0; }
+.update-notes li { overflow-wrap: anywhere; }
 .update-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 .update-actions a, .update-actions button {
   border: 1px solid var(--line-strong);
