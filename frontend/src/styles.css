@@ -8323,6 +8323,7 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
 }
 @media (max-width: 400px) {
   .top-bar .badge-connection-open { display: none; }
+}
 
 /* ------------------------------------------- system alerts + compare --- */
 .system-alerts { margin: 16px 0 0; }
