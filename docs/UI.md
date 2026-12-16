@@ -344,3 +344,18 @@ blocks share one row as space allows and stack on narrow screens:
 New motion uses 160 ms opacity/transform transitions and stops under
 `prefers-reduced-motion`; colour is never the only signal (signs and words carry
 the result too).
+
+## System alerts and strategy comparison (0.1.78)
+
+Start (basic) and Start (advanced) show two new read-only cards. **system
+alerts** sits above the auto preset strip: one quiet line (`all systems
+normal`) when the engine, feed, drawdown and alert delivery are fine, or short
+warning/critical rows with `check now`; it refreshes every 20 seconds. **strategy
+comparison** sits under the result tape: a table of every installed strategy on
+the seed dataset with the active badge, metrics, equity sparkline, gate verdict
+and failed gates, plus `refresh` and `export csv`. Both use the existing dark
+themes and RGB accent, lowercase labels, flat surfaces and no gradients; the
+compare card enters with a 160 ms opacity/translate animation that is removed
+under `prefers-reduced-motion`. At 720 px and below the card headers stack and
+the sparkline column hides; the table scrolls inside its card so the page never
+overflows sideways.

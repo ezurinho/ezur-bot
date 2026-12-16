@@ -1,0 +1,436 @@
+"""Read-only panels for the dashboard: strategy comparison and system alerts.
+
+Both functions are pure reads: they never write to the engine, never place an
+order and never touch the network. The comparison runs the same backtest
+engine on the bundled seed dataset so the numbers share risk, fees and fills
+with paper mode; the alert panel checks the live readiness, the feed record,
+recent errors, drawdown and the alert delivery counters.
+"""
+
+from __future__ import annotations
+
+import math
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from .backtest import config_fingerprint, run_backtest
+from .health import read_health
+from .readiness import assess
+from .stats import aggregate
+from .strategy.registry import available, resolve_strategy
+
+COMPARE_DATASET = Path("data") / "BTC_1m.csv"
+COMPARE_MAX_POINTS = 48
+DRAWDOWN_ALERT_PCT = 5.0
+DRAWDOWN_CRITICAL_PCT = 10.0
+RECENT_ERROR_WINDOW_MIN = 15
+RECENT_ERROR_LIMIT = 50
+HEALTH_STALE_S = 900.0
+
+# The dashboard polls while it is open; a short cache keeps the endpoint cheap
+# without hiding a changed config or a new dataset.
+_COMPARE_CACHE: dict[tuple[Any, ...], dict[str, Any]] = {}
+
+
+def _finite(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    return number if math.isfinite(number) else None
+
+
+def _sparkline(values: list[Any], max_points: int = COMPARE_MAX_POINTS) -> list[float]:
+    curve = [number for number in (_finite(item) for item in values) if number is not None]
+    if len(curve) <= max_points:
+        return curve
+    if max_points <= 1:
+        return curve[:max_points]
+    step = (len(curve) - 1) / (max_points - 1)
+    picked = [curve[round(index * step)] for index in range(max_points)]
+    picked[-1] = curve[-1]
+    return picked
+
+
+def _dataset_label(path: Path) -> str:
+    try:
+        return path.resolve().relative_to(Path.cwd().resolve()).as_posix()
+    except ValueError:
+        return path.name
+
+
+def strategy_comparison(
+    settings: Any,
+    *,
+    dataset_path: str | Path | None = None,
+    strategies: list[str] | None = None,
+    root: Path | None = None,
+    use_cache: bool = True,
+) -> dict[str, Any]:
+    """Compare every installed strategy on one seed dataset, read-only.
+
+    Rows with zero trades sort below rows that traded, and a row always carries
+    the failing gates so a big expectancy cannot hide a failed check. Nothing is
+    saved to the experiment ledger: this card is orientation, not selection.
+    """
+    from .gates import evaluate_gates
+
+    if dataset_path is None:
+        base = Path(root) if root is not None else Path.cwd()
+        path = base / COMPARE_DATASET
+    else:
+        candidate = Path(dataset_path)
+        path = candidate if candidate.is_absolute() else (Path(root or Path.cwd()) / candidate)
+    if not path.is_file():
+        raise ValueError("the comparison dataset is missing")
+    if path.suffix.lower() != ".csv":
+        raise ValueError("the comparison dataset must be a CSV")
+
+    installed = available()
+    wanted = list(strategies) if strategies else list(installed)
+    unknown = [item for item in wanted if item not in installed]
+    if unknown:
+        raise ValueError(f"unknown strategies: {unknown}")
+    if not wanted:
+        raise ValueError("no strategies installed")
+
+    stat = path.stat()
+    cache_key = None
+    if use_cache:
+        cache_key = (
+            str(path.resolve()),
+            stat.st_mtime_ns,
+            stat.st_size,
+            config_fingerprint(settings),
+            tuple(wanted),
+        )
+        cached = _COMPARE_CACHE.get(cache_key)
+        if cached is not None:
+            return cached
+
+    initial = float(settings.risk.initial_capital)
+    try:
+        timezone_name = settings.instruments.template_for(settings.instruments.primary).timezone
+    except (AttributeError, KeyError, ValueError):
+        timezone_name = "UTC"
+
+    rows: list[dict[str, Any]] = []
+    dataset_id = ""
+    dataset_rows = None
+    for strategy_id in wanted:
+        try:
+            result = run_backtest(settings, path, resolve_strategy(strategy_id, None))
+        except (ValueError, FileNotFoundError, KeyError) as error:
+            rows.append(
+                {
+                    "strategy_id": strategy_id,
+                    "strategy_version": "",
+                    "active": strategy_id == settings.strategy.id,
+                    "error": str(error)[:200],
+                    "trades": 0,
+                    "metrics": {},
+                    "gates": {"verdict": "error", "failed": [], "not_measured": []},
+                    "equity": [],
+                }
+            )
+            continue
+        dataset_id = result.dataset_id or dataset_id
+        dataset_rows = result.diagnostics.get("rows", dataset_rows)
+        stats = aggregate(result.trades, initial, timezone_name=timezone_name)
+        report = evaluate_gates(stats, initial_capital=initial)
+        metrics = result.metrics
+        rows.append(
+            {
+                "strategy_id": result.strategy_id,
+                "strategy_version": result.strategy_version,
+                "active": result.strategy_id == settings.strategy.id,
+                "trades": int(metrics.get("trades") or len(result.trades)),
+                "metrics": {
+                    key: _finite(metrics.get(key))
+                    for key in (
+                        "trades",
+                        "win_rate",
+                        "profit_factor",
+                        "expectancy_r",
+                        "max_drawdown",
+                        "pnl_net",
+                        "pnl_gross",
+                        "fees",
+                        "top5_share",
+                    )
+                },
+                "gates": {
+                    "verdict": report.verdict,
+                    "failed": list(report.failed),
+                    "not_measured": list(report.not_measured),
+                },
+                "equity": _sparkline(result.equity),
+            }
+        )
+
+    rows.sort(
+        key=lambda row: (
+            row["trades"] > 0,
+            (row["metrics"].get("expectancy_r") if row["metrics"] else None) or 0.0,
+        ),
+        reverse=True,
+    )
+    payload = {
+        "dataset": {
+            "name": path.name,
+            "label": _dataset_label(path),
+            "id": dataset_id,
+            "rows": dataset_rows,
+            "note": "seed dataset · same engine, fees and risk as paper · not a live result or a recommendation",
+        },
+        "active": settings.strategy.id,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "rows": rows,
+    }
+    if cache_key is not None:
+        _COMPARE_CACHE.clear()
+        _COMPARE_CACHE[cache_key] = payload
+    return payload
+
+
+def _parse_ts(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+def feed_health_payload(path: str | Path | None, now: datetime | None = None) -> dict[str, Any] | None:
+    """Same live-age rule as /health/feed, usable from the alert panel."""
+    if path is None:
+        return None
+    payload = read_health(Path(path))
+    if payload is None:
+        return None
+    moment = now or datetime.now(timezone.utc)
+    updated = _parse_ts(payload.get("updated_at"))
+    if updated is None:
+        return payload
+    age_s = max(0.0, (moment - updated).total_seconds())
+    payload = dict(payload)
+    payload["record_age_s"] = round(age_s, 1)
+    if age_s >= HEALTH_STALE_S and payload.get("status") in {"ok", "starting"}:
+        payload["status"] = "stale"
+    return payload
+
+
+def _alert(alert_id: str, severity: str, title: str, detail: str, **extra: Any) -> dict[str, Any]:
+    return {
+        "id": alert_id,
+        "severity": severity,
+        "title": title,
+        "detail": detail,
+        **extra,
+    }
+
+
+def build_system_alerts(
+    engine: Any,
+    store: Any,
+    *,
+    notifier: Any = None,
+    health_path: str | Path | None = None,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Short, plain-language list of what is broken right now.
+
+    A deliberately paused or stopped engine is not an incident; the hero card
+    already shows that state. Only faults become alerts: engine error or
+    startup block, stale heartbeat/feed while running, stale/unhealthy feed
+    record, recent error events, drawdown above the threshold and failed alert
+    deliveries.
+    """
+    moment = now or datetime.now(timezone.utc)
+    state = getattr(engine, "state", None)
+    status = getattr(state, "status", None)
+    ready = assess(engine, store, now=moment)
+    alerts: list[dict[str, Any]] = []
+
+    if status == "error":
+        detail = (
+            getattr(state, "last_error", None)
+            or (ready.get("startup_block") or {}).get("message")
+            or "the engine reported an error"
+        )
+        alerts.append(_alert("engine_error", "critical", "engine error", str(detail)[:240]))
+
+    if ready.get("startup_block") is not None:
+        message = str(ready["startup_block"].get("message") or ready["startup_block"].get("code") or "startup blocked")
+        alerts.append(_alert("startup_blocked", "critical", "engine startup blocked", message[:240]))
+
+    if status == "running":
+        reasons = set(ready.get("reasons") or [])
+        if "heartbeat_missing" in reasons:
+            alerts.append(
+                _alert(
+                    "heartbeat_missing",
+                    "critical",
+                    "engine heartbeat missing",
+                    "the engine loop has not written a heartbeat yet",
+                )
+            )
+        if "heartbeat_stale" in reasons:
+            alerts.append(
+                _alert(
+                    "heartbeat_stale",
+                    "critical",
+                    "engine heartbeat stale",
+                    f"no heartbeat for {ready.get('heartbeat_age_s')} s",
+                    value=ready.get("heartbeat_age_s"),
+                )
+            )
+        if "feed_no_data" in reasons:
+            alerts.append(
+                _alert(
+                    "feed_no_data",
+                    "critical",
+                    "market feed has no data",
+                    "the feed did not deliver the first live candle in time",
+                )
+            )
+        if "feed_stale" in reasons:
+            alerts.append(
+                _alert(
+                    "feed_stale",
+                    "critical",
+                    "market feed stale",
+                    f"no new candle for {ready.get('last_bar_age_s')} s",
+                    value=ready.get("last_bar_age_s"),
+                )
+            )
+
+    feed = feed_health_payload(health_path, now=moment)
+    if feed is not None:
+        feed_status = str(feed.get("status") or "unknown")
+        if feed_status in {"error", "degraded", "stale"}:
+            severity = "critical" if feed_status == "error" else "warning"
+            reason = (
+                feed.get("last_error")
+                or (f"feed record is {feed_status}" if feed_status != "stale" else f"feed record has not updated for {feed.get('record_age_s', 0)} s")
+            )
+            alerts.append(
+                _alert(
+                    "feed_record_" + feed_status,
+                    severity,
+                    f"feed {feed_status}",
+                    str(reason)[:240],
+                    value=feed.get("record_age_s"),
+                )
+            )
+        errors = int(feed.get("consecutive_errors") or 0)
+        if errors >= 3:
+            alerts.append(
+                _alert(
+                    "feed_errors",
+                    "warning",
+                    "repeated feed errors",
+                    f"{errors} consecutive poll errors · {feed.get('last_error') or 'see feed log'}",
+                    value=errors,
+                )
+            )
+
+    recent_errors = 0
+    last_error_message = ""
+    try:
+        events = store.list_events(limit=RECENT_ERROR_LIMIT, level="error")
+    except Exception:  # pragma: no cover - a broken log must not break the panel
+        events = []
+    for event in events:
+        stamp = _parse_ts(event.get("ts"))
+        if stamp is None:
+            continue
+        age_min = (moment - stamp).total_seconds() / 60.0
+        if 0.0 <= age_min <= RECENT_ERROR_WINDOW_MIN:
+            recent_errors += 1
+            if not last_error_message:
+                last_error_message = str(event.get("message") or "")
+    if recent_errors:
+        alerts.append(
+            _alert(
+                "recent_errors",
+                "critical" if recent_errors >= 3 else "warning",
+                "recent engine errors",
+                f"{recent_errors} error event(s) in the last {RECENT_ERROR_WINDOW_MIN} min"
+                + (f" · {last_error_message[:160]}" if last_error_message else ""),
+                value=recent_errors,
+            )
+        )
+
+    drawdown_pct: float | None = None
+    try:
+        curve = store.equity_curve(limit=1000)
+    except Exception:  # pragma: no cover
+        curve = []
+    values = [number for number in (_finite(row.get("equity")) for row in curve) if number is not None]
+    if values:
+        peak = values[0]
+        worst = 0.0
+        for value in values:
+            peak = max(peak, value)
+            if peak > 0:
+                worst = max(worst, (peak - value) / peak * 100.0)
+        drawdown_pct = round(worst, 2)
+        if worst >= DRAWDOWN_ALERT_PCT:
+            alerts.append(
+                _alert(
+                    "drawdown",
+                    "critical" if worst >= DRAWDOWN_CRITICAL_PCT else "warning",
+                    "drawdown above limit",
+                    f"equity is {worst:.2f}% below its peak",
+                    value=round(worst, 2),
+                )
+            )
+
+    notifier_failed = 0
+    notifier_dropped = 0
+    if notifier is not None:
+        try:
+            counters = notifier.snapshot()
+        except Exception:  # pragma: no cover
+            counters = {}
+        notifier_failed = int(counters.get("failed") or 0)
+        notifier_dropped = int(counters.get("dropped") or 0)
+        if notifier_failed or notifier_dropped:
+            alerts.append(
+                _alert(
+                    "alert_delivery",
+                    "warning",
+                    "alert delivery failing",
+                    f"{notifier_failed} failed · {notifier_dropped} dropped",
+                    value=notifier_failed + notifier_dropped,
+                )
+            )
+
+    order = {"critical": 0, "warning": 1}
+    alerts.sort(key=lambda item: order.get(item["severity"], 2))
+    critical = sum(1 for item in alerts if item["severity"] == "critical")
+    overall = "critical" if critical else ("attention" if alerts else "ok")
+    return {
+        "status": overall,
+        "summary": "all systems normal" if not alerts else f"{len(alerts)} active alert{'s' if len(alerts) != 1 else ''}",
+        "checked_at": moment.isoformat(),
+        "alerts": alerts,
+        "checks": {
+            "engine_status": status,
+            "engine_mode": getattr(engine, "mode", None),
+            "ready": bool(ready.get("ready")),
+            "ready_reasons": list(ready.get("reasons") or []),
+            "last_bar_age_s": ready.get("last_bar_age_s"),
+            "feed_status": (feed or {}).get("status"),
+            "feed_record_age_s": (feed or {}).get("record_age_s"),
+            "recent_errors": recent_errors,
+            "recent_error_window_min": RECENT_ERROR_WINDOW_MIN,
+            "drawdown_pct": drawdown_pct,
+            "drawdown_alert_pct": DRAWDOWN_ALERT_PCT,
+            "notifier_failed": notifier_failed,
+            "notifier_dropped": notifier_dropped,
+        },
+    }

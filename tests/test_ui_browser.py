@@ -522,6 +522,154 @@ class BrowserWalkTest(unittest.TestCase):
             )
             browser.close()
 
+    def test_system_alerts_and_strategy_comparison_cards(self) -> None:
+        """The two dashboard panels load, export, refresh and fit on a phone."""
+        comparison = {
+            "dataset": {
+                "name": "BTC_1m.csv",
+                "label": "data/BTC_1m.csv",
+                "id": "seed-abc123",
+                "rows": 420,
+                "note": "seed dataset · same engine, fees and risk as paper · not a live result or a recommendation",
+            },
+            "active": "reference",
+            "generated_at": "2026-12-16T06:00:00+00:00",
+            "rows": [
+                {
+                    "strategy_id": "reference",
+                    "strategy_version": "0.1.0",
+                    "active": True,
+                    "trades": 12,
+                    "metrics": {
+                        "trades": 12,
+                        "win_rate": 0.5833,
+                        "profit_factor": 1.75,
+                        "expectancy_r": 0.31,
+                        "max_drawdown": 42.5,
+                        "pnl_net": 310.25,
+                        "pnl_gross": 340.0,
+                        "fees": 29.75,
+                        "top5_share": 0.4,
+                    },
+                    "gates": {"verdict": "fail", "failed": ["G5_profit_factor"], "not_measured": []},
+                    "equity": [0, 10, 5, 22, 31],
+                },
+                {
+                    "strategy_id": "donchian",
+                    "strategy_version": "0.1.0",
+                    "active": False,
+                    "trades": 0,
+                    "metrics": {
+                        "trades": 0,
+                        "win_rate": None,
+                        "profit_factor": None,
+                        "expectancy_r": 0.0,
+                        "max_drawdown": 0.0,
+                        "pnl_net": 0.0,
+                        "pnl_gross": 0.0,
+                        "fees": 0.0,
+                        "top5_share": None,
+                    },
+                    "gates": {"verdict": "fail", "failed": ["G1_min_trades"], "not_measured": ["G8_stress"]},
+                    "equity": [],
+                },
+            ],
+        }
+        critical = {
+            "status": "critical",
+            "summary": "2 active alerts",
+            "checked_at": "2026-12-16T06:00:00+00:00",
+            "alerts": [
+                {"id": "feed_stale", "severity": "critical", "title": "market feed stale", "detail": "no new candle for 1900 s", "value": 1900},
+                {"id": "drawdown", "severity": "warning", "title": "drawdown above limit", "detail": "equity is 6.20% below its peak", "value": 6.2},
+            ],
+            "checks": {
+                "engine_status": "running", "engine_mode": "paper", "ready": False,
+                "ready_reasons": ["feed_stale"], "last_bar_age_s": 1900,
+                "feed_status": "ok", "feed_record_age_s": 10, "recent_errors": 0,
+                "recent_error_window_min": 15, "drawdown_pct": 6.2,
+                "drawdown_alert_pct": 5.0, "notifier_failed": 0, "notifier_dropped": 0,
+            },
+        }
+        healthy = {
+            **critical,
+            "status": "ok",
+            "summary": "all systems normal",
+            "alerts": [],
+            "checks": {**critical["checks"], "ready": True, "ready_reasons": [], "drawdown_pct": 1.1},
+        }
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+            alert_calls = {"count": 0}
+            compare_calls = {"count": 0}
+
+            def alerts_route(route):
+                alert_calls["count"] += 1
+                body = critical if alert_calls["count"] == 1 else healthy
+                route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
+
+            def compare_route(route):
+                compare_calls["count"] += 1
+                route.fulfill(status=200, content_type="application/json", body=json.dumps(comparison))
+
+            page.route("**/api/dashboard/alerts", alerts_route)
+            page.route("**/api/strategies/comparison", compare_route)
+            page.goto(f"http://127.0.0.1:{self.port}/", wait_until="load")
+
+            alerts = page.locator("[data-system-alerts]")
+            alerts.wait_for(state="visible", timeout=20000)
+            page.wait_for_selector("[data-alert-id='feed_stale']", timeout=15000)
+            self.assertEqual(alerts.get_attribute("data-status"), "critical")
+            self.assertIn("2 active alerts", alerts.inner_text())
+            self.assertIn("no new candle for 1900 s", alerts.inner_text())
+            self.assertEqual(alerts.locator("[data-alert-id]").count(), 2)
+            page.locator("[data-alerts-refresh]").click()
+            page.wait_for_selector("[data-alerts-ok]", timeout=15000)
+            self.assertEqual(alerts.get_attribute("data-status"), "ok")
+            self.assertIn("all systems normal", alerts.inner_text())
+            self.assertGreaterEqual(alert_calls["count"], 2)
+
+            compare = page.locator("[data-strategy-compare]")
+            compare.wait_for(state="visible", timeout=20000)
+            reference = page.locator("[data-compare-row='reference']")
+            reference.wait_for(state="visible", timeout=15000)
+            self.assertEqual(compare.locator("[data-compare-row]").count(), 2)
+            ref_text = reference.inner_text()
+            self.assertIn("active", ref_text)
+            self.assertIn("58.3%", ref_text)
+            self.assertIn("0.31 R", ref_text)
+            self.assertIn("G5_profit_factor", ref_text)
+            self.assertIn("not a live result", compare.inner_text())
+            self.assertTrue(reference.locator("svg.compare-spark").count() == 1)
+            self.assertEqual(page.locator("[data-compare-row='donchian'] svg.compare-spark").count(), 0)
+
+            with page.expect_download(timeout=15000) as download_info:
+                page.locator("[data-compare-csv]").click()
+            download = download_info.value
+            self.assertTrue(download.suggested_filename.endswith(".csv"))
+            csv_text = Path(download.path()).read_text(encoding="utf-8")
+            self.assertIn("strategy_id,active,trades,win_rate_pct,expectancy_r,max_drawdown,pnl_net,verdict,failed_gates", csv_text)
+            self.assertIn("reference,yes,12,58.33,0.31,42.5,310.25,fail,G5_profit_factor", csv_text)
+            self.assertIn("donchian,no,0", csv_text)
+
+            page.locator("[data-compare-refresh]").click()
+            page.wait_for_timeout(300)
+            self.assertGreaterEqual(compare_calls["count"], 2)
+
+            overflow = page.evaluate(
+                "() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
+            self.assertLessEqual(overflow, 1, "the Start page overflows at 1440 px")
+            page.screenshot(path=str(self.shots / "features-1440.png"), full_page=True)
+
+            page.set_viewport_size({"width": 360, "height": 800})
+            page.wait_for_timeout(300)
+            small = page.evaluate(
+                "() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
+            self.assertLessEqual(small, 1, "the Start page overflows at 360 px")
+            page.screenshot(path=str(self.shots / "features-360.png"), full_page=True)
+            browser.close()
+
     def test_start_page_fits_360(self) -> None:
         """The new budget card must not push the page sideways at 360 px."""
         with sync_playwright() as playwright:

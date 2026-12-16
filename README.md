@@ -20,6 +20,8 @@ The dashboard starts at `http://127.0.0.1:8765`. With the operating paper profil
 ## Features
 
 - Paper account saved in the profile's `terminal.db`; stopping the process keeps the history.
+- **Strategy comparison** on Start (basic and advanced): `GET /api/strategies/comparison` compares every installed strategy on the seed dataset with the same backtest engine, fees and risk; the table shows trades, win rate, expectancy, drawdown, net P&L, an equity sparkline, the gate verdict and the failed gates, with `refresh` and `export csv`. Nothing is saved or recommended.
+- **System alerts** on Start: `GET /api/dashboard/alerts` turns stale feed or heartbeat, engine errors, startup blocks, recent error events, drawdown above 5%/10% and failed alert deliveries into short rows, with a `check now` button and a quiet `all systems normal` line when nothing is broken; it refreshes every 20 seconds.
 - **Auto preset** on Start and in Essential settings: previews the risk preset chosen from win rate, expectancy, drawdown, losing streak and result dispersion, with the reasons, and applies it with one click.
 - **RGB** theme in Advanced: a real animated hue across accent, top rule and title, frozen under reduce-motion.
 - Flat Start view: risk budget, loss runway, loss ladder, open-risk guard and session clock.

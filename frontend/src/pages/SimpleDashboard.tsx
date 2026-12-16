@@ -9,6 +9,8 @@ import { RiskBudgetCard } from "../components/RiskBudget";
 import { SessionClock } from "../components/SessionClock";
 import { RiskGuard } from "../components/RiskGuard";
 import { AutoPresetStrip } from "../components/AutoPresetStrip";
+import { StrategyCompareCard } from "../components/StrategyCompare";
+import { SystemAlertsCard } from "../components/SystemAlerts";
 import { DispatchButton } from "../components/Controls";
 import { useClock } from "../components/Sparkline";
 import { AnimatedNumber } from "../components/AnimatedNumber";
@@ -444,9 +446,13 @@ export function SimpleDashboard() {
         />
       </div>
 
+      <SystemAlertsCard />
+
       <AutoPresetStrip />
 
       <ResultTape trades={trades} loading={!tradesLoaded && !tradesError} />
+
+      <StrategyCompareCard />
 
       <div className="simple-cards">
         <article className="simple-card primary" data-simple-today>

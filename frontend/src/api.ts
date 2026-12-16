@@ -163,6 +163,8 @@ export const api = {
       survival_rate: number;
       by_strategy: Record<string, { experiments: number; verdicts: Record<string, number> }>;
     }>("/api/funnel"),
+  strategyComparison: () => request<StrategyComparisonResponse>("/api/strategies/comparison"),
+  systemAlerts: () => request<SystemAlertsResponse>("/api/dashboard/alerts"),
   alerts: () =>
     request<{
       enabled: boolean;
@@ -361,6 +363,66 @@ export interface CompareResponse {
   dataset_id: string;
   run_group: string;
   rows: CompareRow[];
+}
+
+export interface StrategyComparisonMetrics {
+  trades: number | null;
+  win_rate: number | null;
+  profit_factor: number | null;
+  expectancy_r: number | null;
+  max_drawdown: number | null;
+  pnl_net: number | null;
+  pnl_gross: number | null;
+  fees: number | null;
+  top5_share: number | null;
+}
+
+export interface StrategyComparisonRow {
+  strategy_id: string;
+  strategy_version: string;
+  active: boolean;
+  error?: string;
+  trades: number;
+  metrics: StrategyComparisonMetrics | Record<string, never>;
+  gates: { verdict: string; failed: string[]; not_measured: string[] };
+  equity: number[];
+}
+
+export interface StrategyComparisonResponse {
+  dataset: { name: string; label: string; id: string; rows: number | null; note: string };
+  active: string;
+  generated_at: string;
+  rows: StrategyComparisonRow[];
+}
+
+export interface SystemAlert {
+  id: string;
+  severity: "warning" | "critical";
+  title: string;
+  detail: string;
+  value?: number | null;
+}
+
+export interface SystemAlertsResponse {
+  status: "ok" | "attention" | "critical";
+  summary: string;
+  checked_at: string;
+  alerts: SystemAlert[];
+  checks: {
+    engine_status: string | null;
+    engine_mode: string | null;
+    ready: boolean;
+    ready_reasons: string[];
+    last_bar_age_s: number | null;
+    feed_status: string | null;
+    feed_record_age_s: number | null;
+    recent_errors: number;
+    recent_error_window_min: number;
+    drawdown_pct: number | null;
+    drawdown_alert_pct: number;
+    notifier_failed: number;
+    notifier_dropped: number;
+  };
 }
 
 export interface BacktestRunResponse {

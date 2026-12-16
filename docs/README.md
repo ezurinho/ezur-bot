@@ -83,3 +83,4 @@
 - [UI.md](UI.md) - Interfaz
 - [VERIFY.md](VERIFY.md) - Verify ezur bot
 - [releasing.md](releasing.md) - Publish a release as ezurinho
+- [ROUND62.md](ROUND62.md) - Ronda 62 — comparación de estrategias y alertas del sistema

@@ -1,5 +1,7 @@
 import { SymbolsTable } from "../components/SymbolsTable";
 import { StrategyStatusCard } from "../components/StrategyStatusCard";
+import { StrategyCompareCard } from "../components/StrategyCompare";
+import { SystemAlertsCard } from "../components/SystemAlerts";
 import { DispatchButton } from "../components/Controls";
 import { Gauge } from "../components/Gauge";
 import { BlockedBanner } from "../components/BlockedBanner";
@@ -158,6 +160,8 @@ export function DashboardPage() {
 
       <Reasoning snapshot={snapshot} />
 
+      <SystemAlertsCard />
+
       <div className="kpi-grid">
         {kpis.map((kpi, index) => (
           <article key={kpi.label} className="kpi">
@@ -279,6 +283,7 @@ export function DashboardPage() {
 
       <div className="grid-two">
         <StrategyStatusCard snapshot={snapshot} showMetrics />
+        <StrategyCompareCard />
         <section className="card">
           <header className="card-header">
             <h3>Session</h3>

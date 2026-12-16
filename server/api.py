@@ -269,6 +269,32 @@ def health(request: Request) -> dict[str, Any]:
     return payload
 
 
+@router.get("/strategies/comparison")
+def get_strategy_comparison(request: Request) -> dict[str, Any]:
+    """Read-only comparison of installed strategies on the bundled seed dataset."""
+    from .dashboard_panels import strategy_comparison
+    from .paths import app_dir
+
+    engine = _engine(request)
+    try:
+        return strategy_comparison(engine.settings, root=Path(app_dir()))
+    except ValueError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+
+
+@router.get("/dashboard/alerts")
+def get_dashboard_alerts(request: Request) -> dict[str, Any]:
+    """Plain-language system faults for the dashboard: feed, engine, errors, drawdown, alerts."""
+    from .dashboard_panels import build_system_alerts
+
+    return build_system_alerts(
+        _engine(request),
+        _store(request),
+        notifier=getattr(request.app.state, "notifier", None),
+        health_path=getattr(request.app.state, "health_path", None),
+    )
+
+
 @router.get("/holdout/status")
 def get_holdout_status() -> dict[str, Any]:
     """Read only: does not authorize, does not consume and does not expose data from the section."""

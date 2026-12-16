@@ -9,6 +9,8 @@ const api = vi.hoisted(() => ({
   chart: vi.fn(),
   riskAutoPreview: vi.fn(),
   riskAutoApply: vi.fn(),
+  strategyComparison: vi.fn(),
+  systemAlerts: vi.fn(),
 }));
 
 vi.mock("../store", () => ({
@@ -135,6 +137,24 @@ beforeEach(() => {
   api.chart.mockResolvedValue({ candles: [] });
   api.riskAutoPreview.mockResolvedValue(null);
   api.riskAutoApply.mockReset();
+  api.strategyComparison.mockResolvedValue({
+    dataset: { name: "BTC_1m.csv", label: "data/BTC_1m.csv", id: "seed", rows: 1, note: "seed dataset" },
+    active: "reference",
+    generated_at: "2026-12-16T00:00:00+00:00",
+    rows: [],
+  });
+  api.systemAlerts.mockResolvedValue({
+    status: "ok",
+    summary: "all systems normal",
+    checked_at: "2026-12-16T00:00:00+00:00",
+    alerts: [],
+    checks: {
+      engine_status: "running", engine_mode: "paper", ready: true, ready_reasons: [],
+      last_bar_age_s: 1, feed_status: "ok", feed_record_age_s: 1, recent_errors: 0,
+      recent_error_window_min: 15, drawdown_pct: null, drawdown_alert_pct: 5,
+      notifier_failed: 0, notifier_dropped: 0,
+    },
+  });
   Object.defineProperty(URL, "createObjectURL", { configurable: true, value: createObjectURL });
   Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: revokeObjectURL });
 });
