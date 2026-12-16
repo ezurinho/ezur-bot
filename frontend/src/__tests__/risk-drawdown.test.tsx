@@ -105,6 +105,35 @@ describe("RiskDrawdownCard", () => {
     await waitFor(() => expect(screen.getByText(/check failed · risk endpoint unavailable/)).toBeTruthy());
     expect(document.querySelector("[data-risk-drawdown]")?.getAttribute("data-status")).toBe("attention");
   });
+
+  it("downloads the risk json export for the selected window", async () => {
+    const originalFetch = globalThis.fetch;
+    const originalCreate = URL.createObjectURL;
+    const originalRevoke = URL.revokeObjectURL;
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({ format: "ezur-bot.risk-drawdown.v1", current_drawdown_pct: -5 }),
+    });
+    globalThis.fetch = fetchMock as never;
+    URL.createObjectURL = vi.fn(() => "blob:risk");
+    URL.revokeObjectURL = vi.fn();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    try {
+      render(<RiskDrawdownCard />);
+      await waitFor(() => expect(screen.getByText("current drawdown")).toBeTruthy());
+      fireEvent.click(screen.getByRole("button", { name: "export json" }));
+      await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/dashboard/risk/export?format=json&window=all"));
+      expect(click).toHaveBeenCalled();
+      expect(document.querySelector("[data-risk-json]")).toBeTruthy();
+      expect(document.querySelector("[data-risk-export-error]")).toBeNull();
+    } finally {
+      click.mockRestore();
+      globalThis.fetch = originalFetch;
+      URL.createObjectURL = originalCreate;
+      URL.revokeObjectURL = originalRevoke;
+    }
+  });
 });
 
 describe("comparisonJson", () => {

@@ -667,6 +667,7 @@ class BrowserWalkTest(unittest.TestCase):
             risk_calls = {"count": 0, "windows": []}
             ack_calls = {"bodies": []}
             threshold_calls = {"bodies": []}
+            risk_export_calls: list[str] = []
 
             def alerts_route(route):
                 alert_calls["count"] += 1
@@ -700,6 +701,14 @@ class BrowserWalkTest(unittest.TestCase):
                 panel["window"] = window if window in {"24h", "7d"} else "all"
                 route.fulfill(status=200, content_type="application/json", body=json.dumps(panel))
 
+            def risk_export_route(route):
+                risk_export_calls.append(route.request.url)
+                window = "all"
+                if "window=" in route.request.url:
+                    window = route.request.url.split("window=")[1].split("&")[0]
+                payload = {"format": "ezur-bot.risk-drawdown.v1", **risk_panel, "window": window}
+                route.fulfill(status=200, content_type="application/json", body=json.dumps(payload))
+
             def thresholds_route(route):
                 body = json.loads(route.request.post_data or "{}")
                 threshold_calls["bodies"].append(body)
@@ -713,6 +722,7 @@ class BrowserWalkTest(unittest.TestCase):
             page.route("**/api/dashboard/alerts/ack", ack_route)
             page.route("**/api/dashboard/alerts/thresholds", thresholds_route)
             page.route("**/api/dashboard/risk*", risk_route)
+            page.route("**/api/dashboard/risk/export*", risk_export_route)
             page.route("**/api/strategies/comparison", compare_route)
             page.goto(f"http://127.0.0.1:{self.port}/", wait_until="load")
 
@@ -761,6 +771,19 @@ class BrowserWalkTest(unittest.TestCase):
             self.assertIn("not a live result", compare.inner_text())
             self.assertTrue(reference.locator("svg.compare-spark").count() == 1)
             self.assertEqual(page.locator("[data-compare-row='donchian'] svg.compare-spark").count(), 0)
+            page.locator("[data-compare-sort]").select_option("name")
+            page.wait_for_timeout(150)
+            self.assertEqual(
+                [item.get_attribute("data-compare-row") for item in compare.locator("[data-compare-row]").all()],
+                ["donchian", "reference"],
+            )
+            self.assertIn("sorted by name", compare.locator("[data-compare-foot]").inner_text())
+            page.locator("[data-compare-sort]").select_option("server")
+            page.wait_for_timeout(150)
+            self.assertEqual(
+                [item.get_attribute("data-compare-row") for item in compare.locator("[data-compare-row]").all()],
+                ["reference", "donchian"],
+            )
 
             with page.expect_download(timeout=15000) as download_info:
                 page.locator("[data-compare-csv]").click()
@@ -814,6 +837,17 @@ class BrowserWalkTest(unittest.TestCase):
             risk_csv = Path(risk_download.path()).read_text(encoding="utf-8")
             self.assertTrue(risk_csv.startswith("ts,equity,peak,drawdown_pct"))
             self.assertIn("95000,100000,-5", risk_csv.replace(".0", ""))
+            with page.expect_download(timeout=15000) as risk_json_info:
+                page.locator("[data-risk-json]").click()
+            risk_json_download = risk_json_info.value
+            self.assertTrue(risk_json_download.suggested_filename.endswith(".json"))
+            risk_json = json.loads(Path(risk_json_download.path()).read_text(encoding="utf-8"))
+            self.assertEqual(risk_json["format"], "ezur-bot.risk-drawdown.v1")
+            self.assertEqual(risk_json["current_drawdown_pct"], -5)
+            self.assertEqual(risk_json["window"], "24h")
+            self.assertEqual(len(risk_export_calls), 1)
+            self.assertIn("format=json", risk_export_calls[0])
+            self.assertIn("window=24h", risk_export_calls[0])
 
             overflow = page.evaluate(
                 "() => document.documentElement.scrollWidth - document.documentElement.clientWidth")

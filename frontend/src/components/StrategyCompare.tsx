@@ -109,10 +109,53 @@ export function comparisonJson(data: StrategyComparisonResponse): string {
  * saves nothing and does not choose a winner: the gate verdict and the failed
  * gate names sit next to every number. The CSV export carries the table as-is.
  */
+export const COMPARE_SORTS = [
+  { id: "server", label: "server order" },
+  { id: "expectancy_r", label: "expectancy" },
+  { id: "win_rate", label: "win rate" },
+  { id: "max_drawdown", label: "max drawdown" },
+  { id: "pnl_net", label: "pnl" },
+  { id: "trades", label: "trades" },
+  { id: "name", label: "name" },
+] as const;
+
+export type ComparisonSort = (typeof COMPARE_SORTS)[number]["id"];
+
+function sortValue(row: StrategyComparisonRow, sort: ComparisonSort): number | null {
+  if (sort === "trades") return Number.isFinite(row.trades) ? row.trades : null;
+  const metrics = (row.metrics ?? {}) as Record<string, unknown>;
+  const value = Number(metrics[sort]);
+  return metrics[sort] === null || metrics[sort] === undefined || !Number.isFinite(value) ? null : value;
+}
+
+/** Pure display sort: server order stays untouched, missing values always sit last, ties keep server order. */
+export function sortComparisonRows(
+  rows: StrategyComparisonRow[],
+  sort: ComparisonSort,
+): StrategyComparisonRow[] {
+  if (sort === "server") return rows;
+  const indexed = rows.map((row, index) => ({ row, index }));
+  indexed.sort((left, right) => {
+    if (sort === "name") {
+      const order = left.row.strategy_id.localeCompare(right.row.strategy_id);
+      return order !== 0 ? order : left.index - right.index;
+    }
+    const a = sortValue(left.row, sort);
+    const b = sortValue(right.row, sort);
+    if (a === null && b === null) return left.index - right.index;
+    if (a === null) return 1;
+    if (b === null) return -1;
+    if (a !== b) return b - a;
+    return left.index - right.index;
+  });
+  return indexed.map((item) => item.row);
+}
+
 export function StrategyCompareCard() {
   const [data, setData] = useState<StrategyComparisonResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [sort, setSort] = useState<ComparisonSort>("server");
 
   const load = useCallback(() => {
     let alive = true;
@@ -137,6 +180,9 @@ export function StrategyCompareCard() {
   }, []);
 
   useEffect(() => load(), [load]);
+
+  const rows = useMemo(() => sortComparisonRows(data?.rows ?? [], sort), [data, sort]);
+  const sortLabel = COMPARE_SORTS.find((item) => item.id === sort)?.label ?? "server order";
 
   const exportFile = (body: string, type: string, extension: string) => {
     if (!data) return;
@@ -171,6 +217,21 @@ export function StrategyCompareCard() {
           </p>
         </div>
         <div className="compare-actions">
+          <label className="compare-sort">
+            sort
+            <select
+              data-compare-sort
+              aria-label="sort strategies"
+              value={sort}
+              onChange={(event) => setSort(event.target.value as ComparisonSort)}
+            >
+              {COMPARE_SORTS.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
           <button
             type="button"
             className="btn btn-ghost"
@@ -223,7 +284,7 @@ export function StrategyCompareCard() {
               </tr>
             </thead>
             <tbody>
-              {data.rows.map((row) => {
+              {rows.map((row) => {
                 const metrics = (row.metrics ?? {}) as Record<string, number | null>;
                 const failed = row.gates?.failed ?? [];
                 return (
@@ -273,6 +334,7 @@ export function StrategyCompareCard() {
           {data.dataset.label}
           {data.dataset.id ? ` · dataset ${data.dataset.id}` : ""}
           {data.dataset.rows ? ` · ${data.dataset.rows} rows` : ""} · active {data.active} · {data.rows.length} strategies
+          {sort !== "server" ? ` · sorted by ${sortLabel}` : ""}
         </p>
       ) : null}
     </section>

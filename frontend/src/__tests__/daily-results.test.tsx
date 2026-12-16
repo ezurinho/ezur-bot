@@ -1,7 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { DailyResults, dailyRows } from "../components/DailyResults";
+import { DailyResults, dailyCsv, dailyRows, dailySummary } from "../components/DailyResults";
 
 const now = new Date(2026, 11, 12, 12, 0, 0);
 const trades = [
@@ -37,5 +37,38 @@ describe("daily net result", () => {
   it("shows an empty state when the window has no measured close", () => {
     render(<DailyResults trades={[{ pnl_net: null, closed_ts: "2026-12-12T09:00:00" }]} />);
     expect(screen.getByText("No measured closes in the last 14 days.")).toBeInTheDocument();
+  });
+
+  it("switches the window between 7, 14 and 30 days and remembers it", () => {
+    window.localStorage.clear();
+    const { container } = render(<DailyResults trades={trades} />);
+    expect(dailyRows(trades, now, 7)).toHaveLength(7);
+    expect(dailyRows(trades, now, 30)).toHaveLength(30);
+    expect(dailyRows(trades, now, 9)).toHaveLength(14);
+    fireEvent.click(screen.getByRole("button", { name: "7d" }));
+    expect(screen.getByRole("img", { name: /Daily net result over 7 days/ })).toBeInTheDocument();
+    expect(window.localStorage.getItem("ezur-bot-daily-range")).toBe("7");
+    expect(container.querySelectorAll(".daily-bar").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "30d" }));
+    expect(screen.getByRole("img", { name: /Daily net result over 30 days/ })).toBeInTheDocument();
+    expect(screen.getByText("Measured closes over the last 30 local days.")).toBeInTheDocument();
+  });
+
+  it("summarises measured days and exports one csv row per day", () => {
+    const rows = dailyRows(trades, now, 7);
+    const summary = dailySummary(rows);
+    expect(summary).toMatchObject({ measured: 3, total: 4 });
+    expect(summary.best?.pnl).toBe(5);
+    expect(summary.worst?.pnl).toBe(-1);
+    const csv = dailyCsv(rows);
+    expect(csv.split("\n")[0]).toBe("date,pnl_net,trades");
+    expect(csv).toContain("2026-12-12,5.00,1");
+    expect(csv).toContain("2026-12-11,-1.00,2");
+    expect(csv).toContain("2026-12-09,,0");
+    render(<DailyResults trades={trades} />);
+    expect(document.querySelector("[data-daily-summary]")?.textContent).toContain("net +4");
+    expect(document.querySelector("[data-daily-best]")?.textContent).toBe("+5");
+    expect(document.querySelector("[data-daily-worst]")?.textContent).toBe("-1");
+    expect(screen.getByRole("button", { name: "export csv" })).toBeEnabled();
   });
 });

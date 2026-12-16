@@ -1,3 +1,18 @@
+# Changelog
+
+## 0.1.86 - 2026-12-16
+
+- **Daily net result ranges and CSV** — the `Daily net result` card on Start now switches between `7d`, `14d` and `30d` (saved in `ezur-bot-daily-range`), shows a flat summary line (`net +X · N measured days · best +Y (date) · worst -Z (date)`) and exports one row per local day as `date,pnl_net,trades` through `export csv`; a day with no measured close keeps an empty `pnl_net` cell instead of a zero.
+- **Strategy comparison sort** — the `strategy comparison` card adds a `sort` select (`server order`, `expectancy`, `win rate`, `max drawdown`, `pnl`, `trades`, `name`). Numeric sorts run high to low, missing metrics always sit last and ties keep server order; the footer names the active sort. Exports keep the server order and columns unchanged.
+- **Risk JSON export** — the `risk & drawdown` card adds `export json`, downloading the canonical `ezur-bot.risk-drawdown.v1` payload for the selected `24h/7d/all` window from `GET /api/dashboard/risk/export?format=json&window=...`; a failed request shows an inline `export failed` line instead of a dead button.
+- Frontend tests for the daily ranges, summary and CSV, the strategy sort helper and select, and the risk JSON download; the Playwright walk covers the sort select, the JSON download and 1440/360 px layout. Research notes in `docs/ROUND69.md`.
+
+## 0.1.85 - 2026-12-16
+
+- Add **recovery and worst drawdown periods** to `GET /api/dashboard/risk`: `recovery_pct` (the gain needed from the latest equity to regain the peak), `underwater` and `worst_periods` (up to three peak-to-trough episodes with depth, peak/trough equity and dates, duration, whether recovered and recovery time). Episodes are recomputed inside the selected `24h / 7d / all` window; a curve that only rises has none, and a curve with fewer timestamps keeps the episode with null times instead of inventing dates. The risk & drawdown card shows `needs +X% to recover peak` (or `at the peak`) and a flat `worst periods` list with depth, equity path, dates and open/recovered badge.
+- Add **threshold what-if preview** to the system alerts form: while typing `alert %` and `critical %`, a line reads `at X.XX% drawdown: below alert / alert / critical (not saved)` against the current closed max drawdown, or names the invalid pair before saving. It never writes; saving still uses the existing validated route.
+- Tests: backend recovery/worst-period math (recovered episode, open episode, rising curve), vitest for the new cells and `thresholdPreview`, browser walk for both cards at 1440 and 360 px; research notes in `docs/ROUND68.md`.
+
 ## 0.1.84 - 2026-12-16
 
 - Add **integer-lot replay** to the Monte Carlo: every trade is floored to whole lots and its PnL scaled by the same fraction, a trade under one lot is skipped and pays nothing, and the answer carries the rounded expectation next to the unrounded one.
@@ -32,7 +47,6 @@
 - Add **position size** on Start (basic and advanced): risk budget / stop distance from the snapshot equity and `risk_per_trade_pct`, with entry (blank uses the live price), stop and optional target; shows units, money at risk, notional, stop distance percent and reward/R:R, refuses impossible input with the reason and saves nothing.
 - Fix the top bar at 1440 px when an update is available: the stale-candle chip now hides from 1500 px down, so the `current → next` chip fits with zero overflow.
 - Add `server/monte_carlo.py`, `tests/test_monte_carlo.py`, vitest tests for both cards, a browser walk for both, `docs/ROUND64.md` and renders at 1024, 1280, 1366, 1920 and 390 px.
-
 
 ## 0.1.80 - 2026-12-16
 
@@ -188,21 +202,6 @@
 
 - Add a flat net result by local hour chart. It also names the best hour in the date range.
 - Remove the old agent memory files. Keep one set of project rules in English.
-
-# Changelog
-
-## 0.1.85 - 2026-12-16
-
-- Add **recovery and worst drawdown periods** to `GET /api/dashboard/risk`: `recovery_pct` (the gain needed from the latest equity to regain the peak), `underwater` and `worst_periods` (up to three peak-to-trough episodes with depth, peak/trough equity and dates, duration, whether recovered and recovery time). Episodes are recomputed inside the selected `24h / 7d / all` window; a curve that only rises has none, and a curve with fewer timestamps keeps the episode with null times instead of inventing dates. The risk & drawdown card shows `needs +X% to recover peak` (or `at the peak`) and a flat `worst periods` list with depth, equity path, dates and open/recovered badge.
-- Add **threshold what-if preview** to the system alerts form: while typing `alert %` and `critical %`, a line reads `at X.XX% drawdown: below alert / alert / critical (not saved)` against the current closed max drawdown, or names the invalid pair before saving. It never writes; saving still uses the existing validated route.
-- Tests: backend recovery/worst-period math (recovered episode, open episode, rising curve), vitest for the new cells and `thresholdPreview`, browser walk for both cards at 1440 and 360 px; research notes in `docs/ROUND68.md`.
-
-## 0.1.72 - 2026-12-14
-
-- Add a flat **loss runway** to the risk budget card. It counts the full-risk losses that fit in the room left today, from equity and `risk_per_trade_pct`.
-- Show the money one loss risks and its percent on the same strip. A room under one risk unit says so; a blocked budget hides the strip.
-- End the **Check my setup** risk line with the same runway sentence. The page still has 13 checks.
-- Add tests for one loss, zero losses, a missing percent and the doctor text. The 360 px grid keeps no sideways scroll.
 
 ## 0.1.58 - 2026-12-12
 
@@ -456,3 +455,4 @@
   defaults are gone from the profile seam.
 - The cap-off and profile seams have tests; the backend keeps its 85% coverage
   floor.
+

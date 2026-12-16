@@ -98,6 +98,7 @@ export function RiskDrawdownCard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [range, setRange] = useState<"24h" | "7d" | "all">("all");
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const load = useCallback(() => {
     let alive = true;
@@ -141,6 +142,27 @@ export function RiskDrawdownCard() {
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+  };
+
+  const exportJson = async () => {
+    if (!data || !(data.curve ?? []).length) return;
+    setExportError(null);
+    try {
+      const response = await fetch(`/api/dashboard/risk/export?format=json&window=${data.window ?? range}`);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const body = await response.text();
+      const blob = new Blob([body], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `ezur-bot-risk-${data.window ?? range}-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (cause: unknown) {
+      setExportError(cause instanceof Error && cause.message ? cause.message : "could not export risk json");
+    }
   };
 
   const status = error ? "attention" : (data?.status ?? "ok");
@@ -201,6 +223,15 @@ export function RiskDrawdownCard() {
           <button
             type="button"
             className="btn btn-ghost"
+            data-risk-json
+            onClick={() => void exportJson()}
+            disabled={!data || !(data.curve ?? []).length}
+          >
+            export json
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost"
             data-risk-refresh
             onClick={load}
             disabled={loading}
@@ -209,6 +240,12 @@ export function RiskDrawdownCard() {
           </button>
         </div>
       </header>
+
+      {exportError ? (
+        <p className="empty tone-warn small" role="alert" data-risk-export-error>
+          export failed · {exportError}
+        </p>
+      ) : null}
 
       {data ? (
         <>

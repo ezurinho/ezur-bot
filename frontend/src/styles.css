@@ -6543,6 +6543,49 @@ td .num,
   font-size: 1.1rem;
 }
 
+.daily-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.daily-ranges {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.daily-actions .btn {
+  padding: 4px 8px;
+  min-height: 0;
+  font-size: 0.68rem;
+  transition: transform 150ms ease, opacity 150ms ease, border-color 150ms ease;
+}
+
+.daily-actions .btn:active {
+  transform: translateY(1px);
+}
+
+.daily-actions .btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.daily-summary {
+  margin: 2px 0 6px;
+  color: var(--muted);
+}
+
+.daily-summary b {
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .daily-actions .btn {
+    transition: none;
+  }
+}
+
 .daily-chart {
   width: 100%;
   height: auto;
@@ -8365,7 +8408,9 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
 .compare-card { margin: 16px 0; animation: panel-enter 160ms ease-out both; }
 .compare-card h3 { text-transform: lowercase; }
 .compare-note { margin: 4px 0 0; max-width: 60ch; }
-.compare-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.compare-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.compare-actions .compare-sort { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.68rem; text-transform: lowercase; letter-spacing: 0.04em; }
+.compare-actions select { background: var(--surface-1); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 4px 6px; font: inherit; font-size: 0.7rem; }
 .compare-actions .btn { transition: transform 150ms ease, opacity 150ms ease, border-color 150ms ease; }
 .compare-actions .btn:active { transform: translateY(1px); }
 .compare-scroll { overflow-x: auto; margin-top: 4px; }

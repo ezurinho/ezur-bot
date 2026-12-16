@@ -94,3 +94,5 @@
 - [ROUND67.md](ROUND67.md) - Round 67 — Monte Carlo lot rounding, stationary block bootstrap, 1024 px bar (0.1.84)
 - [ROUND68.md](ROUND68.md) - Ronda 68 — recuperación, peores periodos de drawdown y vista previa de umbrales
 - [ROUND68.md](ROUND68.md) - Round 68 — recovery, worst drawdown periods and threshold preview (0.1.85)
+- [ROUND69.md](ROUND69.md) - Round 69 — daily ranges, strategy sort and risk JSON export (0.1.86)
+- [ROUND69.md](ROUND69.md) - Ronda 69 — rangos diarios, orden de estrategias y export JSON de riesgo

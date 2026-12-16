@@ -439,3 +439,9 @@ update chip measures 0 px internal and page overflow.
 
 - The risk & drawdown card adds a recovery line (`[data-risk-recovery]`) under the chart: `needs +X.XX% to recover peak N` while equity is below its peak, or `at the peak · no recovery needed`. Below it the `worst periods` block (`[data-risk-worst]`) lists up to three episodes (`[data-risk-period]`) with depth, peak to trough equity, dates and an `open 5m` or `recovered in 2.1h` badge. Episodes come from the selected window, and a flat/rising curve hides the block.
 - While the `alert %` / `critical %` fields are edited, the system alerts form shows `[data-alert-threshold-preview]`: `at 6.20% drawdown: below alert (not saved)` (or `alert` / `critical`), based on the current closed max drawdown. An invalid pair names the reason (`critical must be above alert`) before any save.
+
+## Daily ranges, strategy sort and risk JSON export (0.1.86)
+
+- The **Daily net result** card on Start gains flat `7d` / `14d` / `30d` buttons (`[data-daily-range]`, `aria-pressed`, saved under `ezur-bot-daily-range`), a summary line (`[data-daily-summary]` with `[data-daily-best]` / `[data-daily-worst]`) and an `export csv` button (`[data-daily-csv]`) that writes one row per local day (`date,pnl_net,trades`, empty pnl for a day with no measured close).
+- The **strategy comparison** card gains a lowercase `sort` select (`[data-compare-sort]`) with server order, expectancy, win rate, max drawdown, pnl, trades and name; the footer names the active sort. Exports keep the server order and unchanged columns.
+- The **risk & drawdown** card gains `export json` (`[data-risk-json]`), downloading `ezur-bot-risk-<window>-<date>.json` from the canonical risk export route for the active window; a failed request shows `export failed · <reason>` under the header (`[data-risk-export-error]`).
