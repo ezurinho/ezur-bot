@@ -2,11 +2,11 @@
 
 ezur bot is a local paper-trading terminal. It runs a deterministic engine on recorded or simulated market data and shows the result in a browser dashboard. It never places a real order.
 
-Release [0.1.83](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.83) (2026-12-16) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is one Windows file; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`.
+Release [0.1.84](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.84) (2026-12-16) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is one Windows file; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`.
 
 ## Install
 
-- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.83.exe`; the release download is still the single-file exe.
+- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.84.exe`; the release download is still the single-file exe.
 - Source: `python -m pip install -r requirements.txt`, then `cd frontend`, `npm install`, `npm run build`.
 
 ## Use
@@ -36,6 +36,8 @@ The dashboard starts at `http://127.0.0.1:8765`. With the operating paper profil
 - **Week in review** on Record: this week against last week (net, trades, win rate, profit factor, best / worst trade, top exit reason, best / worst tag) with `copy week review` and `download .md`.
 - **Journal export**: `export journal` downloads `ezur-journal.md` with the tag summary and each saved note and tags (`GET /api/journal/export.md`).
 - **Monte Carlo** on Statistics (Performance tab): `GET /api/stats/monte-carlo` resamples the closed history with replacement (fixed seed for the same answer twice) and returns final-result percentiles (p05..p95), max-drawdown percentiles, the chance of ending in loss and the chance of ruin at 20% of the initial capital; the card shows five flat cells, a `resample` button, a `small sample` note below five closes and never prints a missing figure as zero.
+- **Monte Carlo lot rounding**: the same route takes `lot_size` and replays every trade with its size floored to whole lots, scaling its PnL by the same fraction; a trade under one lot is skipped and pays nothing. The answer carries `lot_rounding` with the unrounded and rounded mean final result, the rounded percentiles, drawdown and loss/ruin odds, and the share of draws that hit a skipped trade; the card adds a `lot size` input and a sixth cell with both means.
+- **Monte Carlo block bootstrap**: `block` (mean length in trades, 1..100; default 1) above one replays runs of consecutive closes in chronological order (stationary bootstrap) so streaks stay together; `method` becomes `stationary-block-bootstrap` and the card shows a `block` select (shuffle / 3 / 5 / 10 trades). At `block=1` the draw is the same i.i.d. bootstrap as before.
 - **Position size** on Start: risk budget / stop distance from the snapshot equity and `risk_per_trade_pct` with the operator's entry (blank uses the live price), stop and an optional target; shows units, money at risk, notional, stop distance and reward/R:R, refuses an impossible input with the reason, and saves nothing.
 - **Streaks and behaviour** on Statistics (Performance tab): `GET /api/stats/streaks` returns the current run, the longest winning and losing runs with their dates, and the win rate of the decisive close after a loss, after two losses and after a win (`null` on an empty sample). A flat close breaks a run and stays out of the rate-after sample; a close without a finite result is skipped and counted. A rate prints a `small sample` note below five closes.
 - **Summary CSV** on Statistics: `GET /api/stats/summary.csv` (optional `start` / `end`) exports the overall record and every breakdown (side, weekday, UTC hour, month, holding-time band, journal tag) in one file; a missing ratio is an empty cell.

@@ -1,4 +1,4 @@
-import type { MonteCarloSummary } from "../api";
+import type { MonteCarloLotRounding, MonteCarloSummary } from "../api";
 import { formatValue } from "../utils";
 
 /**
@@ -9,8 +9,14 @@ import { formatValue } from "../utils";
  * the chance of ending in loss and the chance of hitting the ruin threshold.
  * The card never estimates a return of its own and a missing figure is a dash,
  * never a zero.
+ *
+ * Two model controls sit on the card when the page wires them: `block` (mean
+ * block length in trades; `shuffle` is the plain i.i.d. draw) and `lot size`
+ * (the integer-lot replay). When a lot floors or skips trades the card adds a
+ * sixth cell with the unrounded and the rounded mean final result side by side.
  */
 export const SMALL_SAMPLE = 5;
+export const BLOCK_OPTIONS = [1, 3, 5, 10] as const;
 
 export function moneyText(value: number | null | undefined): string {
   if (typeof value !== "number" || !Number.isFinite(value)) return "—";
@@ -37,16 +43,44 @@ export function rangeText(
   return `${low} to ${high}`;
 }
 
+/** Unrounded mean final result next to the integer-lot one. */
+export function lotMeanText(lot: MonteCarloLotRounding | null | undefined): string {
+  if (!lot || !lot.active) return "—";
+  return `${moneyText(lot.mean_final_unrounded)} → ${moneyText(lot.mean_final_rounded)}`;
+}
+
+/** One line naming how many sizes the lot floored or dropped. */
+export function lotDetailText(lot: MonteCarloLotRounding | null | undefined): string {
+  if (!lot || !lot.active) return "";
+  const parts = [
+    `mean final, lot ${lot.lot_size}`,
+    `${lot.rounded_trades} floored`,
+    `${lot.skipped_trades} skipped`,
+  ];
+  if (lot.skipped_trades > 0 && lot.skipped_draw_pct !== null) {
+    parts.push(`${percentText(lot.skipped_draw_pct)} of draws pay nothing`);
+  }
+  return parts.join(" · ");
+}
+
 export function MonteCarloPanel({
   summary,
   loading = false,
   error = false,
   onResample,
+  block = 1,
+  lotSize = "",
+  onBlockChange,
+  onLotChange,
 }: {
   summary: MonteCarloSummary | null;
   loading?: boolean;
   error?: boolean;
   onResample?: () => void;
+  block?: number;
+  lotSize?: string;
+  onBlockChange?: (value: number) => void;
+  onLotChange?: (value: string) => void;
 }) {
   if (!summary) {
     return (
@@ -63,6 +97,11 @@ export function MonteCarloPanel({
   const measured = Number(summary.measured ?? summary.trades ?? 0);
   const small = Boolean(summary.small_sample) || measured < SMALL_SAMPLE;
   const empty = measured === 0;
+  const lot = summary.lot_rounding;
+  const blockOptions = BLOCK_OPTIONS.includes(block as (typeof BLOCK_OPTIONS)[number])
+    ? BLOCK_OPTIONS
+    : [...BLOCK_OPTIONS, block].sort((left, right) => left - right);
+  const showModel = Boolean(onBlockChange || onLotChange);
   return (
     <section className="card monte-carlo" data-monte-carlo>
       <header className="card-header">
@@ -81,6 +120,44 @@ export function MonteCarloPanel({
           </button>
         ) : null}
       </header>
+      {showModel && !empty ? (
+        <div className="mc-model" data-mc-model>
+          <label className="mc-field">
+            <span className="mc-label">Block</span>
+            <select
+              value={block}
+              aria-label="Block length"
+              onChange={(event) => onBlockChange?.(Number(event.target.value))}
+              data-mc-block
+            >
+              {blockOptions.map((value) => (
+                <option key={value} value={value}>
+                  {value <= 1 ? "shuffle" : `${value} trades`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="mc-field">
+            <span className="mc-label">Lot size</span>
+            <input
+              type="number"
+              min={1}
+              step={1}
+              inputMode="numeric"
+              value={lotSize}
+              placeholder={String(lot?.lot_size ?? 1)}
+              aria-label="Lot size"
+              onChange={(event) => onLotChange?.(event.target.value)}
+              data-mc-lot
+            />
+          </label>
+          <span className="muted small mc-model-note" data-mc-model-note>
+            {block > 1
+              ? `block ${block}: consecutive closes are replayed together`
+              : "shuffle: every draw is independent"}
+          </span>
+        </div>
+      ) : null}
       {empty ? (
         <p className="empty">No measured closes yet.</p>
       ) : (
@@ -118,6 +195,15 @@ export function MonteCarloPanel({
                   : `run touches -${formatValue(summary.ruin_pct, "pct", 0)} of capital`}
               </span>
             </div>
+            {lot?.active ? (
+              <div className="mc-cell" data-mc-cell="lot" title={lot.note}>
+                <span className="mc-label">Lot rounding</span>
+                <strong className="mc-value">{lotMeanText(lot)}</strong>
+                <span className="muted small" data-mc-lot-detail>
+                  {lotDetailText(lot)}
+                </span>
+              </div>
+            ) : null}
           </div>
           {small ? (
             <p className="muted small" data-monte-carlo-small>
@@ -130,6 +216,7 @@ export function MonteCarloPanel({
       <p className="muted small mc-note">
         {summary.note || "resamples the closed history with replacement: a stress map, not a forecast"}
         {summary.seed ? ` · seed ${summary.seed}` : ""}
+        {summary.block && summary.block > 1 ? ` · block ${summary.block} trades` : ""}
       </p>
     </section>
   );

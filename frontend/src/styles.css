@@ -8291,9 +8291,13 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
    running status, the data provider, the equity and p&l groups, the quality
    badge, the brand text and finally the quiet online badge (the LinkBanner
    names connecting and offline on the same screen). */
-@media (max-width: 1000px) {
-  .top-bar .status-group,
+/* With the update chip reading "current -> next" and the equity loaded, the
+   1024 px bar overflows by one provider badge; it goes first from 1100 down. */
+@media (max-width: 1100px) {
   .top-bar .badge[data-provider] { display: none; }
+}
+@media (max-width: 1000px) {
+  .top-bar .status-group { display: none; }
 }
 @media (max-width: 900px) {
   .top-bar { gap: 6px; }
@@ -8413,6 +8417,14 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
 .mc-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.9rem; overflow-wrap: anywhere; }
 .mc-cell .small, .monte-carlo .small { overflow-wrap: anywhere; }
 .mc-note { margin: 8px 0 0; }
+.mc-model { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 12px; margin: 0 0 8px; }
+.mc-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.mc-field select, .mc-field input { min-width: 0; max-width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-1); color: var(--text); font: inherit; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.78rem; transition: border-color 150ms ease, transform 150ms ease; }
+.mc-field select { min-width: 7.5rem; }
+.mc-field input { width: 6.5rem; }
+.mc-field select:focus, .mc-field input:focus { outline: none; border-color: var(--accent); }
+.mc-field select:focus-visible, .mc-field input:focus-visible { transform: translateY(-1px); }
+.mc-model-note { flex: 1 1 12rem; min-width: 0; margin-bottom: 4px; }
 @media (max-width: 720px) {
   .sizer-inputs { grid-template-columns: 1fr; }
   .mc-grid, .sizer-grid { grid-template-columns: 1fr 1fr; }
@@ -8421,6 +8433,8 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
   .position-sizer { animation: none; }
   .sizer-field input { transition: none; }
   .sizer-field input:focus-visible { transform: none; }
+  .mc-field select, .mc-field input { transition: none; }
+  .mc-field select:focus-visible, .mc-field input:focus-visible { transform: none; }
 }
 
 .risk-dd { margin: 16px 0; animation: panel-enter 160ms ease-out both; }

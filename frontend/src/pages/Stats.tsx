@@ -610,6 +610,8 @@ export function StatsPage() {
   const [monteCarlo, setMonteCarlo] = useState<MonteCarloSummary | null>(null);
   const [monteCarloError, setMonteCarloError] = useState(false);
   const [mcSeed, setMcSeed] = useState(1);
+  const [mcBlock, setMcBlock] = useState(1);
+  const [mcLot, setMcLot] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [trades, setTrades] = useState<Record<string, unknown>[] | null>(null);
   const [tradesError, setTradesError] = useState(false);
@@ -669,8 +671,13 @@ export function StatsPage() {
         });
     }
     if (typeof api.monteCarlo === "function") {
+      const lot = Number(mcLot.trim());
       api
-        .monteCarlo({ seed: mcSeed })
+        .monteCarlo({
+          seed: mcSeed,
+          ...(mcBlock > 1 ? { block: mcBlock } : {}),
+          ...(Number.isInteger(lot) && lot >= 1 ? { lotSize: lot } : {}),
+        })
         .then((payload) => {
           if (cancelled) return;
           setMonteCarlo(payload);
@@ -693,7 +700,7 @@ export function StatsPage() {
     return () => {
       cancelled = true;
     };
-  }, [nonce, mcSeed]);
+  }, [nonce, mcSeed, mcBlock, mcLot]);
 
   return (
     <div className="page">
@@ -850,6 +857,10 @@ export function StatsPage() {
           loading={monteCarlo === null && !monteCarloError}
           error={monteCarloError}
           onResample={() => setMcSeed((value) => value + 1)}
+          block={mcBlock}
+          lotSize={mcLot}
+          onBlockChange={setMcBlock}
+          onLotChange={setMcLot}
         />
       ) : null}
       {tab === "performance" && stats ? (

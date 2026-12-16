@@ -131,6 +131,29 @@ export interface StreakSummary {
   last_ts?: string | null;
 }
 
+export interface MonteCarloLotRounding {
+  lot_size: number;
+  active: boolean;
+  rounded_trades: number;
+  skipped_trades: number;
+  unscalable_trades: number;
+  skipped_draw_pct: number | null;
+  mean_final_unrounded: number | null;
+  mean_final_rounded: number | null;
+  mean_final_delta: number | null;
+  final_net_rounded: {
+    p05: number | null;
+    p25: number | null;
+    p50: number | null;
+    p75: number | null;
+    p95: number | null;
+  };
+  drawdown_pct_rounded: { p50: number | null; p95: number | null; worst: number | null };
+  loss_probability_rounded: number | null;
+  ruin_probability_rounded: number | null;
+  note: string;
+}
+
 export interface MonteCarloSummary {
   rows: number;
   trades: number;
@@ -154,6 +177,8 @@ export interface MonteCarloSummary {
   ruin_probability: number | null;
   note: string;
   method: string;
+  block?: number;
+  lot_rounding?: MonteCarloLotRounding;
 }
 
 export interface UpdateInfo {
@@ -296,12 +321,21 @@ export const api = {
   statsCalendar: (month: string) =>
     request<CalendarMonth>(`/api/stats/calendar?month=${encodeURIComponent(month)}`),
   streaks: () => request<StreakSummary>("/api/stats/streaks"),
-  monteCarlo: (params: { seed?: number; runs?: number; horizon?: number; ruinPct?: number } = {}) => {
+  monteCarlo: (params: {
+    seed?: number;
+    runs?: number;
+    horizon?: number;
+    ruinPct?: number;
+    lotSize?: number;
+    block?: number;
+  } = {}) => {
     const query = new URLSearchParams();
     if (params.seed !== undefined) query.set("seed", String(params.seed));
     if (params.runs !== undefined) query.set("runs", String(params.runs));
     if (params.horizon !== undefined) query.set("horizon", String(params.horizon));
     if (params.ruinPct !== undefined) query.set("ruin_pct", String(params.ruinPct));
+    if (params.lotSize !== undefined) query.set("lot_size", String(params.lotSize));
+    if (params.block !== undefined) query.set("block", String(params.block));
     const suffix = query.toString();
     return request<MonteCarloSummary>(`/api/stats/monte-carlo${suffix ? `?${suffix}` : ""}`);
   },

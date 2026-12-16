@@ -91,3 +91,4 @@
 - [ROUND63.md](ROUND63.md) - Ronda 63 — historial de alertas, acknowledge y export CSV
 - [ROUND65.md](ROUND65.md) - Ronda 65 — riesgo y drawdown, export JSON de comparación
 - [ROUND66.md](ROUND66.md) - Ronda 66 — ventanas de riesgo, export CSV y umbrales editables
+- [ROUND67.md](ROUND67.md) - Round 67 — Monte Carlo lot rounding, stationary block bootstrap, 1024 px bar (0.1.84)

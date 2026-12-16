@@ -413,3 +413,24 @@ never overflows sideways. The strategy comparison card adds `export json`
 
 - The risk & drawdown card has a flat `24h / 7d / all` range group (`[data-risk-window]`, `aria-pressed`). Switching the range refetches the endpoint and recomputes the curve, peak and drawdown for that window. `export csv` (`[data-risk-csv]`) downloads the visible curve with `data=ts,equity,peak,drawdown_pct`.
 - The system alerts card shows a small `alert %` / `critical %` form (`[data-alert-thresholds]`) with `save thresholds` and `reset` (5% / 10%). Saving posts to `/api/dashboard/alerts/thresholds`, reports `saved X% / Y%` or the server error inline, and refreshes the card so the drawdown alert uses the new values. Inputs and buttons are lowercase, flat and wrap at narrow widths.
+
+## Monte Carlo model controls (0.1.84)
+
+The **Monte Carlo** card on Statistics · Performance adds a compact model row
+under the header: a `block` select (`shuffle` = the i.i.d. draw, or 3 / 5 / 10
+trades of mean block length) and a `lot size` input whose placeholder is the
+primary instrument's lot. The row wraps and the note beside the fields says
+`shuffle: every draw is independent` or `block N: consecutive closes are
+replayed together`. Nothing is saved: each change asks
+`GET /api/stats/monte-carlo` again with its own query and a late answer is
+dropped by the same cancelled flag as the resample.
+
+When the lot floors or skips at least one trade, a sixth flat cell
+(`lot rounding`) shows the unrounded mean final result next to the rounded one
+(`+11.33 → +9.23`) with how many sizes were floored and skipped and, when a
+trade was skipped, the share of draws that pay nothing. Without it the card
+keeps its five cells and the footer note adds `· block N trades` when a block
+draw is active. Dark default (`wraith`) is untouched; the RGB theme, the update
+chip and its short changelog stay whole. The provider badge in the top bar now
+hides from 1100 px down, so the 1024 px bar with the wide `current → next`
+update chip measures 0 px internal and page overflow.

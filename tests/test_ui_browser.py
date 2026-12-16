@@ -1005,6 +1005,32 @@ class BrowserWalkTest(unittest.TestCase):
                 "() => (document.querySelector('[data-monte-carlo]')?.innerText || '').includes('seed 2')",
                 timeout=10000,
             )
+            # A lot coarser than every recorded size skips the trades and puts
+            # the rounded expectation next to the unrounded one.
+            page.locator("[data-mc-lot]").fill("10")
+            page.wait_for_selector("[data-mc-cell='lot']", timeout=15000)
+            lot_text = page.locator("[data-mc-cell='lot']").inner_text()
+            self.assertIn("lot rounding", lot_text.lower())
+            self.assertIn("lot 10", lot_text)
+            self.assertIn("\u2192", lot_text)
+            self.assertIn("skipped", lot_text)
+            # A mean block length replays runs of consecutive closes.
+            page.locator("[data-mc-block]").select_option("5")
+            page.wait_for_function(
+                "() => (document.querySelector('[data-monte-carlo]')?.innerText || '')"
+                ".includes('block 5 trades')",
+                timeout=15000,
+            )
+            self.assertIn(
+                "consecutive closes", page.locator("[data-mc-model-note]").inner_text()
+            )
+            model_geometry = page.evaluate(
+                "() => { const card = document.querySelector('[data-monte-carlo]');"
+                " const box = card.getBoundingClientRect();"
+                " const parts = [...card.querySelectorAll('.mc-field, .mc-model-note, .mc-cell')];"
+                " return parts.length >= 7 && parts.every((el) => { const r = el.getBoundingClientRect();"
+                " return r.left >= box.left - 1 && r.right <= box.right + 1; }); }")
+            self.assertTrue(model_geometry, "a Monte Carlo model control left the card")
             page.screenshot(path=str(self.shots / "monte-carlo-1440.png"), full_page=True)
             narrow = browser.new_page(viewport={"width": 390, "height": 844})
             narrow.goto(f"http://127.0.0.1:{self.port}/", wait_until="load")
@@ -1016,6 +1042,28 @@ class BrowserWalkTest(unittest.TestCase):
                 "() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
             self.assertLessEqual(sideways, 1, "the start page overflows sideways at 390")
             narrow.screenshot(path=str(self.shots / "sizer-390.png"), full_page=True)
+            # The Monte Carlo model controls and the sixth cell fit at 390.
+            narrow.get_by_role("button", name="ADVANCED").first.click()
+            narrow.wait_for_timeout(400)
+            narrow.get_by_role("button", name="Statistics").first.click()
+            narrow.wait_for_timeout(400)
+            narrow.get_by_role("button", name="Performance").first.click()
+            narrow.wait_for_selector("[data-mc-cell='median']", timeout=20000)
+            narrow.locator("[data-mc-lot]").fill("10")
+            narrow.wait_for_selector("[data-mc-cell='lot']", timeout=15000)
+            narrow.locator("[data-mc-block]").select_option("5")
+            narrow.wait_for_timeout(400)
+            narrow_sideways = narrow.evaluate(
+                "() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
+            self.assertLessEqual(narrow_sideways, 1, "the statistics page overflows sideways at 390")
+            narrow_fit = narrow.evaluate(
+                "() => { const card = document.querySelector('[data-monte-carlo]');"
+                " const box = card.getBoundingClientRect();"
+                " const parts = [...card.querySelectorAll('.mc-field, .mc-model-note, .mc-cell')];"
+                " return parts.length >= 7 && parts.every((el) => { const r = el.getBoundingClientRect();"
+                " return r.left >= box.left - 1 && r.right <= box.right + 1; }); }")
+            self.assertTrue(narrow_fit, "a Monte Carlo model control left the card at 390")
+            narrow.screenshot(path=str(self.shots / "monte-carlo-390.png"), full_page=True)
             browser.close()
 
 if __name__ == "__main__":

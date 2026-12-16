@@ -39,10 +39,14 @@ from .holdout import (
     status as holdout_status,
 )
 from .monte_carlo import (
+    DEFAULT_BLOCK,
+    DEFAULT_LOT_SIZE,
     DEFAULT_RUIN_PCT,
     DEFAULT_RUNS,
     DEFAULT_SEED,
+    MAX_BLOCK,
     MAX_HORIZON,
+    MAX_LOT_SIZE,
     MAX_RUNS,
     MAX_SEED,
     build_monte_carlo,
@@ -921,12 +925,23 @@ def get_stats_monte_carlo(
     horizon: int | None = Query(None, ge=1, le=MAX_HORIZON),
     seed: int = Query(DEFAULT_SEED, ge=0, le=MAX_SEED),
     ruin_pct: float = Query(DEFAULT_RUIN_PCT, gt=0, le=100),
+    lot_size: int | None = Query(None, ge=1, le=MAX_LOT_SIZE),
+    block: int = Query(DEFAULT_BLOCK, ge=1, le=MAX_BLOCK),
 ) -> dict[str, Any]:
     """Bootstrap over the closed history: final result and drawdown percentiles."""
     rows = _store(request).list_trades(limit=1_000_000)
     engine = _engine(request)
     risk = getattr(getattr(engine, "settings", None), "risk", None)
     capital = getattr(risk, "initial_capital", None)
+    # The integer-lot replay uses the primary instrument's lot unless the
+    # query asks for a coarser one (a lot stress, not a config change).
+    instrument_lot = DEFAULT_LOT_SIZE
+    instruments = getattr(getattr(engine, "settings", None), "instruments", None)
+    if instruments is not None:
+        try:
+            instrument_lot = int(instruments.by_symbol(instruments.primary).lot_size)
+        except (AttributeError, KeyError, TypeError, ValueError):
+            instrument_lot = DEFAULT_LOT_SIZE
     return build_monte_carlo(
         rows,
         initial_capital=capital,
@@ -934,6 +949,8 @@ def get_stats_monte_carlo(
         horizon=horizon,
         seed=seed,
         ruin_pct=ruin_pct,
+        lot_size=lot_size if lot_size is not None else instrument_lot,
+        block=block,
     )
 
 

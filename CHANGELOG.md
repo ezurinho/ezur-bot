@@ -1,3 +1,12 @@
+## 0.1.84 - 2026-12-16
+
+- Add **integer-lot replay** to the Monte Carlo: every trade is floored to whole lots and its PnL scaled by the same fraction, a trade under one lot is skipped and pays nothing, and the answer carries the rounded expectation next to the unrounded one.
+- Add a **stationary block bootstrap** to the Monte Carlo: `block` (mean length in trades, 1..100) above one replays runs of consecutive closes in chronological order so streaks stay together; `block=1` keeps the i.i.d. draw unchanged and `method` becomes `stationary-block-bootstrap` above one.
+- `GET /api/stats/monte-carlo` takes `lot_size` (1..1000000, default the primary instrument's lot) and `block` (1..100, default 1) and returns `block`, `method` and a `lot_rounding` block: `lot_size`, `active`, `rounded_trades`, `skipped_trades`, `unscalable_trades`, `skipped_draw_pct`, `mean_final_unrounded`, `mean_final_rounded`, `mean_final_delta`, the rounded `final_net_rounded` / `drawdown_pct_rounded` percentiles, `loss_probability_rounded`, `ruin_probability_rounded` and a note. Both paths use the same draws so the comparison is matched.
+- The **Monte Carlo** card adds a `block` select (shuffle / 3 / 5 / 10 trades) and a `lot size` input, a note naming the block replay, and a sixth cell (`lot rounding`) with the unrounded to rounded mean final result and how many sizes were floored or skipped; the sixth cell appears only when the lot changes a trade.
+- Fix the top bar at 1024 px in advanced mode: with the wide `current -> next` update chip and the equity loaded, the provider badge overflowed by 17 px and clipped the theme picker; the provider badge now hides from 1100 px down (measured 0 px internal and page overflow from 390 to 1920 px).
+- Backend tests for the lot replay (floor, skip, flat path, rows without units, bounds), the block bootstrap (method, deeper tail drawdown when losses cluster, chronological order, determinism), the API options and query limits; vitest tests for the new formatting helpers, the sixth cell and the model controls; the browser walk drives both controls at 1440 and 390 px with a geometry check. Renders at 1024, 1280, 1366, 1920 and 390 px in `docs/renders/stats-montecarlo-lot-*.png`.
+
 ## 0.1.83 - 2026-12-16
 
 ### Added
