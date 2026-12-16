@@ -833,5 +833,87 @@ class BrowserWalkTest(unittest.TestCase):
         self.assertTrue(any(self.shots.iterdir()))
 
 
+    def test_position_sizer_and_monte_carlo_cards(self) -> None:
+        update_body = {
+            "current": "0.1.80",
+            "latest": "0.1.81",
+            "available": True,
+            "url": "https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.81",
+            "notes": "- one short line\n- another short line",
+            "local_notes": None,
+            "checked_at": None,
+            "error": None,
+        }
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            page = browser.new_page(viewport={"width": 1440, "height": 900})
+            page.route(
+                "**/api/update",
+                lambda route: route.fulfill(
+                    status=200, content_type="application/json", body=json.dumps(update_body)
+                ),
+            )
+            page.goto(f"http://127.0.0.1:{self.port}/", wait_until="load")
+            sizer = page.locator("[data-position-sizer]")
+            sizer.wait_for(state="visible", timeout=15000)
+            self.assertIn("Enter a stop price", sizer.inner_text())
+            page.locator("[data-sizer-entry]").fill("100")
+            page.locator("[data-sizer-stop]").fill("95")
+            page.wait_for_selector("[data-sizer-cell='units']", timeout=10000)
+            units = page.locator("[data-sizer-cell='units']").inner_text()
+            self.assertIn(" u", units)
+            page.locator("[data-sizer-target]").fill("110")
+            page.wait_for_selector("[data-sizer-cell='reward']", timeout=10000)
+            self.assertIn("R", page.locator("[data-sizer-cell='reward']").inner_text())
+            sizer_geometry = page.evaluate(
+                "() => { const card = document.querySelector('[data-position-sizer]');"
+                " const box = card.getBoundingClientRect();"
+                " const cells = [...card.querySelectorAll('.sizer-cell')];"
+                " return cells.length > 0 && cells.every((el) => { const r = el.getBoundingClientRect();"
+                " return r.left >= box.left - 1 && r.right <= box.right + 1; }); }")
+            self.assertTrue(sizer_geometry, "a sizer cell left the card")
+            # The update chip with "current -> next" must not push the top bar.
+            overflow = page.evaluate(
+                "() => { const el = document.querySelector('.top-bar');"
+                " return el ? el.scrollWidth - el.clientWidth : 0; }")
+            self.assertLessEqual(overflow, 1, "the top bar overflows with an update available")
+            page.get_by_role("button", name="ADVANCED").first.click()
+            page.wait_for_timeout(400)
+            page.get_by_role("button", name="Statistics").first.click()
+            page.wait_for_timeout(400)
+            page.get_by_role("button", name="Performance").first.click()
+            page.wait_for_selector("[data-monte-carlo]", timeout=20000)
+            page.wait_for_selector("[data-mc-cell='median']", timeout=20000)
+            page.wait_for_timeout(300)
+            card = page.locator("[data-monte-carlo]")
+            card_text = card.inner_text()
+            self.assertIn("monte carlo", card_text.lower())
+            self.assertIn("not a forecast", card_text)
+            self.assertEqual(card.locator(".mc-cell").count(), 5)
+            mc_geometry = page.evaluate(
+                "() => { const card = document.querySelector('[data-monte-carlo]');"
+                " const box = card.getBoundingClientRect();"
+                " const cells = [...card.querySelectorAll('.mc-cell')];"
+                " return cells.every((el) => { const r = el.getBoundingClientRect();"
+                " return r.left >= box.left - 1 && r.right <= box.right + 1; }); }")
+            self.assertTrue(mc_geometry, "a Monte Carlo cell left the card")
+            page.locator("[data-monte-carlo-resample]").click()
+            page.wait_for_function(
+                "() => (document.querySelector('[data-monte-carlo]')?.innerText || '').includes('seed 2')",
+                timeout=10000,
+            )
+            page.screenshot(path=str(self.shots / "monte-carlo-1440.png"), full_page=True)
+            narrow = browser.new_page(viewport={"width": 390, "height": 844})
+            narrow.goto(f"http://127.0.0.1:{self.port}/", wait_until="load")
+            narrow.locator("[data-position-sizer]").wait_for(state="visible", timeout=15000)
+            narrow.locator("[data-sizer-entry]").fill("100")
+            narrow.locator("[data-sizer-stop]").fill("95")
+            narrow.wait_for_selector("[data-sizer-cell='units']", timeout=10000)
+            sideways = narrow.evaluate(
+                "() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
+            self.assertLessEqual(sideways, 1, "the start page overflows sideways at 390")
+            narrow.screenshot(path=str(self.shots / "sizer-390.png"), full_page=True)
+            browser.close()
+
 if __name__ == "__main__":
     unittest.main()

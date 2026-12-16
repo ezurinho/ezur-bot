@@ -1,3 +1,10 @@
+## 0.1.81 - 2026-12-16
+
+- Add **Monte Carlo** on Statistics · Performance: `GET /api/stats/monte-carlo` bootstraps the closed history with replacement (`runs` 1..5000, `horizon` 1..1000, `seed`, `ruin_pct`) and returns `final_net` percentiles (p05..p95), `drawdown_pct` (p50, p95, worst), `loss_probability`, `ruin_probability` (`null` without capital), `small_sample` and the seed. Same seed and history give the same numbers. The card shows five flat cells, a `resample` button and a note that it is a stress map, not a forecast.
+- Add **position size** on Start (basic and advanced): risk budget / stop distance from the snapshot equity and `risk_per_trade_pct`, with entry (blank uses the live price), stop and optional target; shows units, money at risk, notional, stop distance percent and reward/R:R, refuses impossible input with the reason and saves nothing.
+- Fix the top bar at 1440 px when an update is available: the stale-candle chip now hides from 1500 px down, so the `current → next` chip fits with zero overflow.
+- Add `server/monte_carlo.py`, `tests/test_monte_carlo.py`, vitest tests for both cards, a browser walk for both, `docs/ROUND64.md` and renders at 1024, 1280, 1366, 1920 and 390 px.
+
 ## 0.1.80 - 2026-12-16
 
 - Add **alert history and acknowledgement** to the system alerts card: `GET /api/dashboard/alerts` now records one history entry per alert spell (first_seen, last_seen, count 1, resolved_at, acked_at), keeps the newest 50 in the kv store and returns the newest 10 as `history`; an alert that stays active keeps one entry and its ack, when it resolves the entry gets `resolved_at`, and if it returns later it opens a new entry. Active alerts carry `acked` so the card shows the ack state.

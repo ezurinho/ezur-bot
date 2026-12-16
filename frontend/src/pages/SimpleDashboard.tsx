@@ -11,6 +11,7 @@ import { RiskGuard } from "../components/RiskGuard";
 import { AutoPresetStrip } from "../components/AutoPresetStrip";
 import { StrategyCompareCard } from "../components/StrategyCompare";
 import { SystemAlertsCard } from "../components/SystemAlerts";
+import { PositionSizer } from "../components/PositionSizer";
 import { DispatchButton } from "../components/Controls";
 import { useClock } from "../components/Sparkline";
 import { AnimatedNumber } from "../components/AnimatedNumber";
@@ -539,6 +540,13 @@ export function SimpleDashboard() {
           />
         </article>
       </div>
+
+      <PositionSizer
+        equity={risk.equity}
+        riskPct={risk.limits.risk_per_trade_pct ?? null}
+        price={price}
+        symbol={primarySymbol ?? null}
+      />
 
       <ClosureChart trades={trades} />
 

@@ -6,11 +6,12 @@ import { HourWinRate } from "../components/HourWinRate";
 import { RecordHalves } from "../components/RecordHalves";
 import { RecoveryPanel } from "../components/RecoveryPanel";
 import { StreakPanel } from "../components/StreakPanel";
+import { MonteCarloPanel } from "../components/MonteCarloPanel";
 import { Underwater } from "../components/Underwater";
 import { KvPanel } from "../components/KvPanel";
 import { useClock } from "../components/Sparkline";
 import { api } from "../api";
-import type { StreakSummary } from "../api";
+import type { MonteCarloSummary, StreakSummary } from "../api";
 import { useStore } from "../store";
 import { ageLabel, formatValue, sideLabel, toFinite } from "../utils";
 import type { KvEntry } from "../types";
@@ -606,6 +607,9 @@ export function StatsPage() {
   const [funnel, setFunnel] = useState<FunnelPayload | null>(null);
   const [streaks, setStreaks] = useState<StreakSummary | null>(null);
   const [streaksError, setStreaksError] = useState(false);
+  const [monteCarlo, setMonteCarlo] = useState<MonteCarloSummary | null>(null);
+  const [monteCarloError, setMonteCarloError] = useState(false);
+  const [mcSeed, setMcSeed] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [trades, setTrades] = useState<Record<string, unknown>[] | null>(null);
   const [tradesError, setTradesError] = useState(false);
@@ -664,6 +668,18 @@ export function StatsPage() {
           if (!cancelled) setStreaksError(true);
         });
     }
+    if (typeof api.monteCarlo === "function") {
+      api
+        .monteCarlo({ seed: mcSeed })
+        .then((payload) => {
+          if (cancelled) return;
+          setMonteCarlo(payload);
+          setMonteCarloError(false);
+        })
+        .catch(() => {
+          if (!cancelled) setMonteCarloError(true);
+        });
+    }
     api
       .trades({ limit: 500 })
       .then((rows) => {
@@ -677,7 +693,7 @@ export function StatsPage() {
     return () => {
       cancelled = true;
     };
-  }, [nonce]);
+  }, [nonce, mcSeed]);
 
   return (
     <div className="page">
@@ -826,6 +842,14 @@ export function StatsPage() {
           summary={streaks}
           loading={streaks === null && !streaksError}
           error={streaksError}
+        />
+      ) : null}
+      {tab === "performance" ? (
+        <MonteCarloPanel
+          summary={monteCarlo}
+          loading={monteCarlo === null && !monteCarloError}
+          error={monteCarloError}
+          onResample={() => setMcSeed((value) => value + 1)}
         />
       ) : null}
       {tab === "performance" && stats ? (

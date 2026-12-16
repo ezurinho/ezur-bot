@@ -131,6 +131,31 @@ export interface StreakSummary {
   last_ts?: string | null;
 }
 
+export interface MonteCarloSummary {
+  rows: number;
+  trades: number;
+  measured: number;
+  unmeasured: number;
+  runs: number;
+  horizon: number;
+  seed: number;
+  initial_capital: number | null;
+  ruin_pct: number;
+  small_sample: boolean;
+  final_net: {
+    p05: number | null;
+    p25: number | null;
+    p50: number | null;
+    p75: number | null;
+    p95: number | null;
+  };
+  drawdown_pct: { p50: number | null; p95: number | null; worst: number | null };
+  loss_probability: number | null;
+  ruin_probability: number | null;
+  note: string;
+  method: string;
+}
+
 export interface UpdateInfo {
   current: string;
   latest: string | null;
@@ -261,6 +286,15 @@ export const api = {
   statsCalendar: (month: string) =>
     request<CalendarMonth>(`/api/stats/calendar?month=${encodeURIComponent(month)}`),
   streaks: () => request<StreakSummary>("/api/stats/streaks"),
+  monteCarlo: (params: { seed?: number; runs?: number; horizon?: number; ruinPct?: number } = {}) => {
+    const query = new URLSearchParams();
+    if (params.seed !== undefined) query.set("seed", String(params.seed));
+    if (params.runs !== undefined) query.set("runs", String(params.runs));
+    if (params.horizon !== undefined) query.set("horizon", String(params.horizon));
+    if (params.ruinPct !== undefined) query.set("ruin_pct", String(params.ruinPct));
+    const suffix = query.toString();
+    return request<MonteCarloSummary>(`/api/stats/monte-carlo${suffix ? `?${suffix}` : ""}`);
+  },
   statsSummaryCsvUrl: (params: { start?: string; end?: string } = {}) => {
     const query = new URLSearchParams();
     if (params.start) query.set("start", params.start);

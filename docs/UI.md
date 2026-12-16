@@ -373,3 +373,19 @@ compare card enters with a 160 ms opacity/translate animation that is removed
 under `prefers-reduced-motion`. At 720 px and below the card headers stack and
 the sparkline column hides; the table scrolls inside its card so the page never
 overflows sideways.
+
+## Monte Carlo and position size (0.1.81)
+
+Statistics · Performance carries a **Monte Carlo** card under the streaks card:
+five flat cells (median final, 5th to 95th final, median max drawdown with the
+95th and the worst, chance of loss, chance of ruin at the capital cut), a
+lowercase `resample` button and a note that says it is a stress map, not a
+forecast. Start (basic and advanced) carries a **position size** card: entry,
+stop and optional target in, units, money at risk, notional, stop distance and
+reward/R:R out, with the reason printed when the input is impossible. Both
+cards use the flat surfaces, a 160 ms opacity/translate entry that is removed
+under `prefers-reduced-motion`, and never print a missing figure as zero.
+
+The top bar now hides the stale-candle `fresh-chip` from 1500 px down, so the
+update chip showing `v0.1.80 → v0.1.81` fits at 1440 px with no sideways
+overflow.

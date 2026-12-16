@@ -38,6 +38,15 @@ from .holdout import (
     overlaps_holdout,
     status as holdout_status,
 )
+from .monte_carlo import (
+    DEFAULT_RUIN_PCT,
+    DEFAULT_RUNS,
+    DEFAULT_SEED,
+    MAX_HORIZON,
+    MAX_RUNS,
+    MAX_SEED,
+    build_monte_carlo,
+)
 from .month_review import build_month_review, month_review_markdown, previous_month
 from .promotion import effective_settings_and_verdict
 from .stats_export import summary_csv
@@ -817,6 +826,29 @@ def get_stats_streaks(request: Request) -> dict[str, Any]:
     """Current streak, longest runs and the win rate after a loss or a win."""
     rows = _store(request).list_trades(limit=1_000_000)
     return build_streak_summary(rows)
+
+
+@router.get("/stats/monte-carlo")
+def get_stats_monte_carlo(
+    request: Request,
+    runs: int = Query(DEFAULT_RUNS, ge=1, le=MAX_RUNS),
+    horizon: int | None = Query(None, ge=1, le=MAX_HORIZON),
+    seed: int = Query(DEFAULT_SEED, ge=0, le=MAX_SEED),
+    ruin_pct: float = Query(DEFAULT_RUIN_PCT, gt=0, le=100),
+) -> dict[str, Any]:
+    """Bootstrap over the closed history: final result and drawdown percentiles."""
+    rows = _store(request).list_trades(limit=1_000_000)
+    engine = _engine(request)
+    risk = getattr(getattr(engine, "settings", None), "risk", None)
+    capital = getattr(risk, "initial_capital", None)
+    return build_monte_carlo(
+        rows,
+        initial_capital=capital,
+        runs=runs,
+        horizon=horizon,
+        seed=seed,
+        ruin_pct=ruin_pct,
+    )
 
 
 @router.get("/stats/summary.csv", response_class=PlainTextResponse)

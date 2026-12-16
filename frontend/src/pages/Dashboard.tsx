@@ -2,6 +2,7 @@ import { SymbolsTable } from "../components/SymbolsTable";
 import { StrategyStatusCard } from "../components/StrategyStatusCard";
 import { StrategyCompareCard } from "../components/StrategyCompare";
 import { SystemAlertsCard } from "../components/SystemAlerts";
+import { PositionSizer } from "../components/PositionSizer";
 import { DispatchButton } from "../components/Controls";
 import { Gauge } from "../components/Gauge";
 import { BlockedBanner } from "../components/BlockedBanner";
@@ -85,6 +86,8 @@ export function DashboardPage() {
   if (!snapshot) return <DashboardSkeleton />;
 
   const { risk, instruments, quotes, position, session } = snapshot;
+  const sizerSymbol = instruments.find((item) => item.role === "primary")?.symbol ?? null;
+  const sizerPrice = sizerSymbol ? (quotes[sizerSymbol]?.last ?? null) : null;
   const stats = snapshot.stats as {
     equity?: { equity: number }[];
     closed?: Record<string, number>;
@@ -284,6 +287,12 @@ export function DashboardPage() {
       <div className="grid-two">
         <StrategyStatusCard snapshot={snapshot} showMetrics />
         <StrategyCompareCard />
+        <PositionSizer
+          equity={risk.equity}
+          riskPct={risk.limits.risk_per_trade_pct ?? null}
+          price={sizerPrice}
+          symbol={sizerSymbol}
+        />
         <section className="card">
           <header className="card-header">
             <h3>Session</h3>

@@ -240,10 +240,11 @@ a {
   }
 }
 
-/* At 1280 the stale-candle chip is the widest secondary item; the risk and
-   data panels already say the same thing. Hiding it keeps P&L and version
-   whole instead of cutting the right edge of the bar. */
-@media (max-width: 1400px) {
+/* At 1400 and below the stale-candle chip is the widest secondary item; with
+   the update chip showing "current → next" it already overflows at 1440. The
+   risk and data panels say the same thing, so it goes hidden from 1500 down
+   and the update chip, the theme picker and the palette stay whole. */
+@media (max-width: 1500px) {
   .top-bar .fresh-chip {
     display: none;
   }
@@ -8389,4 +8390,35 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
   .compare-card { animation: none; }
   .compare-actions .btn, .compare-table tbody tr, .alert-ack { transition: none; }
   .alert-ack:active { transform: none; }
+}
+
+/* ------------------------------------ position size + Monte Carlo --- */
+.position-sizer { margin: 16px 0; animation: panel-enter 160ms ease-out both; }
+.position-sizer h3, .monte-carlo h3 { text-transform: lowercase; }
+.position-sizer .card-header, .monte-carlo .card-header { margin-bottom: 8px; }
+.sizer-inputs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.sizer-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sizer-label { font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.sizer-field input { width: 100%; min-width: 0; padding: 7px 9px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-1); color: var(--text); font: inherit; font-family: var(--font-mono); font-variant-numeric: tabular-nums; transition: border-color 150ms ease, transform 150ms ease; }
+.sizer-field input:focus { outline: none; border-color: var(--accent); }
+.sizer-field input:focus-visible { transform: translateY(-1px); }
+.sizer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+.sizer-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
+.sizer-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.9rem; overflow-wrap: anywhere; }
+.sizer-note { margin: 8px 0 0; }
+.monte-carlo { margin: 12px 0; }
+.mc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.mc-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
+.mc-label { font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.mc-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.9rem; overflow-wrap: anywhere; }
+.mc-cell .small, .monte-carlo .small { overflow-wrap: anywhere; }
+.mc-note { margin: 8px 0 0; }
+@media (max-width: 720px) {
+  .sizer-inputs { grid-template-columns: 1fr; }
+  .mc-grid, .sizer-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .position-sizer { animation: none; }
+  .sizer-field input { transition: none; }
+  .sizer-field input:focus-visible { transform: none; }
 }
