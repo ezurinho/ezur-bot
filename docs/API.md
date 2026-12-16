@@ -198,7 +198,7 @@ recovery is delivered again.
 `run_id` identifies **the execution** (uuid), `dataset_id` is the hash of the CSV and
 `config_hash` the one with the effective settings. `run_group` groups comparisons.
 
-## Panel del dashboard (0.1.78)
+## Panel del dashboard (0.1.79)
 
 | Method | Route | What does it do |
 |---|---|---|

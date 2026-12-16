@@ -345,7 +345,7 @@ New motion uses 160 ms opacity/transform transitions and stops under
 `prefers-reduced-motion`; colour is never the only signal (signs and words carry
 the result too).
 
-## System alerts and strategy comparison (0.1.78)
+## System alerts and strategy comparison (0.1.79)
 
 Start (basic) and Start (advanced) show two new read-only cards. **system
 alerts** sits above the auto preset strip: one quiet line (`all systems
