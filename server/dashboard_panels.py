@@ -13,7 +13,7 @@ import csv
 import io
 import json
 import math
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +34,13 @@ HEALTH_STALE_S = 900.0
 ALERT_HISTORY_KEY = "dashboard_alert_history_v1"
 ALERT_HISTORY_MAX = 50
 ALERT_HISTORY_RETURN = 10
+ALERT_THRESHOLDS_KEY = "dashboard_alert_thresholds_v1"
+DEFAULT_ALERT_THRESHOLDS = {
+    "drawdown_alert_pct": DRAWDOWN_ALERT_PCT,
+    "drawdown_critical_pct": DRAWDOWN_CRITICAL_PCT,
+}
+RISK_WINDOWS = ("24h", "7d", "all")
+RISK_WINDOW_SECONDS = {"24h": 24 * 3600, "7d": 7 * 24 * 3600}
 
 # The dashboard polls while it is open; a short cache keeps the endpoint cheap
 # without hiding a changed config or a new dataset.
@@ -257,6 +264,50 @@ def comparison_json(payload: dict[str, Any]) -> str:
     return json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n"
 
 
+def load_alert_thresholds(store: Any) -> dict[str, float]:
+    """Saved drawdown alert thresholds, or the defaults when missing/invalid."""
+    raw = None
+    try:
+        raw = store.kv_get(ALERT_THRESHOLDS_KEY) if store is not None else None
+    except Exception:  # pragma: no cover - a broken store must not break the panel
+        raw = None
+    if isinstance(raw, dict):
+        alert = _finite(raw.get("drawdown_alert_pct"))
+        critical = _finite(raw.get("drawdown_critical_pct"))
+        if (
+            alert is not None
+            and critical is not None
+            and 0.0 < alert <= 50.0
+            and 0.0 < critical <= 100.0
+            and critical > alert
+        ):
+            return {
+                "drawdown_alert_pct": round(alert, 2),
+                "drawdown_critical_pct": round(critical, 2),
+            }
+    return dict(DEFAULT_ALERT_THRESHOLDS)
+
+
+def save_alert_thresholds(store: Any, drawdown_alert_pct: Any, drawdown_critical_pct: Any) -> dict[str, float]:
+    """Validate and persist the two drawdown thresholds used by alerts and risk."""
+    alert = _finite(drawdown_alert_pct)
+    critical = _finite(drawdown_critical_pct)
+    if alert is None or critical is None:
+        raise ValueError("thresholds must be finite numbers")
+    if not 0.0 < alert <= 50.0:
+        raise ValueError("drawdown alert must be between 0 and 50 percent")
+    if not 0.0 < critical <= 100.0:
+        raise ValueError("drawdown critical must be between 0 and 100 percent")
+    if critical <= alert:
+        raise ValueError("critical threshold must be above the alert threshold")
+    saved = {
+        "drawdown_alert_pct": round(alert, 2),
+        "drawdown_critical_pct": round(critical, 2),
+    }
+    store.kv_set(ALERT_THRESHOLDS_KEY, saved)
+    return saved
+
+
 RISK_CURVE_MAX_POINTS = 64
 
 
@@ -271,12 +322,26 @@ def _sample_curve(points: list[dict[str, Any]], max_points: int) -> list[dict[st
     return picked
 
 
-def risk_drawdown(engine: Any, store: Any) -> dict[str, Any]:
+def risk_drawdown(
+    engine: Any,
+    store: Any,
+    window: str = "all",
+    now: datetime | None = None,
+    thresholds: dict[str, float] | None = None,
+) -> dict[str, Any]:
     """Read-only risk and drawdown view for the dashboard.
 
     Uses the closed-equity curve plus the current engine state and configured
-    limits. Nothing is modified, ordered or sent.
+    limits. window cuts the curve to the last 24h or 7d and recomputes peak and
+    drawdown inside that window; all keeps full history. Nothing is modified.
     """
+    if window not in RISK_WINDOWS:
+        raise ValueError(f"unknown risk window: {window}")
+    thresholds = dict(thresholds) if thresholds is not None else load_alert_thresholds(store)
+    alert_pct = float(thresholds["drawdown_alert_pct"])
+    critical_pct = float(thresholds["drawdown_critical_pct"])
+    moment = now or datetime.now(timezone.utc)
+    cutoff = moment - timedelta(seconds=RISK_WINDOW_SECONDS[window]) if window != "all" else None
     cfg = engine.settings.risk
     initial = float(cfg.initial_capital or 0.0)
     state = engine.state
@@ -293,13 +358,17 @@ def risk_drawdown(engine: Any, store: Any) -> dict[str, Any]:
     except Exception:  # pragma: no cover - a broken store must not break the panel
         curve = []
     points: list[dict[str, Any]] = []
-    peak = initial if initial > 0 else None
+    peak = initial if initial > 0 and cutoff is None else None
     worst_pct = 0.0
     worst_usd = 0.0
     for row in curve:
         value = _finite(row.get("equity"))
         if value is None:
             continue
+        if cutoff is not None:
+            stamp = _parse_ts(row.get("ts"))
+            if stamp is None or stamp < cutoff:
+                continue
         if peak is None:
             peak = value
         peak = max(peak, value)
@@ -324,7 +393,7 @@ def risk_drawdown(engine: Any, store: Any) -> dict[str, Any]:
             worst_usd = max(worst_usd, peak - current_equity)
             points.append(
                 {
-                    "ts": datetime.now(timezone.utc).isoformat(),
+                    "ts": moment.isoformat(),
                     "equity": round(current_equity, 2),
                     "peak": round(peak, 2),
                     "drawdown_pct": round(drawdown, 2),
@@ -351,9 +420,9 @@ def risk_drawdown(engine: Any, store: Any) -> dict[str, Any]:
         )
     except Exception:  # pragma: no cover
         auto = None
-    if worst_pct >= DRAWDOWN_CRITICAL_PCT or (daily_loss_pct_used is not None and daily_loss_pct_used >= 100.0):
+    if worst_pct >= critical_pct or (daily_loss_pct_used is not None and daily_loss_pct_used >= 100.0):
         status = "critical"
-    elif worst_pct >= DRAWDOWN_ALERT_PCT or (daily_loss_pct_used is not None and daily_loss_pct_used >= 80.0) or blocked:
+    elif worst_pct >= alert_pct or (daily_loss_pct_used is not None and daily_loss_pct_used >= 80.0) or blocked:
         status = "attention"
     else:
         status = "ok"
@@ -369,8 +438,12 @@ def risk_drawdown(engine: Any, store: Any) -> dict[str, Any]:
         "current_drawdown_pct": round(float(current_dd), 2),
         "max_drawdown_pct": round(worst_pct, 2),
         "max_drawdown_usd": round(worst_usd, 2),
-        "drawdown_alert_pct": DRAWDOWN_ALERT_PCT,
-        "drawdown_critical_pct": DRAWDOWN_CRITICAL_PCT,
+        "drawdown_alert_pct": alert_pct,
+        "drawdown_critical_pct": critical_pct,
+        "window": window,
+        "windows": list(RISK_WINDOWS),
+        "range_start": cutoff.isoformat() if cutoff is not None else None,
+        "thresholds": {"drawdown_alert_pct": alert_pct, "drawdown_critical_pct": critical_pct},
         "curve": _sample_curve(points, RISK_CURVE_MAX_POINTS),
         "risk": {
             "equity": None if current_equity is None else round(current_equity, 2),
@@ -393,6 +466,32 @@ def risk_drawdown(engine: Any, store: Any) -> dict[str, Any]:
         "auto_preset": auto,
         "note": "paper/realized equity curve · read-only · not a live order or a recommendation",
     }
+
+
+RISK_CSV_COLUMNS = ("ts", "equity", "peak", "drawdown_pct")
+
+
+def risk_csv(payload: dict[str, Any]) -> str:
+    """Underwater curve rows for the selected risk window as CSV."""
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow(RISK_CSV_COLUMNS)
+    for point in payload.get("curve") or []:
+        writer.writerow(
+            [
+                point.get("ts") or "",
+                "" if point.get("equity") is None else point.get("equity"),
+                "" if point.get("peak") is None else point.get("peak"),
+                "" if point.get("drawdown_pct") is None else point.get("drawdown_pct"),
+            ]
+        )
+    return buffer.getvalue()
+
+
+def risk_json(payload: dict[str, Any]) -> str:
+    """Canonical JSON export of the risk and drawdown view."""
+    document = {"format": "ezur-bot.risk-drawdown.v1", **payload}
+    return json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n"
 
 
 def _parse_ts(value: Any) -> datetime | None:
@@ -556,6 +655,7 @@ def build_system_alerts(
     notifier: Any = None,
     health_path: str | Path | None = None,
     now: datetime | None = None,
+    thresholds: dict[str, float] | None = None,
 ) -> dict[str, Any]:
     """Short, plain-language list of what is broken right now.
 
@@ -566,6 +666,9 @@ def build_system_alerts(
     deliveries.
     """
     moment = now or datetime.now(timezone.utc)
+    thresholds = dict(thresholds) if thresholds is not None else load_alert_thresholds(store)
+    alert_pct = float(thresholds["drawdown_alert_pct"])
+    critical_pct = float(thresholds["drawdown_critical_pct"])
     state = getattr(engine, "state", None)
     status = getattr(state, "status", None)
     ready = assess(engine, store, now=moment)
@@ -695,11 +798,11 @@ def build_system_alerts(
             if peak > 0:
                 worst = max(worst, (peak - value) / peak * 100.0)
         drawdown_pct = round(worst, 2)
-        if worst >= DRAWDOWN_ALERT_PCT:
+        if worst >= alert_pct:
             alerts.append(
                 _alert(
                     "drawdown",
-                    "critical" if worst >= DRAWDOWN_CRITICAL_PCT else "warning",
+                    "critical" if worst >= critical_pct else "warning",
                     "drawdown above limit",
                     f"equity is {worst:.2f}% below its peak",
                     value=round(worst, 2),
@@ -746,8 +849,10 @@ def build_system_alerts(
             "recent_errors": recent_errors,
             "recent_error_window_min": RECENT_ERROR_WINDOW_MIN,
             "drawdown_pct": drawdown_pct,
-            "drawdown_alert_pct": DRAWDOWN_ALERT_PCT,
+            "drawdown_alert_pct": alert_pct,
+            "drawdown_critical_pct": critical_pct,
             "notifier_failed": notifier_failed,
             "notifier_dropped": notifier_dropped,
         },
+        "thresholds": {"drawdown_alert_pct": alert_pct, "drawdown_critical_pct": critical_pct},
     }

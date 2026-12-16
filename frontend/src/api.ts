@@ -172,7 +172,8 @@ export interface UpdateInfo {
 
 export const api = {
   status: () => request<SnapshotMessage>("/api/status"),
-  riskDrawdown: () => request<RiskDrawdownResponse>("/api/dashboard/risk"),
+  riskDrawdown: (window: "24h" | "7d" | "all" = "all") =>
+    request<RiskDrawdownResponse>(`/api/dashboard/risk?window=${window}`),
   update: () => request<UpdateInfo>("/api/update"),
   doctor: () =>
     request<{ ok: boolean; checks: { label: string; value: string; ok: boolean }[] }>(
@@ -196,6 +197,14 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ id }),
     }),
+  setAlertThresholds: (drawdown_alert_pct: number, drawdown_critical_pct: number) =>
+    request<{ saved: boolean; thresholds: { drawdown_alert_pct: number; drawdown_critical_pct: number } }>(
+      "/api/dashboard/alerts/thresholds",
+      {
+        method: "POST",
+        body: JSON.stringify({ drawdown_alert_pct, drawdown_critical_pct }),
+      },
+    ),
   alerts: () =>
     request<{
       enabled: boolean;
@@ -456,6 +465,10 @@ export interface RiskDrawdownResponse {
   max_drawdown_usd: number;
   drawdown_alert_pct: number;
   drawdown_critical_pct: number;
+  window?: "24h" | "7d" | "all";
+  windows?: string[];
+  range_start?: string | null;
+  thresholds?: { drawdown_alert_pct: number; drawdown_critical_pct: number };
   curve: DrawdownPoint[];
   risk: {
     equity: number | null;
@@ -518,9 +531,11 @@ export interface SystemAlertsResponse {
     recent_error_window_min: number;
     drawdown_pct: number | null;
     drawdown_alert_pct: number;
+    drawdown_critical_pct?: number;
     notifier_failed: number;
     notifier_dropped: number;
   };
+  thresholds?: { drawdown_alert_pct: number; drawdown_critical_pct: number };
 }
 
 export interface BacktestRunResponse {

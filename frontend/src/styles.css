@@ -8427,6 +8427,12 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
 .risk-dd h3 { text-transform: lowercase; }
 .risk-dd-note { margin: 4px 0 0; max-width: 68ch; }
 .risk-dd-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.risk-dd-ranges { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.risk-dd-ranges .btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.alerts-thresholds { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; margin: 8px 0 2px; }
+.alerts-thresholds label { display: flex; flex-direction: column; gap: 2px; font-size: 0.68rem; text-transform: lowercase; }
+.alerts-thresholds input { width: 78px; font: inherit; font-size: 0.78rem; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 4px 6px; min-height: 28px; }
+.alerts-thresholds input:focus { outline: none; border-color: var(--accent); }
 .risk-dd-actions .btn { transition: transform 150ms ease, opacity 150ms ease, border-color 150ms ease; }
 .risk-dd-actions .btn:active { transform: translateY(1px); }
 .risk-dd.status-attention { border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); }

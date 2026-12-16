@@ -320,11 +320,44 @@ def export_strategy_comparison(
 
 
 @router.get("/dashboard/risk")
-def get_dashboard_risk(request: Request) -> dict[str, Any]:
+def get_dashboard_risk(
+    request: Request,
+    window: str = Query("all", pattern="^(24h|7d|all)$"),
+) -> dict[str, Any]:
     """Risk limits, usage and the underwater drawdown curve from paper equity."""
     from .dashboard_panels import risk_drawdown
 
-    return risk_drawdown(_engine(request), _store(request))
+    try:
+        return risk_drawdown(_engine(request), _store(request), window=window)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+
+
+@router.get("/dashboard/risk/export")
+def export_dashboard_risk(
+    request: Request,
+    format: str = Query("csv", pattern="^(csv|json)$"),
+    window: str = Query("all", pattern="^(24h|7d|all)$"),
+) -> PlainTextResponse:
+    """Download the selected risk window curve as CSV or canonical JSON."""
+    from .dashboard_panels import risk_csv, risk_drawdown, risk_json
+
+    try:
+        payload = risk_drawdown(_engine(request), _store(request), window=window)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    stamp = date.today().isoformat()
+    if format == "json":
+        body = risk_json(payload)
+        media = "application/json"
+    else:
+        body = risk_csv(payload)
+        media = "text/csv; charset=utf-8"
+    return PlainTextResponse(
+        body,
+        media_type=media,
+        headers={"Content-Disposition": f'attachment; filename="risk-drawdown-{window}-{stamp}.{format}"'},
+    )
 
 
 @router.get("/dashboard/alerts")
@@ -354,6 +387,23 @@ def post_dashboard_alert_ack(body: DashboardAlertAck, request: Request) -> dict[
     from .dashboard_panels import acknowledge_alerts
 
     return acknowledge_alerts(_store(request), body.id)
+
+
+class DashboardAlertThresholds(BaseModel):
+    drawdown_alert_pct: float
+    drawdown_critical_pct: float
+
+
+@router.post("/dashboard/alerts/thresholds")
+def post_dashboard_alert_thresholds(body: DashboardAlertThresholds, request: Request) -> dict[str, Any]:
+    """Save the drawdown alert/critical thresholds used by alerts and the risk panel."""
+    from .dashboard_panels import save_alert_thresholds
+
+    try:
+        saved = save_alert_thresholds(_store(request), body.drawdown_alert_pct, body.drawdown_critical_pct)
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    return {"saved": True, "thresholds": saved}
 
 
 @router.get("/holdout/status")

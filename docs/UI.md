@@ -407,3 +407,9 @@ the card enters with a 160 ms opacity/translate animation removed under
 `prefers-reduced-motion`; at 560 px the cells stack to one column and the page
 never overflows sideways. The strategy comparison card adds `export json`
 (`ezur-bot.strategy-comparison.v1`) next to `export csv`.
+
+
+## Risk window and thresholds (0.1.83)
+
+- The risk & drawdown card has a flat `24h / 7d / all` range group (`[data-risk-window]`, `aria-pressed`). Switching the range refetches the endpoint and recomputes the curve, peak and drawdown for that window. `export csv` (`[data-risk-csv]`) downloads the visible curve with `data=ts,equity,peak,drawdown_pct`.
+- The system alerts card shows a small `alert %` / `critical %` form (`[data-alert-thresholds]`) with `save thresholds` and `reset` (5% / 10%). Saving posts to `/api/dashboard/alerts/thresholds`, reports `saved X% / Y%` or the server error inline, and refreshes the card so the drawdown alert uses the new values. Inputs and buttons are lowercase, flat and wrap at narrow widths.

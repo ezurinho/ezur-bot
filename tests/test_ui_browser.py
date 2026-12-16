@@ -578,6 +578,7 @@ class BrowserWalkTest(unittest.TestCase):
         critical = {
             "status": "critical",
             "summary": "2 active alerts",
+            "thresholds": {"drawdown_alert_pct": 5.0, "drawdown_critical_pct": 10.0},
             "checked_at": "2026-12-16T06:00:00+00:00",
             "alerts": [
                 {"id": "feed_stale", "severity": "critical", "title": "market feed stale", "detail": "no new candle for 1900 s", "value": 1900},
@@ -626,6 +627,10 @@ class BrowserWalkTest(unittest.TestCase):
             "max_drawdown_usd": 9000,
             "drawdown_alert_pct": 5.0,
             "drawdown_critical_pct": 10.0,
+            "window": "all",
+            "windows": ["24h", "7d", "all"],
+            "range_start": None,
+            "thresholds": {"drawdown_alert_pct": 5.0, "drawdown_critical_pct": 10.0},
             "curve": [
                 {"ts": "2026-12-16T10:00:00+00:00", "equity": 100000, "peak": 100000, "drawdown_pct": 0},
                 {"ts": "2026-12-16T10:05:00+00:00", "equity": 91000, "peak": 100000, "drawdown_pct": -9.0},
@@ -650,8 +655,9 @@ class BrowserWalkTest(unittest.TestCase):
             page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
             alert_calls = {"count": 0}
             compare_calls = {"count": 0}
-            risk_calls = {"count": 0}
+            risk_calls = {"count": 0, "windows": []}
             ack_calls = {"bodies": []}
+            threshold_calls = {"bodies": []}
 
             def alerts_route(route):
                 alert_calls["count"] += 1
@@ -677,11 +683,27 @@ class BrowserWalkTest(unittest.TestCase):
 
             def risk_route(route):
                 risk_calls["count"] += 1
-                route.fulfill(status=200, content_type="application/json", body=json.dumps(risk_panel))
+                window = "all"
+                if "window=" in route.request.url:
+                    window = route.request.url.split("window=")[1].split("&")[0]
+                risk_calls["windows"].append(window)
+                panel = dict(risk_panel)
+                panel["window"] = window if window in {"24h", "7d"} else "all"
+                route.fulfill(status=200, content_type="application/json", body=json.dumps(panel))
+
+            def thresholds_route(route):
+                body = json.loads(route.request.post_data or "{}")
+                threshold_calls["bodies"].append(body)
+                route.fulfill(
+                    status=200,
+                    content_type="application/json",
+                    body=json.dumps({"saved": True, "thresholds": body}),
+                )
 
             page.route("**/api/dashboard/alerts", alerts_route)
             page.route("**/api/dashboard/alerts/ack", ack_route)
-            page.route("**/api/dashboard/risk", risk_route)
+            page.route("**/api/dashboard/alerts/thresholds", thresholds_route)
+            page.route("**/api/dashboard/risk*", risk_route)
             page.route("**/api/strategies/comparison", compare_route)
             page.goto(f"http://127.0.0.1:{self.port}/", wait_until="load")
 
@@ -708,6 +730,12 @@ class BrowserWalkTest(unittest.TestCase):
             self.assertEqual(alerts.get_attribute("data-status"), "ok")
             self.assertIn("all systems normal", alerts.inner_text())
             self.assertGreaterEqual(alert_calls["count"], 2)
+            alerts.locator("[data-alert-threshold-alert]").fill("7.5")
+            alerts.locator("[data-alert-threshold-critical]").fill("14")
+            alerts.locator("[data-alert-thresholds-save]").click()
+            alerts.locator("[data-alert-thresholds-msg]").wait_for(state="visible", timeout=10000)
+            self.assertEqual(threshold_calls["bodies"], [{"drawdown_alert_pct": 7.5, "drawdown_critical_pct": 14}])
+            self.assertIn("saved 7.5% / 14%", alerts.locator("[data-alert-thresholds-msg]").inner_text())
 
             compare = page.locator("[data-strategy-compare]")
             compare.wait_for(state="visible", timeout=20000)
@@ -759,6 +787,18 @@ class BrowserWalkTest(unittest.TestCase):
             page.locator("[data-risk-refresh]").click()
             page.wait_for_timeout(300)
             self.assertGreaterEqual(risk_calls["count"], 2)
+            page.locator("[data-risk-window='24h']").click()
+            page.wait_for_timeout(300)
+            self.assertIn("24h", risk_calls["windows"])
+            self.assertIn("24h ·", risk.inner_text())
+            self.assertEqual(page.locator("[data-risk-window='24h']").get_attribute("aria-pressed"), "true")
+            with page.expect_download(timeout=15000) as risk_download_info:
+                page.locator("[data-risk-csv]").click()
+            risk_download = risk_download_info.value
+            self.assertTrue(risk_download.suggested_filename.endswith(".csv"))
+            risk_csv = Path(risk_download.path()).read_text(encoding="utf-8")
+            self.assertTrue(risk_csv.startswith("ts,equity,peak,drawdown_pct"))
+            self.assertIn("95000,100000,-5", risk_csv.replace(".0", ""))
 
             overflow = page.evaluate(
                 "() => document.documentElement.scrollWidth - document.documentElement.clientWidth")

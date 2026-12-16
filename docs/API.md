@@ -209,3 +209,10 @@ recovery is delivered again.
 | GET | `/api/strategies/comparison/export?format=csv\|json` | Download the strategy comparison as CSV (same columns as the card: strategy_id, active, trades, win_rate_pct, expectancy_r, max_drawdown, pnl_net, verdict, failed_gates) or canonical JSON (`format: ezur-bot.strategy-comparison.v1`, sorted keys, fixed separators). Invalid format is `422`; missing dataset is `503`. |
 | GET | `/api/dashboard/risk` | Read-only risk and drawdown panel: `status` (ok/attention/critical), `equity`, `peak_equity`, `current_drawdown_pct`, `max_drawdown_pct`, `max_drawdown_usd`, `curve[]` (ts, equity, peak, drawdown_pct; up to 64 sampled points), `risk` (open_risk, daily_pnl, daily_trades, daily_loss_limit/used/pct, risk_per_trade_pct, max_daily_loss_pct, max_trades_per_day, max_drawdown_limit_pct, initial_capital, consecutive_losses) and `auto_preset` with its reasons. Uses the closed equity curve plus current state; nothing is saved or ordered. |
 
+
+
+## Panel del dashboard (0.1.83)
+
+- `GET /api/dashboard/risk?window=24h|7d|all` (default `all`): same risk payload plus `window`, `windows`, `range_start`; the curve, peak and max drawdown are recomputed inside the selected window. Invalid window returns 422.
+- `GET /api/dashboard/risk/export?format=csv|json&window=24h|7d|all`: downloads the curve (`ts,equity,peak,drawdown_pct`) or canonical JSON `ezur-bot.risk-drawdown.v1`. Read-only, local origin guard applies.
+- `POST /api/dashboard/alerts/thresholds` with `{"drawdown_alert_pct": 5, "drawdown_critical_pct": 10}`: validates `0 < alert <= 50`, `0 < critical <= 100`, `critical > alert` (400 with the reason otherwise), persists in the store kv and returns `{"saved": true, "thresholds": {...}}`. `GET /api/dashboard/alerts` returns `thresholds` and uses them for the drawdown alert severity; `GET /api/dashboard/risk` uses them for `status` and the displayed alert percentage.

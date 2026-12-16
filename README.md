@@ -2,11 +2,11 @@
 
 ezur bot is a local paper-trading terminal. It runs a deterministic engine on recorded or simulated market data and shows the result in a browser dashboard. It never places a real order.
 
-Release [0.1.82](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.82) (2026-12-16) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is one Windows file; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`.
+Release [0.1.83](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.83) (2026-12-16) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is one Windows file; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`.
 
 ## Install
 
-- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.82.exe`; the release download is still the single-file exe.
+- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.83.exe`; the release download is still the single-file exe.
 - Source: `python -m pip install -r requirements.txt`, then `cd frontend`, `npm install`, `npm run build`.
 
 ## Use
@@ -15,7 +15,7 @@ Release [0.1.82](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.82) (202
 python run.py --profile profiles/demo
 ```
 
-The dashboard starts at `http://127.0.0.1:8765`. With the operating paper profile: `EZUR_PROFILE_DIR=profiles/okx python run.py`. Run `start.bat` once, then `start_paper.vbs` for an unattended run that writes `data/run/engine.log`. **Check my setup** compares the installed version with the latest release and lists the open risk, the session clock and the feed health.
+The dashboard starts at `http://127.0.0.1:8765`. With the operating paper profile: `EZUR_PROFILE_DIR=profiles/okx python run.py`. Run `start.bat` once, then `start_paper.vbs` for an unattended run that writes `data/run/engine.log`. **Check my setup** compares the installed version with the latest release and lists the open risk, the session clock and the feed health. The risk card switches between 24h, 7d and all history, exports the curve as CSV, and the alerts card lets you set the drawdown alert and critical percentages (defaults 5% and 10%).
 
 ## Features
 

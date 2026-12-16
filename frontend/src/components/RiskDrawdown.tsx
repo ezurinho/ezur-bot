@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import type { RiskDrawdownResponse } from "../api";
 
+const RISK_RANGES: Array<"24h" | "7d" | "all"> = ["24h", "7d", "all"];
+
 function pct(value: number | null | undefined, digits = 1): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—";
   return `${value.toFixed(digits)}%`;
@@ -61,6 +63,14 @@ function DrawdownChart({ points }: { points: RiskDrawdownResponse["curve"] }) {
   );
 }
 
+export function riskCsv(data: RiskDrawdownResponse): string {
+  const header = ["ts", "equity", "peak", "drawdown_pct"];
+  const lines = (data.curve ?? []).map((point) =>
+    [point.ts ?? "", point.equity, point.peak, point.drawdown_pct].map((value) => String(value)).join(","),
+  );
+  return [header.join(","), ...lines].join("\n") + "\n";
+}
+
 /**
  * Risk and drawdown panel for the Start view.
  *
@@ -72,6 +82,7 @@ export function RiskDrawdownCard() {
   const [data, setData] = useState<RiskDrawdownResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [range, setRange] = useState<"24h" | "7d" | "all">("all");
 
   const load = useCallback(() => {
     let alive = true;
@@ -84,7 +95,7 @@ export function RiskDrawdownCard() {
       };
     }
     api
-      .riskDrawdown()
+      .riskDrawdown(range)
       .then((next) => {
         if (!alive) return;
         setData(next);
@@ -100,9 +111,22 @@ export function RiskDrawdownCard() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [range]);
 
   useEffect(() => load(), [load]);
+
+  const exportRisk = () => {
+    if (!data || !(data.curve ?? []).length) return;
+    const blob = new Blob([riskCsv(data)], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `ezur-bot-risk-${data.window ?? range}-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
 
   const status = error ? "attention" : (data?.status ?? "ok");
   const risk = data?.risk;
@@ -136,6 +160,29 @@ export function RiskDrawdownCard() {
         </div>
         <div className="risk-dd-actions">
           {data ? <span className={`badge risk-dd-badge-${status}`}>{status}</span> : null}
+          <div className="risk-dd-ranges" role="group" aria-label="drawdown window">
+            {RISK_RANGES.map((item) => (
+              <button
+                key={item}
+                type="button"
+                className="btn btn-ghost"
+                data-risk-window={item}
+                aria-pressed={range === item}
+                onClick={() => setRange(item)}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            data-risk-csv
+            onClick={exportRisk}
+            disabled={!data || !(data.curve ?? []).length}
+          >
+            export csv
+          </button>
           <button
             type="button"
             className="btn btn-ghost"
@@ -200,7 +247,8 @@ export function RiskDrawdownCard() {
           <DrawdownChart points={data.curve ?? []} />
 
           <div className="risk-dd-foot muted small">
-            <span data-risk-points>{data.points} closed points</span>
+            <span data-risk-points>{data.window ?? range} · {data.points} closed points</span>
+            {data.range_start ? <span>since {data.range_start.slice(0, 16).replace("T", " ")}</span> : null}
             {auto ? (
               <span data-risk-auto>
                 auto {auto.risk_per_trade_pct}% risk · {auto.max_trades_per_day} trades/day · daily loss {auto.max_daily_loss_pct}%

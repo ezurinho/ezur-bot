@@ -396,3 +396,107 @@ def test_risk_drawdown_endpoint_answers_even_with_empty_history(tmp_path):
     assert body["status"] in {"ok", "attention", "critical"}
     assert isinstance(body["curve"], list)
     assert guarded.status_code == 403
+
+
+def test_risk_drawdown_window_filters_curve_and_recomputes_peak(tmp_path):
+    from server.dashboard_panels import risk_drawdown
+
+    settings = load_settings(ROOT / "profiles" / "okx" / "config.json")
+    store = Store(tmp_path / "risk.db")
+    try:
+        now = datetime(2026, 12, 16, 10, 0, tzinfo=timezone.utc)
+        store.append_equity(100000.0, now - timedelta(days=3))
+        store.append_equity(80000.0, now - timedelta(days=2))
+        store.append_equity(100000.0, now - timedelta(hours=2))
+        store.append_equity(95000.0, now - timedelta(hours=1))
+        state = SimpleNamespace(
+            equity=95000.0,
+            open_risk=0.0,
+            status="running",
+            emergency=False,
+            block_reason=None,
+            day_stats=SimpleNamespace(pnl=0.0, trades=0, consecutive_losses=0),
+        )
+        engine = SimpleNamespace(
+            settings=settings,
+            state=state,
+            mode="paper",
+            stats=lambda: {"trades": 0, "win_rate": 0, "expectancy_r": 0, "max_drawdown": 0},
+        )
+        all_body = risk_drawdown(engine, store, window="all", now=now)
+        day_body = risk_drawdown(engine, store, window="24h", now=now)
+        week_body = risk_drawdown(engine, store, window="7d", now=now)
+        try:
+            risk_drawdown(engine, store, window="1h", now=now)
+            raise AssertionError("bad window must raise")
+        except ValueError as error:
+            assert "unknown risk window" in str(error)
+    finally:
+        store.close()
+    assert all_body["window"] == "all"
+    assert all_body["max_drawdown_pct"] == 20.0
+    assert day_body["window"] == "24h"
+    assert day_body["points"] == 2
+    assert day_body["max_drawdown_pct"] == 5.0
+    assert day_body["peak_equity"] == 100000.0
+    assert week_body["max_drawdown_pct"] == 20.0
+    assert day_body["range_start"] is not None
+
+
+def test_alert_thresholds_persist_drive_alerts_and_validate(tmp_path):
+    from server.dashboard_panels import (
+        build_system_alerts,
+        load_alert_thresholds,
+        save_alert_thresholds,
+    )
+
+    store = Store(tmp_path / "thresholds.db")
+    try:
+        assert load_alert_thresholds(store) == {"drawdown_alert_pct": 5.0, "drawdown_critical_pct": 10.0}
+        saved = save_alert_thresholds(store, 8, 15)
+        assert saved == {"drawdown_alert_pct": 8.0, "drawdown_critical_pct": 15.0}
+        assert load_alert_thresholds(store) == saved
+        for alert, critical in ((0, 10), (5, 5), (60, 70), (5, 120)):
+            try:
+                save_alert_thresholds(store, alert, critical)
+                raise AssertionError("invalid thresholds must raise")
+            except ValueError:
+                pass
+        assert load_alert_thresholds(store) == saved
+        now = datetime(2026, 12, 16, 10, 0, tzinfo=timezone.utc)
+        store.append_equity(100000.0, now - timedelta(minutes=10))
+        store.append_equity(93000.0, now - timedelta(minutes=5))
+        state = SimpleNamespace(status="stopped", last_error=None, equity=93000.0)
+        engine = SimpleNamespace(state=state, mode="paper", settings=load_settings(ROOT / "profiles" / "okx" / "config.json"))
+        default_body = build_system_alerts(engine, store, thresholds={"drawdown_alert_pct": 5.0, "drawdown_critical_pct": 10.0}, now=now)
+        saved_body = build_system_alerts(engine, store, now=now)
+    finally:
+        store.close()
+    assert any(alert["id"] == "drawdown" for alert in default_body["alerts"])
+    assert not any(alert["id"] == "drawdown" for alert in saved_body["alerts"])
+    assert saved_body["thresholds"] == {"drawdown_alert_pct": 8.0, "drawdown_critical_pct": 15.0}
+
+
+def test_thresholds_and_risk_export_endpoints(tmp_path):
+    with _okx_client(tmp_path) as client:
+        posted = client.post("/api/dashboard/alerts/thresholds", json={"drawdown_alert_pct": 6.5, "drawdown_critical_pct": 12})
+        bad = client.post("/api/dashboard/alerts/thresholds", json={"drawdown_alert_pct": 20, "drawdown_critical_pct": 10})
+        alerts = client.get("/api/dashboard/alerts")
+        risk = client.get("/api/dashboard/risk?window=24h")
+        risk_bad = client.get("/api/dashboard/risk?window=bogus")
+        exported = client.get("/api/dashboard/risk/export?format=csv&window=7d")
+        exported_json = client.get("/api/dashboard/risk/export?format=json&window=all")
+    assert posted.status_code == 200
+    assert posted.json()["thresholds"] == {"drawdown_alert_pct": 6.5, "drawdown_critical_pct": 12.0}
+    assert bad.status_code == 400
+    assert alerts.status_code == 200
+    assert alerts.json()["thresholds"] == posted.json()["thresholds"]
+    assert risk.status_code == 200
+    assert risk.json()["window"] == "24h"
+    assert risk_bad.status_code == 422
+    assert exported.status_code == 200
+    assert exported.headers["content-type"].startswith("text/csv")
+    assert "risk-drawdown-7d-" in exported.headers["content-disposition"]
+    assert exported.text.splitlines()[0] == "ts,equity,peak,drawdown_pct"
+    assert exported_json.status_code == 200
+    assert exported_json.json()["format"] == "ezur-bot.risk-drawdown.v1"

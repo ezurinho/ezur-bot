@@ -1,3 +1,16 @@
+## 0.1.83 - 2026-12-16
+
+### Added
+
+- **Risk window selector** — the risk & drawdown card switches between `24h`, `7d` and `all`. The server filters the closed-equity curve by timestamp and recomputes the peak, current and max drawdown inside the chosen window (`GET /api/dashboard/risk?window=24h|7d|all`), with `window`, `windows` and `range_start` in the response.
+- **Risk curve export** — `export csv` on the risk card downloads `ezur-bot-risk-<window>-<date>.csv` with `ts,equity,peak,drawdown_pct`; the server also serves `GET /api/dashboard/risk/export?format=csv|json&window=...` (canonical JSON `ezur-bot.risk-drawdown.v1`).
+- **Editable drawdown thresholds** — the system alerts card lets the operator set and reset the drawdown alert/critical percentages (`POST /api/dashboard/alerts/thresholds`, persisted in the store key `dashboard_alert_thresholds_v1`, defaults 5% / 10%). Both the alert engine and the risk card use the saved values.
+
+### Tests
+
+- Backend: window filtering with recomputed peak and drawdown, invalid window rejected, threshold persistence and validation, alerts honoring saved thresholds, thresholds/risk export endpoints and CSV/JSON headers.
+- Browser walk: switches to the 24h window, downloads the risk CSV, saves custom thresholds (7.5% / 14%) and checks the confirmation message; still fits at 1440 and 360 px.
+
 ## 0.1.82 - 2026-12-16
 
 - Add **risk and drawdown** on Start (basic and advanced): `GET /api/dashboard/risk` computes the underwater curve from closed paper equity against the initial capital, current and maximum drawdown in percent and USD, peak/equity, open risk, daily loss used against the configured wall, trades used, the auto risk preset with its reasons and the configured drawdown cap. The card shows six flat cells, a flat SVG drawdown chart, a status badge (ok/attention/critical at the same 5%/10% thresholds as the alerts) and `refresh`; it is read-only and never places or changes anything.

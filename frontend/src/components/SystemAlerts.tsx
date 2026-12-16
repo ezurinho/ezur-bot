@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import { api } from "../api";
 import type { SystemAlertHistoryEntry, SystemAlertsResponse } from "../api";
 
@@ -68,6 +69,12 @@ export function SystemAlertsCard() {
   const [error, setError] = useState<string | null>(null);
   const [acking, setAcking] = useState<string | null>(null);
   const [ackError, setAckError] = useState<string | null>(null);
+  const [alertPct, setAlertPct] = useState("5");
+  const [criticalPct, setCriticalPct] = useState("10");
+  const [editingThresholds, setEditingThresholds] = useState(false);
+  const [savingThresholds, setSavingThresholds] = useState(false);
+  const [thresholdsMsg, setThresholdsMsg] = useState<string | null>(null);
+  const [thresholdsError, setThresholdsError] = useState<string | null>(null);
 
   const load = useCallback((silent = false) => {
     let alive = true;
@@ -118,6 +125,45 @@ export function SystemAlertsCard() {
     },
     [load],
   );
+
+  const thresholdKey = data?.thresholds
+    ? `${data.thresholds.drawdown_alert_pct}|${data.thresholds.drawdown_critical_pct}`
+    : "";
+  useEffect(() => {
+    if (editingThresholds || !thresholdKey) return;
+    const [alert, critical] = thresholdKey.split("|");
+    setAlertPct(alert);
+    setCriticalPct(critical);
+    // Only resync when the server thresholds change and the user is not editing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [thresholdKey]);
+
+  const saveThresholds = (alertValue: number, criticalValue: number) => {
+    setSavingThresholds(true);
+    setThresholdsError(null);
+    setThresholdsMsg(null);
+    if (typeof api.setAlertThresholds !== "function") {
+      setThresholdsError("thresholds unavailable");
+      setSavingThresholds(false);
+      return;
+    }
+    api
+      .setAlertThresholds(alertValue, criticalValue)
+      .then((next) => {
+        setEditingThresholds(false);
+        setThresholdsMsg(`saved ${next.thresholds.drawdown_alert_pct}% / ${next.thresholds.drawdown_critical_pct}%`);
+        load(true);
+      })
+      .catch((cause: unknown) => {
+        setThresholdsError(cause instanceof Error && cause.message ? cause.message : "could not save thresholds");
+      })
+      .finally(() => setSavingThresholds(false));
+  };
+
+  const submitThresholds = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    saveThresholds(Number(alertPct), Number(criticalPct));
+  };
 
   const exportHistory = () => {
     const history = data?.history ?? [];
@@ -181,6 +227,63 @@ export function SystemAlertsCard() {
         <p className="alerts-ack-error small" role="alert" data-alert-ack-error>
           {ackError}
         </p>
+      ) : null}
+
+      {data?.thresholds ? (
+        <form className="alerts-thresholds" data-alert-thresholds onSubmit={submitThresholds}>
+          <label>
+            <span className="muted small">alert %</span>
+            <input
+              type="number"
+              step="0.5"
+              min="0.5"
+              max="50"
+              value={alertPct}
+              data-alert-threshold-alert
+              onChange={(event) => {
+                setEditingThresholds(true);
+                setAlertPct(event.target.value);
+              }}
+            />
+          </label>
+          <label>
+            <span className="muted small">critical %</span>
+            <input
+              type="number"
+              step="0.5"
+              min="1"
+              max="100"
+              value={criticalPct}
+              data-alert-threshold-critical
+              onChange={(event) => {
+                setEditingThresholds(true);
+                setCriticalPct(event.target.value);
+              }}
+            />
+          </label>
+          <button type="submit" className="btn btn-ghost" data-alert-thresholds-save disabled={savingThresholds}>
+            {savingThresholds ? "saving…" : "save thresholds"}
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            data-alert-thresholds-reset
+            onClick={() => saveThresholds(5, 10)}
+            disabled={savingThresholds}
+          >
+            reset
+          </button>
+          {thresholdsMsg ? (
+            <span className="muted small" data-alert-thresholds-msg>
+              {thresholdsMsg}
+            </span>
+          ) : null}
+          {thresholdsError ? (
+            <span className="tone-bad small" role="alert" data-alert-thresholds-error>
+              {thresholdsError}
+            </span>
+          ) : null}
+        </form>
       ) : null}
 
       {!error && alerts.length ? (
