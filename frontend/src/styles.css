@@ -8422,3 +8422,29 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
   .sizer-field input { transition: none; }
   .sizer-field input:focus-visible { transform: none; }
 }
+
+.risk-dd { margin: 16px 0; animation: panel-enter 160ms ease-out both; }
+.risk-dd h3 { text-transform: lowercase; }
+.risk-dd-note { margin: 4px 0 0; max-width: 68ch; }
+.risk-dd-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.risk-dd-actions .btn { transition: transform 150ms ease, opacity 150ms ease, border-color 150ms ease; }
+.risk-dd-actions .btn:active { transform: translateY(1px); }
+.risk-dd.status-attention { border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); }
+.risk-dd.status-critical { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+.risk-dd-badge-ok { color: var(--good); border-color: color-mix(in srgb, var(--good) 35%, var(--line)); }
+.risk-dd-badge-attention { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 35%, var(--line)); }
+.risk-dd-badge-critical { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+.risk-dd-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.risk-dd-cell { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: color-mix(in srgb, var(--panel) 80%, transparent); min-width: 0; }
+.risk-dd-label { font-size: 0.72rem; color: var(--muted); text-transform: lowercase; letter-spacing: 0.04em; }
+.risk-dd-value { font-size: 1.15rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.risk-dd-chart { margin-top: 12px; }
+.risk-dd-chart svg { display: block; width: 100%; height: 84px; }
+.risk-dd-zero { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.risk-dd-area { fill: color-mix(in srgb, var(--bad) 14%, transparent); }
+.risk-dd-line { stroke: var(--bad); stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.risk-dd-chart-foot, .risk-dd-foot { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; }
+.risk-dd-foot { margin-top: 10px; }
+@media (max-width: 900px) { .risk-dd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .risk-dd-grid { grid-template-columns: 1fr; } .risk-dd .card-header { flex-direction: column; align-items: flex-start; gap: 8px; } }
+@media (prefers-reduced-motion: reduce) { .risk-dd { animation: none; } .risk-dd-actions .btn { transition: none; } .risk-dd-actions .btn:active { transform: none; } }

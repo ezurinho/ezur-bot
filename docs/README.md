@@ -77,6 +77,7 @@
 - [ROUND62.md](ROUND62.md) - round 62 — streak and behaviour analytics, summary CSV export
 - [ROUND63.md](ROUND63.md) - round 63 — alert history, acknowledgement and CSV export
 - [ROUND64.md](ROUND64.md) - round 64 — Monte Carlo bootstrap, position size and the wide update chip
+- [ROUND65.md](ROUND65.md) - Round 65 — risk and drawdown, strategy comparison export
 - [REVIEW-2025-15M.md](REVIEW-2025-15M.md) - Review 2025: 15m profile, five variants and comparison
 - [REVIEW-2026-11-26.md](REVIEW-2026-11-26.md) - Review integral — 2026-11-26
 - [REVISION-DISENO-H10.md](REVISION-DISENO-H10.md) - H7-H9 design review → H10 decision
@@ -87,3 +88,4 @@
 - [releasing.md](releasing.md) - Publish a release as ezurinho
 - [ROUND62.md](ROUND62.md) - Ronda 62 — comparación de estrategias y alertas del sistema
 - [ROUND63.md](ROUND63.md) - Ronda 63 — historial de alertas, acknowledge y export CSV
+- [ROUND65.md](ROUND65.md) - Ronda 65 — riesgo y drawdown, export JSON de comparación

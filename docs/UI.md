@@ -389,3 +389,21 @@ under `prefers-reduced-motion`, and never print a missing figure as zero.
 The top bar now hides the stale-candle `fresh-chip` from 1500 px down, so the
 update chip showing `v0.1.80 → v0.1.81` fits at 1440 px with no sideways
 overflow.
+
+
+## Risk and drawdown (0.1.82)
+
+Start (basic) and Start (advanced) add a **risk & drawdown** card between the
+alerts and the KPI grid. It reads `GET /api/dashboard/risk` and shows six flat
+cells: current drawdown from the peak, max drawdown in percent and USD with the
+5% alert threshold, open risk in money and percent of equity, daily loss used
+against the configured wall, trades today against the cap, and equity/peak with
+the initial capital. Under them a flat underwater chart draws the closed paper
+equity curve (up to 64 sampled points, no gradient or shadow), followed by the
+auto preset recommendation, the configured drawdown cap and the point count.
+The badge and card border use the same ok/attention/critical thresholds as the
+alerts (5% warning, 10% critical, daily loss 80%/100%). `refresh` reloads it;
+the card enters with a 160 ms opacity/translate animation removed under
+`prefers-reduced-motion`; at 560 px the cells stack to one column and the page
+never overflows sideways. The strategy comparison card adds `export json`
+(`ezur-bot.strategy-comparison.v1`) next to `export csv`.

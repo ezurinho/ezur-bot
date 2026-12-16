@@ -612,11 +612,45 @@ class BrowserWalkTest(unittest.TestCase):
             "history": [],
             "checks": {**critical["checks"], "ready": True, "ready_reasons": [], "drawdown_pct": 1.1},
         }
+        risk_panel = {
+            "status": "attention",
+            "generated_at": "2026-12-16T10:00:00+00:00",
+            "mode": "paper",
+            "engine_status": "running",
+            "blocked": False,
+            "points": 3,
+            "equity": 95000,
+            "peak_equity": 100000,
+            "current_drawdown_pct": -5.0,
+            "max_drawdown_pct": 9.0,
+            "max_drawdown_usd": 9000,
+            "drawdown_alert_pct": 5.0,
+            "drawdown_critical_pct": 10.0,
+            "curve": [
+                {"ts": "2026-12-16T10:00:00+00:00", "equity": 100000, "peak": 100000, "drawdown_pct": 0},
+                {"ts": "2026-12-16T10:05:00+00:00", "equity": 91000, "peak": 100000, "drawdown_pct": -9.0},
+                {"ts": "2026-12-16T10:10:00+00:00", "equity": 95000, "peak": 100000, "drawdown_pct": -5.0},
+            ],
+            "risk": {
+                "equity": 95000, "open_risk": 250, "open_risk_pct": 0.26, "daily_pnl": -100,
+                "daily_trades": 1, "daily_loss_limit": 250, "daily_loss_used": 100,
+                "daily_loss_pct_used": 40.0, "trades_pct_used": 25.0, "risk_per_trade_pct": 0.25,
+                "max_daily_loss_pct": 1.0, "max_trades_per_day": 4, "max_drawdown_limit_pct": 2.5,
+                "initial_capital": 25000, "consecutive_losses": 1, "no_trade_after_consecutive_losses": 3,
+            },
+            "auto_preset": {
+                "risk_per_trade_pct": 0.5, "max_daily_loss_pct": 2.0, "max_trades_per_day": 2,
+                "no_trade_after_consecutive_losses": 0, "cooldown_minutes": 0,
+                "max_concurrent_positions": 1, "reasons": ["no history yet: small size until there is a sample"],
+            },
+            "note": "paper/realized equity curve · read-only · not a live order or a recommendation",
+        }
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
             alert_calls = {"count": 0}
             compare_calls = {"count": 0}
+            risk_calls = {"count": 0}
             ack_calls = {"bodies": []}
 
             def alerts_route(route):
@@ -641,8 +675,13 @@ class BrowserWalkTest(unittest.TestCase):
                 compare_calls["count"] += 1
                 route.fulfill(status=200, content_type="application/json", body=json.dumps(comparison))
 
+            def risk_route(route):
+                risk_calls["count"] += 1
+                route.fulfill(status=200, content_type="application/json", body=json.dumps(risk_panel))
+
             page.route("**/api/dashboard/alerts", alerts_route)
             page.route("**/api/dashboard/alerts/ack", ack_route)
+            page.route("**/api/dashboard/risk", risk_route)
             page.route("**/api/strategies/comparison", compare_route)
             page.goto(f"http://127.0.0.1:{self.port}/", wait_until="load")
 
@@ -693,9 +732,33 @@ class BrowserWalkTest(unittest.TestCase):
             self.assertIn("reference,yes,12,58.33,0.31,42.5,310.25,fail,G5_profit_factor", csv_text)
             self.assertIn("donchian,no,0", csv_text)
 
+            with page.expect_download(timeout=15000) as json_download_info:
+                page.locator("[data-compare-json]").click()
+            json_download = json_download_info.value
+            self.assertTrue(json_download.suggested_filename.endswith(".json"))
+            exported = json.loads(Path(json_download.path()).read_text(encoding="utf-8"))
+            self.assertEqual(exported["format"], "ezur-bot.strategy-comparison.v1")
+            self.assertEqual(exported["active"], "reference")
+            self.assertEqual([row["strategy_id"] for row in exported["rows"]], ["reference", "donchian"])
+
             page.locator("[data-compare-refresh]").click()
             page.wait_for_timeout(300)
             self.assertGreaterEqual(compare_calls["count"], 2)
+
+            risk = page.locator("[data-risk-drawdown]")
+            risk.wait_for(state="visible", timeout=20000)
+            self.assertEqual(risk.get_attribute("data-status"), "attention")
+            risk_text = risk.inner_text()
+            self.assertIn("risk & drawdown", risk_text)
+            self.assertIn("-5.0%", risk_text)
+            self.assertIn("9.0%", risk_text)
+            self.assertIn("9,000 USD", risk_text)
+            self.assertIn("auto preset: no history yet", risk_text)
+            self.assertIn("configured drawdown cap 2.5%", risk_text)
+            self.assertEqual(risk.locator("svg").count(), 1)
+            page.locator("[data-risk-refresh]").click()
+            page.wait_for_timeout(300)
+            self.assertGreaterEqual(risk_calls["count"], 2)
 
             overflow = page.evaluate(
                 "() => document.documentElement.scrollWidth - document.documentElement.clientWidth")

@@ -86,6 +86,22 @@ export function comparisonCsv(data: StrategyComparisonResponse): string {
   return [header.join(","), ...lines].join("\n") + "\n";
 }
 
+export function comparisonJson(data: StrategyComparisonResponse): string {
+  return (
+    JSON.stringify(
+      {
+        format: "ezur-bot.strategy-comparison.v1",
+        dataset: data.dataset,
+        active: data.active,
+        generated_at: data.generated_at,
+        rows: data.rows,
+      },
+      null,
+      2,
+    ) + "\n"
+  );
+}
+
 /**
  * Read-only comparison of the installed strategies on one seed dataset.
  *
@@ -122,17 +138,27 @@ export function StrategyCompareCard() {
 
   useEffect(() => load(), [load]);
 
-  const exportCsv = () => {
+  const exportFile = (body: string, type: string, extension: string) => {
     if (!data) return;
-    const blob = new Blob([comparisonCsv(data)], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob([body], { type });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `strategy-comparison-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `strategy-comparison-${new Date().toISOString().slice(0, 10)}.${extension}`;
     document.body.appendChild(link);
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
+  };
+
+  const exportCsv = () => {
+    if (!data) return;
+    exportFile(comparisonCsv(data), "text/csv;charset=utf-8", "csv");
+  };
+
+  const exportJson = () => {
+    if (!data) return;
+    exportFile(comparisonJson(data), "application/json;charset=utf-8", "json");
   };
 
   return (
@@ -162,6 +188,15 @@ export function StrategyCompareCard() {
             disabled={!data || !data.rows.length}
           >
             export csv
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            data-compare-json
+            onClick={exportJson}
+            disabled={!data || !data.rows.length}
+          >
+            export json
           </button>
         </div>
       </header>

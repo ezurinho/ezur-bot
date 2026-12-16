@@ -1,9 +1,16 @@
+## 0.1.82 - 2026-12-16
+
+- Add **risk and drawdown** on Start (basic and advanced): `GET /api/dashboard/risk` computes the underwater curve from closed paper equity against the initial capital, current and maximum drawdown in percent and USD, peak/equity, open risk, daily loss used against the configured wall, trades used, the auto risk preset with its reasons and the configured drawdown cap. The card shows six flat cells, a flat SVG drawdown chart, a status badge (ok/attention/critical at the same 5%/10% thresholds as the alerts) and `refresh`; it is read-only and never places or changes anything.
+- Add **strategy comparison export**: `GET /api/strategies/comparison/export?format=csv|json` downloads the comparison as CSV (same columns as the card) or canonical JSON (`format: ezur-bot.strategy-comparison.v1`, sorted keys, fixed separators); the card adds `export json` next to `export csv`. Invalid formats return `422`.
+- Add backend tests for the risk curve/limits and both export formats, a Vitest suite for the risk card and JSON export, and extend the headless browser walk to cover the risk card, refresh and JSON download at 1440 and 360 px. Document the routes in `docs/API.md`, the card in `docs/UI.md` and the round in `docs/ROUND65.md`.
+
 ## 0.1.81 - 2026-12-16
 
 - Add **Monte Carlo** on Statistics · Performance: `GET /api/stats/monte-carlo` bootstraps the closed history with replacement (`runs` 1..5000, `horizon` 1..1000, `seed`, `ruin_pct`) and returns `final_net` percentiles (p05..p95), `drawdown_pct` (p50, p95, worst), `loss_probability`, `ruin_probability` (`null` without capital), `small_sample` and the seed. Same seed and history give the same numbers. The card shows five flat cells, a `resample` button and a note that it is a stress map, not a forecast.
 - Add **position size** on Start (basic and advanced): risk budget / stop distance from the snapshot equity and `risk_per_trade_pct`, with entry (blank uses the live price), stop and optional target; shows units, money at risk, notional, stop distance percent and reward/R:R, refuses impossible input with the reason and saves nothing.
 - Fix the top bar at 1440 px when an update is available: the stale-candle chip now hides from 1500 px down, so the `current → next` chip fits with zero overflow.
 - Add `server/monte_carlo.py`, `tests/test_monte_carlo.py`, vitest tests for both cards, a browser walk for both, `docs/ROUND64.md` and renders at 1024, 1280, 1366, 1920 and 390 px.
+
 
 ## 0.1.80 - 2026-12-16
 

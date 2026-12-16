@@ -2,11 +2,11 @@
 
 ezur bot is a local paper-trading terminal. It runs a deterministic engine on recorded or simulated market data and shows the result in a browser dashboard. It never places a real order.
 
-Release [0.1.81](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.81) (2026-12-16) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is one Windows file; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`.
+Release [0.1.82](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.82) (2026-12-16) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is one Windows file; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`.
 
 ## Install
 
-- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.81.exe`; the release download is still the single-file exe.
+- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.82.exe`; the release download is still the single-file exe.
 - Source: `python -m pip install -r requirements.txt`, then `cd frontend`, `npm install`, `npm run build`.
 
 ## Use
@@ -23,6 +23,8 @@ The dashboard starts at `http://127.0.0.1:8765`. With the operating paper profil
 - **Strategy comparison** on Start (basic and advanced): `GET /api/strategies/comparison` compares every installed strategy on the seed dataset with the same backtest engine, fees and risk; the table shows trades, win rate, expectancy, drawdown, net P&L, an equity sparkline, the gate verdict and the failed gates, with `refresh` and `export csv`. Nothing is saved or recommended.
 - **System alerts** on Start: `GET /api/dashboard/alerts` turns stale feed or heartbeat, engine errors, startup blocks, recent error events, drawdown above 5%/10% and failed alert deliveries into short rows, with a `check now` button and a quiet `all systems normal` line when nothing is broken; it refreshes every 20 seconds.
 - **Alert history and acknowledgement**: `GET /api/dashboard/alerts` also saves a short history (first/last seen, resolved time, acknowledgement) and the card lists recent entries with an `export csv` button; every open alert has an `ack` button (`POST /api/dashboard/alerts/ack`) that marks it acknowledged without hiding it, and a fault that comes back opens a new entry.
+- **Risk and drawdown** on Start (basic and advanced): `GET /api/dashboard/risk` returns the underwater drawdown curve from closed paper equity, current and maximum drawdown in percent and USD, peak/equity, open risk, daily loss used against the configured wall, trades used, the auto risk preset and the configured drawdown cap. The card has `refresh`, a flat drawdown chart and a status badge (ok/attention/critical) using the same 5%/10% thresholds as the alerts; nothing is saved or ordered.
+- **Strategy comparison export**: the comparison card adds `export json` next to `export csv`, and `GET /api/strategies/comparison/export?format=csv|json` downloads the same table as CSV or canonical JSON (`ezur-bot.strategy-comparison.v1`, sorted keys) for reproducible offline review.
 - **Auto preset** on Start and in Essential settings: previews the risk preset chosen from win rate, expectancy, drawdown, losing streak and result dispersion, with the reasons, and applies it with one click.
 - **RGB** theme in Advanced: a real animated hue across accent, top rule and title, frozen under reduce-motion.
 - Flat Start view: risk budget, loss runway, loss ladder, open-risk guard and session clock.

@@ -9,11 +9,15 @@ recent errors, drawdown and the alert delivery counters.
 
 from __future__ import annotations
 
+import csv
+import io
+import json
 import math
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from .auto_preset import choose_auto_preset
 from .backtest import config_fingerprint, run_backtest
 from .health import read_health
 from .readiness import assess
@@ -194,6 +198,201 @@ def strategy_comparison(
         _COMPARE_CACHE.clear()
         _COMPARE_CACHE[cache_key] = payload
     return payload
+
+
+COMPARISON_CSV_COLUMNS = (
+    "strategy_id",
+    "active",
+    "trades",
+    "win_rate_pct",
+    "expectancy_r",
+    "max_drawdown",
+    "pnl_net",
+    "verdict",
+    "failed_gates",
+)
+
+
+def _comparison_verdict(row: dict[str, Any]) -> str:
+    if row.get("error"):
+        return "error"
+    gates = row.get("gates") or {}
+    verdict = gates.get("verdict")
+    if verdict:
+        return str(verdict).lower()
+    return "unchecked" if int(row.get("trades") or 0) > 0 else "no trades"
+
+
+def comparison_csv(payload: dict[str, Any]) -> str:
+    """The strategy comparison table as CSV with stable columns and order."""
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow(COMPARISON_CSV_COLUMNS)
+    for row in payload.get("rows") or []:
+        metrics = row.get("metrics") or {}
+        win_rate = _finite(metrics.get("win_rate"))
+        expectancy = _finite(metrics.get("expectancy_r"))
+        drawdown = _finite(metrics.get("max_drawdown"))
+        pnl = _finite(metrics.get("pnl_net"))
+        failed = (row.get("gates") or {}).get("failed") or []
+        writer.writerow(
+            [
+                row.get("strategy_id", ""),
+                "yes" if row.get("active") else "no",
+                int(row.get("trades") or 0),
+                "" if win_rate is None else f"{win_rate * 100:.2f}",
+                "" if expectancy is None else expectancy,
+                "" if drawdown is None else drawdown,
+                "" if pnl is None else pnl,
+                _comparison_verdict(row),
+                " ".join(str(item) for item in failed),
+            ]
+        )
+    return buffer.getvalue()
+
+
+def comparison_json(payload: dict[str, Any]) -> str:
+    """Canonical JSON export: sorted keys and fixed separators."""
+    document = {"format": "ezur-bot.strategy-comparison.v1", **payload}
+    return json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n"
+
+
+RISK_CURVE_MAX_POINTS = 64
+
+
+def _sample_curve(points: list[dict[str, Any]], max_points: int) -> list[dict[str, Any]]:
+    if len(points) <= max_points:
+        return points
+    if max_points <= 1:
+        return points[:max_points]
+    step = (len(points) - 1) / (max_points - 1)
+    picked = [points[round(index * step)] for index in range(max_points)]
+    picked[-1] = points[-1]
+    return picked
+
+
+def risk_drawdown(engine: Any, store: Any) -> dict[str, Any]:
+    """Read-only risk and drawdown view for the dashboard.
+
+    Uses the closed-equity curve plus the current engine state and configured
+    limits. Nothing is modified, ordered or sent.
+    """
+    cfg = engine.settings.risk
+    initial = float(cfg.initial_capital or 0.0)
+    state = engine.state
+    day_stats = getattr(state, "day_stats", None)
+    daily_pnl = float(getattr(day_stats, "pnl", 0.0) or 0.0)
+    daily_trades = int(getattr(day_stats, "trades", 0) or 0)
+    current_equity = _finite(getattr(state, "equity", None))
+    open_risk = float(getattr(state, "open_risk", 0.0) or 0.0)
+    status_engine = str(getattr(state, "status", "") or "")
+    blocked = bool(getattr(state, "emergency", False) or getattr(state, "block_reason", None))
+
+    try:
+        curve = store.equity_curve(limit=1000) or []
+    except Exception:  # pragma: no cover - a broken store must not break the panel
+        curve = []
+    points: list[dict[str, Any]] = []
+    peak = initial if initial > 0 else None
+    worst_pct = 0.0
+    worst_usd = 0.0
+    for row in curve:
+        value = _finite(row.get("equity"))
+        if value is None:
+            continue
+        if peak is None:
+            peak = value
+        peak = max(peak, value)
+        drawdown = ((value - peak) / peak * 100.0) if peak > 0 else 0.0
+        worst_pct = max(worst_pct, abs(min(0.0, drawdown)))
+        worst_usd = max(worst_usd, peak - value)
+        points.append(
+            {
+                "ts": row.get("ts"),
+                "equity": round(value, 2),
+                "peak": round(peak, 2),
+                "drawdown_pct": round(drawdown, 2),
+            }
+        )
+    if current_equity is not None:
+        if not points or abs(points[-1]["equity"] - current_equity) > 1e-9:
+            if peak is None:
+                peak = current_equity
+            peak = max(peak, current_equity)
+            drawdown = ((current_equity - peak) / peak * 100.0) if peak > 0 else 0.0
+            worst_pct = max(worst_pct, abs(min(0.0, drawdown)))
+            worst_usd = max(worst_usd, peak - current_equity)
+            points.append(
+                {
+                    "ts": datetime.now(timezone.utc).isoformat(),
+                    "equity": round(current_equity, 2),
+                    "peak": round(peak, 2),
+                    "drawdown_pct": round(drawdown, 2),
+                }
+            )
+    current_dd = points[-1]["drawdown_pct"] if points else 0.0
+    peak_equity = points[-1]["peak"] if points else (round(initial, 2) if initial else 0.0)
+    latest_equity = points[-1]["equity"] if points else (round(current_equity, 2) if current_equity is not None else None)
+
+    daily_loss_limit = initial * float(cfg.max_daily_loss_pct or 0.0) / 100.0
+    daily_loss_used = max(0.0, -daily_pnl)
+    daily_loss_pct_used = (daily_loss_used / daily_loss_limit * 100.0) if daily_loss_limit > 0 else None
+    max_trades = int(cfg.max_trades_per_day or 0)
+    trades_pct_used = (daily_trades / max_trades * 100.0) if max_trades > 0 else None
+    try:
+        trades = store.all_trades(mode=getattr(engine, "mode", "paper")) or []
+    except Exception:  # pragma: no cover
+        trades = []
+    try:
+        auto = choose_auto_preset(
+            engine.stats(),
+            initial_capital=initial,
+            r_values=[getattr(trade, "r_multiple", 0.0) for trade in trades],
+        )
+    except Exception:  # pragma: no cover
+        auto = None
+    if worst_pct >= DRAWDOWN_CRITICAL_PCT or (daily_loss_pct_used is not None and daily_loss_pct_used >= 100.0):
+        status = "critical"
+    elif worst_pct >= DRAWDOWN_ALERT_PCT or (daily_loss_pct_used is not None and daily_loss_pct_used >= 80.0) or blocked:
+        status = "attention"
+    else:
+        status = "ok"
+    return {
+        "status": status,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "mode": getattr(engine, "mode", None),
+        "engine_status": status_engine,
+        "blocked": blocked,
+        "points": len(points),
+        "equity": latest_equity,
+        "peak_equity": peak_equity,
+        "current_drawdown_pct": round(float(current_dd), 2),
+        "max_drawdown_pct": round(worst_pct, 2),
+        "max_drawdown_usd": round(worst_usd, 2),
+        "drawdown_alert_pct": DRAWDOWN_ALERT_PCT,
+        "drawdown_critical_pct": DRAWDOWN_CRITICAL_PCT,
+        "curve": _sample_curve(points, RISK_CURVE_MAX_POINTS),
+        "risk": {
+            "equity": None if current_equity is None else round(current_equity, 2),
+            "open_risk": round(open_risk, 2),
+            "open_risk_pct": round(open_risk / current_equity * 100.0, 2) if current_equity else None,
+            "daily_pnl": round(daily_pnl, 2),
+            "daily_trades": daily_trades,
+            "daily_loss_limit": round(daily_loss_limit, 2),
+            "daily_loss_used": round(daily_loss_used, 2),
+            "daily_loss_pct_used": None if daily_loss_pct_used is None else round(daily_loss_pct_used, 1),
+            "trades_pct_used": None if trades_pct_used is None else round(trades_pct_used, 1),
+            "risk_per_trade_pct": float(cfg.risk_per_trade_pct),
+            "max_daily_loss_pct": float(cfg.max_daily_loss_pct),
+            "max_trades_per_day": max_trades,
+            "max_drawdown_limit_pct": float(getattr(cfg, "max_drawdown_pct", 0.0) or 0.0),
+            "initial_capital": initial,
+            "consecutive_losses": int(getattr(day_stats, "consecutive_losses", 0) or 0),
+            "no_trade_after_consecutive_losses": int(getattr(cfg, "no_trade_after_consecutive_losses", 0) or 0),
+        },
+        "auto_preset": auto,
+        "note": "paper/realized equity curve · read-only · not a live order or a recommendation",
+    }
 
 
 def _parse_ts(value: Any) -> datetime | None:

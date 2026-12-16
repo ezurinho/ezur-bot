@@ -291,6 +291,42 @@ def get_strategy_comparison(request: Request) -> dict[str, Any]:
         raise HTTPException(status_code=503, detail=str(error)) from error
 
 
+@router.get("/strategies/comparison/export")
+def export_strategy_comparison(
+    request: Request,
+    format: str = Query("csv", pattern="^(csv|json)$"),
+) -> PlainTextResponse:
+    """Download the strategy comparison table as CSV or canonical JSON."""
+    from .dashboard_panels import comparison_csv, comparison_json, strategy_comparison
+    from .paths import app_dir
+
+    engine = _engine(request)
+    try:
+        payload = strategy_comparison(engine.settings, root=Path(app_dir()))
+    except ValueError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
+    stamp = date.today().isoformat()
+    if format == "json":
+        body = comparison_json(payload)
+        media = "application/json"
+    else:
+        body = comparison_csv(payload)
+        media = "text/csv; charset=utf-8"
+    return PlainTextResponse(
+        body,
+        media_type=media,
+        headers={"Content-Disposition": f'attachment; filename="strategy-comparison-{stamp}.{format}"'},
+    )
+
+
+@router.get("/dashboard/risk")
+def get_dashboard_risk(request: Request) -> dict[str, Any]:
+    """Risk limits, usage and the underwater drawdown curve from paper equity."""
+    from .dashboard_panels import risk_drawdown
+
+    return risk_drawdown(_engine(request), _store(request))
+
+
 @router.get("/dashboard/alerts")
 def get_dashboard_alerts(request: Request) -> dict[str, Any]:
     """Plain-language system faults for the dashboard: feed, engine, errors, drawdown, alerts."""

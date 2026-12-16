@@ -172,6 +172,7 @@ export interface UpdateInfo {
 
 export const api = {
   status: () => request<SnapshotMessage>("/api/status"),
+  riskDrawdown: () => request<RiskDrawdownResponse>("/api/dashboard/risk"),
   update: () => request<UpdateInfo>("/api/update"),
   doctor: () =>
     request<{ ok: boolean; checks: { label: string; value: string; ok: boolean }[] }>(
@@ -432,6 +433,50 @@ export interface StrategyComparisonResponse {
   active: string;
   generated_at: string;
   rows: StrategyComparisonRow[];
+}
+
+export interface DrawdownPoint {
+  ts: string | null;
+  equity: number;
+  peak: number;
+  drawdown_pct: number;
+}
+
+export interface RiskDrawdownResponse {
+  status: "ok" | "attention" | "critical";
+  generated_at: string;
+  mode: string | null;
+  engine_status: string;
+  blocked: boolean;
+  points: number;
+  equity: number | null;
+  peak_equity: number;
+  current_drawdown_pct: number;
+  max_drawdown_pct: number;
+  max_drawdown_usd: number;
+  drawdown_alert_pct: number;
+  drawdown_critical_pct: number;
+  curve: DrawdownPoint[];
+  risk: {
+    equity: number | null;
+    open_risk: number;
+    open_risk_pct: number | null;
+    daily_pnl: number;
+    daily_trades: number;
+    daily_loss_limit: number;
+    daily_loss_used: number;
+    daily_loss_pct_used: number | null;
+    trades_pct_used: number | null;
+    risk_per_trade_pct: number;
+    max_daily_loss_pct: number;
+    max_trades_per_day: number;
+    max_drawdown_limit_pct: number;
+    initial_capital: number;
+    consecutive_losses: number;
+    no_trade_after_consecutive_losses: number;
+  };
+  auto_preset: AutoRiskPreset | null;
+  note: string;
 }
 
 export interface SystemAlert {

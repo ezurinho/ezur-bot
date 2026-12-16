@@ -315,3 +315,84 @@ def test_alerts_endpoint_returns_history_and_ack_route_works(tmp_path):
         assert ack.json() == {"acked": 0, "id": "drawdown", "acked_at": None}
         too_long = client.post("/api/dashboard/alerts/ack", json={"id": "x" * 81})
         assert too_long.status_code == 422
+
+
+def test_comparison_export_csv_and_json_are_complete_and_stable(tmp_path):
+    with _okx_client(tmp_path) as client:
+        csv_response = client.get("/api/strategies/comparison/export?format=csv")
+        json_response = client.get("/api/strategies/comparison/export?format=json")
+        bad = client.get("/api/strategies/comparison/export?format=xml")
+        data = client.get("/api/strategies/comparison").json()
+        again = client.get("/api/strategies/comparison/export?format=json").text
+    assert csv_response.status_code == 200
+    assert json_response.status_code == 200
+    assert bad.status_code == 422
+    assert "attachment;" in csv_response.headers["content-disposition"]
+    lines = csv_response.text.splitlines()
+    assert lines[0] == "strategy_id,active,trades,win_rate_pct,expectancy_r,max_drawdown,pnl_net,verdict,failed_gates"
+    assert len(lines) == 1 + len(data["rows"])
+    assert any(line.startswith("reference,yes,") for line in lines)
+    exported = json.loads(json_response.text)
+    assert exported["format"] == "ezur-bot.strategy-comparison.v1"
+    assert exported["active"] == data["active"]
+    assert exported["rows"] == data["rows"]
+    assert [row["strategy_id"] for row in exported["rows"]] == [row["strategy_id"] for row in data["rows"]]
+    # Canonical JSON: same payload exported twice is byte-identical while cached.
+    assert again == json_response.text
+
+
+def test_risk_drawdown_computes_underwater_curve_and_limits(tmp_path):
+    from server.dashboard_panels import DRAWDOWN_ALERT_PCT, risk_drawdown
+
+    settings = load_settings(ROOT / "profiles" / "okx" / "config.json")
+    store = Store(tmp_path / "risk.db")
+    try:
+        now = datetime(2026, 12, 16, 10, 0, tzinfo=timezone.utc)
+        store.append_equity(100000.0, now)
+        store.append_equity(91000.0, now + timedelta(minutes=5))
+        store.append_equity(95000.0, now + timedelta(minutes=10))
+        state = SimpleNamespace(
+            equity=95000.0,
+            open_risk=250.0,
+            status="running",
+            emergency=False,
+            block_reason=None,
+            day_stats=SimpleNamespace(pnl=-100.0, trades=1, consecutive_losses=1),
+        )
+        engine = SimpleNamespace(
+            settings=settings,
+            state=state,
+            mode="paper",
+            stats=lambda: {"trades": 0, "win_rate": 0, "expectancy_r": 0, "max_drawdown": 0},
+        )
+        body = risk_drawdown(engine, store)
+    finally:
+        store.close()
+    assert body["status"] == "attention"
+    assert body["max_drawdown_pct"] == 9.0
+    assert body["current_drawdown_pct"] == -5.0
+    assert body["max_drawdown_usd"] == 9000.0
+    assert body["peak_equity"] == 100000.0
+    assert body["equity"] == 95000.0
+    assert len(body["curve"]) == 3
+    assert body["curve"][1]["drawdown_pct"] == -9.0
+    assert body["drawdown_alert_pct"] == DRAWDOWN_ALERT_PCT
+    assert body["risk"]["open_risk"] == 250.0
+    assert body["risk"]["daily_loss_used"] == 100.0
+    assert body["risk"]["daily_loss_pct_used"] is not None
+    assert body["risk"]["risk_per_trade_pct"] == settings.risk.risk_per_trade_pct
+    assert body["auto_preset"] and body["auto_preset"]["max_trades_per_day"] >= 1
+    assert "read-only" in body["note"]
+
+
+def test_risk_drawdown_endpoint_answers_even_with_empty_history(tmp_path):
+    with _okx_client(tmp_path) as client:
+        response = client.get("/api/dashboard/risk")
+        guarded = client.get("/api/dashboard/risk", headers={"Origin": "https://evil.example"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["points"] >= 0
+    assert body["risk"]["initial_capital"] > 0
+    assert body["status"] in {"ok", "attention", "critical"}
+    assert isinstance(body["curve"], list)
+    assert guarded.status_code == 403

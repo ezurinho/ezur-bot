@@ -3,6 +3,8 @@ import { StrategyStatusCard } from "../components/StrategyStatusCard";
 import { StrategyCompareCard } from "../components/StrategyCompare";
 import { SystemAlertsCard } from "../components/SystemAlerts";
 import { PositionSizer } from "../components/PositionSizer";
+
+import { RiskDrawdownCard } from "../components/RiskDrawdown";
 import { DispatchButton } from "../components/Controls";
 import { Gauge } from "../components/Gauge";
 import { BlockedBanner } from "../components/BlockedBanner";
@@ -164,6 +166,8 @@ export function DashboardPage() {
       <Reasoning snapshot={snapshot} />
 
       <SystemAlertsCard />
+
+      <RiskDrawdownCard />
 
       <div className="kpi-grid">
         {kpis.map((kpi, index) => (

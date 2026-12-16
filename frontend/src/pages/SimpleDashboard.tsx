@@ -12,6 +12,8 @@ import { AutoPresetStrip } from "../components/AutoPresetStrip";
 import { StrategyCompareCard } from "../components/StrategyCompare";
 import { SystemAlertsCard } from "../components/SystemAlerts";
 import { PositionSizer } from "../components/PositionSizer";
+
+import { RiskDrawdownCard } from "../components/RiskDrawdown";
 import { DispatchButton } from "../components/Controls";
 import { useClock } from "../components/Sparkline";
 import { AnimatedNumber } from "../components/AnimatedNumber";
@@ -448,6 +450,8 @@ export function SimpleDashboard() {
       </div>
 
       <SystemAlertsCard />
+
+      <RiskDrawdownCard />
 
       <AutoPresetStrip />
 
