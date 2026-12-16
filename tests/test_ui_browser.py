@@ -53,9 +53,10 @@ def _text(page) -> str:
 
 
 def _seed_journal_trades(profile: Path) -> dict:
-    """Return the first trade row; seed four rows only when the demo DB is empty."""
+    """Return the first trade row; seed four rows on today's date."""
     import sqlite3
 
+    day = time.strftime("%Y-%m-%d")
     conn = sqlite3.connect(profile / "terminal.db")
     try:
         for index, reason in enumerate(("target", "stop", "manual", "target"), start=1):
@@ -66,7 +67,7 @@ def _seed_journal_trades(profile: Path) -> dict:
                 ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (
                     index, "BTC", "long", 1, 100.0, 101.0,
-                    f"2026-12-15T10:0{index}:00+00:00", f"2026-12-15T10:0{index}:00+00:00",
+                    f"{day}T10:0{index}:00+00:00", f"{day}T10:0{index}:00+00:00",
                     1.0, 0.0, 1.0 if reason != "stop" else -1.0, 1.0, reason, "paper",
                 ),
             )
@@ -136,9 +137,11 @@ class BrowserWalkTest(unittest.TestCase):
         conn = sqlite3.connect(self.profile / "terminal.db")
         try:
             conn.execute("DELETE FROM trade_journal")
+            day = time.strftime("%Y-%m-%d")
             conn.execute(
                 "DELETE FROM trades WHERE symbol = 'BTC' AND entry_price = 100.0 "
-                "AND exit_price = 101.0 AND r_multiple = 1.0 AND closed_ts LIKE '2026-12-15T10:0%+00:00'"
+                "AND exit_price = 101.0 AND r_multiple = 1.0 AND closed_ts LIKE ?",
+                (f"{day}T10:0%+00:00",),
             )
             conn.commit()
         finally:
@@ -384,19 +387,20 @@ class BrowserWalkTest(unittest.TestCase):
             page.wait_for_timeout(150)
             self.assertEqual(table_rows.count(), 4)
 
-            # Monthly calendar: the seeded closes show on 2026-12-15 and filter the table.
-            cell = page.locator("[data-calendar-day='2026-12-15']")
+            # Monthly calendar: today's seeded closes show on the grid and filter
+            # the table. The date is taken from the clock, not hardcoded.
+            cell = page.locator(f"[data-calendar-day='{today}']")
             cell.wait_for(state="visible", timeout=10000)
             self.assertIn("has-trades", cell.get_attribute("class") or "")
             cell_text = cell.inner_text()
-            day_row = _day_calendar_row(self.port, "2026-12", "2026-12-15")
+            day_row = _day_calendar_row(self.port, today[:7], today)
             day_net = round(day_row["net_pnl"] or 0)
-            self.assertIn("15", cell_text)
+            self.assertIn(str(int(today[8:10])), cell_text)
             self.assertIn(f"+{day_net}" if day_net > 0 else str(day_net), cell_text)
             cell.click()
             page.wait_for_timeout(150)
             day_note = page.locator("[data-day-note]")
-            self.assertIn("day 2026-12-15", day_note.inner_text())
+            self.assertIn(f"day {today}", day_note.inner_text())
             self.assertIn("showing 3 of 4 trades", day_note.inner_text())
             self.assertEqual(table_rows.count(), 3)
             page.locator("[data-calendar-clear]").click()

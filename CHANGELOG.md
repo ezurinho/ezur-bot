@@ -3,6 +3,7 @@
 - Add a **minimum reward-to-risk gate** to the risk manager: `risk.min_reward_risk` (0 = off, the default) rejects a signal whose target pays less than that many R with code `reward_too_small`, gate `reward to risk`, the limit and the measured value. Signals without a target pass the gate; the snapshot `risk.limits` carries the configured value and `reasons.ts` spells the new code out for the dashboard.
 - Add a **month in review**: `GET /api/stats/month-review?month=YYYY-MM` returns trades, measured, wins, losses, flats, win rate, profit factor, net result, average R and expectancy, plus best / worst day, top exit reason, best / worst journal tag and the previous month for comparison. `GET /api/stats/month-review.md` returns the same figures as markdown.
 - Add unit and API tests for the reward gate and the month review. Document both endpoints in `docs/API.md` and both features in the README feature list.
+- Fix the browser walk: the monthly calendar step takes today's date from the clock instead of a hardcoded 2026-12-15, so the check no longer fails after the UTC day rolls over.
 
 ## 0.1.74 - 2026-12-15
 
