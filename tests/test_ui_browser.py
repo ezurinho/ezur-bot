@@ -1115,5 +1115,52 @@ class BrowserWalkTest(unittest.TestCase):
             narrow.screenshot(path=str(self.shots / "monte-carlo-390.png"), full_page=True)
             browser.close()
 
+    def test_walk_forward_lab_fits_1440_and_390(self) -> None:
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            page = browser.new_page(viewport={"width": 1440, "height": 900})
+            page.goto(f"http://127.0.0.1:{self.port}/", wait_until="load")
+            page.get_by_role("button", name="ADVANCED").first.click()
+            page.wait_for_timeout(400)
+            page.get_by_role("button", name="Statistics").first.click()
+            page.wait_for_timeout(300)
+            page.get_by_role("button", name="Performance").first.click()
+            page.locator("[data-wf-row]").first.wait_for(state="visible", timeout=30000)
+            card = page.locator("[data-walk-forward]")
+            self.assertEqual(card.locator("[data-wf-cell]").count(), 5)
+            self.assertEqual(card.locator("[data-wf-row]").count(), 2)
+            self.assertEqual(card.locator("[data-wf-window]").count(), 3)
+            self.assertIn("does not choose a winner", card.locator("[data-wf-note]").inner_text())
+            page.locator("[data-wf-windows]").select_option("2")
+            page.locator("[data-wf-days]").select_option("3")
+            page.locator("[data-wf-run]").click()
+            page.wait_for_function(
+                "() => (document.querySelector('[data-wf-badge]')?.innerText || '').toLowerCase().startsWith('2 windows')",
+                timeout=30000,
+            )
+            self.assertEqual(card.locator("[data-wf-window]").count(), 2)
+            page.screenshot(path=str(self.shots / "walk-forward-1440.png"), full_page=True)
+            narrow = browser.new_page(viewport={"width": 390, "height": 844})
+            narrow.goto(f"http://127.0.0.1:{self.port}/", wait_until="load")
+            narrow.get_by_role("button", name="ADVANCED").first.click()
+            narrow.wait_for_timeout(400)
+            narrow.get_by_role("button", name="Statistics").first.click()
+            narrow.wait_for_timeout(300)
+            narrow.get_by_role("button", name="Performance").first.click()
+            narrow.locator("[data-wf-row]").first.wait_for(state="visible", timeout=30000)
+            sideways = narrow.evaluate(
+                "() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
+            self.assertLessEqual(sideways, 1, "the statistics page overflows sideways at 390")
+            fit = narrow.evaluate(
+                "() => { const card = document.querySelector('[data-walk-forward]');"
+                " const box = card.getBoundingClientRect();"
+                " const parts = [...card.querySelectorAll('.mc-cell, .wf-controls .btn, .wf-controls .mc-field, .wf-window-list li')];"
+                " return parts.length >= 10 && parts.every((el) => { const r = el.getBoundingClientRect();"
+                " return r.left >= box.left - 1 && r.right <= box.right + 1; }); }")
+            self.assertTrue(fit, "a walk-forward control or cell left the card at 390")
+            narrow.screenshot(path=str(self.shots / "walk-forward-390.png"), full_page=True)
+            browser.close()
+
+
 if __name__ == "__main__":
     unittest.main()

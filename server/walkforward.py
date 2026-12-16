@@ -197,7 +197,7 @@ def run_walk_forward(
         "combinations": [item.as_dict() for item in combinations],
         "ranking": [item.params for item in ranked],
         "note": (
-            "The table does not choose a winner. A maximum on development data is not"
+            "The table does not choose a winner. A maximum on development data is not "
             "evidence: the holdout is sealed and opened once."
         ),
         "experiments": recorded,
@@ -284,15 +284,25 @@ def main(argv: Iterable[str] | None = None) -> int:
     return 0
 
 
-def _parse_grid(text: str) -> dict[str, list[Any]]:
+MAX_GRID_KEYS = 6
+MAX_GRID_VALUES = 8
+
+
+def parse_grid(text: str) -> dict[str, list[Any]]:
+    """Parse `key=a,b;other=c` into a validated grid (ValueError on bad input)."""
     grid: dict[str, list[Any]] = {}
     for chunk in text.split(";"):
         chunk = chunk.strip()
         if not chunk:
             continue
         if "=" not in chunk:
-            raise SystemExit(f"invalid grid:{chunk!r} (usa clave=a,b,c)")
+            raise ValueError(f"invalid grid: {chunk!r} (use key=a,b,c)")
         key, values = chunk.split("=", 1)
+        key = key.strip()
+        if not key:
+            raise ValueError("grid keys cannot be empty")
+        if key in grid:
+            raise ValueError(f"duplicate grid key: {key!r}")
         parsed: list[Any] = []
         for value in values.split(","):
             value = value.strip()
@@ -306,9 +316,20 @@ def _parse_grid(text: str) -> dict[str, list[Any]]:
                 except ValueError:
                     parsed.append(value)
         if not parsed:
-            raise SystemExit(f"grid without values:{key!r}")
-        grid[key.strip()] = parsed
+            raise ValueError(f"grid without values: {key!r}")
+        if len(parsed) > MAX_GRID_VALUES:
+            raise ValueError(f"grid key {key!r} has more than {MAX_GRID_VALUES} values")
+        grid[key] = parsed
+    if len(grid) > MAX_GRID_KEYS:
+        raise ValueError(f"grid has more than {MAX_GRID_KEYS} keys")
     return grid
+
+
+def _parse_grid(text: str) -> dict[str, list[Any]]:
+    try:
+        return parse_grid(text)
+    except ValueError as error:
+        raise SystemExit(str(error)) from None
 
 
 if __name__ == "__main__":  # pragma: no cover

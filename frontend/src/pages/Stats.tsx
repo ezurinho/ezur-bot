@@ -7,11 +7,12 @@ import { RecordHalves } from "../components/RecordHalves";
 import { RecoveryPanel } from "../components/RecoveryPanel";
 import { StreakPanel } from "../components/StreakPanel";
 import { MonteCarloPanel } from "../components/MonteCarloPanel";
+import { WalkForwardPanel, downloadWalkForward } from "../components/WalkForwardPanel";
 import { Underwater } from "../components/Underwater";
 import { KvPanel } from "../components/KvPanel";
 import { useClock } from "../components/Sparkline";
 import { api } from "../api";
-import type { MonteCarloSummary, StreakSummary } from "../api";
+import type { MonteCarloSummary, StreakSummary, WalkForwardReport } from "../api";
 import { useStore } from "../store";
 import { ageLabel, formatValue, sideLabel, toFinite } from "../utils";
 import type { KvEntry } from "../types";
@@ -612,6 +613,12 @@ export function StatsPage() {
   const [mcSeed, setMcSeed] = useState(1);
   const [mcBlock, setMcBlock] = useState(1);
   const [mcLot, setMcLot] = useState("");
+  const [walkForward, setWalkForward] = useState<WalkForwardReport | null>(null);
+  const [walkForwardError, setWalkForwardError] = useState<string | null>(null);
+  const [wfWindows, setWfWindows] = useState(3);
+  const [wfDays, setWfDays] = useState(5);
+  const [wfGrid, setWfGrid] = useState("fast=5,9");
+  const [wfRun, setWfRun] = useState({ windows: 3, days: 5, grid: "fast=5,9", seq: 0 });
   const [error, setError] = useState<string | null>(null);
   const [trades, setTrades] = useState<Record<string, unknown>[] | null>(null);
   const [tradesError, setTradesError] = useState(false);
@@ -687,6 +694,25 @@ export function StatsPage() {
           if (!cancelled) setMonteCarloError(true);
         });
     }
+    if (typeof api.walkForward === "function") {
+      api
+        .walkForward({
+          windows: wfRun.windows,
+          days: wfRun.days,
+          strategy: "reference",
+          grid: wfRun.grid,
+        })
+        .then((payload) => {
+          if (cancelled) return;
+          setWalkForward(payload);
+          setWalkForwardError(null);
+        })
+        .catch((cause: Error) => {
+          if (cancelled) return;
+          setWalkForward(null);
+          setWalkForwardError(cause?.message || "request failed");
+        });
+    }
     api
       .trades({ limit: 500 })
       .then((rows) => {
@@ -700,7 +726,7 @@ export function StatsPage() {
     return () => {
       cancelled = true;
     };
-  }, [nonce, mcSeed, mcBlock, mcLot]);
+  }, [nonce, mcSeed, mcBlock, mcLot, wfRun]);
 
   return (
     <div className="page">
@@ -861,6 +887,32 @@ export function StatsPage() {
           lotSize={mcLot}
           onBlockChange={setMcBlock}
           onLotChange={setMcLot}
+        />
+      ) : null}
+      {tab === "performance" ? (
+        <WalkForwardPanel
+          report={walkForward}
+          loading={walkForward === null && walkForwardError === null}
+          error={walkForwardError}
+          windows={wfWindows}
+          days={wfDays}
+          grid={wfGrid}
+          onWindowsChange={setWfWindows}
+          onDaysChange={setWfDays}
+          onGridChange={setWfGrid}
+          onRun={() => {
+            setWalkForward(null);
+            setWalkForwardError(null);
+            setWfRun((previous) => ({
+              windows: wfWindows,
+              days: wfDays,
+              grid: wfGrid,
+              seq: previous.seq + 1,
+            }));
+          }}
+          onExport={() => {
+            if (walkForward) downloadWalkForward(walkForward);
+          }}
         />
       ) : null}
       {tab === "performance" && stats ? (

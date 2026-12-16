@@ -53,6 +53,7 @@ from .monte_carlo import (
 )
 from .month_review import build_month_review, month_review_markdown, previous_month
 from .promotion import effective_settings_and_verdict
+from .walkforward import grid_combinations, parse_grid, run_walk_forward
 from .stats_export import summary_csv
 from .streaks import build_streak_summary
 from .market.csv_data import validate_dataset
@@ -62,6 +63,8 @@ from .stats import aggregate
 from .strategy.registry import available, resolve_strategy, strategy_schema
 
 router = APIRouter(prefix="/api")
+
+MAX_WALK_FORWARD_COMBINATIONS = 12
 
 
 class EventHub:
@@ -952,6 +955,53 @@ def get_stats_monte_carlo(
         lot_size=lot_size if lot_size is not None else instrument_lot,
         block=block,
     )
+
+
+@router.get("/stats/walk-forward")
+def get_stats_walk_forward(
+    request: Request,
+    windows: int = Query(3, ge=2, le=6),
+    days: int = Query(5, ge=1, le=20),
+    bars: int = Query(120, ge=30, le=390),
+    strategy: str = Query("reference", min_length=1, max_length=64),
+    grid: str = Query("", max_length=240),
+) -> dict[str, Any]:
+    """Run the deterministic walk-forward table over synthetic development windows.
+
+    The route reports the same table as the CLI and never records experiments or
+    touches the holdout: it is a read-only lab, not a winner picker.
+    """
+    try:
+        parsed = parse_grid(grid)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    if len(grid_combinations(parsed)) > MAX_WALK_FORWARD_COMBINATIONS:
+        raise HTTPException(
+            status_code=422,
+            detail=f"grid yields more than {MAX_WALK_FORWARD_COMBINATIONS} combinations",
+        )
+    settings = _engine(request).settings
+    try:
+        report = run_walk_forward(
+            settings,
+            strategy_id=strategy,
+            grid=parsed,
+            windows=windows,
+            days_per_window=days,
+            bars=bars,
+            ledger=None,
+        )
+    except (KeyError, ValueError) as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    report["schema"] = "ezur-bot.walk-forward.v1"
+    report["request"] = {
+        "strategy": strategy,
+        "windows": windows,
+        "days_per_window": days,
+        "bars": bars,
+        "grid": parsed,
+    }
+    return report
 
 
 @router.get("/stats/summary.csv", response_class=PlainTextResponse)

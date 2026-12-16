@@ -96,3 +96,4 @@
 - [ROUND68.md](ROUND68.md) - Round 68 — recovery, worst drawdown periods and threshold preview (0.1.85)
 - [ROUND69.md](ROUND69.md) - Round 69 — daily ranges, strategy sort and risk JSON export (0.1.86)
 - [ROUND69.md](ROUND69.md) - Ronda 69 — rangos diarios, orden de estrategias y export JSON de riesgo
+- [ROUND70.md](ROUND70.md) - Round 70 — walk-forward lab API, ranked parameter sets and window breakdown (0.1.87)

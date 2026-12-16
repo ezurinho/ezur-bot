@@ -181,6 +181,53 @@ export interface MonteCarloSummary {
   lot_rounding?: MonteCarloLotRounding;
 }
 
+export interface WalkForwardWindowRun {
+  window: number;
+  params: Record<string, string | number | boolean>;
+  trades: number;
+  expectancy_r: number;
+  profit_factor: number;
+  pnl_net: number;
+  max_drawdown: number;
+  verdict: string;
+  first_day: string;
+  last_day: string;
+}
+
+export interface WalkForwardCombination {
+  params: Record<string, string | number | boolean>;
+  windows: number;
+  trades: number;
+  mean_expectancy_r: number;
+  worst_window_pnl: number;
+  consistency: number;
+  runs: WalkForwardWindowRun[];
+}
+
+export interface WalkForwardWindow {
+  window: number;
+  days: number;
+  first_day: string;
+  last_day: string;
+}
+
+export interface WalkForwardReport {
+  schema?: string;
+  strategy: string;
+  windows: WalkForwardWindow[];
+  combinations: WalkForwardCombination[];
+  ranking: Record<string, string | number | boolean>[];
+  note: string;
+  experiments: string[];
+  request?: {
+    strategy: string;
+    windows: number;
+    days_per_window: number;
+    bars: number;
+    grid: Record<string, Array<string | number>>;
+  };
+}
+
 export interface UpdateInfo {
   current: string;
   latest: string | null;
@@ -338,6 +385,22 @@ export const api = {
     if (params.block !== undefined) query.set("block", String(params.block));
     const suffix = query.toString();
     return request<MonteCarloSummary>(`/api/stats/monte-carlo${suffix ? `?${suffix}` : ""}`);
+  },
+  walkForward: (params: {
+    windows?: number;
+    days?: number;
+    bars?: number;
+    strategy?: string;
+    grid?: string;
+  } = {}) => {
+    const query = new URLSearchParams();
+    if (params.windows !== undefined) query.set("windows", String(params.windows));
+    if (params.days !== undefined) query.set("days", String(params.days));
+    if (params.bars !== undefined) query.set("bars", String(params.bars));
+    if (params.strategy) query.set("strategy", params.strategy);
+    if (params.grid !== undefined) query.set("grid", params.grid);
+    const suffix = query.toString();
+    return request<WalkForwardReport>(`/api/stats/walk-forward${suffix ? `?${suffix}` : ""}`);
   },
   statsSummaryCsvUrl: (params: { start?: string; end?: string } = {}) => {
     const query = new URLSearchParams();

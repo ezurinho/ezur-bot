@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.87 - 2026-12-16
+
+- **Walk-forward lab** — `GET /api/stats/walk-forward` exposes the deterministic walk-forward table over consecutive synthetic development windows with `windows` 2..6, `days` 1..20, `bars` 30..390, `strategy` and an optional `grid` (`fast=5,9;slow=21`); it returns `schema: ezur-bot.walk-forward.v1`, `request` metadata, the window dates, every parameter set with its per-window runs, the server ranking and the sealed-holdout note, records no experiments and answers `422` for a malformed grid, unknown strategy, more than 12 combinations or out-of-range values. The Statistics · Performance tab adds a **walk-forward lab** card with `windows` / `days` selectors, a `grid` field, `run`, five summary cells (window span, best consistency, mean expectancy, worst window, closed trades), a ranked table with a consistency meter, a window-by-window breakdown for the leading set, English verdict labels and `export json` (`ezur-bot-walk-forward-YYYY-MM-DD.json`); the table hides the redundant worst column at 390 px and the note says the dashboard does not choose a winner. The shared note now reads `is not evidence`.
+
 ## 0.1.86 - 2026-12-16
 
 - **Daily net result ranges and CSV** — the `Daily net result` card on Start now switches between `7d`, `14d` and `30d` (saved in `ezur-bot-daily-range`), shows a flat summary line (`net +X · N measured days · best +Y (date) · worst -Z (date)`) and exports one row per local day as `date,pnl_net,trades` through `export csv`; a day with no measured close keeps an empty `pnl_net` cell instead of a zero.
