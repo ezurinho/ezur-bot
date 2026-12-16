@@ -1,4 +1,5 @@
-"""Journal analytics: per-tag insights, markdown export and a monthly calendar.
+"""Journal analytics: per-tag insights, tag rename rules, markdown export and
+monthly calendar.
 
 Pure functions over the rows the store already returns, so every number can be
 tested without HTTP and the API stays a thin layer.
@@ -8,6 +9,36 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 from typing import Any
+
+# Same limits the journal editor enforces; the rename endpoint shares them so a
+# merged tag cannot smuggle in a name the editor would have rejected.
+JOURNAL_TAGS_MAX = 5
+JOURNAL_TAG_MAX = 24
+
+
+def normalize_tag(raw: Any) -> str:
+    """A tag as stored: trimmed, lowercase, non-empty and within the length cap."""
+    tag = str(raw).strip().lower()
+    if not tag:
+        raise ValueError("a tag cannot be empty")
+    if len(tag) > JOURNAL_TAG_MAX:
+        raise ValueError(f"tags are at most {JOURNAL_TAG_MAX} characters")
+    return tag
+
+
+def rename_tag_in_tags(tags: list[str], old: str, new: str) -> list[str]:
+    """Replace `old` with `new` in one tag list, keeping order and dropping repeats.
+
+    Renaming into a tag the entry already carries merges the two: the list only
+    stays the same length or shrinks, so the five-tag cap still holds and no
+    entry loses a different tag to make room.
+    """
+    renamed: list[str] = []
+    for tag in tags:
+        value = new if tag == old else tag
+        if value and value not in renamed:
+            renamed.append(value)
+    return renamed
 
 
 def _finite(value: Any) -> float | None:

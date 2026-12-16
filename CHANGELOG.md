@@ -1,3 +1,9 @@
+## 0.1.76 - 2026-12-15
+
+- Add **journal tag rename and merge**: `POST /api/journal/tags/rename` with `{"from": "...", "to": "..."}` rewrites every saved journal entry in one transaction and returns `{from, to, updated}`; both names are trimmed, lowercased and capped at 24 characters, renaming into a tag an entry already carries merges the two into one, entries without the old tag keep their timestamp, and an empty, too-long or unchanged name is a `422`. Each tag row in the journal insights card has a lowercase `rename` action that saves inline, refreshes the insights table, and moves an active tag filter to the new name.
+- Add a **change block** to the month review: `GET /api/stats/month-review` now also returns `change` with `trades`, `measured`, `net_pnl`, `win_rate`, `avg_r` and `expectancy` deltas against the previous month (`null` when either month has nothing measured, trade counts always compare), and `/api/stats/month-review.md` prints a `Change vs previous:` line above the previous-month section.
+- Add unit, API and component tests for the tag rename rules, the rename endpoint and the month review change block. Document the endpoint and the new payload block in `docs/API.md` and both features in the README feature list.
+
 ## 0.1.75 - 2026-12-15
 
 - Add a **minimum reward-to-risk gate** to the risk manager: `risk.min_reward_risk` (0 = off, the default) rejects a signal whose target pays less than that many R with code `reward_too_small`, gate `reward to risk`, the limit and the measured value. Signals without a target pass the gate; the snapshot `risk.limits` carries the configured value and `reasons.ts` spells the new code out for the dashboard.

@@ -387,6 +387,24 @@ class BrowserWalkTest(unittest.TestCase):
             page.wait_for_timeout(150)
             self.assertEqual(table_rows.count(), 4)
 
+            # Journal tag rename: the insight row renames a tag on the server,
+            # and the insights table, the tag chips and the export follow it.
+            page.locator("[data-insight-rename='late']").click()
+            rename_input = page.locator("[data-tag-rename-input]")
+            rename_input.wait_for(state="visible", timeout=10000)
+            rename_input.fill("delayed")
+            page.locator("[data-tag-rename-save]").click()
+            page.wait_for_selector("[data-tag-rename-note]", timeout=10000)
+            self.assertIn(
+                "renamed late to delayed on 1 trade",
+                page.locator("[data-tag-rename-note]").inner_text(),
+            )
+            page.wait_for_selector("[data-insight-row='delayed']", timeout=10000)
+            self.assertEqual(page.locator("[data-insight-row='late']").count(), 0)
+            self.assertEqual(page.locator("[data-tag-rename]").count(), 0)
+            self.assertEqual(page.locator("[data-journal-tag='delayed']").count(), 1)
+            self.assertEqual(page.locator("[data-journal-tag='late']").count(), 0)
+
             # Monthly calendar: today's seeded closes show on the grid and filter
             # the table. The date is taken from the clock, not hardcoded.
             cell = page.locator(f"[data-calendar-day='{today}']")
@@ -477,14 +495,14 @@ class BrowserWalkTest(unittest.TestCase):
                 full_note.click()
             note_body = Path(note_info.value.path()).read_text(encoding="utf-8")
             self.assertIn("note: late entry after the break", note_body)
-            self.assertIn("tags: fomo, late", note_body)
+            self.assertIn("tags: fomo, delayed", note_body)
 
             # Editing pre-fills the form; clearing a note removes the tag chips.
             page.get_by_role("button", name="Record").first.click()
             page.wait_for_selector(".journal-cell-note", timeout=15000)
             page.locator(f"[data-journal-open='{first_id}']").click()
             self.assertEqual(page.locator("[data-journal-note]").input_value(), "late entry after the break")
-            self.assertEqual(page.locator("[data-journal-tags]").input_value(), "fomo, late")
+            self.assertEqual(page.locator("[data-journal-tags]").input_value(), "fomo, delayed")
             page.locator("[data-journal-note]").fill("edited after review")
             page.locator("[data-journal-save]").click()
             page.wait_for_function(

@@ -20,6 +20,7 @@ import {
   weekReviewText,
   type WeekStats,
 } from "../weekReview";
+import { normalizeTag, renameTagInEntries, TAG_MAX } from "../journalTags";
 import { useUiMode } from "../mode";
 import { useStore } from "../store";
 import { ageLabel, formatDateTime, formatValue, sideLabel, toFinite } from "../utils";
@@ -535,6 +536,10 @@ export function HistoryPage() {
   const [search, setSearch] = useState("");
   const [insights, setInsights] = useState<JournalInsights | null>(null);
   const [insightsTick, setInsightsTick] = useState(0);
+  const [tagRename, setTagRename] = useState<{ from: string; to: string } | null>(null);
+  const [tagRenameSaving, setTagRenameSaving] = useState(false);
+  const [tagRenameError, setTagRenameError] = useState<string | null>(null);
+  const [tagRenameNote, setTagRenameNote] = useState<string | null>(null);
   const [calendarMonth, setCalendarMonth] = useState(() => currentMonth());
   const [calendar, setCalendar] = useState<CalendarMonth | null>(null);
   const [calendarDay, setCalendarDay] = useState<string | null>(null);
@@ -719,6 +724,44 @@ export function HistoryPage() {
       setJournalError(cause instanceof Error ? cause.message : String(cause));
     } finally {
       setJournalSaving(false);
+    }
+  };
+
+  const startTagRename = (tag: string) => {
+    setTagRename({ from: tag, to: "" });
+    setTagRenameError(null);
+    setTagRenameNote(null);
+  };
+
+  const cancelTagRename = () => {
+    setTagRename(null);
+    setTagRenameError(null);
+  };
+
+  const submitTagRename = async () => {
+    if (!tagRename || tagRenameSaving) return;
+    const from = tagRename.from;
+    const to = normalizeTag(tagRename.to);
+    if (!to || to === from) return;
+    setTagRenameSaving(true);
+    setTagRenameError(null);
+    try {
+      const result = await api.renameJournalTag(from, to);
+      setJournal((current) => renameTagInEntries(current, from, to).entries);
+      // A filter on the old name follows the tag to its new one; a merge into
+      // an existing tag leaves the filter on the surviving name valid.
+      setTagFilter((current) => (current === from ? to : current));
+      setInsightsTick((value) => value + 1);
+      setTagRename(null);
+      setTagRenameNote(
+        result.updated > 0
+          ? `renamed ${from} to ${to} on ${result.updated} trade${result.updated === 1 ? "" : "s"}`
+          : `no trades carried ${from}`,
+      );
+    } catch (cause) {
+      setTagRenameError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setTagRenameSaving(false);
     }
   };
 
@@ -1097,6 +1140,17 @@ export function HistoryPage() {
                             {group.tag}
                           </button>
                         )}
+                        {group.tag !== "untagged" ? (
+                          <button
+                            type="button"
+                            className="journal-edit"
+                            data-insight-rename={group.tag}
+                            aria-label={`rename tag ${group.tag}`}
+                            onClick={() => startTagRename(group.tag)}
+                          >
+                            rename
+                          </button>
+                        ) : null}
                       </td>
                       <td>{group.trades}</td>
                       <td>
@@ -1113,6 +1167,63 @@ export function HistoryPage() {
               </tbody>
             </table>
           </div>
+          {tagRename ? (
+            <form
+              className="journal-tag-rename"
+              data-tag-rename
+              onSubmit={(event) => {
+                event.preventDefault();
+                void submitTagRename();
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") cancelTagRename();
+              }}
+            >
+              <span className="muted small">rename {tagRename.from} to</span>
+              <input
+                className="journal-rename-input"
+                data-tag-rename-input
+                aria-label="new tag name"
+                placeholder="new tag"
+                maxLength={TAG_MAX}
+                autoFocus
+                value={tagRename.to}
+                onChange={(event) =>
+                  setTagRename({ from: tagRename.from, to: event.target.value })
+                }
+              />
+              <button
+                type="submit"
+                className="btn"
+                data-tag-rename-save
+                disabled={
+                  tagRenameSaving ||
+                  normalizeTag(tagRename.to) === "" ||
+                  normalizeTag(tagRename.to) === tagRename.from
+                }
+              >
+                {tagRenameSaving ? "renaming…" : "rename"}
+              </button>
+              <button
+                type="button"
+                className="journal-edit"
+                data-tag-rename-cancel
+                onClick={cancelTagRename}
+              >
+                cancel
+              </button>
+              {tagRenameError ? (
+                <span className="tone-bad small" data-tag-rename-error>
+                  {tagRenameError}
+                </span>
+              ) : null}
+            </form>
+          ) : null}
+          {tagRenameNote ? (
+            <p className="muted small" data-tag-rename-note>
+              {tagRenameNote}
+            </p>
+          ) : null}
         </section>
       ) : null}
       {isSimple && view === "trades" ? (

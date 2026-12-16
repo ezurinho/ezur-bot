@@ -82,6 +82,12 @@ export interface JournalInsights {
   end?: string | null;
 }
 
+export interface JournalTagRename {
+  from: string;
+  to: string;
+  updated: number;
+}
+
 export interface CalendarDay {
   date: string;
   trades: number;
@@ -199,6 +205,11 @@ export const api = {
     }),
   clearJournal: (tradeId: number) =>
     request<JournalEntry>(`/api/journal/${tradeId}`, { method: "DELETE" }),
+  renameJournalTag: (from: string, to: string) =>
+    request<JournalTagRename>("/api/journal/tags/rename", {
+      method: "POST",
+      body: JSON.stringify({ from, to }),
+    }),
   journalInsights: (params: { start?: string; end?: string } = {}) => {
     const query = new URLSearchParams();
     if (params.start) query.set("start", params.start);

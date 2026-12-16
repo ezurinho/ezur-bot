@@ -21,10 +21,13 @@ from pydantic import BaseModel, Field
 from .auto_preset import choose_auto_preset, preset_patch
 from .config import Settings, apply_settings, save_settings
 from .journal_insights import (
+    JOURNAL_TAG_MAX,
+    JOURNAL_TAGS_MAX,
     build_journal_insights,
     journal_markdown,
     month_bounds,
     month_calendar,
+    normalize_tag,
     parse_month,
 )
 from .holdout import (
@@ -138,9 +141,16 @@ class JournalRequest(BaseModel):
     tags: list[str] = Field(default_factory=list)
 
 
+class JournalTagRenameRequest(BaseModel):
+    """`from` is a Python keyword, so the field carries the JSON name as an alias."""
+
+    from_: str = Field(alias="from")
+    to: str
+
+    model_config = {"populate_by_name": True}
+
+
 JOURNAL_NOTE_MAX = 600
-JOURNAL_TAGS_MAX = 5
-JOURNAL_TAG_MAX = 24
 
 
 def _clean_journal(body: JournalRequest) -> tuple[str, list[str]]:
@@ -666,6 +676,19 @@ def export_journal_markdown(
     rows = store.list_trades(limit=1_000_000, start=start_ts, end=end_ts)
     body = journal_markdown(rows, store.list_journal(), start=start_ts, end=end_ts)
     return PlainTextResponse(body, media_type="text/markdown; charset=utf-8")
+
+
+@router.post("/journal/tags/rename")
+def rename_journal_tag(body: JournalTagRenameRequest, request: Request) -> dict[str, Any]:
+    """Rename or merge one journal tag across every saved entry."""
+    try:
+        old = normalize_tag(body.from_)
+        new = normalize_tag(body.to)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    if old == new:
+        raise HTTPException(status_code=422, detail="the new tag must differ from the old one")
+    return _store(request).rename_journal_tag(old, new)
 
 
 @router.put("/journal/{trade_id}")

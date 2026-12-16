@@ -243,3 +243,65 @@ def test_month_review_rejects_a_bad_month(pair):
     client, _ = pair
     assert client.get("/api/stats/month-review?month=2026-13").status_code == 422
     assert client.get("/api/stats/month-review.md?month=nope").status_code == 422
+
+
+def test_change_block_subtracts_the_previous_month():
+    rows = [
+        _row(10.0, "2026-12-01T10:00:00Z", r_multiple=2.0, trade_id=1),
+        _row(-5.0, "2026-11-10T10:00:00Z", "stop", -1.0, 2),
+        _row(-3.0, "2026-11-11T10:00:00Z", "stop", -1.0, 3),
+    ]
+    review = build_month_review(rows, {}, "2026-12")
+    change = review["change"]
+    assert change["trades"] == -1
+    assert change["measured"] == -1
+    assert change["net_pnl"] == pytest.approx(10.0 - (-8.0))
+    assert change["win_rate"] == pytest.approx(1.0)
+    assert change["avg_r"] == pytest.approx(2.0 - (-1.0))
+    assert change["expectancy"] == pytest.approx(10.0 - (-4.0))
+
+
+def test_change_is_none_when_either_month_has_no_money():
+    empty = build_month_review([], {}, "2026-12")
+    assert empty["change"]["trades"] == 0
+    assert empty["change"]["measured"] == 0
+    assert empty["change"]["net_pnl"] is None
+    assert empty["change"]["win_rate"] is None
+    assert empty["change"]["avg_r"] is None
+    assert empty["change"]["expectancy"] is None
+
+    # Current month measured, previous empty: the trade count still compares,
+    # the money does not invent a baseline of zero.
+    first = build_month_review([_row(10.0, "2026-12-01T10:00:00Z")], {}, "2026-12")
+    assert first["change"]["trades"] == 1
+    assert first["change"]["net_pnl"] is None
+    assert first["change"]["win_rate"] is None
+    assert "net —" in month_review_markdown(first)
+
+
+def test_markdown_prints_the_change_line():
+    rows = [
+        _row(10.0, "2026-12-01T10:00:00Z", r_multiple=2.0, trade_id=1),
+        _row(-4.0, "2026-11-10T10:00:00Z", "stop", -1.0, 2),
+    ]
+    text = month_review_markdown(build_month_review(rows, {}, "2026-12"))
+    assert (
+        "Change vs previous: trades 0 · net +14.0 · win rate +100.0 pts · "
+        "avg R +3.0 · expectancy +14.0"
+    ) in text
+    # The change line sits above the previous-month section, not inside it.
+    assert text.index("Change vs previous:") < text.index("## previous month")
+
+
+def test_month_review_endpoint_carries_the_change(pair):
+    client, engine = pair
+    _trade(engine.store, 10.0, "target", "2026-12-15T10:01:00Z", 2.0)
+    _trade(engine.store, -8.0, "stop", "2026-11-20T10:01:00Z", -1.0)
+    body = client.get("/api/stats/month-review?month=2026-12").json()
+    change = body["change"]
+    assert change["trades"] == 0
+    assert change["net_pnl"] == pytest.approx(18.0)
+    assert change["win_rate"] == pytest.approx(1.0)
+    assert change["expectancy"] == pytest.approx(18.0)
+    markdown = client.get("/api/stats/month-review.md?month=2026-12").text
+    assert "Change vs previous: trades 0 · net +18.0" in markdown

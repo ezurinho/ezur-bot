@@ -155,6 +155,29 @@ def _best_worst_tag(
     return best_tag, worst_tag
 
 
+def _delta(current: float | None, previous: float | None, places: int = 4) -> float | None:
+    """`current - previous`, or None when either side has nothing measured."""
+    if current is None or previous is None:
+        return None
+    return round(current - previous, places)
+
+
+def _change(current: dict[str, Any], previous: dict[str, Any]) -> dict[str, Any]:
+    """How this month differs from the previous one.
+
+    Trade counts always compare. Every money or ratio delta is None when either
+    month has nothing measured, so the UI never reads a missing month as zero.
+    """
+    return {
+        "trades": current["trades"] - previous["trades"],
+        "measured": current["measured"] - previous["measured"],
+        "net_pnl": _delta(current["net_pnl"], previous["net_pnl"], 2),
+        "win_rate": _delta(current["win_rate"], previous["win_rate"]),
+        "avg_r": _delta(current["avg_r"], previous["avg_r"]),
+        "expectancy": _delta(current["expectancy"], previous["expectancy"], 2),
+    }
+
+
 def build_month_review(
     rows: list[dict[str, Any]],
     journal: dict[str, dict[str, Any]],
@@ -181,12 +204,13 @@ def build_month_review(
         "avg_r",
         "expectancy",
     )
+    summary = _summary(current_rows)
     previous_summary = _summary(previous_rows)
     best_day, worst_day = _best_worst_day(current_rows, month)
     best_tag, worst_tag = _best_worst_tag(current_rows, journal)
     reviewed: dict[str, Any] = {
         "month": month,
-        **_summary(current_rows),
+        **summary,
         "best_day": best_day,
         "worst_day": worst_day,
         "top_exit_reason": _top_exit_reason(current_rows),
@@ -196,6 +220,7 @@ def build_month_review(
             "month": previous_key,
             **{key: previous_summary[key] for key in SUMMARY_KEYS},
         },
+        "change": _change(summary, previous_summary),
     }
     return reviewed
 
@@ -215,6 +240,35 @@ def _pct(value: float | None) -> str:
 
 def _avg_r(value: float | None) -> str:
     return "—" if value is None else str(round(value, 2))
+
+
+def _signed_int(value: int) -> str:
+    return f"{'+' if value > 0 else ''}{value}"
+
+
+def _points(value: float | None) -> str:
+    """A win-rate difference in percentage points, not a percent change."""
+    if value is None:
+        return "—"
+    pts = round(value * 100, 1)
+    return f"{'+' if pts > 0 else ''}{pts} pts"
+
+
+def _change_line(review: dict[str, Any]) -> str:
+    change = review["change"]
+    avg_r = change["avg_r"]
+    avg_r_text = (
+        "—"
+        if avg_r is None
+        else f"{'+' if round(avg_r, 2) > 0 else ''}{round(avg_r, 2)}"
+    )
+    return (
+        f"Change vs previous: trades {_signed_int(change['trades'])} · "
+        f"net {_signed(change['net_pnl'])} · "
+        f"win rate {_points(change['win_rate'])} · "
+        f"avg R {avg_r_text} · "
+        f"expectancy {_signed(change['expectancy'])}"
+    )
 
 
 def _ratio(review: dict[str, Any]) -> str:
@@ -264,6 +318,7 @@ def month_review_markdown(review: dict[str, Any]) -> str:
             f"Best tag: {_tag_text(review.get('best_tag'))} · "
             f"Worst tag: {_tag_text(review.get('worst_tag'))}"
         ),
+        _change_line(review),
         "",
         f"## previous month ({previous['month']})",
         (

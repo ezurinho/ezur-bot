@@ -98,11 +98,12 @@ curve. Breakdowns use the session time zone, and `closed` includes
 | GET | `/journal/{trade_id}` | — | one entry (`404` when the trade has no entry) |
 | PUT | `/journal/{trade_id}` | `{note, tags}` | saves a note (up to 600 chars) and up to 5 lowercase tags; an empty note and empty tags remove the entry |
 | DELETE | `/journal/{trade_id}` | — | removes the entry |
+| POST | `/journal/tags/rename` | `{from, to}` | renames or merges one tag across every saved entry: both names are trimmed, lowercased and at most 24 characters; renaming into a tag the entry already carries leaves one copy; returns `{from, to, updated}`; `422` for an empty, too-long or unchanged name |
 | GET | `/journal/insights` | `start`, `end` | per-tag groups plus `untagged`: trades, wins, losses, win rate, net result, average R and expectancy; `journaled` counts the trades with a saved entry |
 | GET | `/journal/export.md` | `start`, `end` | markdown journal with the tag summary and each trade note and tags |
 | GET | `/stats/calendar` | `month=YYYY-MM` | daily `trades`, `wins`, `losses`, `net_pnl` for every UTC close day in the month |
-| GET | `/stats/month-review` | `month=YYYY-MM` | month summary: `trades`, `measured`, `wins`, `losses`, `flats`, `win_rate`, `profit_factor`, `net_pnl`, `gross_win`, `gross_loss`, `avg_r`, `expectancy`, `best_day`, `worst_day`, `top_exit_reason`, `best_tag`, `worst_tag` and `previous` (the month before, same summary keys); `422` on a malformed month |
-| GET | `/stats/month-review.md` | `month=YYYY-MM` | the same month review as plain markdown |
+| GET | `/stats/month-review` | `month=YYYY-MM` | month summary: `trades`, `measured`, `wins`, `losses`, `flats`, `win_rate`, `profit_factor`, `net_pnl`, `gross_win`, `gross_loss`, `avg_r`, `expectancy`, `best_day`, `worst_day`, `top_exit_reason`, `best_tag`, `worst_tag`, `change` (deltas against the previous month: `trades`, `measured`, `net_pnl`, `win_rate`, `avg_r`, `expectancy`; `null` when either month has nothing measured) and `previous` (the month before, same summary keys); `422` on a malformed month |
+| GET | `/stats/month-review.md` | `month=YYYY-MM` | the same month review as plain markdown, with a `Change vs previous:` line |
 
 ## Data and backtesting
 

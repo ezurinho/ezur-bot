@@ -2,11 +2,11 @@
 
 ezur bot is a local paper-trading terminal. It runs a deterministic engine on recorded or simulated market data and shows the result in a browser dashboard. It never places a real order.
 
-Release [0.1.75](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.75) (2026-12-15) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is one Windows file; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`.
+Release [0.1.76](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.76) (2026-12-15) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is one Windows file; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`.
 
 ## Install
 
-- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.75.exe`; the release download is still the single-file exe.
+- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.76.exe`; the release download is still the single-file exe.
 - Source: `python -m pip install -r requirements.txt`, then `cd frontend`, `npm install`, `npm run build`.
 
 ## Use
@@ -26,10 +26,11 @@ The dashboard starts at `http://127.0.0.1:8765`. With the operating paper profil
 - **Download full report** on Start: engine state, equity, daily result, risk limits, open position and the recent closes with reasons, as `ezur-session-YYYY-MM-DD.txt`.
 - **Record** filters trades by outcome (all / wins / losses), by journal tag and by a free-text search over symbol, reason, result, note or tag; `export csv` works in both basic and advanced views and now carries `note` and `tags` columns.
 - **Journal insights** on Record: a per-tag table (trades, wins, win rate, net result, average R, expectancy) built from `GET /api/journal/insights`; click a tag to filter the list.
+- **Journal tag rename** on Record: every insight tag row has a `rename` action backed by `POST /api/journal/tags/rename`; the new name is trimmed, lowercased and applied to every saved entry in one transaction, and merging into a tag an entry already carries leaves one copy. The insights table, the tag chips and the active filter follow the new name.
 - **Monthly P&L calendar** on Record: each day with closes shows its net result and trade count (`GET /api/stats/calendar`); click a day to filter the table, move months with the arrows.
 - **Week in review** on Record: this week against last week (net, trades, win rate, profit factor, best / worst trade, top exit reason, best / worst tag) with `copy week review` and `download .md`.
 - **Journal export**: `export journal` downloads `ezur-journal.md` with the tag summary and each saved note and tags (`GET /api/journal/export.md`).
-- **Month in review**: `GET /api/stats/month-review?month=YYYY-MM` summarises one UTC month (trades, win rate, profit factor, net result, average R, expectancy, best / worst day, top exit reason, best / worst tag) against the previous month; `/api/stats/month-review.md` returns the same figures as markdown.
+- **Month in review**: `GET /api/stats/month-review?month=YYYY-MM` summarises one UTC month (trades, win rate, profit factor, net result, average R, expectancy, best / worst day, top exit reason, best / worst tag) against the previous month, plus a `change` block with the deltas (`trades`, `measured`, `net_pnl`, `win_rate`, `avg_r`, `expectancy`; `null` when either month has nothing measured); `/api/stats/month-review.md` returns the same figures as markdown with a `Change vs previous:` line.
 - **Minimum reward-to-risk**: `risk.min_reward_risk` (0 = off) rejects a signal whose target pays less than that many times the stop distance with code `reward_too_small`; the limit rides in the snapshot so the dashboard can name it.
 - **Trade journal** on Record: a `journal` column adds or edits a note and up to 5 lowercase tags per closed trade. Entries live in SQLite (`GET/PUT/DELETE /api/journal[/{trade_id}]`, schema v7), survive reloads and appear in the full session report (`note: … · tags: …`).
 - Direction view names the better side by profit factor.

@@ -13,7 +13,9 @@ from server.journal_insights import (
     journal_markdown,
     month_bounds,
     month_calendar,
+    normalize_tag,
     parse_month,
+    rename_tag_in_tags,
 )
 from server.main import create_app
 from server.models import TradeRecord
@@ -217,3 +219,88 @@ def test_calendar_endpoint(pair):
     assert len(default["month"]) == 7
     assert client.get("/api/stats/calendar?month=2026-13").status_code == 422
     assert client.get("/api/stats/calendar?month=bad").status_code == 422
+
+
+def test_normalize_tag_trims_lowers_and_refuses_bad_names():
+    assert normalize_tag("  FOMO ") == "fomo"
+    assert normalize_tag("break out") == "break out"
+    assert normalize_tag("x" * 24) == "x" * 24
+    with pytest.raises(ValueError, match="empty"):
+        normalize_tag("   ")
+    with pytest.raises(ValueError, match="at most 24"):
+        normalize_tag("x" * 25)
+
+
+def test_rename_tag_in_tags_merges_and_keeps_order():
+    # A plain rename keeps position and the other tags.
+    assert rename_tag_in_tags(["fomo", "late"], "fomo", "fear") == ["fear", "late"]
+    # Renaming into a tag already present merges the two, leaving one entry.
+    assert rename_tag_in_tags(["fomo", "late"], "fomo", "late") == ["late"]
+    assert rename_tag_in_tags(["late", "fomo"], "fomo", "late") == ["late"]
+    # A tag that is not there leaves the list untouched.
+    assert rename_tag_in_tags(["fomo", "late"], "other", "fear") == ["fomo", "late"]
+    assert rename_tag_in_tags([], "fomo", "fear") == []
+
+
+def test_tag_rename_endpoint_rewrites_every_entry(pair):
+    client, engine = pair
+    first = _trade(engine.store, 10.0, closed_ts="2026-12-15T10:00:00Z")
+    second = _trade(engine.store, -4.0, "stop", closed_ts="2026-12-14T10:00:00Z")
+    third = _trade(engine.store, 6.0, "manual", closed_ts="2026-12-13T10:00:00Z")
+    client.put(f"/api/journal/{first}", json={"note": "a", "tags": ["fomo", "late"]})
+    client.put(f"/api/journal/{second}", json={"note": "b", "tags": ["fomo"]})
+    client.put(f"/api/journal/{third}", json={"note": "c", "tags": ["plan"]})
+    before = client.get("/api/journal").json()["entries"]
+
+    body = client.post("/api/journal/tags/rename", json={"from": "FOMO", "to": " Fear "}).json()
+    assert body == {"from": "fomo", "to": "fear", "updated": 2}
+    entries = client.get("/api/journal").json()["entries"]
+    assert entries[str(first)]["tags"] == ["fear", "late"]
+    assert entries[str(second)]["tags"] == ["fear"]
+    # The note survives and the untagged-by-rename entry keeps its tag and timestamp.
+    assert entries[str(first)]["note"] == "a"
+    assert entries[str(third)]["tags"] == ["plan"]
+    assert entries[str(third)]["updated_ts"] == before[str(third)]["updated_ts"]
+
+    # Insights and the markdown export read the new name, and the old one is gone.
+    tags = {group["tag"] for group in client.get("/api/journal/insights").json()["groups"]}
+    assert tags == {"fear", "late", "plan"}
+    markdown = client.get("/api/journal/export.md").text
+    assert "| fear | 2 |" in markdown
+    assert "| fomo |" not in markdown
+
+
+def test_tag_rename_merges_into_an_existing_tag(pair):
+    client, engine = pair
+    trade = _trade(engine.store, 5.0)
+    client.put(f"/api/journal/{trade}", json={"note": "x", "tags": ["fomo", "late", "plan"]})
+
+    body = client.post("/api/journal/tags/rename", json={"from": "fomo", "to": "late"}).json()
+    assert body["updated"] == 1
+    entry = client.get("/api/journal").json()["entries"][str(trade)]
+    assert entry["tags"] == ["late", "plan"]
+    groups = client.get("/api/journal/insights").json()["groups"]
+    assert {group["tag"] for group in groups} == {"late", "plan"}
+
+
+def test_tag_rename_of_an_absent_tag_changes_nothing(pair):
+    client, engine = pair
+    trade = _trade(engine.store, 5.0)
+    client.put(f"/api/journal/{trade}", json={"note": "x", "tags": ["fomo"]})
+    before = client.get("/api/journal").json()["entries"]
+
+    body = client.post("/api/journal/tags/rename", json={"from": "ghost", "to": "fear"}).json()
+    assert body == {"from": "ghost", "to": "fear", "updated": 0}
+    assert client.get("/api/journal").json()["entries"] == before
+
+
+def test_tag_rename_validates_both_names(pair):
+    client, _ = pair
+    assert client.post("/api/journal/tags/rename", json={"from": "fomo", "to": "fomo"}).status_code == 422
+    assert client.post("/api/journal/tags/rename", json={"from": "fomo", "to": "  "}).status_code == 422
+    assert client.post("/api/journal/tags/rename", json={"from": "", "to": "fear"}).status_code == 422
+    assert (
+        client.post("/api/journal/tags/rename", json={"from": "fomo", "to": "x" * 25}).status_code
+        == 422
+    )
+    assert client.post("/api/journal/tags/rename", json={"from": "fomo"}).status_code == 422

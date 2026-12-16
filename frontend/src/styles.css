@@ -8258,6 +8258,11 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
 .journal-insights-table th { text-align: left; color: var(--muted); font-weight: 500; font-size: 0.68rem; letter-spacing: 0.06em; text-transform: lowercase; padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .journal-insights-table td { padding: 5px 8px; border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); white-space: nowrap; }
 .journal-insights-table th:not(:first-child), .journal-insights-table td:not(:first-child) { text-align: right; }
+.journal-insights-table td .journal-edit { margin-left: 6px; }
+.journal-tag-rename { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; }
+.journal-rename-input { font: inherit; font-size: 13px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 4px 8px; min-height: 30px; width: 160px; text-transform: lowercase; }
+.journal-rename-input:focus { outline: none; border-color: var(--accent); }
+.journal-tag-rename .btn { text-transform: lowercase; }
 @media (prefers-reduced-motion: reduce) {
   .record-panel-actions .btn, button.calendar-cell { transition: none; }
   .record-panel-actions .btn:active, button.calendar-cell:hover, button.calendar-cell:active { transform: none; }

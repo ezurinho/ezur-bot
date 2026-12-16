@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
+from .journal_insights import rename_tag_in_tags
 from .migrations import CURRENT_VERSION, apply_migrations
 from .models import TradeRecord
 
@@ -343,6 +344,35 @@ class Store:
             "updated_ts": stamp,
             "cleared": False,
         }
+
+    def rename_journal_tag(
+        self, old: str, new: str, ts: datetime | None = None
+    ) -> dict[str, Any]:
+        """Replace one tag with another across every saved entry.
+
+        The whole rewrite runs in one transaction so a failure leaves every
+        entry with the old tag, never half the journal renamed. Entries that
+        do not carry `old` are left untouched, including their timestamp.
+        """
+        stamp = _iso(ts or datetime.now(timezone.utc)) or ""
+        rows = self.conn.execute("SELECT trade_id, tags FROM trade_journal").fetchall()
+        updated = 0
+        with self.conn:
+            for row in rows:
+                try:
+                    parsed = json.loads(row["tags"])
+                except (TypeError, ValueError):
+                    parsed = []
+                tags = [str(tag) for tag in parsed] if isinstance(parsed, list) else []
+                renamed = rename_tag_in_tags(tags, old, new)
+                if renamed == tags:
+                    continue
+                self.conn.execute(
+                    "UPDATE trade_journal SET tags = ?, updated_ts = ? WHERE trade_id = ?",
+                    (json.dumps(renamed, ensure_ascii=False), stamp, int(row["trade_id"])),
+                )
+                updated += 1
+        return {"from": old, "to": new, "updated": updated}
 
     # --- events -----------------------------------------------------------
     def insert_event(
