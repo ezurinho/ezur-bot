@@ -208,7 +208,7 @@ export function DailyResults({ trades }: { trades: Trade[] }) {
         {controls}
       </header>
       <p className="daily-summary small" data-daily-summary>
-        net <b className={summary.total > 0 ? "tone-good" : summary.total < 0 ? "tone-bad" : undefined}>{signed(summary.total)}</b>
+        net <b className={`daily-total ${summary.total > 0 ? "tone-good" : summary.total < 0 ? "tone-bad" : ""}`.trim()}>{signed(summary.total)}</b>
         {" · "}
         {summary.measured} {summary.measured === 1 ? "measured day" : "measured days"}
         {summary.best && summary.best.pnl !== null ? (
