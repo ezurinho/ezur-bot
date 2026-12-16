@@ -322,6 +322,78 @@ def _sample_curve(points: list[dict[str, Any]], max_points: int) -> list[dict[st
     return picked
 
 
+def _drawdown_episodes(points: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Peak-to-trough underwater episodes, deepest first.
+
+    An episode opens at a peak and closes when equity regains that peak, or
+    stays open when the curve ends below it. Points without any loss are not
+    episodes; duration and recovery are only set when both timestamps parse.
+    """
+    episodes: list[dict[str, Any]] = []
+    peak_equity: float | None = None
+    peak_ts: str | None = None
+    peak_stamp: datetime | None = None
+    trough_equity: float | None = None
+    trough_ts: str | None = None
+    trough_stamp: datetime | None = None
+    worst = 0.0
+
+    def close(recovered_at: str | None = None) -> None:
+        nonlocal worst
+        if peak_equity is None or trough_equity is None or worst <= 0:
+            return
+        recovered = recovered_at is not None
+        recovered_stamp = _parse_ts(recovered_at) if recovered_at else None
+        episodes.append(
+            {
+                "depth_pct": round(worst, 2),
+                "peak_equity": round(peak_equity, 2),
+                "trough_equity": round(trough_equity, 2),
+                "peak_ts": peak_ts,
+                "trough_ts": trough_ts,
+                "recovered": recovered,
+                "duration_s": (
+                    round((trough_stamp - peak_stamp).total_seconds(), 1)
+                    if trough_stamp is not None and peak_stamp is not None
+                    else None
+                ),
+                "recovery_s": (
+                    round((recovered_stamp - trough_stamp).total_seconds(), 1)
+                    if recovered
+                    and recovered_stamp is not None
+                    and trough_stamp is not None
+                    else None
+                ),
+            }
+        )
+        worst = 0.0
+
+    for point in points:
+        value = _finite(point.get("equity"))
+        if value is None:
+            continue
+        stamp_text = point.get("ts") if isinstance(point.get("ts"), str) else None
+        stamp = _parse_ts(stamp_text)
+        if peak_equity is None or value >= peak_equity:
+            close(recovered_at=stamp_text if peak_equity is not None else None)
+            peak_equity = value
+            peak_ts = stamp_text
+            peak_stamp = stamp
+            trough_equity = None
+            trough_ts = None
+            trough_stamp = None
+            continue
+        depth = (peak_equity - value) / peak_equity * 100.0 if peak_equity > 0 else 0.0
+        if depth > worst or trough_equity is None:
+            worst = max(worst, depth)
+            trough_equity = value
+            trough_ts = stamp_text
+            trough_stamp = stamp
+    close()
+    episodes.sort(key=lambda item: (-item["depth_pct"], item["trough_ts"] or ""))
+    return episodes
+
+
 def risk_drawdown(
     engine: Any,
     store: Any,
@@ -402,6 +474,15 @@ def risk_drawdown(
     current_dd = points[-1]["drawdown_pct"] if points else 0.0
     peak_equity = points[-1]["peak"] if points else (round(initial, 2) if initial else 0.0)
     latest_equity = points[-1]["equity"] if points else (round(current_equity, 2) if current_equity is not None else None)
+    recovery_pct = 0.0
+    if latest_equity is not None and latest_equity > 0 and peak_equity > latest_equity:
+        recovery_pct = (peak_equity - latest_equity) / latest_equity * 100.0
+    episode_points = points
+    if cutoff is None and initial > 0 and points and points[0]["equity"] < initial:
+        # The configured starting capital was the first peak even when the
+        # stored curve begins below it; keep that peak in the episode math.
+        episode_points = [{"ts": None, "equity": initial}] + points
+    episodes = _drawdown_episodes(episode_points)
 
     daily_loss_limit = initial * float(cfg.max_daily_loss_pct or 0.0) / 100.0
     daily_loss_used = max(0.0, -daily_pnl)
@@ -438,6 +519,9 @@ def risk_drawdown(
         "current_drawdown_pct": round(float(current_dd), 2),
         "max_drawdown_pct": round(worst_pct, 2),
         "max_drawdown_usd": round(worst_usd, 2),
+        "recovery_pct": round(recovery_pct, 2),
+        "underwater": bool(latest_equity is not None and peak_equity > latest_equity),
+        "worst_periods": episodes[:3],
         "drawdown_alert_pct": alert_pct,
         "drawdown_critical_pct": critical_pct,
         "window": window,

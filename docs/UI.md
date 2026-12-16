@@ -434,3 +434,8 @@ draw is active. Dark default (`wraith`) is untouched; the RGB theme, the update
 chip and its short changelog stay whole. The provider badge in the top bar now
 hides from 1100 px down, so the 1024 px bar with the wide `current → next`
 update chip measures 0 px internal and page overflow.
+
+## Risk recovery, worst periods and threshold preview (0.1.85)
+
+- The risk & drawdown card adds a recovery line (`[data-risk-recovery]`) under the chart: `needs +X.XX% to recover peak N` while equity is below its peak, or `at the peak · no recovery needed`. Below it the `worst periods` block (`[data-risk-worst]`) lists up to three episodes (`[data-risk-period]`) with depth, peak to trough equity, dates and an `open 5m` or `recovered in 2.1h` badge. Episodes come from the selected window, and a flat/rising curve hides the block.
+- While the `alert %` / `critical %` fields are edited, the system alerts form shows `[data-alert-threshold-preview]`: `at 6.20% drawdown: below alert (not saved)` (or `alert` / `critical`), based on the current closed max drawdown. An invalid pair names the reason (`critical must be above alert`) before any save.

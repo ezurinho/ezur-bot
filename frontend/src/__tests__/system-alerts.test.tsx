@@ -8,7 +8,7 @@ const api = vi.hoisted(() => ({
 
 vi.mock("../api", () => ({ api }));
 
-import { alertsHistoryCsv, SystemAlertsCard } from "../components/SystemAlerts";
+import { alertsHistoryCsv, SystemAlertsCard, thresholdPreview } from "../components/SystemAlerts";
 
 const historyEntry = {
   id: "feed_stale",
@@ -74,6 +74,18 @@ describe("alertsHistoryCsv", () => {
     );
     expect(csv).toContain("feed_stale,critical,market feed stale,resolved,1,");
     expect(csv).toContain("2026-12-16T06:02:00+00:00");
+  });
+});
+
+describe("thresholdPreview", () => {
+  it("names the state the current drawdown would reach under the typed thresholds", () => {
+    expect(thresholdPreview(6.2, 5, 10)).toBe("at 6.20% drawdown: alert (not saved)");
+    expect(thresholdPreview(12, 5, 10)).toBe("at 12.00% drawdown: critical (not saved)");
+    expect(thresholdPreview(2, 5, 10)).toBe("at 2.00% drawdown: below alert (not saved)");
+    expect(thresholdPreview(-6.2, 7.5, 14)).toBe("at 6.20% drawdown: below alert (not saved)");
+    expect(thresholdPreview(6.2, 12, 10)).toBe("critical must be above alert");
+    expect(thresholdPreview(6.2, 0, 10)).toBe("alert must be 0-50%");
+    expect(thresholdPreview(null, 5, 10)).toBe("no closed drawdown reading yet");
   });
 });
 

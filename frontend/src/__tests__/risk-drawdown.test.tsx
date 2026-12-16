@@ -22,6 +22,20 @@ const payload = {
   current_drawdown_pct: -5,
   max_drawdown_pct: 9,
   max_drawdown_usd: 9000,
+  recovery_pct: 5.26,
+  underwater: true,
+  worst_periods: [
+    {
+      depth_pct: 9,
+      peak_equity: 100000,
+      trough_equity: 91000,
+      peak_ts: "2026-12-16T10:00:00+00:00",
+      trough_ts: "2026-12-16T10:05:00+00:00",
+      recovered: false,
+      duration_s: 300,
+      recovery_s: null,
+    },
+  ],
   drawdown_alert_pct: 5,
   drawdown_critical_pct: 10,
   curve: [
@@ -75,6 +89,10 @@ describe("RiskDrawdownCard", () => {
     expect(screen.getByText("40.0%")).toBeTruthy();
     expect(screen.getByText(/auto preset: no history yet/)).toBeTruthy();
     expect(screen.getByText(/auto 0.5% risk/)).toBeTruthy();
+    expect(screen.getByText(/needs \+5.26% to recover peak 100,000/)).toBeTruthy();
+    expect(screen.getByText("worst periods")).toBeTruthy();
+    expect(screen.getByText(/-9.0%/)).toBeTruthy();
+    expect(screen.getByText(/open 5m/)).toBeTruthy();
     expect(document.querySelector("[data-risk-drawdown]")?.getAttribute("data-status")).toBe("attention");
     expect(document.querySelector("[data-risk-drawdown] svg")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "refresh" }));

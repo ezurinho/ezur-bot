@@ -191,6 +191,12 @@
 
 # Changelog
 
+## 0.1.85 - 2026-12-16
+
+- Add **recovery and worst drawdown periods** to `GET /api/dashboard/risk`: `recovery_pct` (the gain needed from the latest equity to regain the peak), `underwater` and `worst_periods` (up to three peak-to-trough episodes with depth, peak/trough equity and dates, duration, whether recovered and recovery time). Episodes are recomputed inside the selected `24h / 7d / all` window; a curve that only rises has none, and a curve with fewer timestamps keeps the episode with null times instead of inventing dates. The risk & drawdown card shows `needs +X% to recover peak` (or `at the peak`) and a flat `worst periods` list with depth, equity path, dates and open/recovered badge.
+- Add **threshold what-if preview** to the system alerts form: while typing `alert %` and `critical %`, a line reads `at X.XX% drawdown: below alert / alert / critical (not saved)` against the current closed max drawdown, or names the invalid pair before saving. It never writes; saving still uses the existing validated route.
+- Tests: backend recovery/worst-period math (recovered episode, open episode, rising curve), vitest for the new cells and `thresholdPreview`, browser walk for both cards at 1440 and 360 px; research notes in `docs/ROUND68.md`.
+
 ## 0.1.72 - 2026-12-14
 
 - Add a flat **loss runway** to the risk budget card. It counts the full-risk losses that fit in the room left today, from equity and `risk_per_trade_pct`.

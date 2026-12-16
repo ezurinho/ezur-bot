@@ -485,6 +485,17 @@ export interface DrawdownPoint {
   drawdown_pct: number;
 }
 
+export interface DrawdownPeriod {
+  depth_pct: number;
+  peak_equity: number;
+  trough_equity: number;
+  peak_ts: string | null;
+  trough_ts: string | null;
+  recovered: boolean;
+  duration_s: number | null;
+  recovery_s: number | null;
+}
+
 export interface RiskDrawdownResponse {
   status: "ok" | "attention" | "critical";
   generated_at: string;
@@ -497,6 +508,9 @@ export interface RiskDrawdownResponse {
   current_drawdown_pct: number;
   max_drawdown_pct: number;
   max_drawdown_usd: number;
+  recovery_pct?: number;
+  underwater?: boolean;
+  worst_periods?: DrawdownPeriod[];
   drawdown_alert_pct: number;
   drawdown_critical_pct: number;
   window?: "24h" | "7d" | "all";

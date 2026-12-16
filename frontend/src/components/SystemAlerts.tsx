@@ -21,6 +21,23 @@ function csvCell(value: string | number | null | undefined): string {
   return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
+export function thresholdPreview(
+  drawdown: number | null | undefined,
+  alertPct: number,
+  criticalPct: number,
+): string {
+  if (!Number.isFinite(alertPct) || !Number.isFinite(criticalPct)) return "enter two numbers";
+  if (alertPct <= 0 || alertPct > 50) return "alert must be 0-50%";
+  if (criticalPct <= 0 || criticalPct > 100) return "critical must be 0-100%";
+  if (criticalPct <= alertPct) return "critical must be above alert";
+  if (drawdown === null || drawdown === undefined || !Number.isFinite(drawdown)) {
+    return "no closed drawdown reading yet";
+  }
+  const value = Math.abs(drawdown);
+  const state = value >= criticalPct ? "critical" : value >= alertPct ? "alert" : "below alert";
+  return `at ${value.toFixed(2)}% drawdown: ${state} (not saved)`;
+}
+
 export function alertsHistoryCsv(history: SystemAlertHistoryEntry[]): string {
   const header = [
     "id",
@@ -273,6 +290,9 @@ export function SystemAlertsCard() {
           >
             reset
           </button>
+          <span className="muted small alerts-threshold-preview" data-alert-threshold-preview>
+            {thresholdPreview(checks?.drawdown_pct, Number(alertPct), Number(criticalPct))}
+          </span>
           {thresholdsMsg ? (
             <span className="muted small" data-alert-thresholds-msg>
               {thresholdsMsg}

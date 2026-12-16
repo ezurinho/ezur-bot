@@ -19,6 +19,21 @@ function cap(value: number | null | undefined): string {
   return String(value);
 }
 
+function shortDate(value: string | null | undefined): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toISOString().slice(5, 16).replace("T", " ");
+}
+
+function span(seconds: number | null | undefined): string {
+  if (seconds === null || seconds === undefined || !Number.isFinite(seconds) || seconds < 0) return "—";
+  if (seconds < 60) return `${Math.round(seconds)}s`;
+  if (seconds < 3600) return `${Math.round(seconds / 60)}m`;
+  if (seconds < 86400) return `${(seconds / 3600).toFixed(1)}h`;
+  return `${(seconds / 86400).toFixed(1)}d`;
+}
+
 function DrawdownChart({ points }: { points: RiskDrawdownResponse["curve"] }) {
   const geometry = useMemo(() => {
     if (points.length < 2) return null;
@@ -245,6 +260,35 @@ export function RiskDrawdownCard() {
           </div>
 
           <DrawdownChart points={data.curve ?? []} />
+
+          {typeof data.recovery_pct === "number" ? (
+            <p className={`risk-dd-recovery small ${data.underwater ? "tone-warn" : "tone-ok"}`} data-risk-recovery>
+              {data.underwater
+                ? `needs +${pct(data.recovery_pct, 2)} to recover peak ${money(data.peak_equity)}`
+                : `at the peak · no recovery needed`}
+            </p>
+          ) : null}
+
+          {(data.worst_periods ?? []).length ? (
+            <div className="risk-dd-periods" data-risk-worst>
+              <span className="risk-dd-label">worst periods</span>
+              <ol>
+                {(data.worst_periods ?? []).slice(0, 3).map((period, index) => (
+                  <li key={`${period.peak_ts ?? ""}-${period.trough_ts ?? ""}-${index}`} data-risk-period>
+                    <b className="mono">-{pct(period.depth_pct, 1).replace("-", "")}</b>
+                    <span className="muted small">
+                      {money(period.peak_equity)} → {money(period.trough_equity)} · {shortDate(period.peak_ts)} to {shortDate(period.trough_ts)}
+                    </span>
+                    <span className={`badge ${period.recovered ? "badge-acked" : "badge-warn"}`}>
+                      {period.recovered
+                        ? `recovered in ${span(period.recovery_s)}`
+                        : `open ${span(period.duration_s)}`}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ) : null}
 
           <div className="risk-dd-foot muted small">
             <span data-risk-points>{data.window ?? range} · {data.points} closed points</span>

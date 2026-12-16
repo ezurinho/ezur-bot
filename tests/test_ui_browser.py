@@ -625,6 +625,15 @@ class BrowserWalkTest(unittest.TestCase):
             "current_drawdown_pct": -5.0,
             "max_drawdown_pct": 9.0,
             "max_drawdown_usd": 9000,
+            "recovery_pct": 5.26,
+            "underwater": True,
+            "worst_periods": [
+                {
+                    "depth_pct": 9.0, "peak_equity": 100000, "trough_equity": 91000,
+                    "peak_ts": "2026-12-16T10:00:00+00:00", "trough_ts": "2026-12-16T10:05:00+00:00",
+                    "recovered": False, "duration_s": 300, "recovery_s": None,
+                },
+            ],
             "drawdown_alert_pct": 5.0,
             "drawdown_critical_pct": 10.0,
             "window": "all",
@@ -730,12 +739,14 @@ class BrowserWalkTest(unittest.TestCase):
             self.assertEqual(alerts.get_attribute("data-status"), "ok")
             self.assertIn("all systems normal", alerts.inner_text())
             self.assertGreaterEqual(alert_calls["count"], 2)
+            self.assertIn("at 1.10% drawdown: below alert (not saved)", alerts.locator("[data-alert-threshold-preview]").inner_text())
             alerts.locator("[data-alert-threshold-alert]").fill("7.5")
             alerts.locator("[data-alert-threshold-critical]").fill("14")
             alerts.locator("[data-alert-thresholds-save]").click()
             alerts.locator("[data-alert-thresholds-msg]").wait_for(state="visible", timeout=10000)
             self.assertEqual(threshold_calls["bodies"], [{"drawdown_alert_pct": 7.5, "drawdown_critical_pct": 14}])
             self.assertIn("saved 7.5% / 14%", alerts.locator("[data-alert-thresholds-msg]").inner_text())
+            self.assertIn("at 6.20% drawdown: below alert", alerts.locator("[data-alert-threshold-preview]").inner_text())
 
             compare = page.locator("[data-strategy-compare]")
             compare.wait_for(state="visible", timeout=20000)
@@ -783,6 +794,10 @@ class BrowserWalkTest(unittest.TestCase):
             self.assertIn("9,000 USD", risk_text)
             self.assertIn("auto preset: no history yet", risk_text)
             self.assertIn("configured drawdown cap 2.5%", risk_text)
+            self.assertIn("needs +5.26% to recover peak 100,000", risk_text)
+            self.assertIn("worst periods", risk_text)
+            self.assertIn("-9.0%", risk_text)
+            self.assertIn("open 5m", risk_text.lower())
             self.assertEqual(risk.locator("svg").count(), 1)
             page.locator("[data-risk-refresh]").click()
             page.wait_for_timeout(300)

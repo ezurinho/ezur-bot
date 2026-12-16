@@ -385,6 +385,105 @@ def test_risk_drawdown_computes_underwater_curve_and_limits(tmp_path):
     assert "read-only" in body["note"]
 
 
+def test_risk_drawdown_reports_recovery_and_worst_periods(tmp_path):
+    from server.dashboard_panels import risk_drawdown
+
+    settings = load_settings(ROOT / "profiles" / "okx" / "config.json")
+    store = Store(tmp_path / "risk_periods.db")
+    try:
+        now = datetime(2026, 12, 16, 10, 0, tzinfo=timezone.utc)
+        store.append_equity(100000.0, now)
+        store.append_equity(90000.0, now + timedelta(minutes=5))
+        store.append_equity(101000.0, now + timedelta(minutes=10))
+        store.append_equity(80800.0, now + timedelta(minutes=15))
+        state = SimpleNamespace(
+            equity=80800.0,
+            open_risk=0.0,
+            status="running",
+            emergency=False,
+            block_reason=None,
+            day_stats=SimpleNamespace(pnl=0.0, trades=0, consecutive_losses=0),
+        )
+        engine = SimpleNamespace(
+            settings=settings,
+            state=state,
+            mode="paper",
+            stats=lambda: {"trades": 0, "win_rate": 0, "expectancy_r": 0, "max_drawdown": 0},
+        )
+        body = risk_drawdown(engine, store, window="all", now=now + timedelta(minutes=20))
+    finally:
+        store.close()
+    assert body["max_drawdown_pct"] == 20.0
+    assert body["underwater"] is True
+    assert body["recovery_pct"] == 25.0
+    assert [period["depth_pct"] for period in body["worst_periods"]] == [20.0, 10.0]
+    deepest, first = body["worst_periods"]
+    assert deepest["recovered"] is False
+    assert deepest["recovery_s"] is None
+    assert deepest["peak_equity"] == 101000.0 and deepest["trough_equity"] == 80800.0
+    assert deepest["duration_s"] == 300.0
+    assert first["recovered"] is True
+    assert first["recovery_s"] == 300.0
+    assert first["duration_s"] == 300.0
+    assert len(body["curve"]) == 4
+
+
+def test_risk_drawdown_has_no_episodes_when_equity_only_rises(tmp_path):
+    from server.dashboard_panels import risk_drawdown
+
+    settings = load_settings(ROOT / "profiles" / "okx" / "config.json")
+    store = Store(tmp_path / "risk_rise.db")
+    try:
+        now = datetime(2026, 12, 16, 10, 0, tzinfo=timezone.utc)
+        store.append_equity(100000.0, now)
+        store.append_equity(105000.0, now + timedelta(minutes=5))
+        state = SimpleNamespace(
+            equity=105000.0, open_risk=0.0, status="running",
+            emergency=False, block_reason=None,
+            day_stats=SimpleNamespace(pnl=0.0, trades=0, consecutive_losses=0),
+        )
+        engine = SimpleNamespace(
+            settings=settings, state=state, mode="paper",
+            stats=lambda: {"trades": 0, "win_rate": 0, "expectancy_r": 0, "max_drawdown": 0},
+        )
+        body = risk_drawdown(engine, store, window="all", now=now + timedelta(minutes=6))
+    finally:
+        store.close()
+    assert body["recovery_pct"] == 0.0
+    assert body["underwater"] is False
+    assert body["worst_periods"] == []
+    assert body["max_drawdown_pct"] == 0.0
+
+
+def test_risk_drawdown_keeps_initial_capital_as_first_peak(tmp_path):
+    from server.dashboard_panels import risk_drawdown
+
+    settings = load_settings(ROOT / "profiles" / "okx" / "config.json")
+    store = Store(tmp_path / "risk_initial.db")
+    try:
+        now = datetime(2026, 12, 16, 10, 0, tzinfo=timezone.utc)
+        initial = float(settings.risk.initial_capital)
+        lower = round(initial * 0.975, 2)
+        store.append_equity(lower, now)
+        state = SimpleNamespace(
+            equity=lower, open_risk=0.0, status="running",
+            emergency=False, block_reason=None,
+            day_stats=SimpleNamespace(pnl=0.0, trades=0, consecutive_losses=0),
+        )
+        engine = SimpleNamespace(
+            settings=settings, state=state, mode="paper",
+            stats=lambda: {"trades": 0, "win_rate": 0, "expectancy_r": 0, "max_drawdown": 0},
+        )
+        body = risk_drawdown(engine, store, window="all", now=now)
+    finally:
+        store.close()
+    assert body["risk"]["initial_capital"] == initial
+    assert body["peak_equity"] == initial
+    assert body["worst_periods"] and body["worst_periods"][0]["peak_equity"] == initial
+    assert body["worst_periods"][0]["recovered"] is False
+    assert body["worst_periods"][0]["peak_ts"] is None
+
+
 def test_risk_drawdown_endpoint_answers_even_with_empty_history(tmp_path):
     with _okx_client(tmp_path) as client:
         response = client.get("/api/dashboard/risk")
