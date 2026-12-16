@@ -33,6 +33,14 @@ background color) so that the letter is read as a gap and not as a stroke.
 `public/favicon.svg` and `public/logo.svg` repeat the geometry with fixed cyan,
 because outside the app there are no CSS variables.
 
+## Ronda 62: rachas y export de resumen
+
+La tarjeta **Streaks and behaviour** vive en Statistics · Performance: racha actual, rachas
+mas largas con sus fechas y la tasa de acierto del cierre siguiente a una perdida, a dos
+perdidas y a un acierto. Una muestra menor de cinco cierres se marca como `small sample` y
+un dato que falta imprime un guion, nunca un cero. Debajo de las pestanas, **export
+summary csv** descarga el resumen completo en un solo CSV.
+
 ## Temas y acento
 
 Seven themes are sets of tokens, not distinct stylesheets: the same

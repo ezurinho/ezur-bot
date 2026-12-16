@@ -1,3 +1,9 @@
+## 0.1.78 - 2026-12-16
+
+- Add **streak and behaviour analytics**: `GET /api/stats/streaks` reads the closed history oldest first and returns the current run, the longest winning and losing runs with their dates, and the win rate of the decisive close after a loss, after two losses and after a win (`null` when the sample is empty). A flat close breaks a run and stays out of the rate-after sample; a close with no finite `pnl_net` is skipped and counted as `unmeasured`. The Statistics Performance tab shows a **Streaks and behaviour** card backed by the route, with a `small sample` note below five closes.
+- Add **analytics summary export**: `GET /api/stats/summary.csv` (optional `start` / `end`) writes one CSV with the columns `section,key,trades,measured,wins,losses,flats,win_rate,profit_factor,net_pnl,gross_win,gross_loss,avg_r,expectancy` for the overall record and every breakdown (side, weekday, UTC hour, month, holding-time band and journal tag); a missing ratio is an empty cell, never a zero. Groups are cut by the UTC prefix of `closed_ts`, the same rule as the month review and the calendar. The Statistics page carries an **export summary csv** link.
+- Add unit, API and component tests for both features; document the two routes in `docs/API.md` and both features in the README feature list.
+
 ## 0.1.77 - 2026-12-16
 
 - Add **reproducible backtest export**: `python -m server.backtest ... --reproducible-out run.json` writes canonical JSON (sorted keys, fixed whitespace, no machine-specific dataset path) with a top-level `export_sha256`; the same dataset bytes and flags give byte-identical files and the same hash even when the CSV is renamed or moved, and a changed dataset changes the hash. Two tests cover byte identity, path independence, hash verification and dataset sensitivity.

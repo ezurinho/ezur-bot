@@ -591,6 +591,26 @@ class BrowserWalkTest(unittest.TestCase):
             self.assertNotIn("would be-", text)
             # The gauge must round its money, not print cents.
             self.assertNotRegex(text, r"\d+\.\d\d / \d+ USD")
+            # Statistics · Performance: the streak card and the summary export.
+            page.get_by_role("button", name="Performance").first.click()
+            page.wait_for_selector("[data-streaks]", timeout=20000)
+            page.wait_for_timeout(300)
+            page.screenshot(path=str(self.shots / "performance-streaks.png"), full_page=True)
+            perf_text = _text(page)
+            self.assertIn("STREAKS AND BEHAVIOUR", perf_text)
+            self.assertIn("CURRENT RUN", perf_text)
+            export = page.locator("[data-stats-summary-csv]")
+            self.assertEqual(export.count(), 1, "the summary export link is missing")
+            self.assertIn("/api/stats/summary.csv", export.get_attribute("href") or "")
+            geometry = page.evaluate(
+                "() => { const card = document.querySelector('[data-streaks]');"
+                " const cells = [...card.querySelectorAll('.streak-cell')];"
+                " const box = card.getBoundingClientRect();"
+                " return {cells: cells.length,"
+                " inside: cells.every((el) => { const r = el.getBoundingClientRect();"
+                " return r.left >= box.left - 1 && r.right <= box.right + 1; })}; }")
+            self.assertEqual(geometry["cells"], 3, "the streak card lost a cell")
+            self.assertTrue(geometry["inside"], "a streak cell left the card")
             # The header cut the P&L at 1440 px before this pass.
             overflow = page.evaluate(
                 "() => { const el = document.querySelector('.top-bar');"

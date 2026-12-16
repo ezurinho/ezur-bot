@@ -74,6 +74,7 @@
 - [ROUND59.md](ROUND59.md) - Round 59 research: a journal you can read back
 - [ROUND60.md](ROUND60.md) - Round 60 research: a journal that tidies itself
 - [ROUND61.md](ROUND61.md) - round 61 — dashboard origin and reproducible backtest export
+- [ROUND62.md](ROUND62.md) - round 62 — streak and behaviour analytics, summary CSV export
 - [REVIEW-2025-15M.md](REVIEW-2025-15M.md) - Review 2025: 15m profile, five variants and comparison
 - [REVIEW-2026-11-26.md](REVIEW-2026-11-26.md) - Review integral — 2026-11-26
 - [REVISION-DISENO-H10.md](REVISION-DISENO-H10.md) - H7-H9 design review → H10 decision

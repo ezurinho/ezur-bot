@@ -104,6 +104,33 @@ export interface CalendarMonth {
   end?: string;
 }
 
+export interface StreakOutcome {
+  trades: number;
+  wins: number;
+  win_rate: number | null;
+}
+
+export interface StreakSpan {
+  count: number;
+  started_ts?: string | null;
+  ended_ts?: string | null;
+}
+
+export interface StreakSummary {
+  trades: number;
+  measured: number;
+  flats: number;
+  unmeasured: number;
+  current: { kind: "win" | "loss" | "none"; count: number; started_ts?: string | null };
+  longest_win: StreakSpan;
+  longest_loss: StreakSpan;
+  after_loss: StreakOutcome;
+  after_win: StreakOutcome;
+  after_two_losses: StreakOutcome;
+  first_ts?: string | null;
+  last_ts?: string | null;
+}
+
 export interface UpdateInfo {
   current: string;
   latest: string | null;
@@ -226,6 +253,14 @@ export const api = {
   },
   statsCalendar: (month: string) =>
     request<CalendarMonth>(`/api/stats/calendar?month=${encodeURIComponent(month)}`),
+  streaks: () => request<StreakSummary>("/api/stats/streaks"),
+  statsSummaryCsvUrl: (params: { start?: string; end?: string } = {}) => {
+    const query = new URLSearchParams();
+    if (params.start) query.set("start", params.start);
+    if (params.end) query.set("end", params.end);
+    const suffix = query.toString();
+    return `/api/stats/summary.csv${suffix ? `?${suffix}` : ""}`;
+  },
   events: (options: number | { limit?: number; level?: string } = 200) => {
     const { limit, level } = typeof options === "number" ? { limit: options, level: undefined } : options;
     const params = new URLSearchParams({ limit: String(limit ?? 200) });

@@ -2,11 +2,11 @@
 
 ezur bot is a local paper-trading terminal. It runs a deterministic engine on recorded or simulated market data and shows the result in a browser dashboard. It never places a real order.
 
-Release [0.1.77](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.77) (2026-12-16) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is one Windows file; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`.
+Release [0.1.78](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.78) (2026-12-16) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is one Windows file; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`.
 
 ## Install
 
-- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.77.exe`; the release download is still the single-file exe.
+- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.78.exe`; the release download is still the single-file exe.
 - Source: `python -m pip install -r requirements.txt`, then `cd frontend`, `npm install`, `npm run build`.
 
 ## Use
@@ -30,6 +30,8 @@ The dashboard starts at `http://127.0.0.1:8765`. With the operating paper profil
 - **Monthly P&L calendar** on Record: each day with closes shows its net result and trade count (`GET /api/stats/calendar`); click a day to filter the table, move months with the arrows.
 - **Week in review** on Record: this week against last week (net, trades, win rate, profit factor, best / worst trade, top exit reason, best / worst tag) with `copy week review` and `download .md`.
 - **Journal export**: `export journal` downloads `ezur-journal.md` with the tag summary and each saved note and tags (`GET /api/journal/export.md`).
+- **Streaks and behaviour** on Statistics (Performance tab): `GET /api/stats/streaks` returns the current run, the longest winning and losing runs with their dates, and the win rate of the decisive close after a loss, after two losses and after a win (`null` on an empty sample). A flat close breaks a run and stays out of the rate-after sample; a close without a finite result is skipped and counted. A rate prints a `small sample` note below five closes.
+- **Summary CSV** on Statistics: `GET /api/stats/summary.csv` (optional `start` / `end`) exports the overall record and every breakdown (side, weekday, UTC hour, month, holding-time band, journal tag) in one file; a missing ratio is an empty cell.
 - **Month in review**: `GET /api/stats/month-review?month=YYYY-MM` summarises one UTC month (trades, win rate, profit factor, net result, average R, expectancy, best / worst day, top exit reason, best / worst tag) against the previous month, plus a `change` block with the deltas (`trades`, `measured`, `net_pnl`, `win_rate`, `avg_r`, `expectancy`; `null` when either month has nothing measured); `/api/stats/month-review.md` returns the same figures as markdown with a `Change vs previous:` line.
 - **Minimum reward-to-risk**: `risk.min_reward_risk` (0 = off) rejects a signal whose target pays less than that many times the stop distance with code `reward_too_small`; the limit rides in the snapshot so the dashboard can name it.
 - **Trade journal** on Record: a `journal` column adds or edits a note and up to 5 lowercase tags per closed trade. Entries live in SQLite (`GET/PUT/DELETE /api/journal[/{trade_id}]`, schema v7), survive reloads and appear in the full session report (`note: … · tags: …`).

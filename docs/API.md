@@ -104,6 +104,8 @@ curve. Breakdowns use the session time zone, and `closed` includes
 | GET | `/stats/calendar` | `month=YYYY-MM` | daily `trades`, `wins`, `losses`, `net_pnl` for every UTC close day in the month |
 | GET | `/stats/month-review` | `month=YYYY-MM` | month summary: `trades`, `measured`, `wins`, `losses`, `flats`, `win_rate`, `profit_factor`, `net_pnl`, `gross_win`, `gross_loss`, `avg_r`, `expectancy`, `best_day`, `worst_day`, `top_exit_reason`, `best_tag`, `worst_tag`, `change` (deltas against the previous month: `trades`, `measured`, `net_pnl`, `win_rate`, `avg_r`, `expectancy`; `null` when either month has nothing measured) and `previous` (the month before, same summary keys); `422` on a malformed month |
 | GET | `/stats/month-review.md` | `month=YYYY-MM` | the same month review as plain markdown, with a `Change vs previous:` line |
+| GET | `/stats/streaks` | — | current run (`kind`, `count`, `started_ts`), `longest_win` and `longest_loss` with their dates, and `after_loss` / `after_two_losses` / `after_win` (`trades`, `wins`, `win_rate`; `null` when the sample is empty), plus `trades`, `measured`, `flats`, `unmeasured`, `first_ts` and `last_ts`; rows are read oldest first by `closed_ts` then `id` |
+| GET | `/stats/summary.csv` | `start`, `end` | one CSV with `section,key,trades,measured,wins,losses,flats,win_rate,profit_factor,net_pnl,gross_win,gross_loss,avg_r,expectancy` for `overall`, `side`, `weekday`, `hour`, `month`, `hold` and `tag` groups cut by the UTC prefix of `closed_ts`; a missing ratio is an empty cell; `422` when `start` is after `end` |
 
 ## Data and backtesting
 

@@ -8267,3 +8267,60 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
   .record-panel-actions .btn, button.calendar-cell { transition: none; }
   .record-panel-actions .btn:active, button.calendar-cell:hover, button.calendar-cell:active { transform: none; }
 }
+
+/* ---------- streaks and behaviour (Statistics · Performance) ------------- */
+.stats-actions { margin-top: 2px; }
+.stats-actions .btn { text-transform: lowercase; }
+.streak-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.streak-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
+.streak-label { font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.streak-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.9rem; overflow-wrap: anywhere; }
+.streak-cell .small { overflow-wrap: anywhere; }
+.streak-rate-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.streak-rate-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line-soft); }
+.streak-rate-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.streak-note { margin: 10px 0 0; }
+@media (max-width: 720px) {
+  .streak-grid { grid-template-columns: 1fr; }
+  .streak-rate-row { flex-direction: column; gap: 2px; }
+}
+
+/* Narrow widths: the top bar keeps the update chip and the theme picker whole
+   on every screen and gives up first the detail the page already says — the
+   running status, the data provider, the equity and p&l groups, the quality
+   badge, the brand text and finally the quiet online badge (the LinkBanner
+   names connecting and offline on the same screen). */
+@media (max-width: 1000px) {
+  .top-bar .status-group,
+  .top-bar .badge[data-provider] { display: none; }
+}
+@media (max-width: 900px) {
+  .top-bar { gap: 6px; }
+  .top-bar-right { min-width: 0; gap: 5px; }
+  .top-bar-right .hud-sep { display: none; }
+  .top-bar .mode-option { padding: 4px 6px; font-size: 9px; }
+  .top-bar .badge { padding: 3px 6px; }
+}
+@media (max-width: 780px) {
+  .top-bar { gap: 4px; }
+  .top-bar-right { gap: 4px; }
+}
+@media (max-width: 740px) {
+  .top-bar .equity-group { display: none; }
+}
+@media (max-width: 620px) {
+  .top-bar .pnl-group,
+  .top-bar [class*="badge-quality-"] { display: none; }
+}
+@media (max-width: 560px) {
+  .top-bar .brand-text { display: none; }
+  .top-bar .brand { padding-right: 0; }
+}
+@media (max-width: 480px) {
+  .top-bar { padding: 0 8px; }
+  .top-bar .mode-option { padding: 4px 5px; font-size: 8.5px; letter-spacing: 0.02em; }
+  .top-bar .badge { padding: 3px 5px; font-size: 0.58rem; }
+}
+@media (max-width: 400px) {
+  .top-bar .badge-connection-open { display: none; }
+}

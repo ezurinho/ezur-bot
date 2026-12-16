@@ -5,10 +5,12 @@ import { HoldTimeBands, type HoldBucket } from "../components/HoldTimeBands";
 import { HourWinRate } from "../components/HourWinRate";
 import { RecordHalves } from "../components/RecordHalves";
 import { RecoveryPanel } from "../components/RecoveryPanel";
+import { StreakPanel } from "../components/StreakPanel";
 import { Underwater } from "../components/Underwater";
 import { KvPanel } from "../components/KvPanel";
 import { useClock } from "../components/Sparkline";
 import { api } from "../api";
+import type { StreakSummary } from "../api";
 import { useStore } from "../store";
 import { ageLabel, formatValue, sideLabel, toFinite } from "../utils";
 import type { KvEntry } from "../types";
@@ -602,6 +604,8 @@ export function StatsPage() {
   const sideBest = stats ? bestSide(stats.by_side ?? {}) : null;
   const [validation, setValidation] = useState<ValidationPayload | null>(null);
   const [funnel, setFunnel] = useState<FunnelPayload | null>(null);
+  const [streaks, setStreaks] = useState<StreakSummary | null>(null);
+  const [streaksError, setStreaksError] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [trades, setTrades] = useState<Record<string, unknown>[] | null>(null);
   const [tradesError, setTradesError] = useState(false);
@@ -648,6 +652,18 @@ export function StatsPage() {
         if (!cancelled) setFunnel(payload);
       })
       .catch(() => undefined);
+    if (typeof api.streaks === "function") {
+      api
+        .streaks()
+        .then((payload) => {
+          if (cancelled) return;
+          setStreaks(payload);
+          setStreaksError(false);
+        })
+        .catch(() => {
+          if (!cancelled) setStreaksError(true);
+        });
+    }
     api
       .trades({ limit: 500 })
       .then((rows) => {
@@ -693,6 +709,18 @@ export function StatsPage() {
           </button>
         ))}
       </div>
+      {typeof api.statsSummaryCsvUrl === "function" ? (
+        <div className="button-row stats-actions" role="group" aria-label="Statistics export">
+          <a
+            className="btn"
+            href={api.statsSummaryCsvUrl()}
+            download="ezur-summary.csv"
+            data-stats-summary-csv
+          >
+            export summary csv
+          </a>
+        </div>
+      ) : null}
       {stats && (tab === "hour" || tab === "clock" || tab === "month" || tab === "performance") ? (
         <p className="muted small" data-hour-zone>
           {hourZoneNote(stats.timezone)}
@@ -793,6 +821,13 @@ export function StatsPage() {
 
       {tab === "performance" && stats ? <RDistribution closed={stats.closed} /> : null}
       {tab === "performance" && stats ? <Concentration closed={stats.closed} /> : null}
+      {tab === "performance" ? (
+        <StreakPanel
+          summary={streaks}
+          loading={streaks === null && !streaksError}
+          error={streaksError}
+        />
+      ) : null}
       {tab === "performance" && stats ? (
         <RecoveryPanel points={stats.equity} baseline={initialCapital} />
       ) : null}

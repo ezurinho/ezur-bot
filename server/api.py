@@ -40,6 +40,8 @@ from .holdout import (
 )
 from .month_review import build_month_review, month_review_markdown, previous_month
 from .promotion import effective_settings_and_verdict
+from .stats_export import summary_csv
+from .streaks import build_streak_summary
 from .market.csv_data import validate_dataset
 from .models import DayStats
 from .gates import evaluate_gates
@@ -766,6 +768,30 @@ def export_month_review_markdown(
     return PlainTextResponse(
         month_review_markdown(payload), media_type="text/markdown; charset=utf-8"
     )
+
+
+@router.get("/stats/streaks")
+def get_stats_streaks(request: Request) -> dict[str, Any]:
+    """Current streak, longest runs and the win rate after a loss or a win."""
+    rows = _store(request).list_trades(limit=1_000_000)
+    return build_streak_summary(rows)
+
+
+@router.get("/stats/summary.csv", response_class=PlainTextResponse)
+def export_stats_summary(
+    request: Request,
+    start: str | None = None,
+    end: str | None = None,
+) -> PlainTextResponse:
+    """Every breakdown the Statistics page shows, as one CSV (UTC groups)."""
+    start_ts = _trade_bound(start, "start", False)
+    end_ts = _trade_bound(end, "end", True)
+    if start_ts is not None and end_ts is not None and start_ts > end_ts:
+        raise HTTPException(status_code=422, detail="start must be before end")
+    store = _store(request)
+    rows = store.list_trades(limit=1_000_000, start=start_ts, end=end_ts)
+    body = summary_csv(rows, store.list_journal())
+    return PlainTextResponse(body, media_type="text/csv; charset=utf-8")
 
 
 @router.get("/stats/reset/preview")
