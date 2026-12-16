@@ -113,6 +113,16 @@ curve. Breakdowns use the session time zone, and `closed` includes
 | POST | `/data/validate` | validates alignment, gaps and symbols; rejects the holdout section |
 | POST | `/backtest/run` | run a backtest, save result and record experiment; `stress` shares a single holdout permission |
 | GET | `/backtest/runs` | listing with cursor (`has_more`, `next_cursor`) |
+
+### reproducible backtest export
+
+`python -m server.backtest --dataset data.csv --strategy reference --reproducible-out run.json`
+writes a canonical JSON export: keys are sorted, whitespace is fixed and the
+machine-specific dataset path is removed (the content hash stays in
+`dataset_id`). The same dataset bytes and flags give byte-identical files and
+the same `export_sha256`; copying or renaming the CSV does not change it. To
+verify a file, remove `export_sha256` and hash the JSON dumped with sorted keys,
+`separators=(",", ":")`, `ensure_ascii=false` and `default=str` with SHA-256.
 | GET | `/experiments` | ledger de experimentos + resumen por veredicto |
 | GET | `/funnel` | Evaluation Funnel: Stages, Survival Rate and Breakdown |
 

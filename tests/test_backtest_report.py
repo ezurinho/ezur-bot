@@ -172,3 +172,62 @@ def test_el_informe_declara_la_curva_marcada_a_mercado(settings, dataset_path):
     # as if the account only existed in the closures.
     result = run_backtest(settings, dataset_path, NullStrategy())
     assert result.diagnostics["marked_to_market"] is True
+
+
+def _run_reproducible(path, out_path, monkeypatch, extra=None):
+    out_path.mkdir(parents=True, exist_ok=True)
+    target = out_path / "run.json"
+    argv = [
+        "backtest",
+        "--dataset",
+        str(path),
+        "--strategy",
+        "reference",
+        "--reproducible-out",
+        str(target),
+    ] + (extra or [])
+    monkeypatch.setattr("sys.argv", argv)
+    main()
+    return target
+
+
+def test_la_exportacion_reproducible_es_identica_y_no_depende_de_la_ruta(
+    settings, synthetic_csv, tmp_path, monkeypatch
+):
+    import hashlib
+
+    source = synthetic_csv(tmp_path / "a.csv", bars=120)
+    first = _run_reproducible(source, tmp_path / "one", monkeypatch)
+    second = _run_reproducible(source, tmp_path / "two", monkeypatch)
+    assert first.read_bytes() == second.read_bytes()
+
+    moved_dir = tmp_path / "moved"
+    moved_dir.mkdir()
+    moved = moved_dir / "renamed.csv"
+    moved.write_bytes(source.read_bytes())
+    third = _run_reproducible(moved, tmp_path / "three", monkeypatch)
+    assert third.read_bytes() == first.read_bytes()
+
+    payload = json.loads(first.read_text(encoding="utf-8"))
+    assert "dataset" not in payload and payload["dataset_id"]
+    digest = payload.pop("export_sha256")
+    canonical = json.dumps(
+        payload,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        default=str,
+    )
+    assert digest == hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def test_la_exportacion_reproducible_cambia_con_el_dataset(
+    settings, synthetic_csv, tmp_path, monkeypatch
+):
+    one = synthetic_csv(tmp_path / "one.csv", bars=120)
+    two = synthetic_csv(tmp_path / "two.csv", bars=121)
+    first = _run_reproducible(one, tmp_path / "a", monkeypatch)
+    second = _run_reproducible(two, tmp_path / "b", monkeypatch)
+    assert json.loads(first.read_text(encoding="utf-8"))["export_sha256"] != json.loads(
+        second.read_text(encoding="utf-8")
+    )["export_sha256"]

@@ -78,3 +78,11 @@ def test_cross_site_websocket_with_loopback_port_is_rejected(client):
             headers={"host": "127.0.0.1:8765", "origin": "https://evil.example:8765"},
         ):
             pass
+
+
+def test_null_origin_is_rejected(client):
+    # A file:// page or a sandboxed iframe sends Origin: null. It is not the
+    # dashboard and must not reach the local API.
+    response = client.get("/api/status", headers={"origin": "null"})
+    assert response.status_code == 403
+    assert response.text == "origin not allowed"

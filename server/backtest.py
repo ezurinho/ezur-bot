@@ -396,6 +396,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--json", action="store_true", help="print the result as JSON")
     parser.add_argument("--out", default=None, help="write that JSON to a path")
     parser.add_argument(
+        "--reproducible-out",
+        default=None,
+        help=(
+            "write a canonical JSON export with a content hash; the same dataset "
+            "content and flags always produce the same bytes"
+        ),
+    )
+    parser.add_argument(
         "--audit-candles",
         default=None,
         help=(
@@ -743,6 +751,35 @@ def _report_run(
         print(document)
     if args.out:
         Path(args.out).write_text(document, encoding="utf-8")
+    if getattr(args, "reproducible_out", None):
+        Path(args.reproducible_out).write_text(
+            canonical_backtest_export(payload, args.dataset), encoding="utf-8"
+        )
+
+
+def canonical_backtest_export(payload: dict[str, Any], dataset_path: str | Path) -> str:
+    """Canonical export for sharing or diffing a run.
+
+    The dataset path is reduced to its file name: the dataset_id already hashes
+    the content, so moving the CSV must not change the export. The hash covers
+    the canonical body before export_sha256 is added, so a reader can verify it
+    by loading the JSON, removing export_sha256 and dumping again with sorted
+    keys and compact separators.
+    """
+    body = dict(payload)
+    # The dataset path is machine-specific; dataset_id hashes the content.
+    body.pop("dataset", None)
+    canonical = json.dumps(
+        body,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        default=str,
+    )
+    body["export_sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return json.dumps(
+        body, ensure_ascii=False, sort_keys=True, indent=2, default=str
+    ) + "\n"
 
 
 def fingerprint(result: BacktestResult) -> str:

@@ -1,3 +1,9 @@
+## 0.1.77 - 2026-12-16
+
+- Add **reproducible backtest export**: `python -m server.backtest ... --reproducible-out run.json` writes canonical JSON (sorted keys, fixed whitespace, no machine-specific dataset path) with a top-level `export_sha256`; the same dataset bytes and flags give byte-identical files and the same hash even when the CSV is renamed or moved, and a changed dataset changes the hash. Two tests cover byte identity, path independence, hash verification and dataset sensitivity.
+- Add an origin regression test: `Origin: null` (a `file://` page or sandboxed frame) is rejected with `403 origin not allowed`, while the live dashboard keeps accepting `http://127.0.0.1:8765` and `http://localhost:8765` for HTTP and WebSocket. Verified the running dashboard on port 8765 in headless Chromium: HTML, API and WebSocket load with no console errors.
+- Add `docs/ROUND61.md` with the live verification notes and the reproducible export command.
+
 ## 0.1.76 - 2026-12-15
 
 - Add **journal tag rename and merge**: `POST /api/journal/tags/rename` with `{"from": "...", "to": "..."}` rewrites every saved journal entry in one transaction and returns `{from, to, updated}`; both names are trimmed, lowercased and capped at 24 characters, renaming into a tag an entry already carries merges the two into one, entries without the old tag keep their timestamp, and an empty, too-long or unchanged name is a `422`. Each tag row in the journal insights card has a lowercase `rename` action that saves inline, refreshes the insights table, and moves an active tag filter to the new name.
