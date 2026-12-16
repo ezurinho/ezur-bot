@@ -1,3 +1,9 @@
+## 0.1.80 - 2026-12-16
+
+- Add **alert history and acknowledgement** to the system alerts card: `GET /api/dashboard/alerts` now records one history entry per alert spell (first_seen, last_seen, count 1, resolved_at, acked_at), keeps the newest 50 in the kv store and returns the newest 10 as `history`; an alert that stays active keeps one entry and its ack, when it resolves the entry gets `resolved_at`, and if it returns later it opens a new entry. Active alerts carry `acked` so the card shows the ack state.
+- Add `POST /api/dashboard/alerts/ack` with optional `{"id": "..."}` (empty body or no id acknowledges every open alert). Acknowledgement never hides or clears a fault: the alert stays visible with an `acked` badge and the response reports how many open entries changed.
+- The **system alerts** card now shows `ack` buttons and a **recent alerts** list with resolved/acked/active badges and `export csv` (`ezur-bot-alerts-YYYY-MM-DD.csv` with id, severity, title, state, count, first/last seen, resolved_at, acked_at, detail). Documented in `docs/API.md`, `docs/UI.md` and `docs/ROUND63.md`; covered by backend, frontend and headless browser tests.
+
 ## 0.1.79 - 2026-12-16
 
 - Add **strategy comparison** on the Start view (basic and advanced): `GET /api/strategies/comparison` runs every installed strategy through the same backtest engine on the bundled `data/BTC_1m.csv` with the active risk, fees and fills, cached by dataset and config fingerprint. The card shows strategy, active badge, trades, win rate, expectancy in R, max drawdown, net P&L, equity sparkline, gate verdict and failed gates; `refresh` reloads it and `export csv` downloads the table. Nothing is saved to the ledger and the note says it is a seed comparison, not a live result or a recommendation.

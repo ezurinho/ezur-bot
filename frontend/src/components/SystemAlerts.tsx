@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
-import type { SystemAlertsResponse } from "../api";
+import type { SystemAlertHistoryEntry, SystemAlertsResponse } from "../api";
 
 function checkedLabel(value: string | null | undefined): string {
   if (!value) return "";
@@ -9,18 +9,65 @@ function checkedLabel(value: string | null | undefined): string {
   return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
+function historyState(entry: SystemAlertHistoryEntry): string {
+  if (entry.resolved_at) return "resolved";
+  if (entry.acked_at) return "acked";
+  return "active";
+}
+
+function csvCell(value: string | number | null | undefined): string {
+  const text = value === null || value === undefined ? "" : String(value);
+  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+export function alertsHistoryCsv(history: SystemAlertHistoryEntry[]): string {
+  const header = [
+    "id",
+    "severity",
+    "title",
+    "state",
+    "count",
+    "first_seen",
+    "last_seen",
+    "resolved_at",
+    "acked_at",
+    "detail",
+  ];
+  const lines = history.map((entry) =>
+    [
+      entry.id,
+      entry.severity,
+      entry.title,
+      historyState(entry),
+      entry.count,
+      entry.first_seen ?? "",
+      entry.last_seen ?? "",
+      entry.resolved_at ?? "",
+      entry.acked_at ?? "",
+      entry.detail,
+    ]
+      .map(csvCell)
+      .join(","),
+  );
+  return [header.join(","), ...lines].join("\n") + "\n";
+}
+
 /**
  * Small fault panel for the Start view.
  *
  * It answers one question — is anything broken right now? — with short,
- * plain-language rows. A quiet system stays one line tall. It refreshes on its
- * own and with the button; a failed request is shown instead of pretending the
- * system is fine.
+ * plain-language rows. The open alerts stay visible after they are
+ * acknowledged: ack is a note for the operator, not a way to hide a fault.
+ * Below them sits the recent alert history saved by the server, with a CSV
+ * export. It refreshes on its own and with the button; a failed request is
+ * shown instead of pretending the system is fine.
  */
 export function SystemAlertsCard() {
   const [data, setData] = useState<SystemAlertsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [acking, setAcking] = useState<string | null>(null);
+  const [ackError, setAckError] = useState<string | null>(null);
 
   const load = useCallback((silent = false) => {
     let alive = true;
@@ -53,8 +100,42 @@ export function SystemAlertsCard() {
     };
   }, [load]);
 
+  const acknowledge = useCallback(
+    (id: string) => {
+      setAcking(id);
+      setAckError(null);
+      api
+        .ackSystemAlert(id)
+        .then(() => {
+          load(true);
+        })
+        .catch((cause: unknown) => {
+          setAckError(
+            cause instanceof Error && cause.message ? cause.message : "could not acknowledge the alert",
+          );
+        })
+        .finally(() => setAcking(null));
+    },
+    [load],
+  );
+
+  const exportHistory = () => {
+    const history = data?.history ?? [];
+    if (!history.length) return;
+    const blob = new Blob([alertsHistoryCsv(history)], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `ezur-bot-alerts-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  };
+
   const status = error ? "attention" : data?.status ?? "ok";
   const alerts = data?.alerts ?? [];
+  const history = data?.history ?? [];
   const checks = data?.checks;
 
   return (
@@ -96,6 +177,12 @@ export function SystemAlertsCard() {
         </div>
       </header>
 
+      {ackError ? (
+        <p className="alerts-ack-error small" role="alert" data-alert-ack-error>
+          {ackError}
+        </p>
+      ) : null}
+
       {!error && alerts.length ? (
         <ul className="alerts-list" data-alerts-list>
           {alerts.map((alert) => (
@@ -105,8 +192,25 @@ export function SystemAlertsCard() {
                 <b>{alert.title}</b>
                 <span className="muted small">{alert.detail}</span>
               </span>
-              <span className={`badge ${alert.severity === "critical" ? "badge-error" : "badge-warn"}`}>
-                {alert.severity}
+              <span className="alert-actions">
+                {alert.acked ? (
+                  <span className="badge badge-acked" data-alert-acked>
+                    acked
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn btn-ghost alert-ack"
+                    data-alert-ack={alert.id}
+                    onClick={() => acknowledge(alert.id)}
+                    disabled={acking === alert.id}
+                  >
+                    {acking === alert.id ? "acking…" : "ack"}
+                  </button>
+                )}
+                <span className={`badge ${alert.severity === "critical" ? "badge-error" : "badge-warn"}`}>
+                  {alert.severity}
+                </span>
               </span>
             </li>
           ))}
@@ -121,6 +225,47 @@ export function SystemAlertsCard() {
             : ""}
           {checks ? ` · error events ${checks.recent_errors}/${checks.recent_error_window_min} min` : ""}
         </p>
+      ) : null}
+
+      {!error && data && history.length ? (
+        <div className="alerts-history" data-alerts-history>
+          <div className="alerts-history-head">
+            <span className="muted small">recent alerts · {history.length}</span>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              data-alerts-history-csv
+              onClick={exportHistory}
+            >
+              export csv
+            </button>
+          </div>
+          <ul className="alerts-history-list">
+            {history.slice(0, 8).map((entry) => {
+              const state = historyState(entry);
+              return (
+                <li
+                  key={`${entry.id}-${entry.first_seen ?? ""}`}
+                  className={`alerts-history-row state-${state}`}
+                  data-history-id={entry.id}
+                  data-history-state={state}
+                >
+                  <span className="alert-dot" aria-hidden="true" />
+                  <span className="alert-copy">
+                    <b>{entry.title}</b>
+                    <span className="muted small">
+                      {entry.detail ? `${entry.detail} · ` : ""}
+                      {state}
+                      {entry.resolved_at ? ` ${checkedLabel(entry.resolved_at)}` : ""}
+                      {entry.count > 1 ? ` · x${entry.count}` : ""}
+                    </span>
+                  </span>
+                  <span className={`badge history-state-${state}`}>{state}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       ) : null}
     </section>
   );

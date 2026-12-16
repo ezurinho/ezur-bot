@@ -11,8 +11,11 @@ from fastapi.testclient import TestClient
 
 from server.config import load_settings
 from server.dashboard_panels import (
+    acknowledge_alerts,
     build_system_alerts,
     feed_health_payload,
+    load_alert_history,
+    record_alert_history,
     strategy_comparison,
 )
 from server.db import Store
@@ -206,3 +209,109 @@ def test_alerts_endpoint_keeps_the_origin_guard(tmp_path):
     with TestClient(app) as client:
         response = client.get("/api/dashboard/alerts", headers={"Host": "evil.example"})
     assert response.status_code == 403
+
+
+def _alert_payload(*alerts):
+    return {
+        "status": "attention" if alerts else "ok",
+        "summary": "test",
+        "checked_at": "2026-12-16T10:00:00+00:00",
+        "alerts": [dict(alert) for alert in alerts],
+        "checks": {},
+    }
+
+
+def test_alert_history_keeps_one_entry_while_active_and_preserves_ack(tmp_path):
+    store = Store(tmp_path / "terminal.db")
+    try:
+        first = datetime(2026, 12, 16, 10, 0, tzinfo=timezone.utc)
+        second = first + timedelta(seconds=20)
+        third = first + timedelta(seconds=40)
+        payload = _alert_payload(
+            {"id": "drawdown", "severity": "warning", "title": "drawdown above limit", "detail": "6.2%"}
+        )
+        record_alert_history(store, payload, now=first)
+        record_alert_history(store, payload, now=second)
+        history = load_alert_history(store)
+        assert len(history) == 1
+        entry = history[0]
+        assert entry["id"] == "drawdown"
+        assert entry["first_seen"] == first.isoformat()
+        assert entry["last_seen"] == second.isoformat()
+        assert entry["resolved_at"] is None
+        assert entry["count"] == 1
+        assert payload["alerts"][0]["acked"] is False
+
+        ack = acknowledge_alerts(store, "drawdown", now=second)
+        assert ack["acked"] == 1 and ack["id"] == "drawdown"
+        payload["alerts"][0]["acked"] = False
+        record_alert_history(store, payload, now=third)
+        entry = load_alert_history(store)[0]
+        assert entry["acked_at"] == second.isoformat()
+        assert entry["first_seen"] == first.isoformat()
+        assert payload["alerts"][0]["acked"] is True
+        # A second ack on an already acknowledged entry changes nothing.
+        assert acknowledge_alerts(store, "drawdown", now=third)["acked"] == 0
+    finally:
+        store.close()
+
+
+def test_alert_history_closes_resolved_alert_and_opens_new_entry_when_it_returns(tmp_path):
+    store = Store(tmp_path / "terminal.db")
+    try:
+        t0 = datetime(2026, 12, 16, 10, 0, tzinfo=timezone.utc)
+        t1 = t0 + timedelta(minutes=1)
+        t2 = t0 + timedelta(minutes=2)
+        active = _alert_payload(
+            {"id": "feed_stale", "severity": "critical", "title": "market feed stale", "detail": "1900 s"}
+        )
+        record_alert_history(store, active, now=t0)
+        record_alert_history(store, _alert_payload(), now=t1)
+        closed = load_alert_history(store)[0]
+        assert closed["resolved_at"] == t1.isoformat()
+        assert closed["acked_at"] is None
+
+        payload = _alert_payload(
+            {"id": "feed_stale", "severity": "critical", "title": "market feed stale", "detail": "2000 s"}
+        )
+        record_alert_history(store, payload, now=t2)
+        history = load_alert_history(store)
+        assert len(history) == 2
+        assert history[0]["detail"] == "2000 s" and history[0]["resolved_at"] is None
+        assert history[1]["resolved_at"] == t1.isoformat()
+    finally:
+        store.close()
+
+
+def test_alert_ack_all_acknowledges_every_open_entry_only(tmp_path):
+    store = Store(tmp_path / "terminal.db")
+    try:
+        t0 = datetime(2026, 12, 16, 10, 0, tzinfo=timezone.utc)
+        payload = _alert_payload(
+            {"id": "drawdown", "severity": "warning", "title": "drawdown", "detail": "6%"},
+            {"id": "recent_errors", "severity": "critical", "title": "errors", "detail": "3 errors"},
+        )
+        record_alert_history(store, payload, now=t0)
+        record_alert_history(store, _alert_payload(payload["alerts"][0]), now=t0 + timedelta(minutes=1))
+        assert acknowledge_alerts(store, None, now=t0 + timedelta(minutes=2))["acked"] == 1
+        history = load_alert_history(store)
+        by_id = {entry["id"]: entry for entry in history}
+        assert by_id["drawdown"]["acked_at"] == (t0 + timedelta(minutes=2)).isoformat()
+        assert by_id["recent_errors"]["resolved_at"] == (t0 + timedelta(minutes=1)).isoformat()
+        assert by_id["recent_errors"]["acked_at"] is None
+    finally:
+        store.close()
+
+
+def test_alerts_endpoint_returns_history_and_ack_route_works(tmp_path):
+    with _okx_client(tmp_path) as client:
+        first = client.get("/api/dashboard/alerts")
+        assert first.status_code == 200
+        body = first.json()
+        assert body["alerts"] == []
+        assert body["history"] == []
+        ack = client.post("/api/dashboard/alerts/ack", json={"id": "drawdown"})
+        assert ack.status_code == 200
+        assert ack.json() == {"acked": 0, "id": "drawdown", "acked_at": None}
+        too_long = client.post("/api/dashboard/alerts/ack", json={"id": "x" * 81})
+        assert too_long.status_code == 422

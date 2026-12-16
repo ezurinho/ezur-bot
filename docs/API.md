@@ -198,10 +198,11 @@ recovery is delivered again.
 `run_id` identifies **the execution** (uuid), `dataset_id` is the hash of the CSV and
 `config_hash` the one with the effective settings. `run_group` groups comparisons.
 
-## Panel del dashboard (0.1.79)
+## Panel del dashboard (0.1.80)
 
 | Method | Route | What does it do |
 |---|---|---|
 | GET | `/api/strategies/comparison` | Read-only comparison of every installed strategy on the seed dataset `data/BTC_1m.csv`: dataset name/id/rows/note, active strategy and rows with strategy_id, active, trades, metrics (win_rate, profit_factor, expectancy_r, max_drawdown, pnl_net, ...), gate verdict, failed/not_measured gates and an equity sparkline. Cached by dataset path, size/mtime, config fingerprint and strategy list; nothing is saved to the ledger. |
-| GET | `/api/dashboard/alerts` | Plain-language system faults: `status` (ok/attention/critical), `summary`, `checked_at`, `alerts[]` (id, severity, title, detail, value) and `checks` (engine_status, ready, feed status and age, recent_errors, drawdown_pct, notifier counters). A paused or stopped engine raises no alert. |
+| GET | `/api/dashboard/alerts` | Plain-language system faults: `status` (ok/attention/critical), `summary`, `checked_at`, `alerts[]` (id, severity, title, detail, value, acked) and `checks` (engine_status, ready, feed status and age, recent_errors, drawdown_pct, notifier counters). Also records the alert history and returns the newest 10 entries as `history[]` (id, severity, title, detail, first_seen, last_seen, resolved_at, acked_at, count). A paused or stopped engine raises no alert. |
+| POST | `/api/dashboard/alerts/ack` | Acknowledge open alert(s): body `{"id": "drawdown"}` or `{}`/no id for all open entries. Returns `{acked, id, acked_at}`; the alert stays active and visible, only the history entry gets `acked_at`. `id` longer than 80 chars is a `422`. |
 

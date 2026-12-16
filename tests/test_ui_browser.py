@@ -583,6 +583,14 @@ class BrowserWalkTest(unittest.TestCase):
                 {"id": "feed_stale", "severity": "critical", "title": "market feed stale", "detail": "no new candle for 1900 s", "value": 1900},
                 {"id": "drawdown", "severity": "warning", "title": "drawdown above limit", "detail": "equity is 6.20% below its peak", "value": 6.2},
             ],
+            "history": [
+                {
+                    "id": "feed_stale", "severity": "critical", "title": "market feed stale",
+                    "detail": "no new candle for 1900 s", "first_seen": "2026-12-16T05:30:00+00:00",
+                    "last_seen": "2026-12-16T05:59:00+00:00", "resolved_at": "2026-12-16T05:59:30+00:00",
+                    "acked_at": None, "count": 1,
+                },
+            ],
             "checks": {
                 "engine_status": "running", "engine_mode": "paper", "ready": False,
                 "ready_reasons": ["feed_stale"], "last_bar_age_s": 1900,
@@ -591,11 +599,17 @@ class BrowserWalkTest(unittest.TestCase):
                 "drawdown_alert_pct": 5.0, "notifier_failed": 0, "notifier_dropped": 0,
             },
         }
+        critical_acked = {
+            **critical,
+            "alerts": [dict(alert, acked=(alert["id"] == "drawdown")) for alert in critical["alerts"]],
+            "history": [dict(item, acked_at="2026-12-16T06:01:00+00:00") if item["id"] == "drawdown" else item for item in critical["history"]],
+        }
         healthy = {
             **critical,
             "status": "ok",
             "summary": "all systems normal",
             "alerts": [],
+            "history": [],
             "checks": {**critical["checks"], "ready": True, "ready_reasons": [], "drawdown_pct": 1.1},
         }
         with sync_playwright() as playwright:
@@ -603,17 +617,32 @@ class BrowserWalkTest(unittest.TestCase):
             page = browser.new_page(viewport={"width": 1440, "height": 900}, accept_downloads=True)
             alert_calls = {"count": 0}
             compare_calls = {"count": 0}
+            ack_calls = {"bodies": []}
 
             def alerts_route(route):
                 alert_calls["count"] += 1
-                body = critical if alert_calls["count"] == 1 else healthy
+                if ack_calls["bodies"] and alert_calls["count"] == 2:
+                    body = critical_acked
+                elif alert_calls["count"] == 3:
+                    body = healthy
+                else:
+                    body = critical
                 route.fulfill(status=200, content_type="application/json", body=json.dumps(body))
+
+            def ack_route(route):
+                ack_calls["bodies"].append(json.loads(route.request.post_data or "{}"))
+                route.fulfill(
+                    status=200,
+                    content_type="application/json",
+                    body=json.dumps({"acked": 1, "id": "drawdown", "acked_at": "2026-12-16T06:01:00+00:00"}),
+                )
 
             def compare_route(route):
                 compare_calls["count"] += 1
                 route.fulfill(status=200, content_type="application/json", body=json.dumps(comparison))
 
             page.route("**/api/dashboard/alerts", alerts_route)
+            page.route("**/api/dashboard/alerts/ack", ack_route)
             page.route("**/api/strategies/comparison", compare_route)
             page.goto(f"http://127.0.0.1:{self.port}/", wait_until="load")
 
@@ -624,6 +653,17 @@ class BrowserWalkTest(unittest.TestCase):
             self.assertIn("2 active alerts", alerts.inner_text())
             self.assertIn("no new candle for 1900 s", alerts.inner_text())
             self.assertEqual(alerts.locator("[data-alert-id]").count(), 2)
+            self.assertEqual(alerts.locator("[data-alerts-history] [data-history-id]").count(), 1)
+            self.assertIn("resolved", alerts.locator("[data-alerts-history]").inner_text())
+            page.locator("[data-alert-ack='drawdown']").click()
+            page.wait_for_selector("[data-alert-acked]", timeout=15000)
+            self.assertEqual(ack_calls["bodies"], [{"id": "drawdown"}])
+            self.assertEqual(alerts.locator("[data-alert-id]").count(), 2)
+            with page.expect_download(timeout=15000) as history_download:
+                page.locator("[data-alerts-history-csv]").click()
+            history_csv = Path(history_download.value.path()).read_text(encoding="utf-8")
+            self.assertIn("id,severity,title,state,count,first_seen,last_seen,resolved_at,acked_at,detail", history_csv)
+            self.assertIn("feed_stale,critical,market feed stale,resolved,1,", history_csv)
             page.locator("[data-alerts-refresh]").click()
             page.wait_for_selector("[data-alerts-ok]", timeout=15000)
             self.assertEqual(alerts.get_attribute("data-status"), "ok")

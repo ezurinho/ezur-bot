@@ -285,14 +285,30 @@ def get_strategy_comparison(request: Request) -> dict[str, Any]:
 @router.get("/dashboard/alerts")
 def get_dashboard_alerts(request: Request) -> dict[str, Any]:
     """Plain-language system faults for the dashboard: feed, engine, errors, drawdown, alerts."""
-    from .dashboard_panels import build_system_alerts
+    from .dashboard_panels import ALERT_HISTORY_RETURN, build_system_alerts, record_alert_history
 
-    return build_system_alerts(
+    store = _store(request)
+    payload = build_system_alerts(
         _engine(request),
-        _store(request),
+        store,
         notifier=getattr(request.app.state, "notifier", None),
         health_path=getattr(request.app.state, "health_path", None),
     )
+    history = record_alert_history(store, payload)
+    payload["history"] = history[:ALERT_HISTORY_RETURN]
+    return payload
+
+
+class DashboardAlertAck(BaseModel):
+    id: str | None = Field(default=None, max_length=80)
+
+
+@router.post("/dashboard/alerts/ack")
+def post_dashboard_alert_ack(body: DashboardAlertAck, request: Request) -> dict[str, Any]:
+    """Acknowledge one open alert (or all when id is omitted); never hides faults."""
+    from .dashboard_panels import acknowledge_alerts
+
+    return acknowledge_alerts(_store(request), body.id)
 
 
 @router.get("/holdout/status")

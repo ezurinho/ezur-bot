@@ -345,6 +345,20 @@ New motion uses 160 ms opacity/transform transitions and stops under
 `prefers-reduced-motion`; colour is never the only signal (signs and words carry
 the result too).
 
+## Alert history and acknowledgement (0.1.80)
+
+The **system alerts** card keeps its open rows and adds a flat `ack` button per
+alert. Clicking `ack` posts to `/api/dashboard/alerts/ack`, reloads the card and
+swaps the button for an `acked` badge; the alert stays in the list because an
+acknowledgement is a note, not a dismissal. Under the open rows the card shows
+**recent alerts** (newest first, up to eight in the card) with the detail,
+state word (`active`, `acked`, `resolved`), resolved time and repeat count, plus
+`export csv` for the full returned history. Closed spells are dimmed, active
+spells use the bad dot, and a failed ack request shows a short error line
+instead of hiding the alerts. Badges and buttons stay lowercase, flat and
+readable at 360 px where the row stacks into two columns; transitions are 150 ms
+and stop under `prefers-reduced-motion`.
+
 ## System alerts and strategy comparison (0.1.79)
 
 Start (basic) and Start (advanced) show two new read-only cards. **system

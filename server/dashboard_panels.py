@@ -27,6 +27,9 @@ DRAWDOWN_CRITICAL_PCT = 10.0
 RECENT_ERROR_WINDOW_MIN = 15
 RECENT_ERROR_LIMIT = 50
 HEALTH_STALE_S = 900.0
+ALERT_HISTORY_KEY = "dashboard_alert_history_v1"
+ALERT_HISTORY_MAX = 50
+ALERT_HISTORY_RETURN = 10
 
 # The dashboard polls while it is open; a short cache keeps the endpoint cheap
 # without hiding a changed config or a new dataset.
@@ -220,6 +223,121 @@ def feed_health_payload(path: str | Path | None, now: datetime | None = None) ->
     if age_s >= HEALTH_STALE_S and payload.get("status") in {"ok", "starting"}:
         payload["status"] = "stale"
     return payload
+
+
+def load_alert_history(store: Any) -> list[dict[str, Any]]:
+    """Read the saved alert history, newest first.
+
+    A broken or foreign value in the kv table is treated as an empty history:
+    the alert card must never fail because of its own bookkeeping.
+    """
+    try:
+        raw = store.kv_get(ALERT_HISTORY_KEY)
+    except Exception:  # pragma: no cover - a broken store must not break the panel
+        return []
+    if not isinstance(raw, list):
+        return []
+    history: list[dict[str, Any]] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        alert_id = item.get("id")
+        if not isinstance(alert_id, str) or not alert_id:
+            continue
+        history.append(
+            {
+                "id": alert_id[:80],
+                "severity": "critical" if item.get("severity") == "critical" else "warning",
+                "title": str(item.get("title") or alert_id)[:120],
+                "detail": str(item.get("detail") or "")[:240],
+                "first_seen": item.get("first_seen") if isinstance(item.get("first_seen"), str) else None,
+                "last_seen": item.get("last_seen") if isinstance(item.get("last_seen"), str) else None,
+                "resolved_at": item.get("resolved_at") if isinstance(item.get("resolved_at"), str) else None,
+                "acked_at": item.get("acked_at") if isinstance(item.get("acked_at"), str) else None,
+                "count": max(1, int(item.get("count") or 1)),
+            }
+        )
+    return history[:ALERT_HISTORY_MAX]
+
+
+def record_alert_history(store: Any, payload: dict[str, Any], now: datetime | None = None) -> list[dict[str, Any]]:
+    """Update the saved alert history with one snapshot of the active alerts.
+
+    An alert that stays active keeps one entry (first_seen, count 1) and keeps
+    its acknowledgement; when it disappears the entry closes with resolved_at;
+    if it comes back later it opens a new entry. Only the newest entries are
+    kept. Active alerts in ``payload`` get ``acked`` set from the newest open
+    entry so the card can show it.
+    """
+    moment = now or datetime.now(timezone.utc)
+    stamp = moment.isoformat()
+    history = load_alert_history(store)
+    active: dict[str, dict[str, Any]] = {}
+    for alert in payload.get("alerts") or []:
+        if isinstance(alert, dict) and isinstance(alert.get("id"), str) and alert["id"]:
+            active[alert["id"]] = alert
+
+    for entry in history:
+        if entry.get("resolved_at") is None and entry["id"] not in active:
+            entry["resolved_at"] = stamp
+
+    for alert_id, alert in active.items():
+        open_entry = next(
+            (entry for entry in history if entry["id"] == alert_id and entry.get("resolved_at") is None),
+            None,
+        )
+        if open_entry is None:
+            open_entry = {
+                "id": alert_id,
+                "severity": "critical" if alert.get("severity") == "critical" else "warning",
+                "title": str(alert.get("title") or alert_id)[:120],
+                "detail": str(alert.get("detail") or "")[:240],
+                "first_seen": stamp,
+                "last_seen": stamp,
+                "resolved_at": None,
+                "acked_at": None,
+                "count": 1,
+            }
+            history.insert(0, open_entry)
+        else:
+            open_entry["severity"] = "critical" if alert.get("severity") == "critical" else "warning"
+            open_entry["title"] = str(alert.get("title") or alert_id)[:120]
+            open_entry["detail"] = str(alert.get("detail") or "")[:240]
+            open_entry["last_seen"] = stamp
+        alert["acked"] = bool(open_entry.get("acked_at"))
+
+    history = history[:ALERT_HISTORY_MAX]
+    try:
+        store.kv_set(ALERT_HISTORY_KEY, history)
+    except Exception:  # pragma: no cover
+        pass
+    return history
+
+
+def acknowledge_alerts(store: Any, alert_id: str | None = None, now: datetime | None = None) -> dict[str, Any]:
+    """Acknowledge one open alert, or every open alert when id is None.
+
+    The alert stays active and visible: acknowledgement is a quiet note for the
+    operator, not a way to hide a fault. Returns how many entries changed.
+    """
+    moment = now or datetime.now(timezone.utc)
+    stamp = moment.isoformat()
+    wanted = (alert_id or "").strip() or None
+    history = load_alert_history(store)
+    changed = 0
+    for entry in history:
+        if entry.get("resolved_at") is not None or entry.get("acked_at") is not None:
+            continue
+        if wanted is not None and entry["id"] != wanted:
+            continue
+        entry["acked_at"] = stamp
+        changed += 1
+    if changed:
+        try:
+            store.kv_set(ALERT_HISTORY_KEY, history)
+        except Exception:  # pragma: no cover
+            pass
+    return {"acked": changed, "id": wanted or "all", "acked_at": stamp if changed else None}
 
 
 def _alert(alert_id: str, severity: str, title: str, detail: str, **extra: Any) -> dict[str, Any]:

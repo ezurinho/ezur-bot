@@ -165,6 +165,11 @@ export const api = {
     }>("/api/funnel"),
   strategyComparison: () => request<StrategyComparisonResponse>("/api/strategies/comparison"),
   systemAlerts: () => request<SystemAlertsResponse>("/api/dashboard/alerts"),
+  ackSystemAlert: (id: string) =>
+    request<{ acked: number; id: string; acked_at: string | null }>("/api/dashboard/alerts/ack", {
+      method: "POST",
+      body: JSON.stringify({ id }),
+    }),
   alerts: () =>
     request<{
       enabled: boolean;
@@ -401,6 +406,19 @@ export interface SystemAlert {
   title: string;
   detail: string;
   value?: number | null;
+  acked?: boolean;
+}
+
+export interface SystemAlertHistoryEntry {
+  id: string;
+  severity: "warning" | "critical";
+  title: string;
+  detail: string;
+  first_seen: string | null;
+  last_seen: string | null;
+  resolved_at: string | null;
+  acked_at: string | null;
+  count: number;
 }
 
 export interface SystemAlertsResponse {
@@ -408,6 +426,7 @@ export interface SystemAlertsResponse {
   summary: string;
   checked_at: string;
   alerts: SystemAlert[];
+  history?: SystemAlertHistoryEntry[];
   checks: {
     engine_status: string | null;
     engine_mode: string | null;
