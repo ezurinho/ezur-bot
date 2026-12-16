@@ -162,6 +162,18 @@ class RiskManager:
                 "the target of a %s must sit %s the entry"
                 % (signal.side, "above" if is_long else "below"),
             )
+        if cfg.min_reward_risk and signal.target_price is not None:
+            reward = abs(signal.target_price - entry)
+            reward_risk = reward / stop_distance
+            if reward_risk < cfg.min_reward_risk:
+                return reject(
+                    "reward_too_small",
+                    f"the target pays {reward_risk:.2f} R and the minimum"
+                    f"is {cfg.min_reward_risk:g} R",
+                    gate="reward to risk",
+                    limit=f"{cfg.min_reward_risk:g} R",
+                    current=f"{reward_risk:.2f} R",
+                )
 
         stop_ticks = stop_distance / instrument.tick_size
         # 0 is no stop, same as in min_stop_ticks: if not, raise the limit

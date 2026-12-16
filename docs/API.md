@@ -62,6 +62,8 @@ bloquea entradas, no salidas.
 | POST | `/config/reset` | vuelve a los defaults |
 | GET | `/strategy/schema` | strategy list + plugin parameter scheme |
 
+`risk.min_reward_risk` (default `0`, off) rejects a signal whose target pays less than that many times the stop distance: `reward_too_small`, gate `reward to risk`, with the limit and the measured ratio. A signal without a target passes the gate. The value travels in `risk.limits.min_reward_risk`.
+
 `GET /api/risk/auto` returns the auto risk preset for the closed history (nothing is saved). `POST /api/risk/auto` applies it as a normal risk patch and returns `{"preset": ..., "config": ...}`.
 
 `PUT /config` acepta `{"patch": {"risk": {"max_trades_per_day": 4}}}`. Cambiar
@@ -99,6 +101,8 @@ curve. Breakdowns use the session time zone, and `closed` includes
 | GET | `/journal/insights` | `start`, `end` | per-tag groups plus `untagged`: trades, wins, losses, win rate, net result, average R and expectancy; `journaled` counts the trades with a saved entry |
 | GET | `/journal/export.md` | `start`, `end` | markdown journal with the tag summary and each trade note and tags |
 | GET | `/stats/calendar` | `month=YYYY-MM` | daily `trades`, `wins`, `losses`, `net_pnl` for every UTC close day in the month |
+| GET | `/stats/month-review` | `month=YYYY-MM` | month summary: `trades`, `measured`, `wins`, `losses`, `flats`, `win_rate`, `profit_factor`, `net_pnl`, `gross_win`, `gross_loss`, `avg_r`, `expectancy`, `best_day`, `worst_day`, `top_exit_reason`, `best_tag`, `worst_tag` and `previous` (the month before, same summary keys); `422` on a malformed month |
+| GET | `/stats/month-review.md` | `month=YYYY-MM` | the same month review as plain markdown |
 
 ## Data and backtesting
 

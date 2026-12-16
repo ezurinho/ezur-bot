@@ -41,6 +41,8 @@ const WORDS: Record<string, string> = {
     "The signal calls for the stop on the wrong side: it wouldn't protect anything. It's a flaw in the strategy, not in the market.",
   invalid_target_side:
     "The signal calls for the target behind the entry: it would close on its own on the first candlestick. It's a flaw in the strategy.",
+  reward_too_small:
+    "The target is closer than the minimum reward-to-risk allows: the trade would not pay for the risk it takes.",
   edge_below_cost:
     "The expected value of the framework does not exceed the cost per trade: each entry would pay more than the benefit it provides. The engine does not open until the evidence proves it.",
 };

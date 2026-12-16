@@ -489,3 +489,60 @@ def test_la_pausa_por_racha_admite_un_cierre_sin_zona(settings, signal_long):
     )
 
     assert decision.approved is True
+
+
+def test_reward_to_risk_gate_rejects_a_target_too_close(settings, signal_long):
+    settings.risk.min_reward_risk = 5.0
+    decision = _evaluate(settings, signal_long, _portfolio(settings))
+    assert decision.approved is False
+    assert decision.code == "reward_too_small"
+    assert decision.gate == "reward to risk"
+    assert decision.limit == "5 R"
+    assert decision.current == "4.50 R"
+
+
+def test_reward_to_risk_gate_accepts_at_or_above_the_minimum(settings, signal_long):
+    settings.risk.min_reward_risk = 4.5
+    decision = _evaluate(settings, signal_long, _portfolio(settings))
+    assert decision.approved is True
+
+
+def test_reward_to_risk_gate_is_off_by_default(settings, signal_long):
+    decision = _evaluate(settings, signal_long, _portfolio(settings))
+    assert settings.risk.min_reward_risk == 0.0
+    assert decision.approved is True
+
+
+def test_reward_to_risk_gate_ignores_a_signal_without_target(settings):
+    settings.risk.min_reward_risk = 10.0
+    signal = Signal(
+        key="2026-01-15:long:1500",
+        side="long",
+        reason="test",
+        ts=NOW,
+        stop_price=99.5,
+        target_price=None,
+    )
+    decision = _evaluate(settings, signal, _portfolio(settings))
+    assert decision.approved is True
+
+
+def test_reward_to_risk_gate_checks_the_short_side(settings):
+    settings.risk.min_reward_risk = 3.0
+    signal = Signal(
+        key="2026-01-15:short:1500",
+        side="short",
+        reason="test",
+        ts=NOW,
+        stop_price=100.5,
+        target_price=99.25,  # reward 0.75 against a stop of 0.5 = 1.5 R
+    )
+    decision = _evaluate(settings, signal, _portfolio(settings))
+    assert decision.approved is False
+    assert decision.code == "reward_too_small"
+    assert decision.current == "1.50 R"
+
+
+def test_reward_to_risk_gate_rejects_a_negative_minimum():
+    with pytest.raises(ValueError):
+        RiskConfig(min_reward_risk=-0.5)

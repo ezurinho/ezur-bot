@@ -35,6 +35,7 @@ from .holdout import (
     overlaps_holdout,
     status as holdout_status,
 )
+from .month_review import build_month_review, month_review_markdown, previous_month
 from .promotion import effective_settings_and_verdict
 from .market.csv_data import validate_dataset
 from .models import DayStats
@@ -716,6 +717,32 @@ def get_stats_calendar(request: Request, month: str | None = None) -> dict[str, 
     payload["start"] = start_ts
     payload["end"] = end_ts
     return payload
+
+
+@router.get("/stats/month-review")
+def get_stats_month_review(request: Request, month: str | None = None) -> dict[str, Any]:
+    """Month summary plus the previous month for comparison (YYYY-MM, UTC)."""
+    try:
+        key = parse_month(month)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    start_ts, end_ts = month_bounds(previous_month(key))[0], month_bounds(key)[1]
+    store = _store(request)
+    rows = store.list_trades(limit=1_000_000, start=start_ts, end=end_ts)
+    payload = build_month_review(rows, store.list_journal(), key)
+    payload["start"], payload["end"] = month_bounds(key)
+    return payload
+
+
+@router.get("/stats/month-review.md", response_class=PlainTextResponse)
+def export_month_review_markdown(
+    request: Request, month: str | None = None
+) -> PlainTextResponse:
+    """The month review as plain markdown for download."""
+    payload = get_stats_month_review(request, month)
+    return PlainTextResponse(
+        month_review_markdown(payload), media_type="text/markdown; charset=utf-8"
+    )
 
 
 @router.get("/stats/reset/preview")

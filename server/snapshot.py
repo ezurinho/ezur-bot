@@ -380,6 +380,8 @@ class SnapshotBuilder:
             "no_trade_after_consecutive_losses": float(
                 cfg.no_trade_after_consecutive_losses
             ),
+            # 0 = gate off; the panel can show the minimum reward/risk.
+            "min_reward_risk": float(cfg.min_reward_risk),
         }
         if cfg.soft_brakes:
             # Same threshold as server/risk.py: 80% of wall, half machine.

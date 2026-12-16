@@ -1087,6 +1087,7 @@ class TradingEngine:
                 "invalid_stop",
                 "invalid_stop_side",
                 "invalid_target_side",
+                "reward_too_small",
                 "size_below_minimum",
                 "no_price",
             }:

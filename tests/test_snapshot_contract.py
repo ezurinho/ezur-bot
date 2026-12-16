@@ -410,3 +410,10 @@ def test_phase_snapshot_carries_age_and_history(settings):
     assert changed["age_bars"] == 0
     assert changed["changes"] == 1
     assert [event["status"] for event in changed["history"]] == ["pending", "active"]
+
+
+def test_risk_limits_carry_the_minimum_reward_risk(settings):
+    settings.risk.min_reward_risk = 1.5
+    snapshot = SnapshotBuilder(settings).build(_state(), None)
+    assert snapshot["data"]["risk"]["limits"]["min_reward_risk"] == 1.5
+    Snapshot.model_validate(snapshot)

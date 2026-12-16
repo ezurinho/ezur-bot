@@ -231,6 +231,10 @@ class RiskConfig(_Model):
     # study (0.25 R); synthetic scenarios with unrealistic costs leave it
     # turned off to continue measuring the infrastructure.
     max_cost_r: float = 0.0
+    # Minimum reward-to-risk of the signal target, measured as
+    # |target - entry| / |entry - stop|. 0 turns it off. A signal without a
+    # target has nothing to measure and passes this gate.
+    min_reward_risk: float = 0.0
     trade_window_start: str = "09:00"
     trade_window_end: str = "15:30"
     entry_exclusion_start: str | None = None
@@ -310,6 +314,7 @@ class RiskConfig(_Model):
         "no_trade_after_consecutive_losses",
         "min_stop_ticks",
         "max_cost_r",
+        "min_reward_risk",
         # 0 turns it off: it is used to measure that I block the daily limit.
         "max_trades_per_day",
     )
