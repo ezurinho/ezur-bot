@@ -13,15 +13,16 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
-    # The full suite took longer than 45 minutes on 2026-12-17 (two runs were
-    # cancelled inside pytest). It runs as four shards of test files, each one
-    # in its own runner, so the whole gate finishes in about the time of the
-    # slowest quarter.
+    # The full suite took longer than 45 minutes on 2026-12-17 (three runs were
+    # cancelled inside pytest, the last time when one shard of a 4-way split
+    # still ran past its 40 minute cap). It now runs as eight shards of test
+    # files, each in its own runner, and pytest-xdist spreads the files of a
+    # shard over the two cores of the runner.
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,7 +31,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install --require-hashes -r requirements.txt
-      - run: python -m pip install pip-audit
+      - run: python -m pip install pip-audit pytest-xdist
       # `pip-audit -r` builds its own venv; `--path` audits what is installed,
       # which is the set the tests import.
       - run: python -m pip_audit --path "$(python -c 'import site; print(site.getsitepackages()[0])')"
@@ -41,7 +42,7 @@ jobs:
       - run: python scripts/check_docs_placeholders.py
       - name: Check the README flags, commands and version against the CLI
         run: python tools/check_readme_truth.py
-      - name: Run the test suite (shard ${{ matrix.shard }} of 4)
+      - name: Run the test suite (shard ${{ matrix.shard }} of 8)
         env:
           SHARD: ${{ matrix.shard }}
         run: |
@@ -51,10 +52,11 @@ jobs:
           files=()
           for file in tests/test_*.py; do
             hash=$(printf '%s' "$file" | cksum | cut -d' ' -f1)
-            if [ $((hash % 4 + 1)) -eq "$SHARD" ]; then files+=("$file"); fi
+            if [ $((hash % 8 + 1)) -eq "$SHARD" ]; then files+=("$file"); fi
           done
           echo "shard $SHARD: ${#files[@]} files"
-          python -m pytest "${files[@]}"
+          # Two workers per runner: `-n auto` picks the runner's core count.
+          python -m pytest -n auto --dist loadfile "${files[@]}"
       # El motor de research trae sus propios tests (gates, fills maker): sin
       # este paso se ejecutaban solo cuando alguien se acordaba en local.
       - run: python -m pytest research_engine -q
