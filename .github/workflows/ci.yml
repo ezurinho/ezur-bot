@@ -71,16 +71,17 @@ jobs:
       # they fail at import, so the job installs the pinned driver and the
       # browser it needs instead of skipping the checks.
       - name: motor browser driver
-        # --with-deps runs apt-get on the runner; the Microsoft apt mirror
-        # sometimes answers 403 and that aborts the whole job. Chromium needs
-        # a few shared libs that the ubuntu-latest image may not ship, so
-        # install them directly from the Ubuntu archive and skip --with-deps.
+        # --with-deps runs apt-get with the Microsoft mirror that sometimes answers
+        # 403 on ubuntu-latest. Chromium still needs a few shared libs, so read the
+        # package list from playwright, install it from the Ubuntu archive with a
+        # quoted array (no unquoted expansion) and then fetch only the browser.
         run: |
           python -m pip install playwright==1.49.1
-          PLAYWRIGHT_APT=$(python -m playwright install-deps chromium --dry-run 2>/dev/null | grep -E '^apt-get install ' | sed -E 's/^apt-get install (-y|-yq|--no-install-recommends) //g' || true)
-          if [ -n "$PLAYWRIGHT_APT" ]; then
-            # shellcheck disable=SC2086 # the playwright package list is space separated on purpose
-            (apt-get update -q || true) && (apt-get install -y --no-install-recommends $PLAYWRIGHT_APT || true)
+          apt-get update -q || true
+          python -m playwright install-deps chromium --dry-run 2>/dev/null | grep -E '^apt-get install ' | sed -E 's/^apt-get install (-y|-yq|--no-install-recommends) //g' | tr ' ' '\n' > /tmp/pw-apt.txt || true
+          mapfile -t PLAYWRIGHT_APT < /tmp/pw-apt.txt
+          if [ "${#PLAYWRIGHT_APT[@]}" -gt 0 ]; then
+            apt-get install -y --no-install-recommends "${PLAYWRIGHT_APT[@]}" || true
           fi
           python -m playwright install chromium
       - name: motor tests
