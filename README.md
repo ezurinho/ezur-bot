@@ -2,7 +2,7 @@
 
 ezur bot is a local paper-trading terminal. It runs a deterministic engine on recorded or simulated market data and shows the result in a browser dashboard. It never places a real order.
 
-Release [0.1.88](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.88) (2026-12-17) adds the grid lab to the walk-forward lab: the report carries `grid` axes and a `deflated` leader that subtracts a multiple-testing penalty from the top mean, and the panel shows it. Release [0.1.87](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.87) (2026-12-16) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is one Windows file; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`.
+Release [0.1.88](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.88) (2026-12-17) adds the grid lab to the walk-forward lab: the report carries `grid` axes and a `deflated` leader that subtracts a multiple-testing penalty from the top mean, and the panel shows it. Previous release [0.1.87](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.87) (2026-12-16) carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is one Windows file; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`.
 
 ## Install
 
