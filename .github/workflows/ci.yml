@@ -79,7 +79,7 @@ jobs:
           python -m pip install playwright==1.49.1
           PLAYWRIGHT_APT=$(python -m playwright install-deps chromium --dry-run 2>/dev/null | grep -E '^apt-get install ' | sed -E 's/^apt-get install (-y|-yq|--no-install-recommends) //g' || true)
           if [ -n "$PLAYWRIGHT_APT" ]; then
-            (apt-get update -q || true) && (apt-get install -y --no-install-recommends $PLAYWRIGHT_APT || true)
+            (apt-get update -q || true) && printf '%s\n' "$PLAYWRIGHT_APT" | xargs -r apt-get install -y --no-install-recommends || true
           fi
           python -m playwright install chromium
       - name: motor tests
