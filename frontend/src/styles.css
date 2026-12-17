@@ -8497,6 +8497,14 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
 .wf-window-dates { flex: 1 1 11rem; min-width: 0; overflow-wrap: anywhere; }
 .wf-verdict { color: var(--muted); }
 .wf-note { margin: 8px 0 0; overflow-wrap: anywhere; }
+.wf-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; }
+.wf-key { display: inline-flex; align-items: baseline; gap: 6px; min-height: 26px; padding: 2px 8px; font-size: 0.72rem; font-variant-numeric: tabular-nums; transition: transform 150ms ease, opacity 150ms ease; }
+.wf-key:hover:not(:disabled):focus-visible { transform: translateY(-1px); }
+.wf-key-bound { color: var(--muted); font-size: 0.66rem; }
+.wf-warning { margin: 0 0 8px; color: var(--warn, var(--muted)); overflow-wrap: anywhere; }
+.wf-axes { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 8px; font-size: 0.74rem; font-variant-numeric: tabular-nums; }
+.wf-axis { padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; overflow-wrap: anywhere; }
+.wf-axis b { color: var(--muted); font-weight: 600; margin-right: 4px; }
 .wf-controls .mc-field select, .wf-controls .mc-field input { transition: border-color 150ms ease, transform 150ms ease; }
 .wf-controls .mc-field select:focus-visible, .wf-controls .mc-field input:focus-visible { transform: translateY(-1px); }
 @media (max-width: 720px) {
@@ -8513,8 +8521,8 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
   .mc-field select, .mc-field input { transition: none; }
   .mc-field select:focus-visible, .mc-field input:focus-visible { transform: none; }
   .walk-forward { animation: none; }
-  .wf-meter span, .wf-controls .mc-field select, .wf-controls .mc-field input { transition: none; }
-  .wf-controls .mc-field select:focus-visible, .wf-controls .mc-field input:focus-visible { transform: none; }
+  .wf-meter span, .wf-controls .mc-field select, .wf-controls .mc-field input, .wf-key { transition: none; }
+  .wf-controls .mc-field select:focus-visible, .wf-controls .mc-field input:focus-visible, .wf-key:hover:not(:disabled):focus-visible { transform: none; }
 }
 
 .risk-dd { margin: 16px 0; animation: panel-enter 160ms ease-out both; }

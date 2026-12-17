@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import csv
 import io
+import json
 import os
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -957,20 +958,21 @@ def get_stats_monte_carlo(
     )
 
 
-@router.get("/stats/walk-forward")
-def get_stats_walk_forward(
-    request: Request,
-    windows: int = Query(3, ge=2, le=6),
-    days: int = Query(5, ge=1, le=20),
-    bars: int = Query(120, ge=30, le=390),
-    strategy: str = Query("reference", min_length=1, max_length=64),
-    grid: str = Query("", max_length=240),
-) -> dict[str, Any]:
-    """Run the deterministic walk-forward table over synthetic development windows.
+MAX_WALK_FORWARD_EXPORT_COMBINATIONS = 12
 
-    The route reports the same table as the CLI and never records experiments or
-    touches the holdout: it is a read-only lab, not a winner picker.
-    """
+
+def _walk_forward_report(
+    settings: Settings,
+    *,
+    windows: int,
+    days: int,
+    bars: int,
+    strategy: str,
+    grid: str,
+) -> dict[str, Any]:
+    """The one walk-forward table both the lab route and the export return."""
+    from .grid_lab import deflated_leader, grid_overview
+
     try:
         parsed = parse_grid(grid)
     except ValueError as error:
@@ -980,7 +982,6 @@ def get_stats_walk_forward(
             status_code=422,
             detail=f"grid yields more than {MAX_WALK_FORWARD_COMBINATIONS} combinations",
         )
-    settings = _engine(request).settings
     try:
         report = run_walk_forward(
             settings,
@@ -1001,7 +1002,80 @@ def get_stats_walk_forward(
         "bars": bars,
         "grid": parsed,
     }
+    report["grid"] = grid_overview(report)
+    report["deflated"] = deflated_leader(report)
     return report
+
+
+@router.get("/stats/walk-forward")
+def get_stats_walk_forward(
+    request: Request,
+    windows: int = Query(3, ge=2, le=6),
+    days: int = Query(5, ge=1, le=20),
+    bars: int = Query(120, ge=30, le=390),
+    strategy: str = Query("reference", min_length=1, max_length=64),
+    grid: str = Query("", max_length=240),
+) -> dict[str, Any]:
+    """Run the deterministic walk-forward table over synthetic development windows.
+
+    The route reports the same table as the CLI and never records experiments or
+    touches the holdout: it is a read-only lab, not a winner picker.  Besides
+    the table it returns `grid` (axes and trial count) and `deflated` (the
+    leading set's mean R after a multiple-testing penalty).
+    """
+    return _walk_forward_report(
+        _engine(request).settings,
+        windows=windows,
+        days=days,
+        bars=bars,
+        strategy=strategy,
+        grid=grid,
+    )
+
+
+@router.get("/stats/walk-forward/keys")
+def get_stats_walk_forward_keys(
+    strategy: str = Query("reference", min_length=1, max_length=64),
+) -> dict[str, Any]:
+    """Numeric parameter keys of a strategy that a grid can vary, with bounds."""
+    from .grid_lab import grid_keys
+
+    try:
+        keys = grid_keys(strategy)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return {"schema": "ezur-bot.walk-forward-keys.v1", "strategy": strategy, "keys": keys}
+
+
+@router.get("/stats/walk-forward/export", response_class=PlainTextResponse)
+def export_stats_walk_forward(
+    request: Request,
+    windows: int = Query(3, ge=2, le=6),
+    days: int = Query(5, ge=1, le=20),
+    bars: int = Query(120, ge=30, le=390),
+    strategy: str = Query("reference", min_length=1, max_length=64),
+    grid: str = Query("", max_length=240),
+) -> PlainTextResponse:
+    """The same table as canonical JSON: sorted keys, fixed separators, LF end.
+
+    Two identical requests give byte-identical bodies, so a saved file can be
+    diffed and checked against the card.
+    """
+    report = _walk_forward_report(
+        _engine(request).settings,
+        windows=windows,
+        days=days,
+        bars=bars,
+        strategy=strategy,
+        grid=grid,
+    )
+    body = json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n"
+    stamp = date.today().isoformat()
+    return PlainTextResponse(
+        body,
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="ezur-bot-walk-forward-{stamp}.json"'},
+    )
 
 
 @router.get("/stats/summary.csv", response_class=PlainTextResponse)

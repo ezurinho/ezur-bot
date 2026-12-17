@@ -12,7 +12,7 @@ import { Underwater } from "../components/Underwater";
 import { KvPanel } from "../components/KvPanel";
 import { useClock } from "../components/Sparkline";
 import { api } from "../api";
-import type { MonteCarloSummary, StreakSummary, WalkForwardReport } from "../api";
+import type { MonteCarloSummary, StreakSummary, WalkForwardKey, WalkForwardReport } from "../api";
 import { useStore } from "../store";
 import { ageLabel, formatValue, sideLabel, toFinite } from "../utils";
 import type { KvEntry } from "../types";
@@ -619,6 +619,8 @@ export function StatsPage() {
   const [wfDays, setWfDays] = useState(5);
   const [wfGrid, setWfGrid] = useState("fast=5,9");
   const [wfRun, setWfRun] = useState({ windows: 3, days: 5, grid: "fast=5,9", seq: 0 });
+  const [wfKeys, setWfKeys] = useState<WalkForwardKey[]>([]);
+  const [wfExportError, setWfExportError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [trades, setTrades] = useState<Record<string, unknown>[] | null>(null);
   const [tradesError, setTradesError] = useState(false);
@@ -693,6 +695,14 @@ export function StatsPage() {
         .catch(() => {
           if (!cancelled) setMonteCarloError(true);
         });
+    }
+    if (typeof api.walkForwardKeys === "function") {
+      api
+        .walkForwardKeys("reference")
+        .then((payload) => {
+          if (!cancelled) setWfKeys(payload.keys ?? []);
+        })
+        .catch(() => undefined);
     }
     if (typeof api.walkForward === "function") {
       api
@@ -897,12 +907,14 @@ export function StatsPage() {
           windows={wfWindows}
           days={wfDays}
           grid={wfGrid}
+          keys={wfKeys}
           onWindowsChange={setWfWindows}
           onDaysChange={setWfDays}
           onGridChange={setWfGrid}
           onRun={() => {
             setWalkForward(null);
             setWalkForwardError(null);
+            setWfExportError(null);
             setWfRun((previous) => ({
               windows: wfWindows,
               days: wfDays,
@@ -913,7 +925,42 @@ export function StatsPage() {
           onExport={() => {
             if (walkForward) downloadWalkForward(walkForward);
           }}
+          onExportCanonical={(current) => {
+            setWfExportError(null);
+            const url = `${
+              typeof api.walkForwardExportUrl === "function"
+                ? api.walkForwardExportUrl({
+                    windows: wfRun.windows,
+                    days: wfRun.days,
+                    strategy: current.strategy,
+                    grid: wfRun.grid,
+                  })
+                : "/api/stats/walk-forward/export"
+            }`;
+            fetch(url)
+              .then((response) => {
+                if (!response.ok) throw new Error(`${response.status} ${response.statusText}`.trim());
+                return response.text();
+              })
+              .then((text) => {
+                const blob = new Blob([text], { type: "application/json;charset=utf-8" });
+                const objectUrl = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = objectUrl;
+                link.download = `ezur-bot-walk-forward-${new Date().toISOString().slice(0, 10)}.json`;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                window.setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
+              })
+              .catch((cause: Error) => setWfExportError(cause?.message || "export failed"));
+          }}
         />
+      ) : null}
+      {tab === "performance" && wfExportError ? (
+        <p className="muted small" data-wf-export-error>
+          export failed · {wfExportError}
+        </p>
       ) : null}
       {tab === "performance" && stats ? (
         <RecoveryPanel points={stats.equity} baseline={initialCapital} />

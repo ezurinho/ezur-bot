@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.88 - 2026-12-17
+
+- Grid lab: the walk-forward lab report now carries `grid` (axis keys, value counts and trial count) and `deflated` (the leader's mean after a multiple-testing deflation penalty), so a parameter set that only wins by luck is named as such.
+- Frontend: Walk-forward panel shows the deflated line, unknown grid keys are called out instead of silently ignored, and the grid defaults are suggested from the report axes.
+- Tests: new `tests/test_grid_lab.py` and extended `tests/test_walkforward_api.py`.
+
 ## 0.1.87 - 2026-12-16
 
 - **Walk-forward lab** — `GET /api/stats/walk-forward` exposes the deterministic walk-forward table over consecutive synthetic development windows with `windows` 2..6, `days` 1..20, `bars` 30..390, `strategy` and an optional `grid` (`fast=5,9;slow=21`); it returns `schema: ezur-bot.walk-forward.v1`, `request` metadata, the window dates, every parameter set with its per-window runs, the server ranking and the sealed-holdout note, records no experiments and answers `422` for a malformed grid, unknown strategy, more than 12 combinations or out-of-range values. The Statistics · Performance tab adds a **walk-forward lab** card with `windows` / `days` selectors, a `grid` field, `run`, five summary cells (window span, best consistency, mean expectancy, worst window, closed trades), a ranked table with a consistency meter, a window-by-window breakdown for the leading set, English verdict labels and `export json` (`ezur-bot-walk-forward-YYYY-MM-DD.json`); the table hides the redundant worst column at 390 px and the note says the dashboard does not choose a winner. The shared note now reads `is not evidence`.

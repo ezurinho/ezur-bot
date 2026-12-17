@@ -105,3 +105,85 @@ def test_walk_forward_endpoint_rejects_bad_grid_and_strategy(client):
 def test_walk_forward_endpoint_bounds_the_cost(client, params):
     response = client.get("/api/stats/walk-forward", params=params)
     assert response.status_code == 422
+
+
+def test_walk_forward_endpoint_reports_grid_axes_and_deflated_leader(client):
+    response = client.get(
+        "/api/stats/walk-forward",
+        params={"windows": 2, "days": 1, "bars": 60, "grid": "fast=5,9"},
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["grid"] == {
+        "axes": [{"key": "fast", "values": [5, 9], "count": 2}],
+        "trials": 2,
+        "summary": "2 sets over fast ×2",
+    }
+    deflated = payload["deflated"]
+    assert deflated["trials"] == 2
+    assert deflated["windows"] == 2
+    assert deflated["spread_known"] is True
+    assert deflated["penalty_r"] >= 0
+    assert deflated["deflated_r"] <= deflated["mean_r"]
+    leaders = {item["mean_expectancy_r"] for item in payload["combinations"]}
+    assert deflated["mean_r"] in leaders
+
+
+def test_walk_forward_endpoint_single_default_set_has_no_grid_axes(client):
+    response = client.get(
+        "/api/stats/walk-forward", params={"windows": 2, "days": 1, "bars": 60}
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["grid"] == {"axes": [], "trials": 1, "summary": "single default set"}
+    # One set: the selection drift is zero, so the penalty is the plain
+    # two-sided 95% band around its own mean.  The corrected mean can never
+    # look better than the raw one.
+    deflated = payload["deflated"]
+    assert deflated["trials"] == 1
+    assert deflated["spread_known"] is True
+    assert deflated["deflated_r"] <= deflated["mean_r"]
+
+
+def test_walk_forward_keys_lists_numeric_parameters_with_bounds(client):
+    response = client.get("/api/stats/walk-forward/keys", params={"strategy": "donchian"})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["schema"] == "ezur-bot.walk-forward-keys.v1"
+    assert payload["strategy"] == "donchian"
+    keys = {item["key"]: item for item in payload["keys"]}
+    assert "channel" in keys and "rr" in keys
+    assert keys["channel"]["type"] == "integer"
+    assert keys["channel"]["minimum"] == 5 and keys["channel"]["maximum"] == 300
+    assert keys["channel"]["default"] == 20
+    assert keys["rr"]["type"] == "number"
+    assert keys["rr"]["exclusive_minimum"] == 0 and keys["rr"]["maximum"] == 10
+    unknown = client.get("/api/stats/walk-forward/keys", params={"strategy": "ghost"})
+    assert unknown.status_code == 422
+    switches = client.get("/api/stats/walk-forward/keys", params={"strategy": "null"})
+    assert switches.json()["keys"] == []
+
+
+def test_walk_forward_export_is_canonical_and_matches_the_lab(client):
+    params = {"windows": 2, "days": 1, "bars": 60, "grid": "fast=5,9"}
+    lab = client.get("/api/stats/walk-forward", params=params)
+    first = client.get("/api/stats/walk-forward/export", params=params)
+    again = client.get("/api/stats/walk-forward/export", params=params)
+    assert first.status_code == 200
+    assert first.headers["content-type"].startswith("application/json")
+    assert 'filename="ezur-bot-walk-forward-' in first.headers["content-disposition"]
+    assert first.text == again.text
+    assert first.text.endswith("\n") and "\r" not in first.text
+    body = first.text.rstrip("\n")
+    assert ": " not in body.replace(": ", "", 0) or '","' in body
+    parsed = json.loads(first.text)
+    assert parsed == lab.json()
+    text = json.dumps(parsed, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n"
+    assert first.text == text
+    bad = client.get("/api/stats/walk-forward/export", params={"grid": "fast"})
+    assert bad.status_code == 422
+    over = client.get(
+        "/api/stats/walk-forward/export",
+        params={"windows": 2, "days": 1, "bars": 30, "grid": "fast=2,3,4,5,6,7;slow=21,22,23"},
+    )
+    assert over.status_code == 422

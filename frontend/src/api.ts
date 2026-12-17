@@ -211,6 +211,38 @@ export interface WalkForwardWindow {
   last_day: string;
 }
 
+export interface WalkForwardGridAxis {
+  key: string;
+  values: Array<string | number>;
+  count: number;
+}
+
+export interface WalkForwardGridOverview {
+  axes: WalkForwardGridAxis[];
+  trials: number;
+  summary: string;
+}
+
+export interface WalkForwardDeflated {
+  mean_r: number;
+  trials: number;
+  windows: number;
+  spread_r: number;
+  penalty_r: number;
+  deflated_r: number;
+  spread_known: boolean;
+}
+
+export interface WalkForwardKey {
+  key: string;
+  type: "integer" | "number";
+  default: string | number | null;
+  minimum: string | number | null;
+  maximum: string | number | null;
+  exclusive_minimum?: string | number | null;
+  description?: string;
+}
+
 export interface WalkForwardReport {
   schema?: string;
   strategy: string;
@@ -219,6 +251,8 @@ export interface WalkForwardReport {
   ranking: Record<string, string | number | boolean>[];
   note: string;
   experiments: string[];
+  grid?: WalkForwardGridOverview;
+  deflated?: WalkForwardDeflated | null;
   request?: {
     strategy: string;
     windows: number;
@@ -401,6 +435,30 @@ export const api = {
     if (params.grid !== undefined) query.set("grid", params.grid);
     const suffix = query.toString();
     return request<WalkForwardReport>(`/api/stats/walk-forward${suffix ? `?${suffix}` : ""}`);
+  },
+  walkForwardExportUrl: (params: {
+    windows?: number;
+    days?: number;
+    bars?: number;
+    strategy?: string;
+    grid?: string;
+  } = {}) => {
+    const query = new URLSearchParams();
+    if (params.windows !== undefined) query.set("windows", String(params.windows));
+    if (params.days !== undefined) query.set("days", String(params.days));
+    if (params.bars !== undefined) query.set("bars", String(params.bars));
+    if (params.strategy) query.set("strategy", params.strategy);
+    if (params.grid !== undefined) query.set("grid", params.grid);
+    const suffix = query.toString();
+    return `/api/stats/walk-forward/export${suffix ? `?${suffix}` : ""}`;
+  },
+  walkForwardKeys: (strategy = "reference") => {
+    const query = new URLSearchParams();
+    if (strategy) query.set("strategy", strategy);
+    const suffix = query.toString();
+    return request<{ schema: string; strategy: string; keys: WalkForwardKey[] }>(
+      `/api/stats/walk-forward/keys${suffix ? `?${suffix}` : ""}`,
+    );
   },
   statsSummaryCsvUrl: (params: { start?: string; end?: string } = {}) => {
     const query = new URLSearchParams();
