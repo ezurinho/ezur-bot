@@ -91,7 +91,10 @@ def main() -> int:
             errors.append(f"README command for {entry} uses rejected flags: " + ", ".join(rejected))
 
     version = readme_version()
-    documented_versions = set(VERSION.findall(text))
+    # The Inno Setup output name is an example build path, not a claim about
+    # the shipped download; tests/test_release_version.py checks that one.
+    text_for_version = re.sub(r"ezur-setup-\d+\.\d+\.\d+\.exe", "ezur-setup.exe", text)
+    documented_versions = set(VERSION.findall(text_for_version))
     wrong = sorted(documented_versions - {version})
     if not documented_versions:
         errors.append("README names no version")
