@@ -65,12 +65,25 @@ def test_non_loopback_host_is_refused_without_allow_remote(monkeypatch, capsys):
 def test_allow_remote_accepts_only_the_configured_host(monkeypatch):
     called = {}
     monkeypatch.setenv("EZUR_ALLOWED_HOST", "")
+    monkeypatch.setenv("EZUR_RESTART_SUPERVISOR", "0")
     monkeypatch.setattr(run.uvicorn, "run", lambda target, **kwargs: called.update(kwargs))
 
     run.main(["--host", "192.168.1.10", "--allow-remote", "--port", "8765"])
 
     assert os.environ["EZUR_ALLOWED_HOST"] == "192.168.1.10"
     assert called["host"] == "192.168.1.10"
+
+
+def test_allow_remote_hands_the_host_to_the_supervisor(monkeypatch):
+    called = {}
+    monkeypatch.setenv("EZUR_ALLOWED_HOST", "")
+    monkeypatch.setenv("EZUR_RESTART_SUPERVISOR", "1")
+    monkeypatch.setattr("server.main.serve", lambda **kwargs: called.update(kwargs))
+
+    run.main(["--host", "192.168.1.10", "--allow-remote", "--port", "8765"])
+
+    assert os.environ["EZUR_ALLOWED_HOST"] == "192.168.1.10"
+    assert called == {"host": "192.168.1.10", "port": 8765}
 
 
 def test_configured_remote_host_reaches_health(tmp_path, monkeypatch):
