@@ -13,7 +13,8 @@ import { KvPanel } from "../components/KvPanel";
 import { useClock } from "../components/Sparkline";
 import { api } from "../api";
 import { RatioPanel } from "../components/RatioPanel";
-import type { MonteCarloSummary, RatioSummary, StreakSummary, WalkForwardKey, WalkForwardReport } from "../api";
+import { CapturePanel } from "../components/CapturePanel";
+import type { CaptureSummary, MonteCarloSummary, RatioSummary, StreakSummary, WalkForwardKey, WalkForwardReport } from "../api";
 import { useStore } from "../store";
 import { ageLabel, formatValue, sideLabel, toFinite } from "../utils";
 import type { KvEntry } from "../types";
@@ -613,6 +614,8 @@ export function StatsPage() {
   const [monteCarloError, setMonteCarloError] = useState(false);
   const [ratios, setRatios] = useState<RatioSummary | null>(null);
   const [ratiosError, setRatiosError] = useState(false);
+  const [capture, setCapture] = useState<CaptureSummary | null>(null);
+  const [captureError, setCaptureError] = useState(false);
   const [mcSeed, setMcSeed] = useState(1);
   const [mcBlock, setMcBlock] = useState(1);
   const [mcLot, setMcLot] = useState("");
@@ -692,6 +695,18 @@ export function StatsPage() {
         })
         .catch(() => {
           if (!cancelled) setRatiosError(true);
+        });
+    }
+    if (typeof api.capture === "function") {
+      api
+        .capture()
+        .then((payload) => {
+          if (cancelled) return;
+          setCapture(payload);
+          setCaptureError(false);
+        })
+        .catch(() => {
+          if (!cancelled) setCaptureError(true);
         });
     }
     if (typeof api.monteCarlo === "function") {
@@ -904,6 +919,9 @@ export function StatsPage() {
       ) : null}
       {tab === "performance" ? (
         <RatioPanel summary={ratios} loading={ratios === null && !ratiosError} error={ratiosError} />
+      ) : null}
+      {tab === "performance" ? (
+        <CapturePanel summary={capture} loading={capture === null && !captureError} error={captureError} />
       ) : null}
       {tab === "performance" ? (
         <MonteCarloPanel

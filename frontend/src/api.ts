@@ -150,6 +150,38 @@ export interface RatioSummary {
   ready: boolean;
 }
 
+export interface CaptureTopRow {
+  sum: number;
+  count: number;
+  share_pct: number | null;
+  without_pnl: number | null;
+}
+
+export interface CaptureRankRow {
+  rank: number;
+  id: number;
+  pnl_net: number;
+  date: string | null;
+  exit_reason: string | null;
+  share_pct: number | null;
+  cumulative_pct: number | null;
+}
+
+export interface CaptureSummary {
+  trades: number;
+  measured: number;
+  unmeasured: number;
+  wins: number;
+  losses: number;
+  gross_profit: number;
+  gross_loss: number;
+  net_pnl: number | null;
+  top: Record<"1" | "3" | "5", CaptureTopRow>;
+  rows: CaptureRankRow[];
+  rows_total: number;
+  ready: boolean;
+}
+
 export interface MonteCarloLotRounding {
   lot_size: number;
   active: boolean;
@@ -435,6 +467,7 @@ export const api = {
     request<CalendarMonth>(`/api/stats/calendar?month=${encodeURIComponent(month)}`),
   streaks: () => request<StreakSummary>("/api/stats/streaks"),
   ratios: () => request<RatioSummary>("/api/stats/ratios"),
+  capture: () => request<CaptureSummary>("/api/stats/capture"),
   monteCarlo: (params: {
     seed?: number;
     runs?: number;

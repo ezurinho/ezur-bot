@@ -2,11 +2,11 @@
 
 ezur bot is a local paper-trading terminal. It runs a deterministic engine on recorded or simulated market data and shows the result in a browser dashboard. It never places a real order.
 
-Release [0.1.90](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.90) (2026-12-17) adds the risk-adjusted ratios card to Statistics (Sharpe, Sortino, Calmar, profit factor, max drawdown and expectancy over the closed paper history from `GET /api/stats/ratios`, with a small-sample note under ten measured closes). The previous release fixed the in-app "install and restart" and added the brain panel.
+Release [0.1.91](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.91) (2026-12-17) adds the profit capture card to Statistics (how much of the gross profit the best 1, 3 and 5 winning closes hold, and the net result without them, from `GET /api/stats/capture`, with a ranked list of the best closes). The previous release added the risk-adjusted ratios card.
 
 ## Install
 
-- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.90.exe`; the release download is still the single-file exe.
+- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.91.exe`; the release download is still the single-file exe.
 - Source: `python -m pip install -r requirements.txt`, then `cd frontend`, `npm install`, `npm run build`.
 
 ## Use

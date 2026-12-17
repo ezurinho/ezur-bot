@@ -61,6 +61,7 @@ from .walkforward import grid_combinations, parse_grid, run_walk_forward
 from .stats_export import summary_csv
 from .streaks import build_streak_summary
 from .ratios import build_ratio_summary
+from .capture import build_capture_summary
 from .market.csv_data import validate_dataset
 from .models import DayStats
 from .gates import evaluate_gates
@@ -1057,6 +1058,13 @@ def get_stats_ratios(request: Request) -> dict[str, Any]:
     risk = getattr(getattr(engine, "settings", None), "risk", None)
     capital = getattr(risk, "initial_capital", None)
     return build_ratio_summary(rows, initial_capital=capital)
+
+
+@router.get("/stats/capture")
+def get_stats_capture(request: Request, limit: int = Query(100, ge=1, le=1000)) -> dict[str, Any]:
+    """Share of the gross profit held by the best closes and the result without them."""
+    rows = _store(request).list_trades(limit=1_000_000)
+    return build_capture_summary(rows, limit=limit)
 
 
 @router.get("/stats/streaks")

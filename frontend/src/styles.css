@@ -8721,3 +8721,33 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
   .brain-panel, .brain-dot, .brain-panic, .brain-sentence { transition: none; }
   .brain-panic:hover { transform: none; }
 }
+
+/* ---- profit capture ------------------------------------------------------ */
+.capture-card { animation: capture-rise 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes capture-rise { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.capture-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.capture-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; transition: transform 160ms ease, border-color 160ms ease; }
+.capture-cell:hover { transform: translateY(-1px); border-color: var(--accent); }
+.capture-label { font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.capture-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.9rem; overflow-wrap: anywhere; }
+.capture-without { overflow-wrap: anywhere; }
+.capture-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.capture-row { display: grid; grid-template-columns: auto 1fr auto auto auto; gap: 8px; align-items: baseline; padding: 4px 6px; border-radius: 6px; font-variant-numeric: tabular-nums; animation: capture-rise 160ms ease both; }
+.capture-row:nth-child(2) { animation-delay: 20ms; }
+.capture-row:nth-child(3) { animation-delay: 40ms; }
+.capture-row:nth-child(4) { animation-delay: 60ms; }
+.capture-row:nth-child(5) { animation-delay: 80ms; }
+.capture-rank { font-family: var(--font-mono); color: var(--muted); font-size: 0.72rem; }
+.capture-row-money { font-family: var(--font-mono); }
+.capture-row-share { font-family: var(--font-mono); }
+.capture-note { margin: 10px 0 0; }
+@media (max-width: 720px) {
+  .capture-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .capture-row { grid-template-columns: auto 1fr auto; }
+  .capture-row-cum, .capture-row-date { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .capture-card, .capture-row { animation: none; }
+  .capture-cell { transition: none; }
+  .capture-cell:hover { transform: none; }
+}

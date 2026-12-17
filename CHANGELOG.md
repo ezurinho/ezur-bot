@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.91 - 2026-12-17
+
+- **Profit capture card** (Statistics, Performance tab): `GET /api/stats/capture` returns `top` for the 1, 3 and 5 best winning closes (`sum`, `count`, `share_pct` of the gross profit and `without_pnl`, the net result once those closes are removed), the ranked winners in `rows` (rank, pnl, date, exit reason, share and cumulative share, trimmed by `limit`) over the closed paper history, plus `gross_profit`, `gross_loss`, `net_pnl`, `measured`, `unmeasured` and `ready` (true from ten measured closes). `server/capture.py` is pure over the rows; the card prints a dash for a missing share, a small-sample note, and a 180 ms rise with reduced-motion support.
+- `tests/test_capture.py` pins the empty, hand-computed, limit, junk-row, no-winner, order and ready cases and the route; `frontend/src/__tests__/capture-panel.test.tsx` pins the cells, the badge, the ranked rows and the small-sample note.
+
+
 ## 0.1.90 - 2026-12-17
 
 - **Risk-adjusted ratios card** (Statistics, Performance tab): `GET /api/stats/ratios` returns `sharpe`, `sortino`, `calmar`, `profit_factor`, `max_drawdown_pct` and `expectancy` over the closed paper history read oldest first, plus `mean_return_pct`, `std_return_pct`, `downside_pct` and `ready` (true from ten measured closes). `server/ratios.py` is pure over the rows; the card prints a dash for a missing ratio and a `small sample` note below the floor.
