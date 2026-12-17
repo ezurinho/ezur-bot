@@ -9,6 +9,7 @@ import { RiskBudgetCard } from "../components/RiskBudget";
 import { SessionClock } from "../components/SessionClock";
 import { RiskGuard } from "../components/RiskGuard";
 import { AutoPresetStrip } from "../components/AutoPresetStrip";
+import { BrainPanel } from "../components/BrainPanel";
 import { StrategyCompareCard } from "../components/StrategyCompare";
 import { SystemAlertsCard } from "../components/SystemAlerts";
 import { PositionSizer } from "../components/PositionSizer";
@@ -433,6 +434,8 @@ export function SimpleDashboard() {
           </div>
         </div>
       </section>
+
+      <BrainPanel />
 
       <div className="simple-budget-grid" data-start-budget-grid>
         <RiskBudgetCard

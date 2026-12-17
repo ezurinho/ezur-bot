@@ -286,9 +286,22 @@ export const api = {
       "/api/doctor",
     ),
   installUpdate: () =>
-    request<{ installed: boolean; version: string; restart: boolean }>("/api/update/install", {
+    request<{ installed: boolean; version: string; restart: boolean; staged?: string | null; target?: string }>(
+      "/api/update/install",
+      { method: "POST" },
+    ),
+  brain: () => request<import("./brain").BrainPayload>("/api/brain"),
+  panicOn: () => request<{ panic: boolean }>("/api/panic", { method: "POST" }),
+  panicOff: () => request<{ panic: boolean }>("/api/panic", { method: "DELETE" }),
+  autostart: () =>
+    request<{ supported: boolean; enabled: boolean; command: string | null; expected?: string }>("/api/autostart"),
+  setAutostart: (enabled: boolean) =>
+    request<{ supported: boolean; enabled: boolean; command: string | null }>("/api/autostart", {
       method: "POST",
+      body: JSON.stringify({ enabled }),
     }),
+  restart: () =>
+    request<{ running: boolean; restarts: number; crashes: number; last_error: string | null }>("/api/restart"),
   funnel: () =>
     request<{
       stages: Record<string, number>;

@@ -35,6 +35,7 @@ def test_install_swaps_the_exe_and_keeps_the_old_file(tmp_path: Path) -> None:
         target,
         download=fake_download,
         launch=launched.append,
+        frozen=True,
     )
 
     assert result["installed"] is True

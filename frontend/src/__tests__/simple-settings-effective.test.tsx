@@ -7,6 +7,11 @@ const store = vi.hoisted(() => ({ snapshot: null as unknown }));
 const api = vi.hoisted(() => ({
   config: vi.fn(),
   riskAutoPreview: vi.fn(),
+  brain: vi.fn(),
+  panicOn: vi.fn(),
+  panicOff: vi.fn(),
+  autostart: vi.fn(),
+  setAutostart: vi.fn(),
   riskAutoApply: vi.fn(),
 }));
 

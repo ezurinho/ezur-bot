@@ -11,6 +11,9 @@ import csv
 import io
 import json
 import os
+import sys
+import threading
+import time
 from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -260,6 +263,9 @@ class CompareRequest(BaseModel):
 
 @router.get("/health")
 def health(request: Request) -> dict[str, Any]:
+    supervisor = getattr(request.app.state, "supervisor", None)
+    if supervisor is not None:
+        supervisor.note_heartbeat()
     """Is the process still alive... and the engine?
 
     A ``200 ok`` that only tests that FastAPI responds is the kind of health that
@@ -452,24 +458,51 @@ def alerts(request: Request) -> dict[str, Any]:
     return notifier.snapshot()
 
 
+@router.get("/autostart")
+def get_autostart() -> dict[str, Any]:
+    """Is the app in the Windows logon list, and with which command."""
+    from .autostart import autostart_status
+
+    return autostart_status()
+
+
+@router.post("/autostart")
+def set_autostart(body: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Enable or disable 'start with Windows'. No-op outside Windows."""
+    from .autostart import ensure_autostart
+
+    enabled = bool((body or {}).get("enabled", True))
+    return ensure_autostart(enabled=enabled)
+
+
+@router.get("/restart")
+def get_restart(request: Request) -> dict[str, Any]:
+    """Supervisor counters: generations, restarts, crashes, last heartbeat."""
+    supervisor = getattr(request.app.state, "supervisor", None)
+    if supervisor is None:
+        return {"running": False, "restarts": 0, "crashes": 0, "last_error": None}
+    return {
+        "running": supervisor.running,
+        "restarts": supervisor.restarts,
+        "crashes": supervisor.crashes,
+        "last_error": supervisor.last_error,
+    }
+
+
 @router.post("/update/install")
-def post_update_install() -> dict[str, Any]:
-    """Download, verify and start the newer exe, then stop this process.
+def post_update_install(request: Request) -> dict[str, Any]:
+    """Download, verify, install and restart. Works for the packaged exe and for a source run.
 
     The client sends no URL or digest: the server reads the release again, so a
-    page cannot point the updater at another file.
+    page cannot point the updater at another file. Packaged builds swap
+    `ezur.exe` and spawn it; source runs keep the verified exe as
+    `ezur.exe.staged` and the supervisor restarts the server in this process on
+    the same port, so the tab reconnects by itself.
     """
-    import sys
-    import threading
-    import time
-    from pathlib import Path
-
     from . import __version__ as current_version
     from .env import env
     from .update import DEFAULT_URL, check, install
 
-    if not getattr(sys, "frozen", False):
-        raise HTTPException(status_code=409, detail="the in-app update needs the packaged exe")
     url = env("UPDATE_URL", DEFAULT_URL) or DEFAULT_URL
     status = check(url, current_version)
     if not status.get("available"):
@@ -477,17 +510,24 @@ def post_update_install() -> dict[str, Any]:
             status_code=409,
             detail=status.get("error") or "no newer release is available",
         )
+    target = Path("/app/ezur.exe") if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[1] / "ezur.exe"
     try:
-        result = install(status, Path(sys.executable))
+        result = install(status, target)
     except (OSError, ValueError) as error:
         raise HTTPException(status_code=502, detail=str(error)) from error
 
-    def stop() -> None:
-        time.sleep(0.8)
-        os._exit(0)
+    supervisor = getattr(request.app.state, "supervisor", None)
+    restart = bool(supervisor is not None and supervisor.request_restart())
+    if not restart and getattr(sys, "frozen", False):
+        # Packaged, no supervisor (unexpected): the new exe is already running and
+        # the old one leaves so the port is free.
+        def stop() -> None:
+            time.sleep(0.8)
+            os._exit(0)
 
-    threading.Thread(target=stop, daemon=True).start()
-    return {**result, "restart": True}
+        threading.Thread(target=stop, daemon=True).start()
+        restart = True
+    return {**result, "restart": restart}
 
 
 @router.get("/update")
@@ -539,6 +579,86 @@ def post_alerts_test(request: Request) -> dict[str, Any]:
         "test alert from ezur interface",
         {"source": "ui"},
     )
+
+
+@router.get("/brain")
+def get_brain(request: Request) -> dict[str, Any]:
+    """The brain panel: one sentence on what the bot is doing, panic state, today's
+    summary in words, and the live auto preset recomputed from the real history."""
+    from .brain import daily_summary, decide, live_preset, panic_state
+
+    engine = _engine(request)
+    snapshot = engine.snapshot()
+    stats = engine.stats()
+    store = _store(request)
+    try:
+        trades = store.all_trades(mode=engine.mode) or []
+    except Exception:  # noqa: BLE001 - a broken read must not break the panel
+        trades = []
+    tz = getattr(
+        engine.settings.instruments.template_for(engine.settings.instruments.primary),
+        "timezone",
+        "UTC",
+    )
+    manual_panic = bool(getattr(request.app.state, "manual_panic", False))
+    decision = decide(
+        snapshot,
+        stats,
+        manual_panic=manual_panic,
+        timezone_name=tz,
+    )
+    today = daily_summary(trades)
+    closed_stats = stats.get("closed") if isinstance(stats.get("closed"), dict) else stats
+    preset = live_preset(
+        closed_stats,
+        initial_capital=engine.settings.risk.initial_capital,
+        r_values=[getattr(trade, "r_multiple", 0.0) for trade in trades],
+        timezone_name=tz,
+        current={
+            "risk_per_trade_pct": engine.settings.risk.risk_per_trade_pct,
+            "max_trades_per_day": engine.settings.risk.max_trades_per_day,
+            "max_daily_loss_pct": engine.settings.risk.max_daily_loss_pct,
+        },
+    )
+    return {
+        "decision": decision,
+        "panic": panic_state(snapshot),
+        "manual_panic": manual_panic,
+        "today": today,
+        "preset": preset,
+        "risk_now": {
+            "risk_per_trade_pct": engine.settings.risk.risk_per_trade_pct,
+            "max_trades_per_day": engine.settings.risk.max_trades_per_day,
+            "max_daily_loss_pct": engine.settings.risk.max_daily_loss_pct,
+        },
+        "stats": {
+            "trades": closed_stats.get("trades", 0),
+            "win_rate": closed_stats.get("win_rate", 0.0),
+            "expectancy_r": closed_stats.get("expectancy_r", 0.0),
+            "profit_factor": closed_stats.get("profit_factor", 0.0),
+            "max_loss_streak": closed_stats.get("max_loss_streak", 0),
+            "max_drawdown": closed_stats.get("max_drawdown", 0.0),
+        },
+    }
+
+
+@router.post("/panic")
+async def panic_on(request: Request) -> dict[str, Any]:
+    """Panic mode: stop new entries right now, keep managing what is open."""
+    from .brain import panic_state
+
+    engine = _engine(request)
+    request.app.state.manual_panic = True
+    engine.emergency_on()
+    return {"panic": True, "state": panic_state(engine.snapshot())}
+
+
+@router.delete("/panic")
+async def panic_off(request: Request) -> dict[str, Any]:
+    engine = _engine(request)
+    request.app.state.manual_panic = False
+    engine.emergency_off()
+    return {"panic": False}
 
 
 @router.get("/status")
@@ -601,13 +721,26 @@ async def put_config(request: Request, body: ConfigPatch) -> dict[str, Any]:
 @router.get("/risk/auto")
 def preview_risk_auto(request: Request) -> dict[str, Any]:
     """Propose the auto risk preset for the closed history. Nothing is saved."""
+    from .brain import live_preset
+
     engine = _engine(request)
     summary = engine.stats()
     trades = _store(request).all_trades(mode=engine.mode)
-    return choose_auto_preset(
+    tz = getattr(
+        engine.settings.instruments.template_for(engine.settings.instruments.primary),
+        "timezone",
+        "UTC",
+    )
+    return live_preset(
         summary,
         initial_capital=engine.settings.risk.initial_capital,
         r_values=[trade.r_multiple for trade in trades],
+        timezone_name=tz,
+        current={
+            "risk_per_trade_pct": engine.settings.risk.risk_per_trade_pct,
+            "max_trades_per_day": engine.settings.risk.max_trades_per_day,
+            "max_daily_loss_pct": engine.settings.risk.max_daily_loss_pct,
+        },
     )
 
 

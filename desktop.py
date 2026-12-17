@@ -125,20 +125,38 @@ def wait_ready(base_url: str, timeout: float = 45.0) -> bool:
 
 
 def start_server(port: int) -> tuple[object, threading.Thread]:
-    """`uvicorn.Server` in a daemon thread; stops with `should_exit`."""
+    """`uvicorn.Server` in a daemon thread; stops with `should_exit`.
+
+    The server runs under the restart supervisor (`server.autostart`): an
+    update asks for a restart and the supervisor builds a new generation on
+    the same port in this process; a crash is retried with a short backoff
+    instead of leaving the window showing a dead page.
+    """
     import uvicorn
 
-    config = uvicorn.Config(
-        "server.main:app",
-        host="127.0.0.1",
-        port=port,
-        log_level="info",
-        access_log=False,
-    )
-    server = uvicorn.Server(config)
-    thread = threading.Thread(target=server.run, name="ezur-uvicorn", daemon=True)
-    thread.start()
-    return server, thread
+    from server.autostart import RestartSupervisor, ensure_autostart
+    from server.main import app
+
+    def build() -> uvicorn.Server:
+        config = uvicorn.Config(
+            "server.main:app",
+            host="127.0.0.1",
+            port=port,
+            log_level="info",
+            access_log=False,
+        )
+        return uvicorn.Server(config)
+
+    supervisor = RestartSupervisor(build, backoff=(0.5, 2.0, 5.0, 15.0))
+    app.state.supervisor = supervisor
+    app.state.port = port
+    try:
+        ensure_autostart(enabled=True)
+    except Exception:  # noqa: BLE001 - a restricted registry must not stop the app
+        LOGGER.exception("could not register the logon entry")
+    supervisor.start()
+    # Keep the old signature (server, thread): the proxy exposes should_exit.
+    return supervisor, supervisor._thread  # type: ignore[return-value]
 
 
 def self_test(base_url: str) -> int:
@@ -248,9 +266,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.no_window:
         print(base_url, flush=True)
         try:
-            thread.join()
+            while getattr(server, "running", True):
+                time.sleep(0.5)
         except KeyboardInterrupt:
             pass
+        finally:
+            stop = getattr(server, "stop", None)
+            if callable(stop):
+                stop()
         return 0
 
     import webview
@@ -276,8 +299,13 @@ def main(argv: list[str] | None = None) -> int:
             storage_path=str(state_dir() / "webview"),
         )
     finally:
-        server.should_exit = True
-        thread.join(timeout=10)
+        stop = getattr(server, "stop", None)
+        if callable(stop):
+            stop()
+        else:
+            server.should_exit = True
+        if thread is not None:
+            thread.join(timeout=10)
         LOGGER.info("window closed, server stopped")
     return 0
 

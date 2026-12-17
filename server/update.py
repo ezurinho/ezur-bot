@@ -22,6 +22,7 @@ import os
 import re
 import threading
 import time
+import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -162,8 +163,50 @@ def _fetch(url: str, timeout: float) -> dict[str, Any]:
         url,
         headers=_auth_headers(url, "application/vnd.github+json"),
     )
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        return json.loads(response.read().decode("utf-8"))
+    last: Exception | None = None
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                return json.loads(response.read().decode("utf-8"))
+        except (urllib.error.URLError, TimeoutError, OSError) as error:
+            last = error
+            if attempt < 2:
+                time.sleep(0.4 * (attempt + 1))
+    raise last  # type: ignore[misc]
+
+
+def _sums_digest(payload: Any) -> str | None:
+    """The asset digest from the release's `SHA256SUMS.txt` asset, when GitHub gave none.
+
+    The release workflow always publishes a `SHA256SUMS.txt` next to `ezur.exe`
+    with two-space LF lines. Reading it from the raw URL (not api.github.com, so
+    the 60-request hour cap does not apply) means the install button works on
+    every release, not only on ones whose API payload carries `digest`.
+    """
+    if not isinstance(payload, dict):
+        return None
+    assets = payload.get("assets")
+    if not isinstance(assets, list):
+        return None
+    for asset in assets:
+        if isinstance(asset, dict) and str(asset.get("name", "")).lower() == "sha256sums.txt":
+            url = str(asset.get("browser_download_url") or "")
+            if not url:
+                return None
+            try:
+                request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+                with urllib.request.urlopen(request, timeout=8.0) as response:
+                    text = response.read().decode("utf-8", "replace")
+            except Exception:
+                return None
+            for line in text.splitlines():
+                parts = line.replace("\r", "").split()
+                if len(parts) == 2 and parts[1].lstrip("*") == ASSET_NAME:
+                    digest = parts[0].lower()
+                    if re.fullmatch(r"[0-9a-f]{64}", digest):
+                        return "sha256:" + digest
+            return None
+    return None
 
 
 def check(
@@ -203,6 +246,8 @@ def check(
     result["asset_name"] = str(asset.get("name") or "") or None
     result["asset_url"] = str(asset.get("browser_download_url") or "") or None
     result["digest"] = str(asset.get("digest") or "") or None
+    if not result["digest"] and asset:
+        result["digest"] = _sums_digest(raw)
     result["size"] = asset.get("size") if isinstance(asset.get("size"), int) else None
     if not result["asset_url"] and manifest["url"]:
         # A private manifest points straight at the exe and carries its digest.
@@ -270,16 +315,40 @@ def download(url: str, path: Path, timeout: float = 60.0) -> None:
             out.write(block)
 
 
+def launch_args(target: Path) -> list[str]:
+    """The command line that starts the freshly installed build.
+
+    A packaged `ezur.exe` starts itself with `--updated`. A source checkout
+    restarts through `run.py` (the launcher `desktop.py` or uvicorn serves):
+    the old server process owns the port, so the new process waits for it.
+    """
+    if getattr(__import__("sys"), "frozen", False):
+        return [str(target), "--updated"]
+    return []
+
+
 def _launch(path: Path) -> None:
     import subprocess
     import sys
 
     flags = 0
+    kwargs: dict[str, object] = {}
     if sys.platform == "win32":
         flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(
             subprocess, "CREATE_NEW_PROCESS_GROUP", 0
         )
-    subprocess.Popen([str(path), "--updated"], close_fds=True, creationflags=flags)
+        # No console flash: the new process is a windowless server or the app window.
+        info = subprocess.STARTUPINFO()
+        info.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+        info.wShowWindow = getattr(subprocess, "SW_HIDE", 0)
+        kwargs["startupinfo"] = info
+    command = launch_args(path)
+    if not command:
+        return  # source run: the supervisor restarts the server in this process
+    subprocess.Popen(command, close_fds=True, creationflags=flags, **kwargs)
+
+
+
 
 
 def cleanup_stale(target: Path) -> None:
@@ -298,6 +367,7 @@ def install(
     target: Path,
     download: Callable[[str, Path], None] = download,
     launch: Callable[[Path], None] = _launch,
+    frozen: bool | None = None,
 ) -> dict[str, Any]:
     """Download, verify and swap the running exe. The new process opens itself.
 
@@ -314,6 +384,8 @@ def install(
         raise ValueError("the release asset has no sha256 digest")
 
     target = Path(target)
+    if frozen is None:
+        frozen = bool(getattr(__import__("sys"), "frozen", False))
     new = target.with_name(target.name + ".new")
     old = target.with_name(target.name + ".old")
     for path in (new, old):
@@ -322,23 +394,34 @@ def install(
         except FileNotFoundError:
             pass
 
+    staged: Path | None = None
     try:
         download(asset_url, new)
         actual = file_digest(new)
         if actual != expected:
             raise ValueError(f"sha256 mismatch: expected {expected}, got {actual}")
-        os.replace(target, old)
-        try:
-            os.replace(new, target)
-        except OSError:
-            os.replace(old, target)
-            raise
-        try:
+        if not frozen:
+            # Source run: the code on disk is already the release source. The
+            # verified packaged exe is kept beside it as `ezur.exe.staged`, and
+            # the supervisor restarts the server in place.
+            staged = target.with_name(target.name + ".staged")
+            os.replace(new, staged)
             launch(target)
-        except OSError:
-            os.replace(target, target.with_name(target.name + ".failed"))
-            os.replace(old, target)
-            raise
+        else:
+            if not target.exists():
+                raise OSError(f"the running executable was not found at {target}")
+            os.replace(target, old)
+            try:
+                os.replace(new, target)
+            except OSError:
+                os.replace(old, target)
+                raise
+            try:
+                launch(target)
+            except OSError:
+                os.replace(target, target.with_name(target.name + ".failed"))
+                os.replace(old, target)
+                raise
     finally:
         try:
             if new.exists():
@@ -350,4 +433,5 @@ def install(
         "installed": True,
         "version": status.get("latest"),
         "target": str(target),
+        "staged": str(staged) if staged else None,
     }

@@ -116,9 +116,36 @@ export function VersionBadge() {
     setBusy(true);
     setError(null);
     try {
-      await api.installUpdate();
-      // The server exits after the new process starts. This label stays on
-      // screen only for the short gap before the window closes.
+      const result = await api.installUpdate();
+      // The server restarts in place on the same port (supervisor) or the new
+      // exe starts and the old process leaves. Wait until /api/update answers
+      // with the new version, then reload: the page lands on the new build.
+      const expected = result.version || latest;
+      const deadline = Date.now() + 45000;
+      let landed = false;
+      while (Date.now() < deadline) {
+        await new Promise((resolve) => window.setTimeout(resolve, 700));
+        try {
+          const fresh = await api.update();
+          if (!expected || fresh.current === expected || fresh.available === false) {
+            landed = true;
+            break;
+          }
+        } catch {
+          /* the server is down for a moment while it restarts */
+        }
+      }
+      try {
+        window.sessionStorage.removeItem(CACHE_KEY);
+      } catch {
+        /* storage is optional */
+      }
+      if (landed) {
+        window.location.reload();
+        return;
+      }
+      setError("the server did not come back with the new version; reload the page");
+      setBusy(false);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "the update failed");
       setBusy(false);
@@ -172,6 +199,11 @@ export function VersionBadge() {
           ) : (
             <p className="update-pop-line">the release has no short note.</p>
           )}
+          {available && !info?.asset_url ? (
+            <p className="update-pop-line" data-update-noasset>
+              {info?.error ?? "the release has no ezur.exe with a checksum yet"}
+            </p>
+          ) : null}
           {info?.url ? (
             <a className="update-pop-link" href={info.url} target="_blank" rel="noreferrer">
               release page
@@ -179,8 +211,13 @@ export function VersionBadge() {
           ) : null}
           {available && info?.asset_url ? (
             <button type="button" className="update-pop-install" onClick={install} disabled={busy}>
-              {busy ? "restarting…" : "install and restart"}
+              {busy ? "installing…" : "install and restart"}
             </button>
+          ) : null}
+          {error ? (
+            <p className="update-pop-line tone-bad" role="alert" data-update-error>
+              {error}
+            </p>
           ) : null}
         </div>
       ) : null}

@@ -61,6 +61,34 @@ function shownNumber(raw: string): string {
 }
 
 export function SimpleSettings() {
+  const [autostart, setAutostart] = useState<{ supported: boolean; enabled: boolean } | null>(null);
+  const [autoStartBusy, setAutoStartBusy] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    Promise.resolve(api.autostart?.())
+      .then((next) => {
+        if (alive && next) setAutostart({ supported: Boolean(next.supported), enabled: Boolean(next.enabled) });
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const toggleAutostart = async () => {
+    if (!autostart || autoStartBusy) return;
+    setAutoStartBusy(true);
+    try {
+      const next = await api.setAutostart(!autostart.enabled);
+      setAutostart({ supported: Boolean(next.supported), enabled: Boolean(next.enabled) });
+    } catch {
+      /* a restricted registry keeps the switch where it was */
+    } finally {
+      setAutoStartBusy(false);
+    }
+  };
+
   const { setMode } = useUiMode();
   const { push } = useToast();
   const { snapshot } = useStore();
@@ -287,6 +315,26 @@ export function SimpleSettings() {
         </div>
         {message ? <p className="tone-good small">{message}</p> : null}
         {error ? <p className="tone-bad small">{error}</p> : null}
+      </section>
+
+      <section className="card simple-auto" data-autostart>
+        <header className="card-header">
+          <h3>start with Windows</h3>
+          <span className="chip">{autostart ? (autostart.supported ? (autostart.enabled ? "on" : "off") : "not on this system") : "…"}</span>
+        </header>
+        <p className="simple-hint">
+          One entry in the Windows logon list. The app comes back by itself after a crash or a reboot;
+          if it is already running, the second copy does nothing.
+        </p>
+        <button
+          type="button"
+          className="btn btn-ghost"
+          data-autostart-toggle
+          disabled={!autostart || !autostart.supported || autoStartBusy}
+          onClick={() => void toggleAutostart()}
+        >
+          {autoStartBusy ? "Saving…" : autostart?.enabled ? "Turn off" : "Turn on"}
+        </button>
       </section>
 
       <section className="card simple-auto" data-auto-preset>

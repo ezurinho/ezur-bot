@@ -1,0 +1,342 @@
+"""The brain: what the bot is doing right now, in one short sentence.
+
+The dashboard user asked for a visible "brain" panel: the decision of the bot
+shown plainly, a one-sentence summary, a panic mode and a daily summary. All of
+it is derived from real data already in the snapshot and the closed history —
+nothing here invents a number:
+
+* `decide(snapshot, stats, now)` → a dict with `sentence` (one short line),
+  `tone` (`ok|watch|bad|off`), `reasons` (short bullet chips), `action`
+  (`trade|wait|brake|off`), and the numbers the sentence is built from.
+* `panic_state(snapshot)` → whether the panic mode is on and why it fired
+  (drawdown over the limit, daily loss limit reached, losing streak at the
+  brake, stale feed). Panic mode blocks entries and closes nothing by itself.
+* `daily_summary(store, initial_capital, day, timezone_name)` → today's trades,
+  wins, losses and pnl in words, read from the closed trade book.
+* `live_preset(summary, initial_capital, r_values)` → the auto preset recomputed
+  on every call from the real closed history (winrate, streak, drawdown,
+  volatility) plus time of day: the adaptive rule the engine can follow.
+
+All pure functions over plain dicts so the rules are tested without a store.
+"""
+
+from __future__ import annotations
+
+import math
+from datetime import datetime, timezone
+from typing import Any
+
+from .auto_preset import choose_auto_preset, dispersion
+
+# A panic needs at least one of these signals. Thresholds are conservative on
+# purpose: a false panic keeps the bot flat for a day, a missed one costs money.
+PANIC_DRAWDOWN_PCT = 12.0
+PANIC_DAILY_LOSS_PCT = 2.0
+PANIC_LOSS_STREAK = 4
+PANIC_STALE_MINUTES = 15.0
+
+
+def _num(value: Any, default: float = 0.0) -> float:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return default
+    return number if math.isfinite(number) else default
+
+
+def _streak_now(stats: dict[str, Any] | None, trades: list[Any] | None) -> int:
+    """Consecutive losses at the tail of the closed book (0 when the last one won)."""
+    if trades:
+        streak = 0
+        ordered = sorted(trades, key=lambda item: getattr(item, "closed_ts", item.get("closed_ts") if isinstance(item, dict) else 0))
+        for trade in reversed(ordered):
+            pnl = _num(getattr(trade, "pnl_net", trade.get("pnl_net") if isinstance(trade, dict) else 0.0))
+            if pnl < 0:
+                streak += 1
+            elif pnl > 0:
+                break
+        return streak
+    return int((stats or {}).get("loss_streak", 0) or 0)
+
+
+def volatility(r_values: list[float] | tuple[float, ...] | None) -> float | None:
+    """Dispersion of the R multiples: the bot's own volatility measure."""
+    return dispersion(r_values)
+
+
+def time_bucket(now: datetime | None = None, timezone_name: str = "UTC") -> str:
+    """The three trading energies: open, mid-day, close."""
+    now = now or datetime.now(timezone.utc)
+    try:
+        from zoneinfo import ZoneInfo
+
+        local = now.astimezone(ZoneInfo(timezone_name))
+    except Exception:  # noqa: BLE001 - an unknown zone falls back to UTC
+        local = now.astimezone(timezone.utc)
+    # The energy buckets follow the trading clock (US cash session, 09:30-16:00
+    # New York) whatever the broker timezone says: open is the first hour,
+    # midday the middle of the session and close the last hour before 16:00.
+    try:
+        from zoneinfo import ZoneInfo
+
+        market = now.astimezone(ZoneInfo("America/New_York"))
+    except Exception:  # noqa: BLE001 - an unknown zone falls back to UTC
+        market = local
+    minutes = market.hour * 60 + market.minute
+    if minutes < 10 * 60 + 30:
+        return "open"
+    if minutes < 15 * 60:
+        return "midday"
+    return "close"
+
+
+def panic_state(snapshot: dict[str, Any] | None) -> dict[str, Any]:
+    """Panic mode: on when the real numbers say the bot must stop trading now."""
+    snap = snapshot or {}
+    risk = snap.get("risk") or {}
+    stats = snap.get("stats") or {}
+    data = snap.get("data") or {}
+    initial = _num(risk.get("initial_capital"), 0.0)
+    drawdown_pct = _num(risk.get("current_drawdown_pct"), 0.0)
+    if not drawdown_pct and initial > 0:
+        peak = _num(risk.get("peak_equity"), 0.0)
+        equity = _num(risk.get("equity"), 0.0)
+        if peak > 0 and equity > 0:
+            drawdown_pct = max(0.0, (peak - equity) / peak * 100.0)
+    daily_pnl = _num(risk.get("daily_pnl"), 0.0)
+    daily_loss_pct = 0.0
+    if initial > 0 and daily_pnl < 0:
+        daily_loss_pct = -daily_pnl / initial * 100.0
+    streak = int(risk.get("consecutive_losses", 0) or stats.get("loss_streak", 0) or 0)
+    age = _num(data.get("freshness_s", data.get("last_bar_age_s", 0.0)), 0.0)
+    reasons: list[str] = []
+    if drawdown_pct >= PANIC_DRAWDOWN_PCT:
+        reasons.append(f"drawdown {drawdown_pct:.1f}%")
+    if daily_loss_pct >= PANIC_DAILY_LOSS_PCT:
+        reasons.append(f"daily loss {daily_loss_pct:.1f}%")
+    if streak >= PANIC_LOSS_STREAK:
+        reasons.append(f"{streak} losses in a row")
+    status = str(snap.get("status", ""))
+    if data.get("quality") == "stale":
+        reasons.append("stale data")
+    elif age and age >= PANIC_STALE_MINUTES * 60:
+        reasons.append(f"last candle {age / 60:.0f} min ago")
+    return {
+        "on": bool(reasons),
+        "reasons": reasons,
+        "drawdown_pct": round(drawdown_pct, 2),
+        "daily_loss_pct": round(daily_loss_pct, 2),
+        "loss_streak": streak,
+        "status": status,
+    }
+
+
+def decide(
+    snapshot: dict[str, Any] | None,
+    stats: dict[str, Any] | None = None,
+    *,
+    manual_panic: bool = False,
+    timezone_name: str = "UTC",
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """One short sentence that says what the bot is doing and why.
+
+    Priority order: engine off → panic → brake after losses → data not fresh
+    → trading. Each branch returns what a person would ask next: is it on,
+    with how much, and what stops it.
+    """
+    snap = snapshot or {}
+    status = str(snap.get("status", "stopped"))
+    stats = stats if stats is not None else (snap.get("stats") or {})
+    risk = snap.get("risk") or {}
+    data = snap.get("data") or {}
+    mode = str(snap.get("mode", "paper"))
+    risk_pct = _num(risk.get("risk_per_trade_pct"), 1.0)
+    trades_today = int(risk.get("daily_trades", 0) or 0)
+    max_trades = int(risk.get("max_trades_per_day", 0) or 0)
+    panic = panic_state(snap)
+    if manual_panic:
+        panic = {**panic, "on": True, "reasons": list(panic["reasons"]) + ["panic mode on"]}
+    streak = int(risk.get("consecutive_losses", 0) or stats.get("loss_streak", 0) or 0)
+    brake = int(risk.get("no_trade_after_consecutive_losses", 0) or 0)
+    quality = str(data.get("quality", "unknown"))
+    win_rate = _num(stats.get("win_rate"), 0.0) * 100.0 if _num(stats.get("win_rate"), 0.0) <= 1.0 else _num(stats.get("win_rate"))
+    expectancy = _num(stats.get("expectancy_r"), 0.0)
+
+    if status in {"stopped", "error", "idle"}:
+        return {
+            "sentence": "The bot is off." if status != "error" else "The bot hit an error and is off.",
+            "tone": "off" if status != "error" else "bad",
+            "action": "off",
+            "reasons": [f"engine {status}"],
+            "panic": panic["on"],
+            "bucket": time_bucket(now, timezone_name),
+        }
+    if panic["on"]:
+        why = ", ".join(panic["reasons"][:2]) or "risk guard"
+        return {
+            "sentence": f"Panic mode: not trading because {why}.",
+            "tone": "bad",
+            "action": "brake",
+            "reasons": panic["reasons"][:3],
+            "panic": True,
+            "bucket": time_bucket(now, timezone_name),
+        }
+    if brake and streak >= brake:
+        return {
+            "sentence": f"Paused after {streak} losses in a row; waiting for the cooldown.",
+            "tone": "watch",
+            "action": "brake",
+            "reasons": [f"streak {streak}/{brake}"],
+            "panic": False,
+            "bucket": time_bucket(now, timezone_name),
+        }
+    if status == "paused":
+        return {
+            "sentence": "Paused by hand; the open position stays managed.",
+            "tone": "watch",
+            "action": "wait",
+            "reasons": ["paused"],
+            "panic": False,
+            "bucket": time_bucket(now, timezone_name),
+        }
+    if quality == "stale":
+        return {
+            "sentence": "Waiting: the market data is stale, so no new trades.",
+            "tone": "watch",
+            "action": "wait",
+            "reasons": ["stale data"],
+            "panic": False,
+            "bucket": time_bucket(now, timezone_name),
+        }
+    if max_trades and trades_today >= max_trades:
+        return {
+            "sentence": f"Done for today: {trades_today} of {max_trades} trades used.",
+            "tone": "ok",
+            "action": "wait",
+            "reasons": ["trade cap reached"],
+            "panic": False,
+            "bucket": time_bucket(now, timezone_name),
+        }
+    if snap.get("position") or risk.get("open_risk"):
+        return {
+            "sentence": f"In a trade with {risk_pct:g}% at risk; the stop and target are set.",
+            "tone": "ok",
+            "action": "trade",
+            "reasons": ["position open"],
+            "panic": False,
+            "bucket": time_bucket(now, timezone_name),
+        }
+    edge = f"win rate {win_rate:.0f}%" if stats.get("trades") else "no closed trades yet"
+    return {
+        "sentence": f"Scanning {mode}: {edge}, risk {risk_pct:g}% per trade.",
+        "tone": "ok",
+        "action": "trade",
+        "reasons": [f"{mode}", f"expectancy {expectancy:+.2f}R"],
+        "panic": False,
+        "bucket": time_bucket(now, timezone_name),
+    }
+
+
+def daily_summary(
+    trades: list[Any] | None,
+    day_start: datetime | None = None,
+    *,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    """Today's closed trades in plain words, or 'no trades yet'."""
+    now = now or datetime.now(timezone.utc)
+    start = day_start or now.replace(hour=0, minute=0, second=0, microsecond=0)
+    rows = []
+    for trade in trades or []:
+        closed = getattr(trade, "closed_ts", None) if not isinstance(trade, dict) else trade.get("closed_ts")
+        if not isinstance(closed, datetime):
+            continue
+        if closed.tzinfo is None and start.tzinfo is not None:
+            closed = closed.replace(tzinfo=timezone.utc)
+        if closed >= start:
+            rows.append(trade)
+    pnls = [_num(getattr(t, "pnl_net", t.get("pnl_net") if isinstance(t, dict) else 0.0)) for t in rows]
+    wins = sum(1 for value in pnls if value > 0)
+    losses = sum(1 for value in pnls if value < 0)
+    pnl = sum(pnls)
+    best = max(pnls) if pnls else 0.0
+    worst = min(pnls) if pnls else 0.0
+    count = f"{len(rows)} trade today" if len(rows) == 1 else f"{len(rows)} trades today"
+    if not rows:
+        sentence = "No trades closed yet today."
+    elif pnl > 0:
+        sentence = f"{count}: {wins} won, {losses} lost, up {pnl:,.0f}."
+    elif pnl < 0:
+        sentence = f"{count}: {wins} won, {losses} lost, down {abs(pnl):,.0f}."
+    else:
+        sentence = f"{count}: {wins} won, {losses} lost, flat."
+    return {
+        "trades": len(rows),
+        "wins": wins,
+        "losses": losses,
+        "pnl": round(pnl, 2),
+        "best": round(best, 2),
+        "worst": round(worst, 2),
+        "sentence": sentence,
+        "day": start.date().isoformat(),
+    }
+
+
+def live_preset(
+    summary: dict[str, Any],
+    initial_capital: float,
+    r_values: list[float] | tuple[float, ...] | None = None,
+    *,
+    now: datetime | None = None,
+    timezone_name: str = "UTC",
+    current: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Auto preset recomputed from the real closed history + the time of day.
+
+    Builds on `choose_auto_preset` (winrate, expectancy, drawdown, streak,
+    dispersion) and adds two rules of the adaptive overlay:
+
+    * **close-hour trim**: in the last hour of the session the size is cut to
+      half; late entries are the worst of a mean-reversion day;
+    * **volatility brake**: an R dispersion above 1.5 halves the size before
+      the preset does (already in the base rule), above 2.5 forces the minimum
+      size (0.25%);
+    * **rising equity bonus**: a profit factor above 1.5 with a win rate at or
+      above 55% and no streak keeps the top size but never above 1.5%.
+    """
+    preset = dict(choose_auto_preset(summary, initial_capital, r_values))
+    bucket = time_bucket(now, timezone_name)
+    reasons = list(preset.get("reasons") or [])
+    risk = _num(preset.get("risk_per_trade_pct"), 1.0)
+    spread = dispersion(r_values)
+    profit_factor = _num(summary.get("profit_factor"), 0.0)
+    win_rate = _num(summary.get("win_rate"), 0.0)
+    streak = int(summary.get("max_loss_streak", 0) or 0)
+    drawdown_pct = (_num(summary.get("max_drawdown"), 0.0) / initial_capital * 100.0) if initial_capital > 0 else 0.0
+    steady = win_rate >= 0.55 and profit_factor >= 1.5 and streak < 3 and bucket != "close"
+    if spread is not None and spread > 2.5:
+        risk = min(risk, 0.25)
+        reasons.append("volatility above 2.5R: minimum size")
+    elif steady and drawdown_pct < 10.0:
+        risk = 1.5
+        reasons.append("steady edge (PF above 1.5): one small step up")
+    if bucket == "close" and risk > 0.5:
+        risk = round(risk / 2.0, 2)
+        reasons.append("close hour: half size")
+    preset["risk_per_trade_pct"] = round(risk, 2)
+    preset["reasons"] = reasons
+    preset["bucket"] = bucket
+    preset["volatility"] = spread
+    if current is not None:
+        preset["changed"] = {
+            key: (current.get(key), preset.get(key))
+            for key in ("risk_per_trade_pct", "max_trades_per_day", "max_daily_loss_pct")
+            if current.get(key) != preset.get(key)
+        }
+        # A snapshot with no history keeps the configured base risk: the "no
+        # history: half size" proposal is for a first trade, not a change the
+        # running bot should apply to a profile that was just configured.
+        if int(summary.get("trades") or 0) <= 0:
+            preset["changed"] = {}
+    return preset

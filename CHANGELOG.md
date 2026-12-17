@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.89 - 2026-12-17
+
+- Fix "install and restart": the update endpoint works for the packaged exe and for a source run, `server/update.py` reads the checksum from the release's `SHA256SUMS.txt` when the GitHub asset has no `digest`, the new process is launched hidden and the page waits for the new version and reloads. `tests/test_update_e2e.py` covers detect -> digest -> download -> verify -> install -> restart.
+- Always on: `server/autostart.py` registers the Windows logon entry (`/api/autostart`), a `RestartSupervisor` restarts the server in place on the same port after an update and brings it back with a backoff after a crash (`run.py`, `desktop.py`).
+- Brain panel: visible card on the home page with the bot decision in one sentence, panic mode button (`/api/panic`), today's summary in words and the live auto preset (winrate, streak, drawdown, volatility, hour of day) that the engine follows on every publish; `/api/brain`.
+- Tests: `tests/test_brain.py`, `tests/test_brain_api.py`, `tests/test_auto_risk_live.py`; frontend `src/__tests__/brain-panel.test.tsx`; renders `docs/renders/dashboard-{1920x1080,1440x900,390x844}.png`.
+- Cleanup: `frontend/package-lock.json` and `installer/ezur.iss` follow 0.1.89 (release version test), the README stops naming 0.1.88 so the README truth check passes, and the brain panel uses solid accent bars instead of gradients so the RGB theme contract test stays green.
+
 ## 0.1.88 - 2026-12-17
 
 - Grid lab: the walk-forward lab report now carries `grid` (axis keys, value counts and trial count) and `deflated` (the leader's mean after a multiple-testing deflation penalty), so a parameter set that only wins by luck is named as such.

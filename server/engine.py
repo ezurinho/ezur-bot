@@ -210,6 +210,10 @@ class TradingEngine:
         self._replay_barrier: datetime | None = None
         self._last_publish_at = 0.0
         self._stats_cache: dict[str, Any] | None = None
+        # Live auto preset: when on, the risk v2 values are re-read from the
+        # closed history on every publish (winrate, streak, drawdown, vol, hour).
+        self.auto_risk_live = False
+        self._last_live_preset: dict[str, Any] | None = None
         self._rejections: dict[str, dict[str, object]] = {}
         # Accumulated of the entire run: `_rejections` is emptied in each session and
         # In a backtest of years only the last day would remain.
@@ -1899,6 +1903,66 @@ class TradingEngine:
     def invalidate_stats(self) -> None:
         self._stats_cache = None
 
+    def sync_auto_preset(self, *, now: datetime | None = None) -> dict[str, Any] | None:
+        """Recompute the live auto preset from the real closed history and follow it.
+
+        Called on every publish when `auto_risk_live` is on. Returns the preset
+        when it changed the running risk, None when nothing moved (or the live
+        mode is off). A changed preset is saved in the engine settings only —
+        the user's configured profile file is not rewritten; the next restart
+        starts from the saved config and the loop picks up again from the book.
+        """
+        if not self.auto_risk_live:
+            return None
+        from .brain import live_preset
+
+        try:
+            trades = self.store.all_trades(mode=self.mode) or []
+            stats = self.stats()
+            tz = "UTC"
+            try:
+                tz = self.settings.instruments.template_for(self.settings.instruments.primary).timezone
+            except Exception:  # noqa: BLE001 - a missing template keeps UTC
+                pass
+            closed = stats.get("closed") if isinstance(stats.get("closed"), dict) else stats
+            preset = live_preset(
+                closed,
+                initial_capital=self.settings.risk.initial_capital,
+                r_values=[getattr(trade, "r_multiple", 0.0) for trade in trades],
+                now=now,
+                timezone_name=tz,
+                current={
+                    "risk_per_trade_pct": self.settings.risk.risk_per_trade_pct,
+                    "max_trades_per_day": self.settings.risk.max_trades_per_day,
+                    "max_daily_loss_pct": self.settings.risk.max_daily_loss_pct,
+                },
+            )
+        except Exception:  # noqa: BLE001 - the live preset must never break the loop
+            logger.exception("live auto preset failed; keeping the current risk")
+            return None
+        changed = preset.get("changed") or {}
+        if not changed:
+            self._last_live_preset = preset
+            return None
+        try:
+            from .auto_preset import preset_patch
+            from .config import apply_settings
+
+            updated = apply_settings(self.settings, preset_patch(preset))
+            self.update_settings(updated)
+        except Exception:  # noqa: BLE001 - a rejected preset keeps the old one
+            logger.exception("live auto preset could not be applied")
+            return None
+        self._last_live_preset = preset
+        self._event(
+            "info",
+            "risk",
+            f"auto preset: risk {preset['risk_per_trade_pct']}% "
+            f"({', '.join(preset.get('reasons') or [])[:120]})",
+            {"preset": preset},
+        )
+        return preset
+
     def snapshot(self, stats: dict[str, Any] | None = None) -> dict[str, Any]:
         primary = self.settings.instruments.primary
         # With the engine stopped there are no strategy candles: the chart continues
@@ -1941,6 +2005,9 @@ class TradingEngine:
         if now - self._last_publish_at < SNAPSHOT_MIN_INTERVAL_S:
             return
         self._last_publish_at = now
+        # Live auto preset: re-read the real history (winrate, streak, drawdown,
+        # volatility, hour of day) and follow the preset when it moves.
+        self.sync_auto_preset()
         snapshot = self.snapshot()
         for hook in list(self._subscribers):
             result = hook(snapshot)

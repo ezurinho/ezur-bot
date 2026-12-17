@@ -1,0 +1,111 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { BrainPayload } from "../brain";
+import { actionWord, presetMoves } from "../brain";
+
+const brain = vi.fn();
+const panicOn = vi.fn();
+const panicOff = vi.fn();
+
+vi.mock("../api", () => ({
+  api: {
+    brain: () => brain(),
+    panicOn: () => panicOn(),
+    panicOff: () => panicOff(),
+  },
+}));
+
+import { BrainPanel } from "../components/BrainPanel";
+
+function payload(overrides: Partial<BrainPayload> = {}): BrainPayload {
+  return {
+    decision: {
+      sentence: "Scanning paper: win rate 55%, risk 1.25% per trade.",
+      tone: "ok",
+      action: "trade",
+      reasons: ["paper", "expectancy +0.15R"],
+      panic: false,
+      bucket: "midday",
+    },
+    panic: { on: false, reasons: [], drawdown_pct: 1.0, daily_loss_pct: 0.4, loss_streak: 0 },
+    manual_panic: false,
+    today: { trades: 2, wins: 1, losses: 1, pnl: 80, best: 120, worst: -40, sentence: "2 trades today: 1 won, 1 lost, up 80.", day: "2026-12-17" },
+    preset: {
+      risk_per_trade_pct: 1.25,
+      max_daily_loss_pct: 3.5,
+      max_trades_per_day: 4,
+      no_trade_after_consecutive_losses: 0,
+      cooldown_minutes: 0,
+      max_concurrent_positions: 1,
+      reasons: ["win rate and expectancy positive: one step up"],
+      bucket: "midday",
+    },
+    risk_now: { risk_per_trade_pct: 1.0, max_trades_per_day: 3, max_daily_loss_pct: 3.0 },
+    stats: { trades: 25, win_rate: 0.55, expectancy_r: 0.15, profit_factor: 1.4, max_loss_streak: 1, max_drawdown: 500 },
+    ...overrides,
+  };
+}
+
+describe("brain panel", () => {
+  beforeEach(() => {
+    brain.mockReset();
+    panicOn.mockReset();
+    panicOff.mockReset();
+  });
+
+  it("shows the one-sentence decision, today's summary and the live preset move", async () => {
+    brain.mockResolvedValue(payload());
+    render(<BrainPanel />);
+    const sentence = await screen.findByText("Scanning paper: win rate 55%, risk 1.25% per trade.");
+    expect(sentence).toBeInTheDocument();
+    expect(screen.getByText("trading")).toBeInTheDocument();
+    expect(screen.getByText("2 trades today: 1 won, 1 lost, up 80.")).toBeInTheDocument();
+    expect(screen.getByText("live: 1% → 1.25% · 4 trades/day")).toBeInTheDocument();
+    expect(screen.getByText("+80")).toBeInTheDocument();
+    expect(screen.getByText("55% win")).toBeInTheDocument();
+  });
+
+  it("turns panic mode on and back off against the API", async () => {
+    brain
+      .mockResolvedValueOnce(payload())
+      .mockResolvedValue(
+        payload({
+          decision: { ...payload().decision, tone: "bad", action: "brake", panic: true, sentence: "Panic mode: not trading because panic mode on." },
+          manual_panic: true,
+        }),
+      );
+    panicOn.mockResolvedValue({ panic: true });
+    render(<BrainPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "panic mode" }));
+    await waitFor(() => expect(panicOn).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByText("Panic mode: not trading because panic mode on.")).toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "resume" })).toBeInTheDocument();
+  });
+
+  it("shows the resume button when panic is already on", async () => {
+    brain.mockResolvedValue(
+      payload({
+        decision: { ...payload().decision, tone: "bad", action: "brake", panic: true, sentence: "Panic mode: not trading because 4 losses in a row." },
+      }),
+    );
+    panicOff.mockResolvedValue({ panic: false });
+    render(<BrainPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "resume" }));
+    await waitFor(() => expect(panicOff).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe("brain helpers", () => {
+  it("names the action in plain words", () => {
+    expect(actionWord("trade")).toBe("trading");
+    expect(actionWord("brake")).toBe("brake");
+    expect(actionWord("wait")).toBe("waiting");
+    expect(actionWord("off")).toBe("off");
+  });
+
+  it("presetMoves is null when the preset equals the running risk", () => {
+    const p = payload();
+    expect(presetMoves(p.preset, p.risk_now)).toBe("1% → 1.25% · 4 trades/day");
+    expect(presetMoves({ ...p.preset, risk_per_trade_pct: 1.0, max_trades_per_day: 3 }, p.risk_now)).toBeNull();
+  });
+});

@@ -24,7 +24,7 @@ from .api import EventHub, router
 from .config import load_settings
 from .db import Store
 from .engine import TradingEngine
-from .env import env
+from .env import env, env_flag
 from .health import HealthLog, read_health
 from .instance_lock import InstanceAlreadyRunning, InstanceLock
 from .market.feed import CSVFeed, LiveFeed, MarketFeed, SimulatedFeed
@@ -303,6 +303,9 @@ def create_app(
         settings, promotion_verdict = effective_settings_and_verdict(
             configured_settings, config_hash=config_fingerprint(configured_settings)
         )
+        # The live auto preset follows the real closed history (winrate, streak,
+        # drawdown, volatility, hour of day). EZUR_AUTO_RISK_LIVE=0 turns it off.
+        auto_risk_live = env_flag("AUTO_RISK_LIVE", True)
         notifier = build_notifier(
             settings.alerts,
             url_override=env("ALERT_WEBHOOK_URL"),
@@ -326,6 +329,7 @@ def create_app(
 
         engine.builder.promotion = promotion_state(config_path.parent)
         engine.subscribe(hub.broadcast)
+        engine.auto_risk_live = auto_risk_live
         if not engine.equity_audit["ok"]:
             # The engine also refuses to start; leave a record here avoid
             # Let a silent auto_start hide the reason on the panel.
@@ -353,6 +357,10 @@ def create_app(
         app.state.config_path = config_path
         app.state.experiment_ledger = ledger_path
         app.state.notifier = notifier
+        if getattr(app.state, "supervisor", None) is None:
+            from .autostart import RestartSupervisor
+
+            app.state.supervisor = RestartSupervisor(lambda: None)
         promoted = True
         if promotion_verdict is not None and not promotion_verdict["passed"]:
             if settings.promotion.mode == "reduce":
@@ -445,3 +453,52 @@ def create_app(
 
 
 app = create_app()
+
+
+def _build_server(host: str, port: int):
+    """One uvicorn server generation over `server.main:app`."""
+    import uvicorn
+
+    config = uvicorn.Config("server.main:app", host=host, port=port, log_level="info", access_log=False)
+    return uvicorn.Server(config)
+
+
+def serve(host: str = "127.0.0.1", port: int = 8765) -> None:
+    """Run the app with the restart supervisor: crash -> back off -> come back.
+
+    A second generation builds a new uvicorn server and, inside it, a fresh
+    `create_app()` is NOT made: the module-level `app` is reused so the
+    open WebSocket clients simply reconnect after the update restart. The
+    updated Python code is the code already loaded in a source run; a packaged
+    build swaps the exe and spawns it, so the old process exits cleanly.
+
+    `EZUR_RESTART_APP` (default on) turns the loop off for a single shot run.
+    """
+    from .env import env_flag
+
+    app.state.port = port
+    app.state.host = host
+    if not env_flag("RESTART_SUPERVISOR", True):
+        _build_server(host, port).run()
+        return
+
+    from .autostart import RestartSupervisor, ensure_autostart
+
+    # Start with Windows: one Run entry, idempotent, never fatal.
+    try:
+        ensure_autostart(enabled=env_flag("AUTOSTART", True))
+    except Exception:  # noqa: BLE001 - a restricted registry must not stop the app
+        logger.exception("could not register the logon entry")
+
+    supervisor = RestartSupervisor(lambda: _build_server(host, port))
+    app.state.supervisor = supervisor
+    supervisor.start()
+    try:
+        while supervisor.running:
+            import time
+
+            time.sleep(1.0)
+    except KeyboardInterrupt:
+        pass
+    finally:
+        supervisor.stop()

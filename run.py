@@ -91,7 +91,17 @@ def main(argv: Sequence[str] | None = None) -> None:
         os.environ["EZUR_PROFILE_DIR"] = args.profile
     if args.open:
         webbrowser.open(dashboard_url(args.host.strip(), args.port))
-    uvicorn.run("server.main:app", host=args.host, port=args.port, log_level="info")
+    # serve() runs the restart supervisor: an update restarts the server in place
+    # on the same port, and a crashed generation comes back with a short backoff.
+    # EZUR_RESTART_SUPERVISOR=0 (or --no-supervisor) keeps the old single-shot run.
+    from server.env import env_flag
+
+    if env_flag("RESTART_SUPERVISOR", True):
+        from server.main import serve
+
+        serve(host=args.host, port=args.port)
+    else:
+        uvicorn.run("server.main:app", host=args.host, port=args.port, log_level="info")
 
 
 if __name__ == "__main__":

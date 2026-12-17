@@ -218,3 +218,11 @@ recovery is delivered again.
 - `GET /api/dashboard/risk?window=24h|7d|all` (default `all`): same risk payload plus `window`, `windows`, `range_start`; the curve, peak and max drawdown are recomputed inside the selected window. Invalid window returns 422.
 - `GET /api/dashboard/risk/export?format=csv|json&window=24h|7d|all`: downloads the curve (`ts,equity,peak,drawdown_pct`) or canonical JSON `ezur-bot.risk-drawdown.v1`. Read-only, local origin guard applies.
 - `POST /api/dashboard/alerts/thresholds` with `{"drawdown_alert_pct": 5, "drawdown_critical_pct": 10}`: validates `0 < alert <= 50`, `0 < critical <= 100`, `critical > alert` (400 with the reason otherwise), persists in the store kv and returns `{"saved": true, "thresholds": {...}}`. `GET /api/dashboard/alerts` returns `thresholds` and uses them for the drawdown alert severity; `GET /api/dashboard/risk` uses them for `status` and the displayed alert percentage.
+
+## Brain, panic and autostart (0.1.89)
+
+- `GET /api/brain` -> `{decision: {sentence, tone, action, reasons, panic, bucket}, panic, manual_panic, today: {trades, wins, losses, pnl, sentence, day}, preset, risk_now, stats}`. `decision.sentence` is the one-line answer to "what is the bot doing and why".
+- `POST /api/panic` / `DELETE /api/panic` -> manual panic mode (blocks new entries through `engine.emergency_on/off`, never closes by itself).
+- `GET /api/autostart` -> `{supported, enabled, command, expected}`; `POST /api/autostart {enabled}` writes or removes the HKCU Run entry `ezur`.
+- `GET /api/restart` -> `{running, restarts, crashes, last_error}` from the in-process supervisor.
+- `POST /api/update/install` -> `{installed, version, target, staged, restart}`: works for the packaged exe (swap + spawn `--updated`) and for a source run (verified `ezur.exe.staged` + in-place server restart).

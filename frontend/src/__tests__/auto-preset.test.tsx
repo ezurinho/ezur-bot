@@ -5,6 +5,11 @@ const api = vi.hoisted(() => ({
   config: vi.fn(),
   patchConfig: vi.fn(),
   riskAutoPreview: vi.fn(),
+  brain: vi.fn(),
+  panicOn: vi.fn(),
+  panicOff: vi.fn(),
+  autostart: vi.fn(),
+  setAutostart: vi.fn(),
   riskAutoApply: vi.fn(),
 }));
 

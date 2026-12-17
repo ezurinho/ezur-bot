@@ -2,11 +2,11 @@
 
 ezur bot is a local paper-trading terminal. It runs a deterministic engine on recorded or simulated market data and shows the result in a browser dashboard. It never places a real order.
 
-Release [0.1.88](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.88) (2026-12-17) adds the grid lab to the walk-forward lab: the report carries `grid` axes and a `deflated` leader that subtracts a multiple-testing penalty from the top mean, and the panel shows it. Each release carries `ezur.exe`, `LICENSE`, `RELEASE_NOTES.txt` and `SHA256SUMS.txt`. The exe is one Windows file; on first start it copies the dashboard, gates and default profiles to `%LOCALAPPDATA%\ezur`.
+Release [0.1.89](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.89) (2026-12-17) fixes the in-app "install and restart" (update works from the packaged exe and from a source run, checksum from `SHA256SUMS.txt`, in-place restart) and adds the brain panel with the decision in one sentence, panic mode, the daily summary and the live auto preset. The grid lab from the previous release is still there: the report carries `grid` axes and a `deflated` leader.
 
 ## Install
 
-- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.88.exe`; the release download is still the single-file exe.
+- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.89.exe`; the release download is still the single-file exe.
 - Source: `python -m pip install -r requirements.txt`, then `cd frontend`, `npm install`, `npm run build`.
 
 ## Use
