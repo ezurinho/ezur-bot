@@ -60,6 +60,7 @@ from .promotion import effective_settings_and_verdict
 from .walkforward import grid_combinations, parse_grid, run_walk_forward
 from .stats_export import summary_csv
 from .streaks import build_streak_summary
+from .ratios import build_ratio_summary
 from .market.csv_data import validate_dataset
 from .models import DayStats
 from .gates import evaluate_gates
@@ -1046,6 +1047,16 @@ def export_month_review_markdown(
     return PlainTextResponse(
         month_review_markdown(payload), media_type="text/markdown; charset=utf-8"
     )
+
+
+@router.get("/stats/ratios")
+def get_stats_ratios(request: Request) -> dict[str, Any]:
+    """Risk-adjusted ratios over the closed history: Sharpe, Sortino, Calmar and drawdown."""
+    rows = _store(request).list_trades(limit=1_000_000)
+    engine = _engine(request)
+    risk = getattr(getattr(engine, "settings", None), "risk", None)
+    capital = getattr(risk, "initial_capital", None)
+    return build_ratio_summary(rows, initial_capital=capital)
 
 
 @router.get("/stats/streaks")

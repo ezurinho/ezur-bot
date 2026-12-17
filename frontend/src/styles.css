@@ -8324,6 +8324,14 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
 .streak-rate-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line-soft); }
 .streak-rate-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .streak-note { margin: 10px 0 0; }
+.ratio-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.ratio-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.ratio-label { font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.ratio-value { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 0.9rem; overflow-wrap: anywhere; }
+.ratio-note { margin: 10px 0 0; }
+@media (max-width: 720px) {
+  .ratio-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 720px) {
   .streak-grid { grid-template-columns: 1fr; }
   .streak-rate-row { flex-direction: column; gap: 2px; }

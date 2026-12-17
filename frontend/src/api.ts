@@ -131,6 +131,25 @@ export interface StreakSummary {
   last_ts?: string | null;
 }
 
+export interface RatioSummary {
+  trades: number;
+  measured: number;
+  unmeasured: number;
+  wins: number;
+  losses: number;
+  initial_capital: number;
+  mean_return_pct: number | null;
+  std_return_pct: number | null;
+  downside_pct: number | null;
+  sharpe: number | null;
+  sortino: number | null;
+  calmar: number | null;
+  max_drawdown_pct: number | null;
+  profit_factor: number | null;
+  expectancy: number | null;
+  ready: boolean;
+}
+
 export interface MonteCarloLotRounding {
   lot_size: number;
   active: boolean;
@@ -415,6 +434,7 @@ export const api = {
   statsCalendar: (month: string) =>
     request<CalendarMonth>(`/api/stats/calendar?month=${encodeURIComponent(month)}`),
   streaks: () => request<StreakSummary>("/api/stats/streaks"),
+  ratios: () => request<RatioSummary>("/api/stats/ratios"),
   monteCarlo: (params: {
     seed?: number;
     runs?: number;

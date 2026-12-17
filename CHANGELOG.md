@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.90 - 2026-12-17
+
+- **Risk-adjusted ratios card** (Statistics, Performance tab): `GET /api/stats/ratios` returns `sharpe`, `sortino`, `calmar`, `profit_factor`, `max_drawdown_pct` and `expectancy` over the closed paper history read oldest first, plus `mean_return_pct`, `std_return_pct`, `downside_pct` and `ready` (true from ten measured closes). `server/ratios.py` is pure over the rows; the card prints a dash for a missing ratio and a `small sample` note below the floor.
+- `tests/test_ratios.py` pins the empty, hand-computed, ready-flag, junk-row and zero-capital cases and the route; `frontend/src/__tests__/ratio-panel.test.tsx` pins the cells, the badge and the small-sample note.
+- Tests: `tests/test_cli_url.py` and `tests/test_security_regressions.py` now patch `server.main.serve` (the restart supervisor loop) and set `EZUR_RESTART_SUPERVISOR=0` where `uvicorn.run` is asserted, so backend shards 4 and 6 finish; the default start is tested to hand the host and port to the supervisor. CI runs eight backend shards with `pytest-xdist` (`-n auto --dist loadfile`).
+
 ## 0.1.89 - 2026-12-17
 
 - Fix "install and restart": the update endpoint works for the packaged exe and for a source run, `server/update.py` reads the checksum from the release's `SHA256SUMS.txt` when the GitHub asset has no `digest`, the new process is launched hidden and the page waits for the new version and reloads. `tests/test_update_e2e.py` covers detect -> digest -> download -> verify -> install -> restart.

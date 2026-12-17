@@ -12,7 +12,8 @@ import { Underwater } from "../components/Underwater";
 import { KvPanel } from "../components/KvPanel";
 import { useClock } from "../components/Sparkline";
 import { api } from "../api";
-import type { MonteCarloSummary, StreakSummary, WalkForwardKey, WalkForwardReport } from "../api";
+import { RatioPanel } from "../components/RatioPanel";
+import type { MonteCarloSummary, RatioSummary, StreakSummary, WalkForwardKey, WalkForwardReport } from "../api";
 import { useStore } from "../store";
 import { ageLabel, formatValue, sideLabel, toFinite } from "../utils";
 import type { KvEntry } from "../types";
@@ -610,6 +611,8 @@ export function StatsPage() {
   const [streaksError, setStreaksError] = useState(false);
   const [monteCarlo, setMonteCarlo] = useState<MonteCarloSummary | null>(null);
   const [monteCarloError, setMonteCarloError] = useState(false);
+  const [ratios, setRatios] = useState<RatioSummary | null>(null);
+  const [ratiosError, setRatiosError] = useState(false);
   const [mcSeed, setMcSeed] = useState(1);
   const [mcBlock, setMcBlock] = useState(1);
   const [mcLot, setMcLot] = useState("");
@@ -677,6 +680,18 @@ export function StatsPage() {
         })
         .catch(() => {
           if (!cancelled) setStreaksError(true);
+        });
+    }
+    if (typeof api.ratios === "function") {
+      api
+        .ratios()
+        .then((payload) => {
+          if (cancelled) return;
+          setRatios(payload);
+          setRatiosError(false);
+        })
+        .catch(() => {
+          if (!cancelled) setRatiosError(true);
         });
     }
     if (typeof api.monteCarlo === "function") {
@@ -886,6 +901,9 @@ export function StatsPage() {
           loading={streaks === null && !streaksError}
           error={streaksError}
         />
+      ) : null}
+      {tab === "performance" ? (
+        <RatioPanel summary={ratios} loading={ratios === null && !ratiosError} error={ratiosError} />
       ) : null}
       {tab === "performance" ? (
         <MonteCarloPanel
