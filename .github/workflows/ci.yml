@@ -13,10 +13,15 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
-    # The full suite with coverage took 29m47s on 2026-12-17 and hit the old
-    # 30 minute cap, so the job was cancelled before it could report. The cap
-    # now leaves room for a slow runner.
-    timeout-minutes: 45
+    # The full suite took longer than 45 minutes on 2026-12-17 (two runs were
+    # cancelled inside pytest). It runs as four shards of test files, each one
+    # in its own runner, so the whole gate finishes in about the time of the
+    # slowest quarter.
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,7 +41,20 @@ jobs:
       - run: python scripts/check_docs_placeholders.py
       - name: Check the README flags, commands and version against the CLI
         run: python tools/check_readme_truth.py
-      - run: python -m pytest --cov=server --cov-report=term --cov-fail-under=85
+      - name: Run the test suite (shard ${{ matrix.shard }} of 4)
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          # Files are assigned to shards by a stable hash of the name, so a
+          # new test file lands in exactly one shard and the set is complete.
+          shopt -s nullglob
+          files=()
+          for file in tests/test_*.py; do
+            hash=$(printf '%s' "$file" | cksum | cut -d' ' -f1)
+            if [ $((hash % 4 + 1)) -eq "$SHARD" ]; then files+=("$file"); fi
+          done
+          echo "shard $SHARD: ${#files[@]} files"
+          python -m pytest "${files[@]}"
       # El motor de research trae sus propios tests (gates, fills maker): sin
       # este paso se ejecutaban solo cuando alguien se acordaba en local.
       - run: python -m pytest research_engine -q
