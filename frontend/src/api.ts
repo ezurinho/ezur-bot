@@ -182,6 +182,32 @@ export interface CaptureSummary {
   ready: boolean;
 }
 
+export interface ExitBucket {
+  reason: string;
+  trades: number;
+  unmeasured: number;
+  wins: number;
+  losses: number;
+  win_rate: number | null;
+  gross_profit: number;
+  gross_loss: number;
+  net_pnl: number | null;
+  profit_factor: number | null;
+  avg_pnl: number | null;
+  avg_r: number | null;
+}
+
+export interface ExitSummary {
+  trades: number;
+  measured: number;
+  unmeasured: number;
+  reasons: ExitBucket[];
+  best: string | null;
+  worst: string | null;
+  all: ExitBucket;
+  ready: boolean;
+}
+
 export interface MonteCarloLotRounding {
   lot_size: number;
   active: boolean;
@@ -468,6 +494,7 @@ export const api = {
   streaks: () => request<StreakSummary>("/api/stats/streaks"),
   ratios: () => request<RatioSummary>("/api/stats/ratios"),
   capture: () => request<CaptureSummary>("/api/stats/capture"),
+  exits: () => request<ExitSummary>("/api/stats/exits"),
   monteCarlo: (params: {
     seed?: number;
     runs?: number;

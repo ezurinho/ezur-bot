@@ -62,6 +62,7 @@ from .stats_export import summary_csv
 from .streaks import build_streak_summary
 from .ratios import build_ratio_summary
 from .capture import build_capture_summary
+from .exit_report import build_exit_summary
 from .market.csv_data import validate_dataset
 from .models import DayStats
 from .gates import evaluate_gates
@@ -1065,6 +1066,13 @@ def get_stats_capture(request: Request, limit: int = Query(100, ge=1, le=1000)) 
     """Share of the gross profit held by the best closes and the result without them."""
     rows = _store(request).list_trades(limit=1_000_000)
     return build_capture_summary(rows, limit=limit)
+
+
+@router.get("/stats/exits")
+def get_stats_exits(request: Request) -> dict[str, Any]:
+    """Closed history broken down by exit reason: win rate, net and profit factor."""
+    rows = _store(request).list_trades(limit=1_000_000)
+    return build_exit_summary(rows)
 
 
 @router.get("/stats/streaks")

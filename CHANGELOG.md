@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.92 - 2026-12-17
+
+- **Exit reasons card** (Statistics, Performance tab): `GET /api/stats/exits` groups the closed paper history by the stored exit reason (`stop`, `target`, `manual`, `session_close`, `cancel`, anything else, and `unlabelled` for an empty one). Each bucket carries `trades`, `wins`, `losses`, `win_rate`, `gross_profit`, `gross_loss`, `net_pnl`, `profit_factor`, `avg_pnl`, `avg_r` and `unmeasured`; the payload also names the `best` and `worst` reason by net and repeats the same shape for the whole history in `all`. Closes with no finite `pnl_net` are counted, never guessed. `ready` needs 10 measured closes.
+- `tests/test_exit_report.py` pins the empty, hand-computed, unlabelled/unmeasured, junk-row, order, ready cases and the route; `frontend/src/__tests__/exit-panel.test.tsx` pins the words, the rows, the best/worst tags, the badge and the small-sample note.
+- No engine, send, risk or storage change: a read-only derived view over the rows the store already returns.
+
 ## 0.1.91 - 2026-12-17
 
 - **Profit capture card** (Statistics, Performance tab): `GET /api/stats/capture` returns `top` for the 1, 3 and 5 best winning closes (`sum`, `count`, `share_pct` of the gross profit and `without_pnl`, the net result once those closes are removed), the ranked winners in `rows` (rank, pnl, date, exit reason, share and cumulative share, trimmed by `limit`) over the closed paper history, plus `gross_profit`, `gross_loss`, `net_pnl`, `measured`, `unmeasured` and `ready` (true from ten measured closes). `server/capture.py` is pure over the rows; the card prints a dash for a missing share, a small-sample note, and a 180 ms rise with reduced-motion support.
