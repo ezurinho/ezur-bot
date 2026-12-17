@@ -71,9 +71,17 @@ jobs:
       # they fail at import, so the job installs the pinned driver and the
       # browser it needs instead of skipping the checks.
       - name: motor browser driver
+        # --with-deps runs apt-get on the runner; the Microsoft apt mirror
+        # sometimes answers 403 and that aborts the whole job. Chromium needs
+        # a few shared libs that the ubuntu-latest image may not ship, so
+        # install them directly from the Ubuntu archive and skip --with-deps.
         run: |
           python -m pip install playwright==1.49.1
-          python -m playwright install --with-deps chromium
+          PLAYWRIGHT_APT=$(python -m playwright install-deps chromium --dry-run 2>/dev/null | grep -E '^apt-get install ' | sed -E 's/^apt-get install (-y|-yq|--no-install-recommends) //g' || true)
+          if [ -n "$PLAYWRIGHT_APT" ]; then
+            (apt-get update -q || true) && (apt-get install -y --no-install-recommends $PLAYWRIGHT_APT || true)
+          fi
+          python -m playwright install chromium
       - name: motor tests
         working-directory: trading/motor
         run: python -m pytest -q app runner
