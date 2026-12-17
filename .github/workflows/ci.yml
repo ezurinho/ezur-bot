@@ -73,16 +73,14 @@ jobs:
       - name: motor browser driver
         # --with-deps runs apt-get with the Microsoft mirror that sometimes answers
         # 403 on ubuntu-latest. Chromium still needs a few shared libs, so read the
-        # package list from playwright, install it from the Ubuntu archive with a
-        # quoted array (no unquoted expansion) and then fetch only the browser.
+        # package list from playwright and install one quoted package per line.
         run: |
           python -m pip install playwright==1.49.1
           apt-get update -q || true
-          python -m playwright install-deps chromium --dry-run 2>/dev/null | grep -E '^apt-get install ' | sed -E 's/^apt-get install (-y|-yq|--no-install-recommends) //g' | tr ' ' '\n' > /tmp/pw-apt.txt || true
-          mapfile -t PLAYWRIGHT_APT < /tmp/pw-apt.txt
-          if [ "${#PLAYWRIGHT_APT[@]}" -gt 0 ]; then
-            apt-get install -y --no-install-recommends "${PLAYWRIGHT_APT[@]}" || true
-          fi
+          python -m playwright install-deps chromium --dry-run 2>/dev/null | grep -E '^apt-get install ' | sed -E 's/^apt-get install (-y|-yq|--no-install-recommends) //g' | tr ' ' '\n' | grep -v '^$' > /tmp/pw-apt.txt || true
+          while IFS= read -r pkg; do
+            apt-get install -y --no-install-recommends "$pkg" || true
+          done < /tmp/pw-apt.txt
           python -m playwright install chromium
       - name: motor tests
         working-directory: trading/motor
