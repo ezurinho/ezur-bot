@@ -41,6 +41,7 @@ const EXIT_WORD: Record<string, string> = {
   manual: "closed manually",
   session_close: "closed at the end of the day",
   time_stop: "closed by the time stop",
+  opposite: "closed on the opposite signal",
   cancel: "cancelled",
 };
 
@@ -536,6 +537,11 @@ export function SimpleDashboard() {
               {position.trailing ? (
                 <span className="simple-hint tone-good" data-trailing>
                   Trailing stop armed: the stop follows the best price by R.
+                </span>
+              ) : null}
+              {Number(risk.limits.exit_on_opposite ?? 0) > 0 ? (
+                <span className="simple-hint" data-opposite-exit>
+                  Opposite signal exit on: a signal against this trade closes it.
                 </span>
               ) : null}
               {Number.isFinite(risk.open_risk) && risk.open_risk > 0 ? (

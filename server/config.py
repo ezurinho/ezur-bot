@@ -256,6 +256,10 @@ class RiskConfig(_Model):
     # in the favourable direction and never past the last close. 0 turns it off.
     trail_after_r: float = 0.0
     trail_gap_r: float = 0.5
+    # Exit on opposite signal: while a position is open, a valid signal for the
+    # other side closes it at market (reason `opposite`) and the new signal is
+    # evaluated as usual. False turns it off.
+    exit_on_opposite: bool = False
     cooldown_minutes: int = 0
     no_trade_after_consecutive_losses: int = 0
     loss_streak_cooldown_min: int = 0

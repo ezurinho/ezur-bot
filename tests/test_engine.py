@@ -1665,3 +1665,90 @@ def test_trailing_r_off_keeps_the_original_stop(settings, store):
     engine._process(_tick(DAY_ONE + timedelta(minutes=2), price=130.0))
     assert engine.execution.position is not None
     assert engine.execution.position.stop_price == 90.0
+
+
+class _FlipSignalStrategy(_AlwaysSignalStrategy):
+    """No signal on the first bar, a short signal from the second bar on."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def evaluate(self, md):
+        from server.strategy.base import StrategyOutput
+
+        self.calls += 1
+        if self.calls < 2:
+            return StrategyOutput(state="active", state_label="Asset")
+        output = super().evaluate(md)
+        close = md.bars[md.primary][-1].c
+        output.signal = output.signal.model_copy(
+            update={
+                "key": "flip",
+                "side": "short",
+                "stop_price": close + 5,
+                "target_price": close - 50,
+            }
+        )
+        return output
+
+
+def test_exit_on_opposite_closes_the_open_position(settings, store):
+    from server.strategy.base import Signal
+
+    settings.risk.exit_on_opposite = True
+    settings.risk.close_at_session_end = False
+    engine = TradingEngine(settings, store, feed=None, strategy=_FlipSignalStrategy())
+    engine.start()
+    signal = Signal(
+        key="k-long",
+        side="long",
+        reason="test",
+        ts=DAY_ONE,
+        stop_price=90.0,
+        target_price=300.0,
+    )
+    engine.execution.arm(
+        RiskDecision(approved=True, units=1, risk_per_unit=1.0),
+        signal,
+        "PRIMARY",
+        100.0,
+        DAY_ONE,
+    )
+    engine._process(_tick(DAY_ONE, price=100.0))
+    assert engine.execution.position is not None
+    # The second bar emits a short signal: the long closes at market.
+    engine._process(_tick(DAY_ONE + timedelta(minutes=1), price=110.0))
+    trades = store.list_trades()
+    assert len(trades) == 1
+    assert trades[0]["exit_reason"] == "opposite"
+    assert trades[0]["pnl_net"] > 0
+    assert engine.snapshot()["data"]["risk"]["limits"]["exit_on_opposite"] == 1.0
+
+
+def test_exit_on_opposite_off_keeps_the_position_open(settings, store):
+    from server.strategy.base import Signal
+
+    settings.risk.exit_on_opposite = False
+    settings.risk.close_at_session_end = False
+    engine = TradingEngine(settings, store, feed=None, strategy=_FlipSignalStrategy())
+    engine.start()
+    signal = Signal(
+        key="k-long-off",
+        side="long",
+        reason="test",
+        ts=DAY_ONE,
+        stop_price=90.0,
+        target_price=300.0,
+    )
+    engine.execution.arm(
+        RiskDecision(approved=True, units=1, risk_per_unit=1.0),
+        signal,
+        "PRIMARY",
+        100.0,
+        DAY_ONE,
+    )
+    engine._process(_tick(DAY_ONE, price=100.0))
+    engine._process(_tick(DAY_ONE + timedelta(minutes=1), price=110.0))
+    assert engine.execution.position is not None
+    assert store.list_trades() == []
+    assert engine.snapshot()["data"]["risk"]["limits"]["exit_on_opposite"] == 0.0

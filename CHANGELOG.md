@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.96 - 2026-12-18
+
+- **Exit on opposite signal** (`RiskConfig.exit_on_opposite`, default off): while a paper position is open, a fresh strategy signal for the other side closes it at market with exit reason `opposite`; the same signal then goes through the normal risk gate, so the trade can open on the other side on the same bar if every limit allows it. `TradingEngine._maybe_exit_on_opposite` runs right after the strategy evaluate and respects `valid_until`.
+- **Visible in the dashboard**: the snapshot risk limits carry `exit_on_opposite` (`1` when on, `0` when off), the simple dashboard open-position card shows `Opposite signal exit on: a signal against this trade closes it.`, and the exit reason reads `closed on the opposite signal` in the exit panel.
+- Tests: `tests/test_engine.py` adds the close case (`exit_reason == "opposite"`, positive PnL, limit flag `1.0`) and the off case (position stays open, flag `0.0`); `frontend/src/__tests__/simple-dashboard-opposite-exit.test.tsx` pins the line on and off.
+
 ## 0.1.95 - 2026-12-18
 
 - **R trailing stop** (`RiskConfig.trail_after_r`, 0 = off, up to 10; `RiskConfig.trail_gap_r`, default 0.5 R, 0 = the trigger itself): once the open profit of a paper position reaches `trail_after_r` R (multiples of the initial risk), the stop trails the best price of the bar by `trail_gap_r` R. It only moves in the favourable direction and never past the last close.

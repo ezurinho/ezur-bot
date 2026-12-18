@@ -1042,6 +1042,28 @@ class TradingEngine:
             if candidate < position.stop_price:
                 position.stop_price = round(candidate, 10)
 
+    def _maybe_exit_on_opposite(self, signal, tick: Tick) -> None:
+        """Close the open position when the strategy calls the other side.
+
+        Only runs when `exit_on_opposite` is on and the signal is still fresh.
+        The close is at market (reason `opposite`); the same signal then goes
+        through the normal risk gate, so the trade can open on the other side
+        on the same bar if every limit allows it.
+        """
+        if not self.settings.risk.exit_on_opposite:
+            return
+        position = self.execution.position
+        if position is None or signal.side == position.side:
+            return
+        if signal.valid_until is not None:
+            live = self.mode in {"paper", "live"} and self.state.provider in {"okx", "live"}
+            clock = now_utc() if live else tick.ts
+            if _aware(clock) > _aware(signal.valid_until):
+                return
+        trade = self.execution.close("opposite", when=tick.ts)
+        if trade is not None:
+            self._on_trade_closed(trade)
+
     def _aggregators_for(self, settings: Settings) -> dict[str, BarAggregator]:
         minutes = timeframe_minutes(settings.strategy.timeframe)
         if minutes <= 1:
@@ -1164,6 +1186,8 @@ class TradingEngine:
         self.builder.observe_phases(
             output, bar_ts=signal_ts, bar_minutes=self._signal_minutes
         )
+        if output.signal is not None:
+            self._maybe_exit_on_opposite(output.signal, tick)
         if output.signal is None:
             # A geometry/size veto belongs to the previous signal; without
             # new signal can no longer be presented as current blocking.
@@ -2177,6 +2201,7 @@ class TradingEngine:
             "manual": "manual close",
             "session_close": "logout",
             "time_stop": "time stop",
+            "opposite": "opposite signal",
             "end_of_data": "end of data",
             "risk": "risk",
         }

@@ -16,6 +16,7 @@ const REASON_WORD: Record<string, string> = {
   manual: "Manual close",
   session_close: "Session close",
   time_stop: "Time stop",
+  opposite: "Opposite signal",
   cancel: "Cancelled",
   unlabelled: "Unlabelled",
 };

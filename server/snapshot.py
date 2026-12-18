@@ -406,6 +406,8 @@ class SnapshotBuilder:
             ),
             # 0 = gate off; the panel can show the minimum reward/risk.
             "min_reward_risk": float(cfg.min_reward_risk),
+            # 1 = an opposite signal closes the open trade at market.
+            "exit_on_opposite": 1.0 if cfg.exit_on_opposite else 0.0,
         }
         if cfg.soft_brakes:
             # Same threshold as server/risk.py: 80% of wall, half machine.
