@@ -305,7 +305,26 @@ class SnapshotBuilder:
                 if position.side == "long"
                 else position.stop_price <= position.entry_price
             ),
+            trailing=self._trailing_armed(position),
         )
+
+    def _trailing_armed(self, position) -> bool:
+        """True when the R trailing stop is on and the stop is past the entry."""
+        cfg = self.settings.risk
+        trigger = float(getattr(cfg, "trail_after_r", 0.0) or 0)
+        if trigger <= 0:
+            return False
+        initial = getattr(position, "initial_stop_price", None) or position.stop_price
+        risk = abs(position.entry_price - initial)
+        if risk <= 0:
+            return False
+        gap = float(getattr(cfg, "trail_gap_r", 0.0) or 0)
+        if gap <= 0:
+            gap = trigger
+        floor = max(0.0, (trigger - gap)) * risk
+        if position.side == "long":
+            return position.stop_price > position.entry_price + floor
+        return position.stop_price < position.entry_price - floor
 
     def _block_reason(self, state: EngineState) -> str | None:
         """The reason for the last rejection, unless the state itself denies it.

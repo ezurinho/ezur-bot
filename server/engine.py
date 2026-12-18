@@ -873,6 +873,7 @@ class TradingEngine:
 
         self._update_trailing_stop()
         self._maybe_arm_breakeven(tick)
+        self._update_trailing_r(tick)
         self._maybe_close_at_time_stop(tick)
 
         if self.execution.position is not None and self.settings.risk.close_at_session_end:
@@ -992,6 +993,52 @@ class TradingEngine:
             if bar.c > position.entry_price - trigger * risk:
                 return
             candidate = max(position.entry_price - tick_size, bar.c + tick_size)
+            if candidate < position.stop_price:
+                position.stop_price = round(candidate, 10)
+
+    def _update_trailing_r(self, tick: Tick) -> None:
+        """Trail the stop by R once the open profit reaches `trail_after_r`.
+
+        R is the initial risk (entry to the initial stop). The peak is the best
+        price of the current bar; the stop follows it by `trail_gap_r` R (0
+        uses the trigger, which parks the stop at the entry). The stop only
+        moves in the favourable direction and never past the last close.
+        """
+        position = self.execution.position
+        if position is None:
+            return
+        trigger = float(self.settings.risk.trail_after_r or 0)
+        if trigger <= 0:
+            return
+        gap = float(self.settings.risk.trail_gap_r or 0)
+        if gap <= 0:
+            gap = trigger
+        initial = position.initial_stop_price or position.stop_price
+        risk = abs(position.entry_price - initial)
+        if risk <= 0:
+            return
+        bar = tick.bars.get(position.symbol)
+        if bar is None:
+            return
+        tick_size = self.settings.instruments.by_symbol(position.symbol).tick_size
+        if position.side == "long":
+            peak_r = (bar.h - position.entry_price) / risk
+            if peak_r < trigger:
+                return
+            candidate = min(
+                position.entry_price + (peak_r - gap) * risk,
+                bar.c - tick_size,
+            )
+            if candidate > position.stop_price:
+                position.stop_price = round(candidate, 10)
+        else:
+            peak_r = (position.entry_price - bar.l) / risk
+            if peak_r < trigger:
+                return
+            candidate = max(
+                position.entry_price - (peak_r - gap) * risk,
+                bar.c + tick_size,
+            )
             if candidate < position.stop_price:
                 position.stop_price = round(candidate, 10)
 

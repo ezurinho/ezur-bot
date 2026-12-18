@@ -1590,3 +1590,78 @@ def test_breakeven_off_keeps_the_original_stop(settings, store):
     engine._process(_tick(DAY_ONE + timedelta(minutes=2), price=150.0))
     assert engine.execution.position is not None
     assert engine.execution.position.stop_price == 90.0
+
+
+def test_trailing_r_follows_the_peak_after_the_trigger(settings, store):
+    from server.models import RiskDecision
+    from server.strategy.base import Signal
+
+    settings.risk.trail_after_r = 2.0
+    settings.risk.trail_gap_r = 1.0
+    settings.risk.close_at_session_end = False
+    engine = TradingEngine(settings, store, feed=None, strategy=NullStrategy())
+    engine.start()
+    engine._process(_tick(DAY_ONE, price=100.0))
+    signal = Signal(
+        key="k-tr",
+        side="long",
+        reason="test",
+        ts=DAY_ONE,
+        stop_price=90.0,
+        target_price=300.0,
+    )
+    engine.execution.arm(
+        RiskDecision(approved=True, units=1, risk_per_unit=1.0),
+        signal,
+        "PRIMARY",
+        100.0,
+        DAY_ONE,
+    )
+    engine._process(_tick(DAY_ONE + timedelta(minutes=1), price=100.0))
+    assert engine.execution.position is not None
+    # 115 is 1.5 R: below the 2 R trigger, the stop stays at 90.
+    engine._process(_tick(DAY_ONE + timedelta(minutes=2), price=115.0))
+    assert engine.execution.position is not None
+    assert engine.execution.position.stop_price == 90.0
+    # 130 is about 3 R: the stop trails the peak by 1 R, near entry + 2 R.
+    engine._process(_tick(DAY_ONE + timedelta(minutes=3), price=130.0))
+    position = engine.execution.position
+    assert position is not None
+    assert 120.0 <= position.stop_price < 125.0
+    # A pullback to 110 hits the trailed stop with the gain locked in.
+    engine._process(_tick(DAY_ONE + timedelta(minutes=4), price=110.0))
+    assert engine.execution.position is None
+    trade = store.list_trades()[0]
+    assert trade["exit_reason"] == "stop"
+    assert trade["pnl_net"] > 15.0
+
+
+def test_trailing_r_off_keeps_the_original_stop(settings, store):
+    from server.models import RiskDecision
+    from server.strategy.base import Signal
+
+    settings.risk.trail_after_r = 0.0
+    settings.risk.trail_gap_r = 0.5
+    settings.risk.close_at_session_end = False
+    engine = TradingEngine(settings, store, feed=None, strategy=NullStrategy())
+    engine.start()
+    engine._process(_tick(DAY_ONE, price=100.0))
+    signal = Signal(
+        key="k-tr-off",
+        side="long",
+        reason="test",
+        ts=DAY_ONE,
+        stop_price=90.0,
+        target_price=300.0,
+    )
+    engine.execution.arm(
+        RiskDecision(approved=True, units=1, risk_per_unit=1.0),
+        signal,
+        "PRIMARY",
+        100.0,
+        DAY_ONE,
+    )
+    engine._process(_tick(DAY_ONE + timedelta(minutes=1), price=100.0))
+    engine._process(_tick(DAY_ONE + timedelta(minutes=2), price=130.0))
+    assert engine.execution.position is not None
+    assert engine.execution.position.stop_price == 90.0

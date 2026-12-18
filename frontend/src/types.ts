@@ -168,6 +168,7 @@ export interface Position {
   unrealized: number | null;
   r_open: number | null;
   breakeven?: boolean;
+  trailing?: boolean;
 }
 
 export interface Order {

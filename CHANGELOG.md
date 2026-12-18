@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.95 - 2026-12-18
+
+- **R trailing stop** (`RiskConfig.trail_after_r`, 0 = off, up to 10; `RiskConfig.trail_gap_r`, default 0.5 R, 0 = the trigger itself): once the open profit of a paper position reaches `trail_after_r` R (multiples of the initial risk), the stop trails the best price of the bar by `trail_gap_r` R. It only moves in the favourable direction and never past the last close.
+- **Visible in the dashboard**: the snapshot position carries `trailing` (true when the trailing stop is armed and the stop sits past the entry) and the simple dashboard shows `Trailing stop armed: the stop follows the best price by R.`
+- Tests: `tests/test_engine.py` adds the trigger, the below-trigger and the off case; `frontend/src/__tests__/simple-dashboard-trailing.test.tsx` pins the chip on and off.
+
 ## 0.1.94 - 2026-12-18
 
 - **Break-even stop** (`RiskConfig.breakeven_at_r`, 0 = off, up to 10): once the open profit of a paper position reaches that many R (multiples of the initial risk, measured against the initial stop), `TradingEngine._maybe_arm_breakeven` moves the stop to the entry plus one tick in the favourable direction, never past the last close. A pullback then closes at break-even (exit reason `stop`, only fees lost) instead of at the original stop. The stop only moves one way and the trailing stop keeps working on top.

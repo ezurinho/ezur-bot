@@ -250,6 +250,12 @@ class RiskConfig(_Model):
     # the initial risk), the stop moves to the entry price plus one tick. The
     # trade can no longer close at a loss. 0 turns it off.
     breakeven_at_r: float = 0.0
+    # R trailing stop: once the open profit reaches this many R (multiples of
+    # the initial risk), the stop trails the best price by `trail_gap_r` R
+    # (0 = the trigger itself, so the stop parks at the entry). It only moves
+    # in the favourable direction and never past the last close. 0 turns it off.
+    trail_after_r: float = 0.0
+    trail_gap_r: float = 0.5
     cooldown_minutes: int = 0
     no_trade_after_consecutive_losses: int = 0
     loss_streak_cooldown_min: int = 0
@@ -331,9 +337,17 @@ class RiskConfig(_Model):
         """0 turns off the daily cap; engine and UI ask this, not zero."""
         return self.max_trades_per_day > 0
 
+    @field_validator("trail_gap_r")
+    @classmethod
+    def _trail_gap_range(cls, value: float) -> float:
+        if value < 0 or value > 10:
+            raise ValueError("trail_gap_r must be between 0 and 10")
+        return value
+
     @field_validator(
         "max_daily_profit_pct",
         "breakeven_at_r",
+        "trail_after_r",
         "cooldown_minutes",
         "no_trade_after_consecutive_losses",
         "min_stop_ticks",

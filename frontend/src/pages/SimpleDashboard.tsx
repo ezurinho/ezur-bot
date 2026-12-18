@@ -533,6 +533,11 @@ export function SimpleDashboard() {
                   Break-even armed: the stop sits at the entry, this trade can no longer close at a loss.
                 </span>
               ) : null}
+              {position.trailing ? (
+                <span className="simple-hint tone-good" data-trailing>
+                  Trailing stop armed: the stop follows the best price by R.
+                </span>
+              ) : null}
               {Number.isFinite(risk.open_risk) && risk.open_risk > 0 ? (
                 <span className="simple-hint" data-position-outlook>
                   {positionOutlook(risk.open_risk, positionRewardRatio(position))}

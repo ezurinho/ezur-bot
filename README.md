@@ -2,11 +2,11 @@
 
 ezur bot is a local paper-trading terminal. It runs a deterministic engine on recorded or simulated market data and shows the result in a browser dashboard. It never places a real order.
 
-Release [0.1.94](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.94) (2026-12-18) adds a break-even stop for paper trades: with `breakeven_at_r` above 0, once the open profit reaches that many R the stop moves to the entry plus one tick, so the trade can no longer close at a loss. The open position card in the simple dashboard shows a `Break-even armed` line when the stop has moved. The setting is off by default (`breakeven_at_r: 0`).
+Release [0.1.95](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.95) (2026-12-18) adds an R trailing stop for paper trades (`risk.trail_after_r`, `risk.trail_gap_r`), shown as an armed line in the simple dashboard.
 
 ## Install
 
-- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.94.exe`; the release download is still the single-file exe.
+- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.95.exe`; the release download is still the single-file exe.
 - Source: `python -m pip install -r requirements.txt`, then `cd frontend`, `npm install`, `npm run build`.
 
 ## Use

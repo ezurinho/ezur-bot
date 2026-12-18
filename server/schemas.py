@@ -198,6 +198,8 @@ class PositionModel(_Model):
     r_open: float | None = None
     # True when the stop has already moved to the entry (break-even armed).
     breakeven: bool = False
+    # True when the R trailing stop is armed and the stop sits past the entry.
+    trailing: bool = False
 
 
 class OrderModel(_Model):
