@@ -92,3 +92,20 @@ def test_channel_trend_channel_excludes_the_bar_under_test():
     out = strategy.evaluate(_md(_bars(closes)))
     assert out.signal is not None
     assert out.signal.side == "long"
+
+
+def test_channel_trend_long_only_skips_the_short_breakout():
+    strategy = ChannelTrendStrategy(
+        {"channel": 5, "atr_period": 3, "filter": 10, "long_only": True}
+    )
+    closes = [100 - i * 0.5 for i in range(15)] + [88.0]
+    out = strategy.evaluate(_md(_bars(closes)))
+    assert out.signal is None
+    assert out.state == "scanning"
+    long_only = ChannelTrendStrategy(
+        {"channel": 5, "atr_period": 3, "filter": 10, "long_only": True}
+    )
+    up = [100 + i * 0.5 for i in range(15)] + [112.0]
+    out_up = long_only.evaluate(_md(_bars(up)))
+    assert out_up.signal is not None
+    assert out_up.signal.side == "long"

@@ -62,6 +62,8 @@ export interface Recap {
   profitFactor: number | null;
   /** Longest run of consecutive losing closes in the list order. */
   worstStreak: number;
+  /** Largest peak-to-trough drop of the cumulative net result, as a positive amount. */
+  maxDrawdown: number;
 }
 
 /** Summary in words of what happened today. Exported to be able to test it. */
@@ -91,9 +93,16 @@ export function summarize(trades: Trade[]): Recap {
   const grossLoss = pnls.filter((value) => value < 0).reduce((sum, value) => sum - value, 0);
   let streak = 0;
   let worstStreak = 0;
+  let running = 0;
+  let peak = 0;
+  let maxDrawdown = 0;
   for (const value of pnls) {
     streak = value < 0 ? streak + 1 : 0;
     if (streak > worstStreak) worstStreak = streak;
+    running += value;
+    if (running > peak) peak = running;
+    const drop = peak - running;
+    if (drop > maxDrawdown) maxDrawdown = drop;
   }
   return {
     total: trades.length,
@@ -110,6 +119,7 @@ export function summarize(trades: Trade[]): Recap {
     net: pnls.reduce((sum, value) => sum + value, 0),
     profitFactor: grossLoss > 0 ? grossWin / grossLoss : null,
     worstStreak,
+    maxDrawdown,
   };
 }
 
@@ -748,6 +758,12 @@ export function RecapLine({ recap }: { recap: Recap }) {
             <>
               {" "}
               Worst streak: <b className="tone-bad">{recap.worstStreak}</b>.
+            </>
+          ) : null}
+          {recap.maxDrawdown > 0 ? (
+            <>
+              {" "}
+              Max drawdown: <b className="tone-bad">{money(recap.maxDrawdown)}</b>.
             </>
           ) : null}
         </>

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.99 - 2026-12-18
+
+- **Preset `config/okx-4h-trend.json`**: `channel_trend` with a 30-bar channel, SMA 200 filter, 3 ATR stop, 6R target, no time stop (`max_hold_bars = 1000`), `max_drawdown_pct = 20` and the OKX taker fee (5 bps, explicit commission at 0). On two years of real OKX 4h candles before the holdout it is net positive on five coins: BTC PF 1.72 (+1,861, DD 1,037), ETH PF 2.30 (+945, DD 173), SOL PF 2.51 (+71, DD 20), BNB PF 1.34 (+81, DD 89), XRP PF 1.12. Walk-forward is not positive in every split (BTC last split PF 0.63, BNB first 0.79, XRP 0.23/1.00/0.57): the edge is real on the full window but thin on some periods. Not made the default; `docs/BACKTEST_REAL.md` has the tables and sources.
+- **`long_only` switch in `channel_trend`**: true drops short breakouts (test in `tests/test_channel_trend.py`).
+- **Simple dashboard recap**: adds the largest drawdown of the day's cumulative net result (`maxDrawdown`, shown as `Max drawdown:` next to net, PF and worst streak); tests in `recap-unmeasured.test.ts`.
+
 ## 0.1.98 - 2026-12-18
 
 - **`channel_trend` strategy**: channel breakout (100 bars) with a trend filter (SMA 200), 3 ATR stop and 3R target. Registered as a plugin; `tests/test_channel_trend.py` covers warmup, long, short, the filter blocking a counter-trend breakout, filter off, unknown params and the bar under test staying out of the channel.

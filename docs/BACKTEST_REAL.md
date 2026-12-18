@@ -111,3 +111,52 @@ python -m server.backtest --dataset eth_4h_2y.csv \
 
 Los CSV y el script de descarga de esta corrida están en
 `_round-mega/ezur-backtest/` (fuera del repo).
+
+## Ronda 0.1.99 — barrido de `channel_trend` en 4h y preset `okx-4h-trend.json`
+
+Datos nuevos descargados de la API pública de OKX (`/api/v5/market/history-candles`,
+4H, 2 años hasta 2026-12-18, cortado en 2026-12-01 antes del holdout):
+`SOL-USDT`, `BNB-USDT` y `XRP-USDT` (4.380 velas cada uno), además de BTC y ETH.
+Comisión 5 pb por lado (`commission_pct_side = 0`, `fee_taker_bps = 5`), 0,5 % de
+riesgo por operación, capital 25.000.
+
+Hallazgo clave: el freno `max_drawdown_pct = 2.5` con `soft_brakes` cortaba las
+series rentables (BTC `channel_trend` base pasaba de PF 1,17 a PF 1,36 con el
+mismo número de operaciones al subir el freno a 20 %). El preset nuevo usa
+`max_drawdown_pct = 20`.
+
+Barrido (48 configuraciones, BTC/ETH, sin stop de tiempo, filtro SMA 200):
+
+| Canal | Stop ATR | RR | BTC N/PF | ETH N/PF |
+|---:|---:|---:|---|---|
+| 20 | 1,5 | 2 | 147 / 1,07 | 151 / 1,26 |
+| 20 | 3,0 | 6 | 25 / 1,81 | 25 / 1,87 |
+| 30 | 3,0 | 6 | 26 / 1,72 | 21 / 2,30 |
+| 40 | 3,0 | 6 | 26 / 1,33 | 27 / 1,34 |
+| 55 | 1,5 | 6 | 51 / 1,62 | 64 / 1,69 |
+| 100 | 3,0 | 3 | 54 / 1,36 | 57 / 1,24 |
+
+### Preset elegido: `config/okx-4h-trend.json` (canal 30, stop 3 ATR, RR 6, SMA 200, hold 1000)
+
+| Símbolo | N | Win | PF | Neto | DD | Tramo 1 PF | Tramo 2 PF | Tramo 3 PF |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| BTC | 26 | 23 % | 1,72 | +1.861 | 1.037 | 2,12 | 1,65 | 0,63 |
+| ETH | 21 | 33 % | 2,30 | +945 | 173 | 2,95 | 11,20 | 3,16 |
+| SOL | 23 | 35 % | 2,51 | +71 | 20 | 1,44 | 1,20 | 5,34 |
+| BNB | 22 | 23 % | 1,34 | +81 | 89 | 0,79 | 1,09 | 1,09 |
+| XRP | 20 | 25 % | 1,12 | +0,1 | 1 | 0,23 | 1,00 | 0,57 |
+
+Tramos: 2024-12-18 → 2025-09-01, 2025-09-01 → 2026-06-01, 2026-06-01 → 2026-12-01.
+
+Lectura honesta: con el canal 30 y objetivo 6R la regla es positiva en las cinco
+monedas en la ventana completa y supera PF 1,25 en cuatro de cinco (BTC, ETH,
+SOL, BNB), con muy pocas operaciones (20–26 en dos años). No gana en todos los
+tramos: BTC pierde en el último, BNB en el primero, XRP en dos de tres. Es una
+ventaja real pero fina, y todavía no se probó en papel en vivo. No es el preset
+por defecto; se elige a mano con `--config config/okx-4h-trend.json`.
+
+Fuentes usadas en esta ronda: Zenodo *Simple Rule-Based Trading Strategies on
+Bitcoin and Ether* (Donchian 4h), Janorium *Donchian breakout on crypto* (filtro
+EMA 200 en 4h), Binance bot RESEARCH.md (Donchian 4h 100/20 OOS), Secuora
+*Donchian Channel Breakout Backtest Results* (1h pierde), CoinQuant *Best
+Timeframe for Crypto Trading*.

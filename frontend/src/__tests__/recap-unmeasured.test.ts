@@ -76,4 +76,14 @@ describe("summary of the day: net, profit factor and worst losing streak", () =>
     expect(recap.worstStreak).toBe(3);
     expect(recap.net).toBe(2);
   });
+
+  it("measures the largest drawdown from the cumulative net result", () => {
+    const recap = summarize([
+      { pnl_net: 20 }, { pnl_net: -15 }, { pnl_net: -10 }, { pnl_net: 30 }, { pnl_net: -5 },
+    ]);
+    // Peak 20, trough -5: drop of 25. Then 45 peak and 40 end: drop of 5.
+    expect(recap.maxDrawdown).toBe(25);
+    const flat = summarize([{ pnl_net: 5 }, { pnl_net: 10 }]);
+    expect(flat.maxDrawdown).toBe(0);
+  });
 });

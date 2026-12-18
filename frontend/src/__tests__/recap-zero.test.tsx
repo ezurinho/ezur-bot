@@ -17,6 +17,7 @@ function recap(overrides: Partial<Recap>): Recap {
     net: 0,
     profitFactor: null,
     worstStreak: 0,
+    maxDrawdown: 0,
     ...overrides,
   };
 }

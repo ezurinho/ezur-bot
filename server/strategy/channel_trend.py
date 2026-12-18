@@ -38,6 +38,7 @@ class ChannelTrendParams(BaseModel):
     stop_atr: float = Field(default=3.0, gt=0, le=10, description="Stop on multiples of ATR")
     rr: float = Field(default=3.0, gt=0, le=10, description="Objective in multiples of risk")
     filter: int = Field(default=200, ge=0, le=500, description="Trend filter bars (0=off)")
+    long_only: bool = Field(default=False, description="Take long breakouts only")
 
 
 class ChannelTrendStrategy(BaseStrategy):
@@ -96,6 +97,8 @@ class ChannelTrendStrategy(BaseStrategy):
                 broke_up = False
             if broke_down and last.c >= tide:
                 broke_down = False
+        if p.long_only:
+            broke_down = False
         side = "long" if broke_up else "short" if broke_down else None
 
         phases.append(
