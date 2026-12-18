@@ -16,6 +16,7 @@
 - [AUDIT-H12-DATOS-v2-PROPUESTA.md](AUDIT-H12-DATOS-v2-PROPUESTA.md) - Propuesta de charter v2.0 — H12
 - [AUDIT-H12-DATOS-v2.md](AUDIT-H12-DATOS-v2.md) - Data Audit Charter — H12 (v2.0)
 - [AUDIT-H12-DATOS.md](AUDIT-H12-DATOS.md) - Data audit charter — H12
+- [BACKTEST_REAL.md](BACKTEST_REAL.md) - Backtest on real OKX data — 2026-12-18
 - [COMO_ESCRIBIR_UNA_ESTRATEGIA.md](COMO_ESCRIBIR_UNA_ESTRATEGIA.md) - How to write a strategy
 - [DECISIONES.md](DECISIONES.md) - Decisiones pendientes (Fase 0)
 - [DEEP-RESEARCH-2026-11.md](DEEP-RESEARCH-2026-11.md) - Background research: what the evidence says about carry and where the money is
