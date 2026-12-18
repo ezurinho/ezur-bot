@@ -49,3 +49,31 @@ describe("summary of the day with an operation without result", () => {
     expect(recap.gross).toBe(-4);
   });
 });
+describe("summary of the day: net, profit factor and worst losing streak", () => {
+  it("adds the net result and divides wins by losses", () => {
+    const recap = summarize([
+      { pnl_net: 30, exit_reason: "target" },
+      { pnl_net: -10, exit_reason: "stop" },
+      { pnl_net: -20, exit_reason: "stop" },
+      { pnl_net: 20, exit_reason: "target" },
+    ]);
+    expect(recap.net).toBe(20);
+    expect(recap.profitFactor).toBeCloseTo(50 / 30, 5);
+    expect(recap.worstStreak).toBe(2);
+  });
+
+  it("has no profit factor while no trade lost and no streak of zero", () => {
+    const recap = summarize([{ pnl_net: 15 }, { pnl_net: 5 }]);
+    expect(recap.net).toBe(20);
+    expect(recap.profitFactor).toBeNull();
+    expect(recap.worstStreak).toBe(0);
+  });
+
+  it("counts the longest run of losses, not the total", () => {
+    const recap = summarize([
+      { pnl_net: -1 }, { pnl_net: 4 }, { pnl_net: -1 }, { pnl_net: -1 }, { pnl_net: -1 }, { pnl_net: 2 },
+    ]);
+    expect(recap.worstStreak).toBe(3);
+    expect(recap.net).toBe(2);
+  });
+});

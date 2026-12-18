@@ -1,0 +1,113 @@
+# Backtest sobre datos reales de OKX — 2026-12-18
+
+Pregunta: ¿existe una regla simple que gane dinero de forma consistente en
+paper antes de meter dinero real? Este documento mide la respuesta con velas
+reales de OKX descargadas de la API pública (`/api/v5/market/history-candles`),
+sin claves.
+
+## Datos
+
+- `BTC-USDT` y `ETH-USDT`, velas de 15m y de 4h desde `2024-12-18` hasta
+  `2026-12-01` (se corta antes del holdout declarado por el repo, que empieza
+  el 2026-12-01).
+- 4h: 4.380 velas por símbolo (2 años). 15m: 17.280 velas por símbolo (180 días).
+- Comisión del perfil OKX de papel: `commission_per_unit_side = 0.049` por lado.
+  Con el tamaño de orden que sale del presupuesto de riesgo eso son ~7–15 USDT
+  por operación sobre 125 USDT de riesgo, y explica la mayor parte de las
+  pérdidas de las pruebas en 15m. En este estudio se usa la comisión taker real
+  de OKX para perpetuo, 5 pb por lado (`fee_taker_bps = 5`, comisión explícita a
+  0); los resultados con la comisión del perfil son aún peores.
+- Motor: `python -m server.backtest` (el mismo `TradingEngine` del modo papel).
+  Riesgo 0,5 % por operación, 2 operaciones por día, `max_hold_bars = 16`.
+
+## Qué se probó
+
+Estrategias que ya trae el repo: `reference` (cruce SMA 7/21, ATR 1,5, RR 1,5),
+`donchian` (canal 20/55/100/120, stop 1,5–3 ATR, RR 2–3), `trend` (cruce 20/50
+filtrado por SMA 200, stop 4 ATR, RR 2). Nueva: `channel_trend` (ruptura de
+canal 100 con filtro de tendencia SMA 200, stop 3 ATR, RR 3).
+
+Fuentes de la hipótesis (varias, gratis y de pago):
+
+- Secuora, *Donchian Channel Breakout Backtest Results* (jun 2026): Donchian
+  20/1,5 ATR/2R en 1h pierde en BTC (PF 0,76) y en ETH (PF 0,97) con 5 pb por
+  lado; el 1h en general no sobrevive a las comisiones.
+- Secuora, *Mean Reversion Backtest Results*: RSI en 15m pierde en BTC
+  (PF 0,54) y ETH (PF 0,75) con 2.674 operaciones; el coste es el problema.
+- CoinQuant, *Best Timeframe for Crypto Trading* (ago 2026): RSI(14) solo es
+  positivo en 1d (PF 3,04); 5m–1h pierden de forma monótona.
+- Zenodo/estudio reproducible *Simple Rule-Based Trading Strategies on Bitcoin
+  and Ether* (nov 2026): Donchian 4h `100/20, 2 ATR` es la única familia
+  positiva fuera de muestra en BTC y ETH; las variantes 1h pierden.
+- Janorium, *Donchian breakout on crypto* (oct 2026): Donchian 4h con filtro de
+  tendencia EMA 200 y RSI 62–80 en BTC perpetuo, PF 1,75, DD 12 %.
+- Binance bot RESEARCH.md (2024–2026): Donchian 4h `100/20, 2 ATR` en BTC
+  +13,7 % OOS, PF 1,35; 1h Donchian −1,6 %.
+
+## Resultados — 2 años de 4h (hasta 2026-12-01), comisión 5 pb
+
+| Símbolo | Estrategia | Params | N | Win | PF | Neto | DD | Exp R |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| BTC | reference | 7/21, 1,5 ATR, 1,5R | 209 | 45,9 % | 0,75 | −585,7 | 911 | −0,043 |
+| ETH | reference | 7/21, 1,5 ATR, 1,5R | 228 | 48,2 % | 1,03 | +29,2 | 317 | +0,031 |
+| BTC | donchian | 100, 2 ATR, 2R | 110 | 41,8 % | 0,77 | −458,0 | 846 | −0,072 |
+| ETH | donchian | 100, 2 ATR, 2R | 103 | 41,7 % | 1,12 | +86,2 | 129 | −0,001 |
+| ETH | donchian | 100, 3 ATR, 3R | 103 | 40,8 % | 1,24 | +184,0 | 135 | +0,016 |
+| BTC | channel_trend | 100, 3 ATR, 3R, filtro 200 | 87 | 39,1 % | 0,56 | −544,0 | 678 | −0,079 |
+| ETH | channel_trend | 100, 3 ATR, 3R, filtro 200 | 100 | 42,0 % | 1,33 | +238,1 | 135 | +0,026 |
+| BTC | trend | 20/50, 4 ATR, 2R | 25 | 56,0 % | 1,10 | +30,3 | 144 | +0,010 |
+
+## Resultados — 180 días de 15m y 1h (hasta 2026-12-01), comisión 5 pb
+
+| Símbolo | TF | Estrategia | N | Win | PF | Neto |
+|---|---|---|---:|---:|---:|---:|
+| BTC | 15m | reference | 47 | 46,8 % | 0,42 | −854,5 |
+| BTC | 1h | reference | 114 | 43,0 % | 0,71 | −727,8 |
+| ETH | 1h | reference | 173 | 37,0 % | 0,57 | −210,2 |
+| BTC | 1h | donchian 100, 2 ATR, 2R | 53 | 20,8 % | 0,25 | −958,6 |
+| ETH | 1h | donchian 100, 2 ATR, 2R | 50 | 30,0 % | 0,52 | −109,6 |
+| BTC | 4h | donchian 100, 2 ATR, 2R | 23 | 56,5 % | 1,23 | +107,1 |
+| ETH | 4h | donchian 100, 2 ATR, 2R | 19 | 42,1 % | 1,03 | +2,4 |
+
+## Estabilidad por tramos (ETH, channel_trend 100 / 3 ATR / 3R / filtro 200, 4h)
+
+| Tramo | N | Win | PF | Neto |
+|---|---:|---:|---:|---:|
+| 2024-12-18 → 2025-09-01 | 35 | 42,9 % | 1,82 | +257,5 |
+| 2025-09-01 → 2026-06-01 | 36 | 38,9 % | 0,81 | −45,5 |
+| 2026-06-01 → 2026-12-01 | 20 | 40,0 % | 0,94 | −6,7 |
+
+En BTC los tres tramos de `channel_trend` son PF 0,57 / 0,39 / 1,03.
+
+## Veredicto honesto
+
+**Ninguna regla probada gana de forma consistente en los dos símbolos y en
+todos los tramos.** Lo que sí sale:
+
+- El plazo de 15m y 1h pierde casi siempre después de comisiones; el 4h es el
+  único donde aparece algo positivo. Los estudios de fuera dicen lo mismo.
+- La mejor medida es `channel_trend` (canal 100 + filtro de tendencia, stop
+  3 ATR, objetivo 3R) en **ETH 4h**: PF 1,33 y +238 USDT en 100 operaciones a
+  dos años. Pero la ganancia se concentra en un tramo (PF 1,82) y los otros dos
+  quedan cerca de cero. En BTC pierde.
+- En 4h el perfil OKX de papel cobra ~10× la comisión taker real de un
+  perpetuo; con su comisión actual cualquier sistema en 15m está condenado.
+
+Por eso `channel_trend` queda **disponible** (plugin, registro, preset
+`config/okx-4h-channel-trend.json` para ETH 4h) pero **no se pone como
+predeterminado** del perfil OKX ni se presenta como validado. El preset auto
+de riesgo sigue igual. Antes de usar dinero real: papel con el preset nuevo
+durante varias semanas, comparar con el diario y solo entonces decidir.
+
+## Cómo reproducir
+
+```bash
+python ../fetch_okx.py ETH-USDT ETH 730 eth_4h_2y.csv 4H
+python -m server.backtest --dataset eth_4h_2y.csv \
+  --config config/okx-4h-channel-trend.json --strategy channel_trend \
+  --params '{"channel":100,"atr_period":14,"stop_atr":3.0,"rr":3.0,"filter":200}' \
+  --to 2026-12-01 --out eth_ct.json
+```
+
+Los CSV y el script de descarga de esta corrida están en
+`_round-mega/ezur-backtest/` (fuera del repo).

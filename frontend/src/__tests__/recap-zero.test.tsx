@@ -14,6 +14,9 @@ function recap(overrides: Partial<Recap>): Recap {
     mainReason: null,
     fees: 0,
     gross: 0,
+    net: 0,
+    profitFactor: null,
+    worstStreak: 0,
     ...overrides,
   };
 }
@@ -29,7 +32,8 @@ describe("summary of the day: a zero has no tone", () => {
     const { container } = render(
       <RecapLine recap={recap({ total: 2, wins: 0, losses: 2, worst: -4, gross: -8 })} />,
     );
-    expect(boldOf(container, "0").map((node) => node.className)).toEqual([""]);
+    expect(boldOf(container, "0").every((node) => node.className !== "tone-good")).toBe(true);
+    expect(boldOf(container, "0").every((node) => node.className !== "tone-bad")).toBe(true);
     expect(boldOf(container, "2").map((node) => node.className)).toContain("tone-bad");
   });
 
@@ -37,7 +41,8 @@ describe("summary of the day: a zero has no tone", () => {
     const { container } = render(
       <RecapLine recap={recap({ total: 1, wins: 1, losses: 0, best: 6, gross: 6 })} />,
     );
-    expect(boldOf(container, "0").map((node) => node.className)).toEqual([""]);
+    expect(boldOf(container, "0").every((node) => node.className !== "tone-good")).toBe(true);
+    expect(boldOf(container, "0").every((node) => node.className !== "tone-bad")).toBe(true);
     expect(boldOf(container, "1").map((node) => node.className)).toContain("tone-good");
   });
 });

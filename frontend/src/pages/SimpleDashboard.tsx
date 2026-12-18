@@ -56,6 +56,12 @@ export interface Recap {
   mainReason: string | null;
   fees: number;
   gross: number;
+  /** Sum of the measured net results of the day (after fees). */
+  net: number;
+  /** Gross win over gross loss; null while there is no losing trade. */
+  profitFactor: number | null;
+  /** Longest run of consecutive losing closes in the list order. */
+  worstStreak: number;
 }
 
 /** Summary in words of what happened today. Exported to be able to test it. */
@@ -81,6 +87,14 @@ export function summarize(trades: Trade[]): Recap {
     const value = toFinite(trade.fees);
     return value === null ? sum : sum + Math.abs(value);
   }, 0);
+  const grossWin = pnls.filter((value) => value > 0).reduce((sum, value) => sum + value, 0);
+  const grossLoss = pnls.filter((value) => value < 0).reduce((sum, value) => sum - value, 0);
+  let streak = 0;
+  let worstStreak = 0;
+  for (const value of pnls) {
+    streak = value < 0 ? streak + 1 : 0;
+    if (streak > worstStreak) worstStreak = streak;
+  }
   return {
     total: trades.length,
     unmeasured: trades.length - pnls.length,
@@ -93,6 +107,9 @@ export function summarize(trades: Trade[]): Recap {
     // What I would have given the day before commissions: separating the two numbers is
     // which allows us to see if the problem is the rule or the cost.
     gross: pnls.reduce((sum, value) => sum + value, 0) + fees,
+    net: pnls.reduce((sum, value) => sum + value, 0),
+    profitFactor: grossLoss > 0 ? grossWin / grossLoss : null,
+    worstStreak,
   };
 }
 
@@ -717,6 +734,24 @@ export function RecapLine({ recap }: { recap: Recap }) {
         </>
       ) : null}
       {recap.losses > 0 ? <> Worst: <b className="tone-bad">{money(recap.worst)}</b>.</> : null}
+      {recap.total > 0 ? (
+        <>
+          {" "}
+          Net:{" "}
+          <b className={recap.net > 0 ? "tone-good" : recap.net < 0 ? "tone-bad" : undefined}>
+            {recap.net > 0 ? "+" : ""}
+            {money(recap.net)}
+          </b>
+          .{" "}
+          PF: <b>{recap.profitFactor === null ? "\u221e" : recap.profitFactor.toFixed(2)}</b>.
+          {recap.worstStreak > 0 ? (
+            <>
+              {" "}
+              Worst streak: <b className="tone-bad">{recap.worstStreak}</b>.
+            </>
+          ) : null}
+        </>
+      ) : null}
       {reason ? <> Most common: {reason}.</> : null}
       {recap.fees > 0 ? (
         <>

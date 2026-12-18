@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .base import BaseStrategy
+from .channel_trend import ChannelTrendStrategy
 from .donchian import DonchianStrategy
 from .fade import FadeStrategy
 from .null_strategy import NullStrategy
@@ -26,6 +27,7 @@ _PLUGIN_BUILDERS: dict[str, Callable[[dict[str, Any]], BaseStrategy]] = {
     "null": lambda params: NullStrategy(),
     "reference": lambda params: ReferenceStrategy(params),
     "donchian": lambda params: DonchianStrategy(params),
+    "channel_trend": lambda params: ChannelTrendStrategy(params),
     "fade": lambda params: FadeStrategy(params),
     "trend": lambda params: TrendStrategy(params),
 }

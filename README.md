@@ -2,11 +2,11 @@
 
 ezur bot is a local paper-trading terminal. It runs a deterministic engine on recorded or simulated market data and shows the result in a browser dashboard. It never places a real order.
 
-Release [0.1.97](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.97) (2026-12-18) adds a daily loss guard in R for paper trades (`risk.max_daily_loss_r`, default off): once the sum of today's closed R multiples reaches the limit, no new entry opens until the next session. The auto preset arms it at 2 R when the history shows a weak win rate or a losing streak. It also makes the dashboard browser walk deterministic and fixes its report and retry races.
+Release [0.1.98](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.98) (2026-12-18) adds the `channel_trend` strategy (100-bar channel breakout with a 200-bar trend filter, 3 ATR stop, 3R target) and the `config/okx-4h-channel-trend.json` preset for ETH on 4h. `docs/BACKTEST_REAL.md` records the backtest over two years of real OKX candles: 15m and 1h rules lose after fees, and only ETH 4h shows a positive result (PF 1.33), concentrated in one period - so it is available, not the default. The simple dashboard now shows net result, profit factor and worst losing streak in the session recap.
 
 ## Install
 
-- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.97.exe`; the release download is still the single-file exe.
+- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.98.exe`; the release download is still the single-file exe.
 - Source: `python -m pip install -r requirements.txt`, then `cd frontend`, `npm install`, `npm run build`.
 
 ## Use

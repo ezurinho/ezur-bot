@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.98 - 2026-12-18
+
+- **`channel_trend` strategy**: channel breakout (100 bars) with a trend filter (SMA 200), 3 ATR stop and 3R target. Registered as a plugin; `tests/test_channel_trend.py` covers warmup, long, short, the filter blocking a counter-trend breakout, filter off, unknown params and the bar under test staying out of the channel.
+- **Preset `config/okx-4h-channel-trend.json`**: ETH-USDT on 4h with `channel_trend`, 5 bps taker fee and 24-bar max hold. Not the default profile.
+- **Real-data backtest** in `docs/BACKTEST_REAL.md`: two years of OKX 4h candles and 180 days of 15m/1h for BTC and ETH. 15m and 1h rules (reference, donchian, trend) lose after fees; ETH 4h `channel_trend` reaches PF 1.33 (+238 over 100 trades) but 2 of 3 periods are flat and BTC loses — no rule wins consistently, so nothing became the default.
+- **Simple dashboard recap**: net result, profit factor and worst losing streak of the day next to wins/losses/worst; tests in `recap-unmeasured.test.ts`.
+
 ## 0.1.97 - 2026-12-18
 
 - **Daily loss guard in R** (`RiskConfig.max_daily_loss_r`, 0 = off, up to 100): the engine tracks the sum of today's closed R multiples (`DayStats.r_sum`, rebuilt from the book on restart) and `RiskManager.evaluate` rejects new entries with code `daily_loss_r` (gate `daily loss R`) once the sum is at or below the limit. It works next to the percent limit, so a wide stop cannot hide the day's loss in a small percentage. On the 20-day synthetic simulation of the demo profile, a 2 R guard cut the loss from -531 to -465 and the drawdown from 532 to 466.
