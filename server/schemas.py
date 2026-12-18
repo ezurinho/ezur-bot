@@ -196,6 +196,8 @@ class PositionModel(_Model):
     opened_ts: datetime
     unrealized: float | None = None
     r_open: float | None = None
+    # True when the stop has already moved to the entry (break-even armed).
+    breakeven: bool = False
 
 
 class OrderModel(_Model):

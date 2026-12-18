@@ -300,6 +300,11 @@ class SnapshotBuilder:
             r_open=(state.unrealized / state.open_risk)
             if state.open_risk
             else None,
+            breakeven=(
+                position.stop_price >= position.entry_price
+                if position.side == "long"
+                else position.stop_price <= position.entry_price
+            ),
         )
 
     def _block_reason(self, state: EngineState) -> str | None:

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.94 - 2026-12-18
+
+- **Break-even stop** (`RiskConfig.breakeven_at_r`, 0 = off, up to 10): once the open profit of a paper position reaches that many R (multiples of the initial risk, measured against the initial stop), `TradingEngine._maybe_arm_breakeven` moves the stop to the entry plus one tick in the favourable direction, never past the last close. A pullback then closes at break-even (exit reason `stop`, only fees lost) instead of at the original stop. The stop only moves one way and the trailing stop keeps working on top.
+- **Visible in the dashboard**: the snapshot position carries `breakeven` (true when the stop is at or past the entry) and the simple dashboard open-position card shows a `Break-even armed: the stop sits at the entry, this trade can no longer close at a loss.` line.
+- Tests: `tests/test_engine.py` adds the trigger, the no-trigger below one R, the break-even close and the off case; `frontend/src/__tests__/simple-dashboard-breakeven.test.tsx` pins the chip on and off. Renders `docs/renders/dashboard-{1920x1080,1440x900,390x844}.png` refreshed.
+
 ## 0.1.93 - 2026-12-18
 
 - **Engine operates again**: the OKX profile's reference strategy used `stop_atr: 10.0` with `rr: 1.0` on 15m bars, so the stop sat about 7% away and the position opened on 15 December was still open three days later; with one position at a time every new signal was rejected as `position_open` (8 rejections, 1 closed trade). The profile now uses the reference defaults (`stop_atr: 1.5`, `rr: 1.5`), `max_trades_per_day: 3` and a new **time stop** (`max_hold_bars: 16`, 4 h on 15m): `RiskConfig.max_hold_bars` (0 = off) closes a position at market with reason `time_stop` once the hold is reached, so a wide stop can no longer block the engine for days.

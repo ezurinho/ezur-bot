@@ -1514,3 +1514,79 @@ def test_a_holiday_closes_the_engine_session(settings, store):
     engine._process(_tick(DAY_ONE))
     assert engine.execution.pending_orders() == []
     assert engine.state.block_reason == "outside_window"
+
+
+def test_breakeven_moves_the_stop_to_entry_at_the_trigger(settings, store):
+    from server.models import RiskDecision
+    from server.strategy.base import Signal
+
+    settings.risk.breakeven_at_r = 1.0
+    settings.risk.close_at_session_end = False
+    engine = TradingEngine(settings, store, feed=None, strategy=NullStrategy())
+    engine.start()
+    engine._process(_tick(DAY_ONE, price=100.0))
+    signal = Signal(
+        key="k-be",
+        side="long",
+        reason="test",
+        ts=DAY_ONE,
+        stop_price=90.0,
+        target_price=200.0,
+    )
+    engine.execution.arm(
+        RiskDecision(approved=True, units=1, risk_per_unit=1.0),
+        signal,
+        "PRIMARY",
+        100.0,
+        DAY_ONE,
+    )
+    engine._process(_tick(DAY_ONE + timedelta(minutes=1), price=100.0))
+    position = engine.execution.position
+    assert position is not None
+    assert position.stop_price == 90.0
+    # 105 is half an R: the stop stays where it was.
+    engine._process(_tick(DAY_ONE + timedelta(minutes=2), price=105.0))
+    assert engine.execution.position is not None
+    assert engine.execution.position.stop_price == 90.0
+    # 111 clears one R (110): the stop moves to the entry plus one tick.
+    engine._process(_tick(DAY_ONE + timedelta(minutes=3), price=111.0))
+    position = engine.execution.position
+    assert position is not None
+    assert position.stop_price >= position.entry_price
+    assert position.stop_price < 111.0
+    # A pullback to the entry closes at break-even, not at the old loss.
+    engine._process(_tick(DAY_ONE + timedelta(minutes=4), price=100.0))
+    assert engine.execution.position is None
+    trade = store.list_trades()[0]
+    assert trade["exit_reason"] == "stop"
+    assert trade["pnl_net"] >= -5.0  # only fees: the old stop would have lost 10
+
+
+def test_breakeven_off_keeps_the_original_stop(settings, store):
+    from server.models import RiskDecision
+    from server.strategy.base import Signal
+
+    settings.risk.breakeven_at_r = 0.0
+    settings.risk.close_at_session_end = False
+    engine = TradingEngine(settings, store, feed=None, strategy=NullStrategy())
+    engine.start()
+    engine._process(_tick(DAY_ONE, price=100.0))
+    signal = Signal(
+        key="k-be-off",
+        side="long",
+        reason="test",
+        ts=DAY_ONE,
+        stop_price=90.0,
+        target_price=200.0,
+    )
+    engine.execution.arm(
+        RiskDecision(approved=True, units=1, risk_per_unit=1.0),
+        signal,
+        "PRIMARY",
+        100.0,
+        DAY_ONE,
+    )
+    engine._process(_tick(DAY_ONE + timedelta(minutes=1), price=100.0))
+    engine._process(_tick(DAY_ONE + timedelta(minutes=2), price=150.0))
+    assert engine.execution.position is not None
+    assert engine.execution.position.stop_price == 90.0

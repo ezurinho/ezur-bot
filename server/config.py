@@ -246,6 +246,10 @@ class RiskConfig(_Model):
     # A 10 ATR stop on 15m bars can sit open for days and block every new
     # signal with `position_open`; the time stop bounds that hold.
     max_hold_bars: int = 0
+    # Break-even stop: once the open profit reaches this many R (multiples of
+    # the initial risk), the stop moves to the entry price plus one tick. The
+    # trade can no longer close at a loss. 0 turns it off.
+    breakeven_at_r: float = 0.0
     cooldown_minutes: int = 0
     no_trade_after_consecutive_losses: int = 0
     loss_streak_cooldown_min: int = 0
@@ -288,6 +292,13 @@ class RiskConfig(_Model):
             raise ValueError("max_hold_bars must be between 0 and 10000")
         return value
 
+    @field_validator("breakeven_at_r")
+    @classmethod
+    def _breakeven_range(cls, value: float) -> float:
+        if value < 0 or value > 10:
+            raise ValueError("breakeven_at_r must be between 0 and 10")
+        return value
+
     @field_validator("max_drawdown_pct")
     @classmethod
     def _drawdown_range(cls, value: float) -> float:
@@ -322,6 +333,7 @@ class RiskConfig(_Model):
 
     @field_validator(
         "max_daily_profit_pct",
+        "breakeven_at_r",
         "cooldown_minutes",
         "no_trade_after_consecutive_losses",
         "min_stop_ticks",

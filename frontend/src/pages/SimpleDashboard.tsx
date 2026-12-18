@@ -528,6 +528,11 @@ export function SimpleDashboard() {
                   ? ` · target ${formatValue(position.target_price, "price")}`
                   : ""}
               </span>
+              {position.breakeven ? (
+                <span className="simple-hint tone-good" data-breakeven>
+                  Break-even armed: the stop sits at the entry, this trade can no longer close at a loss.
+                </span>
+              ) : null}
               {Number.isFinite(risk.open_risk) && risk.open_risk > 0 ? (
                 <span className="simple-hint" data-position-outlook>
                   {positionOutlook(risk.open_risk, positionRewardRatio(position))}

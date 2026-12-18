@@ -872,6 +872,7 @@ class TradingEngine:
             self.state.block_count = 0
 
         self._update_trailing_stop()
+        self._maybe_arm_breakeven(tick)
         self._maybe_close_at_time_stop(tick)
 
         if self.execution.position is not None and self.settings.risk.close_at_session_end:
@@ -957,6 +958,40 @@ class TradingEngine:
                 min(bar.l for bar in since) + trail_k * volatility,
                 last_close + tick_size,
             )
+            if candidate < position.stop_price:
+                position.stop_price = round(candidate, 10)
+
+    def _maybe_arm_breakeven(self, tick: Tick) -> None:
+        """Move the stop to the entry once the open profit reaches `breakeven_at_r`.
+
+        R is measured against the initial stop, not the trailing one, so the
+        level does not move when the stop has already been raised. The stop
+        only moves in the favourable direction and never past the last close.
+        """
+        position = self.execution.position
+        if position is None:
+            return
+        trigger = float(self.settings.risk.breakeven_at_r or 0)
+        if trigger <= 0:
+            return
+        initial = position.initial_stop_price or position.stop_price
+        risk = abs(position.entry_price - initial)
+        if risk <= 0:
+            return
+        bar = tick.bars.get(position.symbol)
+        if bar is None:
+            return
+        tick_size = self.settings.instruments.by_symbol(position.symbol).tick_size
+        if position.side == "long":
+            if bar.c < position.entry_price + trigger * risk:
+                return
+            candidate = min(position.entry_price + tick_size, bar.c - tick_size)
+            if candidate > position.stop_price:
+                position.stop_price = round(candidate, 10)
+        else:
+            if bar.c > position.entry_price - trigger * risk:
+                return
+            candidate = max(position.entry_price - tick_size, bar.c + tick_size)
             if candidate < position.stop_price:
                 position.stop_price = round(candidate, 10)
 

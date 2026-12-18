@@ -2,11 +2,11 @@
 
 ezur bot is a local paper-trading terminal. It runs a deterministic engine on recorded or simulated market data and shows the result in a browser dashboard. It never places a real order.
 
-Release [0.1.93](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.93) (2026-12-18) makes the paper engine operate again: the OKX profile now uses the reference strategy defaults (`stop_atr: 1.5`, `rr: 1.5`) instead of a 10 ATR stop that kept one position open for days, a new time stop (`max_hold_bars`, 16 bars = 4 h on 15m) closes a position that neither the stop nor the target closed, and the auto preset keeps the base preset until 10 closed trades instead of cutting the size on a single loss.
+Release [0.1.94](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.94) (2026-12-18) adds a break-even stop for paper trades: with `breakeven_at_r` above 0, once the open profit reaches that many R the stop moves to the entry plus one tick, so the trade can no longer close at a loss. The open position card in the simple dashboard shows a `Break-even armed` line when the stop has moved. The setting is off by default (`breakeven_at_r: 0`).
 
 ## Install
 
-- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.93.exe`; the release download is still the single-file exe.
+- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.94.exe`; the release download is still the single-file exe.
 - Source: `python -m pip install -r requirements.txt`, then `cd frontend`, `npm install`, `npm run build`.
 
 ## Use

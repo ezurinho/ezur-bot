@@ -1,3 +1,3 @@
 """Trading terminal backend."""
 
-__version__ = "0.1.93"
+__version__ = "0.1.94"

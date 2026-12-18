@@ -167,6 +167,7 @@ export interface Position {
   opened_ts: string;
   unrealized: number | null;
   r_open: number | null;
+  breakeven?: boolean;
 }
 
 export interface Order {
