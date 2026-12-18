@@ -593,32 +593,51 @@ export function HistoryPage() {
     return Array.from(all).sort();
   }, [journal]);
 
+  const journalRetries = useRef(0);
+  const insightRetries = useRef(0);
   useEffect(() => {
     let cancelled = false;
+    let retry = 0;
     // Older test doubles mock only `trades`; a missing reader is not a crash.
     if (typeof api.journal !== "function") return;
     api
       .journal()
       .then((data) => {
-        if (!cancelled) setJournal(data?.entries ?? {});
+        if (cancelled) return;
+        journalRetries.current = 0;
+        setJournal(data?.entries ?? {});
       })
-      .catch(() => undefined);
+      .catch(() => {
+        // One refused or slow request must not leave the notes empty forever.
+        if (cancelled || journalRetries.current >= 3) return;
+        journalRetries.current += 1;
+        retry = window.setTimeout(() => setNonce((value) => value + 1), 600);
+      });
     return () => {
       cancelled = true;
+      window.clearTimeout(retry);
     };
   }, [nonce]);
 
   useEffect(() => {
     let cancelled = false;
+    let retry = 0;
     if (typeof api.journalInsights !== "function") return;
     api
       .journalInsights({ start })
       .then((data) => {
-        if (!cancelled) setInsights(data ?? null);
+        if (cancelled) return;
+        insightRetries.current = 0;
+        setInsights(data ?? null);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (cancelled || insightRetries.current >= 3) return;
+        insightRetries.current += 1;
+        retry = window.setTimeout(() => setInsightsTick((value) => value + 1), 600);
+      });
     return () => {
       cancelled = true;
+      window.clearTimeout(retry);
     };
   }, [start, nonce, insightsTick]);
 

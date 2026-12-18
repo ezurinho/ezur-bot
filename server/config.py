@@ -260,6 +260,11 @@ class RiskConfig(_Model):
     # other side closes it at market (reason `opposite`) and the new signal is
     # evaluated as usual. False turns it off.
     exit_on_opposite: bool = False
+    # Daily loss guard in R: once the sum of today's closed R multiples is at or
+    # below -max_daily_loss_r, no new entry is allowed until the next session.
+    # It works next to the percent limit, so a wide stop cannot hide the day's
+    # loss in a small percentage. 0 turns it off.
+    max_daily_loss_r: float = 0.0
     cooldown_minutes: int = 0
     no_trade_after_consecutive_losses: int = 0
     loss_streak_cooldown_min: int = 0
@@ -352,6 +357,7 @@ class RiskConfig(_Model):
         "max_daily_profit_pct",
         "breakeven_at_r",
         "trail_after_r",
+        "max_daily_loss_r",
         "cooldown_minutes",
         "no_trade_after_consecutive_losses",
         "min_stop_ticks",

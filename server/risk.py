@@ -231,6 +231,15 @@ class RiskManager:
                 current=f"{portfolio.daily_pnl:.2f}",
             )
 
+        if cfg.max_daily_loss_r and portfolio.daily_r <= -abs(cfg.max_daily_loss_r):
+            return reject(
+                "daily_loss_r",
+                "daily loss guard reached in R",
+                gate="daily loss R",
+                limit=f"-{abs(cfg.max_daily_loss_r):g} R",
+                current=f"{portfolio.daily_r:.2f} R",
+            )
+
         if cfg.max_daily_profit_pct:
             profit_limit = cfg.initial_capital * cfg.max_daily_profit_pct / 100
             if portfolio.daily_pnl >= profit_limit:

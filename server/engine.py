@@ -1243,6 +1243,7 @@ class TradingEngine:
             open_risk=self.state.open_risk,
             unrealized=self.state.unrealized,
             daily_pnl=self.state.day_stats.pnl,
+            daily_r=self.state.day_stats.r_sum,
             daily_trades=self.state.day_stats.trades,
             consecutive_losses=self.state.day_stats.consecutive_losses,
             last_exit_ts=self.last_exit_ts,
@@ -1629,6 +1630,7 @@ class TradingEngine:
         for trade in closed:
             self.state.day_stats.trades += 1
             self.state.day_stats.pnl += trade.pnl_net
+            self.state.day_stats.r_sum += _finite_r(trade.r_multiple)
             # A flat close is not a loss, and `_on_trade_closed` does not run for
             # the live account. Handling it only here when rebuilding the day could
             # turn a tie into a losing streak after a restart and cut size for an
@@ -1734,6 +1736,7 @@ class TradingEngine:
         self.peak_equity = max(self.peak_equity, self.state.equity)
         self.state.day_stats.trades += 1
         self.state.day_stats.pnl += trade.pnl_net
+        self.state.day_stats.r_sum += _finite_r(trade.r_multiple)
         if trade.pnl_net > FLAT_EPSILON:
             self.state.day_stats.wins += 1
             self.state.day_stats.consecutive_losses = 0
@@ -2334,6 +2337,15 @@ TIMEFRAMES: tuple[str, ...] = ("1m", "5m", "15m", "30m")
 
 def _aware(value: datetime) -> datetime:
     return value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
+
+
+def _finite_r(value: object) -> float:
+    """R multiple of a closed trade, or 0.0 when the book has no usable value."""
+    try:
+        number = float(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return 0.0
+    return number if math.isfinite(number) else 0.0
 
 
 def _strategy_key(settings: Settings) -> tuple[str, str, str]:

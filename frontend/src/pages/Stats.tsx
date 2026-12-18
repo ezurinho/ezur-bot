@@ -622,6 +622,8 @@ export function StatsPage() {
   const [mcSeed, setMcSeed] = useState(1);
   const [mcBlock, setMcBlock] = useState(1);
   const [mcLot, setMcLot] = useState("");
+  const [mcRetry, setMcRetry] = useState(0);
+  const mcRetries = useRef(0);
   const [walkForward, setWalkForward] = useState<WalkForwardReport | null>(null);
   const [walkForwardError, setWalkForwardError] = useState<string | null>(null);
   const [wfWindows, setWfWindows] = useState(3);
@@ -734,11 +736,18 @@ export function StatsPage() {
         })
         .then((payload) => {
           if (cancelled) return;
+          mcRetries.current = 0;
           setMonteCarlo(payload);
           setMonteCarloError(false);
         })
         .catch(() => {
-          if (!cancelled) setMonteCarloError(true);
+          if (cancelled) return;
+          setMonteCarloError(true);
+          // A refused or timed-out request retries by itself so the card does
+          // not stay on the error line until the operator reloads the page.
+          if (mcRetries.current >= 2) return;
+          mcRetries.current += 1;
+          window.setTimeout(() => setMcRetry((value) => value + 1), 700);
         });
     }
     if (typeof api.walkForwardKeys === "function") {
@@ -781,7 +790,7 @@ export function StatsPage() {
     return () => {
       cancelled = true;
     };
-  }, [nonce, mcSeed, mcBlock, mcLot, wfRun]);
+  }, [nonce, mcSeed, mcBlock, mcLot, mcRetry, wfRun]);
 
   return (
     <div className="page">

@@ -408,6 +408,8 @@ class SnapshotBuilder:
             "min_reward_risk": float(cfg.min_reward_risk),
             # 1 = an opposite signal closes the open trade at market.
             "exit_on_opposite": 1.0 if cfg.exit_on_opposite else 0.0,
+            # 0 = guard off; otherwise the daily loss limit in R.
+            "max_daily_loss_r": float(cfg.max_daily_loss_r),
         }
         if cfg.soft_brakes:
             # Same threshold as server/risk.py: 80% of wall, half machine.

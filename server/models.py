@@ -162,6 +162,8 @@ class DayStats(_Model):
     losses: int = 0
     pnl: float = 0.0
     consecutive_losses: int = 0
+    # Sum of the R multiples closed today: the daily loss guard in R reads it.
+    r_sum: float = 0.0
 
 
 class PortfolioState(_Model):
@@ -171,6 +173,7 @@ class PortfolioState(_Model):
     # P&L of the open position, net of commissions on both sides.
     unrealized: float = 0.0
     daily_pnl: float = 0.0
+    daily_r: float = 0.0
     daily_trades: int = 0
     consecutive_losses: int = 0
     last_exit_ts: datetime | None = None

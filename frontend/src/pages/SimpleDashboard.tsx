@@ -656,19 +656,33 @@ export function SimpleDashboard() {
             type="button"
             className="btn btn-ghost"
             data-session-report
-            onClick={() =>
-              downloadSessionReport({
-                day: reportDay,
-                session: reportSession,
-                mode: snapshot.mode,
-                status: snapshot.status,
-                recap: summarize(dayTrades),
-                risk,
-                position,
-                trades: dayTrades,
-                journal,
-              })
-            }
+            onClick={() => {
+              // The journal is saved from another screen: read it fresh before
+              // the report is built so a slow first load never drops the notes.
+              void (async () => {
+                let latest = journal;
+                if (typeof api.journal === "function") {
+                  try {
+                    const data = await api.journal();
+                    latest = data?.entries ?? latest;
+                    setJournal(latest);
+                  } catch {
+                    /* keep the last known entries */
+                  }
+                }
+                downloadSessionReport({
+                  day: reportDay,
+                  session: reportSession,
+                  mode: snapshot.mode,
+                  status: snapshot.status,
+                  recap: summarize(dayTrades),
+                  risk,
+                  position,
+                  trades: dayTrades,
+                  journal: latest,
+                });
+              })();
+            }}
           >
             download full report
           </button>

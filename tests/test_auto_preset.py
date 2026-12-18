@@ -46,6 +46,7 @@ def test_low_win_rate_halves_the_size_and_adds_a_cooldown():
     assert preset["max_trades_per_day"] == 2
     assert preset["no_trade_after_consecutive_losses"] == 2
     assert preset["cooldown_minutes"] == 60
+    assert preset["max_daily_loss_r"] == 2.0
 
 
 def test_good_win_rate_with_edge_steps_up():
@@ -66,6 +67,12 @@ def test_loss_streak_adds_the_guard():
     preset = choose_auto_preset(summary(max_loss_streak=4), initial_capital=25000.0)
     assert preset["no_trade_after_consecutive_losses"] == 2
     assert preset["cooldown_minutes"] == 45
+    assert preset["max_daily_loss_r"] == 2.0
+
+
+def test_normal_band_leaves_the_r_guard_off():
+    preset = choose_auto_preset(summary(), initial_capital=25000.0)
+    assert preset["max_daily_loss_r"] == 0.0
 
 
 def test_high_dispersion_cuts_the_size():
@@ -87,6 +94,7 @@ def test_patch_only_touches_risk_fields():
     assert set(patch["risk"]) == {
         "risk_per_trade_pct",
         "max_daily_loss_pct",
+        "max_daily_loss_r",
         "max_trades_per_day",
         "no_trade_after_consecutive_losses",
         "cooldown_minutes",

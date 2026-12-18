@@ -80,6 +80,46 @@ def _seed_journal_trades(profile: Path) -> dict:
         conn.close()
 
 
+def _seed_history_trades(profile: Path) -> None:
+    """Deterministic closed history in the past so the stats pages have rows.
+
+    The browser walk used to depend on the live demo engine to fill the
+    database. That engine runs on its own clock and its trade ids collided with
+    the rows the journal test seeds, so the history is written once here, with
+    ids well above the seeded ones.
+    """
+    import sqlite3
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime.now(timezone.utc).replace(microsecond=0)
+    rows = [
+        (1.2, 6), (-1.0, 9), (0.8, 4), (-1.5, 11), (1.0, 3), (-1.0, 7),
+        (0.6, 13), (1.4, 5), (-1.0, 8), (0.9, 10), (-1.2, 12), (1.1, 2),
+    ]
+    conn = sqlite3.connect(profile / "terminal.db")
+    try:
+        for index, (r_multiple, minutes) in enumerate(rows):
+            closed = (now - timedelta(days=9 - index)).replace(hour=14, minute=0, second=0)
+            opened = closed - timedelta(minutes=minutes)
+            gross = round(r_multiple * 5.0, 4)
+            fees = 0.7
+            conn.execute(
+                """INSERT OR IGNORE INTO trades (
+                    id, symbol, side, units, entry_price, exit_price, opened_ts, closed_ts,
+                    pnl_gross, fees, pnl_net, r_multiple, exit_reason, mode
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (
+                    100 + index, "PRIMARY", "long" if index % 2 == 0 else "short", 5,
+                    100.0, round(100.0 + r_multiple, 2), opened.isoformat(), closed.isoformat(),
+                    gross, fees, round(gross - fees, 4), r_multiple,
+                    "target" if r_multiple > 0 else "stop", "paper",
+                ),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def _day_calendar_row(port: int, month: str, day: str) -> dict:
     with urllib.request.urlopen(
         f"http://127.0.0.1:{port}/api/stats/calendar?month={month}", timeout=10
@@ -101,6 +141,15 @@ class BrowserWalkTest(unittest.TestCase):
         shutil.copytree(ROOT / "profiles" / "demo", profile)
         for leftover in profile.glob("terminal.lock*"):
             leftover.unlink()
+        # The walk drives the dashboard with fake snapshots and reads its own
+        # seeded rows. A live engine running in the same server would write its
+        # own trades into that database and take the ids the seed uses, so it
+        # is turned off for this profile only.
+        demo_config = profile / "config.json"
+        if demo_config.is_file():
+            config = json.loads(demo_config.read_text(encoding="utf-8"))
+            config["auto_start"] = False
+            demo_config.write_text(json.dumps(config), encoding="utf-8")
         cls.port = _free_port()
         env = dict(os.environ, EZUR_OPEN="0", PYTHONUNBUFFERED="1")
         env.pop("EZUR_HOST", None)
@@ -126,6 +175,7 @@ class BrowserWalkTest(unittest.TestCase):
         cls.shots = Path(cls.tmp.name) / "shots"
         cls.shots.mkdir()
         cls.profile = profile
+        _seed_history_trades(profile)
 
     def tearDown(self) -> None:
         # The journal walk seeds four real rows so the journal endpoints have a

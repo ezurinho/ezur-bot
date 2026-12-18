@@ -54,10 +54,20 @@ def _daily_loss(risk: float) -> float:
     return round(max(1.0, min(5.0, 3.0 + (risk - 1.0) * 2.0)), 1)
 
 
-def _preset(risk: float, trades: int, brake: int, cooldown: int, reasons: list[str]) -> dict[str, Any]:
+def _preset(
+    risk: float,
+    trades: int,
+    brake: int,
+    cooldown: int,
+    reasons: list[str],
+    daily_loss_r: float = 0.0,
+) -> dict[str, Any]:
     return {
         "risk_per_trade_pct": risk,
         "max_daily_loss_pct": _daily_loss(risk),
+        # Daily loss guard in R: only armed when the history shows a weak
+        # streak, so a bad day stops at a fixed risk instead of at a percent.
+        "max_daily_loss_r": daily_loss_r,
         "max_trades_per_day": trades,
         "no_trade_after_consecutive_losses": brake,
         "loss_streak_cooldown_min": cooldown,
@@ -101,12 +111,14 @@ def choose_auto_preset(
     cooldown = 0
     reasons: list[str] = []
 
+    daily_loss_r = 0.0
     if win_rate < 0.40:
         risk = 0.5
         per_day = 2
         brake = 2
         cooldown = 60
-        reasons.append("low win rate: half size, two trades and a cooldown after two losses")
+        daily_loss_r = 2.0
+        reasons.append("low win rate: half size, two trades, a 2 R daily guard and a cooldown after two losses")
     elif win_rate >= 0.55 and expectancy >= 0.15:
         risk = 1.25
         per_day = 4
@@ -126,11 +138,12 @@ def choose_auto_preset(
     if streak >= 3:
         brake = max(brake, 2)
         cooldown = max(cooldown, 45)
-        reasons.append("losing streak of three or more: brake after two losses and a cooldown")
+        daily_loss_r = daily_loss_r or 2.0
+        reasons.append("losing streak of three or more: brake after two losses, a 2 R daily guard and a cooldown")
 
     if not reasons:
         reasons.append("normal band: base preset")
-    return _preset(risk, per_day, brake, cooldown, reasons)
+    return _preset(risk, per_day, brake, cooldown, reasons, daily_loss_r)
 
 
 def preset_patch(preset: dict[str, Any]) -> dict[str, Any]:
@@ -139,6 +152,7 @@ def preset_patch(preset: dict[str, Any]) -> dict[str, Any]:
         "risk": {
             "risk_per_trade_pct": preset["risk_per_trade_pct"],
             "max_daily_loss_pct": preset["max_daily_loss_pct"],
+            "max_daily_loss_r": preset["max_daily_loss_r"],
             "max_trades_per_day": preset["max_trades_per_day"],
             "no_trade_after_consecutive_losses": preset["no_trade_after_consecutive_losses"],
             "cooldown_minutes": preset["cooldown_minutes"],

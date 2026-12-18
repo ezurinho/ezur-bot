@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.97 - 2026-12-18
+
+- **Daily loss guard in R** (`RiskConfig.max_daily_loss_r`, 0 = off, up to 100): the engine tracks the sum of today's closed R multiples (`DayStats.r_sum`, rebuilt from the book on restart) and `RiskManager.evaluate` rejects new entries with code `daily_loss_r` (gate `daily loss R`) once the sum is at or below the limit. It works next to the percent limit, so a wide stop cannot hide the day's loss in a small percentage. On the 20-day synthetic simulation of the demo profile, a 2 R guard cut the loss from -531 to -465 and the drawdown from 532 to 466.
+- **Auto preset arms it**: `choose_auto_preset` sets `max_daily_loss_r = 2.0` when the win rate is below 40% or the losing streak is three or more, leaves it at 0 otherwise, and `preset_patch` applies it.
+- **Snapshot**: the risk limits carry `max_daily_loss_r`.
+- **CI fix (browser job)**: the browser walk now turns the live demo engine off for its own profile copy and seeds a deterministic closed history, so the engine no longer races the seeded trade ids. The simple dashboard reads a fresh journal before building the session report, and the history insights and Monte Carlo cards retry a failed request instead of staying empty or on the error line.
+- Tests: `tests/test_risk.py` (guard off, below, at the limit, green day), `tests/test_auto_preset.py` (2 R on weak win rate and streak, 0 on the normal band, patch key), and the browser walk runs green.
+
 ## 0.1.96 - 2026-12-18
 
 - **Exit on opposite signal** (`RiskConfig.exit_on_opposite`, default off): while a paper position is open, a fresh strategy signal for the other side closes it at market with exit reason `opposite`; the same signal then goes through the normal risk gate, so the trade can open on the other side on the same bar if every limit allows it. `TradingEngine._maybe_exit_on_opposite` runs right after the strategy evaluate and respects `valid_until`.

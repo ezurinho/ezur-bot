@@ -546,3 +546,22 @@ def test_reward_to_risk_gate_checks_the_short_side(settings):
 def test_reward_to_risk_gate_rejects_a_negative_minimum():
     with pytest.raises(ValueError):
         RiskConfig(min_reward_risk=-0.5)
+
+
+def test_daily_loss_r_guard_blocks_a_bad_day_and_stays_off_at_zero(settings, signal_long):
+    # Default is off: the R guard never fires while max_daily_loss_r is 0.
+    off = _evaluate(settings, signal_long, _portfolio(settings, daily_r=-9.0))
+    assert off.approved is True
+    settings.risk.max_daily_loss_r = 2.0
+    # One R below the guard still passes; at the guard the entry is blocked.
+    below = _evaluate(settings, signal_long, _portfolio(settings, daily_r=-1.5))
+    assert below.approved is True
+    hit = _evaluate(settings, signal_long, _portfolio(settings, daily_r=-2.0))
+    assert hit.approved is False
+    assert hit.code == "daily_loss_r"
+    assert hit.gate == "daily loss R"
+    assert hit.limit == "-2 R"
+    assert hit.current == "-2.00 R"
+    # A green day never trips the guard.
+    good = _evaluate(settings, signal_long, _portfolio(settings, daily_r=1.8))
+    assert good.approved is True
