@@ -78,8 +78,9 @@ def test_channel_trend_filter_off_takes_the_raw_breakout():
 
 def test_channel_trend_rejects_unknown_params():
     import pytest
+    from pydantic import ValidationError
 
-    with pytest.raises(Exception):
+    with pytest.raises(ValidationError):
         ChannelTrendParams.model_validate({"channel": 5, "bogus": 1})
 
 
