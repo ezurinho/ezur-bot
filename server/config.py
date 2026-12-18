@@ -241,6 +241,11 @@ class RiskConfig(_Model):
     entry_exclusion_end: str | None = None
     close_at_session_end: bool = True
     session_close_time: str = "15:55"
+    # Time stop: close a position that has been open for this many bars of the
+    # signal timeframe when neither the stop nor the target was hit. 0 = off.
+    # A 10 ATR stop on 15m bars can sit open for days and block every new
+    # signal with `position_open`; the time stop bounds that hold.
+    max_hold_bars: int = 0
     cooldown_minutes: int = 0
     no_trade_after_consecutive_losses: int = 0
     loss_streak_cooldown_min: int = 0
@@ -274,6 +279,13 @@ class RiskConfig(_Model):
     def _cooldown_range(cls, value: int) -> int:
         if value < 0 or value > 1440:
             raise ValueError("loss_streak_cooldown_min must be between 0 and 1440")
+        return value
+
+    @field_validator("max_hold_bars")
+    @classmethod
+    def _hold_range(cls, value: int) -> int:
+        if value < 0 or value > 10000:
+            raise ValueError("max_hold_bars must be between 0 and 10000")
         return value
 
     @field_validator("max_drawdown_pct")

@@ -40,6 +40,7 @@ const EXIT_WORD: Record<string, string> = {
   target: "reached the target",
   manual: "closed manually",
   session_close: "closed at the end of the day",
+  time_stop: "closed by the time stop",
   cancel: "cancelled",
 };
 

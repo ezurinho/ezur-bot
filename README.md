@@ -2,11 +2,11 @@
 
 ezur bot is a local paper-trading terminal. It runs a deterministic engine on recorded or simulated market data and shows the result in a browser dashboard. It never places a real order.
 
-Release [0.1.92](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.92) (2026-12-17) adds the exit reasons card to Statistics: closed trades grouped by the stored exit reason with trades, win rate, net, profit factor and average R, from `GET /api/stats/exits` (`server/exit_report.py`). Assets: `ezur.exe`, `SHA256SUMS.txt`, `RELEASE_NOTES.txt`.
+Release [0.1.93](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.93) (2026-12-18) makes the paper engine operate again: the OKX profile now uses the reference strategy defaults (`stop_atr: 1.5`, `rr: 1.5`) instead of a 10 ATR stop that kept one position open for days, a new time stop (`max_hold_bars`, 16 bars = 4 h on 15m) closes a position that neither the stop nor the target closed, and the auto preset keeps the base preset until 10 closed trades instead of cutting the size on a single loss.
 
 ## Install
 
-- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.92.exe`; the release download is still the single-file exe.
+- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.93.exe`; the release download is still the single-file exe.
 - Source: `python -m pip install -r requirements.txt`, then `cd frontend`, `npm install`, `npm run build`.
 
 ## Use

@@ -387,6 +387,72 @@ def test_position_is_flattened_at_session_close(settings, store):
     assert engine.store.list_trades()[0]["exit_reason"] == "session_close"
 
 
+def test_position_is_closed_at_the_time_stop(settings, store):
+    from server.models import RiskDecision
+    from server.strategy.base import Signal
+
+    settings.risk.max_hold_bars = 2
+    settings.risk.close_at_session_end = False
+    engine = TradingEngine(settings, store, feed=None, strategy=NullStrategy())
+    engine.start()
+    engine._process(_tick(DAY_ONE, price=100.0))
+
+    signal = Signal(
+        key="k-hold",
+        side="long",
+        reason="test",
+        ts=DAY_ONE,
+        stop_price=90.0,
+        target_price=200.0,
+    )
+    engine.execution.arm(
+        RiskDecision(approved=True, units=1, risk_per_unit=1.0),
+        signal,
+        "PRIMARY",
+        100.0,
+        DAY_ONE,
+    )
+    engine._process(_tick(DAY_ONE + timedelta(minutes=1), price=100.0))
+    assert engine.execution.position is not None
+    # The fill lands on the next bar (15:01): one minute held is not two yet.
+    engine._process(_tick(DAY_ONE + timedelta(minutes=2), price=101.0))
+    assert engine.execution.position is not None
+
+    engine._process(_tick(DAY_ONE + timedelta(minutes=3), price=101.0))
+    assert engine.execution.position is None
+    assert engine.store.count_trades() == 1
+    assert engine.store.list_trades()[0]["exit_reason"] == "time_stop"
+
+
+def test_time_stop_off_keeps_the_position_open(settings, store):
+    from server.models import RiskDecision
+    from server.strategy.base import Signal
+
+    settings.risk.max_hold_bars = 0
+    settings.risk.close_at_session_end = False
+    engine = TradingEngine(settings, store, feed=None, strategy=NullStrategy())
+    engine.start()
+    engine._process(_tick(DAY_ONE, price=100.0))
+    signal = Signal(
+        key="k-hold-off",
+        side="long",
+        reason="test",
+        ts=DAY_ONE,
+        stop_price=90.0,
+        target_price=200.0,
+    )
+    engine.execution.arm(
+        RiskDecision(approved=True, units=1, risk_per_unit=1.0),
+        signal,
+        "PRIMARY",
+        100.0,
+        DAY_ONE,
+    )
+    engine._process(_tick(DAY_ONE + timedelta(minutes=30), price=100.0))
+    assert engine.execution.position is not None
+    assert engine.store.count_trades() == 0
+
+
 def test_freshness_is_measured_between_ticks_not_against_wall_clock(engine):
     engine._process(_tick(DAY_ONE))
     assert engine.state.quality == "ok"

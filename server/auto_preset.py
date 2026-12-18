@@ -25,6 +25,10 @@ from typing import Any
 
 BASE_RISK = 1.0
 BASE_TRADES = 3
+# Below this many closed trades the win-rate and expectancy rules are noise:
+# one loss is a 0% win rate, not a bad system. The base preset stays until
+# there is a sample.
+MIN_SAMPLE = 10
 
 
 def dispersion(r_values: list[float] | tuple[float, ...] | None) -> float | None:
@@ -74,6 +78,16 @@ def choose_auto_preset(
         preset = _preset(0.5, 2, 0, 0, ["no history yet: small size until there is a sample"])
         preset["max_daily_loss_pct"] = 2.0
         return preset
+    if trades < MIN_SAMPLE:
+        # A sample of one or two trades says nothing about the edge: cutting
+        # the size on a 0% win rate of one trade froze the engine at 0.5%.
+        return _preset(
+            BASE_RISK,
+            BASE_TRADES,
+            0,
+            0,
+            [f"sample too small ({trades}/{MIN_SAMPLE} closed): base preset until there is a sample"],
+        )
 
     win_rate = float(summary.get("win_rate") or 0.0)
     expectancy = float(summary.get("expectancy_r") or 0.0)

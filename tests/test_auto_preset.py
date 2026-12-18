@@ -23,6 +23,15 @@ def test_no_history_takes_the_small_size():
     assert "no history" in preset["reasons"][0]
 
 
+def test_a_tiny_sample_keeps_the_base_preset():
+    # One loss is a 0% win rate, not a bad system: the size must not be cut.
+    preset = choose_auto_preset(summary(trades=1, win_rate=0.0), initial_capital=25000.0)
+    assert preset["risk_per_trade_pct"] == 1.0
+    assert preset["max_trades_per_day"] == 3
+    assert preset["no_trade_after_consecutive_losses"] == 0
+    assert "sample too small" in preset["reasons"][0]
+
+
 def test_normal_band_keeps_the_base_preset():
     preset = choose_auto_preset(summary(), initial_capital=25000.0)
     assert preset["risk_per_trade_pct"] == 1.0

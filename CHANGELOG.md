@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.93 - 2026-12-18
+
+- **Engine operates again**: the OKX profile's reference strategy used `stop_atr: 10.0` with `rr: 1.0` on 15m bars, so the stop sat about 7% away and the position opened on 15 December was still open three days later; with one position at a time every new signal was rejected as `position_open` (8 rejections, 1 closed trade). The profile now uses the reference defaults (`stop_atr: 1.5`, `rr: 1.5`), `max_trades_per_day: 3` and a new **time stop** (`max_hold_bars: 16`, 4 h on 15m): `RiskConfig.max_hold_bars` (0 = off) closes a position at market with reason `time_stop` once the hold is reached, so a wide stop can no longer block the engine for days.
+- **Auto preset no longer reacts to a tiny sample**: `choose_auto_preset` keeps the base preset (1% risk, 3 trades/day) until `MIN_SAMPLE = 10` closed trades; one loss is a 0% win rate, not a bad system. After that the live auto preset follows the real closed history as before.
+- `tests/test_engine.py` adds the time stop on and off cases; `tests/test_auto_preset.py` adds the tiny-sample case; `ExitPanel.tsx` and `SimpleDashboard.tsx` label `time_stop`. Renders `docs/renders/dashboard-{1920x1080,1440x900,390x844}.png` refreshed (Simple home, brain panel, Essential/Advanced toggle).
+
 ## 0.1.92 - 2026-12-17
 
 - **Exit reasons card** (Statistics, Performance tab): `GET /api/stats/exits` groups the closed paper history by the stored exit reason (`stop`, `target`, `manual`, `session_close`, `cancel`, anything else, and `unlabelled` for an empty one). Each bucket carries `trades`, `wins`, `losses`, `win_rate`, `gross_profit`, `gross_loss`, `net_pnl`, `profit_factor`, `avg_pnl`, `avg_r` and `unmeasured`; the payload also names the `best` and `worst` reason by net and repeats the same shape for the whole history in `all`. Closes with no finite `pnl_net` are counted, never guessed. `ready` needs 10 measured closes.

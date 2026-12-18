@@ -15,6 +15,7 @@ const REASON_WORD: Record<string, string> = {
   target: "Target hit",
   manual: "Manual close",
   session_close: "Session close",
+  time_stop: "Time stop",
   cancel: "Cancelled",
   unlabelled: "Unlabelled",
 };

@@ -872,6 +872,7 @@ class TradingEngine:
             self.state.block_count = 0
 
         self._update_trailing_stop()
+        self._maybe_close_at_time_stop(tick)
 
         if self.execution.position is not None and self.settings.risk.close_at_session_end:
             self._maybe_close_at_session_end(tick, session)
@@ -1384,6 +1385,30 @@ class TradingEngine:
         if deadline is None or _aware(tick.ts) < deadline:
             return
         trade = self.execution.close("session_close", when=tick.ts)
+        if trade is not None:
+            self._on_trade_closed(trade)
+
+    def _maybe_close_at_time_stop(self, tick: Tick) -> None:
+        """Close a position held for `max_hold_bars` bars of the signal timeframe.
+
+        A stop ten ATR away on 15m bars can stay open for days; with one
+        position at a time every new signal is rejected as `position_open`.
+        The time stop closes at market once the hold is reached, so the engine
+        keeps operating. 0 turns it off.
+        """
+        position = self.execution.position
+        if position is None:
+            return
+        limit = int(self.settings.risk.max_hold_bars or 0)
+        if limit <= 0:
+            return
+        minutes = self._signal_minutes or self._aggregated_minutes
+        if not minutes:
+            return
+        held = (_aware(tick.ts) - _aware(position.opened_ts)).total_seconds() / 60.0
+        if held < limit * minutes:
+            return
+        trade = self.execution.close("time_stop", when=tick.ts)
         if trade is not None:
             self._on_trade_closed(trade)
 
@@ -2069,6 +2094,7 @@ class TradingEngine:
             "target": "target",
             "manual": "manual close",
             "session_close": "logout",
+            "time_stop": "time stop",
             "end_of_data": "end of data",
             "risk": "risk",
         }

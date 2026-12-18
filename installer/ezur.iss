@@ -10,7 +10,7 @@
 ; without write access.
 
 #define AppName "ezur"
-#define AppVersion "0.1.92"
+#define AppVersion "0.1.93"
 #define AppExe "ezur.exe"
 #define AppUrl "https://github.com/ezurinho"
 
