@@ -87,7 +87,7 @@ def build_alerts() -> WebhookNotifier | None:
         config = alerts.model_copy(update={"file_path": str(path)})
         notifier = build_notifier(
             config,
-            on_failure=lambda reason: logging.error("alerta no entregada: %s", reason),
+            on_failure=lambda reason: logging.error("alert not delivered: %s", reason),
         )
         if notifier is None:
             logging.warning(
@@ -125,10 +125,10 @@ def build_deadman() -> DeadmanHeartbeat | None:
             interval_s=interval,
             timeout_s=float(getattr(alerts, "timeout_s", 5.0)),
         )
-        logging.info("dead-man activo; intervalo %.0f s", heartbeat.interval_s)
+        logging.info("dead-man active; interval %.0f s", heartbeat.interval_s)
         return heartbeat
     except Exception:  # noqa: BLE001 - un monitor roto no puede tumbar el watchdog
-        logging.exception("no pude construir el dead-man; sigo vigilando")
+        logging.exception("I could not build the dead-man; I keep watching")
         return None
 
 
@@ -265,7 +265,7 @@ def stop_listener(pid: int) -> None:
         try:
             os.kill(pid, signal.SIGTERM)
         except OSError:
-            logging.exception("no se pudo terminar el proceso %s", pid)
+            logging.exception("could not stop process %s", pid)
 
 
 def start_server() -> subprocess.Popen[bytes]:
@@ -327,9 +327,9 @@ def main() -> int:
         try:
             heartbeat.start()
         except Exception:  # noqa: BLE001 - el watchdog debe arrancar igual
-            logging.exception("no pude arrancar el dead-man; sigo vigilando")
+            logging.exception("I could not start the dead-man; I keep watching")
             heartbeat = None
-    logging.info("watchdog iniciado; ready=%s", READY_URL)
+    logging.info("watchdog started; ready=%s", READY_URL)
     failures = 0
     failed_restarts = 0
     last_restart = 0.0
@@ -339,7 +339,7 @@ def main() -> int:
             state, detail = readiness_state()
             if state == "ready":
                 if failures:
-                    logging.info("servidor recuperado (%s)", detail)
+                    logging.info("server recovered (%s)", detail)
                     notify(
                         notifier,
                         "info",
@@ -414,7 +414,7 @@ def main() -> int:
                 stop_listener(pid)
                 time.sleep(1)
             process = start_server()
-            logging.info("servidor relanzado (pid wrapper=%s)", process.pid)
+            logging.info("server relaunched (wrapper pid=%s)", process.pid)
             outcome, outcome_detail = wait_ready(START_TIMEOUT)
             if outcome == "ready":
                 failed_restarts = 0
@@ -460,7 +460,7 @@ def main() -> int:
                     process.terminate()
             time.sleep(CHECK_INTERVAL)
     except KeyboardInterrupt:
-        logging.info("watchdog detenido")
+        logging.info("watchdog stopped")
         return 0
     finally:
         if heartbeat is not None:

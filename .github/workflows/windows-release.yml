@@ -58,8 +58,22 @@ jobs:
           $userRoot = Join-Path $env:RUNNER_TEMP "ezur-user"
           Remove-Item $userRoot -Recurse -Force -ErrorAction SilentlyContinue
           $env:LOCALAPPDATA = $userRoot
-          $proc = Start-Process -FilePath "dist_exe/ezur.exe" -ArgumentList "--self-test" -Wait -PassThru
+          $report = Join-Path $env:RUNNER_TEMP "ezur-selftest.json"
+          $reportErr = Join-Path $env:RUNNER_TEMP "ezur-selftest.err"
+          Remove-Item $report, $reportErr -ErrorAction SilentlyContinue
+          $proc = Start-Process -FilePath "dist_exe/ezur.exe" -ArgumentList "--self-test" -Wait -PassThru -RedirectStandardOutput $report -RedirectStandardError $reportErr
           if ($proc.ExitCode -ne 0) { throw "ezur.exe --self-test failed with exit $($proc.ExitCode)" }
+          $raw = if (Test-Path $report) { Get-Content $report -Raw } else { "" }
+          # A PyInstaller one-file exe has a parent bootloader that can exit 0 while
+          # the child crashes (pydantic_core missing). Trust the JSON report, not the exit code.
+          if ($raw -notmatch '"health_status":\s*200') {
+            if (Test-Path $reportErr) { Get-Content $reportErr -Tail 40 }
+            throw "ezur.exe --self-test did not report a healthy server"
+          }
+          $version = (Select-String -Path server/__init__.py -Pattern '__version__ = "([^"]+)"').Matches.Groups[1].Value
+          if ($raw -notmatch ('"version":\s*"' + [regex]::Escape($version) + '"')) {
+            throw "ezur.exe --self-test reported a wrong version (expected $version)"
+          }
 
           $dataHome = Join-Path $userRoot "ezur"
           foreach ($path in @(

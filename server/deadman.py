@@ -150,7 +150,7 @@ class DeadmanHeartbeat:
             recovered = self._failing
             self._failing = False
         if recovered:
-            self._logger.info("dead-man: ping recuperado")
+            self._logger.info("dead-man: ping recovered")
         return True
 
     def snapshot(self) -> dict[str, Any]:

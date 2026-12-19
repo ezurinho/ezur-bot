@@ -112,7 +112,7 @@ def test_la_vuelta_a_2xx_registra_la_recuperacion(caplog):
 
     messages = [record.getMessage() for record in caplog.records]
     assert any("failed" in message for message in messages)
-    assert any("recuperado" in message for message in messages)
+    assert any("recovered" in message for message in messages)
 
 
 def test_el_transporte_real_hace_un_get_al_endpoint():

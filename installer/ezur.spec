@@ -19,6 +19,8 @@ Trading logic is untouched: the same modules run from source and from the exe.
 
 from pathlib import Path
 
+from PyInstaller.utils.hooks import collect_all
+
 ROOT = Path(SPECPATH).resolve().parent  # installer/ -> repository root
 
 DATAS = [
@@ -67,10 +69,22 @@ EXCLUDES = [
     "httpcore",
 ]
 
+# pydantic v2 compiles its core in a native extension (pydantic_core._pydantic_core).
+# On some CI toolchains PyInstaller's automatic hook misses that binary and the
+# frozen app dies at startup with "No module named 'pydantic_core._pydantic_core'".
+# Collect both packages explicitly so the exe always carries the extension.
+BINARIES = []
+for _pkg in ("pydantic_core", "pydantic"):
+    _datas, _bins, _hidden = collect_all(_pkg)
+    DATAS += _datas
+    BINARIES += _bins
+    HIDDEN += _hidden
+HIDDEN.append("pydantic_core._pydantic_core")
+
 a = Analysis(
     [str(ROOT / "desktop.py")],
     pathex=[str(ROOT)],
-    binaries=[],
+    binaries=BINARIES,
     datas=DATAS,
     hiddenimports=HIDDEN,
     hookspath=[],

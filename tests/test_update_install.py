@@ -120,3 +120,11 @@ def test_the_source_install_targets_the_checkout_copy(monkeypatch) -> None:
     monkeypatch.setattr(sys, "frozen", False, raising=False)
     assert api.update_target().name == "ezur.exe"
     assert api.update_target().parent.name != "app"
+
+
+def test_the_pyinstaller_spec_collects_pydantic_core_explicitly() -> None:
+    """The 0.2.03-0.2.07 CI exes died at launch without pydantic_core._pydantic_core."""
+    spec = (Path(__file__).resolve().parents[1] / "installer" / "ezur.spec").read_text(encoding="utf-8")
+    assert "collect_all" in spec
+    assert '"pydantic_core"' in spec and '"pydantic"' in spec
+    assert "binaries=BINARIES" in spec

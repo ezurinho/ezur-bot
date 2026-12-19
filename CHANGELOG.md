@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.08 - 2026-12-19
+
+- **The packaged `ezur.exe` now starts again**: the 0.2.03-0.2.07 release exe from the Windows build died at launch with `No module named 'pydantic_core._pydantic_core'`, because PyInstaller's automatic hook missed pydantic v2's native core on the CI toolchain. That is why an update swapped in the new exe and the app never came back. `installer/ezur.spec` now collects `pydantic_core` and `pydantic` explicitly (`collect_all`).
+- **The release workflow fails loudly on a dead build**: the self-test step now also checks the JSON report says `health_status: 200` and `version` matches the tag, instead of trusting a one-file bootloader exit code.
+- **English only**: the watchdog and dead-man log lines (`watchdog started`, `server recovered`, `server relaunched`, `dead-man active`, `dead-man: ping recovered`, `replay restarted`, `replay finished`) and their tests are in English.
+- **Verified live on the PC**: the released 0.2.07 `ezur.exe` reproduces the crash; the rebuilt exe runs `--self-test` with `health_status: 200` on a fresh `%LOCALAPPDATA%`; a real 0.2.03 installed exe was swapped to the rebuilt build through `POST /api/update/install` against the GitHub release.
+
 ## 0.2.07 - 2026-12-19
 
 - **The in-app update now applies when the browser engine holds the lock**: the exe on Ezur's PC showed an update that never installed because the UI came from the source engine in Brave, which only restarted its own Python code. In a source run `install()` now swaps the installed `%LOCALAPPDATA%\Programs\ezur\ezur.exe`, keeps a copy as `ezur.exe.staged`, starts the verified exe with `--updated --port <n>` and the API lets this process exit so the new exe waits for the account lock and becomes the one engine on the same URL. A packaged exe also passes `--port <n>` to its successor.

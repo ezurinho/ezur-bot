@@ -495,12 +495,12 @@ class TradingEngine:
                 self.state.last_bar_ts = None
                 if self.feed_factory is not None:
                     self.feed = self.feed_factory(self.settings)
-                self._event("info", "engine", "replay reiniciado", {"mode": "loop"})
+                self._event("info", "engine", "replay restarted", {"mode": "loop"})
                 await asyncio.sleep(RESTART_PAUSE_S)
             if self.state.status == "running":
                 # The feed ended and looping is off: claiming "running" would be a lie.
                 self.state.status = "stopped"
-                self._event("info", "engine", "replay finalizado")
+                self._event("info", "engine", "replay finished")
                 self._persist()
                 await self._publish()
         except asyncio.CancelledError:
