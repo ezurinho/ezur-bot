@@ -144,3 +144,48 @@ def test_the_desktop_launcher_hands_over_to_the_engine_already_running(tmp_path:
             server.wait(timeout=15)
         except subprocess.TimeoutExpired:
             server.kill()
+
+
+def test_self_test_reports_the_live_account_engine_instead_of_a_second_one(tmp_path: Path) -> None:
+    """The smoke probe runs in its own lock but still hands over to the account engine."""
+    local = tmp_path / "local"
+    profile = tmp_path / "profile"
+    profile.mkdir(parents=True)
+    (profile / "config.json").write_text('{"auto_start": false}', encoding="utf-8")
+    env = {
+        **os.environ,
+        "LOCALAPPDATA": str(local),
+        "EZUR_PROFILE_DIR": str(profile),
+        "EZUR_AUTOSTART": "0",
+    }
+    port = _free_port()
+    env["EZUR_RUNTIME_PORT"] = str(port)
+    env["EZUR_RESTART_APP"] = "0"
+    server = subprocess.Popen(
+        [sys.executable, "-m", "uvicorn", "server.main:app", "--host", "127.0.0.1", "--port", str(port), "--log-level", "warning"],
+        cwd=str(ROOT),
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        url = f"http://127.0.0.1:{port}"
+        assert _wait_health(url), "the first server did not come up"
+        probe = subprocess.run(
+            [sys.executable, "desktop.py", "--self-test"],
+            cwd=str(ROOT),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        assert probe.returncode == 0, probe.stderr
+        payload = json.loads(probe.stdout.strip().splitlines()[-1])
+        assert payload["already_running"] is True
+        assert payload["url"] == url
+    finally:
+        server.terminate()
+        try:
+            server.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            server.kill()

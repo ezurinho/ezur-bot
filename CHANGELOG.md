@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.02 - 2026-12-18
+
+- **`--self-test` never steals the account lock**: the diagnostic probe (`--self-test`) now takes its own `terminal-smoke.lock`, separate from the account's `terminal.lock`. It still reports `already_running` when a real engine owns the account, and `--no-window` stays a real engine run that keeps the account lock (so the two-process handoff still works). This fixes the Windows smoke job failing with `already_running` right after its own `--no-window` probe on the same account. Tests `tests/test_desktop_port.py::test_self_test_and_nowindow_use_their_own_smoke_lock` and `tests/test_runtime_handoff.py::test_self_test_reports_the_live_account_engine_instead_of_a_second_one`.
+
 ## 0.2.01 - 2026-12-18
 
 - **Windows installer (Inno Setup 6)**: `ezur-setup-0.2.01.exe` installs per user in `%LOCALAPPDATA%\Programs\ezur`, appears in Start Menu, Windows search and Apps & Features (DisplayName, Publisher, DisplayVersion, UninstallString, InstallLocation, DisplayIcon), adds Desktop and Start Menu shortcuts, and uninstalls from Apps & Features. Uninstalling removes the program, not the history in `%LOCALAPPDATA%\ezur`. The release workflow builds it, silently installs it, checks the Apps & Features entry, the shortcut, `--self-test` from the installed exe, the clean uninstall and that the paper database survives; then publishes `ezur-setup-0.2.01.exe` next to `ezur.exe` and in `SHA256SUMS.txt`.

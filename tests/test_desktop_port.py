@@ -36,3 +36,15 @@ def test_a_missing_dashboard_exits_with_a_clear_message(tmp_path, monkeypatch, c
 
     assert desktop.main([]) == 3
     assert "could not find its dashboard" in capsys.readouterr().err
+
+
+def test_self_test_and_nowindow_use_their_own_smoke_lock(tmp_path, monkeypatch):
+    import desktop
+
+    monkeypatch.setenv("TERMINAL_DB_PATH", str(tmp_path / "terminal.db"))
+    monkeypatch.delenv("EZUR_DB_PATH", raising=False)
+    monkeypatch.delenv("PROFILE_DIR", raising=False)
+    monkeypatch.delenv("EZUR_PROFILE_DIR", raising=False)
+    assert desktop.runtime_lock_path() == tmp_path / "terminal.lock"
+    assert desktop.runtime_lock_path(smoke=True) == tmp_path / "terminal-smoke.lock"
+    assert desktop.account_lock_path() == tmp_path / "terminal.lock"

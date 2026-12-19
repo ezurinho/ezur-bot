@@ -110,8 +110,14 @@ def port_number(value: str) -> int:
     return port
 
 
-def runtime_lock_path() -> Path:
-    """The account lock the server takes for the active profile (same rule as server.main)."""
+def runtime_lock_path(smoke: bool = False) -> Path:
+    """The account lock the server takes for the active profile (same rule as server.main).
+
+    `smoke` is the `--self-test` probe: it uses its own `terminal-smoke.lock`
+    so a probe never collides with the account engine and never leaves the
+    account lock taken. `--no-window` is a real engine run and keeps the
+    account lock so a second launcher hands over to it.
+    """
     from server.env import env
 
     profile = env("PROFILE_DIR")
@@ -120,7 +126,13 @@ def runtime_lock_path() -> Path:
     else:
         database = env("DB_PATH")
         db = Path(database) if database else Path("data") / "terminal.db"
-    return db.with_name(db.stem + ".lock")
+    stem = db.stem + "-smoke" if smoke else db.stem
+    return db.with_name(stem + ".lock")
+
+
+def account_lock_path() -> Path:
+    """The lock a live account engine holds, whatever mode this launcher runs in."""
+    return runtime_lock_path(smoke=False)
 
 
 def wait_for_lock_free(lock_path: Path, timeout: float = 25.0) -> bool:
@@ -145,6 +157,20 @@ def existing_instance(lock_path: Path) -> dict | None:
         probe.acquire()
     except InstanceAlreadyRunning:
         return find_running(lock_path, timeout=2.0)
+    probe.release()
+    return None
+
+
+def live_account_instance() -> dict | None:
+    """A real account engine that answers `/api/health` for the active profile, if any."""
+    account = account_lock_path()
+    if account == runtime_lock_path(smoke=True):
+        return None
+    probe = InstanceLock(account)
+    try:
+        probe.acquire()
+    except InstanceAlreadyRunning:
+        return find_running(account, timeout=2.0)
     probe.release()
     return None
 
@@ -282,11 +308,15 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(status, ensure_ascii=False, indent=2))
         return 1 if status.get("error") else 0
 
-    lock_path = runtime_lock_path()
-    if args.updated:
+    lock_path = runtime_lock_path(smoke=args.self_test)
+    if args.updated and not args.self_test:
         # The old process is still exiting and owns the lock for a moment.
         wait_for_lock_free(lock_path, timeout=25.0)
-    running = existing_instance(lock_path)
+    running = None if args.self_test else existing_instance(lock_path)
+    if running is None and args.self_test:
+        # A diagnostic probe never collides with the real engine on the same
+        # account: it only reports that engine and exits.
+        running = live_account_instance()
     if running is not None:
         # One engine per account: never a second one on the same book. The
         # window (or a browser tab) opens the dashboard that is already live.
