@@ -95,3 +95,28 @@ def test_check_reads_the_github_asset_and_digest() -> None:
     assert result["asset_name"] == "ezur.exe"
     assert result["asset_url"] == "https://github.com/x/ezur.exe"
     assert result["digest"] == "sha256:" + "a" * 64
+
+
+def test_the_packaged_install_targets_the_running_exe_not_a_container_path(monkeypatch, tmp_path: Path) -> None:
+    """The installed app must swap its own ezur.exe, never the old `/app/ezur.exe`."""
+    import sys
+
+    from server import api
+
+    exe = tmp_path / "Programs" / "ezur" / "ezur.exe"
+    exe.parent.mkdir(parents=True)
+    exe.write_bytes(b"old")
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setattr(sys, "executable", str(exe))
+    assert api.update_target() == exe
+    assert str(api.update_target()).replace("\\", "/") != "/app/ezur.exe"
+
+
+def test_the_source_install_targets_the_checkout_copy(monkeypatch) -> None:
+    import sys
+
+    from server import api
+
+    monkeypatch.setattr(sys, "frozen", False, raising=False)
+    assert api.update_target().name == "ezur.exe"
+    assert api.update_target().parent.name != "app"

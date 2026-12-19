@@ -201,3 +201,16 @@ rate, net, average R and expectancy, and clicking the tag filters the table.
 The calendar shows the day result; clicking a day filters the list; the week
 card compares this week and last week and downloads `ezur-week-review-YYYY-MM-DD.md`.
 `export journal` downloads `ezur-journal.md` with the saved note and tag summary.
+
+## Round 71 (0.2.00)
+
+Tested on 2026-12-18 with Python 3.14 on Windows:
+
+- `python -m PyInstaller installer/ezur.spec --noconfirm --distpath dist_exe --workpath .build/pyi`: built `ezur.exe` (48.7 MB).
+- `ISCC.exe installer/ezur.iss`: built `dist_installer/ezur-setup-0.2.00.exe` (50.0 MB).
+- Silent install to a temp folder with `dist_installer/ezur-setup-0.2.00.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=<temp>`: exit 0; `ezur.exe` and `unins000.exe` written; Apps & Features entry `ezur 0.2.00 | 0.2.00 | ezur | <dir> | unins000.exe`; Start Menu `ezur\ezur.lnk` and Desktop shortcut point to the installed exe; the installed `ezur.exe --self-test` exits 0 (health 200, version 0.2.00, paper engine, database created at `%LOCALAPPDATA%\ezur\data\terminal.db`); `unins000.exe /VERYSILENT` removes the exe, the shortcut and the Apps & Features entry and keeps the paper database.
+- `python desktop.py --no-window` while another server holds the account lock: exits 0, prints `already_running: true` with the live URL, and does not take the lock (`tests/test_runtime_handoff.py`, real two-process test).
+- `python -m pytest tests/test_update_download.py tests/test_runtime_handoff.py tests/test_update_install.py tests/test_update.py tests/test_update_e2e.py`: pass (dropped connection resumes with Range, 200-without-Range rewrites from zero, 500 is retried, a short body raises; the packaged update targets `sys.executable`, not `/app/ezur.exe`).
+- `node tools/render_dashboard.mjs`: Simple and Advanced screenshots at 1920x1080, 1440x900 and 390x844; no sideways scroll; the Brain panel is visible in both (`docs/renders/dashboard-advanced-*.png`).
+
+Not tested here: a signed installer, the in-app update swapping a real installed exe while the window is open (its unit tests cover the swap and digest; the silent install/uninstall above covers the installer), and the WebView2 window itself (headless only).

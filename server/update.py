@@ -17,6 +17,7 @@ crash: the app keeps working with the version it has."""
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -306,13 +307,62 @@ def file_digest(path: Path) -> str:
     return digest.hexdigest()
 
 
-def download(url: str, path: Path, timeout: float = 60.0) -> None:
-    """Stream one asset to `path`. The caller verifies the digest."""
-    request = urllib.request.Request(url, headers=_auth_headers(url, "application/octet-stream"))
+class _ShortRead(OSError):
+    """The connection closed before the promised number of bytes arrived."""
+
+
+def download(
+    url: str,
+    path: Path,
+    timeout: float = 60.0,
+    attempts: int = 4,
+    retry_delay: float = 0.5,
+) -> None:
+    """Stream one asset to `path` with retries and resume. The caller verifies the digest.
+
+    A ~120 MB exe on a slow or flaky line must not restart from zero because the
+    connection dropped. Each attempt asks for the bytes still missing with a
+    `Range` header and appends them. When the server ignores the range (200) the
+    file is rewritten from the start. A body shorter than the promised length is
+    an error, not a silent truncated download.
+    """
+    path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with urllib.request.urlopen(request, timeout=timeout) as response, path.open("wb") as out:
-        for block in iter(lambda: response.read(1024 * 1024), b""):
-            out.write(block)
+    last: Exception | None = None
+    for attempt in range(max(1, attempts)):
+        offset = path.stat().st_size if path.exists() else 0
+        headers = _auth_headers(url, "application/octet-stream")
+        if offset > 0:
+            headers["Range"] = f"bytes={offset}-"
+        request = urllib.request.Request(url, headers=headers)
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                status = getattr(response, "status", 200)
+                if offset > 0 and status == 206:
+                    length = response.headers.get("Content-Length")
+                    expected = offset + int(length) if length and length.isdigit() else None
+                    mode = "ab"
+                else:
+                    length = response.headers.get("Content-Length")
+                    expected = int(length) if length and length.isdigit() else None
+                    offset = 0
+                    mode = "wb"
+                with path.open(mode) as out:
+                    for block in iter(lambda: response.read(1024 * 1024), b""):
+                        out.write(block)
+            written = path.stat().st_size
+            if expected is not None and written != expected:
+                raise _ShortRead(f"short body: got {written} of {expected} bytes")
+            return
+        except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as error:
+            if isinstance(error, urllib.error.HTTPError) and error.code == 416 and offset > 0:
+                # Nothing left to send: the file is already complete on the server side.
+                return
+            last = error
+            if attempt + 1 < attempts:
+                time.sleep(retry_delay * (attempt + 1))
+    if last is not None:
+        raise last
 
 
 def launch_args(target: Path) -> list[str]:

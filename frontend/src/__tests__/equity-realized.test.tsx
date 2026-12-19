@@ -179,3 +179,39 @@ describe("realized equity", () => {
     expect(screen.queryByText(/without the open one/)).not.toBeInTheDocument();
   });
 });
+describe("advanced start keeps the brain visible", () => {
+  it("renders the live brain sentence on the advanced Start page", async () => {
+    vi.spyOn(api, "brain").mockResolvedValue({
+      decision: {
+        sentence: "Scanning paper: win rate 55%, risk 1.25% per trade.",
+        tone: "ok",
+        action: "trade",
+        reasons: ["paper", "expectancy +0.15R"],
+        panic: false,
+        bucket: "midday",
+      },
+      panic: { on: false, reasons: [], drawdown_pct: 1, daily_loss_pct: 0.4, loss_streak: 0 },
+      manual_panic: false,
+      today: { trades: 2, wins: 1, losses: 1, pnl: 80, best: 120, worst: -40, sentence: "2 trades today.", day: "2026-12-18" },
+      preset: {
+        risk_per_trade_pct: 1.25,
+        max_daily_loss_pct: 3.5,
+        max_trades_per_day: 4,
+        no_trade_after_consecutive_losses: 0,
+        cooldown_minutes: 0,
+        max_concurrent_positions: 1,
+        reasons: ["one step up"],
+        bucket: "midday",
+      },
+      risk_now: { risk_per_trade_pct: 1, max_trades_per_day: 3, max_daily_loss_pct: 3 },
+      stats: { trades: 25, win_rate: 0.55, expectancy_r: 0.15, profit_factor: 1.4, max_loss_streak: 1, max_drawdown: 500 },
+    });
+    const { container } = render(
+      <ToastProvider>
+        <DashboardPage />
+      </ToastProvider>,
+    );
+    expect(await screen.findByText("Scanning paper: win rate 55%, risk 1.25% per trade.")).toBeInTheDocument();
+    expect(container.querySelector("[data-brain]")).not.toBeNull();
+  });
+});

@@ -2,11 +2,11 @@
 
 ezur bot is a local paper-trading terminal. It runs a deterministic engine on recorded or simulated market data and shows the result in a browser dashboard. It never places a real order.
 
-Release [0.1.99](https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.99) (2026-12-18) adds the `channel_trend` strategy (100-bar channel breakout with a 200-bar trend filter, 3 ATR stop, 3R target) and the `config/okx-4h-channel-trend.json` preset for ETH on 4h. `docs/BACKTEST_REAL.md` records the backtest over two years of real OKX candles: 15m and 1h rules lose after fees, and only ETH 4h shows a positive result (PF 1.33), concentrated in one period - so it is available, not the default. The simple dashboard now shows net result, profit factor and worst losing streak in the session recap.
+Release [0.2.00](https://github.com/ezurinho/ezur-bot/releases/tag/v0.2.00) (2026-12-18) ships the first Windows installer: `ezur-setup-0.2.00.exe` installs per user in `%LOCALAPPDATA%\Programs\ezur`, adds Start Menu and desktop shortcuts, appears in Windows search and Apps & Features and uninstalls without touching your history. One engine per account: opening the exe while a dashboard is already running (desktop window or browser tab) opens that same live dashboard instead of starting a second engine. The packaged in-app update now replaces the installed `ezur.exe` (it pointed at a container path before), downloads with retries and resume, checks sha256 and restarts. The Brain panel is visible in Advanced too. Stale or missing feeds block new entries (tested).
 
 ## Install
 
-- Windows: download `ezur.exe` and run it. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds `dist_installer/ezur-setup-0.1.99.exe`; the release download is still the single-file exe.
+- Windows (recommended): download `ezur-setup-0.2.00.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur`, creates Start Menu and desktop shortcuts, appears in Windows search and Apps & Features, and uninstalls from there; settings, logs and the paper database stay in `%LOCALAPPDATA%\ezur`. `ezur.exe` is the same app as a single file: download it and run it directly. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds the Setup from `dist_exe/ezur.exe`.
 - Source: `python -m pip install -r requirements.txt`, then `cd frontend`, `npm install`, `npm run build`.
 
 ## Use

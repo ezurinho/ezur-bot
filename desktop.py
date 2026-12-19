@@ -34,9 +34,12 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import webbrowser
 from pathlib import Path
 
+from server.instance_lock import InstanceAlreadyRunning, InstanceLock
 from server.paths import prepare_frozen_home, user_data_dir
+from server.runtime import find_running
 
 APP_NAME = "ezur"
 WINDOW_TITLE = "ezur bot · trading terminal"
@@ -105,6 +108,45 @@ def port_number(value: str) -> int:
     if not 0 <= port <= 65535:
         raise argparse.ArgumentTypeError("port must be between 0 and 65535")
     return port
+
+
+def runtime_lock_path() -> Path:
+    """The account lock the server takes for the active profile (same rule as server.main)."""
+    from server.env import env
+
+    profile = env("PROFILE_DIR")
+    if profile:
+        db = Path(profile) / "terminal.db"
+    else:
+        database = env("DB_PATH")
+        db = Path(database) if database else Path("data") / "terminal.db"
+    return db.with_name(db.stem + ".lock")
+
+
+def wait_for_lock_free(lock_path: Path, timeout: float = 25.0) -> bool:
+    """After an update the old exe leaves the lock a moment later: wait for it."""
+    deadline = time.monotonic() + timeout
+    while True:
+        probe = InstanceLock(lock_path)
+        try:
+            probe.acquire()
+            probe.release()
+            return True
+        except InstanceAlreadyRunning:
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.3)
+
+
+def existing_instance(lock_path: Path) -> dict | None:
+    """The live dashboard of this account when another engine already owns the book."""
+    probe = InstanceLock(lock_path)
+    try:
+        probe.acquire()
+    except InstanceAlreadyRunning:
+        return find_running(lock_path, timeout=2.0)
+    probe.release()
+    return None
 
 
 def fetch(url: str, timeout: float = 2.0) -> tuple[int, bytes]:
@@ -239,6 +281,23 @@ def main(argv: list[str] | None = None) -> int:
         status = current_status(url, __version__)
         print(json.dumps(status, ensure_ascii=False, indent=2))
         return 1 if status.get("error") else 0
+
+    lock_path = runtime_lock_path()
+    if args.updated:
+        # The old process is still exiting and owns the lock for a moment.
+        wait_for_lock_free(lock_path, timeout=25.0)
+    running = existing_instance(lock_path)
+    if running is not None:
+        # One engine per account: never a second one on the same book. The
+        # window (or a browser tab) opens the dashboard that is already live.
+        LOGGER.info("another instance is running at %s; handing over", running["url"])
+        if not args.no_window and not args.self_test:
+            try:
+                webbrowser.open(running["url"])
+            except Exception:  # noqa: BLE001 - a missing browser must not hide the message
+                LOGGER.exception("could not open the browser")
+        print(json.dumps({"already_running": True, **running}), flush=True)
+        return 0
 
     if not (root / "frontend" / "dist" / "index.html").is_file():
         message = (

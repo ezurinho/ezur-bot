@@ -27,6 +27,7 @@ from .engine import TradingEngine
 from .env import env, env_flag
 from .health import HealthLog, read_health
 from .instance_lock import InstanceAlreadyRunning, InstanceLock
+from .runtime import clear_instance, write_instance
 from .market.feed import CSVFeed, LiveFeed, MarketFeed, SimulatedFeed
 from .market.okx import OKXFeed
 from .paths import app_dir, prepare_frozen_home
@@ -251,6 +252,20 @@ def create_app(
             logger.error("%s", error)
             raise
         app.state.instance_lock = lock
+        # The address of the running engine, so a second window can open this
+        # same dashboard instead of starting another engine on the same book.
+        runtime_port = getattr(app.state, "port", None) or env("RUNTIME_PORT")
+        runtime_pid: int | None = None
+        if runtime_port:
+            try:
+                runtime_port = int(runtime_port)
+            except (TypeError, ValueError):
+                runtime_port = None
+        if runtime_port:
+            import os as _os
+
+            runtime_pid = _os.getpid()
+            write_instance(lock.path, runtime_port, runtime_pid)
         store = Store(db_path)
         # One small record beside the book: the operator can read the last
         # candle, the latency and the error run without opening the dashboard.
@@ -405,6 +420,8 @@ def create_app(
             if notifier is not None:
                 notifier.close()
             store.close()
+            if runtime_pid is not None:
+                clear_instance(lock.path, runtime_pid)
             lock.release()
 
     app = FastAPI(title="ezur", version=__version__, lifespan=lifespan)

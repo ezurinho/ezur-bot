@@ -110,6 +110,57 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item "dist_exe/ezur.exe" "dist/ezur.exe" -Force
+      - name: Build the Setup installer (Inno Setup 6)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --no-progress -y
+          }
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found after installing Inno Setup 6" }
+          & $iscc "installer\ezur.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit $LASTEXITCODE" }
+          $version = (Select-String -Path server/__init__.py -Pattern '__version__ = "([^"]+)"').Matches.Groups[1].Value
+          $setup = "dist_installer/ezur-setup-$version.exe"
+          if (-not (Test-Path $setup)) { throw "Missing $setup" }
+          Copy-Item $setup "dist/ezur-setup-$version.exe" -Force
+      - name: Verify the installer (install, Apps entry, shortcut, self-test, uninstall keeps data)
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path server/__init__.py -Pattern '__version__ = "([^"]+)"').Matches.Groups[1].Value
+          $setup = "dist/ezur-setup-$version.exe"
+          $dir = Join-Path $env:RUNNER_TEMP "ezur-installed"
+          Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
+          $data = Join-Path $env:RUNNER_TEMP "ezur-install-data"
+          Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue
+          $p = Start-Process -FilePath $setup -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$dir" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "setup exited with $($p.ExitCode)" }
+          if (-not (Test-Path "$dir/ezur.exe")) { throw "setup did not install ezur.exe" }
+          if (-not (Test-Path "$dir/unins000.exe")) { throw "setup did not write unins000.exe" }
+          $key = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6F1C2B54-7E3A-4E0B-9E4C-2F5A1D8C4B70}_is1"
+          $app = Get-ItemProperty $key
+          foreach ($field in @("DisplayName", "DisplayVersion", "Publisher", "UninstallString", "InstallLocation", "DisplayIcon")) {
+            if (-not $app.$field) { throw "Apps & Features entry misses $field" }
+          }
+          if ($app.DisplayVersion -ne $version) { throw "DisplayVersion $($app.DisplayVersion) != $version" }
+          if ($app.InstallLocation.TrimEnd('\') -ne $dir.TrimEnd('\')) { throw "InstallLocation $($app.InstallLocation) != $dir" }
+          $lnk = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\ezur\ezur.lnk"
+          if (-not (Test-Path $lnk)) { throw "Start Menu shortcut missing" }
+          $shell = New-Object -ComObject WScript.Shell
+          $target = $shell.CreateShortcut($lnk).TargetPath
+          if ($target -ne "$dir\ezur.exe") { throw "Start Menu shortcut points to $target" }
+          $env:LOCALAPPDATA = $data
+          $check = Start-Process -FilePath "$dir/ezur.exe" -ArgumentList "--self-test" -Wait -PassThru
+          if ($check.ExitCode -ne 0) { throw "installed ezur.exe --self-test failed with exit $($check.ExitCode)" }
+          if (-not (Test-Path "$data/ezur/data/terminal.db")) { throw "the installed app did not create its paper database under LOCALAPPDATA" }
+          $un = Start-Process -FilePath "$dir/unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
+          if ($un.ExitCode -ne 0) { throw "uninstaller exited with $($un.ExitCode)" }
+          Start-Sleep -Seconds 2
+          if (Test-Path "$dir/ezur.exe") { throw "uninstall left ezur.exe behind" }
+          if (Test-Path $key) { throw "uninstall left the Apps & Features entry" }
+          if (-not (Test-Path "$data/ezur/data/terminal.db")) { throw "uninstall removed the user data" }
+          Write-Host "installer verified: Apps entry $($app.DisplayName) $($app.DisplayVersion), shortcut, self-test, clean uninstall, data kept"
       - name: Write the release notes
         shell: pwsh
         run: |
@@ -117,8 +168,15 @@ jobs:
           @"
           ezur bot $version
 
-          Download ezur.exe and run it directly. This is a real single-file
-          PyInstaller build: there is no zip and no sidecar folder.
+          Recommended: download ezur-setup-<version>.exe and run it. It installs
+          per user in %LOCALAPPDATA%\Programs\ezur, adds Start Menu and desktop
+          shortcuts, appears in Windows search and Apps & Features, and can be
+          uninstalled from there. Uninstalling removes the program, not your
+          history.
+
+          ezur.exe is the same app as a single file: download it and run it
+          directly, no installer. It is a real single-file PyInstaller build:
+          there is no zip and no sidecar folder.
 
           On first start the exe copies the dashboard, config/gates.json and the
           default demo/OKX profiles to %LOCALAPPDATA%\ezur, then seeds the active
@@ -126,10 +184,15 @@ jobs:
           in that per-user folder and survive an upgrade.
 
           To upgrade, press the version chip in the top bar. The app downloads
-          the new ezur.exe beside itself, checks the sha256 from the GitHub API,
-          starts it and removes the old file. If the check fails, the current exe
-          stays in place. Keep %LOCALAPPDATA%\ezur. Database migrations are
-          one-way, so restore the pre-upgrade backup if the schema changed.
+          the new ezur.exe with retries and resume, checks the sha256, starts it
+          and the old process exits. If the check fails, the current exe stays in
+          place. Keep %LOCALAPPDATA%\ezur. Database migrations are one-way, so
+          restore the pre-upgrade backup if the schema changed.
+
+          One engine per account: if ezur is already running (desktop window or
+          browser tab), opening the exe again does not start a second engine; it
+          opens the dashboard that is already live on the same data. With a
+          stale or missing feed, new entries are blocked.
 
           The app is paper-only and listens on 127.0.0.1. It does not place real
           orders. Windows SmartScreen may warn because the binary is unsigned.
@@ -138,7 +201,8 @@ jobs:
       - name: Checksum every published asset
         shell: pwsh
         run: |
-          $hashes = foreach ($file in @("dist/ezur.exe", "LICENSE", "dist/RELEASE_NOTES.txt")) {
+          $version = (Select-String -Path server/__init__.py -Pattern '__version__ = "([^"]+)"').Matches.Groups[1].Value
+          $hashes = foreach ($file in @("dist/ezur.exe", "dist/ezur-setup-$version.exe", "LICENSE", "dist/RELEASE_NOTES.txt")) {
             $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
             "$hash  $(Split-Path $file -Leaf)"
           }
@@ -154,6 +218,7 @@ jobs:
           $tag = "v$version"
           $files = @(
             "dist/ezur.exe",
+            "dist/ezur-setup-$version.exe",
             "dist/SHA256SUMS.txt",
             "dist/RELEASE_NOTES.txt",
             "LICENSE"

@@ -381,7 +381,7 @@ export function SimpleDashboard() {
           ? "ezur is on pause"
           : state === "error"
             ? "ezur has stopped due to an error"
-            : "ezur is detained";
+            : "ezur is stopped";
 
   const explanation = blind
     ? `No new market candles are arriving (${fresh.label}). Without fresh data it cannot decide. It resumes when the feed returns.`

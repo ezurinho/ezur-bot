@@ -80,6 +80,29 @@ async function main() {
       console.log(`${width}x${height}`, JSON.stringify(metrics));
       await ctx.close();
     }
+    // Advanced mode: the same Start page with the Brain panel on top.
+    for (const [width, height] of sizes) {
+      const ctx = await browser.newContext({ viewport: { width, height } });
+      await ctx.addInitScript(() => window.localStorage.setItem("ezur.ui.mode", "advanced"));
+      const page = await ctx.newPage();
+      await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: "networkidle" });
+      await page.waitForSelector("[data-brain]", { timeout: 15000 });
+      await page.waitForFunction(() => {
+        const s = document.querySelector("[data-brain-sentence]");
+        return s && !/Reading the brain/.test(s.textContent || "");
+      }, { timeout: 15000 });
+      await page.waitForTimeout(600);
+      const file = path.join(OUT, `dashboard-advanced-${width}x${height}.png`);
+      await page.screenshot({ path: file });
+      const metrics = await page.evaluate(() => ({
+        overflowX: document.documentElement.scrollWidth > window.innerWidth,
+        brain: Boolean(document.querySelector("[data-brain]")),
+        sentence: document.querySelector("[data-brain-sentence]")?.textContent,
+        title: document.querySelector(".page-title")?.textContent,
+      }));
+      console.log(`advanced ${width}x${height}`, JSON.stringify(metrics));
+      await ctx.close();
+    }
   } finally {
     await browser.close();
   }

@@ -2,17 +2,19 @@
 ;
 ; Se compila con (winget lo instala por usuario, no en Program Files):
 ;   "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" installer\ezur.iss
-; and writes dist_installer\ezur-setup-0.1.67.exe
+; and writes dist_installer\ezur-setup-<version>.exe
 ;
-; Per-user install in %LOCALAPPDATA%\ezur, with no administrator rights. The
-; single-file exe also keeps settings, logs and the paper database in that
-; same per-user folder, so installing under Program Files would leave it
-; without write access.
+; Per-user install in %LOCALAPPDATA%\Programs\ezur, with no administrator
+; rights. It appears in Start Menu, Windows search and Apps & Features
+; (DisplayName, Publisher, DisplayVersion, UninstallString, InstallLocation).
+; Settings, logs and the paper database stay in %LOCALAPPDATA%\ezur, a
+; different folder, so uninstalling removes the program and never the history:
+; reinstalling and updating resume the previous state.
 
 #define AppName "ezur"
-#define AppVersion "0.1.99"
+#define AppVersion "0.2.00"
 #define AppExe "ezur.exe"
-#define AppUrl "https://github.com/ezurinho"
+#define AppUrl "https://github.com/ezurinho/ezur-bot"
 
 [Setup]
 AppId={{6F1C2B54-7E3A-4E0B-9E4C-2F5A1D8C4B70}
@@ -21,7 +23,11 @@ AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher=ezur
 AppPublisherURL={#AppUrl}
-DefaultDirName={localappdata}\{#AppName}
+AppSupportURL={#AppUrl}/issues
+AppUpdatesURL={#AppUrl}/releases/latest
+VersionInfoVersion={#AppVersion}
+VersionInfoDescription={#AppName} setup
+DefaultDirName={localappdata}\Programs\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
@@ -31,6 +37,9 @@ OutputDir=..\dist_installer
 OutputBaseFilename=ezur-setup-{#AppVersion}
 SetupIconFile=ezur.ico
 UninstallDisplayIcon={app}\{#AppExe}
+UninstallDisplayName={#AppName} {#AppVersion}
+CloseApplications=yes
+RestartApplications=no
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -40,11 +49,11 @@ ExtraDiskSpaceRequired=0
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked
+Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
 
 [Files]
-; The release is one file. It unpacks the UI and default configs into this
-; per-user folder on first start; the uninstaller leaves user data behind.
+; The release is one file. It unpacks the UI and default configs into
+; %LOCALAPPDATA%\ezur on first start; the uninstaller leaves user data behind.
 Source: "..\dist_exe\ezur.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
@@ -58,4 +67,4 @@ Filename: "{app}\{#AppExe}"; Description: "Open {#AppName}"; Flags: nowait posti
 ; No [UninstallDelete]: uninstalling removes the program, not the history. The
 ; database (`data\terminal.db`) and the settings belong to the user and stay
 ; where they are, so reinstalling resumes the previous state. To remove
-; everything, delete the folder by hand.
+; everything, delete %LOCALAPPDATA%\ezur by hand.

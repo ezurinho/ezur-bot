@@ -492,6 +492,19 @@ def get_restart(request: Request) -> dict[str, Any]:
     }
 
 
+def update_target() -> Path:
+    """The exe that an in-app update replaces.
+
+    The packaged app lives where it was installed (`sys.executable`). A source
+    run keeps its staged exe beside the checkout. `/app/ezur.exe` was a Linux
+    container path that does not exist on a Windows install, so the packaged
+    install button always failed with "running executable was not found".
+    """
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable)
+    return Path(__file__).resolve().parents[1] / "ezur.exe"
+
+
 @router.post("/update/install")
 def post_update_install(request: Request) -> dict[str, Any]:
     """Download, verify, install and restart. Works for the packaged exe and for a source run.
@@ -513,23 +526,27 @@ def post_update_install(request: Request) -> dict[str, Any]:
             status_code=409,
             detail=status.get("error") or "no newer release is available",
         )
-    target = Path("/app/ezur.exe") if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[1] / "ezur.exe"
+    frozen = bool(getattr(sys, "frozen", False))
+    target = update_target()
     try:
         result = install(status, target)
     except (OSError, ValueError) as error:
         raise HTTPException(status_code=502, detail=str(error)) from error
 
-    supervisor = getattr(request.app.state, "supervisor", None)
-    restart = bool(supervisor is not None and supervisor.request_restart())
-    if not restart and getattr(sys, "frozen", False):
-        # Packaged, no supervisor (unexpected): the new exe is already running and
-        # the old one leaves so the port is free.
+    if frozen:
+        # `install` already spawned the new exe (`--updated`). This process only
+        # has to leave: exiting releases the account lock and the port so the new
+        # generation can take over. Restarting the server in-process here would
+        # run the old code and fight the new exe for the same lock.
         def stop() -> None:
-            time.sleep(0.8)
+            time.sleep(1.0)
             os._exit(0)
 
         threading.Thread(target=stop, daemon=True).start()
-        restart = True
+        return {**result, "restart": True}
+
+    supervisor = getattr(request.app.state, "supervisor", None)
+    restart = bool(supervisor is not None and supervisor.request_restart())
     return {**result, "restart": restart}
 
 
