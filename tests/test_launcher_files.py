@@ -49,7 +49,9 @@ def test_the_bat_uses_the_logging_launcher_and_the_paper_profile():
 
     assert "start_paper.py" in text
     assert "pythonw.exe" in text
-    assert "EZUR_PROFILE_DIR=profiles\\okx" in text
+    # Since 0.2.05 the account folder is the shared one resolved by
+    # start_paper.profile_dir(), not a repo-relative path in the .bat.
+    assert "EZUR_PROFILE_DIR=profiles\\okx" not in text
     assert "pause" not in text.lower()
     assert "--open" not in text
 

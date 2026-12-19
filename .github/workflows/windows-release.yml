@@ -150,16 +150,18 @@ jobs:
           $shell = New-Object -ComObject WScript.Shell
           $target = $shell.CreateShortcut($lnk).TargetPath
           if ($target -ne "$dir\ezur.exe") { throw "Start Menu shortcut points to $target" }
+          $unlnk = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\ezur\Uninstall ezur.lnk"
+          if (-not (Test-Path $unlnk)) { throw "Start Menu uninstall shortcut is not the English 'Uninstall ezur.lnk'" }
           $env:LOCALAPPDATA = $data
           $check = Start-Process -FilePath "$dir/ezur.exe" -ArgumentList "--self-test" -Wait -PassThru
           if ($check.ExitCode -ne 0) { throw "installed ezur.exe --self-test failed with exit $($check.ExitCode)" }
-          if (-not (Test-Path "$data/ezur/data/terminal.db")) { throw "the installed app did not create its paper database under LOCALAPPDATA" }
+          if (-not (Test-Path "$data/ezur/profiles/okx/terminal.db")) { throw "the installed app did not create its paper database under LOCALAPPDATA" }
           $un = Start-Process -FilePath "$dir/unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
           if ($un.ExitCode -ne 0) { throw "uninstaller exited with $($un.ExitCode)" }
           Start-Sleep -Seconds 2
           if (Test-Path "$dir/ezur.exe") { throw "uninstall left ezur.exe behind" }
           if (Test-Path $key) { throw "uninstall left the Apps & Features entry" }
-          if (-not (Test-Path "$data/ezur/data/terminal.db")) { throw "uninstall removed the user data" }
+          if (-not (Test-Path "$data/ezur/profiles/okx/terminal.db")) { throw "uninstall removed the user data" }
           Write-Host "installer verified: Apps entry $($app.DisplayName) $($app.DisplayVersion), shortcut, self-test, clean uninstall, data kept"
       - name: Write the release notes
         shell: pwsh

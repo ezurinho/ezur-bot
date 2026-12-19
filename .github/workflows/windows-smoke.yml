@@ -145,7 +145,7 @@ jobs:
           }
           Get-Content "smoke/self-test.out.txt" | Select-Object -Last 5
 
-          $configPath = Join-Path $env:LOCALAPPDATA "ezur/data/config.json"
+          $configPath = Join-Path $env:LOCALAPPDATA "ezur/profiles/okx/config.json"
           $config = Get-Content $configPath -Raw | ConvertFrom-Json
           $autoStart = if ($null -eq $config.auto_start) { $true } else { [bool]$config.auto_start }
           [ordered]@{
@@ -185,9 +185,23 @@ jobs:
             } | ConvertTo-Json | Set-Content -Encoding utf8 "smoke/config-after.json"
             Write-Output "applied: port=$port auto_start=$($live.auto_start) risk_per_trade_pct=$($live.risk.risk_per_trade_pct)"
           } finally {
-            if ($proc -and -not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+            if ($proc) {
+              # A one-file PyInstaller exe runs a child process. Killing only the
+              # wrapper leaves the child serving and holding the account lock,
+              # so the windowed launch handed over and exited with no window.
+              Get-CimInstance Win32_Process -Filter "ParentProcessId=$($proc.Id)" | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+              Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+            }
           }
-          Start-Sleep -Seconds 2
+          # Wait until the probe server is really gone before the window run.
+          for ($i = 0; $i -lt 40; $i++) {
+            Start-Sleep -Milliseconds 500
+            $still = $false
+            try { Invoke-RestMethod "http://127.0.0.1:$port/api/health" -TimeoutSec 1 | Out-Null; $still = $true } catch { }
+            if (-not $still) { break }
+          }
+          $inst = Join-Path $env:LOCALAPPDATA "ezur/profiles/okx/terminal.lock.instance.json"
+          if (Test-Path $inst) { Remove-Item $inst -Force -ErrorAction SilentlyContinue }
           ./tools/window-smoke.ps1 -Exe "smoke/ezur.exe" -Arguments "--port $port --auto-close 60" `
             -WindowTitle "ezur bot" -SettleSeconds 10 -Out "smoke/window-smoke.png" -TimeoutSeconds 90
       - name: Keep the screenshot

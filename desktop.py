@@ -38,7 +38,7 @@ import webbrowser
 from pathlib import Path
 
 from server.instance_lock import InstanceAlreadyRunning, InstanceLock
-from server.paths import prepare_frozen_home, user_data_dir
+from server.paths import adopt_shared_profile, prepare_frozen_home, user_data_dir
 from server.runtime import find_running
 
 APP_NAME = "ezur"
@@ -73,6 +73,24 @@ def setup_logging(debug: bool) -> Path:
         handlers=[logging.FileHandler(log_file, encoding="utf-8", errors="replace")],
     )
     return log_file
+
+
+def emit(line: str) -> None:
+    """Write one line of machine-readable output when a stdout exists.
+
+    A windowed exe has ``sys.stdout = None`` and a PowerShell pipe can hand
+    out an invalid handle (OSError 22). A handoff must never crash or block
+    on a message box because nobody can read its stdout, so the line goes to
+    the log when the stream is missing or broken.
+    """
+    stream = sys.stdout
+    if stream is None:
+        LOGGER.info("stdout: %s", line)
+        return
+    try:
+        print(line, flush=True)
+    except OSError:
+        LOGGER.info("stdout: %s", line)
 
 
 def notify_error(message: str) -> None:
@@ -175,7 +193,11 @@ def lock_held(lock_path: Path) -> bool:
 def lock_owner_pid(lock_path: Path) -> int | None:
     """The PID written beside the lock, if the owner file is readable."""
     try:
-        first = lock_path.with_name(lock_path.name + ".owner").read_text(encoding="utf-8").splitlines()[0]
+        first = (
+            lock_path.with_name(lock_path.name + ".owner")
+            .read_text(encoding="utf-8")
+            .splitlines()[0]
+        )
         return int(first)
     except (OSError, ValueError, IndexError):
         return None
@@ -289,7 +311,7 @@ def self_test(base_url: str) -> int:
         "ui_has_root": 'id="root"' in html_text,
         "ui_bytes": len(html),
     }
-    print(json.dumps(report, ensure_ascii=False, indent=2))
+    emit(json.dumps(report, ensure_ascii=False, indent=2))
     ok = (
         health_status == 200
         and status == 200
@@ -303,7 +325,9 @@ def build_parser() -> argparse.ArgumentParser:
     """Build the desktop command line without starting a server."""
     parser = argparse.ArgumentParser(prog=APP_NAME, description=__doc__)
     parser.add_argument(
-        "--port", type=port_number, default=0,
+        "--port",
+        type=port_number,
+        default=0,
         help="fixed port between 1 and 65535 (0 = free port)",
     )
     parser.add_argument(
@@ -334,6 +358,18 @@ def main(argv: list[str] | None = None) -> int:
     os.chdir(root)
     log_file = setup_logging(args.debug)
     LOGGER.info("arranque dir=%s frozen=%s log=%s", root, is_frozen(), log_file)
+    if not (
+        os.getenv("EZUR_PROFILE_DIR")
+        or os.getenv("DB_PATH")
+        or os.getenv("CONFIG_PATH")
+    ):
+        # The same account folder the source run (Brave) uses: one book for the
+        # exe and the browser. The old exe book in data/terminal.db is adopted
+        # once, only when the shared one is empty.
+        sources = [root / "data"]
+        if not is_frozen():
+            sources.insert(0, root / "profiles" / "okx")
+        os.environ["EZUR_PROFILE_DIR"] = str(adopt_shared_profile(sources))
     if is_frozen():
         from server.update import cleanup_stale
 
@@ -347,7 +383,7 @@ def main(argv: list[str] | None = None) -> int:
 
         url = os.getenv("EZUR_UPDATE_URL") or DEFAULT_URL
         status = current_status(url, __version__)
-        print(json.dumps(status, ensure_ascii=False, indent=2))
+        emit(json.dumps(status, ensure_ascii=False, indent=2))
         return 1 if status.get("error") else 0
 
     lock_path = runtime_lock_path(smoke=args.self_test)
@@ -358,7 +394,7 @@ def main(argv: list[str] | None = None) -> int:
         # After an in-app update the new build is the engine: give it the lock
         # instead of handing over to the dying one.
         for _ in range(50):
-            if InstanceLock(lock_path).try_acquire():
+            if not lock_held(lock_path):
                 break
             time.sleep(0.2)
     running = None if args.self_test else existing_instance(lock_path)
@@ -375,14 +411,34 @@ def main(argv: list[str] | None = None) -> int:
         running = live_account_instance()
     if running is not None:
         # One engine per account: never a second one on the same book. The
-        # window (or a browser tab) opens the dashboard that is already live.
+        # window opens the dashboard that is already live, on the same data.
         LOGGER.info("another instance is running at %s; handing over", running["url"])
+        emit(json.dumps({"already_running": True, **running}))
         if not args.no_window and not args.self_test:
             try:
-                webbrowser.open(running["url"])
-            except Exception:  # noqa: BLE001 - a missing browser must not hide the message
-                LOGGER.exception("could not open the browser")
-        print(json.dumps({"already_running": True, **running}), flush=True)
+                import webview
+
+                webview.create_window(
+                    WINDOW_TITLE,
+                    running["url"],
+                    width=1440,
+                    height=900,
+                    min_size=(1024, 640),
+                    background_color="#070b11",
+                )
+                webview.start(
+                    private_mode=False,
+                    storage_path=str(state_dir() / "webview"),
+                )
+                return 0
+            except Exception:  # noqa: BLE001 - no WebView: fall back to the browser
+                LOGGER.exception(
+                    "could not open the handoff window; opening the browser"
+                )
+                try:
+                    webbrowser.open(running["url"])
+                except Exception:  # noqa: BLE001 - a missing browser must not hide the message
+                    LOGGER.exception("could not open the browser")
         return 0
 
     if not (root / "frontend" / "dist" / "index.html").is_file():
@@ -400,7 +456,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if not wait_ready(base_url):
         LOGGER.error("the server did not respond on %s", base_url)
-        print(f"the server did not respond{base_url}", file=sys.stderr)
+        LOGGER.error("the server did not respond %s", base_url)
         return 2
 
     LOGGER.info("server ready in %s", base_url)
@@ -409,7 +465,7 @@ def main(argv: list[str] | None = None) -> int:
         return self_test(base_url)
 
     if args.no_window:
-        print(base_url, flush=True)
+        emit(base_url)
         try:
             while getattr(server, "running", True):
                 time.sleep(0.5)

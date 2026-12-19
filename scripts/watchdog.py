@@ -32,8 +32,12 @@ from server.env import env  # noqa: E402
 from server.instance_lock import InstanceAlreadyRunning, InstanceLock  # noqa: E402
 from server.readiness import STARTUP_GRACE_S  # noqa: E402
 
-PROFILE = ROOT / "profiles" / "okx" / "config.json"
-DATABASE = ROOT / "profiles" / "okx" / "terminal.db"
+from server.paths import adopt_shared_profile, shared_profile_dir  # noqa: E402
+
+# The one account folder shared with the exe and start_paper.vbs (0.2.02).
+_SHARED = shared_profile_dir("okx")
+PROFILE = _SHARED / "config.json"
+DATABASE = _SHARED / "terminal.db"
 LOG_PATH = ROOT / "data" / "watchdog.log"
 SERVER_LOG = ROOT / "data" / "paper-15m-server.log"
 HOST = "127.0.0.1"
@@ -86,7 +90,9 @@ def build_alerts() -> WebhookNotifier | None:
             on_failure=lambda reason: logging.error("alerta no entregada: %s", reason),
         )
         if notifier is None:
-            logging.warning("alerts activated, but the configured channel does not work")
+            logging.warning(
+                "alerts activated, but the configured channel does not work"
+            )
         return notifier
     except Exception:  # noqa: BLE001 - el watchdog debe seguir vigilando
         logging.exception("I couldn't build the watchdog alert channel")
@@ -136,9 +142,7 @@ def notify(
     if notifier is None:
         return False
     try:
-        return bool(
-            notifier.enqueue(level, "system", message, meta or {}, force=True)
-        )
+        return bool(notifier.enqueue(level, "system", message, meta or {}, force=True))
     except Exception:  # noqa: BLE001 - una alerta rota no puede tumbar el watchdog
         logging.exception("I couldn't queue the watchdog alert")
         return False
@@ -304,6 +308,7 @@ def wait_ready(timeout: float) -> tuple[str, str]:
 
 
 def main() -> int:
+    adopt_shared_profile([ROOT / "profiles" / "okx"])
     LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(
         filename=str(LOG_PATH),
@@ -426,7 +431,9 @@ def main() -> int:
             elif outcome == "blocked":
                 failed_restarts = 0
                 last_blocked = outcome_detail
-                logging.error("server started stopped without reboot: %s", outcome_detail)
+                logging.error(
+                    "server started stopped without reboot: %s", outcome_detail
+                )
                 notify(
                     notifier,
                     "warn",

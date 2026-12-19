@@ -354,6 +354,8 @@ export interface UpdateInfo {
 }
 
 export const api = {
+  health: () =>
+    request<{ status: string; storage?: { db: string; pid: number } }>("/api/health"),
   status: () => request<SnapshotMessage>("/api/status"),
   riskDrawdown: (window: "24h" | "7d" | "all" = "all") =>
     request<RiskDrawdownResponse>(`/api/dashboard/risk?window=${window}`),

@@ -1,38 +1,38 @@
 @echo off
-rem Arranca el bot con el perfil que opera: datos reales de OKX, ejecucion en papel.
-rem Sin ventana: pythonw deja el servidor en segundo plano y escribe su salida en
-rem data\run\engine.log. La cuenta vive en profiles\okx\terminal.db.
+rem Starts the bot on the account profile it trades: real OKX data, paper execution.
+rem No window: pythonw keeps the server in the background and writes to
+rem data\run\engine.log. The account is shared with the exe under
+rem %LOCALAPPDATA%\ezur\profiles\okx (see server\paths.py).
 setlocal
 cd /d "%~dp0"
 
 if not exist "data\run" mkdir "data\run"
 
 if not exist ".venv\Scripts\pythonw.exe" (
-  echo Falta .venv: ejecuta start.bat una vez para crearlo.
+  echo Missing .venv: run start.bat once to create it.
   exit /b 1
 )
 
-rem Si el panel ya responde, no se arranca un segundo motor.
+rem If the dashboard already answers, do not start a second engine.
 set "CODIGO="
 for /f %%c in ('curl -s -o nul -w "%%{http_code}" --max-time 2 http://127.0.0.1:8765/health 2^>nul') do set "CODIGO=%%c"
 if "%CODIGO%"=="200" (
-  echo ezur ya esta respondiendo en http://127.0.0.1:8765.
+  echo ezur is already answering at http://127.0.0.1:8765.
   exit /b 0
 )
 
 if not exist "frontend\dist\index.html" (
-  echo Falta el panel compilado; lo construyo con npm.
+  echo The dashboard is not built; building it with npm.
   pushd frontend
   call npm install
   call npm run build
   popd
   if not exist "frontend\dist\index.html" (
-    echo Aviso: no hay frontend\dist; el panel saldra vacio.
+    echo Warning: no frontend\dist; the dashboard will be empty.
   )
 )
 
-set EZUR_PROFILE_DIR=profiles\okx
-echo [%date% %time%] arranque del motor >> "data\run\start_paper.log"
-rem El launcher escribe el log y rota: pythonw no tiene consola que capturar.
+echo [%date% %time%] engine start >> "data\run\start_paper.log"
+rem The launcher writes the log and rotates it: pythonw has no console to capture.
 start "" /b ".venv\Scripts\pythonw.exe" start_paper.py
 endlocal

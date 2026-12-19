@@ -18,7 +18,15 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Query,
+    Request,
+    WebSocket,
+    WebSocketDisconnect,
+)
 from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 
@@ -124,7 +132,9 @@ def _rebuild_notifier(request: Request, engine, alerts) -> None:
     notifier = build_notifier(
         alerts,
         url_override=env("ALERT_WEBHOOK_URL"),
-        on_failure=lambda reason: _store(request).insert_event("warn", "alerts", reason),
+        on_failure=lambda reason: _store(request).insert_event(
+            "warn", "alerts", reason
+        ),
     )
     request.app.state.notifier = notifier
     engine.notifier = notifier
@@ -277,6 +287,10 @@ def health(request: Request) -> dict[str, Any]:
     from . import __version__
 
     payload: dict[str, Any] = {"status": "ok", "version": __version__}
+    # The book this process serves: the exe and the browser must show the same.
+    db_path = getattr(request.app.state, "db_path", None)
+    if db_path is not None:
+        payload["storage"] = {"db": str(db_path), "pid": os.getpid()}
     engine = getattr(request.app.state, "engine", None)
     if engine is None:
         return payload
@@ -332,7 +346,9 @@ def export_strategy_comparison(
     return PlainTextResponse(
         body,
         media_type=media,
-        headers={"Content-Disposition": f'attachment; filename="strategy-comparison-{stamp}.{format}"'},
+        headers={
+            "Content-Disposition": f'attachment; filename="strategy-comparison-{stamp}.{format}"'
+        },
     )
 
 
@@ -373,14 +389,20 @@ def export_dashboard_risk(
     return PlainTextResponse(
         body,
         media_type=media,
-        headers={"Content-Disposition": f'attachment; filename="risk-drawdown-{window}-{stamp}.{format}"'},
+        headers={
+            "Content-Disposition": f'attachment; filename="risk-drawdown-{window}-{stamp}.{format}"'
+        },
     )
 
 
 @router.get("/dashboard/alerts")
 def get_dashboard_alerts(request: Request) -> dict[str, Any]:
     """Plain-language system faults for the dashboard: feed, engine, errors, drawdown, alerts."""
-    from .dashboard_panels import ALERT_HISTORY_RETURN, build_system_alerts, record_alert_history
+    from .dashboard_panels import (
+        ALERT_HISTORY_RETURN,
+        build_system_alerts,
+        record_alert_history,
+    )
 
     store = _store(request)
     payload = build_system_alerts(
@@ -399,7 +421,9 @@ class DashboardAlertAck(BaseModel):
 
 
 @router.post("/dashboard/alerts/ack")
-def post_dashboard_alert_ack(body: DashboardAlertAck, request: Request) -> dict[str, Any]:
+def post_dashboard_alert_ack(
+    body: DashboardAlertAck, request: Request
+) -> dict[str, Any]:
     """Acknowledge one open alert (or all when id is omitted); never hides faults."""
     from .dashboard_panels import acknowledge_alerts
 
@@ -412,12 +436,16 @@ class DashboardAlertThresholds(BaseModel):
 
 
 @router.post("/dashboard/alerts/thresholds")
-def post_dashboard_alert_thresholds(body: DashboardAlertThresholds, request: Request) -> dict[str, Any]:
+def post_dashboard_alert_thresholds(
+    body: DashboardAlertThresholds, request: Request
+) -> dict[str, Any]:
     """Save the drawdown alert/critical thresholds used by alerts and the risk panel."""
     from .dashboard_panels import save_alert_thresholds
 
     try:
-        saved = save_alert_thresholds(_store(request), body.drawdown_alert_pct, body.drawdown_critical_pct)
+        saved = save_alert_thresholds(
+            _store(request), body.drawdown_alert_pct, body.drawdown_critical_pct
+        )
     except ValueError as error:
         raise HTTPException(status_code=400, detail=str(error)) from error
     return {"saved": True, "thresholds": saved}
@@ -563,7 +591,9 @@ def get_update() -> dict[str, Any]:
 
     if not env_flag("UPDATE_CHECK", True):
         return empty_status(current_version, "check disabled")
-    return current_status(env("UPDATE_URL", DEFAULT_URL) or DEFAULT_URL, current_version)
+    return current_status(
+        env("UPDATE_URL", DEFAULT_URL) or DEFAULT_URL, current_version
+    )
 
 
 @router.get("/doctor")
@@ -591,7 +621,9 @@ def post_alerts_test(request: Request) -> dict[str, Any]:
                 "alerts are disabled: enable alerts.enabled and choose a local "
                 "channel or set alerts.webhook_url / EZUR_ALERT_WEBHOOK_URL"
             ),
-            "config_enabled": bool(getattr(request.app.state.settings.alerts, "enabled", False)),
+            "config_enabled": bool(
+                getattr(request.app.state.settings.alerts, "enabled", False)
+            ),
         }
     return notifier.send_now(
         "warn",
@@ -628,7 +660,9 @@ def get_brain(request: Request) -> dict[str, Any]:
         timezone_name=tz,
     )
     today = daily_summary(trades)
-    closed_stats = stats.get("closed") if isinstance(stats.get("closed"), dict) else stats
+    closed_stats = (
+        stats.get("closed") if isinstance(stats.get("closed"), dict) else stats
+    )
     preset = live_preset(
         closed_stats,
         initial_capital=engine.settings.risk.initial_capital,
@@ -703,20 +737,23 @@ def get_config(request: Request) -> dict[str, Any]:
 async def put_config(request: Request, body: ConfigPatch) -> dict[str, Any]:
     engine = _engine(request)
     previous_alerts = engine.settings.alerts
-    configured = getattr(request.app.state, "configured_settings", None) or engine.settings
+    configured = (
+        getattr(request.app.state, "configured_settings", None) or engine.settings
+    )
     try:
         updated = apply_settings(configured, body.patch)
         risk_patch = body.patch.get("risk")
         if isinstance(risk_patch, dict) and "initial_capital" in risk_patch:
-            if (
-                float(risk_patch["initial_capital"]) != engine.settings.risk.initial_capital
-                and (
-                    _store(request).count_trades()
-                    or engine.execution.position is not None
-                    or engine.execution.has_pending()
-                )
+            if float(
+                risk_patch["initial_capital"]
+            ) != engine.settings.risk.initial_capital and (
+                _store(request).count_trades()
+                or engine.execution.position is not None
+                or engine.execution.has_pending()
             ):
-                raise ValueError("You cannot change the initial capital with registered operations")
+                raise ValueError(
+                    "You cannot change the initial capital with registered operations"
+                )
         # Validate the plugin parameters before they reach the running engine:
         # a bad payload must be a 422, not a dead replay loop.
         resolve_strategy(updated.strategy.id, updated.strategy.params)
@@ -782,7 +819,11 @@ async def apply_risk_auto(request: Request) -> dict[str, Any]:
 @router.post("/config/reset")
 async def reset_config(request: Request) -> dict[str, Any]:
     engine = _engine(request)
-    if _store(request).count_trades() or engine.execution.position is not None or engine.execution.has_pending():
+    if (
+        _store(request).count_trades()
+        or engine.execution.position is not None
+        or engine.execution.has_pending()
+    ):
         raise HTTPException(
             status_code=409,
             detail="cannot reset capital while trades or exposure are recorded; stop the engine and close the position first",
@@ -800,7 +841,9 @@ async def reset_config(request: Request) -> dict[str, Any]:
 
 
 @router.get("/strategy/schema")
-def get_strategy_schema(request: Request, strategy_id: str | None = None) -> dict[str, Any]:
+def get_strategy_schema(
+    request: Request, strategy_id: str | None = None
+) -> dict[str, Any]:
     engine = _engine(request)
     active = engine.settings.strategy.id
     engine_id = strategy_id or active
@@ -979,7 +1022,9 @@ def export_journal_markdown(
 
 
 @router.post("/journal/tags/rename")
-def rename_journal_tag(body: JournalTagRenameRequest, request: Request) -> dict[str, Any]:
+def rename_journal_tag(
+    body: JournalTagRenameRequest, request: Request
+) -> dict[str, Any]:
     """Rename or merge one journal tag across every saved entry."""
     try:
         old = normalize_tag(body.from_)
@@ -987,12 +1032,16 @@ def rename_journal_tag(body: JournalTagRenameRequest, request: Request) -> dict[
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     if old == new:
-        raise HTTPException(status_code=422, detail="the new tag must differ from the old one")
+        raise HTTPException(
+            status_code=422, detail="the new tag must differ from the old one"
+        )
     return _store(request).rename_journal_tag(old, new)
 
 
 @router.put("/journal/{trade_id}")
-def put_journal(trade_id: int, body: JournalRequest, request: Request) -> dict[str, Any]:
+def put_journal(
+    trade_id: int, body: JournalRequest, request: Request
+) -> dict[str, Any]:
     store = _store(request)
     if not store.trade_exists(trade_id):
         raise HTTPException(status_code=404, detail="trade not found")
@@ -1009,7 +1058,9 @@ def delete_journal(trade_id: int, request: Request) -> dict[str, Any]:
 
 
 @router.get("/events")
-def list_events(request: Request, limit: int = Query(200, ge=1, le=5000), level: str | None = None):
+def list_events(
+    request: Request, limit: int = Query(200, ge=1, le=5000), level: str | None = None
+):
     return _store(request).list_events(limit=limit, level=level)
 
 
@@ -1043,7 +1094,9 @@ def get_stats_calendar(request: Request, month: str | None = None) -> dict[str, 
 
 
 @router.get("/stats/month-review")
-def get_stats_month_review(request: Request, month: str | None = None) -> dict[str, Any]:
+def get_stats_month_review(
+    request: Request, month: str | None = None
+) -> dict[str, Any]:
     """Month summary plus the previous month for comparison (YYYY-MM, UTC)."""
     try:
         key = parse_month(month)
@@ -1079,7 +1132,9 @@ def get_stats_ratios(request: Request) -> dict[str, Any]:
 
 
 @router.get("/stats/capture")
-def get_stats_capture(request: Request, limit: int = Query(100, ge=1, le=1000)) -> dict[str, Any]:
+def get_stats_capture(
+    request: Request, limit: int = Query(100, ge=1, le=1000)
+) -> dict[str, Any]:
     """Share of the gross profit held by the best closes and the result without them."""
     rows = _store(request).list_trades(limit=1_000_000)
     return build_capture_summary(rows, limit=limit)
@@ -1221,7 +1276,11 @@ def get_stats_walk_forward_keys(
         keys = grid_keys(strategy)
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
-    return {"schema": "ezur-bot.walk-forward-keys.v1", "strategy": strategy, "keys": keys}
+    return {
+        "schema": "ezur-bot.walk-forward-keys.v1",
+        "strategy": strategy,
+        "keys": keys,
+    }
 
 
 @router.get("/stats/walk-forward/export", response_class=PlainTextResponse)
@@ -1246,12 +1305,17 @@ def export_stats_walk_forward(
         strategy=strategy,
         grid=grid,
     )
-    body = json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n"
+    body = (
+        json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        + "\n"
+    )
     stamp = date.today().isoformat()
     return PlainTextResponse(
         body,
         media_type="application/json",
-        headers={"Content-Disposition": f'attachment; filename="ezur-bot-walk-forward-{stamp}.json"'},
+        headers={
+            "Content-Disposition": f'attachment; filename="ezur-bot-walk-forward-{stamp}.json"'
+        },
     )
 
 
@@ -1278,15 +1342,23 @@ def preview_stats_reset(request: Request) -> dict[str, Any]:
 
 
 @router.post("/stats/reset")
-async def reset_stats(request: Request, body: ResetStatsRequest | None = None) -> dict[str, Any]:
+async def reset_stats(
+    request: Request, body: ResetStatsRequest | None = None
+) -> dict[str, Any]:
     engine = _engine(request)
-    if engine.state.status != "stopped" or engine.execution.position is not None or engine.execution.has_pending():
+    if (
+        engine.state.status != "stopped"
+        or engine.execution.position is not None
+        or engine.execution.has_pending()
+    ):
         raise HTTPException(
             status_code=409,
             detail="stop the engine and close the position before deleting the history",
         )
     payload = body or ResetStatsRequest()
-    deleted = _store(request).reset_stats(include_backtests=payload.include_backtests, mode=engine.mode)
+    deleted = _store(request).reset_stats(
+        include_backtests=payload.include_backtests, mode=engine.mode
+    )
     engine.execution.orders = []
     engine.state.orders = []
     engine.state.position = None
@@ -1314,7 +1386,9 @@ def get_validation(request: Request) -> dict[str, Any]:
             engine.settings.instruments.primary
         ).timezone,
     )
-    report = evaluate_gates(payload, initial_capital=engine.settings.risk.initial_capital)
+    report = evaluate_gates(
+        payload, initial_capital=engine.settings.risk.initial_capital
+    )
     return report.model_dump(mode="json")
 
 
@@ -1333,7 +1407,9 @@ def get_review_2025() -> dict[str, Any]:
 
 
 @router.get("/chart/history")
-def chart_history(request: Request, tf: str = "1m", limit: int = Query(500, ge=1, le=500)) -> dict[str, Any]:
+def chart_history(
+    request: Request, tf: str = "1m", limit: int = Query(500, ge=1, le=500)
+) -> dict[str, Any]:
     engine = _engine(request)
     try:
         candles = engine.history(tf, limit)
@@ -1362,7 +1438,9 @@ def post_validate(request: Request, body: ValidateRequest) -> dict[str, Any]:
     candidate = Path(body.path)
     path = (candidate if candidate.is_absolute() else root / candidate).resolve()
     if not path.is_relative_to(root) or candidate.is_symlink() or path.is_symlink():
-        raise HTTPException(status_code=422, detail="the dataset must stay inside the data directory")
+        raise HTTPException(
+            status_code=422, detail="the dataset must stay inside the data directory"
+        )
     if path.suffix.lower() != ".csv":
         raise HTTPException(status_code=422, detail="the dataset must be a CSV")
     try:
@@ -1370,7 +1448,9 @@ def post_validate(request: Request, body: ValidateRequest) -> dict[str, Any]:
     except OSError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     if size > 250 * 1024 * 1024:
-        raise HTTPException(status_code=422, detail="the dataset exceeds the 250 MB limit")
+        raise HTTPException(
+            status_code=422, detail="the dataset exceeds the 250 MB limit"
+        )
     report = validate_dataset(path, engine.settings.instruments.symbols)
     if (
         report.first_ts is not None
@@ -1388,7 +1468,9 @@ def post_validate(request: Request, body: ValidateRequest) -> dict[str, Any]:
 
 
 @router.get("/experiments")
-def list_experiments(request: Request, limit: int = Query(50, ge=1, le=500)) -> dict[str, Any]:
+def list_experiments(
+    request: Request, limit: int = Query(50, ge=1, le=500)
+) -> dict[str, Any]:
     from .experiments import load, summary
 
     path = request.app.state.experiment_ledger
@@ -1416,7 +1498,9 @@ def post_backtest(request: Request, body: BacktestRequest) -> dict[str, Any]:
     # The backtest reproduces the saved profile, not the effective copy to which
     # The promotion reduced your risk: the CLI starts from the config file and
     # This button must give the same run as that command.
-    settings = getattr(request.app.state, "configured_settings", None) or engine.settings
+    settings = (
+        getattr(request.app.state, "configured_settings", None) or engine.settings
+    )
     initial = settings.risk.initial_capital
     start = _day_bound(body.start, "start")
     end = _day_bound(body.end, "end")
@@ -1475,7 +1559,9 @@ def post_backtest(request: Request, body: BacktestRequest) -> dict[str, Any]:
         )
     except HoldoutSealed as error:
         if permit_id:
-            fail_study(permit_id, str(error), code=error.code, request_id=body.run_group)
+            fail_study(
+                permit_id, str(error), code=error.code, request_id=body.run_group
+            )
         return _holdout_response(error)
     except (ValueError, FileNotFoundError) as error:
         if permit_id:
@@ -1509,7 +1595,9 @@ def post_backtest(request: Request, body: BacktestRequest) -> dict[str, Any]:
         try:
             attestation = consume_study(permit_id, payload, request_id=body.run_group)
         except HoldoutSealed as error:
-            fail_study(permit_id, str(error), code=error.code, request_id=body.run_group)
+            fail_study(
+                permit_id, str(error), code=error.code, request_id=body.run_group
+            )
             return _holdout_response(error)
         payload["holdout"] = attestation
         payload["diagnostics"]["holdout"] = {
@@ -1566,7 +1654,9 @@ def post_backtest_compare(request: Request, body: CompareRequest) -> dict[str, A
     wanted = body.strategies or available()
     unknown = [item for item in wanted if item not in available()]
     if unknown:
-        raise HTTPException(status_code=422, detail=f"estrategias desconocidas: {unknown}")
+        raise HTTPException(
+            status_code=422, detail=f"estrategias desconocidas: {unknown}"
+        )
 
     group = body.run_group or f"cmp-{config_fingerprint(settings)[:8]}"
     rows: list[dict[str, Any]] = []
@@ -1644,11 +1734,17 @@ def post_backtest_compare(request: Request, body: CompareRequest) -> dict[str, A
         key=lambda row: (row["trades"] > 0, row["metrics"].get("expectancy_r") or 0),
         reverse=True,
     )
-    return {"dataset_id": rows[0]["dataset_id"] if rows else "", "run_group": group, "rows": rows}
+    return {
+        "dataset_id": rows[0]["dataset_id"] if rows else "",
+        "run_group": group,
+        "rows": rows,
+    }
 
 
 @router.get("/backtest/runs")
-def get_backtest_runs(request: Request, cursor: str | None = None, limit: int = Query(25, ge=1, le=200)):
+def get_backtest_runs(
+    request: Request, cursor: str | None = None, limit: int = Query(25, ge=1, le=200)
+):
     return _store(request).list_backtest_runs(cursor=cursor, limit=limit)
 
 

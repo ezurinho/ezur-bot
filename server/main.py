@@ -57,6 +57,7 @@ def seed_shipped_configs() -> None:
     for target in SHIPPED_CONFIGS:
         _seed_config(target)
 
+
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 logger = logging.getLogger(__name__)
 
@@ -75,7 +76,10 @@ class LocalOriginMiddleware:
         if scope["type"] not in {"http", "websocket"}:
             await self.app(scope, receive, send)
             return
-        headers = {key.decode("latin-1").lower(): value.decode("latin-1") for key, value in scope["headers"]}
+        headers = {
+            key.decode("latin-1").lower(): value.decode("latin-1")
+            for key, value in scope["headers"]
+        }
         host = headers.get("host", "")
         try:
             hostname = (urlsplit(f"//{host}").hostname or "").strip("[]").lower()
@@ -88,15 +92,21 @@ class LocalOriginMiddleware:
             host_is_ip = bool(hostname) and ip_address(hostname) is not None
         except ValueError:
             host_is_ip = False
-        host_ok = hostname in LOCAL_HOSTS or (
-            hostname == "testserver" and client_host == "testclient"
-        ) or (bool(allowed_host) and hostname == allowed_host) or (wildcard and host_is_ip)
+        host_ok = (
+            hostname in LOCAL_HOSTS
+            or (hostname == "testserver" and client_host == "testclient")
+            or (bool(allowed_host) and hostname == allowed_host)
+            or (wildcard and host_is_ip)
+        )
         origin = headers.get("origin")
         fetch_site = headers.get("sec-fetch-site", "")
         allowed = host_ok and fetch_site != "cross-site"
         if allowed and origin:
             parsed = urlsplit(origin)
-            same = parsed.scheme in {"http", "https"} and parsed.netloc.lower() == host.lower()
+            same = (
+                parsed.scheme in {"http", "https"}
+                and parsed.netloc.lower() == host.lower()
+            )
             # localhost, 127.0.0.1 and [::1] are the same machine. A dashboard
             # opened at localhost:8765 that calls 127.0.0.1:8765 (or the other
             # way round) is the same origin, but the netloc strings differ.
@@ -130,7 +140,13 @@ class LocalOriginMiddleware:
             await self.app(scope, receive, send)
             return
         if scope["type"] == "websocket":
-            await send({"type": "websocket.close", "code": 1008, "reason": "origin not allowed"})
+            await send(
+                {
+                    "type": "websocket.close",
+                    "code": 1008,
+                    "reason": "origin not allowed",
+                }
+            )
         else:
             await send(
                 {
@@ -185,7 +201,9 @@ def _backfill_bars(settings) -> int:
     # backfill has to cover the slower of the two.
     minutes = max(
         1,
-        timeframe_minutes(settings.strategy.timeframe_signal or settings.strategy.timeframe),
+        timeframe_minutes(
+            settings.strategy.timeframe_signal or settings.strategy.timeframe
+        ),
     )
     return max(settings.feed.backfill_bars, warmup * minutes + 30)
 
@@ -214,7 +232,9 @@ def build_feed(settings, health: HealthLog | None = None) -> MarketFeed:
         seed,
         symbols,
         start=start,
-        tick_size=settings.instruments.by_symbol(settings.instruments.primary).tick_size,
+        tick_size=settings.instruments.by_symbol(
+            settings.instruments.primary
+        ).tick_size,
         tick_sizes={item.symbol: item.tick_size for item in settings.instruments.items},
         reference_prices={
             item.symbol: item.reference_price
@@ -332,7 +352,9 @@ def create_app(
             feed=build_feed(settings, health=feed_health_log),
             strategy=resolve_strategy(settings.strategy.id, settings.strategy.params),
             feed_factory=partial(build_feed, health=feed_health_log),
-            strategy_factory=lambda cfg: resolve_strategy(cfg.strategy.id, cfg.strategy.params),
+            strategy_factory=lambda cfg: resolve_strategy(
+                cfg.strategy.id, cfg.strategy.params
+            ),
             notifier=notifier,
         )
         if config_failed:
@@ -398,7 +420,11 @@ def create_app(
                     "promotion_blocked",
                     f"promotion blocked: {promotion_verdict['reason']}",
                 )
-        if settings.auto_start and promoted and engine.state.status in {"idle", "stopped"}:
+        if (
+            settings.auto_start
+            and promoted
+            and engine.state.status in {"idle", "stopped"}
+        ):
             try:
                 engine.start()
                 await engine.start_task()
@@ -427,6 +453,7 @@ def create_app(
     app = FastAPI(title="ezur", version=__version__, lifespan=lifespan)
     app.state.backtest_lock = asyncio.Lock()
     app.state.health_path = health_path
+    app.state.db_path = db_path
     app.add_middleware(LocalOriginMiddleware)
     # The history and statistics payloads carry hundreds of rows. A local
     # request is cheap, but a compressed body keeps the 500-row trade read and
@@ -476,7 +503,9 @@ def _build_server(host: str, port: int):
     """One uvicorn server generation over `server.main:app`."""
     import uvicorn
 
-    config = uvicorn.Config("server.main:app", host=host, port=port, log_level="info", access_log=False)
+    config = uvicorn.Config(
+        "server.main:app", host=host, port=port, log_level="info", access_log=False
+    )
     return uvicorn.Server(config)
 
 

@@ -716,6 +716,7 @@ export function SimpleDashboard() {
           <button type="button" className="btn btn-ghost" onClick={() => setMode("advanced")}>
             View all in Advanced
           </button>
+          <DataSource />
           <span className="muted small">
             Here you only see the result and why it closed. The bot operates on paper when
             you resume.
@@ -724,6 +725,43 @@ export function SimpleDashboard() {
         </footer>
       </section>
     </div>
+  );
+}
+
+/**
+ * The book this dashboard reads, straight from `/api/health`. The exe and the
+ * browser tab show the same line when they share the same database; if they
+ * ever differ, the path is right here in the footer.
+ */
+function DataSource() {
+  const [db, setDb] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const load = () => {
+      // Older test doubles mock `api` without `health`: the line is optional.
+      if (typeof api.health !== "function") return;
+      void api
+        .health()
+        .then((payload) => {
+          if (alive) setDb(payload?.storage?.db ?? null);
+        })
+        .catch(() => {
+          /* the footer simply omits the line */
+        });
+    };
+    load();
+    const timer = window.setInterval(load, 60_000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+  if (!db) return null;
+  const shown = db.replace(/\\/g, "/").replace(/^.*\/(ezur\/profiles\/)/, "$1");
+  return (
+    <span className="muted small" data-db-source title={db}>
+      book: {shown}
+    </span>
   );
 }
 

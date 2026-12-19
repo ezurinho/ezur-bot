@@ -17,9 +17,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 LOG_DIR = ROOT / "data" / "run"
 LOG = LOG_DIR / "engine.log"
-PROFILE = ROOT / "profiles" / "okx"
 PORT = 8765
 LOG_LIMIT = 5_000_000
+
+
+def profile_dir() -> Path:
+    """The one account folder shared with the packaged exe (ezur 0.2.02)."""
+    from server.paths import adopt_shared_profile, user_data_dir
+
+    return adopt_shared_profile([ROOT / "profiles" / "okx", user_data_dir() / "data"])
 
 
 def rotate_log(path: Path = LOG, limit: int = LOG_LIMIT) -> bool:
@@ -74,9 +80,13 @@ def main() -> int:
     sys.stdout = log
     sys.stderr = log
     os.chdir(ROOT)
-    os.environ["EZUR_PROFILE_DIR"] = str(PROFILE)
+    profile = profile_dir()
+    os.environ["EZUR_PROFILE_DIR"] = str(profile)
+    # The address file lets the exe hand over to this engine instead of
+    # launching a second one on the same book.
+    os.environ["EZUR_RUNTIME_PORT"] = str(PORT)
     os.environ.pop("EZUR_OPEN", None)
-    print(f"{stamp} start paper bot on port {PORT}")
+    print(f"{stamp} start paper bot on port {PORT} profile {profile}")
     import uvicorn
 
     return start_server(

@@ -214,3 +214,18 @@ Tested on 2026-12-18 with Python 3.14 on Windows:
 - `node tools/render_dashboard.mjs`: Simple and Advanced screenshots at 1920x1080, 1440x900 and 390x844; no sideways scroll; the Brain panel is visible in both (`docs/renders/dashboard-advanced-*.png`).
 
 Not tested here: a signed installer, the in-app update swapping a real installed exe while the window is open (its unit tests cover the swap and digest; the silent install/uninstall above covers the installer), and the WebView2 window itself (headless only).
+
+## Round 73 (0.2.05)
+
+Tested on 2026-12-18 with Python 3.14 on Windows. This builds on 0.2.02-0.2.04 (another agent's English installer, `--self-test` smoke lock and handoff wait), which were reviewed and kept.
+
+- Real PC proof of the split book before the fix: live engine (`profiles/okx/terminal.db`) had 3 paper trades, 2W/1L, net +346.68, equity 25,346.68; the old exe book (`%LOCALAPPDATA%\ezur\data\terminal.db`) had 6 trades, 0W/6L, net -139.95 — the numbers in Ezur's capture.
+- Adoption: `adopt_shared_profile` snapshotted the live repo book into `%LOCALAPPDATA%\ezur\profiles\okx\terminal.db` (3 trades, +346.68) with its `config.json`; the WAL of the running engine was included.
+- Watchdog and engine restarted headless on the new code (old watchdog 24588 and engine 7544 stopped, `pythonw scripts/watchdog.py` started, engine relaunched by the watchdog as pid 31420). `GET /api/health` now returns `storage.db = C:\Users\...\AppData\Local\ezur\profiles\okx\terminal.db`, `version 0.2.05`; `/api/status` shows `running` (paper), equity 25,346.68, day P&L 0.00, 3 closed trades 2W/1L, +346.68 — the same book as Brave.
+- Local build: `python -m PyInstaller installer/ezur.spec --noconfirm --distpath dist_exe --workpath .build/pyi`; `ISCC.exe installer/ezur.iss` → `dist_installer/ezur-setup-0.2.05.exe`. Silent install to a temp folder: `INSTALLER OK` (Apps entry `ezur 0.2.05`, Start Menu `ezur.lnk` + `Uninstall ezur.lnk`, `--self-test` exit 0 with the database at `<data>\ezur\profiles\okx\terminal.db`, uninstall keeps the database).
+- Real in-place upgrade on this PC: `ezur-setup-0.2.05.exe /VERYSILENT` over the old `%LOCALAPPDATA%\Programs\ezur`; Start Menu `ezur.lnk` + `Uninstall ezur.lnk` (the stale Spanish `Desinstalar ezur.lnk` was removed), Apps & Features entry `ezur 0.2.05 | 0.2.05 | ezur`.
+- Handoff with the real installed exe: `ezur.exe --no-window` while the watchdog engine held the shared lock logged `another instance is running at http://127.0.0.1:8765; handing over`, exit 0; one listener on 8765 (pid 31420), no second engine; `terminal.lock.instance.json` sits beside the shared database.
+- `desktop.py --updated` wait no longer uses the missing `InstanceLock.try_acquire()`; it probes with `lock_held()` (acquire + release).
+- `pytest tests` and `npx vitest run` (609 tests), ruff, `check_english`, `check_readme_truth`, `check_workflow_hygiene`, `check_action_pins`, `node tools/render_dashboard.mjs` (1920x1080, 1440x900, 390x844, Simple and Advanced) were run before the release.
+
+Not tested here: the WebView2 window itself (the handoff path was run with `--no-window`; no visible window was opened), and the in-app update swapping the installed exe while its window is open.

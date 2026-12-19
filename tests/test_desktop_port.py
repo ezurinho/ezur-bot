@@ -31,8 +31,14 @@ def test_a_missing_dashboard_exits_with_a_clear_message(tmp_path, monkeypatch, c
     import desktop
 
     monkeypatch.setattr(desktop, "prepare_frozen_home", lambda: tmp_path)
-    monkeypatch.setattr(desktop, "setup_logging", lambda debug: tmp_path / "desktop.log")
+    monkeypatch.setattr(
+        desktop, "setup_logging", lambda debug: tmp_path / "desktop.log"
+    )
     monkeypatch.setattr(desktop.sys, "platform", "linux")
+    # Isolated shared account: never hand over to the real engine on this PC.
+    monkeypatch.setenv("EZUR_HOME", str(tmp_path / "home"))
+    for name in ("EZUR_PROFILE_DIR", "EZUR_DB_PATH", "EZUR_CONFIG_PATH"):
+        monkeypatch.delenv(name, raising=False)
 
     assert desktop.main([]) == 3
     assert "could not find its dashboard" in capsys.readouterr().err
