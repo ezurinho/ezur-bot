@@ -27,7 +27,7 @@ from .base import (
     Warmup,
     Zone,
 )
-from .indicators import atr, highest, lowest, sma
+from .indicators import adx, atr, highest, lowest, rsi, sma
 
 
 class ChannelTrendParams(BaseModel):
@@ -39,6 +39,13 @@ class ChannelTrendParams(BaseModel):
     rr: float = Field(default=3.0, gt=0, le=10, description="Objective in multiples of risk")
     filter: int = Field(default=200, ge=0, le=500, description="Trend filter bars (0=off)")
     long_only: bool = Field(default=False, description="Take long breakouts only")
+    rsi_period: int = Field(default=0, ge=0, le=100, description="RSI filter period (0=off)")
+    rsi_min: float = Field(default=0.0, ge=0.0, le=100.0, description="Minimum RSI allowed")
+    rsi_max: float = Field(default=100.0, ge=0.0, le=100.0, description="Maximum RSI allowed")
+    adx_period: int = Field(default=0, ge=0, le=100, description="ADX filter period (0=off)")
+    adx_min: float = Field(default=0.0, ge=0.0, le=100.0, description="Minimum ADX allowed")
+    vol_period: int = Field(default=0, ge=0, le=200, description="Volume SMA period (0=off)")
+    vol_mult: float = Field(default=0.0, ge=0.0, le=20.0, description="Min volume as multiple of its SMA")
 
 
 class ChannelTrendStrategy(BaseStrategy):
@@ -57,7 +64,7 @@ class ChannelTrendStrategy(BaseStrategy):
     def evaluate(self, md: MarketData) -> StrategyOutput:
         p = self.params
         bars = md.bars.get(md.primary, [])
-        needed = max(p.channel, p.atr_period, p.filter) + 2
+        needed = _needed(p)
         phases = [
             Phase(
                 key="warmup",
@@ -99,6 +106,23 @@ class ChannelTrendStrategy(BaseStrategy):
                 broke_down = False
         if p.long_only:
             broke_down = False
+        rsi_value = rsi(closes, p.rsi_period) if p.rsi_period > 0 else None
+        adx_value = adx(bars, p.adx_period) if p.adx_period > 0 else None
+        vol_ratio: float | None = None
+        if p.vol_period > 0 and p.vol_mult > 0:
+            avg_vol = sma([bar.v for bar in bars[:-1]], p.vol_period)
+            if avg_vol is not None and avg_vol > 0:
+                vol_ratio = last.v / avg_vol
+        blocked = None
+        if (broke_up or broke_down) and rsi_value is not None and not (p.rsi_min <= rsi_value <= p.rsi_max):
+            blocked = f"RSI {rsi_value:.0f} outside {p.rsi_min:g}-{p.rsi_max:g}"
+        if blocked is None and (broke_up or broke_down) and adx_value is not None and adx_value < p.adx_min:
+            blocked = f"ADX {adx_value:.0f} below {p.adx_min:g}"
+        if blocked is None and (broke_up or broke_down) and vol_ratio is not None and vol_ratio < p.vol_mult:
+            blocked = f"volume {vol_ratio:.2f}x below {p.vol_mult:g}x"
+        if blocked is not None:
+            broke_up = False
+            broke_down = False
         side = "long" if broke_up else "short" if broke_down else None
 
         phases.append(
@@ -107,12 +131,28 @@ class ChannelTrendStrategy(BaseStrategy):
         phases.append(
             Phase(key="trigger", label="Breakout", status="active" if side else "pending", ts=last.t, detail=side or "no breakout")
         )
+        if blocked is not None or rsi_value is not None or adx_value is not None or vol_ratio is not None:
+            phases.append(
+                Phase(
+                    key="confirm",
+                    label="Confirmation",
+                    status="done" if side else "pending",
+                    ts=last.t,
+                    detail=blocked or "passed",
+                )
+            )
         metrics = {
             "upper": Metric(label="Upper band", value=round(upper, 4), format="price"),
             "lower": Metric(label="Lower band", value=round(lower, 4), format="price"),
             "atr": Metric(label=f"ATR({p.atr_period})", value=round(volatility, 4), format="price"),
             "tide": Metric(label=f"SMA({p.filter})", value=round(tide, 4) if tide is not None else "off", format="price" if tide is not None else "text"),
         }
+        if rsi_value is not None:
+            metrics["rsi"] = Metric(label=f"RSI({p.rsi_period})", value=round(rsi_value, 2), format="number")
+        if adx_value is not None:
+            metrics["adx"] = Metric(label=f"ADX({p.adx_period})", value=round(adx_value, 2), format="number")
+        if vol_ratio is not None:
+            metrics["volume"] = Metric(label="Volume x", value=round(vol_ratio, 2), format="number")
         output = StrategyOutput(
             state="armed" if side else "scanning",
             state_label="Breakout detected" if side else "Waiting for breakout",
@@ -140,7 +180,7 @@ class ChannelTrendStrategy(BaseStrategy):
         output.signal = Signal(
             key=f"{md.session.id}:{side}:{_stamp(last.t)}",
             side=side,
-            reason=f"channel breakout {p.channel} with trend filter {p.filter}",
+            reason=f"channel breakout {p.channel} with trend filter {p.filter}" + (_confirm_note(p) or ""),
             ts=last.t,
             stop_price=round(stop_price, 4),
             target_price=round(target_price, 4),
@@ -169,6 +209,28 @@ class ChannelTrendStrategy(BaseStrategy):
             )
         )
         return output
+
+
+def _needed(p: ChannelTrendParams) -> int:
+    return max(
+        p.channel,
+        p.atr_period,
+        p.filter,
+        p.rsi_period + 1 if p.rsi_period > 0 else 0,
+        2 * p.adx_period + 1 if p.adx_period > 0 else 0,
+        p.vol_period + 1 if p.vol_period > 0 else 0,
+    ) + 2
+
+
+def _confirm_note(p: ChannelTrendParams) -> str:
+    parts = []
+    if p.rsi_period > 0:
+        parts.append(f"RSI({p.rsi_period}) {p.rsi_min:g}-{p.rsi_max:g}")
+    if p.adx_period > 0:
+        parts.append(f"ADX({p.adx_period})>={p.adx_min:g}")
+    if p.vol_period > 0 and p.vol_mult > 0:
+        parts.append(f"volume>={p.vol_mult:g}x SMA({p.vol_period})")
+    return " + " + " + ".join(parts) if parts else ""
 
 
 def _stamp(value: datetime) -> str:

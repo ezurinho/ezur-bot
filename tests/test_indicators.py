@@ -47,3 +47,28 @@ def test_ema_arranca_con_la_media_y_suaviza_despues():
     assert ema([1, 2, 3], 3) == pytest.approx(2.0)
     # alpha = 2/(3+1) = 0,5: 0,5*3 + 0,5*2
     assert ema([1, 2, 3, 3], 3) == pytest.approx(2.5)
+
+
+def test_rsi_bounds_and_edge_cases():
+    from server.strategy.indicators import rsi
+
+    assert rsi([1, 2, 3], 5) is None
+    assert rsi([1, 2, 3, 4, 5, 6], 5) == 100.0
+    assert rsi([6, 5, 4, 3, 2, 1], 5) == 0.0
+    assert rsi([5, 5, 5, 5, 5, 5], 5) == 50.0
+    value = rsi([10, 11, 10.5, 11.5, 11, 12], 5)
+    assert value is not None and 50.0 < value < 100.0
+
+
+def test_adx_needs_warmup_and_reads_a_trend_vs_chop():
+    from server.strategy.indicators import adx
+
+    assert adx(_bars([1, 2, 3], [1, 2, 3], [1, 2, 3]), 3) is None
+    trend = _bars([100 + i for i in range(10)], [100.5 + i for i in range(10)], [99.5 + i for i in range(10)])
+    high = adx(trend, 3)
+    assert high is not None and high > 40
+    chop = _bars([100, 100.5, 99.5, 100.2, 99.8, 100.4, 99.6, 100.1, 99.9, 100.3],
+                 [100.6, 100.9, 100.1, 100.5, 100.2, 100.7, 100.0, 100.4, 100.3, 100.6],
+                 [99.4, 99.6, 99.2, 99.7, 99.3, 99.8, 99.4, 99.6, 99.5, 99.9])
+    low = adx(chop, 3)
+    assert low is not None and low < high

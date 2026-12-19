@@ -109,3 +109,48 @@ def test_channel_trend_long_only_skips_the_short_breakout():
     out_up = long_only.evaluate(_md(_bars(up)))
     assert out_up.signal is not None
     assert out_up.signal.side == "long"
+
+
+def test_channel_trend_rsi_filter_blocks_an_overbought_breakout():
+    strategy = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "rsi_period": 5, "rsi_max": 70})
+    closes = [100 + i * 0.5 for i in range(15)] + [112.0]
+    out = strategy.evaluate(_md(_bars(closes)))
+    assert out.signal is None
+    assert out.phases[-1].key == "confirm"
+    assert "RSI" in out.phases[-1].detail
+
+
+def test_channel_trend_rsi_filter_passes_a_calm_breakout():
+    strategy = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "rsi_period": 5, "rsi_min": 50, "rsi_max": 100})
+    closes = [100 + i * 0.5 for i in range(15)] + [112.0]
+    out = strategy.evaluate(_md(_bars(closes)))
+    assert out.signal is not None
+    assert out.phases[-1].detail == "passed"
+
+
+def test_channel_trend_adx_filter_blocks_a_flat_market():
+    strategy = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "adx_period": 3, "adx_min": 60})
+    closes = [100, 100.4, 99.8, 100.3, 99.9, 100.2, 99.7, 100.1, 99.8, 100.3, 99.9, 100.2, 99.8, 100.1, 99.9, 103.0]
+    out = strategy.evaluate(_md(_bars(closes)))
+    assert out.signal is None
+    assert "ADX" in out.phases[-1].detail
+
+
+def test_channel_trend_volume_filter_blocks_thin_breakout():
+    strategy = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "vol_period": 5, "vol_mult": 2.0})
+    bars = _bars([100 + i * 0.5 for i in range(15)] + [112.0])
+    out = strategy.evaluate(_md(bars))
+    assert out.signal is None
+    assert "volume" in out.phases[-1].detail
+    bars[-1].v = 5.0
+    out = strategy.evaluate(_md(bars))
+    assert out.signal is not None
+    assert out.signal.reason.endswith("volume>=2x SMA(5)")
+
+
+def test_channel_trend_without_secondary_filter_has_no_confirm_phase():
+    strategy = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10})
+    closes = [100 + i * 0.5 for i in range(15)] + [112.0]
+    out = strategy.evaluate(_md(_bars(closes)))
+    assert out.signal is not None
+    assert all(phase.key != "confirm" for phase in out.phases)

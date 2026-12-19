@@ -13,6 +13,12 @@ function money(value: number): string {
   })}`;
 }
 
+function hold(value: number | null): string {
+  if (value === null) return "—";
+  if (value >= 60) return `${(value / 60).toLocaleString(undefined, { maximumFractionDigits: 1 })} h`;
+  return `${Math.round(value)} min`;
+}
+
 function pct(value: number | null): string {
   if (value === null) return "—";
   return `${value.toLocaleString(undefined, { maximumFractionDigits: 1 })}%`;
@@ -152,12 +158,32 @@ export function RecordPerformance({ rows, loaded }: { rows: TradeLike[]; loaded:
           <b className="tone-bad">{stats.worst === null ? "—" : money(stats.worst)}</b>
         </div>
         <div>
+          <span className="muted small">avg hold</span>
+          <b data-record-hold>{hold(stats.avgHoldMinutes)}</b>
+        </div>
+        <div>
           <span className="muted small">max drawdown</span>
           <b data-record-drawdown>
             {money(-stats.maxDrawdown)} {stats.maxDrawdownPct !== null ? `(${pct(stats.maxDrawdownPct)})` : ""}
           </b>
         </div>
       </div>
+
+      {stats.monthly.length > 0 ? (
+        <div className="record-months" data-record-months aria-label="Monthly result">
+          <span className="muted small">by month</span>
+          {stats.monthly.slice(-6).map((month) => (
+            <span
+              key={month.month}
+              className={`record-month ${month.pnl >= 0 ? "tone-good" : "tone-bad"}`}
+              title={`${month.trades} trades · ${month.wins} won`}
+            >
+              <span className="muted small">{month.month}</span>
+              <b>{money(month.pnl)}</b>
+            </span>
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }

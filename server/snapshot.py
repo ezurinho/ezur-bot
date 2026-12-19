@@ -227,7 +227,7 @@ class SnapshotBuilder:
                 state_code, state_label = "in_position", "in position"
             elif engine_state is not None and engine_state.status == "running":
                 # No position and no evaluation yet: starting, not stopping.
-                state_code, state_label = "starting", "Iniciando"
+                state_code, state_label = "starting", "Starting"
             else:
                 state_code, state_label = "idle", "Engine stopped"
             return StrategyBlock(

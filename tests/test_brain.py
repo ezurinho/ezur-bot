@@ -121,3 +121,25 @@ def test_changed_map_reports_real_differences():
         current={"risk_per_trade_pct": 1.0, "max_trades_per_day": 3, "max_daily_loss_pct": 3.0},
     )
     assert preset["changed"] == {}
+
+
+def test_brain_shows_the_confirmation_filter_decision():
+    from server.brain import confirmation_phase, decide
+
+    snap = {
+        "status": "running",
+        "mode": "paper",
+        "risk": {"risk_per_trade_pct": 0.5, "daily_trades": 0, "max_trades_per_day": 6},
+        "data": {"quality": "ok"},
+        "stats": {},
+        "strategy": {"phases": [{"key": "confirm", "label": "Confirmation", "detail": "ADX 18 below 25"}]},
+    }
+    assert confirmation_phase(snap) == ("Confirmation", "ADX 18 below 25")
+    decision = decide(snap, {})
+    assert "waiting for confirmation (ADX 18 below 25)" in decision["sentence"]
+    assert "confirm: ADX 18 below 25" in decision["reasons"]
+    snap["strategy"]["phases"][0]["detail"] = "passed"
+    decision = decide(snap, {})
+    assert "confirm: passed" in decision["reasons"]
+    assert "waiting for confirmation" not in decision["sentence"]
+    assert confirmation_phase({"strategy": {"phases": [{"key": "trigger"}]}}) == (None, None)

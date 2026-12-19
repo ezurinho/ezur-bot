@@ -110,7 +110,7 @@ def test_running_engine_without_output_or_position_is_starting(settings):
     strategy = SnapshotBuilder(settings).build(state, None)["data"]["strategy"]
 
     assert strategy["state"] == "starting"
-    assert strategy["state_label"] == "Iniciando"
+    assert strategy["state_label"] == "Starting"
 
 
 def test_data_payload_also_validates(settings):

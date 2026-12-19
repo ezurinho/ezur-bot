@@ -160,3 +160,38 @@ Bitcoin and Ether* (Donchian 4h), Janorium *Donchian breakout on crypto* (filtro
 EMA 200 en 4h), Binance bot RESEARCH.md (Donchian 4h 100/20 OOS), Secuora
 *Donchian Channel Breakout Backtest Results* (1h pierde), CoinQuant *Best
 Timeframe for Crypto Trading*.
+
+
+## Round 0.2.10 - second confirmation filter (RSI / ADX / volume) on `channel_trend`
+
+Same data as 0.1.99 (OKX public 4h candles, 2 years to 2026-12-01, 5 coins,
+5 bps per side, capital 25,000, risk 0.5 %, `max_drawdown_pct = 20`,
+`max_hold_bars = 1000`). Base = `config/okx-4h-trend.json` (channel 30, 3 ATR
+stop, 6R, SMA 200). Variants add one or two confirmation filters on top
+(off by default in the code). Script: `_round-mega/ezur-backtest/filter_sweep.py`.
+
+| Filter | BTC PF / net | ETH PF / net | SOL PF / net | BNB PF / net | XRP PF / net |
+|---|---|---|---|---|---|
+| base (no filter) | **1.72** / +1861 | **2.30** / +945 | **2.51** / +71 | 1.34 / +81 | 1.12 / +0.1 |
+| RSI(14) <= 75 | 0.98 / -90 | 1.90 / +696 | 1.78 / +51 | 1.95 / +160 | 1.18 / +0.2 |
+| RSI(14) <= 70 | 1.10 / +336 | 2.27 / +823 | 1.28 / +21 | 2.04 / +168 | 1.36 / +0.3 |
+| RSI(14) <= 80 | 1.30 / +933 | 2.23 / +939 | 2.57 / +66 | 2.01 / +165 | 1.05 / +0.0 |
+| ADX(14) >= 20 | 1.80 / +1988 | 1.39 / +453 | 2.22 / +59 | 1.20 / +48 | 1.14 / +0.1 |
+| ADX(14) >= 25 | 1.98 / +2038 | 2.30 / +1131 | 2.24 / +68 | 1.07 / +19 | 1.29 / +0.2 |
+| Volume >= 1.0x SMA(20) | 1.80 / +1991 | 2.40 / +976 | 2.19 / +54 | 1.36 / +93 | 1.12 / +0.1 |
+| Volume >= 1.5x SMA(20) | 1.41 / +1627 | 1.94 / +809 | 2.24 / +51 | 1.66 / +142 | 1.19 / +0.2 |
+| ADX >= 25 + RSI <= 70 | 1.44 / +1014 | 2.43 / +935 | 1.32 / +22 | 1.70 / +121 | 1.52 / +0.3 |
+| Volume >= 1.0x + ADX >= 25 | 1.98 / +2039 | 2.30 / +1131 | 1.86 / +54 | 1.05 / +14 | 1.29 / +0.2 |
+| Volume >= 1.0x + RSI <= 70 | 1.14 / +461 | 2.27 / +823 | 1.30 / +23 | 2.20 / +180 | 1.41 / +0.3 |
+
+Honest verdict: **no single filter improves all five coins**. RSI <= 75/70
+helps BNB and XRP but hurts BTC and SOL; ADX >= 20/25 helps BTC and XRP but
+hurts ETH (at 20) and BNB; volume >= 1.0x SMA(20) is the mildest: total net
+over the five coins rises from +2,957 to +3,114 (+5 %), BTC 1.72 to 1.80,
+ETH 2.30 to 2.40, BNB 1.34 to 1.36, SOL 2.51 to 2.19, XRP unchanged, with one
+fewer trade on BTC/SOL and two more on BNB. Because the per-coin result is
+mixed and the sample is small (20-26 trades per coin in two years), the
+filters stay **off by default**, `okx-4h-trend.json` is unchanged, and the
+volume variant is offered as an optional preset (`config/okx-4h-trend-vol.json`).
+All numbers are in-sample before the 2026-12-01 holdout; nothing here is
+validated for real money, and the bot stays in paper mode.

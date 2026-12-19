@@ -35,4 +35,15 @@ describe("RecordPerformance", () => {
     const { container } = render(<RecordPerformance rows={[]} loaded={false} />);
     expect(container.querySelector('[data-record-chart="loading"]')).not.toBeNull();
   });
+
+  it("shows the by-month chips and the average hold time", () => {
+    const rows = [
+      { id: 1, pnl_net: 100, opened_ts: "2026-11-30T20:00:00+00:00", closed_ts: "2026-11-30T22:00:00+00:00" },
+      { id: 2, pnl_net: -40, opened_ts: "2026-12-01T00:00:00+00:00", closed_ts: "2026-12-01T01:00:00+00:00" },
+    ];
+    const { container } = render(<RecordPerformance rows={rows} loaded />);
+    expect(container.querySelector("[data-record-months]")).not.toBeNull();
+    expect(container.querySelectorAll(".record-month")).toHaveLength(2);
+    expect(container.querySelector("[data-record-hold]")?.textContent).toBe("1.5 h");
+  });
 });

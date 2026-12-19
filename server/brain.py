@@ -131,6 +131,29 @@ def panic_state(snapshot: dict[str, Any] | None) -> dict[str, Any]:
     }
 
 
+def _phase_field(phase: Any, name: str, default: Any = None) -> Any:
+    if isinstance(phase, dict):
+        return phase.get(name, default)
+    return getattr(phase, name, default)
+
+
+def confirmation_phase(snapshot: dict[str, Any] | None) -> tuple[str | None, str | None]:
+    """The strategy's second-filter verdict, if it publishes one.
+
+    Returns ``(label, detail)`` from the phase whose key is ``confirm``:
+    ``detail`` is ``passed`` or the reason the breakout was skipped (for
+    example ``ADX 18 below 25``). ``(None, None)`` when the strategy has no
+    confirmation filter.
+    """
+    snap = snapshot or {}
+    strategy = snap.get("strategy") or {}
+    phases = strategy.get("phases") if isinstance(strategy, dict) else getattr(strategy, "phases", None)
+    for phase in phases or []:
+        if _phase_field(phase, "key") == "confirm":
+            return str(_phase_field(phase, "label") or "Confirmation"), str(_phase_field(phase, "detail") or "")
+    return None, None
+
+
 def decide(
     snapshot: dict[str, Any] | None,
     stats: dict[str, Any] | None = None,
@@ -228,11 +251,20 @@ def decide(
             "bucket": time_bucket(now, timezone_name),
         }
     edge = f"win rate {win_rate:.0f}%" if stats.get("trades") else "no closed trades yet"
+    reasons = [f"{mode}", f"expectancy {expectancy:+.2f}R"]
+    sentence = f"Scanning {mode}: {edge}, risk {risk_pct:g}% per trade."
+    _, confirm = confirmation_phase(snap)
+    if confirm:
+        if confirm != "passed":
+            reasons.append(f"confirm: {confirm}")
+            sentence = f"Scanning {mode}: waiting for confirmation ({confirm}), risk {risk_pct:g}% per trade."
+        else:
+            reasons.append("confirm: passed")
     return {
-        "sentence": f"Scanning {mode}: {edge}, risk {risk_pct:g}% per trade.",
+        "sentence": sentence,
         "tone": "ok",
         "action": "trade",
-        "reasons": [f"{mode}", f"expectancy {expectancy:+.2f}R"],
+        "reasons": reasons,
         "panic": False,
         "bucket": time_bucket(now, timezone_name),
     }

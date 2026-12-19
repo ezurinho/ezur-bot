@@ -8805,6 +8805,10 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
 .record-chart-stats > div { display: grid; gap: 1px; }
 .record-chart-stats b { font-variant-numeric: tabular-nums; }
 .record-empty h3 { margin: 0 0 4px; }
+.record-months { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; border-top: 1px solid var(--line-soft); padding-top: 8px; }
+.record-month { display: inline-flex; align-items: baseline; gap: 5px; padding: 2px 7px; border: 1px solid var(--line-soft); border-radius: 999px; font-variant-numeric: tabular-nums; }
+.record-month.tone-good b { color: var(--good, #3fb950); }
+.record-month.tone-bad b { color: var(--bad, #f85149); }
 .start-auto-toggle { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) {
   .record-chart-card[data-record-chart="ready"] { animation: recordRise 200ms ease-out both; }

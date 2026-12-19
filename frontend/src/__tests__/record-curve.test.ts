@@ -59,4 +59,21 @@ describe("buildRecordCurve", () => {
     expect(points[1].y).toBeGreaterThan(points[2].y);
     expect(scaleSeries([], 100, 100)).toEqual([]);
   });
+
+  it("groups the monthly result and averages the hold time from real timestamps", () => {
+    const rows = [
+      { id: 1, pnl_net: 100, opened_ts: "2026-11-30T20:00:00+00:00", closed_ts: "2026-11-30T22:00:00+00:00" },
+      { id: 2, pnl_net: -40, opened_ts: "2026-12-01T00:00:00+00:00", closed_ts: "2026-12-01T01:00:00+00:00" },
+      { id: 3, pnl_net: 60, opened_ts: "2026-12-02T00:00:00+00:00", closed_ts: "2026-12-02T07:00:00+00:00" },
+      { id: 4, pnl_net: 10, closed_ts: "2026-12-03T00:00:00+00:00" },
+    ];
+    const curve = buildRecordCurve(rows);
+    expect(curve.stats.monthly).toEqual([
+      { month: "2026-11", pnl: 100, trades: 1, wins: 1 },
+      { month: "2026-12", pnl: 30, trades: 3, wins: 2 },
+    ]);
+    // (120 + 60 + 420) / 3 = 207.5 minutes
+    expect(curve.stats.avgHoldMinutes).toBeCloseTo(200, 0);
+    expect(buildRecordCurve([{ pnl_net: 5, closed_ts: "2026-12-03T00:00:00Z" }]).stats.avgHoldMinutes).toBeNull();
+  });
 });

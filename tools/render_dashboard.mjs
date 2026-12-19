@@ -119,7 +119,7 @@ async function main() {
       units: 100,
       entry_price: 44000,
       exit_price: 44500,
-      opened_ts: ts,
+      opened_ts: new Date(Date.parse(ts) - 6 * 3600 * 1000).toISOString(),
       closed_ts: ts,
       pnl_gross: pnl + 10,
       fees: 10,

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.10 - 2026-12-19
+
+- **Second confirmation filter in `channel_trend`** (all optional, off by default): RSI (`rsi_period`, `rsi_min`, `rsi_max`), ADX trend strength (`adx_period`, `adx_min`) and volume against its moving average (`vol_period`, `vol_mult`). The breakout is skipped when the filter fails and the strategy publishes a `Confirmation` phase (`passed` or the reason, e.g. `ADX 18 below 25`). New indicators `rsi()` and `adx()` in `server/strategy/indicators.py`; tests in `tests/test_channel_trend.py` and `tests/test_indicators.py`.
+- **Brain shows the confirmation verdict**: `confirmation_phase()` in `server/brain.py` reads that phase; the sentence says `waiting for confirmation (...)` and the chips show `confirm: ...` or `confirm: passed`. Test in `tests/test_brain.py`.
+- **Record: result by month and average hold time**: `buildRecordCurve` adds `monthly` buckets and `avgHoldMinutes` from `opened_ts`/`closed_ts`; the card shows `avg hold` and `by month` chips (last six months). Tests in `record-curve.test.ts` and `record-performance.test.tsx`.
+- **New optional preset** `config/okx-4h-trend-vol.json` (same as `okx-4h-trend.json` plus volume at least 1.0x its 20-bar average). Real 4h backtest on OKX data, 5 coins, 2 years, 5 bps per side: mixed result (BTC PF 1.72 to 1.80, ETH 2.30 to 2.40, SOL 2.51 to 2.19, BNB 1.34 to 1.36, XRP flat 1.12); not the default. Details in `docs/BACKTEST_REAL.md`.
+- **English**: the Strategy block says `Starting` instead of `Iniciando` (`server/snapshot.py`, `tests/test_snapshot_contract.py`).
+- Record render fixture now sets `opened_ts` 6 h before `closed_ts` so the hold time renders from real timestamps.
+
 ## 0.2.09 - 2026-12-19
 
 - **Record is no longer an empty table**: the Record page (Simple) and History (Advanced) now open with a chart card built from the closed paper trades: equity curve after fees from zero, daily P/L bars for the last 14 days, net result, win rate with W / L / flat counts, best and worst trade, and max drawdown in money and percent. With no closed trades it says so in plain words instead of a blank panel (`frontend/src/recordCurve.ts`, `frontend/src/components/RecordPerformance.tsx`).

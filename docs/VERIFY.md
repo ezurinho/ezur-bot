@@ -230,6 +230,14 @@ Tested on 2026-12-18 with Python 3.14 on Windows. This builds on 0.2.02-0.2.04 (
 
 Not tested here: the WebView2 window itself (the handoff path was run with `--no-window`; no visible window was opened), and the in-app update swapping the installed exe while its window is open.
 
+## Round 75 (0.2.10)
+
+- `channel_trend` second filter (RSI / ADX / volume, default off): `server/strategy/channel_trend.py`, `server/strategy/indicators.py` (`rsi`, `adx`), tests in `tests/test_channel_trend.py` (5 new) and `tests/test_indicators.py` (2 new); `config/okx-4h-trend-vol.json` optional preset; real 4h backtest sweep on BTC/ETH/SOL/BNB/XRP in `docs/BACKTEST_REAL.md` (mixed: volume >= 1.0x SMA(20) lifts total net +5 %, BTC 1.72 to 1.80, ETH 2.30 to 2.40, SOL 2.51 to 2.19, BNB 1.34 to 1.36, XRP flat).
+- Brain shows the confirmation phase (`confirmation_phase`, sentence `waiting for confirmation (...)`, chip `confirm: ...`), test in `tests/test_brain.py`.
+- Record: `by month` chips and `avg hold` (`monthly`, `avgHoldMinutes`), tests in `record-curve.test.ts` and `record-performance.test.tsx`; renders regenerated 1920/1440/390 and viewed.
+- English: Strategy block `Starting` (was `Iniciando`); `tests/test_snapshot_contract.py` updated.
+- Checks: pytest targeted files, frontend `vitest run` 630/630, `npm run build`, ruff, check_english, check_readme_truth (0.2.10), `node tools/render_dashboard.mjs`.
+
 ## Round 74 (0.2.09)
 
 - Record charts: `frontend/src/recordCurve.ts` (equity from zero in close order, UTC daily P/L, win rate, best/worst, drawdown from the peak) with `record-curve.test.ts` (5 tests); `frontend/src/components/RecordPerformance.tsx` with `record-performance.test.tsx` (4 tests: ready, empty, unmeasured, loading); rendered on the Record page (Simple) and History (Advanced) with the Brain panel beside it.
