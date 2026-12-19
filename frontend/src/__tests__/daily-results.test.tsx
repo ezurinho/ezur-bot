@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DailyResults, dailyCsv, dailyRows, dailySummary } from "../components/DailyResults";
 
@@ -15,6 +15,18 @@ const trades = [
 ];
 
 describe("daily net result", () => {
+  // The component reads the real clock for its window. Freeze it to the same
+  // day as the fixture so the test does not break when the date moves past
+  // the 7-day window (it failed on 2026-12-19 after the trades aged out).
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   it("groups 14 local days and keeps missing apart from zero", () => {
     const rows = dailyRows(trades, now);
     expect(rows).toHaveLength(14);
