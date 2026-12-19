@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.06 - 2026-12-19
+
+- **No false red "No connection to ezur" while the stream is retrying.** `connectSnapshotStream` (frontend/src/api.ts) reported `closed` on every dropped socket, even when snapshots had already arrived and the automatic retry was about to run again; the permanent red banner then replaced the amber "Reconnecting with ezur" one for the whole outage. Now a drop with data on screen and a retry pending reports `connecting` (amber, with the age of the last data), and only a socket error (the retry attempt failed) or a close before any data ever arrived reports `closed` (red). The next successful open resets to `open` (green) and fresh snapshots flow again. Tests: 2 new cases in `frontend/src/__tests__/snapshot-stream.test.ts`.
+- **Update path 0.2.02 -> 0.2.06.** 0.2.04 fixed the missing `InstanceLock.try_acquire` call in `desktop.py --updated` and 0.2.05 made the exe and the browser share `%LOCALAPPDATA%\ezur\profiles\okx` and hand off on the same book; a fresh 0.2.06 installer installs over any older build and the in-app update (`POST /api/update/install`) now has a working target path, Retry/Range resume, SHA-256 check and lock wait.
+
 ## 0.2.05 - 2026-12-19
 
 - **One book for the exe and the browser (shared account folder)**: the packaged exe read `%LOCALAPPDATA%\ezur\data\terminal.db` while `start_paper.vbs`, `run.py` and the watchdog read `<repo>\profiles\okx\terminal.db`; Ezur saw different equity, day P&L and trade count in each (exe: 6 trades, 0W/6L, -139.95; browser: 3 trades, 2W/1L, +346.68). Both now resolve `%LOCALAPPDATA%\ezur\profiles\okx` (`server.paths.shared_profile_dir`, `EZUR_HOME` overrides it). On first start the shared folder adopts an existing book once: a consistent SQLite snapshot (WAL rows included) from `profiles/okx`, else from the old exe `data` folder; sources stay as a backup and the shared book is never overwritten afterwards. `start_paper.py` and `scripts/watchdog.py` point at the shared folder; `start_paper.bat` messages are English.

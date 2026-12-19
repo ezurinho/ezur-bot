@@ -837,6 +837,12 @@ export function connectSnapshotStream(
   let closed = false;
   let retry: ReturnType<typeof setTimeout> | null = null;
   let failures = 0;
+  // Whether a snapshot ever arrived on the current/successful link. A failed
+  // reconnect attempt is a retry ("connecting"), not a fresh first load: the
+  // red "No connection to ezur" banner must only appear when the retry loop
+  // has actually given up (socket error) or before any data has ever arrived.
+  let received = false;
+  let gaveUp = false;
 
   const open = () => {
     if (closed) return;
@@ -847,13 +853,17 @@ export function connectSnapshotStream(
     ws.onopen = () => {
       if (ws !== socket) return;
       failures = 0;
+      gaveUp = false;
       onState("open");
     };
     ws.onmessage = (event) => {
       if (ws !== socket) return;
       try {
         const message = JSON.parse(event.data) as SnapshotMessage;
-        if (message.type === "snapshot") onSnapshot(message.data);
+        if (message.type === "snapshot") {
+          received = true;
+          onSnapshot(message.data);
+        }
       } catch {
         // A corrupt frame should not crash the stream or prevent the next one.
       }
@@ -863,7 +873,17 @@ export function connectSnapshotStream(
       // two loops end up connecting to the same server.
       if (ws !== socket) return;
       socket = null;
-      onState("closed");
+      if (closed) {
+        onState("closed");
+        return;
+      }
+      // Data already on screen + a dropped link + an automatic retry pending:
+      // the amber "Reconnecting with ezur" banner is the right one, not red.
+      if (received && !gaveUp) {
+        onState("connecting");
+      } else {
+        onState("closed");
+      }
       if (closed) return;
       failures += 1;
       const step = Math.min(maxMs, baseMs * 2 ** (failures - 1));
@@ -873,8 +893,12 @@ export function connectSnapshotStream(
     };
     ws.onerror = () => {
       // The error belongs to this socket only. Reading the shared variable
-      // here would close a newer, working connection.
-      if (ws === socket) ws.close();
+      // here would close a newer, working connection. A socket error marks
+      // the retry loop as given up for this round: the red banner is honest.
+      if (ws === socket) {
+        gaveUp = true;
+        ws.close();
+      }
     };
   };
 

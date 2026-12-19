@@ -107,6 +107,44 @@ describe("reconnecting the snapshot stream", () => {
     stop();
   });
 
+  it("keeps the amber retry state, not red, when a working link drops and data is retrying", () => {
+    const states: string[] = [];
+    const stop = connectSnapshotStream(
+      () => undefined,
+      (state) => states.push(state),
+    );
+
+    FakeSocket.made[0].succeed();
+    FakeSocket.made[0].onmessage?.({ data: JSON.stringify({ type: "snapshot", data: { ts: 1 } }) });
+    FakeSocket.made[0].close();
+
+    // data already arrived: the drop is a retry, the banner says "Reconnecting with ezur"
+    expect(states[states.length - 1]).toBe("connecting");
+
+    // the retry attempt fails to connect at all: that is when it becomes red
+    vi.advanceTimersByTime(2_000);
+    FakeSocket.made[1].error();
+    expect(states[states.length - 1]).toBe("closed");
+
+    // the next attempt works again: green state and fresh data flow
+    vi.advanceTimersByTime(4_000);
+    FakeSocket.made[2].succeed();
+    expect(states[states.length - 1]).toBe("open");
+    stop();
+  });
+
+  it("opens red on a fresh close with no data ever received", () => {
+    const states: string[] = [];
+    const stop = connectSnapshotStream(
+      () => undefined,
+      (state) => states.push(state),
+    );
+
+    FakeSocket.made[0].close();
+    expect(states[states.length - 1]).toBe("closed");
+    stop();
+  });
+
   it("stops opening sockets after the caller unsubscribes", () => {
     const stop = stream();
     FakeSocket.made[0].close();
