@@ -161,6 +161,48 @@ def existing_instance(lock_path: Path) -> dict | None:
     return None
 
 
+def lock_held(lock_path: Path) -> bool:
+    """True when another process currently owns the account lock."""
+    probe = InstanceLock(lock_path)
+    try:
+        probe.acquire()
+    except InstanceAlreadyRunning:
+        return True
+    probe.release()
+    return False
+
+
+def lock_owner_pid(lock_path: Path) -> int | None:
+    """The PID written beside the lock, if the owner file is readable."""
+    try:
+        first = lock_path.with_name(lock_path.name + ".owner").read_text(encoding="utf-8").splitlines()[0]
+        return int(first)
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def wait_for_instance_to_exit(lock_path: Path, timeout: float = 10.0) -> bool:
+    """Wait until the owner of the lock dies or the lock is released.
+
+    A killed server on Windows can leave the byte-range lock alive for a moment
+    while the OS tears the process down. The smoke job starts a real engine
+    right after stopping its probe; without this wait the engine reads
+    `already_running` and exits before showing a window.
+    """
+    deadline = time.monotonic() + timeout
+    pid = lock_owner_pid(lock_path)
+    while time.monotonic() < deadline:
+        if not lock_held(lock_path):
+            return True
+        if pid is not None:
+            try:
+                os.kill(pid, 0)
+            except OSError:
+                return True
+        time.sleep(0.25)
+    return not lock_held(lock_path)
+
+
 def live_account_instance() -> dict | None:
     """A real account engine that answers `/api/health` for the active profile, if any."""
     account = account_lock_path()
@@ -312,7 +354,21 @@ def main(argv: list[str] | None = None) -> int:
     if args.updated and not args.self_test:
         # The old process is still exiting and owns the lock for a moment.
         wait_for_lock_free(lock_path, timeout=25.0)
+        # The previous process can outlive the lock release by a few seconds.
+        # After an in-app update the new build is the engine: give it the lock
+        # instead of handing over to the dying one.
+        for _ in range(50):
+            if InstanceLock(lock_path).try_acquire():
+                break
+            time.sleep(0.2)
     running = None if args.self_test else existing_instance(lock_path)
+    if running is None and not args.self_test:
+        # The lock can be held by a process that is already dying (a probe the
+        # job just stopped, or the previous build after an update). Give it a
+        # moment; only a live dashboard is worth handing over to.
+        if lock_held(lock_path):
+            wait_for_instance_to_exit(lock_path, timeout=10.0)
+            running = existing_instance(lock_path)
     if running is None and args.self_test:
         # A diagnostic probe never collides with the real engine on the same
         # account: it only reports that engine and exits.

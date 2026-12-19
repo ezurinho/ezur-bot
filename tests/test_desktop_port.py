@@ -48,3 +48,28 @@ def test_self_test_and_nowindow_use_their_own_smoke_lock(tmp_path, monkeypatch):
     assert desktop.runtime_lock_path() == tmp_path / "terminal.lock"
     assert desktop.runtime_lock_path(smoke=True) == tmp_path / "terminal-smoke.lock"
     assert desktop.account_lock_path() == tmp_path / "terminal.lock"
+
+
+def test_wait_for_instance_to_exit_returns_promptly_without_a_holder(tmp_path):
+    import desktop
+
+    lock = tmp_path / "terminal.lock"
+    assert desktop.wait_for_instance_to_exit(lock, timeout=2.0) is True
+
+
+def test_wait_for_instance_to_exit_waits_while_a_holder_is_alive(tmp_path, monkeypatch):
+    import desktop
+
+    lock = tmp_path / "terminal.lock"
+    lock.write_text("x", encoding="utf-8")
+    calls = {"n": 0}
+
+    def held(path, timeout=0.0):
+        calls["n"] += 1
+        return calls["n"] < 3
+
+    monkeypatch.setattr(desktop, "lock_held", held)
+    monkeypatch.setattr(desktop, "lock_owner_pid", lambda path: None)
+    monkeypatch.setattr(desktop.time, "sleep", lambda seconds: None)
+    assert desktop.wait_for_instance_to_exit(lock, timeout=5.0) is True
+    assert calls["n"] == 3

@@ -125,6 +125,9 @@ jobs:
         shell: pwsh
         run: |
           $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP "ezur-user"
+          # The probe server must not register a logon entry or auto-start the
+          # engine on the runner: only the captured window should show it.
+          $env:EZUR_AUTOSTART = "0"
           New-Item -ItemType Directory -Force $env:LOCALAPPDATA | Out-Null
           $test = Start-Process -FilePath "smoke/ezur.exe" -ArgumentList "--self-test" `
             -Wait -PassThru -RedirectStandardOutput "smoke/self-test.out.txt" `

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.04 - 2026-12-18
+
+- **Window smoke: wait for a dying lock holder, and never auto-start on the runner.** `desktop.py` checks `lock_held()` and `wait_for_instance_to_exit()` (10 s) before handing over, because a probe the job just stopped can still hold `terminal.lock` for a moment while Windows tears the process down; the engine no longer exits with `already_running` before its window shows. `windows-smoke.yml` sets `EZUR_AUTOSTART=0` for the probe and the captured engine. Tests in `tests/test_desktop_port.py`.
+
 ## 0.2.03 - 2026-12-18
 
 - **English installer and UI document language**: `installer/ezur.iss` now lists only `Name: "english"; MessagesFile: "compiler:Default.isl"` (the Spanish language file that made the wizard show "Instalar - ezur" is gone) and the Start Menu uninstall shortcut reads `Uninstall ezur`; `frontend/index.html` declares `lang="en"`. Test `tests/test_english_copy.py::test_installer_ships_english_only`.
