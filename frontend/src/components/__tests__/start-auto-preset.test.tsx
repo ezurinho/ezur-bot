@@ -39,6 +39,31 @@ describe("Auto preset strip on Start", () => {
     api.riskAutoPreview.mockReset();
     api.riskAutoApply.mockReset();
     refresh.mockReset();
+    // Manual mode for the tests about pressing the button; the auto behaviour
+    // has its own test below.
+    window.localStorage.setItem("ezur.autoPreset", "off");
+  });
+
+  it("applies the suggested preset by itself when the app opens (auto settings)", async () => {
+    window.localStorage.removeItem("ezur.autoPreset");
+    api.riskAutoPreview.mockResolvedValue(PRESET);
+    api.riskAutoApply.mockResolvedValue({ preset: PRESET, config: { risk: {} } });
+    const { container } = renderStrip();
+    await waitFor(() => expect(api.riskAutoApply).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(container.querySelector("[data-start-auto-state]")?.textContent).toContain("saved"),
+    );
+    expect(screen.getByText("Auto settings applied")).toBeInTheDocument();
+    expect(container.querySelector("[data-start-auto-toggle]")).not.toBeNull();
+  });
+
+  it("stays in manual mode when auto-apply was turned off", async () => {
+    api.riskAutoPreview.mockResolvedValue(PRESET);
+    const { container } = renderStrip();
+    await waitFor(() => expect(container.querySelector("[data-start-auto]")).not.toBeNull());
+    expect(api.riskAutoApply).not.toHaveBeenCalled();
+    expect((container.querySelector("[data-start-auto-toggle]") as HTMLInputElement).checked).toBe(false);
   });
 
   it("shows the proposal in one line without saving anything", async () => {
@@ -76,7 +101,7 @@ describe("Auto preset strip on Start", () => {
       expect(container.querySelector("[data-start-auto-state]")?.textContent).toContain("saved"),
     );
     expect(button.textContent).toContain("apply again");
-    expect(screen.getByText("Auto preset applied")).toBeInTheDocument();
+    expect(screen.getAllByText("Auto preset applied").length).toBeGreaterThan(0);
   });
 
   it("shows the apply error next to the preset and keeps the button", async () => {

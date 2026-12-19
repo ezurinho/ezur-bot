@@ -1,8 +1,27 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { AutoRiskPreset } from "../api";
 import { useStore } from "../store";
 import { useToast } from "../toast";
+
+/** Auto settings: the suggested preset is applied by itself when the app opens. */
+export const AUTO_PRESET_KEY = "ezur.autoPreset";
+
+export function readAutoPresetOn(): boolean {
+  try {
+    return window.localStorage.getItem(AUTO_PRESET_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+export function writeAutoPresetOn(on: boolean): void {
+  try {
+    window.localStorage.setItem(AUTO_PRESET_KEY, on ? "on" : "off");
+  } catch {
+    /* storage is optional */
+  }
+}
 
 function shortNumber(value: number): string {
   if (!Number.isFinite(value)) return "—";
@@ -26,6 +45,36 @@ export function AutoPresetStrip() {
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [applied, setApplied] = useState(false);
+  const [autoOn, setAutoOn] = useState(readAutoPresetOn);
+  const autoTried = useRef(false);
+
+  const apply = useCallback(
+    async (automatic = false) => {
+      setBusy(true);
+      setError(null);
+      try {
+        const result = await api.riskAutoApply();
+        if (result?.preset) setPreset(result.preset);
+        setApplied(true);
+        push({
+          title: automatic ? "Auto settings applied" : "Auto preset applied",
+          detail: automatic
+            ? "The suggested risk was applied automatically when the app opened."
+            : "It is used in the next operation.",
+          tone: "good",
+        });
+        refresh();
+      } catch (cause) {
+        const detail =
+          cause instanceof Error && cause.message ? cause.message : "could not apply the auto preset";
+        setError(detail);
+        if (!automatic) push({ title: "Could not apply the auto preset", detail, tone: "bad" });
+      } finally {
+        setBusy(false);
+      }
+    },
+    [push, refresh],
+  );
 
   useEffect(() => {
     let alive = true;
@@ -36,6 +85,11 @@ export function AutoPresetStrip() {
         setPreset(next ?? null);
         setError(null);
         setLoaded(true);
+        // Auto settings: apply the suggestion once, on open, when enabled.
+        if (next && autoOn && !autoTried.current) {
+          autoTried.current = true;
+          void apply(true);
+        }
       })
       .catch((cause: unknown) => {
         if (!alive) return;
@@ -45,29 +99,14 @@ export function AutoPresetStrip() {
     return () => {
       alive = false;
     };
+    // The preview runs once on mount; `apply` and `autoOn` are read at that moment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const apply = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const result = await api.riskAutoApply();
-      if (result?.preset) setPreset(result.preset);
-      setApplied(true);
-      push({
-        title: "Auto preset applied",
-        detail: "It is used in the next operation.",
-        tone: "good",
-      });
-      refresh();
-    } catch (cause) {
-      const detail =
-        cause instanceof Error && cause.message ? cause.message : "could not apply the auto preset";
-      setError(detail);
-      push({ title: "Could not apply the auto preset", detail, tone: "bad" });
-    } finally {
-      setBusy(false);
-    }
+  const toggleAuto = () => {
+    const next = !autoOn;
+    setAutoOn(next);
+    writeAutoPresetOn(next);
   };
 
   if (!loaded) return null;
@@ -127,7 +166,7 @@ export function AutoPresetStrip() {
         <button
           type="button"
           className="btn btn-start"
-          onClick={apply}
+          onClick={() => void apply(false)}
           disabled={busy}
           data-start-auto-apply
         >
@@ -140,6 +179,10 @@ export function AutoPresetStrip() {
         ) : (
           <span className="muted small">nothing is saved until you press it</span>
         )}
+        <label className="start-auto-toggle muted small" title="Apply the suggested risk automatically when the app opens">
+          <input type="checkbox" checked={autoOn} onChange={toggleAuto} data-start-auto-toggle />
+          auto-apply on open
+        </label>
       </div>
     </section>
   );

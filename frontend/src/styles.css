@@ -8778,3 +8778,39 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
 @media (prefers-reduced-motion: reduce) {
   .exit-card, .exit-row { animation: none; }
 }
+
+/* Record charts (0.2.09): equity curve, daily P/L bars, record stats */
+.record-chart-card { display: grid; gap: 10px; margin-bottom: 14px; }
+.record-chart-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.record-chart-head h3 { margin: 0 0 2px; }
+.record-chart-net { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.record-chart-svg-wrap { position: relative; }
+.record-chart-svg { width: 100%; height: 150px; display: block; overflow: visible; }
+.record-zero { stroke: var(--line); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.record-line { fill: none; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.record-area { opacity: 0.16; stroke: none; }
+.record-line.tone-good { stroke: var(--good); }
+.record-line.tone-bad { stroke: var(--bad); }
+.record-area.tone-good { fill: var(--good); }
+.record-area.tone-bad { fill: var(--bad); }
+.record-dot.tone-good { fill: var(--good); }
+.record-dot.tone-bad { fill: var(--bad); }
+.record-chart-axis { display: flex; justify-content: space-between; margin-top: 2px; }
+.record-day-bars { display: flex; align-items: flex-end; gap: 6px; overflow-x: auto; padding: 4px 0; }
+.record-day { display: grid; justify-items: center; gap: 3px; min-width: 26px; }
+.record-day-bar { width: 12px; height: var(--bar, 8px); border-radius: 3px 3px 0 0; transform-origin: bottom; }
+.record-day.tone-good .record-day-bar { background: var(--good); }
+.record-day.tone-bad .record-day-bar { background: var(--bad); }
+.record-chart-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; border-top: 1px solid var(--line-soft); padding-top: 8px; }
+.record-chart-stats > div { display: grid; gap: 1px; }
+.record-chart-stats b { font-variant-numeric: tabular-nums; }
+.record-empty h3 { margin: 0 0 4px; }
+.start-auto-toggle { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+@media (prefers-reduced-motion: no-preference) {
+  .record-chart-card[data-record-chart="ready"] { animation: recordRise 200ms ease-out both; }
+  .record-day-bar { animation: recordBar 180ms ease-out both; }
+  .record-dot { animation: recordDot 220ms ease-out both; }
+}
+@keyframes recordRise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes recordBar { from { transform: scaleY(0.2); opacity: 0.4; } to { transform: none; opacity: 1; } }
+@keyframes recordDot { from { opacity: 0; } to { opacity: 1; } }

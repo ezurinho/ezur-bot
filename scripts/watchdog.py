@@ -94,7 +94,7 @@ def build_alerts() -> WebhookNotifier | None:
                 "alerts activated, but the configured channel does not work"
             )
         return notifier
-    except Exception:  # noqa: BLE001 - el watchdog debe seguir vigilando
+    except Exception:  # noqa: BLE001 - the watchdog must keep watching
         logging.exception("I couldn't build the watchdog alert channel")
         return None
 
@@ -127,7 +127,7 @@ def build_deadman() -> DeadmanHeartbeat | None:
         )
         logging.info("dead-man active; interval %.0f s", heartbeat.interval_s)
         return heartbeat
-    except Exception:  # noqa: BLE001 - un monitor roto no puede tumbar el watchdog
+    except Exception:  # noqa: BLE001 - a broken monitor must not bring the watchdog down
         logging.exception("I could not build the dead-man; I keep watching")
         return None
 
@@ -143,7 +143,7 @@ def notify(
         return False
     try:
         return bool(notifier.enqueue(level, "system", message, meta or {}, force=True))
-    except Exception:  # noqa: BLE001 - una alerta rota no puede tumbar el watchdog
+    except Exception:  # noqa: BLE001 - a broken alert must not bring the watchdog down
         logging.exception("I couldn't queue the watchdog alert")
         return False
 
@@ -326,7 +326,7 @@ def main() -> int:
     if heartbeat is not None:
         try:
             heartbeat.start()
-        except Exception:  # noqa: BLE001 - el watchdog debe arrancar igual
+        except Exception:  # noqa: BLE001 - the watchdog must start anyway
             logging.exception("I could not start the dead-man; I keep watching")
             heartbeat = None
     logging.info("watchdog started; ready=%s", READY_URL)

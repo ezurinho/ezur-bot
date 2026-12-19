@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.09 - 2026-12-19
+
+- **Record is no longer an empty table**: the Record page (Simple) and History (Advanced) now open with a chart card built from the closed paper trades: equity curve after fees from zero, daily P/L bars for the last 14 days, net result, win rate with W / L / flat counts, best and worst trade, and max drawdown in money and percent. With no closed trades it says so in plain words instead of a blank panel (`frontend/src/recordCurve.ts`, `frontend/src/components/RecordPerformance.tsx`).
+- **Brain panel on Record**: the live Brain panel (`what the bot is doing and why`, panic button, today's summary) is now rendered on the Record page in both Simple and Advanced, not only on Start.
+- **Auto settings**: the suggested risk preset is applied by itself when the app opens (`auto-apply on open`, on by default, remembered in `localStorage`); the Start strip and Settings still show the values and keep the manual button and toggle.
+- **Update check runs by itself**: the version chip re-checks on open, every 10 minutes, and when the window regains focus or the tab becomes visible (throttled to one check per minute); the update button only appears when the released tag is newer.
+- **English only**: remaining Spanish comments in `scripts/watchdog.py` are now English.
+
 ## 0.2.08 - 2026-12-19
 
 - **The packaged `ezur.exe` now starts again**: the 0.2.03-0.2.07 release exe from the Windows build died at launch with `No module named 'pydantic_core._pydantic_core'`, because PyInstaller's automatic hook missed pydantic v2's native core on the CI toolchain. That is why an update swapped in the new exe and the app never came back. `installer/ezur.spec` now collects `pydantic_core` and `pydantic` explicitly (`collect_all`).

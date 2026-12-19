@@ -229,3 +229,11 @@ Tested on 2026-12-18 with Python 3.14 on Windows. This builds on 0.2.02-0.2.04 (
 - `pytest tests` and `npx vitest run` (609 tests), ruff, `check_english`, `check_readme_truth`, `check_workflow_hygiene`, `check_action_pins`, `node tools/render_dashboard.mjs` (1920x1080, 1440x900, 390x844, Simple and Advanced) were run before the release.
 
 Not tested here: the WebView2 window itself (the handoff path was run with `--no-window`; no visible window was opened), and the in-app update swapping the installed exe while its window is open.
+
+## Round 74 (0.2.09)
+
+- Record charts: `frontend/src/recordCurve.ts` (equity from zero in close order, UTC daily P/L, win rate, best/worst, drawdown from the peak) with `record-curve.test.ts` (5 tests); `frontend/src/components/RecordPerformance.tsx` with `record-performance.test.tsx` (4 tests: ready, empty, unmeasured, loading); rendered on the Record page (Simple) and History (Advanced) with the Brain panel beside it.
+- Auto settings: `AutoPresetStrip` applies the suggested risk preset once on open (`ezur.autoPreset` in localStorage, default on, toggle to turn it off); `start-auto-preset.test.tsx` covers auto and manual modes.
+- Update chip: `VersionBadge` re-checks on open, every 10 minutes, and on window focus / tab visible, throttled to one check per minute (`frontend/src/updateSchedule.ts`, `update-schedule.test.ts`); the button only shows for a newer tag.
+- English: `scripts/watchdog.py` comments translated.
+- Headless renders with a trade fixture for the Record page: `frontend/src/../docs/renders/record-{simple-1920x1080,simple-1440x900,simple-390x844,advanced-1440x900}.png` viewed.

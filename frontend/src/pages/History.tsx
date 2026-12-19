@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DynamicTable, type Column } from "../components/DynamicTable";
 import { KvPanel } from "../components/KvPanel";
+import { BrainPanel } from "../components/BrainPanel";
+import { RecordPerformance } from "../components/RecordPerformance";
 import { useClock } from "../components/Sparkline";
 import {
   api,
@@ -872,6 +874,7 @@ export function HistoryPage() {
           Refresh
         </button>
       </h2>
+      <RecordPerformance rows={rows} loaded={loaded && !error} />
       <div className="history-controls">
         <div className="button-row history-views" role="tablist" aria-label="History view">
           {HISTORY_VIEWS.map((item) => (
@@ -1262,6 +1265,7 @@ export function HistoryPage() {
         </p>
       ) : null}
       {error ? <p className="tone-bad">{error}</p> : null}
+      <BrainPanel />
       {view === "trades" ? (
         <section className="card">
           {selectedRow ? (

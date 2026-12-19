@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { UpdateInfo } from "../api";
+import { shouldCheckUpdate, UPDATE_INTERVAL_MS } from "../updateSchedule";
 
 const CACHE_KEY = "ezur.update";
 const TTL_MS = 10 * 60 * 1000;
@@ -96,21 +97,40 @@ export function VersionBadge() {
     };
   }, [open]);
 
+  // Automatic check: when the app opens, every ten minutes, and when the window
+  // regains focus or the tab becomes visible again. Focus bursts are throttled
+  // to one check per minute so the GitHub API is not hammered.
+  const lastCheck = useRef<number | null>(null);
   useEffect(() => {
-    if (info) return;
     let alive = true;
-    api
-      .update()
-      .then((payload) => {
-        if (!alive || !payload?.current) return;
-        setInfo(payload);
-        writeCache(payload);
-      })
-      .catch(() => undefined);
+    const check = (force: boolean) => {
+      const now = Date.now();
+      if (!force && !shouldCheckUpdate(lastCheck.current, now)) return;
+      lastCheck.current = now;
+      api
+        .update?.()
+        .then((payload) => {
+          if (!alive || !payload?.current) return;
+          setInfo(payload);
+          writeCache(payload);
+        })
+        .catch(() => undefined);
+    };
+    check(true);
+    const timer = window.setInterval(() => check(false), UPDATE_INTERVAL_MS);
+    const onFocus = () => check(false);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") check(false);
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       alive = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [info]);
+  }, []);
 
   const install = async () => {
     setBusy(true);
