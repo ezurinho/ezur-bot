@@ -86,7 +86,7 @@ function periodsFromMetrics(metrics: Record<string, { label: string }>): number[
 }
 
 export function ChartPage() {
-  const { snapshot } = useStore();
+  const { snapshot, connection } = useStore();
   const { isSimple } = useUiMode();
   const { theme, accent: accentOverride } = useTheme();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -137,7 +137,9 @@ export function ChartPage() {
   // A clock of its own: if the feed stops, no snapshots arrive and the chip stops
   // it would be saying "live" forever with the last hour frozen.
   const tick = useClock(15_000);
-  const fresh = marketFreshness(liveBar, tick.getTime());
+  const measured = marketFreshness(liveBar, tick.getTime());
+  // A closed link cannot call itself live, whatever the last candle says.
+  const fresh = connection === "closed" ? { tone: "stale" as const, label: "offline" } : measured;
 
   useEffect(() => {
     const styles = getComputedStyle(document.documentElement);

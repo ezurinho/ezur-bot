@@ -545,7 +545,7 @@ def post_update_install(request: Request) -> dict[str, Any]:
     """
     from . import __version__ as current_version
     from .env import env
-    from .update import DEFAULT_URL, check, install
+    from .update import DEFAULT_URL, check, install, installed_exe_path
 
     url = env("UPDATE_URL", DEFAULT_URL) or DEFAULT_URL
     status = check(url, current_version)
@@ -556,16 +556,24 @@ def post_update_install(request: Request) -> dict[str, Any]:
         )
     frozen = bool(getattr(sys, "frozen", False))
     target = update_target()
+    port = getattr(request.app.state, "port", None)
     try:
-        result = install(status, target)
+        result = install(
+            status,
+            target,
+            port=port,
+            installed=None if frozen else installed_exe_path(),
+        )
     except (OSError, ValueError) as error:
         raise HTTPException(status_code=502, detail=str(error)) from error
 
-    if frozen:
-        # `install` already spawned the new exe (`--updated`). This process only
-        # has to leave: exiting releases the account lock and the port so the new
-        # generation can take over. Restarting the server in-process here would
-        # run the old code and fight the new exe for the same lock.
+    if result.get("takeover"):
+        # `install` already started the verified exe with `--updated --port N`,
+        # for a packaged app and for a source engine (the Brave session) alike.
+        # This process only has to leave: exiting releases the account lock and
+        # the port so the new exe becomes the one engine on the same URL.
+        # Restarting the old Python code in place (what a source run did before)
+        # kept the old version forever: the update never applied.
         def stop() -> None:
             time.sleep(1.0)
             os._exit(0)
@@ -633,6 +641,22 @@ def post_alerts_test(request: Request) -> dict[str, Any]:
     )
 
 
+def _snapshot_payload(engine: Any) -> dict[str, Any]:
+    """The plain snapshot the brain reads, also when `engine.snapshot()` is an envelope.
+
+    `TradingEngine.snapshot()` returns `{"type": "snapshot", "v": 1, "ts": ..., "data": {...}}`
+    (the WebSocket frame the dashboard unwraps). Passing that envelope to the brain made
+    `snap.get("status")` None, so `/api/brain` always said "The bot is off." and the panic
+    guard read no risk or data at all. Unwrap `data` when it is there.
+    """
+    raw = engine.snapshot()
+    if isinstance(raw, dict):
+        inner = raw.get("data")
+        if isinstance(inner, dict) and "status" in inner:
+            return inner
+    return raw
+
+
 @router.get("/brain")
 def get_brain(request: Request) -> dict[str, Any]:
     """The brain panel: one sentence on what the bot is doing, panic state, today's
@@ -640,7 +664,7 @@ def get_brain(request: Request) -> dict[str, Any]:
     from .brain import daily_summary, decide, live_preset, panic_state
 
     engine = _engine(request)
-    snapshot = engine.snapshot()
+    snapshot = _snapshot_payload(engine)
     stats = engine.stats()
     store = _store(request)
     try:
@@ -704,7 +728,7 @@ async def panic_on(request: Request) -> dict[str, Any]:
     engine = _engine(request)
     request.app.state.manual_panic = True
     engine.emergency_on()
-    return {"panic": True, "state": panic_state(engine.snapshot())}
+    return {"panic": True, "state": panic_state(_snapshot_payload(engine))}
 
 
 @router.delete("/panic")

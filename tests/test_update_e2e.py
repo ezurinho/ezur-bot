@@ -59,10 +59,10 @@ def test_check_reads_the_digest_from_sha256sums_when_the_asset_has_none(monkeypa
     assert result["asset_url"] == "https://example.test/ezur.exe"
 
 
-def test_source_install_keeps_the_verified_exe_staged_and_asks_no_child(tmp_path: Path) -> None:
+def test_source_install_keeps_the_verified_exe_staged_and_starts_it(tmp_path: Path) -> None:
     target = tmp_path / "ezur.exe"
     target.write_bytes(b"old build")
-    launched: list[Path] = []
+    launched: list[tuple[Path, int | None]] = []
 
     def fake_download(url: str, path: Path) -> None:
         path.write_bytes(b"new build")
@@ -76,14 +76,70 @@ def test_source_install_keeps_the_verified_exe_staged_and_asks_no_child(tmp_path
         },
         target,
         download=fake_download,
-        launch=launched.append,
+        launch=lambda path, port=None: launched.append((path, port)),
         frozen=False,
     )
     assert result["installed"] is True
-    assert (tmp_path / "ezur.exe.staged").read_bytes() == b"new build"
+    staged = tmp_path / "ezur.exe.staged"
+    assert staged.read_bytes() == b"new build"
     assert target.read_bytes() == b"old build", "a source run keeps its own exe"
-    assert launched == [target]
+    assert launched == [(staged, None)]
+    assert result["takeover"] is True
     assert not (tmp_path / "ezur.exe.new").exists()
+
+
+def test_source_install_swaps_the_installed_exe_and_takes_over_on_the_same_port(tmp_path: Path) -> None:
+    """Regression for the exe showing 'v0.2.02 -> v0.2.05' and never applying:
+    the UI came from the source engine (Brave), which only restarted its own code."""
+    target = tmp_path / "repo" / "ezur.exe"
+    target.parent.mkdir()
+    target.write_bytes(b"old build")
+    installed = tmp_path / "Programs" / "ezur" / "ezur.exe"
+    installed.parent.mkdir(parents=True)
+    installed.write_bytes(b"installed 0.2.02")
+    launched: list[tuple[Path, int | None]] = []
+    new_bytes = b"new build 0.2.06"
+
+    result = update.install(
+        {
+            "available": True,
+            "latest": "0.2.06",
+            "asset_url": "https://example.test/ezur.exe",
+            "digest": "sha256:" + hashlib.sha256(new_bytes).hexdigest(),
+        },
+        target,
+        download=lambda url, path: path.write_bytes(new_bytes),
+        launch=lambda path, port=None: launched.append((path, port)),
+        frozen=False,
+        port=8765,
+        installed=installed,
+    )
+    assert installed.read_bytes() == new_bytes, "the exe the user starts is the new one"
+    assert installed.with_name("ezur.exe.old").read_bytes() == b"installed 0.2.02"
+    assert launched == [(installed, 8765)], "the new exe takes over as the engine on the same port"
+    assert result["takeover"] is True and result["launched"] == str(installed)
+    assert update.launch_args(installed, 8765) == [str(installed), "--updated", "--port", "8765"]
+
+
+def test_frozen_install_passes_the_port_to_the_new_exe(tmp_path: Path) -> None:
+    target = tmp_path / "ezur.exe"
+    target.write_bytes(b"old")
+    launched: list[tuple[Path, int | None]] = []
+    new_bytes = b"new"
+    result = update.install(
+        {
+            "available": True,
+            "latest": "0.2.06",
+            "asset_url": "https://example.test/ezur.exe",
+            "digest": "sha256:" + hashlib.sha256(new_bytes).hexdigest(),
+        },
+        target,
+        download=lambda url, path: path.write_bytes(new_bytes),
+        launch=lambda path, port=None: launched.append((path, port)),
+        frozen=True,
+        port=55780,
+    )
+    assert launched == [(target, 55780)] and result["takeover"] is True
 
 
 def test_install_endpoint_works_without_being_a_packaged_exe(client: TestClient, monkeypatch) -> None:

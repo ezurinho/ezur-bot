@@ -34,7 +34,7 @@ def test_install_swaps_the_exe_and_keeps_the_old_file(tmp_path: Path) -> None:
         status_for(new_bytes),
         target,
         download=fake_download,
-        launch=launched.append,
+        launch=lambda path, port=None: launched.append(path),
         frozen=True,
     )
 

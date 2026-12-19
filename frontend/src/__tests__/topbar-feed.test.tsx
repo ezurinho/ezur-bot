@@ -68,3 +68,40 @@ describe("the essential top bar and an empty feed", () => {
     expect(screen.queryByText(/last data/)).not.toBeInTheDocument();
   });
 });
+
+describe("the top bar with frozen data (engine off or link closed)", () => {
+  function renderWith(snap: SnapshotData, connection: "open" | "closed" | "connecting", lastUpdateMs: number | null) {
+    return render(
+      <ThemeProvider>
+        <UiModeProvider>
+          <TopBar
+            snapshot={snap}
+            connection={connection}
+            lastUpdateMs={lastUpdateMs}
+            onOpenPalette={() => undefined}
+          />
+        </UiModeProvider>
+      </ThemeProvider>,
+    );
+  }
+
+  it("does not say running or Live when the link is closed", () => {
+    renderWith(snapshot(new Date().toISOString()), "closed", Date.now());
+    expect(screen.queryByText("running")).not.toBeInTheDocument();
+    expect(screen.queryByText("Live")).not.toBeInTheDocument();
+    expect(screen.getAllByText("offline").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("25,000")).toBeInTheDocument();
+  });
+
+  it("does not say Live when the socket is open but silent", () => {
+    renderWith(snapshot(new Date().toISOString()), "open", Date.now() - 120_000);
+    expect(screen.queryByText("running")).not.toBeInTheDocument();
+    expect(screen.queryByText("Live")).not.toBeInTheDocument();
+    expect(screen.getByText("last data 2 min ago")).toBeInTheDocument();
+  });
+
+  it("still says running with a fresh snapshot on an open link", () => {
+    renderWith(snapshot(new Date().toISOString()), "open", Date.now());
+    expect(screen.getByText("running")).toBeInTheDocument();
+  });
+});

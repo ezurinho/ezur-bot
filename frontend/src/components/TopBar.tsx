@@ -72,6 +72,9 @@ export function TopBar({ snapshot, connection, lastUpdateMs = null, onOpenPalett
   const now = useClock();
   const fresh = marketFreshness(snapshot?.data.last_bar_ts ?? null, now.getTime());
   const silent = snapshotAgeLabel(connection, lastUpdateMs, now.getTime());
+  // A frozen snapshot is not "running": with the link closed or the socket
+  // silent the header says offline, and the Live chip never shows on old data.
+  const stale = connection === "closed" || silent !== null;
   const { isSimple, setMode } = useUiMode();
   const primary = snapshot?.instruments.find((item) => item.role === "primary")?.symbol;
   const price = primary ? (snapshot?.quotes[primary]?.last ?? undefined) : undefined;
@@ -90,8 +93,10 @@ export function TopBar({ snapshot, connection, lastUpdateMs = null, onOpenPalett
         </div>
 
         <div className="hud-group status-group" title={loaded ? undefined : "Waiting for the first state of the engine"}>
-          <span className={`led${loaded ? ` led-${status}` : ""}`} aria-hidden="true" />
-          <span className="hud-value">{loaded ? statusLabel(status) : "—"}</span>
+          <span className={`led${loaded && !stale ? ` led-${status}` : stale ? " led-stopped" : ""}`} aria-hidden="true" />
+          <span className="hud-value" data-engine-status={loaded ? (stale ? "offline" : status) : "loading"}>
+            {loaded ? (stale ? "offline" : statusLabel(status)) : "—"}
+          </span>
         </div>
 
         <span className="badge badge-mode" title={loaded ? `mode ${mode}` : "Waiting for the first state of the engine"}>
@@ -183,13 +188,13 @@ export function TopBar({ snapshot, connection, lastUpdateMs = null, onOpenPalett
         ) : null}
         {/* Essential mode hides the detail, but a feed with no candle must stay
             visible: "online" only says the socket is open. */}
-        {!isSimple || fresh.tone !== "live" ? (
+        {stale || !isSimple || fresh.tone !== "live" ? (
           <span
-            className={`fresh-chip fresh-${fresh.tone}`}
-            title="Age of the last candle received from the market"
-            data-freshness={fresh.tone}
+            className={`fresh-chip fresh-${stale ? "stale" : fresh.tone}`}
+            title={stale ? "No data is arriving: these figures are frozen" : "Age of the last candle received from the market"}
+            data-freshness={stale ? "offline" : fresh.tone}
           >
-            {fresh.label}
+            {stale ? "offline" : fresh.label}
           </span>
         ) : null}
         <span className={`badge badge-connection-${connection}`} data-connection={connection}>

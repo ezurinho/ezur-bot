@@ -21,6 +21,7 @@ import http.client
 import json
 import os
 import re
+import shutil
 import threading
 import time
 import urllib.error
@@ -365,19 +366,33 @@ def download(
         raise last
 
 
-def launch_args(target: Path) -> list[str]:
+def launch_args(target: Path, port: int | None = None) -> list[str]:
     """The command line that starts the freshly installed build.
 
-    A packaged `ezur.exe` starts itself with `--updated`. A source checkout
-    restarts through `run.py` (the launcher `desktop.py` or uvicorn serves):
-    the old server process owns the port, so the new process waits for it.
+    The verified `ezur.exe` is always the one that takes over: it starts with
+    `--updated` and, when the old server knows its port, `--port <n>` so the
+    window and the browser tab reconnect to the same URL. This is true for a
+    packaged exe and for a source engine (the Brave session): in both cases the
+    old process leaves, the new exe waits for the account lock and becomes the
+    one engine. Before 0.2.06 a source engine only restarted its own Python
+    code, so the update never applied (the UI stayed on the old version).
     """
-    if getattr(__import__("sys"), "frozen", False):
-        return [str(target), "--updated"]
-    return []
+    command = [str(target), "--updated"]
+    if port:
+        command += ["--port", str(int(port))]
+    return command
 
 
-def _launch(path: Path) -> None:
+def installed_exe_path() -> Path | None:
+    """Where the Windows Setup installs the app, when that exe exists."""
+    base = os.getenv("LOCALAPPDATA") or os.getenv("XDG_DATA_HOME")
+    if not base:
+        return None
+    candidate = Path(base) / "Programs" / "ezur" / "ezur.exe"
+    return candidate if candidate.is_file() else None
+
+
+def _launch(path: Path, port: int | None = None) -> None:
     import subprocess
     import sys
 
@@ -392,10 +407,7 @@ def _launch(path: Path) -> None:
         info.dwFlags |= subprocess.STARTF_USESHOWWINDOW
         info.wShowWindow = getattr(subprocess, "SW_HIDE", 0)
         kwargs["startupinfo"] = info
-    command = launch_args(path)
-    if not command:
-        return  # source run: the supervisor restarts the server in this process
-    subprocess.Popen(command, close_fds=True, creationflags=flags, **kwargs)
+    subprocess.Popen(launch_args(path, port), close_fds=True, creationflags=flags, **kwargs)
 
 
 
@@ -412,14 +424,45 @@ def cleanup_stale(target: Path) -> None:
             pass
 
 
+def _swap_and_start(new: Path, dest: Path, launch: Callable[..., None], port: int | None) -> None:
+    """Replace `dest` with the verified `new` exe and start it; undo on failure."""
+    old = dest.with_name(dest.name + ".old")
+    try:
+        old.unlink()
+    except FileNotFoundError:
+        pass
+    if not dest.exists():
+        raise OSError(f"the executable was not found at {dest}")
+    os.replace(dest, old)
+    try:
+        os.replace(new, dest)
+    except OSError:
+        os.replace(old, dest)
+        raise
+    try:
+        launch(dest, port)
+    except OSError:
+        os.replace(dest, dest.with_name(dest.name + ".failed"))
+        os.replace(old, dest)
+        raise
+
+
 def install(
     status: dict[str, Any],
     target: Path,
     download: Callable[[str, Path], None] = download,
-    launch: Callable[[Path], None] = _launch,
+    launch: Callable[..., None] = _launch,
     frozen: bool | None = None,
+    port: int | None = None,
+    installed: Path | None = None,
 ) -> dict[str, Any]:
-    """Download, verify and swap the running exe. The new process opens itself.
+    """Download, verify and swap the exe. The verified exe takes over as the engine.
+
+    Frozen: replaces the running exe. Source run (the Brave session): the
+    installed exe at `installed` (default `%LOCALAPPDATA%\\Programs\\ezur\\ezur.exe`)
+    is replaced, a copy is kept as `ezur.exe.staged` beside the checkout, and the
+    new exe is started with `--updated --port <port>`. The caller stops the old
+    process; the new one waits for the account lock and becomes the only engine.
 
     Raises `ValueError` or `OSError`; the API turns that into a 502. A failed
     launch puts the old exe back, so a bad build does not leave the app gone.
@@ -445,33 +488,35 @@ def install(
             pass
 
     staged: Path | None = None
+    launch_port = port
     try:
         download(asset_url, new)
         actual = file_digest(new)
         if actual != expected:
             raise ValueError(f"sha256 mismatch: expected {expected}, got {actual}")
-        if not frozen:
-            # Source run: the code on disk is already the release source. The
-            # verified packaged exe is kept beside it as `ezur.exe.staged`, and
-            # the supervisor restarts the server in place.
+        if frozen:
+            _swap_and_start(new, target, launch, launch_port)
+            dest = target
+        else:
+            # Source run: keep the verified exe beside the checkout too, then
+            # install it where the user starts ezur.exe from and hand the
+            # engine over to it on the same port.
             staged = target.with_name(target.name + ".staged")
             os.replace(new, staged)
-            launch(target)
-        else:
-            if not target.exists():
-                raise OSError(f"the running executable was not found at {target}")
-            os.replace(target, old)
-            try:
-                os.replace(new, target)
-            except OSError:
-                os.replace(old, target)
-                raise
-            try:
-                launch(target)
-            except OSError:
-                os.replace(target, target.with_name(target.name + ".failed"))
-                os.replace(old, target)
-                raise
+            dest = installed
+            if dest is not None:
+                staged_copy = dest.with_name(dest.name + ".new")
+                shutil.copyfile(staged, staged_copy)
+                try:
+                    _swap_and_start(staged_copy, dest, launch, launch_port)
+                finally:
+                    try:
+                        staged_copy.unlink()
+                    except OSError:
+                        pass
+            else:
+                dest = staged
+                launch(staged, launch_port)
     finally:
         try:
             if new.exists():
@@ -484,4 +529,6 @@ def install(
         "version": status.get("latest"),
         "target": str(target),
         "staged": str(staged) if staged else None,
+        "launched": str(dest),
+        "takeover": True,
     }

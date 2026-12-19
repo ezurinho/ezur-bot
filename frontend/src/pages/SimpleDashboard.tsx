@@ -358,7 +358,9 @@ export function SimpleDashboard() {
   // A bot "working" with a stopped feed is not working: the freshness of
   // The last candle is said next to the holder, not hidden in the console.
   const fresh = marketFreshness(snapshot.data.last_bar_ts, now.getTime());
-  const live = status === "running" && fresh.tone === "live";
+  // Offline means offline: a cached "running" snapshot is not a live engine.
+  const offline = connection !== "open";
+  const live = status === "running" && fresh.tone === "live" && !offline;
   const lastBarLabel = snapshot.data.last_bar_ts
     ? new Date(snapshot.data.last_bar_ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
     : "without candle";
@@ -371,7 +373,9 @@ export function SimpleDashboard() {
   // There is no possible decision, and the operator deserves to know it in the headline.
   const blind = status === "running" && (fresh.tone === "stale" || fresh.tone === "none");
 
-  const headline = blind
+  const headline = offline
+    ? "ezur is offline"
+    : blind
     ? "ezur cannot see the market"
     : state === "working"
       ? "ezur is working alone"
@@ -383,7 +387,9 @@ export function SimpleDashboard() {
             ? "ezur has stopped due to an error"
             : "ezur is stopped";
 
-  const explanation = blind
+  const explanation = offline
+    ? "The engine is not answering. The figures on this screen are the last ones received and are not being updated."
+    : blind
     ? `No new market candles are arriving (${fresh.label}). Without fresh data it cannot decide. It resumes when the feed returns.`
     : state === "working"
       ? position
@@ -419,7 +425,7 @@ export function SimpleDashboard() {
   return (
     <div className="page simple">
       <section
-        className={`simple-hero state-${blind ? "waiting" : state}`}
+        className={`simple-hero state-${offline ? "stopped" : blind ? "waiting" : state}`}
         data-simple-hero
         data-live={live ? "true" : "false"}
       >
