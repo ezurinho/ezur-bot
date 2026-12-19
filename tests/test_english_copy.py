@@ -124,3 +124,12 @@ def test_a_docstring_is_not_copy() -> None:
         if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docs
     ]
     assert kept == ["the order is refused"]
+
+
+def test_installer_ships_english_only() -> None:
+    script = (Path(__file__).resolve().parents[1] / "installer" / "ezur.iss").read_text(encoding="utf-8")
+    section = script.split("[Languages]", 1)[1].split("\n[", 1)[0]
+    assert 'Name: "english"' in section and "Default.isl" in section
+    assert "Spanish" not in section and "spanish" not in section
+    assert "Desinstalar" not in script
+    assert "<html lang=\"en\"" in (Path(__file__).resolve().parents[1] / "frontend" / "index.html").read_text(encoding="utf-8")

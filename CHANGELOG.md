@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.03 - 2026-12-18
+
+- **English installer and UI document language**: `installer/ezur.iss` now lists only `Name: "english"; MessagesFile: "compiler:Default.isl"` (the Spanish language file that made the wizard show "Instalar - ezur" is gone) and the Start Menu uninstall shortcut reads `Uninstall ezur`; `frontend/index.html` declares `lang="en"`. Test `tests/test_english_copy.py::test_installer_ships_english_only`.
+
 ## 0.2.02 - 2026-12-18
 
 - **`--self-test` never steals the account lock**: the diagnostic probe (`--self-test`) now takes its own `terminal-smoke.lock`, separate from the account's `terminal.lock`. It still reports `already_running` when a real engine owns the account, and `--no-window` stays a real engine run that keeps the account lock (so the two-process handoff still works). This fixes the Windows smoke job failing with `already_running` right after its own `--no-window` probe on the same account. Tests `tests/test_desktop_port.py::test_self_test_and_nowindow_use_their_own_smoke_lock` and `tests/test_runtime_handoff.py::test_self_test_reports_the_live_account_engine_instead_of_a_second_one`.

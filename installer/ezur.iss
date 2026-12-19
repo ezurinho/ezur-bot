@@ -1,6 +1,6 @@
-; Instalador de ezur (Inno Setup 6).
+; ezur installer (Inno Setup 6).
 ;
-; Se compila con (winget lo instala por usuario, no en Program Files):
+; Built with (winget installs it per user, not in Program Files):
 ;   "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" installer\ezur.iss
 ; and writes dist_installer\ezur-setup-<version>.exe
 ;
@@ -12,7 +12,7 @@
 ; reinstalling and updating resume the previous state.
 
 #define AppName "ezur"
-#define AppVersion "0.2.01"
+#define AppVersion "0.2.03"
 #define AppExe "ezur.exe"
 #define AppUrl "https://github.com/ezurinho/ezur-bot"
 
@@ -46,7 +46,8 @@ WizardStyle=modern
 ExtraDiskSpaceRequired=0
 
 [Languages]
-Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
+; English only: every wizard page, button and message ships in English.
+Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
@@ -58,7 +59,7 @@ Source: "..\dist_exe\ezur.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"
-Name: "{group}\Desinstalar {#AppName}"; Filename: "{uninstallexe}"
+Name: "{group}\Uninstall {#AppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Run]
