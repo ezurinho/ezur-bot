@@ -236,3 +236,51 @@ trailing remain off** (`breakeven_at_r` 0, `trail_after_r` 0). A change to the
 defaults requires the forward book to clear the bar: 40 new closed trades with
 PF above 1.335 on real and double costs. The Brain panel shows that forward
 record next to the base preset.
+
+## Round 0.2.19 - ADX regime filter beats the base (now in the shipped preset)
+
+Same data, engine and costs as 0.2.18: five OKX public 4h CSVs (BTC, ETH, SOL,
+BNB, XRP; 2024-12-18 to 2026-12-01), profile `config/okx-4h-trend.json`, real
+costs 5 bps taker + 1 tick, double costs 10 bps + 2 ticks, yearly windows W1
+2024-12-18..2025-12-01 and W2 2025-12-01..2026-12-01, bootstrap 2,000 resamples
+of the pooled R multiples seed 11. Pre-registered rule (SHA-256
+`12966ba647f533025fbd736f237906e47acabe5472c7cd431c61fc99bf0fd60f`, hashed
+before any run): a variant may become the default only with at least 40 pooled
+closed trades, pooled profit factor above 1.335 on real AND double costs, and
+it must beat the base. Script: `_round-mega/ezur-backtest/round219_validate.py`.
+
+| Variant | Trades | PF real | PF double | Net real | Net double | Exp R | Boot p | W1 PF / N | W2 PF / N | Verdict |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|
+| base (channel 30, 3 ATR, 6R) | 112 | 1.819 | 1.771 | +2,957 | +2,783 | +0.724 | 0.0035 | 1.50 / 71 | 1.61 / 57 | reference |
+| ADX(14) >= 25 (`adx_period: 14, adx_min: 25`) | 112 | **1.990** | **1.937** | **+3,257** | **+3,083** | +0.653 | 0.0095 | **1.65 / 67** | **1.72 / 59** | clears the floor and beats the base on PF, net and both windows -> **on in the preset** |
+| volume >= 1.0x SMA(20) (`vol_period: 20, vol_mult: 1.0`) | 110 | 1.896 | 1.849 | +3,114 | +2,940 | +0.750 | 0.0035 | 1.59 / 69 | 1.61 / 59 | clears the floor and beats the base on PF and net; optional, off by default |
+| volume >= 1.0x + ADX(14) >= 25 | 119 | 1.973 | 1.920 | +3,239 | +3,063 | +0.605 | 0.0100 | 1.64 / 70 | 1.71 / 63 | beats the base, below ADX alone on PF and net |
+| channel 55 (`channel: 55`) | 119 | 1.365 | 1.329 | +1,456 | +1,314 | +0.349 | 0.0740 | 1.06 / 74 | 1.88 / 50 | fails: double PF 1.329 < 1.335 and bootstrap p > 0.05 |
+| trend filter 300 (`filter: 300`) | 114 | 1.378 | 1.334 | +1,463 | +1,291 | +0.572 | 0.0145 | 1.18 / 70 | 1.26 / 68 | fails: double PF 1.334 < 1.335 |
+
+Decision: `ADX(14) >= 25` is the only filter turned on in
+`config/okx-4h-trend.json`; the volume filter stays available off by default;
+breakeven and trailing remain off. ADX(14) >= 25 keeps the same trade count
+(112) as the base but drops the weakest breakouts: pooled PF rises from 1.819
+to 1.990 on real costs and 1.771 to 1.937 on double costs, net from +2,957 to
++3,257 USDT (+10 %), and both yearly windows improve (W1 1.50 -> 1.65, W2
+1.61 -> 1.72). Honest caveats: this is in-sample before the 2026-12-01 holdout,
+not forward evidence; the per-coin sweep in 0.2.10 showed the ADX >= 25 filter
+hurt BNB (PF 1.07) even though the pooled result improves; expectancy per
+trade is lower than the base (+0.653R vs +0.724R); and the bootstrap p-value
+is weaker (0.0095 vs 0.0035, still below 0.05).
+
+Sources read this round: spreadatlas.com *Donchian breakout backtest on crypto*
+and *Keltner channel breakout backtest* (4h, filters: trend, ADX, volume, RSI;
+volume confirmation among the robust filters), Janorium *Donchian breakout on
+crypto*, Keel *Does a 200-day trend filter help crypto strategies?* (mixed),
+CoinQuant *ATR strategy backtest on Bitcoin* (ATR filter reduced return),
+GitHub K8shav24/BTC-SatoshiBreakout (ADX 20 chosen over 25 in its own sweep).
+
+Forward record: the OKX paper profile on this computer (`%LOCALAPPDATA%\\Ezur\\profiles\\okx\\terminal.db`)
+held 3 closed paper trades on 2026-12-20 (BTC long, 2026-12-14 to 2026-12-18,
+net +346.68 USDT, PF 25.84, 66.7 % win, +0.21R average). That is under the
+40-trade bar, so the base preset rule keeps risk where it is; with 0.2.19 the
+Brain, the auto-risk preview and the risk panel all read that book (before,
+`/api/risk/auto` and the risk panel passed the nested stats object and read
+0 closed trades).

@@ -49,6 +49,23 @@ def _num(value: Any, default: float = 0.0) -> float:
     return number if math.isfinite(number) else default
 
 
+def closed_summary(stats: dict[str, Any] | None) -> dict[str, Any]:
+    """Closed-trade summary from either `aggregate()` or a flat stats dict.
+
+    `engine.stats()` returns `{"closed": {...}, ...}` while `compute_stats`
+    returns the flat dict. Callers that hand the aggregate straight to the auto
+    preset or to the forward note used to read `trades = 0` (the flat keys are
+    nested), so the Brain preview said "no closed trades on this book yet"
+    even when the paper book had closed trades. One rule here: unwrap once.
+    """
+    if not isinstance(stats, dict):
+        return {}
+    nested = stats.get("closed")
+    if isinstance(nested, dict):
+        return nested
+    return stats
+
+
 def _streak_now(stats: dict[str, Any] | None, trades: list[Any] | None) -> int:
     """Consecutive losses at the tail of the closed book (0 when the last one won)."""
     if trades:
@@ -331,6 +348,7 @@ def forward_vs_base(
     PF above 1.335 on real and double costs. Nothing is projected: with no
     forward trades the note says the base stays.
     """
+    summary = closed_summary(summary)
     trades = int(summary.get("trades") or 0)
     pf = round(_num(summary.get("profit_factor"), 0.0), 2)
     win_rate = round(_num(summary.get("win_rate"), 0.0) * 100.0, 1)
@@ -390,6 +408,7 @@ def live_preset(
     * **rising equity bonus**: a profit factor above 1.5 with a win rate at or
       above 55% and no streak keeps the top size but never above 1.5%.
     """
+    summary = closed_summary(summary)
     preset = dict(choose_auto_preset(summary, initial_capital, r_values))
     bucket = time_bucket(now, timezone_name)
     trades = int(summary.get("trades") or 0)

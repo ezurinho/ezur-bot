@@ -871,10 +871,10 @@ async def put_config(request: Request, body: ConfigPatch) -> dict[str, Any]:
 @router.get("/risk/auto")
 def preview_risk_auto(request: Request) -> dict[str, Any]:
     """Propose the auto risk preset for the closed history. Nothing is saved."""
-    from .brain import live_preset
+    from .brain import closed_summary, live_preset
 
     engine = _engine(request)
-    summary = engine.stats()
+    summary = closed_summary(engine.stats())
     trades = _store(request).all_trades(mode=engine.mode)
     tz = getattr(
         engine.settings.instruments.template_for(engine.settings.instruments.primary),
@@ -897,8 +897,10 @@ def preview_risk_auto(request: Request) -> dict[str, Any]:
 @router.post("/risk/auto")
 async def apply_risk_auto(request: Request) -> dict[str, Any]:
     """Apply the auto risk preset as a normal risk patch (validated and saved)."""
+    from .brain import closed_summary
+
     engine = _engine(request)
-    summary = engine.stats()
+    summary = closed_summary(engine.stats())
     trades = _store(request).all_trades(mode=engine.mode)
     preset = choose_auto_preset(
         summary,

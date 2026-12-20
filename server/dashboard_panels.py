@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from .auto_preset import choose_auto_preset
+from .brain import closed_summary
 from .backtest import config_fingerprint, run_backtest
 from .health import read_health
 from .readiness import assess
@@ -495,7 +496,7 @@ def risk_drawdown(
         trades = []
     try:
         auto = choose_auto_preset(
-            engine.stats(),
+            closed_summary(engine.stats()),
             initial_capital=initial,
             r_values=[getattr(trade, "r_multiple", 0.0) for trade in trades],
         )

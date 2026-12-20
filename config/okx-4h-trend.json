@@ -150,6 +150,8 @@
     "enabled": true,
     "id": "channel_trend",
     "params": {
+      "adx_min": 25.0,
+      "adx_period": 14,
       "atr_period": 14,
       "channel": 30,
       "filter": 200,

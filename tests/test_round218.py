@@ -39,6 +39,9 @@ def test_shipped_trend_preset_has_no_breakeven_or_trailing():
     params = settings.strategy.params
     assert params["rr"] == 6.0 and params["channel"] == 30 and params["stop_atr"] == 3.0
     assert "stop_mode" not in params and "excluded_weekdays" not in params
+    # 0.2.19: the ADX regime filter won its pre-registered validation and is
+    # now part of the shipped preset (it is the only filter turned on).
+    assert params["adx_period"] == 14 and params["adx_min"] == 25.0
 
 
 def test_forward_vs_base_is_honest_with_no_trades():
