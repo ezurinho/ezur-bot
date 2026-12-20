@@ -1,14 +1,14 @@
 # ezur bot
 
-[![Download ezur-setup-0.2.19.exe](https://img.shields.io/badge/Download-ezur--setup--0.2.18.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.19.exe)
+[![Download ezur-setup-0.2.20.exe](https://img.shields.io/badge/Download-ezur--setup--0.2.18.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.20.exe)
 
 ezur bot is a local paper-trading terminal. It runs a deterministic engine on recorded or simulated market data and shows the result in a browser dashboard. It never places a real order.
 
-Release [0.2.19] (2026-12-20) turns on the ADX(14) >= 25 regime filter inside the shipped `okx-4h-trend` preset after it beat the base on the pre-registered test (112 pooled trades, PF 1.990 real / 1.937 double against 1.819 / 1.771 for the base, net +3,257 against +2,957, both yearly windows above 1.65, bootstrap p 0.0095). Volume at or above 1.0x its 20-bar average also beat the base (PF 1.896 / 1.849) and stays available as an option; a 55-bar channel and a 300-bar trend filter failed the double-cost bar. The Brain now counts the real closed paper trades everywhere: the auto-risk preview and the risk panel used to read `0 closed trades` because they passed the whole stats object instead of its closed summary. Breakeven and trailing stay off.
+Release [0.2.20] (2026-12-20) turns on the ADX(14) >= 25 regime filter inside the shipped `okx-4h-trend` preset after it beat the base on the pre-registered test (112 pooled trades, PF 1.990 real / 1.937 double against 1.819 / 1.771 for the base, net +3,257 against +2,957, both yearly windows above 1.65, bootstrap p 0.0095). Volume at or above 1.0x its 20-bar average also beat the base (PF 1.896 / 1.849) and stays available as an option; a 55-bar channel and a 300-bar trend filter failed the double-cost bar. The Brain now counts the real closed paper trades everywhere: the auto-risk preview and the risk panel used to read `0 closed trades` because they passed the whole stats object instead of its closed summary. Breakeven and trailing stay off.
 
 ## Install
 
-- Windows (recommended): download `ezur-setup-0.2.19.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur`, creates Start Menu and desktop shortcuts, appears in Windows search and Apps & Features, and uninstalls from there; settings, logs and the shared paper database stay in `%LOCALAPPDATA%\ezur\profiles\okx`. `ezur.exe` is the same app as a single file: download it and run it directly. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds the Setup from `dist_exe/ezur.exe`.
+- Windows (recommended): download `ezur-setup-0.2.20.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur`, creates Start Menu and desktop shortcuts, appears in Windows search and Apps & Features, and uninstalls from there; settings, logs and the shared paper database stay in `%LOCALAPPDATA%\ezur\profiles\okx`. `ezur.exe` is the same app as a single file: download it and run it directly. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds the Setup from `dist_exe/ezur.exe`.
 - Source: `python -m pip install -r requirements.txt`, then `cd frontend`, `npm install`, `npm run build`.
 
 ## Use

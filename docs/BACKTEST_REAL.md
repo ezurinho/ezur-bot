@@ -237,7 +237,7 @@ defaults requires the forward book to clear the bar: 40 new closed trades with
 PF above 1.335 on real and double costs. The Brain panel shows that forward
 record next to the base preset.
 
-## Round 0.2.19 - ADX regime filter beats the base (now in the shipped preset)
+## Round 0.2.19 - ADX regime filter beats the base (now in the shipped preset `0.2.20`; the local clone had an unpushed unrelated tag v0.2.19)
 
 Same data, engine and costs as 0.2.18: five OKX public 4h CSVs (BTC, ETH, SOL,
 BNB, XRP; 2024-12-18 to 2026-12-01), profile `config/okx-4h-trend.json`, real
@@ -280,7 +280,7 @@ GitHub K8shav24/BTC-SatoshiBreakout (ADX 20 chosen over 25 in its own sweep).
 Forward record: the OKX paper profile on this computer (`%LOCALAPPDATA%\\Ezur\\profiles\\okx\\terminal.db`)
 held 3 closed paper trades on 2026-12-20 (BTC long, 2026-12-14 to 2026-12-18,
 net +346.68 USDT, PF 25.84, 66.7 % win, +0.21R average). That is under the
-40-trade bar, so the base preset rule keeps risk where it is; with 0.2.19 the
+40-trade bar, so the base preset rule keeps risk where it is; with 0.2.20 the
 Brain, the auto-risk preview and the risk panel all read that book (before,
 `/api/risk/auto` and the risk panel passed the nested stats object and read
 0 closed trades).
