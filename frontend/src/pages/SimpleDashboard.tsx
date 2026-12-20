@@ -9,6 +9,7 @@ import { RiskBudgetCard } from "../components/RiskBudget";
 import { SessionClock } from "../components/SessionClock";
 import { RiskGuard } from "../components/RiskGuard";
 import { AutoPresetStrip } from "../components/AutoPresetStrip";
+import { BacktestCard } from "../components/BacktestCard";
 import { BrainPanel } from "../components/BrainPanel";
 import { StrategyCompareCard } from "../components/StrategyCompare";
 import { SystemAlertsCard } from "../components/SystemAlerts";
@@ -492,6 +493,8 @@ export function SimpleDashboard() {
       <RiskDrawdownCard />
 
       <AutoPresetStrip />
+
+      <BacktestCard />
 
       <ResultTape trades={trades} loading={!tradesLoaded && !tradesError} />
 

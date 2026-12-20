@@ -6,7 +6,7 @@ archive, searches a small parameter grid on old years, tests the winner on
 later years it never saw, and saves the result as `config/history-memory.json`.
 
 ```bash
-python -m server.history_lab --symbols BTCUSDT,ETHUSDT --interval 1h --start 2019-01 --end 2025-12
+python -m server.history_lab --symbols BTCUSDT,ETHUSDT,SOLUSDT,BNBUSDT,XRPUSDT --interval 1h --start 2021-01 --end 2025-12
 ```
 
 - Offline: no live engine, no orders, no paper database.
@@ -17,40 +17,42 @@ python -m server.history_lab --symbols BTCUSDT,ETHUSDT --interval 1h --start 201
 - Splits: train 2019..Y, test year Y, for Y = 2022, 2023, 2024, 2025 (expanding window).
 - Preset: the winner of the last split is only enabled when the pooled out-of-sample result after fees is positive with at least 8 trades.
 
-## Real result — run on 2026-12-19
+## Real result — run on 2026-12-20
 
-BTCUSDT + ETHUSDT, 1h, 2019-01..2025-12 (61,309 candles each, 168 monthly files, 0 missing).
-Runtime: 37 s on this PC. Full output: `config/history-memory.json`. API: `GET /api/history-lab`.
+BTCUSDT, ETHUSDT, SOLUSDT, BNBUSDT, XRPUSDT, 1h, 2021-01..2025-12
+(43,810 candles each). Full output: `config/history-memory.json`.
+API: `GET /api/history-lab`. Pre-registration hash of the decisions
+(grid, splits, winner): `b0bb5593e7ee…`.
 
-| Split | Trained on | Winner | BTCUSDT | ETHUSDT |
-|---|---|---|---|---:|---:|
-| 2022 | 2019–2022 | ch 20, stop 2.5 ATR, RR 3 | +11.05% (147 trades, DD 11.2%) | +0.57% (164, DD 26.7%) |
-| 2023 | 2019–2023 | ch 55, stop 2.5 ATR, RR 3 | −1.43% (125, DD 18.4%) | +3.58% (118, DD 17.9%) |
-| 2024 | 2019–2024 | ch 55, stop 2.5 ATR, RR 3 | +19.88% (142, DD 11.0%) | +24.08% (130, DD 17.6%) |
-| 2025 | 2019–2025 | ch 100, stop 2.5 ATR, RR 3 | +8.79% (108, DD 10.2%) | +22.36% (101, DD 10.4%) |
+| Split | Trained on | Winner | BTC | ETH | SOL | BNB | XRP |
+|---|---|---|---|---:|---:|---:|---:|---:|
+| 2022 | 2019–2022 | ch 55, stop 2.5 ATR, RR 3 | +0.43% | +10.40% | +10.33% | +14.47% | +16.71% |
+| 2023 | 2019–2023 | ch 55, stop 2.5 ATR, RR 3 | −1.43% | +3.58% | +30.29% | −28.69% | −22.20% |
+| 2024 | 2019–2024 | ch 55, stop 2.5 ATR, RR 3 | +19.88% | +24.08% | −10.36% | +32.03% | −3.13% |
+| 2025 | 2019–2025 | ch 100, stop 2.5 ATR, RR 3 | +8.79% | +22.36% | +40.32% | +5.82% | +1.16% |
 
-Pooled out-of-sample: 1,035 trades, win rate 30.9%, profit factor 1.11,
-net +88.89% (equity 1000 → 1888.9), max drawdown 28.4%, Sharpe 1.01.
+Pooled out-of-sample: 2,438 trades, win rate 30.19%, profit factor 1.091,
+net +174.85% (equity 1000 → 2748.52), max drawdown 33.73%, Sharpe 1.599.
+Bootstrap test of the mean R (2,000 resamples): mean 0.0731R, p = 0.0195,
+significant (edge above luck). 15 of 20 out-of-sample symbol-years are positive.
 
-Year by year vs buy and hold (out-of-sample only):
+| Year | BTC | B&H | ETH | B&H | SOL | B&H | BNB | B&H | XRP | B&H |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2022 | +0.43% | −64.54% | +10.40% | −67.87% | +10.33% | −94.22% | +14.47% | −52.39% | +16.71% | −59.63% |
+| 2023 | −1.43% | +155.80% | +3.58% | +91.10% | +30.29% | +918.22% | −28.69% | +26.90% | −22.20% | +81.86% |
+| 2024 | +19.88% | +120.31% | +24.08% | +45.40% | −10.36% | +85.67% | +32.03% | +123.38% | −3.13% | +238.14% |
+| 2025 | +8.79% | −7.15% | +22.36% | −11.66% | +40.32% | −35.26% | +5.82% | +21.88% | +1.16% | −12.71% |
 
-| Year | BTCUSDT | Buy & hold | ETHUSDT | Buy & hold |
-|---|---:|---:|---:|---:|
-| 2022 | +11.05% | −64.54% | +0.57% | −67.87% |
-| 2023 | −1.43% | +155.80% | +3.58% | +91.10% |
-| 2024 | +19.88% | +120.31% | +24.08% | +45.40% |
-| 2025 | +8.79% | −7.15% | +22.36% | −11.66% |
-
-Honest reading: the rule made money in 7 of 8 out-of-sample symbol-years
-after fees, with low win rate (31%) and a 3R target; it lost to buy and hold
-in the two bull years (2023, 2024) and beat it in the down years (2022, 2025).
-Max drawdown 28.4% is high for a 1% risk paper profile. The preset is enabled
-because the pooled out-of-sample is positive, but position risk stays at the
-paper default; this is a research memory, not a promise.
+Honest reading: the rule made money in 15 of 20 out-of-sample symbol-years
+after fees with a low win rate (30%) and a 3R target. It lost to buy and hold
+in the bull years and won in the down years. Max drawdown 33.7% is high for a
+1% risk paper profile. The preset is enabled because the pooled out-of-sample
+is positive and the bootstrap test is significant, but position risk stays at
+the paper default; this is a research memory, not a promise.
 
 ## Files
 
-- `server/history_lab.py` — download, indicators, backtest, walk-forward, memory, CLI.
-- `config/history-memory.json` — memory written by the last run (winner params, rounds, curve).
-- `GET /api/history-lab` — read-only API for the dashboard.
-- `tests/test_history_lab.py` — parser, costs, grid, preset gate, real memory check.
+- `server/history_lab.py` — download, indicators, backtest, walk-forward, bootstrap, memory, CLI.
+- `config/history-memory.json` — memory written by the last run (winner params, rounds, curve, hash).
+- `GET /api/history-lab` — read-only API for the dashboard card.
+- `tests/test_history_lab.py`, `tests/test_round212.py` — parser, costs, grid, gate, bootstrap, real memory.

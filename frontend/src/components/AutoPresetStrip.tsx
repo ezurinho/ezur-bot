@@ -1,23 +1,23 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
-import type { AutoRiskPreset } from "../api";
+import type { AutoModeResponse } from "../api";
 import { useStore } from "../store";
 import { useToast } from "../toast";
 
-/** Auto settings: the suggested preset is applied by itself when the app opens. */
-export const AUTO_PRESET_KEY = "ezur.autoPreset";
+/** Local mirror of the saved mode, so the first paint never flickers. */
+export const AUTO_MODE_KEY = "ezur.autoMode";
 
-export function readAutoPresetOn(): boolean {
+export function readAutoMode(): "auto" | "manual" {
   try {
-    return window.localStorage.getItem(AUTO_PRESET_KEY) !== "off";
+    return window.localStorage.getItem(AUTO_MODE_KEY) === "manual" ? "manual" : "auto";
   } catch {
-    return true;
+    return "auto";
   }
 }
 
-export function writeAutoPresetOn(on: boolean): void {
+function writeAutoMode(mode: "auto" | "manual"): void {
   try {
-    window.localStorage.setItem(AUTO_PRESET_KEY, on ? "on" : "off");
+    window.localStorage.setItem(AUTO_MODE_KEY, mode);
   } catch {
     /* storage is optional */
   }
@@ -29,160 +29,137 @@ function shortNumber(value: number): string {
 }
 
 /**
- * The auto risk preset, on Start where the operator actually looks.
+ * Manual | Auto risk mode on Start.
  *
- * The Settings card shows the reasons and the full grid before saving; this
- * strip repeats the proposal in one line so it is visible without a detour,
- * and saves it with the same POST the Settings card uses. Nothing is saved
- * until the button is pressed. A failed preview never hides or breaks the rest
- * of Start: the strip says why it is unavailable and stays out of the way.
+ * The choice is saved in the server store, so it survives restarts and
+ * updates: Auto stays Auto and re-tunes risk per trade, daily loss limit,
+ * trades per day, brake and cooldown from the live closed history. There is
+ * no "use this preset" button: in Auto the bot applies the values itself.
  */
 export function AutoPresetStrip() {
   const { refresh } = useStore();
   const { push } = useToast();
-  const [preset, setPreset] = useState<AutoRiskPreset | null>(null);
+  const [data, setData] = useState<AutoModeResponse | null>(null);
+  const [mode, setMode] = useState<"auto" | "manual">(readAutoMode);
   const [error, setError] = useState<string | null>(null);
-  const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [applied, setApplied] = useState(false);
-  const [autoOn, setAutoOn] = useState(readAutoPresetOn);
-  const autoTried = useRef(false);
 
-  const apply = useCallback(
-    async (automatic = false) => {
-      setBusy(true);
-      setError(null);
-      try {
-        const result = await api.riskAutoApply();
-        if (result?.preset) setPreset(result.preset);
-        setApplied(true);
-        push({
-          title: automatic ? "Auto settings applied" : "Auto preset applied",
-          detail: automatic
-            ? "The suggested risk was applied automatically when the app opened."
-            : "It is used in the next operation.",
-          tone: "good",
-        });
-        refresh();
-      } catch (cause) {
-        const detail =
-          cause instanceof Error && cause.message ? cause.message : "could not apply the auto preset";
-        setError(detail);
-        if (!automatic) push({ title: "Could not apply the auto preset", detail, tone: "bad" });
-      } finally {
-        setBusy(false);
-      }
-    },
-    [push, refresh],
-  );
-
-  useEffect(() => {
-    let alive = true;
-    api
-      .riskAutoPreview()
+  const load = useCallback(() => {
+    Promise.resolve(api.autoMode?.())
       .then((next) => {
-        if (!alive) return;
-        setPreset(next ?? null);
+        if (!next) return;
+        setData(next);
+        setMode(next.mode);
+        writeAutoMode(next.mode);
         setError(null);
-        setLoaded(true);
-        // Auto settings: apply the suggestion once, on open, when enabled.
-        if (next && autoOn && !autoTried.current) {
-          autoTried.current = true;
-          void apply(true);
-        }
       })
       .catch((cause: unknown) => {
-        if (!alive) return;
-        setError(cause instanceof Error && cause.message ? cause.message : "could not read the closed history");
-        setLoaded(true);
+        setError(cause instanceof Error && cause.message ? cause.message : "could not read the risk mode");
       });
-    return () => {
-      alive = false;
-    };
-    // The preview runs once on mount; `apply` and `autoOn` are read at that moment.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const toggleAuto = () => {
-    const next = !autoOn;
-    setAutoOn(next);
-    writeAutoPresetOn(next);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const choose = async (next: "auto" | "manual") => {
+    if (busy || next === mode) return;
+    setBusy(true);
+    setError(null);
+    const before = mode;
+    setMode(next);
+    try {
+      const result = await api.setAutoMode(next);
+      setData(result);
+      writeAutoMode(result.mode);
+      push({
+        title: result.mode === "auto" ? "Auto mode on" : "Manual mode on",
+        detail:
+          result.mode === "auto"
+            ? "The bot tunes risk, daily loss, trades per day, brake and cooldown from live results."
+            : "Risk stays at the values you saved until you switch back to Auto.",
+        tone: "good",
+      });
+      refresh();
+    } catch (cause) {
+      setMode(before);
+      const detail = cause instanceof Error && cause.message ? cause.message : "could not save the risk mode";
+      setError(detail);
+      push({ title: "Could not change the risk mode", detail, tone: "bad" });
+    } finally {
+      setBusy(false);
+    }
   };
 
-  if (!loaded) return null;
-  if (!preset && error) {
-    return (
-      <section className="card start-auto start-auto-off" data-start-auto-off aria-label="auto preset">
-        <p className="muted small" data-start-auto-error>
-          auto preset unavailable · {error}
-        </p>
-      </section>
-    );
-  }
-  if (!preset) return null;
-
-  const firstReason = preset.reasons?.[0] ?? "";
+  const risk = data?.risk_now;
+  const changes = data?.changes ?? [];
 
   return (
-    <section className="card start-auto" data-start-auto aria-label="auto preset">
+    <section className="card start-auto" data-start-auto data-mode={mode} aria-label="risk mode">
       <div className="start-auto-body">
         <header className="start-auto-head">
-          <h3>auto preset</h3>
-          <span className="chip">from history</span>
+          <h3>risk mode</h3>
+          <div className="auto-mode-switch" role="group" aria-label="risk mode">
+            <button
+              type="button"
+              className={mode === "manual" ? "on" : ""}
+              aria-pressed={mode === "manual"}
+              data-auto-mode-btn="manual"
+              onClick={() => void choose("manual")}
+              disabled={busy}
+            >
+              Manual
+            </button>
+            <button
+              type="button"
+              className={mode === "auto" ? "on" : ""}
+              aria-pressed={mode === "auto"}
+              data-auto-mode-btn="auto"
+              onClick={() => void choose("auto")}
+              disabled={busy}
+            >
+              Auto
+            </button>
+          </div>
         </header>
-        <p className="start-auto-values" data-start-auto-values>
-          <span>
-            risk <b>{shortNumber(preset.risk_per_trade_pct)}%</b>
-          </span>
-          <span>
-            daily loss <b>{shortNumber(preset.max_daily_loss_pct)}%</b>
-          </span>
-          <span>
-            trades <b>{preset.max_trades_per_day}</b>/day
-          </span>
-          {preset.no_trade_after_consecutive_losses ? (
-            <span>
-              brake <b>{preset.no_trade_after_consecutive_losses}</b> losses
-            </span>
-          ) : null}
-          {preset.cooldown_minutes ? (
-            <span>
-              cooldown <b>{preset.cooldown_minutes}</b> min
-            </span>
-          ) : null}
-        </p>
-        {firstReason ? (
-          <p className="start-auto-why" data-start-auto-why>
-            {firstReason}
-          </p>
-        ) : null}
+
         {error ? (
-          <p className="tone-bad small" data-start-auto-error>
-            {error}
+          <p className="muted small" data-start-auto-error>
+            risk mode unavailable · {error}
           </p>
         ) : null}
-      </div>
-      <div className="start-auto-actions">
-        <button
-          type="button"
-          className="btn btn-start"
-          onClick={() => void apply(false)}
-          disabled={busy}
-          data-start-auto-apply
-        >
-          {busy ? "applying…" : applied ? "apply again" : "use this preset"}
-        </button>
-        {applied ? (
-          <span className="muted small" data-start-auto-state>
-            saved · used in the next operation
-          </span>
-        ) : (
-          <span className="muted small">nothing is saved until you press it</span>
-        )}
-        <label className="start-auto-toggle muted small" title="Apply the suggested risk automatically when the app opens">
-          <input type="checkbox" checked={autoOn} onChange={toggleAuto} data-start-auto-toggle />
-          auto-apply on open
-        </label>
+
+        {risk ? (
+          <p className="start-auto-values" data-start-auto-values>
+            <span>
+              risk <b>{shortNumber(risk.risk_per_trade_pct)}%</b>
+            </span>
+            <span>
+              daily loss <b>{shortNumber(risk.max_daily_loss_pct)}%</b>
+            </span>
+            <span>
+              trades <b>{risk.max_trades_per_day}</b>/day
+            </span>
+          </p>
+        ) : null}
+
+        <p className="auto-mode-note" data-start-auto-state>
+          {mode === "auto"
+            ? "Auto is on: the bot re-tunes risk per trade, daily loss limit, trades per day, brake and cooldown from live results. Saved and remembered at open."
+            : "Manual: you set the risk values. Auto changes nothing until you switch back."}
+        </p>
+
+        {mode === "auto" && changes.length > 0 ? (
+          <ul className="auto-mode-last" data-start-auto-why>
+            {changes.slice(0, 2).map((change) => (
+              <li key={change.ts}>
+                <span className="auto-mode-time">{change.ts.slice(11, 16)}</span>
+                <span>{change.line}</span>
+                <span className="muted small">{change.reasons[0]}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
     </section>
   );

@@ -8,6 +8,7 @@ import { RiskDrawdownCard } from "../components/RiskDrawdown";
 import { DispatchButton } from "../components/Controls";
 import { Gauge } from "../components/Gauge";
 import { BlockedBanner } from "../components/BlockedBanner";
+import { BacktestCard } from "../components/BacktestCard";
 import { BrainPanel } from "../components/BrainPanel";
 import { PromotionCard } from "../components/PromotionCard";
 import { Reasoning } from "../components/Reasoning";
@@ -165,6 +166,8 @@ export function DashboardPage() {
       <BlockedBanner snapshot={snapshot} />
 
       <BrainPanel />
+
+      <BacktestCard />
 
       <Reasoning snapshot={snapshot} />
 

@@ -66,6 +66,9 @@ export function BrainPanel() {
 
   const { decision, today, preset, risk_now: riskNow, stats } = brain;
   const move = presetMoves(preset, riskNow);
+  const autoMode = brain.auto_mode ?? "auto";
+  const changes = brain.auto_changes ?? [];
+  const feed = brain.decisions ?? [];
   const panicking = decision.panic;
   const winRate = Math.round((stats.win_rate || 0) * 100);
 
@@ -88,6 +91,13 @@ export function BrainPanel() {
         </span>
         <span className="brain-chip brain-chip-soft" data-brain-bucket>
           {decision.bucket}
+        </span>
+        <span
+          className={`brain-chip brain-chip-mode${autoMode === "auto" ? " on" : ""}`}
+          data-brain-mode={autoMode}
+          title="Risk mode: Auto tunes risk from live results; Manual keeps your saved values"
+        >
+          {autoMode === "auto" ? "auto" : "manual"}
         </span>
         <button
           type="button"
@@ -146,6 +156,50 @@ export function BrainPanel() {
             </span>
           ) : null}
           {preset.reasons[0] ? <span className="brain-sub">{preset.reasons[preset.reasons.length - 1]}</span> : null}
+        </div>
+      </div>
+
+      <div className="brain-live">
+        <div className="brain-list" data-brain-changes data-count={changes.length}>
+          <span className="brain-label">auto changes</span>
+          {changes.length === 0 ? (
+            <p className="brain-empty">no auto changes yet · risk stays at the base preset until the history moves it</p>
+          ) : (
+            <ul>
+              {changes.slice(0, 4).map((change) => (
+                <li key={change.ts} data-auto-change>
+                  <span className="brain-time" title={change.ts}>
+                    {change.ts.slice(11, 16)}
+                  </span>
+                  <span className="brain-line">{change.line}</span>
+                  <span className="brain-why">{change.reasons[0]}</span>
+                  <span className="brain-nums">
+                    {change.numbers.trades} trades · win {change.numbers.win_rate}% ·{" "}
+                    {change.numbers.expectancy_r >= 0 ? "+" : ""}
+                    {change.numbers.expectancy_r}R · DD {change.numbers.drawdown_pct}% · streak {change.numbers.loss_streak}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div className="brain-list" data-brain-feed data-count={feed.length}>
+          <span className="brain-label">live decisions</span>
+          {feed.length === 0 ? (
+            <p className="brain-empty">no decisions logged yet</p>
+          ) : (
+            <ul>
+              {feed.slice(0, 5).map((item, index) => (
+                <li key={`${item.ts}-${index}`}>
+                  <span className="brain-time" title={item.ts ?? ""}>
+                    {(item.ts ?? "").slice(11, 16)}
+                  </span>
+                  <span className={`brain-kind brain-kind-${item.level ?? "info"}`}>{item.kind}</span>
+                  <span className="brain-line">{item.message}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
     </section>

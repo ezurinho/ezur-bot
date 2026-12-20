@@ -341,6 +341,9 @@ def create_app(
         # The live auto preset follows the real closed history (winrate, streak,
         # drawdown, volatility, hour of day). EZUR_AUTO_RISK_LIVE=0 turns it off.
         auto_risk_live = env_flag("AUTO_RISK_LIVE", True)
+        from .auto_mode import mode_from, should_auto_start
+
+        saved_mode = mode_from(store)
         notifier = build_notifier(
             settings.alerts,
             url_override=env("ALERT_WEBHOOK_URL"),
@@ -366,7 +369,7 @@ def create_app(
 
         engine.builder.promotion = promotion_state(config_path.parent)
         engine.subscribe(hub.broadcast)
-        engine.auto_risk_live = auto_risk_live
+        engine.auto_risk_live = auto_risk_live and saved_mode == "auto"
         if not engine.equity_audit["ok"]:
             # The engine also refuses to start; leave a record here avoid
             # Let a silent auto_start hide the reason on the panel.
@@ -421,8 +424,7 @@ def create_app(
                     f"promotion blocked: {promotion_verdict['reason']}",
                 )
         if (
-            settings.auto_start
-            and promoted
+            should_auto_start(settings, engine.intended_status, promoted)
             and engine.state.status in {"idle", "stopped"}
         ):
             try:

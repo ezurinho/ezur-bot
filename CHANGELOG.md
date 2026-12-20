@@ -1,3 +1,13 @@
+## 0.2.12 - 2026-12-20
+
+- **Full auto**: the engine starts by itself and stays running. The intended run state is saved (`intended_status` + `auto_mode.should_auto_start`): a bot that was running, or paused by hand, comes back alone after a restart or an update; only an explicit stop keeps it off. A stale or dead candle feed reconnects alone (WS plus REST fallback, backoff, short timeouts) and unlocks as soon as fresh candles arrive.
+- **Auto preset always on**: `Manual | Auto` selector on Start (`GET/POST /api/auto-mode`), saved in the server store and remembered at open. In Auto the bot stays in Auto and re-tunes risk per trade, daily loss limit, trades per day, brake after losses and cooldown from the live closed history (win rate, expectancy, drawdown, losing streak, volatility). No "use this preset" button.
+- **Brain panel live** (Simple and Advanced): the risk mode chip, every Auto change with the numbers that caused it and when (`auto changes`), and the live decision feed; real data or a clear empty state.
+- **Backtest card on the dashboard** (Simple and Advanced): out-of-sample equity curve, net result, max drawdown, win rate, profit factor, Sharpe, bootstrap p-value, year-by-year table against buy and hold, the live preset from `config/history-memory.json` and its pre-registration hash.
+- **History lab extended**: 5 pairs (BTC, ETH, SOL, BNB, XRP), 1h, 2021-2025 (43,810 candles each), same walk-forward; new bootstrap significance test and SHA-256 pre-registration of the decisions. Real pooled out-of-sample: 2,438 trades, win rate 30.2%, PF 1.09, +174.85% after 5 bps fee + 2 bps slippage, max drawdown 33.7%, Sharpe 1.60, bootstrap p = 0.0195. Numbers in `docs/HISTORY_LAB.md`.
+- **The winning preset is wired into the live engine**: in Auto it applies the history-memory params once (`apply_history_memory`) and logs the change to the Brain feed.
+- README simple English with one Download button to the latest release.
+
 # Changelog
 
 ## 0.2.11 - 2026-12-19

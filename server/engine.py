@@ -214,6 +214,9 @@ class TradingEngine:
         # closed history on every publish (winrate, streak, drawdown, vol, hour).
         self.auto_risk_live = False
         self._last_live_preset: dict[str, Any] | None = None
+        # Intended run state: "running" survives restarts, pauses by hand and
+        # updates; only an explicit stop sets "stopped" and keeps the bot off.
+        self.intended_status: str | None = None
         self._rejections: dict[str, dict[str, object]] = {}
         # Accumulated of the entire run: `_rejections` is emptied in each session and
         # In a backtest of years only the last day would remain.
@@ -320,6 +323,7 @@ class TradingEngine:
             self.state.block_detail = None
         self.startup_block = None
         self.state.status = "running"
+        self.intended_status = "running"
         self._run_started_at = now_utc()
         self._first_live_bar_ts = None
         self._event("info", "engine", "engine started", {"mode": self.mode})
@@ -330,12 +334,17 @@ class TradingEngine:
         self.invalidate_publish()
         if self.state.status == "running":
             self.state.status = "paused"
+            # Pausing by hand does not change the intent: the next boot or
+            # update resumes alone instead of sitting paused forever.
+            if self.intended_status is None:
+                self.intended_status = "running"
             self._event("info", "engine", "engine paused")
             self._persist()
 
     def stop(self) -> None:
         self.invalidate_publish()
         self.state.status = "stopped"
+        self.intended_status = "stopped"
         self._event("info", "engine", "engine stopped")
         self._persist()
 
@@ -1814,6 +1823,9 @@ class TradingEngine:
                 logger.warning("discarded unreadable position state")
         if self.state.position is not None:
             self._replay_barrier = self.state.position.opened_ts
+        saved_intent = self.store.kv_get("intended_status")
+        if saved_intent in {"running", "stopped"}:
+            self.intended_status = str(saved_intent)
         self.state.emergency = bool(self.store.kv_get("emergency") or False)
         if self.state.emergency:
             self.state.block_reason = "emergency_active"
@@ -1916,6 +1928,8 @@ class TradingEngine:
             "orders": [order.model_dump(mode="json") for order in self.execution.orders],
             "seen_signals": self.execution.seen_signal_keys()[-SEEN_SIGNAL_LIMIT:],
         }
+        if self.intended_status is not None:
+            values["intended_status"] = self.intended_status
         if self.last_exit_ts is not None:
             values["last_exit_ts"] = self.last_exit_ts.isoformat()
         delete: tuple[str, ...] = ()
@@ -2037,6 +2051,45 @@ class TradingEngine:
     def invalidate_stats(self) -> None:
         self._stats_cache = None
 
+    def apply_history_memory(self) -> dict[str, Any] | None:
+        """Wire the winning walk-forward preset into the live strategy (Auto mode).
+
+        The history lab saves the parameter set that survived out-of-sample
+        into ``config/history-memory.json``. When its strategy is the one
+        running, Auto applies those parameters once; a manual mode never calls
+        this. Returns the applied params, or None when nothing moved.
+        """
+        try:
+            from .history_lab import load_memory, memory_preset
+            from .config import apply_settings
+
+            preset = memory_preset(load_memory())
+        except Exception:  # noqa: BLE001 - a missing memory file is fine
+            return None
+        if not preset or preset.get("strategy") != self.settings.strategy.id:
+            return None
+        wanted = {k: v for k, v in (preset.get("params") or {}).items() if k in {"channel", "stop_atr", "rr"}}
+        current = self.settings.strategy.params
+        current = current.model_dump() if hasattr(current, "model_dump") else dict(current or {})
+        if not wanted or all(current.get(k) == v for k, v in wanted.items()):
+            return None
+        try:
+            updated = apply_settings(
+                self.settings, {"strategy": {"params": {**current, **wanted}}}
+            )
+            self.update_settings(updated)
+        except Exception:  # noqa: BLE001 - a rejected preset keeps the strategy that runs
+            logger.exception("history memory preset could not be applied")
+            return None
+        self.store.kv_set("strategy_memory_applied", {"ts": datetime.now(timezone.utc).isoformat(timespec="seconds"), "params": wanted})
+        self._event(
+            "info",
+            "auto",
+            f"strategy from history memory: channel {wanted.get('channel')} · stop {wanted.get('stop_atr')} ATR · RR {wanted.get('rr')}",
+            {"params": wanted, "oos_net_pct": preset.get("oos_net_pct")},
+        )
+        return wanted
+
     def sync_auto_preset(self, *, now: datetime | None = None) -> dict[str, Any] | None:
         """Recompute the live auto preset from the real closed history and follow it.
 
@@ -2048,6 +2101,7 @@ class TradingEngine:
         """
         if not self.auto_risk_live:
             return None
+        self.apply_history_memory()
         from .brain import live_preset
 
         try:
@@ -2078,6 +2132,16 @@ class TradingEngine:
         if not changed:
             self._last_live_preset = preset
             return None
+        from .auto_mode import (
+            append_change,
+            change_entry,
+            describe_change,
+            load_changes,
+            risk_snapshot,
+            save_changes,
+        )
+
+        before = risk_snapshot(self.settings.risk)
         try:
             from .auto_preset import preset_patch
             from .config import apply_settings
@@ -2088,6 +2152,17 @@ class TradingEngine:
             logger.exception("live auto preset could not be applied")
             return None
         self._last_live_preset = preset
+        try:
+            after = risk_snapshot(self.settings.risk)
+            summary = {**closed, "_initial_capital": self.settings.risk.initial_capital}
+            entry = change_entry(before, after, preset, summary, now=now)
+            entry["line"] = describe_change(entry)
+            if entry["changed"]:
+                changes = append_change(load_changes(self.store), entry)
+                save_changes(self.store, changes)
+                preset["change"] = entry
+        except Exception:  # noqa: BLE001 - the log must never break the loop
+            logger.exception("could not record the auto change")
         self._event(
             "info",
             "risk",

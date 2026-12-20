@@ -53,6 +53,68 @@ export interface AutoRiskPreset {
   reasons: string[];
 }
 
+export interface AutoChange {
+  ts: string;
+  line: string;
+  changed: Record<string, [number, number]>;
+  before: Record<string, number>;
+  after: Record<string, number>;
+  reasons: string[];
+  numbers: {
+    trades: number;
+    win_rate: number;
+    expectancy_r: number;
+    profit_factor: number;
+    drawdown_pct: number;
+    loss_streak: number;
+    volatility: number | null;
+    bucket: string | null;
+  };
+}
+
+export interface AutoModeResponse {
+  mode: "auto" | "manual";
+  live: boolean;
+  changes: AutoChange[];
+  risk_now: { risk_per_trade_pct: number; max_trades_per_day: number; max_daily_loss_pct: number };
+}
+
+export interface HistoryLabYear {
+  year: number;
+  symbol: string;
+  trades: number;
+  win_rate: number;
+  profit_factor: number;
+  net_pct: number;
+  buy_hold_pct: number;
+  sharpe: number;
+  max_drawdown_pct: number;
+}
+
+export interface HistoryLabResponse {
+  available: boolean;
+  generated_at?: string | null;
+  method?: string | null;
+  symbols?: string[];
+  range?: { start?: string; end?: string; interval?: string } | null;
+  rounds?: { split: string; train_years: string; test_year: number; winner: Record<string, number> }[];
+  oos?: {
+    trades?: number;
+    win_rate?: number;
+    profit_factor?: number;
+    net_pct?: number;
+    end_equity?: number;
+    max_drawdown_pct?: number;
+    sharpe?: number;
+    bootstrap?: { draws: number; mean_r: number; p_value: number; significant: boolean };
+    yearly?: HistoryLabYear[];
+  };
+  curve?: { t: number; equity: number }[];
+  memory?: { strategy?: string; params?: Record<string, number>; enabled?: boolean; reason?: string } | null;
+  preregistration_sha256?: string | null;
+  preset?: { strategy: string; params: Record<string, number>; source: string; oos_net_pct?: number | null } | null;
+}
+
 export interface JournalEntry {
   trade_id: number;
   note: string;
@@ -370,6 +432,13 @@ export const api = {
       { method: "POST" },
     ),
   brain: () => request<import("./brain").BrainPayload>("/api/brain"),
+  autoMode: () => request<AutoModeResponse>("/api/auto-mode"),
+  setAutoMode: (mode: "auto" | "manual") =>
+    request<AutoModeResponse & { applied?: unknown }>("/api/auto-mode", {
+      method: "POST",
+      body: JSON.stringify({ mode }),
+    }),
+  historyLab: () => request<HistoryLabResponse>("/api/history-lab"),
   panicOn: () => request<{ panic: boolean }>("/api/panic", { method: "POST" }),
   panicOff: () => request<{ panic: boolean }>("/api/panic", { method: "DELETE" }),
   autostart: () =>

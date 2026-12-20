@@ -679,6 +679,9 @@ def get_history_lab() -> dict[str, Any]:
         "oos": {k: v for k, v in oos.items() if k != "curve"},
         "curve": oos.get("curve", []),
         "memory": memory.get("memory"),
+        "preregistration_sha256": memory.get("preregistration_sha256"),
+        "range": memory.get("range"),
+        "candles": memory.get("candles"),
         "preset": memory_preset(memory),
     }
 
@@ -724,12 +727,36 @@ def get_brain(request: Request) -> dict[str, Any]:
             "max_daily_loss_pct": engine.settings.risk.max_daily_loss_pct,
         },
     )
+    from .auto_mode import describe_change, load_changes, mode_from
+
+    auto_mode = mode_from(store)
+    changes = load_changes(store, limit=12)
+    for row in changes:
+        row.setdefault("line", describe_change(row))
+    try:
+        events = store.list_events(limit=80)
+    except Exception:  # noqa: BLE001 - a broken read must not break the panel
+        events = []
+    feed = [
+        {
+            "ts": item.get("ts"),
+            "kind": item.get("category"),
+            "level": item.get("level"),
+            "message": item.get("message"),
+        }
+        for item in events
+        if item.get("category") in {"risk", "engine", "auto"}
+    ][:12]
     return {
         "decision": decision,
         "panic": panic_state(snapshot),
         "manual_panic": manual_panic,
         "today": today,
         "preset": preset,
+        "auto_mode": auto_mode,
+        "auto_live": bool(engine.auto_risk_live),
+        "auto_changes": changes,
+        "decisions": feed,
         "risk_now": {
             "risk_per_trade_pct": engine.settings.risk.risk_per_trade_pct,
             "max_trades_per_day": engine.settings.risk.max_trades_per_day,
@@ -864,6 +891,58 @@ async def apply_risk_auto(request: Request) -> dict[str, Any]:
     )
     updated = await put_config(request, ConfigPatch(patch=preset_patch(preset)))
     return {"preset": preset, "config": updated}
+
+
+@router.get("/auto-mode")
+def get_auto_mode(request: Request) -> dict[str, Any]:
+    """Manual | Auto: the saved mode and the recent Auto re-tunes."""
+    from .auto_mode import describe_change, load_changes, mode_from
+
+    store = _store(request)
+    engine = _engine(request)
+    changes = load_changes(store, limit=20)
+    for row in changes:
+        row.setdefault("line", describe_change(row))
+    return {
+        "mode": mode_from(store),
+        "live": bool(engine.auto_risk_live),
+        "changes": changes,
+        "risk_now": {
+            "risk_per_trade_pct": engine.settings.risk.risk_per_trade_pct,
+            "max_trades_per_day": engine.settings.risk.max_trades_per_day,
+            "max_daily_loss_pct": engine.settings.risk.max_daily_loss_pct,
+        },
+    }
+
+
+@router.post("/auto-mode")
+async def set_auto_mode(request: Request, body: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Save Manual | Auto. Auto tunes risk by itself and stays in Auto."""
+    from .auto_mode import load_changes, save_mode
+
+    engine = _engine(request)
+    store = _store(request)
+    wanted = (body or {}).get("mode")
+    if str(wanted).strip().lower() not in {"auto", "manual"}:
+        raise HTTPException(status_code=422, detail="mode must be auto or manual")
+    mode = save_mode(store, str(wanted))
+    engine.auto_risk_live = mode == "auto"
+    applied = None
+    if mode == "auto":
+        applied = engine.sync_auto_preset()
+    store.insert_event("info", "auto", f"risk mode set to {mode} by hand")
+    await engine.publish_now()
+    return {
+        "mode": mode,
+        "live": bool(engine.auto_risk_live),
+        "applied": applied,
+        "changes": load_changes(store, limit=20),
+        "risk_now": {
+            "risk_per_trade_pct": engine.settings.risk.risk_per_trade_pct,
+            "max_trades_per_day": engine.settings.risk.max_trades_per_day,
+            "max_daily_loss_pct": engine.settings.risk.max_daily_loss_pct,
+        },
+    }
 
 
 @router.post("/config/reset")

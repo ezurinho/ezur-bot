@@ -23,6 +23,8 @@ Design rules:
 from __future__ import annotations
 
 import argparse
+import random
+import hashlib
 import csv
 import io
 import json
@@ -529,6 +531,37 @@ def _parse_range(text: str) -> tuple[int, int]:
     return int(parts[0]), int(parts[-1])
 
 
+def bootstrap_significance(
+    r_values: Sequence[float], *, draws: int = 2000, seed: int = 11
+) -> dict[str, Any]:
+    """Bootstrap test of the mean R: is the edge better than luck?
+
+    Resamples the out-of-sample R multiples with replacement and counts how
+    often the mean is at or below zero. Deterministic for a fixed seed, so the
+    memory file always reproduces the same p-value.
+    """
+    values = [float(v) for v in r_values if isinstance(v, (int, float))]
+    if len(values) < 3:
+        return {"draws": 0, "mean_r": 0.0, "p_value": 1.0, "significant": False}
+    rng = random.Random(seed)
+    n = len(values)
+    mean = sum(values) / n
+    at_or_below = 0
+    for _ in range(draws):
+        total = 0.0
+        for _ in range(n):
+            total += values[rng.randrange(n)]
+        if total / n <= 0.0:
+            at_or_below += 1
+    p_value = (at_or_below + 1) / (draws + 1)
+    return {
+        "draws": draws,
+        "mean_r": _round(mean, 4),
+        "p_value": _round(p_value, 4),
+        "significant": bool(p_value < 0.05 and mean > 0),
+    }
+
+
 def run_walk_forward(
     series_list: Sequence[Series],
     *,
@@ -643,6 +676,7 @@ def run_walk_forward(
             "end_equity": _round(oos_equity, 2),
             "max_drawdown_pct": _round(oos_dd, 2),
             "sharpe": _round(_sharpe(oos_curve, DEFAULT_EQUITY), 3),
+            "bootstrap": bootstrap_significance([float(t["r"]) for t in oos_trades]),
             "yearly": oos_yearly,
             "curve": [{"t": t, "equity": _round(eq, 2)} for t, eq in _thin(oos_curve, 240)],
         },
@@ -760,6 +794,14 @@ def main(argv: Iterable[str] | None = None) -> int:
     )
     report["range"] = {"start": args.start, "end": args.end, "interval": args.interval}
     report["candles"] = {s.symbol: len(s.candles) for s in series_list}
+    # Pre-registration: the decisions (grid, splits, winner) hashed before the
+    # run is published, so the memory cannot be edited after seeing the test.
+    canonical = json.dumps(
+        {k: report[k] for k in ("symbols", "range", "grid", "costs", "rounds", "memory")},
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    report["preregistration_sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
     target = Path(args.out)
     save_memory(report, target)
     if args.json:

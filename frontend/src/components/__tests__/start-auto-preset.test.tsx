@@ -2,8 +2,8 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
-  riskAutoPreview: vi.fn(),
-  riskAutoApply: vi.fn(),
+  autoMode: vi.fn(),
+  setAutoMode: vi.fn(),
 }));
 const refresh = vi.hoisted(() => vi.fn());
 
@@ -13,16 +13,29 @@ vi.mock("../../store", () => ({ useStore: () => ({ refresh }) }));
 import { ToastProvider } from "../../toast";
 import { AutoPresetStrip } from "../AutoPresetStrip";
 
-const PRESET = {
-  risk_per_trade_pct: 0.5,
-  max_daily_loss_pct: 2,
-  max_trades_per_day: 2,
-  no_trade_after_consecutive_losses: 2,
-  cooldown_minutes: 60,
-  max_concurrent_positions: 1,
-  reasons: [
-    "low win rate: half size, two trades and a cooldown after two losses",
-    "high dispersion of the results: half size until they are steadier",
+const MODE = {
+  mode: "auto" as "auto" | "manual",
+  live: true,
+  risk_now: { risk_per_trade_pct: 0.5, max_trades_per_day: 2, max_daily_loss_pct: 2 },
+  changes: [
+    {
+      ts: "2026-12-19T18:30:00+00:00",
+      line: "risk 1.0% -> 0.5% · trades/day 3 -> 2",
+      changed: { risk_per_trade_pct: [1.0, 0.5] as [number, number] },
+      before: {},
+      after: {},
+      reasons: ["low win rate: half size"],
+      numbers: {
+        trades: 30,
+        win_rate: 32,
+        expectancy_r: 0.08,
+        profit_factor: 1.05,
+        drawdown_pct: 4.5,
+        loss_streak: 4,
+        volatility: 1.2,
+        bucket: "midday",
+      },
+    },
   ],
 };
 
@@ -34,106 +47,79 @@ function renderStrip() {
   );
 }
 
-describe("Auto preset strip on Start", () => {
+describe("Manual | Auto risk mode on Start", () => {
   beforeEach(() => {
-    api.riskAutoPreview.mockReset();
-    api.riskAutoApply.mockReset();
+    api.autoMode.mockReset();
+    api.setAutoMode.mockReset();
     refresh.mockReset();
-    // Manual mode for the tests about pressing the button; the auto behaviour
-    // has its own test below.
-    window.localStorage.setItem("ezur.autoPreset", "off");
+    window.localStorage.clear();
   });
 
-  it("applies the suggested preset by itself when the app opens (auto settings)", async () => {
-    window.localStorage.removeItem("ezur.autoPreset");
-    api.riskAutoPreview.mockResolvedValue(PRESET);
-    api.riskAutoApply.mockResolvedValue({ preset: PRESET, config: { risk: {} } });
-    const { container } = renderStrip();
-    await waitFor(() => expect(api.riskAutoApply).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
-    await waitFor(() =>
-      expect(container.querySelector("[data-start-auto-state]")?.textContent).toContain("saved"),
-    );
-    expect(screen.getByText("Auto settings applied")).toBeInTheDocument();
-    expect(container.querySelector("[data-start-auto-toggle]")).not.toBeNull();
-  });
-
-  it("stays in manual mode when auto-apply was turned off", async () => {
-    api.riskAutoPreview.mockResolvedValue(PRESET);
-    const { container } = renderStrip();
-    await waitFor(() => expect(container.querySelector("[data-start-auto]")).not.toBeNull());
-    expect(api.riskAutoApply).not.toHaveBeenCalled();
-    expect((container.querySelector("[data-start-auto-toggle]") as HTMLInputElement).checked).toBe(false);
-  });
-
-  it("shows the proposal in one line without saving anything", async () => {
-    api.riskAutoPreview.mockResolvedValue(PRESET);
+  it("opens in Auto by default and shows the live values with no apply button", async () => {
+    api.autoMode.mockResolvedValue(MODE);
     const { container } = renderStrip();
     const strip = await waitFor(() => {
-      const node = container.querySelector("[data-start-auto]");
+      const node = container.querySelector("[data-start-auto]") as HTMLElement | null;
       if (!node) throw new Error("strip not rendered");
-      return node as HTMLElement;
+      return node;
     });
+    expect(strip.getAttribute("data-mode")).toBe("auto");
+    expect((container.querySelector("[data-auto-mode-btn='auto']") as HTMLButtonElement).getAttribute("aria-pressed")).toBe("true");
+    expect((container.querySelector("[data-auto-mode-btn='manual']") as HTMLButtonElement).getAttribute("aria-pressed")).toBe("false");
     const values = strip.querySelector("[data-start-auto-values]")?.textContent ?? "";
     expect(values).toContain("risk 0.5%");
     expect(values).toContain("daily loss 2%");
     expect(values).toContain("trades 2/day");
-    expect(values).toContain("brake 2 losses");
-    expect(values).toContain("cooldown 60 min");
+    expect(strip.querySelector("[data-start-auto-state]")?.textContent).toContain("Auto is on");
+    expect(strip.querySelector("[data-start-auto-why]")?.textContent).toContain("risk 1.0% -> 0.5%");
     expect(strip.querySelector("[data-start-auto-why]")?.textContent).toContain("low win rate");
-    expect(api.riskAutoApply).not.toHaveBeenCalled();
-    expect(strip.querySelector("[data-start-auto-apply]")?.textContent).toContain("use this preset");
+    expect(container.textContent).not.toMatch(/use this preset/i);
+    expect(container.querySelector("[data-start-auto-apply]")).toBeNull();
   });
 
-  it("saves the preset, refreshes the store and says it is applied", async () => {
-    api.riskAutoPreview.mockResolvedValue(PRESET);
-    api.riskAutoApply.mockResolvedValue({ preset: PRESET, config: { risk: {} } });
+  it("switches to Manual, saves it on the server and remembers it locally", async () => {
+    api.autoMode.mockResolvedValue(MODE);
+    api.setAutoMode.mockResolvedValue({ ...MODE, mode: "manual", live: false, changes: [] });
     const { container } = renderStrip();
-    const button = await waitFor(() => {
-      const node = container.querySelector("[data-start-auto-apply]") as HTMLButtonElement | null;
-      if (!node) throw new Error("button not rendered");
+    const manual = await waitFor(() => {
+      const node = container.querySelector("[data-auto-mode-btn='manual']") as HTMLButtonElement | null;
+      if (!node) throw new Error("manual button not rendered");
       return node;
     });
-    fireEvent.click(button);
-    await waitFor(() => expect(api.riskAutoApply).toHaveBeenCalledTimes(1));
+    fireEvent.click(manual);
+    await waitFor(() => expect(api.setAutoMode).toHaveBeenCalledWith("manual"));
     await waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
-    await waitFor(() =>
-      expect(container.querySelector("[data-start-auto-state]")?.textContent).toContain("saved"),
-    );
-    expect(button.textContent).toContain("apply again");
-    expect(screen.getAllByText("Auto preset applied").length).toBeGreaterThan(0);
+    await waitFor(() => expect(container.querySelector("[data-start-auto]")?.getAttribute("data-mode")).toBe("manual"));
+    expect(container.querySelector("[data-start-auto-state]")?.textContent).toContain("Manual:");
+    expect(window.localStorage.getItem("ezur.autoMode")).toBe("manual");
+    expect(screen.getAllByText("Manual mode on").length).toBeGreaterThan(0);
   });
 
-  it("shows the apply error next to the preset and keeps the button", async () => {
-    api.riskAutoPreview.mockResolvedValue(PRESET);
-    api.riskAutoApply.mockRejectedValue(new Error("422: risk out of range"));
+  it("rolls back to the previous mode when the save fails", async () => {
+    api.autoMode.mockResolvedValue(MODE);
+    api.setAutoMode.mockRejectedValue(new Error("422: bad mode"));
     const { container } = renderStrip();
-    const button = await waitFor(() => {
-      const node = container.querySelector("[data-start-auto-apply]") as HTMLButtonElement | null;
-      if (!node) throw new Error("button not rendered");
+    const manual = await waitFor(() => {
+      const node = container.querySelector("[data-auto-mode-btn='manual']") as HTMLButtonElement | null;
+      if (!node) throw new Error("manual button not rendered");
       return node;
     });
-    fireEvent.click(button);
+    fireEvent.click(manual);
     await waitFor(() =>
-      expect(container.querySelector("[data-start-auto-error]")?.textContent).toContain(
-        "422: risk out of range",
-      ),
+      expect(container.querySelector("[data-start-auto-error]")?.textContent).toContain("422: bad mode"),
     );
+    expect(container.querySelector("[data-start-auto]")?.getAttribute("data-mode")).toBe("auto");
     expect(refresh).not.toHaveBeenCalled();
-    expect(container.querySelector("[data-start-auto-apply]")).not.toBeNull();
-    expect(container.querySelector("[data-start-auto-values]")?.textContent).toContain("risk 0.5%");
   });
 
-  it("stays out of the way when the preview fails", async () => {
-    api.riskAutoPreview.mockRejectedValue(new Error("503: history is locked"));
+  it("stays out of the way when the mode cannot be read", async () => {
+    api.autoMode.mockRejectedValue(new Error("503: history is locked"));
     const { container } = renderStrip();
     const line = await waitFor(() => {
       const node = container.querySelector("[data-start-auto-error]");
       if (!node) throw new Error("error not rendered");
       return node;
     });
-    expect(line.textContent).toContain("auto preset unavailable");
     expect(line.textContent).toContain("503: history is locked");
-    expect(container.querySelector("[data-start-auto-apply]")).toBeNull();
   });
 });
