@@ -657,6 +657,32 @@ def _snapshot_payload(engine: Any) -> dict[str, Any]:
     return raw
 
 
+@router.get("/history-lab")
+def get_history_lab() -> dict[str, Any]:
+    """History lab memory: walk-forward on old Binance candles + the preset.
+
+    Read-only. The file is written offline by ``python -m server.history_lab``;
+    when it is missing the panel gets ``available: false`` and an empty state.
+    """
+    from .history_lab import load_memory, memory_preset
+
+    memory = load_memory()
+    if not memory:
+        return {"available": False, "memory": None, "preset": None}
+    oos = memory.get("oos") or {}
+    return {
+        "available": True,
+        "generated_at": memory.get("generated_at"),
+        "method": memory.get("method"),
+        "symbols": memory.get("symbols", []),
+        "rounds": memory.get("rounds", []),
+        "oos": {k: v for k, v in oos.items() if k != "curve"},
+        "curve": oos.get("curve", []),
+        "memory": memory.get("memory"),
+        "preset": memory_preset(memory),
+    }
+
+
 @router.get("/brain")
 def get_brain(request: Request) -> dict[str, Any]:
     """The brain panel: one sentence on what the bot is doing, panic state, today's

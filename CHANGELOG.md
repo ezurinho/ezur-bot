@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.11 - 2026-12-19
+
+- History lab: new offline walk-forward engine on years of old Binance candles (`server/history_lab.py`, `python -m server.history_lab`). Downloads monthly klines from data.binance.vision, searches a bounded grid on old years, tests the winner out-of-sample on later years, and saves `config/history-memory.json`. Real run 2019-2025 BTC/ETH 1h: 1,035 out-of-sample trades, PF 1.11, net +88.89% after 5 bps fee + 2 bps slippage, max DD 28.4%, Sharpe 1.01. Numbers in `docs/HISTORY_LAB.md`.
+- New read-only API `GET /api/history-lab` (memory, rounds, curve, preset). Preset is only enabled when pooled out-of-sample is positive after fees.
+- Docs: simple English README with Install/Download buttons; `docs/HISTORY_LAB.md`.
+
 ## 0.2.10 - 2026-12-19
 
 - **Second confirmation filter in `channel_trend`** (all optional, off by default): RSI (`rsi_period`, `rsi_min`, `rsi_max`), ADX trend strength (`adx_period`, `adx_min`) and volume against its moving average (`vol_period`, `vol_mult`). The breakout is skipped when the filter fails and the strategy publishes a `Confirmation` phase (`passed` or the reason, e.g. `ADX 18 below 25`). New indicators `rsi()` and `adx()` in `server/strategy/indicators.py`; tests in `tests/test_channel_trend.py` and `tests/test_indicators.py`.
