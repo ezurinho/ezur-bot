@@ -247,6 +247,17 @@ export function BrainPanel() {
           <span className="brain-evidence-label">rule</span>
           <span>{preset.reasons.join(" · ")}</span>
         </p>
+        {preset.forward?.text ? (
+          <p
+            className={`brain-preset-rule brain-preset-forward${preset.forward.clears ? " clears" : ""}`}
+            data-brain-forward
+            data-forward-trades={preset.forward.trades}
+            data-forward-clears={preset.forward.clears ? "yes" : "no"}
+          >
+            <span className="brain-evidence-label">forward vs base</span>
+            <span>{preset.forward.text}</span>
+          </p>
+        ) : null}
       </div>
 
       <div className="brain-charts" data-brain-charts data-points={curves?.points ?? 0}>

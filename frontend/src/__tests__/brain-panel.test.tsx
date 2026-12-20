@@ -221,3 +221,33 @@ describe("brain helpers", () => {
     expect(presetMoves({ ...p.preset, risk_per_trade_pct: 1.0, max_trades_per_day: 3 }, p.risk_now)).toBeNull();
   });
 });
+
+describe("brain forward vs base note", () => {
+  it("shows the honest forward record against the 40-trade bar", async () => {
+    const base = payload();
+    brain.mockResolvedValue(
+      payload({
+        preset: {
+          ...base.preset,
+          forward: {
+            trades: 7,
+            min_trades: 40,
+            profit_factor: 1.1,
+            win_rate_pct: 42.9,
+            expectancy_r: 0.12,
+            min_profit_factor: 1.335,
+            costs: "real and double",
+            clears: false,
+            text: "forward: 7 closed · PF 1.10 · 42.9% win · +0.12R · base preset stays (7/40 closed trades; the bar: 40 closed trades with PF above 1.335 on real and double costs)",
+          },
+        },
+      }),
+    );
+    const { container } = render(<BrainPanel />);
+    await screen.findByText(/base preset stays/);
+    const note = container.querySelector("[data-brain-forward]");
+    expect(note).not.toBeNull();
+    expect(note?.getAttribute("data-forward-trades")).toBe("7");
+    expect(note?.getAttribute("data-forward-clears")).toBe("no");
+  });
+});

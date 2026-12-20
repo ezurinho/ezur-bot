@@ -12,9 +12,10 @@ take breakouts aligned with the 200-bar mean. Numbers live in docs/STRATEGY.md.
 from __future__ import annotations
 
 import math
-from datetime import datetime
+from datetime import datetime, timezone
+from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .base import (
     BaseStrategy,
@@ -46,6 +47,27 @@ class ChannelTrendParams(BaseModel):
     adx_min: float = Field(default=0.0, ge=0.0, le=100.0, description="Minimum ADX allowed")
     vol_period: int = Field(default=0, ge=0, le=200, description="Volume SMA period (0=off)")
     vol_mult: float = Field(default=0.0, ge=0.0, le=20.0, description="Min volume as multiple of its SMA")
+    excluded_weekdays: list[int] = Field(
+        default_factory=list, description="UTC weekdays with no new entries (0=Monday .. 6=Sunday)"
+    )
+    stop_mode: Literal["atr", "structural"] = Field(
+        default="atr", description="Stop at a multiple of ATR or at the opposite channel edge"
+    )
+    atr_pct_min: float = Field(
+        default=0.0, ge=0.0, le=20.0, description="Skip entries when ATR/close*100 is below this percent"
+    )
+    min_breakout_atr: float = Field(
+        default=0.0, ge=0.0, le=5.0, description="Minimum close beyond the channel edge, in ATR"
+    )
+
+    @field_validator("excluded_weekdays")
+    @classmethod
+    def _valid_excluded_weekdays(cls, value: list[int]) -> list[int]:
+        if any(day < 0 or day > 6 for day in value):
+            raise ValueError("excluded_weekdays must contain ISO days 0..6")
+        if len(value) != len(set(value)):
+            raise ValueError("duplicate excluded weekday")
+        return sorted(value)
 
 
 class ChannelTrendStrategy(BaseStrategy):
@@ -124,6 +146,22 @@ class ChannelTrendStrategy(BaseStrategy):
             broke_up = False
             broke_down = False
         side = "long" if broke_up else "short" if broke_down else None
+        if side is not None and p.min_breakout_atr > 0:
+            edge = upper if side == "long" else lower
+            breakout_atr = abs(last.c - edge) / volatility
+            if breakout_atr < p.min_breakout_atr:
+                blocked = f"breakout {breakout_atr:.2f} ATR below {p.min_breakout_atr:g} ATR"
+                side = None
+        if side is not None and p.atr_pct_min > 0:
+            atr_pct = volatility / last.c * 100.0 if last.c > 0 else 0.0
+            if atr_pct < p.atr_pct_min:
+                blocked = f"ATR {atr_pct:.2f}% below {p.atr_pct_min:g}%"
+                side = None
+        if side is not None and p.excluded_weekdays:
+            day = _weekday(last.t)
+            if day in p.excluded_weekdays:
+                blocked = f"{WEEKDAYS[day]} excluded"
+                side = None
 
         phases.append(
             Phase(key="channel", label="Channel", status="done", ts=last.t, detail=f"{lower:.2f} – {upper:.2f}")
@@ -175,6 +213,12 @@ class ChannelTrendStrategy(BaseStrategy):
             return output
 
         distance = volatility * p.stop_atr
+        if p.stop_mode == "structural":
+            # The market structure that invalidates the breakout: the opposite
+            # edge of the channel the close just broke.
+            structural = (last.c - lower) if side == "long" else (upper - last.c)
+            if structural > 0:
+                distance = structural
         stop_price = last.c - distance if side == "long" else last.c + distance
         target_price = last.c + distance * p.rr if side == "long" else last.c - distance * p.rr
         output.signal = Signal(
@@ -222,6 +266,16 @@ def _needed(p: ChannelTrendParams) -> int:
     ) + 2
 
 
+def _weekday(value: datetime) -> int:
+    """UTC weekday of a bar stamp (0=Monday .. 6=Sunday)."""
+    if value.tzinfo is not None:
+        value = value.astimezone(timezone.utc)
+    return value.weekday()
+
+
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+
 def _confirm_note(p: ChannelTrendParams) -> str:
     parts = []
     if p.rsi_period > 0:
@@ -230,6 +284,14 @@ def _confirm_note(p: ChannelTrendParams) -> str:
         parts.append(f"ADX({p.adx_period})>={p.adx_min:g}")
     if p.vol_period > 0 and p.vol_mult > 0:
         parts.append(f"volume>={p.vol_mult:g}x SMA({p.vol_period})")
+    if p.min_breakout_atr > 0:
+        parts.append(f"breakout>={p.min_breakout_atr:g} ATR")
+    if p.atr_pct_min > 0:
+        parts.append(f"ATR>={p.atr_pct_min:g}%")
+    if p.excluded_weekdays:
+        parts.append("no " + ", ".join(WEEKDAYS[d] for d in p.excluded_weekdays))
+    if p.stop_mode == "structural":
+        parts.append("structural stop")
     return " + " + " + ".join(parts) if parts else ""
 
 

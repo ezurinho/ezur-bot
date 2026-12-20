@@ -154,3 +154,91 @@ def test_channel_trend_without_secondary_filter_has_no_confirm_phase():
     out = strategy.evaluate(_md(_bars(closes)))
     assert out.signal is not None
     assert all(phase.key != "confirm" for phase in out.phases)
+
+
+# ---------------------------------------------------------------------------
+# 0.2.18 — optional strategy variants (all off by default: the base stays)
+# ---------------------------------------------------------------------------
+
+def _bars_at(start: datetime, closes: list[float], width: float = 0.1) -> list[Bar]:
+    return [
+        Bar(t=start + timedelta(hours=4 * i), o=c, h=c + width, l=c - width, c=c, v=1.0)
+        for i, c in enumerate(closes)
+    ]
+
+
+def test_channel_trend_defaults_keep_the_base_rule():
+    params = ChannelTrendParams()
+    assert params.excluded_weekdays == []
+    assert params.stop_mode == "atr"
+    assert params.atr_pct_min == 0.0
+    assert params.min_breakout_atr == 0.0
+    assert params.rr == 3.0 and params.stop_atr == 3.0
+
+
+def test_channel_trend_excluded_weekdays_blocks_monday_only():
+    closes = [100 + i * 0.5 for i in range(15)] + [112.0]
+    monday = datetime(2026, 1, 5, tzinfo=timezone.utc)
+    bars = _bars_at(monday - timedelta(hours=4 * 15), closes)
+    assert bars[-1].t.weekday() == 0
+    blocked = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "excluded_weekdays": [0]})
+    out = blocked.evaluate(_md(bars))
+    assert out.signal is None
+    assert out.state == "scanning"
+    assert out.phases[-1].detail == "Monday excluded"
+    other = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "excluded_weekdays": [1]})
+    assert other.evaluate(_md(bars)).signal is not None
+
+
+def test_channel_trend_excluded_weekdays_validates_and_sorts():
+    import pytest
+    from pydantic import ValidationError
+
+    strategy = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "excluded_weekdays": [4, 0, 2]})
+    assert strategy.params.excluded_weekdays == [0, 2, 4]
+    with pytest.raises(ValidationError):
+        ChannelTrendStrategy({"excluded_weekdays": [7]})
+    with pytest.raises(ValidationError):
+        ChannelTrendStrategy({"excluded_weekdays": [1, 1]})
+
+
+def test_channel_trend_structural_stop_uses_the_opposite_channel_edge():
+    closes = [100 + i * 0.5 for i in range(15)] + [112.0]
+    bars = _bars(closes)
+    structural = ChannelTrendStrategy(
+        {"channel": 5, "atr_period": 3, "filter": 10, "stop_atr": 3.0, "rr": 2.0, "stop_mode": "structural"}
+    )
+    atr_stop = ChannelTrendStrategy(
+        {"channel": 5, "atr_period": 3, "filter": 10, "stop_atr": 3.0, "rr": 2.0}
+    )
+    out_s = structural.evaluate(_md(bars))
+    out_a = atr_stop.evaluate(_md(bars))
+    assert out_s.signal is not None and out_a.signal is not None
+    # Previous 5 bars are 105..107 (low 104.9, high 107.1): the structural stop sits at 104.9.
+    assert out_s.signal.stop_price == 104.9
+    assert out_s.signal.target_price == 126.2
+    assert out_s.signal.reason.endswith("structural stop")
+    assert out_a.signal.stop_price == 105.7
+    assert out_a.signal.stop_price > out_s.signal.stop_price
+
+
+def test_channel_trend_atr_pct_min_skips_quiet_bars():
+    closes = [100 + i * 0.5 for i in range(15)] + [112.0]
+    quiet = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "atr_pct_min": 10.0})
+    out = quiet.evaluate(_md(_bars(closes)))
+    assert out.signal is None
+    assert "below 10%" in out.phases[-1].detail
+    normal = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "atr_pct_min": 1.0})
+    out_ok = normal.evaluate(_md(_bars(closes)))
+    assert out_ok.signal is not None
+    assert out_ok.signal.reason.endswith("ATR>=1%")
+
+
+def test_channel_trend_min_breakout_atr_skips_thin_breakouts():
+    closes = [100 + i * 0.5 for i in range(15)] + [107.3]
+    base = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10})
+    assert base.evaluate(_md(_bars(closes))).signal is not None
+    strict = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "min_breakout_atr": 0.5})
+    out = strict.evaluate(_md(_bars(closes)))
+    assert out.signal is None
+    assert "below 0.5 ATR" in out.phases[-1].detail

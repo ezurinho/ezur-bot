@@ -30,6 +30,11 @@ from .auto_preset import BASE_RISK, BASE_TRADES, _daily_loss, choose_auto_preset
 
 # A panic needs at least one of these signals. Thresholds are conservative on
 # purpose: a false panic keeps the bot flat for a day, a missed one costs money.
+# Pre-registered bar for any strategy or risk change: 40 new closed trades with
+# profit factor above 1.335 on real and on double costs. Until the forward book
+# clears it, the base preset stays.
+FORWARD_MIN_TRADES = 40
+FORWARD_MIN_PF = 1.335
 PANIC_DRAWDOWN_PCT = 12.0
 PANIC_DAILY_LOSS_PCT = 2.0
 PANIC_LOSS_STREAK = 4
@@ -315,6 +320,54 @@ def daily_summary(
     }
 
 
+def forward_vs_base(
+    summary: dict[str, Any],
+    r_values: list[float] | tuple[float, ...] | None = None,
+) -> dict[str, Any]:
+    """Forward record of the real closed book against the base preset.
+
+    Honest note for the Brain: real closed trades (and their PF / expectancy)
+    next to the pre-registered bar a change must clear: 40 closed trades with
+    PF above 1.335 on real and double costs. Nothing is projected: with no
+    forward trades the note says the base stays.
+    """
+    trades = int(summary.get("trades") or 0)
+    pf = round(_num(summary.get("profit_factor"), 0.0), 2)
+    win_rate = round(_num(summary.get("win_rate"), 0.0) * 100.0, 1)
+    expectancy = round(_num(summary.get("expectancy_r"), 0.0), 3)
+    if trades <= 0:
+        text = (
+            "forward: no closed trades on this book yet · base preset stays "
+            f"(the bar: {FORWARD_MIN_TRADES} closed trades with PF above {FORWARD_MIN_PF:g} on real and double costs)"
+        )
+    elif trades >= FORWARD_MIN_TRADES and pf > FORWARD_MIN_PF:
+        text = (
+            f"forward: {trades} closed · PF {pf:.2f} · {win_rate:.1f}% win · {expectancy:+.2f}R · "
+            f"clears the {FORWARD_MIN_TRADES}-trade bar (PF above {FORWARD_MIN_PF:g}); review before any change"
+        )
+    else:
+        why = (
+            f"{trades}/{FORWARD_MIN_TRADES} closed trades"
+            if trades < FORWARD_MIN_TRADES
+            else f"PF {pf:.2f} not above {FORWARD_MIN_PF:g}"
+        )
+        text = (
+            f"forward: {trades} closed · PF {pf:.2f} · {win_rate:.1f}% win · {expectancy:+.2f}R · "
+            f"base preset stays ({why}; the bar: {FORWARD_MIN_TRADES} closed trades with PF above {FORWARD_MIN_PF:g} on real and double costs)"
+        )
+    return {
+        "trades": trades,
+        "min_trades": FORWARD_MIN_TRADES,
+        "profit_factor": pf,
+        "win_rate_pct": win_rate,
+        "expectancy_r": expectancy,
+        "min_profit_factor": FORWARD_MIN_PF,
+        "costs": "real and double",
+        "clears": bool(trades >= FORWARD_MIN_TRADES and pf > FORWARD_MIN_PF),
+        "text": text,
+    }
+
+
 def live_preset(
     summary: dict[str, Any],
     initial_capital: float,
@@ -379,6 +432,7 @@ def live_preset(
         "initial_capital": initial_capital,
     }
     preset["explained"] = explain_preset(summary, initial_capital, r_values, bucket=bucket)
+    preset["forward"] = forward_vs_base(summary, r_values)
     if current is not None:
         preset["changed"] = {
             key: (current.get(key), preset.get(key))

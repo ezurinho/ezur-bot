@@ -70,6 +70,19 @@ export interface BrainPreset {
   base?: PresetBase;
   basis?: PresetBasis;
   explained?: PresetEvidence[];
+  forward?: PresetForward;
+}
+
+export interface PresetForward {
+  trades: number;
+  min_trades: number;
+  profit_factor: number;
+  win_rate_pct: number;
+  expectancy_r: number;
+  min_profit_factor: number;
+  costs: string;
+  clears: boolean;
+  text: string;
 }
 
 export interface BrainCurves {

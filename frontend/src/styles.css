@@ -8990,9 +8990,16 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
   line-height: 1.4;
   color: var(--text-dim);
 }
+.brain-preset-forward {
+  padding-top: 7px;
+  border-top: 1px dashed color-mix(in srgb, var(--accent) 16%, var(--line));
+}
+.brain-preset-forward.clears .brain-evidence-text,
+.brain-preset-forward.clears span:last-child { color: var(--good); }
 @media (max-width: 600px) {
   .brain-evidence-label { flex-basis: 100%; }
   .brain-preset-rule .brain-evidence-label { flex-basis: auto; }
+  .brain-preset-forward .brain-evidence-label { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .brain-mode-switch button, .brain-evidence-row { transition: none; animation: none; }

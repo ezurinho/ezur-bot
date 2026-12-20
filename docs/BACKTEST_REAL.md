@@ -195,3 +195,44 @@ filters stay **off by default**, `okx-4h-trend.json` is unchanged, and the
 volume variant is offered as an optional preset (`config/okx-4h-trend-vol.json`).
 All numbers are in-sample before the 2026-12-01 holdout; nothing here is
 validated for real money, and the bot stays in paper mode.
+
+## Round 0.2.18 - strategy variants (base kept)
+
+Data: the same five OKX public 4h CSVs (BTC, ETH, SOL, BNB, XRP; 2024-12-18 to
+2026-12-01), the repo's own engine (`server.backtest.run_backtest`), profile
+`config/okx-4h-trend.json` (channel 30, 3 ATR stop, 6R, SMA 200, hold 1000,
+capital 25,000, risk 0.5 %). Costs: real = 5 bps taker per side + 0.07 bps
+half spread + 1 tick slippage; double = 10 bps + 0.14 bps + 2 ticks.
+Walk-forward = two non-overlapping yearly windows, parameters frozen:
+W1 2024-12-18 to 2025-12-01, W2 2025-12-01 to 2026-12-01.
+Pre-registered rule (SHA-256 `4b9b63c39bc261155eb69ff3bc2bbe58cd60c11b961ad0452d3f4fe2edf2c970`,
+hashed before any run): a variant may become the default only with at least 40
+pooled closed trades and pooled profit factor above 1.335 on real AND double
+costs, and it must beat the base. Bootstrap: 2,000 resamples of the pooled R
+multiples, seed 11. Script: `_round-mega/ezur-backtest/round218_validate.py`.
+
+| Variant | Trades | PF real | PF double | Net real | Net double | Exp R | Boot p | W1 PF / N | W2 PF / N | Verdict |
+|---|---:|---:|---:|---:|---:|---:|---:|---|---|---|
+| base (channel 30, 3 ATR, 6R) | 112 | **1.819** | **1.771** | +2,957 | +2,783 | +0.724 | 0.0035 | 1.50 / 71 | 1.61 / 57 | reference |
+| take profit 4R (`rr: 4.0`) | 190 | 1.358 | 1.324 | +2,121 | +1,918 | +0.257 | 0.0560 | 1.59 / 93 | 1.58 / 84 | fails: double PF 1.324 < 1.335, below base |
+| no Monday (`excluded_weekdays: [0]`) | 99 | 1.592 | 1.564 | +1,797 | +1,715 | +0.766 | 0.0045 | 1.64 / 60 | 0.99 / 54 | clears the floor, below base |
+| structural stop (`stop_mode: structural`) | 44 | 0.705 | 0.687 | -558 | -593 | -0.151 | 0.6882 | 0.95 / 19 | 1.21 / 25 | loses money |
+| `atr_pct_min: 1.0` | 101 | 1.574 | 1.538 | +1,749 | +1,643 | +0.688 | 0.0100 | 1.62 / 63 | 0.97 / 56 | clears the floor, below base |
+| `min_breakout_atr: 0.25` | 135 | 1.509 | 1.472 | +1,818 | +1,684 | +0.393 | 0.0535 | 1.54 / 78 | 1.07 / 65 | clears the floor, below base |
+
+Per-coin real-cost PF of the base: BTC 1.72 (26 trades, +1,861), ETH 2.30
+(21, +945), SOL 2.51 (23, +71), BNB 1.34 (22, +81), XRP 1.12 (20, +0.1).
+
+Honest reading: the base preset itself clears the pre-registered floor in the
+backtest (112 pooled trades, PF above 1.335 on real and double costs, bootstrap
+p 0.0035, both yearly windows above 1.45), but that is a backtest before the
+2026-12-01 holdout, not forward evidence. None of the five variants improves
+on the base: 4R doubles the trade count but fails the double-cost bar and cuts
+equity to +2,121; skipping Monday, a volatility floor or a minimum breakout
+size each keep PF above the floor but give up 1,100-1,200 of net and fall to
+about PF 1.0 in the second year; the structural stop loses money. So **all five
+stay off by default, `okx-4h-trend.json` is unchanged, and breakeven and
+trailing remain off** (`breakeven_at_r` 0, `trail_after_r` 0). A change to the
+defaults requires the forward book to clear the bar: 40 new closed trades with
+PF above 1.335 on real and double costs. The Brain panel shows that forward
+record next to the base preset.
