@@ -8886,6 +8886,30 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
   border-color: transparent;
   font-weight: 700;
 }
+.brain-charts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.brain-chart {
+  min-width: 0;
+  padding: 9px 11px 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg-deep) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 10%, var(--line));
+  animation: brain-row-in 180ms ease both;
+}
+.brain-chart-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.brain-chart-now {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.brain-chart .sparkline, .brain-chart .kpi-spark { width: 100%; height: 34px; margin-top: 4px; display: block; overflow: visible; }
+.brain-effect { color: var(--accent); font-size: 12px; width: 100%; padding-left: 46px; }
 .brain-live {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -8976,14 +9000,16 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
 
 @media (max-width: 760px) {
   .brain-live, .backtest-top { grid-template-columns: 1fr; }
+  .brain-effect { padding-left: 0; }
   .backtest-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .brain-why, .brain-nums { padding-left: 0; }
 }
 @media (max-width: 430px) {
+  .brain-charts { grid-template-columns: 1fr; }
   .backtest-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .backtest-years th:nth-child(5), .backtest-years td:nth-child(5) { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .brain-list li { animation: none; }
+  .brain-list li, .brain-chart { animation: none; }
   .auto-mode-switch button { transition: none; }
 }

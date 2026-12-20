@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { BrainPayload } from "../brain";
-import { actionWord, presetMoves } from "../brain";
+import { actionWord, curveValues, presetMoves } from "../brain";
+import { Sparkline } from "./Sparkline";
 
 const POLL_MS = 5000;
 
@@ -69,6 +70,33 @@ export function BrainPanel() {
   const autoMode = brain.auto_mode ?? "auto";
   const changes = brain.auto_changes ?? [];
   const feed = brain.decisions ?? [];
+  const curves = brain.curves;
+  const equityValues = curveValues(curves, "equity");
+  const drawdownValues = curveValues(curves, "drawdown");
+  const riskValues = curveValues(curves, "risk");
+  const charts: { key: "equity" | "drawdown" | "risk"; label: string; values: number[]; now: string; empty: string }[] = [
+    {
+      key: "equity",
+      label: "equity",
+      values: equityValues,
+      now: curves?.equity_now != null ? curves.equity_now.toLocaleString(undefined, { maximumFractionDigits: 0 }) : "—",
+      empty: "no closed trades yet",
+    },
+    {
+      key: "drawdown",
+      label: "drawdown",
+      values: drawdownValues,
+      now: `${(curves?.drawdown_now_pct ?? 0).toFixed(1)}%`,
+      empty: "no drawdown yet",
+    },
+    {
+      key: "risk",
+      label: "risk per trade",
+      values: riskValues,
+      now: `${riskNow.risk_per_trade_pct}%`,
+      empty: "risk at base preset",
+    },
+  ];
   const panicking = decision.panic;
   const winRate = Math.round((stats.win_rate || 0) * 100);
 
@@ -159,6 +187,24 @@ export function BrainPanel() {
         </div>
       </div>
 
+      <div className="brain-charts" data-brain-charts data-points={curves?.points ?? 0}>
+        {charts.map((chart) => (
+          <div className="brain-chart" key={chart.key} data-brain-chart={chart.key} data-count={chart.values.length}>
+            <div className="brain-chart-head">
+              <span className="brain-label">{chart.label}</span>
+              <strong className="brain-chart-now" data-brain-chart-now={chart.key}>
+                {chart.now}
+              </strong>
+            </div>
+            {chart.values.length >= 2 ? (
+              <Sparkline values={chart.values} height={34} label={`${chart.label} over ${chart.values.length} points`} />
+            ) : (
+              <p className="brain-empty">{chart.empty}</p>
+            )}
+          </div>
+        ))}
+      </div>
+
       <div className="brain-live">
         <div className="brain-list" data-brain-changes data-count={changes.length}>
           <span className="brain-label">auto changes</span>
@@ -173,6 +219,11 @@ export function BrainPanel() {
                   </span>
                   <span className="brain-line">{change.line}</span>
                   <span className="brain-why">{change.reasons[0]}</span>
+                  {change.effect ? (
+                    <span className="brain-effect" data-auto-effect>
+                      effect: {change.effect}
+                    </span>
+                  ) : null}
                   <span className="brain-nums">
                     {change.numbers.trades} trades · win {change.numbers.win_rate}% ·{" "}
                     {change.numbers.expectancy_r >= 0 ? "+" : ""}

@@ -45,6 +45,16 @@ export interface BrainPreset {
   changed?: Record<string, [number, number]>;
 }
 
+export interface BrainCurves {
+  equity: [string, number][];
+  drawdown: [string, number][];
+  risk: [string, number][];
+  equity_now: number | null;
+  drawdown_now_pct: number;
+  peak: number | null;
+  points: number;
+}
+
 export interface BrainPayload {
   decision: BrainDecision;
   panic: BrainPanic;
@@ -53,10 +63,18 @@ export interface BrainPayload {
   preset: BrainPreset;
   risk_now: { risk_per_trade_pct: number; max_trades_per_day: number; max_daily_loss_pct: number };
   stats: { trades: number; win_rate: number; expectancy_r: number; profit_factor: number; max_loss_streak: number; max_drawdown: number };
+  curves?: BrainCurves;
   auto_mode?: "auto" | "manual";
   auto_live?: boolean;
   auto_changes?: import("./api").AutoChange[];
   decisions?: { ts: string | null; kind: string | null; level: string | null; message: string | null }[];
+}
+
+/** The values of one chart series: `[ts, value]` rows to plain numbers. */
+export function curveValues(curves: BrainCurves | null | undefined, key: "equity" | "drawdown" | "risk"): number[] {
+  const rows = curves?.[key];
+  if (!Array.isArray(rows)) return [];
+  return rows.map((row) => row[1]).filter((value) => Number.isFinite(value));
 }
 
 /** Short chip label for the action, in one or two words. */

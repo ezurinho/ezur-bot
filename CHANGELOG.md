@@ -1,3 +1,10 @@
+## 0.2.13 - 2026-12-20
+
+- **Brain charts** (Simple and Advanced): the Brain panel draws three live charts from real engine data, `equity` (closed equity curve plus the newest live mark), `drawdown` (percent under the running peak) and `risk per trade` (the risk after every Auto change, ending at the risk in force now). A fresh book shows a plain empty state instead of a fake line. New pure builder `server/brain_series.brain_series`, served as `curves` by `GET /api/brain`.
+- **Every Auto change now says its effect**: `effect` in `change_entry` (`each trade risks 0.5% instead of 1.0% · up to 2 trades a day instead of 3`) and the Brain panel shows it under the reason and the numbers.
+- Feed reconnect and stale-candle block stay as in 0.2.12 (WS + REST backoff, pending entries cancelled on stale data, no trade on stale candles); one engine per profile through the instance lock.
+- Tests: `tests/test_round213.py`, new cases in `frontend/src/__tests__/brain-panel.test.tsx`; renders `dashboard-book-*.png` at 1920/1440/390.
+
 ## 0.2.12 - 2026-12-20
 
 - **Full auto**: the engine starts by itself and stays running. The intended run state is saved (`intended_status` + `auto_mode.should_auto_start`): a bot that was running, or paused by hand, comes back alone after a restart or an update; only an explicit stop keeps it off. A stale or dead candle feed reconnects alone (WS plus REST fallback, backoff, short timeouts) and unlocks as soon as fresh candles arrive.

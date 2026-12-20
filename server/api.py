@@ -728,6 +728,7 @@ def get_brain(request: Request) -> dict[str, Any]:
         },
     )
     from .auto_mode import describe_change, load_changes, mode_from
+    from .brain_series import brain_series
 
     auto_mode = mode_from(store)
     changes = load_changes(store, limit=12)
@@ -737,6 +738,24 @@ def get_brain(request: Request) -> dict[str, Any]:
         events = store.list_events(limit=80)
     except Exception:  # noqa: BLE001 - a broken read must not break the panel
         events = []
+    risk_now = {
+        "risk_per_trade_pct": engine.settings.risk.risk_per_trade_pct,
+        "max_trades_per_day": engine.settings.risk.max_trades_per_day,
+        "max_daily_loss_pct": engine.settings.risk.max_daily_loss_pct,
+    }
+    try:
+        closed_curve = store.equity_curve(limit=240) or []
+        live_marks = store.equity_marks(limit=120) or []
+    except Exception:  # noqa: BLE001 - a broken read must not break the panel
+        closed_curve, live_marks = [], []
+    curves = brain_series(
+        closed_curve,
+        marks=live_marks,
+        changes=load_changes(store),
+        risk_now=risk_now,
+        initial=float(engine.settings.risk.initial_capital or 0.0),
+        limit=120,
+    )
     feed = [
         {
             "ts": item.get("ts"),
@@ -753,15 +772,12 @@ def get_brain(request: Request) -> dict[str, Any]:
         "manual_panic": manual_panic,
         "today": today,
         "preset": preset,
+        "curves": curves,
         "auto_mode": auto_mode,
         "auto_live": bool(engine.auto_risk_live),
         "auto_changes": changes,
         "decisions": feed,
-        "risk_now": {
-            "risk_per_trade_pct": engine.settings.risk.risk_per_trade_pct,
-            "max_trades_per_day": engine.settings.risk.max_trades_per_day,
-            "max_daily_loss_pct": engine.settings.risk.max_daily_loss_pct,
-        },
+        "risk_now": risk_now,
         "stats": {
             "trades": closed_stats.get("trades", 0),
             "win_rate": closed_stats.get("win_rate", 0.0),

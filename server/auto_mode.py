@@ -97,6 +97,7 @@ def change_entry(
         "changed": changed,
         "before": before,
         "after": after,
+        "effect": effect_text(changed),
         "reasons": list(preset.get("reasons") or []),
         "numbers": {
             "trades": int(summary.get("trades") or 0),
@@ -132,6 +133,30 @@ def load_changes(store: Any, limit: int | None = None) -> list[dict[str, Any]]:
 
 def save_changes(store: Any, changes: list[dict[str, Any]]) -> None:
     store.kv_set(KV_CHANGES, changes[-MAX_CHANGES:])
+
+
+EFFECT_TEXT = {
+    "risk_per_trade_pct": "each trade risks {b}% instead of {a}%",
+    "max_trades_per_day": "up to {b} trades a day instead of {a}",
+    "max_daily_loss_pct": "daily loss cap {b}% instead of {a}%",
+    "no_trade_after_consecutive_losses": "brake after {b} losses instead of {a}",
+    "cooldown_minutes": "{b} min cooldown after a loss instead of {a}",
+    "max_daily_loss_r": "daily guard {b}R instead of {a}R",
+    "max_concurrent_positions": "{b} open positions at most instead of {a}",
+}
+
+
+def effect_text(changed: dict[str, Any] | None) -> str:
+    """What a change means for the next trades, in one line."""
+    if not isinstance(changed, dict):
+        return "no change"
+    parts: list[str] = []
+    for key, pair in changed.items():
+        if not isinstance(pair, list) or len(pair) != 2:
+            continue
+        template = EFFECT_TEXT.get(key)
+        parts.append(template.format(a=pair[0], b=pair[1]) if template else f"{key} {pair[0]} -> {pair[1]}")
+    return " · ".join(parts) if parts else "no change"
 
 
 def describe_change(entry: dict[str, Any]) -> str:

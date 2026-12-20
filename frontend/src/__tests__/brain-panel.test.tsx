@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BrainPayload } from "../brain";
-import { actionWord, presetMoves } from "../brain";
+import { actionWord, curveValues, presetMoves } from "../brain";
 
 const brain = vi.fn();
 const panicOn = vi.fn();
@@ -82,6 +82,52 @@ describe("brain panel", () => {
     expect(screen.getByRole("button", { name: "resume" })).toBeInTheDocument();
   });
 
+  it("draws the three Brain charts from real curves and shows the effect of each change", async () => {
+    brain.mockResolvedValue(
+      payload({
+        curves: {
+          equity: [["2026-12-18T10:00:00+00:00", 10000], ["2026-12-18T11:00:00+00:00", 10500], ["2026-12-18T13:00:00+00:00", 10290]],
+          drawdown: [["2026-12-18T10:00:00+00:00", 0], ["2026-12-18T11:00:00+00:00", 0], ["2026-12-18T13:00:00+00:00", 2]],
+          risk: [["2026-12-18T13:05:00+00:00", 0.5], ["2026-12-18T13:10:00+00:00", 0.5]],
+          equity_now: 10290,
+          drawdown_now_pct: 2,
+          peak: 10500,
+          points: 3,
+        },
+        auto_changes: [
+          {
+            ts: "2026-12-18T13:05:00+00:00",
+            line: "risk 1.0% -> 0.5%",
+            changed: { risk_per_trade_pct: [1, 0.5] },
+            before: { risk_per_trade_pct: 1 },
+            after: { risk_per_trade_pct: 0.5 },
+            effect: "each trade risks 0.5% instead of 1.0%",
+            reasons: ["low win rate: half size"],
+            numbers: { trades: 30, win_rate: 32, expectancy_r: 0.08, profit_factor: 1.05, drawdown_pct: 4.5, loss_streak: 4, volatility: 1.2, bucket: "midday" },
+          },
+        ],
+      }),
+    );
+    render(<BrainPanel />);
+    await screen.findByText("Scanning paper: win rate 55%, risk 1.25% per trade.");
+    const charts = document.querySelector("[data-brain-charts]");
+    expect(charts).toBeTruthy();
+    expect(charts?.getAttribute("data-points")).toBe("3");
+    expect(document.querySelector('[data-brain-chart="equity"] svg')).toBeTruthy();
+    expect(document.querySelector('[data-brain-chart="drawdown"] svg')).toBeTruthy();
+    expect(document.querySelector('[data-brain-chart="risk"] svg')).toBeTruthy();
+    expect(screen.getByText("effect: each trade risks 0.5% instead of 1.0%")).toBeInTheDocument();
+    expect(document.querySelector('[data-brain-chart-now="drawdown"]')?.textContent).toBe("2.0%");
+  });
+
+  it("shows a clear empty state instead of a fake chart when the book is empty", async () => {
+    brain.mockResolvedValue(payload({ curves: { equity: [], drawdown: [], risk: [], equity_now: null, drawdown_now_pct: 0, peak: 10000, points: 0 } }));
+    render(<BrainPanel />);
+    await screen.findByText("Scanning paper: win rate 55%, risk 1.25% per trade.");
+    expect(screen.getByText("no closed trades yet")).toBeInTheDocument();
+    expect(document.querySelector("[data-brain-chart=\"equity\"] svg")).toBeNull();
+  });
+
   it("shows the resume button when panic is already on", async () => {
     brain.mockResolvedValue(
       payload({
@@ -101,6 +147,13 @@ describe("brain helpers", () => {
     expect(actionWord("brake")).toBe("brake");
     expect(actionWord("wait")).toBe("waiting");
     expect(actionWord("off")).toBe("off");
+  });
+
+  it("curveValues returns only finite numbers from one series", () => {
+    const curves = { equity: [["a", 1], ["b", Number.NaN], ["c", 3]] as [string, number][], drawdown: [], risk: [], equity_now: 3, drawdown_now_pct: 0, peak: 3, points: 2 };
+    expect(curveValues(curves, "equity")).toEqual([1, 3]);
+    expect(curveValues(curves, "risk")).toEqual([]);
+    expect(curveValues(undefined, "equity")).toEqual([]);
   });
 
   it("presetMoves is null when the preset equals the running risk", () => {

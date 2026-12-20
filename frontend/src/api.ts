@@ -59,6 +59,7 @@ export interface AutoChange {
   changed: Record<string, [number, number]>;
   before: Record<string, number>;
   after: Record<string, number>;
+  effect?: string;
   reasons: string[];
   numbers: {
     trades: number;

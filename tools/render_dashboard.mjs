@@ -103,6 +103,90 @@ async function main() {
       console.log(`advanced ${width}x${height}`, JSON.stringify(metrics));
       await ctx.close();
     }
+    // Brain charts (0.2.13) driven by a closed book: the equity, drawdown and
+    // risk series are computed from the same fixture trades as Record, so the
+    // chart drawing is exercised even on a fresh paper profile. The normal
+    // captures above keep the real (empty) engine state.
+    {
+      const baseBrain = await (await fetch(`http://127.0.0.1:${PORT}/api/brain`)).json();
+      const book = [
+        ["2026-12-12T16:26:00+00:00", 187.1],
+        ["2026-12-13T11:02:00+00:00", -60.2],
+        ["2026-12-15T18:40:00+00:00", 92.4],
+        ["2026-12-16T09:15:00+00:00", -44.8],
+        ["2026-12-17T21:05:00+00:00", 131.9],
+        ["2026-12-18T16:26:00+00:00", 46.3],
+      ];
+      const initial = Number(baseBrain?.preset?.initial_capital || 0) || 25000;
+      let equityValue = initial;
+      let peak = initial;
+      const equity = [];
+      const drawdown = [];
+      for (const [ts, pnl] of book) {
+        equityValue = Math.round((equityValue + pnl) * 100) / 100;
+        peak = Math.max(peak, equityValue);
+        equity.push([ts, equityValue]);
+        drawdown.push([ts, Math.round(((peak - equityValue) / peak) * 100 * 1000) / 1000]);
+      }
+      const risk = [
+        ["2026-12-14T09:00:00+00:00", 1.0],
+        ["2026-12-16T10:00:00+00:00", 0.75],
+        ["2026-12-18T16:30:00+00:00", 0.5],
+      ];
+      const autoChanges = [
+        {
+          ts: "2026-12-18T16:30:00+00:00",
+          line: "risk 0.75% -> 0.5% · trades/day 3 -> 2",
+          changed: { risk_per_trade_pct: [0.75, 0.5], max_trades_per_day: [3, 2] },
+          before: { risk_per_trade_pct: 0.75, max_trades_per_day: 3 },
+          after: { risk_per_trade_pct: 0.5, max_trades_per_day: 2 },
+          effect: "each trade risks 0.5% instead of 0.75% · up to 2 trades a day instead of 3",
+          reasons: ["win rate 42% below the 50% line: half size"],
+          numbers: { trades: 34, win_rate: 42.0, expectancy_r: 0.06, profit_factor: 1.08, drawdown_pct: 2.4, loss_streak: 3, volatility: 1.4, bucket: "close" },
+        },
+        {
+          ts: "2026-12-16T10:00:00+00:00",
+          line: "risk 1% -> 0.75%",
+          changed: { risk_per_trade_pct: [1.0, 0.75] },
+          before: { risk_per_trade_pct: 1.0 },
+          after: { risk_per_trade_pct: 0.75 },
+          effect: "each trade risks 0.75% instead of 1.0%",
+          reasons: ["2 losses in a row: one step down"],
+          numbers: { trades: 18, win_rate: 44.4, expectancy_r: 0.09, profit_factor: 1.12, drawdown_pct: 1.8, loss_streak: 2, volatility: 1.1, bucket: "midday" },
+        },
+      ];
+      const payload = {
+        ...baseBrain,
+        decision: { ...baseBrain.decision, sentence: "Scanning paper: win rate 66.7%, risk 0.5% per trade.", tone: "ok", action: "trade", reasons: ["paper", "expectancy +0.4R"], panic: false },
+        stats: { ...baseBrain.stats, trades: 6, win_rate: 0.667, expectancy_r: 0.4, profit_factor: 2.1 },
+        today: { trades: 1, wins: 1, losses: 0, pnl: 46.3, best: 46.3, worst: 0, sentence: "1 trade today: won, up 46.", day: "2026-12-18" },
+        preset: { ...baseBrain.preset, risk_per_trade_pct: 0.5, max_trades_per_day: 2, reasons: ["win rate and expectancy positive: one step up"] },
+        risk_now: { risk_per_trade_pct: 0.5, max_trades_per_day: 2, max_daily_loss_pct: 3 },
+        auto_changes: autoChanges,
+        curves: { equity, drawdown, risk, equity_now: equity[equity.length - 1][1], drawdown_now_pct: drawdown[drawdown.length - 1][1], peak, points: equity.length },
+      };
+      for (const [width, height, mode] of [[1920, 1080, "simple"], [1440, 900, "simple"], [390, 844, "simple"], [1440, 900, "advanced"]]) {
+        const ctx = await browser.newContext({ viewport: { width, height } });
+        if (mode === "advanced") {
+          await ctx.addInitScript(() => window.localStorage.setItem("ezur.ui.mode", "advanced"));
+        }
+        const page = await ctx.newPage();
+        await page.route("**/api/brain**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) }));
+        await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: "networkidle" });
+        await page.waitForSelector("[data-brain-charts] [data-brain-chart=\"equity\"] svg", { timeout: 15000 });
+        await page.waitForTimeout(500);
+        const file = path.join(OUT, `dashboard-book-${mode}-${width}x${height}.png`);
+        await page.screenshot({ path: file, fullPage: width < 500 });
+        const metrics = await page.evaluate(() => ({
+          overflowX: document.documentElement.scrollWidth > window.innerWidth,
+          charts: document.querySelectorAll("[data-brain-charts] svg").length,
+          effect: document.querySelector("[data-auto-effect]")?.textContent,
+          dd: document.querySelector('[data-brain-chart-now="drawdown"]')?.textContent,
+        }));
+        console.log(`brain-book ${mode} ${width}x${height}`, JSON.stringify(metrics));
+        await ctx.close();
+      }
+    }
     // Record page (0.2.09): equity curve + daily P/L + Brain. The closed trades
     // come from a fixture so the chart is exercised even on a fresh paper book.
     const fixture = [
