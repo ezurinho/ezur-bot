@@ -1,3 +1,12 @@
+## 0.2.15 - 2026-12-20
+
+- **Brain: what the Auto preset changed and why** (Simple and Advanced). New block in the Brain panel under the summary: `from base: risk 1% → 0.5% · 3 → 2 trades/day · daily cap 3% → 2% · brake after 2 losses · 60 min cooldown` when the preset moved, or `at base preset: no change` when it did not. Under it, one evidence row per input the rules read, with the real numbers: win rate, expectancy in R and profit factor over the closed trades; drawdown percent of capital, worst losing streak and R dispersion against their limits (20%, 3 losses, 1.5R); the session hour; and the rule line that fired. With no closed trades or fewer than 10, it says the sample is too small and the base preset stays.
+- **`GET /api/brain` carries the evidence**: `preset.base` (base preset values), `preset.basis` (real numbers used: trades, win_rate_pct, expectancy_r, profit_factor, drawdown_pct, loss_streak, volatility, bucket) and `preset.explained` (label, tone, text), computed by `explain_preset` in `server/auto_preset.py` from the closed book.
+- **Risk mode switch in the Brain header**: `manual | auto` buttons in both layouts (it was only on Start), saved through `POST /api/auto-mode`; the panel reloads after the switch.
+- **Release notes per version**: `windows-release.yml` now writes `What changed in <version>:` into `RELEASE_NOTES.txt` from the `## <version>` section of `CHANGELOG.md` (the build fails if the section is missing) instead of a fixed text.
+- Renders regenerated and reviewed: `docs/renders/dashboard-book-{simple-1920x1080,simple-1440x900,simple-390x844,advanced-1440x900}.png` and the live `dashboard-*.png` captures, no sideways scroll at 390.
+- Tests: `tests/test_round215.py`, new cases in `frontend/src/__tests__/brain-panel.test.tsx` (evidence block, mode switch, base/no-base helpers).
+
 ## 0.2.14 - 2026-12-20
 
 - One engine only for the CLI too: a second `run.py` start asks the running engine (lock file, address record, `/api/health` probe) and hands over to its dashboard instead of starting a second engine on the same book. With `--open` it opens the live dashboard URL; without it prints `engine already running at <url> (pid N) - attaching, not starting a second one` and exits. The desktop window already did this; now both paths obey the same single-writer lock.

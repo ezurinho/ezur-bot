@@ -31,6 +31,30 @@ export interface BrainToday {
   day: string;
 }
 
+export interface PresetEvidence {
+  label: string;
+  text: string;
+  tone?: "plain" | "good" | "bad" | string;
+}
+
+export interface PresetBase {
+  risk_per_trade_pct: number;
+  max_trades_per_day: number;
+  max_daily_loss_pct: number;
+}
+
+export interface PresetBasis {
+  trades: number;
+  min_sample: number;
+  win_rate_pct: number;
+  expectancy_r: number;
+  profit_factor: number;
+  drawdown_pct: number;
+  loss_streak: number;
+  volatility: number | null;
+  bucket: string;
+}
+
 export interface BrainPreset {
   risk_per_trade_pct: number;
   max_daily_loss_pct: number;
@@ -43,6 +67,9 @@ export interface BrainPreset {
   bucket?: string;
   volatility?: number | null;
   changed?: Record<string, [number, number]>;
+  base?: PresetBase;
+  basis?: PresetBasis;
+  explained?: PresetEvidence[];
 }
 
 export interface BrainCurves {
@@ -89,6 +116,35 @@ export function actionWord(action: BrainAction): string {
     default:
       return "off";
   }
+}
+
+/**
+ * What the Auto preset moved away from the base preset (1% risk, 3 trades a
+ * day), in plain words. Empty when the preset is at base or the book has no
+ * closed trades yet (Auto keeps the configured base until there is a sample).
+ */
+export function presetFromBase(preset: BrainPreset | null | undefined): string[] {
+  if (!preset?.base) return [];
+  const basis = preset.basis;
+  if (basis && basis.trades <= 0) return [];
+  const out: string[] = [];
+  const base = preset.base;
+  if (base.risk_per_trade_pct !== preset.risk_per_trade_pct) {
+    out.push(`risk ${base.risk_per_trade_pct}% → ${preset.risk_per_trade_pct}%`);
+  }
+  if (base.max_trades_per_day !== preset.max_trades_per_day) {
+    out.push(`${base.max_trades_per_day} → ${preset.max_trades_per_day} trades/day`);
+  }
+  if (base.max_daily_loss_pct !== preset.max_daily_loss_pct) {
+    out.push(`daily cap ${base.max_daily_loss_pct}% → ${preset.max_daily_loss_pct}%`);
+  }
+  if (preset.no_trade_after_consecutive_losses > 0) {
+    out.push(`brake after ${preset.no_trade_after_consecutive_losses} losses`);
+  }
+  if (preset.cooldown_minutes > 0) {
+    out.push(`${preset.cooldown_minutes} min cooldown`);
+  }
+  return out;
 }
 
 /** The live preset differs from the running risk: the brain panel says so. */

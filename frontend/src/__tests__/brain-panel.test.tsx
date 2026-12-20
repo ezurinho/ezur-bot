@@ -1,17 +1,19 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BrainPayload } from "../brain";
-import { actionWord, curveValues, presetMoves } from "../brain";
+import { actionWord, curveValues, presetFromBase, presetMoves } from "../brain";
 
 const brain = vi.fn();
 const panicOn = vi.fn();
 const panicOff = vi.fn();
+const setAutoMode = vi.fn();
 
 vi.mock("../api", () => ({
   api: {
     brain: () => brain(),
     panicOn: () => panicOn(),
     panicOff: () => panicOff(),
+    setAutoMode: (mode: "auto" | "manual") => setAutoMode(mode),
   },
 }));
 
@@ -39,6 +41,12 @@ function payload(overrides: Partial<BrainPayload> = {}): BrainPayload {
       max_concurrent_positions: 1,
       reasons: ["win rate and expectancy positive: one step up"],
       bucket: "midday",
+      base: { risk_per_trade_pct: 1, max_trades_per_day: 3, max_daily_loss_pct: 3 },
+      basis: { trades: 25, min_sample: 10, win_rate_pct: 55, expectancy_r: 0.15, profit_factor: 1.4, drawdown_pct: 2, loss_streak: 1, volatility: 0.9, bucket: "midday" },
+      explained: [
+        { label: "edge", tone: "good", text: "win rate 55.0% · expectancy +0.15R · profit factor 1.40 over 25 closed trades" },
+        { label: "session", tone: "plain", text: "midday hour: no time trim" },
+      ],
     },
     risk_now: { risk_per_trade_pct: 1.0, max_trades_per_day: 3, max_daily_loss_pct: 3.0 },
     stats: { trades: 25, win_rate: 0.55, expectancy_r: 0.15, profit_factor: 1.4, max_loss_streak: 1, max_drawdown: 500 },
@@ -128,6 +136,47 @@ describe("brain panel", () => {
     expect(document.querySelector("[data-brain-chart=\"equity\"] svg")).toBeNull();
   });
 
+  it("explains what the Auto preset changed from base and shows the real numbers behind it", async () => {
+    brain.mockResolvedValue(payload());
+    render(<BrainPanel />);
+    await screen.findByText("Scanning paper: win rate 55%, risk 1.25% per trade.");
+    const block = document.querySelector("[data-brain-preset-why]");
+    expect(block?.getAttribute("data-basis-trades")).toBe("25");
+    expect(document.querySelector("[data-brain-from-base]")?.textContent).toBe(
+      "from base: risk 1% → 1.25% · 3 → 4 trades/day · daily cap 3% → 3.5%",
+    );
+    expect(screen.getByText("win rate 55.0% · expectancy +0.15R · profit factor 1.40 over 25 closed trades")).toBeInTheDocument();
+    expect(document.querySelector('[data-preset-evidence="session"]')?.textContent).toContain("midday hour");
+    expect(document.querySelector("[data-brain-preset-rule]")?.textContent).toContain("win rate and expectancy positive: one step up");
+  });
+
+  it("switches Manual/Auto from the Brain header and reloads the brain", async () => {
+    setAutoMode.mockReset();
+    setAutoMode.mockResolvedValue({ mode: "manual", live: false, changes: [], risk_now: { risk_per_trade_pct: 1, max_trades_per_day: 3, max_daily_loss_pct: 3 } });
+    brain
+      .mockResolvedValueOnce(payload({ auto_mode: "auto" }))
+      .mockResolvedValue(payload({ auto_mode: "manual" }));
+    render(<BrainPanel />);
+    const manual = await screen.findByRole("button", { name: "manual" });
+    fireEvent.click(manual);
+    await waitFor(() => expect(setAutoMode).toHaveBeenCalledWith("manual"));
+    await waitFor(() => expect(document.querySelector("[data-brain-mode]")?.getAttribute("data-brain-mode")).toBe("manual"));
+    expect(manual.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("says the preset is at base when nothing moved", async () => {
+    const p = payload();
+    brain.mockResolvedValue(
+      payload({
+        preset: { ...p.preset, risk_per_trade_pct: 1, max_trades_per_day: 3, max_daily_loss_pct: 3, reasons: ["normal band: base preset"], explained: [{ label: "edge", tone: "plain", text: "win rate 48.0% · expectancy +0.04R · profit factor 1.10 over 25 closed trades" }] },
+      }),
+    );
+    render(<BrainPanel />);
+    await screen.findByText("Scanning paper: win rate 55%, risk 1.25% per trade.");
+    expect(document.querySelector("[data-brain-from-base]")?.textContent).toBe("at base preset: no change");
+    expect(document.querySelector("[data-brain-preset-rule]")?.textContent).toContain("normal band: base preset");
+  });
+
   it("shows the resume button when panic is already on", async () => {
     brain.mockResolvedValue(
       payload({
@@ -154,6 +203,16 @@ describe("brain helpers", () => {
     expect(curveValues(curves, "equity")).toEqual([1, 3]);
     expect(curveValues(curves, "risk")).toEqual([]);
     expect(curveValues(undefined, "equity")).toEqual([]);
+  });
+
+  it("presetFromBase lists only the fields that moved from the base preset", () => {
+    const p = payload();
+    expect(presetFromBase(p.preset)).toEqual(["risk 1% → 1.25%", "3 → 4 trades/day", "daily cap 3% → 3.5%"]);
+    expect(
+      presetFromBase({ ...p.preset, risk_per_trade_pct: 1, max_trades_per_day: 3, max_daily_loss_pct: 3, no_trade_after_consecutive_losses: 2, cooldown_minutes: 45 }),
+    ).toEqual(["brake after 2 losses", "45 min cooldown"]);
+    expect(presetFromBase({ ...p.preset, basis: { ...p.preset.basis!, trades: 0 } })).toEqual([]);
+    expect(presetFromBase({ ...p.preset, base: undefined })).toEqual([]);
   });
 
   it("presetMoves is null when the preset equals the running risk", () => {

@@ -146,6 +146,81 @@ def choose_auto_preset(
     return _preset(risk, per_day, brake, cooldown, reasons, daily_loss_r)
 
 
+def explain_preset(
+    summary: dict[str, Any],
+    initial_capital: float,
+    r_values: list[float] | tuple[float, ...] | None,
+    *,
+    bucket: str = "midday",
+) -> list[dict[str, str]]:
+    """Plain-English evidence behind the preset, with the real numbers.
+
+    One row per input the rules read: the sample size, the edge (win rate,
+    expectancy, profit factor), the risk history (drawdown, losing streak,
+    R dispersion) and the session hour. Every number is the one the preset
+    was computed from; nothing is rounded for show.
+    """
+    trades = int(summary.get("trades") or 0)
+    win_rate = float(summary.get("win_rate") or 0.0) * 100.0
+    expectancy = float(summary.get("expectancy_r") or 0.0)
+    profit_factor = float(summary.get("profit_factor") or 0.0)
+    drawdown = float(summary.get("max_drawdown") or 0.0)
+    streak = int(summary.get("max_loss_streak") or 0)
+    dd_pct = (drawdown / initial_capital * 100.0) if initial_capital > 0 else 0.0
+    spread = dispersion(r_values)
+    rows: list[dict[str, str]] = []
+    if trades <= 0:
+        rows.append(
+            {
+                "label": "sample",
+                "tone": "plain",
+                "text": "no closed trades yet: base preset stays (1% risk, 3 trades a day)",
+            }
+        )
+    elif trades < MIN_SAMPLE:
+        rows.append(
+            {
+                "label": "sample",
+                "tone": "plain",
+                "text": f"{trades} of {MIN_SAMPLE} closed trades: sample too small, base preset stays (1% risk, 3 trades a day)",
+            }
+        )
+    else:
+        if win_rate >= 55.0 and expectancy >= 0.15:
+            edge_tone = "good"
+        elif win_rate < 40.0:
+            edge_tone = "bad"
+        else:
+            edge_tone = "plain"
+        rows.append(
+            {
+                "label": "edge",
+                "tone": edge_tone,
+                "text": (
+                    f"win rate {win_rate:.1f}% · expectancy {expectancy:+.2f}R · profit factor {profit_factor:.2f} "
+                    f"over {trades} closed trades (step up from 55% and 0.15R, cut below 40%)"
+                ),
+            }
+        )
+        heavy = dd_pct >= 20.0 or streak >= 3 or (spread is not None and spread > 1.5)
+        spread_text = f"{spread:.2f}R" if spread is not None else "n/a (<5 trades)"
+        rows.append(
+            {
+                "label": "risk history",
+                "tone": "bad" if heavy else "plain",
+                "text": (
+                    f"drawdown {dd_pct:.1f}% of {initial_capital:,.0f} · worst losing streak {streak} · "
+                    f"R dispersion {spread_text} (limits 20%, 3 losses, 1.5R)"
+                ),
+            }
+        )
+    if bucket == "close":
+        rows.append({"label": "session", "tone": "plain", "text": "close hour: size cut in half for the last hour"})
+    else:
+        rows.append({"label": "session", "tone": "plain", "text": f"{bucket} hour: no time trim"})
+    return rows
+
+
 def preset_patch(preset: dict[str, Any]) -> dict[str, Any]:
     """The risk patch that applies a preset, and nothing else."""
     return {

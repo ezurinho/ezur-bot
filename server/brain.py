@@ -26,7 +26,7 @@ import math
 from datetime import datetime, timezone
 from typing import Any
 
-from .auto_preset import choose_auto_preset, dispersion
+from .auto_preset import BASE_RISK, BASE_TRADES, _daily_loss, choose_auto_preset, dispersion, explain_preset
 
 # A panic needs at least one of these signals. Thresholds are conservative on
 # purpose: a false panic keeps the bot flat for a day, a missed one costs money.
@@ -339,6 +339,7 @@ def live_preset(
     """
     preset = dict(choose_auto_preset(summary, initial_capital, r_values))
     bucket = time_bucket(now, timezone_name)
+    trades = int(summary.get("trades") or 0)
     reasons = list(preset.get("reasons") or [])
     risk = _num(preset.get("risk_per_trade_pct"), 1.0)
     spread = dispersion(r_values)
@@ -360,6 +361,24 @@ def live_preset(
     preset["reasons"] = reasons
     preset["bucket"] = bucket
     preset["volatility"] = spread
+    preset["base"] = {
+        "risk_per_trade_pct": BASE_RISK,
+        "max_trades_per_day": BASE_TRADES,
+        "max_daily_loss_pct": _daily_loss(BASE_RISK),
+    }
+    preset["basis"] = {
+        "trades": trades,
+        "min_sample": 10,
+        "win_rate_pct": round(win_rate * 100.0, 1),
+        "expectancy_r": round(_num(summary.get("expectancy_r"), 0.0), 3),
+        "profit_factor": round(profit_factor, 2),
+        "drawdown_pct": round(drawdown_pct, 1),
+        "loss_streak": streak,
+        "volatility": spread,
+        "bucket": bucket,
+        "initial_capital": initial_capital,
+    }
+    preset["explained"] = explain_preset(summary, initial_capital, r_values, bucket=bucket)
     if current is not None:
         preset["changed"] = {
             key: (current.get(key), preset.get(key))

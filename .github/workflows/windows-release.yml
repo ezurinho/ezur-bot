@@ -181,10 +181,19 @@ jobs:
         shell: pwsh
         run: |
           $version = (Select-String -Path server/__init__.py -Pattern '__version__ = "([^"]+)"').Matches.Groups[1].Value
+          $log = Get-Content CHANGELOG.md -Raw
+          $m = [regex]::Match($log, "(?ms)^## $([regex]::Escape($version))[^
+]*?
+(.*?)(?=^## |\z)")
+          if (-not $m.Success -or -not $m.Groups[1].Value.Trim()) { throw "CHANGELOG.md has no section for $version" }
+          $changes = $m.Groups[1].Value.Trim()
           @"
           ezur bot $version
 
-          Recommended: download ezur-setup-<version>.exe and run it. It installs
+          What changed in $version:
+          $changes
+
+          Recommended: download ezur-setup-$version.exe and run it. It installs
           per user in %LOCALAPPDATA%\Programs\ezur, adds Start Menu and desktop
           shortcuts, appears in Windows search and Apps & Features, and can be
           uninstalled from there. Uninstalling removes the program, not your

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { BrainPayload } from "../brain";
-import { actionWord, curveValues, presetMoves } from "../brain";
+import { actionWord, curveValues, presetFromBase, presetMoves } from "../brain";
 import { Sparkline } from "./Sparkline";
 
 const POLL_MS = 5000;
@@ -16,6 +16,7 @@ export function BrainPanel() {
   const [brain, setBrain] = useState<BrainPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [modeBusy, setModeBusy] = useState(false);
   const alive = useRef(true);
 
   const load = useCallback(() => {
@@ -56,6 +57,20 @@ export function BrainPanel() {
     }
   };
 
+  const chooseMode = async (next: "auto" | "manual") => {
+    if (!brain || modeBusy || (brain.auto_mode ?? "auto") === next) return;
+    if (typeof api.setAutoMode !== "function") return;
+    setModeBusy(true);
+    try {
+      await api.setAutoMode(next);
+      load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "risk mode failed");
+    } finally {
+      setModeBusy(false);
+    }
+  };
+
   if (!brain) {
     return (
       <section className="brain-panel brain-loading" data-brain data-state="loading" aria-live="polite">
@@ -67,6 +82,7 @@ export function BrainPanel() {
 
   const { decision, today, preset, risk_now: riskNow, stats } = brain;
   const move = presetMoves(preset, riskNow);
+  const fromBase = presetFromBase(preset);
   const autoMode = brain.auto_mode ?? "auto";
   const changes = brain.auto_changes ?? [];
   const feed = brain.decisions ?? [];
@@ -120,12 +136,29 @@ export function BrainPanel() {
         <span className="brain-chip brain-chip-soft" data-brain-bucket>
           {decision.bucket}
         </span>
-        <span
-          className={`brain-chip brain-chip-mode${autoMode === "auto" ? " on" : ""}`}
-          data-brain-mode={autoMode}
-          title="Risk mode: Auto tunes risk from live results; Manual keeps your saved values"
-        >
-          {autoMode === "auto" ? "auto" : "manual"}
+        <span className="brain-mode-switch" role="group" aria-label="risk mode" data-brain-mode={autoMode}>
+          <button
+            type="button"
+            className={autoMode === "manual" ? "on" : ""}
+            aria-pressed={autoMode === "manual"}
+            data-brain-mode-btn="manual"
+            onClick={() => void chooseMode("manual")}
+            disabled={modeBusy}
+            title="Manual: the bot keeps the saved risk values"
+          >
+            manual
+          </button>
+          <button
+            type="button"
+            className={autoMode === "auto" ? "on" : ""}
+            aria-pressed={autoMode === "auto"}
+            data-brain-mode-btn="auto"
+            onClick={() => void chooseMode("auto")}
+            disabled={modeBusy}
+            title="Auto: the bot tunes risk from live results"
+          >
+            auto
+          </button>
         </span>
         <button
           type="button"
@@ -183,8 +216,37 @@ export function BrainPanel() {
               {`live: ${move}`}
             </span>
           ) : null}
-          {preset.reasons[0] ? <span className="brain-sub">{preset.reasons[preset.reasons.length - 1]}</span> : null}
         </div>
+      </div>
+
+      <div className="brain-preset-why" data-brain-preset-why data-basis-trades={preset.basis?.trades ?? ""}>
+        <div className="brain-preset-head">
+          <span className="brain-label">auto preset · what changed and why</span>
+          <span
+            className={`brain-preset-shift${fromBase.length ? " moved" : ""}`}
+            data-brain-from-base
+          >
+            {fromBase.length ? `from base: ${fromBase.join(" · ")}` : "at base preset: no change"}
+          </span>
+        </div>
+        {preset.explained?.length ? (
+          <ul className="brain-evidence">
+            {preset.explained.map((row) => (
+              <li
+                key={row.label}
+                className={`brain-evidence-row tone-${row.tone ?? "plain"}`}
+                data-preset-evidence={row.label}
+              >
+                <span className="brain-evidence-label">{row.label}</span>
+                <span className="brain-evidence-text">{row.text}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <p className="brain-preset-rule" data-brain-preset-rule>
+          <span className="brain-evidence-label">rule</span>
+          <span>{preset.reasons.join(" · ")}</span>
+        </p>
       </div>
 
       <div className="brain-charts" data-brain-charts data-points={curves?.points ?? 0}>
