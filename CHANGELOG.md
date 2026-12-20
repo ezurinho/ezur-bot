@@ -1,3 +1,8 @@
+## 0.2.14 - 2026-12-20
+
+- One engine only for the CLI too: a second `run.py` start asks the running engine (lock file, address record, `/api/health` probe) and hands over to its dashboard instead of starting a second engine on the same book. With `--open` it opens the live dashboard URL; without it prints `engine already running at <url> (pid N) - attaching, not starting a second one` and exits. The desktop window already did this; now both paths obey the same single-writer lock.
+- Tests: `tests/test_round214.py` (attach with and without `--open`, normal start when nothing runs, lock path follows the active profile/Db path).
+
 ## 0.2.13 - 2026-12-20
 
 - **Brain charts** (Simple and Advanced): the Brain panel draws three live charts from real engine data, `equity` (closed equity curve plus the newest live mark), `drawdown` (percent under the running peak) and `risk per trade` (the risk after every Auto change, ending at the risk in force now). A fresh book shows a plain empty state instead of a fake line. New pure builder `server/brain_series.brain_series`, served as `curves` by `GET /api/brain`.
@@ -16,6 +21,11 @@
 - README simple English with one Download button to the latest release.
 
 # Changelog
+
+## 0.2.14 - 2026-12-20
+
+- One engine only for the CLI too: a second `run.py` (or `python -m ezur`) start now asks the running engine (lock + address file + `/api/health` probe) and hands over to its dashboard instead of starting a second engine on the same book. With `--open` it opens the live dashboard URL; without it prints `engine already running at <url> (pid N) - attaching, not starting a second one` and exits. The desktop window already did this; now both paths obey the same single-writer lock.
+- Tests: `tests/test_round214.py` (attach with and without `--open`, normal start when nothing runs, lock path follows the active profile/Db path).
 
 ## 0.2.11 - 2026-12-19
 

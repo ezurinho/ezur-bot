@@ -75,6 +75,32 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def engine_lock_path():
+    """The account lock the server takes for the active profile (same rule as desktop.py)."""
+    from pathlib import Path
+
+    profile = env("PROFILE_DIR")
+    if profile:
+        db = Path(profile) / "terminal.db"
+    else:
+        database = env("DB_PATH")
+        db = Path(database) if database else Path("data") / "terminal.db"
+    return db.with_name(db.stem + ".lock")
+
+
+def attach_to_running(args: argparse.Namespace) -> bool:
+    """One engine per account: a second start hands over to the live dashboard."""
+    from server.runtime import find_running
+
+    record = find_running(engine_lock_path(), timeout=2.0)
+    if not record:
+        return False
+    print(f"engine already running at {record['url']} (pid {record.get('pid', '?')}) - attaching, not starting a second one")
+    if args.open:
+        webbrowser.open(record["url"])
+    return True
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -89,6 +115,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         print("WARNING: the dashboard is exposed without authentication; use only on a trusted network.")
     if args.profile:
         os.environ["EZUR_PROFILE_DIR"] = args.profile
+    if attach_to_running(args):
+        return
     if args.open:
         webbrowser.open(dashboard_url(args.host.strip(), args.port))
     # serve() runs the restart supervisor: an update restarts the server in place
