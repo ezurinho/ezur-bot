@@ -166,3 +166,62 @@ export function presetMoves(preset: BrainPreset | null | undefined, now: BrainPa
   if (preset.risk_per_trade_pct === now.risk_per_trade_pct && preset.max_trades_per_day === now.max_trades_per_day) return null;
   return `${now.risk_per_trade_pct}% → ${preset.risk_per_trade_pct}% · ${preset.max_trades_per_day} trades/day`;
 }
+
+export interface PresetProgress {
+  sampleTrades: number;
+  sampleNeed: number;
+  samplePct: number;
+  sampleToGo: number;
+  forwardTrades: number;
+  forwardNeed: number;
+  forwardPct: number;
+  forwardToGo: number;
+  forwardClears: boolean;
+  headline: string;
+}
+
+/**
+ * How far the live book is from the two gates the Auto preset uses:
+ *
+ * - sample gate: under 10 closed trades the bot keeps the base preset; the
+ *   preset is recomputed on every closed trade, so there is no timer to wait
+ *   for, only trades to close;
+ * - forward bar: 40 closed trades with PF above 1.335 on real and double costs.
+ *
+ * Pure: numbers come from the Brain payload only, nothing is projected.
+ */
+export function presetProgress(preset: BrainPreset | null | undefined): PresetProgress | null {
+  const basis = preset?.basis;
+  const forward = preset?.forward;
+  if (!basis && !forward) return null;
+  const sampleNeed = Math.max(1, Math.round(basis?.min_sample ?? 10));
+  const sampleTrades = Math.max(0, Math.round(basis?.trades ?? forward?.trades ?? 0));
+  const forwardNeed = Math.max(1, Math.round(forward?.min_trades ?? 40));
+  const forwardTrades = Math.max(0, Math.round(forward?.trades ?? sampleTrades));
+  const pct = (have: number, need: number) => Math.max(0, Math.min(100, Math.round((have / need) * 100)));
+  const sampleToGo = Math.max(0, sampleNeed - sampleTrades);
+  const forwardToGo = Math.max(0, forwardNeed - forwardTrades);
+  const forwardClears = Boolean(forward?.clears);
+  let headline: string;
+  if (sampleToGo > 0) {
+    headline = `next evaluation after ${sampleToGo} more closed ${sampleToGo === 1 ? "trade" : "trades"} (${sampleTrades}/${sampleNeed}); base preset stays until then`;
+  } else if (forwardToGo > 0) {
+    headline = `sample ready · forward bar needs ${forwardToGo} more closed ${forwardToGo === 1 ? "trade" : "trades"} (${forwardTrades}/${forwardNeed})`;
+  } else if (forwardClears) {
+    headline = `forward bar cleared (${forwardTrades}/${forwardNeed} closed, PF above ${forward?.min_profit_factor ?? "1.335"})`;
+  } else {
+    headline = `forward bar reached ${forwardTrades}/${forwardNeed} but PF is not above ${forward?.min_profit_factor ?? "1.335"}; base preset stays`;
+  }
+  return {
+    sampleTrades,
+    sampleNeed,
+    samplePct: pct(sampleTrades, sampleNeed),
+    sampleToGo,
+    forwardTrades,
+    forwardNeed,
+    forwardPct: pct(forwardTrades, forwardNeed),
+    forwardToGo,
+    forwardClears,
+    headline,
+  };
+}

@@ -21,6 +21,7 @@ import { ToastProvider } from "../toast";
 import { SimpleSettings } from "../pages/SimpleSettings";
 import { AutoTrading } from "../pages/AutoTrading";
 import { idleReason } from "../idle";
+import { presetProgress } from "../brain";
 
 const PRESET = {
   risk_per_trade_pct: 0.5,
@@ -33,7 +34,7 @@ const PRESET = {
   base: { risk_per_trade_pct: 1, max_trades_per_day: 3, max_daily_loss_pct: 3 },
   basis: { trades: 3, min_sample: 10, win_rate_pct: 0, expectancy_r: 0, profit_factor: 0, drawdown_pct: 1.2, loss_streak: 0, volatility: null, bucket: "midday" },
   explained: [{ label: "sample", tone: "plain", text: "3 of 10 closed trades: sample too small, base preset stays" }],
-  forward: { trades: 3, min_trades: 40, profit_factor: 25.84, win_rate_pct: 66.7, expectancy_r: 0.21, clears: false, text: "forward: 3 closed · PF 25.84 · base preset stays" },
+  forward: { trades: 3, min_trades: 40, profit_factor: 25.84, win_rate_pct: 66.7, expectancy_r: 0.21, min_profit_factor: 1.335, costs: "real and double", clears: false, text: "forward: 3 closed · PF 25.84 · base preset stays" },
 };
 
 const MODE = {
@@ -92,6 +93,43 @@ describe("Auto Trading page", () => {
     expect(text).not.toMatch(/use this preset/i);
   });
 
+  it("shows how far the book is from the sample gate and the forward bar", async () => {
+    const { container } = render(
+      <ToastProvider>
+        <AutoTrading />
+      </ToastProvider>,
+    );
+    await waitFor(() => expect(container.querySelector("[data-auto-trading-progress]")).not.toBeNull());
+    const head = container.querySelector("[data-auto-progress-headline]")?.textContent ?? "";
+    expect(head).toMatch(/next evaluation after 7 more closed trades \(3\/10\)/);
+    expect(container.querySelector('[data-auto-bar="sample"]')?.textContent).toMatch(/3\/10/);
+    expect(container.querySelector('[data-auto-bar="forward"]')?.textContent).toMatch(/3\/40/);
+    const bar = container.querySelector('[data-auto-bar="forward"] [role="progressbar"]');
+    expect(bar?.getAttribute("aria-valuenow")).toBe("3");
+    expect(bar?.getAttribute("aria-valuemax")).toBe("40");
+  });
+
+  it("says the forward bar cleared once 40 trades pass with PF above the bar", async () => {
+    api.brain.mockResolvedValue({
+      preset: {
+        ...PRESET,
+        basis: { ...PRESET.basis, trades: 44 },
+        forward: { ...PRESET.forward, trades: 44, profit_factor: 1.9, clears: true, text: "forward: 44 closed · PF 1.90 · clears" },
+      },
+      risk_now: MODE.risk_now,
+      auto_mode: "auto",
+      auto_changes: MODE.changes,
+    });
+    const { container } = render(
+      <ToastProvider>
+        <AutoTrading />
+      </ToastProvider>,
+    );
+    await waitFor(() => expect(container.querySelector("[data-auto-trading-progress]")).not.toBeNull());
+    expect(container.querySelector("[data-auto-progress-headline]")?.textContent).toMatch(/forward bar cleared \(44\/40 closed/);
+    expect(container.querySelector('[data-auto-bar="forward"]')?.className).toMatch(/clears/);
+  });
+
   it("switches mode through the saved api", async () => {
     api.setAutoMode.mockResolvedValue({ ...MODE, mode: "manual" });
     const { container } = render(
@@ -104,6 +142,26 @@ describe("Auto Trading page", () => {
       (container.querySelector('[data-auto-trading-mode="manual"]') as HTMLButtonElement).click();
     });
     expect(api.setAutoMode).toHaveBeenCalledWith("manual");
+  });
+});
+
+describe("presetProgress", () => {
+  it("counts trades to go for both gates", () => {
+    const out = presetProgress(PRESET);
+    expect(out?.samplePct).toBe(30);
+    expect(out?.sampleToGo).toBe(7);
+    expect(out?.forwardPct).toBe(8);
+    expect(out?.forwardToGo).toBe(37);
+    expect(out?.headline).toMatch(/next evaluation after 7 more closed trades/);
+  });
+
+  it("moves to the forward gate once the sample is ready and flags a PF miss", () => {
+    const ready = presetProgress({ ...PRESET, basis: { ...PRESET.basis, trades: 12 }, forward: { ...PRESET.forward, trades: 12 } });
+    expect(ready?.sampleToGo).toBe(0);
+    expect(ready?.headline).toMatch(/sample ready · forward bar needs 28 more closed trades \(12\/40\)/);
+    const miss = presetProgress({ ...PRESET, basis: { ...PRESET.basis, trades: 40 }, forward: { ...PRESET.forward, trades: 40, clears: false } });
+    expect(miss?.headline).toMatch(/forward bar reached 40\/40 but PF is not above/);
+    expect(presetProgress(null)).toBeNull();
   });
 });
 

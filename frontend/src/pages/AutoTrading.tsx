@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type AutoModeResponse } from "../api";
 import type { BrainPayload, BrainPreset } from "../brain";
-import { presetFromBase, presetMoves } from "../brain";
+import { presetFromBase, presetMoves, presetProgress } from "../brain";
 import { useToast } from "../toast";
 
 function shortNumber(value: number): string {
@@ -82,6 +82,7 @@ export function AutoTrading() {
   const moves = preset && risk ? presetMoves(preset, risk) : null;
   const basis = preset?.basis;
   const explained = preset?.explained ?? [];
+  const progress = presetProgress(preset);
 
   return (
     <div className="page auto-trading" data-auto-trading data-mode={active}>
@@ -214,6 +215,45 @@ export function AutoTrading() {
               >
                 <b>forward vs base</b> {forward.text}
               </p>
+            ) : null}
+            {progress ? (
+              <div className="auto-progress" data-auto-trading-progress>
+                <p className="auto-progress-head" data-auto-progress-headline>
+                  {progress.headline}
+                </p>
+                <div className="auto-bar-row" data-auto-bar="sample">
+                  <span className="auto-bar-label">preset sample</span>
+                  <div
+                    className="auto-bar"
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={progress.sampleNeed}
+                    aria-valuenow={Math.min(progress.sampleTrades, progress.sampleNeed)}
+                    aria-label={`preset sample ${progress.sampleTrades} of ${progress.sampleNeed} closed trades`}
+                  >
+                    <i style={{ width: `${progress.samplePct}%` }} />
+                  </div>
+                  <span className="auto-bar-value">
+                    {Math.min(progress.sampleTrades, progress.sampleNeed)}/{progress.sampleNeed}
+                  </span>
+                </div>
+                <div className={`auto-bar-row${progress.forwardClears ? " clears" : ""}`} data-auto-bar="forward" data-forward-pct={progress.forwardPct}>
+                  <span className="auto-bar-label">forward bar</span>
+                  <div
+                    className="auto-bar"
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={progress.forwardNeed}
+                    aria-valuenow={Math.min(progress.forwardTrades, progress.forwardNeed)}
+                    aria-label={`forward bar ${progress.forwardTrades} of ${progress.forwardNeed} closed trades`}
+                  >
+                    <i style={{ width: `${progress.forwardPct}%` }} />
+                  </div>
+                  <span className="auto-bar-value">
+                    {Math.min(progress.forwardTrades, progress.forwardNeed)}/{progress.forwardNeed}
+                  </span>
+                </div>
+              </div>
             ) : null}
           </>
         ) : (

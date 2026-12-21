@@ -1,3 +1,8 @@
+## 0.2.22 - 2026-12-21
+
+- **Auto Trading: progress to the next gate.** The page now shows how far the real closed book is from the two gates the Auto preset uses: a headline (`next evaluation after 7 more closed trades (3/10); base preset stays until then`, then `sample ready · forward bar needs N more closed trades (x/40)`, `forward bar cleared (44/40 closed, PF above 1.335)`, or `forward bar reached 40/40 but PF is not above 1.335; base preset stays`) and two bars under `forward vs base`: `preset sample` (closed trades vs 10) and `forward bar` (closed trades vs 40, green once it clears). Both use `role="progressbar"` with `aria-valuenow/max`. Pure helper `presetProgress(preset)` in `frontend/src/brain.ts`; numbers come from the Brain payload only, nothing is projected. Bar width animates 190 ms and is off under `prefers-reduced-motion`; at 480 px and below the label stacks above the bar.
+- Tests: `frontend/src/__tests__/auto-preset.test.tsx` gains 4 checks (headline and bar values at 3/10 and 3/40, cleared state at 44/40, PF miss at 40/40, `presetProgress` pure cases).
+
 ## 0.2.21 - 2026-12-21
 
 - **Auto Trading is its own page** (Simple and Advanced sidebar, right under Start) and the old AUTO PRESET block is gone from Settings, with its "use this preset" button. In Auto the engine recomputes the risk preset from the real closed book and applies it by itself; the page shows the live preset, what changed and why (effect line, reasons, the numbers it read, forward vs base) and records every move. Under 10 closed trades it keeps the base preset and keeps running. There is no apply button anywhere.

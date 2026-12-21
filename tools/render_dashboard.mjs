@@ -358,6 +358,7 @@ async function main() {
           overflowX: document.documentElement.scrollWidth > window.innerWidth,
           fromBase: document.querySelector("[data-auto-from-base]")?.textContent,
           forward: Boolean(document.querySelector("[data-auto-trading-forward]")),
+          progress: Boolean(document.querySelector("[data-auto-trading-progress]")),
           changes: document.querySelectorAll("[data-auto-change]").length,
           applyButtons: document.querySelectorAll("[data-auto-trading] [data-auto-apply]").length,
         }));
