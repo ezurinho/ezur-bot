@@ -95,11 +95,22 @@ export interface BrainCurves {
   points: number;
 }
 
+export interface ForwardTrade {
+  ts: string;
+  symbol: string;
+  side: string;
+  r: number;
+  pnl: number;
+  outcome: "win" | "loss" | "flat" | string;
+  exit_reason: string;
+}
+
 export interface BrainPayload {
   decision: BrainDecision;
   panic: BrainPanic;
   manual_panic: boolean;
   today: BrainToday;
+  forward_trades?: ForwardTrade[];
   preset: BrainPreset;
   risk_now: { risk_per_trade_pct: number; max_trades_per_day: number; max_daily_loss_pct: number };
   stats: { trades: number; win_rate: number; expectancy_r: number; profit_factor: number; max_loss_streak: number; max_drawdown: number };
@@ -108,6 +119,31 @@ export interface BrainPayload {
   auto_live?: boolean;
   auto_changes?: import("./api").AutoChange[];
   decisions?: { ts: string | null; kind: string | null; level: string | null; message: string | null }[];
+}
+
+/**
+ * The plain reason the bot is not trading right now, or null when it is.
+ *
+ * `decide()` already builds the sentence and the chips: a non-trade action
+ * (off, wait, brake) always explains itself. A trade action is silent unless
+ * the strategy's confirmation filter is still waiting (the sentence says
+ * "waiting for confirmation" and one chip reads `confirm: ADX 18 below 25`).
+ */
+export function blockedReason(decision: BrainDecision | null | undefined): { sentence: string; reasons: string[]; action: BrainAction } | null {
+  if (!decision) return null;
+  const waiting = (decision.reasons ?? []).some((reason) => typeof reason === "string" && reason.startsWith("confirm:") && !/^confirm:\s*passed/i.test(reason));
+  const blocked = decision.action !== "trade" || decision.panic || waiting;
+  if (!blocked) return null;
+  const sentence = typeof decision.sentence === "string" && decision.sentence.trim() ? decision.sentence.trim() : "The bot is not trading right now.";
+  const reasons = (decision.reasons ?? []).filter((reason): reason is string => typeof reason === "string" && reason.trim().length > 0);
+  return { sentence, reasons, action: decision.action };
+}
+
+/** R multiple in one short word: `+1.9R`, `-1.0R`, `0.0R`. */
+export function rText(value: number): string {
+  if (!Number.isFinite(value)) return "0.0R";
+  const rounded = Math.round(value * 100) / 100;
+  return `${rounded > 0 ? "+" : ""}${rounded.toFixed(1)}R`;
 }
 
 /** The values of one chart series: `[ts, value]` rows to plain numbers. */

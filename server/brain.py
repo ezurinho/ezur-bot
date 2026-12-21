@@ -386,6 +386,63 @@ def forward_vs_base(
     }
 
 
+def recent_forward_trades(
+    trades: list[Any] | None,
+    limit: int = 5,
+) -> list[dict[str, Any]]:
+    """The last closed forward trades, newest first, for the forward table.
+
+    Reads only real closed records (``TradeRecord`` or plain dicts). Every row
+    carries the R multiple net of costs the book already stores, the net pnl,
+    the outcome in one word and the exit reason. No trade, no row; bad or
+    missing values become 0 / empty text instead of breaking the panel.
+    """
+    try:
+        cap = max(1, min(10, int(limit)))
+    except (TypeError, ValueError):
+        cap = 5
+
+    def field(item: Any, name: str, default: Any = None) -> Any:
+        if isinstance(item, dict):
+            return item.get(name, default)
+        return getattr(item, name, default)
+
+    rows: list[tuple[datetime, int, dict[str, Any]]] = []
+    for index, trade in enumerate(trades or []):
+        closed = field(trade, "closed_ts")
+        opened = field(trade, "opened_ts")
+        stamp = closed if isinstance(closed, datetime) else (opened if isinstance(opened, datetime) else None)
+        if stamp is None:
+            continue
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=timezone.utc)
+        r_value = round(_num(field(trade, "r_multiple"), 0.0), 3)
+        pnl = round(_num(field(trade, "pnl_net"), 0.0), 2)
+        if pnl > 0:
+            outcome = "win"
+        elif pnl < 0:
+            outcome = "loss"
+        else:
+            outcome = "flat"
+        rows.append(
+            (
+                stamp,
+                index,
+                {
+                    "ts": stamp.isoformat(),
+                    "symbol": str(field(trade, "symbol", "") or ""),
+                    "side": str(field(trade, "side", "") or ""),
+                    "r": r_value,
+                    "pnl": pnl,
+                    "outcome": outcome,
+                    "exit_reason": str(field(trade, "exit_reason", "") or ""),
+                },
+            )
+        )
+    rows.sort(key=lambda row: (row[0], row[1]), reverse=True)
+    return [row[2] for row in rows[:cap]]
+
+
 def live_preset(
     summary: dict[str, Any],
     initial_capital: float,

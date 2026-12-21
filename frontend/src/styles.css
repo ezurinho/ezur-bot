@@ -9130,6 +9130,24 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
 .auto-trading .auto-forward.clears { border-color: #56b98a; }
 .auto-trading .auto-today-card .tone-good { color: #56b98a; }
 .auto-trading .auto-today-card .tone-bad { color: #e06c75; }
+.auto-trading .auto-blocked { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line, #242a34); border-left: 3px solid var(--muted, #8b93a7); font-size: 13px; line-height: 1.45; animation: fade-in 180ms ease both; }
+.auto-trading .auto-blocked.tone-watch { border-left-color: var(--accent, #f0b35a); }
+.auto-trading .auto-blocked.tone-bad { border-left-color: #e06c75; }
+.auto-trading .auto-blocked.tone-off { border-left-color: var(--line, #242a34); }
+.auto-trading .auto-blocked-tag { margin-right: 6px; text-transform: uppercase; font-size: 10.5px; letter-spacing: 0.07em; color: var(--muted, #8b93a7); }
+.auto-trading .auto-blocked-reasons { color: var(--muted, #8b93a7); }
+.auto-trading .auto-ftable { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.auto-trading .auto-ftable th { text-align: left; color: var(--muted, #8b93a7); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 500; padding: 4px 6px; border-bottom: 1px solid color-mix(in srgb, var(--accent, #f0b35a) 10%, var(--line, #242a34)); }
+.auto-trading .auto-ftable td { padding: 6px 6px; border-bottom: 1px solid color-mix(in srgb, var(--accent, #f0b35a) 6%, var(--line, #242a34)); overflow-wrap: anywhere; }
+.auto-trading .auto-ftable tr:last-child td { border-bottom: 0; }
+.auto-trading .auto-ftable .tone-good { color: #56b98a; }
+.auto-trading .auto-ftable .tone-bad { color: #e06c75; }
+@media (max-width: 430px) {
+  .auto-trading .auto-ftable-exit { display: none; }
+  .auto-trading .auto-ftable { font-size: 11.5px; }
+  .auto-trading .auto-ftable th, .auto-trading .auto-ftable td { padding: 5px 4px; }
+  .auto-trading .auto-ftable td:nth-child(3), .auto-trading .auto-ftable td:nth-child(4), .auto-trading .auto-ftable th:nth-child(3), .auto-trading .auto-ftable th:nth-child(4) { white-space: nowrap; }
+}
 .auto-trading .auto-forward b { margin-right: 8px; text-transform: uppercase; font-size: 10.5px; letter-spacing: 0.07em; color: var(--muted, #8b93a7); }
 .auto-trading .auto-progress { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line, #242a34); border-radius: 10px; display: grid; gap: 8px; }
 .auto-trading .auto-progress-head { margin: 0; font-size: 13px; font-weight: 600; }
@@ -9145,6 +9163,7 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
 }
 @media (prefers-reduced-motion: reduce) {
   .auto-trading .auto-bar i { transition: none; }
+  .auto-trading .auto-blocked { animation: none; }
 }
 .auto-trading .auto-history { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .auto-trading .auto-history li { display: grid; gap: 3px; padding: 10px 12px; border: 1px solid var(--line, #242a34); border-radius: 10px; }

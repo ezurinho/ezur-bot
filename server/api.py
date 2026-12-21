@@ -690,7 +690,7 @@ def get_history_lab() -> dict[str, Any]:
 def get_brain(request: Request) -> dict[str, Any]:
     """The brain panel: one sentence on what the bot is doing, panic state, today's
     summary in words, and the live auto preset recomputed from the real history."""
-    from .brain import daily_summary, decide, live_preset, panic_state
+    from .brain import daily_summary, decide, live_preset, panic_state, recent_forward_trades
 
     engine = _engine(request)
     snapshot = _snapshot_payload(engine)
@@ -771,6 +771,7 @@ def get_brain(request: Request) -> dict[str, Any]:
         "panic": panic_state(snapshot),
         "manual_panic": manual_panic,
         "today": today,
+        "forward_trades": recent_forward_trades(trades, limit=5),
         "preset": preset,
         "curves": curves,
         "auto_mode": auto_mode,

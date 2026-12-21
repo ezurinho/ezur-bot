@@ -1,3 +1,10 @@
+## 0.2.24 - 2026-12-21
+
+- **Last forward trades (Auto Trading page)**: new card `last forward trades` lists the last 5 closed paper trades, newest first, with the close time, side + symbol, R multiple net of costs (`+1.9R`, green / red), net pnl and the exit reason (`target`, `stop`, `trail`). Fed by `recent_forward_trades()` in `server/brain.py` through `forward_trades` in `GET /api/brain`; hidden when the book has no closed trades, and the exit column hides under 430 px so nothing is clipped at 390. Nothing is projected.
+- **Why the bot is not trading now**: a status line at the top of Auto Trading shows the Brain's `decision.sentence` and its chips only when the bot is not trading (action off / wait / brake, panic, or a pending confirmation filter such as `confirm: ADX 18 below 25`), and stays silent while it scans a normal trade action. Pure helper `blockedReason(decision)` in `frontend/src/brain.ts`; the status line animates in at 180 ms and is off under `prefers-reduced-motion`. The page still has no "use this preset" button: Auto applies the preset itself.
+- Tests: new `tests/test_round220.py` (4 checks: order, R / outcome, junk and empty input, `/api/brain` rows plus empty book) and `frontend/src/__tests__/forward-trades.test.tsx` (7 checks: `blockedReason`, `rText`, banner shown and hidden, table rows and hidden without trades); renders `auto-trading-*` regenerated (1920, 1440, 390, Advanced 1440; `overflowX:false`, 5 rows, banner visible).
+- Version 0.2.24. Paper only.
+
 ## 0.2.23 - 2026-12-21
 
 - **Today on the paper book (Auto Trading page)**: new card under the preset that reads the Brain's real `today` summary (`daily_summary` of closed paper trades): plain sentence (`2 trades today: 1 won, 1 lost, down 13.`), day chip, and cells for trades, won / lost, net pnl (green / red) and best / worst trade. Nothing is projected: with no closed trades today it says so; when the payload has no `today` block the card is hidden.

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type AutoModeResponse } from "../api";
 import type { BrainPayload, BrainPreset } from "../brain";
-import { presetFromBase, presetMoves, presetProgress } from "../brain";
+import { presetFromBase, presetMoves, presetProgress, actionWord, blockedReason, rText } from "../brain";
 import { useToast } from "../toast";
 
 function shortNumber(value: number): string {
@@ -84,6 +84,8 @@ export function AutoTrading() {
   const explained = preset?.explained ?? [];
   const progress = presetProgress(preset);
   const today = brain?.today ?? null;
+  const blocked = blockedReason(brain?.decision);
+  const recent = brain?.forward_trades ?? [];
 
   return (
     <div className="page auto-trading" data-auto-trading data-mode={active}>
@@ -96,6 +98,19 @@ export function AutoTrading() {
       {error ? (
         <p className="tone-bad small" data-auto-trading-error>
           {error}
+        </p>
+      ) : null}
+
+      {blocked ? (
+        <p
+          className={`auto-blocked tone-${brain?.decision?.tone ?? "watch"}`}
+          data-auto-blocked
+          data-blocked-action={blocked.action}
+          role="status"
+          aria-live="polite"
+        >
+          <b className="auto-blocked-tag">{actionWord(blocked.action)}</b> {blocked.sentence}
+          {blocked.reasons.length ? <span className="auto-blocked-reasons"> · {blocked.reasons.join(" · ")}</span> : null}
         </p>
       ) : null}
 
@@ -298,6 +313,40 @@ export function AutoTrading() {
               </dd>
             </div>
           </dl>
+        </section>
+      ) : null}
+
+      {recent.length ? (
+        <section className="card auto-forward-trades-card" data-auto-forward-trades data-forward-count={recent.length}>
+          <header className="card-header">
+            <h3>last forward trades</h3>
+            <span className="chip">{recent.length} closed</span>
+          </header>
+          <table className="auto-ftable">
+            <thead>
+              <tr>
+                <th scope="col">closed</th>
+                <th scope="col">side</th>
+                <th scope="col">R</th>
+                <th scope="col">pnl</th>
+                <th scope="col">exit</th>
+              </tr>
+            </thead>
+            <tbody>
+              {recent.map((trade, index) => (
+                <tr key={`${trade.ts}-${index}`} data-forward-row={trade.outcome}>
+                  <td>{when(trade.ts)}</td>
+                  <td>{[trade.side, trade.symbol].filter(Boolean).join(" ") || "—"}</td>
+                  <td className={trade.r > 0 ? "tone-good" : trade.r < 0 ? "tone-bad" : undefined}>{rText(trade.r)}</td>
+                  <td className={trade.pnl > 0 ? "tone-good" : trade.pnl < 0 ? "tone-bad" : undefined}>
+                    {trade.pnl > 0 ? "+" : ""}
+                    {shortNumber(trade.pnl)}
+                  </td>
+                  <td className="auto-ftable-exit">{trade.exit_reason || "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </section>
       ) : null}
 

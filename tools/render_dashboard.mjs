@@ -306,6 +306,21 @@ async function main() {
         auto_mode: "auto",
         risk_now: { risk_per_trade_pct: 0.5, max_trades_per_day: 2, max_daily_loss_pct: 2.0 },
         auto_changes: autoChanges,
+        decision: {
+          sentence: "Scanning paper: waiting for confirmation (ADX 18 below 25), risk 0.5% per trade.",
+          tone: "ok",
+          action: "trade",
+          reasons: ["paper", "expectancy +0.06R", "confirm: ADX 18 below 25"],
+          panic: false,
+          bucket: "midday",
+        },
+        forward_trades: [
+          { ts: "2026-12-21T09:00:00+00:00", symbol: "BTC-USDT", side: "long", r: 1.9, pnl: 46.3, outcome: "win", exit_reason: "target" },
+          { ts: "2026-12-20T17:00:00+00:00", symbol: "BTC-USDT", side: "short", r: -1.0, pnl: -24.5, outcome: "loss", exit_reason: "stop" },
+          { ts: "2026-12-20T01:00:00+00:00", symbol: "BTC-USDT", side: "long", r: 1.85, pnl: 45.1, outcome: "win", exit_reason: "target" },
+          { ts: "2026-12-19T09:00:00+00:00", symbol: "BTC-USDT", side: "long", r: -0.95, pnl: -23.2, outcome: "loss", exit_reason: "stop" },
+          { ts: "2026-12-18T17:00:00+00:00", symbol: "BTC-USDT", side: "short", r: 1.7, pnl: 41.4, outcome: "win", exit_reason: "trail" },
+        ],
         preset: {
           ...baseBrain.preset,
           risk_per_trade_pct: 0.5,
@@ -359,6 +374,8 @@ async function main() {
           fromBase: document.querySelector("[data-auto-from-base]")?.textContent,
           forward: Boolean(document.querySelector("[data-auto-trading-forward]")),
           progress: Boolean(document.querySelector("[data-auto-trading-progress]")),
+          blocked: Boolean(document.querySelector("[data-auto-blocked]")),
+          forwardRows: document.querySelectorAll("[data-forward-row]").length,
           changes: document.querySelectorAll("[data-auto-change]").length,
           applyButtons: document.querySelectorAll("[data-auto-trading] [data-auto-apply]").length,
         }));
