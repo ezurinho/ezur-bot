@@ -1,4 +1,4 @@
-## 0.2.27 - 2026-12-21
+## 0.2.60 - 2026-12-21
 
 - **Essential mode, rebuilt around one glance**: the Start page is now a hero with one state line and the price, the **Full auto** switch (`GET` / `POST /api/auto-mode`, saves through the POST, keeps the previous state and shows the error inline if the call fails, disabled until the mode is known), three tiles (Today, Account balance with the since-start figure, Open position), the **account curve** (`forward_equity` of the paper book, drawn in 220 ms) and the last three closes with today's recap, the two report buttons and the Advanced link. Everything else (risk budget, session clock, Brain panel, auto preset strip, backtest, forward trades, strategy comparison, alerts, drawdown, position sizer, closure chart, daily results, pair performance, open-risk guard) lives under one folded `<details>` block, **More details**, so the first screen has few things and nothing was lost. Junk or missing `/api/brain` / `/api/auto-mode` data hides the curve or leaves the switch disabled; no figure is invented. The folded block mounts only when it opens, so the first screen no longer fires the requests of fourteen cards.
 - **Essential sidebar has three views**: Start, Record and Settings. Auto Trading, Chart and Check setup stay in Advanced; the Full auto switch on Start replaces the Auto Trading tab for a beginner.
@@ -6,7 +6,7 @@
 - **Settings polish**: rounded fields, value pill, 18 px slider thumb with a focus ring, readable focus states.
 - **Auto preset fix (`server/brain.py`)**: `live_preset()` now requires `trades >= MIN_SAMPLE` (10) for the steady-edge step up to 1.5%. Three lucky closed trades (PF 25.84, 2 of 3 won) kept 1.0% instead of tripling the risk while the base rule said "sample too small: base preset stays". The close-hour trim and the volatility brake are unchanged.
 - Tests: new `tests/test_round227.py` (4 checks: three hot trades keep 1.0%, small sample at the open hour, close hour trim kept, full sample still steps up to 1.5%); new `frontend/src/__tests__/home-essential.test.tsx` (Full auto switch on, off and error, curve drawn or hidden, details body mounted only when opened); `mode.test.tsx` expects the three Essential views; `tests/test_ui_browser.py` opens **More details** before reading the folded cards and checks Start / Record / Settings; renders `dashboard-*`, `dashboard-more-1440x900.png`, `settings-essential-1440x900.png` and `auto-trading-*` regenerated.
-- Version 0.2.27. Paper only.
+- Version 0.2.60. Paper only.
 
 ## 0.2.26 - 2026-12-21
 
