@@ -690,7 +690,7 @@ def get_history_lab() -> dict[str, Any]:
 def get_brain(request: Request) -> dict[str, Any]:
     """The brain panel: one sentence on what the bot is doing, panic state, today's
     summary in words, and the live auto preset recomputed from the real history."""
-    from .brain import daily_summary, decide, forward_equity, live_preset, panic_state, recent_forward_trades
+    from .brain import daily_summary, decide, feed_status, forward_equity, live_preset, panic_state, recent_forward_trades
 
     engine = _engine(request)
     snapshot = _snapshot_payload(engine)
@@ -766,8 +766,13 @@ def get_brain(request: Request) -> dict[str, Any]:
         for item in events
         if item.get("category") in {"risk", "engine", "auto"}
     ][:12]
+    feed_health = feed_status(
+        getattr(engine.state, "last_bar_ts", None),
+        quality=getattr(engine.state, "quality", None),
+    )
     return {
         "decision": decision,
+        "feed": feed_health,
         "panic": panic_state(snapshot),
         "manual_panic": manual_panic,
         "today": today,

@@ -181,11 +181,46 @@ export function equityChangeText(equity: ForwardEquity | null | undefined): stri
   return `${n} closed paper trades · net ${signedValue(change)}`;
 }
 
+
+export interface FeedStatus {
+  ts: string | null;
+  age_s: number | null;
+  state: "ok" | "delayed" | "stale" | "unknown" | string;
+  text?: string;
+}
+
+/**
+ * One line that says how fresh the market feed is: `feed ok · last candle 42s
+ * ago`, `feed delayed · last candle 4 min ago`, `feed stale · last candle 21
+ * min ago`. The server builds the sentence; the page only falls back when an
+ * older payload has no text, and never invents an age.
+ */
+export function feedText(feed: FeedStatus | null | undefined): string {
+  if (!feed || typeof feed !== "object") return "";
+  const text = typeof feed.text === "string" ? feed.text.trim() : "";
+  if (text) return text;
+  const state = String(feed.state ?? "unknown");
+  if (state === "stale") return "feed stale";
+  if (state === "delayed") return "feed delayed";
+  if (state === "ok") return "feed ok";
+  return "feed unknown · waiting for the first candle";
+}
+
+/** CSS tone for the feed chip: good, watch, bad or off. */
+export function feedTone(feed: FeedStatus | null | undefined): "good" | "watch" | "bad" | "off" {
+  const state = String(feed?.state ?? "unknown");
+  if (state === "ok") return "good";
+  if (state === "delayed") return "watch";
+  if (state === "stale") return "bad";
+  return "off";
+}
+
 export interface BrainPayload {
   decision: BrainDecision;
   panic: BrainPanic;
   manual_panic: boolean;
   today: BrainToday;
+  feed?: FeedStatus;
   forward_trades?: ForwardTrade[];
   forward_equity?: ForwardEquity;
   preset: BrainPreset;

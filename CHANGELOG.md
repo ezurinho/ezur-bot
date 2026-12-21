@@ -1,3 +1,10 @@
+## 0.2.26 - 2026-12-21
+
+- **Feed freshness chip (Auto Trading page)**: a small pill at the top of the page says how old the last candle the engine received is: `feed ok · last candle 42s ago` (up to 3 minutes), `feed delayed · last candle 4 min ago` (up to 15 minutes), `feed stale · last candle 21 min ago` or `feed unknown · waiting for the first candle`. A delayed feed shows amber and a stale feed shows red, the same verdict the engine already uses to block new entries. Fed by `feed_status()` in `server/brain.py` through `feed` in `GET /api/brain` (`ts`, `age_s`, `state`, `text`); the engine's own `quality` wins when it is sharper (`degraded` / `stale`). Junk never invents an age.
+- Pure helpers `feedText()` and `feedTone()` in `frontend/src/brain.ts`; the pill animates in at 160 ms and is off under `prefers-reduced-motion`. Paper only; the page still has no "use this preset" button.
+- Tests: new `tests/test_round222.py` (5 checks: thresholds, delayed/stale wording and engine verdict, unknown/junk, `/api/brain` payload, API wiring) and `frontend/src/__tests__/feed-status.test.tsx` (5 checks: helpers, chip shown with tone, stale red, hidden without block); renders `auto-trading-*` regenerated.
+- Version 0.2.26. Paper only.
+
 ## 0.2.25 - 2026-12-21
 
 - **Paper book equity (Auto Trading page)**: new card `paper book equity` draws the running net pnl of the last 20 closed paper trades as a small SVG line (oldest first, zero line, last point marked, net result and trade count in the chip and the line under it). Fed by `forward_equity()` in `server/brain.py` through `forward_equity` in `GET /api/brain` (`points`, `trades`, `change`, `best`, `worst`); hidden when fewer than two closed trades exist, junk rows are skipped, never turned into fake zeroes. Pure helpers `sparkGeometry()`, `signedValue()` and `equityChangeText()` in `frontend/src/brain.ts`. The line draws in 220 ms, the area and dot fade in 180-200 ms, all off under `prefers-reduced-motion`. Paper only; the page still has no "use this preset" button.

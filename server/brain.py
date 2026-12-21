@@ -576,3 +576,61 @@ def live_preset(
         if int(summary.get("trades") or 0) <= 0:
             preset["changed"] = {}
     return preset
+
+def feed_status(
+    last_bar_ts: Any,
+    quality: str | None = None,
+    now: datetime | None = None,
+    *,
+    ok_s: float = 180.0,
+    stale_s: float = 900.0,
+) -> dict[str, Any]:
+    """Freshness of the market feed for the Auto Trading page.
+
+    The engine already watches the age of the last candle for entries; the page
+    had no way to show it. This turns `last_bar_ts` into one short chip:
+    `feed ok · last candle 42s ago`, `feed delayed · last candle 4 min ago`,
+    `feed stale · last candle 21 min ago` or `feed unknown · waiting for the
+    first candle`. The state is `ok` up to 3 minutes, `delayed` up to 15
+    minutes and `stale` beyond, or whatever sharper state the engine reported
+    (`stale`/`degraded`). Junk never invents an age.
+    """
+    moment = now if isinstance(now, datetime) else datetime.now(timezone.utc)
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    stamp: datetime | None = None
+    if isinstance(last_bar_ts, datetime):
+        stamp = last_bar_ts if last_bar_ts.tzinfo else last_bar_ts.replace(tzinfo=timezone.utc)
+    elif isinstance(last_bar_ts, str) and last_bar_ts.strip():
+        try:
+            parsed = datetime.fromisoformat(last_bar_ts.strip().replace("Z", "+00:00"))
+            stamp = parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+        except ValueError:
+            stamp = None
+    reported = str(quality or "").strip().lower()
+    if stamp is None:
+        state = "stale" if reported == "stale" else "unknown"
+        return {
+            "ts": None,
+            "age_s": None,
+            "state": state,
+            "text": "feed stale · no candle for too long" if state == "stale" else "feed unknown · waiting for the first candle",
+        }
+    age = max(0.0, (moment - stamp).total_seconds())
+    if age <= ok_s and reported not in {"stale", "degraded"}:
+        state = "ok"
+    elif age <= stale_s and reported != "stale":
+        state = "delayed"
+    else:
+        state = "stale"
+    label = {"ok": "feed ok", "delayed": "feed delayed", "stale": "feed stale"}[state]
+    if age < 90:
+        span = f"{int(round(age))}s"
+    elif age < 3600:
+        span = f"{int(age // 60)} min"
+    else:
+        hours = int(age // 3600)
+        minutes = int((age % 3600) // 60)
+        span = f"{hours}h {minutes:02d}m"
+    text = f"{label} · last candle {span} ago"
+    return {"ts": stamp.isoformat(), "age_s": round(age, 1), "state": state, "text": text}

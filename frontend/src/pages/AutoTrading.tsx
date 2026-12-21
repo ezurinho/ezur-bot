@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type AutoModeResponse } from "../api";
 import type { BrainPayload, BrainPreset } from "../brain";
-import { presetFromBase, presetMoves, presetProgress, actionWord, blockedReason, rText, sparkGeometry, signedValue, equityChangeText } from "../brain";
+import { presetFromBase, presetMoves, presetProgress, actionWord, blockedReason, rText, sparkGeometry, signedValue, equityChangeText, feedText, feedTone } from "../brain";
 import { useToast } from "../toast";
 
 function shortNumber(value: number): string {
@@ -85,6 +85,9 @@ export function AutoTrading() {
   const progress = presetProgress(preset);
   const today = brain?.today ?? null;
   const blocked = blockedReason(brain?.decision);
+  const feed = brain?.feed ?? null;
+  const feedLine = feedText(feed);
+  const feedStateTone = feedTone(feed);
   const recent = brain?.forward_trades ?? [];
   const equity = brain?.forward_equity ?? null;
   const spark = equity ? sparkGeometry(equity.points) : null;
@@ -101,6 +104,19 @@ export function AutoTrading() {
       {error ? (
         <p className="tone-bad small" data-auto-trading-error>
           {error}
+        </p>
+      ) : null}
+
+      {feedLine ? (
+        <p
+          className={`auto-feed tone-${feedStateTone}`}
+          data-auto-feed
+          data-feed-state={String(feed?.state ?? "unknown")}
+          role="status"
+          aria-live="polite"
+          title="Age of the last candle the engine received. A stale feed blocks new entries."
+        >
+          <i className="auto-feed-dot" aria-hidden="true" /> {feedLine}
         </p>
       ) : null}
 

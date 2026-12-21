@@ -314,6 +314,7 @@ async function main() {
           panic: false,
           bucket: "midday",
         },
+        feed: { ts: "2026-12-21T12:16:18+00:00", age_s: 42.0, state: "ok", text: "feed ok · last candle 42s ago" },
         forward_trades: [
           { ts: "2026-12-21T09:00:00+00:00", symbol: "BTC-USDT", side: "long", r: 1.9, pnl: 46.3, outcome: "win", exit_reason: "target" },
           { ts: "2026-12-20T17:00:00+00:00", symbol: "BTC-USDT", side: "short", r: -1.0, pnl: -24.5, outcome: "loss", exit_reason: "stop" },
@@ -404,6 +405,8 @@ async function main() {
           eqPoints: document.querySelector("[data-auto-equity]")?.getAttribute("data-equity-points") ?? null,
           eqChange: document.querySelector("[data-auto-equity]")?.getAttribute("data-equity-change") ?? null,
           eqLine: Boolean(document.querySelector("[data-auto-equity] .auto-spark-line")),
+          feed: document.querySelector("[data-auto-feed]")?.textContent?.trim() ?? null,
+          feedState: document.querySelector("[data-auto-feed]")?.getAttribute("data-feed-state") ?? null,
           changes: document.querySelectorAll("[data-auto-change]").length,
           applyButtons: document.querySelectorAll("[data-auto-trading] [data-auto-apply]").length,
         }));
