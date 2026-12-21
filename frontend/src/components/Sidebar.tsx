@@ -79,14 +79,15 @@ export const VIEWS: ViewDefinition[] = [
   { id: "setup", label: "Setup Check", hint: "doctor" },
 ];
 
-/** Four views for a beginner: what is happening, the price, the history, the knobs. */
+/**
+ * Three views for a beginner: what is happening, the record, the three knobs.
+ * Auto Trading, the chart and the setup check stay one click away in Advanced;
+ * the home already carries the Full auto switch, the curve and the risk cards.
+ */
 export const SIMPLE_VIEWS: ViewDefinition[] = [
   { id: "home", label: "Start", hint: "summary" },
-  { id: "auto", label: "Auto Trading", hint: "self-tuning risk" },
-  { id: "chart", label: "Chart", hint: "price" },
   { id: "history", label: "Record", hint: "results" },
   { id: "settings", label: "Settings", hint: "essential" },
-  { id: "setup", label: "Check setup", hint: "doctor" },
 ];
 
 const SIMPLE_ICONS: Record<string, JSX.Element> = {

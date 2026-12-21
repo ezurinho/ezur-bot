@@ -290,6 +290,11 @@ class BrowserWalkTest(unittest.TestCase):
                 lambda route: route.fulfill(
                     status=200, content_type="application/json", body=json.dumps(trades)))
             page.goto(f"http://127.0.0.1:{self.port}/", wait_until="load")
+            page.locator("[data-simple-hero]").wait_for(state="visible", timeout=20000)
+            page.wait_for_timeout(400)
+            page.screenshot(path=str(self.shots / "start-1440.png"), full_page=True)
+            # Since 0.2.27 the detailed cards live under "More details".
+            page.locator("[data-simple-more] > summary").click()
             budget = page.locator("[data-risk-budget]")
             budget.wait_for(state="visible", timeout=15000)
             budget_text = budget.inner_text()
@@ -304,7 +309,7 @@ class BrowserWalkTest(unittest.TestCase):
             self.assertIn("00:00 UTC", clock_text)
             self.assertIn("No open position", clock_text)
             self.assertEqual(clock.get_attribute("role"), "timer")
-            page.screenshot(path=str(self.shots / "start-1440.png"), full_page=False)
+            page.screenshot(path=str(self.shots / "start-more-1440.png"), full_page=True)
             button = page.locator("[data-daily-report]")
             button.wait_for(state="visible", timeout=15000)
             with page.expect_download(timeout=15000) as info:
@@ -775,6 +780,8 @@ class BrowserWalkTest(unittest.TestCase):
             page.route("**/api/dashboard/risk/export*", risk_export_route)
             page.route("**/api/strategies/comparison", compare_route)
             page.goto(f"http://127.0.0.1:{self.port}/", wait_until="load")
+            page.locator("[data-simple-hero]").wait_for(state="visible", timeout=20000)
+            page.locator("[data-simple-more] > summary").click()
 
             alerts = page.locator("[data-system-alerts]")
             alerts.wait_for(state="visible", timeout=20000)
@@ -921,6 +928,8 @@ class BrowserWalkTest(unittest.TestCase):
             # explicit locator waits below say when the snapshot arrived.
             page.goto(f"http://127.0.0.1:{self.port}/", wait_until="load")
             page.get_by_role("button", name="Start").first.click()
+            page.locator("[data-simple-hero]").wait_for(state="visible", timeout=20000)
+            page.locator("[data-simple-more] > summary").click()
             page.locator("[data-risk-budget]").wait_for(state="visible", timeout=20000)
             clock = page.locator("[data-session-clock]")
             clock.wait_for(state="visible", timeout=20000)
@@ -946,8 +955,15 @@ class BrowserWalkTest(unittest.TestCase):
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             page = browser.new_page(viewport={"width": 1440, "height": 900})
+            page.route(
+                "**/api/stats/walk-forward?*",
+                lambda route: route.fulfill(
+                    status=200, content_type="application/json",
+                    body=json.dumps({"windows": [], "combinations": [], "ranking": [], "strategy": "reference", "note": "stubbed"}),
+                ),
+            )
             page.goto(f"http://127.0.0.1:{self.port}/", wait_until="load")
-            for label in ("Start", "Chart", "Record", "Settings"):
+            for label in ("Start", "Record", "Settings"):
                 page.get_by_role("button", name=label).first.click()
                 page.wait_for_timeout(300)
                 page.screenshot(path=str(self.shots / f"{label.lower()}.png"), full_page=True)
@@ -1009,6 +1025,13 @@ class BrowserWalkTest(unittest.TestCase):
             # 1280 is a common laptop width; the stale chip used to cut the
             # version and the P&L here.
             narrow = browser.new_page(viewport={"width": 1280, "height": 800})
+            narrow.route(
+                "**/api/stats/walk-forward?*",
+                lambda route: route.fulfill(
+                    status=200, content_type="application/json",
+                    body=json.dumps({"windows": [], "combinations": [], "ranking": [], "strategy": "reference", "note": "stubbed"}),
+                ),
+            )
             narrow.goto(f"http://127.0.0.1:{self.port}/", wait_until="load")
             narrow.get_by_role("button", name="ADVANCED").first.click()
             narrow.wait_for_timeout(400)
@@ -1055,7 +1078,21 @@ class BrowserWalkTest(unittest.TestCase):
                     status=200, content_type="application/json", body=json.dumps(update_body)
                 ),
             )
+            # The walk-forward grid is a CPU job this walk never checks; stub it so
+            # it does not compete with the next tests on a slow machine.
+            walk_forward_stub = json.dumps({
+                "windows": [], "combinations": [], "ranking": [], "strategy": "reference",
+                "note": "stubbed in the browser walk",
+            })
+            page.route(
+                "**/api/stats/walk-forward?*",
+                lambda route: route.fulfill(
+                    status=200, content_type="application/json", body=walk_forward_stub
+                ),
+            )
             page.goto(f"http://127.0.0.1:{self.port}/", wait_until="load")
+            page.locator("[data-simple-hero]").wait_for(state="visible", timeout=20000)
+            page.locator("[data-simple-more] > summary").click()
             sizer = page.locator("[data-position-sizer]")
             sizer.wait_for(state="visible", timeout=15000)
             self.assertIn("Enter a stop price", sizer.inner_text())
@@ -1132,7 +1169,15 @@ class BrowserWalkTest(unittest.TestCase):
             self.assertTrue(model_geometry, "a Monte Carlo model control left the card")
             page.screenshot(path=str(self.shots / "monte-carlo-1440.png"), full_page=True)
             narrow = browser.new_page(viewport={"width": 390, "height": 844})
+            narrow.route(
+                "**/api/stats/walk-forward?*",
+                lambda route: route.fulfill(
+                    status=200, content_type="application/json", body=walk_forward_stub
+                ),
+            )
             narrow.goto(f"http://127.0.0.1:{self.port}/", wait_until="load")
+            narrow.locator("[data-simple-hero]").wait_for(state="visible", timeout=20000)
+            narrow.locator("[data-simple-more] > summary").click()
             narrow.locator("[data-position-sizer]").wait_for(state="visible", timeout=15000)
             narrow.locator("[data-sizer-entry]").fill("100")
             narrow.locator("[data-sizer-stop]").fill("95")

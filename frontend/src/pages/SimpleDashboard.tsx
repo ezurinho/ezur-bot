@@ -1,6 +1,18 @@
 import { useEffect, useState } from "react";
 import { usePrevious } from "../motion";
 import { api, type JournalEntry } from "../api";
+import { AnimatedNumber } from "../components/AnimatedNumber";
+import { DispatchButton } from "../components/Controls";
+import { useClock } from "../components/Sparkline";
+import { plainReason, unblockHint } from "../reasons";
+import { idleReason } from "../idle";
+import { useUiMode } from "../mode";
+import { useStore } from "../store";
+import { formatDateTime, formatValue, marketFreshness, sessionWindow, sideLabel, toFinite } from "../utils";
+import { downloadDailyReport, localDay, sessionDay } from "../dailyReport";
+import { downloadSessionReport } from "../sessionReport";
+import { dailyLossLimitOf } from "../riskGuard";
+import { equityChangeText, signedValue, sparkGeometry, type ForwardEquity } from "../brain";
 import { ClosureChart } from "../components/ClosureChart";
 import { DailyResults } from "../components/DailyResults";
 import { PairPerformance } from "../components/PairPerformance";
@@ -14,26 +26,8 @@ import { BrainPanel } from "../components/BrainPanel";
 import { StrategyCompareCard } from "../components/StrategyCompare";
 import { SystemAlertsCard } from "../components/SystemAlerts";
 import { PositionSizer } from "../components/PositionSizer";
-
 import { RiskDrawdownCard } from "../components/RiskDrawdown";
-import { DispatchButton } from "../components/Controls";
-import { useClock } from "../components/Sparkline";
-import { AnimatedNumber } from "../components/AnimatedNumber";
-import { plainReason, unblockHint } from "../reasons";
-import { idleReason } from "../idle";
-import { useUiMode } from "../mode";
-import { useStore } from "../store";
-import {
-  formatDateTime,
-  formatValue,
-  marketFreshness,
-  sessionWindow,
-  sideLabel,
-  toFinite,
-} from "../utils";
-import { downloadDailyReport, localDay, sessionDay } from "../dailyReport";
-import { downloadSessionReport } from "../sessionReport";
-import { dailyLossLimitOf } from "../riskGuard";
+
 
 type Trade = Record<string, unknown>;
 
@@ -266,6 +260,12 @@ export function SimpleDashboard() {
   const [tradesError, setTradesError] = useState(false);
   const [tradesReload, setTradesReload] = useState(0);
   const [journal, setJournal] = useState<Record<string, JournalEntry>>({});
+  const [autoMode, setAutoMode] = useState<"auto" | "manual" | null>(null);
+  const [autoBusy, setAutoBusy] = useState(false);
+  const [autoError, setAutoError] = useState<string | null>(null);
+  const [equity, setEquity] = useState<ForwardEquity | null>(null);
+  // The folded cards request their own data, so they mount only when opened.
+  const [moreOpen, setMoreOpen] = useState(false);
   const now = useClock(15_000);
 
   useEffect(() => {
@@ -300,12 +300,59 @@ export function SimpleDashboard() {
     };
   }, [snapshot?.risk.daily_trades, tradesReload]);
 
+  // Full auto state and the paper account curve: both are optional reads, a
+  // server without them keeps the page working without invented figures.
+  useEffect(() => {
+    let alive = true;
+    const load = () => {
+      if (typeof api.autoMode === "function") {
+        Promise.resolve(api.autoMode())
+          .then((res) => {
+            if (alive && res && (res.mode === "auto" || res.mode === "manual")) setAutoMode(res.mode);
+          })
+          .catch(() => undefined);
+      }
+      if (typeof api.brain === "function") {
+        Promise.resolve(api.brain())
+          .then((res) => {
+            if (!alive || !res) return;
+            if (res.forward_equity) setEquity(res.forward_equity);
+            if (res.auto_mode === "auto" || res.auto_mode === "manual") {
+              setAutoMode((previous) => previous ?? (res.auto_mode as "auto" | "manual"));
+            }
+          })
+          .catch(() => undefined);
+      }
+    };
+    load();
+    const timer = window.setInterval(load, 30_000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [snapshot?.risk.daily_trades]);
+
+  const toggleAuto = async () => {
+    if (autoBusy || autoMode === null || typeof api.setAutoMode !== "function") return;
+    const next = autoMode === "auto" ? "manual" : "auto";
+    setAutoBusy(true);
+    setAutoError(null);
+    try {
+      const res = await api.setAutoMode(next);
+      setAutoMode(res && (res.mode === "auto" || res.mode === "manual") ? res.mode : next);
+    } catch (cause) {
+      setAutoError((cause as Error).message || "could not save the mode");
+    } finally {
+      setAutoBusy(false);
+    }
+  };
+
   if (!snapshot) {
     // A broken link used to show the skeleton forever. Say what failed, give
     // the reader one action, and keep the promise clear: no order is placed.
     if (error || connection === "closed") {
       return (
-        <div className="page simple">
+        <div className="page simple home-v2">
           <section className="card simple-start-error" role="alert" data-start-error>
             <span className="simple-label">Start</span>
             <h2>The dashboard cannot reach the local server.</h2>
@@ -351,82 +398,63 @@ export function SimpleDashboard() {
   const primaryQuote = primarySymbol ? quotes[primarySymbol] : null;
   const price = primaryQuote?.last ?? null;
   const dayChange = dayChangeLabel(primaryQuote?.change_pct);
-  // The engine counts a UTC session, which can start yesterday on a local
-  // clock. The report names the session and takes its day from the start.
   const hours = sessionWindow(session.open_ts, session.close_ts);
   const reportDay = sessionDay(session.open_ts) ?? localDay();
   const reportSession = hours ? { label: session.label, ...hours } : null;
 
-  // A bot "working" with a stopped feed is not working: the freshness of
-  // The last candle is said next to the holder, not hidden in the console.
   const fresh = marketFreshness(snapshot.data.last_bar_ts, now.getTime());
-  // Offline means offline: a cached "running" snapshot is not a live engine.
   const offline = connection !== "open";
   const live = status === "running" && fresh.tone === "live" && !offline;
   const lastBarLabel = snapshot.data.last_bar_ts
     ? new Date(snapshot.data.last_bar_ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
     : "without candle";
   const blocked = Boolean(risk.blocked || risk.block_reason);
-  // "Blocked" by having an open position is not waiting: it is managing it.
-  // With the stop and target set, the bot continues working on that sale.
   const managing = status === "running" && Boolean(position) && risk.block_reason === "position_open";
   const state = status === "running" ? (blocked && !managing ? "waiting" : "working") : status;
-  // "Working" with the feed stopped is a white lie: without new candles
-  // There is no possible decision, and the operator deserves to know it in the headline.
   const blind = status === "running" && (fresh.tone === "stale" || fresh.tone === "none");
 
   const headline = offline
     ? "ezur is offline"
     : blind
-    ? "ezur cannot see the market"
-    : state === "working"
-      ? "ezur is working alone"
-      : state === "waiting"
-        ? "ezur is waiting"
-        : state === "paused"
-          ? "ezur is on pause"
-          : state === "error"
-            ? "ezur has stopped due to an error"
-            : "ezur is stopped";
+      ? "ezur cannot see the market"
+      : state === "working"
+        ? "ezur is working alone"
+        : state === "waiting"
+          ? "ezur is waiting"
+          : state === "paused"
+            ? "ezur is on pause"
+            : state === "error"
+              ? "ezur has stopped due to an error"
+              : "ezur is stopped";
 
   const explanation = offline
     ? "The engine is not answering. The figures on this screen are the last ones received and are not being updated."
     : blind
-    ? `No new market candles are arriving (${fresh.label}). Without fresh data it cannot decide. It resumes when the feed returns.`
-    : state === "working"
-      ? position
-                  ? `It has an open ${sideLabel(position.side)} on ${position.symbol}. You do not need to do anything.`
-        : "It looks for an entry and enters on its own when it finds one."
-      : state === "waiting"
-        ? "New trades are blocked right now. The reason is below, in plain words."
-        : state === "paused"
-          ? "The bot is paused. It does not read the market. Press Resume to continue."
-          : "The bot is stopped. Press Resume to let it trade on paper again.";
+      ? `No new market candles are arriving (${fresh.label}). Without fresh data it cannot decide. It resumes when the feed returns.`
+      : state === "working"
+        ? position
+          ? `It has an open ${sideLabel(position.side)} on ${position.symbol}. You do not need to do anything.`
+          : "It looks for an entry and enters on its own when it finds one."
+        : state === "waiting"
+          ? "New trades are blocked right now. The reason is below, in plain words."
+          : state === "paused"
+            ? "The bot is paused. It does not read the market. Press Resume to continue."
+            : "The bot is stopped. Press Resume to let it trade on paper again.";
 
-  const reasonContext = {
-    lossStreakCooldownMin: risk.limits.loss_streak_cooldown_min ?? 0,
-  };
-  // The server already discards an "open position" that the snapshot itself
-  // denies; here only the motive is translated into words. Managing the
-  // open position there is nothing to explain that the headline does not say.
+  const reasonContext = { lossStreakCooldownMin: risk.limits.loss_streak_cooldown_min ?? 0 };
   const reason = risk.block_reason && !managing ? plainReason(risk.block_reason, reasonContext) : null;
   const idle = idleReason(snapshot, now.getTime());
   const unlock = risk.block_reason && !managing ? unblockHint(risk.block_reason, reasonContext) : null;
   const initialCapital = risk.limits.initial_capital ?? null;
-  // The wall comes from the initial capital (what the engine does); the equity of
-  // day is only the last backup if the snapshot does not include either of the two.
-  // Without either figure there is no wall to show: 3% factory
-  // It would be a policy that no one has configured.
   const dailyLossLimit = dailyLossLimitOf(risk.limits, risk.equity, risk.daily_pnl, initialCapital);
   const lossText = dailyLossText(dailyLossLimit, risk.limits.soft_brake_at, risk.daily_pnl);
-  // A green day does not erase a red month: it is said how long it has been since the start
-  // against the capital with which it started, not against today's equity.
-  const sinceStart =
-    initialCapital && initialCapital > 0 ? risk.equity - initialCapital : null;
-  const sinceStartPct =
-    sinceStart !== null && initialCapital ? (sinceStart / initialCapital) * 100 : null;
+  const sinceStart = initialCapital && initialCapital > 0 ? risk.equity - initialCapital : null;
+  const sinceStartPct = sinceStart !== null && initialCapital ? (sinceStart / initialCapital) * 100 : null;
+  const spark = equity ? sparkGeometry(equity.points, 640, 132, 12) : null;
+  const equityTone = equity && equity.change > 0 ? "tone-good" : equity && equity.change < 0 ? "tone-bad" : "";
+
   return (
-    <div className="page simple">
+    <div className="page simple home-v2" data-simple-home>
       <section
         className={`simple-hero state-${offline ? "stopped" : blind ? "waiting" : state}`}
         data-simple-hero
@@ -434,19 +462,21 @@ export function SimpleDashboard() {
       >
         <span className="simple-led" aria-hidden="true" />
         <div className="hero-copy">
-          <span className="simple-kicker">Paper · {session.label}</span>
-          <span
-            className={`fresh-chip fresh-${fresh.tone}`}
-            title="Age of the last candle received from the market"
-            data-freshness={fresh.tone}
-          >
-            {fresh.label}
-          </span>
+          <div className="home-meta">
+            <span className="simple-kicker">Paper · {session.label}</span>
+            <span
+              className={`fresh-chip fresh-${fresh.tone}`}
+              title="Age of the last candle received from the market"
+              data-freshness={fresh.tone}
+            >
+              {fresh.label}
+            </span>
+          </div>
           <h2>{headline}</h2>
           <p>{explanation}</p>
           {reason ? <p className="simple-reason">{reason}</p> : null}
           {unlock ? <p className="simple-unlock">{unlock}</p> : null}
-          <div className="simple-hint" data-hero-hint>
+          <div className="simple-hint home-price" data-hero-hint>
             {primarySymbol ?? "—"} · {price !== null ? <LivePrice price={price} /> : "no price yet"}
             {dayChange ? (
               <>
@@ -471,79 +501,83 @@ export function SimpleDashboard() {
               <b>Idle reason:</b> {idle.text}
             </p>
           ) : null}
-          <div className="simple-hero-actions">
+          <div className="simple-hero-actions home-actions">
             {status === "running" ? null : <DispatchButton action="start" label="Resume" />}
             <DispatchButton action="stop" label="Stop engine" />
           </div>
         </div>
+        <div className="home-orb" aria-hidden="true">
+          <span className="home-orb-ring home-orb-ring-1" />
+          <span className="home-orb-ring home-orb-ring-2" />
+          <span className="home-orb-dot" />
+        </div>
       </section>
 
-      <BrainPanel />
+      <section className="card home-auto" data-full-auto>
+        <div className="home-auto-copy">
+          <span className="simple-label">Autopilot</span>
+          <h3>Full auto</h3>
+          <p>
+            The bot picks its own risk after every closed trade and comes back by itself after a restart.
+            You do not have to press anything: it keeps working on paper.
+          </p>
+          {autoError ? <p className="tone-bad small">{autoError}</p> : null}
+        </div>
+        <div className="home-auto-control">
+          <span className="home-auto-word" data-full-auto-state data-on={autoMode === "auto" ? "true" : "false"}>
+            {autoMode === "auto" ? "On" : autoMode === "manual" ? "Off" : "…"}
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={autoMode === "auto"}
+            aria-label="Full auto"
+            className="home-switch"
+            data-full-auto-toggle
+            disabled={autoMode === null || autoBusy}
+            onClick={() => void toggleAuto()}
+          >
+            <span className="home-switch-thumb" aria-hidden="true" />
+          </button>
+        </div>
+        <span className="home-auto-foot">
+          {autoMode === "auto"
+            ? "Risk is managed for you: it reads the real closed book and moves size, daily cap and trades per day."
+            : autoMode === "manual"
+              ? "Manual risk: the numbers you save in Settings stay until you turn Full auto back on."
+              : "Reading the mode…"}
+        </span>
+      </section>
 
-      <div className="simple-budget-grid" data-start-budget-grid>
-        <RiskBudgetCard
-          dailyPnl={risk.daily_pnl}
-          dailyTrades={risk.daily_trades}
-          equity={risk.equity}
-          limits={risk.limits}
-        />
-        <SessionClock
-          position={position}
-          session={session}
-          now={now.getTime()}
-          lastUpdate={lastUpdate}
-        />
-      </div>
-
-      <SystemAlertsCard />
-
-      <RiskDrawdownCard />
-
-      <AutoPresetStrip />
-
-      <BacktestCard />
-
-      <ResultTape trades={trades} loading={!tradesLoaded && !tradesError} />
-
-      <StrategyCompareCard />
-
-      <div className="simple-cards">
+      <div className="simple-cards home-stats">
         <article className="simple-card primary" data-simple-today>
           <span className="simple-card-index" aria-hidden="true">01</span>
-          <span className="simple-label">today</span>
+          <span className="simple-label">Today</span>
           <strong className={`simple-big ${risk.daily_pnl > 0 ? "tone-good" : risk.daily_pnl < 0 ? "tone-bad" : ""}`}>
             <AnimatedNumber value={risk.daily_pnl} format={(value) => `${value > 0 ? "+" : ""}${money(value)}`} />
           </strong>
-          <span className="simple-foot">
-            {dailyPercentLabel(dailyPct)} of account money
-          </span>
+          <span className="simple-foot">{dailyPercentLabel(dailyPct)} of account money</span>
           <span className="simple-hint">{lossText}</span>
         </article>
 
         <article className="simple-card">
           <span className="simple-card-index" aria-hidden="true">02</span>
-          <span className="simple-label">account balance</span>
+          <span className="simple-label">Account balance</span>
           <strong className="simple-big">
             <AnimatedNumber value={risk.equity} format={money} />
           </strong>
           {sinceStart !== null ? (
             <span
-              className={`simple-foot ${
-                sinceStart > 0 ? "tone-good" : sinceStart < 0 ? "tone-bad" : ""
-              }`}
+              className={`simple-foot ${sinceStart > 0 ? "tone-good" : sinceStart < 0 ? "tone-bad" : ""}`}
               data-since-start
             >
               Since the start: {sinceStart > 0 ? "+" : ""}
               {money(sinceStart)}
-              {sinceStartPct !== null
-                ? ` (${sinceStartPct > 0 ? "+" : ""}${Math.round(sinceStartPct)}%)`
-                : ""}
+              {sinceStartPct !== null ? ` (${sinceStartPct > 0 ? "+" : ""}${Math.round(sinceStartPct)}%)` : ""}
             </span>
           ) : null}
           <span className="simple-hint">
-            {position
-              ? "Only closed operations: the open one does not change this figure yet."
-              : ""}
+            {position ? "Only closed operations: the open one does not change this figure yet. " : ""}
             {closedTodayLabel(risk.daily_trades)}
             {position ? " · 1 open" : ""} ·{" "}
             {price !== null ? <>price now <LivePrice price={price} /></> : "no price yet"}
@@ -552,7 +586,7 @@ export function SimpleDashboard() {
 
         <article className="simple-card">
           <span className="simple-card-index" aria-hidden="true">03</span>
-          <span className="simple-label">open position</span>
+          <span className="simple-label">Open position</span>
           {position ? (
             <>
               <strong className="simple-big">
@@ -566,11 +600,9 @@ export function SimpleDashboard() {
                     : `${position.unrealized > 0 ? "winning" : "losing"} ${money(Math.abs(position.unrealized))} right now`}
               </span>
               <span className="simple-hint">
-                Entered at {formatValue(position.entry_price, "price")} · stop{""}
+                Entered at {formatValue(position.entry_price, "price")} · stop{" "}
                 {formatValue(position.stop_price, "price")}
-                {position.target_price !== null
-                  ? ` · target ${formatValue(position.target_price, "price")}`
-                  : ""}
+                {position.target_price !== null ? ` · target ${formatValue(position.target_price, "price")}` : ""}
               </span>
               {position.breakeven ? (
                 <span className="simple-hint tone-good" data-breakeven>
@@ -599,27 +631,35 @@ export function SimpleDashboard() {
               <span className="simple-foot">There is no money at risk right now</span>
             </>
           )}
-          <RiskGuard
-            openRisk={risk.open_risk}
-            equity={risk.equity}
-            configuredPct={risk.limits.risk_per_trade_pct}
-            dailyLossLimit={dailyLossLimit}
-          />
         </article>
       </div>
 
-      <PositionSizer
-        equity={risk.equity}
-        riskPct={risk.limits.risk_per_trade_pct ?? null}
-        price={price}
-        symbol={primarySymbol ?? null}
-      />
-
-      <ClosureChart trades={trades} />
-
-      <DailyResults trades={trades} />
-
-      <PairPerformance trades={trades} />
+      {spark && equity ? (
+        <section className="card home-equity" data-equity-card>
+          <header className="home-equity-head">
+            <div>
+              <span className="simple-label">Performance</span>
+              <h3>Account curve</h3>
+            </div>
+            <div className="home-equity-figure">
+              <strong className={equityTone}>{signedValue(equity.change)}</strong>
+              <span>{equityChangeText(equity)}</span>
+            </div>
+          </header>
+          <svg
+            className="home-spark"
+            viewBox="0 0 640 132"
+            preserveAspectRatio="none"
+            role="img"
+            aria-label="Paper account curve"
+          >
+            <line x1="0" y1={spark.zeroY} x2="640" y2={spark.zeroY} className="home-spark-zero" />
+            <path d={spark.area} className="home-spark-area" />
+            <path d={spark.d} pathLength={1} className="home-spark-line" />
+            <circle cx={spark.lastX} cy={spark.lastY} r="4.5" className="home-spark-dot" />
+          </svg>
+        </section>
+      ) : null}
 
       <section className="card simple-history">
         <header className="card-header">
@@ -647,14 +687,12 @@ export function SimpleDashboard() {
           </p>
         ) : (
           <ul className="simple-list">
-            {trades.slice(0, 5).map((trade) => {
+            {trades.slice(0, 3).map((trade) => {
               const pnl = toFinite(trade.pnl_net);
               const measured = pnl !== null;
               const side =
-                trade.side === null || trade.side === undefined
-                  ? "—"
-                  : sideLabel(String(trade.side));
-              const reason =
+                trade.side === null || trade.side === undefined ? "—" : sideLabel(String(trade.side));
+              const reasonWord =
                 trade.exit_reason === null || trade.exit_reason === undefined || trade.exit_reason === ""
                   ? "—"
                   : EXIT_WORD[String(trade.exit_reason)] ?? String(trade.exit_reason);
@@ -662,7 +700,7 @@ export function SimpleDashboard() {
                 <li key={String(trade.id ?? `${trade.side}-${trade.closed_ts}-${trade.pnl_net}`)}>
                   <span className="simple-list-side">{side}</span>
                   <span className="simple-list-when">{formatDateTime(String(trade.closed_ts))}</span>
-                  <span className="simple-list-why">{reason}</span>
+                  <span className="simple-list-why">{reasonWord}</span>
                   <strong
                     className={
                       measured ? (pnl > 0 ? "tone-good" : pnl < 0 ? "tone-bad" : "") : "muted"
@@ -733,13 +771,64 @@ export function SimpleDashboard() {
             View all in Advanced
           </button>
           <DataSource />
-          <span className="muted small">
-            Here you only see the result and why it closed. The bot operates on paper when
-            you resume.
-          </span>
           <span className="maker">made by ezur</span>
         </footer>
       </section>
+
+      <details
+        className="card simple-more"
+        data-simple-more
+        onToggle={(event) => setMoreOpen(event.currentTarget.open)}
+      >
+        <summary>
+          <span>More details</span>
+          <small>Risk budget, session clock, alerts, curves and the full breakdown</small>
+        </summary>
+        {moreOpen ? (
+        <div className="simple-more-body">
+          <div className="simple-budget-grid" data-start-budget-grid>
+            <RiskBudgetCard
+              dailyPnl={risk.daily_pnl}
+              dailyTrades={risk.daily_trades}
+              equity={risk.equity}
+              limits={risk.limits}
+            />
+            <SessionClock
+              position={position}
+              session={session}
+              now={now.getTime()}
+              lastUpdate={lastUpdate}
+            />
+          </div>
+          <RiskDrawdownCard />
+          <BrainPanel />
+          <AutoPresetStrip />
+          <BacktestCard />
+          <ResultTape trades={trades} loading={!tradesLoaded && !tradesError} />
+          <StrategyCompareCard />
+          <SystemAlertsCard />
+          <div className="simple-cards">
+            <PositionSizer
+              equity={risk.equity}
+              riskPct={risk.limits.risk_per_trade_pct ?? null}
+              price={price}
+              symbol={primarySymbol ?? null}
+            />
+            <ClosureChart trades={trades} />
+            <DailyResults trades={trades} />
+            <PairPerformance trades={trades} />
+            <article className="simple-card" data-risk-card>
+              <RiskGuard
+                openRisk={risk.open_risk}
+                equity={risk.equity}
+                configuredPct={risk.limits.risk_per_trade_pct}
+                dailyLossLimit={dailyLossLimit}
+              />
+            </article>
+          </div>
+        </div>
+        ) : null}
+      </details>
     </div>
   );
 }
@@ -773,7 +862,8 @@ function DataSource() {
     };
   }, []);
   if (!db) return null;
-  const shown = db.replace(/\\/g, "/").replace(/^.*\/(ezur\/profiles\/)/, "$1");
+  // The profile folder and the file name are enough; the full path stays in the tooltip.
+  const shown = db.replace(/\\/g, "/").split("/").slice(-2).join("/");
   return (
     <span className="muted small" data-db-source title={db}>
       book: {shown}
@@ -793,7 +883,7 @@ export function RecapLine({ recap }: { recap: Recap }) {
       {recap.losses === 1 ? "loss" : "losses"}.
       {recap.unmeasured > 0 ? (
         <>
-          {""}
+          {" "}
           <b>{recap.unmeasured}</b> unmeasured.
         </>
       ) : null}
@@ -825,9 +915,8 @@ export function RecapLine({ recap }: { recap: Recap }) {
       {reason ? <> Most common: {reason}.</> : null}
       {recap.fees > 0 ? (
         <>
-          {""}
-          Fees took <b className="tone-cost">{money(recap.fees)}</b>; without them the day
-          would be{" "}
+          {" "}
+          Fees took <b className="tone-cost">{money(recap.fees)}</b>; without them the day would be{" "}
           <b className={recap.gross > 0 ? "tone-good" : recap.gross < 0 ? "tone-bad" : ""}>
             {recap.gross > 0 ? "+" : ""}
             {money(recap.gross)}

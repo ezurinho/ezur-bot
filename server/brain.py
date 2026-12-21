@@ -26,7 +26,15 @@ import math
 from datetime import datetime, timezone
 from typing import Any
 
-from .auto_preset import BASE_RISK, BASE_TRADES, _daily_loss, choose_auto_preset, dispersion, explain_preset
+from .auto_preset import (
+    BASE_RISK,
+    BASE_TRADES,
+    MIN_SAMPLE,
+    _daily_loss,
+    choose_auto_preset,
+    dispersion,
+    explain_preset,
+)
 
 # A panic needs at least one of these signals. Thresholds are conservative on
 # purpose: a false panic keeps the bot flat for a day, a missed one costs money.
@@ -517,8 +525,9 @@ def live_preset(
     * **volatility brake**: an R dispersion above 1.5 halves the size before
       the preset does (already in the base rule), above 2.5 forces the minimum
       size (0.25%);
-    * **rising equity bonus**: a profit factor above 1.5 with a win rate at or
-      above 55% and no streak keeps the top size but never above 1.5%.
+    * **steady edge step up**: with at least `MIN_SAMPLE` closed trades, a profit
+      factor at or above 1.5, a win rate at or above 55%, fewer than three
+      losses in a row and a drawdown under 10%, the size steps up to 1.5%.
     """
     summary = closed_summary(summary)
     preset = dict(choose_auto_preset(summary, initial_capital, r_values))
@@ -531,7 +540,17 @@ def live_preset(
     win_rate = _num(summary.get("win_rate"), 0.0)
     streak = int(summary.get("max_loss_streak", 0) or 0)
     drawdown_pct = (_num(summary.get("max_drawdown"), 0.0) / initial_capital * 100.0) if initial_capital > 0 else 0.0
-    steady = win_rate >= 0.55 and profit_factor >= 1.5 and streak < 3 and bucket != "close"
+    # The step up needs a real sample: three lucky trades with profit factor
+    # 25 are not a steady edge, and the base rule already kept the base preset
+    # for them. Without this gate the overlay contradicted it and tripled the
+    # risk on three trades.
+    steady = (
+        trades >= MIN_SAMPLE
+        and win_rate >= 0.55
+        and profit_factor >= 1.5
+        and streak < 3
+        and bucket != "close"
+    )
     if spread is not None and spread > 2.5:
         risk = min(risk, 0.25)
         reasons.append("volatility above 2.5R: minimum size")
@@ -552,7 +571,7 @@ def live_preset(
     }
     preset["basis"] = {
         "trades": trades,
-        "min_sample": 10,
+        "min_sample": MIN_SAMPLE,
         "win_rate_pct": round(win_rate * 100.0, 1),
         "expectancy_r": round(_num(summary.get("expectancy_r"), 0.0), 3),
         "profit_factor": round(profit_factor, 2),

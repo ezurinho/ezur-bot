@@ -195,7 +195,8 @@ export function SimpleSettings() {
     : [];
 
   return (
-    <div className="page simple">
+    <div className="page simple home-settings">
+      <span className="simple-label">Essential</span>
       <h2>Settings</h2>
       <p className="simple-lead">
         Only what's important. If you want more control, upgrade to advanced mode.

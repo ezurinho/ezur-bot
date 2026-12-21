@@ -64,20 +64,28 @@ async function main() {
       const ctx = await browser.newContext({ viewport: { width, height } });
       const page = await ctx.newPage();
       await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: "networkidle" });
-      await page.waitForSelector("[data-brain]", { timeout: 15000 });
-      await page.waitForFunction(() => {
-        const s = document.querySelector("[data-brain-sentence]");
-        return s && !/Reading the brain/.test(s.textContent || "");
-      }, { timeout: 15000 });
-      await page.waitForTimeout(600);
+      await page.waitForSelector("[data-simple-hero]", { timeout: 15000 });
+      await page.waitForTimeout(700);
       const file = path.join(OUT, `dashboard-${width}x${height}.png`);
-      await page.screenshot({ path: file });
+      await page.screenshot({ path: file, fullPage: width < 500 });
       const metrics = await page.evaluate(() => ({
         overflowX: document.documentElement.scrollWidth > window.innerWidth,
         sentence: document.querySelector("[data-brain-sentence]")?.textContent,
         updateChip: document.querySelector(".update-chip")?.textContent,
       }));
       console.log(`${width}x${height}`, JSON.stringify(metrics));
+      if (width === 1440) {
+        // Essential home with the folded details open, and the Settings view.
+        await page.locator("[data-simple-more] > summary").click();
+        await page.waitForSelector("[data-brain] [data-brain-sentence]", { timeout: 15000 });
+        await page.waitForTimeout(500);
+        await page.screenshot({ path: path.join(OUT, "dashboard-more-1440x900.png"), fullPage: true });
+        await page.locator("[data-simple-more] > summary").click();
+        await page.getByRole("button", { name: "Settings" }).first().click();
+        await page.waitForSelector("[data-simple-input]", { timeout: 15000 });
+        await page.waitForTimeout(400);
+        await page.screenshot({ path: path.join(OUT, "settings-essential-1440x900.png"), fullPage: true });
+      }
       await ctx.close();
     }
     // Advanced mode: the same Start page with the Brain panel on top.
@@ -205,6 +213,11 @@ async function main() {
         const page = await ctx.newPage();
         await page.route("**/api/brain**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) }));
         await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: "networkidle" });
+        if (mode === "simple") {
+          await page.locator("[data-simple-more] > summary").click();
+        } else {
+          await page.waitForSelector("[data-brain-charts]", { timeout: 15000 });
+        }
         await page.waitForSelector("[data-brain-charts] [data-brain-chart=\"equity\"] svg", { timeout: 15000 });
         await page.waitForTimeout(500);
         const file = path.join(OUT, `dashboard-book-${mode}-${width}x${height}.png`);
@@ -259,6 +272,10 @@ async function main() {
         route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(fixture) }),
       );
       await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: "networkidle" });
+      if (mode === "simple") {
+        await page.locator("[data-simple-hero]").waitFor({ state: "visible", timeout: 15000 });
+        await page.locator("[data-simple-more] > summary").click();
+      }
       const label = mode === "simple" ? "Record" : "History";
       await page.getByRole("button", { name: new RegExp(label) }).first().click();
       await page.waitForSelector('[data-record-chart="ready"]', { timeout: 15000 });
@@ -381,11 +398,10 @@ async function main() {
         changes: autoChanges,
         risk_now: brain.risk_now,
       };
-      for (const [width, height, modeName] of [[1920, 1080, "simple"], [1440, 900, "simple"], [390, 844, "simple"], [1440, 900, "advanced"]]) {
+      // Auto Trading is an Advanced view since 0.2.27.
+      for (const [width, height] of [[1920, 1080], [1440, 900], [390, 844]]) {
         const ctx = await browser.newContext({ viewport: { width, height } });
-        if (modeName === "advanced") {
-          await ctx.addInitScript(() => window.localStorage.setItem("ezur.ui.mode", "advanced"));
-        }
+        await ctx.addInitScript(() => window.localStorage.setItem("ezur.ui.mode", "advanced"));
         const page = await ctx.newPage();
         await page.route("**/api/brain**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(brain) }));
         await page.route("**/api/auto-mode**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(mode) }));
@@ -393,7 +409,7 @@ async function main() {
         await page.getByRole("button", { name: /Auto Trading/ }).first().click();
         await page.waitForSelector("[data-auto-trading-preset] .auto-grid", { timeout: 15000 });
         await page.waitForTimeout(500);
-        const file = path.join(OUT, `auto-trading-${modeName}-${width}x${height}.png`);
+        const file = path.join(OUT, `auto-trading-${width}x${height}.png`);
         await page.screenshot({ path: file, fullPage: width < 500 });
         const metrics = await page.evaluate(() => ({
           overflowX: document.documentElement.scrollWidth > window.innerWidth,
@@ -410,7 +426,7 @@ async function main() {
           changes: document.querySelectorAll("[data-auto-change]").length,
           applyButtons: document.querySelectorAll("[data-auto-trading] [data-auto-apply]").length,
         }));
-        console.log(`auto-trading ${modeName} ${width}x${height}`, JSON.stringify(metrics));
+        console.log(`auto-trading ${width}x${height}`, JSON.stringify(metrics));
         await ctx.close();
       }
     }

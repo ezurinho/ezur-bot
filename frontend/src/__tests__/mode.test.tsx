@@ -76,12 +76,13 @@ describe("interface mode", () => {
 });
 
 describe("Sidebar by mode", () => {
-  it("basic teaches its views with Auto Trading and the setup check, no expert", () => {
+  it("basic teaches three views only, no expert screens", () => {
     const { container } = render(<Sidebar active="home" onSelect={() => undefined} simple />);
     const labels = [...container.querySelectorAll(".nav-label")].map((node) => node.textContent);
-    expect(labels).toEqual(["Start", "Auto Trading", "Chart", "Record", "Settings", "Check setup"]);
+    expect(labels).toEqual(["Start", "Record", "Settings"]);
     expect(labels).not.toContain("Console");
-    expect(SIMPLE_VIEWS.length).toBe(6);
+    expect(labels).not.toContain("Auto Trading");
+    expect(SIMPLE_VIEWS.length).toBe(3);
   });
 
   it("advanced continues teaching all, laboratory included", () => {

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 /**
  * Two ways to look at the same engine.
  *
- * ``simple`` is for someone who has never traded: four views, three numbers and
+ * ``simple`` is for someone who has never traded: three views, three numbers and
  * a sentence that says what the bot is doing. ``advanced`` is everything the
  * terminal knows: phases, metrics, gates, funnel, console.
  *
