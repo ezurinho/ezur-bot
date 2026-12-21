@@ -284,3 +284,17 @@ net +346.68 USDT, PF 25.84, 66.7 % win, +0.21R average). That is under the
 Brain, the auto-risk preview and the risk panel all read that book (before,
 `/api/risk/auto` and the risk panel passed the nested stats object and read
 0 closed trades).
+
+
+## Round 0.2.21 - ADX(14) >= 25 re-validated with a new pre-registration
+
+New pre-registration SHA-256 `90023d22f2681dbdf4fe4c8b8c22aa74683611d018800328a8c554e3018c54ea` (hashed before any run, `_round-mega/ezur-backtest/round221_validate.py`), five OKX public 4h CSVs (BTC/ETH/SOL/BNB/XRP, 2024-12-18 to 2026-12-01), the repo's own engine, real costs 5 bps + 1 tick and double costs 10 bps + 2 ticks, 2,000-draw bootstrap seed 11, four non-overlapping half-year folds (parameters frozen).
+
+| Variant | N | PF real | PF double | Net real | Net double | Exp R | Boot p real / double |
+|---|---:|---:|---:|---:|---:|---:|---|
+| base (no ADX) | 112 | 1.819 | 1.771 | +2,957 | +2,783 | +0.724 | 0.0035 / 0.0050 |
+| ADX(14) >= 25 | 112 | 1.990 | 1.937 | +3,257 | +3,083 | +0.653 | 0.0095 / 0.0130 |
+
+Half-year folds (real / double PF, ADX vs base real): F1 3.05 / 2.95 vs 3.07; F2 0.57 / 0.56 vs 0.62; F3 1.30 / 1.24 vs 1.16; F4 2.29 / 2.17 vs 2.31.
+
+Verdict: ADX stays in the preset. It beats the base on pooled PF with real and double costs, both stay above 1.335, both bootstrap p-values are below 0.05 and 3 of 4 folds are at or above the base. Honest caveats: the mid-2025 fold (F2) loses money for both variants, ADX is slightly below the base in 3 of 4 folds, the per-trade expectancy in R is lower (+0.653R vs +0.724R, the filter trims some large losers), and the 0.2.19 pre-registered test already showed ADX >= 25 hurt BNB in the per-coin sweep. These numbers are in-sample before the 2026-12-01 holdout.

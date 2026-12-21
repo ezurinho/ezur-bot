@@ -269,7 +269,10 @@ export function snapshotAgeLabel(
 ): string | null {
   if (connection !== "open" || lastUpdateMs === null) return null;
   const age = Math.max(0, nowMs - lastUpdateMs);
-  if (age < 15_000) return null;
+  // Live OKX ticks are 1m candles: the engine publishes a snapshot when a new
+  // candle arrives, so a normal gap is up to ~60 s. A 15 s limit showed the
+  // engine as "offline" next to an "online" socket for most of every minute.
+  if (age < 150_000) return null;
   return `last data ${ageLabel(age)}`;
 }
 

@@ -76,18 +76,19 @@ describe("interface mode", () => {
 });
 
 describe("Sidebar by mode", () => {
-  it("basic teaches five views with the setup check and no expert", () => {
+  it("basic teaches its views with Auto Trading and the setup check, no expert", () => {
     const { container } = render(<Sidebar active="home" onSelect={() => undefined} simple />);
     const labels = [...container.querySelectorAll(".nav-label")].map((node) => node.textContent);
-    expect(labels).toEqual(["Start", "Chart", "Record", "Settings", "Check setup"]);
+    expect(labels).toEqual(["Start", "Auto Trading", "Chart", "Record", "Settings", "Check setup"]);
     expect(labels).not.toContain("Console");
-    expect(SIMPLE_VIEWS.length).toBe(5);
+    expect(SIMPLE_VIEWS.length).toBe(6);
   });
 
   it("advanced continues teaching all, laboratory included", () => {
     render(<Sidebar active="home" onSelect={() => undefined} />);
     expect(screen.getAllByRole("button").length).toBe(VIEWS.length);
     expect(VIEWS.map((view) => view.id)).toContain("lab");
+    expect(VIEWS.map((view) => view.id)).toContain("auto");
   });
 
   it("the mode is announced in the DOM, not just with color", () => {

@@ -9107,3 +9107,36 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
   .brain-list li, .brain-chart { animation: none; }
   .auto-mode-switch button { transition: none; }
 }
+
+/* Auto Trading page (0.2.21): the preset that tunes itself. */
+.auto-trading { max-width: 1180px; }
+.auto-trading .card { margin-bottom: 14px; }
+.auto-trading .auto-mode-switch { display: inline-flex; border: 1px solid var(--line, #2a2f3a); border-radius: 999px; padding: 2px; gap: 2px; }
+.auto-trading .auto-mode-switch button { border: 0; background: transparent; color: var(--muted, #8b93a7); padding: 5px 14px; border-radius: 999px; font: inherit; font-size: 12px; cursor: pointer; }
+.auto-trading .auto-mode-switch button.on { background: var(--accent, #f0b35a); color: #14161b; font-weight: 600; }
+.auto-trading .auto-mode-note { margin: 4px 0 12px; color: var(--muted, #9aa2b1); font-size: 13px; }
+.auto-trading .auto-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0 0 12px; }
+.auto-trading .auto-cell { border: 1px solid var(--line, #242a34); border-radius: 10px; padding: 10px 12px; }
+.auto-trading .auto-cell dt { color: var(--muted, #8b93a7); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+.auto-trading .auto-cell dd { margin: 4px 0 0; font-size: 20px; font-weight: 600; }
+.auto-trading .auto-hero-line { margin: 0 0 10px; font-size: 13px; }
+.auto-trading .auto-reasons { margin: 0 0 12px; padding-left: 18px; }
+.auto-trading .auto-evidence { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.auto-trading .auto-evidence li { font-size: 13px; line-height: 1.45; padding: 8px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.025); border-left: 2px solid var(--line, #2a2f3a); }
+.auto-trading .auto-evidence li.tone-bad { border-left-color: #e2665f; }
+.auto-trading .auto-evidence li.tone-good { border-left-color: #56b98a; }
+.auto-trading .auto-muted { color: var(--muted, #8b93a7); text-transform: uppercase; font-size: 10.5px; letter-spacing: 0.07em; margin-right: 6px; }
+.auto-trading .auto-forward { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line, #242a34); font-size: 13px; line-height: 1.45; }
+.auto-trading .auto-forward.clears { border-color: #56b98a; }
+.auto-trading .auto-forward b { margin-right: 8px; text-transform: uppercase; font-size: 10.5px; letter-spacing: 0.07em; color: var(--muted, #8b93a7); }
+.auto-trading .auto-history { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.auto-trading .auto-history li { display: grid; gap: 3px; padding: 10px 12px; border: 1px solid var(--line, #242a34); border-radius: 10px; }
+.auto-trading .auto-history-when { font-size: 11px; color: var(--muted, #8b93a7); font-variant-numeric: tabular-nums; }
+.auto-trading .auto-history-what { font-size: 14px; font-weight: 600; }
+.auto-trading .auto-trading .chip { white-space: normal; }
+.auto-trading .card-header { flex-wrap: wrap; gap: 8px; }
+.auto-trading .card-header h3 { white-space: nowrap; }
+@media (max-width: 520px) {
+  .auto-trading .auto-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .auto-trading .card-header .chip { white-space: normal; line-height: 1.4; }
+}

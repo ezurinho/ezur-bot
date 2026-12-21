@@ -214,6 +214,9 @@ class TradingEngine:
         # closed history on every publish (winrate, streak, drawdown, vol, hour).
         self.auto_risk_live = False
         self._last_live_preset: dict[str, Any] | None = None
+        # First accepted candle of a live tick. The startup backfill replay is
+        # history, not the present: wall-clock freshness only applies after it.
+        self._live_tick_seen = False
         # Intended run state: "running" survives restarts, pauses by hand and
         # updates; only an explicit stop sets "stopped" and keeps the bot off.
         self.intended_status: str | None = None
@@ -326,6 +329,7 @@ class TradingEngine:
         self.intended_status = "running"
         self._run_started_at = now_utc()
         self._first_live_bar_ts = None
+        self._live_tick_seen = False
         self._event("info", "engine", "engine started", {"mode": self.mode})
         self._catch_up_daily_summary()
         self._persist()
@@ -837,7 +841,14 @@ class TradingEngine:
         else:
             self.state.quality = "stale"
         self._previous_tick_ts = tick.ts
-        self._check_live_freshness(tick.ts)
+        if getattr(tick, "live", True):
+            # The startup backfill (`live=False`) replays hours of old candles
+            # in milliseconds. Measuring those against the wall clock said
+            # "outdated feed: last candle 375 min ago" on every start and
+            # blocked entries while the history was being fed. Freshness is
+            # about the live market; gap-based quality above still applies.
+            self._live_tick_seen = True
+            self._check_live_freshness(tick.ts)
 
         rejections_before = dict(self._rejection_totals)
         execution_rejections: list[tuple[str, str]] = []

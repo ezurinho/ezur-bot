@@ -1,0 +1,254 @@
+import { useCallback, useEffect, useState } from "react";
+import { api, type AutoModeResponse } from "../api";
+import type { BrainPayload, BrainPreset } from "../brain";
+import { presetFromBase, presetMoves } from "../brain";
+import { useToast } from "../toast";
+
+function shortNumber(value: number): string {
+  if (!Number.isFinite(value)) return "—";
+  return String(Math.round(value * 100) / 100);
+}
+
+function when(ts: string): string {
+  return ts ? ts.replace("T", " ").slice(5, 16) : "";
+}
+
+/**
+ * Auto Trading: the preset that tunes itself.
+ *
+ * There is no "use this preset" button here on purpose. In Auto the engine
+ * recomputes the risk preset from the real closed book (win rate, losing
+ * streak, drawdown, volatility, session hour) on every publish and applies it
+ * by itself. With fewer than 10 closed trades it keeps the base preset and
+ * continues alone. This page only shows what the engine decided and why.
+ */
+export function AutoTrading() {
+  const { push } = useToast();
+  const [mode, setMode] = useState<AutoModeResponse | null>(null);
+  const [brain, setBrain] = useState<BrainPayload | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(() => {
+    Promise.all([api.autoMode?.(), api.brain?.()])
+      .then(([nextMode, nextBrain]) => {
+        if (nextMode) setMode(nextMode);
+        if (nextBrain) setBrain(nextBrain);
+        setError(null);
+      })
+      .catch((cause: unknown) => {
+        setError(cause instanceof Error && cause.message ? cause.message : "could not read the auto trading state");
+      });
+  }, []);
+
+  useEffect(() => {
+    load();
+    const timer = window.setInterval(load, 15_000);
+    return () => window.clearInterval(timer);
+  }, [load]);
+
+  const choose = async (next: "auto" | "manual") => {
+    if (busy || !mode || next === mode.mode) return;
+    setBusy(true);
+    try {
+      const result = await api.setAutoMode(next);
+      setMode(result);
+      push({
+        title: result.mode === "auto" ? "Auto mode on" : "Manual mode on",
+        detail:
+          result.mode === "auto"
+            ? "The bot tunes risk, daily loss, trades per day, brake and cooldown from live results."
+            : "Risk stays at the values you saved until you switch back to Auto.",
+        tone: "good",
+      });
+      load();
+    } catch (cause) {
+      push({
+        title: "Could not change the risk mode",
+        detail: cause instanceof Error ? cause.message : "could not save the risk mode",
+        tone: "bad",
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const active = mode?.mode ?? brain?.auto_mode ?? "auto";
+  const risk = brain?.risk_now ?? mode?.risk_now ?? null;
+  const preset: BrainPreset | null = brain?.preset ?? null;
+  const changes = mode?.changes ?? brain?.auto_changes ?? [];
+  const forward = preset?.forward ?? null;
+  const fromBase = preset ? presetFromBase(preset) : [];
+  const moves = preset && risk ? presetMoves(preset, risk) : null;
+  const basis = preset?.basis;
+  const explained = preset?.explained ?? [];
+
+  return (
+    <div className="page auto-trading" data-auto-trading data-mode={active}>
+      <h2>Auto Trading</h2>
+      <p className="simple-lead">
+        One bot, one engine. In Auto it reads its own closed results and moves the risk by itself; there is
+        nothing to press. With fewer than 10 closed trades it keeps the base preset and keeps running.
+      </p>
+
+      {error ? (
+        <p className="tone-bad small" data-auto-trading-error>
+          {error}
+        </p>
+      ) : null}
+
+      <section className="card auto-hero" data-auto-hero>
+        <header className="card-header">
+          <h3>risk mode</h3>
+          <div className="auto-mode-switch" role="group" aria-label="risk mode">
+            <button
+              type="button"
+              className={active === "manual" ? "on" : ""}
+              aria-pressed={active === "manual"}
+              data-auto-trading-mode="manual"
+              onClick={() => void choose("manual")}
+              disabled={busy || !mode}
+            >
+              Manual
+            </button>
+            <button
+              type="button"
+              className={active === "auto" ? "on" : ""}
+              aria-pressed={active === "auto"}
+              data-auto-trading-mode="auto"
+              onClick={() => void choose("auto")}
+              disabled={busy || !mode}
+            >
+              Auto
+            </button>
+          </div>
+        </header>
+        <p className="auto-mode-note" data-auto-trading-state>
+          {active === "auto"
+            ? "Auto is on: on every closed trade the bot recomputes the preset and applies it itself. No button, no confirmation."
+            : "Manual: you set the risk values. Auto changes nothing until you switch back to Auto."}
+        </p>
+        {risk ? (
+          <dl className="auto-grid" data-auto-trading-values>
+            <div className="auto-cell">
+              <dt>risk per trade</dt>
+              <dd>{shortNumber(risk.risk_per_trade_pct)}%</dd>
+            </div>
+            <div className="auto-cell">
+              <dt>daily loss cap</dt>
+              <dd>{shortNumber(risk.max_daily_loss_pct)}%</dd>
+            </div>
+            <div className="auto-cell">
+              <dt>trades per day</dt>
+              <dd>{risk.max_trades_per_day}</dd>
+            </div>
+          </dl>
+        ) : null}
+      </section>
+
+      <section className="card auto-preset-card" data-auto-trading-preset>
+        <header className="card-header">
+          <h3>what the preset is now</h3>
+          {preset ? (
+            <span className={`chip${fromBase.length ? " chip-on" : ""}`} data-auto-from-base={fromBase.length ? "moved" : "base"}>
+              {fromBase.length ? `from base: ${fromBase.join(" · ")}` : "at base preset: no change"}
+            </span>
+          ) : null}
+        </header>
+        {preset ? (
+          <>
+            <dl className="auto-grid">
+              <div className="auto-cell">
+                <dt>risk per trade</dt>
+                <dd>{shortNumber(preset.risk_per_trade_pct)}%</dd>
+              </div>
+              <div className="auto-cell">
+                <dt>daily loss limit</dt>
+                <dd>{shortNumber(preset.max_daily_loss_pct)}%</dd>
+              </div>
+              <div className="auto-cell">
+                <dt>trades per day</dt>
+                <dd>{preset.max_trades_per_day}</dd>
+              </div>
+              <div className="auto-cell">
+                <dt>brake after losses</dt>
+                <dd>{preset.no_trade_after_consecutive_losses || "off"}</dd>
+              </div>
+              <div className="auto-cell">
+                <dt>cooldown</dt>
+                <dd>{preset.cooldown_minutes ? `${preset.cooldown_minutes} min` : "off"}</dd>
+              </div>
+            </dl>
+            {moves ? (
+              <p className="auto-hero-line" data-auto-trading-moves>
+                Running engine has the base values, the preset moved it to: {moves}
+              </p>
+            ) : null}
+            <ul className="auto-reasons" data-auto-trading-reasons>
+              {(preset.reasons ?? []).map((reason) => (
+                <li key={reason}>{reason}</li>
+              ))}
+            </ul>
+            {explained.length ? (
+              <ul className="auto-evidence" data-auto-trading-evidence>
+                {explained.map((row: { label: string; tone?: string; text: string }) => (
+                  <li key={`${row.label}-${row.tone}`} data-preset-evidence={row.label} className={`tone-${row.tone}`}>
+                    <span className="auto-muted">{row.label}</span> {row.text}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {basis ? (
+              <p className="auto-muted small" data-auto-trading-basis>
+                sample: {basis.trades} closed trades · win rate {shortNumber(basis.win_rate_pct)}% · expectancy{" "}
+                {shortNumber(basis.expectancy_r)}R · drawdown {shortNumber(basis.drawdown_pct)}% · volatility{" "}
+                {basis.volatility ?? "n/a"}
+              </p>
+            ) : null}
+            {forward ? (
+              <p
+                className={`auto-forward${forward.clears ? " clears" : ""}`}
+                data-auto-trading-forward
+                data-forward-trades={forward.trades}
+                data-forward-clears={forward.clears ? "yes" : "no"}
+              >
+                <b>forward vs base</b> {forward.text}
+              </p>
+            ) : null}
+          </>
+        ) : (
+          <p className="muted small">Reading the live preset…</p>
+        )}
+      </section>
+
+      <section className="card auto-changes-card" data-auto-trading-changes>
+        <header className="card-header">
+          <h3>what changed and why</h3>
+          <span className="chip">{changes.length} recorded</span>
+        </header>
+        {changes.length === 0 ? (
+          <p className="muted small" data-auto-changes-empty>
+            {active === "auto"
+              ? "No change yet: the bot stays at the base preset until the closed history moves it."
+              : "Manual mode: Auto records nothing until you switch back."}
+          </p>
+        ) : (
+          <ul className="auto-history" data-auto-history>
+            {changes.slice(0, 12).map((change) => (
+              <li key={change.ts} data-auto-change={change.ts}>
+                <span className="auto-history-when">{when(change.ts)}</span>
+                <span className="auto-history-what">{change.line}</span>
+                <span className="auto-muted small">
+                  {change.reasons?.[0] ?? ""}
+                  {change.numbers
+                    ? ` · ${change.numbers.trades} closed · win rate ${shortNumber(change.numbers.win_rate)}% · expectancy ${shortNumber(change.numbers.expectancy_r)}R · drawdown ${shortNumber(change.numbers.drawdown_pct)}%`
+                    : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}

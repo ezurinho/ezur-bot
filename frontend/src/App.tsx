@@ -14,6 +14,7 @@ import { SimpleDashboard } from "./pages/SimpleDashboard";
 import { SimpleSettings } from "./pages/SimpleSettings";
 import { SetupCheckPage } from "./pages/SetupCheck";
 import { LabPage } from "./pages/Lab";
+import { AutoTrading } from "./pages/AutoTrading";
 import { UiModeProvider, useUiMode } from "./mode";
 import { ThemeProvider, THEMES, useTheme } from "./theme";
 import { ToastProvider, useToast } from "./toast";
@@ -25,6 +26,7 @@ import { connectionNotice, linkBanner } from "./utils";
 
 const PAGES: Record<string, () => JSX.Element> = {
   home: DashboardPage,
+  auto: AutoTrading,
   chart: ChartPage,
   operations: OperationsPage,
   history: HistoryPage,

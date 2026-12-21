@@ -20,6 +20,7 @@ import { DispatchButton } from "../components/Controls";
 import { useClock } from "../components/Sparkline";
 import { AnimatedNumber } from "../components/AnimatedNumber";
 import { plainReason, unblockHint } from "../reasons";
+import { idleReason } from "../idle";
 import { useUiMode } from "../mode";
 import { useStore } from "../store";
 import {
@@ -409,6 +410,7 @@ export function SimpleDashboard() {
   // denies; here only the motive is translated into words. Managing the
   // open position there is nothing to explain that the headline does not say.
   const reason = risk.block_reason && !managing ? plainReason(risk.block_reason, reasonContext) : null;
+  const idle = idleReason(snapshot, now.getTime());
   const unlock = risk.block_reason && !managing ? unblockHint(risk.block_reason, reasonContext) : null;
   const initialCapital = risk.limits.initial_capital ?? null;
   // The wall comes from the initial capital (what the engine does); the equity of
@@ -462,6 +464,11 @@ export function SimpleDashboard() {
           {state === "working" && !blind ? (
             <p className="simple-hint" data-next-step>
               <b>Next operation:</b> {nextStep}
+            </p>
+          ) : null}
+          {state === "working" && !blind && idle ? (
+            <p className="simple-hint" data-idle-reason={idle.code}>
+              <b>Idle reason:</b> {idle.text}
             </p>
           ) : null}
           <div className="simple-hero-actions">

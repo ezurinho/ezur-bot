@@ -275,6 +275,96 @@ async function main() {
       console.log(`record ${mode} ${width}x${height}`, JSON.stringify(metrics));
       await ctx.close();
     }
+    // Auto Trading page (0.2.21): the preset that tunes itself, what changed
+    // and why, and forward vs base. No apply button anywhere.
+    {
+      const baseBrain = await (await fetch(`http://127.0.0.1:${PORT}/api/brain`)).json();
+      const autoChanges = [
+        {
+          ts: "2026-12-20T23:09:55+00:00",
+          line: "risk 1% -> 0.5% · trades/day 3 -> 2 · daily loss 3% -> 2%",
+          changed: { risk_per_trade_pct: [1.0, 0.5], max_trades_per_day: [3, 2], max_daily_loss_pct: [3.0, 2.0] },
+          before: { risk_per_trade_pct: 1.0, max_trades_per_day: 3, max_daily_loss_pct: 3.0 },
+          after: { risk_per_trade_pct: 0.5, max_trades_per_day: 2, max_daily_loss_pct: 2.0 },
+          effect: "each trade risks 0.5% instead of 1.0% · up to 2 trades a day instead of 3",
+          reasons: ["low win rate: half size, two trades, a 2 R daily guard and a cooldown after two losses"],
+          numbers: { trades: 34, win_rate: 38.2, expectancy_r: 0.06, profit_factor: 1.08, drawdown_pct: 2.4, loss_streak: 3, volatility: 1.4, bucket: "midday" },
+        },
+        {
+          ts: "2026-12-18T16:30:00+00:00",
+          line: "risk 1.25% -> 1% · trades/day 4 -> 3",
+          changed: { risk_per_trade_pct: [1.25, 1.0], max_trades_per_day: [4, 3] },
+          before: { risk_per_trade_pct: 1.25, max_trades_per_day: 4 },
+          after: { risk_per_trade_pct: 1.0, max_trades_per_day: 3 },
+          effect: "each trade risks 1.0% instead of 1.25% · up to 3 trades a day instead of 4",
+          reasons: ["losing streak of three or more: brake after two losses, a 2 R daily guard and a cooldown"],
+          numbers: { trades: 18, win_rate: 44.4, expectancy_r: 0.09, profit_factor: 1.12, drawdown_pct: 1.8, loss_streak: 3, volatility: 1.1, bucket: "midday" },
+        },
+      ];
+      const brain = {
+        ...baseBrain,
+        auto_mode: "auto",
+        risk_now: { risk_per_trade_pct: 0.5, max_trades_per_day: 2, max_daily_loss_pct: 2.0 },
+        auto_changes: autoChanges,
+        preset: {
+          ...baseBrain.preset,
+          risk_per_trade_pct: 0.5,
+          max_trades_per_day: 2,
+          max_daily_loss_pct: 2.0,
+          no_trade_after_consecutive_losses: 2,
+          cooldown_minutes: 60,
+          reasons: ["low win rate: half size, two trades, a 2 R daily guard and a cooldown after two losses"],
+          base: { risk_per_trade_pct: 1.0, max_trades_per_day: 3, max_daily_loss_pct: 3.0 },
+          basis: { trades: 34, min_sample: 10, win_rate_pct: 38.2, expectancy_r: 0.06, profit_factor: 1.08, drawdown_pct: 2.4, loss_streak: 3, volatility: 1.4, bucket: "midday" },
+          explained: [
+            { label: "edge", tone: "bad", text: "win rate 38.2% · expectancy +0.06R · profit factor 1.08 over 34 closed trades (step up from 55% and 0.15R, cut below 40%)" },
+            { label: "risk history", tone: "bad", text: "drawdown 2.4% of 26,500 · worst losing streak 3 · R dispersion 1.40R (limits 20%, 3 losses, 1.5R)" },
+            { label: "session", tone: "plain", text: "midday hour: no time trim" },
+          ],
+          forward: {
+            trades: 34,
+            min_trades: 40,
+            profit_factor: 1.08,
+            win_rate_pct: 38.2,
+            expectancy_r: 0.06,
+            min_profit_factor: 1.335,
+            costs: "real and double",
+            clears: false,
+            text: "forward: 34 closed · PF 1.08 · 38.2% win · +0.06R · base preset stays (34/40 closed trades; the bar: 40 closed trades with PF above 1.335 on real and double costs)",
+          },
+        },
+      };
+      const mode = {
+        mode: "auto",
+        live: true,
+        changes: autoChanges,
+        risk_now: brain.risk_now,
+      };
+      for (const [width, height, modeName] of [[1920, 1080, "simple"], [1440, 900, "simple"], [390, 844, "simple"], [1440, 900, "advanced"]]) {
+        const ctx = await browser.newContext({ viewport: { width, height } });
+        if (modeName === "advanced") {
+          await ctx.addInitScript(() => window.localStorage.setItem("ezur.ui.mode", "advanced"));
+        }
+        const page = await ctx.newPage();
+        await page.route("**/api/brain**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(brain) }));
+        await page.route("**/api/auto-mode**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(mode) }));
+        await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: "networkidle" });
+        await page.getByRole("button", { name: /Auto Trading/ }).first().click();
+        await page.waitForSelector("[data-auto-trading-preset] .auto-grid", { timeout: 15000 });
+        await page.waitForTimeout(500);
+        const file = path.join(OUT, `auto-trading-${modeName}-${width}x${height}.png`);
+        await page.screenshot({ path: file, fullPage: width < 500 });
+        const metrics = await page.evaluate(() => ({
+          overflowX: document.documentElement.scrollWidth > window.innerWidth,
+          fromBase: document.querySelector("[data-auto-from-base]")?.textContent,
+          forward: Boolean(document.querySelector("[data-auto-trading-forward]")),
+          changes: document.querySelectorAll("[data-auto-change]").length,
+          applyButtons: document.querySelectorAll("[data-auto-trading] [data-auto-apply]").length,
+        }));
+        console.log(`auto-trading ${modeName} ${width}x${height}`, JSON.stringify(metrics));
+        await ctx.close();
+      }
+    }
   } finally {
     await browser.close();
   }

@@ -57,10 +57,18 @@ const ICONS: Record<string, JSX.Element> = {
       <path d="M8 12.5l2.6 2.5L16.5 9" />
     </>
   ),
+  auto: (
+    <>
+      <path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5" />
+      <path d="M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5" />
+      <circle cx="12" cy="12" r="2" />
+    </>
+  ),
 };
 
 export const VIEWS: ViewDefinition[] = [
   { id: "home", label: "Start", hint: "status" },
+  { id: "auto", label: "Auto Trading", hint: "self-tuning risk" },
   { id: "chart", label: "Chart", hint: "price" },
   { id: "operations", label: "Operations", hint: "orders" },
   { id: "history", label: "History", hint: "trades" },
@@ -74,6 +82,7 @@ export const VIEWS: ViewDefinition[] = [
 /** Four views for a beginner: what is happening, the price, the history, the knobs. */
 export const SIMPLE_VIEWS: ViewDefinition[] = [
   { id: "home", label: "Start", hint: "summary" },
+  { id: "auto", label: "Auto Trading", hint: "self-tuning risk" },
   { id: "chart", label: "Chart", hint: "price" },
   { id: "history", label: "Record", hint: "results" },
   { id: "settings", label: "Settings", hint: "essential" },

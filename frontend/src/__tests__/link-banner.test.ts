@@ -62,7 +62,9 @@ describe("silence on an open socket", () => {
   });
 
   it("names the wait when the socket is open but no snapshot arrives", () => {
-    expect(snapshotAgeLabel("open", now - 42_000, now)).toBe("last data 42 s ago");
+    // A 60 s gap between 1m candles is normal: only 150 s of silence is stale.
+    expect(snapshotAgeLabel("open", now - 42_000, now)).toBeNull();
+    expect(snapshotAgeLabel("open", now - 200_000, now)).toBe("last data 3 min ago");
   });
 
   it("leaves a closed link to its own banner", () => {

@@ -59,8 +59,8 @@ describe("the essential top bar and an empty feed", () => {
   });
 
   it("says how long the open socket has been silent", () => {
-    renderBar(snapshot(new Date().toISOString()), Date.now() - 120_000);
-    expect(screen.getByText("last data 2 min ago")).toBeInTheDocument();
+    renderBar(snapshot(new Date().toISOString()), Date.now() - 200_000);
+    expect(screen.getByText("last data 3 min ago")).toBeInTheDocument();
   });
 
   it("says nothing when snapshots keep arriving", () => {
@@ -94,10 +94,10 @@ describe("the top bar with frozen data (engine off or link closed)", () => {
   });
 
   it("does not say Live when the socket is open but silent", () => {
-    renderWith(snapshot(new Date().toISOString()), "open", Date.now() - 120_000);
+    renderWith(snapshot(new Date().toISOString()), "open", Date.now() - 200_000);
     expect(screen.queryByText("running")).not.toBeInTheDocument();
     expect(screen.queryByText("Live")).not.toBeInTheDocument();
-    expect(screen.getByText("last data 2 min ago")).toBeInTheDocument();
+    expect(screen.getByText("last data 3 min ago")).toBeInTheDocument();
   });
 
   it("still says running with a fresh snapshot on an open link", () => {

@@ -1752,3 +1752,44 @@ def test_exit_on_opposite_off_keeps_the_position_open(settings, store):
     assert engine.execution.position is not None
     assert store.list_trades() == []
     assert engine.snapshot()["data"]["risk"]["limits"]["exit_on_opposite"] == 0.0
+
+
+def test_startup_backfill_does_not_mark_the_live_feed_outdated(settings, store, monkeypatch):
+    """The OKX backfill replays hours of old candles in milliseconds.
+
+    Measuring those against the wall clock printed "outdated feed: last candle
+    375 min ago; entries blocked" on every start (seen in the owner's
+    terminal.db). Backfill ticks are history (live=False): freshness waits for
+    the first live tick.
+    """
+    from server.market.okx import aligned_ticks
+    from server.models import Bar
+
+    engine = TradingEngine(settings, store, feed=None, strategy=NullStrategy())
+    engine.state.provider = "okx"
+    engine.start()
+    old = DAY_ONE - timedelta(minutes=375)
+    series = {"BTC": [Bar(t=old, o=1.0, h=1.1, l=0.9, c=1.05, v=10.0)]}
+    monkeypatch.setattr("server.engine.now_utc", lambda: DAY_ONE)
+    for tick in aligned_ticks(series, live=False):
+        engine._process(tick)
+    assert engine.state.quality != "stale"
+    assert engine.state.block_reason != "stale_data"
+    assert not any("outdated" in event["message"] for event in store.list_events(limit=20))
+
+    live = next(aligned_ticks({"BTC": [Bar(t=DAY_ONE, o=1.0, h=1.1, l=0.9, c=1.05, v=10.0)]}, live=True))
+    engine._process(live)
+    assert engine.state.quality == "ok"
+    assert engine._live_tick_seen is True
+
+
+def test_watchdog_still_flags_a_dead_feed_after_the_first_live_tick_fails(settings, store, monkeypatch):
+    engine = TradingEngine(settings, store, feed=None, strategy=NullStrategy())
+    engine.state.provider = "okx"
+    engine.start()
+    monkeypatch.setattr("server.engine.now_utc", lambda: DAY_ONE)
+    engine._process(_tick(DAY_ONE))
+    monkeypatch.setattr("server.engine.now_utc", lambda: DAY_ONE + timedelta(minutes=20))
+    engine._check_live_freshness()
+    assert engine.state.quality == "stale"
+    assert engine.state.block_reason == "stale_data"
