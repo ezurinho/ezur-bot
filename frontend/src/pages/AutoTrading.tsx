@@ -83,6 +83,7 @@ export function AutoTrading() {
   const basis = preset?.basis;
   const explained = preset?.explained ?? [];
   const progress = presetProgress(preset);
+  const today = brain?.today ?? null;
 
   return (
     <div className="page auto-trading" data-auto-trading data-mode={active}>
@@ -260,6 +261,45 @@ export function AutoTrading() {
           <p className="muted small">Reading the live preset…</p>
         )}
       </section>
+
+      {today ? (
+        <section className="card auto-today-card" data-auto-trading-today data-today-trades={today.trades} data-today-pnl={today.pnl}>
+          <header className="card-header">
+            <h3>today on the paper book</h3>
+            <span className="chip" data-auto-today-day>
+              {today.day || "today"}
+            </span>
+          </header>
+          <p className="auto-hero-line" data-auto-trading-today-line>
+            {today.sentence}
+          </p>
+          <dl className="auto-grid">
+            <div className="auto-cell">
+              <dt>trades</dt>
+              <dd>{today.trades}</dd>
+            </div>
+            <div className="auto-cell">
+              <dt>won / lost</dt>
+              <dd>
+                {today.wins} / {today.losses}
+              </dd>
+            </div>
+            <div className="auto-cell">
+              <dt>net pnl</dt>
+              <dd className={today.pnl > 0 ? "tone-good" : today.pnl < 0 ? "tone-bad" : undefined}>
+                {today.pnl > 0 ? "+" : ""}
+                {shortNumber(today.pnl)}
+              </dd>
+            </div>
+            <div className="auto-cell">
+              <dt>best / worst</dt>
+              <dd>
+                {shortNumber(today.best)} / {shortNumber(today.worst)}
+              </dd>
+            </div>
+          </dl>
+        </section>
+      ) : null}
 
       <section className="card auto-changes-card" data-auto-trading-changes>
         <header className="card-header">

@@ -130,6 +130,39 @@ describe("Auto Trading page", () => {
     expect(container.querySelector('[data-auto-bar="forward"]')?.className).toMatch(/clears/);
   });
 
+  it("shows today's paper book sentence and numbers from the brain payload", async () => {
+    api.brain.mockResolvedValue({
+      preset: PRESET,
+      risk_now: MODE.risk_now,
+      auto_mode: "auto",
+      auto_changes: MODE.changes,
+      today: { trades: 2, wins: 1, losses: 1, pnl: -12.5, best: 46.3, worst: -58.8, sentence: "2 trades today: 1 won, 1 lost, down 13.", day: "2026-12-21" },
+    });
+    const { container } = render(
+      <ToastProvider>
+        <AutoTrading />
+      </ToastProvider>,
+    );
+    await waitFor(() => expect(container.querySelector("[data-auto-trading-today]")).not.toBeNull());
+    const card = container.querySelector("[data-auto-trading-today]") as HTMLElement;
+    expect(card.getAttribute("data-today-trades")).toBe("2");
+    expect(card.getAttribute("data-today-pnl")).toBe("-12.5");
+    expect(card.textContent).toMatch(/2 trades today: 1 won, 1 lost, down 13\./);
+    expect(card.textContent).toMatch(/2026-12-21/);
+    expect(card.textContent).toMatch(/-12\.5/);
+    expect(card.textContent).toMatch(/1 \/ 1/);
+  });
+
+  it("hides the today card when the payload has no today summary", async () => {
+    const { container } = render(
+      <ToastProvider>
+        <AutoTrading />
+      </ToastProvider>,
+    );
+    await waitFor(() => expect(container.querySelector("[data-auto-trading-preset] .auto-grid")).not.toBeNull());
+    expect(container.querySelector("[data-auto-trading-today]")).toBeNull();
+  });
+
   it("switches mode through the saved api", async () => {
     api.setAutoMode.mockResolvedValue({ ...MODE, mode: "manual" });
     const { container } = render(

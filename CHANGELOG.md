@@ -1,3 +1,9 @@
+## 0.2.23 - 2026-12-21
+
+- **Today on the paper book (Auto Trading page)**: new card under the preset that reads the Brain's real `today` summary (`daily_summary` of closed paper trades): plain sentence (`2 trades today: 1 won, 1 lost, down 13.`), day chip, and cells for trades, won / lost, net pnl (green / red) and best / worst trade. Nothing is projected: with no closed trades today it says so; when the payload has no `today` block the card is hidden.
+- Tests: `auto-preset.test.tsx` gains 2 checks (today card content and hidden without payload); renders `auto-trading-*` regenerated.
+- Version 0.2.23.
+
 ## 0.2.22 - 2026-12-21
 
 - **Auto Trading: progress to the next gate.** The page now shows how far the real closed book is from the two gates the Auto preset uses: a headline (`next evaluation after 7 more closed trades (3/10); base preset stays until then`, then `sample ready · forward bar needs N more closed trades (x/40)`, `forward bar cleared (44/40 closed, PF above 1.335)`, or `forward bar reached 40/40 but PF is not above 1.335; base preset stays`) and two bars under `forward vs base`: `preset sample` (closed trades vs 10) and `forward bar` (closed trades vs 40, green once it clears). Both use `role="progressbar"` with `aria-valuenow/max`. Pure helper `presetProgress(preset)` in `frontend/src/brain.ts`; numbers come from the Brain payload only, nothing is projected. Bar width animates 190 ms and is off under `prefers-reduced-motion`; at 480 px and below the label stacks above the bar.
