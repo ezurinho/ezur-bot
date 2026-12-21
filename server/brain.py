@@ -443,6 +443,61 @@ def recent_forward_trades(
     return [row[2] for row in rows[:cap]]
 
 
+def forward_equity(trades: Any, limit: int = 20) -> dict[str, Any]:
+    """Cumulative net pnl of the last closed paper trades, oldest first.
+
+    One point per closed trade: the running sum of `pnl_net` starting at 0.
+    Rows without a usable timestamp or a finite pnl are skipped, never turned
+    into fake zeroes. The last `limit` closed trades are used (2..60, default
+    20). An empty or junk book returns `points: []` and `trades: 0`; nothing
+    is projected.
+    """
+    try:
+        cap = max(2, min(60, int(limit)))
+    except (TypeError, ValueError):
+        cap = 20
+
+    def field(item: Any, name: str, default: Any = None) -> Any:
+        if isinstance(item, dict):
+            return item.get(name, default)
+        return getattr(item, name, default)
+
+    rows: list[tuple[datetime, int, float]] = []
+    for index, trade in enumerate(trades or []):
+        closed = field(trade, "closed_ts")
+        opened = field(trade, "opened_ts")
+        stamp = closed if isinstance(closed, datetime) else (opened if isinstance(opened, datetime) else None)
+        if stamp is None:
+            continue
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=timezone.utc)
+        raw = field(trade, "pnl_net", None)
+        if raw is None:
+            continue
+        pnl = _num(raw, float("nan"))
+        if pnl != pnl or pnl in (float("inf"), float("-inf")):
+            continue
+        rows.append((stamp, index, round(pnl, 2)))
+    rows.sort(key=lambda row: (row[0], row[1]))
+    rows = rows[-cap:]
+    points: list[dict[str, Any]] = []
+    running = 0.0
+    best = 0.0
+    worst = 0.0
+    for stamp, _index, pnl in rows:
+        running = round(running + pnl, 2)
+        best = max(best, running)
+        worst = min(worst, running)
+        points.append({"ts": stamp.isoformat(), "value": running})
+    return {
+        "points": points,
+        "trades": len(points),
+        "change": running,
+        "best": best,
+        "worst": worst,
+    }
+
+
 def live_preset(
     summary: dict[str, Any],
     initial_capital: float,

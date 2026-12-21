@@ -321,6 +321,31 @@ async function main() {
           { ts: "2026-12-19T09:00:00+00:00", symbol: "BTC-USDT", side: "long", r: -0.95, pnl: -23.2, outcome: "loss", exit_reason: "stop" },
           { ts: "2026-12-18T17:00:00+00:00", symbol: "BTC-USDT", side: "short", r: 1.7, pnl: 41.4, outcome: "win", exit_reason: "trail" },
         ],
+        forward_equity: (() => {
+          const rows = [
+            ["2026-12-14T16:26:00+00:00", 187.1],
+            ["2026-12-15T11:02:00+00:00", -60.2],
+            ["2026-12-16T18:40:00+00:00", 92.4],
+            ["2026-12-17T09:15:00+00:00", -44.8],
+            ["2026-12-18T21:05:00+00:00", 131.9],
+            ["2026-12-19T16:26:00+00:00", 46.3],
+            ["2026-12-19T22:00:00+00:00", -23.2],
+            ["2026-12-20T09:00:00+00:00", 45.1],
+            ["2026-12-20T17:00:00+00:00", -24.5],
+            ["2026-12-21T09:00:00+00:00", 46.3],
+          ];
+          const points = [];
+          let running = 0;
+          let best = 0;
+          let worst = 0;
+          for (const [ts, pnl] of rows) {
+            running = Math.round((running + pnl) * 100) / 100;
+            best = Math.max(best, running);
+            worst = Math.min(worst, running);
+            points.push({ ts, value: running });
+          }
+          return { points, trades: points.length, change: running, best, worst };
+        })(),
         preset: {
           ...baseBrain.preset,
           risk_per_trade_pct: 0.5,
@@ -376,6 +401,9 @@ async function main() {
           progress: Boolean(document.querySelector("[data-auto-trading-progress]")),
           blocked: Boolean(document.querySelector("[data-auto-blocked]")),
           forwardRows: document.querySelectorAll("[data-forward-row]").length,
+          eqPoints: document.querySelector("[data-auto-equity]")?.getAttribute("data-equity-points") ?? null,
+          eqChange: document.querySelector("[data-auto-equity]")?.getAttribute("data-equity-change") ?? null,
+          eqLine: Boolean(document.querySelector("[data-auto-equity] .auto-spark-line")),
           changes: document.querySelectorAll("[data-auto-change]").length,
           applyButtons: document.querySelectorAll("[data-auto-trading] [data-auto-apply]").length,
         }));

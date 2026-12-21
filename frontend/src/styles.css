@@ -9148,6 +9148,16 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
   .auto-trading .auto-ftable th, .auto-trading .auto-ftable td { padding: 5px 4px; }
   .auto-trading .auto-ftable td:nth-child(3), .auto-trading .auto-ftable td:nth-child(4), .auto-trading .auto-ftable th:nth-child(3), .auto-trading .auto-ftable th:nth-child(4) { white-space: nowrap; }
 }
+.auto-trading .auto-equity-card .auto-spark-wrap { margin: 4px 0 8px; }
+.auto-trading .auto-spark { display: block; width: 100%; height: 96px; overflow: visible; }
+.auto-trading .auto-spark-zero { stroke: color-mix(in srgb, var(--muted, #8b93a7) 35%, transparent); stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+.auto-trading .auto-spark-area { fill: color-mix(in srgb, var(--accent, #f0b35a) 14%, transparent); stroke: none; animation: fade-in 200ms ease both; }
+.auto-trading .auto-spark-line { fill: none; stroke: var(--accent, #f0b35a); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: auto-spark-draw 220ms ease-out forwards; }
+.auto-trading .auto-spark-dot { fill: var(--accent, #f0b35a); stroke: var(--bg, #0d1016); stroke-width: 1.5; animation: fade-in 180ms ease 140ms both; }
+@keyframes auto-spark-draw { to { stroke-dashoffset: 0; } }
+@media (max-width: 480px) {
+  .auto-trading .auto-spark { height: 72px; }
+}
 .auto-trading .auto-forward b { margin-right: 8px; text-transform: uppercase; font-size: 10.5px; letter-spacing: 0.07em; color: var(--muted, #8b93a7); }
 .auto-trading .auto-progress { margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line, #242a34); border-radius: 10px; display: grid; gap: 8px; }
 .auto-trading .auto-progress-head { margin: 0; font-size: 13px; font-weight: 600; }
@@ -9164,6 +9174,8 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
 @media (prefers-reduced-motion: reduce) {
   .auto-trading .auto-bar i { transition: none; }
   .auto-trading .auto-blocked { animation: none; }
+  .auto-trading .auto-spark-line, .auto-trading .auto-spark-area, .auto-trading .auto-spark-dot { animation: none; }
+  .auto-trading .auto-spark-line { stroke-dashoffset: 0; }
 }
 .auto-trading .auto-history { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .auto-trading .auto-history li { display: grid; gap: 3px; padding: 10px 12px; border: 1px solid var(--line, #242a34); border-radius: 10px; }

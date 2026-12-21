@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type AutoModeResponse } from "../api";
 import type { BrainPayload, BrainPreset } from "../brain";
-import { presetFromBase, presetMoves, presetProgress, actionWord, blockedReason, rText } from "../brain";
+import { presetFromBase, presetMoves, presetProgress, actionWord, blockedReason, rText, sparkGeometry, signedValue, equityChangeText } from "../brain";
 import { useToast } from "../toast";
 
 function shortNumber(value: number): string {
@@ -86,6 +86,9 @@ export function AutoTrading() {
   const today = brain?.today ?? null;
   const blocked = blockedReason(brain?.decision);
   const recent = brain?.forward_trades ?? [];
+  const equity = brain?.forward_equity ?? null;
+  const spark = equity ? sparkGeometry(equity.points) : null;
+  const equityText = equityChangeText(equity);
 
   return (
     <div className="page auto-trading" data-auto-trading data-mode={active}>
@@ -313,6 +316,39 @@ export function AutoTrading() {
               </dd>
             </div>
           </dl>
+        </section>
+      ) : null}
+
+      {spark && equity ? (
+        <section
+          className="card auto-equity-card"
+          data-auto-equity
+          data-equity-points={equity.points.length}
+          data-equity-change={signedValue(equity.change)}
+        >
+          <header className="card-header">
+            <h3>paper book equity</h3>
+            <span className={`chip${equity.change > 0 ? " chip-on" : ""}`} data-auto-equity-chip>
+              {equity.points.length} closed · {signedValue(equity.change)}
+            </span>
+          </header>
+          <div className="auto-spark-wrap">
+            <svg
+              className="auto-spark"
+              viewBox="0 0 600 120"
+              preserveAspectRatio="none"
+              role="img"
+              aria-label={`Equity of the last ${equity.points.length} closed paper trades: ${signedValue(equity.change)}`}
+            >
+              <line className="auto-spark-zero" x1="0" x2="600" y1={spark.zeroY} y2={spark.zeroY} />
+              <path className="auto-spark-area" d={spark.area} />
+              <path className="auto-spark-line" d={spark.d} pathLength={1} vectorEffect="non-scaling-stroke" />
+              <circle className="auto-spark-dot" cx={spark.lastX} cy={spark.lastY} r="3.5" />
+            </svg>
+          </div>
+          <p className="auto-muted small" data-auto-equity-text>
+            {equityText}
+          </p>
         </section>
       ) : null}
 

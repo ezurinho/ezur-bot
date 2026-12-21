@@ -1,3 +1,9 @@
+## 0.2.25 - 2026-12-21
+
+- **Paper book equity (Auto Trading page)**: new card `paper book equity` draws the running net pnl of the last 20 closed paper trades as a small SVG line (oldest first, zero line, last point marked, net result and trade count in the chip and the line under it). Fed by `forward_equity()` in `server/brain.py` through `forward_equity` in `GET /api/brain` (`points`, `trades`, `change`, `best`, `worst`); hidden when fewer than two closed trades exist, junk rows are skipped, never turned into fake zeroes. Pure helpers `sparkGeometry()`, `signedValue()` and `equityChangeText()` in `frontend/src/brain.ts`. The line draws in 220 ms, the area and dot fade in 180-200 ms, all off under `prefers-reduced-motion`. Paper only; the page still has no "use this preset" button.
+- Tests: new `tests/test_round221.py` (4 checks: running sum oldest first, last 20 with junk and clamp, `/api/brain` series, empty book) and `frontend/src/__tests__/equity-spark.test.tsx` (5 checks: `sparkGeometry`, flat series and junk, labels, card drawn, card hidden without data); renders `auto-trading-*` regenerated (1920, 1440, 390, Advanced 1440; `overflowX:false`).
+- Version 0.2.25. Paper only.
+
 ## 0.2.24 - 2026-12-21
 
 - **Last forward trades (Auto Trading page)**: new card `last forward trades` lists the last 5 closed paper trades, newest first, with the close time, side + symbol, R multiple net of costs (`+1.9R`, green / red), net pnl and the exit reason (`target`, `stop`, `trail`). Fed by `recent_forward_trades()` in `server/brain.py` through `forward_trades` in `GET /api/brain`; hidden when the book has no closed trades, and the exit column hides under 430 px so nothing is clipped at 390. Nothing is projected.

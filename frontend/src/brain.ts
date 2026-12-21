@@ -105,12 +105,89 @@ export interface ForwardTrade {
   exit_reason: string;
 }
 
+export interface EquityPoint {
+  ts: string;
+  value: number;
+}
+
+export interface ForwardEquity {
+  points: EquityPoint[];
+  trades: number;
+  change: number;
+  best: number;
+  worst: number;
+}
+
+export interface SparkGeometry {
+  /** SVG path of the equity line in a `width` x `height` box. */
+  d: string;
+  /** Closed area between the line and the zero line (or the bottom edge). */
+  area: string;
+  min: number;
+  max: number;
+  lastX: number;
+  lastY: number;
+  /** Y of the zero line inside the box. */
+  zeroY: number;
+}
+
+/**
+ * Map the equity points onto a small SVG box. Pure: junk values are dropped,
+ * fewer than two points returns null, a flat series sits on the middle line
+ * and the zero line is kept inside the box when the series crosses it.
+ */
+export function sparkGeometry(points: EquityPoint[] | null | undefined, width = 600, height = 120, pad = 10): SparkGeometry | null {
+  const rows = (points ?? []).filter((row) => row && Number.isFinite(row.value));
+  if (rows.length < 2) return null;
+  const w = Math.max(20, width);
+  const h = Math.max(20, height);
+  const p = Math.max(0, Math.min(pad, h / 2 - 1));
+  const values = rows.map((row) => row.value);
+  let min = Math.min(0, ...values);
+  let max = Math.max(0, ...values);
+  if (min === max) {
+    min -= 1;
+    max += 1;
+  }
+  const inner = h - p * 2;
+  const xOf = (index: number) => (rows.length === 1 ? w / 2 : (index / (rows.length - 1)) * w);
+  const yOf = (value: number) => p + ((max - value) / (max - min)) * inner;
+  const xy = rows.map((row, index) => [xOf(index), yOf(row.value)] as const);
+  const d = xy.map(([x, y], index) => `${index === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
+  const zeroY = yOf(0);
+  const area = `${d} L${w.toFixed(1)} ${zeroY.toFixed(1)} L0 ${zeroY.toFixed(1)} Z`;
+  return {
+    d,
+    area,
+    min,
+    max,
+    lastX: xy[xy.length - 1][0],
+    lastY: xy[xy.length - 1][1],
+    zeroY,
+  };
+}
+
+/** Short signed money label: `+128.4`, `-24.5`, `0.0`. */
+export function signedValue(value: number): string {
+  if (!Number.isFinite(value)) return "0.0";
+  const rounded = Math.round(value * 100) / 100;
+  return `${rounded > 0 ? "+" : ""}${rounded.toFixed(1)}`;
+}
+
+export function equityChangeText(equity: ForwardEquity | null | undefined): string {
+  if (!equity || !Array.isArray(equity.points) || equity.points.length < 2) return "";
+  const change = Number.isFinite(equity.change) ? equity.change : equity.points[equity.points.length - 1].value;
+  const n = equity.points.length;
+  return `${n} closed paper trades · net ${signedValue(change)}`;
+}
+
 export interface BrainPayload {
   decision: BrainDecision;
   panic: BrainPanic;
   manual_panic: boolean;
   today: BrainToday;
   forward_trades?: ForwardTrade[];
+  forward_equity?: ForwardEquity;
   preset: BrainPreset;
   risk_now: { risk_per_trade_pct: number; max_trades_per_day: number; max_daily_loss_pct: number };
   stats: { trades: number; win_rate: number; expectancy_r: number; profit_factor: number; max_loss_streak: number; max_drawdown: number };
