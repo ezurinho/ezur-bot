@@ -157,7 +157,7 @@ def test_parity_holds_with_the_signal_price_fill_model(tmp_path: Path):
 
 
 def test_the_fill_model_actually_reaches_the_backtest():
-    """Un ajuste que no cambia nada es un ajuste que miente."""
+    """A setting that changes nothing is a setting that lies."""
     from server.config import Settings
 
     def btc_settings(fill: str) -> Settings:

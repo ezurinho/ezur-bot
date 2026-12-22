@@ -1,4 +1,4 @@
-# Consultas exploratorias
+# Exploratory queries
 
 Here is noted each question that was asked of the data **without** pre-registration:
 that informed a design decision, those that discarded an idea before

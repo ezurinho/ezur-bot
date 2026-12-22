@@ -223,7 +223,7 @@ class SnapshotBuilder:
             if pending:
                 state_code, state_label = "disabled", "No strategy"
             elif in_position:
-                # Upon restart, the motor may have a restored position
+                # Upon restart, the engine may have a restored position
                 # before the first evaluation. He is not detained: he manages it.
                 state_code, state_label = "in_position", "in position"
             elif engine_state is not None and engine_state.status == "running":

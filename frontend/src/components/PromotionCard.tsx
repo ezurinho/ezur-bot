@@ -2,15 +2,15 @@ import type { Promotion, PromotionCheck } from "../types";
 import { formatDateTime } from "../utils";
 
 const GATE_LABELS: Record<string, string> = {
-  evidencia_de_la_strategy: "Evidence of the strategy",
-  evidencia_de_la_configuracion: "Configuration evidence",
-  corrida_completa_hasta_el_corte: "Full run until the cut",
-  pf_fuera_de_muestra: "FP out of sample",
-  operaciones_fuera_de_muestra: "Out-of-sample operations",
-  coste_por_operacion: "Cost per operation",
-  pf_con_coste_duplicado: "PF with doubled cost",
-  pbo_del_ciclo: "Cycle PBO",
-  dsr_del_ciclo: "Cycle DSR",
+  evidence_of_strategy: "Evidence of the strategy",
+  configuration_evidence: "Configuration evidence",
+  complete_run_until_the_cut: "Full run until the cut",
+  oos_profit_factor: "FP out of sample",
+  oos_trades: "Out-of-sample operations",
+  cost_per_trade: "Cost per operation",
+  pf_doubled_cost: "PF with doubled cost",
+  cycle_pbo: "Cycle PBO",
+  cycle_dsr: "Cycle DSR",
 };
 
 export function gateLabel(name: string): string {
@@ -73,8 +73,8 @@ export function PromotionCard({
   const blocking = failed.find((check) => check.name === blockingName) ?? failed[0] ?? null;
   const blockingDetail = promotion.blocking_detail ?? blocking?.reason ?? null;
   const reduced = !promotion.passed && promotion.mode === "reduce";
-  const pboCheck = checks.find((check) => check.name === "pbo_del_ciclo");
-  const dsrCheck = checks.find((check) => check.name === "dsr_del_ciclo");
+  const pboCheck = checks.find((check) => check.name === "cycle_pbo");
+  const dsrCheck = checks.find((check) => check.name === "cycle_dsr");
   const status = promotion.passed ? "promoted" : reduced ? "reduced" : "blocked";
   const badgeClass = promotion.passed
     ? "badge badge-running"

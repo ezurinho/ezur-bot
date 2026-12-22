@@ -913,11 +913,11 @@ def verify_consumed(
         reason = "no holdout consumed"
         for name in (
             "holdout_consumed",
-            "holdout_atestacion",
-            "holdout_identidad",
-            "holdout_ventana",
-            "holdout_unico",
-            "holdout_sin_incidentes",
+            "holdout_attestation",
+            "holdout_identity",
+            "holdout_window",
+            "holdout_single",
+            "holdout_no_incidents",
         ):
             check(name, False, reason)
         return {"ok": False, "reasons": reasons, "checks": checks, "block": None}
@@ -934,7 +934,7 @@ def verify_consumed(
         None,
     )
     check("holdout_consumed", block.get("state") == "CONSUMED" and consumed is not None, "no holdout consumed")
-    check("holdout_unico", state == "CONSUMED", "the ledger is not in CONSUMED")
+    check("holdout_single", state == "CONSUMED", "the ledger is not in CONSUMED")
 
     payload = _evidence_payload(evidence)
     digest = canonical_hash(payload)
@@ -957,7 +957,7 @@ def verify_consumed(
         else "cannot read the date stamp"
     )
     check(
-        "holdout_atestacion",
+        "holdout_attestation",
         bool(consumed)
         and consumed.get("evidence_sha256") == digest
         and block.get("evidence_sha256") == digest
@@ -987,10 +987,10 @@ def verify_consumed(
         )
     else:
         identity_ok = False
-    check("holdout_identidad", identity_ok, "holdout identity does not match")
+    check("holdout_identity", identity_ok, "holdout identity does not match")
     expected_window = list(window) if window else block.get("window")
     check(
-        "holdout_ventana",
+        "holdout_window",
         bool(expected_window)
         and list(block.get("window") or []) == list(expected_window)
         and bool(consumed)
@@ -1003,7 +1003,7 @@ def verify_consumed(
         if event.get("severity") == "critical"
         and event.get("event") not in {"consumed", "failed"}
     ]
-    check("holdout_sin_incidentes", not critical, "there are open critical incidents")
+    check("holdout_no_incidents", not critical, "there are open critical incidents")
     return {
         "ok": not reasons,
         "reasons": reasons,

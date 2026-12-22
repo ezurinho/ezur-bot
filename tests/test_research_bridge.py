@@ -416,7 +416,7 @@ def _spec_with_version(tmp_path: Path, version: str = "1.0.0") -> Path:
 
 
 def _runner_that_writes(verdict: str | None, log: str = "") -> str:
-    """Un runner falso que escribe el artefacto (y opcionalmente imprime)."""
+    """A fake runner that writes the artifact (and optionally prints)."""
     write = ""
     if verdict is not None:
         write = (

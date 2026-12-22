@@ -91,6 +91,24 @@ jobs:
         run: python -m pytest -n auto --dist loadfile tests/test_order_history.py tests/test_research_bridge.py tests/test_research_cli.py tests/test_execution.py tests/test_backtest_report.py tests/test_stats.py
       - name: Research engine tests
         run: python -m pytest research_engine -q
+      # The setup file is only built on a tag. Compile it here with a stub exe
+      # so a broken installer script fails on the pull request, not on release.
+      - name: Compile the installer with a stub exe
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist_exe | Out-Null
+          Set-Content -Path dist_exe/ezur.exe -Value "stub" -Encoding ascii
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --no-progress -y
+          }
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found after installing Inno Setup 6" }
+          & $iscc "installer\ezur.iss"
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit $LASTEXITCODE" }
+          $version = (Select-String -Path server/__init__.py -Pattern '__version__ = "([^"]+)"').Matches.Groups[1].Value
+          $setup = "dist_installer/ezur-setup-$version.exe"
+          if (-not (Test-Path $setup)) { throw "Missing $setup" }
+          Write-Host "installer compiled: $setup"
 
   trading:
     # Los dos proyectos de trading viven aqui con su propia suite. Sin este

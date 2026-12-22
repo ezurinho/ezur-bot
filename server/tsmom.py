@@ -192,7 +192,7 @@ def run_tsmom(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="TSMOM long-only en perpetuos")
+    parser = argparse.ArgumentParser(description="TSMOM long-only on perpetuals")
     parser.add_argument("--from", dest="start", default="2020-01-01")
     parser.add_argument("--to", dest="end", default="2026-11-01")
     parser.add_argument("--prices", default="data/funding_xs/perp_1d_panel.csv")

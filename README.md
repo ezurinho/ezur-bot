@@ -1,15 +1,26 @@
 # ezur bot
 
-[![Install ezur-setup-0.2.66.exe](https://img.shields.io/badge/Install-ezur--setup--0.2.66.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.66.exe)
+[![Install ezur-setup-0.2.67.exe](https://img.shields.io/badge/Install-ezur--setup--0.2.67.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.67.exe)
 [![Download ezur.exe](https://img.shields.io/badge/Download-ezur.exe-1f6feb?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur.exe)
 
 ezur bot is a local **paper-trading** terminal. It runs a deterministic engine on public crypto candles, shows the result in a browser dashboard, and never places a real order.
 
-Release 0.2.66 adds the **Review** tab in Statistics. It shows how far each closed paper trade moved for and against you while it was open (MFE and MAE), how the closed book holds up with higher fees and extra slippage, and how the bot compares with simply holding the asset over the same window. The new cards read the candles the engine already loaded, or the shared public candle cache, and say when the data does not cover a trade.
+Release 0.2.67 adds installer and release tests, makes the remaining comments, messages and main docs plain English, and puts the real research numbers in the README so the limits are clear before you run it.
+
+## Research status
+
+This is a research lab, not a proven bot. No strategy here has shown a large enough edge to trust with real money.
+
+- **Default 4h BTC profile** (`channel_trend`): out-of-sample PF 1.67 over 44 trades (2024-01-01 to 2026-12-01, OKX data). Without the 5 best trades the result is -1,827 USDT. At double fees PF 1.76.
+- **Break-even 1R profile** (`profiles/okx-breakeven`): out-of-sample PF 2.30 over 60 trades, +6,395 USDT, and +600 USDT without the 5 best trades. At double fees PF 2.11, but without the 5 best trades it is -394 USDT. Small sample, paper only.
+- **Daily 1d profile**: break-even out of sample on BTC.
+- **ETH and SOL**: weaker than BTC; SOL stays near zero.
+
+Read the full note in `docs/research/round-0.2.65.md`. The reference strategy is unvalidated: `docs/ESTRATEGIA_REFERENCIA.md`.
 
 ## Install
 
-- **Windows setup (recommended)**: download `ezur-setup-0.2.66.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur` and adds Start Menu and desktop shortcuts. Settings, logs and the shared paper book stay in `%LOCALAPPDATA%\ezur`.
+- **Windows setup (recommended)**: download `ezur-setup-0.2.67.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur` and adds Start Menu and desktop shortcuts. Settings, logs and the shared paper book stay in `%LOCALAPPDATA%\ezur`.
 - **Single file**: download `ezur.exe` and run it directly. The app is unsigned, so SmartScreen may warn.
 - **Source**: `python -m pip install -r requirements.txt`, then `cd frontend && npm install && npm run build && cd ..`.
 

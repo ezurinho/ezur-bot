@@ -26,8 +26,8 @@ REJECTION_WINDOW_HOURS = 24
 REJECTION_LEDGER_KEY = "rejection_ledger"
 REJECTION_LEDGER_MAX = 500
 
-# Un reloj adelantado no debe inventar rechazos: se tolera un desfase pequeno y
-# Whatever comes beyond is a broken mark, not a sign that has already occurred.
+# A clock ahead must not invent rejections: a small skew is tolerated and
+# anything beyond it is a broken mark, not a signal that already happened.
 REJECTION_SKEW_TOLERANCE = timedelta(seconds=60)
 
 

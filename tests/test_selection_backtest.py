@@ -244,8 +244,8 @@ def test_cpcv_sin_combinaciones_validas_no_inventa_metricas():
 
 
 # The file names are what `load_universe_specs` looks for; the content
-# it goes in native 5m because the engine resamples to `timeframe_signal` and a 1d about
-# velas de 5m produce stops de decenas de miles de ticks.
+# goes in native 5m because the engine resamples to `timeframe_signal` and a 1d on
+# 5m candles produces stops of tens of thousands of ticks.
 UNIVERSE = [
     ("BTC-TREND-1D", "trend_n8", "5m", 8),
     ("BTC-TREND-4H", "trend_n12", "5m", 12),

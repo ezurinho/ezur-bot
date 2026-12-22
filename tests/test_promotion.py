@@ -65,7 +65,7 @@ def test_una_configuracion_que_cumple_todo_se_promueve():
     assert len(verdict["checks"]) == 6
 
 
-def test_un_pf_fuera_de_muestra_bajo_la_tumba():
+def test_un_oos_profit_factor_bajo_la_tumba():
     verdict = _evaluate(
         {**EVIDENCE, "split": {"out_of_sample": {"trades": 169, "profit_factor": 0.93}}},
         STRESS,
@@ -73,7 +73,7 @@ def test_un_pf_fuera_de_muestra_bajo_la_tumba():
     )
 
     assert verdict["passed"] is False
-    assert "pf_fuera_de_muestra" in verdict["failed"]
+    assert "oos_profit_factor" in verdict["failed"]
 
 
 def test_pocas_operaciones_no_demuestran_nada():
@@ -83,14 +83,14 @@ def test_pocas_operaciones_no_demuestran_nada():
         CYCLE,
     )
 
-    assert "operaciones_fuera_de_muestra" in verdict["failed"]
+    assert "oos_trades" in verdict["failed"]
 
 
 def test_sin_corrida_con_coste_duplicado_no_hay_promocion():
     verdict = _evaluate(EVIDENCE, None, CYCLE)
 
     assert verdict["passed"] is False
-    assert "pf_con_coste_duplicado" in verdict["failed"]
+    assert "pf_doubled_cost" in verdict["failed"]
 
 
 def test_un_universo_que_es_ruido_no_se_promueve():
@@ -98,7 +98,7 @@ def test_un_universo_que_es_ruido_no_se_promueve():
         EVIDENCE, STRESS, {"pbo": {"pbo": 0.976}, "universe": [{"timeframe": "1h"}]}
     )
 
-    assert "pbo_del_ciclo" in verdict["failed"]
+    assert "cycle_pbo" in verdict["failed"]
 
 
 def test_la_evidencia_tiene_que_ser_de_la_estrategia_configurada():
@@ -137,7 +137,7 @@ def test_un_ciclo_de_otro_dataset_no_promueve():
     )
 
     assert verdict["passed"] is False
-    assert "ciclo_del_dataset" in verdict["failed"]
+    assert "cycle_dataset" in verdict["failed"]
     assert "btc_5m.pkl" in verdict["reason"]
 
 
@@ -151,7 +151,7 @@ def test_un_ciclo_sin_candidato_no_promueve():
     )
 
     assert verdict["passed"] is False
-    assert "ciclo_declarar_candidato" in verdict["failed"]
+    assert "cycle_declare_candidate" in verdict["failed"]
 
 
 def test_la_evidencia_de_la_estrategia_correcta_pasa():
@@ -237,7 +237,7 @@ def test_el_informe_dice_de_que_corrida_sale_el_veredicto(tmp_path, capsys):
     assert code == 1
     out = capsys.readouterr().out
     assert "evidence: reference@0.1.0 · data/BTC_1h_binance.csv" in out
-    assert "corte 2024-01-01T00:00:00+00:00" in out
+    assert "split 2024-01-01T00:00:00+00:00" in out
     assert "169 ops OOS" in out
 
 
@@ -257,7 +257,7 @@ def test_el_cli_sale_con_uno_si_no_esta_promovida(tmp_path, capsys):
     )
 
     assert code == 1
-    assert "no promovida" in capsys.readouterr().out
+    assert "not promoted" in capsys.readouterr().out
 
 
 def test_el_cli_promueve_con_las_tres_piezas(tmp_path, capsys):
@@ -282,7 +282,7 @@ def test_el_cli_promueve_con_las_tres_piezas(tmp_path, capsys):
     )
 
     assert code == 0
-    assert "promovida" in capsys.readouterr().out
+    assert "promoted" in capsys.readouterr().out
 
 
 def test_el_cli_no_oculta_la_evidencia_de_otra_configuracion(tmp_path, capsys):
@@ -344,7 +344,7 @@ def test_el_estres_del_ciclo_sigue_al_candidato_declarado():
     stress = next(
         check
         for check in verdict["checks"]
-        if check["name"] == "pf_con_coste_duplicado"
+        if check["name"] == "pf_doubled_cost"
     )
 
     assert stress["value"] == 0.91
@@ -367,12 +367,12 @@ def test_una_evidencia_con_texto_no_tumba_la_puerta():
 
     assert verdict["passed"] is False
     assert verdict["failed"] == [
-        "pf_fuera_de_muestra",
-        "operaciones_fuera_de_muestra",
-        "coste_por_operacion",
-        "pf_con_coste_duplicado",
-        "pbo_del_ciclo",
-        "dsr_del_ciclo",
+        "oos_profit_factor",
+        "oos_trades",
+        "cost_per_trade",
+        "pf_doubled_cost",
+        "cycle_pbo",
+        "cycle_dsr",
     ]
     assert verdict["reason"] == "no PF out of sample, or below 1"
 
@@ -411,8 +411,8 @@ def test_la_puerta_prioriza_la_muestra_cuando_es_numerica():
         {"id": "reference", "version": "0.1.0"},
     )
 
-    assert "operaciones_fuera_de_muestra" in verdict["failed"]
-    assert verdict["reason"] == "out-of-sample sample insuficiente: 4 < 100"
+    assert "oos_trades" in verdict["failed"]
+    assert verdict["reason"] == "out-of-sample sample is too small: 4 < 100"
 
 
 def test_la_puerta_no_usa_un_pbo_de_otro_marco():
@@ -443,7 +443,7 @@ def test_la_puerta_no_usa_un_pbo_de_otro_marco():
     )
 
     assert verdict["passed"] is False
-    assert "pbo_del_ciclo" in verdict["failed"]
+    assert "cycle_pbo" in verdict["failed"]
     assert verdict["reason"] == "the cycle measures 1d, not 1h: PBO not comparable"
 
 
@@ -460,7 +460,7 @@ def test_la_puerta_no_acepta_un_ciclo_sin_marco():
 
     verdict = _evaluate(EVIDENCE, STRESS, {"pbo": {"pbo": 0.01}})
 
-    assert "pbo_del_ciclo" in verdict["failed"]
+    assert "cycle_pbo" in verdict["failed"]
     assert verdict["reason"] == "loop does not declare framework: cannot verify PBO"
 
 
@@ -469,17 +469,17 @@ def test_la_puerta_no_acepta_una_evidencia_sin_dataset():
     evidence = {key: value for key, value in EVIDENCE.items() if key != "dataset"}
     verdict = _evaluate(evidence, STRESS, CYCLE)
 
-    assert "pbo_del_ciclo" in verdict["failed"]
+    assert "cycle_pbo" in verdict["failed"]
     assert "does not declare a dataset" in verdict["reason"]
 
 
-def test_un_pf_con_coste_duplicado_bajo_lo_dice():
+def test_un_pf_doubled_cost_bajo_lo_dice():
 
     verdict = _evaluate(
         EVIDENCE, {"split": {"out_of_sample": {"profit_factor": 0.9}}}, CYCLE
     )
 
-    assert verdict["failed"] == ["pf_con_coste_duplicado"]
+    assert verdict["failed"] == ["pf_doubled_cost"]
     assert verdict["reason"] == "PF with doubled cost 0.9 ≤ 1"
 
 
@@ -488,7 +488,7 @@ def test_un_dsr_bajo_no_promueve():
     verdict = _evaluate(EVIDENCE, STRESS, {**CYCLE, "dsr": {"dsr": 0.0933}})
 
     assert verdict["passed"] is False
-    assert verdict["failed"] == ["dsr_del_ciclo"]
+    assert verdict["failed"] == ["cycle_dsr"]
     assert verdict["reason"].startswith("DSR 0.093 < 0.95")
 
 
@@ -499,7 +499,7 @@ def test_un_ciclo_sin_dsr_no_se_puede_promover():
         {"pbo": {"pbo": 0.01}, "universe": [{"timeframe": "1h"}]},
     )
 
-    assert verdict["failed"] == ["dsr_del_ciclo"]
+    assert verdict["failed"] == ["cycle_dsr"]
     assert "does not declare DSR" in verdict["reason"]
 
 
@@ -514,7 +514,7 @@ def test_los_umbrales_de_seleccion_salen_del_contrato(tmp_path, monkeypatch):
 
     verdict = _evaluate(EVIDENCE, STRESS, CYCLE)
 
-    assert verdict["failed"] == ["pbo_del_ciclo"]
+    assert verdict["failed"] == ["cycle_pbo"]
     assert "PBO 0.110 > 0.05" in verdict["reason"]
 
 
@@ -537,7 +537,7 @@ def test_el_reporte_publica_las_entradas_aleatorias_junto_a_pbo_y_dsr():
 
     assert verdict["random_entries"] == random_block
     text = promotion.render(verdict)
-    assert "entradas aleatorias" in text
+    assert "random entries" in text
     assert "0.785" in text
     assert "0.812" in text
 
@@ -567,7 +567,7 @@ def test_un_pbo_no_comparable_se_muestra_como_guion():
         {"id": "reference", "version": "0.1.0"},
     )
     text = promotion.render(verdict)
-    row = next(line for line in text.splitlines() if line.startswith("pbo_del_ciclo"))
+    row = next(line for line in text.splitlines() if line.startswith("cycle_pbo"))
 
     assert "—" in row
     assert "0.01" not in row

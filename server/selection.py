@@ -1450,9 +1450,9 @@ def main() -> None:
         random = payload.get("random_entries") or {}
         if random.get("available"):
             print(
-                "entradas aleatorias "
-                f"{random.get('config')}: PF real {random.get('actual_pf')} vs "
-                f"mediana {random.get('random_pf_median')} "
+                "random entries "
+                f"{random.get('config')}: actual PF {random.get('actual_pf')} vs "
+                f"median {random.get('random_pf_median')} "
                 f"(p={random.get('p_value')}, n={random.get('trades')})"
             )
         else:

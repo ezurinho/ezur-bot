@@ -1,4 +1,4 @@
-# Pre-registro H3 — momentum cross-sectional en perpetuos
+# Pre-registration H3 — cross-sectional momentum on perpetuals
 
 **Fecha:** 2026-11-27
 **Status:** frozen before deploying the simulator and before measuring.

@@ -1,4 +1,4 @@
-# H12 — Checks gratis de pre-flight (2026-11-29)
+# H12 — Free pre-flight checks (2026-11-29)
 
 **Status:** descriptive pre-flight. **It is not a backtest, it is not a pre-registration and
 does not buy data.** Does not use L2, does not calculate P&L and does not touch holdout

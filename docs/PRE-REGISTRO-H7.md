@@ -1,4 +1,4 @@
-# Pre-registro H7 — desequilibrio de flujo de taker
+# Pre-registration H7 — taker flow imbalance
 
 **Fecha:** 2026-11-27
 **Status:** frozen before deploying the simulator and before measuring.

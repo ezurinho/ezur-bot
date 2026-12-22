@@ -486,7 +486,7 @@ class ExecutionConfig(_Model):
     # long pays. The spot profile leaves it at 0; Without a rate, a charge is not invented.
     funding_rate_bps_8h: float = 0.0
     # Impact by size: extra ticks per 100 units, capped at
-    # `max_slippage_ticks`. Sin profundidad medida se queda en 0.
+    # `max_slippage_ticks`. With no measured depth it stays at 0.
     slippage_ticks_per_100_units: float = 0.0
     assumed_fill: Literal["taker", "maker", "mixed"] = "taker"
     impact_model: Literal["none", "sqrt_law", "ofi"] = "none"
@@ -652,7 +652,7 @@ class AlertsConfig(_Model):
     channel: Literal["auto", "webhook", "file"] = "auto"
     webhook_url: str | None = None
     # Dead-man heartbeat that sends the watchdog to an external endpoint. The URL
-    # contiene un token: no se publica en el snapshot.
+    # holds a token: it is not published in the snapshot.
     deadman_url: str | None = None
     deadman_interval_s: float = 60.0
     # Local logging: Durable JSONL and, on Windows, a floating prompt. Does not use
@@ -660,8 +660,8 @@ class AlertsConfig(_Model):
     file_path: str = "data/alerts.jsonl"
     desktop_toast: bool = True
     min_level: Literal["warn", "error"] = "warn"
-    # They are sent with force=True: they are the operational notice that the user requested,
-    # no el detalle tecnico que filtra min_level.
+    # They are sent with force=True: they are the operational notice the user asked for,
+    # not the technical detail that min_level filters.
     position_events: bool = True
     daily_summary: bool = True
     timeout_s: float = 5.0

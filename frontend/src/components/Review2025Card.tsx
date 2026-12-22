@@ -183,9 +183,9 @@ function RunSummary({
   artifactHash: string | null;
 }) {
   const metrics = run.metrics;
-  // G6 and the CLI report measure DD on closed transactions. He
-  // endpoint devuelve esa vista aparte porque `metrics` es pico-valle marked
-  // to market and it is not the number that the door uses.
+  // G6 and the CLI report measure DD on closed trades. The endpoint
+  // returns that view separately because `metrics` is peak-to-trough marked
+  // to market and it is not the number the gate uses.
   const drawdown = run.metrics_closed?.max_drawdown ?? metrics.max_drawdown;
   const failed = run.validation.outcomes.filter((gate) => gate.status === "fail");
   const notMeasured = run.validation.outcomes.filter(

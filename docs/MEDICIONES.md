@@ -1,4 +1,4 @@
-# Mediciones fuera de muestra
+# Out-of-sample measurements
 
 Each row comes from a backtest with `--split 2024-01-01` on Binance data and from
 the promotion gate (`python -m server.promotion`). All are saved
@@ -41,11 +41,11 @@ El mejor candidato de 1 h (ch20 · sa2.5 · rr1.5) **no se promueve**. Salida
 history of the door at that time, which measured the nominal cost:
 
 ```
-pf_fuera_de_muestra             1.014          > 1.0  si
-operaciones_fuera_de_muestra        508         >= 100  si
-coste_por_operacion             0.052       < 0.25 R  si
-pf_con_coste_duplicado          0.915          > 1.0  NO
-pbo_del_ciclo                   0.976         <= 0.2  NO
+oos_profit_factor             1.014          > 1.0  si
+oos_trades        508         >= 100  si
+cost_per_trade             0.052       < 0.25 R  si
+pf_doubled_cost          0.915          > 1.0  NO
+cycle_pbo                   0.976         <= 0.2  NO
 ```
 
 ## 1 d · BTC
@@ -113,7 +113,7 @@ python -m server.backtest --dataset data/BTC_15m_2025_20261124.csv \
   and with 0.25 the same figure comes out. The November block already documented (10
   operations, PF 0.365) remains the recorded explanation for the deterioration
   former; This change does not add a new cause.
-- The door no longer rejects by format (`evidencia_de_la_configuracion` stops rejecting
+- The door no longer rejects by format (`config_evidence` stops rejecting
   fail) and remains **REJECTED** for performance: PF with cost ×2 0.7606, PBO
   0,782 y DSR 0,0006. Modo `reduce` y factor 0,25 intactos.
 - Zero rejections by `max_trades_reached` and zero operations stopped by
@@ -151,7 +151,7 @@ The following table is historical. leaves
 `data/research/promotion/reference-15m-paper-regime-rr10-stop10.json`, medido
 with the hash **`5b125857cfeb46f2`**, not with the current profile
 (**`6a599496fbf3a324`**). The door evaluates
-`evidencia_de_la_configuracion` and rejects it for that hash: **105 operations,
+`config_evidence` and rejects it for that hash: **105 operations,
 PF 1.308 and cost 0.049 R are not valid to justify the current profile** and are not
 They are used to promote it. Nor are they the active evidence of the panel.
 

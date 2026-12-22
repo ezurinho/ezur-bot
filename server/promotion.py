@@ -1,21 +1,21 @@
-"""The study promotion door, executable and applicable to startup.
+"""The study promotion gate, executable and applied at startup.
 
 Winning a backtest proves nothing. The four criteria come from
-`docs/ESTUDIO-2026-11-24.md` and are applied with the same yardstick to all
+`docs/ESTUDIO-2026-11-24.md` and are applied with the same yardstick to every
 configuration you want to operate:
 
-- Out-of-sample PF > 1 with at least 100 out-of-sample operations;
-- weighted cost < 0.25 R per operation (total fees / total risk);
-- PF out of sample > 1 with the cost duplicated;
+- Out-of-sample PF > 1 with at least 100 out-of-sample trades;
+- weighted cost < 0.25 R per trade (total fees / total risk);
+- PF out of sample > 1 with the cost doubled;
 - PBO of the selection cycle of your universe <= 0.2;
 - Cycle DSR >= 0.95 (Sharpe survives multiple attempts).
 
 The PBO and DSR are not written here: they come out of `config/gates.json`, the same
-file that the strategy engine reads, so that the same selection is not
-measured with two rods.
+file the strategy engine reads, so the same selection is not measured with two
+different rulers.
 
-And the evidence has to be of the strategy that is going to be operated: a backtest
-about another strategy it says nothing about this one, no matter how well it scores.
+And the evidence has to be for the strategy that is going to be operated: a backtest
+about another strategy says nothing about this one, no matter how well it scores.
 
     python -m server.promotion --config profiles/okx/config.json \
         --evidence bt.json --stress bt-2x.json --cycle cycle.json
@@ -432,11 +432,11 @@ def evaluate(
             reason = f"could not verify the holdout: {error}"
             for name in (
                 "holdout_consumed",
-                "holdout_atestacion",
-                "holdout_identidad",
-                "holdout_ventana",
-                "holdout_unico",
-                "holdout_sin_incidentes",
+                "holdout_attestation",
+                "holdout_identity",
+                "holdout_window",
+                "holdout_single",
+                "holdout_no_incidents",
             ):
                 checks.append(_check(name, None, "CONSUMED and valid attestation", False, reason))
     if execution is None and config_hash:
@@ -467,7 +467,7 @@ def evaluate(
     trades = oos.get("trades")
     checks.append(
         _check(
-            "pf_fuera_de_muestra",
+            "oos_profit_factor",
             pf,
             f"> {MIN_OOS_PF}",
             (pf_value := _number(pf)) is not None and pf_value > MIN_OOS_PF,
@@ -476,12 +476,12 @@ def evaluate(
     )
     checks.append(
         _check(
-            "operaciones_fuera_de_muestra",
+            "oos_trades",
             trades,
             f">= {MIN_OOS_TRADES}",
             (trades_value := _number(trades)) is not None
             and trades_value >= MIN_OOS_TRADES,
-            "out-of-sample sample insuficiente",
+            "out-of-sample sample is too small",
         )
     )
 
@@ -499,7 +499,7 @@ def evaluate(
     else:
                     cost_failure = "no measured cost"
     cost_check = _check(
-        "coste_por_operacion",
+        "cost_per_trade",
         cost,
         f"< {MAX_COST_R} R",
         (cost_value := _number(cost)) is not None and cost_value < MAX_COST_R,
@@ -527,7 +527,7 @@ def evaluate(
         where = " (cycle)" if stress_source == "cycle" else ""
         stress_reason = f"PF with doubled cost{where} {stressed_value:g} ≤ 1"
     stress_check = _check(
-        "pf_con_coste_duplicado",
+        "pf_doubled_cost",
         stressed_pf,
         f"> {MIN_OOS_PF}",
         stressed_value is not None and stressed_value > MIN_OOS_PF,
@@ -576,7 +576,7 @@ def evaluate(
         )
     checks.append(
         _check(
-            "pbo_del_ciclo",
+            "cycle_pbo",
             pbo,
             f"<= {max_pbo:g}",
             comparable and pbo_value is not None and pbo_value <= max_pbo,
@@ -601,7 +601,7 @@ def evaluate(
         )
     checks.append(
         _check(
-            "dsr_del_ciclo",
+            "cycle_dsr",
             dsr,
             f">= {min_dsr:g}",
             comparable and dsr_value is not None and dsr_value >= min_dsr,
@@ -684,7 +684,7 @@ def evaluate(
                 dataset_matches = dataset_matches and evidence_digest == cycle_digest
             checks.append(
                 _check(
-                    "ciclo_del_dataset",
+                    "cycle_dataset",
                     cycle_dataset or "?",
                     evidence_dataset or "?",
                     dataset_matches,
@@ -703,7 +703,7 @@ def evaluate(
             candidate_matches = bool(candidate) and (not names or candidate in names)
             checks.append(
                 _check(
-                    "ciclo_declarar_candidato",
+                    "cycle_declare_candidate",
                     candidate or "?",
                     "a candidate from the universe",
                     candidate_matches,
@@ -761,13 +761,13 @@ def evaluate(
     reason = failed[0]["reason"] if failed else ""
     if (
         failed
-        and failed[0]["name"] == "pf_fuera_de_muestra"
-        and any(check["name"] == "operaciones_fuera_de_muestra" for check in failed)
+        and failed[0]["name"] == "oos_profit_factor"
+        and any(check["name"] == "oos_trades" for check in failed)
     ):
         trades_value = _number(trades)
         if trades_value is not None:
             reason = (
-                "out-of-sample sample insuficiente: "
+                "out-of-sample sample is too small: "
                 f"{trades_value:g} < {MIN_OOS_TRADES}"
             )
     found = (evidence or {}).get("strategy") or {}
@@ -959,44 +959,44 @@ def render(verdict: dict[str, Any]) -> str:
         for part in (
             source.get("strategy"),
             source.get("dataset"),
-            f"corte {source['split_at']}" if source.get("split_at") else None,
+            f"split {source['split_at']}" if source.get("split_at") else None,
             f"{source['oos_trades']} ops OOS" if source.get("oos_trades") is not None else None,
         )
         if part
     ]
     lines: list[str] = [f"evidence: {' · '.join(parts)}", ""] if parts else []
-    lines.append(f"{'criterio':<26} {'valor':>10} {'umbral':>14}  pasa")
+    lines.append(f"{'criterion':<26} {'value':>10} {'limit':>14}  pass")
     for check in verdict["checks"]:
         shown = _shown(check["value"])
-        if check["name"] == "pbo_del_ciclo" and any(
+        if check["name"] == "cycle_pbo" and any(
             marker in check["reason"]
-            for marker in ("not comparable", "no declara", "it can't be done")
+            for marker in ("not comparable", "it can't be done")
         ):
             shown = "—"
         lines.append(
             f"{check['name']:<26} {shown:>10} "
-            f"{check['threshold']:>14}  {'si' if check['pass'] else 'NO'}"
+            f"{check['threshold']:>14}  {'yes' if check['pass'] else 'NO'}"
         )
     random = verdict.get("random_entries") or {}
     if random.get("available"):
         lines.append("")
         lines.append(
-            "entradas aleatorias "
+            "random entries "
             f"{random.get('config') or '':<26} "
-            f"PF real {_shown(random.get('actual_pf'))} vs "
-            f"mediana {_shown(random.get('random_pf_median'))} "
+            f"actual PF {_shown(random.get('actual_pf'))} vs "
+            f"median {_shown(random.get('random_pf_median'))} "
             f"(p={_shown(random.get('p_value'))}, n={random.get('trades')})"
         )
         lines.append(
-            "  rango aleatorio "
+            "  random range "
             f"{_shown(random.get('random_pf_p05'))}..{_shown(random.get('random_pf_p95'))} "
-            f"· percentil {_shown(random.get('percentile'))}"
+            f"· percentile {_shown(random.get('percentile'))}"
         )
     lines.append("")
-    lines.append("promovida" if verdict["passed"] else f"no promovida: {verdict['reason']}")
+    lines.append("promoted" if verdict["passed"] else f"not promoted: {verdict['reason']}")
     failed = [check for check in verdict["checks"] if not check["pass"]]
     if failed:
-        lines.append("motivos:")
+        lines.append("reasons:")
         for check in failed:
             lines.append(f"  · {check['name']}: {check['reason']}")
     return "\n".join(lines)

@@ -137,7 +137,7 @@ def run_funding_xs(
                 position.funding_pnl += cash
                 daily.iloc[index] += cash / capital
 
-        # 2) Rebalanceo al cierre: cierra lo que sale, abre lo que entra.
+        # 2) Rebalance at the close: close what leaves, open what enters.
         if date in rebalance_dates:
             signal = _zscore_signal(funding, date, lookback, raw)
             available = [

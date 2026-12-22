@@ -2,36 +2,36 @@
 
 - [ADR-0.2-MANIFIESTO.md](ADR-0.2-MANIFIESTO.md) - Historical dataset manifest (ADR 0.2)
 - [API.md](API.md) - API
-- [ARCHIVO-H1.md](ARCHIVO-H1.md) - Archivo H1 — tendencia BTC spot 1 h
+- [ARCHIVO-H1.md](ARCHIVO-H1.md) - H1 file — BTC spot 1 h trend
 - [ARCHIVO-H10.md](ARCHIVO-H10.md) - File H10 — cross-sectional carry on the long stretch
-- [ARCHIVO-H2.md](ARCHIVO-H2.md) - Archivo H2 — carry de funding BTC (delta-neutral)
-- [ARCHIVO-H3.md](ARCHIVO-H3.md) - Archivo H3 — momentum cross-sectional en perpetuos
+- [ARCHIVO-H2.md](ARCHIVO-H2.md) - H2 file — BTC funding carry (delta-neutral)
+- [ARCHIVO-H3.md](ARCHIVO-H3.md) - H3 file — cross-sectional momentum on perpetuals
 - [ARCHIVO-H4.md](ARCHIVO-H4.md) - H4 file — spot pair reversal against BTC
 - [ARCHIVO-H5.md](ARCHIVO-H5.md) - File H5 — price bet with funding bias
-- [ARCHIVO-H6.md](ARCHIVO-H6.md) - Archivo H6 — TSMOM long-only en 20 perpetuos
-- [ARCHIVO-H7.md](ARCHIVO-H7.md) - Archivo H7 — desequilibrio de flujo de taker
+- [ARCHIVO-H6.md](ARCHIVO-H6.md) - H6 file — TSMOM long-only on 20 perpetuals
+- [ARCHIVO-H7.md](ARCHIVO-H7.md) - H7 file — taker flow imbalance
 - [ARCHIVO-H8.md](ARCHIVO-H8.md) - File H8 — funding spread between venues
-- [ARCHIVO-H9.md](ARCHIVO-H9.md) - Archivo H9 — basis spot-perp (cash-and-carry)
+- [ARCHIVO-H9.md](ARCHIVO-H9.md) - H9 file — spot-perp basis (cash-and-carry)
 - [ARCHIVO-SMA-15M.md](ARCHIVO-SMA-15M.md) - SMA 15m family file
-- [AUDIT-H12-DATOS-v2-PROPUESTA.md](AUDIT-H12-DATOS-v2-PROPUESTA.md) - Propuesta de charter v2.0 — H12
+- [AUDIT-H12-DATOS-v2-PROPUESTA.md](AUDIT-H12-DATOS-v2-PROPUESTA.md) - Charter v2.0 proposal — H12
 - [AUDIT-H12-DATOS-v2.md](AUDIT-H12-DATOS-v2.md) - Data Audit Charter — H12 (v2.0)
 - [AUDIT-H12-DATOS.md](AUDIT-H12-DATOS.md) - Data audit charter — H12
-- [BACKTEST_REAL.md](BACKTEST_REAL.md) - Backtest sobre datos reales de OKX — 2026-12-18
+- [BACKTEST_REAL.md](BACKTEST_REAL.md) - Backtest on real OKX data — 2026-12-18
 - [COMO_ESCRIBIR_UNA_ESTRATEGIA.md](COMO_ESCRIBIR_UNA_ESTRATEGIA.md) - How to write a strategy
-- [DECISIONES.md](DECISIONES.md) - Decisiones pendientes (Fase 0)
+- [DECISIONES.md](DECISIONES.md) - Open decisions (Phase 0)
 - [DEEP-RESEARCH-2026-11.md](DEEP-RESEARCH-2026-11.md) - Background research: what the evidence says about carry and where the money is
 - [DISENO.md](DISENO.md) - Design: Hallmark as flooring, not redesign
 - [ESTRATEGIA_REFERENCIA.md](ESTRATEGIA_REFERENCIA.md) - Reference strategy (unvalidated)
 - [ESTUDIO-2026-11-24.md](ESTUDIO-2026-11-24.md) - Trading bots with Claude: what the evidence says (2026-11-24)
 - [FAMILIAS-POST-H7.md](FAMILIAS-POST-H7.md) - Families with new data after H7
 - [H11-PREPARACION.md](H11-PREPARACION.md) - H11 list before window
-- [H12-CHECKS-GRATIS.md](H12-CHECKS-GRATIS.md) - H12 — Checks gratis de pre-flight (2026-11-29)
-- [H12-CROSSCHECK-TARDIS.md](H12-CROSSCHECK-TARDIS.md) - H12 — Cross-check del colector contra Tardis (2026-08-01)
+- [H12-CHECKS-GRATIS.md](H12-CHECKS-GRATIS.md) - H12 — Free pre-flight checks (2026-11-29)
+- [H12-CROSSCHECK-TARDIS.md](H12-CROSSCHECK-TARDIS.md) - H12 — Collector cross-check against Tardis (2026-08-01)
 - [H12-ESTUDIO-REVERSION.md](H12-ESTUDIO-REVERSION.md) - H12 — Size-vs-reversal study (step 1)
 - [H12-HYPERLIQUID-L4.md](H12-HYPERLIQUID-L4.md) - H12 — Hyperliquid L4: access, size, coverage and minimum sample
 - [HISTORY_LAB.md](HISTORY_LAB.md) - History lab — walk-forward on years of old candles
 - [INFORME-CIERRE.md](INFORME-CIERRE.md) - Investigation door closure report (2027-02-26)
-- [INFORME_NOCHE_2026-11-23.md](INFORME_NOCHE_2026-11-23.md) - Informe de la noche · 22–23 de noviembre de 2026
+- [INFORME_NOCHE_2026-11-23.md](INFORME_NOCHE_2026-11-23.md) - Night report · November 22–23, 2026
 - [INVESTIGACION-2026-11-27.md](INVESTIGACION-2026-11-27.md) - Research — what advantages have real evidence in crypto
 - [INVESTIGACION_COMPETENCIA.md](INVESTIGACION_COMPETENCIA.md) - Research: where we are compared to the rest
 - [INVESTIGACION_IA_TRADING.md](INVESTIGACION_IA_TRADING.md) - What the best do, and what we copy
@@ -40,29 +40,29 @@
 - [MEDICION-H5-PANEL-H10.md](MEDICION-H5-PANEL-H10.md) - H5 re-made over frozen H10 panel
 - [MEDICION-INTERVALOS.md](MEDICION-INTERVALOS.md) - The funding interval: how much explains the dispersion and how much is an artifact
 - [MEDICION-SENAL.md](MEDICION-SENAL.md) - Funding signal diagnosis
-- [MEDICIONES.md](MEDICIONES.md) - Mediciones fuera de muestra
+- [MEDICIONES.md](MEDICIONES.md) - Out-of-sample measurements
 - [MEJORAS-2026-11.md](MEJORAS-2026-11.md) - The nine laboratory improvements
 - [OPERACION.md](OPERACION.md) - Operation
 - [PLAN-2027.md](PLAN-2027.md) - Calendar plan 2026-11 to 2027-09
 - [POST-MORTEM-2026-11-27.md](POST-MORTEM-2026-11-27.md) - Post-mortem — seven families, 40 variants, no deployable edge
 - [PRE-REGISTRO-COSTE.md](PRE-REGISTRO-COSTE.md) - Pre-registration — actual execution cost model
-- [PRE-REGISTRO-H1.md](PRE-REGISTRO-H1.md) - Pre-registro H1 — tendencia BTC spot 1 h
+- [PRE-REGISTRO-H1.md](PRE-REGISTRO-H1.md) - Pre-registration H1 — BTC spot 1 h trend
 - [PRE-REGISTRO-H10.md](PRE-REGISTRO-H10.md) - Pre-registration H10 — carry cross-sectional in the long section
 - [PRE-REGISTRO-H11.md](PRE-REGISTRO-H11.md) - Pre-registration H11 — end of panel with fixed position size
-- [PRE-REGISTRO-H2.md](PRE-REGISTRO-H2.md) - Pre-registro H2 — carry de funding BTC (delta-neutral)
-- [PRE-REGISTRO-H3.md](PRE-REGISTRO-H3.md) - Pre-registro H3 — momentum cross-sectional en perpetuos
+- [PRE-REGISTRO-H2.md](PRE-REGISTRO-H2.md) - Pre-registration H2 — BTC funding carry (delta-neutral)
+- [PRE-REGISTRO-H3.md](PRE-REGISTRO-H3.md) - Pre-registration H3 — cross-sectional momentum on perpetuals
 - [PRE-REGISTRO-H4.md](PRE-REGISTRO-H4.md) - Pre-registration H4 — spot pair reversal against BTC
-- [PRE-REGISTRO-H5.md](PRE-REGISTRO-H5.md) - Pre-registro H5 — carry cross-sectional de funding
-- [PRE-REGISTRO-H6.md](PRE-REGISTRO-H6.md) - Pre-registro H6 — TSMOM long-only en 20 perpetuos
-- [PRE-REGISTRO-H7.md](PRE-REGISTRO-H7.md) - Pre-registro H7 — desequilibrio de flujo de taker
+- [PRE-REGISTRO-H5.md](PRE-REGISTRO-H5.md) - Pre-registration H5 — cross-sectional funding carry
+- [PRE-REGISTRO-H6.md](PRE-REGISTRO-H6.md) - Pre-registration H6 — TSMOM long-only on 20 perpetuals
+- [PRE-REGISTRO-H7.md](PRE-REGISTRO-H7.md) - Pre-registration H7 — taker flow imbalance
 - [PRE-REGISTRO-H8.md](PRE-REGISTRO-H8.md) - Pre-registration H8 — funding spread between venues
-- [PRE-REGISTRO-H9.md](PRE-REGISTRO-H9.md) - Pre-registro H9 — basis spot-perp (cash-and-carry)
+- [PRE-REGISTRO-H9.md](PRE-REGISTRO-H9.md) - Pre-registration H9 — spot-perp basis (cash-and-carry)
 - [PRE-REGISTRO-HOLDOUT.md](PRE-REGISTRO-HOLDOUT.md) - Holdout test pre-registration
 - [PRE-REGISTRO-MONITOR-REGIMEN.md](PRE-REGISTRO-MONITOR-REGIMEN.md) - Pre-registration: carry rate monitor (H10)
 - [PRE-REGISTRO-SENAL.md](PRE-REGISTRO-SENAL.md) - Pre-registration — funding signal diagnosis
 - [PRE-REGISTRO-VENTANA-H10.md](PRE-REGISTRO-VENTANA-H10.md) - Pre-registration: was H10 screening dependent on the window?
 - [PROTOCOLO_BACKTEST.md](PROTOCOLO_BACKTEST.md) - Validation protocol (pre-registration)
-- [QUERIES.md](QUERIES.md) - Consultas exploratorias
+- [QUERIES.md](QUERIES.md) - Exploratory queries
 - [releasing.md](releasing.md) - Publish a release as ezurinho
 - [REPASO-VIDEOS-ESTRATEGIAS.md](REPASO-VIDEOS-ESTRATEGIAS.md) - Review of six strategy videos
 - [RESEARCH-54.md](RESEARCH-54.md) - Three Start-page upgrades for round 54
@@ -71,7 +71,7 @@
 - [RESEARCH-R52.md](RESEARCH-R52.md) - Three dashboard ideas for round 52
 - [RESEARCH-R53.md](RESEARCH-R53.md) - Three dashboard upgrades for round 53
 - [REVIEW-2025-15M.md](REVIEW-2025-15M.md) - Review 2025: 15m profile, five variants and comparison
-- [REVIEW-2026-11-26.md](REVIEW-2026-11-26.md) - Review integral — 2026-11-26
+- [REVIEW-2026-11-26.md](REVIEW-2026-11-26.md) - Full review — 2026-11-26
 - [REVISION-DISENO-H10.md](REVISION-DISENO-H10.md) - H7-H9 design review → H10 decision
 - [REVISION-DISENO-H8.md](REVISION-DISENO-H8.md) - H8 design review — funding spread between venues
 - [ROUND55.md](ROUND55.md) - Three Start-page upgrades for round 55
@@ -91,7 +91,7 @@
 - [ROUND69.md](ROUND69.md) - Round 69 — daily ranges, strategy sort and risk JSON export (0.1.86)
 - [ROUND70.md](ROUND70.md) - Round 70 — walk-forward lab API, ranked parameter sets and window breakdown (0.1.87)
 - [TRIALS.md](TRIALS.md) - Laboratory test record
-- [UI.md](UI.md) - Interfaz
+- [UI.md](UI.md) - Interface
 - [VERIFY.md](VERIFY.md) - Verify ezur bot
 
 ## Research notes

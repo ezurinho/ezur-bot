@@ -94,8 +94,8 @@ def parse_candles(payload: dict[str, Any]) -> list[Bar]:
         if len(row) < 6:
             continue
         # The last candle arrives in progress (`confirm = "0"`): its close still
-        # changes. Casting it as closed sets a partial closure and, like the candle
-        # definitively brings the same `t`, the motor no longer processes it.
+        # changes. Treating it as closed sets a partial close and, once the feed
+        # finally brings the same `t`, the engine no longer processes it.
         if len(row) > 8 and str(row[8]) == "0":
             continue
         try:

@@ -133,7 +133,7 @@ def test_una_evidencia_manipulada_no_pasa(holdout_promotion):
     verdict = _evaluate(evidence, holdout_promotion)
 
     assert verdict["passed"] is False
-    assert verdict["holdout"]["checks"]["holdout_atestacion"] is False
+    assert verdict["holdout"]["checks"]["holdout_attestation"] is False
 
 
 def test_otro_estudio_no_pasa(holdout_promotion):
@@ -154,7 +154,7 @@ def test_otro_estudio_no_pasa(holdout_promotion):
     )
 
     assert verdict["passed"] is False
-    assert verdict["holdout"]["checks"]["holdout_identidad"] is False
+    assert verdict["holdout"]["checks"]["holdout_identity"] is False
 
 
 def test_el_cli_sale_con_dos_si_falta_el_holdout(tmp_path, holdout_promotion):

@@ -44,7 +44,7 @@ EXT_END = "2022-12"
 
 
 def parse_events(path: Path) -> list[tuple[str, float, float]]:
-    """(fecha, tasa, intervalo en horas) de un ZIP mensual de fundingRate."""
+    """(date, rate, interval in hours) from a monthly fundingRate ZIP."""
     rows: list[tuple[str, float, float]] = []
     with zipfile.ZipFile(path) as archive:
         raw = archive.read(archive.namelist()[0]).decode("utf-8", "replace")
@@ -167,7 +167,7 @@ def main() -> int:
 
     freeze = {
         "source": "data.binance.vision futures/um monthly fundingRate",
-        "universe": "perpetuos USD-M en USDT fuera de los 20 mayores de H5",
+        "universe": "USD-M perpetuals in USDT outside the top 20 of H5",
         "period": {"start": f"{EXT_START}-01", "end": "2026-10-31"},
         "symbols": int(daily["symbol"].nunique()),
         "rows": int(len(daily)),

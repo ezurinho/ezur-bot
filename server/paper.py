@@ -119,28 +119,28 @@ def gate(summary: dict[str, Any], capital: float) -> dict[str, Any]:
         },
     ]
     if capital <= 0:
-        status, reason = "falla", "invalid capital"
+        status, reason = "fail", "invalid capital"
     elif trades == 0:
-        status, reason = "pendiente", "no closed operations"
+        status, reason = "pending", "no closed operations"
     elif trades < PAPER_GATE["min_trades"] and weeks < PAPER_GATE["max_weeks"]:
         missing = int(PAPER_GATE["min_trades"] - trades)
-        status = "pendiente"
+        status = "pending"
         reason = (
             f"missing {missing} operations or "
             f"{PAPER_GATE['max_weeks'] - weeks:.1f} weeks"
         )
     elif trades < PAPER_GATE["min_trades"]:
-        status = "muestra_insuficiente"
+        status = "insufficient_sample"
         reason = f"{trades} operations in {weeks:.1f} weeks"
     else:
         failed = [item for item in criteria if not item["passed"]]
-        status = "falla" if failed else "pasa"
+        status = "fail" if failed else "pass"
         reason = (
             failed[0]["name"] if failed else "all metrics inside the door"
         )
     return {
         "status": status,
-        "passed": status == "pasa",
+        "passed": status == "pass",
         "reason": reason,
         "trades": trades,
         "weeks": round(weeks, 2),
@@ -163,10 +163,10 @@ def gate(summary: dict[str, Any], capital: float) -> dict[str, Any]:
 
 def render_gate(result: dict[str, Any]) -> str:
     title = {
-        "pasa": "PASS",
-        "falla": "FAIL",
-        "pendiente": "PENDING",
-        "muestra_insuficiente": "INSUFFICIENT SAMPLE",
+        "pass": "PASS",
+        "fail": "FAIL",
+        "pending": "PENDING",
+        "insufficient_sample": "INSUFFICIENT SAMPLE",
     }.get(str(result.get("status")), str(result.get("status")))
     lines = [
         f"paper gate: {title} — {result.get('reason')}",
@@ -359,9 +359,9 @@ def promotion_state(profile: Path) -> dict[str, Any] | None:
     failed = [check for check in checks if not check["passed"]]
     blocking = failed[0] if failed else None
     by_name = {check["name"]: check for check in checks}
-    pbo_check = by_name.get("pbo_del_ciclo") or {}
-    dsr_check = by_name.get("dsr_del_ciclo") or {}
-    stress_check = by_name.get("pf_con_coste_duplicado") or {}
+    pbo_check = by_name.get("cycle_pbo") or {}
+    dsr_check = by_name.get("cycle_dsr") or {}
+    stress_check = by_name.get("pf_doubled_cost") or {}
     pbo_block = (cycle or {}).get("pbo") or {}
     dsr_block = (cycle or {}).get("dsr") or {}
     wfa = (cycle or {}).get("wfa") or {}
@@ -598,7 +598,7 @@ def _times(value: Any) -> str:
 
 
 def _gate_line(info: dict[str, Any]) -> str:
-    status = {"pasa": "PASS", "falla": "FAIL", "pendiente": "PENDING", "muestra_insuficiente": "INSUFFICIENT SAMPLE"}.get(str(info.get("status") or "?"), str(info.get("status") or "?").upper())
+    status = {"pass": "PASS", "fail": "FAIL", "pending": "PENDING", "insufficient_sample": "INSUFFICIENT SAMPLE"}.get(str(info.get("status") or "?"), str(info.get("status") or "?").upper())
     return (
         f"paper gate: {status} — {info.get('reason')} · "
         f"{int(info.get('trades') or 0)}/100 ops · "

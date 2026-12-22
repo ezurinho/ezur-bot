@@ -1,4 +1,4 @@
-# Archivo H2 — carry de funding BTC (delta-neutral)
+# H2 file — BTC funding carry (delta-neutral)
 
 **Verdict:** Filed 2026-11-27 for the sample door, not the
 economy. The carry wins in OOS, but with 4 episodes in 22 months there is no way

@@ -1,4 +1,4 @@
-# Archivo H7 — desequilibrio de flujo de taker
+# H7 file — taker flow imbalance
 
 **Verdict:** archived on 2026-11-27, the same day of the measure. The candidate
 pierde -27,33 % en OOS (PF 0,9355, esperanza -0,0111 R); el +328,7 % de

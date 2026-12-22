@@ -1,4 +1,4 @@
-# Decisiones pendientes (Fase 0)
+# Open decisions (Phase 0)
 
 Gate **P0**: without these ADR closed, Phase 4 does not begin. A holdout
 evaluated with criteria that later change is not a holdout.
@@ -135,24 +135,24 @@ bounded, 60s deduplication and counted retries.
 **Why.** An emergency stop that is only seen on the screen that you are not
 looking is not a stop. Freqtrade and Hummingbot solve it with Telegram; a
 Generic webhook works for Telegram, Slack, Discord or your own endpoint without
-depender de ninguna API concreta.
+depend on any specific API.
 
 **Why it doesn't block.** A `POST` inside the tick loop converts a webhook
-slow in lost sails. The bounded queue prefers to discard and count rather than
+slow into lost candles. The bounded queue prefers to discard and count rather than
 accumulate memory without limit.
 
 **Why the counter and not the log.** A webhook dropped for one hour generates hundreds of
 identical failures. (`failed`, `dropped`) are counted and one event is displayed, not one
-por intento.
+per attempt.
 
-**Alternativa descartada.** Escribir a un archivo y dejar que un tercero lo lea:
+**Discarded alternative.** Write to a file and let a third party read it:
 less code, but no one looks at that file at 3 in the morning.
 
 ## ADR 0.9 — Drawdown Keeper and Chained Ledger
 
 **Decision.** Two new controls, both turned off by default:
 `risk.max_drawdown_pct` (drawdown on the peak realized capital) and a
-cadena SHA-256 en el ledger de experimentos (`prev_hash` / `chain_hash`).
+SHA-256 chain in the experiment ledger (`prev_hash` / `chain_hash`).
 
 **Why the drawdown.** We had maximum daily loss, losing streak and
 cooldown, but no measure of accumulated damage from maximum. Freqtrade
@@ -161,8 +161,8 @@ capital curve drawdown; here it is measured on equity, not on the sum of R.
 
 **Why the string.** "Append-only" was a code promise, not something a
 reader could check. With the chain, changing a verdict in the middle is
-detects and the index is signaled. It is the idea of ​​`ai-hedge-fund`, applied to a
-JSONL en vez de a un NAV.
+is detected and the index is flagged. It is the idea of `ai-hedge-fund`, applied to a
+JSONL instead of a NAV.
 
 **Cost.** Two columns per line and one SHA-256 per record: negligible.
 
@@ -176,7 +176,7 @@ zones, markers, doors, funnel. That's what an operator wants when
 audits a strategy and exactly what makes the screen useless for
 someone who just wants to know if the bot is winning or losing. Teach everything to
 all is not transparency, it is noise: information that cannot be interpreted
-se ignora igual que la que no existe.
+is ignored just like information that does not exist.
 
 **Why the mode doesn't go to the server.** It's a reading preference, like the
 zoom. Goes to `localStorage`; the snapshot does not gain a field and the v1 contract is not
@@ -217,8 +217,8 @@ with that it would be a guaranteed reading error.
 **Serialized writes.** Engine writes from event loop and API
 from the request thread. However, two overlapping `with conn:` launch
 «cannot commit - no transaction is active». Added a re-entrant `RLock`
-around the connection (`_LockedConnection`), with 4-wire test × 25
-escrituras. Las lecturas no se bloquean.
+around the connection (`_LockedConnection`), with a 4-thread test × 25
+writes. Reads are not blocked.
 
 **Immediate publication.** `POST /api/bot/{action}` publishes the snapshot before
 answer (and captures state before yielding): a button that answers
@@ -241,12 +241,12 @@ None of these values ​​are a product decision, they are inherited assumption
 
 | ADR | Field | Current value | Key |
 |---|---|---|---|
-| 0.1 | Instrumento primario | `PRIMARY` (perfil demo) | `instruments.items[].symbol` |
-| 0.1 | Instrumentos de contexto | `CTX_A` (perfil demo) | `instruments.items[].role` |
-| 0.2 | Proveedor | `simulated`; `csv` y `live` sin adaptador | `data.provider` |
-| 0.2 | Granularidad | velas de 1 minuto | `data.timeframe` |
+| 0.1 | Primary instrument | `PRIMARY` (demo profile) | `instruments.items[].symbol` |
+| 0.1 | Context instruments | `CTX_A` (demo profile) | `instruments.items[].role` |
+| 0.2 | Provider | `simulated`; `csv` and `live` without an adapter | `data.provider` |
+| 0.2 | Granularity | 1-minute candles | `data.timeframe` |
 | 0.3 | Execution | simulated, without broker adapter | `execution.model` |
-| 0.4 | Capital de referencia | 25.000 USD | `risk.initial_capital` |
+| 0.4 | Reference capital | 25,000 USD | `risk.initial_capital` |
 | 0.4 | Maximum accepted drawdown | 3% daily (gate G6 asks for ≤ 2% in backtest) | `risk.max_daily_loss_pct` |
 | 0.4 | Maximum daily loss | 3% | `risk.max_daily_loss_pct` |
 | 0.5 | Decision timing | 1m | `data.timeframe` |
@@ -268,14 +268,14 @@ broker: the ADR itself requires that they come from the broker. Until then they 
 ## ADR 0.12 · The interface tells the age of the data and the exit of the lock
 
 **Context.** The graphics chip always said "live", and the engine lock
-It was displayed as a code with a counter. Both cases produce the same reading
-falsa: «esto se arregla solo».
+was shown as a code with a counter. Both cases produce the same false reading:
+"this fixes itself".
 
 **Decision.**
 - Freshness is calculated with the last candle (`≤150 s` live, `≤15 min` lagged,
-  plus `parado hace N`, without candle `sin datos`). It is the same measurement as
+  plus `stopped N ago`, without candle `no data`). It is the same measurement as
   `staleness_ms` from the snapshot, applied to the clock wall.
-- `/api/health` incluye `engine.status`, `engine.feed` y `last_bar_age_s`: un 200
+- `/api/health` includes `engine.status`, `engine.feed` and `last_bar_age_s`: a 200
   from FastAPI does not prove that the engine is watching the market.
 - The lock is taught with three pieces of information in addition to the code: what it means, how many
   signals were rejected and since when, and what unlocks it.
@@ -322,13 +322,13 @@ later I would consolidate it without an index.
 
 ## ADR 0.14 · The stop and the target have to be on the correct side
 
-**Contexto.** `RiskManager` comprobaba que el stop existiera y que no estuviera en
-the price of admission, but not which side it fell on. A plugin with the sign changed
-—or a hand-built payload—opened an operation whose “stop” was
+**Context.** `RiskManager` checked that the stop existed and was not at
+the entry price, but not which side it fell on. A plugin with the sign changed
+—or a hand-built payload—opened a trade whose "stop" was
 above the entry (long) or whose “target” was below: the first candle
 touched the level and the closing was recorded as a market loss or gain that
-never existed. It was seen when measuring: by rejecting these signals, `fade` goes from 34 to 35
-profits, because one of them was a target behind the entrance.
+never existed. It showed up when measuring: by rejecting these signals, `fade` goes from 34 to 35
+wins, because one of them was a target behind the entry.
 
 **Decision.** Before sizing, `RiskManager.evaluate` rejects with code
 propio:
@@ -355,27 +355,27 @@ identical (180 operations, −1,914.91 USD net, PF 0.1236), because the engine i
 I rejected those signs; only `strategy_version` and event count change
 (3,272 → 3,203: the 69 signs that stop being born and their rejection with it).
 
-## ADR 0.15 · Un cierre repetido no se contabiliza dos veces
+## ADR 0.15 · A repeated close is not counted twice
 
 **Context.** The v2 migration's unique index and temporary barrier close the
-door to duplicate row, but not to duplicate sum: `_on_trade_closed`
-I always inserted and then added the P&L to the equity, the day and the curve.
-`insert_trade` already knew when the operation existed - it returned its id - and the engine
-tiraba ese dato.
+door to a duplicate row, but not to a duplicate sum: `_on_trade_closed`
+always inserted and then added the P&L to equity, the day and the curve.
+`insert_trade` already knew when the trade existed — it returned its id — and the engine
+threw that data away.
 
 **Decision.**
-- `Store.insert_trade_once()` devuelve `(id, era_nueva)`. `insert_trade()` se queda
+- `Store.insert_trade_once()` returns `(id, is_new)`. `insert_trade()` stays
   as a wrapper that returns only the id, so as not to break callers.
-- `_on_trade_closed` only counts when the operation is new; If not, leave a
+- `_on_trade_closed` only counts when the trade is new; if not, it leaves a
   `warning` with the id and does not touch equity, day, streak or curve.
 - Migrations are applied within a `SAVEPOINT` with `ROLLBACK TO` on failure.
   Measured in this driver: `BEGIN` and `SAVEPOINT` make the DDL transactional; without
   neither, a `CREATE TABLE` self-confirms and a subsequent failure leaves
   half migration applied.
 
-**Consecuencia.** Un cierre que llegue dos veces (reinicio con backfill, reintento,
-replay) leaves one row and one sum, not two. Cost: an extra consultation in the case
-raro de la fila duplicada.
+**Consequence.** A close that arrives twice (restart with backfill, retry,
+replay) leaves one row and one sum, not two. Cost: an extra query in the
+rare case of a duplicate row.
 
 ## ADR 0.16 · Trading fee is charged once
 
@@ -413,14 +413,14 @@ half machine: −$615.68 in one day, 90% of the accumulated red.
 the contract that sets `test_risk_ladder.py`, and a brake that cuts the session
 whole for three losses in a row is a product decision, not a detail of
 implementation. What is fixed in writing is the real semantics: with
-`soft_brakes` activo, `loss_streak_cooldown_min` no pausa nada y quien quiera
-Hard break has to turn off the soft brakes.
+`soft_brakes` active, `loss_streak_cooldown_min` pauses nothing and anyone who wants
+a hard break has to turn off the soft brakes.
 
 **Consequence.** The profile may declare a pause that does not occur, and that
 value also enters the hash of the config: change it to stop lying
 would invalidate the evidence of promotion. As long as the hash signs the block
-`risk` entire, the 240 min pause remains as is and is documented here in
-lugar de tocarse a ciegas.
+`risk` whole, the 240 min pause remains as is and is documented here
+instead of being changed blindly.
 
 ## ADR 0.18 · Streak pause pauses again
 

@@ -1,4 +1,4 @@
-# Pre-registro H1 — tendencia BTC spot 1 h
+# Pre-registration H1 — BTC spot 1 h trend
 
 **Fecha:** 2026-11-27
 **Status:** frozen before deploying and before running any backtest.

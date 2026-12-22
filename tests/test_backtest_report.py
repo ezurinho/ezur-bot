@@ -1,4 +1,4 @@
-"""Lo que hace legible una corrida: rechazos, reparto IS/OOS y JSON reproducible."""
+"""What makes a run readable: rejections, IS/OOS split and reproducible JSON."""
 from __future__ import annotations
 
 import json

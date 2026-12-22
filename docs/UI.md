@@ -1,171 +1,174 @@
-# Interfaz
+# Interface
 
 Terminal visual system. A single source of truth: `frontend/src/styles.css`
 (tokens in `:root`) plus four components with their own drawing (`Sparkline`,
 `Gauge`, `EquityChart`, `Chart`).
 
-## Principios
+## Principles
 
-1. **An accent.** The one of the theme (cyan `#37e0d0` by default, changeable by the
+1. **One accent.** The theme accent (cyan `#37e0d0` by default, changeable by the
    operator) for active, amber `#ffb547` for warning, red
    `#ff5c6c` for loss or fault, green `#3ddc84` for gain. Nothing else shines.
 2. **Tabular figures.** Every number uses `font-variant-numeric: tabular-nums` and
-   monoespaciado: las columnas se comparan de un vistazo.
-3. **Micro-etiquetas.** 11 px, versalitas, `letter-spacing: 0.16em`, color
-   off. They inform without competing with the data.
-4. **Hairlines, not shadows.** 1 px borders and one line gradients. The only one
+   a monospaced font: columns can be compared at a glance.
+3. **Micro-labels.** 11 px, small caps, `letter-spacing: 0.16em`, muted color.
+   They inform without competing with the data.
+4. **Hairlines, not shadows.** 1 px borders and one-line gradients. The only
    glow is the live state and the meter needles.
-5. **Sense movement.** Page entry animation, LED pulse
-   status and nothing more. `prefers-reduced-motion` turns everything off.
+5. **Sense of movement.** Page entry animation, LED pulse for status and nothing
+   more. `prefers-reduced-motion` turns everything off.
 6. **Two densities, one design.** Basic and advanced mode share tokens,
-   typography and geometry; it only changes how much is displayed.
+   typography and geometry; only how much is shown changes.
 7. **Color is never the only signal.** Each state has text as well as color
-   (`running`, `bloqueado`, `ok`), for color blindness and for gray captures.
+   (`running`, `blocked`, `ok`), for color blindness and for gray captures.
 
-## Marca
+## Brand
 
-`Logo` (`frontend/src/components/Logo.tsx`): 48 rounded plate with the E
-tallada en tres barras de 6,5 y huecos de 3,25. A 16 px las barras siguen
-measuring more than 2 px and the gap does not close, which is the point where a mark
-stop reading. The board takes `--accent`, so the logo changes with the theme and
-with the accent chosen by the operator; the bars are trimmed with `--logo-cut` (the
-background color) so that the letter is read as a gap and not as a stroke.
+`Logo` (`frontend/src/components/Logo.tsx`): 48 rounded plate with the E cut
+into three bars of 6.5 and gaps of 3.25. At 16 px the bars still measure more
+than 2 px and the gap does not close, which is the point where a mark stops
+reading. The plate takes `--accent`, so the logo changes with the theme and
+with the accent chosen by the operator; the bars are trimmed with `--logo-cut`
+(the background color) so the letter reads as a gap and not as a stroke.
 `public/favicon.svg` and `public/logo.svg` repeat the geometry with fixed cyan,
 because outside the app there are no CSS variables.
 
-## Ronda 62: rachas y export de resumen
+## Round 62: streaks and summary export
 
-La tarjeta **Streaks and behaviour** vive en Statistics · Performance: racha actual, rachas
-mas largas con sus fechas y la tasa de acierto del cierre siguiente a una perdida, a dos
-perdidas y a un acierto. Una muestra menor de cinco cierres se marca como `small sample` y
-un dato que falta imprime un guion, nunca un cero. Debajo de las pestanas, **export
-summary csv** descarga el resumen completo en un solo CSV.
+The **Streaks and behaviour** card lives in Statistics · Performance: current
+streak, longest streaks with their dates, and the win rate of the close after
+one loss, after two losses and after a win. A sample smaller than five closes
+is marked `small sample` and a missing figure prints a dash, never a zero.
+Below the tabs, **export summary csv** downloads the full summary as one CSV.
 
-## Temas y acento
+## Themes and accent
 
-Seven themes are sets of tokens, not distinct stylesheets: the same
-components, seven spirits. `wraith` (default dark: carbon black with an emerald
-signal), `hud` (cyan), `aurora`, `ember` (amber), `matrix` (lime), `rgb` (an
-animated hue, frozen under reduce-motion) and `daylight` (clear). The choice lives on `localStorage`
-(`ezur.theme`) and **Automatic** resolves it against `prefers-color-scheme` in
-live: If the system changes with the terminal open, the theme changes with it.
+Seven themes are sets of tokens, not separate stylesheets: the same components,
+seven moods. `wraith` (default dark: carbon black with an emerald signal), `hud`
+(cyan), `aurora`, `ember` (amber), `matrix` (lime), `rgb` (an animated hue,
+frozen under reduce-motion) and `daylight` (light). The choice lives in
+`localStorage` (`ezur.theme`) and **Automatic** resolves it against
+`prefers-color-scheme` live: if the system changes with the terminal open, the
+theme changes with it.
 
-The accent belongs to the operator, not the subject. Eight presets (`ACCENT_PRESETS`) and one
-free selector write `--accent` and `--glow-accent` as inline variables of the
-`documentElement`, que ganan sobre cualquier bloque de tema; «restablecer» borra
-the variable instead of guessing the color of the theme. Only `#rrggbb` and the
-saved value is revalidated when read (`ezur.accent`).
+The accent belongs to the operator, not the subject. Eight presets
+(`ACCENT_PRESETS`) and one free selector write `--accent` and `--glow-accent`
+as inline variables of `documentElement`, which win over any theme block;
+"reset" deletes the variable instead of guessing the theme color. Only
+`#rrggbb` is accepted and the saved value is checked again when read
+(`ezur.accent`).
 
-The candlestick chart chooses series type (candles, line or area), grid and legend
-of O/H/L/C under the cursor; all three preferences are saved in `ezur.chart.prefs`
-junto al marco temporal.
+The candlestick chart chooses series type (candles, line or area), grid and
+legend of O/H/L/C under the cursor; all three preferences are saved in
+`ezur.chart.prefs` next to the timeframe.
 
-The version chip, next to the theme selector, tells what is running. Only
-lights up with accent and becomes link when `/api/update` sees a
-newest version released: warns, does not install. If the check fails or there is no
-channel configured, the chip stays still and the motif lives in the `title`; a
-trading terminal should not shout for not having a network. The response is reused
-diez minutos en `sessionStorage`.
+The version chip, next to the theme selector, tells what is running. It only
+lights up with the accent and becomes a link when `/api/update` sees a newer
+release: it warns, it does not install. If the check fails or there is no
+channel configured, the chip stays still and the reason lives in the `title`; a
+trading terminal should not shout for not having a network. The response is
+reused for ten minutes in `sessionStorage`.
 
-## Ronda 56: superficie plana y riesgo abierto
+## Round 56: flat surface and open risk
 
-Las tarjetas de Start son planas: 8 px de radio, borde de 1 px, relleno
-solido, sin gradiente, sin sombra y sin elevacion al pasar el raton. El
-numero de **Today** manda; el indice de la tarjeta es una marca callada.
+Start cards are flat: 8 px radius, 1 px border, solid fill, no gradient, no
+shadow and no lift on hover. The **Today** number leads; the card index is a
+quiet mark.
 
-La tarjeta **Open position** termina con **Open risk**: el dinero hasta el
-stop, su parte del capital y su parte del presupuesto diario, con una barra
-de 4 px. Las palabras dicen `Below`, `Aligned` o `Above the profile risk`; el
-color solo acompana. Sin posicion, dice cuanto puede arriesgar la siguiente
-operacion. Sin dato, dice que no lo sabe y no inventa un cero.
+The **Open position** card ends with **Open risk**: the money to the stop, its
+share of the capital and its share of the daily budget, with a 4 px bar. The
+words say `Below`, `Aligned` or `Above the profile risk`; color only follows.
+With no position, it says how much the next trade can risk. With no data, it
+says it does not know and does not invent a zero.
 
-## Dos modos, un motor
+## Two modes, one engine
 
-The same snapshot can be read at two densities. The switch is on the HUD
-and the choice lives in `localStorage` (`ezur.ui.mode`) - it's UI preference, not
-engine status, so it doesn't travel to the server.
+The same snapshot can be read at two densities. The switch is on the HUD and
+the choice lives in `localStorage` (`ezur.ui.mode`) — it is a UI preference, not
+engine status, so it does not travel to the server.
 
 | | **Basic** (default the first time) | **Advanced** |
 |---|---|---|
 | Views | Home, Chart, History, Settings | seven |
 | Home | a status phrase, today's money, account, open position, last 3 trades | KPIs, phases, metrics, session, risk, positions, symbols |
-| Graphic | candles and price; without zones or markers | candles, zones, markers, series |
+| Chart | candles and price; without zones or markers | candles, zones, markers, series |
 | History | when, what it did, result, why it closed | prices, units, R, reason, mode, CSV |
-| Settings | three figures: risk per operation, daily loss, operations per day | entire configuration tree |
+| Settings | three figures: risk per trade, daily loss, trades per day | full configuration tree |
 | Controls | only **Stop** (emergency) and **Resume** if stopped | the four |
 
 Rules that support the basic mode:
 
-1. **Starts itself.** `auto_start` (default `true`) causes the engine to be
-   `running` when opening the terminal. In basic there is no "Start" button because there is no
-   there is nothing to start; The button that remains is the one that stops.
-2. **Phrases, not codes.** `position_open` is displayed as "You already have a
-   open operation. "First it has to be closed." The raw code follows
-   available in Settings and in the Console.
+1. **Starts itself.** `auto_start` (default `true`) makes the engine `running`
+   when the terminal opens. In basic there is no "Start" button because there
+   is nothing to start; the button that remains is the one that stops.
+2. **Phrases, not codes.** `position_open` is shown as "You already have an open
+   trade. Close it first." The raw code stays available in Settings and in the
+   Console.
 3. **Money, not ratios.** In basic terms, a result is `-121.31`, never `-1.0 R`.
-   The R is a strategy evaluation tool, not an operation one.
+   R is a strategy evaluation tool, not a trade tool.
 4. **Nothing is hidden without being somewhere else.** Each basic view links to
-   «advanced mode»; the mode is not a cage, it is a lens.
-5. **The three basic settings save for the same validated endpoint.** The
-   form does not relax any server checks.
+   "advanced mode"; the mode is not a cage, it is a lens.
+5. **The three basic settings save through the same validated endpoint.** The
+   form does not relax any server check.
 
 ## Graphics
 
-| Graphic | What answers | Where |
+| Graphic | What it answers | Where |
 |---|---|---|
-| Candles + stockings + volume | structure and rhythm of the market | Graphic (switchable layers) |
+| Candles + moving averages + volume | structure and rhythm of the market | Chart (switchable layers) |
 | Equity curve with starting line | Am I above where I started? | Statistics |
 | `MarketPulse` | Is it going up or down now? | Home (basic) |
-| Histogram of R | Is the result homogeneous or does it depend on two trades? | Statistics |
+| Histogram of R | Is the result even or does it depend on two trades? | Statistics |
 
-The two canvases of `lightweight-charts` are recreated when changing the theme because they do not
-heredan variables CSS; los SVG (`Sparkline`, `Gauge`, `MarketPulse`) se
-they recolor themselves. Everything respects `prefers-reduced-motion`: without animation, but with
-el trazo completo.
+The two `lightweight-charts` canvases are recreated when the theme changes
+because they do not inherit CSS variables; the SVGs (`Sparkline`, `Gauge`,
+`MarketPulse`) recolor themselves. Everything respects
+`prefers-reduced-motion`: no animation, but the full line is drawn.
 
-## Razonamiento
+## Reasoning
 
-`Reasoning` card, in Advanced mode start. Answer three things in this
-order: what you decided, why, and what you decided **not** to do.
+`Reasoning` card, in Advanced mode Start. It answers three things in this
+order: what it decided, why, and what it decided **not** to do.
 
-| Step | Where does it come from |
+| Step | Where it comes from |
 |---|---|
-| Datos | `data.provider`, `bars_available`, `staleness_ms`, `quality` |
+| Data | `data.provider`, `bars_available`, `staleness_ms`, `quality` |
 | Session | `session.label`, `phase`, `is_open` |
-| Estrategia | `strategy.name`, `state`, `state_label` |
+| Strategy | `strategy.name`, `state`, `state_label` |
 | Signal | `strategy.signal` or `strategy.rejection` |
-| Riesgo | `risk.blocked`, `block_reason`, `daily_trades`, `limits` |
+| Risk | `risk.blocked`, `block_reason`, `daily_trades`, `limits` |
 | Execution | `position`, `orders` |
 
-Each step takes ✓ (complies), ✗ (does not comply), ! (halfway) or · (no data). He
-veredicto no se genera: sale de `buildReasoning()` (`frontend/src/reasoning.ts`),
-a pure function with tests, and the codes already translated in `reasons.ts`; by
-That's why the card bears the **deterministic** seal. The conviction only appears if the
-`signal.strength` public strategy, in high/medium/low bands: a loose 0.73
-cannot be activated. The veto—“rejected N signals today due to risk”—only appears
-when **no** lock is active: with lock on, count and date
-The notice above already gives them. A panel that always compliments is decoration, and two
-Identical sentences in a row are read as a failure.
+Each step takes ✓ (passes), ✗ (fails), ! (halfway) or · (no data). The verdict
+is not generated: it comes from `buildReasoning()`
+(`frontend/src/reasoning.ts`), a pure function with tests, and the codes
+already translated in `reasons.ts`; that is why the card carries the
+**deterministic** seal. Conviction only appears if the strategy publishes
+`signal.strength`, in high/medium/low bands: a loose 0.73 cannot be turned on.
+The veto — "rejected N signals today due to risk" — only appears when **no**
+lock is active: with a lock on, the count and date are already given by the
+notice above. A panel that always compliments is decoration, and two identical
+sentences in a row read as a failure.
 
-The distribution with `BlockedBanner` is deliberate: the notice keeps what only
-he knows—when the last rejection was and what it unlocks—and the card with the
-reason in words, only once, in the verdict. Steps show measurements,
-no prosa.
+The split with `BlockedBanner` is deliberate: the notice keeps what only it
+knows — when the last rejection was and what unlocks it — and the card keeps
+the reason in words, only once, in the verdict. Steps show measurements, not
+prose.
 
-## Laboratorio
+## Laboratory
 
-Advanced mode view. Run backtests against saved CSVs—never against the
-viva session—, shows doors with ✓/✗ and motive, and compares various strategies
-on the same sails. The ranking orders by hope in R and sends to the end
-who did not operate.
+Advanced mode view. Runs backtests against saved CSVs — never against the live
+session — shows gates with ✓/✗ and reason, and compares several strategies on
+the same candles. The ranking orders by expectancy in R and sends the ones that
+did not trade to the end.
 
-## Capturas
+## Screenshots
 
-| Vista | Imagen |
+| View | Image |
 |---|---|
 | Home (basic) | `docs/img/basic-home.png` |
 | Chart with averages and volume | `docs/img/chart-layers.png` |
-| Laboratorio | `docs/img/lab.png` |
+| Laboratory | `docs/img/lab.png` |
 
 ## Risk budget (0.1.69)
 
@@ -174,10 +177,10 @@ risk today? The **Risk budget** card reads `risk.daily_pnl`,
 `risk.daily_trades` and `risk.limits` from the snapshot. It adds no request.
 
 - Two meters: loss in money and trades. Each one shows used, limit and left.
-- The bar is one flat colour. A blocked budget is red and says `Blocked`.
+- The bar is one flat color. A blocked budget is red and says `Blocked`.
 - A missing limit says `No daily loss limit set.`. It does not draw a fake bar.
 - The bars are `progressbar` elements with a text value. The state is also a
-  word, so colour is not the only signal.
+  word, so color is not the only signal.
 - `riskBudget()` in `frontend/src/riskBudget.ts` is the only calculation. The
   Check my setup line reads the same function.
 
@@ -209,117 +212,120 @@ in `frontend/src/sessionClock.ts`.
 
 Four pieces that answer the same question from different angles:
 
-| Piece | What it teaches |
+| Piece | What it shows |
 |---|---|
-| Distribution of R | the actual `stats.r_distribution` buckets; the form of advantage |
+| Distribution of R | the actual `stats.r_distribution` buckets; the shape of the edge |
 | Time in trade | six fixed holding-time bands with count, win rate and net result; a table for screen readers |
-| Underwater | how much the account deviated from its maximum, and when |
+| Underwater | how far the account fell from its peak, and when |
 | Drawdown recovery | net result divided by the deepest drawdown, plus the time underwater |
-| Concentration | what part of the gross profit do the top 5 contribute, and the P&L without them |
+| Concentration | what part of the gross profit the top 5 bring, and the P&L without them |
 
-The concentration phrase changes with the data: with less than 10 operations it says
-which is noise; If all the benefit comes from one, he says it like this. A panel that
-congratulations are always decoration.
+The concentration phrase changes with the data: with fewer than 10 trades it
+says it is noise; if all the profit comes from one, it says so. A panel that
+always congratulates is decoration.
 
-## Paleta de comandos
+## Command palette
 
-`Ctrl/Cmd+K`. Contains the views of the active mode, the engine control, the themes,
-mode change, **send test alert** (with reason if fails) and
-**reset statistics** after a confirmation that says how many operations were
-they erase The `1..n` shortcuts change views and `?` opens the keymap.
+`Ctrl/Cmd+K`. Contains the views of the active mode, the engine control, the
+themes, mode change, **send test alert** (with the reason if it fails) and
+**reset statistics** after a confirmation that says how many trades will be
+erased. The `1..n` shortcuts change views and `?` opens the keymap.
 
 ## Data freshness
 
-The chart chip does not say “live” by default: it measures the age of the last candle.
+The chart chip does not say "live" by default: it measures the age of the last
+candle.
 
-| Edad | Chip |
+| Age | Chip |
 |---|---|
-| ≤ 150 s | `en vivo` (verde) |
-| ≤ 15 min | `retrasado N min` (amber) |
-| more | `parado hace N min/h` (red) |
-| without candle | `sin datos` |
+| ≤ 150 s | `Live` (green) |
+| ≤ 15 min | `delayed N min` (amber) |
+| more | `last candle was N min/h/days` (red) |
+| no candle | `no data` |
 
 ## Tokens
 
-| Token | Valor | Uso |
+| Token | Value | Use |
 |---|---|---|
-| `--bg` | `#070b11` | Fondo base |
+| `--bg` | `#070b11` | Base background |
 | `--panel` | `#0c121b` | Cards |
 | `--panel-2` | `#101825` | Elevation |
-| `--line` | `#1b2533` | Bordes |
-| `--text` | `#e6edf3` | Texto principal |
-| `--text-dim` | `#a9b6c6` | Texto secundario |
-| `--muted` | `#6f8096` | Etiquetas |
+| `--line` | `#1b2533` | Borders |
+| `--text` | `#e6edf3` | Main text |
+| `--text-dim` | `#a9b6c6` | Secondary text |
+| `--muted` | `#6f8096` | Labels |
 | `--accent` | `#37e0d0` | Active, selection, series |
-| `--violet` | `#9b8cff` | Strategy Categories and Statuses |
-| `--good` / `--bad` / `--warn` | `#3ddc84` / `#ff5c6c` / `#ffb547` | Semantics |
-| `--rail` | `232px` | Ancho de la barra lateral |
-| `--topbar` | `58px` | Top HUD Height |
+| `--violet` | `#9b8cff` | Strategy categories and states |
+| `--good` / `--bad` / `--warn` | `#3ddc84` / `#ff5c6c` / `#ffb547` | Meaning |
+| `--rail` | `232px` | Sidebar width |
+| `--topbar` | `58px` | Top HUD height |
 
 Contrast of `--text` over `--bg`: 15.4:1. From `--muted` to `--panel`: 5.1:1.
-Ambos por encima de AA.
+Both above AA.
 
-## Estructura
+## Structure
 
 ```
 ┌ top-bar ─────────────────────────────────────────────────────────┐
 │ brand · LED+status · mode · equity · P&L │ session · quality · WS · clock │
 └──────────────────────────────────────────────────────────────────┘
 ┌ sidebar ─┬ main ─────────────────────────────────────────────────┐
-│ 7 vistas │ page: h2 + cards                                     │
-│ icono+txt│ kpi-grid · grid-two · chart-card                      │
-│ pie ADR  │                                                       │
+│ 7 views  │ page: h2 + cards                                     │
+│ icon+txt │ kpi-grid · grid-two · chart-card                      │
+│ ADR foot │                                                       │
 └──────────┴───────────────────────────────────────────────────────┘
 ```
 
-## Componentes con dibujo propio
+## Components with their own drawing
 
-| Component | What does he draw | No dependencies |
+| Component | What it draws | No dependencies |
 |---|---|---|
-| `Sparkline` | Trend line with gradient fill; green if it goes up, red if it goes down | Yes, SVG by hand |
-| `Gauge` | 240° arc, warning mark, percentage and absolute figures | Yes, SVG by hand |
-| `EquityChart` | Curva de equidad | `lightweight-charts` |
+| `Sparkline` | Trend line with gradient fill; green if it goes up, red if it goes down | Yes, hand-made SVG |
+| `Gauge` | 240° arc, warning mark, percentage and absolute figures | Yes, hand-made SVG |
+| `EquityChart` | Equity curve | `lightweight-charts` |
 | `Chart` | Candles, crosshair, price line | `lightweight-charts` |
 
-`Sparkline` no interpola ni suaviza: dibuja exactamente los puntos que recibe y
-with less than two it returns an empty slot instead of inventing a line.
+`Sparkline` does not interpolate or smooth: it draws exactly the points it
+receives and with fewer than two it returns an empty slot instead of inventing
+a line.
 
-`Gauge` receives absolute values, not percentages (`62.02 / 741 USD`), and trims the
-arc at 100% even if the use exceeds it: a meter that reads 140% is a meter
-roto.
+`Gauge` receives absolute values, not percentages (`62.02 / 741 USD`), and
+trims the arc at 100% even if use goes over it: a meter that reads 140% is a
+broken meter.
 
 ## What was tested and with what
 
 | Check | Test |
 |---|---|
 | 0, 3 and 12 phases without assuming a fixed number | `src/__tests__/render-contract.test.tsx` |
-| Zonas y marcadores con `kind` desconocido | idem |
-| Sparkline with a point does not draw line | `src/__tests__/hud.test.tsx` |
-| Gauge trims above 100% and tolerates limit 0 | ditto |
-| No asset name on frontend | `tests/test_no_hardcoded_instruments.py` |
+| Zones and markers with an unknown `kind` | same |
+| Sparkline with one point draws no line | `src/__tests__/hud.test.tsx` |
+| Gauge trims above 100% and tolerates limit 0 | same |
+| No asset name on the frontend | `tests/test_no_hardcoded_instruments.py` |
 
-## Accesibilidad
+## Accessibility
 
 - Navigation with `aria-current="page"` in the active view.
-- Decorative SVGs have `aria-hidden`; the informative ones, `role="img"` with
-  etiqueta descriptiva.
+- Decorative SVGs have `aria-hidden`; informative ones have `role="img"` with a
+  descriptive label.
 - `:focus-visible` with cyan outline on buttons, views and fields.
 - The status LED is decorative: the status always appears as text.
 - No text depends on color to be understood.
 
 ## Responsive
 
-| Ancho | Comportamiento |
+| Width | Behavior |
 |---|---|
-| > 1100 px | HUD completo con reloj |
-| 900–1100 px | HUD en dos filas, se oculta el reloj |
-| < 900px | Sidebar at 64px, icons only; cards to a column |
+| > 1100 px | Full HUD with clock |
+| 900–1100 px | HUD in two rows, clock hidden |
+| < 900 px | Sidebar at 64 px, icons only; cards in one column |
 
-## Referencias
+## References
 
-Ver `docs/INVESTIGACION_COMPETENCIA.md` §7: Grafana (stat panels con sparkline),
-Dear ImGui y egui (densidad y paleta), lucide (trazo de iconos), Bloomberg
-(tabular figures) and HUD language (corners, glow only in the live).
+See `docs/INVESTIGACION_COMPETENCIA.md` §7: Grafana (stat panels with
+sparkline), Dear ImGui and egui (density and palette), lucide (icon strokes),
+Bloomberg (tabular figures) and HUD language (corners, glow only in the live
+state).
 
 ## Record panels (0.1.74)
 
@@ -342,7 +348,7 @@ blocks share one row as space allows and stack on narrow screens:
   summary and every saved note.
 
 New motion uses 160 ms opacity/transform transitions and stops under
-`prefers-reduced-motion`; colour is never the only signal (signs and words carry
+`prefers-reduced-motion`; color is never the only signal (signs and words carry
 the result too).
 
 ## Alert history and acknowledgement (0.1.80)
@@ -390,7 +396,6 @@ The top bar now hides the stale-candle `fresh-chip` from 1500 px down, so the
 update chip showing `v0.1.80 → v0.1.81` fits at 1440 px with no sideways
 overflow.
 
-
 ## Risk and drawdown (0.1.82)
 
 Start (basic) and Start (advanced) add a **risk & drawdown** card between the
@@ -407,7 +412,6 @@ the card enters with a 160 ms opacity/translate animation removed under
 `prefers-reduced-motion`; at 560 px the cells stack to one column and the page
 never overflows sideways. The strategy comparison card adds `export json`
 (`ezur-bot.strategy-comparison.v1`) next to `export csv`.
-
 
 ## Risk window and thresholds (0.1.83)
 

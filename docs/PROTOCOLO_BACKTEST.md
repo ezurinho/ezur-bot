@@ -166,8 +166,8 @@ The promotion gate checks three things before accepting the PBO/DSR:
 
 - `ciclo_de_la_estrategia`: the cycle measures the same strategy as the evidence
   y que el perfil.
-- `ciclo_del_dataset`: the path and, if they exist, the hashes of the dataset match.
-- `ciclo_declarar_candidato`: el ciclo nombra un candidato y pertenece a su
+- `cycle_dataset`: the path and, if they exist, the hashes of the dataset match.
+- `cycle_declare_candidate`: el ciclo nombra un candidato y pertenece a su
   universo.
 
 An old cycle, from another implementation or from another source is rejected. No

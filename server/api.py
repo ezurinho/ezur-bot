@@ -462,7 +462,7 @@ def get_holdout_status() -> dict[str, Any]:
 
 @router.get("/ready")
 def ready(request: Request) -> JSONResponse:
-    """Readiness operativa: motor en marcha, latido y feed frescos."""
+    """Operational readiness: engine running, fresh heartbeat and feed."""
     from .readiness import assess
 
     engine = _engine(request)

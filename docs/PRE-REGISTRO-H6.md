@@ -1,4 +1,4 @@
-# Pre-registro H6 — TSMOM long-only en 20 perpetuos
+# Pre-registration H6 — TSMOM long-only on 20 perpetuals
 
 **Fecha:** 2026-11-27
 **Status:** frozen before deploying the simulator and before measuring.

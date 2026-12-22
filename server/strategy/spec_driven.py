@@ -36,7 +36,7 @@ class DonchianBreakoutParams(BaseModel):
     N: int = Field(ge=2, le=300, description="Channel bars")
     atr_period: int = Field(default=14, ge=2, le=200, description="ATR period")
     atr_k: float = Field(gt=0, le=10, description="Stop on multiples of ATR")
-    tp_r: float = Field(gt=0, le=10, description="Objective in multiples of risk")
+    tp_r: float = Field(gt=0, le=10, description="Target in multiples of risk")
     stop_floor_frac: float = Field(default=0.0, ge=0, le=0.2, description="Stop floor as a fraction of the price")
 
 
@@ -197,8 +197,8 @@ class DonchianTrendParams(BaseModel):
     N: int = Field(ge=2, le=300, description="Channel bars")
     trend_sma: int = Field(default=200, ge=10, le=2000, description="Trend filter")
     atr_period: int = Field(default=14, ge=2, le=200, description="ATR period")
-    atr_k: float = Field(gt=0, le=10, description="Stop inicial en ATR")
-    trail_atr_k: float = Field(gt=0, le=10, description="Trailing en ATR")
+    atr_k: float = Field(gt=0, le=10, description="Initial stop in ATR")
+    trail_atr_k: float = Field(gt=0, le=10, description="Trailing in ATR")
     tp_r: float = Field(default=100.0, gt=0, le=1000, description="Target in R; high = disabled")
     stop_floor_frac: float = Field(default=0.0, ge=0, le=0.2)
 
@@ -206,8 +206,8 @@ class DonchianTrendParams(BaseModel):
 class DonchianTrendStrategy(BaseStrategy):
     """Channel breakout with trend filter and trailing output.
 
-    Long-only: the spot is not sold short. Trailing is applied by the motor to the
-    close each candle, with the maximum from the entry; the signal only fixes the
+    Long-only: the spot is not sold short. Trailing is applied by the engine to the
+    close of each candle, with the maximum from the entry; the signal only fixes the
     initial stop and a target so distant that it does not intervene."""
 
     id = "donchian_trend"
@@ -325,10 +325,10 @@ class EMAStateParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     fast: int = Field(ge=2, le=200, description="Fast EMA")
-    slow: int = Field(ge=3, le=500, description="EMA lenta")
+    slow: int = Field(ge=3, le=500, description="Slow EMA")
     atr_period: int = Field(default=14, ge=2, le=200, description="ATR period")
     atr_k: float = Field(gt=0, le=10, description="Stop on multiples of ATR")
-    tp_r: float = Field(gt=0, le=10, description="Objective in multiples of risk")
+    tp_r: float = Field(gt=0, le=10, description="Target in multiples of risk")
     stop_floor_frac: float = Field(default=0.0, ge=0, le=0.2, description="Stop floor as a fraction of the price")
 
     @model_validator(mode="after")
@@ -495,10 +495,10 @@ class SMAStateParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     fast: int = Field(ge=2, le=200, description="fast SMA")
-    slow: int = Field(ge=3, le=500, description="SMA lenta")
+    slow: int = Field(ge=3, le=500, description="Slow SMA")
     atr_period: int = Field(default=14, ge=2, le=200, description="ATR period")
     atr_k: float = Field(gt=0, le=10, description="Stop on multiples of ATR")
-    tp_r: float = Field(gt=0, le=10, description="Objective in multiples of risk")
+    tp_r: float = Field(gt=0, le=10, description="Target in multiples of risk")
     stop_floor_frac: float = Field(default=0.0, ge=0, le=0.2, description="Stop floor as a fraction of the price")
 
     @model_validator(mode="after")
@@ -664,10 +664,10 @@ class ZScoreFadeParams(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     N: int = Field(ge=5, le=500, description="Window for mean/deviation")
-    z: float = Field(default=2.0, gt=0, le=5, description="Umbral de z-score")
+    z: float = Field(default=2.0, gt=0, le=5, description="Z-score threshold")
     atr_period: int = Field(default=14, ge=2, le=200, description="ATR period")
     atr_k: float = Field(default=1.0, gt=0, le=10, description="Stop on multiples of ATR")
-    tp_r: float = Field(default=2.0, gt=0, le=10, description="Objective in multiples of risk")
+    tp_r: float = Field(default=2.0, gt=0, le=10, description="Target in multiples of risk")
     stop_floor_frac: float = Field(default=0.0, ge=0, le=0.2, description="Stop floor")
 
 
@@ -753,7 +753,7 @@ class ZScoreFadeStrategy(BaseStrategy):
                 format="number",
                 tone="good" if abs(z_score) >= self.params.z else "neutral",
             ),
-            "threshold": Metric(label=f"Umbral z={self.params.z}", value=self.params.z, format="number"),
+            "threshold": Metric(label=f"Threshold z={self.params.z}", value=self.params.z, format="number"),
             "atr": Metric(
                 label=f"ATR({self.params.atr_period})",
                 value=round(atr_val, 4),
@@ -847,7 +847,7 @@ class ORBSessionParams(BaseModel):
     range_bars: int = Field(ge=1, le=120, description="Opening range bars")
     atr_period: int = Field(default=14, ge=2, le=200, description="ATR period")
     atr_k: float = Field(default=1.0, gt=0, le=10, description="Stop on multiples of ATR")
-    tp_r: float = Field(default=2.0, gt=0, le=10, description="Objective in multiples of risk")
+    tp_r: float = Field(default=2.0, gt=0, le=10, description="Target in multiples of risk")
     stop_floor_frac: float = Field(default=0.0, ge=0, le=0.2, description="Stop floor as a fraction of the price")
 
 

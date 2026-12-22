@@ -1,4 +1,4 @@
-# Archivo H6 — TSMOM long-only en 20 perpetuos
+# H6 file — TSMOM long-only on 20 perpetuals
 
 **Verdict:** archived 2026-11-27. The candidate loses -40.8% in OOS
 compared to -18.0% of BTC, with worse drawdown (-68.7% vs -53.0%). The variants

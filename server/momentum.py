@@ -85,8 +85,8 @@ def run_momentum(
     dates = list(closes.index)
     result = MomentumResult()
 
-    # Monday as anchor; for H=14 it is taken every other Monday. So he
-    # rebalanceo no cae en un dia arbitrario del calendario.
+    # Monday as anchor; for H=14 it is taken every other Monday. So the
+    # rebalance does not fall on an arbitrary calendar day.
     monday_indices = [
         index
         for index in range(lookback, len(dates) - 1)

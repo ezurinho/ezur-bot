@@ -1,4 +1,4 @@
-# H12 — Cross-check del colector contra Tardis (2026-08-01)
+# H12 — Collector cross-check against Tardis (2026-08-01)
 
 **Fecha:** 2026-11-29
 **Status:** data verification. **It is not a backtest, it does not use L2 and it does not measure

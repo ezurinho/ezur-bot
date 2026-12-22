@@ -69,8 +69,8 @@ def test_rejection_carries_the_gate_limit_and_current(settings, signal_long):
 
 
 def test_cero_operaciones_diarias_apaga_el_tope(settings, signal_long):
-    # The CLI uses 0 to measure how many signals the daily stop blocks; the profile
-    # con tope real lo sigue aplicando.
+    # The CLI uses 0 to measure how many signals the daily stop blocks; a profile
+    # with a real cap still applies it.
     settings.risk.max_trades_per_day = 0
     decision = _evaluate(settings, signal_long, _portfolio(settings, daily_trades=50))
     assert decision.approved is True
