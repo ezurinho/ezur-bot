@@ -2,7 +2,7 @@ dataset   data\okx\BTC_1d.csv
 ventana   start -> 2026-12-01
 strategydonchian v0.1.0
 hash      8abd319e709e5796  config fda27bb883f2ab55
-ops 76 Â· win rate 37% Â· PF 1 Â· expectancy +0 R (80% CI -0) Â· P&L +1608 (gross +1864) Â· DD 1502 Â· fees 256
+ops 76 · win rate 37% · PF 1.26 · expectancy +0.15 R (80% CI -0.10) · P&L +1608 (gross +1864) · DD 1502 · fees 256
 year ops PF 80% CI R net gross fees
 2020     14  4.463  +0.285   +1526.21   +1558.45     32.24
 2021      7  2.451  -0.259    +775.85    +792.06     16.21
@@ -11,9 +11,9 @@ year ops PF 80% CI R net gross fees
 2024     15  1.024  -0.618     +35.59     +99.48     63.89
 2025      6  0.503  -1.045    -326.03    -295.36     30.67
 2026     12  1.344  -0.407    +360.96    +403.90     42.94
-in_sample        43 ops Â· PF 1.509 Â· expectancy +0 R Â· P&L +1538
-out_of_sample    33 ops Â· PF 1.022 Â· expectancy +0 R Â· P&L +71
-PF degradation out/in0.68Ã—
+in_sample        43 ops · PF 1.509 · expectancy +0.26 R · P&L +1538
+out_of_sample    33 ops · PF 1.022 · expectancy +0.02 R · P&L +71
+PF degradation out/in0.68×
 {
   "dataset": "data\\okx\\BTC_1d.csv",
   "window": {

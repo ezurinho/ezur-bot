@@ -2,7 +2,7 @@ dataset   data\okx\SOL_4h.csv
 ventana   start -> 2026-12-01
 strategychannel_trend v0.1.0
 hash      495f5b28f269e729  config f3bb62b97d740902
-ops 85 Â· win rate 27% Â· PF 2 Â· expectancy +1 R (80% CI +0) Â· P&L +117 (gross +120) Â· DD 49 Â· fees 3
+ops 85 · win rate 27% · PF 1.56 · expectancy +0.72 R (80% CI +0.31) · P&L +117 (gross +120) · DD 49 · fees 3
 year ops PF 80% CI R net gross fees
 2020      3  0.000  -1.113      -0.29      -0.29      0.00
 2021     26  0.862  -0.004     -12.26     -11.54      0.72
@@ -11,9 +11,9 @@ year ops PF 80% CI R net gross fees
 2024     11  0.749  -1.012      -9.36      -8.84      0.52
 2025     16  2.193  +0.206     +66.35     +67.27      0.91
 2026     15  1.267  -0.592      +5.78      +6.22      0.44
-in_sample        43 ops Â· PF 1.579 Â· expectancy +1 R Â· P&L +54
-out_of_sample    42 ops Â· PF 1.548 Â· expectancy +1 R Â· P&L +63
-PF degradation out/in0.98Ã—
+in_sample        43 ops · PF 1.579 · expectancy +0.79 R · P&L +54
+out_of_sample    42 ops · PF 1.548 · expectancy +0.64 R · P&L +63
+PF degradation out/in0.98×
 {
   "dataset": "data\\okx\\SOL_4h.csv",
   "window": {

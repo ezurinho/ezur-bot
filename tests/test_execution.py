@@ -487,3 +487,111 @@ def test_signal_price_gap_beyond_slippage_degrades_instead_of_lying(
     events = engine.execution.on_bar({"PRIMARY": make_bar(o=100.2, h=101.0, l=100.1)})
     # 100.25 (signal + slippage) is inside the bar, so the good fill survives.
     assert events[0].reason == "signal_price"
+
+
+# --- cooldown_bars ---------------------------------------------------------
+def _cooldown_engine(settings, cooldown_bars: int):
+    from server.config import ExecutionConfig
+    from server.execution import ExecutionEngine
+
+    config = ExecutionConfig.model_validate(
+        {**settings.execution.model_dump(), "cooldown_bars": cooldown_bars}
+    )
+    return ExecutionEngine(
+        config, {item.symbol: item for item in settings.instruments.items}
+    )
+
+
+def _cooldown_signal(key: str):
+    from server.strategy.base import Signal
+
+    return Signal(
+        key=key, side="long", reason="t", ts=NOW, stop_price=99.0, target_price=101.0
+    )
+
+
+def test_cooldown_bars_blocks_arming_until_the_next_allowed_bar(settings, decision):
+    execution = _cooldown_engine(settings, 3)
+    assert execution.arm(decision, _cooldown_signal("c1"), "PRIMARY", 100.0, NOW) is not None
+    events = execution.on_bar({"PRIMARY": make_bar(o=100.0, h=100.4, l=99.8)}, bar_index=1)
+    assert [event.type for event in events] == ["fill"]
+    assert execution.close("manual", price=100.0, when=NOW) is not None
+
+    execution.on_bar({"PRIMARY": make_bar(o=100.0, h=100.4, l=99.8)}, bar_index=2)
+    assert (
+        execution.arm(
+            decision, _cooldown_signal("c2"), "PRIMARY", 100.0, NOW + timedelta(minutes=2)
+        )
+        is None
+    )
+    assert execution.last_arm_rejection == "cooldown_active"
+
+    # Bar 3 arms an order that fills on bar 4: 1 + 3 <= 4.
+    execution.on_bar({"PRIMARY": make_bar(o=100.0, h=100.4, l=99.8)}, bar_index=3)
+    order = execution.arm(
+        decision, _cooldown_signal("c2"), "PRIMARY", 100.0, NOW + timedelta(minutes=3)
+    )
+    assert order is not None
+    assert execution.last_arm_rejection is None
+    events = execution.on_bar({"PRIMARY": make_bar(o=100.0, h=100.4, l=99.8)}, bar_index=4)
+    assert [event.type for event in events] == ["fill"]
+    assert execution.position is not None
+
+
+def test_cooldown_bars_rejects_a_fill_inside_the_cooldown(settings, decision):
+    execution = _cooldown_engine(settings, 3)
+    execution.arm(decision, _cooldown_signal("c1"), "PRIMARY", 100.0, NOW)
+    execution.on_bar({"PRIMARY": make_bar(o=100.0, h=100.4, l=99.8)}, bar_index=1)
+    execution.close("manual", price=100.0, when=NOW)
+
+    execution.on_bar({"PRIMARY": make_bar(o=100.0, h=100.4, l=99.8)}, bar_index=3)
+    assert (
+        execution.arm(
+            decision, _cooldown_signal("c2"), "PRIMARY", 100.0, NOW + timedelta(minutes=3)
+        )
+        is not None
+    )
+    events = execution.on_bar({"PRIMARY": make_bar(o=100.0, h=100.4, l=99.8)}, bar_index=3)
+    assert [event.type for event in events] == ["cancel"]
+    assert events[0].reason == "cooldown_active"
+    assert execution.position is None
+
+
+def test_cooldown_bars_counts_bars_without_an_explicit_index(settings, decision):
+    execution = _cooldown_engine(settings, 3)
+    execution.arm(decision, _cooldown_signal("c1"), "PRIMARY", 100.0, NOW)
+    execution.on_bar({"PRIMARY": make_bar(o=100.0, h=100.4, l=99.8)})  # bar 1: fill
+    execution.close("manual", price=100.0, when=NOW)
+
+    execution.on_bar({"PRIMARY": make_bar(o=100.0, h=100.4, l=99.8)})  # bar 2
+    assert (
+        execution.arm(
+            decision, _cooldown_signal("c2"), "PRIMARY", 100.0, NOW + timedelta(minutes=2)
+        )
+        is None
+    )
+    execution.on_bar({"PRIMARY": make_bar(o=100.0, h=100.4, l=99.8)})  # bar 3
+    assert (
+        execution.arm(
+            decision, _cooldown_signal("c2"), "PRIMARY", 100.0, NOW + timedelta(minutes=3)
+        )
+        is not None
+    )
+    events = execution.on_bar({"PRIMARY": make_bar(o=100.0, h=100.4, l=99.8)})  # bar 4
+    assert [event.type for event in events] == ["fill"]
+
+
+def test_cooldown_bars_still_trades_after_the_first_entry_in_a_backtest(
+    settings, tmp_path, synthetic_csv
+):
+    from server.backtest import run_backtest
+    from server.strategy.reference import ReferenceStrategy
+
+    path = synthetic_csv(tmp_path / "cooldown.csv")
+    settings.execution.cooldown_bars = 10
+    result = run_backtest(settings, path, ReferenceStrategy({}))
+
+    assert len(result.trades) > 1
+    entries = sorted(trade.opened_ts for trade in result.trades)
+    for previous, current in zip(entries, entries[1:], strict=False):
+        assert current - previous >= timedelta(minutes=10)

@@ -1,7 +1,7 @@
 """The order history is limited: it travels in its entirety in each snapshot."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from server.config import ExecutionConfig
 from server.execution import MAX_ORDERS, ExecutionEngine
@@ -30,6 +30,7 @@ def test_el_historial_de_ordenes_se_acota_y_conserva_la_pendiente():
             ),
             "BTC",
             100.0,
+            now=NOW + timedelta(seconds=index),
         )
 
     assert len(engine.orders) == MAX_ORDERS

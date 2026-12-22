@@ -331,8 +331,22 @@ def _artifact_path(out_dir: Path, spec: dict[str, Any]) -> Path:
     return Path(out_dir).resolve() / f"{spec.get('id')}-v{spec.get('version')}.json"
 
 
+_MISSING = object()
+
+
+def _artifact_stamp(path: Path) -> tuple[int, int] | None:
+    try:
+        info = path.stat()
+    except OSError:
+        return None
+    return (info.st_mtime_ns, info.st_size)
+
+
 def _artifact_evidence(
-    out_dir: Path, spec: dict[str, Any], started_at: float
+    out_dir: Path,
+    spec: dict[str, Any],
+    started_at: float,
+    before: Any = _MISSING,
 ) -> dict[str, Any]:
     """The verdict and traces are result data, not log lines.
 
@@ -353,6 +367,12 @@ def _artifact_evidence(
     declared = str((document.get("artifacts") or {}).get("spec_hash") or "")
     if declared:
         if declared.removeprefix("sha256:") != expected:
+            return {}
+    elif before is not _MISSING:
+        # A run rewrites its artifact. One that was already there and kept the
+        # same stamp is from an earlier run: on Windows the file time is rounded
+        # to the clock tick and can look newer than started_at.
+        if before is not None and _artifact_stamp(path) == before:
             return {}
     elif path.stat().st_mtime < started_at:
         return {}
@@ -387,6 +407,7 @@ def run_spec(
     # The runner runs with cwd in its tree: a path relative to the bot does not exist there.
     spec = Path(spec).resolve()
     spec_doc = json.loads(spec.read_text(encoding="utf-8"))
+    artifact_before = _artifact_stamp(_artifact_path(out_dir, spec_doc))
     command = [
         python,
         str(RUNNER),
@@ -412,7 +433,7 @@ def run_spec(
     evidence: dict[str, Any] = {}
     verdict = None
     if code == 0:
-        evidence = _artifact_evidence(out_dir, spec_doc, started)
+        evidence = _artifact_evidence(out_dir, spec_doc, started, before=artifact_before)
         verdict = evidence.get("verdict") or _parse_verdict(output)
     requirements = spec_doc.get("data_requirements") or {}
     datasets = requirements.get("datasets") if isinstance(requirements, dict) else None

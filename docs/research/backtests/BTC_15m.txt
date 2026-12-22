@@ -2,11 +2,11 @@ dataset   data\okx\BTC_15m.csv
 ventana   start -> 2026-01-01
 strategyreference v0.1.0
 hash      4102478a971e5e39  config be5d044856d4e2c5
-ops 211 Â· win rate 49% Â· PF 1 Â· expectancy +0 R (80% CI -0) Â· P&L +567 (gross +1879) Â· DD 2887 Â· fees 1312
+ops 211 · win rate 49% · PF 1.04 · expectancy +0.03 R (80% CI -0.07) · P&L +567 (gross +1879) · DD 2887 · fees 1312
 year ops PF 80% CI R net gross fees
 2025    211  1.042  -0.073    +567.12   +1879.15   1312.03
-in_sample         0 ops Â· PF 0.000 Â· expectancy +0 R Â· P&L +0
-out_of_sample   211 ops Â· PF 1.042 Â· expectancy +0 R Â· P&L +567
+in_sample         0 ops · PF 0.000 · expectancy +0.00 R · P&L +0
+out_of_sample   211 ops · PF 1.042 · expectancy +0.03 R · P&L +567
 {
   "dataset": "data\\okx\\BTC_15m.csv",
   "window": {

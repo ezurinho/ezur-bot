@@ -509,8 +509,8 @@ def main() -> None:
     print(f"strategy{result.strategy_id} v{result.strategy_version}")
     print(f"hash      {result.dataset_id[:16]}  config {result.config_hash}")
     print(
-        "ops {trades} · win rate {win:.0%} · PF {pf:.0f} · expectancy {exp:+.0f} R "
-        "(80% CI {ci:+.0f}) · P&L {pnl:+.0f} (gross {gross:+.0f}) · DD {dd:.0f} · "
+        "ops {trades} · win rate {win:.0%} · PF {pf:.2f} · expectancy {exp:+.2f} R "
+        "(80% CI {ci:+.2f}) · P&L {pnl:+.0f} (gross {gross:+.0f}) · DD {dd:.0f} · "
         "fees {fees:.0f}".format(
             trades=closed.get("trades", 0),
             win=closed.get("win_rate", 0.0),
@@ -723,7 +723,7 @@ def _report_run(
             blocks[name] = block
             print(
                 f"{name:<14} {block['trades']:>4} ops · PF {block['profit_factor']:.3f}"
-                f" · expectancy {block['expectancy_r']:+.0f} R"
+                f" · expectancy {block['expectancy_r']:+.2f} R"
                 f" · P&L {block['pnl_net']:+.0f}"
                 + (f" · {block['verdict']}" if "verdict" in block else "")
             )

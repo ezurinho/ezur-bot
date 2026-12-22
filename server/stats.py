@@ -196,6 +196,7 @@ def compute_stats(
     gross_loss = abs(sum(trade.pnl_net for trade in losses))
     pnl_net = sum(trade.pnl_net for trade in records)
     fees = sum(trade.fees for trade in records)
+    funding = sum(trade.funding for trade in records)
     durations = [
         (trade.closed_ts - trade.opened_ts).total_seconds() / 60 for trade in records
     ]
@@ -229,8 +230,8 @@ def compute_stats(
         "pnl_net": pnl_net,
         # Without the brute, a strategy without advantage cannot be distinguished from one with
         # advantage that eats up the cost: both end up in negative P&L. HE
-        # It is derived from the book (net + commissions) so that both always add up.
-        "pnl_gross": pnl_net + fees,
+        # It is derived from the book (net + commissions - funding) so that both always add up.
+        "pnl_gross": pnl_net + fees - funding,
         "fees": fees,
         "r_total": sum(trade.r_multiple for trade in records),
         "max_drawdown": max_drawdown,

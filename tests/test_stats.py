@@ -48,6 +48,16 @@ def test_gross_is_net_plus_fees():
     assert stats["pnl_gross"] == pytest.approx(10.0 + 2 * 1.24)
 
 
+def test_gross_does_not_include_funding():
+    funding = -3.5
+    trade = _trade(0, 20.0).model_copy(update={"funding": funding})
+    stats = compute_stats([trade])
+    assert stats["pnl_gross"] == pytest.approx(20.0 + 1.24 - funding)
+    assert stats["pnl_net"] == pytest.approx(
+        stats["pnl_gross"] - stats["fees"] + funding
+    )
+
+
 def test_profit_factor_and_expectancy():
     trades = [_trade(0, 20.0), _trade(1, -10.0), _trade(2, -10.0), _trade(3, 40.0)]
     stats = compute_stats(trades, initial_equity=1000.0)

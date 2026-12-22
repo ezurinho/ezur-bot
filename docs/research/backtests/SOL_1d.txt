@@ -2,7 +2,7 @@ dataset   data\okx\SOL_1d.csv
 ventana   start -> 2026-12-01
 strategydonchian v0.1.0
 hash      ae45dc0d71763bbd  config 45f92f3f0999aaee
-ops 84 Â· win rate 38% Â· PF 1 Â· expectancy +0 R (80% CI -0) Â· P&L -44 (gross -42) Â· DD 83 Â· fees 2
+ops 84 · win rate 38% · PF 0.76 · expectancy +0.08 R (80% CI -0.14) · P&L -44 (gross -42) · DD 83 · fees 2
 year ops PF 80% CI R net gross fees
 2020      1  0.000  -1.050      -0.07      -0.07      0.00
 2021     22  0.789  -0.057      -8.97      -8.49      0.48
@@ -11,9 +11,9 @@ year ops PF 80% CI R net gross fees
 2024     11  0.589  -0.791     -17.07     -16.50      0.57
 2025     10  0.541  -0.659     -22.93     -22.37      0.56
 2026     12  2.223  +0.056     +15.72     +16.06      0.34
-in_sample        51 ops Â· PF 0.747 Â· expectancy +0 R Â· P&L -20
-out_of_sample    33 ops Â· PF 0.767 Â· expectancy +0 R Â· P&L -24
-PF degradation out/in1.03Ã—
+in_sample        51 ops · PF 0.747 · expectancy +0.05 R · P&L -20
+out_of_sample    33 ops · PF 0.767 · expectancy +0.13 R · P&L -24
+PF degradation out/in1.03×
 {
   "dataset": "data\\okx\\SOL_1d.csv",
   "window": {

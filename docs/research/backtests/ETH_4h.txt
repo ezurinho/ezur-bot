@@ -2,7 +2,7 @@ dataset   data\okx\ETH_4h.csv
 ventana   start -> 2026-12-01
 strategychannel_trend v0.1.0
 hash      752af96e8ece0633  config a2411d72ccf379d3
-ops 84 Â· win rate 23% Â· PF 1 Â· expectancy +0 R (80% CI +0) Â· P&L +127 (gross +182) Â· DD 1636 Â· fees 55
+ops 84 · win rate 23% · PF 1.04 · expectancy +0.44 R (80% CI +0.05) · P&L +127 (gross +182) · DD 1636 · fees 55
 year ops PF 80% CI R net gross fees
 2020     17  2.369  +0.164    +111.63    +113.12      1.49
 2021     15  1.169  -0.185    +147.44    +157.47     10.03
@@ -11,9 +11,9 @@ year ops PF 80% CI R net gross fees
 2024     20  0.328  -1.016    -796.24    -777.14     19.10
 2025      8  1.525  -1.013    +253.26    +262.22      8.96
 2026      7  6.024  -0.297    +649.23    +653.76      4.53
-in_sample        49 ops Â· PF 1.012 Â· expectancy +1 R Â· P&L +21
-out_of_sample    35 ops Â· PF 1.059 Â· expectancy +0 R Â· P&L +106
-PF degradation out/in1.05Ã—
+in_sample        49 ops · PF 1.012 · expectancy +0.61 R · P&L +21
+out_of_sample    35 ops · PF 1.059 · expectancy +0.22 R · P&L +106
+PF degradation out/in1.05×
 {
   "dataset": "data\\okx\\ETH_4h.csv",
   "window": {
