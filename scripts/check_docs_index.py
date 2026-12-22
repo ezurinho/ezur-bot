@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Fail when docs/README.md misses a doc or links a deleted one."""
+"""Fail when docs/README.md misses a doc, links a deleted one or lists it twice."""
 
 from __future__ import annotations
 
+from collections import Counter
 from pathlib import Path
 import re
 
@@ -34,11 +35,20 @@ def main() -> int:
     missing = [line for line in expected_lines() if line not in current]
     links = re.findall(r"^\- \[([^\]]+)\]\(([^)]+)\)", current, re.MULTILINE)
     dead = [name for name, target in links if not (DOCS / target).exists()]
-    if missing or dead:
+    # One entry per file: a second line for the same target is a copy that
+    # drifted (the index once held an English and a Spanish line per round).
+    duplicates = sorted(
+        target
+        for target, count in Counter(target for _, target in links).items()
+        if count > 1
+    )
+    if missing or dead or duplicates:
         for line in missing:
             print(f"docs index is missing: {line}")
         for name in dead:
             print(f"docs index links a deleted file: {name}")
+        for target in duplicates:
+            print(f"docs index lists the same file twice: {target}")
         return 1
     print(f"docs index: {len(links)} docs linked")
     return 0
