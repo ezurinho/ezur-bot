@@ -21,6 +21,16 @@
       "sha256": "cca4ba98e67a030f4e23bf90f0949e042d790c738e84b24ac31bb0a99d6394d9"
     },
     {
+      "bar": "15m",
+      "bytes": 2560126,
+      "first_ts": "2025-01-01T00:00:00+00:00",
+      "instrument": "BTC-USDT",
+      "last_ts": "2025-12-31T23:45:00+00:00",
+      "path": "data/okx/BTC_15m.csv",
+      "rows": 35040,
+      "sha256": "1e4570e9abdcfc7bd877a8e6cfd2b23d0bd6939040d6486d885bd360f6e96d94"
+    },
+    {
       "bar": "1D",
       "bytes": 180618,
       "first_ts": "2020-01-01T16:00:00+00:00",

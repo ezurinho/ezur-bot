@@ -1,14 +1,14 @@
 # ezur bot
 
-[![Download ezur-setup-0.2.61.exe](https://img.shields.io/badge/Download-ezur--setup--0.2.60.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.61.exe)
+[![Download ezur-setup-0.2.62.exe](https://img.shields.io/badge/Download-ezur--setup--0.2.62.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.62.exe)
 
 ezur bot is a local paper-trading terminal. It runs a deterministic engine on recorded or simulated market data and shows the result in a browser dashboard. It never places a real order.
 
-Release [0.2.61] (2026-12-21) makes the **4h channel-trend preset the default paper profile** for new installs (`profiles/okx/config.json`: `channel_trend` on 4h, 30-bar channel, SMA 200 filter, ADX(14) >= 25, 3 ATR stop, 6R target, hold up to 1000 bars, 0.5% risk, real 5 bps taker fee, explicit commission at zero, the 15m promotion gate off). The evidence comes from a new resumable OKX public-candle backfill (`tools/fetch_okx_history.py`: 4H and 1D, 2020-01-01 to 2026-12-20, five coins, checkpoint per page, no fabricated rows) and ten multi-year engine runs (`tools/run_okx_research.py`, split 2020-2023 in-sample / 2024-2026-11 out-of-sample, sealed holdout untouched): BTC 4h 94 trades, PF 1.92, +9,255 USDT, positive in all seven years, out-of-sample PF 1.67 (+3,708); SOL positive in and out of sample; ETH and BNB flat; the 1D Donchian option mixed and kept as an option. Full tables, limits and sources are in `docs/research/round-0.2.61.md`. **Essential UI**: the hero now names **Operating** or **Waiting** with the plain reason (candle close, no signal, risk block, stale feed, position open) and a Why line; Essential Settings gains a real **RGB** accent switch (registered hue cycle, frozen under reduced motion). The previous release rebuilt Essential for one glance (state hero, Full auto switch, three tiles, account curve, last closes, folded More details mounted on open, three Essential views) and fixed the Auto preset steady step up to need at least 10 closed trades (`MIN_SAMPLE`). Paper only: no live orders.
+Release 0.2.62 (2026-12-22) hardens the OKX evidence behind the 4h paper default and adds a real 15m comparison. Every committed dataset is checked against its manifest (SHA-256, bytes, rows and range) and the backfill tool's verify mode (`tools/fetch_okx_history.py`, see the research doc) reports tampering. A crash mid-fetch now resumes from the saved checkpoint without re-requesting a completed page, and a lost or truncated parts file restarts from the newest candle instead of writing an incomplete CSV. `tools/run_okx_research.py` now records fees per calendar year, the out-of-sample years 2024-2026, and a 15m reference run on 2025 (BTC, 211 trades, PF 1.04, +567 net after 1,312 in fees and 2,887 drawdown, against 13 trades and 65 in fees for the 4h rule that year). `config/okx-daily.json` is now a current-schema 1d paper profile (Donchian 40, 5 bps taker fee, 1 trade/day, paper only) instead of the stale 15m-era file. Still paper only: no live orders. Full tables and sources are in `docs/research/round-0.2.62.md`. The previous release's default stays: 4h channel-trend paper profile (BTC 4h 94 trades, PF 1.92, +9,255 USDT, in all seven years positive, out-of-sample PF 1.67; see `docs/research/round-0.2.61.md`) and the Essential status/RGB updates.
 
 ## Install
 
-- Windows (recommended): download `ezur-setup-0.2.61.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur`, creates Start Menu and desktop shortcuts, appears in Windows search and Apps & Features, and uninstalls from there; settings, logs and the shared paper database stay in `%LOCALAPPDATA%\ezur\profiles\okx`. `ezur.exe` is the same app as a single file: download it and run it directly. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds the Setup from `dist_exe/ezur.exe`.
+- Windows (recommended): download `ezur-setup-0.2.62.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur`, creates Start Menu and desktop shortcuts, appears in Windows search and Apps & Features, and uninstalls from there; settings, logs and the shared paper database stay in `%LOCALAPPDATA%\ezur\profiles\okx`. `ezur.exe` is the same app as a single file: download it and run it directly. The app is unsigned, so SmartScreen may warn. With Inno Setup 6, `installer/ezur.iss` builds the Setup from `dist_exe/ezur.exe`.
 - Source: `python -m pip install -r requirements.txt`, then `cd frontend`, `npm install`, `npm run build`.
 
 ## Use
@@ -18,6 +18,17 @@ python run.py --profile profiles/demo
 ```
 
 The dashboard starts at `http://127.0.0.1:8765`. With the operating paper profile: `EZUR_PROFILE_DIR=profiles/okx python run.py`. Run `start.bat` once, then `start_paper.vbs` for an unattended run that writes `data/run/engine.log`. `start_paper.vbs` and the exe share the same account folder, `%LOCALAPPDATA%\ezur\profiles\okx` (`EZUR_HOME` overrides it); the first start copies an existing `profiles/okx/terminal.db` or the old exe book there. Never run `start_paper.vbs` and the exe as two engines: the second one hands over to the first. **Check my setup** compares the installed version with the latest release and lists the open risk, the session clock and the feed health. The risk card switches between 24h, 7d and all history, exports the curve as CSV, and the alerts card lets you set the drawdown alert and critical percentages (defaults 5% and 10%).
+
+### Choosing the daily preset instead of 4h
+
+The shipped default is the 4h channel-trend profile. For a **new** paper profile on daily bars, copy `config/okx-daily.json` as its `config.json`:
+
+```bash
+mkdir -p profiles/daily-1d && cp config/okx-daily.json profiles/daily-1d/config.json
+python run.py --profile profiles/daily-1d
+```
+
+`config/okx-daily.json` is the same shipped risk, 5 bps taker fee and paper-only live block, with `donchian` on `1d` (40-bar channel, 1.5 ATR stop, 2R target, at most one trade per day). It never overwrites an existing profile or the open app's `%LOCALAPPDATA%\ezur\profiles\okx`: stop the engine first and edit the Strategy tab if you want daily bars on an existing profile. The daily rule was only break-even on BTC and ETH out-of-sample in `docs/research/round-0.2.62.md`, so 4h stays the default.
 
 ## Features
 

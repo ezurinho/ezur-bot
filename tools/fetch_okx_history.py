@@ -29,8 +29,9 @@ from typing import Any, Callable, Iterable
 OKX = "https://www.okx.com/api/v5"
 HISTORY_CANDLES = "/market/history-candles"
 HEADER = ["ts", "symbol", "o", "h", "l", "c", "v"]
-BARS = ("4H", "1D")
+BARS = ("15m", "4H", "1D")
 MAX_LIMIT = 100
+MANIFEST_SUFFIX = ".manifest.json"
 
 Row = tuple[int, float, float, float, float, float]
 
@@ -158,6 +159,20 @@ def backfill(
     rows = _read_parts(parts_path)
     cursor = int(state["cursor"])
     pages = int(state.get("pages", 0))
+    # A checkpoint whose parts file was deleted, truncated or edited must not
+    # resume mid-history: the CSV written at the end would silently miss the
+    # newest candles. Start again from end_ms; rows already in the parts file
+    # are kept via the timestamp map, so nothing downloaded is fetched twice.
+    if pages > 0 and (
+        not rows
+        or len(rows) < int(state.get("rows", 0))
+        or not start_ms <= cursor <= end_ms
+    ):
+        if log is not None:
+            log("checkpoint does not match the parts file; restarting from the newest candle")
+        cursor = end_ms
+        pages = 0
+        state = {"cursor": cursor, "pages": 0, "rows": len(rows), "done": False}
     parts_path.parent.mkdir(parents=True, exist_ok=True)
     with parts_path.open("a", encoding="utf-8") as handle:
         while True:
@@ -210,6 +225,48 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def verify_dataset(out_csv: Path, manifest_path: Path | None = None) -> list[str]:
+    """Check a CSV against its manifest: bytes, SHA-256, row count and range.
+
+    Returns a list of human-readable problems; an empty list means the file is
+    the exact one the backfill wrote. Nothing here changes the files.
+    """
+    manifest_path = manifest_path or out_csv.with_suffix(out_csv.suffix + MANIFEST_SUFFIX)
+    problems: list[str] = []
+    if not out_csv.is_file():
+        return [f"missing dataset {out_csv}"]
+    if not manifest_path.is_file():
+        return [f"missing manifest {manifest_path}"]
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        return [f"unreadable manifest {manifest_path}: {error}"]
+    actual_sha = sha256_file(out_csv)
+    actual_bytes = out_csv.stat().st_size
+    if manifest.get("sha256") != actual_sha:
+        problems.append(f"sha256 mismatch: manifest {manifest.get('sha256')} != file {actual_sha}")
+    if manifest.get("bytes") != actual_bytes:
+        problems.append(f"bytes mismatch: manifest {manifest.get('bytes')} != file {actual_bytes}")
+    with out_csv.open(encoding="utf-8", newline="") as handle:
+        reader = csv.reader(handle)
+        header = next(reader, None)
+        if header != HEADER:
+            problems.append(f"header mismatch: {header!r} != {HEADER!r}")
+            return problems
+        rows = list(reader)
+    if manifest.get("rows") != len(rows):
+        problems.append(f"rows mismatch: manifest {manifest.get('rows')} != file {len(rows)}")
+    if rows:
+        if manifest.get("first_ts") != rows[0][0]:
+            problems.append(f"first_ts mismatch: manifest {manifest.get('first_ts')} != file {rows[0][0]}")
+        if manifest.get("last_ts") != rows[-1][0]:
+            problems.append(f"last_ts mismatch: manifest {manifest.get('last_ts')} != file {rows[-1][0]}")
+        stamps = [row[0] for row in rows]
+        if stamps != sorted(stamps) or len(set(stamps)) != len(stamps):
+            problems.append("timestamps are not strictly increasing")
+    return problems
+
+
 def write_manifest(out_csv: Path, manifest_path: Path, *, inst_id: str, bar: str, start_ms: int, end_ms: int) -> dict[str, Any]:
     with out_csv.open(encoding="utf-8", newline="") as handle:
         rows = list(csv.DictReader(handle))
@@ -238,16 +295,29 @@ def parse_day(value: str) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Resumable OKX public candles backfill (paper research only)")
-    parser.add_argument("--inst", required=True, help="OKX instrument, for example BTC-USDT")
-    parser.add_argument("--symbol", required=True, help="symbol written in the CSV, for example BTC")
+    parser.add_argument("--inst", help="OKX instrument, for example BTC-USDT")
+    parser.add_argument("--symbol", help="symbol written in the CSV, for example BTC")
     parser.add_argument("--bar", choices=BARS, default="4H")
-    parser.add_argument("--start", required=True, help="first day kept, YYYY-MM-DD (UTC)")
-    parser.add_argument("--end", required=True, help="day after the last one kept, YYYY-MM-DD (UTC)")
-    parser.add_argument("--out", required=True, help="CSV path")
+    parser.add_argument("--start", help="first day kept, YYYY-MM-DD (UTC)")
+    parser.add_argument("--end", help="day after the last one kept, YYYY-MM-DD (UTC)")
+    parser.add_argument("--out", help="CSV path")
     parser.add_argument("--limit", type=int, default=MAX_LIMIT)
     parser.add_argument("--pause", type=float, default=0.2, help="seconds between pages")
     parser.add_argument("--restart", action="store_true", help="ignore the saved checkpoint (keeps the parts file)")
+    parser.add_argument("--verify", metavar="CSV", help="check a CSV against its .manifest.json and exit")
     args = parser.parse_args(argv)
+
+    if args.verify:
+        problems = verify_dataset(Path(args.verify))
+        if problems:
+            for problem in problems:
+                print(f"FAIL {args.verify}: {problem}", flush=True)
+            return 1
+        print(f"OK {args.verify}: sha256, bytes, rows and range match its manifest", flush=True)
+        return 0
+    missing = [name for name in ("inst", "symbol", "start", "end", "out") if not getattr(args, name)]
+    if missing:
+        parser.error("--inst, --symbol, --start, --end and --out are required (or use --verify CSV)")
 
     if not 1 <= args.limit <= MAX_LIMIT:
         parser.error("--limit must be between 1 and 100")
