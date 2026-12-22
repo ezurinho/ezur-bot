@@ -16,7 +16,6 @@
 - [AUDIT-H12-DATOS-v2-PROPUESTA.md](AUDIT-H12-DATOS-v2-PROPUESTA.md) - Propuesta de charter v2.0 — H12
 - [AUDIT-H12-DATOS-v2.md](AUDIT-H12-DATOS-v2.md) - Data Audit Charter — H12 (v2.0)
 - [AUDIT-H12-DATOS.md](AUDIT-H12-DATOS.md) - Data audit charter — H12
-- [HISTORY_LAB.md](HISTORY_LAB.md) - History lab — walk-forward on years of old candles
 - [BACKTEST_REAL.md](BACKTEST_REAL.md) - Backtest sobre datos reales de OKX — 2026-12-18
 - [COMO_ESCRIBIR_UNA_ESTRATEGIA.md](COMO_ESCRIBIR_UNA_ESTRATEGIA.md) - How to write a strategy
 - [DECISIONES.md](DECISIONES.md) - Decisiones pendientes (Fase 0)
@@ -30,6 +29,7 @@
 - [H12-CROSSCHECK-TARDIS.md](H12-CROSSCHECK-TARDIS.md) - H12 — Cross-check del colector contra Tardis (2026-08-01)
 - [H12-ESTUDIO-REVERSION.md](H12-ESTUDIO-REVERSION.md) - H12 — Size-vs-reversal study (step 1)
 - [H12-HYPERLIQUID-L4.md](H12-HYPERLIQUID-L4.md) - H12 — Hyperliquid L4: access, size, coverage and minimum sample
+- [HISTORY_LAB.md](HISTORY_LAB.md) - History lab — walk-forward on years of old candles
 - [INFORME-CIERRE.md](INFORME-CIERRE.md) - Investigation door closure report (2027-02-26)
 - [INFORME_NOCHE_2026-11-23.md](INFORME_NOCHE_2026-11-23.md) - Informe de la noche · 22–23 de noviembre de 2026
 - [INVESTIGACION-2026-11-27.md](INVESTIGACION-2026-11-27.md) - Research — what advantages have real evidence in crypto
@@ -63,12 +63,17 @@
 - [PRE-REGISTRO-VENTANA-H10.md](PRE-REGISTRO-VENTANA-H10.md) - Pre-registration: was H10 screening dependent on the window?
 - [PROTOCOLO_BACKTEST.md](PROTOCOLO_BACKTEST.md) - Validation protocol (pre-registration)
 - [QUERIES.md](QUERIES.md) - Consultas exploratorias
+- [releasing.md](releasing.md) - Publish a release as ezurinho
 - [REPASO-VIDEOS-ESTRATEGIAS.md](REPASO-VIDEOS-ESTRATEGIAS.md) - Review of six strategy videos
+- [RESEARCH-54.md](RESEARCH-54.md) - Three Start-page upgrades for round 54
 - [RESEARCH-R50.md](RESEARCH-R50.md) - Three dashboard ideas for round 50
 - [RESEARCH-R51.md](RESEARCH-R51.md) - Three dashboard ideas for round 51
 - [RESEARCH-R52.md](RESEARCH-R52.md) - Three dashboard ideas for round 52
 - [RESEARCH-R53.md](RESEARCH-R53.md) - Three dashboard upgrades for round 53
-- [RESEARCH-54.md](RESEARCH-54.md) - Three Start-page upgrades for round 54
+- [REVIEW-2025-15M.md](REVIEW-2025-15M.md) - Review 2025: 15m profile, five variants and comparison
+- [REVIEW-2026-11-26.md](REVIEW-2026-11-26.md) - Review integral — 2026-11-26
+- [REVISION-DISENO-H10.md](REVISION-DISENO-H10.md) - H7-H9 design review → H10 decision
+- [REVISION-DISENO-H8.md](REVISION-DISENO-H8.md) - H8 design review — funding spread between venues
 - [ROUND55.md](ROUND55.md) - Three Start-page upgrades for round 55
 - [ROUND56.md](ROUND56.md) - Round 56 research: the risk in the open position
 - [ROUND57.md](ROUND57.md) - Round 57 research: how many losses still fit
@@ -81,21 +86,20 @@
 - [ROUND64.md](ROUND64.md) - round 64 — Monte Carlo bootstrap, position size and the wide update chip
 - [ROUND65.md](ROUND65.md) - Round 65 — risk and drawdown, strategy comparison export
 - [ROUND66.md](ROUND66.md) - Round 66 — risk windows, risk CSV export and editable drawdown thresholds (0.1.83)
-- [REVIEW-2025-15M.md](REVIEW-2025-15M.md) - Review 2025: 15m profile, five variants and comparison
-- [REVIEW-2026-11-26.md](REVIEW-2026-11-26.md) - Review integral — 2026-11-26
-- [REVISION-DISENO-H10.md](REVISION-DISENO-H10.md) - H7-H9 design review → H10 decision
-- [REVISION-DISENO-H8.md](REVISION-DISENO-H8.md) - H8 design review — funding spread between venues
+- [ROUND67.md](ROUND67.md) - Round 67 — Monte Carlo lot rounding, stationary block bootstrap, 1024 px bar (0.1.84)
+- [ROUND68.md](ROUND68.md) - Round 68 — recovery, worst drawdown periods and threshold preview (0.1.85)
+- [ROUND69.md](ROUND69.md) - Round 69 — daily ranges, strategy sort and risk JSON export (0.1.86)
+- [ROUND70.md](ROUND70.md) - Round 70 — walk-forward lab API, ranked parameter sets and window breakdown (0.1.87)
 - [TRIALS.md](TRIALS.md) - Laboratory test record
 - [UI.md](UI.md) - Interfaz
 - [VERIFY.md](VERIFY.md) - Verify ezur bot
-- [releasing.md](releasing.md) - Publish a release as ezurinho
-- [ROUND62.md](ROUND62.md) - Ronda 62 — comparación de estrategias y alertas del sistema
-- [ROUND63.md](ROUND63.md) - Ronda 63 — historial de alertas, acknowledge y export CSV
-- [ROUND65.md](ROUND65.md) - Ronda 65 — riesgo y drawdown, export JSON de comparación
-- [ROUND66.md](ROUND66.md) - Ronda 66 — ventanas de riesgo, export CSV y umbrales editables
-- [ROUND67.md](ROUND67.md) - Round 67 — Monte Carlo lot rounding, stationary block bootstrap, 1024 px bar (0.1.84)
-- [ROUND68.md](ROUND68.md) - Ronda 68 — recuperación, peores periodos de drawdown y vista previa de umbrales
-- [ROUND68.md](ROUND68.md) - Round 68 — recovery, worst drawdown periods and threshold preview (0.1.85)
-- [ROUND69.md](ROUND69.md) - Round 69 — daily ranges, strategy sort and risk JSON export (0.1.86)
-- [ROUND69.md](ROUND69.md) - Ronda 69 — rangos diarios, orden de estrategias y export JSON de riesgo
-- [ROUND70.md](ROUND70.md) - Round 70 — walk-forward lab API, ranked parameter sets and window breakdown (0.1.87)
+
+## Research notes
+
+- [round-0.2.61.md](research/round-0.2.61.md) - Round 0.2.61 — 4h / 1d trend as the paper default (multi-year OKX data)
+- [round-0.2.63.md](research/round-0.2.63.md) - Research note - round 0.2.63 (2026-12-22)
+
+## Plans
+
+- [2026-11-22-trading-bot-base.md](plans/2026-11-22-trading-bot-base.md) - Construction plan — agnostic trading terminal
+- [2026-11-23-mejora-continua.md](plans/2026-11-23-mejora-continua.md) - Research and continuous improvement plan — 11/23/2026
