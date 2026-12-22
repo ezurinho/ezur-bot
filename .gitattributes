@@ -1,3 +1,11 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.exe binary
+*.zip binary
+
 # The hook is executed with sh: a shebang with CRLF does not start on Windows.
 .githooks/** text eol=lf
 data/okx/*.csv text eol=lf

@@ -14,6 +14,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: windows-smoke-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   release-only:
     # `workflow_run` fires on completion, not success: without this guard the
