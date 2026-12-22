@@ -5,6 +5,12 @@ Every candidate runs on the committed CSVs with the real OKX taker fee (5 bps
 per side unless the candidate doubles it), chronological fit 2020-2023 and
 validation 2024-01-01..2026-12-01; the sealed holdout from 2026-12-01 is never
 opened. No account, no key, no order.
+
+Canonical out-of-sample numbers come from the split run:
+`out_of_sample` (trades closed from 2024-01-01 to 2026-12-01, indicators warmed
+from 2020). A second pass repeats every candidate at 10 bps per side (fee x2)
+on the same validation window, starting fresh on 2024-01-01; those rows live in
+`oos_fee2` and are kept apart from the canonical split numbers.
 """
 from __future__ import annotations
 
@@ -62,16 +68,15 @@ def run_one(work: Path, candidate: str, symbol: str, mode: str, config: dict) ->
     name = f"{candidate}_{symbol}_{mode}"
     cfg = work / f"{name}.json"
     out = work / f"{name}.out.json"
-    cfg.write_text(json.dumps(config, indent=2, sort_keys=True), encoding="utf-8")
+    data = copy.deepcopy(config)
+    if mode == "oos_fee2":
+        data["execution"]["fee_taker_bps"] = 10.0
+    cfg.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
     cmd = [sys.executable, "-m", "server.backtest", "--dataset", f"data/okx/{symbol}_4h.csv",
            "--config", str(cfg), "--to", END, "--split", SPLIT, "--years", "--json", "--out", str(out)]
-    if mode == "oos" or mode == "oos_fee2":
+    if mode == "oos_fee2":
         cmd = [sys.executable, "-m", "server.backtest", "--dataset", f"data/okx/{symbol}_4h.csv",
                "--config", str(cfg), "--from", SPLIT, "--to", END, "--json", "--out", str(out)]
-    if mode == "oos_fee2":
-        config = copy.deepcopy(config)
-        config["execution"]["fee_taker_bps"] = 10.0
-        cfg.write_text(json.dumps(config, indent=2, sort_keys=True), encoding="utf-8")
     done = subprocess.run(cmd, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600, check=False)
     row = {"candidate": candidate, "symbol": symbol, "mode": mode, "rc": done.returncode, "error": ""}
     if done.returncode != 0 or not out.is_file():
@@ -84,17 +89,18 @@ def run_one(work: Path, candidate: str, symbol: str, mode: str, config: dict) ->
         if hit:
             years[hit.group(1)] = {"trades": int(hit.group(2)), "profit_factor": float(hit.group(3)),
                                    "pnl_net": float(hit.group(5)), "fees": float(hit.group(7))}
+
     def pack(m):
         keys = ("trades", "profit_factor", "pnl_net", "pnl_gross", "fees", "max_drawdown", "win_rate",
                 "expectancy_r", "pnl_without_top5", "top5_share", "max_loss_streak")
         return {k: m.get(k) for k in keys}
-    row["full"] = pack(payload["metrics"])
+
     if mode == "split":
         row["in_sample"] = pack(payload.get("split", {}).get("in_sample") or {})
         row["out_of_sample"] = pack(payload.get("split", {}).get("out_of_sample") or {})
         row["years"] = years
     else:
-        row["oos_only"] = pack(payload["metrics"])
+        row["oos_fee2"] = pack(payload["metrics"])
     return row
 
 
@@ -105,7 +111,9 @@ def main() -> int:
     for cand, changes in CANDIDATES.items():
         for sym in SYMBOLS:
             jobs.append((cand, sym, "split", make_config(base, sym, changes)))
-            jobs.append((cand, sym, "oos", make_config(base, sym, changes)))
+            # fee_x2 already runs at 10 bps, so its split row is the fee x2 result.
+            if cand != "fee_x2":
+                jobs.append((cand, sym, "oos_fee2", make_config(base, sym, changes)))
     results = []
     try:
         with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
@@ -115,8 +123,11 @@ def main() -> int:
     finally:
         shutil.rmtree(work, ignore_errors=True)
     results.sort(key=lambda r: (r["candidate"], r["symbol"], r["mode"]))
-    report = {"schema": "ezur-bot.round264.v1", "window": {"fit": "2020-01-01..2023-12-31", "validation": "2024-01-01..2026-12-01", "holdout": "sealed from 2026-12-01"},
+    report = {"schema": "ezur-bot.round264.v2",
+              "window": {"fit": "2020-01-01..2023-12-31", "validation": "2024-01-01..2026-12-01", "holdout": "sealed from 2026-12-01"},
               "costs": {"fee_taker_bps": 5.0, "fee_x2_taker_bps": 10.0, "commission_per_unit_side": 0.0, "slippage_ticks": 1},
+              "canonical_oos": "split.out_of_sample (trades closed 2024-01-01..2026-12-01, indicators warmed from 2020-01)",
+              "fee_x2_note": "oos_fee2 rows restart on 2024-01-01 at 10 bps per side; compare them with each other, not with the warmed split rows",
               "symbols": list(SYMBOLS), "timeframe": "4h", "candidates": CANDIDATES, "runs": results,
               "missing": {"1h": "OKX public endpoint returned HTTP 403 from this machine; no 1h/2h datasets available",
                           "2h": "no 2h dataset; not fabricated"}}

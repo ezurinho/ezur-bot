@@ -42,12 +42,14 @@
       }
     }
   },
+  "canonical_oos": "split.out_of_sample (trades closed 2024-01-01..2026-12-01, indicators warmed from 2020-01)",
   "costs": {
     "commission_per_unit_side": 0.0,
     "fee_taker_bps": 5.0,
     "fee_x2_taker_bps": 10.0,
     "slippage_ticks": 1
   },
+  "fee_x2_note": "oos_fee2 rows restart on 2024-01-01 at 10 bps per side; compare them with each other, not with the warmed split rows",
   "missing": {
     "1h": "OKX public endpoint returned HTTP 403 from this machine; no 1h/2h datasets available",
     "2h": "no 2h dataset; not fabricated"
@@ -56,30 +58,17 @@
     {
       "candidate": "baseline",
       "error": "",
-      "full": {
-        "expectancy_r": 0.6361970801071516,
-        "fees": 132.88177519751162,
-        "max_drawdown": 677.4345272047503,
+      "mode": "oos_fee2",
+      "oos_fee2": {
+        "expectancy_r": 0.6083204838579421,
+        "fees": 255.05586414318853,
+        "max_drawdown": 673.4305325001005,
         "max_loss_streak": 5,
-        "pnl_gross": 2948.921921000012,
-        "pnl_net": 2816.0401458025003,
-        "pnl_without_top5": -1687.3195702170783,
-        "profit_factor": 1.7642387142798988,
-        "top5_share": 0.6927387520009435,
-        "trades": 37,
-        "win_rate": 0.24324324324324326
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.6361970801071516,
-        "fees": 132.88177519751162,
-        "max_drawdown": 677.4345272047503,
-        "max_loss_streak": 5,
-        "pnl_gross": 2948.921921000012,
-        "pnl_net": 2816.0401458025003,
-        "pnl_without_top5": -1687.3195702170783,
-        "profit_factor": 1.7642387142798988,
-        "top5_share": 0.6927387520009435,
+        "pnl_gross": 2850.3261493000114,
+        "pnl_net": 2595.270285156823,
+        "pnl_without_top5": -1758.832508651186,
+        "profit_factor": 1.7076576065467428,
+        "top5_share": 0.6952459471028085,
         "trades": 37,
         "win_rate": 0.24324324324324326
       },
@@ -89,19 +78,6 @@
     {
       "candidate": "baseline",
       "error": "",
-      "full": {
-        "expectancy_r": 0.7431760115366569,
-        "fees": 324.00496351526164,
-        "max_drawdown": 1371.686035393559,
-        "max_loss_streak": 8,
-        "pnl_gross": 9579.190961200018,
-        "pnl_net": 9255.185997684757,
-        "pnl_without_top5": 3621.8295164431183,
-        "profit_factor": 1.9174551243980629,
-        "top5_share": 0.2912337521522621,
-        "trades": 94,
-        "win_rate": 0.2765957446808511
-      },
       "in_sample": {
         "expectancy_r": 0.9008712009040442,
         "fees": 130.1673867042042,
@@ -179,30 +155,17 @@
     {
       "candidate": "baseline",
       "error": "",
-      "full": {
-        "expectancy_r": 0.3757882694416461,
-        "fees": 29.7760016910096,
-        "max_drawdown": 1025.1897632458895,
+      "mode": "oos_fee2",
+      "oos_fee2": {
+        "expectancy_r": 0.3573130600485693,
+        "fees": 59.135180455919404,
+        "max_drawdown": 1040.5263936658812,
         "max_loss_streak": 15,
-        "pnl_gross": 329.12862719999663,
-        "pnl_net": 299.35262550898705,
-        "pnl_without_top5": -1306.1444027491627,
-        "profit_factor": 1.1866795660949958,
-        "top5_share": 0.8437033103984084,
-        "trades": 31,
-        "win_rate": 0.22580645161290322
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.3757882694416461,
-        "fees": 29.7760016910096,
-        "max_drawdown": 1025.1897632458895,
-        "max_loss_streak": 15,
-        "pnl_gross": 329.12862719999663,
-        "pnl_net": 299.35262550898705,
-        "pnl_without_top5": -1306.1444027491627,
-        "profit_factor": 1.1866795660949958,
-        "top5_share": 0.8437033103984084,
+        "pnl_gross": 329.7493257999966,
+        "pnl_net": 270.6141453440772,
+        "pnl_without_top5": -1330.3295281390724,
+        "profit_factor": 1.166391374459882,
+        "top5_share": 0.843940965073983,
         "trades": 31,
         "win_rate": 0.22580645161290322
       },
@@ -212,19 +175,6 @@
     {
       "candidate": "baseline",
       "error": "",
-      "full": {
-        "expectancy_r": 0.44329624683514895,
-        "fees": 54.932719629032704,
-        "max_drawdown": 1636.1570772473642,
-        "max_loss_streak": 15,
-        "pnl_gross": 181.8173148999949,
-        "pnl_net": 126.8845952709622,
-        "pnl_without_top5": -1885.6692826011877,
-        "profit_factor": 1.03666037093675,
-        "top5_share": 0.5609174810290445,
-        "trades": 84,
-        "win_rate": 0.2261904761904762
-      },
       "in_sample": {
         "expectancy_r": 0.6052891422952897,
         "fees": 22.342033992583502,
@@ -302,30 +252,17 @@
     {
       "candidate": "baseline",
       "error": "",
-      "full": {
-        "expectancy_r": 0.6728372416486087,
-        "fees": 1.8748253780100002,
-        "max_drawdown": 31.868025537321955,
+      "mode": "oos_fee2",
+      "oos_fee2": {
+        "expectancy_r": 0.6570227747058046,
+        "fees": 3.72376559301,
+        "max_drawdown": 32.45330713232761,
         "max_loss_streak": 8,
         "pnl_gross": 59.82021000000005,
-        "pnl_net": 57.94538462199005,
-        "pnl_without_top5": -64.05060887903997,
-        "profit_factor": 1.5055407231145963,
-        "top5_share": 0.7069526982052092,
-        "trades": 42,
-        "win_rate": 0.23809523809523808
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.6728372416486087,
-        "fees": 1.8748253780100002,
-        "max_drawdown": 31.868025537321955,
-        "max_loss_streak": 8,
-        "pnl_gross": 59.82021000000005,
-        "pnl_net": 57.94538462199005,
-        "pnl_without_top5": -64.05060887903997,
-        "profit_factor": 1.5055407231145963,
-        "top5_share": 0.7069526982052092,
+        "pnl_net": 56.09644440699005,
+        "pnl_without_top5": -65.61186023903997,
+        "profit_factor": 1.4835602623550288,
+        "top5_share": 0.7071805220438965,
         "trades": 42,
         "win_rate": 0.23809523809523808
       },
@@ -335,19 +272,6 @@
     {
       "candidate": "baseline",
       "error": "",
-      "full": {
-        "expectancy_r": 0.7161487721534509,
-        "fees": 2.7558278198100004,
-        "max_drawdown": 48.703444221511745,
-        "max_loss_streak": 8,
-        "pnl_gross": 119.81025000000011,
-        "pnl_net": 117.05442218019012,
-        "pnl_without_top5": -38.709315648179924,
-        "profit_factor": 1.5618693005952744,
-        "top5_share": 0.4787063075613037,
-        "trades": 85,
-        "win_rate": 0.27058823529411763
-      },
       "in_sample": {
         "expectancy_r": 0.7911139749910062,
         "fees": 0.88274073186,
@@ -425,30 +349,17 @@
     {
       "candidate": "breakeven_1r",
       "error": "",
-      "full": {
-        "expectancy_r": 0.5977335319702278,
-        "fees": 231.99116599386392,
-        "max_drawdown": 1040.9479234508653,
+      "mode": "oos_fee2",
+      "oos_fee2": {
+        "expectancy_r": 0.566816833933656,
+        "fees": 443.56099361495154,
+        "max_drawdown": 1056.1370383363646,
         "max_loss_streak": 16,
-        "pnl_gross": 4601.182747500019,
-        "pnl_net": 4369.191581506155,
-        "pnl_without_top5": -394.4830074569709,
-        "profit_factor": 2.1137968921504817,
-        "top5_share": 0.5744916824024663,
-        "trades": 58,
-        "win_rate": 0.1896551724137931
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.5977335319702278,
-        "fees": 231.99116599386392,
-        "max_drawdown": 1040.9479234508653,
-        "max_loss_streak": 16,
-        "pnl_gross": 4601.182747500019,
-        "pnl_net": 4369.191581506155,
-        "pnl_without_top5": -394.4830074569709,
-        "profit_factor": 2.1137968921504817,
-        "top5_share": 0.5744916824024663,
+        "pnl_gross": 4380.687341900018,
+        "pnl_net": 3937.1263482850663,
+        "pnl_without_top5": -610.7506944632187,
+        "profit_factor": 1.9953552859493233,
+        "top5_share": 0.5762185743887934,
         "trades": 58,
         "win_rate": 0.1896551724137931
       },
@@ -458,19 +369,6 @@
     {
       "candidate": "breakeven_1r",
       "error": "",
-      "full": {
-        "expectancy_r": 0.5919615512687657,
-        "fees": 503.2805950495285,
-        "max_drawdown": 1413.5151644898579,
-        "max_loss_streak": 16,
-        "pnl_gross": 11112.005913000028,
-        "pnl_net": 10608.7253179505,
-        "pnl_without_top5": 4729.821637410663,
-        "profit_factor": 2.1034749827521546,
-        "top5_share": 0.29070886827220227,
-        "trades": 134,
-        "win_rate": 0.1791044776119403
-      },
       "in_sample": {
         "expectancy_r": 0.5002620965187529,
         "fees": 212.80155867653284,
@@ -548,30 +446,17 @@
     {
       "candidate": "breakeven_1r",
       "error": "",
-      "full": {
-        "expectancy_r": 0.525169467551128,
-        "fees": 47.09752825635,
-        "max_drawdown": 498.2351396354752,
+      "mode": "oos_fee2",
+      "oos_fee2": {
+        "expectancy_r": 0.5051595885302725,
+        "fees": 93.54479478135,
+        "max_drawdown": 525.6777132404786,
         "max_loss_streak": 14,
         "pnl_gross": 741.3344699999942,
-        "pnl_net": 694.2369417436443,
-        "pnl_without_top5": -712.5158452484155,
-        "profit_factor": 1.5187074023253617,
-        "top5_share": 0.6920833490204295,
-        "trades": 54,
-        "win_rate": 0.16666666666666666
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.525169467551128,
-        "fees": 47.09752825635,
-        "max_drawdown": 498.2351396354752,
-        "max_loss_streak": 14,
-        "pnl_gross": 741.3344699999942,
-        "pnl_net": 694.2369417436443,
-        "pnl_without_top5": -712.5158452484155,
-        "profit_factor": 1.5187074023253617,
-        "top5_share": 0.6920833490204295,
+        "pnl_net": 647.7896752186442,
+        "pnl_without_top5": -754.2645190634156,
+        "profit_factor": 1.4702564143370505,
+        "top5_share": 0.6922650792017925,
         "trades": 54,
         "win_rate": 0.16666666666666666
       },
@@ -581,19 +466,6 @@
     {
       "candidate": "breakeven_1r",
       "error": "",
-      "full": {
-        "expectancy_r": 0.39246815890865683,
-        "fees": 90.74635911708121,
-        "max_drawdown": 1081.7104884069013,
-        "max_loss_streak": 20,
-        "pnl_gross": 444.4589177999909,
-        "pnl_net": 353.7125586829097,
-        "pnl_without_top5": -1457.6974270692401,
-        "profit_factor": 1.1082835841416343,
-        "top5_share": 0.5003547182593577,
-        "trades": 135,
-        "win_rate": 0.17037037037037037
-      },
       "in_sample": {
         "expectancy_r": 0.3419270929458573,
         "fees": 41.48822515776121,
@@ -671,30 +543,17 @@
     {
       "candidate": "breakeven_1r",
       "error": "",
-      "full": {
-        "expectancy_r": 0.3922194681189037,
-        "fees": 2.7537810405300003,
-        "max_drawdown": 33.15466544849551,
+      "mode": "oos_fee2",
+      "oos_fee2": {
+        "expectancy_r": 0.37695338978224124,
+        "fees": 5.46954143553,
+        "max_drawdown": 34.03985819850277,
         "max_loss_streak": 10,
         "pnl_gross": 23.358510000000173,
-        "pnl_net": 20.604728959470172,
-        "pnl_without_top5": -79.33372860143984,
-        "profit_factor": 1.1760361306721552,
-        "top5_share": 0.726017160117121,
-        "trades": 60,
-        "win_rate": 0.15
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.3922194681189037,
-        "fees": 2.7537810405300003,
-        "max_drawdown": 33.15466544849551,
-        "max_loss_streak": 10,
-        "pnl_gross": 23.358510000000173,
-        "pnl_net": 20.604728959470172,
-        "pnl_without_top5": -79.33372860143984,
-        "profit_factor": 1.1760361306721552,
-        "top5_share": 0.726017160117121,
+        "pnl_net": 17.888968564470172,
+        "pnl_without_top5": -81.79413156143984,
+        "profit_factor": 1.1498865419300557,
+        "top5_share": 0.7263465599469059,
         "trades": 60,
         "win_rate": 0.15
       },
@@ -704,19 +563,6 @@
     {
       "candidate": "breakeven_1r",
       "error": "",
-      "full": {
-        "expectancy_r": 0.4969066117551529,
-        "fees": 4.14038348802,
-        "max_drawdown": 52.0356044971486,
-        "max_loss_streak": 24,
-        "pnl_gross": 74.45262000000024,
-        "pnl_net": 70.31223651198023,
-        "pnl_without_top5": -64.97950685261979,
-        "profit_factor": 1.3009311819373173,
-        "top5_share": 0.44509554588709005,
-        "trades": 127,
-        "win_rate": 0.18110236220472442
-      },
       "in_sample": {
         "expectancy_r": 0.6345186139334583,
         "fees": 1.29670243443,
@@ -794,30 +640,17 @@
     {
       "candidate": "channel50_rr4",
       "error": "",
-      "full": {
-        "expectancy_r": 0.41034985515964256,
-        "fees": 242.57655093322953,
-        "max_drawdown": 935.2954469708711,
+      "mode": "oos_fee2",
+      "oos_fee2": {
+        "expectancy_r": 0.3779203525972369,
+        "fees": 461.66045366048814,
+        "max_drawdown": 926.5031718041682,
         "max_loss_streak": 7,
-        "pnl_gross": 3120.5502191000164,
-        "pnl_net": 2877.973668166787,
-        "pnl_without_top5": -1006.866704735176,
-        "profit_factor": 1.506016614652571,
-        "top5_share": 0.45354603653182335,
-        "trades": 58,
-        "win_rate": 0.25862068965517243
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.41034985515964256,
-        "fees": 242.57655093322953,
-        "max_drawdown": 935.2954469708711,
-        "max_loss_streak": 7,
-        "pnl_gross": 3120.5502191000164,
-        "pnl_net": 2877.973668166787,
-        "pnl_without_top5": -1006.866704735176,
-        "profit_factor": 1.506016614652571,
-        "top5_share": 0.45354603653182335,
+        "pnl_gross": 3001.4103401000157,
+        "pnl_net": 2539.7498864395275,
+        "pnl_without_top5": -1171.1241678358447,
+        "profit_factor": 1.4496873168312492,
+        "top5_share": 0.4532330429874251,
         "trades": 58,
         "win_rate": 0.25862068965517243
       },
@@ -827,19 +660,6 @@
     {
       "candidate": "channel50_rr4",
       "error": "",
-      "full": {
-        "expectancy_r": 0.31233324319837813,
-        "fees": 492.79112767985885,
-        "max_drawdown": 1578.262055338073,
-        "max_loss_streak": 10,
-        "pnl_gross": 5956.512218600018,
-        "pnl_net": 5463.721090920159,
-        "pnl_without_top5": 1122.6908945880123,
-        "profit_factor": 1.3894983959119895,
-        "top5_share": 0.22271625172620121,
-        "trades": 141,
-        "win_rate": 0.2695035460992908
-      },
       "in_sample": {
         "expectancy_r": 0.29257548853047655,
         "fees": 204.29785603228953,
@@ -917,30 +737,17 @@
     {
       "candidate": "channel50_rr4",
       "error": "",
-      "full": {
-        "expectancy_r": 0.6930090515840027,
-        "fees": 39.976663622672405,
-        "max_drawdown": 800.5659325230081,
+      "mode": "oos_fee2",
+      "oos_fee2": {
+        "expectancy_r": 0.6768427810855967,
+        "fees": 79.3561672770988,
+        "max_drawdown": 818.7350770230078,
         "max_loss_streak": 8,
-        "pnl_gross": 1490.8902211999957,
-        "pnl_net": 1450.9135575773232,
-        "pnl_without_top5": 23.886231887875738,
-        "profit_factor": 1.773246034325447,
-        "top5_share": 0.428883614766611,
-        "trades": 47,
-        "win_rate": 0.3829787234042553
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.6930090515840027,
-        "fees": 39.976663622672405,
-        "max_drawdown": 800.5659325230081,
-        "max_loss_streak": 8,
-        "pnl_gross": 1490.8902211999957,
-        "pnl_net": 1450.9135575773232,
-        "pnl_without_top5": 23.886231887875738,
-        "profit_factor": 1.773246034325447,
-        "top5_share": 0.428883614766611,
+        "pnl_gross": 1488.4477075999957,
+        "pnl_net": 1409.091540322897,
+        "pnl_without_top5": -11.76195024427011,
+        "profit_factor": 1.7412732863907112,
+        "top5_share": 0.4292610693518686,
         "trades": 47,
         "win_rate": 0.3829787234042553
       },
@@ -950,19 +757,6 @@
     {
       "candidate": "channel50_rr4",
       "error": "",
-      "full": {
-        "expectancy_r": 0.36006700655922597,
-        "fees": 79.95518297582011,
-        "max_drawdown": 1249.496490518206,
-        "max_loss_streak": 8,
-        "pnl_gross": 1021.4654854999923,
-        "pnl_net": 941.5103025241722,
-        "pnl_without_top5": -647.0323761151874,
-        "profit_factor": 1.208199739430606,
-        "top5_share": 0.2907470082243905,
-        "trades": 119,
-        "win_rate": 0.31092436974789917
-      },
       "in_sample": {
         "expectancy_r": 0.19328081938143288,
         "fees": 37.910285304664505,
@@ -1040,30 +834,17 @@
     {
       "candidate": "channel50_rr4",
       "error": "",
-      "full": {
-        "expectancy_r": 0.48505054260199587,
-        "fees": 2.35945807929,
-        "max_drawdown": 36.107177857553324,
+      "mode": "oos_fee2",
+      "oos_fee2": {
+        "expectancy_r": 0.469212073105331,
+        "fees": 4.68633981429,
+        "max_drawdown": 36.63234339755945,
         "max_loss_streak": 7,
-        "pnl_gross": 18.4994100000001,
-        "pnl_net": 16.1399519207101,
-        "pnl_without_top5": -78.39198415010992,
-        "profit_factor": 1.1096272308113109,
-        "top5_share": 0.5786522602948292,
-        "trades": 53,
-        "win_rate": 0.2641509433962264
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.48505054260199587,
-        "fees": 2.35945807929,
-        "max_drawdown": 36.107177857553324,
-        "max_loss_streak": 7,
-        "pnl_gross": 18.4994100000001,
-        "pnl_net": 16.1399519207101,
-        "pnl_without_top5": -78.39198415010992,
-        "profit_factor": 1.1096272308113109,
-        "top5_share": 0.5786522602948292,
+        "pnl_gross": 18.499410000000093,
+        "pnl_net": 13.813070185710094,
+        "pnl_without_top5": -80.44225451510994,
+        "profit_factor": 1.0927455963949575,
+        "top5_share": 0.5791484636545686,
         "trades": 53,
         "win_rate": 0.2641509433962264
       },
@@ -1073,19 +854,6 @@
     {
       "candidate": "channel50_rr4",
       "error": "",
-      "full": {
-        "expectancy_r": 0.5278196403348495,
-        "fees": 3.55122967446,
-        "max_drawdown": 45.079387289129954,
-        "max_loss_streak": 7,
-        "pnl_gross": 65.48244000000011,
-        "pnl_net": 61.93121032554011,
-        "pnl_without_top5": -40.5173434171799,
-        "profit_factor": 1.2543038750772297,
-        "top5_share": 0.33538719578754367,
-        "trades": 114,
-        "win_rate": 0.30701754385964913
-      },
       "in_sample": {
         "expectancy_r": 0.6223501649801981,
         "fees": 1.16673125049,
@@ -1163,52 +931,6 @@
     {
       "candidate": "fee_x2",
       "error": "",
-      "full": {
-        "expectancy_r": 0.6083204838579421,
-        "fees": 255.05586414318853,
-        "max_drawdown": 673.4305325001005,
-        "max_loss_streak": 5,
-        "pnl_gross": 2850.3261493000114,
-        "pnl_net": 2595.270285156823,
-        "pnl_without_top5": -1758.832508651186,
-        "profit_factor": 1.7076576065467428,
-        "top5_share": 0.6952459471028085,
-        "trades": 37,
-        "win_rate": 0.24324324324324326
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.6083204838579421,
-        "fees": 255.05586414318853,
-        "max_drawdown": 673.4305325001005,
-        "max_loss_streak": 5,
-        "pnl_gross": 2850.3261493000114,
-        "pnl_net": 2595.270285156823,
-        "pnl_without_top5": -1758.832508651186,
-        "profit_factor": 1.7076576065467428,
-        "top5_share": 0.6952459471028085,
-        "trades": 37,
-        "win_rate": 0.24324324324324326
-      },
-      "rc": 0,
-      "symbol": "BTC"
-    },
-    {
-      "candidate": "fee_x2",
-      "error": "",
-      "full": {
-        "expectancy_r": 0.7193394244808139,
-        "fees": 622.8873283727161,
-        "max_drawdown": 1376.3136904896928,
-        "max_loss_streak": 8,
-        "pnl_gross": 9267.979354800018,
-        "pnl_net": 8645.092026427303,
-        "pnl_without_top5": 3285.8281182857136,
-        "profit_factor": 1.8623784316445735,
-        "top5_share": 0.2870552378362124,
-        "trades": 94,
-        "win_rate": 0.2765957446808511
-      },
       "in_sample": {
         "expectancy_r": 0.8804636788286979,
         "fees": 253.95210773372963,
@@ -1286,52 +1008,6 @@
     {
       "candidate": "fee_x2",
       "error": "",
-      "full": {
-        "expectancy_r": 0.3573130600485693,
-        "fees": 59.135180455919404,
-        "max_drawdown": 1040.5263936658812,
-        "max_loss_streak": 15,
-        "pnl_gross": 329.7493257999966,
-        "pnl_net": 270.6141453440772,
-        "pnl_without_top5": -1330.3295281390724,
-        "profit_factor": 1.166391374459882,
-        "top5_share": 0.843940965073983,
-        "trades": 31,
-        "win_rate": 0.22580645161290322
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.3573130600485693,
-        "fees": 59.135180455919404,
-        "max_drawdown": 1040.5263936658812,
-        "max_loss_streak": 15,
-        "pnl_gross": 329.7493257999966,
-        "pnl_net": 270.6141453440772,
-        "pnl_without_top5": -1330.3295281390724,
-        "profit_factor": 1.166391374459882,
-        "top5_share": 0.843940965073983,
-        "trades": 31,
-        "win_rate": 0.22580645161290322
-      },
-      "rc": 0,
-      "symbol": "ETH"
-    },
-    {
-      "candidate": "fee_x2",
-      "error": "",
-      "full": {
-        "expectancy_r": 0.4274771479061983,
-        "fees": 109.08499060747191,
-        "max_drawdown": 1670.145134599501,
-        "max_loss_streak": 15,
-        "pnl_gross": 183.4823676999949,
-        "pnl_net": 74.397377092523,
-        "pnl_without_top5": -1933.5580470046268,
-        "profit_factor": 1.0212350029943125,
-        "top5_share": 0.5612069974988704,
-        "trades": 84,
-        "win_rate": 0.2261904761904762
-      },
       "in_sample": {
         "expectancy_r": 0.5912963202627051,
         "fees": 44.3593037747129,
@@ -1409,52 +1085,6 @@
     {
       "candidate": "fee_x2",
       "error": "",
-      "full": {
-        "expectancy_r": 0.6570227747058046,
-        "fees": 3.72376559301,
-        "max_drawdown": 32.45330713232761,
-        "max_loss_streak": 8,
-        "pnl_gross": 59.82021000000005,
-        "pnl_net": 56.09644440699005,
-        "pnl_without_top5": -65.61186023903997,
-        "profit_factor": 1.4835602623550288,
-        "top5_share": 0.7071805220438965,
-        "trades": 42,
-        "win_rate": 0.23809523809523808
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.6570227747058046,
-        "fees": 3.72376559301,
-        "max_drawdown": 32.45330713232761,
-        "max_loss_streak": 8,
-        "pnl_gross": 59.82021000000005,
-        "pnl_net": 56.09644440699005,
-        "pnl_without_top5": -65.61186023903997,
-        "profit_factor": 1.4835602623550288,
-        "top5_share": 0.7071805220438965,
-        "trades": 42,
-        "win_rate": 0.23809523809523808
-      },
-      "rc": 0,
-      "symbol": "SOL"
-    },
-    {
-      "candidate": "fee_x2",
-      "error": "",
-      "full": {
-        "expectancy_r": 0.7035232200489003,
-        "fees": 5.473606734810001,
-        "max_drawdown": 49.26406968651281,
-        "max_loss_streak": 8,
-        "pnl_gross": 119.81025000000012,
-        "pnl_net": 114.33664326519012,
-        "pnl_without_top5": -41.15258551817992,
-        "profit_factor": 1.5435856955746783,
-        "top5_share": 0.4789080597854915,
-        "trades": 85,
-        "win_rate": 0.27058823529411763
-      },
       "in_sample": {
         "expectancy_r": 0.7813517892803578,
         "fees": 1.75329372186,
@@ -1532,30 +1162,17 @@
     {
       "candidate": "risk1_trail_2r",
       "error": "",
-      "full": {
-        "expectancy_r": 0.15339237509283435,
-        "fees": 829.7479281353965,
-        "max_drawdown": 2328.8164769257055,
+      "mode": "oos_fee2",
+      "oos_fee2": {
+        "expectancy_r": 0.11990160401703852,
+        "fees": 1562.6386571813625,
+        "max_drawdown": 2375.6668519907325,
         "max_loss_streak": 7,
-        "pnl_gross": 4268.840674000054,
-        "pnl_net": 3439.092745864657,
-        "pnl_without_top5": -816.2361026807143,
-        "profit_factor": 1.218657017766018,
-        "top5_share": 0.22200929941197584,
-        "trades": 96,
-        "win_rate": 0.3854166666666667
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.15339237509283435,
-        "fees": 829.7479281353965,
-        "max_drawdown": 2328.8164769257055,
-        "max_loss_streak": 7,
-        "pnl_gross": 4268.840674000054,
-        "pnl_net": 3439.092745864657,
-        "pnl_without_top5": -816.2361026807143,
-        "profit_factor": 1.218657017766018,
-        "top5_share": 0.22200929941197584,
+        "pnl_gross": 4031.2980451500507,
+        "pnl_net": 2468.659387968688,
+        "pnl_without_top5": -1494.490144446173,
+        "profit_factor": 1.1596525785454364,
+        "top5_share": 0.2210178376262471,
         "trades": 96,
         "win_rate": 0.3854166666666667
       },
@@ -1565,19 +1182,6 @@
     {
       "candidate": "risk1_trail_2r",
       "error": "",
-      "full": {
-        "expectancy_r": 0.21900959475444107,
-        "fees": 1580.2774696840581,
-        "max_drawdown": 2988.6950552334274,
-        "max_loss_streak": 7,
-        "pnl_gross": 12849.941490150073,
-        "pnl_net": 11269.664020466014,
-        "pnl_without_top5": 5369.354659625875,
-        "profit_factor": 1.3140493547544843,
-        "top5_share": 0.12512671477907006,
-        "trades": 205,
-        "win_rate": 0.4
-      },
       "in_sample": {
         "expectancy_r": 0.2827589817311641,
         "fees": 518.0450543619429,
@@ -1655,30 +1259,17 @@
     {
       "candidate": "risk1_trail_2r",
       "error": "",
-      "full": {
-        "expectancy_r": 0.30462078889328076,
-        "fees": 58.270654453635004,
-        "max_drawdown": 585.4917685988876,
+      "mode": "oos_fee2",
+      "oos_fee2": {
+        "expectancy_r": 0.2866965403243978,
+        "fees": 115.73678310613501,
+        "max_drawdown": 601.8008451263886,
         "max_loss_streak": 7,
-        "pnl_gross": 737.9138549999927,
-        "pnl_net": 679.6432005463578,
-        "pnl_without_top5": -353.0949647754369,
-        "profit_factor": 1.2939240541234305,
-        "top5_share": 0.345172027272477,
-        "trades": 68,
-        "win_rate": 0.4264705882352941
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.30462078889328076,
-        "fees": 58.270654453635004,
-        "max_drawdown": 585.4917685988876,
-        "max_loss_streak": 7,
-        "pnl_gross": 737.9138549999927,
-        "pnl_net": 679.6432005463578,
-        "pnl_without_top5": -353.0949647754369,
-        "profit_factor": 1.2939240541234305,
-        "top5_share": 0.345172027272477,
+        "pnl_gross": 737.9138549999929,
+        "pnl_net": 622.1770718938578,
+        "pnl_without_top5": -406.47239552043675,
+        "profit_factor": 1.2651427395804415,
+        "top5_share": 0.3464923213965647,
         "trades": 68,
         "win_rate": 0.4264705882352941
       },
@@ -1688,19 +1279,6 @@
     {
       "candidate": "risk1_trail_2r",
       "error": "",
-      "full": {
-        "expectancy_r": 0.1826413220444614,
-        "fees": 110.28142088301001,
-        "max_drawdown": 1066.9091585827118,
-        "max_loss_streak": 7,
-        "pnl_gross": 556.8992199999882,
-        "pnl_net": 446.6177991169782,
-        "pnl_without_top5": -768.4244281975814,
-        "profit_factor": 1.0847591853230523,
-        "top5_share": 0.21257333299214162,
-        "trades": 169,
-        "win_rate": 0.378698224852071
-      },
       "in_sample": {
         "expectancy_r": 0.1346841294699679,
         "fees": 49.835647131465,
@@ -1778,30 +1356,17 @@
     {
       "candidate": "risk1_trail_2r",
       "error": "",
-      "full": {
-        "expectancy_r": 0.0740259916298606,
-        "fees": 3.65645656116,
-        "max_drawdown": 54.948607649195765,
+      "mode": "oos_fee2",
+      "oos_fee2": {
+        "expectancy_r": 0.05855967192456975,
+        "fees": 7.262429501160001,
+        "max_drawdown": 57.77348205670569,
         "max_loss_streak": 8,
-        "pnl_gross": -0.5924699999997753,
-        "pnl_net": -4.2489265611597755,
-        "pnl_without_top5": -75.10157577065979,
-        "profit_factor": 0.9770874375201892,
-        "top5_share": 0.39103632368549385,
-        "trades": 81,
-        "win_rate": 0.35802469135802467
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.0740259916298606,
-        "fees": 3.65645656116,
-        "max_drawdown": 54.948607649195765,
-        "max_loss_streak": 8,
-        "pnl_gross": -0.5924699999997753,
-        "pnl_net": -4.2489265611597755,
-        "pnl_without_top5": -75.10157577065979,
-        "profit_factor": 0.9770874375201892,
-        "top5_share": 0.39103632368549385,
+        "pnl_gross": -0.592469999999774,
+        "pnl_net": -7.854899501159775,
+        "pnl_without_top5": -78.4429029606598,
+        "profit_factor": 0.9581672687816192,
+        "top5_share": 0.3923423187411788,
         "trades": 81,
         "win_rate": 0.35802469135802467
       },
@@ -1811,19 +1376,6 @@
     {
       "candidate": "risk1_trail_2r",
       "error": "",
-      "full": {
-        "expectancy_r": 0.23797444571103504,
-        "fees": 5.418805814370001,
-        "max_drawdown": 54.948607649195765,
-        "max_loss_streak": 8,
-        "pnl_gross": 40.194360000000245,
-        "pnl_net": 34.77555418563024,
-        "pnl_without_top5": -62.78118171752979,
-        "profit_factor": 1.1078810390584153,
-        "top5_share": 0.27317137738109004,
-        "trades": 181,
-        "win_rate": 0.40331491712707185
-      },
       "in_sample": {
         "expectancy_r": 0.39081065141816307,
         "fees": 1.6776102517200002,
@@ -1901,30 +1453,17 @@
     {
       "candidate": "risk_1pct",
       "error": "",
-      "full": {
-        "expectancy_r": 0.6361970801071515,
-        "fees": 283.17406391271277,
-        "max_drawdown": 1487.6520124866001,
+      "mode": "oos_fee2",
+      "oos_fee2": {
+        "expectancy_r": 0.6083204838579422,
+        "fees": 541.2564385859464,
+        "max_drawdown": 1469.9803009043972,
         "max_loss_streak": 5,
-        "pnl_gross": 6094.539687300025,
-        "pnl_net": 5811.365623387313,
-        "pnl_without_top5": -3605.3935554360514,
-        "profit_factor": 1.7363712436727903,
-        "top5_share": 0.6871910578762155,
-        "trades": 37,
-        "win_rate": 0.24324324324324326
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.6361970801071515,
-        "fees": 283.17406391271277,
-        "max_drawdown": 1487.6520124866001,
-        "max_loss_streak": 5,
-        "pnl_gross": 6094.539687300025,
-        "pnl_net": 5811.365623387313,
-        "pnl_without_top5": -3605.3935554360514,
-        "profit_factor": 1.7363712436727903,
-        "top5_share": 0.6871910578762155,
+        "pnl_gross": 5804.1968625000245,
+        "pnl_net": 5262.940423914079,
+        "pnl_without_top5": -3738.7733819915666,
+        "profit_factor": 1.6730220298783691,
+        "top5_share": 0.6880569211376825,
         "trades": 37,
         "win_rate": 0.24324324324324326
       },
@@ -1934,19 +1473,6 @@
     {
       "candidate": "risk_1pct",
       "error": "",
-      "full": {
-        "expectancy_r": 0.7431760115366569,
-        "fees": 690.1782683284048,
-        "max_drawdown": 3097.8735106090026,
-        "max_loss_streak": 8,
-        "pnl_gross": 21474.129128700042,
-        "pnl_net": 20783.95086037164,
-        "pnl_without_top5": 6679.331002869962,
-        "profit_factor": 1.9599623508186683,
-        "top5_share": 0.33238372479301165,
-        "trades": 94,
-        "win_rate": 0.2765957446808511
-      },
       "in_sample": {
         "expectancy_r": 0.9008712009040442,
         "fees": 225.75037761930423,
@@ -2024,30 +1550,17 @@
     {
       "candidate": "risk_1pct",
       "error": "",
-      "full": {
-        "expectancy_r": 0.3757882694416461,
-        "fees": 30.06946305441,
-        "max_drawdown": 1025.1897632458895,
+      "mode": "oos_fee2",
+      "oos_fee2": {
+        "expectancy_r": 0.3573130600485693,
+        "fees": 59.72376586941,
+        "max_drawdown": 1040.5263936658812,
         "max_loss_streak": 15,
-        "pnl_gross": 265.81736999999663,
-        "pnl_net": 235.7479069455866,
-        "pnl_without_top5": -1369.7491213125631,
-        "profit_factor": 1.1414061510569014,
-        "top5_share": 0.8437033103984084,
-        "trades": 31,
-        "win_rate": 0.22580645161290322
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.3757882694416461,
-        "fees": 30.06946305441,
-        "max_drawdown": 1025.1897632458895,
-        "max_loss_streak": 15,
-        "pnl_gross": 265.81736999999663,
-        "pnl_net": 235.7479069455866,
-        "pnl_without_top5": -1369.7491213125631,
-        "profit_factor": 1.1414061510569014,
-        "top5_share": 0.8437033103984084,
+        "pnl_gross": 265.8173699999966,
+        "pnl_net": 206.09360413058656,
+        "pnl_without_top5": -1394.8500693525632,
+        "profit_factor": 1.121884562279482,
+        "top5_share": 0.843940965073983,
         "trades": 31,
         "win_rate": 0.22580645161290322
       },
@@ -2057,19 +1570,6 @@
     {
       "candidate": "risk_1pct",
       "error": "",
-      "full": {
-        "expectancy_r": 0.44329624683514895,
-        "fees": 55.87260567135,
-        "max_drawdown": 1792.9530982818978,
-        "max_loss_streak": 15,
-        "pnl_gross": -38.89069000000529,
-        "pnl_net": -94.7632956713553,
-        "pnl_without_top5": -2107.317173543505,
-        "profit_factor": 0.97426820139523,
-        "top5_share": 0.5609174810290445,
-        "trades": 84,
-        "win_rate": 0.2261904761904762
-      },
       "in_sample": {
         "expectancy_r": 0.6052891422952897,
         "fees": 22.982704527120003,
@@ -2147,30 +1647,17 @@
     {
       "candidate": "risk_1pct",
       "error": "",
-      "full": {
-        "expectancy_r": 0.6728372416486087,
-        "fees": 1.8748253780100002,
-        "max_drawdown": 31.868025537321955,
+      "mode": "oos_fee2",
+      "oos_fee2": {
+        "expectancy_r": 0.6570227747058046,
+        "fees": 3.72376559301,
+        "max_drawdown": 32.45330713232761,
         "max_loss_streak": 8,
         "pnl_gross": 59.82021000000005,
-        "pnl_net": 57.94538462199005,
-        "pnl_without_top5": -64.05060887903997,
-        "profit_factor": 1.5055407231145963,
-        "top5_share": 0.7069526982052092,
-        "trades": 42,
-        "win_rate": 0.23809523809523808
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.6728372416486087,
-        "fees": 1.8748253780100002,
-        "max_drawdown": 31.868025537321955,
-        "max_loss_streak": 8,
-        "pnl_gross": 59.82021000000005,
-        "pnl_net": 57.94538462199005,
-        "pnl_without_top5": -64.05060887903997,
-        "profit_factor": 1.5055407231145963,
-        "top5_share": 0.7069526982052092,
+        "pnl_net": 56.09644440699005,
+        "pnl_without_top5": -65.61186023903997,
+        "profit_factor": 1.4835602623550288,
+        "top5_share": 0.7071805220438965,
         "trades": 42,
         "win_rate": 0.23809523809523808
       },
@@ -2180,19 +1667,6 @@
     {
       "candidate": "risk_1pct",
       "error": "",
-      "full": {
-        "expectancy_r": 0.7161487721534509,
-        "fees": 2.7558278198100004,
-        "max_drawdown": 48.703444221511745,
-        "max_loss_streak": 8,
-        "pnl_gross": 119.81025000000011,
-        "pnl_net": 117.05442218019012,
-        "pnl_without_top5": -38.709315648179924,
-        "profit_factor": 1.5618693005952744,
-        "top5_share": 0.4787063075613037,
-        "trades": 85,
-        "win_rate": 0.27058823529411763
-      },
       "in_sample": {
         "expectancy_r": 0.7911139749910062,
         "fees": 0.88274073186,
@@ -2270,30 +1744,17 @@
     {
       "candidate": "trail_2r",
       "error": "",
-      "full": {
-        "expectancy_r": 0.15339237509283438,
-        "fees": 400.45042876818724,
-        "max_drawdown": 1124.4435399257854,
+      "mode": "oos_fee2",
+      "oos_fee2": {
+        "expectancy_r": 0.11990160401703849,
+        "fees": 761.2988306660867,
+        "max_drawdown": 1138.9884397862807,
         "max_loss_streak": 7,
-        "pnl_gross": 2141.143420300026,
-        "pnl_net": 1740.6929915318385,
-        "pnl_without_top5": -319.9024859378071,
-        "profit_factor": 1.2303929722603981,
-        "top5_share": 0.2216643987745638,
-        "trades": 96,
-        "win_rate": 0.3854166666666667
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.15339237509283438,
-        "fees": 400.45042876818724,
-        "max_drawdown": 1124.4435399257854,
-        "max_loss_streak": 7,
-        "pnl_gross": 2141.143420300026,
-        "pnl_net": 1740.6929915318385,
-        "pnl_without_top5": -319.9024859378071,
-        "profit_factor": 1.2303929722603981,
-        "top5_share": 0.2216643987745638,
+        "pnl_gross": 2021.4044610000246,
+        "pnl_net": 1260.1056303339378,
+        "pnl_without_top5": -679.0940570926225,
+        "profit_factor": 1.1679563574013787,
+        "top5_share": 0.2213020376101579,
         "trades": 96,
         "win_rate": 0.3854166666666667
       },
@@ -2303,19 +1764,6 @@
     {
       "candidate": "trail_2r",
       "error": "",
-      "full": {
-        "expectancy_r": 0.2317247056099262,
-        "fees": 767.816315914598,
-        "max_drawdown": 1311.1671500256125,
-        "max_loss_streak": 7,
-        "pnl_gross": 6911.607919850034,
-        "pnl_net": 6143.791603935436,
-        "pnl_without_top5": 3221.7230870172652,
-        "profit_factor": 1.3554794305218565,
-        "top5_share": 0.1247313041550597,
-        "trades": 206,
-        "win_rate": 0.4029126213592233
-      },
       "in_sample": {
         "expectancy_r": 0.306204517962845,
         "fees": 297.6469256811083,
@@ -2393,30 +1841,17 @@
     {
       "candidate": "trail_2r",
       "error": "",
-      "full": {
-        "expectancy_r": 0.30462078889328076,
-        "fees": 58.266737885530205,
-        "max_drawdown": 585.0776184307833,
+      "mode": "oos_fee2",
+      "oos_fee2": {
+        "expectancy_r": 0.2866965403243978,
+        "fees": 115.7056668609158,
+        "max_drawdown": 600.1287944811702,
         "max_loss_streak": 7,
-        "pnl_gross": 738.3240885999928,
-        "pnl_net": 680.0573507144626,
-        "pnl_without_top5": -352.6808146073321,
-        "profit_factor": 1.2941558461931542,
-        "top5_share": 0.345172027272477,
-        "trades": 68,
-        "win_rate": 0.4264705882352941
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.30462078889328076,
-        "fees": 58.266737885530205,
-        "max_drawdown": 585.0776184307833,
-        "max_loss_streak": 7,
-        "pnl_gross": 738.3240885999928,
-        "pnl_net": 680.0573507144626,
-        "pnl_without_top5": -352.6808146073321,
-        "profit_factor": 1.2941558461931542,
-        "top5_share": 0.345172027272477,
+        "pnl_gross": 739.5547893999928,
+        "pnl_net": 623.849122539077,
+        "pnl_without_top5": -404.80034487521755,
+        "profit_factor": 1.2660448594710758,
+        "top5_share": 0.3464923213965647,
         "trades": 68,
         "win_rate": 0.4264705882352941
       },
@@ -2426,19 +1861,6 @@
     {
       "candidate": "trail_2r",
       "error": "",
-      "full": {
-        "expectancy_r": 0.1826413220444614,
-        "fees": 109.4668152465381,
-        "max_drawdown": 884.5900822648546,
-        "max_loss_streak": 7,
-        "pnl_gross": 736.3899502999883,
-        "pnl_net": 626.9231350534502,
-        "pnl_without_top5": -588.1190922611094,
-        "profit_factor": 1.123241788204617,
-        "top5_share": 0.21264825039325583,
-        "trades": 169,
-        "win_rate": 0.378698224852071
-      },
       "in_sample": {
         "expectancy_r": 0.1346841294699679,
         "fees": 49.028874631202704,
@@ -2516,30 +1938,17 @@
     {
       "candidate": "trail_2r",
       "error": "",
-      "full": {
-        "expectancy_r": 0.0740259916298606,
-        "fees": 3.65645656116,
-        "max_drawdown": 54.948607649195765,
+      "mode": "oos_fee2",
+      "oos_fee2": {
+        "expectancy_r": 0.05855967192456975,
+        "fees": 7.262429501160001,
+        "max_drawdown": 57.77348205670569,
         "max_loss_streak": 8,
-        "pnl_gross": -0.5924699999997753,
-        "pnl_net": -4.2489265611597755,
-        "pnl_without_top5": -75.10157577065979,
-        "profit_factor": 0.9770874375201892,
-        "top5_share": 0.39103632368549385,
-        "trades": 81,
-        "win_rate": 0.35802469135802467
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.0740259916298606,
-        "fees": 3.65645656116,
-        "max_drawdown": 54.948607649195765,
-        "max_loss_streak": 8,
-        "pnl_gross": -0.5924699999997753,
-        "pnl_net": -4.2489265611597755,
-        "pnl_without_top5": -75.10157577065979,
-        "profit_factor": 0.9770874375201892,
-        "top5_share": 0.39103632368549385,
+        "pnl_gross": -0.592469999999774,
+        "pnl_net": -7.854899501159775,
+        "pnl_without_top5": -78.4429029606598,
+        "profit_factor": 0.9581672687816192,
+        "top5_share": 0.3923423187411788,
         "trades": 81,
         "win_rate": 0.35802469135802467
       },
@@ -2549,19 +1958,6 @@
     {
       "candidate": "trail_2r",
       "error": "",
-      "full": {
-        "expectancy_r": 0.23797444571103504,
-        "fees": 5.418805814370001,
-        "max_drawdown": 54.948607649195765,
-        "max_loss_streak": 8,
-        "pnl_gross": 40.194360000000245,
-        "pnl_net": 34.77555418563024,
-        "pnl_without_top5": -62.78118171752979,
-        "profit_factor": 1.1078810390584153,
-        "top5_share": 0.27317137738109004,
-        "trades": 181,
-        "win_rate": 0.40331491712707185
-      },
       "in_sample": {
         "expectancy_r": 0.39081065141816307,
         "fees": 1.6776102517200002,
@@ -2639,30 +2035,17 @@
     {
       "candidate": "trend_vol_filter",
       "error": "",
-      "full": {
-        "expectancy_r": 0.25582701005532926,
-        "fees": 145.17548506901312,
-        "max_drawdown": 774.9164202324355,
+      "mode": "oos_fee2",
+      "oos_fee2": {
+        "expectancy_r": 0.22453158882909227,
+        "fees": 277.3322188819536,
+        "max_drawdown": 789.0365888257656,
         "max_loss_streak": 6,
-        "pnl_gross": 1215.9002865000098,
-        "pnl_net": 1070.7248014309966,
-        "pnl_without_top5": -2758.1985901063767,
-        "profit_factor": 1.2774766739508645,
-        "top5_share": 0.7767339998518824,
-        "trades": 37,
-        "win_rate": 0.1891891891891892
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.25582701005532926,
-        "fees": 145.17548506901312,
-        "max_drawdown": 774.9164202324355,
-        "max_loss_streak": 6,
-        "pnl_gross": 1215.9002865000098,
-        "pnl_net": 1070.7248014309966,
-        "pnl_without_top5": -2758.1985901063767,
-        "profit_factor": 1.2774766739508645,
-        "top5_share": 0.7767339998518824,
+        "pnl_gross": 1212.197267800009,
+        "pnl_net": 934.8650489180554,
+        "pnl_without_top5": -2790.7017416801773,
+        "profit_factor": 1.243508027444829,
+        "top5_share": 0.7803835743208877,
         "trades": 37,
         "win_rate": 0.1891891891891892
       },
@@ -2672,19 +2055,6 @@
     {
       "candidate": "trend_vol_filter",
       "error": "",
-      "full": {
-        "expectancy_r": 0.6568985107978456,
-        "fees": 295.8876638020914,
-        "max_drawdown": 1189.3828292638282,
-        "max_loss_streak": 7,
-        "pnl_gross": 6903.493854600016,
-        "pnl_net": 6607.606190797925,
-        "pnl_without_top5": 1137.364138393411,
-        "profit_factor": 1.7584614752259509,
-        "top5_share": 0.35707797294770593,
-        "trades": 81,
-        "win_rate": 0.25925925925925924
-      },
       "in_sample": {
         "expectancy_r": 0.9691316581285135,
         "fees": 107.83803804281041,
@@ -2762,30 +2132,17 @@
     {
       "candidate": "trend_vol_filter",
       "error": "",
-      "full": {
-        "expectancy_r": 0.18597356128842463,
-        "fees": 31.2952421772198,
-        "max_drawdown": 1030.6739542522373,
+      "mode": "oos_fee2",
+      "oos_fee2": {
+        "expectancy_r": 0.16609509379991236,
+        "fees": 62.152685721429606,
+        "max_drawdown": 1058.0227116964306,
         "max_loss_streak": 14,
-        "pnl_gross": -513.5295514000034,
-        "pnl_net": -544.8247935772232,
-        "pnl_without_top5": -1716.2892748822233,
-        "profit_factor": 0.7048326974020485,
-        "top5_share": 0.9004393503031769,
-        "trades": 37,
-        "win_rate": 0.16216216216216217
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.18597356128842463,
-        "fees": 31.2952421772198,
-        "max_drawdown": 1030.6739542522373,
-        "max_loss_streak": 14,
-        "pnl_gross": -513.5295514000034,
-        "pnl_net": -544.8247935772232,
-        "pnl_without_top5": -1716.2892748822233,
-        "profit_factor": 0.7048326974020485,
-        "top5_share": 0.9004393503031769,
+        "pnl_gross": -512.9088528000033,
+        "pnl_net": -575.0615385214329,
+        "pnl_without_top5": -1742.550577326433,
+        "profit_factor": 0.6927281960486947,
+        "top5_share": 0.9005303101665876,
         "trades": 37,
         "win_rate": 0.16216216216216217
       },
@@ -2795,19 +2152,6 @@
     {
       "candidate": "trend_vol_filter",
       "error": "",
-      "full": {
-        "expectancy_r": 0.37900619432373345,
-        "fees": 51.3728719033218,
-        "max_drawdown": 1312.8824578823514,
-        "max_loss_streak": 14,
-        "pnl_gross": -357.652662600004,
-        "pnl_net": -409.02553450332584,
-        "pnl_without_top5": -2126.834812711206,
-        "profit_factor": 0.8758754980410256,
-        "top5_share": 0.5951681260984998,
-        "trades": 78,
-        "win_rate": 0.19230769230769232
-      },
       "in_sample": {
         "expectancy_r": 0.6341413453447924,
         "fees": 18.710940627061802,
@@ -2885,30 +2229,17 @@
     {
       "candidate": "trend_vol_filter",
       "error": "",
-      "full": {
-        "expectancy_r": 0.3248925036833414,
-        "fees": 1.2038160899700001,
-        "max_drawdown": 42.940241088206676,
+      "mode": "oos_fee2",
+      "oos_fee2": {
+        "expectancy_r": 0.30616146944731404,
+        "fees": 2.39101144497,
+        "max_drawdown": 43.59321060320508,
         "max_loss_streak": 7,
-        "pnl_gross": 27.207870000000057,
-        "pnl_net": 26.004053910030056,
-        "pnl_without_top5": -54.61464686984996,
-        "profit_factor": 1.368559532259008,
-        "top5_share": 0.8349081325123732,
-        "trades": 26,
-        "win_rate": 0.2692307692307692
-      },
-      "mode": "oos",
-      "oos_only": {
-        "expectancy_r": 0.3248925036833414,
-        "fees": 1.2038160899700001,
-        "max_drawdown": 42.940241088206676,
-        "max_loss_streak": 7,
-        "pnl_gross": 27.207870000000057,
-        "pnl_net": 26.004053910030056,
-        "pnl_without_top5": -54.61464686984996,
-        "profit_factor": 1.368559532259008,
-        "top5_share": 0.8349081325123732,
+        "pnl_gross": 27.20787000000006,
+        "pnl_net": 24.81685855503006,
+        "pnl_without_top5": -55.57965364484996,
+        "profit_factor": 1.347393306968528,
+        "top5_share": 0.835251884434493,
         "trades": 26,
         "win_rate": 0.2692307692307692
       },
@@ -2918,19 +2249,6 @@
     {
       "candidate": "trend_vol_filter",
       "error": "",
-      "full": {
-        "expectancy_r": 1.000462280793972,
-        "fees": 1.9696014737100003,
-        "max_drawdown": 41.005570474706474,
-        "max_loss_streak": 8,
-        "pnl_gross": 125.97573000000008,
-        "pnl_net": 124.00612852629008,
-        "pnl_without_top5": -9.06675334253994,
-        "profit_factor": 1.9768486097430154,
-        "top5_share": 0.530273915348562,
-        "trades": 64,
-        "win_rate": 0.34375
-      },
       "in_sample": {
         "expectancy_r": 1.3607078715968373,
         "fees": 0.7075669337100001,
@@ -3006,7 +2324,7 @@
       }
     }
   ],
-  "schema": "ezur-bot.round264.v1",
+  "schema": "ezur-bot.round264.v2",
   "symbols": [
     "BTC",
     "ETH",
