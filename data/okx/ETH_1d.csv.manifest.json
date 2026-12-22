@@ -1,13 +1,13 @@
 {
   "bar": "1D",
-  "bytes": 180117,
+  "bytes": 177570,
   "end_ms": 1797811200000,
   "first_ts": "2020-01-01T16:00:00+00:00",
   "instrument": "ETH-USDT",
   "last_ts": "2026-12-20T16:00:00+00:00",
   "rows": 2546,
   "schema": "ezur-bot.okx-history.v1",
-  "sha256": "297c811937a7b92eea27cad00c6ebb2db6629b7581e8edb499bd5d08e89393b8",
+  "sha256": "a097fc94dc2ee4d7caa0e1d52d3a062fdc9e936d5b5314943623840f34c3b3d0",
   "source": "https://www.okx.com/api/v5/market/history-candles",
   "start_ms": 1577836800000,
   "symbol": "ETH"

@@ -1,13 +1,13 @@
 {
   "bar": "1D",
-  "bytes": 95254,
+  "bytes": 93791,
   "end_ms": 1797811200000,
   "first_ts": "2022-12-20T16:00:00+00:00",
   "instrument": "BNB-USDT",
   "last_ts": "2026-12-20T16:00:00+00:00",
   "rows": 1462,
   "schema": "ezur-bot.okx-history.v1",
-  "sha256": "a708dd85c8b1810aadba59110e6c4c5906d63191b0af42cd098f53e082e88f69",
+  "sha256": "c374900df0e16b7f2f54003294c89c09a7f1f32c78cff56d5e91837012e1336e",
   "source": "https://www.okx.com/api/v5/market/history-candles",
   "start_ms": 1577836800000,
   "symbol": "BNB"

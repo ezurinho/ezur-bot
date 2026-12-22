@@ -1,7 +1,7 @@
 dataset   data\okx\XRP_4h.csv
 ventana   start -> 2026-12-01
 strategychannel_trend v0.1.0
-hash      c550da4445d54abe  config 22149c7167dceca8
+hash      ca88d9e805edea6d  config 22149c7167dceca8
 ops 83 Â· win rate 16% Â· PF 1 Â· expectancy -0 R (80% CI -1) Â· P&L -1 (gross -1) Â· DD 2 Â· fees 0
 year ops PF 80% CI R net gross fees
 2020     10  0.454  -1.189      -0.10      -0.10      0.00
@@ -20,7 +20,7 @@ PF degradation out/in4.15Ã—
     "from": null,
     "to": "2026-12-01"
   },
-  "dataset_id": "c550da4445d54abe185956e4cf61e6b39667950b3d5d30f4ad1d71bc7825903f",
+  "dataset_id": "ca88d9e805edea6d7cec215805b8579755da5f24c426d4e540c8d7193ccfcc2e",
   "config_hash": "22149c7167dceca8",
   "research_hash": "9a2f9bd773155091",
   "profile_hash": "95b666a57c6e3882",

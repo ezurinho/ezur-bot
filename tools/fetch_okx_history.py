@@ -208,7 +208,7 @@ def write_csv(rows: Iterable[Row], out_csv: Path, symbol: str) -> int:
     out_csv.parent.mkdir(parents=True, exist_ok=True)
     tmp = out_csv.with_suffix(out_csv.suffix + ".tmp")
     with tmp.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle)
+        writer = csv.writer(handle, lineterminator="\n")
         writer.writerow(HEADER)
         for ts, o, h, low, c, v in ordered:
             stamp = datetime.fromtimestamp(ts / 1000, tz=timezone.utc).isoformat()

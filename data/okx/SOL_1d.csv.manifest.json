@@ -1,13 +1,13 @@
 {
   "bar": "1D",
-  "bytes": 150512,
+  "bytes": 148237,
   "end_ms": 1797811200000,
   "first_ts": "2020-09-29T16:00:00+00:00",
   "instrument": "SOL-USDT",
   "last_ts": "2026-12-20T16:00:00+00:00",
   "rows": 2274,
   "schema": "ezur-bot.okx-history.v1",
-  "sha256": "36571b50ddda16e98374d35c8e82ab1625be120198a858b22a091b71b8dfb24a",
+  "sha256": "ae45dc0d71763bbdd34c5efc2175059f4b1c90d3b41651278c69ce07be5f54e4",
   "source": "https://www.okx.com/api/v5/market/history-candles",
   "start_ms": 1577836800000,
   "symbol": "SOL"

@@ -1,7 +1,7 @@
 dataset   data\okx\XRP_1d.csv
 ventana   start -> 2026-12-01
 strategydonchian v0.1.0
-hash      7508de93f4b8e292  config fe912f88e6d9dcdd
+hash      919f270e50238395  config fe912f88e6d9dcdd
 ops 67 Â· win rate 48% Â· PF 1 Â· expectancy -0 R (80% CI -0) Â· P&L +0 (gross +0) Â· DD 0 Â· fees 0
 year ops PF 80% CI R net gross fees
 2020     12  0.560  -0.531      -0.03      -0.03      0.00
@@ -20,7 +20,7 @@ PF degradation out/in2.31Ã—
     "from": null,
     "to": "2026-12-01"
   },
-  "dataset_id": "7508de93f4b8e29263b444bed342296ddde8fb20550baf6741b1b2942439adb1",
+  "dataset_id": "919f270e5023839556386c42ee9d255602d74d225b1b16f7a0cc48e90e4edd07",
   "config_hash": "fe912f88e6d9dcdd",
   "research_hash": "1c5a9efcb151c015",
   "profile_hash": "dfa80a7775b61ab6",

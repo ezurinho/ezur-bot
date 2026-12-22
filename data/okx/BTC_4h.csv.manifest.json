@@ -1,13 +1,13 @@
 {
   "bar": "4H",
-  "bytes": 1087051,
+  "bytes": 1071774,
   "end_ms": 1797811200000,
   "first_ts": "2020-01-01T00:00:00+00:00",
   "instrument": "BTC-USDT",
   "last_ts": "2026-12-20T20:00:00+00:00",
   "rows": 15276,
   "schema": "ezur-bot.okx-history.v1",
-  "sha256": "9ba3a22a4eb2d923c9a7228d1a748660c5a19861a5c165c8003d4de04f95827a",
+  "sha256": "438e72d4d85c0256a0cae45696e6383b07fbdd3d6153e423e6c2e9ae95647d15",
   "source": "https://www.okx.com/api/v5/market/history-candles",
   "start_ms": 1577836800000,
   "symbol": "BTC"

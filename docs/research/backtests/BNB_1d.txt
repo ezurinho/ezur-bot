@@ -1,7 +1,7 @@
 dataset   data\okx\BNB_1d.csv
 ventana   start -> 2026-12-01
 strategydonchian v0.1.0
-hash      a708dd85c8b1810a  config 3936abccfaaa51d8
+hash      c374900df0e16b7f  config 3936abccfaaa51d8
 ops 42 Â· win rate 52% Â· PF 1 Â· expectancy +0 R (80% CI +0) Â· P&L +107 (gross +115) Â· DD 90 Â· fees 8
 year ops PF 80% CI R net gross fees
 2023      9  1.140  -0.362      +3.07      +3.79      0.72
@@ -17,7 +17,7 @@ PF degradation out/in1.30Ã—
     "from": null,
     "to": "2026-12-01"
   },
-  "dataset_id": "a708dd85c8b1810aadba59110e6c4c5906d63191b0af42cd098f53e082e88f69",
+  "dataset_id": "c374900df0e16b7f2f54003294c89c09a7f1f32c78cff56d5e91837012e1336e",
   "config_hash": "3936abccfaaa51d8",
   "research_hash": "19607ecf37ede66b",
   "profile_hash": "dfa80a7775b61ab6",

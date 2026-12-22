@@ -1,5 +1,11 @@
 # Round 0.2.61 — 4h / 1d trend as the paper default (multi-year OKX data)
 
+> Update 0.2.63: the dataset hashes printed in this note were computed over the
+> Windows CRLF working copy; the manifests and git blobs are now canonical LF
+> on every OS, so the short hashes here differ from the current manifests.
+> Rows, dates and every metric below are unchanged. See
+> `docs/research/round-0.2.63.md` and `docs/research/okx-datasets-manifest.json`.
+
 Question: the 15m `reference` strategy lost after fees (PF 0.42 in 180 days,
 `docs/BACKTEST_REAL.md`). The 4h channel breakout was the only family that
 looked positive. Is that edge still there across seven years, on five coins,

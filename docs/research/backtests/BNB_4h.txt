@@ -1,7 +1,7 @@
 dataset   data\okx\BNB_4h.csv
 ventana   start -> 2026-12-01
 strategychannel_trend v0.1.0
-hash      cca4ba98e67a030f  config 07277cd171da483b
+hash      bb4776df5cb8d1f6  config 07277cd171da483b
 ops 43 Â· win rate 19% Â· PF 1 Â· expectancy +0 R (80% CI -0) Â· P&L +17 (gross +26) Â· DD 122 Â· fees 8
 year ops PF 80% CI R net gross fees
 2023      7  0.000  -1.019     -34.95     -34.33      0.62
@@ -17,7 +17,7 @@ PF degradation out/in0.00Ã—
     "from": null,
     "to": "2026-12-01"
   },
-  "dataset_id": "cca4ba98e67a030f4e23bf90f0949e042d790c738e84b24ac31bb0a99d6394d9",
+  "dataset_id": "bb4776df5cb8d1f6c352740b83a0e5b6fae336eb53cabf0e14919d3a4ed0b04f",
   "config_hash": "07277cd171da483b",
   "research_hash": "9d0db45e2ba46842",
   "profile_hash": "95b666a57c6e3882",

@@ -1,2 +1,4 @@
 # The hook is executed with sh: a shebang with CRLF does not start on Windows.
 .githooks/** text eol=lf
+data/okx/*.csv text eol=lf
+data/okx/*.manifest.json text eol=lf

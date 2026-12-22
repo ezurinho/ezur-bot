@@ -1,4 +1,4 @@
-# Research note - round 0.2.62 (2026-12-22)
+# Research note - round 0.2.63 (2026-12-22)
 
 Scope: audit the 0.2.61 OKX evidence, close the gaps in the resumable backfill
 and the out-of-sample report, and add a local same-risk 15m comparison on a
@@ -88,8 +88,8 @@ numbers are the first real test of that rule.
 ## 4. 15m check on an unseen year (2025 BTC)
 
 Dataset: `data/okx/BTC_15m.csv`, 35,040 candles, 2025-01-01 00:00 to
-2025-12-31 23:45 UTC, zero gaps, 2,560,126 bytes, SHA-256
-`1e4570e9abdcfc7b...` (full hash in the manifest). Same risk brakes and 5 bps
+2025-12-31 23:45 UTC, zero gaps, 2,525,085 bytes (canonical LF), SHA-256
+`4102478a971e5e39...` (full hash in the manifest). Same risk brakes and 5 bps
 taker fee + one tick slippage; strategy `reference` from the 15m preset
 (fast 7 / slow 21, 6 ATR stop, 1.2R). Results (`docs/research/backtests/BTC_15m.*`):
 
