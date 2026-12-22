@@ -21,11 +21,14 @@ def first_heading(path: Path) -> str:
 
 def expected_lines() -> list[str]:
     lines: list[str] = []
-    for path in sorted(DOCS.glob("*.md")):
-        if path.name == INDEX.name:
-            continue
+    paths = [p for p in sorted(DOCS.glob("*.md")) if p.name != INDEX.name]
+    # Research notes and plans have their own sections; a new one that nobody
+    # links is a doc nobody finds.
+    paths += sorted(DOCS.glob("research/*.md")) + sorted(DOCS.glob("plans/*.md"))
+    for path in paths:
         heading = first_heading(path)
-        line = f"- [{path.name}]({path.name})"
+        target = path.relative_to(DOCS).as_posix()
+        line = f"- [{path.name}]({target})"
         lines.append(line + (f" - {heading}" if heading else ""))
     return lines
 
