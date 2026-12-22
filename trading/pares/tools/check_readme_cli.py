@@ -40,7 +40,9 @@ def command_path() -> str:
 def help_text(command: str, *args: str) -> str:
     # Rich draws the help with box characters. A pipe on Windows is decoded
     # with the console code page by default, so UTF-8 bytes become a decoder
-    # error and stdout turns into None. Read the bytes as UTF-8 instead.
+    # error and stdout turns into None. Read the bytes as UTF-8 instead, and
+    # ask the child to write UTF-8: otherwise it fails to encode the box
+    # character into the cp1252 pipe before the parent can read it.
     result = subprocess.run(
         [command, *args, "--help"],
         cwd=ROOT,
@@ -48,6 +50,7 @@ def help_text(command: str, *args: str) -> str:
         text=True,
         encoding="utf-8",
         errors="replace",
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
         check=False,
     )
     if result.returncode != 0:

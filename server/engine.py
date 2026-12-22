@@ -852,7 +852,8 @@ class TradingEngine:
 
         rejections_before = dict(self._rejection_totals)
         execution_rejections: list[tuple[str, str]] = []
-        for event in self.execution.on_bar(tick.bars):
+        self._bar_index += 1
+        for event in self.execution.on_bar(tick.bars, bar_index=self._bar_index):
             if event.type == "exit" and event.trade is not None:
                 self._on_trade_closed(event.trade)
             elif event.type == "fill":
@@ -1325,6 +1326,11 @@ class TradingEngine:
                 "armed order",
                 {"symbol": primary, "units": decision.units, "side": output.signal.side},
             )
+        elif self.execution.last_arm_rejection == "cooldown_active":
+            detail = execution_rejection_message("cooldown_active")
+            self.state.block_reason = "cooldown_active"
+            self.state.block_detail = detail
+            self._note_rejection("cooldown_active", detail, tick.ts)
         elif prior_block == "stale_order" or prior_block in EXECUTION_REJECTIONS:
             self.state.block_reason = prior_block
             self.state.block_count = 0

@@ -2,15 +2,15 @@ dataset   data\okx\BNB_4h.csv
 ventana   start -> 2026-12-01
 strategychannel_trend v0.1.0
 hash      bb4776df5cb8d1f6  config 07277cd171da483b
-ops 43 Â· win rate 19% Â· PF 1 Â· expectancy +0 R (80% CI -0) Â· P&L +17 (gross +26) Â· DD 122 Â· fees 8
+ops 43 · win rate 19% · PF 1.04 · expectancy +0.15 R (80% CI -0.33) · P&L +17 (gross +26) · DD 122 · fees 8
 year ops PF 80% CI R net gross fees
 2023      7  0.000  -1.019     -34.95     -34.33      0.62
 2024     13  1.551  -0.374     +44.85     +47.06      2.22
 2025     18  0.746  -0.679     -53.81     -49.24      4.57
 2026      5  1.811  -1.014     +61.29     +62.35      1.07
-in_sample         7 ops Â· PF 0.000 Â· expectancy -1 R Â· P&L -35
-out_of_sample    36 ops Â· PF 1.142 Â· expectancy +0 R Â· P&L +52
-PF degradation out/in0.00Ã—
+in_sample         7 ops · PF 0.000 · expectancy -0.90 R · P&L -35
+out_of_sample    36 ops · PF 1.142 · expectancy +0.35 R · P&L +52
+PF degradation out/in0.00×
 {
   "dataset": "data\\okx\\BNB_4h.csv",
   "window": {

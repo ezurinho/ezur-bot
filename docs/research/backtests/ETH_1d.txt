@@ -2,7 +2,7 @@ dataset   data\okx\ETH_1d.csv
 ventana   start -> 2026-12-01
 strategydonchian v0.1.0
 hash      a097fc94dc2ee4d7  config b4f25859681a6827
-ops 91 Â· win rate 44% Â· PF 1 Â· expectancy +0 R (80% CI -0) Â· P&L +877 (gross +938) Â· DD 547 Â· fees 60
+ops 91 · win rate 44% · PF 1.35 · expectancy +0.06 R (80% CI -0.12) · P&L +877 (gross +938) · DD 547 · fees 60
 year ops PF 80% CI R net gross fees
 2020     13  0.960  -0.475      -2.67      -1.19      1.48
 2021     17  1.954  -0.062    +565.39    +578.18     12.78
@@ -11,9 +11,9 @@ year ops PF 80% CI R net gross fees
 2024     12  0.575  -0.687    -253.88    -241.98     11.90
 2025     13  1.088  -0.504     +45.97     +58.34     12.37
 2026     12  2.956  -0.119    +329.46    +337.30      7.85
-in_sample        54 ops Â· PF 1.619 Â· expectancy +0 R Â· P&L +756
-out_of_sample    37 ops Â· PF 1.095 Â· expectancy +0 R Â· P&L +122
-PF degradation out/in0.68Ã—
+in_sample        54 ops · PF 1.619 · expectancy +0.08 R · P&L +756
+out_of_sample    37 ops · PF 1.095 · expectancy +0.02 R · P&L +122
+PF degradation out/in0.68×
 {
   "dataset": "data\\okx\\ETH_1d.csv",
   "window": {

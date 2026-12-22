@@ -78,7 +78,13 @@ class ExecutionEngine:
         self.last_price: float | None = None
         self._seen_signals: set[str] = set()
         self._armed_at: dict[str, datetime] = {}
-        self._entry_bar_index: dict[str, int] = {}  # symbol -> bar index when armed
+        self._entry_bar_index: dict[str, int] = {}  # symbol -> bar index when filled
+        # Bar index per symbol. `on_bar` advances it on every call unless the
+        # caller passes its own index (the engine does), so the cooldown counts
+        # real bars instead of staying at zero forever.
+        self._bar_counter: dict[str, int] = {}
+        self._current_bar_index: dict[str, int] = {}
+        self.last_arm_rejection: str | None = None
         # Orders already armed for the candle being processed. The engine
         # evaluates a candle once, but a restored callback or a manual call can
         # reach arm() twice; the same order must reach the book once per candle.
@@ -262,6 +268,7 @@ class ExecutionEngine:
         now: datetime | None = None,
         armed_at: datetime | None = None,
     ) -> Order | None:
+        self.last_arm_rejection = None
         if not decision.approved:
             return None
         if signal.key in self._seen_signals:
@@ -281,12 +288,18 @@ class ExecutionEngine:
             return None
         if self.position is not None or self.has_pending():
             return None
-        # Cooldown check
+        # Cooldown check. The order fills on the next bar, so it is allowed
+        # when that next bar is already past the cooldown.
         if self.config.cooldown_bars > 0:
             last_entry_bar = self._entry_bar_index.get(symbol)
-            if last_entry_bar is not None:
-                # We'd need the current bar index - simplified for now
-                pass
+            current_bar = self._current_bar_index.get(symbol)
+            if (
+                last_entry_bar is not None
+                and current_bar is not None
+                and last_entry_bar + self.config.cooldown_bars > current_bar + 1
+            ):
+                self.last_arm_rejection = "cooldown_active"
+                return None
         order = Order(
             id=uuid4().hex[:12],
             symbol=symbol,
@@ -316,8 +329,14 @@ class ExecutionEngine:
         room = max(0, MAX_ORDERS - len(pending))
         self.orders = (history[-room:] if room else []) + pending
 
-    def on_bar(self, bars: dict[str, Bar], bar_index: int = 0) -> list[ExecutionEvent]:
+    def on_bar(self, bars: dict[str, Bar], bar_index: int | None = None) -> list[ExecutionEvent]:
         events: list[ExecutionEvent] = []
+        for symbol in bars:
+            if bar_index is None:
+                self._bar_counter[symbol] = self._bar_counter.get(symbol, 0) + 1
+                self._current_bar_index[symbol] = self._bar_counter[symbol]
+            else:
+                self._current_bar_index[symbol] = bar_index
         pending = [order for order in self.orders if order.status == "pending"]
         for order in pending:
             if order.status != "pending":
@@ -325,8 +344,14 @@ class ExecutionEngine:
             bar = bars.get(order.symbol)
             if bar is None:
                 continue
+            current_bar = self._current_bar_index.get(order.symbol, 0)
+            last_entry_bar = self._entry_bar_index.get(order.symbol)
             # Cooldown check at fill time
-            if self.config.cooldown_bars > 0 and self._entry_bar_index.get(order.symbol, -999) + self.config.cooldown_bars > bar_index:
+            if (
+                self.config.cooldown_bars > 0
+                and last_entry_bar is not None
+                and last_entry_bar + self.config.cooldown_bars > current_bar
+            ):
                 order.status = "rejected"
                 events.append(
                     ExecutionEvent(
@@ -432,7 +457,7 @@ class ExecutionEngine:
                 entry_slippage=abs(fill - bar.o),
                 signal_key=order.signal_key,
             )
-            self._entry_bar_index[order.symbol] = bar_index
+            self._entry_bar_index[order.symbol] = current_bar
             events.append(
                 ExecutionEvent(
                     type="fill",

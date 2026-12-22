@@ -231,3 +231,36 @@ def test_la_exportacion_reproducible_cambia_con_el_dataset(
     assert json.loads(first.read_text(encoding="utf-8"))["export_sha256"] != json.loads(
         second.read_text(encoding="utf-8")
     )["export_sha256"]
+
+
+def test_el_resumen_del_cli_muestra_pf_y_expectancy_sin_redondear(
+    settings, synthetic_csv, tmp_path, monkeypatch, capsys
+):
+    target = tmp_path / "summary.json"
+    path = synthetic_csv(tmp_path / "summary.csv")
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "backtest",
+            "--dataset",
+            str(path),
+            "--strategy",
+            "reference",
+            "--split",
+            "2026-01-15T15:30:00+00:00",
+            "--out",
+            str(target),
+        ],
+    )
+
+    main()
+
+    out = capsys.readouterr().out
+    payload = json.loads(target.read_text(encoding="utf-8"))
+    metrics = payload["metrics"]
+    assert f"PF {metrics['profit_factor']:.2f}" in out
+    assert f"expectancy {metrics['expectancy_r']:+.2f} R" in out
+    assert f"(80% CI {metrics['expectancy_ci80_low']:+.2f})" in out
+    for name in ("in_sample", "out_of_sample"):
+        block = payload["split"][name]
+        assert f"expectancy {block['expectancy_r']:+.2f} R" in out

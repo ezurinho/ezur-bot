@@ -265,6 +265,26 @@ def test_run_spec_no_acepta_un_artefacto_viejo(tmp_path):
     assert record["verdict"] == "APPROVED"
 
 
+def test_run_spec_acepta_un_artefacto_reescrito_por_la_corrida(tmp_path):
+    body = (
+        "import json, pathlib, sys\n"
+        "out = pathlib.Path(sys.argv[sys.argv.index('--out') + 1])\n"
+        "spec = json.loads(pathlib.Path(sys.argv[sys.argv.index('--spec') + 1]).read_text(encoding='utf-8'))\n"
+        "name = f\"{spec['id']}-v{spec.get('version')}.json\"\n"
+        "(out / name).write_text(json.dumps({'verdict': 'APPROVED', 'fresh': True}), encoding='utf-8')\n"
+    )
+    home = _fake_home(tmp_path, body=body)
+    spec = home / "runner" / "specs" / "a.json"
+    out = tmp_path / "out"
+    out.mkdir()
+    stale = out / "A-vNone.json"
+    stale.write_text(json.dumps({"verdict": "REJECTED"}), encoding="utf-8")
+
+    record = research.run_spec(home, sys.executable, spec, out_dir=out, timeout=30)
+
+    assert record["verdict"] == "APPROVED"
+
+
 def test_run_spec_pasa_una_ruta_absoluta(tmp_path, monkeypatch):
     """The runner runs in his tree: the bot's relative does not work for him."""
     body = (
