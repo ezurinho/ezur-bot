@@ -1,0 +1,128 @@
+{
+  "fetched_utc": "2026-12-22T20:33:32+00:00",
+  "instruments": {
+    "ADA": {
+      "ct_mult": 1.0,
+      "ct_val": 100.0,
+      "ct_val_ccy": "ADA",
+      "inst_id": "ADA-USDT-SWAP",
+      "lot_sz": 0.1,
+      "min_sz": 0.1,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 0.0001
+    },
+    "AVAX": {
+      "ct_mult": 1.0,
+      "ct_val": 1.0,
+      "ct_val_ccy": "AVAX",
+      "inst_id": "AVAX-USDT-SWAP",
+      "lot_sz": 0.1,
+      "min_sz": 0.1,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 0.001
+    },
+    "BNB": {
+      "ct_mult": 1.0,
+      "ct_val": 0.01,
+      "ct_val_ccy": "BNB",
+      "inst_id": "BNB-USDT-SWAP",
+      "lot_sz": 1.0,
+      "min_sz": 1.0,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 0.01
+    },
+    "BTC": {
+      "ct_mult": 1.0,
+      "ct_val": 0.01,
+      "ct_val_ccy": "BTC",
+      "inst_id": "BTC-USDT-SWAP",
+      "lot_sz": 0.01,
+      "min_sz": 0.01,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 0.1
+    },
+    "DOGE": {
+      "ct_mult": 1.0,
+      "ct_val": 1000.0,
+      "ct_val_ccy": "DOGE",
+      "inst_id": "DOGE-USDT-SWAP",
+      "lot_sz": 0.01,
+      "min_sz": 0.01,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 1e-05
+    },
+    "DOT": {
+      "ct_mult": 1.0,
+      "ct_val": 1.0,
+      "ct_val_ccy": "DOT",
+      "inst_id": "DOT-USDT-SWAP",
+      "lot_sz": 1.0,
+      "min_sz": 1.0,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 0.0001
+    },
+    "ETH": {
+      "ct_mult": 1.0,
+      "ct_val": 0.1,
+      "ct_val_ccy": "ETH",
+      "inst_id": "ETH-USDT-SWAP",
+      "lot_sz": 0.01,
+      "min_sz": 0.01,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 0.01
+    },
+    "LINK": {
+      "ct_mult": 1.0,
+      "ct_val": 1.0,
+      "ct_val_ccy": "LINK",
+      "inst_id": "LINK-USDT-SWAP",
+      "lot_sz": 0.1,
+      "min_sz": 0.1,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 0.001
+    },
+    "LTC": {
+      "ct_mult": 1.0,
+      "ct_val": 1.0,
+      "ct_val_ccy": "LTC",
+      "inst_id": "LTC-USDT-SWAP",
+      "lot_sz": 0.1,
+      "min_sz": 0.1,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 0.01
+    },
+    "SOL": {
+      "ct_mult": 1.0,
+      "ct_val": 1.0,
+      "ct_val_ccy": "SOL",
+      "inst_id": "SOL-USDT-SWAP",
+      "lot_sz": 0.01,
+      "min_sz": 0.01,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 0.01
+    },
+    "XRP": {
+      "ct_mult": 1.0,
+      "ct_val": 100.0,
+      "ct_val_ccy": "XRP",
+      "inst_id": "XRP-USDT-SWAP",
+      "lot_sz": 0.01,
+      "min_sz": 0.01,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 0.0001
+    }
+  },
+  "schema": "ezur-bot.okx-contract-specs.v1",
+  "source": "https://www.okx.com/api/v5/public/instruments?instType=SWAP&instId=<SYMBOL>-USDT-SWAP"
+}

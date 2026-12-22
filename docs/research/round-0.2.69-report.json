@@ -1,0 +1,5659 @@
+{
+  "alt_pool_rule": "keep alt if break_even_1r OOS n>=20, PF>1.10, net>0, fee2 PF>1.00, fee2 net>0",
+  "contract_specs_sha256": "7622ac8331bcf0cc257dfc6921f668c1355c83c169c75c9e82bd87b5d81665d6",
+  "costs": {
+    "fee_taker_bps": 5.0,
+    "fee_x2_taker_bps": 10.0,
+    "slippage_ticks": 1
+  },
+  "datasets": {
+    "ADA": {
+      "file": "data/okx/ADA_4h.csv",
+      "sha256": "63c4d88ad70babd3a308ae2f853adc57ff5dfad56673dd6087eac2ab21bd5506"
+    },
+    "AVAX": {
+      "file": "data/okx/AVAX_4h.csv",
+      "sha256": "9506debf0bb041c810af468c08a67ffafebd1a8e877443aec58aa7e611b29f90"
+    },
+    "BNB": {
+      "file": "data/okx/BNB_4h.csv",
+      "sha256": "bb4776df5cb8d1f6c352740b83a0e5b6fae336eb53cabf0e14919d3a4ed0b04f"
+    },
+    "BTC": {
+      "file": "data/okx/BTC_4h.csv",
+      "sha256": "438e72d4d85c0256a0cae45696e6383b07fbdd3d6153e423e6c2e9ae95647d15"
+    },
+    "DOGE": {
+      "file": "data/okx/DOGE_4h.csv",
+      "sha256": "df841b34ecaf73156730191c44887e2eafb83f4cc1b8368f7952b18a8effef92"
+    },
+    "DOT": {
+      "file": "data/okx/DOT_4h.csv",
+      "sha256": "71fe1e32c1c31130393b0354b7daea7fa64ba29c66c7879afaceedf4645ad14a"
+    },
+    "ETH": {
+      "file": "data/okx/ETH_4h.csv",
+      "sha256": "752af96e8ece0633b087802db00d8bf46bdd1c674281756a43363517ae607e0c"
+    },
+    "LINK": {
+      "file": "data/okx/LINK_4h.csv",
+      "sha256": "73f81fe32d485d7c18e70957067f57685beaa1a4f9d64db04f3997bf3ca2cce6"
+    },
+    "LTC": {
+      "file": "data/okx/LTC_4h.csv",
+      "sha256": "4db061462be8affd33b2929523fcf08ce8c119158d813a64df58d574f785b26d"
+    },
+    "SOL": {
+      "file": "data/okx/SOL_4h.csv",
+      "sha256": "495f5b28f269e729266a3ce92d53ecd3b4eaeba0c9f833be3cfead92880b4ae7"
+    },
+    "XRP": {
+      "file": "data/okx/XRP_4h.csv",
+      "sha256": "ca88d9e805edea6d7cec215805b8579755da5f24c426d4e540c8d7193ccfcc2e"
+    }
+  },
+  "dropped_alts": [
+    "DOGE",
+    "AVAX",
+    "LINK",
+    "LTC"
+  ],
+  "forward": {
+    "kind": "historical closed quarter before the sealed holdout; no live forward trades exist yet",
+    "live_forward_trades": 0,
+    "quarter_window": "2026-09-01..2026-12-01 UTC",
+    "sealed_holdout": "2026-12-01..2027-05-31 never opened"
+  },
+  "kept_alts": [
+    "ADA",
+    "DOT"
+  ],
+  "part_a": {
+    "baseline|fee2": {
+      "btc": {
+        "expectancy_r": 0.7029,
+        "fees": 27.79,
+        "max_drawdown": 374.2,
+        "months": {
+          "2026-09": {
+            "pnl_net": -125.03,
+            "profit_factor": 0.0,
+            "trades": 1
+          },
+          "2026-10": {
+            "pnl_net": -123.78,
+            "profit_factor": 0.0,
+            "trades": 1
+          },
+          "2026-11": {
+            "pnl_net": 548.81,
+            "profit_factor": 5.377053641829617,
+            "trades": 2
+          }
+        },
+        "pnl_net": 299.99,
+        "pnl_without_top5": -374.2,
+        "profit_factor": 1.8016980263456461,
+        "trades": 4,
+        "win_rate": 0.25
+      },
+      "eth": {
+        "expectancy_r": 1.7831,
+        "fees": 3.49,
+        "max_drawdown": 51.65,
+        "months": {
+          "2026-11": {
+            "pnl_net": 46.18,
+            "profit_factor": 1.4913751157871287,
+            "trades": 3
+          }
+        },
+        "pnl_net": 46.18,
+        "pnl_without_top5": -93.99,
+        "profit_factor": 1.4913751157871287,
+        "trades": 3,
+        "win_rate": 0.3333
+      },
+      "pool11": {
+        "per_symbol": {
+          "ADA": {
+            "expectancy_r": -1.487,
+            "fees": 0.0,
+            "max_drawdown": 0.02,
+            "months": {
+              "2026-09": {
+                "pnl_net": -0.01,
+                "profit_factor": 0.0,
+                "trades": 1
+              },
+              "2026-10": {
+                "pnl_net": -0.01,
+                "profit_factor": 0.0,
+                "trades": 1
+              }
+            },
+            "pnl_net": -0.02,
+            "pnl_without_top5": -0.02,
+            "profit_factor": 0.0,
+            "trades": 2,
+            "win_rate": 0.0
+          },
+          "AVAX": {
+            "expectancy_r": 0.5784,
+            "fees": 0.02,
+            "max_drawdown": 0.43,
+            "months": {
+              "2026-09": {
+                "pnl_net": 0.66,
+                "profit_factor": 1.0,
+                "trades": 1
+              },
+              "2026-10": {
+                "pnl_net": -0.27,
+                "profit_factor": 0.0,
+                "trades": 1
+              },
+              "2026-11": {
+                "pnl_net": -0.16,
+                "profit_factor": 0.0,
+                "trades": 1
+              }
+            },
+            "pnl_net": 0.22,
+            "pnl_without_top5": -0.43,
+            "profit_factor": 1.5164279106192622,
+            "trades": 3,
+            "win_rate": 0.3333
+          },
+          "BNB": {
+            "expectancy_r": -1.0201,
+            "fees": 0.41,
+            "max_drawdown": 21.12,
+            "months": {
+              "2026-11": {
+                "pnl_net": -21.12,
+                "profit_factor": 0.0,
+                "trades": 1
+              }
+            },
+            "pnl_net": -21.12,
+            "pnl_without_top5": -21.12,
+            "profit_factor": 0.0,
+            "trades": 1,
+            "win_rate": 0.0
+          },
+          "BTC": {
+            "expectancy_r": 0.7029,
+            "fees": 27.79,
+            "max_drawdown": 374.2,
+            "months": {
+              "2026-09": {
+                "pnl_net": -125.03,
+                "profit_factor": 0.0,
+                "trades": 1
+              },
+              "2026-10": {
+                "pnl_net": -123.78,
+                "profit_factor": 0.0,
+                "trades": 1
+              },
+              "2026-11": {
+                "pnl_net": 548.81,
+                "profit_factor": 5.377053641829617,
+                "trades": 2
+              }
+            },
+            "pnl_net": 299.99,
+            "pnl_without_top5": -374.2,
+            "profit_factor": 1.8016980263456461,
+            "trades": 4,
+            "win_rate": 0.25
+          },
+          "DOGE": {
+            "expectancy_r": -1.3944,
+            "fees": 0.0,
+            "max_drawdown": 0.08,
+            "months": {
+              "2026-09": {
+                "pnl_net": -0.05,
+                "profit_factor": 0.0,
+                "trades": 6
+              },
+              "2026-10": {
+                "pnl_net": -0.01,
+                "profit_factor": 0.0,
+                "trades": 1
+              },
+              "2026-11": {
+                "pnl_net": -0.02,
+                "profit_factor": 0.23705238045622565,
+                "trades": 5
+              }
+            },
+            "pnl_net": -0.08,
+            "pnl_without_top5": -0.09,
+            "profit_factor": 0.08313457975755992,
+            "trades": 12,
+            "win_rate": 0.0833
+          },
+          "DOT": {
+            "expectancy_r": 0.4404,
+            "fees": 0.0,
+            "max_drawdown": 0.1,
+            "months": {
+              "2026-09": {
+                "pnl_net": 0.01,
+                "profit_factor": 1.1875407785294094,
+                "trades": 2
+              },
+              "2026-10": {
+                "pnl_net": -0.03,
+                "profit_factor": 0.0,
+                "trades": 1
+              }
+            },
+            "pnl_net": -0.02,
+            "pnl_without_top5": -0.1,
+            "profit_factor": 0.807793750242117,
+            "trades": 3,
+            "win_rate": 0.3333
+          },
+          "ETH": {
+            "expectancy_r": 1.7831,
+            "fees": 3.49,
+            "max_drawdown": 51.65,
+            "months": {
+              "2026-11": {
+                "pnl_net": 46.18,
+                "profit_factor": 1.4913751157871287,
+                "trades": 3
+              }
+            },
+            "pnl_net": 46.18,
+            "pnl_without_top5": -93.99,
+            "profit_factor": 1.4913751157871287,
+            "trades": 3,
+            "win_rate": 0.3333
+          },
+          "LINK": {
+            "expectancy_r": -1.0213,
+            "fees": 0.01,
+            "max_drawdown": 0.46,
+            "months": {
+              "2026-11": {
+                "pnl_net": -0.46,
+                "profit_factor": 0.0,
+                "trades": 1
+              }
+            },
+            "pnl_net": -0.46,
+            "pnl_without_top5": -0.46,
+            "profit_factor": 0.0,
+            "trades": 1,
+            "win_rate": 0.0
+          },
+          "LTC": {
+            "expectancy_r": 3.0244,
+            "fees": 0.11,
+            "max_drawdown": 2.15,
+            "months": {
+              "2026-09": {
+                "pnl_net": 7.48,
+                "profit_factor": 1.0,
+                "trades": 2
+              },
+              "2026-10": {
+                "pnl_net": -2.15,
+                "profit_factor": 0.0,
+                "trades": 1
+              }
+            },
+            "pnl_net": 5.33,
+            "pnl_without_top5": -2.15,
+            "profit_factor": 3.4730300472254405,
+            "trades": 3,
+            "win_rate": 0.6667
+          },
+          "SOL": {
+            "expectancy_r": -1.0317,
+            "fees": 0.05,
+            "max_drawdown": 1.82,
+            "months": {
+              "2026-11": {
+                "pnl_net": -1.82,
+                "profit_factor": 0.0,
+                "trades": 1
+              }
+            },
+            "pnl_net": -1.82,
+            "pnl_without_top5": -1.82,
+            "profit_factor": 0.0,
+            "trades": 1,
+            "win_rate": 0.0
+          },
+          "XRP": {
+            "expectancy_r": -1.0574,
+            "fees": 0.0,
+            "max_drawdown": 0.07,
+            "months": {
+              "2026-11": {
+                "pnl_net": -0.07,
+                "profit_factor": 0.0,
+                "trades": 1
+              }
+            },
+            "pnl_net": -0.07,
+            "pnl_without_top5": -0.07,
+            "profit_factor": 0.0,
+            "trades": 1,
+            "win_rate": 0.0
+          }
+        },
+        "pooled": {
+          "bootstrap_p_r": 0.618,
+          "expectancy_r": -0.1043,
+          "fees": 31.89,
+          "max_drawdown": 437.27,
+          "months": {
+            "2026-09": {
+              "pnl_net": -116.94,
+              "profit_factor": 0.06565652394576792,
+              "trades": 13
+            },
+            "2026-10": {
+              "pnl_net": -126.26,
+              "profit_factor": 0.0,
+              "trades": 6
+            },
+            "2026-11": {
+              "pnl_net": 571.35,
+              "profit_factor": 3.3510038231855046,
+              "trades": 15
+            }
+          },
+          "pnl_net": 328.15,
+          "pnl_without_top5": -494.35,
+          "profit_factor": 1.6636817431106556,
+          "trades": 34,
+          "win_rate": 0.2059
+        }
+      }
+    },
+    "baseline|split": {
+      "btc": {
+        "expectancy_r": -1.018,
+        "fees": 3.0,
+        "max_drawdown": 169.76,
+        "months": {
+          "2026-11": {
+            "pnl_net": -169.76,
+            "profit_factor": 0.0,
+            "trades": 1
+          }
+        },
+        "pnl_net": -169.76,
+        "pnl_without_top5": -169.76,
+        "profit_factor": 0.0,
+        "trades": 1,
+        "win_rate": 0.0
+      },
+      "eth": {
+        "expectancy_r": 1.8018,
+        "fees": 1.76,
+        "max_drawdown": 51.14,
+        "months": {
+          "2026-11": {
+            "pnl_net": 47.92,
+            "profit_factor": 1.516210049128825,
+            "trades": 3
+          }
+        },
+        "pnl_net": 47.92,
+        "pnl_without_top5": -92.83,
+        "profit_factor": 1.516210049128825,
+        "trades": 3,
+        "win_rate": 0.3333
+      },
+      "pool11": {
+        "per_symbol": {
+          "ADA": {
+            "expectancy_r": -1.4771,
+            "fees": 0.0,
+            "max_drawdown": 0.02,
+            "months": {
+              "2026-09": {
+                "pnl_net": -0.01,
+                "profit_factor": 0.0,
+                "trades": 1
+              },
+              "2026-10": {
+                "pnl_net": -0.01,
+                "profit_factor": 0.0,
+                "trades": 1
+              }
+            },
+            "pnl_net": -0.02,
+            "pnl_without_top5": -0.02,
+            "profit_factor": 0.0,
+            "trades": 2,
+            "win_rate": 0.0
+          },
+          "AVAX": {
+            "expectancy_r": 0.6407,
+            "fees": 0.01,
+            "max_drawdown": 0.15,
+            "months": {
+              "2026-09": {
+                "pnl_net": 0.65,
+                "profit_factor": 7.120528111059931,
+                "trades": 2
+              },
+              "2026-10": {
+                "pnl_net": -0.15,
+                "profit_factor": 0.0,
+                "trades": 1
+              }
+            },
+            "pnl_net": 0.5,
+            "pnl_without_top5": -0.25,
+            "profit_factor": 2.9747476586757844,
+            "trades": 3,
+            "win_rate": 0.3333
+          },
+          "BNB": {
+            "expectancy_r": -1.018,
+            "fees": 0.2,
+            "max_drawdown": 11.4,
+            "months": {
+              "2026-11": {
+                "pnl_net": -11.4,
+                "profit_factor": 0.0,
+                "trades": 1
+              }
+            },
+            "pnl_net": -11.4,
+            "pnl_without_top5": -11.4,
+            "profit_factor": 0.0,
+            "trades": 1,
+            "win_rate": 0.0
+          },
+          "BTC": {
+            "expectancy_r": -1.018,
+            "fees": 3.0,
+            "max_drawdown": 169.76,
+            "months": {
+              "2026-11": {
+                "pnl_net": -169.76,
+                "profit_factor": 0.0,
+                "trades": 1
+              }
+            },
+            "pnl_net": -169.76,
+            "pnl_without_top5": -169.76,
+            "profit_factor": 0.0,
+            "trades": 1,
+            "win_rate": 0.0
+          },
+          "DOGE": {
+            "expectancy_r": -1.3896,
+            "fees": 0.0,
+            "max_drawdown": 0.08,
+            "months": {
+              "2026-09": {
+                "pnl_net": -0.05,
+                "profit_factor": 0.0,
+                "trades": 6
+              },
+              "2026-10": {
+                "pnl_net": -0.01,
+                "profit_factor": 0.0,
+                "trades": 1
+              },
+              "2026-11": {
+                "pnl_net": -0.02,
+                "profit_factor": 0.2382475086544107,
+                "trades": 5
+              }
+            },
+            "pnl_net": -0.08,
+            "pnl_without_top5": -0.09,
+            "profit_factor": 0.08361033940335377,
+            "trades": 12,
+            "win_rate": 0.0833
+          },
+          "DOT": {
+            "expectancy_r": 0.45,
+            "fees": 0.0,
+            "max_drawdown": 0.1,
+            "months": {
+              "2026-09": {
+                "pnl_net": 0.01,
+                "profit_factor": 1.1978669381339877,
+                "trades": 2
+              },
+              "2026-10": {
+                "pnl_net": -0.03,
+                "profit_factor": 0.0,
+                "trades": 1
+              }
+            },
+            "pnl_net": -0.02,
+            "pnl_without_top5": -0.1,
+            "profit_factor": 0.8160040682841323,
+            "trades": 3,
+            "win_rate": 0.3333
+          },
+          "ETH": {
+            "expectancy_r": 1.8018,
+            "fees": 1.76,
+            "max_drawdown": 51.14,
+            "months": {
+              "2026-11": {
+                "pnl_net": 47.92,
+                "profit_factor": 1.516210049128825,
+                "trades": 3
+              }
+            },
+            "pnl_net": 47.92,
+            "pnl_without_top5": -92.83,
+            "profit_factor": 1.516210049128825,
+            "trades": 3,
+            "win_rate": 0.3333
+          },
+          "LINK": {
+            "expectancy_r": 3.2495,
+            "fees": 0.01,
+            "max_drawdown": 0.51,
+            "months": {
+              "2026-09": {
+                "pnl_net": 0.78,
+                "profit_factor": 4.832601009200786,
+                "trades": 2
+              },
+              "2026-10": {
+                "pnl_net": -0.31,
+                "profit_factor": 0.0,
+                "trades": 1
+              }
+            },
+            "pnl_net": 0.47,
+            "pnl_without_top5": -0.51,
+            "profit_factor": 1.921783210157069,
+            "trades": 3,
+            "win_rate": 0.3333
+          },
+          "LTC": {
+            "expectancy_r": 2.5834,
+            "fees": 0.06,
+            "max_drawdown": 2.13,
+            "months": {
+              "2026-09": {
+                "pnl_net": 8.93,
+                "profit_factor": 1.0,
+                "trades": 2
+              },
+              "2026-10": {
+                "pnl_net": -2.13,
+                "profit_factor": 0.0,
+                "trades": 1
+              }
+            },
+            "pnl_net": 6.79,
+            "pnl_without_top5": -2.13,
+            "profit_factor": 4.185188130122573,
+            "trades": 3,
+            "win_rate": 0.6667
+          },
+          "SOL": {
+            "expectancy_r": 0.6178,
+            "fees": 0.09,
+            "max_drawdown": 2.78,
+            "months": {
+              "2026-09": {
+                "pnl_net": -1.2,
+                "profit_factor": 0.0,
+                "trades": 1
+              },
+              "2026-10": {
+                "pnl_net": -1.58,
+                "profit_factor": 0.0,
+                "trades": 1
+              },
+              "2026-11": {
+                "pnl_net": 6.9,
+                "profit_factor": 1.0,
+                "trades": 1
+              }
+            },
+            "pnl_net": 4.12,
+            "pnl_without_top5": -2.78,
+            "profit_factor": 2.4811596811210017,
+            "trades": 3,
+            "win_rate": 0.3333
+          },
+          "XRP": {
+            "expectancy_r": -1.0515,
+            "fees": 0.0,
+            "max_drawdown": 0.07,
+            "months": {
+              "2026-11": {
+                "pnl_net": -0.07,
+                "profit_factor": 0.0,
+                "trades": 1
+              }
+            },
+            "pnl_net": -0.07,
+            "pnl_without_top5": -0.07,
+            "profit_factor": 0.0,
+            "trades": 1,
+            "win_rate": 0.0
+          }
+        },
+        "pooled": {
+          "bootstrap_p_r": 0.402,
+          "expectancy_r": 0.1518,
+          "fees": 5.12,
+          "max_drawdown": 227.14,
+          "months": {
+            "2026-09": {
+              "pnl_net": 9.12,
+              "profit_factor": 6.571392174658585,
+              "trades": 16
+            },
+            "2026-10": {
+              "pnl_net": -4.22,
+              "profit_factor": 0.0,
+              "trades": 7
+            },
+            "2026-11": {
+              "pnl_net": -126.44,
+              "profit_factor": 0.538705123944775,
+              "trades": 12
+            }
+          },
+          "pnl_net": -121.54,
+          "pnl_without_top5": -279.1,
+          "profit_factor": 0.5658429411814332,
+          "trades": 35,
+          "win_rate": 0.2286
+        }
+      }
+    },
+    "break_even_1r|fee2": {
+      "btc": {
+        "expectancy_r": 0.0782,
+        "fees": 57.88,
+        "max_drawdown": 629.89,
+        "months": {
+          "2026-09": {
+            "pnl_net": -125.03,
+            "profit_factor": 0.0,
+            "trades": 1
+          },
+          "2026-10": {
+            "pnl_net": -382.6,
+            "profit_factor": 0.0,
+            "trades": 4
+          },
+          "2026-11": {
+            "pnl_net": 542.95,
+            "profit_factor": 5.441394454637836,
+            "trades": 2
+          }
+        },
+        "pnl_net": 35.31,
+        "pnl_without_top5": -629.89,
+        "profit_factor": 1.0560648004532711,
+        "trades": 7,
+        "win_rate": 0.1429
+      },
+      "eth": {
+        "expectancy_r": 2.1161,
+        "fees": 3.53,
+        "max_drawdown": 51.65,
+        "months": {
+          "2026-10": {
+            "pnl_net": -1.36,
+            "profit_factor": 0.0,
+            "trades": 1
+          },
+          "2026-11": {
+            "pnl_net": 88.53,
+            "profit_factor": 2.7140579470772868,
+            "trades": 2
+          }
+        },
+        "pnl_net": 87.17,
+        "pnl_without_top5": -53.01,
+        "profit_factor": 2.6444104746264228,
+        "trades": 3,
+        "win_rate": 0.3333
+      },
+      "pool11": {
+        "per_symbol": {
+          "ADA": {
+            "expectancy_r": -1.0533,
+            "fees": 0.0,
+            "max_drawdown": 0.03,
+            "months": {
+              "2026-09": {
+                "pnl_net": -0.01,
+                "profit_factor": 0.0,
+                "trades": 2
+              },
+              "2026-10": {
+                "pnl_net": -0.03,
+                "profit_factor": 0.0,
+                "trades": 2
+              }
+            },
+            "pnl_net": -0.03,
+            "pnl_without_top5": -0.03,
+            "profit_factor": 0.0,
+            "trades": 4,
+            "win_rate": 0.0
+          },
+          "AVAX": {
+            "expectancy_r": 0.467,
+            "fees": 0.03,
+            "max_drawdown": 0.29,
+            "months": {
+              "2026-09": {
+                "pnl_net": 0.75,
+                "profit_factor": 163.66511869841628,
+                "trades": 2
+              },
+              "2026-10": {
+                "pnl_net": -0.28,
+                "profit_factor": 0.0,
+                "trades": 2
+              },
+              "2026-11": {
+                "pnl_net": -0.01,
+                "profit_factor": 0.0,
+                "trades": 2
+              }
+            },
+            "pnl_net": 0.46,
+            "pnl_without_top5": -0.29,
+            "profit_factor": 2.552483240191364,
+            "trades": 6,
+            "win_rate": 0.1667
+          },
+          "BNB": {
+            "expectancy_r": 5.4583,
+            "fees": 0.79,
+            "max_drawdown": 0.41,
+            "months": {
+              "2026-11": {
+                "pnl_net": 34.0,
+                "profit_factor": 84.42950047293536,
+                "trades": 2
+              }
+            },
+            "pnl_net": 34.0,
+            "pnl_without_top5": -0.41,
+            "profit_factor": 84.42950047293536,
+            "trades": 2,
+            "win_rate": 0.5
+          },
+          "BTC": {
+            "expectancy_r": 0.0782,
+            "fees": 57.88,
+            "max_drawdown": 629.89,
+            "months": {
+              "2026-09": {
+                "pnl_net": -125.03,
+                "profit_factor": 0.0,
+                "trades": 1
+              },
+              "2026-10": {
+                "pnl_net": -382.6,
+                "profit_factor": 0.0,
+                "trades": 4
+              },
+              "2026-11": {
+                "pnl_net": 542.95,
+                "profit_factor": 5.441394454637836,
+                "trades": 2
+              }
+            },
+            "pnl_net": 35.31,
+            "pnl_without_top5": -629.89,
+            "profit_factor": 1.0560648004532711,
+            "trades": 7,
+            "win_rate": 0.1429
+          },
+          "DOGE": {
+            "expectancy_r": -1.3944,
+            "fees": 0.0,
+            "max_drawdown": 0.08,
+            "months": {
+              "2026-09": {
+                "pnl_net": -0.05,
+                "profit_factor": 0.0,
+                "trades": 6
+              },
+              "2026-10": {
+                "pnl_net": -0.01,
+                "profit_factor": 0.0,
+                "trades": 1
+              },
+              "2026-11": {
+                "pnl_net": -0.02,
+                "profit_factor": 0.23705238045622565,
+                "trades": 5
+              }
+            },
+            "pnl_net": -0.08,
+            "pnl_without_top5": -0.09,
+            "profit_factor": 0.08313457975755992,
+            "trades": 12,
+            "win_rate": 0.0833
+          },
+          "DOT": {
+            "expectancy_r": -0.0281,
+            "fees": 0.0,
+            "max_drawdown": 0.0,
+            "months": {
+              "2026-10": {
+                "pnl_net": -0.0,
+                "profit_factor": 0.0,
+                "trades": 1
+              },
+              "2026-11": {
+                "pnl_net": -0.0,
+                "profit_factor": 0.0,
+                "trades": 1
+              }
+            },
+            "pnl_net": -0.0,
+            "pnl_without_top5": -0.0,
+            "profit_factor": 0.0,
+            "trades": 2,
+            "win_rate": 0.0
+          },
+          "ETH": {
+            "expectancy_r": 2.1161,
+            "fees": 3.53,
+            "max_drawdown": 51.65,
+            "months": {
+              "2026-10": {
+                "pnl_net": -1.36,
+                "profit_factor": 0.0,
+                "trades": 1
+              },
+              "2026-11": {
+                "pnl_net": 88.53,
+                "profit_factor": 2.7140579470772868,
+                "trades": 2
+              }
+            },
+            "pnl_net": 87.17,
+            "pnl_without_top5": -53.01,
+            "profit_factor": 2.6444104746264228,
+            "trades": 3,
+            "win_rate": 0.3333
+          },
+          "LINK": {
+            "expectancy_r": -0.3624,
+            "fees": 0.02,
+            "max_drawdown": 0.26,
+            "months": {
+              "2026-09": {
+                "pnl_net": -0.01,
+                "profit_factor": 0.0,
+                "trades": 1
+              },
+              "2026-10": {
+                "pnl_net": -0.25,
+                "profit_factor": 0.0,
+                "trades": 2
+              }
+            },
+            "pnl_net": -0.26,
+            "pnl_without_top5": -0.26,
+            "profit_factor": 0.0,
+            "trades": 3,
+            "win_rate": 0.0
+          },
+          "LTC": {
+            "expectancy_r": 1.4843,
+            "fees": 0.21,
+            "max_drawdown": 2.25,
+            "months": {
+              "2026-09": {
+                "pnl_net": 7.48,
+                "profit_factor": 1.0,
+                "trades": 2
+              },
+              "2026-10": {
+                "pnl_net": -2.19,
+                "profit_factor": 0.0,
+                "trades": 2
+              },
+              "2026-11": {
+                "pnl_net": -0.06,
+                "profit_factor": 0.0,
+                "trades": 2
+              }
+            },
+            "pnl_net": 5.23,
+            "pnl_without_top5": -2.25,
+            "profit_factor": 3.3176566702414707,
+            "trades": 6,
+            "win_rate": 0.3333
+          },
+          "SOL": {
+            "expectancy_r": 1.6177,
+            "fees": 0.2,
+            "max_drawdown": 1.45,
+            "months": {
+              "2026-10": {
+                "pnl_net": -0.06,
+                "profit_factor": 0.0,
+                "trades": 1
+              },
+              "2026-11": {
+                "pnl_net": 3.7,
+                "profit_factor": 2.4121565462355923,
+                "trades": 3
+              }
+            },
+            "pnl_net": 3.64,
+            "pnl_without_top5": -2.68,
+            "profit_factor": 2.3607152769723365,
+            "trades": 4,
+            "win_rate": 0.25
+          },
+          "XRP": {
+            "expectancy_r": -1.0574,
+            "fees": 0.0,
+            "max_drawdown": 0.07,
+            "months": {
+              "2026-11": {
+                "pnl_net": -0.07,
+                "profit_factor": 0.0,
+                "trades": 1
+              }
+            },
+            "pnl_net": -0.07,
+            "pnl_without_top5": -0.07,
+            "profit_factor": 0.0,
+            "trades": 1,
+            "win_rate": 0.0
+          }
+        },
+        "pooled": {
+          "bootstrap_p_r": 0.268,
+          "expectancy_r": 0.2569,
+          "fees": 62.67,
+          "max_drawdown": 630.34,
+          "months": {
+            "2026-09": {
+              "pnl_net": -116.87,
+              "profit_factor": 0.0657907330488074,
+              "trades": 14
+            },
+            "2026-10": {
+              "pnl_net": -386.77,
+              "profit_factor": 0.0,
+              "trades": 16
+            },
+            "2026-11": {
+              "pnl_net": 669.01,
+              "profit_factor": 4.77759915205265,
+              "trades": 20
+            }
+          },
+          "pnl_net": 165.36,
+          "pnl_without_top5": -685.48,
+          "profit_factor": 1.2400124857056511,
+          "trades": 50,
+          "win_rate": 0.16
+        }
+      }
+    },
+    "break_even_1r|split": {
+      "btc": {
+        "expectancy_r": 1.0243,
+        "fees": 43.9,
+        "max_drawdown": 869.73,
+        "months": {
+          "2026-09": {
+            "pnl_net": 1057.24,
+            "profit_factor": 1.0,
+            "trades": 1
+          },
+          "2026-10": {
+            "pnl_net": -698.66,
+            "profit_factor": 0.0,
+            "trades": 4
+          },
+          "2026-11": {
+            "pnl_net": 816.41,
+            "profit_factor": 5.7723303275836715,
+            "trades": 2
+          }
+        },
+        "pnl_net": 1175.0,
+        "pnl_without_top5": -869.73,
+        "profit_factor": 2.3509980920087417,
+        "trades": 7,
+        "win_rate": 0.2857
+      },
+      "eth": {
+        "expectancy_r": 0.7215,
+        "fees": 4.08,
+        "max_drawdown": 71.52,
+        "months": {
+          "2026-10": {
+            "pnl_net": -70.81,
+            "profit_factor": 0.0,
+            "trades": 3
+          },
+          "2026-11": {
+            "pnl_net": 88.89,
+            "profit_factor": 2.7144017789293757,
+            "trades": 3
+          }
+        },
+        "pnl_net": 18.08,
+        "pnl_without_top5": -122.66,
+        "profit_factor": 1.1474319180600976,
+        "trades": 6,
+        "win_rate": 0.1667
+      },
+      "pool11": {
+        "per_symbol": {
+          "ADA": {
+            "expectancy_r": -1.0441,
+            "fees": 0.0,
+            "max_drawdown": 0.03,
+            "months": {
+              "2026-09": {
+                "pnl_net": -0.01,
+                "profit_factor": 0.0,
+                "trades": 2
+              },
+              "2026-10": {
+                "pnl_net": -0.02,
+                "profit_factor": 0.0,
+                "trades": 2
+              }
+            },
+            "pnl_net": -0.03,
+            "pnl_without_top5": -0.03,
+            "profit_factor": 0.0,
+            "trades": 4,
+            "win_rate": 0.0
+          },
+          "AVAX": {
+            "expectancy_r": 0.485,
+            "fees": 0.02,
+            "max_drawdown": 0.28,
+            "months": {
+              "2026-09": {
+                "pnl_net": 0.75,
+                "profit_factor": 326.3100029605652,
+                "trades": 2
+              },
+              "2026-10": {
+                "pnl_net": -0.27,
+                "profit_factor": 0.0,
+                "trades": 2
+              },
+              "2026-11": {
+                "pnl_net": -0.01,
+                "profit_factor": 0.0,
+                "trades": 2
+              }
+            },
+            "pnl_net": 0.47,
+            "pnl_without_top5": -0.28,
+            "profit_factor": 2.683958463677887,
+            "trades": 6,
+            "win_rate": 0.1667
+          },
+          "BNB": {
+            "expectancy_r": 5.4978,
+            "fees": 0.4,
+            "max_drawdown": 0.21,
+            "months": {
+              "2026-11": {
+                "pnl_net": 34.39,
+                "profit_factor": 168.6079670861114,
+                "trades": 2
+              }
+            },
+            "pnl_net": 34.39,
+            "pnl_without_top5": -0.21,
+            "profit_factor": 168.6079670861114,
+            "trades": 2,
+            "win_rate": 0.5
+          },
+          "BTC": {
+            "expectancy_r": 1.0243,
+            "fees": 43.9,
+            "max_drawdown": 869.73,
+            "months": {
+              "2026-09": {
+                "pnl_net": 1057.24,
+                "profit_factor": 1.0,
+                "trades": 1
+              },
+              "2026-10": {
+                "pnl_net": -698.66,
+                "profit_factor": 0.0,
+                "trades": 4
+              },
+              "2026-11": {
+                "pnl_net": 816.41,
+                "profit_factor": 5.7723303275836715,
+                "trades": 2
+              }
+            },
+            "pnl_net": 1175.0,
+            "pnl_without_top5": -869.73,
+            "profit_factor": 2.3509980920087417,
+            "trades": 7,
+            "win_rate": 0.2857
+          },
+          "DOGE": {
+            "expectancy_r": -1.3896,
+            "fees": 0.0,
+            "max_drawdown": 0.08,
+            "months": {
+              "2026-09": {
+                "pnl_net": -0.05,
+                "profit_factor": 0.0,
+                "trades": 6
+              },
+              "2026-10": {
+                "pnl_net": -0.01,
+                "profit_factor": 0.0,
+                "trades": 1
+              },
+              "2026-11": {
+                "pnl_net": -0.02,
+                "profit_factor": 0.2382475086544107,
+                "trades": 5
+              }
+            },
+            "pnl_net": -0.08,
+            "pnl_without_top5": -0.09,
+            "profit_factor": 0.08361033940335377,
+            "trades": 12,
+            "win_rate": 0.0833
+          },
+          "DOT": {
+            "expectancy_r": -0.0141,
+            "fees": 0.0,
+            "max_drawdown": 0.0,
+            "months": {
+              "2026-10": {
+                "pnl_net": -0.0,
+                "profit_factor": 0.0,
+                "trades": 1
+              },
+              "2026-11": {
+                "pnl_net": -0.0,
+                "profit_factor": 0.0,
+                "trades": 1
+              }
+            },
+            "pnl_net": -0.0,
+            "pnl_without_top5": -0.0,
+            "profit_factor": 0.0,
+            "trades": 2,
+            "win_rate": 0.0
+          },
+          "ETH": {
+            "expectancy_r": 0.7215,
+            "fees": 4.08,
+            "max_drawdown": 71.52,
+            "months": {
+              "2026-10": {
+                "pnl_net": -70.81,
+                "profit_factor": 0.0,
+                "trades": 3
+              },
+              "2026-11": {
+                "pnl_net": 88.89,
+                "profit_factor": 2.7144017789293757,
+                "trades": 3
+              }
+            },
+            "pnl_net": 18.08,
+            "pnl_without_top5": -122.66,
+            "profit_factor": 1.1474319180600976,
+            "trades": 6,
+            "win_rate": 0.1667
+          },
+          "LINK": {
+            "expectancy_r": -0.3501,
+            "fees": 0.01,
+            "max_drawdown": 0.24,
+            "months": {
+              "2026-09": {
+                "pnl_net": -0.0,
+                "profit_factor": 0.0,
+                "trades": 1
+              },
+              "2026-10": {
+                "pnl_net": -0.24,
+                "profit_factor": 0.0,
+                "trades": 2
+              }
+            },
+            "pnl_net": -0.24,
+            "pnl_without_top5": -0.24,
+            "profit_factor": 0.0,
+            "trades": 3,
+            "win_rate": 0.0
+          },
+          "LTC": {
+            "expectancy_r": 1.5083,
+            "fees": 0.11,
+            "max_drawdown": 2.18,
+            "months": {
+              "2026-09": {
+                "pnl_net": 7.51,
+                "profit_factor": 1.0,
+                "trades": 2
+              },
+              "2026-10": {
+                "pnl_net": -2.15,
+                "profit_factor": 0.0,
+                "trades": 2
+              },
+              "2026-11": {
+                "pnl_net": -0.03,
+                "profit_factor": 0.0,
+                "trades": 2
+              }
+            },
+            "pnl_net": 5.33,
+            "pnl_without_top5": -2.18,
+            "profit_factor": 3.440784393883537,
+            "trades": 6,
+            "win_rate": 0.3333
+          },
+          "SOL": {
+            "expectancy_r": 0.5644,
+            "fees": 0.15,
+            "max_drawdown": 1.27,
+            "months": {
+              "2026-09": {
+                "pnl_net": -1.2,
+                "profit_factor": 0.0,
+                "trades": 1
+              },
+              "2026-10": {
+                "pnl_net": -0.07,
+                "profit_factor": 0.0,
+                "trades": 2
+              },
+              "2026-11": {
+                "pnl_net": 6.88,
+                "profit_factor": 301.43505854908346,
+                "trades": 2
+              }
+            },
+            "pnl_net": 5.61,
+            "pnl_without_top5": -1.29,
+            "profit_factor": 5.351965413566773,
+            "trades": 5,
+            "win_rate": 0.2
+          },
+          "XRP": {
+            "expectancy_r": -0.4717,
+            "fees": 0.0,
+            "max_drawdown": 0.05,
+            "months": {
+              "2026-09": {
+                "pnl_net": -0.0,
+                "profit_factor": 0.0,
+                "trades": 2
+              },
+              "2026-10": {
+                "pnl_net": -0.03,
+                "profit_factor": 0.0,
+                "trades": 2
+              },
+              "2026-11": {
+                "pnl_net": -0.02,
+                "profit_factor": 0.0,
+                "trades": 1
+              }
+            },
+            "pnl_net": -0.05,
+            "pnl_without_top5": -0.05,
+            "profit_factor": 0.0,
+            "trades": 5,
+            "win_rate": 0.0
+          }
+        },
+        "pooled": {
+          "bootstrap_p_r": 0.2665,
+          "expectancy_r": 0.2239,
+          "fees": 48.66,
+          "max_drawdown": 944.31,
+          "months": {
+            "2026-09": {
+              "pnl_net": 1064.25,
+              "profit_factor": 842.5577768729581,
+              "trades": 17
+            },
+            "2026-10": {
+              "pnl_net": -772.26,
+              "profit_factor": 0.0,
+              "trades": 21
+            },
+            "2026-11": {
+              "pnl_net": 946.48,
+              "profit_factor": 5.239675173815221,
+              "trades": 20
+            }
+          },
+          "pnl_net": 1238.48,
+          "pnl_without_top5": -988.49,
+          "profit_factor": 2.242496164530859,
+          "trades": 58,
+          "win_rate": 0.1552
+        }
+      }
+    }
+  },
+  "part_b": {
+    "baseline|fwd_fee2": {
+      "per_symbol": {
+        "ADA": {
+          "expectancy_r": -1.0474,
+          "fees": 14.2,
+          "max_drawdown": 388.52,
+          "months": {
+            "2026-09": {
+              "pnl_net": -260.09,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -128.43,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -388.52,
+          "pnl_without_top5": -388.52,
+          "profit_factor": 0.0,
+          "trades": 3,
+          "win_rate": 0.0
+        },
+        "AVAX": {
+          "expectancy_r": 0.6131,
+          "fees": 10.41,
+          "max_drawdown": 253.63,
+          "months": {
+            "2026-09": {
+              "pnl_net": 474.97,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2026-10": {
+              "pnl_net": -126.67,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-11": {
+              "pnl_net": -126.96,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": 221.34,
+          "pnl_without_top5": -253.63,
+          "profit_factor": 1.87268832213345,
+          "trades": 3,
+          "win_rate": 0.3333
+        },
+        "DOGE": {
+          "expectancy_r": -1.0327,
+          "fees": 14.79,
+          "max_drawdown": 494.74,
+          "months": {
+            "2026-09": {
+              "pnl_net": -372.16,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-10": {
+              "pnl_net": -122.58,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -494.74,
+          "pnl_without_top5": -494.74,
+          "profit_factor": 0.0,
+          "trades": 4,
+          "win_rate": 0.0
+        },
+        "DOT": {
+          "expectancy_r": 0.7111,
+          "fees": 1.89,
+          "max_drawdown": 88.36,
+          "months": {
+            "2026-09": {
+              "pnl_net": 21.7,
+              "profit_factor": 1.3486210415178412,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -26.12,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -4.41,
+          "pnl_without_top5": -88.36,
+          "profit_factor": 0.9500415293857934,
+          "trades": 3,
+          "win_rate": 0.3333
+        },
+        "LINK": {
+          "expectancy_r": -1.0154,
+          "fees": 1.85,
+          "max_drawdown": 127.84,
+          "months": {
+            "2026-11": {
+              "pnl_net": -127.84,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -127.84,
+          "pnl_without_top5": -127.84,
+          "profit_factor": 0.0,
+          "trades": 1,
+          "win_rate": 0.0
+        },
+        "LTC": {
+          "expectancy_r": 3.0244,
+          "fees": 14.55,
+          "max_drawdown": 129.22,
+          "months": {
+            "2026-09": {
+              "pnl_net": 1192.98,
+              "profit_factor": 1.0,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -129.22,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": 1063.76,
+          "pnl_without_top5": -129.22,
+          "profit_factor": 9.232323078385406,
+          "trades": 3,
+          "win_rate": 0.6667
+        }
+      },
+      "pooled": {
+        "bootstrap_p_r": 0.375,
+        "expectancy_r": 0.2799,
+        "fees": 57.69,
+        "max_drawdown": 787.82,
+        "months": {
+          "2026-09": {
+            "pnl_net": 1057.41,
+            "profit_factor": 2.522548867259783,
+            "trades": 10
+          },
+          "2026-10": {
+            "pnl_net": -533.01,
+            "profit_factor": 0.0,
+            "trades": 5
+          },
+          "2026-11": {
+            "pnl_net": -254.81,
+            "profit_factor": 0.0,
+            "trades": 2
+          }
+        },
+        "pnl_net": 269.59,
+        "pnl_without_top5": -1482.31,
+        "profit_factor": 1.1818688744122638,
+        "trades": 17,
+        "win_rate": 0.2353
+      }
+    },
+    "baseline|fwd_split": {
+      "per_symbol": {
+        "ADA": {
+          "expectancy_r": -1.0284,
+          "fees": 8.81,
+          "max_drawdown": 470.08,
+          "months": {
+            "2026-09": {
+              "pnl_net": -314.34,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -155.74,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -470.08,
+          "pnl_without_top5": -470.08,
+          "profit_factor": 0.0,
+          "trades": 3,
+          "win_rate": 0.0
+        },
+        "AVAX": {
+          "expectancy_r": 0.6801,
+          "fees": 7.27,
+          "max_drawdown": 142.16,
+          "months": {
+            "2026-09": {
+              "pnl_net": 466.98,
+              "profit_factor": 5.647569866659114,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -142.16,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": 324.82,
+          "pnl_without_top5": -242.64,
+          "profit_factor": 2.338718096636359,
+          "trades": 3,
+          "win_rate": 0.3333
+        },
+        "DOGE": {
+          "expectancy_r": -1.0173,
+          "fees": 8.14,
+          "max_drawdown": 532.95,
+          "months": {
+            "2026-09": {
+              "pnl_net": -401.27,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-10": {
+              "pnl_net": -131.68,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -532.95,
+          "pnl_without_top5": -532.95,
+          "profit_factor": 0.0,
+          "trades": 4,
+          "win_rate": 0.0
+        },
+        "DOT": {
+          "expectancy_r": 0.7218,
+          "fees": 0.95,
+          "max_drawdown": 87.72,
+          "months": {
+            "2026-09": {
+              "pnl_net": 22.34,
+              "profit_factor": 1.360803353090553,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -25.81,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -3.47,
+          "pnl_without_top5": -87.72,
+          "profit_factor": 0.9603968631660031,
+          "trades": 3,
+          "win_rate": 0.3333
+        },
+        "LINK": {
+          "expectancy_r": 3.3991,
+          "fees": 7.46,
+          "max_drawdown": 262.98,
+          "months": {
+            "2026-09": {
+              "pnl_net": 859.03,
+              "profit_factor": 7.503339613346334,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -130.89,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": 728.15,
+          "pnl_without_top5": -262.98,
+          "profit_factor": 3.768814922443141,
+          "trades": 3,
+          "win_rate": 0.3333
+        },
+        "LTC": {
+          "expectancy_r": 2.5834,
+          "fees": 5.47,
+          "max_drawdown": 128.0,
+          "months": {
+            "2026-09": {
+              "pnl_net": 1061.52,
+              "profit_factor": 1.0,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -128.0,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": 933.52,
+          "pnl_without_top5": -128.0,
+          "profit_factor": 8.293372158472124,
+          "trades": 3,
+          "win_rate": 0.6667
+        }
+      },
+      "pooled": {
+        "bootstrap_p_r": 0.1545,
+        "expectancy_r": 0.7894,
+        "fees": 38.1,
+        "max_drawdown": 714.27,
+        "months": {
+          "2026-09": {
+            "pnl_net": 1694.25,
+            "profit_factor": 2.6773289606569315,
+            "trades": 13
+          },
+          "2026-10": {
+            "pnl_net": -714.27,
+            "profit_factor": 0.0,
+            "trades": 6
+          }
+        },
+        "pnl_net": 979.99,
+        "pnl_without_top5": -1724.36,
+        "profit_factor": 1.5683211070246181,
+        "trades": 19,
+        "win_rate": 0.2632
+      }
+    },
+    "baseline|oos_fee2": {
+      "per_symbol": {
+        "ADA": {
+          "expectancy_r": 0.3257,
+          "fees": 105.43,
+          "max_drawdown": 1353.27,
+          "months": {
+            "2024-02": {
+              "pnl_net": 483.21,
+              "profit_factor": 4.889919653885897,
+              "trades": 2
+            },
+            "2024-03": {
+              "pnl_net": -250.96,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-08": {
+              "pnl_net": 422.72,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2024-09": {
+              "pnl_net": -254.22,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-10": {
+              "pnl_net": -126.87,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-11": {
+              "pnl_net": 1177.12,
+              "profit_factor": 10.380308806052154,
+              "trades": 3
+            },
+            "2025-02": {
+              "pnl_net": -251.29,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-03": {
+              "pnl_net": -239.58,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-05": {
+              "pnl_net": -251.67,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-07": {
+              "pnl_net": -126.75,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-10": {
+              "pnl_net": -123.28,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-11": {
+              "pnl_net": 136.35,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2025-12": {
+              "pnl_net": -247.83,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-01": {
+              "pnl_net": -249.24,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-06": {
+              "pnl_net": 740.18,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2026-08": {
+              "pnl_net": 794.88,
+              "profit_factor": 2.529388917963673,
+              "trades": 5
+            },
+            "2026-09": {
+              "pnl_net": -267.51,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -132.48,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": 1232.8,
+          "pnl_without_top5": -2750.96,
+          "profit_factor": 1.3745846006777898,
+          "trades": 33,
+          "win_rate": 0.2121
+        },
+        "AVAX": {
+          "expectancy_r": 0.0575,
+          "fees": 153.78,
+          "max_drawdown": 1325.7,
+          "months": {
+            "2024-03": {
+              "pnl_net": -124.72,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-04": {
+              "pnl_net": -124.2,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-07": {
+              "pnl_net": -50.98,
+              "profit_factor": 0.7923906974424267,
+              "trades": 3
+            },
+            "2024-08": {
+              "pnl_net": -244.57,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-09": {
+              "pnl_net": -119.83,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-10": {
+              "pnl_net": -360.21,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2024-11": {
+              "pnl_net": 593.87,
+              "profit_factor": 6.016936863336635,
+              "trades": 2
+            },
+            "2024-12": {
+              "pnl_net": -122.47,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-01": {
+              "pnl_net": -238.47,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-06": {
+              "pnl_net": 541.52,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2025-07": {
+              "pnl_net": 242.87,
+              "profit_factor": 1.9725458337062902,
+              "trades": 3
+            },
+            "2025-08": {
+              "pnl_net": -371.47,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2025-09": {
+              "pnl_net": 792.5,
+              "profit_factor": 4.163246912725413,
+              "trades": 3
+            },
+            "2025-10": {
+              "pnl_net": 755.81,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2025-11": {
+              "pnl_net": -14.45,
+              "profit_factor": 0.8889242937853826,
+              "trades": 2
+            },
+            "2025-12": {
+              "pnl_net": -130.6,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-01": {
+              "pnl_net": -259.41,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-02": {
+              "pnl_net": 500.42,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2026-03": {
+              "pnl_net": -250.46,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-04": {
+              "pnl_net": -372.27,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-05": {
+              "pnl_net": -366.35,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-08": {
+              "pnl_net": -214.23,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-09": {
+              "pnl_net": 392.25,
+              "profit_factor": 4.819255561678851,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -127.08,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": 327.46,
+          "pnl_without_top5": -3225.56,
+          "profit_factor": 1.0723939233890802,
+          "trades": 46,
+          "win_rate": 0.1957
+        },
+        "DOGE": {
+          "expectancy_r": -0.0544,
+          "fees": 151.58,
+          "max_drawdown": 2664.81,
+          "months": {
+            "2024-02": {
+              "pnl_net": 354.59,
+              "profit_factor": 2.4449508328647265,
+              "trades": 3
+            },
+            "2024-03": {
+              "pnl_net": 427.46,
+              "profit_factor": 4.888301612240222,
+              "trades": 2
+            },
+            "2024-04": {
+              "pnl_net": -120.8,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-09": {
+              "pnl_net": -12.36,
+              "profit_factor": 0.901015876246124,
+              "trades": 2
+            },
+            "2024-10": {
+              "pnl_net": -127.85,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-11": {
+              "pnl_net": 1934.25,
+              "profit_factor": 1.0,
+              "trades": 2
+            },
+            "2024-12": {
+              "pnl_net": -236.17,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-01": {
+              "pnl_net": -337.63,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2025-07": {
+              "pnl_net": -29.14,
+              "profit_factor": 0.7174074986887199,
+              "trades": 2
+            },
+            "2025-08": {
+              "pnl_net": -242.75,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-09": {
+              "pnl_net": -122.77,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-10": {
+              "pnl_net": -239.06,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-02": {
+              "pnl_net": 179.7,
+              "profit_factor": 1.4601508260368248,
+              "trades": 4
+            },
+            "2026-03": {
+              "pnl_net": -389.69,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-04": {
+              "pnl_net": -257.14,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-05": {
+              "pnl_net": -129.42,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-08": {
+              "pnl_net": -366.03,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-09": {
+              "pnl_net": -372.16,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-10": {
+              "pnl_net": -122.58,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -209.52,
+          "pnl_without_top5": -3851.4,
+          "profit_factor": 0.9481101654407369,
+          "trades": 40,
+          "win_rate": 0.175
+        },
+        "DOT": {
+          "expectancy_r": 0.051,
+          "fees": 49.45,
+          "max_drawdown": 1115.1,
+          "months": {
+            "2024-03": {
+              "pnl_net": 454.43,
+              "profit_factor": 4.581468490535301,
+              "trades": 2
+            },
+            "2024-04": {
+              "pnl_net": -126.96,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-07": {
+              "pnl_net": 511.76,
+              "profit_factor": 3.328559133625851,
+              "trades": 3
+            },
+            "2024-11": {
+              "pnl_net": -128.15,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-12": {
+              "pnl_net": -255.41,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-01": {
+              "pnl_net": -378.5,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2025-07": {
+              "pnl_net": 106.06,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2025-08": {
+              "pnl_net": -176.53,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-09": {
+              "pnl_net": -62.8,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-12": {
+              "pnl_net": 95.81,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2026-01": {
+              "pnl_net": -79.86,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-07": {
+              "pnl_net": 213.89,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2026-08": {
+              "pnl_net": -28.69,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-09": {
+              "pnl_net": 21.7,
+              "profit_factor": 1.3486210415178412,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -26.12,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": 140.64,
+          "pnl_without_top5": -1587.97,
+          "profit_factor": 1.0841197393451243,
+          "trades": 26,
+          "win_rate": 0.2308
+        },
+        "LINK": {
+          "expectancy_r": -0.1428,
+          "fees": 164.06,
+          "max_drawdown": 1934.03,
+          "months": {
+            "2024-02": {
+              "pnl_net": -372.11,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2024-03": {
+              "pnl_net": -243.98,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-08": {
+              "pnl_net": 283.71,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2024-09": {
+              "pnl_net": -361.52,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2024-10": {
+              "pnl_net": -1069.25,
+              "profit_factor": 0.0,
+              "trades": 9
+            },
+            "2024-11": {
+              "pnl_net": 420.01,
+              "profit_factor": 4.621210953683779,
+              "trades": 2
+            },
+            "2024-12": {
+              "pnl_net": 524.75,
+              "profit_factor": 2.45946059944406,
+              "trades": 4
+            },
+            "2025-01": {
+              "pnl_net": -357.55,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2025-02": {
+              "pnl_net": -118.04,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-07": {
+              "pnl_net": -46.6,
+              "profit_factor": 0.6057856744029226,
+              "trades": 2
+            },
+            "2025-08": {
+              "pnl_net": 372.84,
+              "profit_factor": 2.575158606275349,
+              "trades": 3
+            },
+            "2025-09": {
+              "pnl_net": -239.32,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-10": {
+              "pnl_net": -117.39,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-02": {
+              "pnl_net": 185.29,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2026-03": {
+              "pnl_net": -562.87,
+              "profit_factor": 0.0,
+              "trades": 5
+            },
+            "2026-06": {
+              "pnl_net": -116.32,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-08": {
+              "pnl_net": -115.69,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-09": {
+              "pnl_net": 867.42,
+              "profit_factor": 8.203720244672365,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -119.08,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -1185.7,
+          "pnl_without_top5": -4487.06,
+          "profit_factor": 0.7500622553645042,
+          "trades": 47,
+          "win_rate": 0.1489
+        },
+        "LTC": {
+          "expectancy_r": 0.0541,
+          "fees": 135.51,
+          "max_drawdown": 2214.92,
+          "months": {
+            "2024-02": {
+              "pnl_net": 472.69,
+              "profit_factor": 4.778822057548884,
+              "trades": 2
+            },
+            "2024-03": {
+              "pnl_net": -124.98,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-04": {
+              "pnl_net": -121.92,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-09": {
+              "pnl_net": 104.66,
+              "profit_factor": 1.831332229628237,
+              "trades": 2
+            },
+            "2024-10": {
+              "pnl_net": -126.38,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-11": {
+              "pnl_net": 747.15,
+              "profit_factor": 2.9970297193395643,
+              "trades": 4
+            },
+            "2024-12": {
+              "pnl_net": -248.55,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-01": {
+              "pnl_net": -606.77,
+              "profit_factor": 0.0,
+              "trades": 5
+            },
+            "2025-02": {
+              "pnl_net": -472.04,
+              "profit_factor": 0.0,
+              "trades": 4
+            },
+            "2025-07": {
+              "pnl_net": -104.88,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-09": {
+              "pnl_net": -119.42,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-10": {
+              "pnl_net": -235.83,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-03": {
+              "pnl_net": 183.3,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2026-04": {
+              "pnl_net": -241.94,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-05": {
+              "pnl_net": -119.59,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-06": {
+              "pnl_net": 430.33,
+              "profit_factor": 4.544034286286155,
+              "trades": 2
+            },
+            "2026-07": {
+              "pnl_net": -119.98,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-09": {
+              "pnl_net": 1027.7,
+              "profit_factor": 1.0,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -122.04,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": 201.51,
+          "pnl_without_top5": -3097.0,
+          "profit_factor": 1.0573963334534302,
+          "trades": 36,
+          "win_rate": 0.1944
+        }
+      },
+      "pooled": {
+        "bootstrap_p_r": 0.437,
+        "expectancy_r": 0.0341,
+        "fees": 759.81,
+        "max_drawdown": 6397.37,
+        "months": {
+          "2024-02": {
+            "pnl_net": 938.38,
+            "profit_factor": 2.0825513368849964,
+            "trades": 10
+          },
+          "2024-03": {
+            "pnl_net": 137.25,
+            "profit_factor": 1.1398424757941192,
+            "trades": 10
+          },
+          "2024-04": {
+            "pnl_net": -493.88,
+            "profit_factor": 0.0,
+            "trades": 4
+          },
+          "2024-07": {
+            "pnl_net": 460.78,
+            "profit_factor": 1.9902455141798086,
+            "trades": 6
+          },
+          "2024-08": {
+            "pnl_net": 461.86,
+            "profit_factor": 2.8884734377866548,
+            "trades": 4
+          },
+          "2024-09": {
+            "pnl_net": -643.26,
+            "profit_factor": 0.3478008896742353,
+            "trades": 10
+          },
+          "2024-10": {
+            "pnl_net": -1810.57,
+            "profit_factor": 0.0,
+            "trades": 15
+          },
+          "2024-11": {
+            "pnl_net": 4744.25,
+            "profit_factor": 6.502937653599745,
+            "trades": 14
+          },
+          "2024-12": {
+            "pnl_net": -337.84,
+            "profit_factor": 0.7235637459931317,
+            "trades": 11
+          },
+          "2025-01": {
+            "pnl_net": -1918.92,
+            "profit_factor": 0.0,
+            "trades": 16
+          },
+          "2025-02": {
+            "pnl_net": -841.38,
+            "profit_factor": 0.0,
+            "trades": 7
+          },
+          "2025-03": {
+            "pnl_net": -239.58,
+            "profit_factor": 0.0,
+            "trades": 2
+          },
+          "2025-05": {
+            "pnl_net": -251.67,
+            "profit_factor": 0.0,
+            "trades": 2
+          },
+          "2025-06": {
+            "pnl_net": 541.52,
+            "profit_factor": 1.0,
+            "trades": 1
+          },
+          "2025-07": {
+            "pnl_net": 41.57,
+            "profit_factor": 1.059161205594833,
+            "trades": 10
+          },
+          "2025-08": {
+            "pnl_net": -417.91,
+            "profit_factor": 0.5932539861576092,
+            "trades": 10
+          },
+          "2025-09": {
+            "pnl_net": 248.19,
+            "profit_factor": 1.3122535629806398,
+            "trades": 8
+          },
+          "2025-10": {
+            "pnl_net": 40.25,
+            "profit_factor": 1.0562452331876042,
+            "trades": 7
+          },
+          "2025-11": {
+            "pnl_net": 121.9,
+            "profit_factor": 1.9370979052861614,
+            "trades": 3
+          },
+          "2025-12": {
+            "pnl_net": -282.62,
+            "profit_factor": 0.25318411771629745,
+            "trades": 4
+          },
+          "2026-01": {
+            "pnl_net": -588.5,
+            "profit_factor": 0.0,
+            "trades": 6
+          },
+          "2026-02": {
+            "pnl_net": 865.42,
+            "profit_factor": 3.215978609071037,
+            "trades": 6
+          },
+          "2026-03": {
+            "pnl_net": -1019.72,
+            "profit_factor": 0.15236335431758172,
+            "trades": 11
+          },
+          "2026-04": {
+            "pnl_net": -871.35,
+            "profit_factor": 0.0,
+            "trades": 7
+          },
+          "2026-05": {
+            "pnl_net": -615.36,
+            "profit_factor": 0.0,
+            "trades": 5
+          },
+          "2026-06": {
+            "pnl_net": 1054.19,
+            "profit_factor": 5.43420325267963,
+            "trades": 4
+          },
+          "2026-07": {
+            "pnl_net": 93.91,
+            "profit_factor": 1.7827145455707705,
+            "trades": 2
+          },
+          "2026-08": {
+            "pnl_net": 70.25,
+            "profit_factor": 1.056451076940099,
+            "trades": 14
+          },
+          "2026-09": {
+            "pnl_net": 1669.41,
+            "profit_factor": 2.804699214126343,
+            "trades": 13
+          },
+          "2026-10": {
+            "pnl_net": -649.37,
+            "profit_factor": 0.0,
+            "trades": 6
+          }
+        },
+        "pnl_net": 507.19,
+        "pnl_without_top5": -5189.87,
+        "profit_factor": 1.0232881860363676,
+        "trades": 228,
+        "win_rate": 0.1886
+      }
+    },
+    "baseline|oos_split": {
+      "per_symbol": {
+        "ADA": {
+          "expectancy_r": 0.3577,
+          "fees": 60.35,
+          "max_drawdown": 1623.96,
+          "months": {
+            "2024-02": {
+              "pnl_net": 628.89,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2024-03": {
+              "pnl_net": -295.56,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-08": {
+              "pnl_net": 521.09,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2024-09": {
+              "pnl_net": -300.19,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-10": {
+              "pnl_net": -148.08,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-11": {
+              "pnl_net": 1386.84,
+              "profit_factor": 10.43500565267044,
+              "trades": 3
+            },
+            "2025-02": {
+              "pnl_net": -305.65,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-03": {
+              "pnl_net": -293.97,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-05": {
+              "pnl_net": -300.58,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-07": {
+              "pnl_net": -146.77,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-10": {
+              "pnl_net": -143.62,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-11": {
+              "pnl_net": 159.44,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2025-12": {
+              "pnl_net": -296.09,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-01": {
+              "pnl_net": -296.72,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-06": {
+              "pnl_net": 870.22,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2026-08": {
+              "pnl_net": 978.0,
+              "profit_factor": 2.5993221930329518,
+              "trades": 5
+            },
+            "2026-09": {
+              "pnl_net": -314.34,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -155.74,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": 1547.18,
+          "pnl_without_top5": -3133.79,
+          "profit_factor": 1.4119428924122046,
+          "trades": 32,
+          "win_rate": 0.2188
+        },
+        "AVAX": {
+          "expectancy_r": 0.0052,
+          "fees": 91.49,
+          "max_drawdown": 1690.71,
+          "months": {
+            "2024-01": {
+              "pnl_net": -418.79,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2024-03": {
+              "pnl_net": -138.69,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-04": {
+              "pnl_net": -136.66,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-07": {
+              "pnl_net": -48.63,
+              "profit_factor": 0.8222516205744198,
+              "trades": 3
+            },
+            "2024-08": {
+              "pnl_net": -274.03,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-09": {
+              "pnl_net": -135.35,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-10": {
+              "pnl_net": -404.32,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2024-11": {
+              "pnl_net": 675.96,
+              "profit_factor": 6.0358884648082824,
+              "trades": 2
+            },
+            "2024-12": {
+              "pnl_net": -133.82,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-01": {
+              "pnl_net": -270.44,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-06": {
+              "pnl_net": 622.62,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2025-07": {
+              "pnl_net": 280.24,
+              "profit_factor": 2.0017405269638724,
+              "trades": 3
+            },
+            "2025-08": {
+              "pnl_net": -416.95,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2025-09": {
+              "pnl_net": 930.52,
+              "profit_factor": 4.277105108495538,
+              "trades": 3
+            },
+            "2025-10": {
+              "pnl_net": 864.09,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2025-11": {
+              "pnl_net": -16.81,
+              "profit_factor": 0.8858023736229228,
+              "trades": 2
+            },
+            "2025-12": {
+              "pnl_net": -146.4,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-01": {
+              "pnl_net": -272.89,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-02": {
+              "pnl_net": 570.78,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2026-03": {
+              "pnl_net": -264.64,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-04": {
+              "pnl_net": -398.96,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-05": {
+              "pnl_net": -396.69,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-08": {
+              "pnl_net": -228.94,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-09": {
+              "pnl_net": 466.98,
+              "profit_factor": 5.647569866659114,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -142.16,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": 166.03,
+          "pnl_without_top5": -3916.12,
+          "profit_factor": 1.0307521132856288,
+          "trades": 49,
+          "win_rate": 0.1837
+        },
+        "DOGE": {
+          "expectancy_r": -0.107,
+          "fees": 94.95,
+          "max_drawdown": 2928.0,
+          "months": {
+            "2024-01": {
+              "pnl_net": -413.44,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2024-02": {
+              "pnl_net": 415.51,
+              "profit_factor": 2.5197368058410703,
+              "trades": 3
+            },
+            "2024-03": {
+              "pnl_net": 497.2,
+              "profit_factor": 4.798657235701795,
+              "trades": 2
+            },
+            "2024-04": {
+              "pnl_net": -139.92,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-09": {
+              "pnl_net": -25.24,
+              "profit_factor": 0.8174675490812644,
+              "trades": 2
+            },
+            "2024-10": {
+              "pnl_net": -138.21,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-11": {
+              "pnl_net": 2008.24,
+              "profit_factor": 1.0,
+              "trades": 2
+            },
+            "2024-12": {
+              "pnl_net": -261.95,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-01": {
+              "pnl_net": -368.56,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2025-07": {
+              "pnl_net": -61.71,
+              "profit_factor": 0.5477256236197692,
+              "trades": 2
+            },
+            "2025-08": {
+              "pnl_net": -281.29,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-09": {
+              "pnl_net": -144.54,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-10": {
+              "pnl_net": -269.71,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-02": {
+              "pnl_net": 242.9,
+              "profit_factor": 1.5738543449867315,
+              "trades": 4
+            },
+            "2026-03": {
+              "pnl_net": -427.89,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-04": {
+              "pnl_net": -278.69,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-05": {
+              "pnl_net": -142.13,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-08": {
+              "pnl_net": -401.5,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-09": {
+              "pnl_net": -401.27,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-10": {
+              "pnl_net": -131.68,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -723.86,
+          "pnl_without_top5": -4715.28,
+          "profit_factor": 0.8523658304831939,
+          "trades": 43,
+          "win_rate": 0.1628
+        },
+        "DOT": {
+          "expectancy_r": -0.0288,
+          "fees": 31.25,
+          "max_drawdown": 1115.85,
+          "months": {
+            "2024-01": {
+              "pnl_net": -126.65,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-02": {
+              "pnl_net": -248.75,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-03": {
+              "pnl_net": 736.57,
+              "profit_factor": 6.729411951635918,
+              "trades": 2
+            },
+            "2024-04": {
+              "pnl_net": -128.73,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-07": {
+              "pnl_net": 528.52,
+              "profit_factor": 3.4083023822706124,
+              "trades": 3
+            },
+            "2024-11": {
+              "pnl_net": -126.31,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-12": {
+              "pnl_net": -258.72,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-01": {
+              "pnl_net": -383.8,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2025-07": {
+              "pnl_net": 108.25,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2025-08": {
+              "pnl_net": -174.17,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-09": {
+              "pnl_net": -61.63,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-12": {
+              "pnl_net": 98.12,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2026-01": {
+              "pnl_net": -78.7,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-07": {
+              "pnl_net": 214.25,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2026-08": {
+              "pnl_net": -27.96,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-09": {
+              "pnl_net": 22.34,
+              "profit_factor": 1.360803353090553,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -25.81,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": 66.82,
+          "pnl_without_top5": -1966.91,
+          "profit_factor": 1.032576144831163,
+          "trades": 29,
+          "win_rate": 0.2069
+        },
+        "LINK": {
+          "expectancy_r": -0.0427,
+          "fees": 92.23,
+          "max_drawdown": 1918.86,
+          "months": {
+            "2024-01": {
+              "pnl_net": -134.12,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-02": {
+              "pnl_net": 245.42,
+              "profit_factor": 1.9027254899267791,
+              "trades": 3
+            },
+            "2024-03": {
+              "pnl_net": -268.86,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-08": {
+              "pnl_net": 312.72,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2024-09": {
+              "pnl_net": -382.75,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2024-10": {
+              "pnl_net": -1177.6,
+              "profit_factor": 0.0,
+              "trades": 9
+            },
+            "2024-11": {
+              "pnl_net": 469.93,
+              "profit_factor": 4.675546164611452,
+              "trades": 2
+            },
+            "2024-12": {
+              "pnl_net": 581.41,
+              "profit_factor": 2.456602616027076,
+              "trades": 4
+            },
+            "2025-01": {
+              "pnl_net": -394.71,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2025-02": {
+              "pnl_net": -130.36,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-07": {
+              "pnl_net": -48.92,
+              "profit_factor": 0.6221361255271597,
+              "trades": 2
+            },
+            "2025-08": {
+              "pnl_net": 423.78,
+              "profit_factor": 2.630414444486811,
+              "trades": 3
+            },
+            "2025-09": {
+              "pnl_net": -262.76,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-10": {
+              "pnl_net": -129.85,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-02": {
+              "pnl_net": 210.89,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2026-03": {
+              "pnl_net": -593.63,
+              "profit_factor": 0.0,
+              "trades": 5
+            },
+            "2026-06": {
+              "pnl_net": -128.54,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-08": {
+              "pnl_net": -127.75,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-09": {
+              "pnl_net": 859.03,
+              "profit_factor": 7.503339613346334,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -130.89,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -807.55,
+          "pnl_without_top5": -4578.03,
+          "profit_factor": 0.8441681943455259,
+          "trades": 48,
+          "win_rate": 0.1667
+        },
+        "LTC": {
+          "expectancy_r": 0.0673,
+          "fees": 76.8,
+          "max_drawdown": 2329.37,
+          "months": {
+            "2024-01": {
+              "pnl_net": 14.18,
+              "profit_factor": 1.056348186541633,
+              "trades": 3
+            },
+            "2024-02": {
+              "pnl_net": 502.67,
+              "profit_factor": 5.0101580754041155,
+              "trades": 2
+            },
+            "2024-03": {
+              "pnl_net": -123.64,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-04": {
+              "pnl_net": -127.03,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-09": {
+              "pnl_net": 101.78,
+              "profit_factor": 1.7842221227782178,
+              "trades": 2
+            },
+            "2024-10": {
+              "pnl_net": -128.83,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-11": {
+              "pnl_net": 786.77,
+              "profit_factor": 3.0363574404431906,
+              "trades": 4
+            },
+            "2024-12": {
+              "pnl_net": -257.72,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-01": {
+              "pnl_net": -627.04,
+              "profit_factor": 0.0,
+              "trades": 5
+            },
+            "2025-02": {
+              "pnl_net": -488.2,
+              "profit_factor": 0.0,
+              "trades": 4
+            },
+            "2025-07": {
+              "pnl_net": -125.18,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-09": {
+              "pnl_net": -118.3,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-10": {
+              "pnl_net": -230.6,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-03": {
+              "pnl_net": 137.7,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2026-04": {
+              "pnl_net": -244.91,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-05": {
+              "pnl_net": -114.48,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-06": {
+              "pnl_net": 406.7,
+              "profit_factor": 4.301740808617526,
+              "trades": 2
+            },
+            "2026-07": {
+              "pnl_net": -123.13,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-09": {
+              "pnl_net": 1061.52,
+              "profit_factor": 1.0,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -128.0,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": 174.27,
+          "pnl_without_top5": -3218.28,
+          "profit_factor": 1.0452249887405471,
+          "trades": 39,
+          "win_rate": 0.2051
+        }
+      },
+      "pooled": {
+        "bootstrap_p_r": 0.4425,
+        "expectancy_r": 0.0285,
+        "fees": 447.07,
+        "max_drawdown": 6809.71,
+        "months": {
+          "2024-01": {
+            "pnl_net": -1078.82,
+            "profit_factor": 0.19770995763426288,
+            "trades": 11
+          },
+          "2024-02": {
+            "pnl_net": 1543.74,
+            "profit_factor": 2.679124870973643,
+            "trades": 11
+          },
+          "2024-03": {
+            "pnl_net": 407.01,
+            "profit_factor": 1.3747083095505597,
+            "trades": 10
+          },
+          "2024-04": {
+            "pnl_net": -532.33,
+            "profit_factor": 0.0,
+            "trades": 4
+          },
+          "2024-07": {
+            "pnl_net": 479.89,
+            "profit_factor": 1.9732941964160255,
+            "trades": 6
+          },
+          "2024-08": {
+            "pnl_net": 559.78,
+            "profit_factor": 3.042717643393694,
+            "trades": 4
+          },
+          "2024-09": {
+            "pnl_net": -741.75,
+            "profit_factor": 0.31720279482837344,
+            "trades": 10
+          },
+          "2024-10": {
+            "pnl_net": -1997.03,
+            "profit_factor": 0.0,
+            "trades": 15
+          },
+          "2024-11": {
+            "pnl_net": 5201.43,
+            "profit_factor": 6.643046764519903,
+            "trades": 14
+          },
+          "2024-12": {
+            "pnl_net": -330.8,
+            "profit_factor": 0.7477470845765326,
+            "trades": 11
+          },
+          "2025-01": {
+            "pnl_net": -2044.54,
+            "profit_factor": 0.0,
+            "trades": 16
+          },
+          "2025-02": {
+            "pnl_net": -924.2,
+            "profit_factor": 0.0,
+            "trades": 7
+          },
+          "2025-03": {
+            "pnl_net": -293.97,
+            "profit_factor": 0.0,
+            "trades": 2
+          },
+          "2025-05": {
+            "pnl_net": -300.58,
+            "profit_factor": 0.0,
+            "trades": 2
+          },
+          "2025-06": {
+            "pnl_net": 622.62,
+            "profit_factor": 1.0,
+            "trades": 1
+          },
+          "2025-07": {
+            "pnl_net": 5.9,
+            "profit_factor": 1.0072162753765415,
+            "trades": 10
+          },
+          "2025-08": {
+            "pnl_net": -448.63,
+            "profit_factor": 0.6038033022542757,
+            "trades": 10
+          },
+          "2025-09": {
+            "pnl_net": 343.29,
+            "profit_factor": 1.394054226181195,
+            "trades": 8
+          },
+          "2025-10": {
+            "pnl_net": 90.3,
+            "profit_factor": 1.116702603417692,
+            "trades": 7
+          },
+          "2025-11": {
+            "pnl_net": 142.63,
+            "profit_factor": 1.9689007510602965,
+            "trades": 3
+          },
+          "2025-12": {
+            "pnl_net": -344.37,
+            "profit_factor": 0.2217482301398386,
+            "trades": 4
+          },
+          "2026-01": {
+            "pnl_net": -648.31,
+            "profit_factor": 0.0,
+            "trades": 6
+          },
+          "2026-02": {
+            "pnl_net": 1024.57,
+            "profit_factor": 3.4205479618203816,
+            "trades": 6
+          },
+          "2026-03": {
+            "pnl_net": -1148.45,
+            "profit_factor": 0.10706675186600025,
+            "trades": 11
+          },
+          "2026-04": {
+            "pnl_net": -922.55,
+            "profit_factor": 0.0,
+            "trades": 7
+          },
+          "2026-05": {
+            "pnl_net": -653.3,
+            "profit_factor": 0.0,
+            "trades": 5
+          },
+          "2026-06": {
+            "pnl_net": 1148.38,
+            "profit_factor": 5.562236393594285,
+            "trades": 4
+          },
+          "2026-07": {
+            "pnl_net": 91.13,
+            "profit_factor": 1.7401028875048126,
+            "trades": 2
+          },
+          "2026-08": {
+            "pnl_net": 191.87,
+            "profit_factor": 1.1372775064340435,
+            "trades": 14
+          },
+          "2026-09": {
+            "pnl_net": 1694.25,
+            "profit_factor": 2.6773289606569315,
+            "trades": 13
+          },
+          "2026-10": {
+            "pnl_net": -714.27,
+            "profit_factor": 0.0,
+            "trades": 6
+          }
+        },
+        "pnl_net": 422.89,
+        "pnl_without_top5": -5857.6,
+        "profit_factor": 1.0168183847736754,
+        "trades": 240,
+        "win_rate": 0.1875
+      }
+    },
+    "break_even_1r|fwd_fee2": {
+      "per_symbol": {
+        "ADA": {
+          "expectancy_r": -0.5624,
+          "fees": 27.57,
+          "max_drawdown": 278.45,
+          "months": {
+            "2026-09": {
+              "pnl_net": -261.14,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -17.31,
+              "profit_factor": 0.0,
+              "trades": 2
+            }
+          },
+          "pnl_net": -278.45,
+          "pnl_without_top5": -278.45,
+          "profit_factor": 0.0,
+          "trades": 4,
+          "win_rate": 0.0
+        },
+        "AVAX": {
+          "expectancy_r": 0.4802,
+          "fees": 25.81,
+          "max_drawdown": 141.45,
+          "months": {
+            "2026-09": {
+              "pnl_net": 487.86,
+              "profit_factor": 107.43998590139074,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -131.93,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-11": {
+              "pnl_net": -9.52,
+              "profit_factor": 0.0,
+              "trades": 2
+            }
+          },
+          "pnl_net": 346.41,
+          "pnl_without_top5": -146.04,
+          "profit_factor": 3.372068602635225,
+          "trades": 6,
+          "win_rate": 0.1667
+        },
+        "DOGE": {
+          "expectancy_r": 0.7568,
+          "fees": 18.47,
+          "max_drawdown": 376.06,
+          "months": {
+            "2026-09": {
+              "pnl_net": -372.16,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-10": {
+              "pnl_net": -3.9,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-11": {
+              "pnl_net": 823.0,
+              "profit_factor": 1.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": 446.94,
+          "pnl_without_top5": -376.06,
+          "profit_factor": 2.188481193484409,
+          "trades": 5,
+          "win_rate": 0.2
+        },
+        "DOT": {
+          "expectancy_r": -0.0247,
+          "fees": 0.54,
+          "max_drawdown": 0.54,
+          "months": {
+            "2026-10": {
+              "pnl_net": -0.54,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -0.54,
+          "pnl_without_top5": -0.54,
+          "profit_factor": 0.0,
+          "trades": 1,
+          "win_rate": 0.0
+        },
+        "LINK": {
+          "expectancy_r": -0.3587,
+          "fees": 9.35,
+          "max_drawdown": 133.78,
+          "months": {
+            "2026-09": {
+              "pnl_net": -1.98,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-10": {
+              "pnl_net": -131.8,
+              "profit_factor": 0.0,
+              "trades": 2
+            }
+          },
+          "pnl_net": -133.78,
+          "pnl_without_top5": -133.78,
+          "profit_factor": 0.0,
+          "trades": 3,
+          "win_rate": 0.0
+        },
+        "LTC": {
+          "expectancy_r": 1.4843,
+          "fees": 34.45,
+          "max_drawdown": 149.12,
+          "months": {
+            "2026-09": {
+              "pnl_net": 1192.98,
+              "profit_factor": 1.0,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -132.95,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-11": {
+              "pnl_net": -16.17,
+              "profit_factor": 0.0,
+              "trades": 2
+            }
+          },
+          "pnl_net": 1043.86,
+          "pnl_without_top5": -149.12,
+          "profit_factor": 8.000267037322935,
+          "trades": 6,
+          "win_rate": 0.3333
+        }
+      },
+      "pooled": {
+        "bootstrap_p_r": 0.131,
+        "expectancy_r": 0.4888,
+        "fees": 116.19,
+        "max_drawdown": 444.12,
+        "months": {
+          "2026-09": {
+            "pnl_net": 1045.57,
+            "profit_factor": 2.634060545212317,
+            "trades": 10
+          },
+          "2026-10": {
+            "pnl_net": -418.43,
+            "profit_factor": 0.0,
+            "trades": 10
+          },
+          "2026-11": {
+            "pnl_net": 797.31,
+            "profit_factor": 32.03103631279304,
+            "trades": 5
+          }
+        },
+        "pnl_net": 1424.45,
+        "pnl_without_top5": -1083.98,
+        "profit_factor": 2.3140923849697854,
+        "trades": 25,
+        "win_rate": 0.16
+      }
+    },
+    "break_even_1r|fwd_split": {
+      "per_symbol": {
+        "ADA": {
+          "expectancy_r": -0.5339,
+          "fees": 15.18,
+          "max_drawdown": 308.9,
+          "months": {
+            "2026-09": {
+              "pnl_net": -299.77,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -9.13,
+              "profit_factor": 0.0,
+              "trades": 2
+            }
+          },
+          "pnl_net": -308.9,
+          "pnl_without_top5": -308.9,
+          "profit_factor": 0.0,
+          "trades": 4,
+          "win_rate": 0.0
+        },
+        "AVAX": {
+          "expectancy_r": 0.4986,
+          "fees": 14.16,
+          "max_drawdown": 152.01,
+          "months": {
+            "2026-09": {
+              "pnl_net": 565.15,
+              "profit_factor": 245.9008086076217,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -146.9,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-11": {
+              "pnl_net": -5.11,
+              "profit_factor": 0.0,
+              "trades": 2
+            }
+          },
+          "pnl_net": 413.14,
+          "pnl_without_top5": -154.32,
+          "profit_factor": 3.677208633403902,
+          "trades": 6,
+          "win_rate": 0.1667
+        },
+        "DOGE": {
+          "expectancy_r": 0.7721,
+          "fees": 10.57,
+          "max_drawdown": 420.8,
+          "months": {
+            "2026-09": {
+              "pnl_net": -418.56,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-10": {
+              "pnl_net": -2.23,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-11": {
+              "pnl_net": 927.86,
+              "profit_factor": 1.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": 507.07,
+          "pnl_without_top5": -420.8,
+          "profit_factor": 2.2050263953017906,
+          "trades": 5,
+          "win_rate": 0.2
+        },
+        "DOT": {
+          "expectancy_r": -0.0125,
+          "fees": 0.27,
+          "max_drawdown": 0.27,
+          "months": {
+            "2026-10": {
+              "pnl_net": -0.27,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -0.27,
+          "pnl_without_top5": -0.27,
+          "profit_factor": 0.0,
+          "trades": 1,
+          "win_rate": 0.0
+        },
+        "LINK": {
+          "expectancy_r": -0.3463,
+          "fees": 4.62,
+          "max_drawdown": 126.77,
+          "months": {
+            "2026-09": {
+              "pnl_net": -0.97,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-10": {
+              "pnl_net": -125.8,
+              "profit_factor": 0.0,
+              "trades": 2
+            }
+          },
+          "pnl_net": -126.77,
+          "pnl_without_top5": -126.77,
+          "profit_factor": 0.0,
+          "trades": 3,
+          "win_rate": 0.0
+        },
+        "LTC": {
+          "expectancy_r": 1.5083,
+          "fees": 11.9,
+          "max_drawdown": 92.78,
+          "months": {
+            "2026-09": {
+              "pnl_net": 721.4,
+              "profit_factor": 1.0,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -86.66,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-11": {
+              "pnl_net": -6.11,
+              "profit_factor": 0.0,
+              "trades": 2
+            }
+          },
+          "pnl_net": 628.62,
+          "pnl_without_top5": -92.78,
+          "profit_factor": 7.775607103657502,
+          "trades": 6,
+          "win_rate": 0.3333
+        }
+      },
+      "pooled": {
+        "bootstrap_p_r": 0.1275,
+        "expectancy_r": 0.5086,
+        "fees": 56.71,
+        "max_drawdown": 431.51,
+        "months": {
+          "2026-09": {
+            "pnl_net": 567.24,
+            "profit_factor": 1.786079566137198,
+            "trades": 10
+          },
+          "2026-10": {
+            "pnl_net": -371.0,
+            "profit_factor": 0.0,
+            "trades": 10
+          },
+          "2026-11": {
+            "pnl_net": 916.64,
+            "profit_factor": 82.67165378947364,
+            "trades": 5
+          }
+        },
+        "pnl_net": 1112.89,
+        "pnl_without_top5": -1103.83,
+        "profit_factor": 2.00820768074475,
+        "trades": 25,
+        "win_rate": 0.16
+      }
+    },
+    "break_even_1r|oos_fee2": {
+      "per_symbol": {
+        "ADA": {
+          "expectancy_r": 0.3467,
+          "fees": 175.64,
+          "max_drawdown": 1033.6,
+          "months": {
+            "2024-02": {
+              "pnl_net": 483.21,
+              "profit_factor": 4.889919653885897,
+              "trades": 2
+            },
+            "2024-03": {
+              "pnl_net": -127.18,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-08": {
+              "pnl_net": 422.72,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2024-09": {
+              "pnl_net": -133.04,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-10": {
+              "pnl_net": -4.27,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-11": {
+              "pnl_net": 1177.12,
+              "profit_factor": 10.380308806052154,
+              "trades": 3
+            },
+            "2024-12": {
+              "pnl_net": -133.28,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-01": {
+              "pnl_net": -375.87,
+              "profit_factor": 0.0,
+              "trades": 4
+            },
+            "2025-02": {
+              "pnl_net": -1.94,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-03": {
+              "pnl_net": -116.87,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-04": {
+              "pnl_net": -1.47,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-05": {
+              "pnl_net": -253.73,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2025-06": {
+              "pnl_net": -3.34,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-07": {
+              "pnl_net": 287.98,
+              "profit_factor": 3.1764280187174214,
+              "trades": 3
+            },
+            "2025-08": {
+              "pnl_net": -259.48,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2025-09": {
+              "pnl_net": -128.76,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-10": {
+              "pnl_net": 337.48,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2025-11": {
+              "pnl_net": 136.35,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2025-12": {
+              "pnl_net": -263.13,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-01": {
+              "pnl_net": -257.52,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-06": {
+              "pnl_net": 756.27,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2026-08": {
+              "pnl_net": 814.3,
+              "profit_factor": 2.5196374376281825,
+              "trades": 5
+            },
+            "2026-09": {
+              "pnl_net": -273.88,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -17.66,
+              "profit_factor": 0.0,
+              "trades": 2
+            }
+          },
+          "pnl_net": 2063.99,
+          "pnl_without_top5": -1971.39,
+          "profit_factor": 1.6313196946196,
+          "trades": 50,
+          "win_rate": 0.18
+        },
+        "AVAX": {
+          "expectancy_r": 0.0704,
+          "fees": 221.16,
+          "max_drawdown": 1022.59,
+          "months": {
+            "2024-02": {
+              "pnl_net": -250.81,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2024-03": {
+              "pnl_net": -123.37,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-04": {
+              "pnl_net": -123.7,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-07": {
+              "pnl_net": 68.34,
+              "profit_factor": 1.541417454613384,
+              "trades": 3
+            },
+            "2024-08": {
+              "pnl_net": -124.03,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-09": {
+              "pnl_net": -119.83,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-10": {
+              "pnl_net": -241.47,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2024-11": {
+              "pnl_net": 580.88,
+              "profit_factor": 163.41955462604136,
+              "trades": 2
+            },
+            "2024-12": {
+              "pnl_net": -1.77,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-01": {
+              "pnl_net": -483.65,
+              "profit_factor": 0.0,
+              "trades": 5
+            },
+            "2025-04": {
+              "pnl_net": 288.89,
+              "profit_factor": 2.156065650778816,
+              "trades": 4
+            },
+            "2025-05": {
+              "pnl_net": -245.86,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2025-06": {
+              "pnl_net": -121.66,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-07": {
+              "pnl_net": 235.21,
+              "profit_factor": 1.9580744212121612,
+              "trades": 4
+            },
+            "2025-08": {
+              "pnl_net": -359.78,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2025-09": {
+              "pnl_net": 770.17,
+              "profit_factor": 4.157812561617354,
+              "trades": 3
+            },
+            "2025-10": {
+              "pnl_net": 734.52,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2025-11": {
+              "pnl_net": -11.11,
+              "profit_factor": 0.912317038358682,
+              "trades": 2
+            },
+            "2025-12": {
+              "pnl_net": -129.56,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-01": {
+              "pnl_net": -7.85,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-02": {
+              "pnl_net": 492.78,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2026-03": {
+              "pnl_net": -249.16,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-04": {
+              "pnl_net": -367.65,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-05": {
+              "pnl_net": -116.17,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-06": {
+              "pnl_net": 477.1,
+              "profit_factor": 4.708314215289273,
+              "trades": 2
+            },
+            "2026-07": {
+              "pnl_net": -209.81,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-08": {
+              "pnl_net": -91.48,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-09": {
+              "pnl_net": 495.4,
+              "profit_factor": 109.08447548151406,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -133.79,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-11": {
+              "pnl_net": -9.57,
+              "profit_factor": 0.0,
+              "trades": 2
+            }
+          },
+          "pnl_net": 621.21,
+          "pnl_without_top5": -2856.37,
+          "profit_factor": 1.1338794040624425,
+          "trades": 68,
+          "win_rate": 0.1471
+        },
+        "DOGE": {
+          "expectancy_r": 0.085,
+          "fees": 151.28,
+          "max_drawdown": 2045.62,
+          "months": {
+            "2024-02": {
+              "pnl_net": 353.19,
+              "profit_factor": 2.431075232237842,
+              "trades": 4
+            },
+            "2024-03": {
+              "pnl_net": -110.78,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-04": {
+              "pnl_net": -1.88,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-05": {
+              "pnl_net": -1.75,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-10": {
+              "pnl_net": -2.99,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-11": {
+              "pnl_net": 1502.48,
+              "profit_factor": 1.0,
+              "trades": 2
+            },
+            "2024-12": {
+              "pnl_net": -236.17,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-01": {
+              "pnl_net": -337.63,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2025-07": {
+              "pnl_net": -29.14,
+              "profit_factor": 0.7174074986887199,
+              "trades": 2
+            },
+            "2025-08": {
+              "pnl_net": -123.24,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-09": {
+              "pnl_net": -4.79,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-10": {
+              "pnl_net": -242.43,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-02": {
+              "pnl_net": 190.74,
+              "profit_factor": 1.5026196173956745,
+              "trades": 4
+            },
+            "2026-03": {
+              "pnl_net": -382.41,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-04": {
+              "pnl_net": -244.25,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-05": {
+              "pnl_net": -21.46,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-08": {
+              "pnl_net": -244.22,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-09": {
+              "pnl_net": -366.72,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-10": {
+              "pnl_net": -3.9,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-11": {
+              "pnl_net": 788.71,
+              "profit_factor": 1.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": 481.37,
+          "pnl_without_top5": -2980.06,
+          "profit_factor": 1.1576179330037908,
+          "trades": 42,
+          "win_rate": 0.1429
+        },
+        "DOT": {
+          "expectancy_r": 0.0509,
+          "fees": 63.01,
+          "max_drawdown": 380.25,
+          "months": {
+            "2024-02": {
+              "pnl_net": -133.72,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2024-03": {
+              "pnl_net": -123.33,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-04": {
+              "pnl_net": -123.21,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-07": {
+              "pnl_net": 493.5,
+              "profit_factor": 3.29103185249725,
+              "trades": 3
+            },
+            "2024-11": {
+              "pnl_net": -5.16,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-12": {
+              "pnl_net": -2.86,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-06": {
+              "pnl_net": 204.8,
+              "profit_factor": 3.0743591804188823,
+              "trades": 2
+            },
+            "2025-07": {
+              "pnl_net": -4.5,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-08": {
+              "pnl_net": -4.71,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-09": {
+              "pnl_net": -2.41,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-10": {
+              "pnl_net": -98.26,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-12": {
+              "pnl_net": 82.93,
+              "profit_factor": 6.957146552288158,
+              "trades": 3
+            },
+            "2026-01": {
+              "pnl_net": -1.21,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-02": {
+              "pnl_net": -0.95,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-03": {
+              "pnl_net": -77.59,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-05": {
+              "pnl_net": -85.63,
+              "profit_factor": 0.0,
+              "trades": 4
+            },
+            "2026-08": {
+              "pnl_net": 127.62,
+              "profit_factor": 253.5081140919718,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -0.54,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": 244.8,
+          "pnl_without_top5": -992.63,
+          "profit_factor": 1.246613786206266,
+          "trades": 32,
+          "win_rate": 0.125
+        },
+        "LINK": {
+          "expectancy_r": -0.0652,
+          "fees": 206.49,
+          "max_drawdown": 1420.05,
+          "months": {
+            "2024-02": {
+              "pnl_net": -372.11,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2024-03": {
+              "pnl_net": -243.98,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-05": {
+              "pnl_net": -1.46,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-06": {
+              "pnl_net": -245.64,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2024-07": {
+              "pnl_net": -6.87,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-08": {
+              "pnl_net": 294.41,
+              "profit_factor": 3.3335247952743554,
+              "trades": 3
+            },
+            "2024-09": {
+              "pnl_net": -240.67,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2024-10": {
+              "pnl_net": -599.99,
+              "profit_factor": 0.0,
+              "trades": 6
+            },
+            "2024-11": {
+              "pnl_net": 543.19,
+              "profit_factor": 146.24136490530034,
+              "trades": 2
+            },
+            "2024-12": {
+              "pnl_net": 527.19,
+              "profit_factor": 2.429097582451599,
+              "trades": 4
+            },
+            "2025-01": {
+              "pnl_net": -250.42,
+              "profit_factor": 0.0,
+              "trades": 4
+            },
+            "2025-07": {
+              "pnl_net": 98.69,
+              "profit_factor": 1.8066170534985226,
+              "trades": 2
+            },
+            "2025-08": {
+              "pnl_net": 388.36,
+              "profit_factor": 2.5835768689418157,
+              "trades": 3
+            },
+            "2025-09": {
+              "pnl_net": -253.04,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2025-10": {
+              "pnl_net": -121.37,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-02": {
+              "pnl_net": 193.72,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2026-03": {
+              "pnl_net": -576.34,
+              "profit_factor": 0.0,
+              "trades": 5
+            },
+            "2026-04": {
+              "pnl_net": -4.18,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-05": {
+              "pnl_net": -126.36,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-06": {
+              "pnl_net": -3.12,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-07": {
+              "pnl_net": -119.96,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-08": {
+              "pnl_net": 675.86,
+              "profit_factor": 8.112277735867107,
+              "trades": 3
+            },
+            "2026-09": {
+              "pnl_net": -1.88,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-10": {
+              "pnl_net": -125.37,
+              "profit_factor": 0.0,
+              "trades": 2
+            }
+          },
+          "pnl_net": -571.35,
+          "pnl_without_top5": -3839.42,
+          "profit_factor": 0.8656976731557171,
+          "trades": 59,
+          "win_rate": 0.1186
+        },
+        "LTC": {
+          "expectancy_r": -0.2186,
+          "fees": 237.65,
+          "max_drawdown": 3027.17,
+          "months": {
+            "2024-02": {
+              "pnl_net": -131.57,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-03": {
+              "pnl_net": -2.15,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-04": {
+              "pnl_net": -5.56,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-05": {
+              "pnl_net": -242.83,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-08": {
+              "pnl_net": 466.73,
+              "profit_factor": 2.2385119135726077,
+              "trades": 4
+            },
+            "2024-09": {
+              "pnl_net": -498.08,
+              "profit_factor": 0.0,
+              "trades": 5
+            },
+            "2024-10": {
+              "pnl_net": -120.64,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-11": {
+              "pnl_net": -129.73,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2024-12": {
+              "pnl_net": -125.62,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-01": {
+              "pnl_net": -571.91,
+              "profit_factor": 0.0,
+              "trades": 6
+            },
+            "2025-02": {
+              "pnl_net": -459.08,
+              "profit_factor": 0.0,
+              "trades": 5
+            },
+            "2025-05": {
+              "pnl_net": -109.07,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-07": {
+              "pnl_net": -222.13,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2025-08": {
+              "pnl_net": -116.22,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-09": {
+              "pnl_net": -107.75,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-10": {
+              "pnl_net": -105.95,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-03": {
+              "pnl_net": 137.47,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2026-04": {
+              "pnl_net": -213.94,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-05": {
+              "pnl_net": -3.98,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-06": {
+              "pnl_net": 340.87,
+              "profit_factor": 3.9662448569388586,
+              "trades": 2
+            },
+            "2026-07": {
+              "pnl_net": -115.31,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-08": {
+              "pnl_net": -229.26,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-09": {
+              "pnl_net": 1026.86,
+              "profit_factor": 1.0,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -118.23,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-11": {
+              "pnl_net": -14.59,
+              "profit_factor": 0.0,
+              "trades": 2
+            }
+          },
+          "pnl_net": -1671.66,
+          "pnl_without_top5": -4135.35,
+          "profit_factor": 0.5957640094090504,
+          "trades": 60,
+          "win_rate": 0.0833
+        }
+      },
+      "pooled": {
+        "bootstrap_p_r": 0.393,
+        "expectancy_r": 0.0333,
+        "fees": 1055.24,
+        "max_drawdown": 4934.47,
+        "months": {
+          "2024-02": {
+            "pnl_net": -51.8,
+            "profit_factor": 0.9588608660601861,
+            "trades": 17
+          },
+          "2024-03": {
+            "pnl_net": -730.79,
+            "profit_factor": 0.0,
+            "trades": 9
+          },
+          "2024-04": {
+            "pnl_net": -254.35,
+            "profit_factor": 0.0,
+            "trades": 6
+          },
+          "2024-05": {
+            "pnl_net": -246.04,
+            "profit_factor": 0.0,
+            "trades": 4
+          },
+          "2024-06": {
+            "pnl_net": -245.64,
+            "profit_factor": 0.0,
+            "trades": 3
+          },
+          "2024-07": {
+            "pnl_net": 554.98,
+            "profit_factor": 2.5924662437021686,
+            "trades": 8
+          },
+          "2024-08": {
+            "pnl_net": 1059.83,
+            "profit_factor": 2.690233314322976,
+            "trades": 10
+          },
+          "2024-09": {
+            "pnl_net": -991.61,
+            "profit_factor": 0.0,
+            "trades": 11
+          },
+          "2024-10": {
+            "pnl_net": -969.36,
+            "profit_factor": 0.0,
+            "trades": 12
+          },
+          "2024-11": {
+            "pnl_net": 3668.79,
+            "profit_factor": 14.70519839397166,
+            "trades": 14
+          },
+          "2024-12": {
+            "pnl_net": 27.49,
+            "profit_factor": 1.0316497423825466,
+            "trades": 12
+          },
+          "2025-01": {
+            "pnl_net": -2019.47,
+            "profit_factor": 0.0,
+            "trades": 22
+          },
+          "2025-02": {
+            "pnl_net": -461.02,
+            "profit_factor": 0.0,
+            "trades": 6
+          },
+          "2025-03": {
+            "pnl_net": -116.87,
+            "profit_factor": 0.0,
+            "trades": 2
+          },
+          "2025-04": {
+            "pnl_net": 287.42,
+            "profit_factor": 2.1434394570523017,
+            "trades": 5
+          },
+          "2025-05": {
+            "pnl_net": -608.66,
+            "profit_factor": 0.0,
+            "trades": 8
+          },
+          "2025-06": {
+            "pnl_net": 79.8,
+            "profit_factor": 1.356660301595729,
+            "trades": 5
+          },
+          "2025-07": {
+            "pnl_net": 366.11,
+            "profit_factor": 1.4411396481573735,
+            "trades": 16
+          },
+          "2025-08": {
+            "pnl_net": -475.07,
+            "profit_factor": 0.5714975332247251,
+            "trades": 15
+          },
+          "2025-09": {
+            "pnl_net": 273.42,
+            "profit_factor": 1.3691717210512768,
+            "trades": 11
+          },
+          "2025-10": {
+            "pnl_net": 503.98,
+            "profit_factor": 1.8872639684788615,
+            "trades": 9
+          },
+          "2025-11": {
+            "pnl_net": 125.24,
+            "profit_factor": 1.9880741659515866,
+            "trades": 3
+          },
+          "2025-12": {
+            "pnl_net": -309.76,
+            "profit_factor": 0.23819954055222642,
+            "trades": 8
+          },
+          "2026-01": {
+            "pnl_net": -266.58,
+            "profit_factor": 0.0,
+            "trades": 4
+          },
+          "2026-02": {
+            "pnl_net": 876.29,
+            "profit_factor": 3.303331852820655,
+            "trades": 7
+          },
+          "2026-03": {
+            "pnl_net": -1148.03,
+            "profit_factor": 0.10693998869815,
+            "trades": 12
+          },
+          "2026-04": {
+            "pnl_net": -830.01,
+            "profit_factor": 0.0,
+            "trades": 8
+          },
+          "2026-05": {
+            "pnl_net": -353.6,
+            "profit_factor": 0.0,
+            "trades": 10
+          },
+          "2026-06": {
+            "pnl_net": 1571.12,
+            "profit_factor": 7.368588336685233,
+            "trades": 6
+          },
+          "2026-07": {
+            "pnl_net": -445.09,
+            "profit_factor": 0.0,
+            "trades": 5
+          },
+          "2026-08": {
+            "pnl_net": 1052.81,
+            "profit_factor": 1.880023945679232,
+            "trades": 18
+          },
+          "2026-09": {
+            "pnl_net": 879.78,
+            "profit_factor": 2.35963509291654,
+            "trades": 10
+          },
+          "2026-10": {
+            "pnl_net": -399.5,
+            "profit_factor": 0.0,
+            "trades": 10
+          },
+          "2026-11": {
+            "pnl_net": 764.55,
+            "profit_factor": 32.64170158016373,
+            "trades": 5
+          }
+        },
+        "pnl_net": 1168.36,
+        "pnl_without_top5": -4221.04,
+        "profit_factor": 1.0574256266582924,
+        "trades": 311,
+        "win_rate": 0.1318
+      }
+    },
+    "break_even_1r|oos_split": {
+      "per_symbol": {
+        "ADA": {
+          "expectancy_r": 0.3205,
+          "fees": 103.42,
+          "max_drawdown": 1097.89,
+          "months": {
+            "2024-01": {
+              "pnl_net": -139.07,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2024-02": {
+              "pnl_net": 544.04,
+              "profit_factor": 5.022954726261236,
+              "trades": 2
+            },
+            "2024-03": {
+              "pnl_net": -139.53,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-08": {
+              "pnl_net": 488.52,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2024-09": {
+              "pnl_net": -141.55,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-10": {
+              "pnl_net": -2.41,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-11": {
+              "pnl_net": 1299.71,
+              "profit_factor": 10.473843941088905,
+              "trades": 3
+            },
+            "2024-12": {
+              "pnl_net": -145.1,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-01": {
+              "pnl_net": -413.14,
+              "profit_factor": 0.0,
+              "trades": 4
+            },
+            "2025-02": {
+              "pnl_net": -1.06,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-03": {
+              "pnl_net": -143.94,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-04": {
+              "pnl_net": -0.82,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-05": {
+              "pnl_net": -275.81,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2025-06": {
+              "pnl_net": -1.83,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-07": {
+              "pnl_net": 327.43,
+              "profit_factor": 3.3195293881082137,
+              "trades": 3
+            },
+            "2025-08": {
+              "pnl_net": -267.31,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2025-09": {
+              "pnl_net": -137.88,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-10": {
+              "pnl_net": 361.1,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2025-11": {
+              "pnl_net": 159.44,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2025-12": {
+              "pnl_net": -281.88,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-01": {
+              "pnl_net": -277.1,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-06": {
+              "pnl_net": 837.99,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2026-08": {
+              "pnl_net": 939.33,
+              "profit_factor": 2.6226102795325046,
+              "trades": 5
+            },
+            "2026-09": {
+              "pnl_net": -299.77,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -9.13,
+              "profit_factor": 0.0,
+              "trades": 2
+            }
+          },
+          "pnl_net": 2280.26,
+          "pnl_without_top5": -2247.0,
+          "profit_factor": 1.6213580498385778,
+          "trades": 53,
+          "win_rate": 0.1698
+        },
+        "AVAX": {
+          "expectancy_r": 0.0379,
+          "fees": 128.34,
+          "max_drawdown": 1521.27,
+          "months": {
+            "2024-01": {
+              "pnl_net": -416.54,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2024-02": {
+              "pnl_net": -276.55,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2024-03": {
+              "pnl_net": -133.07,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-04": {
+              "pnl_net": -136.41,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-07": {
+              "pnl_net": 72.24,
+              "profit_factor": 1.5245562482357735,
+              "trades": 3
+            },
+            "2024-08": {
+              "pnl_net": -135.34,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-09": {
+              "pnl_net": -135.35,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-10": {
+              "pnl_net": -268.4,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2024-11": {
+              "pnl_net": 652.02,
+              "profit_factor": 324.4830175383018,
+              "trades": 2
+            },
+            "2024-12": {
+              "pnl_net": -0.98,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-01": {
+              "pnl_net": -540.42,
+              "profit_factor": 0.0,
+              "trades": 5
+            },
+            "2025-04": {
+              "pnl_net": 336.61,
+              "profit_factor": 2.224754771232803,
+              "trades": 4
+            },
+            "2025-05": {
+              "pnl_net": -271.96,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2025-06": {
+              "pnl_net": -135.36,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-07": {
+              "pnl_net": 269.9,
+              "profit_factor": 1.9915054199762612,
+              "trades": 4
+            },
+            "2025-08": {
+              "pnl_net": -401.66,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2025-09": {
+              "pnl_net": 889.02,
+              "profit_factor": 4.2381946108250474,
+              "trades": 3
+            },
+            "2025-10": {
+              "pnl_net": 832.09,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2025-11": {
+              "pnl_net": -19.09,
+              "profit_factor": 0.8657745421779602,
+              "trades": 2
+            },
+            "2025-12": {
+              "pnl_net": -142.3,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-01": {
+              "pnl_net": -4.07,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-02": {
+              "pnl_net": 555.46,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2026-03": {
+              "pnl_net": -260.79,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-04": {
+              "pnl_net": -394.16,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-05": {
+              "pnl_net": -111.46,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-06": {
+              "pnl_net": 545.53,
+              "profit_factor": 4.819525630803669,
+              "trades": 2
+            },
+            "2026-07": {
+              "pnl_net": -213.49,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-08": {
+              "pnl_net": -87.89,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-09": {
+              "pnl_net": 565.15,
+              "profit_factor": 245.9008086076217,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -146.9,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-11": {
+              "pnl_net": -5.11,
+              "profit_factor": 0.0,
+              "trades": 2
+            }
+          },
+          "pnl_net": 480.72,
+          "pnl_without_top5": -3468.78,
+          "profit_factor": 1.0879314874373478,
+          "trades": 71,
+          "win_rate": 0.1408
+        },
+        "DOGE": {
+          "expectancy_r": 0.0479,
+          "fees": 98.42,
+          "max_drawdown": 2323.84,
+          "months": {
+            "2024-01": {
+              "pnl_net": -288.96,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2024-02": {
+              "pnl_net": 430.3,
+              "profit_factor": 2.536055584917388,
+              "trades": 4
+            },
+            "2024-03": {
+              "pnl_net": -131.45,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-04": {
+              "pnl_net": -1.11,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-05": {
+              "pnl_net": -0.88,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-10": {
+              "pnl_net": -1.8,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-11": {
+              "pnl_net": 1559.85,
+              "profit_factor": 1.0,
+              "trades": 2
+            },
+            "2024-12": {
+              "pnl_net": -261.95,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-01": {
+              "pnl_net": -398.57,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2025-07": {
+              "pnl_net": -61.71,
+              "profit_factor": 0.5477256236197692,
+              "trades": 2
+            },
+            "2025-08": {
+              "pnl_net": -144.64,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-09": {
+              "pnl_net": -2.89,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-10": {
+              "pnl_net": -271.89,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-02": {
+              "pnl_net": 238.31,
+              "profit_factor": 1.556973940247261,
+              "trades": 4
+            },
+            "2026-03": {
+              "pnl_net": -431.12,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-04": {
+              "pnl_net": -284.73,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-05": {
+              "pnl_net": -13.38,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-08": {
+              "pnl_net": -270.48,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-09": {
+              "pnl_net": -418.56,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-10": {
+              "pnl_net": -2.23,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-11": {
+              "pnl_net": 927.86,
+              "profit_factor": 1.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": 169.97,
+          "pnl_without_top5": -3694.37,
+          "profit_factor": 1.0450961336499003,
+          "trades": 45,
+          "win_rate": 0.1333
+        },
+        "DOT": {
+          "expectancy_r": 0.06,
+          "fees": 35.9,
+          "max_drawdown": 391.1,
+          "months": {
+            "2024-01": {
+              "pnl_net": -3.55,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-02": {
+              "pnl_net": -126.98,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2024-03": {
+              "pnl_net": -130.61,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-04": {
+              "pnl_net": -129.96,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-07": {
+              "pnl_net": 538.76,
+              "profit_factor": 3.4428970018587783,
+              "trades": 3
+            },
+            "2024-11": {
+              "pnl_net": -2.68,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-12": {
+              "pnl_net": -1.53,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-06": {
+              "pnl_net": 226.84,
+              "profit_factor": 3.3256664496379136,
+              "trades": 2
+            },
+            "2025-07": {
+              "pnl_net": -2.33,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-08": {
+              "pnl_net": -2.37,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-09": {
+              "pnl_net": -1.21,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-10": {
+              "pnl_net": -97.02,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-12": {
+              "pnl_net": 90.51,
+              "profit_factor": 8.05255618566285,
+              "trades": 3
+            },
+            "2026-01": {
+              "pnl_net": -0.61,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-02": {
+              "pnl_net": -0.48,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-03": {
+              "pnl_net": -77.14,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-05": {
+              "pnl_net": -84.06,
+              "profit_factor": 0.0,
+              "trades": 4
+            },
+            "2026-08": {
+              "pnl_net": 128.16,
+              "profit_factor": 504.63541312244223,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -0.27,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": 323.48,
+          "pnl_without_top5": -991.96,
+          "profit_factor": 1.326095355390487,
+          "trades": 34,
+          "win_rate": 0.1176
+        },
+        "LINK": {
+          "expectancy_r": 0.0164,
+          "fees": 107.83,
+          "max_drawdown": 1289.78,
+          "months": {
+            "2024-01": {
+              "pnl_net": -123.9,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-02": {
+              "pnl_net": 228.34,
+              "profit_factor": 1.9150710435093254,
+              "trades": 3
+            },
+            "2024-03": {
+              "pnl_net": -248.84,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-05": {
+              "pnl_net": -0.75,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-06": {
+              "pnl_net": -248.61,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2024-07": {
+              "pnl_net": -3.57,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-08": {
+              "pnl_net": 308.74,
+              "profit_factor": 3.436707733061429,
+              "trades": 3
+            },
+            "2024-09": {
+              "pnl_net": -237.63,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2024-10": {
+              "pnl_net": -607.63,
+              "profit_factor": 0.0,
+              "trades": 6
+            },
+            "2024-11": {
+              "pnl_net": 557.46,
+              "profit_factor": 288.5445373219712,
+              "trades": 2
+            },
+            "2024-12": {
+              "pnl_net": 544.63,
+              "profit_factor": 2.4451561113312437,
+              "trades": 4
+            },
+            "2025-01": {
+              "pnl_net": -249.55,
+              "profit_factor": 0.0,
+              "trades": 4
+            },
+            "2025-07": {
+              "pnl_net": 103.2,
+              "profit_factor": 1.836973916664976,
+              "trades": 2
+            },
+            "2025-08": {
+              "pnl_net": 401.56,
+              "profit_factor": 2.606465243105599,
+              "trades": 3
+            },
+            "2025-09": {
+              "pnl_net": -254.29,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2025-10": {
+              "pnl_net": -123.95,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-02": {
+              "pnl_net": 202.45,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2026-03": {
+              "pnl_net": -576.85,
+              "profit_factor": 0.0,
+              "trades": 5
+            },
+            "2026-04": {
+              "pnl_net": -2.18,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-05": {
+              "pnl_net": -125.47,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-06": {
+              "pnl_net": -1.62,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-07": {
+              "pnl_net": -122.06,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-08": {
+              "pnl_net": 683.16,
+              "profit_factor": 8.528032011485443,
+              "trades": 3
+            },
+            "2026-09": {
+              "pnl_net": -0.97,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-10": {
+              "pnl_net": -125.8,
+              "profit_factor": 0.0,
+              "trades": 2
+            }
+          },
+          "pnl_net": -24.14,
+          "pnl_without_top5": -3408.35,
+          "profit_factor": 0.9943496321029319,
+          "trades": 60,
+          "win_rate": 0.1333
+        },
+        "LTC": {
+          "expectancy_r": -0.1894,
+          "fees": 106.14,
+          "max_drawdown": 2555.25,
+          "months": {
+            "2024-01": {
+              "pnl_net": 11.64,
+              "profit_factor": 1.0483359307194882,
+              "trades": 3
+            },
+            "2024-02": {
+              "pnl_net": -122.5,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-03": {
+              "pnl_net": -1.08,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-04": {
+              "pnl_net": -2.71,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-05": {
+              "pnl_net": -239.29,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2024-08": {
+              "pnl_net": 485.32,
+              "profit_factor": 2.346970682989227,
+              "trades": 4
+            },
+            "2024-09": {
+              "pnl_net": -482.92,
+              "profit_factor": 0.0,
+              "trades": 5
+            },
+            "2024-10": {
+              "pnl_net": -117.62,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2024-11": {
+              "pnl_net": -123.22,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2024-12": {
+              "pnl_net": -121.28,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-01": {
+              "pnl_net": -512.87,
+              "profit_factor": 0.0,
+              "trades": 6
+            },
+            "2025-02": {
+              "pnl_net": -333.64,
+              "profit_factor": 0.0,
+              "trades": 5
+            },
+            "2025-05": {
+              "pnl_net": -82.48,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-07": {
+              "pnl_net": -151.04,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2025-08": {
+              "pnl_net": -76.45,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2025-09": {
+              "pnl_net": -70.66,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2025-10": {
+              "pnl_net": -70.63,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-03": {
+              "pnl_net": 91.8,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2026-04": {
+              "pnl_net": -142.63,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-05": {
+              "pnl_net": -1.32,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-06": {
+              "pnl_net": 234.53,
+              "profit_factor": 3.9846591765326966,
+              "trades": 2
+            },
+            "2026-07": {
+              "pnl_net": -75.48,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-08": {
+              "pnl_net": -148.51,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-09": {
+              "pnl_net": 721.4,
+              "profit_factor": 1.0,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -86.66,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-11": {
+              "pnl_net": -6.11,
+              "profit_factor": 0.0,
+              "trades": 2
+            }
+          },
+          "pnl_net": -1424.4,
+          "pnl_without_top5": -3557.1,
+          "profit_factor": 0.6096358149341314,
+          "trades": 63,
+          "win_rate": 0.0952
+        }
+      },
+      "pooled": {
+        "bootstrap_p_r": 0.3675,
+        "expectancy_r": 0.0397,
+        "fees": 580.05,
+        "max_drawdown": 4546.46,
+        "months": {
+          "2024-01": {
+            "pnl_net": -960.37,
+            "profit_factor": 0.20822483757608054,
+            "trades": 15
+          },
+          "2024-02": {
+            "pnl_net": 676.66,
+            "profit_factor": 1.5681719784421706,
+            "trades": 17
+          },
+          "2024-03": {
+            "pnl_net": -784.59,
+            "profit_factor": 0.0,
+            "trades": 9
+          },
+          "2024-04": {
+            "pnl_net": -270.18,
+            "profit_factor": 0.0,
+            "trades": 6
+          },
+          "2024-05": {
+            "pnl_net": -240.92,
+            "profit_factor": 0.0,
+            "trades": 4
+          },
+          "2024-06": {
+            "pnl_net": -248.61,
+            "profit_factor": 0.0,
+            "trades": 3
+          },
+          "2024-07": {
+            "pnl_net": 607.44,
+            "profit_factor": 2.678775950197511,
+            "trades": 8
+          },
+          "2024-08": {
+            "pnl_net": 1147.24,
+            "profit_factor": 2.8433928802267623,
+            "trades": 10
+          },
+          "2024-09": {
+            "pnl_net": -997.45,
+            "profit_factor": 0.0,
+            "trades": 11
+          },
+          "2024-10": {
+            "pnl_net": -997.87,
+            "profit_factor": 0.0,
+            "trades": 12
+          },
+          "2024-11": {
+            "pnl_net": 3943.14,
+            "profit_factor": 15.765928386285173,
+            "trades": 14
+          },
+          "2024-12": {
+            "pnl_net": 13.79,
+            "profit_factor": 1.0151964995527007,
+            "trades": 12
+          },
+          "2025-01": {
+            "pnl_net": -2114.54,
+            "profit_factor": 0.0,
+            "trades": 22
+          },
+          "2025-02": {
+            "pnl_net": -334.7,
+            "profit_factor": 0.0,
+            "trades": 6
+          },
+          "2025-03": {
+            "pnl_net": -143.94,
+            "profit_factor": 0.0,
+            "trades": 2
+          },
+          "2025-04": {
+            "pnl_net": 335.79,
+            "profit_factor": 2.2181750285648825,
+            "trades": 5
+          },
+          "2025-05": {
+            "pnl_net": -630.25,
+            "profit_factor": 0.0,
+            "trades": 8
+          },
+          "2025-06": {
+            "pnl_net": 89.65,
+            "profit_factor": 1.3819399028284325,
+            "trades": 5
+          },
+          "2025-07": {
+            "pnl_net": 485.45,
+            "profit_factor": 1.5873676031405801,
+            "trades": 16
+          },
+          "2025-08": {
+            "pnl_net": -490.87,
+            "profit_factor": 0.5703192548849635,
+            "trades": 15
+          },
+          "2025-09": {
+            "pnl_net": 422.09,
+            "profit_factor": 1.5692472890490767,
+            "trades": 11
+          },
+          "2025-10": {
+            "pnl_net": 629.69,
+            "profit_factor": 2.117483094750367,
+            "trades": 9
+          },
+          "2025-11": {
+            "pnl_net": 140.35,
+            "profit_factor": 1.986655421153847,
+            "trades": 3
+          },
+          "2025-12": {
+            "pnl_net": -333.67,
+            "profit_factor": 0.23647416258220832,
+            "trades": 8
+          },
+          "2026-01": {
+            "pnl_net": -281.78,
+            "profit_factor": 0.0,
+            "trades": 4
+          },
+          "2026-02": {
+            "pnl_net": 995.75,
+            "profit_factor": 3.3246273832474786,
+            "trades": 7
+          },
+          "2026-03": {
+            "pnl_net": -1254.09,
+            "profit_factor": 0.06820951926824843,
+            "trades": 12
+          },
+          "2026-04": {
+            "pnl_net": -823.7,
+            "profit_factor": 0.0,
+            "trades": 8
+          },
+          "2026-05": {
+            "pnl_net": -335.69,
+            "profit_factor": 0.0,
+            "trades": 10
+          },
+          "2026-06": {
+            "pnl_net": 1616.43,
+            "profit_factor": 8.247592170722408,
+            "trades": 6
+          },
+          "2026-07": {
+            "pnl_net": -411.03,
+            "profit_factor": 0.0,
+            "trades": 5
+          },
+          "2026-08": {
+            "pnl_net": 1243.77,
+            "profit_factor": 2.056925312579233,
+            "trades": 18
+          },
+          "2026-09": {
+            "pnl_net": 567.24,
+            "profit_factor": 1.786079566137198,
+            "trades": 10
+          },
+          "2026-10": {
+            "pnl_net": -371.0,
+            "profit_factor": 0.0,
+            "trades": 10
+          },
+          "2026-11": {
+            "pnl_net": 916.64,
+            "profit_factor": 82.67165378947364,
+            "trades": 5
+          }
+        },
+        "pnl_net": 1805.88,
+        "pnl_without_top5": -4039.14,
+        "profit_factor": 1.0827646185753805,
+        "trades": 326,
+        "win_rate": 0.1319
+      }
+    }
+  },
+  "pre_registration_sha256": "b2cf8e7a5952af32b94618d4c56e7175ddbca360ff8dab59bc9a676adc80a73f",
+  "schema": "ezur-bot.round269.v1"
+}

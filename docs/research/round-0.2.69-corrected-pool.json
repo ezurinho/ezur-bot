@@ -1,0 +1,783 @@
+{
+  "candidates": {
+    "baseline|fee2": {
+      "per_symbol": {
+        "ADA": {
+          "bootstrap_p_r": 1.0,
+          "expectancy_r": -1.0474,
+          "fees": 14.2,
+          "max_drawdown": 388.52,
+          "months": {
+            "2026-09": {
+              "pnl_net": -260.09,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -128.43,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -388.52,
+          "pnl_without_top5": -388.52,
+          "profit_factor": 0.0,
+          "trades": 3,
+          "win_rate": 0.0
+        },
+        "BNB": {
+          "bootstrap_p_r": 1.0,
+          "expectancy_r": -1.0201,
+          "fees": 0.41,
+          "max_drawdown": 21.12,
+          "months": {
+            "2026-11": {
+              "pnl_net": -21.12,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -21.12,
+          "pnl_without_top5": -21.12,
+          "profit_factor": 0.0,
+          "trades": 1,
+          "win_rate": 0.0
+        },
+        "BTC": {
+          "bootstrap_p_r": 0.331,
+          "expectancy_r": 0.7029,
+          "fees": 27.79,
+          "max_drawdown": 374.2,
+          "months": {
+            "2026-09": {
+              "pnl_net": -125.03,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-10": {
+              "pnl_net": -123.78,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-11": {
+              "pnl_net": 548.81,
+              "profit_factor": 5.377053641829617,
+              "trades": 2
+            }
+          },
+          "pnl_net": 299.99,
+          "pnl_without_top5": -374.2,
+          "profit_factor": 1.8016980263456461,
+          "trades": 4,
+          "win_rate": 0.25
+        },
+        "DOT": {
+          "bootstrap_p_r": 0.306,
+          "expectancy_r": 0.7111,
+          "fees": 1.89,
+          "max_drawdown": 88.36,
+          "months": {
+            "2026-09": {
+              "pnl_net": 21.7,
+              "profit_factor": 1.3486210415178412,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -26.12,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -4.41,
+          "pnl_without_top5": -88.36,
+          "profit_factor": 0.9500415293857934,
+          "trades": 3,
+          "win_rate": 0.3333
+        },
+        "ETH": {
+          "bootstrap_p_r": 0.2985,
+          "expectancy_r": 1.7831,
+          "fees": 3.49,
+          "max_drawdown": 51.65,
+          "months": {
+            "2026-11": {
+              "pnl_net": 46.18,
+              "profit_factor": 1.4913751157871287,
+              "trades": 3
+            }
+          },
+          "pnl_net": 46.18,
+          "pnl_without_top5": -93.99,
+          "profit_factor": 1.4913751157871287,
+          "trades": 3,
+          "win_rate": 0.3333
+        },
+        "SOL": {
+          "bootstrap_p_r": 1.0,
+          "expectancy_r": -1.0317,
+          "fees": 0.05,
+          "max_drawdown": 1.82,
+          "months": {
+            "2026-11": {
+              "pnl_net": -1.82,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -1.82,
+          "pnl_without_top5": -1.82,
+          "profit_factor": 0.0,
+          "trades": 1,
+          "win_rate": 0.0
+        },
+        "XRP": {
+          "bootstrap_p_r": 1.0,
+          "expectancy_r": -1.0574,
+          "fees": 0.0,
+          "max_drawdown": 0.07,
+          "months": {
+            "2026-11": {
+              "pnl_net": -0.07,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -0.07,
+          "pnl_without_top5": -0.07,
+          "profit_factor": 0.0,
+          "trades": 1,
+          "win_rate": 0.0
+        }
+      },
+      "pooled": {
+        "bootstrap_p_r": 0.382,
+        "expectancy_r": 0.2527,
+        "fees": 47.84,
+        "max_drawdown": 832.47,
+        "months": {
+          "2026-09": {
+            "pnl_net": -363.42,
+            "profit_factor": 0.1876513313896522,
+            "trades": 5
+          },
+          "2026-10": {
+            "pnl_net": -278.32,
+            "profit_factor": 0.0,
+            "trades": 3
+          },
+          "2026-11": {
+            "pnl_net": 571.99,
+            "profit_factor": 3.359917140884884,
+            "trades": 8
+          }
+        },
+        "pnl_net": -69.76,
+        "pnl_without_top5": -968.07,
+        "profit_factor": 0.9279435809527964,
+        "trades": 16,
+        "win_rate": 0.1875
+      },
+      "symbols": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "BNB",
+        "XRP",
+        "ADA",
+        "DOT"
+      ]
+    },
+    "baseline|split": {
+      "per_symbol": {
+        "ADA": {
+          "bootstrap_p_r": 1.0,
+          "expectancy_r": -1.0284,
+          "fees": 8.81,
+          "max_drawdown": 470.08,
+          "months": {
+            "2026-09": {
+              "pnl_net": -314.34,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -155.74,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -470.08,
+          "pnl_without_top5": -470.08,
+          "profit_factor": 0.0,
+          "trades": 3,
+          "win_rate": 0.0
+        },
+        "BNB": {
+          "bootstrap_p_r": 1.0,
+          "expectancy_r": -1.018,
+          "fees": 0.2,
+          "max_drawdown": 11.4,
+          "months": {
+            "2026-11": {
+              "pnl_net": -11.4,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -11.4,
+          "pnl_without_top5": -11.4,
+          "profit_factor": 0.0,
+          "trades": 1,
+          "win_rate": 0.0
+        },
+        "BTC": {
+          "bootstrap_p_r": 1.0,
+          "expectancy_r": -1.018,
+          "fees": 3.0,
+          "max_drawdown": 169.76,
+          "months": {
+            "2026-11": {
+              "pnl_net": -169.76,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -169.76,
+          "pnl_without_top5": -169.76,
+          "profit_factor": 0.0,
+          "trades": 1,
+          "win_rate": 0.0
+        },
+        "DOT": {
+          "bootstrap_p_r": 0.306,
+          "expectancy_r": 0.7218,
+          "fees": 0.95,
+          "max_drawdown": 87.72,
+          "months": {
+            "2026-09": {
+              "pnl_net": 22.34,
+              "profit_factor": 1.360803353090553,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -25.81,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -3.47,
+          "pnl_without_top5": -87.72,
+          "profit_factor": 0.9603968631660031,
+          "trades": 3,
+          "win_rate": 0.3333
+        },
+        "ETH": {
+          "bootstrap_p_r": 0.2985,
+          "expectancy_r": 1.8018,
+          "fees": 1.76,
+          "max_drawdown": 51.14,
+          "months": {
+            "2026-11": {
+              "pnl_net": 47.92,
+              "profit_factor": 1.516210049128825,
+              "trades": 3
+            }
+          },
+          "pnl_net": 47.92,
+          "pnl_without_top5": -92.83,
+          "profit_factor": 1.516210049128825,
+          "trades": 3,
+          "win_rate": 0.3333
+        },
+        "SOL": {
+          "bootstrap_p_r": 0.309,
+          "expectancy_r": 0.6178,
+          "fees": 0.09,
+          "max_drawdown": 2.78,
+          "months": {
+            "2026-09": {
+              "pnl_net": -1.2,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-10": {
+              "pnl_net": -1.58,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-11": {
+              "pnl_net": 6.9,
+              "profit_factor": 1.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": 4.12,
+          "pnl_without_top5": -2.78,
+          "profit_factor": 2.4811596811210017,
+          "trades": 3,
+          "win_rate": 0.3333
+        },
+        "XRP": {
+          "bootstrap_p_r": 1.0,
+          "expectancy_r": -1.0515,
+          "fees": 0.0,
+          "max_drawdown": 0.07,
+          "months": {
+            "2026-11": {
+              "pnl_net": -0.07,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -0.07,
+          "pnl_without_top5": -0.07,
+          "profit_factor": 0.0,
+          "trades": 1,
+          "win_rate": 0.0
+        }
+      },
+      "pooled": {
+        "bootstrap_p_r": 0.4185,
+        "expectancy_r": 0.2168,
+        "fees": 14.81,
+        "max_drawdown": 699.25,
+        "months": {
+          "2026-09": {
+            "pnl_net": -293.21,
+            "profit_factor": 0.22319030824960334,
+            "trades": 5
+          },
+          "2026-10": {
+            "pnl_net": -183.13,
+            "profit_factor": 0.0,
+            "trades": 3
+          },
+          "2026-11": {
+            "pnl_net": -126.41,
+            "profit_factor": 0.5387379020499703,
+            "trades": 7
+          }
+        },
+        "pnl_net": -602.75,
+        "pnl_without_top5": -834.63,
+        "profit_factor": 0.27783279282263856,
+        "trades": 15,
+        "win_rate": 0.2
+      },
+      "symbols": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "BNB",
+        "XRP",
+        "ADA",
+        "DOT"
+      ]
+    },
+    "break_even_1r|fee2": {
+      "per_symbol": {
+        "ADA": {
+          "bootstrap_p_r": 1.0,
+          "expectancy_r": -0.5624,
+          "fees": 27.57,
+          "max_drawdown": 278.45,
+          "months": {
+            "2026-09": {
+              "pnl_net": -261.14,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -17.31,
+              "profit_factor": 0.0,
+              "trades": 2
+            }
+          },
+          "pnl_net": -278.45,
+          "pnl_without_top5": -278.45,
+          "profit_factor": 0.0,
+          "trades": 4,
+          "win_rate": 0.0
+        },
+        "BNB": {
+          "bootstrap_p_r": 0.2655,
+          "expectancy_r": 5.4583,
+          "fees": 0.79,
+          "max_drawdown": 0.41,
+          "months": {
+            "2026-11": {
+              "pnl_net": 34.0,
+              "profit_factor": 84.42950047293536,
+              "trades": 2
+            }
+          },
+          "pnl_net": 34.0,
+          "pnl_without_top5": -0.41,
+          "profit_factor": 84.42950047293536,
+          "trades": 2,
+          "win_rate": 0.5
+        },
+        "BTC": {
+          "bootstrap_p_r": 0.4685,
+          "expectancy_r": 0.0782,
+          "fees": 57.88,
+          "max_drawdown": 629.89,
+          "months": {
+            "2026-09": {
+              "pnl_net": -125.03,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-10": {
+              "pnl_net": -382.6,
+              "profit_factor": 0.0,
+              "trades": 4
+            },
+            "2026-11": {
+              "pnl_net": 542.95,
+              "profit_factor": 5.441394454637836,
+              "trades": 2
+            }
+          },
+          "pnl_net": 35.31,
+          "pnl_without_top5": -629.89,
+          "profit_factor": 1.0560648004532711,
+          "trades": 7,
+          "win_rate": 0.1429
+        },
+        "DOT": {
+          "bootstrap_p_r": 1.0,
+          "expectancy_r": -0.0247,
+          "fees": 0.54,
+          "max_drawdown": 0.54,
+          "months": {
+            "2026-10": {
+              "pnl_net": -0.54,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -0.54,
+          "pnl_without_top5": -0.54,
+          "profit_factor": 0.0,
+          "trades": 1,
+          "win_rate": 0.0
+        },
+        "ETH": {
+          "bootstrap_p_r": 0.2985,
+          "expectancy_r": 2.1161,
+          "fees": 3.53,
+          "max_drawdown": 51.65,
+          "months": {
+            "2026-10": {
+              "pnl_net": -1.36,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-11": {
+              "pnl_net": 88.53,
+              "profit_factor": 2.7140579470772868,
+              "trades": 2
+            }
+          },
+          "pnl_net": 87.17,
+          "pnl_without_top5": -53.01,
+          "profit_factor": 2.6444104746264228,
+          "trades": 3,
+          "win_rate": 0.3333
+        },
+        "SOL": {
+          "bootstrap_p_r": 0.3225,
+          "expectancy_r": 1.6177,
+          "fees": 0.2,
+          "max_drawdown": 1.45,
+          "months": {
+            "2026-10": {
+              "pnl_net": -0.06,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-11": {
+              "pnl_net": 3.7,
+              "profit_factor": 2.4121565462355923,
+              "trades": 3
+            }
+          },
+          "pnl_net": 3.64,
+          "pnl_without_top5": -2.68,
+          "profit_factor": 2.3607152769723365,
+          "trades": 4,
+          "win_rate": 0.25
+        },
+        "XRP": {
+          "bootstrap_p_r": 1.0,
+          "expectancy_r": -1.0574,
+          "fees": 0.0,
+          "max_drawdown": 0.07,
+          "months": {
+            "2026-11": {
+              "pnl_net": -0.07,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -0.07,
+          "pnl_without_top5": -0.07,
+          "profit_factor": 0.0,
+          "trades": 1,
+          "win_rate": 0.0
+        }
+      },
+      "pooled": {
+        "bootstrap_p_r": 0.1055,
+        "expectancy_r": 0.9523,
+        "fees": 90.51,
+        "max_drawdown": 911.94,
+        "months": {
+          "2026-09": {
+            "pnl_net": -386.17,
+            "profit_factor": 0.0,
+            "trades": 3
+          },
+          "2026-10": {
+            "pnl_net": -401.87,
+            "profit_factor": 0.0,
+            "trades": 9
+          },
+          "2026-11": {
+            "pnl_net": 669.11,
+            "profit_factor": 4.780412032286367,
+            "trades": 10
+          }
+        },
+        "pnl_net": -118.94,
+        "pnl_without_top5": -965.04,
+        "profit_factor": 0.8767524353785996,
+        "trades": 22,
+        "win_rate": 0.1818
+      },
+      "symbols": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "BNB",
+        "XRP",
+        "ADA",
+        "DOT"
+      ]
+    },
+    "break_even_1r|split": {
+      "per_symbol": {
+        "ADA": {
+          "bootstrap_p_r": 1.0,
+          "expectancy_r": -0.5339,
+          "fees": 15.18,
+          "max_drawdown": 308.9,
+          "months": {
+            "2026-09": {
+              "pnl_net": -299.77,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -9.13,
+              "profit_factor": 0.0,
+              "trades": 2
+            }
+          },
+          "pnl_net": -308.9,
+          "pnl_without_top5": -308.9,
+          "profit_factor": 0.0,
+          "trades": 4,
+          "win_rate": 0.0
+        },
+        "BNB": {
+          "bootstrap_p_r": 0.2655,
+          "expectancy_r": 5.4978,
+          "fees": 0.4,
+          "max_drawdown": 0.21,
+          "months": {
+            "2026-11": {
+              "pnl_net": 34.39,
+              "profit_factor": 168.6079670861114,
+              "trades": 2
+            }
+          },
+          "pnl_net": 34.39,
+          "pnl_without_top5": -0.21,
+          "profit_factor": 168.6079670861114,
+          "trades": 2,
+          "win_rate": 0.5
+        },
+        "BTC": {
+          "bootstrap_p_r": 0.2155,
+          "expectancy_r": 1.0243,
+          "fees": 43.9,
+          "max_drawdown": 869.73,
+          "months": {
+            "2026-09": {
+              "pnl_net": 1057.24,
+              "profit_factor": 1.0,
+              "trades": 1
+            },
+            "2026-10": {
+              "pnl_net": -698.66,
+              "profit_factor": 0.0,
+              "trades": 4
+            },
+            "2026-11": {
+              "pnl_net": 816.41,
+              "profit_factor": 5.7723303275836715,
+              "trades": 2
+            }
+          },
+          "pnl_net": 1175.0,
+          "pnl_without_top5": -869.73,
+          "profit_factor": 2.3509980920087417,
+          "trades": 7,
+          "win_rate": 0.2857
+        },
+        "DOT": {
+          "bootstrap_p_r": 1.0,
+          "expectancy_r": -0.0125,
+          "fees": 0.27,
+          "max_drawdown": 0.27,
+          "months": {
+            "2026-10": {
+              "pnl_net": -0.27,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -0.27,
+          "pnl_without_top5": -0.27,
+          "profit_factor": 0.0,
+          "trades": 1,
+          "win_rate": 0.0
+        },
+        "ETH": {
+          "bootstrap_p_r": 0.357,
+          "expectancy_r": 0.7215,
+          "fees": 4.08,
+          "max_drawdown": 71.52,
+          "months": {
+            "2026-10": {
+              "pnl_net": -70.81,
+              "profit_factor": 0.0,
+              "trades": 3
+            },
+            "2026-11": {
+              "pnl_net": 88.89,
+              "profit_factor": 2.7144017789293757,
+              "trades": 3
+            }
+          },
+          "pnl_net": 18.08,
+          "pnl_without_top5": -122.66,
+          "profit_factor": 1.1474319180600976,
+          "trades": 6,
+          "win_rate": 0.1667
+        },
+        "SOL": {
+          "bootstrap_p_r": 0.333,
+          "expectancy_r": 0.5644,
+          "fees": 0.15,
+          "max_drawdown": 1.27,
+          "months": {
+            "2026-09": {
+              "pnl_net": -1.2,
+              "profit_factor": 0.0,
+              "trades": 1
+            },
+            "2026-10": {
+              "pnl_net": -0.07,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-11": {
+              "pnl_net": 6.88,
+              "profit_factor": 301.43505854908346,
+              "trades": 2
+            }
+          },
+          "pnl_net": 5.61,
+          "pnl_without_top5": -1.29,
+          "profit_factor": 5.351965413566773,
+          "trades": 5,
+          "win_rate": 0.2
+        },
+        "XRP": {
+          "bootstrap_p_r": 1.0,
+          "expectancy_r": -0.4717,
+          "fees": 0.0,
+          "max_drawdown": 0.05,
+          "months": {
+            "2026-09": {
+              "pnl_net": -0.0,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-10": {
+              "pnl_net": -0.03,
+              "profit_factor": 0.0,
+              "trades": 2
+            },
+            "2026-11": {
+              "pnl_net": -0.02,
+              "profit_factor": 0.0,
+              "trades": 1
+            }
+          },
+          "pnl_net": -0.05,
+          "pnl_without_top5": -0.05,
+          "profit_factor": 0.0,
+          "trades": 5,
+          "win_rate": 0.0
+        }
+      },
+      "pooled": {
+        "bootstrap_p_r": 0.096,
+        "expectancy_r": 0.6937,
+        "fees": 63.97,
+        "max_drawdown": 950.97,
+        "months": {
+          "2026-09": {
+            "pnl_net": 756.27,
+            "profit_factor": 3.5128066667730957,
+            "trades": 6
+          },
+          "2026-10": {
+            "pnl_net": -778.96,
+            "profit_factor": 0.0,
+            "trades": 14
+          },
+          "2026-11": {
+            "pnl_net": 946.55,
+            "profit_factor": 5.241240330185376,
+            "trades": 10
+          }
+        },
+        "pnl_net": 923.86,
+        "pnl_without_top5": -1303.1,
+        "profit_factor": 1.7089677600079543,
+        "trades": 30,
+        "win_rate": 0.1667
+      },
+      "symbols": [
+        "BTC",
+        "ETH",
+        "SOL",
+        "BNB",
+        "XRP",
+        "ADA",
+        "DOT"
+      ]
+    }
+  },
+  "kept_alts": [
+    "ADA",
+    "DOT"
+  ],
+  "schema": "ezur-bot.round269.correctedpool.v1",
+  "window": "2026-09-01..2026-12-01 UTC"
+}
