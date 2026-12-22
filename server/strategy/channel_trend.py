@@ -37,7 +37,7 @@ class ChannelTrendParams(BaseModel):
     channel: int = Field(default=100, ge=5, le=300, description="Channel bars")
     atr_period: int = Field(default=14, ge=2, le=200, description="ATR period")
     stop_atr: float = Field(default=3.0, gt=0, le=10, description="Stop on multiples of ATR")
-    rr: float = Field(default=3.0, gt=0, le=10, description="Objective in multiples of risk")
+    rr: float = Field(default=3.0, gt=0, le=10, description="Target in multiples of risk")
     filter: int = Field(default=200, ge=0, le=500, description="Trend filter bars (0=off)")
     long_only: bool = Field(default=False, description="Take long breakouts only")
     rsi_period: int = Field(default=0, ge=0, le=100, description="RSI filter period (0=off)")

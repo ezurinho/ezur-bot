@@ -371,9 +371,9 @@ def random_entry_benchmark(
     return {
         "available": True,
         "method": (
-            "Monte Carlo of random inputs: one real template per operation"
-            "(stop, target and units), random side and bar, exit through the"
-            "misma regla de stop/objetivo/tiempo, filtros de entrada replicados"
+            "Monte Carlo of random inputs: one real template per trade "
+            "(stop, target and units), random side and bar, exit through the "
+            "same stop, target and time rule, entry filters copied"
         ),
         "config": config,
         "seed": int(seed),

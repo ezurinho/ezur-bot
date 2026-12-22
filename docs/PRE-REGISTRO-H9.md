@@ -1,4 +1,4 @@
-# Pre-registro H9 — basis spot-perp (cash-and-carry)
+# Pre-registration H9 — spot-perp basis (cash-and-carry)
 
 **Fecha:** 2026-11-27  
 **Status:** frozen before downloading the panel and before measuring.

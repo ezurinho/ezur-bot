@@ -59,7 +59,7 @@ bloquea entradas, no salidas.
 |---|---|---|
 | GET | `/config` | validated live configuration |
 | PUT | `/config` | applies a partial patch; `422` if invalid |
-| POST | `/config/reset` | vuelve a los defaults |
+| POST | `/config/reset` | returns to the defaults |
 | GET | `/strategy/schema` | strategy list + plugin parameter scheme |
 
 `risk.min_reward_risk` (default `0`, off) rejects a signal whose target pays less than that many times the stop distance: `reward_too_small`, gate `reward to risk`, with the limit and the measured ratio. A signal without a target passes the gate. The value travels in `risk.limits.min_reward_risk`.
@@ -88,7 +88,7 @@ new have data; the history of candles in memory is discarded.
 holding-time bands with count, win rate, net result and expectancy. `equity` are the audited closures;
 `equity_marks` are intraday brands and travel as a separate series, without joining the
 curve. Breakdowns use the session time zone, and `closed` includes
-`r_median` y `r_distribution` con buckets fijos de R.
+`r_median` and `r_distribution` with fixed R buckets.
 
 ## Journal
 
@@ -160,7 +160,7 @@ with `HO-009`, and `/data/validate` does not return the sealed section.
 
 ## Alertas
 
-`GET /api/alerts` — estado del notificador fuera de banda.
+`GET /api/alerts` — state of the out-of-band notifier.
 
 ```json
 {"enabled": true, "channel": "dual", "min_level": "warn",

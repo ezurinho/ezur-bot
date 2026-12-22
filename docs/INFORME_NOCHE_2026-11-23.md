@@ -1,4 +1,4 @@
-# Informe de la noche · 22–23 de noviembre de 2026
+# Night report · November 22–23, 2026
 
 Everything that follows are numbers measured on this machine, not projections.
 

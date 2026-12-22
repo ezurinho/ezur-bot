@@ -217,8 +217,8 @@ def variants(spec: dict[str, Any]) -> list[dict[str, Any]]:
         version = str(spec.get("version") or "1.0.0")
         document["parent_version"] = version if re.fullmatch(r"\d+\.\d+\.\d+", version) else "1.0.0"
         out.append(document)
-    # Cuantas mas combinaciones se prueban, mas se selecciona por azar: declarar
-    # Only those from the seed would tell half the story.
+    # The more combinations are tested, the more is picked by chance: declaring
+    # only those from the seed would tell half the story.
     for document in out:
         validation = document.get("validation")
         if isinstance(validation, dict):

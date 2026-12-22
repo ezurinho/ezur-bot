@@ -1,4 +1,4 @@
-# Archivo H9 — basis spot-perp (cash-and-carry)
+# H9 file — spot-perp basis (cash-and-carry)
 
 **Verdict:** archived on 2026-11-27, the same day of the measure. The candidate
 loses -0.21% in OOS with PF 0.1356 and -0.0047 R, and only has 22 episodes

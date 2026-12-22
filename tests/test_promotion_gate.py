@@ -115,7 +115,7 @@ def _stress_check(verdict: dict) -> dict:
     return next(
         check
         for check in verdict["checks"]
-        if check["name"] == "pf_con_coste_duplicado"
+        if check["name"] == "pf_doubled_cost"
     )
 
 

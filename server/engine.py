@@ -1975,18 +1975,18 @@ class TradingEngine:
 
     # --- persistence ------------------------------------------------------
     def _load_chart_seed(self) -> None:
-        """Gives context to the graph even if the paper is stopped.
+        """Gives context to the chart even if the paper is stopped.
 
-        The feed only fills ``_bars`` when the motor runs; with the engine
-        stopped, the dashboard ran out of sails. The last candles are used
-        of 1m already downloaded, only as chart history: the
+        The feed only fills ``_bars`` when the engine runs; with the engine
+        stopped, the dashboard had no candles. The last 1m candles already
+        downloaded are used only as chart history: they touch neither the
         feed nor the paper.
 
         The seed touches **only** the chart. ``_bars`` is the input of the
-        strategy and ``last_bar_ts`` is the health of the feed; seed them with a CSV
-        old man made the terminal announce a market that had been without for weeks
-        arrive (and that the strategy could evaluate October candles mixed
-        with those of today). A chart history is not a tick."""
+        strategy and ``last_bar_ts`` is the health of the feed; seeding them with an
+        old CSV made the terminal announce a market that had been gone for weeks
+        (and let the strategy evaluate October candles mixed with today's).
+        A chart history is not a tick."""
         if self.settings.feed.provider != "okx":
             return
         path = Path("data/recent_1m.csv")

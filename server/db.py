@@ -390,8 +390,8 @@ class Store:
                 (stamp, level, category, message, json.dumps(meta or {})),
             )
             # The retention is cut by id, not with a NOT IN on the entire
-            # tabla: esa subconsulta se recorre entera en cada evento y en un
-            # backtest is thousands of events (16 s of 35 s of a run).
+            # table: that subquery scans the whole table on every event, and a
+            # backtest has thousands of events (16 s of 35 s of a run).
             cutoff = self.conn.execute(
                 "SELECT id FROM events ORDER BY id DESC LIMIT 1 OFFSET ?",
                 (EVENTS_RETENTION - 1,),
@@ -506,11 +506,11 @@ class Store:
         return json.loads(row["payload"]) if row else None
 
     def list_backtest_runs(self, cursor: str | None = None, limit: int = 25) -> dict[str, Any]:
-        # `run_id` is random since it identifies the execution, so the
-        # Chronological order goes by `rowid` (the row is inserted at the end of the
+        # `run_id` is random because it identifies the execution, so the
+        # chronological order goes by `rowid` (the row is inserted at the end of the
         # run). The cursor is still the run_id, which the client treats as
-        # opaco: se traduce a su rowid para no comparar identificadores
-        # random, which repeated or skipped runs between pages.
+        # opaque: it is translated to its rowid so random ids are not compared,
+        # which could repeat or skip runs between pages.
         query = "SELECT rowid AS seq, run_id, ts, payload FROM backtests"
         params: list[Any] = []
         if cursor:

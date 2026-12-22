@@ -37,14 +37,16 @@ MARKERS = re.compile(
     r"lote|redondeo|saldo|precio|pérdida|ganancia|posición|cartera|"
     r"desviación|entregada|intentos|vencimiento|cuenta|veredicto|riesgo|"
     r"retorno|falta|porque|mientras|donde|después|también|nunca|expirado|"
-    r"fallido|seguidos|medido|medidos|midieron|dataset real"
+    r"fallido|seguidos|medido|medidos|midieron|dataset real|"
+    r"inicial|lenta|umbral|flujo|perpetuos"
     r")\b",
     re.IGNORECASE,
 )
 
 
 # A file name is not copy: the research document keeps its Spanish name.
-ALLOW = ("ESTUDIO-2026-11-24.md",)
+# The archived runner repo name is a proper noun, not Spanish copy.
+ALLOW = ("ESTUDIO-2026-11-24.md", "motor-ia-estrategias-btc")
 
 
 def looks_spanish(text: str) -> bool:
@@ -84,7 +86,7 @@ def _strings(path: Path):
 
 def _offenders() -> list[str]:
     found: list[str] = []
-    for path in sorted(SERVER.glob("*.py")):
+    for path in sorted(SERVER.rglob("*.py")):
         for line, text in _strings(path):
             if looks_spanish(text):
                 first = text.strip().splitlines()[0] if text.strip() else ""
@@ -95,6 +97,46 @@ def _offenders() -> list[str]:
 def test_no_spanish_copy_in_the_server() -> None:
     found = _offenders()
     assert not found, "Spanish copy came back:\n" + "\n".join(found)
+
+
+def _spanish_docstrings_and_comments() -> list[str]:
+    found: list[str] = []
+    for path in sorted(SERVER.rglob("*.py")):
+        text = path.read_text(encoding="utf-8")
+        tree = ast.parse(text)
+        docs = _docstrings(tree)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) in docs:
+                if looks_spanish(node.value):
+                    first = node.value.strip().splitlines()[0] if node.value.strip() else ""
+                    found.append(f"{path.relative_to(SERVER)}:{node.lineno}: docstring: {first[:100]}")
+        for number, line in enumerate(text.splitlines(), 1):
+            stripped = line.strip()
+            if stripped.startswith("#") and looks_spanish(stripped.lstrip("# ")):
+                found.append(f"{path.relative_to(SERVER)}:{number}: comment: {stripped[:100]}")
+    return found
+
+
+def test_no_spanish_in_server_docstrings_and_comments() -> None:
+    found = _spanish_docstrings_and_comments()
+    assert not found, "Spanish notes came back:\n" + "\n".join(found)
+
+
+def test_the_docstring_gate_flags_a_spanish_comment() -> None:
+    assert looks_spanish("la orden no cabe")
+    assert looks_spanish("Stop inicial en ATR")
+
+
+def test_docs_index_descriptions_are_english() -> None:
+    index = Path(__file__).resolve().parents[1] / "docs" / "README.md"
+    found: list[str] = []
+    for number, line in enumerate(index.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.startswith("- [") or " - " not in line:
+            continue
+        description = line.split(" - ", 1)[1]
+        if looks_spanish(description):
+            found.append(f"docs/README.md:{number}: {description[:100]}")
+    assert not found, "Spanish descriptions in the docs index:\n" + "\n".join(found)
 
 
 def test_the_gate_flags_plain_spanish_without_accents() -> None:

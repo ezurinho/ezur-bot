@@ -120,7 +120,7 @@ def test_la_cli_puede_dar_json_y_la_puerta_a_la_vez(tmp_path, capsys):
 
     assert code == 1
     payload = json.loads(capsys.readouterr().out)
-    assert payload["paper_gate"]["status"] == "pendiente"
+    assert payload["paper_gate"]["status"] == "pending"
     assert payload["costs"]["trades"] == 0
 
 
@@ -508,7 +508,7 @@ def test_books_lee_pico_latido_y_emergencia(tmp_path):
 def test_la_puerta_paper_no_pasa_sin_muestra():
     result = paper.gate(SUMMARY, 25_000.0)
 
-    assert result["status"] == "pendiente"
+    assert result["status"] == "pending"
     assert result["passed"] is False
     assert "missing 93" in result["reason"]
     assert "paper gate: PENDING" in paper.render_gate(result)
@@ -530,7 +530,7 @@ def _complete_sample(**overrides):
 def test_la_puerta_paper_pasa_con_cien_operaciones_y_metricas_sanas():
     result = paper.gate(_complete_sample(), 25_000.0)
 
-    assert result["status"] == "pasa"
+    assert result["status"] == "pass"
     assert result["passed"] is True
     assert result["weeks"] == 12.86
     assert result["metrics"]["max_drawdown_pct"] == 2.0
@@ -540,7 +540,7 @@ def test_la_puerta_paper_pasa_con_cien_operaciones_y_metricas_sanas():
 def test_la_puerta_paper_falla_si_el_drawdown_excede():
     result = paper.gate(_complete_sample(closed={"max_drawdown": 700.0}), 25_000.0)
 
-    assert result["status"] == "falla"
+    assert result["status"] == "fail"
     assert result["reason"] == "drawdown"
     assert result["passed"] is False
 
@@ -550,7 +550,7 @@ def test_la_puerta_paper_falla_por_el_peor_dia():
     summary["by_day"] = {"2026-01-02": {"pnl_net": -300.0}}
     result = paper.gate(summary, 25_000.0)
 
-    assert result["status"] == "falla"
+    assert result["status"] == "fail"
     assert result["reason"] == "worst day"
 
 
@@ -559,7 +559,7 @@ def test_la_puerta_paper_no_aprueba_con_muestra_corta_a_las_doce_semanas():
         _complete_sample(closed={"trades": 30, "max_drawdown": 100.0}), 25_000.0
     )
 
-    assert result["status"] == "muestra_insuficiente"
+    assert result["status"] == "insufficient_sample"
     assert result["passed"] is False
     assert "30 operations" in result["reason"]
 

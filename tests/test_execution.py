@@ -157,7 +157,7 @@ def test_stop_fills_at_the_open_when_the_bar_gaps_through_it(
     events = engine.execution.on_bar({"PRIMARY": make_bar(o=98.0, h=98.6, l=97.5)})
     assert events[-1].reason == "stop"
     assert events[-1].trade is not None
-    # Stop en 99.5, apertura en 98.0, un tick de slippage: 97.75.
+    # Stop at 99.5, open at 98.0, one tick of slippage: 97.75.
     assert events[-1].trade.exit_price == pytest.approx(97.75)
     assert events[-1].diagnostics["gap_through_stop"] is True
     assert events[-1].diagnostics["exit_slippage"] == pytest.approx(0.25)
@@ -179,7 +179,7 @@ def test_short_stop_fills_at_the_open_when_the_bar_gaps_through_it(engine, decis
     events = engine.execution.on_bar({"PRIMARY": make_bar(o=102.0, h=102.4, l=101.5)})
     assert events[-1].reason == "stop"
     assert events[-1].trade is not None
-    # Stop en 100.5, apertura en 102.0, un tick en contra: 102.25.
+    # Stop at 100.5, open at 102.0, one tick against: 102.25.
     assert events[-1].trade.exit_price == pytest.approx(102.25)
     assert events[-1].diagnostics["gap_through_stop"] is True
     assert events[-1].diagnostics["exit_slippage"] == pytest.approx(0.25)

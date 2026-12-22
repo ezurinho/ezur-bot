@@ -1,4 +1,4 @@
-# Pre-registro H2 — carry de funding BTC (delta-neutral)
+# Pre-registration H2 — BTC funding carry (delta-neutral)
 
 **Fecha:** 2026-11-27
 **Status:** frozen before deploying the simulator and before measuring.

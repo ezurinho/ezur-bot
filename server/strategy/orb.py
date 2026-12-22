@@ -34,7 +34,7 @@ class ORBParams(BaseModel):
     )
     atr_period: int = Field(default=14, ge=2, le=200, description="ATR period")
     stop_atr: float = Field(default=1.0, gt=0, le=10, description="Stop on multiples of ATR")
-    rr: float = Field(default=2.0, gt=0, le=10, description="Objective in multiples of risk")
+    rr: float = Field(default=2.0, gt=0, le=10, description="Target in multiples of risk")
     stop_floor_frac: float = Field(
         default=0.0, ge=0, le=0.2, description="Stop floor as a fraction of the price"
     )

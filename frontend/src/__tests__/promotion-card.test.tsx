@@ -29,7 +29,7 @@ function promotion(overrides: Partial<Promotion> = {}): Promotion {
     blocking_value: 1.12,
     blocking_threshold: "> 1.20",
     checks: [
-      { name: "pbo_del_ciclo", passed: true, value: 0.31, threshold: "< 0.35", reason: null },
+      { name: "cycle_pbo", passed: true, value: 0.31, threshold: "< 0.35", reason: null },
       {
         name: "wfa_pf_minimo",
         passed: false,
@@ -38,7 +38,7 @@ function promotion(overrides: Partial<Promotion> = {}): Promotion {
         reason: "the out-of-sample PF is under the floor",
       },
       {
-        name: "coste_por_operacion",
+        name: "cost_per_trade",
         passed: false,
         value: 0.9,
         threshold: "< 0.8",
@@ -54,7 +54,7 @@ function promotion(overrides: Partial<Promotion> = {}): Promotion {
 
 describe("promotion gate labels", () => {
   it("names a gate this build knows", () => {
-    expect(gateLabel("pbo_del_ciclo")).toBe("Cycle PBO");
+    expect(gateLabel("cycle_pbo")).toBe("Cycle PBO");
   });
 
   it("keeps the word breaks of a gate the table does not know", () => {
@@ -83,7 +83,7 @@ describe("promotion card", () => {
       <PromotionCard
         promotion={promotion({
           passed: true,
-          checks: [{ name: "pbo_del_ciclo", passed: true, value: 0.1, threshold: null, reason: null }],
+          checks: [{ name: "cycle_pbo", passed: true, value: 0.1, threshold: null, reason: null }],
         })}
         compact
       />,

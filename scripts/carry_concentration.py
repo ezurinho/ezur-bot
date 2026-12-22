@@ -126,7 +126,7 @@ def main() -> int:
         "top5_mediana": round(float(frame["top5"].median()), 3),
         "hhi_mediana": round(float(frame["hhi"].median()), 4),
         "nombres_para_80pct_mediana": float(frame["n_para_80"].median()),
-        "semanas_un_nombre_mas_de_50pct": int((frame["top1"] >= 0.5).sum()),
+        "weeks_one_name_over_50pct": int((frame["top1"] >= 0.5).sum()),
         "gross_capacity_usd_mediana": float(frame["gross_capacity_usd"].median()),
         "captured_bp_mediana": round(float(frame["captured_bp"].median()), 2),
     }

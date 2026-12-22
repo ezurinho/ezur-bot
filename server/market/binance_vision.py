@@ -54,10 +54,10 @@ def _parse_month(value: str) -> tuple[int, int]:
         year, month = value.split("-")
         parsed = int(year), int(month)
     except (AttributeError, ValueError) as error:
-        raise ValueError(f"invalid month:{value!r} (se espera YYYY-MM)") from error
+        raise ValueError(f"invalid month: {value!r} (expected YYYY-MM)") from error
     # 2020-13 would become 2021-01 within the loop and double the month.
     if not 1 <= parsed[1] <= 12:
-        raise ValueError(f"mes fuera de rango: {value!r}")
+        raise ValueError(f"month out of range: {value!r}")
     return parsed
 
 

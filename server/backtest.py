@@ -456,8 +456,8 @@ def main() -> None:
         print(f"holdout sealed: {seal['sealed_ts']} · {seal['seal_sha256'][:16]}")
         return
     try:
-        # The CLI opens the study and closes it when writing the report. Thus the
-        # corridas extra de G8/G2 no se interpretan como lecturas distintas.
+        # The CLI opens the study and closes it when writing the report. So the
+        # extra G8/G2 runs do not count as separate readings.
         result = run_backtest(
             settings,
             args.dataset,
@@ -531,7 +531,7 @@ def main() -> None:
         from .stress import measure_gates
 
         # The CLI measures the same thing as the API: G8 and G2 are not estimated from a single
-        # corrida. `--no-stress` deja constancia de que quedan sin medir.
+        # run. `--no-stress` records that they stay unmeasured.
         try:
             measured = (
                 {}

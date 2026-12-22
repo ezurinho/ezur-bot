@@ -29,7 +29,7 @@ _ALLOWED_EMAILS = frozenset(
 )
 
 # Bots that open a dependency pull request. GitHub signs them with the
-# cuenta `[bot]` y su correo de noreply.
+# `[bot]` account and its noreply email.
 _AUTOMATION = frozenset(
     {
         "dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>",
@@ -186,7 +186,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  {problem}", file=sys.stderr)
     print(
         f"The commit has to be{_ALLOWED_AUTHOR}and without AI attribution"
-        "(git commit --amend o git rebase -i) antes de continuar.",
+        "(git commit --amend or git rebase -i) before you continue.",
         file=sys.stderr,
     )
     return 1

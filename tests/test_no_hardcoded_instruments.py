@@ -19,8 +19,8 @@ STRATEGY_LEAKS = re.compile(
 )
 
 SERVER_DIRS = [ROOT / "server"]
-# `strategy` is where strategy concepts live; has its own guard
-# de imports y no es infraestructura.
+# `strategy` is where strategy concepts live; it has its own import guard
+# and is not infrastructure.
 EXCLUDED_FROM_SERVER = {"market", "strategy"}  # adapters may name contract families
 FRONTEND = ROOT / "frontend" / "src"
 

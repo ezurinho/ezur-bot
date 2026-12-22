@@ -1,4 +1,4 @@
-"""El TSMOM long-only entra en tendencia positive y se queda fuera en negativa."""
+"""Long-only TSMOM enters on a positive trend and stays out on a negative one."""
 
 import numpy as np
 import pandas as pd

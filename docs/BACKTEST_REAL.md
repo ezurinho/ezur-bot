@@ -1,105 +1,105 @@
-# Backtest sobre datos reales de OKX — 2026-12-18
+# Backtest on real OKX data — 2026-12-18
 
-Pregunta: ¿existe una regla simple que gane dinero de forma consistente en
-paper antes de meter dinero real? Este documento mide la respuesta con velas
-reales de OKX descargadas de la API pública (`/api/v5/market/history-candles`),
-sin claves.
+Question: is there a simple rule that makes money in a steady way on paper
+before putting real money in? This document measures the answer with real OKX
+candles downloaded from the public API (`/api/v5/market/history-candles`), with
+no keys.
 
-## Datos
+## Data
 
-- `BTC-USDT` y `ETH-USDT`, velas de 15m y de 4h desde `2024-12-18` hasta
-  `2026-12-01` (se corta antes del holdout declarado por el repo, que empieza
-  el 2026-12-01).
-- 4h: 4.380 velas por símbolo (2 años). 15m: 17.280 velas por símbolo (180 días).
-- Comisión del perfil OKX de papel: `commission_per_unit_side = 0.049` por lado.
-  Con el tamaño de orden que sale del presupuesto de riesgo eso son ~7–15 USDT
-  por operación sobre 125 USDT de riesgo, y explica la mayor parte de las
-  pérdidas de las pruebas en 15m. En este estudio se usa la comisión taker real
-  de OKX para perpetuo, 5 pb por lado (`fee_taker_bps = 5`, comisión explícita a
-  0); los resultados con la comisión del perfil son aún peores.
-- Motor: `python -m server.backtest` (el mismo `TradingEngine` del modo papel).
-  Riesgo 0,5 % por operación, 2 operaciones por día, `max_hold_bars = 16`.
+- `BTC-USDT` and `ETH-USDT`, 15m and 4h candles from `2024-12-18` to
+  `2026-12-01` (cut before the holdout declared by the repo, which starts on
+  2026-12-01).
+- 4h: 4,380 candles per symbol (2 years). 15m: 17,280 candles per symbol (180 days).
+- OKX paper profile fee: `commission_per_unit_side = 0.049` per side. With the
+  order size that comes from the risk budget, that is ~7–15 USDT per trade on
+  125 USDT of risk, and it explains most of the losses in the 15m tests. This
+  study uses the real OKX perpetual taker fee, 5 bps per side
+  (`fee_taker_bps = 5`, explicit commission at 0); results with the profile fee
+  are even worse.
+- Engine: `python -m server.backtest` (the same `TradingEngine` as paper mode).
+  Risk 0.5 % per trade, 2 trades per day, `max_hold_bars = 16`.
 
-## Qué se probó
+## What was tested
 
-Estrategias que ya trae el repo: `reference` (cruce SMA 7/21, ATR 1,5, RR 1,5),
-`donchian` (canal 20/55/100/120, stop 1,5–3 ATR, RR 2–3), `trend` (cruce 20/50
-filtrado por SMA 200, stop 4 ATR, RR 2). Nueva: `channel_trend` (ruptura de
-canal 100 con filtro de tendencia SMA 200, stop 3 ATR, RR 3).
+Strategies already in the repo: `reference` (SMA 7/21 cross, ATR 1.5, RR 1.5),
+`donchian` (channel 20/55/100/120, stop 1.5–3 ATR, RR 2–3), `trend` (20/50
+cross filtered by SMA 200, stop 4 ATR, RR 2). New: `channel_trend` (100-bar
+channel breakout with SMA 200 trend filter, stop 3 ATR, RR 3).
 
-Fuentes de la hipótesis (varias, gratis y de pago):
+Sources for the idea (several, free and paid):
 
-- Secuora, *Donchian Channel Breakout Backtest Results* (jun 2026): Donchian
-  20/1,5 ATR/2R en 1h pierde en BTC (PF 0,76) y en ETH (PF 0,97) con 5 pb por
-  lado; el 1h en general no sobrevive a las comisiones.
-- Secuora, *Mean Reversion Backtest Results*: RSI en 15m pierde en BTC
-  (PF 0,54) y ETH (PF 0,75) con 2.674 operaciones; el coste es el problema.
-- CoinQuant, *Best Timeframe for Crypto Trading* (ago 2026): RSI(14) solo es
-  positivo en 1d (PF 3,04); 5m–1h pierden de forma monótona.
-- Zenodo/estudio reproducible *Simple Rule-Based Trading Strategies on Bitcoin
-  and Ether* (nov 2026): Donchian 4h `100/20, 2 ATR` es la única familia
-  positiva fuera de muestra en BTC y ETH; las variantes 1h pierden.
-- Janorium, *Donchian breakout on crypto* (oct 2026): Donchian 4h con filtro de
-  tendencia EMA 200 y RSI 62–80 en BTC perpetuo, PF 1,75, DD 12 %.
-- Binance bot RESEARCH.md (2024–2026): Donchian 4h `100/20, 2 ATR` en BTC
-  +13,7 % OOS, PF 1,35; 1h Donchian −1,6 %.
+- Secuora, *Donchian Channel Breakout Backtest Results* (Jun 2026): Donchian
+  20/1.5 ATR/2R on 1h loses on BTC (PF 0.76) and ETH (PF 0.97) at 5 bps per
+  side; 1h in general does not survive fees.
+- Secuora, *Mean Reversion Backtest Results*: RSI on 15m loses on BTC
+  (PF 0.54) and ETH (PF 0.75) with 2,674 trades; cost is the problem.
+- CoinQuant, *Best Timeframe for Crypto Trading* (Aug 2026): RSI(14) is only
+  positive on 1d (PF 3.04); 5m–1h lose in a steady way.
+- Zenodo/reproducible study *Simple Rule-Based Trading Strategies on Bitcoin
+  and Ether* (Nov 2026): Donchian 4h `100/20, 2 ATR` is the only family
+  positive out of sample on BTC and ETH; the 1h variants lose.
+- Janorium, *Donchian breakout on crypto* (Oct 2026): Donchian 4h with EMA 200
+  trend filter and RSI 62–80 on BTC perpetual, PF 1.75, DD 12 %.
+- Binance bot RESEARCH.md (2024–2026): Donchian 4h `100/20, 2 ATR` on BTC
+  +13.7 % OOS, PF 1.35; 1h Donchian −1.6 %.
 
-## Resultados — 2 años de 4h (hasta 2026-12-01), comisión 5 pb
+## Results — 2 years of 4h (to 2026-12-01), 5 bps fee
 
-| Símbolo | Estrategia | Params | N | Win | PF | Neto | DD | Exp R |
+| Symbol | Strategy | Params | N | Win | PF | Net | DD | Exp R |
 |---|---|---|---:|---:|---:|---:|---:|---:|
-| BTC | reference | 7/21, 1,5 ATR, 1,5R | 209 | 45,9 % | 0,75 | −585,7 | 911 | −0,043 |
-| ETH | reference | 7/21, 1,5 ATR, 1,5R | 228 | 48,2 % | 1,03 | +29,2 | 317 | +0,031 |
-| BTC | donchian | 100, 2 ATR, 2R | 110 | 41,8 % | 0,77 | −458,0 | 846 | −0,072 |
-| ETH | donchian | 100, 2 ATR, 2R | 103 | 41,7 % | 1,12 | +86,2 | 129 | −0,001 |
-| ETH | donchian | 100, 3 ATR, 3R | 103 | 40,8 % | 1,24 | +184,0 | 135 | +0,016 |
-| BTC | channel_trend | 100, 3 ATR, 3R, filtro 200 | 87 | 39,1 % | 0,56 | −544,0 | 678 | −0,079 |
-| ETH | channel_trend | 100, 3 ATR, 3R, filtro 200 | 100 | 42,0 % | 1,33 | +238,1 | 135 | +0,026 |
-| BTC | trend | 20/50, 4 ATR, 2R | 25 | 56,0 % | 1,10 | +30,3 | 144 | +0,010 |
+| BTC | reference | 7/21, 1.5 ATR, 1.5R | 209 | 45.9 % | 0.75 | −585.7 | 911 | −0.043 |
+| ETH | reference | 7/21, 1.5 ATR, 1.5R | 228 | 48.2 % | 1.03 | +29.2 | 317 | +0.031 |
+| BTC | donchian | 100, 2 ATR, 2R | 110 | 41.8 % | 0.77 | −458.0 | 846 | −0.072 |
+| ETH | donchian | 100, 2 ATR, 2R | 103 | 41.7 % | 1.12 | +86.2 | 129 | −0.001 |
+| ETH | donchian | 100, 3 ATR, 3R | 103 | 40.8 % | 1.24 | +184.0 | 135 | +0.016 |
+| BTC | channel_trend | 100, 3 ATR, 3R, filter 200 | 87 | 39.1 % | 0.56 | −544.0 | 678 | −0.079 |
+| ETH | channel_trend | 100, 3 ATR, 3R, filter 200 | 100 | 42.0 % | 1.33 | +238.1 | 135 | +0.026 |
+| BTC | trend | 20/50, 4 ATR, 2R | 25 | 56.0 % | 1.10 | +30.3 | 144 | +0.010 |
 
-## Resultados — 180 días de 15m y 1h (hasta 2026-12-01), comisión 5 pb
+## Results — 180 days of 15m and 1h (to 2026-12-01), 5 bps fee
 
-| Símbolo | TF | Estrategia | N | Win | PF | Neto |
+| Symbol | TF | Strategy | N | Win | PF | Net |
 |---|---|---|---:|---:|---:|---:|
-| BTC | 15m | reference | 47 | 46,8 % | 0,42 | −854,5 |
-| BTC | 1h | reference | 114 | 43,0 % | 0,71 | −727,8 |
-| ETH | 1h | reference | 173 | 37,0 % | 0,57 | −210,2 |
-| BTC | 1h | donchian 100, 2 ATR, 2R | 53 | 20,8 % | 0,25 | −958,6 |
-| ETH | 1h | donchian 100, 2 ATR, 2R | 50 | 30,0 % | 0,52 | −109,6 |
-| BTC | 4h | donchian 100, 2 ATR, 2R | 23 | 56,5 % | 1,23 | +107,1 |
-| ETH | 4h | donchian 100, 2 ATR, 2R | 19 | 42,1 % | 1,03 | +2,4 |
+| BTC | 15m | reference | 47 | 46.8 % | 0.42 | −854.5 |
+| BTC | 1h | reference | 114 | 43.0 % | 0.71 | −727.8 |
+| ETH | 1h | reference | 173 | 37.0 % | 0.57 | −210.2 |
+| BTC | 1h | donchian 100, 2 ATR, 2R | 53 | 20.8 % | 0.25 | −958.6 |
+| ETH | 1h | donchian 100, 2 ATR, 2R | 50 | 30.0 % | 0.52 | −109.6 |
+| BTC | 4h | donchian 100, 2 ATR, 2R | 23 | 56.5 % | 1.23 | +107.1 |
+| ETH | 4h | donchian 100, 2 ATR, 2R | 19 | 42.1 % | 1.03 | +2.4 |
 
-## Estabilidad por tramos (ETH, channel_trend 100 / 3 ATR / 3R / filtro 200, 4h)
+## Stability by slice (ETH, channel_trend 100 / 3 ATR / 3R / filter 200, 4h)
 
-| Tramo | N | Win | PF | Neto |
+| Slice | N | Win | PF | Net |
 |---|---:|---:|---:|---:|
-| 2024-12-18 → 2025-09-01 | 35 | 42,9 % | 1,82 | +257,5 |
-| 2025-09-01 → 2026-06-01 | 36 | 38,9 % | 0,81 | −45,5 |
-| 2026-06-01 → 2026-12-01 | 20 | 40,0 % | 0,94 | −6,7 |
+| 2024-12-18 → 2025-09-01 | 35 | 42.9 % | 1.82 | +257.5 |
+| 2025-09-01 → 2026-06-01 | 36 | 38.9 % | 0.81 | −45.5 |
+| 2026-06-01 → 2026-12-01 | 20 | 40.0 % | 0.94 | −6.7 |
 
-En BTC los tres tramos de `channel_trend` son PF 0,57 / 0,39 / 1,03.
+On BTC the three slices of `channel_trend` are PF 0.57 / 0.39 / 1.03.
 
-## Veredicto honesto
+## Honest verdict
 
-**Ninguna regla probada gana de forma consistente en los dos símbolos y en
-todos los tramos.** Lo que sí sale:
+**No tested rule wins in a steady way on both symbols and in all slices.**
+What does show up:
 
-- El plazo de 15m y 1h pierde casi siempre después de comisiones; el 4h es el
-  único donde aparece algo positivo. Los estudios de fuera dicen lo mismo.
-- La mejor medida es `channel_trend` (canal 100 + filtro de tendencia, stop
-  3 ATR, objetivo 3R) en **ETH 4h**: PF 1,33 y +238 USDT en 100 operaciones a
-  dos años. Pero la ganancia se concentra en un tramo (PF 1,82) y los otros dos
-  quedan cerca de cero. En BTC pierde.
-- En 4h el perfil OKX de papel cobra ~10× la comisión taker real de un
-  perpetuo; con su comisión actual cualquier sistema en 15m está condenado.
+- 15m and 1h lose almost always after fees; 4h is the only place where
+  something positive appears. Outside studies say the same.
+- The best measure is `channel_trend` (100 channel + trend filter, stop 3 ATR,
+  target 3R) on **ETH 4h**: PF 1.33 and +238 USDT in 100 trades over two years.
+  But the profit is concentrated in one slice (PF 1.82) and the other two stay
+  near zero. On BTC it loses.
+- On 4h the OKX paper profile charges ~10× the real taker fee of a perpetual;
+  with its current fee any 15m system is doomed.
 
-Por eso `channel_trend` queda **disponible** (plugin, registro, preset
-`config/okx-4h-channel-trend.json` para ETH 4h) pero **no se pone como
-predeterminado** del perfil OKX ni se presenta como validado. El preset auto
-de riesgo sigue igual. Antes de usar dinero real: papel con el preset nuevo
-durante varias semanas, comparar con el diario y solo entonces decidir.
+So `channel_trend` stays **available** (plugin, registry, preset
+`config/okx-4h-channel-trend.json` for ETH 4h) but is **not the default** of
+the OKX profile and is not presented as validated. The auto risk preset stays
+the same. Before using real money: paper with the new preset for several weeks,
+compare with the journal, and only then decide.
 
-## Cómo reproducir
+## How to reproduce
 
 ```bash
 python ../fetch_okx.py ETH-USDT ETH 730 eth_4h_2y.csv 4H
@@ -109,58 +109,57 @@ python -m server.backtest --dataset eth_4h_2y.csv \
   --to 2026-12-01 --out eth_ct.json
 ```
 
-Los CSV y el script de descarga de esta corrida están en
-`_round-mega/ezur-backtest/` (fuera del repo).
+The CSVs and the download script for this run are in
+`_round-mega/ezur-backtest/` (outside the repo).
 
-## Ronda 0.1.99 — barrido de `channel_trend` en 4h y preset `okx-4h-trend.json`
+## Round 0.1.99 — `channel_trend` sweep on 4h and preset `okx-4h-trend.json`
 
-Datos nuevos descargados de la API pública de OKX (`/api/v5/market/history-candles`,
-4H, 2 años hasta 2026-12-18, cortado en 2026-12-01 antes del holdout):
-`SOL-USDT`, `BNB-USDT` y `XRP-USDT` (4.380 velas cada uno), además de BTC y ETH.
-Comisión 5 pb por lado (`commission_pct_side = 0`, `fee_taker_bps = 5`), 0,5 % de
-riesgo por operación, capital 25.000.
+New data downloaded from the OKX public API (`/api/v5/market/history-candles`,
+4H, 2 years to 2026-12-18, cut on 2026-12-01 before the holdout):
+`SOL-USDT`, `BNB-USDT` and `XRP-USDT` (4,380 candles each), plus BTC and ETH.
+Fee 5 bps per side (`commission_pct_side = 0`, `fee_taker_bps = 5`), 0.5 % risk
+per trade, capital 25,000.
 
-Hallazgo clave: el freno `max_drawdown_pct = 2.5` con `soft_brakes` cortaba las
-series rentables (BTC `channel_trend` base pasaba de PF 1,17 a PF 1,36 con el
-mismo número de operaciones al subir el freno a 20 %). El preset nuevo usa
-`max_drawdown_pct = 20`.
+Key finding: the `max_drawdown_pct = 2.5` brake with `soft_brakes` cut the
+profitable series (BTC `channel_trend` base went from PF 1.17 to PF 1.36 with
+the same number of trades when the brake was raised to 20 %). The new preset
+uses `max_drawdown_pct = 20`.
 
-Barrido (48 configuraciones, BTC/ETH, sin stop de tiempo, filtro SMA 200):
+Sweep (48 configurations, BTC/ETH, no time stop, SMA 200 filter):
 
-| Canal | Stop ATR | RR | BTC N/PF | ETH N/PF |
+| Channel | Stop ATR | RR | BTC N/PF | ETH N/PF |
 |---:|---:|---:|---|---|
-| 20 | 1,5 | 2 | 147 / 1,07 | 151 / 1,26 |
-| 20 | 3,0 | 6 | 25 / 1,81 | 25 / 1,87 |
-| 30 | 3,0 | 6 | 26 / 1,72 | 21 / 2,30 |
-| 40 | 3,0 | 6 | 26 / 1,33 | 27 / 1,34 |
-| 55 | 1,5 | 6 | 51 / 1,62 | 64 / 1,69 |
-| 100 | 3,0 | 3 | 54 / 1,36 | 57 / 1,24 |
+| 20 | 1.5 | 2 | 147 / 1.07 | 151 / 1.26 |
+| 20 | 3.0 | 6 | 25 / 1.81 | 25 / 1.87 |
+| 30 | 3.0 | 6 | 26 / 1.72 | 21 / 2.30 |
+| 40 | 3.0 | 6 | 26 / 1.33 | 27 / 1.34 |
+| 55 | 1.5 | 6 | 51 / 1.62 | 64 / 1.69 |
+| 100 | 3.0 | 3 | 54 / 1.36 | 57 / 1.24 |
 
-### Preset elegido: `config/okx-4h-trend.json` (canal 30, stop 3 ATR, RR 6, SMA 200, hold 1000)
+### Chosen preset: `config/okx-4h-trend.json` (channel 30, stop 3 ATR, RR 6, SMA 200, hold 1000)
 
-| Símbolo | N | Win | PF | Neto | DD | Tramo 1 PF | Tramo 2 PF | Tramo 3 PF |
+| Symbol | N | Win | PF | Net | DD | Slice 1 PF | Slice 2 PF | Slice 3 PF |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| BTC | 26 | 23 % | 1,72 | +1.861 | 1.037 | 2,12 | 1,65 | 0,63 |
-| ETH | 21 | 33 % | 2,30 | +945 | 173 | 2,95 | 11,20 | 3,16 |
-| SOL | 23 | 35 % | 2,51 | +71 | 20 | 1,44 | 1,20 | 5,34 |
-| BNB | 22 | 23 % | 1,34 | +81 | 89 | 0,79 | 1,09 | 1,09 |
-| XRP | 20 | 25 % | 1,12 | +0,1 | 1 | 0,23 | 1,00 | 0,57 |
+| BTC | 26 | 23 % | 1.72 | +1,861 | 1,037 | 2.12 | 1.65 | 0.63 |
+| ETH | 21 | 33 % | 2.30 | +945 | 173 | 2.95 | 11.20 | 3.16 |
+| SOL | 23 | 35 % | 2.51 | +71 | 20 | 1.44 | 1.20 | 5.34 |
+| BNB | 22 | 23 % | 1.34 | +81 | 89 | 0.79 | 1.09 | 1.09 |
+| XRP | 20 | 25 % | 1.12 | +0.1 | 1 | 0.23 | 1.00 | 0.57 |
 
-Tramos: 2024-12-18 → 2025-09-01, 2025-09-01 → 2026-06-01, 2026-06-01 → 2026-12-01.
+Slices: 2024-12-18 → 2025-09-01, 2025-09-01 → 2026-06-01, 2026-06-01 → 2026-12-01.
 
-Lectura honesta: con el canal 30 y objetivo 6R la regla es positiva en las cinco
-monedas en la ventana completa y supera PF 1,25 en cuatro de cinco (BTC, ETH,
-SOL, BNB), con muy pocas operaciones (20–26 en dos años). No gana en todos los
-tramos: BTC pierde en el último, BNB en el primero, XRP en dos de tres. Es una
-ventaja real pero fina, y todavía no se probó en papel en vivo. No es el preset
-por defecto; se elige a mano con `--config config/okx-4h-trend.json`.
+Honest read: with channel 30 and target 6R the rule is positive on all five
+coins over the full window and beats PF 1.25 on four of five (BTC, ETH, SOL,
+BNB), with very few trades (20–26 in two years). It does not win in every
+slice: BTC loses in the last one, BNB in the first, XRP in two of three. It is
+a real but thin edge, and it has not been tested on live paper yet. It is not
+the default preset; pick it by hand with `--config config/okx-4h-trend.json`.
 
-Fuentes usadas en esta ronda: Zenodo *Simple Rule-Based Trading Strategies on
-Bitcoin and Ether* (Donchian 4h), Janorium *Donchian breakout on crypto* (filtro
-EMA 200 en 4h), Binance bot RESEARCH.md (Donchian 4h 100/20 OOS), Secuora
-*Donchian Channel Breakout Backtest Results* (1h pierde), CoinQuant *Best
+Sources used in this round: Zenodo *Simple Rule-Based Trading Strategies on
+Bitcoin and Ether* (Donchian 4h), Janorium *Donchian breakout on crypto* (EMA
+200 filter on 4h), Binance bot RESEARCH.md (Donchian 4h 100/20 OOS), Secuora
+*Donchian Channel Breakout Backtest Results* (1h loses), CoinQuant *Best
 Timeframe for Crypto Trading*.
-
 
 ## Round 0.2.10 - second confirmation filter (RSI / ADX / volume) on `channel_trend`
 

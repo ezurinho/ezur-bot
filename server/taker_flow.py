@@ -188,7 +188,7 @@ def run_flow(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Flujo de taker en perpetuos")
+    parser = argparse.ArgumentParser(description="Taker flow on perpetuals")
     parser.add_argument("--from", dest="start", default="2020-01-01")
     parser.add_argument("--to", dest="end", default="2026-11-01")
     parser.add_argument("--flow", default="data/flow/taker_flow_1d.csv")

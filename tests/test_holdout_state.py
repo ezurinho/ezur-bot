@@ -93,7 +93,7 @@ def test_la_atestacion_no_vale_con_un_sello_posterior(holdout_env):
     )
 
     assert verified["ok"] is False
-    assert verified["checks"]["holdout_atestacion"]["pass"] is False
+    assert verified["checks"]["holdout_attestation"]["pass"] is False
     assert "pre-registration" in verified["reasons"][0]
 
 
@@ -182,7 +182,7 @@ def test_la_atestacion_no_valida_si_se_cambia_la_evidencia(holdout_env):
     )
 
     assert verified["ok"] is False
-    assert verified["checks"]["holdout_atestacion"]["pass"] is False
+    assert verified["checks"]["holdout_attestation"]["pass"] is False
 
 
 def test_el_ledger_encadena_eventos_y_no_guarda_precios(holdout_env):

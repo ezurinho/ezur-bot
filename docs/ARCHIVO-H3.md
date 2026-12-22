@@ -1,4 +1,4 @@
-# Archivo H3 — momentum cross-sectional en perpetuos
+# H3 file — cross-sectional momentum on perpetuals
 
 **Verdict:** archived 2026-11-27. The candidate loses -30.9% in the
 OOS validation (PF 0.70); the development benefit depended on five periods

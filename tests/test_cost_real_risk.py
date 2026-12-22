@@ -69,7 +69,7 @@ def test_gate_uses_the_measured_real_cost():
     check = next(
         item
         for item in evaluate(EVIDENCE_REAL, execution=EXECUTION)["checks"]
-        if item["name"] == "coste_por_operacion"
+        if item["name"] == "cost_per_trade"
     )
     assert check["value"] == pytest.approx(0.30)
     assert check["method"] == "real_risk"
@@ -89,7 +89,7 @@ def test_el_simple_es_distribucion_y_no_aprueba():
     check = next(
         item
         for item in evaluate(cheap_weighted, execution=EXECUTION)["checks"]
-        if item["name"] == "coste_por_operacion"
+        if item["name"] == "cost_per_trade"
     )
     # The simple average is high, but the weighted one is what decides.
     assert check["value"] == pytest.approx(0.20)
@@ -103,7 +103,7 @@ def test_el_coste_real_tiene_que_ser_del_tramo_fuera_de_muestra():
     check = next(
         item
         for item in evaluate(evidence, execution=EXECUTION)["checks"]
-        if item["name"] == "coste_por_operacion"
+        if item["name"] == "cost_per_trade"
     )
     assert check["value"] is None
     assert check["method"] == "unknown"
@@ -115,7 +115,7 @@ def test_sin_modelo_de_ejecucion_el_metodo_es_desconocido():
     check = next(
         item
         for item in evaluate(EVIDENCE_REAL, execution=None)["checks"]
-        if item["name"] == "coste_por_operacion"
+        if item["name"] == "cost_per_trade"
     )
     assert check["value"] is None
     assert check["method"] == "unknown"

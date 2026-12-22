@@ -1,13 +1,13 @@
 """Audit of fills against the 1 minute candles that contained them.
 
 A fill is impossible when its price is outside the ``low..high`` range of the
-1 m sail containing its timestamp, plus the declared tolerance for the
-model slippage. Tolerance matters: the motor moves the fill up to
-``max_slippage_ticks``; To count that as impossible would be to audit the model, not
+1 m candle containing its timestamp, plus the declared tolerance for the
+model slippage. Tolerance matters: the engine moves the fill up to
+``max_slippage_ticks``; counting that as impossible would audit the model, not
 the data.
 
-The audit does not correct anything. Count impossible fills, eliminate operations
-that contain any and compare the PF before and after so that the drop is
+The audit does not correct anything. It counts impossible fills, removes the
+trades that contain any and compares the PF before and after so the drop is
 visible."""
 
 from __future__ import annotations

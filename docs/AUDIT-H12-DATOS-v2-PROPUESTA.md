@@ -1,4 +1,4 @@
-# Propuesta de charter v2.0 — H12
+# Charter v2.0 proposal — H12
 
 **Fecha:** 2026-11-29
 **Status:** **PROPOSED, not frozen.** It is not a pre-registration, it does not assign a number

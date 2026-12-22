@@ -212,7 +212,7 @@ def main() -> int:
         "last": bars["ts"].iloc[-1].isoformat(),
         "sha256": _sha256(OUT_5M),
         "symbol_alias": SYMBOL_ALIAS,
-        "note": "rejilla 5m derivada por OHLCV; no se inventan velas",
+        "note": "5m grid derived by OHLCV; no candles are invented",
     }
     OUT_MANIFEST.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 

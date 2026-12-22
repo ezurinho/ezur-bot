@@ -1,3 +1,11 @@
+## 0.2.67 - 2026-12-22
+
+- **Installer and release tests**: new `tests/test_installer.py` checks the Inno Setup script, the PyInstaller spec and the Windows release workflow together: per-user install folder, stable app id, English-only wizard, Start Menu and desktop shortcuts, no `[UninstallDelete]` so the paper history stays, every bundled file exists, the registry key matches the app id, every checksummed asset is uploaded, and the release is signed. The Windows CI job now compiles the installer with a stub exe on every pull request, so a broken installer script fails before the tag.
+- **English cleanup**: the remaining Spanish comments, docstrings and messages in `server/`, `tests/`, `scripts/` and the main docs are plain English now. Promotion check names are English (`oos_profit_factor`, `oos_trades`, `cost_per_trade`, `pf_doubled_cost`, `cycle_pbo`, `cycle_dsr`, `cycle_dataset`, `cycle_declare_candidate`, `holdout_attestation`, `holdout_identity`, `holdout_window`, `holdout_single`, `holdout_no_incidents`), the paper gate status values are `pass`, `fail`, `pending` and `insufficient_sample`, and the promotion and selection CLI tables print English headers. The English gate now also scans `server/` subfolders, docstrings and comments, and the docs index descriptions.
+- **Research status in the README**: a new section says plainly that this is a research lab, not a proven bot, with the real out-of-sample numbers from round 0.2.65 (default 4h BTC profile PF 1.67 over 44 trades, -1,827 USDT without the top 5; break-even 1R profile PF 2.30 over 60 trades, +600 without the top 5, -394 at double fees). `tests/test_research_status.py` checks the README numbers against the report JSON.
+- **Docs**: `docs/OPERACION.md`, `docs/UI.md`, `docs/ESTRATEGIA_REFERENCIA.md`, `docs/BACKTEST_REAL.md`, `docs/DECISIONES.md`, `docs/API.md` and the docs index are in simple English; the doc headings and index lines match.
+- Tests: new `tests/test_installer.py` (11 checks), `tests/test_research_status.py` (3 checks) and new English gate checks. Paper only.
+
 ## 0.2.66 - 2026-12-22
 
 - **Review tab in Statistics**: a new tab with three cards for the closed paper book.

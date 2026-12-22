@@ -62,7 +62,7 @@ def test_la_puerta_recalcula_el_coste_con_la_ejecucion_del_perfil():
     check = next(
         item
         for item in evaluate(EVIDENCE, execution=PROFILE_EXECUTION)["checks"]
-        if item["name"] == "coste_por_operacion"
+        if item["name"] == "cost_per_trade"
     )
     assert check["value"] == pytest.approx(cost)
     assert check["pass"] is True
@@ -78,7 +78,7 @@ def test_sin_modelo_de_ejecucion_el_coste_no_es_verificable():
     check = next(
         item
         for item in evaluate(incomplete, execution=PROFILE_EXECUTION)["checks"]
-        if item["name"] == "coste_por_operacion"
+        if item["name"] == "cost_per_trade"
     )
     assert check["pass"] is False
 
@@ -90,7 +90,7 @@ def test_without_profile_the_inherited_cost_cannot_be_verified():
     assert "profile" in reason
 
     check = next(
-        item for item in evaluate(EVIDENCE)["checks"] if item["name"] == "coste_por_operacion"
+        item for item in evaluate(EVIDENCE)["checks"] if item["name"] == "cost_per_trade"
     )
     assert check["pass"] is False
 

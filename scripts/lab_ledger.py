@@ -89,7 +89,7 @@ def build(rows: list[dict]) -> list[dict]:
 
 
 def verify(ledger: list[dict]) -> tuple[bool, int]:
-    """Recalcula la cadena y devuelve (ok, filas comprobadas)."""
+    """Recompute the chain and return (ok, rows checked)."""
     chain = "0" * 64
     for record in ledger:
         row = {k: record[k] for k in ("familia", "variantes", "periodo",

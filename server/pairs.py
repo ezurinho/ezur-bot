@@ -133,7 +133,7 @@ def run_pairs(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Reversion de pares spot contra BTC")
+    parser = argparse.ArgumentParser(description="Spot pair reversal against BTC")
     parser.add_argument("--from", dest="start", default="2020-01-01")
     parser.add_argument("--to", dest="end", default="2026-11-01")
     parser.add_argument("--panel", default="data/pairs/spot_pairs_1d.csv")

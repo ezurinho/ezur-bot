@@ -33,11 +33,11 @@ class TrendParams(BaseModel):
     fast: int = Field(default=9, ge=2, le=200, description="Fast Average Period")
     slow: int = Field(default=21, ge=3, le=500, description="Slow average period")
     trend: int = Field(
-        default=200, ge=5, le=1000, description="Long mean that defines the tide"
+        default=200, ge=5, le=1000, description="Long average that defines the trend"
     )
     atr_period: int = Field(default=14, ge=2, le=200, description="ATR period")
     stop_atr: float = Field(default=1.5, gt=0, le=10, description="Stop on multiples of ATR")
-    rr: float = Field(default=1.5, gt=0, le=10, description="Objective in multiples of risk")
+    rr: float = Field(default=1.5, gt=0, le=10, description="Target in multiples of risk")
 
     @model_validator(mode="after")
     def _ordered_periods(self) -> "TrendParams":

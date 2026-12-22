@@ -59,7 +59,7 @@ def test_ticks_before_the_restored_position_are_skipped(tmp_path, settings):
         # had executed, price 98 would have hit the stop.
         assert len(reborn._bars[primary]) == 1
 
-        # vela posterior: la barrera se levanta
+        # a later candle: the barrier lifts
         newer = Tick(
             ts=stamp + timedelta(minutes=1),
             bars={

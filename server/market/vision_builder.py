@@ -1,12 +1,12 @@
-"""Binance Vision historical dataset verifiable constructor.
+"""Binance Vision historical dataset builder with checks.
 
-The ``binance_vision`` converter resolves the format; This module adds the
-what is needed for the result to be evidence: revalidate the cache against the
-``.CHECKSUM`` published, requires no missing month, validates monotonicity and
+The ``binance_vision`` converter resolves the format; this module adds what
+is needed for the result to be evidence: it revalidates the cache against the
+published ``.CHECKSUM``, requires no missing month, validates monotonicity and
 OHLC, resamples and leaves a manifest with URLs, hashes and coverage.
 
-It does not touch the motor or the live feed. ``data.provider=simulated`` is still the
-full path by default."""
+It does not touch the engine or the live feed. ``data.provider=simulated`` is
+still the full path by default."""
 
 from __future__ import annotations
 
@@ -442,7 +442,7 @@ def main() -> None:
     data = DataConfig(**values)
 
     def report(month: str, count: int, total: int, state: str) -> None:
-        print(f"{month} · {count:>6} velas · {state} · total {total}", flush=True)
+        print(f"{month} · {count:>6} candles · {state} · total {total}", flush=True)
 
     result = build(
         data,

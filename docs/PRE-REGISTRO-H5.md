@@ -1,4 +1,4 @@
-# Pre-registro H5 — carry cross-sectional de funding
+# Pre-registration H5 — cross-sectional funding carry
 
 **Fecha:** 2026-11-27
 **Status:** frozen before deploying the simulator and before measuring.

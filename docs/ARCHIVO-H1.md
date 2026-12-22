@@ -1,4 +1,4 @@
-# Archivo H1 — tendencia BTC spot 1 h
+# H1 file — BTC spot 1 h trend
 
 **Verdict:** archived 2026-11-27. OOS validation loses in all five
 pre-registered variants; The holdout is not opened or the rule is readjusted.
