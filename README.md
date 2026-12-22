@@ -1,26 +1,28 @@
 # ezur bot
 
-[![Install ezur-setup-0.2.68.exe](https://img.shields.io/badge/Install-ezur--setup--0.2.68.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.68.exe)
+[![Install ezur-setup-0.2.69.exe](https://img.shields.io/badge/Install-ezur--setup--0.2.69.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.69.exe)
 [![Download ezur.exe](https://img.shields.io/badge/Download-ezur.exe-1f6feb?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur.exe)
 
 ezur bot is a local **paper-trading** terminal. It runs a deterministic engine on public crypto candles, shows the result in a browser dashboard, and never places a real order.
 
-Release 0.2.68 moves break-even 1R into the default 4h BTC preset after a pre-registered out-of-sample test on a wider OKX universe and an independent Binance 4h check, with the real numbers below.
+Release 0.2.69 adds the newest closed-quarter forward paper check of the break-even 1R profile and real OKX contract sizes for the six new alt files: ADA and DOT keep an edge and stay in the corrected pool, while DOGE, AVAX, LINK and LTC are dropped. The default preset is unchanged.
 
 ## Research status
 
 This is a research lab, not a proven bot. No strategy here has shown a large enough edge to trust with real money.
 
-- **Default 4h BTC profile** (`channel_trend` plus break-even 1R): out-of-sample PF 2.30 over 60 trades (2024-01-01 to 2026-12-01, OKX data), +6,395 USDT. It stays positive at +600 USDT without the 5 best trades. At double fees PF 2.00 over 58 trades, +3,937 USDT, and -611 USDT without the 5 best trades.
-- **Break-even 1R is now in the default preset** (`risk.breakeven_at_r: 1.0`, the stop moves to entry at +1R). It beat the old preset out of sample on OKX BTC (PF 1.67 over 44 trades) and on an independent Binance 4h BTC check (PF 2.22 over 62 trades, +6,117 USDT, +421 USDT without the 5 best trades). The pooled 11-symbol OKX universe went from PF 1.49 over 475 trades to PF 2.00 over 694 trades.
+- **Default 4h BTC profile** (`channel_trend` plus break-even 1R): full out-of-sample validation 2024-01-01 to 2026-12-01 (OKX data, 5 bps) PF 2.30 over 60 trades, +6,395 USDT. It stays positive at +600 USDT without the 5 best trades. At double fees PF 2.00 over 58 trades, +3,937 USDT, and -611 USDT without the 5 best trades.
+- **Forward paper quarter (2026-09-01 to 2026-12-01)**: the newest closed quarter before the sealed holdout. This is still historical data, not a live forward book (0 live trades on the new rule). On BTC the break-even profile made PF 2.35 over 7 trades, +1,175 USDT, max drawdown 870, -870 USDT without the 5 best trades, against PF 0.00 over 1 trade, -170 USDT for the profile without break-even. At double fees BTC made PF 1.06 over 7 trades, +35 USDT (baseline PF 1.80, +300). ETH made PF 1.15 over 6 trades, +18 USDT (baseline PF 1.52, +48). The 11-symbol pool made PF 2.24 over 58 trades, +1,238 USDT (baseline PF 0.57, -122; double fees PF 1.24, +165). The corrected 7-symbol pool (real OKX contract sizes for ADA and DOT) made PF 1.71 over 30 trades, +924 USDT and -1,303 USDT without the 5 best trades (baseline PF 0.28, -603); at double fees it lost -119 USDT.
+- **Break-even 1R is in the default preset** (`risk.breakeven_at_r: 1.0`, the stop moves to entry at +1R). It beat the old preset out of sample on OKX BTC (PF 1.67 over 44 trades) and on an independent Binance 4h BTC check (PF 2.22 over 62 trades, +6,117 USDT, +421 USDT without the 5 best trades). The pooled 11-symbol OKX universe went from PF 1.49 over 475 trades to PF 2.00 over 694 trades.
+- **Real OKX contract sizes for the six new alts** (`data/okx/contract_specs.json`, OKX public instruments API, fetched 2026-12-22): DOGE 1,000 DOGE, ADA 100 ADA, AVAX, LINK, LTC and DOT 1 coin per contract. With those sizes over the full out-of-sample 2024-01-01 to 2026-12-01 window, **ADA** (PF 1.62, +2,280 USDT; double fees PF 1.63, +2,064) and **DOT** (PF 1.33, +323 USDT; double fees PF 1.25, +245) keep an edge and stay in the corrected pool. **DOGE** (PF 1.05), **AVAX** (PF 1.09), **LINK** (PF 0.99, -24) and **LTC** (PF 0.61, -1,424) show no edge after the size fix and are dropped, even though DOGE, AVAX and LTC had a good last quarter.
 - **What did not help**: SMA slope filters, ATR volatility caps, time stops, opposite-signal exit, trailing stops, partial exits, pyramiding and the earlier 4R / no-Monday / structural-stop plan.
-- **Limits**: the sample is small and paper only. The six new alt files trade tiny size because the profile copies the BTC contract settings, so the edge is on BTC and ETH; SOL and XRP are near zero or worse. The sealed holdout from 2026-12-01 is still untouched.
+- **Limits**: the quarter sample is tiny (7 BTC trades, 1 in the baseline; bootstrap p 0.47 on BTC R) and paper only. The BTC double-fee margin is thin (PF 1.06), the corrected pool loses at double fees (-119 USDT), ADA lost money in the quarter, and SOL, BNB and XRP are near zero or worse. No funding cost. The sealed holdout from 2026-12-01 is still untouched.
 
-Read the full note in `docs/research/round-0.2.68.md`. The reference strategy is unvalidated: `docs/ESTRATEGIA_REFERENCIA.md`.
+Read the full note in `docs/research/round-0.2.69.md` with the pre-registration in `docs/research/round-0.2.69-preregistration.md`. The previous 2024-2026 validation and Binance check are in `docs/research/round-0.2.68.md`. The reference strategy is unvalidated: `docs/ESTRATEGIA_REFERENCIA.md`.
 
 ## Install
 
-- **Windows setup (recommended)**: download `ezur-setup-0.2.68.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur` and adds Start Menu and desktop shortcuts. Settings, logs and the shared paper book stay in `%LOCALAPPDATA%\ezur`.
+- **Windows setup (recommended)**: download `ezur-setup-0.2.69.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur` and adds Start Menu and desktop shortcuts. Settings, logs and the shared paper book stay in `%LOCALAPPDATA%\ezur`.
 - **Single file**: download `ezur.exe` and run it directly. The app is unsigned, so SmartScreen may warn.
 - **Source**: `python -m pip install -r requirements.txt`, then `cd frontend && npm install && npm run build && cd ..`.
 
@@ -48,13 +50,17 @@ The risk card switches between 24h, 7d and all history, and the alerts card sets
 
 ### Break-even 1R in the default profile (BTC 4h)
 
-Since 0.2.68 the default paper profile (`profiles/okx/config.json`) uses `risk.breakeven_at_r: 1.0`: once a trade is up 1R, the stop moves to the entry price plus one tick. Strategy parameters, risk per trade, fees and paper-only flags are unchanged. `profiles/okx-breakeven/config.json` keeps the same settings as a ready-made side-by-side paper profile with its own book:
+Since the break-even release the default paper profile (`profiles/okx/config.json`) uses `risk.breakeven_at_r: 1.0`: once a trade is up 1R, the stop moves to the entry price plus one tick. Strategy parameters, risk per trade, fees and paper-only flags are unchanged. `profiles/okx-breakeven/config.json` keeps the same settings as a ready-made side-by-side paper profile with its own book:
 
 ```bash
 python run.py --profile profiles/okx-breakeven --port 8766 --open
 ```
 
-The pre-registration, the 11-symbol OKX report and the Binance 4h re-check are in `docs/research/round-0.2.68.md`; earlier candidates (the user's plan with 4R target / no-Monday / fixed $2,500 risk / 40-unit cap / 856 sessions, 1h and 1d data, partial exits, pyramiding, re-entries, walk-forward) are in `docs/research/round-0.2.65.md`.
+The 2024-2026 validation, the 11-symbol OKX report and the Binance 4h re-check are in `docs/research/round-0.2.68.md`; the forward quarter (2026-09-01 to 2026-12-01) and the real OKX contract sizes for the six new alts are in `docs/research/round-0.2.69.md`; earlier candidates (the user's plan with 4R target / no-Monday / fixed $2,500 risk / 40-unit cap / 856 sessions, 1h and 1d data, partial exits, pyramiding, re-entries, walk-forward) are in `docs/research/round-0.2.65.md`.
+
+### Alt contract sizes (paper research pool)
+
+The six new alt files (DOGE, AVAX, LINK, LTC, ADA, DOT) use their real OKX USDT-SWAP contract value, tick size and lot size from `data/okx/contract_specs.json`, not the copied BTC contract. In the research pool, only ADA and DOT keep an out-of-sample edge with those sizes; DOGE, AVAX, LINK and LTC are dropped. The shipped default profile stays BTC-only. Contract table and per-symbol numbers: `docs/research/round-0.2.69.md`.
 
 ### Daily preset instead of 4h
 

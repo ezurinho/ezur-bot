@@ -318,3 +318,28 @@ Pre-registration SHA-256 `4667a7148138ea9e33eb2839d8165b3209f085fd9fe9cb070b3bcf
 - **Independent Binance 4h check** (`docs/research/round-0.2.68-binance-report.json`, 12 runs): baseline pooled PF 1.508, BTC PF 1.575 (+3,195, drop-top-5 -2,070); break-even 1R pooled PF 2.051, BTC PF 2.222 (+6,117, 62 trades, drop-top-5 +421), fee x2 BTC 1.93 / +3,776.
 - **Rejected**: slope filters, ATR caps, time stops, opposite-signal exit (BTC fee-x2 PF 1.69 below baseline 1.71), and the break-even + ATR cap combination (flat on BTC, extra complexity for a small pooled change). The two new optional strategy fields stay off by default. `profiles/okx-breakeven/` stays as a side-by-side paper profile.
 - **Limits**: the six new alt files trade very small units because the profile uses the BTC contract settings, so their absolute net and R are distorted; the edge is on BTC and ETH, while SOL and XRP are near zero or worse. No funding cost, no per-symbol contract specs, no multi-symbol concurrent book, no live forward trades on the new rule yet. Paper only.
+
+
+## Round 0.2.69 - forward paper quarter and real OKX contract sizes
+
+Pre-registration SHA-256 `b2cf8e7a5952af32b94618d4c56e7175ddbca360ff8dab59bc9a676adc80a73f`, hashed before the first run (`docs/research/round-0.2.69-preregistration.md`). Scripts: `tools/run_round269_forward.py` (92 runs, 0 errors) and `tools/round269_corrected_pool.py` (28 runs, 0 errors). Reports: `docs/research/round-0.2.69-report.json` and `docs/research/round-0.2.69-corrected-pool.json`. Paper only; holdout 2026-12-01..2027-05-31 untouched. The quarter is historical data used as a forward check; live forward trades on the new rule: 0.
+
+| Forward quarter 2026-09-01..2026-12-01 | Baseline trades / PF / net | Break-even trades / PF / net | Break-even DD / drop top 5 | Fee x2 baseline PF / net | Fee x2 break-even PF / net |
+|---|---|---|---:|---|---|
+| BTC | 1 / 0.00 / -170 | 7 / 2.35 / +1,175 | 870 / -870 | 1.80 / +300 | 1.06 / +35 |
+| ETH | 3 / 1.52 / +48 | 6 / 1.15 / +18 | 72 / -123 | 1.49 / +46 | 2.64 / +87 |
+| Pool 11 (profile contracts) | 35 / 0.57 / -122 | 58 / 2.24 / +1,238 | 944 / -988 | 1.66 / +328 | 1.24 / +165 |
+| Corrected pool 7 (ADA, DOT real specs) | 15 / 0.28 / -603 | 30 / 1.71 / +924 | 951 / -1,303 | 0.93 / -70 | 0.88 / -119 |
+
+Real OKX contract specs (`data/okx/contract_specs.json`, fetched 2026-12-22 from `/api/v5/public/instruments?instType=SWAP`) and full out-of-sample 2024-01-01..2026-12-01 break-even results:
+
+| Alt | ctVal | Tick / lot | OOS n / PF / net | Fee x2 PF / net | Pool |
+|---|---:|---|---|---|---|
+| DOGE | 1,000 DOGE | 0.00001 / 0.01 | 45 / 1.05 / +170 | 1.16 / +481 | dropped |
+| AVAX | 1 AVAX | 0.001 / 0.1 | 71 / 1.09 / +481 | 1.13 / +621 | dropped |
+| LINK | 1 LINK | 0.001 / 0.1 | 60 / 0.99 / -24 | 0.87 / -571 | dropped |
+| LTC | 1 LTC | 0.01 / 0.1 | 63 / 0.61 / -1,424 | 0.60 / -1,672 | dropped |
+| ADA | 100 ADA | 0.0001 / 0.1 | 53 / 1.62 / +2,280 | 1.63 / +2,064 | kept |
+| DOT | 1 DOT | 0.0001 / 1.0 | 34 / 1.33 / +323 | 1.25 / +245 | kept |
+
+- **Limits**: tiny quarter sample (BTC 7 trades; bootstrap p 0.47 on BTC R), BTC fee-x2 PF only 1.06, corrected pool loses at 10 bps because ADA lost 309 in the quarter, no funding cost, each symbol runs its own 25,000 USDT book, and the shipped default stays BTC-only. All four pre-registered release conditions pass, so 0.2.69 ships as a research release.
