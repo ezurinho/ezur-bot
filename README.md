@@ -21,6 +21,8 @@ The release page also carries `SHA256SUMS.txt`. Check a download with `sha256sum
 python run.py --shared --open
 ```
 
+For the double-click launcher, run `start.bat` once first (it sets up `pythonw`), then double-click `start_paper.vbs`. It starts hidden and opens no browser; use `start.bat` for the visible window and logs.
+
 `--shared` uses the same account folder as the exe: `%LOCALAPPDATA%\ezur\profiles\okx` (`EZUR_HOME` moves the root). The first start copies the repo paper book there if it is missing. The dashboard opens at `http://127.0.0.1:8765`; the **Auto Trading** page is **Simple** by default (feed time and age, risk mode, today's result, preset progress) and has an **Advanced** toggle for every number, equity curve, recent trades and change history. Both the exe and a source run read the same candles from `%LOCALAPPDATA%\ezur\market` (override with `EZUR_MARKET_DIR`).
 
 The risk card switches between 24h, 7d and all history, and the alerts card sets drawdown alert percentages. **Check my setup** compares the installed version with the latest release and lists open risk, the session clock and feed health.

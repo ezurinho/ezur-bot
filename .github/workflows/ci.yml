@@ -222,7 +222,9 @@ jobs:
         run: |
           tip="${HEAD_SHA:-HEAD}"
           if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
-          python scripts/check_attribution.py --rev "$tip"
+          # workflow_dispatch has no incoming range: check the commit being released,
+          # not every ancestor in the repository history.
+          python scripts/check_attribution.py --range "$tip^..$tip"
           else
           python scripts/check_attribution.py --range "$BASE_SHA..$tip"
           fi
