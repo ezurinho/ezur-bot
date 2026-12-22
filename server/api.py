@@ -70,9 +70,12 @@ from .stats_export import summary_csv
 from .streaks import build_streak_summary
 from .ratios import build_ratio_summary
 from .capture import build_capture_summary
+from .benchmark import build_benchmark
+from .cost_stress import build_cost_stress
 from .exit_report import build_exit_summary
+from .excursions import build_excursion_summary
 from .market.csv_data import validate_dataset
-from .models import DayStats
+from .models import Bar, DayStats
 from .gates import evaluate_gates
 from .stats import aggregate
 from .strategy.registry import available, resolve_strategy, strategy_schema
@@ -1341,6 +1344,97 @@ def get_stats_exits(request: Request) -> dict[str, Any]:
     """Closed history broken down by exit reason: win rate, net and profit factor."""
     rows = _store(request).list_trades(limit=1_000_000)
     return build_exit_summary(rows)
+
+
+REVIEW_BARS_LIMIT = 16_000
+
+
+def _review_bars(engine: Any) -> tuple[list[Bar], str, str, str]:
+    """Candles for the closed-trade review.
+
+    The engine keeps the raw bars it already processed, at the same timeframe
+    the trades were executed on. When it has none (a fresh start, a stopped
+    engine), the shared public candle cache is read at the strategy timeframe.
+    Returns the candles, their source and timeframe, and the symbol. An empty
+    list is honest.
+    """
+    settings = getattr(engine, "settings", None)
+    strategy = getattr(settings, "strategy", None)
+    timeframe = str(getattr(strategy, "timeframe", None) or "1m")
+    feed = getattr(settings, "feed", None)
+    provider = str(getattr(feed, "provider", None) or "")
+    engine_timeframe = timeframe if provider == "public" else "1m"
+    instruments = getattr(settings, "instruments", None)
+    primary = str(getattr(instruments, "primary", None) or "BTC")
+    try:
+        raw = engine.raw_bars(REVIEW_BARS_LIMIT)
+        bars = [item if isinstance(item, Bar) else Bar.model_validate(item) for item in raw]
+        if bars:
+            return bars, "engine", engine_timeframe, primary
+    except Exception:  # noqa: BLE001 - a missing history is answered by the cache
+        pass
+    try:
+        from .market.fresh import read_market_cache
+
+        payload = read_market_cache([primary], timeframe)
+        cached = payload["bars"].get(primary.upper()) or []
+        if cached:
+            return list(cached), "cache", timeframe, primary
+    except Exception:  # noqa: BLE001 - no cache, no candles: the panel says so
+        pass
+    return [], "none", timeframe, primary
+
+
+@router.get("/stats/excursions")
+def get_stats_excursions(request: Request) -> dict[str, Any]:
+    """Maximum favorable and adverse excursion of every closed trade."""
+    store = _store(request)
+    engine = _engine(request)
+    rows = store.list_trades(limit=1_000_000)
+    bars, source, timeframe, symbol = _review_bars(engine)
+    payload = build_excursion_summary(rows, bars)
+    payload["source"] = source
+    payload["timeframe"] = timeframe
+    payload["symbol"] = symbol
+    return payload
+
+
+@router.get("/stats/cost-stress")
+def get_stats_cost_stress(request: Request) -> dict[str, Any]:
+    """Closed paper book under higher fees and extra slippage."""
+    store = _store(request)
+    engine = _engine(request)
+    rows = store.list_trades(limit=1_000_000)
+    settings = getattr(engine, "settings", None)
+    risk = getattr(settings, "risk", None)
+    capital = getattr(risk, "initial_capital", None)
+    instruments = getattr(settings, "instruments", None)
+    multipliers: dict[str, float] = {}
+    for item in getattr(instruments, "items", []) or []:
+        try:
+            tick_size = float(item.tick_size)
+            tick_value = float(item.tick_value)
+        except (TypeError, ValueError):
+            continue
+        if tick_size > 0 and tick_value > 0:
+            multipliers[str(item.symbol).upper()] = tick_value / tick_size
+    return build_cost_stress(rows, initial_capital=capital, multipliers=multipliers)
+
+
+@router.get("/stats/benchmark")
+def get_stats_benchmark(request: Request) -> dict[str, Any]:
+    """Closed paper book against buying and holding the primary symbol."""
+    store = _store(request)
+    engine = _engine(request)
+    rows = store.list_trades(limit=1_000_000)
+    bars, source, timeframe, symbol = _review_bars(engine)
+    risk = getattr(getattr(engine, "settings", None), "risk", None)
+    capital = getattr(risk, "initial_capital", None)
+    payload = build_benchmark(rows, bars, initial_capital=capital)
+    payload["source"] = source
+    payload["timeframe"] = timeframe
+    payload["symbol"] = symbol
+    return payload
 
 
 @router.get("/stats/streaks")

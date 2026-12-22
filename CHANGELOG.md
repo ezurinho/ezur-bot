@@ -1,3 +1,12 @@
+## 0.2.66 - 2026-12-22
+
+- **Review tab in Statistics**: a new tab with three cards for the closed paper book.
+- **Trade excursions (MFE and MAE)**: for each closed trade the app reads the candles while it was open and shows the best move in favor (MFE) and the worst move against (MAE) in R, the share of the best move kept by winners, how much winners gave back, how many winners were losing at some point, and the average best move of trades closed by the stop. The risk distance comes from the trade's own R multiple, so a trailing stop does not shrink it. Trades outside the loaded candles, or on a finer timeframe than the candles, are counted as uncovered or misaligned and never guessed. The card reads the engine candles first, then the shared public candle cache, and says which source it used.
+- **Cost stress**: rescales the fees saved on each close to 1x, 1.5x, 2x and 3x, shows the net result and profit factor at each level, the break-even fee multiple, the share of the result taken by fees, and the cost of extra slippage of 1, 5 and 10 bp per side on the entry and exit notional.
+- **Versus buy and hold**: compares the closed book with buying the primary symbol at the open of the first trade candle and selling at the close of the last candle that closed inside the window, with no fees and no funding. Shows both returns, the profit on the same capital, both max drawdowns and who is ahead.
+- **API**: new read-only routes `GET /api/stats/excursions`, `GET /api/stats/cost-stress` and `GET /api/stats/benchmark`; documented in `docs/API.md`.
+- Tests: new `tests/test_excursions.py`, `tests/test_cost_stress.py`, `tests/test_benchmark.py`, `frontend/src/__tests__/review-panels.test.tsx` and `frontend/src/__tests__/review-tab.test.tsx`. Paper only.
+
 ## 0.2.65 - 2026-12-22
 
 - **Automatic updates**: the app now checks GitHub for a new release by itself, downloads `ezur.exe`, checks it and restarts with no clicks. The check runs 45 seconds after start and every 6 hours after that. `EZUR_AUTO_UPDATE=0` turns the automatic install off (the version chip still works by hand), `EZUR_UPDATE_CHECK=0` turns every check off, and `EZUR_UPDATE_INTERVAL_S` / `EZUR_UPDATE_FIRST_DELAY_S` change the timing.
