@@ -100,6 +100,16 @@ export function RecordPerformance({ rows, loaded }: { rows: TradeLike[]; loaded:
           role="img"
           aria-label={`Equity curve after ${stats.measured} closed trades, net ${money(stats.net)}`}
         >
+          <defs>
+            <linearGradient id="record-fill-good" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" style={{ stopColor: "var(--good)", stopOpacity: 0.36 }} />
+              <stop offset="100%" style={{ stopColor: "var(--good)", stopOpacity: 0 }} />
+            </linearGradient>
+            <linearGradient id="record-fill-bad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" style={{ stopColor: "var(--bad)", stopOpacity: 0.36 }} />
+              <stop offset="100%" style={{ stopColor: "var(--bad)", stopOpacity: 0 }} />
+            </linearGradient>
+          </defs>
           <line
             x1="0"
             x2={WIDTH}

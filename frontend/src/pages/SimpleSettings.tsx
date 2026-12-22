@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { api } from "../api";
 import { useUiMode } from "../mode";
 import { useToast } from "../toast";
@@ -216,6 +216,9 @@ export function SimpleSettings() {
             const numeric = Number(fields[row.key]) || 0;
             const floor = row.key ==="max_trades_per_day"? 1 : 0.25;
             const ceiling = row.key ==="max_trades_per_day"? 20 : 10;
+            const min = Math.min(floor, numeric);
+            const max = Math.max(ceiling, Math.ceil(numeric));
+            const fill = max > min ? Math.min(100, Math.max(0, ((numeric - min) / (max - min)) * 100)) : 0;
             return (
               <label key={row.key} className="simple-field">
                 <span className="simple-field-head">
@@ -229,10 +232,11 @@ export function SimpleSettings() {
                   // The usual range is 1–20 (or 0.25–10%); if the engine already runs
                   // outside of it, the control stretches to that value instead of
                   // paint the knob at the top with another number written next to it.
-                  min={Math.min(floor, numeric)}
-                  max={Math.max(ceiling, Math.ceil(numeric))}
+                  min={min}
+                  max={max}
                   step={row.step}
                   value={fields[row.key]}
+                  style={{ "--fill": `${fill}%` } as CSSProperties}
                   onChange={(event) => setFields({ ...fields, [row.key]: event.target.value })}
                   data-simple-input
                 />

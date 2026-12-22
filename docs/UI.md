@@ -505,3 +505,31 @@ place (`before entry`, `in trade`, `after exit`), the close price, the move in
 R at that close and the best and worst move inside the trade. When the server
 cannot cover the trade the card prints the reason in plain words instead of a
 chart. The replay never claims an order inside one candle.
+
+## Polish pass (0.2.71)
+
+The dashboard keeps the same structure and logic, with a calmer depth and a
+clearer hierarchy. Cards, KPI tiles and the Essential home cards use a soft top
+light, a hairline border and a short hover lift. The top bar is a blurred glass
+strip with a thin accent line, the sidebar active item has an accent rail with
+a soft glow, and page titles carry an accent bar. Buttons get a hover lift, a
+press state and a focus ring. The mode switch, the Statistics tabs, the History
+toolbar and the Auto Trading switches share one solid accent pill for the
+active choice.
+
+Charts draw a gradient area under the line with a soft glow on the line and the
+last dot. The Auto Trading progress bars use a gradient fill and a glow. The
+Simple Settings sliders show a filled track up to the thumb. The Auto Trading
+feed line and blocked line are full-width status strips with a tone-colored
+left edge and dot. The validation gate rows have code chips and a hover nudge.
+
+Essential mode stays the simple view: the header toggle (Essential / Advanced)
+saves the choice in `localStorage` (`ezur.ui.mode`). Essential keeps its three
+views (Start, Record, Settings) and the Record tools; Advanced keeps the full
+terminal (Auto Trading, Chart, Operations, Statistics, Laboratory,
+Configuration, Console, Setup Check).
+
+Motion is short: page children rise in with a small stagger, the last chart dot
+pulses, and everything stops under `prefers-reduced-motion`. On narrow screens
+the Statistics tabs and the History toolbar scroll sideways instead of wrapping
+into many rows.
