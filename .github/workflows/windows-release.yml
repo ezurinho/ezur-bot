@@ -1,6 +1,8 @@
 name: Windows .exe release
 
 on:
+  push:
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -206,11 +208,13 @@ jobs:
           configs from those defaults. Settings, logs and the paper database live
           in that per-user folder and survive an upgrade.
 
-          To upgrade, press the version chip in the top bar. The app downloads
-          the new ezur.exe with retries and resume, checks the sha256, starts it
-          and the old process exits. If the check fails, the current exe stays in
-          place. Keep %LOCALAPPDATA%\ezur. Database migrations are one-way, so
-          restore the pre-upgrade backup if the schema changed.
+          Updates are automatic. The app checks GitHub for a new release, reads
+          the signed SHA256SUMS.txt, downloads ezur.exe with retries and resume,
+          checks its sha256 and size, starts it and leaves. If the new build
+          does not answer /api/health, a watchdog puts the old exe back and
+          remembers that version as bad. You can also press the version chip in
+          the top bar. Keep %LOCALAPPDATA%\ezur. Database migrations are one-way,
+          so restore the pre-upgrade backup if the schema changed.
 
           One engine per account: if ezur is already running (desktop window or
           browser tab), opening the exe again does not start a second engine; it
@@ -232,6 +236,16 @@ jobs:
           # LF only: sha256sum -c on Linux and Git Bash fails on CRLF file names.
           [System.IO.File]::WriteAllText((Join-Path $PWD "dist/SHA256SUMS.txt"), (($hashes -join "`n") + "`n"), [System.Text.Encoding]::ASCII)
           Get-Content dist/SHA256SUMS.txt
+      - name: Sign the checksum file (fail closed without the key)
+        shell: pwsh
+        env:
+          EZUR_UPDATE_SIGNING_KEY: ${{ secrets.EZUR_UPDATE_SIGNING_KEY }}
+        run: |
+          if (-not $env:EZUR_UPDATE_SIGNING_KEY) { throw "EZUR_UPDATE_SIGNING_KEY secret is missing" }
+          python tools/sign_update.py dist/SHA256SUMS.txt dist/SHA256SUMS.txt.sig
+          if ($LASTEXITCODE -ne 0) { throw "sign_update.py failed with exit $LASTEXITCODE" }
+          python tools/sign_update.py --verify dist/SHA256SUMS.txt dist/SHA256SUMS.txt.sig
+          if ($LASTEXITCODE -ne 0) { throw "the release signature did not verify" }
       - name: Publish the unsigned Windows preview
         shell: pwsh
         env:
@@ -243,13 +257,18 @@ jobs:
             "dist/ezur.exe",
             "dist/ezur-setup-$version.exe",
             "dist/SHA256SUMS.txt",
+            "dist/SHA256SUMS.txt.sig",
             "dist/RELEASE_NOTES.txt",
             "LICENSE"
           )
-          if (-not (gh release view $tag 2>$null)) {
-            throw "Release $tag is missing. Create it as ezurinho before this workflow runs."
+          gh release view $tag 2>$null | Out-Null
+          if ($LASTEXITCODE -ne 0) {
+            # The tag starts the workflow; create the release if it is not there yet.
+            gh release create $tag --title "ezur bot $version (unsigned Windows preview)" --notes-file dist/RELEASE_NOTES.txt
+            if ($LASTEXITCODE -ne 0) { throw "could not create release $tag" }
           }
           gh release upload $tag $files --clobber
+          if ($LASTEXITCODE -ne 0) { throw "could not upload the release files" }
           gh release edit $tag --title "ezur bot $version (unsigned Windows preview)" --notes-file dist/RELEASE_NOTES.txt
           $legacy = gh release view $tag --json assets --jq '.assets[].name' |
             Where-Object { $_ -like "*.zip" }

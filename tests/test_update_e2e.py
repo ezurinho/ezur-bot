@@ -36,7 +36,11 @@ def _sums_for(payload: bytes, name: str = "ezur.exe") -> bytes:
     return f"{hashlib.sha256(payload).hexdigest()}  {name}\n".encode()
 
 
-def test_check_reads_the_digest_from_sha256sums_when_the_asset_has_none(monkeypatch) -> None:
+def test_check_reads_the_digest_from_signed_sha256sums_when_the_asset_has_none() -> None:
+    from server.update_sig import public_key, sign
+
+    seed = b"" * 32
+    key_hex = public_key(seed).hex()
     payload = {
         "tag_name": "v0.1.90",
         "html_url": "https://github.com/ezurinho/ezur-bot/releases/tag/v0.1.90",
@@ -44,17 +48,24 @@ def test_check_reads_the_digest_from_sha256sums_when_the_asset_has_none(monkeypa
         "assets": [
             {"name": "ezur.exe", "size": 3, "browser_download_url": "https://example.test/ezur.exe"},
             {"name": "SHA256SUMS.txt", "browser_download_url": "https://example.test/SHA256SUMS.txt"},
+            {"name": "SHA256SUMS.txt.sig", "browser_download_url": "https://example.test/SHA256SUMS.txt.sig"},
         ],
     }
     sums = _sums_for(b"new build")
-
-    def fake_urlopen(request, timeout=0):
-        assert str(request.full_url) == "https://example.test/SHA256SUMS.txt"
-        return _FakeResponse(sums)
-
-    monkeypatch.setattr(update.urllib.request, "urlopen", fake_urlopen)
-    result = update.check("u", "0.1.88", fetch=lambda url, timeout: payload)
+    files = {
+        "https://example.test/SHA256SUMS.txt": sums,
+        "https://example.test/SHA256SUMS.txt.sig": ("ed25519:" + sign(seed, sums).hex()).encode(),
+    }
+    result = update.check(
+        "u",
+        "0.1.88",
+        fetch=lambda url, timeout: payload,
+        fetch_bytes=lambda url: files[url],
+        public_key=key_hex,
+    )
     assert result["available"] is True
+    assert result["signature_ok"] is True
+    assert result["installable"] is True
     assert result["digest"] == "sha256:" + hashlib.sha256(b"new build").hexdigest()
     assert result["asset_url"] == "https://example.test/ezur.exe"
 
@@ -73,6 +84,8 @@ def test_source_install_keeps_the_verified_exe_staged_and_starts_it(tmp_path: Pa
             "latest": "0.1.90",
             "asset_url": "https://example.test/ezur.exe",
             "digest": "sha256:" + hashlib.sha256(b"new build").hexdigest(),
+            "signature_ok": True,
+            "installable": True,
         },
         target,
         download=fake_download,
@@ -106,6 +119,8 @@ def test_source_install_swaps_the_installed_exe_and_takes_over_on_the_same_port(
             "latest": "0.2.06",
             "asset_url": "https://example.test/ezur.exe",
             "digest": "sha256:" + hashlib.sha256(new_bytes).hexdigest(),
+            "signature_ok": True,
+            "installable": True,
         },
         target,
         download=lambda url, path: path.write_bytes(new_bytes),
@@ -132,6 +147,8 @@ def test_frozen_install_passes_the_port_to_the_new_exe(tmp_path: Path) -> None:
             "latest": "0.2.06",
             "asset_url": "https://example.test/ezur.exe",
             "digest": "sha256:" + hashlib.sha256(new_bytes).hexdigest(),
+            "signature_ok": True,
+            "installable": True,
         },
         target,
         download=lambda url, path: path.write_bytes(new_bytes),
@@ -159,6 +176,8 @@ def test_install_endpoint_works_without_being_a_packaged_exe(client: TestClient,
             "asset_name": "ezur.exe",
             "asset_url": "https://example.test/ezur.exe",
             "digest": "sha256:" + "a" * 64,
+            "signature_ok": True,
+            "installable": True,
             "size": 1,
             "checked_at": None,
             "error": None,
@@ -204,6 +223,8 @@ def test_install_endpoint_arms_the_supervisor_restart(client: TestClient, monkey
             "available": True,
             "asset_url": "https://example.test/ezur.exe",
             "digest": "sha256:" + "a" * 64,
+            "signature_ok": True,
+            "installable": True,
             "notes": None,
             "local_notes": None,
             "error": None,

@@ -1,18 +1,21 @@
-"""Find a newer release and replace the running executable.
+"""Find a newer release, verify it and replace the running executable.
 
-The app reads the public GitHub release, picks `ezur.exe`, checks its
-sha256 against the digest the GitHub API gives, downloads it beside the
-running exe and swaps the files. Windows can rename a running exe but cannot
-overwrite it, so the old file becomes `ezur.exe.old` and the new process
-cleans it after the restart.
+The app reads the public GitHub release, picks `ezur.exe`, checks the
+signature of `SHA256SUMS.txt` with the public key pinned in this file, checks
+the sha256 and the size of the exe, downloads it beside the running exe and
+swaps the files. Windows can rename a running exe but cannot overwrite it, so
+the old file becomes `ezur.exe.old` until the new build answers /api/health.
+If the new build does not start, the watchdog puts the old exe back.
 
 `EZUR_UPDATE_URL` can point to a private JSON manifest instead:
 
     {"version": "0.2.0", "url": "https://example.com/ezur.exe",
-     "digest": "sha256:...", "notes": "..."}
+     "digest": "sha256:...", "notes": "...",
+     "sha256sums": "<hex>  ezur.exe\\n", "signature": "ed25519:<hex>"}
 
-A missing network, a broken manifest or a bad digest is an error value, not a
-crash: the app keeps working with the version it has."""
+A missing network, a broken manifest, a bad signature or a bad digest is an
+error value, not a crash: the app keeps working with the version it has.
+Nothing is installed unless the signature and the digest both pass."""
 
 from __future__ import annotations
 
@@ -30,9 +33,18 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 
+from .update_sig import verify as verify_ed25519
+
 DEFAULT_URL = "https://api.github.com/repos/ezurinho/ezur-bot/releases/latest"
-USER_AGENT = "ezur-update/1"
+USER_AGENT = "ezur-update/2"
 ASSET_NAME = "ezur.exe"
+SUMS_NAME = "SHA256SUMS.txt"
+SIGNATURE_NAME = "SHA256SUMS.txt.sig"
+SIGNATURE_PREFIX = "ed25519:"
+
+# The public half of the update signing key. The private half lives only in
+# the EZUR_UPDATE_SIGNING_KEY GitHub Actions secret. Rotate both together.
+RELEASE_PUBLIC_KEY = "8408a9766a56ade4a333c4de1fb9be41d3c46d149a1e5766d540c8858741f0f2"
 
 _VERSION_RE = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 
@@ -50,9 +62,17 @@ def empty_status(current: str, error: str | None = None) -> dict[str, Any]:
         "current": current,
         "latest": None,
         "available": False,
+        "installable": False,
         "url": None,
         "notes": None,
         "local_notes": changelog_note(current),
+        "asset_name": None,
+        "asset_url": None,
+        "digest": None,
+        "size": None,
+        "signature_ok": False,
+        "signature_error": None,
+        "blocked_reason": error,
         "checked_at": None,
         "error": error,
     }
@@ -177,38 +197,85 @@ def _fetch(url: str, timeout: float) -> dict[str, Any]:
     raise last  # type: ignore[misc]
 
 
-def _sums_digest(payload: Any) -> str | None:
-    """The asset digest from the release's `SHA256SUMS.txt` asset, when GitHub gave none.
-
-    The release workflow always publishes a `SHA256SUMS.txt` next to `ezur.exe`
-    with two-space LF lines. Reading it from the raw URL (not api.github.com, so
-    the 60-request hour cap does not apply) means the install button works on
-    every release, not only on ones whose API payload carries `digest`.
-    """
+def _asset_named(payload: Any, name: str) -> dict[str, Any]:
     if not isinstance(payload, dict):
-        return None
+        return {}
     assets = payload.get("assets")
     if not isinstance(assets, list):
-        return None
+        return {}
+    wanted = name.lower()
     for asset in assets:
-        if isinstance(asset, dict) and str(asset.get("name", "")).lower() == "sha256sums.txt":
-            url = str(asset.get("browser_download_url") or "")
-            if not url:
-                return None
-            try:
-                request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-                with urllib.request.urlopen(request, timeout=8.0) as response:
-                    text = response.read().decode("utf-8", "replace")
-            except Exception:
-                return None
-            for line in text.splitlines():
-                parts = line.replace("\r", "").split()
-                if len(parts) == 2 and parts[1].lstrip("*") == ASSET_NAME:
-                    digest = parts[0].lower()
-                    if re.fullmatch(r"[0-9a-f]{64}", digest):
-                        return "sha256:" + digest
-            return None
+        if isinstance(asset, dict) and str(asset.get("name", "")).lower() == wanted:
+            return asset
+    return {}
+
+
+def _fetch_bytes(url: str, timeout: float = 8.0) -> bytes:
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return response.read()
+
+
+def parse_signature(text: str) -> bytes | None:
+    """Read `ed25519:<hex>` or a bare 128-hex signature. None when it is not one."""
+    value = (text or "").strip()
+    if value.lower().startswith(SIGNATURE_PREFIX):
+        value = value[len(SIGNATURE_PREFIX):].strip()
+    if not re.fullmatch(r"[0-9a-fA-F]{128}", value):
+        return None
+    return bytes.fromhex(value)
+
+
+def verify_sums(sums: bytes, signature_text: str, public_key_hex: str) -> bool:
+    """True when the signature matches the checksum bytes and the pinned key."""
+    signature = parse_signature(signature_text)
+    if signature is None:
+        return False
+    try:
+        key = bytes.fromhex(public_key_hex)
+    except ValueError:
+        return False
+    return verify_ed25519(key, sums, signature)
+
+
+def _digest_from_sums(sums: bytes, name: str = ASSET_NAME) -> str | None:
+    for line in sums.decode("utf-8", "replace").splitlines():
+        parts = line.replace("\r", "").split()
+        if len(parts) == 2 and parts[1].lstrip("*") == name:
+            digest = parts[0].lower()
+            if re.fullmatch(r"[0-9a-f]{64}", digest):
+                return "sha256:" + digest
     return None
+
+
+def _signed_sums(
+    payload: Any,
+    fetch_bytes: Callable[[str], bytes],
+    public_key_hex: str,
+) -> tuple[str | None, bool, str | None]:
+    """Read SHA256SUMS.txt and its signature from the release assets.
+
+    Returns (digest, signature_ok, signature_error). The signature is checked
+    with the public key pinned in this file before anything is downloaded.
+    A release without both files is not installable (fail closed).
+    """
+    sums_asset = _asset_named(payload, SUMS_NAME)
+    sig_asset = _asset_named(payload, SIGNATURE_NAME)
+    sums_url = str(sums_asset.get("browser_download_url") or "")
+    sig_url = str(sig_asset.get("browser_download_url") or "")
+    if not sums_url or not sig_url:
+        return None, False, "release has no signed SHA256SUMS.txt"
+    try:
+        sums = fetch_bytes(sums_url)
+        sig_text = fetch_bytes(sig_url).decode("ascii", "replace")
+    except Exception as error:
+        return None, False, f"could not read the release checksum: {type(error).__name__}"
+    if not verify_sums(sums, sig_text, public_key_hex):
+        return None, False, "bad release signature"
+    digest = _digest_from_sums(sums)
+    if digest is None:
+        return None, False, "SHA256SUMS.txt has no ezur.exe line"
+    return digest, True, None
 
 
 def check(
@@ -216,12 +283,20 @@ def check(
     current: str,
     timeout: float = 3.0,
     fetch: Callable[[str, float], dict[str, Any]] | None = None,
+    fetch_bytes: Callable[[str], bytes] | None = None,
+    public_key: str = RELEASE_PUBLIC_KEY,
+    state: Any = None,
 ) -> dict[str, Any]:
-    """One check, no cache and no exceptions."""
+    """One check, no cache and no exceptions.
+
+    `available` says a newer version is published. `installable` says it also
+    passed the signature, the digest, the size and the rollback guards.
+    """
     result: dict[str, Any] = {
         "current": current,
         "latest": None,
         "available": False,
+        "installable": False,
         "url": None,
         "notes": None,
         "local_notes": changelog_note(current),
@@ -229,6 +304,9 @@ def check(
         "asset_url": None,
         "digest": None,
         "size": None,
+        "signature_ok": False,
+        "signature_error": None,
+        "blocked_reason": None,
         "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "error": None,
     }
@@ -241,21 +319,70 @@ def check(
         result["error"] = f"{type(error).__name__}: {error}"[:200]
         return result
 
+    version = manifest["version"]
     asset = _asset(raw)
-    result["latest"] = manifest["version"]
+    result["latest"] = version
     result["url"] = manifest["url"] or None
     result["notes"] = manifest["notes"] or None
-    result["asset_name"] = str(asset.get("name") or "") or None
-    result["asset_url"] = str(asset.get("browser_download_url") or "") or None
-    result["digest"] = str(asset.get("digest") or "") or None
-    if not result["digest"] and asset:
-        result["digest"] = _sums_digest(raw)
-    result["size"] = asset.get("size") if isinstance(asset.get("size"), int) else None
-    if not result["asset_url"] and manifest["url"]:
-        # A private manifest points straight at the exe and carries its digest.
-        result["asset_url"] = manifest["url"]
-        result["digest"] = str(raw.get("digest") or "") or None if isinstance(raw, dict) else None
-    result["available"] = is_newer(manifest["version"], current)
+    signature_ok = False
+    signature_error: str | None = None
+    digest: str | None = None
+    if asset:
+        result["asset_name"] = str(asset.get("name") or "") or None
+        result["asset_url"] = str(asset.get("browser_download_url") or "") or None
+        api_digest = str(asset.get("digest") or "") or None
+        digest, signature_ok, signature_error = _signed_sums(
+            raw, fetch_bytes or _fetch_bytes, public_key
+        )
+        if signature_ok and api_digest and digest and api_digest.lower() != digest.lower():
+            signature_ok = False
+            signature_error = "GitHub digest and signed SHA256SUMS.txt differ"
+        if not digest:
+            digest = api_digest
+        result["size"] = asset.get("size") if isinstance(asset.get("size"), int) else None
+    elif isinstance(raw, dict) and not raw.get("tag_name"):
+        sums_text = raw.get("sha256sums")
+        sig_text = raw.get("signature")
+        if isinstance(sums_text, str) and isinstance(sig_text, str):
+            sums = sums_text.encode("utf-8")
+            if verify_sums(sums, sig_text, public_key):
+                signature_ok = True
+                parsed = _digest_from_sums(sums)
+                raw_digest = str(raw.get("digest") or "") or None
+                if parsed and raw_digest and parsed.lower() != raw_digest.lower():
+                    signature_ok = False
+                    signature_error = "manifest digest and signed sums differ"
+                digest = parsed or raw_digest
+            else:
+                signature_error = "bad manifest signature"
+        else:
+            signature_error = "manifest has no signature"
+        if not result["asset_url"] and manifest["url"]:
+            # A private manifest points straight at the exe and carries its digest.
+            result["asset_url"] = manifest["url"]
+            digest = digest or (str(raw.get("digest") or "") or None)
+    result["digest"] = digest
+    result["signature_ok"] = signature_ok
+    result["signature_error"] = signature_error
+    result["available"] = is_newer(version, current)
+
+    blocked: str | None = None
+    if state is not None:
+        highest = state.highest_version()
+        if highest and is_newer(highest, version):
+            result["available"] = False
+            blocked = f"rollback blocked: {version} is older than {highest}"
+        elif state.is_bad(version):
+            blocked = f"version {version} failed to start before"
+    if blocked is None and result["available"]:
+        if signature_error:
+            blocked = signature_error
+        elif not result["asset_url"]:
+            blocked = "the release has no ezur.exe asset"
+        elif not result["digest"]:
+            blocked = "the release has no sha256 digest"
+    result["blocked_reason"] = blocked
+    result["installable"] = bool(result["available"] and blocked is None)
     return result
 
 
@@ -267,13 +394,17 @@ def check_cached(
     timeout: float = 3.0,
     clock: Callable[[], float] | None = None,
     fetch: Callable[[str, float], dict[str, Any]] | None = None,
+    fetch_bytes: Callable[[str], bytes] | None = None,
+    public_key: str = RELEASE_PUBLIC_KEY,
+    state: Any = None,
 ) -> dict[str, Any]:
     """Same as `check`, but without hitting the network on every UI load.
 
     Failures are cached for a short time (two minutes): a network error should not leave the
     app saying “no updates” for six hours."""
     now = (clock or time.time)()
-    key = f"{url}|{current}"
+    state_key = state.fingerprint() if state is not None else ""
+    key = f"{url}|{current}|{state_key}"
     with _LOCK:
         cached = _CACHE["payload"]
         if cached and _CACHE["key"] == key:
@@ -281,7 +412,10 @@ def check_cached(
             if now - _CACHE["at"] < window:
                 return cached
 
-    payload = check(url, current, timeout=timeout, fetch=fetch)
+    payload = check(
+        url, current, timeout=timeout, fetch=fetch, fetch_bytes=fetch_bytes,
+        public_key=public_key, state=state,
+    )
     with _LOCK:
         _CACHE.update(key=key, at=now, payload=payload)
     return payload
@@ -392,7 +526,7 @@ def installed_exe_path() -> Path | None:
     return candidate if candidate.is_file() else None
 
 
-def _launch(path: Path, port: int | None = None) -> None:
+def _launch_command(command: list[str]) -> None:
     import subprocess
     import sys
 
@@ -407,15 +541,68 @@ def _launch(path: Path, port: int | None = None) -> None:
         info.dwFlags |= subprocess.STARTF_USESHOWWINDOW
         info.wShowWindow = getattr(subprocess, "SW_HIDE", 0)
         kwargs["startupinfo"] = info
-    subprocess.Popen(launch_args(path, port), close_fds=True, creationflags=flags, **kwargs)
+    subprocess.Popen(command, close_fds=True, creationflags=flags, **kwargs)
 
 
+def _launch(path: Path, port: int | None = None) -> None:
+    _launch_command(launch_args(path, port))
 
 
+def watchdog_command(
+    dest: Path,
+    old: Path | None,
+    port: int,
+    version: str,
+    timeout: float = 90.0,
+) -> list[str]:
+    """The command line of the rollback watchdog: the new exe checks itself."""
+    command = [
+        str(dest),
+        "--update-watch",
+        "--watch-dest",
+        str(dest),
+        "--watch-version",
+        str(version),
+        "--watch-port",
+        str(int(port)),
+        "--watch-timeout",
+        str(int(timeout)),
+    ]
+    if old is not None:
+        command += ["--watch-old", str(old)]
+    return command
 
-def cleanup_stale(target: Path) -> None:
-    """Remove the files a previous swap left behind. Failures are harmless."""
+
+def cleanup_stale(
+    target: Path,
+    state: Any = None,
+    current_version: str | None = None,
+) -> None:
+    """Remove the files a previous swap left behind. Failures are harmless.
+
+    While an update is pending for the running version, `ezur.exe.old` is kept
+    so the watchdog can put it back if the new build does not answer health.
+    A pending record older than 15 minutes is stale and is cleared.
+    """
+    target = Path(target)
+    keep_old = False
+    if state is not None:
+        pending = state.pending()
+        if pending:
+            started = pending.get("started_at")
+            fresh = isinstance(started, (int, float)) and time.time() - float(started) < 900
+            same_dest = str(pending.get("dest") or "") == str(target)
+            same_version = (
+                current_version is None
+                or str(pending.get("version") or "") == current_version
+            )
+            if fresh and same_dest and same_version:
+                keep_old = True
+            else:
+                state.clear_pending()
     for suffix in (".old", ".new", ".failed"):
+        if suffix == ".old" and keep_old:
+            continue
         stale = target.with_name(target.name + suffix)
         try:
             if stale.is_file():
@@ -424,8 +611,21 @@ def cleanup_stale(target: Path) -> None:
             pass
 
 
-def _swap_and_start(new: Path, dest: Path, launch: Callable[..., None], port: int | None) -> None:
-    """Replace `dest` with the verified `new` exe and start it; undo on failure."""
+def _swap_and_start(
+    new: Path,
+    dest: Path,
+    launch: Callable[..., None],
+    port: int | None,
+    *,
+    state: Any = None,
+    version: str | None = None,
+    launch_watchdog: Callable[[list[str]], None] | None = None,
+    watchdog_timeout: float = 90.0,
+) -> bool:
+    """Replace `dest` with the verified `new` exe and start it; undo on failure.
+
+    Returns True when the rollback watchdog was started.
+    """
     old = dest.with_name(dest.name + ".old")
     try:
         old.unlink()
@@ -433,18 +633,37 @@ def _swap_and_start(new: Path, dest: Path, launch: Callable[..., None], port: in
         pass
     if not dest.exists():
         raise OSError(f"the executable was not found at {dest}")
+    if state is not None and version:
+        state.set_pending(
+            {"version": version, "dest": str(dest), "old": str(old), "started_at": time.time()}
+        )
     os.replace(dest, old)
     try:
         os.replace(new, dest)
     except OSError:
         os.replace(old, dest)
+        if state is not None:
+            state.clear_pending()
         raise
+    watched = False
     try:
+        if launch_watchdog is not None and version and port:
+            try:
+                launch_watchdog(watchdog_command(dest, old, port, version, watchdog_timeout))
+                watched = True
+            except OSError:
+                watched = False
         launch(dest, port)
     except OSError:
-        os.replace(dest, dest.with_name(dest.name + ".failed"))
+        try:
+            os.replace(dest, dest.with_name(dest.name + ".failed"))
+        except OSError:
+            pass
         os.replace(old, dest)
+        if state is not None:
+            state.clear_pending()
         raise
+    return watched
 
 
 def install(
@@ -455,6 +674,9 @@ def install(
     frozen: bool | None = None,
     port: int | None = None,
     installed: Path | None = None,
+    state: Any = None,
+    launch_watchdog: Callable[[list[str]], None] | None = None,
+    watchdog_timeout: float = 90.0,
 ) -> dict[str, Any]:
     """Download, verify and swap the exe. The verified exe takes over as the engine.
 
@@ -464,21 +686,35 @@ def install(
     new exe is started with `--updated --port <port>`. The caller stops the old
     process; the new one waits for the account lock and becomes the only engine.
 
-    Raises `ValueError` or `OSError`; the API turns that into a 502. A failed
+    Fail closed: no signature, no digest, a size mismatch, a bad version or a
+    rollback attempt raises `ValueError` before any file is touched. A failed
     launch puts the old exe back, so a bad build does not leave the app gone.
     """
     if not status.get("available"):
-        raise ValueError(status.get("error") or "no newer release is available")
+        raise ValueError(
+            status.get("error") or status.get("blocked_reason") or "no newer release is available"
+        )
+    if not status.get("signature_ok"):
+        raise ValueError(status.get("signature_error") or "the release is not signed")
     asset_url = str(status.get("asset_url") or "")
     expected = str(status.get("digest") or "").lower().removeprefix("sha256:")
+    latest = str(status.get("latest") or "")
     if not asset_url:
         raise ValueError("the release has no ezur.exe asset")
     if not re.fullmatch(r"[0-9a-f]{64}", expected):
         raise ValueError("the release asset has no sha256 digest")
+    if state is not None and latest:
+        if state.is_bad(latest):
+            raise ValueError(f"version {latest} failed to start before")
+        highest = state.highest_version()
+        if highest and is_newer(highest, latest):
+            raise ValueError(f"rollback blocked: {latest} is older than {highest}")
 
     target = Path(target)
     if frozen is None:
         frozen = bool(getattr(__import__("sys"), "frozen", False))
+    if launch_watchdog is None and launch is _launch:
+        launch_watchdog = _launch_command
     new = target.with_name(target.name + ".new")
     old = target.with_name(target.name + ".old")
     for path in (new, old):
@@ -489,13 +725,20 @@ def install(
 
     staged: Path | None = None
     launch_port = port
+    watched = False
     try:
         download(asset_url, new)
         actual = file_digest(new)
         if actual != expected:
             raise ValueError(f"sha256 mismatch: expected {expected}, got {actual}")
+        size = status.get("size")
+        if isinstance(size, int) and size > 0 and new.stat().st_size != size:
+            raise ValueError(f"size mismatch: expected {size}, got {new.stat().st_size}")
         if frozen:
-            _swap_and_start(new, target, launch, launch_port)
+            watched = _swap_and_start(
+                new, target, launch, launch_port, state=state, version=latest or None,
+                launch_watchdog=launch_watchdog, watchdog_timeout=watchdog_timeout,
+            )
             dest = target
         else:
             # Source run: keep the verified exe beside the checkout too, then
@@ -508,7 +751,11 @@ def install(
                 staged_copy = dest.with_name(dest.name + ".new")
                 shutil.copyfile(staged, staged_copy)
                 try:
-                    _swap_and_start(staged_copy, dest, launch, launch_port)
+                    watched = _swap_and_start(
+                        staged_copy, dest, launch, launch_port, state=state,
+                        version=latest or None, launch_watchdog=launch_watchdog,
+                        watchdog_timeout=watchdog_timeout,
+                    )
                 finally:
                     try:
                         staged_copy.unlink()
@@ -516,7 +763,26 @@ def install(
                         pass
             else:
                 dest = staged
-                launch(staged, launch_port)
+                if state is not None and latest:
+                    state.set_pending(
+                        {"version": latest, "dest": str(staged), "old": None, "started_at": time.time()}
+                    )
+                if launch_watchdog is not None and latest and launch_port:
+                    try:
+                        launch_watchdog(
+                            watchdog_command(staged, None, launch_port, latest, watchdog_timeout)
+                        )
+                        watched = True
+                    except OSError:
+                        watched = False
+                try:
+                    launch(staged, launch_port)
+                except OSError:
+                    if state is not None:
+                        state.clear_pending()
+                    raise
+        if state is not None and latest:
+            state.mark_installed(latest)
     finally:
         try:
             if new.exists():
@@ -531,4 +797,5 @@ def install(
         "staged": str(staged) if staged else None,
         "launched": str(dest),
         "takeover": True,
+        "watchdog": watched,
     }

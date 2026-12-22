@@ -20,11 +20,13 @@ token, broker key or a database with real fills.
 ## Scope
 
 - The FastAPI server, the trading engine and the SQLite state.
-- The desktop updater: release lookup, SHA-256 verification and the file swap.
+- The desktop updater: release lookup, Ed25519 signature and SHA-256 verification, the file swap and the rollback watchdog.
 - The release pipeline and the published assets.
 
 A report that the updater accepts an asset whose digest does not match the
-GitHub API is in scope. A report that a locally modified `ezur.exe` behaves
+GitHub API or the signed `SHA256SUMS.txt` is in scope. A report that the
+updater installs a release without a valid signature from the pinned public
+key is in scope. A report that a locally modified `ezur.exe` behaves
 differently is not.
 
 ## Out of scope

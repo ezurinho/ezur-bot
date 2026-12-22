@@ -406,12 +406,22 @@ export interface UpdateInfo {
   current: string;
   latest: string | null;
   available: boolean;
+  installable?: boolean;
   url: string | null;
   notes: string | null;
   local_notes?: string | null;
   asset_name?: string | null;
   asset_url?: string | null;
   digest?: string | null;
+  size?: number | null;
+  signature_ok?: boolean;
+  signature_error?: string | null;
+  blocked_reason?: string | null;
+  auto_update?: boolean;
+  auto_state?: string | null;
+  auto_error?: string | null;
+  auto_version?: string | null;
+  auto_last_check?: string | null;
   checked_at: string | null;
   error: string | null;
 }
