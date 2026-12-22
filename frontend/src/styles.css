@@ -5932,33 +5932,33 @@ button.badge-update:disabled {
  *applies.
  */
 :root:is([data-theme="wraith"], :not([data-theme])) {
-  --bg: #0f1113;
-  --bg-deep: #0f1113;
-  --bg-wash: #0f1113;
-  --panel: #14171a;
-  --panel-2: #16191d;
-  --panel-3: #1a1e22;
-  --optical-cut: #14171a;
-  --line: #272d33;
-  --line-soft: #1e2328;
+  --bg: #070b09;
+  --bg-deep: #050806;
+  --bg-wash: #070b09;
+  --panel: #0b120e;
+  --panel-2: #0f1813;
+  --panel-3: #142019;
+  --optical-cut: #0b120e;
+  --line: #1f2e26;
+  --line-soft: #16221b;
 
-  --text: #d8dde3;
-  --text-dim: #a3adb8;
-  --muted: #79838e;
+  --text: #e9f2ec;
+  --text-dim: #a9bcb1;
+  --muted: #7e9488;
 
-  /* A muted accent for the interactive; the strong color is left for the P&L. */
-  --accent: #7ea6d9;
-  --accent-2: #7ea6d9;
-  --violet: #7ea6d9;
-  --good: #4fbf7f;
-  --bad: #e05a6a;
-  --warn: #d9a441;
+  /* Emerald is the brand signal; green and red stay for results. */
+  --accent: #35ea86;
+  --accent-2: #9bf7c5;
+  --violet: #8fd6ff;
+  --good: #4ade80;
+  --bad: #ff5c6c;
+  --warn: #ffb547;
 
-  --surface-1: #14171a;
-  --surface-2: #16191d;
-  --surface-3: #1a1e22;
-  --surface-4: #14171a;
-  --surface-5: #14171a;
+  --surface-1: #0b120e;
+  --surface-2: #0f1813;
+  --surface-3: #142019;
+  --surface-4: #0b120e;
+  --surface-5: #0f1813;
 }
 
 /* No washes, grids or ambient lighting: the background is the background. */
@@ -10205,5 +10205,309 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
 @media (prefers-reduced-motion: reduce) {
   .mode-simple .home-v2 .home-state-operating i {
     animation: none;
+  }
+}
+
+/* ========================================================================
+   Round 0.2.65: session ring, empty state, grouped details, a11y polish.
+   ======================================================================== */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 200;
+  padding: 8px 14px;
+  border-radius: var(--radius);
+  background: var(--accent);
+  color: #041a18;
+  font-weight: 600;
+  font-size: 0.82rem;
+  transform: translateY(-160%);
+  transition: transform 140ms ease;
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+button,
+a,
+input,
+select,
+textarea,
+summary {
+  touch-action: manipulation;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  text-wrap: balance;
+}
+
+/* ---- session ring ----------------------------------------------------- */
+
+.mode-simple .home-v2 .home-ring {
+  position: relative;
+  flex: 0 0 auto;
+  width: 150px;
+  height: 150px;
+  display: grid;
+  place-items: center;
+}
+
+.home-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.home-ring-track {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 5;
+}
+
+.home-ring-arc {
+  fill: none;
+  stroke: var(--home-tone, var(--accent));
+  stroke-width: 5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-ring-copy {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.home-ring-copy strong {
+  font-family: var(--font-mono);
+  font-size: 1.12rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.home-ring-copy small {
+  max-width: 9ch;
+  font-size: 0.6rem;
+  line-height: 1.25;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.home-ring-idle .home-ring-copy strong {
+  color: var(--muted);
+}
+
+.simple-hero.state-working .home-ring-arc {
+  animation: home-ring-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes home-ring-pulse {
+  50% {
+    opacity: 0.65;
+  }
+}
+
+/* ---- empty closes ----------------------------------------------------- */
+
+.mode-simple .home-v2 .simple-empty {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 8px;
+  padding: 16px 18px;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  background: var(--surface-1);
+}
+
+.simple-empty-icon {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--accent);
+  background: var(--panel-2);
+}
+
+.simple-empty-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mode-simple .home-v2 .simple-empty-title {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.mode-simple .home-v2 .simple-empty-hint {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.mode-simple .home-v2 .simple-empty .btn {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+/* ---- grouped details -------------------------------------------------- */
+
+.mode-simple .simple-more-body {
+  gap: 18px;
+}
+
+.simple-more-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.simple-more-section > h4 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.simple-more-section > h4::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line-soft);
+}
+
+/* ---- focus rings for fields that hid the outline ---------------------- */
+
+.journal-field textarea:focus-visible,
+.journal-field input:focus-visible,
+.history-search-field input:focus-visible,
+.journal-rename-input:focus-visible,
+.sizer-field input:focus-visible,
+.mc-field select:focus-visible,
+.mc-field input:focus-visible,
+.alerts-thresholds input:focus-visible,
+.pair-range input:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* ---- brand as a home button ------------------------------------------- */
+
+.brand-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.brand-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+
+/* ---- feed chips as one group ------------------------------------------ */
+
+.feed-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---- page swap motion (re-enabled under no-preference) ---------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-swap {
+    animation: page-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+/* ---- responsive ring -------------------------------------------------- */
+
+@media (max-width: 980px) {
+  .mode-simple .home-v2 .home-ring {
+    width: 112px;
+    height: 112px;
+  }
+
+  .home-ring-copy strong {
+    font-size: 0.92rem;
+  }
+
+  .home-ring-copy small {
+    font-size: 0.52rem;
+  }
+}
+
+@media (max-width: 600px) {
+  .mode-simple .home-v2 .home-ring {
+    display: none;
+  }
+
+  .mode-simple .home-v2 .simple-empty {
+    flex-wrap: wrap;
+  }
+
+  .mode-simple .home-v2 .simple-empty .btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .simple-hero.state-working .home-ring-arc {
+    animation: none;
+  }
+
+  .home-ring-arc {
+    transition: none;
+  }
+
+  .skip-link {
+    transition: none;
   }
 }

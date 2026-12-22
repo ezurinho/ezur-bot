@@ -123,6 +123,7 @@ export function Sidebar({ active, onSelect, simple = false }: Props) {
           className={active === view.id ? "nav-item active" : "nav-item"}
           onClick={() => onSelect(view.id)}
           aria-current={active === view.id ? "page" : undefined}
+          title={`${view.label} (${index + 1})`}
           data-shortcut={index + 1}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -156,8 +156,8 @@ export function SimpleSettings() {
           max_trades_per_day: String(saved.max_trades_per_day),
         });
       }
-      setMessage("Saved. It is applied in the following operation.");
-      push({ title: "Saved Settings", detail: "They are applied in the following operation.", tone: "good" });
+      setMessage("Saved. It applies from the next trade.");
+      push({ title: "Settings saved", detail: "They apply from the next trade.", tone: "good" });
     } catch (cause) {
       const detail = (cause as Error).message;
       setError(detail);
@@ -171,7 +171,7 @@ export function SimpleSettings() {
     ? [
         {
           key: "risk_per_trade_pct",
-          label: "How much to risk in each operation",
+          label: "How much to risk on each trade",
           help: riskHelp(Number(fields.risk_per_trade_pct), equity),
           unit: "%",
           step: "0.25",
@@ -189,8 +189,8 @@ export function SimpleSettings() {
         },
         {
           key:"max_trades_per_day",
-          label:"Maximum operations per day",
-          help:"A limit to not overoperate. Fewer transactions also means fewer commissions.",
+          label:"Maximum trades per day",
+          help:"A cap so the bot does not trade too much. Fewer trades also means fewer fees.",
           unit:"ops",
           step:"1",
         },
@@ -310,12 +310,12 @@ export function SimpleSettings() {
           <h3>What this bot doesn't do</h3>
         </header>
         <ul className="simple-facts">
-          <li>It does not move real money: it operates on paper, with real market prices.</li>
+          <li>It does not use real money. It trades on paper with real market prices.</li>
           <li>
             Does not guarantee profits. The default 4h channel trend preset was positive on seven years of BTC 4h paper
             backtests after fees, but most trades are small losses and past results never promise future ones.
           </li>
-          <li>It is not financial advice. If you don't understand an operation, you wouldn't do it.</li>
+          <li>It is not financial advice. If you do not understand a trade, do not take it.</li>
         </ul>
       </section>
     </div>

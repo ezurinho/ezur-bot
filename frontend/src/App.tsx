@@ -69,7 +69,7 @@ function Shell() {
     if (previous === null || tradesToday <= previous) return;
     const closed = tradesToday - previous;
     push({
-      title: closed === 1 ?"A transaction was closed" : `${closed} trades closed`,
+      title: closed === 1 ?"A trade was closed" : `${closed} trades closed`,
       detail: "The result is in Home and History.",
       tone:"info",
       ttl: 8000,
@@ -225,17 +225,19 @@ function Shell() {
 
   return (
     <div className={`app-shell ${isSimple ? "mode-simple":"mode-advanced"}`} data-mood={mood}>
+      <a className="skip-link" href="#main">Skip to content</a>
       <div className="ambient"aria-hidden="true"/>
       <TopBar
         snapshot={snapshot}
         connection={connection}
         lastUpdateMs={lastUpdate}
         onOpenPalette={() => setPaletteOpen(true)}
+        onHome={() => setView("home")}
       />
       {link ? <LinkBanner info={link} onRetry={refresh} /> : null}
       <div className="app-body">
         <Sidebar active={current} onSelect={setView} simple={isSimple} />
-        <main className="app-main">
+        <main className="app-main" id="main">
           <div className="page-swap" key={`${isSimple ? "simple":"advanced"}-${current}`}>
             <Page />
           </div>

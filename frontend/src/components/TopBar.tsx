@@ -21,6 +21,7 @@ interface Props {
   connection: ConnectionState;
   lastUpdateMs?: number | null;
   onOpenPalette: () => void;
+  onHome?: () => void;
 }
 
 function money(value: number, signed = false): string {
@@ -55,7 +56,7 @@ function PriceFlash({ price }: { price: number | undefined }) {
   );
 }
 
-export function TopBar({ snapshot, connection, lastUpdateMs = null, onOpenPalette }: Props) {
+export function TopBar({ snapshot, connection, lastUpdateMs = null, onOpenPalette, onHome }: Props) {
   // Before the first state it is not known if the engine is running or what mode it is in:
   // "stopped" and "paper" would be two made-up statements, just below a
   // connection that still says “connecting.”
@@ -79,18 +80,29 @@ export function TopBar({ snapshot, connection, lastUpdateMs = null, onOpenPalett
   const primary = snapshot?.instruments.find((item) => item.role === "primary")?.symbol;
   const price = primary ? (snapshot?.quotes[primary]?.last ?? undefined) : undefined;
 
+  const brand = (
+    <>
+      <span className="brand-mark">
+        <Logo size={30} />
+      </span>
+      <span className="brand-text">
+        <span className="brand-name">ezur bot</span>
+        <span className="brand-sub">trading terminal</span>
+      </span>
+    </>
+  );
+
   return (
     <header className="top-bar">
+      <h1 className="sr-only">ezur bot trading terminal</h1>
       <div className="top-bar-left">
-        <div className="brand">
-          <span className="brand-mark">
-            <Logo size={30} />
-          </span>
-          <span className="brand-text">
-            <span className="brand-name">ezur bot</span>
-            <span className="brand-sub">trading terminal</span>
-          </span>
-        </div>
+        {onHome ? (
+          <button type="button" className="brand brand-btn" onClick={onHome} title="Go to Start">
+            {brand}
+          </button>
+        ) : (
+          <div className="brand">{brand}</div>
+        )}
 
         <div className="hud-group status-group" title={loaded ? undefined : "Waiting for the first state of the engine"}>
           <span className={`led${loaded && !stale ? ` led-${status}` : stale ? " led-stopped" : ""}`} aria-hidden="true" />
@@ -172,30 +184,34 @@ export function TopBar({ snapshot, connection, lastUpdateMs = null, onOpenPalett
             {!loaded ? "—" : session ? `${session.label} · ${phaseLabel(session.phase)}` : "No Session"}
           </span>
         </div>
-        {!isSimple && snapshot ? (
-          <span
-            className="badge"
-            title="Market data provider"
-            data-provider={snapshot.data.provider}
-          >
-            {snapshot.data.provider}
-          </span>
-        ) : null}
-        {!isSimple ? (
-          <span className={`badge badge-quality-${quality}`} title={`feed quality: ${quality}`}>
-            {qualityLabel(quality)}
-          </span>
-        ) : null}
-        {/* Essential mode hides the detail, but a feed with no candle must stay
-            visible: "online" only says the socket is open. */}
-        {stale || !isSimple || fresh.tone !== "live" ? (
-          <span
-            className={`fresh-chip fresh-${stale ? "stale" : fresh.tone}`}
-            title={stale ? "No data is arriving: these figures are frozen" : "Age of the last candle received from the market"}
-            data-freshness={stale ? "offline" : fresh.tone}
-          >
-            {stale ? "offline" : fresh.label}
-          </span>
+        {!isSimple || stale || fresh.tone !== "live" ? (
+          <div className="feed-group">
+            {!isSimple && snapshot ? (
+              <span
+                className="badge"
+                title="Market data provider"
+                data-provider={snapshot.data.provider}
+              >
+                {snapshot.data.provider}
+              </span>
+            ) : null}
+            {!isSimple ? (
+              <span className={`badge badge-quality-${quality}`} title={`feed quality: ${quality}`}>
+                {qualityLabel(quality)}
+              </span>
+            ) : null}
+            {/* Essential mode hides the detail, but a feed with no candle must stay
+                visible: "online" only says the socket is open. */}
+            {stale || !isSimple || fresh.tone !== "live" ? (
+              <span
+                className={`fresh-chip fresh-${stale ? "stale" : fresh.tone}`}
+                title={stale ? "No data is arriving: these figures are frozen" : "Age of the last candle received from the market"}
+                data-freshness={stale ? "offline" : fresh.tone}
+              >
+                {stale ? "offline" : fresh.label}
+              </span>
+            ) : null}
+          </div>
         ) : null}
         <span className={`badge badge-connection-${connection}`} data-connection={connection}>
           <span

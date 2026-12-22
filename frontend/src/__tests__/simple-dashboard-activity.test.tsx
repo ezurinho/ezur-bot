@@ -231,7 +231,7 @@ describe("closures in basic view", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText("No transaction has been closed yet.")).toBeInTheDocument();
+      expect(screen.getByText("No trades closed yet.")).toBeInTheDocument();
     });
 
     expect(screen.getByText(/0 trades closed today/)).toBeInTheDocument();
@@ -269,7 +269,7 @@ describe("closures in basic view", () => {
     fireEvent.click(retry);
 
     await waitFor(() => {
-      expect(screen.getByText("No transaction has been closed yet.")).toBeInTheDocument();
+      expect(screen.getByText("No trades closed yet.")).toBeInTheDocument();
     });
     expect(api.trades).toHaveBeenCalledTimes(2);
     expect(screen.queryByText(/Could not load trade history/)).not.toBeInTheDocument();

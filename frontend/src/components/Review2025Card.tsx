@@ -408,7 +408,7 @@ export function Review2025Card({ compact = false }: { compact?: boolean }) {
           {review.equity && review.equity.points.length > 0 ? (
             <div className="review-equity" data-review-equity>
               <div className="viz-chart-label">
-                <span>Equity curve · closed operations</span>
+                <span>Equity curve · closed trades</span>
                 <span>{review.equity.note}</span>
               </div>
               <EquityChart

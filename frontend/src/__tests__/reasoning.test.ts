@@ -65,7 +65,7 @@ function snap(patch: Record<string, unknown> = {}): SnapshotData {
 describe("buildReasoning", () => {
   it("with the engine stopped it does not say that it monitors: it says that it does not evaluate", () => {
     const result = buildReasoning(snap({ status: "stopped" }));
-    expect(result.headline).toBe("Parado");
+    expect(result.headline).toBe("Stopped");
     expect(result.tone).toBe("neutral");
     expect(result.verdict).toContain("It does not evaluate the market while it is not running: any signal that arrives now is discarded without being executed.");
     expect(result.steps).toHaveLength(6);

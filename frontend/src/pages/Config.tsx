@@ -518,12 +518,13 @@ export function ConfigPage() {
                 </button>
               </div>
               <p className="muted small">
-                The new instrument copies tick, tick value, decimals, currency and
-                primary template. Only the primary executes orders: the addition serves
-                to see its price on the panel. When you save, the feed is rebuilt and the
-                charged candles are discarded, alas the bot reheats before
-                decide. If the square does not serve that yesmbolo, the rest may stop arriving
-                of candles until you remove it. The primary cannot be removed from here.
+                The new instrument copies the tick size, tick value, decimals, currency
+                and primary template. Only the primary symbol places orders; extra
+                symbols show their price on the panel. When you save, the feed restarts
+                and cached candles are dropped, so the bot warms up again before it
+                decides. If the exchange does not carry that symbol, candles for the
+                other symbols may stop arriving until you remove it. The primary symbol
+                cannot be removed here.
               </p>
             </>
           )}

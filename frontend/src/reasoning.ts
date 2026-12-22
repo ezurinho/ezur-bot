@@ -163,7 +163,7 @@ export function buildReasoning(snapshot: SnapshotData): Reasoning {
   // Here, it only contributes when the block is no longer there and the history of the day remains.
   const veto =
     !risk.blocked && risk.block_count > 0
-      ? `Turned down ${risk.block_count} ${risk.block_count === 1 ? "cue" : "signals"} today due to risk.`
+      ? `Turned down ${risk.block_count} ${risk.block_count === 1 ? "signal" : "signals"} today due to risk.`
       : null;
 
   const base = { conviction: band(signal?.strength ?? null), steps, veto };
@@ -173,7 +173,7 @@ export function buildReasoning(snapshot: SnapshotData): Reasoning {
     return {
       ...base,
       tone: status === "error" ? "bad" : "neutral",
-      headline: status === "error" ? "Unsuccessful" : paused ? "Is paused" : "Parado",
+      headline: status === "error" ? "Unsuccessful" : paused ? "Is paused" : "Stopped",
       verdict: paused
         ? "Paused: It does not monitor the market until it resumes, so no signals are evaluated."
         : "It does not evaluate the market while it is not running: any signal that arrives now is discarded without being executed.",
@@ -235,7 +235,7 @@ export function buildReasoning(snapshot: SnapshotData): Reasoning {
     return {
       ...base,
       tone: "warn",
-      headline: "Rechazada",
+      headline: "Rejected",
       verdict: `${strategy.rejection.code}: ${strategy.rejection.message ?? "The strategy discarded the signal."}`,
     };
   }
@@ -243,7 +243,7 @@ export function buildReasoning(snapshot: SnapshotData): Reasoning {
   return {
     ...base,
     tone: "neutral",
-    headline: "Vigilando",
+    headline: "Watching",
     verdict: "No entry rule is being met right now. Doing nothing is also a decision: waiting is the job.",
   };
 }

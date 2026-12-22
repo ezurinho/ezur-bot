@@ -237,7 +237,7 @@ export function LabPage() {
           <label className="lab-check">
             <input type="checkbox" checked={stress} onChange={(event) => setStress(event.target.checked)} />
             <span>
-              Medir G8 y G2
+              Measure G8 and G2
               <small>×2 costs and determinism: three runs instead of one</small>
             </span>
           </label>

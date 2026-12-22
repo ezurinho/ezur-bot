@@ -395,8 +395,8 @@ function HistorySummaryView({
   truncated: boolean;
 }) {
   if (error) return <p className="empty">The summary could not be loaded.</p>;
-  if (!loaded) return <p className="empty">Reading operations…</p>;
-  if (rows.length === 0) return <p className="empty">There are no operations yet in this period.</p>;
+  if (!loaded) return <p className="empty">Reading trades…</p>;
+  if (rows.length === 0) return <p className="empty">No trades in this period yet.</p>;
 
   const summary = summarizeHistory(rows);
   const hasPnl = summary.priced > 0;
@@ -1250,12 +1250,12 @@ export function HistoryPage() {
       ) : null}
       {isSimple && view === "trades" ? (
         <p className="simple-lead">
-          Each line is an already closed operation. The result is money, already discounted the commissions.
+          Each row is a closed trade. The result is money after fees.
         </p>
       ) : null}
       {isSimple && view === "summary" ? (
         <p className="simple-lead">
-          Period totals: only closed operations and money after commissions.
+          Period totals: closed trades only, money after fees.
         </p>
       ) : null}
       {period === "today" && snapshot?.session.label ? (
@@ -1265,7 +1265,7 @@ export function HistoryPage() {
         </p>
       ) : null}
       {error ? <p className="tone-bad">{error}</p> : null}
-      <BrainPanel />
+      {!isSimple ? <BrainPanel /> : null}
       {view === "trades" ? (
         <section className="card">
           {selectedRow ? (
@@ -1342,11 +1342,11 @@ export function HistoryPage() {
                           ? "No winning trades in this period"
                           : "No losing trades in this period"
                         : isSimple
-                          ? "There are no operations yet"
-                          : "No registered operations"
+                          ? "No trades yet"
+                          : "No trades found"
                   : isSimple
-                    ? "There are no operations yet"
-                    : "No registered operations"
+                    ? "No trades yet"
+                    : "No trades found"
                 : error
                   ? "Operations could not be loaded"
                   : "Reading trades…"
