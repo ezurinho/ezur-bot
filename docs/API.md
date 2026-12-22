@@ -225,7 +225,8 @@ recovery is delivered again.
 - `POST /api/panic` / `DELETE /api/panic` -> manual panic mode (blocks new entries through `engine.emergency_on/off`, never closes by itself).
 - `GET /api/autostart` -> `{supported, enabled, command, expected}`; `POST /api/autostart {enabled}` writes or removes the HKCU Run entry `ezur`.
 - `GET /api/restart` -> `{running, restarts, crashes, last_error}` from the in-process supervisor.
-- `POST /api/update/install` -> `{installed, version, target, staged, restart}`: works for the packaged exe (swap + spawn `--updated`) and for a source run (verified `ezur.exe.staged` + in-place server restart).
+- `GET /api/update` -> `{current, latest, available, installable, url, notes, local_notes, asset_name, asset_url, digest, size, signature_ok, signature_error, blocked_reason, auto_update, auto_state, auto_error, auto_version, auto_last_check, checked_at, error}`: read-only and cached. `available` means a newer release exists; `installable` means it also passed the Ed25519 signature of `SHA256SUMS.txt`, the digest, the size and the rollback guards. `auto_state` is `idle`, `checking`, `downloading`, `done`, `blocked`, `deferred`, `error` or `off`.
+- `POST /api/update/install` -> `{installed, version, target, staged, restart, watchdog}`: works for the packaged exe (swap + spawn `--updated`) and for a source run (verified `ezur.exe.staged` + in-place server restart). Refuses with `409` when the release is not installable (no valid signature, bad digest, bad version or rollback) and with `502` when the download, the digest or the launch fails. The old exe stays as `ezur.exe.old` until the new build answers `/api/health`; a watchdog restores it if the new build does not start.
 
 ## Diagnostics, Auto mode and the statistics lab (0.2.x)
 

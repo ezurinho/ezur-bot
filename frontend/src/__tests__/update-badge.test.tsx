@@ -162,4 +162,82 @@ describe("update chip", () => {
     expect(items[0].textContent).toBe("faster smoke");
     expect(items[2].textContent).toBe("calmer log");
   });
+
+  it("says that auto-update is on and shows when it is installing", async () => {
+    update.mockResolvedValue({
+      current: "0.2.64",
+      latest: "0.2.65",
+      available: true,
+      installable: true,
+      url: "https://github.com/ezurinho/ezur-bot/releases/tag/v0.2.65",
+      notes: "- auto update",
+      asset_url: "https://example.com/ezur.exe",
+      digest: "sha256:" + "a".repeat(64),
+      auto_update: true,
+      auto_state: "idle",
+      error: null,
+    });
+    const { unmount } = render(<VersionBadge />);
+    fireEvent.click(await screen.findByText("v0.2.64 → v0.2.65"));
+    expect(screen.getByText("auto-update is on: new versions install by themselves.")).toBeInTheDocument();
+    unmount();
+
+    update.mockResolvedValue({
+      current: "0.2.64",
+      latest: "0.2.65",
+      available: true,
+      installable: true,
+      url: "https://github.com/ezurinho/ezur-bot/releases/tag/v0.2.65",
+      notes: "- auto update",
+      asset_url: "https://example.com/ezur.exe",
+      digest: "sha256:" + "a".repeat(64),
+      auto_update: true,
+      auto_state: "downloading",
+      error: null,
+    });
+    render(<VersionBadge />);
+    fireEvent.click(await screen.findByText("v0.2.64 → v0.2.65"));
+    expect(screen.getByText("installing the new version…")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "installing…" })).toBeDisabled();
+  });
+
+  it("shows the blocked reason and hides the install button for an unsigned release", async () => {
+    update.mockResolvedValue({
+      current: "0.2.64",
+      latest: "0.2.65",
+      available: true,
+      installable: false,
+      url: "https://github.com/ezurinho/ezur-bot/releases/tag/v0.2.65",
+      notes: "- auto update",
+      asset_url: "https://example.com/ezur.exe",
+      digest: "sha256:" + "a".repeat(64),
+      signature_ok: false,
+      blocked_reason: "bad release signature",
+      auto_update: true,
+      auto_state: "blocked",
+      auto_error: "bad release signature",
+      error: null,
+    });
+    render(<VersionBadge />);
+    fireEvent.click(await screen.findByText("v0.2.64 → v0.2.65"));
+    expect(screen.getByText("bad release signature")).toBeInTheDocument();
+    expect(screen.getByText("auto-update is waiting: bad release signature")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "install and restart" })).not.toBeInTheDocument();
+  });
+
+  it("says when auto-update is off", async () => {
+    update.mockResolvedValue({
+      current: "0.2.65",
+      latest: "0.2.65",
+      available: false,
+      url: null,
+      notes: null,
+      auto_update: false,
+      auto_state: "off",
+      error: null,
+    });
+    render(<VersionBadge />);
+    fireEvent.click(await screen.findByText("v0.2.65"));
+    expect(screen.getByText("auto-update is off.")).toBeInTheDocument();
+  });
 });

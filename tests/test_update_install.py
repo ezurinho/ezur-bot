@@ -17,6 +17,8 @@ def status_for(payload: bytes, *, digest: str | None = None) -> dict[str, object
         "latest": "0.1.37",
         "asset_url": "https://example.test/ezur.exe",
         "digest": digest if digest is not None else f"sha256:{sha}",
+        "signature_ok": True,
+        "installable": True,
     }
 
 
@@ -70,7 +72,7 @@ def test_install_refuses_a_release_without_a_digest(tmp_path: Path) -> None:
 
     with pytest.raises(ValueError, match="no sha256 digest"):
         update.install(
-            {"available": True, "latest": "0.1.37", "asset_url": "https://x/ezur.exe"},
+            {"available": True, "latest": "0.1.37", "asset_url": "https://x/ezur.exe", "signature_ok": True},
             target,
             download=lambda url, path: None,
             launch=lambda path: None,

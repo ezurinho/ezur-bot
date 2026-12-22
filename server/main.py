@@ -6,6 +6,7 @@ import asyncio
 from ipaddress import ip_address
 import logging
 import shutil
+import sys
 from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta, timezone
 from functools import partial
@@ -462,6 +463,36 @@ def create_app(
             from .autostart import RestartSupervisor
 
             app.state.supervisor = RestartSupervisor(lambda: None)
+        # Automatic update: check, verify, install and restart with no clicks.
+        # The thread waits `first_delay` first, so a test client that opens and
+        # closes the app never touches the network.
+        from .api import update_target
+        from .auto_update import build_auto_updater
+        from .update import installed_exe_path
+        from .update_state import UpdateState
+
+        update_state = UpdateState()
+        app.state.update_state = update_state
+        raw_port = getattr(app.state, "port", None)
+        try:
+            update_port = int(raw_port) if raw_port else None
+        except (TypeError, ValueError):
+            update_port = None
+        frozen = bool(getattr(sys, "frozen", False))
+        auto_updater = build_auto_updater(
+            target=update_target(),
+            port=update_port,
+            installed=None if frozen else installed_exe_path(),
+            frozen=frozen,
+            state=update_state,
+            busy_fn=lambda: bool(
+                getattr(app.state, "backtest_lock", None)
+                and app.state.backtest_lock.locked()
+            ),
+            on_event=lambda level, message: store.insert_event(level, "update", message),
+        )
+        app.state.auto_updater = auto_updater
+        auto_updater.start()
         promoted = True
         if promotion_verdict is not None and not promotion_verdict["passed"]:
             if settings.promotion.mode == "reduce":
@@ -500,6 +531,7 @@ def create_app(
         try:
             yield
         finally:
+            auto_updater.stop()
             backup_task.cancel()
             try:
                 await backup_task

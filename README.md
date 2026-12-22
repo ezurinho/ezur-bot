@@ -1,19 +1,19 @@
 # ezur bot
 
-[![Install ezur-setup-0.2.64.exe](https://img.shields.io/badge/Install-ezur--setup--0.2.64.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.64.exe)
+[![Install ezur-setup-0.2.65.exe](https://img.shields.io/badge/Install-ezur--setup--0.2.65.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.65.exe)
 [![Download ezur.exe](https://img.shields.io/badge/Download-ezur.exe-1f6feb?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur.exe)
 
 ezur bot is a local **paper-trading** terminal. It runs a deterministic engine on public crypto candles, shows the result in a browser dashboard, and never places a real order.
 
-Release 0.2.64 fixes stale data in the packaged app. On start the bot now asks public candle sources for fresh bars at the strategy timeframe (4h), saves them in one shared folder, and shows the time and age of the last candle in Auto Trading. The engine blocks new entries when that candle is too old for its timeframe. The old OKX one-minute feed could not warm a 4h strategy (it topped out at 1,500 minutes = six 4h bars), so the packaged app looked stuck on 28-day-old candles.
+Release 0.2.65 adds automatic updates. The app checks GitHub for a new release, reads the signed checksum file, downloads the new `ezur.exe`, checks the signature, the SHA-256 and the size, and restarts by itself. If the new build does not start, the old exe goes back. It also brings the new emerald dashboard theme, the session ring and simpler English copy.
 
 ## Install
 
-- **Windows setup (recommended)**: download `ezur-setup-0.2.64.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur` and adds Start Menu and desktop shortcuts. Settings, logs and the shared paper book stay in `%LOCALAPPDATA%\ezur`.
+- **Windows setup (recommended)**: download `ezur-setup-0.2.65.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur` and adds Start Menu and desktop shortcuts. Settings, logs and the shared paper book stay in `%LOCALAPPDATA%\ezur`.
 - **Single file**: download `ezur.exe` and run it directly. The app is unsigned, so SmartScreen may warn.
 - **Source**: `python -m pip install -r requirements.txt`, then `cd frontend && npm install && npm run build && cd ..`.
 
-The release page also carries `SHA256SUMS.txt`. Check a download with `sha256sum -c SHA256SUMS.txt` (Git Bash) or `Get-FileHash ezur.exe -Algorithm SHA256` (PowerShell).
+The release page also carries `SHA256SUMS.txt` and `SHA256SUMS.txt.sig`. Check a download with `sha256sum -c SHA256SUMS.txt` (Git Bash) or `Get-FileHash ezur.exe -Algorithm SHA256` (PowerShell). The app checks the signature with the public key in `server/update.py` before it installs anything.
 
 ## Use
 
@@ -61,7 +61,7 @@ python run.py --profile profiles/daily-1d --port 8767
 - **Auto Trading**: Simple and Advanced views; feed state with last-candle clock and age; auto risk preset that tunes itself from closed trades; progress bars for preset sample and forward bar; today's paper result; equity sparkline; recent forward trades; change history.
 - **Record and Statistics**: trade journal with notes and tags, monthly P&L calendar, week/month review, Monte Carlo, walk-forward lab, streak and behaviour stats, CSV exports.
 - **Alerts and safety**: local alerts, drawdown alerts, heartbeat and stale-feed alerts, startup checks, `127.0.0.1` binding, paper-only live block (`live.live_enabled = false`).
-- **Update notice**: `GET /update` shows a notice only when a newer version exists, with up to three short changelog lines and the release asset's SHA-256. The app updates only when you press the version chip. `EZUR_UPDATE_CHECK=0` disables the check; `EZUR_UPDATE_URL` points to another manifest.
+- **Automatic updates**: the server checks GitHub for a new release 45 seconds after start and every 6 hours after that. It downloads `ezur.exe`, checks the Ed25519 signature of `SHA256SUMS.txt`, the SHA-256 digest and the size, then swaps the exe and restarts. A watchdog restores the old exe and marks the version bad if the new build does not answer `/api/health`. Updates older than the highest installed version are refused. `GET /api/update` shows the check result, the release notes, the asset SHA-256 and the automatic updater state. `EZUR_AUTO_UPDATE=0` turns the automatic install off (the version chip still installs by hand); `EZUR_UPDATE_CHECK=0` turns the check off; `EZUR_UPDATE_INTERVAL_S` and `EZUR_UPDATE_FIRST_DELAY_S` change the timing; `EZUR_UPDATE_URL` points to another manifest.
 
 ## Quickstart from source
 

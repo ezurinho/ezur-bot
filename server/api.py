@@ -546,13 +546,24 @@ def post_update_install(request: Request) -> dict[str, Any]:
     from . import __version__ as current_version
     from .env import env
     from .update import DEFAULT_URL, check, install, installed_exe_path
+    from .update_state import UpdateState
 
+    state = getattr(request.app.state, "update_state", None) or UpdateState()
     url = env("UPDATE_URL", DEFAULT_URL) or DEFAULT_URL
-    status = check(url, current_version)
+    status = check(url, current_version, state=state)
     if not status.get("available"):
         raise HTTPException(
             status_code=409,
-            detail=status.get("error") or "no newer release is available",
+            detail=status.get("error")
+            or status.get("blocked_reason")
+            or "no newer release is available",
+        )
+    if not status.get("installable"):
+        raise HTTPException(
+            status_code=409,
+            detail=status.get("blocked_reason")
+            or status.get("signature_error")
+            or "the release is not installable",
         )
     frozen = bool(getattr(sys, "frozen", False))
     target = update_target()
@@ -563,6 +574,7 @@ def post_update_install(request: Request) -> dict[str, Any]:
             target,
             port=port,
             installed=None if frozen else installed_exe_path(),
+            state=state,
         )
     except (OSError, ValueError) as error:
         raise HTTPException(status_code=502, detail=str(error)) from error
@@ -587,21 +599,38 @@ def post_update_install(request: Request) -> dict[str, Any]:
 
 
 @router.get("/update")
-def get_update() -> dict[str, Any]:
+def get_update(request: Request) -> dict[str, Any]:
     """Published version vs. running version: read-only and cached.
 
-    It does not download or install anything; returns what is published and where. You can
-    shutdown with `EZUR_UPDATE_CHECK=0` and point to another manifest with
-    `EZUR_UPDATE_URL`."""
+    It does not download or install anything; returns what is published, where
+    and if it passed the signature and rollback guards (`installable`). The
+    automatic updater runs in the background and reports its state here too.
+    `EZUR_UPDATE_CHECK=0` turns the check off, `EZUR_AUTO_UPDATE=0` turns the
+    automatic install off, and `EZUR_UPDATE_URL` points to another manifest."""
     from . import __version__ as current_version
     from .env import env, env_flag
     from .update import DEFAULT_URL, current_status, empty_status
 
+    state = getattr(request.app.state, "update_state", None)
     if not env_flag("UPDATE_CHECK", True):
-        return empty_status(current_version, "check disabled")
-    return current_status(
-        env("UPDATE_URL", DEFAULT_URL) or DEFAULT_URL, current_version
+        payload = empty_status(current_version, "check disabled")
+    else:
+        payload = current_status(
+            env("UPDATE_URL", DEFAULT_URL) or DEFAULT_URL, current_version, state=state
+        )
+    payload = dict(payload)
+    auto = getattr(request.app.state, "auto_updater", None)
+    auto_status = auto.status() if auto is not None else None
+    payload["auto_update"] = (
+        bool(auto_status["enabled"])
+        if auto_status is not None
+        else env_flag("AUTO_UPDATE", True)
     )
+    payload["auto_state"] = auto_status["state"] if auto_status is not None else None
+    payload["auto_error"] = auto_status["last_error"] if auto_status is not None else None
+    payload["auto_version"] = auto_status["version"] if auto_status is not None else None
+    payload["auto_last_check"] = auto_status["last_check"] if auto_status is not None else None
+    return payload
 
 
 @router.get("/doctor")

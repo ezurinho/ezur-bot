@@ -345,6 +345,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="finish an in-app update and remove the old files",
     )
     parser.add_argument("--auto-close", type=float, default=0.0, help=argparse.SUPPRESS)
+    parser.add_argument("--update-watch", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--watch-dest", default="", help=argparse.SUPPRESS)
+    parser.add_argument("--watch-old", default="", help=argparse.SUPPRESS)
+    parser.add_argument("--watch-port", type=int, default=0, help=argparse.SUPPRESS)
+    parser.add_argument("--watch-version", default="", help=argparse.SUPPRESS)
+    parser.add_argument("--watch-timeout", type=float, default=90.0, help=argparse.SUPPRESS)
     parser.add_argument("--debug", action="store_true")
     return parser
 
@@ -352,6 +358,22 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    if args.update_watch:
+        # Rollback watchdog: runs before the normal startup and takes no lock.
+        from server.update_state import UpdateState
+        from server.update_watch import run_watch
+
+        dest = Path(args.watch_dest) if args.watch_dest else Path(sys.executable)
+        old = Path(args.watch_old) if args.watch_old else None
+        return run_watch(
+            dest,
+            old,
+            args.watch_port,
+            args.watch_version,
+            args.watch_timeout,
+            state=UpdateState(),
+        )
 
     root = prepare_frozen_home()
     # Before importing `server.main`: resolve dist/, data/ and profiles/ here.
@@ -371,9 +393,11 @@ def main(argv: list[str] | None = None) -> int:
             sources.insert(0, root / "profiles" / "okx")
         os.environ["EZUR_PROFILE_DIR"] = str(adopt_shared_profile(sources))
     if is_frozen():
+        from server import __version__
         from server.update import cleanup_stale
+        from server.update_state import UpdateState
 
-        cleanup_stale(Path(sys.executable))
+        cleanup_stale(Path(sys.executable), state=UpdateState(), current_version=__version__)
         if args.updated:
             LOGGER.info("updated build started from %s", sys.executable)
 

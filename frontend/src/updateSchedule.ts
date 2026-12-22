@@ -8,10 +8,26 @@
  */
 export const UPDATE_INTERVAL_MS = 10 * 60 * 1000;
 export const UPDATE_MIN_GAP_MS = 60 * 1000;
+export const UPDATE_INSTALL_POLL_MS = 2000;
 
 export function shouldCheckUpdate(lastCheckAt: number | null, now: number, minGapMs = UPDATE_MIN_GAP_MS): boolean {
   if (lastCheckAt === null || !Number.isFinite(lastCheckAt)) return true;
   return now - lastCheckAt >= minGapMs;
+}
+
+/** True when the server now runs a different version: the page must reload. */
+export function shouldReloadForVersion(
+  previous: string | null | undefined,
+  next: string | null | undefined,
+): boolean {
+  const before = String(previous ?? "").trim();
+  const after = String(next ?? "").trim();
+  return before.length > 0 && after.length > 0 && before !== after;
+}
+
+/** True while the automatic updater is downloading or installing. */
+export function isInstallingState(state: string | null | undefined): boolean {
+  return state === "downloading" || state === "installing";
 }
 
 /** True when the release tag is newer than the running version (x.y.z or vX.Y.Z). */

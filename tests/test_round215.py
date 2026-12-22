@@ -121,6 +121,8 @@ def test_update_swap_keeps_the_paper_data_untouched(tmp_path: Path) -> None:
             "latest": "0.2.15",
             "asset_url": "https://example.test/ezur.exe",
             "digest": "sha256:" + hashlib.sha256(new_bytes).hexdigest(),
+            "signature_ok": True,
+            "installable": True,
         },
         installed,
         download=lambda url, path: path.write_bytes(new_bytes),

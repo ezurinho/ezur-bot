@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { UpdateInfo } from "../api";
-import { shouldCheckUpdate, UPDATE_INTERVAL_MS } from "../updateSchedule";
+import {
+  isInstallingState,
+  shouldCheckUpdate,
+  shouldReloadForVersion,
+  UPDATE_INSTALL_POLL_MS,
+  UPDATE_INTERVAL_MS,
+} from "../updateSchedule";
 
 const CACHE_KEY = "ezur.update";
 const TTL_MS = 10 * 60 * 1000;
@@ -74,6 +80,11 @@ export function VersionBadge() {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const chip = useRef<HTMLButtonElement | null>(null);
+  const currentRef = useRef<string | null>(info?.current ?? null);
+
+  useEffect(() => {
+    currentRef.current = info?.current ?? null;
+  }, [info?.current]);
 
   // Escape closes the notes and puts the focus back on the chip; a click
   // outside closes it too. The dialog is small and sits over the header.
@@ -111,6 +122,10 @@ export function VersionBadge() {
         .update?.()
         .then((payload) => {
           if (!alive || !payload?.current) return;
+          if (shouldReloadForVersion(currentRef.current, payload.current)) {
+            window.location.reload();
+            return;
+          }
           setInfo(payload);
           writeCache(payload);
         })
@@ -131,6 +146,27 @@ export function VersionBadge() {
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
+
+  // While the automatic updater downloads or installs, ask often. When the
+  // server answers with the new version, reload so the page lands on it.
+  useEffect(() => {
+    if (!isInstallingState(info?.auto_state)) return undefined;
+    const timer = window.setInterval(() => {
+      api
+        .update?.()
+        .then((payload) => {
+          if (!payload?.current) return;
+          if (shouldReloadForVersion(currentRef.current, payload.current)) {
+            window.location.reload();
+            return;
+          }
+          setInfo(payload);
+          writeCache(payload);
+        })
+        .catch(() => undefined);
+    }, UPDATE_INSTALL_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [info?.auto_state]);
 
   const install = async () => {
     setBusy(true);
@@ -189,6 +225,16 @@ export function VersionBadge() {
   const label = available ? `v${current} → v${latest}` : current ? `v${current}` : "v—";
   const digest = typeof info?.digest === "string" ? info.digest.replace(/^sha256:/i, "").toLowerCase() : "";
   const shortDigest = /^[0-9a-f]{64}$/.test(digest) ? `${digest.slice(0, 16)}…${digest.slice(-8)}` : "";
+  const installing = isInstallingState(info?.auto_state);
+  const autoOff = info?.auto_update === false;
+  const blockedReason = info?.blocked_reason || info?.signature_error || "";
+  const autoText = autoOff
+    ? "auto-update is off."
+    : installing
+      ? "installing the new version…"
+      : info?.auto_state === "blocked" && info?.auto_error
+        ? `auto-update is waiting: ${info.auto_error}`
+        : "auto-update is on: new versions install by themselves.";
 
   return (
     <div className="update-chip" data-update={available ? "available" : info ? "current" : "pending"}>
@@ -226,9 +272,17 @@ export function VersionBadge() {
               SHA-256 <code>{shortDigest}</code>
             </p>
           ) : null}
+          <p className="update-pop-line" data-update-auto>
+            {autoText}
+          </p>
           {available && !info?.asset_url ? (
             <p className="update-pop-line" data-update-noasset>
               {info?.error ?? "the release has no ezur.exe with a checksum yet"}
+            </p>
+          ) : null}
+          {available && info?.asset_url && info?.installable === false ? (
+            <p className="update-pop-line tone-bad" data-update-blocked>
+              {blockedReason || "this release is not signed yet"}
             </p>
           ) : null}
           {info?.url ? (
@@ -236,9 +290,9 @@ export function VersionBadge() {
               release page
             </a>
           ) : null}
-          {available && info?.asset_url ? (
-            <button type="button" className="update-pop-install" onClick={install} disabled={busy}>
-              {busy ? "installing…" : "install and restart"}
+          {available && info?.asset_url && info?.installable !== false ? (
+            <button type="button" className="update-pop-install" onClick={install} disabled={busy || installing}>
+              {busy || installing ? "installing…" : "install and restart"}
             </button>
           ) : null}
           {error ? (
