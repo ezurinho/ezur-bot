@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 961995,
+  "end_ms": 1797897600000,
+  "first_ts": "2020-03-06T08:00:00+00:00",
+  "instrument": "LINK-USDT-SWAP",
+  "last_ts": "2026-12-21T20:00:00+00:00",
+  "rows": 14890,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "73f81fe32d485d7c18e70957067f57685beaa1a4f9d64db04f3997bf3ca2cce6",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "LINK"
+}

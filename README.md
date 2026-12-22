@@ -1,26 +1,26 @@
 # ezur bot
 
-[![Install ezur-setup-0.2.67.exe](https://img.shields.io/badge/Install-ezur--setup--0.2.67.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.67.exe)
+[![Install ezur-setup-0.2.68.exe](https://img.shields.io/badge/Install-ezur--setup--0.2.68.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.68.exe)
 [![Download ezur.exe](https://img.shields.io/badge/Download-ezur.exe-1f6feb?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur.exe)
 
 ezur bot is a local **paper-trading** terminal. It runs a deterministic engine on public crypto candles, shows the result in a browser dashboard, and never places a real order.
 
-Release 0.2.67 adds installer and release tests, makes the remaining comments, messages and main docs plain English, and puts the real research numbers in the README so the limits are clear before you run it.
+Release 0.2.68 moves break-even 1R into the default 4h BTC preset after a pre-registered out-of-sample test on a wider OKX universe and an independent Binance 4h check, with the real numbers below.
 
 ## Research status
 
 This is a research lab, not a proven bot. No strategy here has shown a large enough edge to trust with real money.
 
-- **Default 4h BTC profile** (`channel_trend`): out-of-sample PF 1.67 over 44 trades (2024-01-01 to 2026-12-01, OKX data). Without the 5 best trades the result is -1,827 USDT. At double fees PF 1.76.
-- **Break-even 1R profile** (`profiles/okx-breakeven`): out-of-sample PF 2.30 over 60 trades, +6,395 USDT, and +600 USDT without the 5 best trades. At double fees PF 2.11, but without the 5 best trades it is -394 USDT. Small sample, paper only.
-- **Daily 1d profile**: break-even out of sample on BTC.
-- **ETH and SOL**: weaker than BTC; SOL stays near zero.
+- **Default 4h BTC profile** (`channel_trend` plus break-even 1R): out-of-sample PF 2.30 over 60 trades (2024-01-01 to 2026-12-01, OKX data), +6,395 USDT. It stays positive at +600 USDT without the 5 best trades. At double fees PF 2.00 over 58 trades, +3,937 USDT, and -611 USDT without the 5 best trades.
+- **Break-even 1R is now in the default preset** (`risk.breakeven_at_r: 1.0`, the stop moves to entry at +1R). It beat the old preset out of sample on OKX BTC (PF 1.67 over 44 trades) and on an independent Binance 4h BTC check (PF 2.22 over 62 trades, +6,117 USDT, +421 USDT without the 5 best trades). The pooled 11-symbol OKX universe went from PF 1.49 over 475 trades to PF 2.00 over 694 trades.
+- **What did not help**: SMA slope filters, ATR volatility caps, time stops, opposite-signal exit, trailing stops, partial exits, pyramiding and the earlier 4R / no-Monday / structural-stop plan.
+- **Limits**: the sample is small and paper only. The six new alt files trade tiny size because the profile copies the BTC contract settings, so the edge is on BTC and ETH; SOL and XRP are near zero or worse. The sealed holdout from 2026-12-01 is still untouched.
 
-Read the full note in `docs/research/round-0.2.65.md`. The reference strategy is unvalidated: `docs/ESTRATEGIA_REFERENCIA.md`.
+Read the full note in `docs/research/round-0.2.68.md`. The reference strategy is unvalidated: `docs/ESTRATEGIA_REFERENCIA.md`.
 
 ## Install
 
-- **Windows setup (recommended)**: download `ezur-setup-0.2.67.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur` and adds Start Menu and desktop shortcuts. Settings, logs and the shared paper book stay in `%LOCALAPPDATA%\ezur`.
+- **Windows setup (recommended)**: download `ezur-setup-0.2.68.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur` and adds Start Menu and desktop shortcuts. Settings, logs and the shared paper book stay in `%LOCALAPPDATA%\ezur`.
 - **Single file**: download `ezur.exe` and run it directly. The app is unsigned, so SmartScreen may warn.
 - **Source**: `python -m pip install -r requirements.txt`, then `cd frontend && npm install && npm run build && cd ..`.
 
@@ -46,15 +46,15 @@ The risk card switches between 24h, 7d and all history, and the alerts card sets
 - On upgrade, an existing profile still using the old OKX one-minute feed on a timeframe above 1m is switched to the public feed once, with a `.before-public-feed.bak` backup next to `config.json`. Strategy, risk and execution settings are not changed.
 - **Real-data test (2026-12-22)**: started the server on a temporary profile with `EZUR_HOME` and `EZUR_MARKET_DIR` in a temp folder. Binance Vision returned 240 closed BTC 4h bars, `BTC_4h.csv` (18,043 bytes) and its metadata were written, `/api/brain` answered `feed ok · last candle 51 min ago` with the last closed candle at 08:00 UTC, and the real API served it. The engine stale-entry block and timeframe freshness limits were covered by tests with fixed clocks. Offline cache fallback was tested with a fake failing fetcher. Kraken, Coinbase and OKX parsers were checked against real endpoint shapes; full end-to-end server runs used Binance Vision only.
 
-### Separate break-even 1R paper profile (BTC 4h)
+### Break-even 1R in the default profile (BTC 4h)
 
-`profiles/okx-breakeven/config.json` is a separate paper-only profile with the same BTC 4h rule plus `risk.breakeven_at_r: 1.0` (the stop moves to entry at +1R). It does not change the default profile.
+Since 0.2.68 the default paper profile (`profiles/okx/config.json`) uses `risk.breakeven_at_r: 1.0`: once a trade is up 1R, the stop moves to the entry price plus one tick. Strategy parameters, risk per trade, fees and paper-only flags are unchanged. `profiles/okx-breakeven/config.json` keeps the same settings as a ready-made side-by-side paper profile with its own book:
 
 ```bash
 python run.py --profile profiles/okx-breakeven --port 8766 --open
 ```
 
-Run it on paper for a quarter and compare its forward book with the default profile before any decision. Research for this round (break-even, the user's plan with 4R target / no-Monday / fixed $2,500 risk / 40-unit cap / 856 sessions, Binance 1h and 1d, partial exits, pyramiding, re-entries, walk-forward and double fees) is in `docs/research/round-0.2.65.md`.
+The pre-registration, the 11-symbol OKX report and the Binance 4h re-check are in `docs/research/round-0.2.68.md`; earlier candidates (the user's plan with 4R target / no-Monday / fixed $2,500 risk / 40-unit cap / 856 sessions, 1h and 1d data, partial exits, pyramiding, re-entries, walk-forward) are in `docs/research/round-0.2.65.md`.
 
 ### Daily preset instead of 4h
 
@@ -67,7 +67,7 @@ python run.py --profile profiles/daily-1d --port 8767
 
 ## Features
 
-- **Channel breakout with confirmation** (`channel_trend`): Donchian breakout, SMA trend filter, optional RSI, ADX and volume filters, ATR stop, optional 4R target and Monday skip (`excluded_weekdays: [0]`).
+- **Channel breakout with confirmation** (`channel_trend`): Donchian breakout, SMA trend filter, optional SMA slope (`filter_slope_bars`), ATR floor/cap (`atr_pct_min`, `atr_pct_max`), RSI, ADX and volume filters, ATR stop, optional 4R target and Monday skip (`excluded_weekdays: [0]`).
 - **Risk tools**: fixed-percent or fixed-dollar risk (`fixed_risk_amount`), unit cap (`max_units_per_trade`), break-even at R, R trailing stop, partial exit at R (`partial_exit_at_r`, `partial_exit_fraction`), pyramiding (`pyramid_at_r`, `pyramid_add_fraction`, `max_pyramid_adds`), re-entry after a stop on reclaim (`reentry_after_stop`, `reentry_window_bars`) and opposite-signal exit.
 - **Auto Trading**: Simple and Advanced views; feed state with last-candle clock and age; auto risk preset that tunes itself from closed trades; progress bars for preset sample and forward bar; today's paper result; equity sparkline; recent forward trades; change history.
 - **Record and Statistics**: trade journal with notes and tags, monthly P&L calendar, week/month review, Monte Carlo, walk-forward lab, streak and behaviour stats, CSV exports.

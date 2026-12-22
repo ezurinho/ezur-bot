@@ -297,3 +297,24 @@ New pre-registration SHA-256 `90023d22f2681dbdf4fe4c8b8c22aa74683611d018800328a8
 Half-year folds (real / double PF, ADX vs base real): F1 3.05 / 2.95 vs 3.07; F2 0.57 / 0.56 vs 0.62; F3 1.30 / 1.24 vs 1.16; F4 2.29 / 2.17 vs 2.31.
 
 Verdict: ADX stays in the preset. It beats the base on pooled PF with real and double costs, both stay above 1.335, both bootstrap p-values are below 0.05 and 3 of 4 folds are at or above the base. Honest caveats: the mid-2025 fold (F2) loses money for both variants, ADX is slightly below the base in 3 of 4 folds, the per-trade expectancy in R is lower (+0.653R vs +0.724R, the filter trims some large losers), and the 0.2.19 pre-registered test already showed ADX >= 25 hurt BNB in the per-coin sweep. These numbers are in-sample before the 2026-12-01 holdout.
+
+
+## Round 0.2.68 - wider OKX universe, fresh symbols, break-even 1R adopted
+
+Pre-registration SHA-256 `4667a7148138ea9e33eb2839d8165b3209f085fd9fe9cb070b3bcf32771437fc`, hashed before the first successful run (`docs/research/round-0.2.68-preregistration.md`). Data: OKX 4h public CSVs for 11 symbols; the 5 shipped files plus DOGE, AVAX, LINK, LTC, ADA and DOT fetched fresh through 2026-12-21 (`tools/fetch_okx_history.py`, manifests verified). Split: fit 2020-2023, validation 2024-01-01..2026-12-01; the sealed holdout from 2026-12-01 is untouched. Costs: 5 bps per side + 1 tick, and a fresh 10 bps pass. Script: `tools/run_round268_experiments.py` (242 runs, 0 errors); raw rows: `docs/research/round-0.2.68-report.json`.
+
+| Candidate (OKX, 11 symbols, out of sample) | Pooled n | Pooled PF | Pooled net | BTC n | BTC PF | BTC net | BTC DD | BTC drop top 5 | Fee x2 pooled PF / net | Fee x2 BTC PF / net |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| baseline (old preset) | 475 | 1.494 | +3,906 | 44 | 1.673 | +3,708 | 1,283 | -1,827 | 1.50 / +2,932 | 1.71 / +2,595 |
+| **break-even 1R (adopted)** | 694 | **2.002** | **+6,978** | 60 | **2.301** | **+6,395** | 1,414 | **+600** | **1.78 / +4,596** | **2.00 / +3,937** |
+| slope 20 / 60 bars | 413 / 377 | 1.358 / 1.729 | +3,145 / +4,144 | 51 / 32 | 1.393 / 2.011 | +2,664 / +3,871 | 1,566 / 1,135 | -2,965 / -1,570 | 1.25 / 1.42 PF | 1.24 / 1.56 PF |
+| ATR cap 3% / 5% | 519 / 489 | 1.501 / 1.487 | +3,986 / +3,788 | 44 / 44 | 1.674 / 1.675 | +3,634 / +3,623 | 1,256 / 1,249 | -1,782 / -1,769 | 1.51 / 1.50 PF | 1.71 / 1.71 PF |
+| time stop 60 / 120 bars | 1,041 / 871 | 1.119 / 1.311 | +1,425 / +4,189 | 90 / 77 | 1.137 / 1.391 | +1,199 / +3,840 | 2,189 / 1,298 | -2,894 / -2,343 | 1.10 / 1.30 PF | 1.11 / 1.38 PF |
+| opposite-signal exit | 794 | 1.673 | +7,651 | 71 | 1.762 | +6,369 | 1,593 | +54 | 1.63 / +5,480 | 1.69 / +4,052 |
+| break-even 1R + slope 20 | 539 | 1.704 | +4,050 | 56 | 1.815 | +3,584 | 1,539 | -1,416 | 1.50 / +2,447 | 1.54 / +1,944 |
+| break-even 1R + ATR cap 3% | 672 | 2.085 | +7,252 | 60 | 2.302 | +6,398 | 1,414 | +603 | 1.87 / +4,881 | 2.00 / +3,937 |
+
+- **Adopted**: `risk.breakeven_at_r: 1.0` in `profiles/okx/config.json`, `config/okx-4h-trend.json` and `config/okx-validation.json`. It clears every pre-registered condition: better pooled and BTC PF and net at 5 and 10 bps, positive in 2024, 2025 and 2026 on BTC and pooled, drop-top-5 positive (+600 BTC, +1,183 pooled), pooled PnL bootstrap p 0.019 and BTC R bootstrap p 0.028 (baseline 0.103). Four folds over the validation window: BTC PF 2.04 / 2.12 / 2.15 / 2.93 against 1.51 / 1.79 / 1.44 / 2.22; pooled 1.54 / 1.75 / 2.54 / 2.67 against 1.18 / 1.60 / 1.64 / 2.04.
+- **Independent Binance 4h check** (`docs/research/round-0.2.68-binance-report.json`, 12 runs): baseline pooled PF 1.508, BTC PF 1.575 (+3,195, drop-top-5 -2,070); break-even 1R pooled PF 2.051, BTC PF 2.222 (+6,117, 62 trades, drop-top-5 +421), fee x2 BTC 1.93 / +3,776.
+- **Rejected**: slope filters, ATR caps, time stops, opposite-signal exit (BTC fee-x2 PF 1.69 below baseline 1.71), and the break-even + ATR cap combination (flat on BTC, extra complexity for a small pooled change). The two new optional strategy fields stay off by default. `profiles/okx-breakeven/` stays as a side-by-side paper profile.
+- **Limits**: the six new alt files trade very small units because the profile uses the BTC contract settings, so their absolute net and R are distorted; the edge is on BTC and ETH, while SOL and XRP are near zero or worse. No funding cost, no per-symbol contract specs, no multi-symbol concurrent book, no live forward trades on the new rule yet. Paper only.

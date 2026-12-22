@@ -117,7 +117,7 @@ def test_shipped_trend_preset_uses_the_adx_regime_filter():
     settings = load_settings("config/okx-4h-trend.json")
     params = settings.strategy.params
     assert params["adx_period"] == 14 and params["adx_min"] == 25.0
-    assert settings.risk.breakeven_at_r == 0.0
+    assert settings.risk.breakeven_at_r == 1.0
     assert settings.risk.trail_after_r == 0.0
 
 

@@ -242,3 +242,43 @@ def test_channel_trend_min_breakout_atr_skips_thin_breakouts():
     out = strict.evaluate(_md(_bars(closes)))
     assert out.signal is None
     assert "below 0.5 ATR" in out.phases[-1].detail
+
+
+# ---------------------------------------------------------------------------
+# 0.2.68 - optional SMA slope filter and ATR cap (off by default)
+# ---------------------------------------------------------------------------
+
+def test_channel_trend_slope_and_atr_cap_default_to_off():
+    params = ChannelTrendParams()
+    assert params.filter_slope_bars == 0
+    assert params.atr_pct_max == 0.0
+
+
+def test_channel_trend_slope_filter_blocks_a_breakout_when_the_tide_falls():
+    closes = [100] * 5 + [140, 135, 130, 125, 120, 115, 110, 105, 104, 105, 106, 108, 112]
+    base = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 5})
+    slope = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 5, "filter_slope_bars": 5})
+    assert base.evaluate(_md(_bars(closes))).signal is not None
+    out = slope.evaluate(_md(_bars(closes)))
+    assert out.signal is None
+    assert "slope" in out.phases[-1].detail
+
+
+def test_channel_trend_slope_filter_passes_a_rising_tide_breakout():
+    closes = [100] * 8 + [160, 140, 125, 115, 110, 112, 115, 118, 121, 125, 130]
+    slope = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 5, "filter_slope_bars": 5})
+    out = slope.evaluate(_md(_bars(closes)))
+    assert out.signal is not None
+    assert out.signal.reason.endswith("SMA(5) slope 5 bars")
+
+
+def test_channel_trend_atr_pct_max_skips_extreme_volatility():
+    closes = [100 + i * 0.5 for i in range(15)] + [112.0]
+    cap = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "atr_pct_max": 0.01})
+    out = cap.evaluate(_md(_bars(closes)))
+    assert out.signal is None
+    assert "above 0.01%" in out.phases[-1].detail
+    loose = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "atr_pct_max": 20.0})
+    out_ok = loose.evaluate(_md(_bars(closes)))
+    assert out_ok.signal is not None
+    assert out_ok.signal.reason.endswith("ATR<=20%")

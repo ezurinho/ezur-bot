@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 1011228,
+  "end_ms": 1797897600000,
+  "first_ts": "2020-07-10T00:00:00+00:00",
+  "instrument": "DOGE-USDT-SWAP",
+  "last_ts": "2026-12-21T20:00:00+00:00",
+  "rows": 14136,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "df841b34ecaf73156730191c44887e2eafb83f4cc1b8368f7952b18a8effef92",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "DOGE"
+}

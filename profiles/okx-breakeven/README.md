@@ -1,9 +1,12 @@
 # OKX break-even 1R paper profile (BTC 4h)
 
-Separate paper-only profile from the 0.2.65 research round. Same BTC 4h channel_trend
-settings as `profiles/okx/config.json` plus `risk.breakeven_at_r: 1.0` (stop moves to entry
-at +1R). It uses `feed.provider: public` and shares the market cache and account folder
-with the exe when started with the shared profile helper.
+Paper-only profile from the 0.2.65 research round. The break-even 1R rule
+(`risk.breakeven_at_r: 1.0`, the stop moves to entry at +1R) passed the
+pre-registered 0.2.68 validation and is now part of the default
+`profiles/okx/config.json`, so this folder keeps the same BTC 4h settings as a
+ready-made separate paper profile for a side-by-side forward book. It uses
+`feed.provider: public` and shares the market cache and account folder with
+the exe when started with the shared profile helper.
 
 Run it without touching the main profile:
 

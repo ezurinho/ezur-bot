@@ -115,6 +115,7 @@
     "stress_evidence": null
   },
   "risk": {
+    "breakeven_at_r": 1.0,
     "close_at_session_end": false,
     "cooldown_minutes": 0,
     "entry_exclusion_end": null,

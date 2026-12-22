@@ -59,6 +59,12 @@ class ChannelTrendParams(BaseModel):
     min_breakout_atr: float = Field(
         default=0.0, ge=0.0, le=5.0, description="Minimum close beyond the channel edge, in ATR"
     )
+    filter_slope_bars: int = Field(
+        default=0, ge=0, le=500, description="Bars back for the trend filter slope check (0=off)"
+    )
+    atr_pct_max: float = Field(
+        default=0.0, ge=0.0, le=20.0, description="Skip entries when ATR/close*100 is above this percent"
+    )
 
     @field_validator("excluded_weekdays")
     @classmethod
@@ -80,7 +86,11 @@ class ChannelTrendStrategy(BaseStrategy):
         self.params = ChannelTrendParams.model_validate(params or {})
 
     def warmup_requirements(self) -> Warmup:
-        needed = max(self.params.channel, self.params.atr_period, self.params.filter) + 2
+        needed = max(
+            self.params.channel,
+            self.params.atr_period,
+            self.params.filter + (self.params.filter_slope_bars if self.params.filter_slope_bars > 0 else 0),
+        ) + 2
         return Warmup(bars={"*": needed}, session_ready=False)
 
     def evaluate(self, md: MarketData) -> StrategyOutput:
@@ -128,6 +138,19 @@ class ChannelTrendStrategy(BaseStrategy):
                 broke_down = False
         if p.long_only:
             broke_down = False
+        slope_block = False
+        if tide is not None and p.filter_slope_bars > 0:
+            earlier = closes[: -p.filter_slope_bars]
+            tide_earlier = sma(earlier, p.filter)
+            if tide_earlier is None:
+                slope_block = True
+            elif broke_up and tide <= tide_earlier:
+                slope_block = True
+            elif broke_down and tide >= tide_earlier:
+                slope_block = True
+        if slope_block:
+            broke_up = False
+            broke_down = False
         rsi_value = rsi(closes, p.rsi_period) if p.rsi_period > 0 else None
         adx_value = adx(bars, p.adx_period) if p.adx_period > 0 else None
         vol_ratio: float | None = None
@@ -142,6 +165,8 @@ class ChannelTrendStrategy(BaseStrategy):
             blocked = f"ADX {adx_value:.0f} below {p.adx_min:g}"
         if blocked is None and (broke_up or broke_down) and vol_ratio is not None and vol_ratio < p.vol_mult:
             blocked = f"volume {vol_ratio:.2f}x below {p.vol_mult:g}x"
+        if blocked is None and slope_block:
+            blocked = f"SMA({p.filter}) slope not aligned over {p.filter_slope_bars} bars"
         if blocked is not None:
             broke_up = False
             broke_down = False
@@ -152,10 +177,13 @@ class ChannelTrendStrategy(BaseStrategy):
             if breakout_atr < p.min_breakout_atr:
                 blocked = f"breakout {breakout_atr:.2f} ATR below {p.min_breakout_atr:g} ATR"
                 side = None
-        if side is not None and p.atr_pct_min > 0:
+        if side is not None and (p.atr_pct_min > 0 or p.atr_pct_max > 0):
             atr_pct = volatility / last.c * 100.0 if last.c > 0 else 0.0
-            if atr_pct < p.atr_pct_min:
+            if p.atr_pct_min > 0 and atr_pct < p.atr_pct_min:
                 blocked = f"ATR {atr_pct:.2f}% below {p.atr_pct_min:g}%"
+                side = None
+            elif p.atr_pct_max > 0 and atr_pct > p.atr_pct_max:
+                blocked = f"ATR {atr_pct:.2f}% above {p.atr_pct_max:g}%"
                 side = None
         if side is not None and p.excluded_weekdays:
             day = _weekday(last.t)
@@ -259,7 +287,7 @@ def _needed(p: ChannelTrendParams) -> int:
     return max(
         p.channel,
         p.atr_period,
-        p.filter,
+        p.filter + (p.filter_slope_bars if p.filter_slope_bars > 0 else 0),
         p.rsi_period + 1 if p.rsi_period > 0 else 0,
         2 * p.adx_period + 1 if p.adx_period > 0 else 0,
         p.vol_period + 1 if p.vol_period > 0 else 0,
@@ -288,6 +316,10 @@ def _confirm_note(p: ChannelTrendParams) -> str:
         parts.append(f"breakout>={p.min_breakout_atr:g} ATR")
     if p.atr_pct_min > 0:
         parts.append(f"ATR>={p.atr_pct_min:g}%")
+    if p.atr_pct_max > 0:
+        parts.append(f"ATR<={p.atr_pct_max:g}%")
+    if p.filter_slope_bars > 0:
+        parts.append(f"SMA({p.filter}) slope {p.filter_slope_bars} bars")
     if p.excluded_weekdays:
         parts.append("no " + ", ".join(WEEKDAYS[d] for d in p.excluded_weekdays))
     if p.stop_mode == "structural":

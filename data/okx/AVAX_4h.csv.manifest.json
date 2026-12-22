@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 883591,
+  "end_ms": 1797897600000,
+  "first_ts": "2020-09-23T04:00:00+00:00",
+  "instrument": "AVAX-USDT-SWAP",
+  "last_ts": "2026-12-21T20:00:00+00:00",
+  "rows": 13685,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "9506debf0bb041c810af468c08a67ffafebd1a8e877443aec58aa7e611b29f90",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "AVAX"
+}

@@ -2,7 +2,7 @@
 
 Covers:
 * the new `channel_trend` options exist and default to the base rule;
-* the bars in `okx-4h-trend.json` show the base (no BE, no trailing);
+* the bars in `okx-4h-trend.json` show the preset (break-even 1R since 0.2.68, no trailing);
 * `forward_vs_base` states the real forward record against the 40-trade bar;
 * `live_preset` and `GET /api/brain` carry `preset.forward`.
 """
@@ -32,9 +32,9 @@ def test_new_options_default_to_the_base_rule():
     assert strategy.params.stop_mode == "structural"
 
 
-def test_shipped_trend_preset_has_no_breakeven_or_trailing():
+def test_shipped_trend_preset_has_breakeven_1r_and_no_trailing():
     settings = load_settings("config/okx-4h-trend.json")
-    assert settings.risk.breakeven_at_r == 0.0
+    assert settings.risk.breakeven_at_r == 1.0
     assert settings.risk.trail_after_r == 0.0
     params = settings.strategy.params
     assert params["rr"] == 6.0 and params["channel"] == 30 and params["stop_atr"] == 3.0

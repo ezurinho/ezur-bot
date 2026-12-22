@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 995758,
+  "end_ms": 1797897600000,
+  "first_ts": "2020-03-10T08:00:00+00:00",
+  "instrument": "ADA-USDT-SWAP",
+  "last_ts": "2026-12-21T20:00:00+00:00",
+  "rows": 14866,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "63c4d88ad70babd3a308ae2f853adc57ff5dfad56673dd6087eac2ab21bd5506",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "ADA"
+}
