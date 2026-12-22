@@ -29,6 +29,7 @@ from .health import HealthLog, read_health
 from .instance_lock import InstanceAlreadyRunning, InstanceLock
 from .runtime import clear_instance, write_instance
 from .market.feed import CSVFeed, LiveFeed, MarketFeed, SimulatedFeed
+from .market.fresh import PublicCandleFeed
 from .market.okx import OKXFeed
 from .paths import app_dir, prepare_frozen_home
 from .resample import timeframe_minutes
@@ -37,6 +38,50 @@ from .timeutil import session_open_utc
 
 DEFAULT_CONFIG = Path("data/config.json")
 DEFAULT_DB = Path("data/terminal.db")
+
+
+def migrate_public_feed(config_path: Path) -> bool:
+    """Move an old 4h/1d profile off the OKX 1m feed to the public candle feed.
+
+    The OKX one-minute feed tops out at 1500 bars of history, which is six 4h
+    bars: the strategy never left warm-up and the bot looked stuck on old
+    candles. Strategy, risk and execution settings stay byte for byte the
+    same; only the feed provider and its poll interval change, after a backup
+    of the previous file. Profiles already on another provider are untouched.
+    """
+    import json
+    import os
+
+    try:
+        raw = json.loads(config_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(raw, dict):
+        return False
+    feed = raw.get("feed")
+    strategy = raw.get("strategy")
+    if not isinstance(feed, dict) or not isinstance(strategy, dict):
+        return False
+    if feed.get("provider") != "okx":
+        return False
+    try:
+        minutes = timeframe_minutes(str(strategy.get("timeframe") or "1m"))
+    except ValueError:
+        return False
+    if minutes <= 1:
+        return False
+    try:
+        backup = config_path.with_name(config_path.name + ".before-public-feed.bak")
+        if not backup.exists():
+            shutil.copy2(config_path, backup)
+        feed["provider"] = "public"
+        feed["poll_interval_s"] = max(15.0, float(feed.get("poll_interval_s") or 15.0))
+        temporary = config_path.with_name(config_path.name + ".tmp")
+        temporary.write_text(json.dumps(raw, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        os.replace(temporary, config_path)
+    except OSError:
+        return False
+    return True
 SHIPPED_CONFIGS = (
     DEFAULT_CONFIG,
     Path("profiles/demo/config.json"),
@@ -215,6 +260,18 @@ def build_feed(settings, health: HealthLog | None = None) -> MarketFeed:
         return CSVFeed(settings.feed.csv_path, symbols)
     if provider == "live":
         return LiveFeed()
+    if provider == "public":
+        strategy = resolve_strategy(settings.strategy.id, settings.strategy.params)
+        warmup = max(strategy.warmup_requirements().bars.values(), default=0)
+        # Public bars already have the strategy timeframe: one bar per step.
+        bars = max(int(settings.feed.backfill_bars), warmup + 30)
+        return PublicCandleFeed(
+            symbols,
+            settings.strategy.timeframe,
+            bars=bars,
+            poll_interval_s=max(5.0, float(settings.feed.poll_interval_s)),
+            health=health,
+        )
     if provider == "okx":
         return OKXFeed(
             {
@@ -322,6 +379,10 @@ def create_app(
             config_error = message
             store.insert_event("error", "config", f"{message}; using default values")
 
+        if migrate_public_feed(config_path):
+            store.insert_event(
+                "info", "feed", "feed switched to public closed candles (shared cache)"
+            )
         settings = load_settings(config_path, on_error=_config_error)
         if config_failed:
             # An illegible profile cannot end up operating with the values ​​by

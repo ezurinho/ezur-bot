@@ -264,7 +264,11 @@ class RiskManager:
                     current=f"{elapsed:.1f} min",
                 )
 
-        budget = portfolio.equity * cfg.risk_per_trade_pct / 100
+        budget = (
+            cfg.fixed_risk_amount
+            if cfg.fixed_risk_amount > 0
+            else portfolio.equity * cfg.risk_per_trade_pct / 100
+        )
         units = int(budget // risk_per_unit) if risk_per_unit > 0 else 0
         units = min(units, cfg.max_units_per_trade)
         base_units = units

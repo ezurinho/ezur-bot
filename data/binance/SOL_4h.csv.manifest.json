@@ -1,0 +1,14 @@
+{
+  "bytes": 905753,
+  "end_ms": 1796083200000,
+  "first_ts": "2020-08-11T04:00:00+00:00",
+  "interval": "4h",
+  "last_ts": "2026-11-30T20:00:00+00:00",
+  "pair": "SOLUSDT",
+  "rows": 13817,
+  "schema": "ezur-bot.binance-history.v1",
+  "sha256": "5774f1df1cfd040eb356c24a6152e78b3b708316743b5921f39f9d67fc229cfd",
+  "source": "https://data-api.binance.vision/api/v3/klines",
+  "start_ms": 1577836800000,
+  "symbol": "SOL"
+}

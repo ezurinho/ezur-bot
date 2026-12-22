@@ -34,6 +34,7 @@ from .models import (
     PortfolioState,
     Position,
     Quote,
+    RiskDecision,
     SessionInfo,
     Tick,
     TradeRecord,
@@ -51,7 +52,7 @@ from .resample import BarAggregator, timeframe_minutes
 from .edge import EdgeGuard, measure_path
 from .snapshot import SnapshotBuilder
 from .stats import aggregate
-from .strategy.base import BaseStrategy, MarketData, Phase, StrategyOutput
+from .strategy.base import BaseStrategy, MarketData, Phase, Signal, StrategyOutput
 from .strategy.indicators import atr
 from .strategy.registry import resolve_strategy
 from .timeutil import (
@@ -105,6 +106,9 @@ SEEN_SIGNAL_LIMIT = 500
 CHART_MAX_BARS = 16_000
 WATCHDOG_INTERVAL_S = 30
 PENDING_ORDER_TTL_S = 120
+# Providers whose candles arrive in real time: the wall clock can age them and
+# stale data blocks new entries. `public` reads closed public candles.
+LIVE_PROVIDERS = {"okx", "live", "public"}
 EXECUTION_REJECTIONS = {
     "below_min_notional",
     "gap_through_stop",
@@ -185,6 +189,8 @@ class TradingEngine:
         self._watchdog_task: asyncio.Task[None] | None = None
         self._lifecycle_lock = asyncio.Lock()
         self.last_exit_ts: datetime | None = None
+        # Pending re-entry plan after a stop-out (None when off or unused).
+        self._reentry: dict | None = None
         self._previous_tick_ts: datetime | None = None
         # Latest feed quality that was already announced; avoid repeating the notice in
         # each turn of the watchdog while the situation does not change.
@@ -587,7 +593,7 @@ class TradingEngine:
                 self._event("info", "feed", "feed restarted")
 
     def _start_watchdog(self) -> None:
-        if self.mode not in {"paper", "live"} or self.state.provider not in {"okx", "live"}:
+        if self.mode not in {"paper", "live"} or self.state.provider not in LIVE_PROVIDERS:
             return
         if self._watchdog_task is None or self._watchdog_task.done():
             self._watchdog_task = asyncio.create_task(self._watchdog())
@@ -619,19 +625,34 @@ class TradingEngine:
             {"cancelled": cancelled},
         )
 
+    def _freshness_limits_ms(self) -> tuple[int, int]:
+        """Age limits for the feed's bar interval.
+
+        One-minute feeds keep the original 3 and 15 minute limits. A public
+        feed delivers closed bars at the strategy timeframe, so a 4h bar that
+        closes on time is already 0 minutes old and stays fresh until 3
+        minutes after the next close; 15 minutes later it is stale and new
+        entries are blocked.
+        """
+        if self.state.provider == "public":
+            tf_ms = max(1, int(self._aggregated_minutes or 1)) * 60_000
+            return tf_ms + 180_000, tf_ms + 900_000
+        return 180_000, 900_000
+
     def _check_live_freshness(self, tick_ts: datetime | None = None) -> bool:
         """Aging live data and canceling pending entries even without ticks."""
-        if self.mode not in {"paper", "live"} or self.state.provider not in {"okx", "live"}:
+        if self.mode not in {"paper", "live"} or self.state.provider not in LIVE_PROVIDERS:
             return False
         stamp = tick_ts or self.state.last_bar_ts
         if stamp is None:
             return False
         before = (self.state.quality, self.state.staleness_ms, self.state.block_reason)
         age_ms = max(0.0, (now_utc() - _aware(stamp)).total_seconds() * 1000)
+        ok_ms, stale_ms = self._freshness_limits_ms()
         self.state.staleness_ms = max(self.state.staleness_ms, int(age_ms))
-        if age_ms > 900_000:
+        if age_ms > stale_ms:
             self.state.quality = "stale"
-        elif age_ms > 180_000:
+        elif age_ms > ok_ms:
             self.state.quality = "degraded"
         else:
             self.state.quality = "ok"
@@ -832,11 +853,12 @@ class TradingEngine:
         if self._previous_tick_ts is not None:
             gap_ms = (tick.ts - self._previous_tick_ts).total_seconds() * 1000
         self.state.staleness_ms = max(0, int(gap_ms))
+        ok_ms, stale_ms = self._freshness_limits_ms()
         if self._previous_tick_ts is None:
             self.state.quality = "ok"
-        elif gap_ms <= 180_000:
+        elif gap_ms <= ok_ms:
             self.state.quality = "ok"
-        elif gap_ms <= 900_000:
+        elif gap_ms <= stale_ms:
             self.state.quality = "degraded"
         else:
             self.state.quality = "stale"
@@ -895,8 +917,11 @@ class TradingEngine:
         self._update_trailing_stop()
         self._maybe_arm_breakeven(tick)
         self._update_trailing_r(tick)
+        self._maybe_partial_exit(tick)
         self._maybe_close_at_time_stop(tick)
 
+        if self.execution.position is None and self.state.position is not None:
+            self.state.position = None
         if self.execution.position is not None and self.settings.risk.close_at_session_end:
             self._maybe_close_at_session_end(tick, session)
         self.state.position = self.execution.position
@@ -1063,6 +1088,158 @@ class TradingEngine:
             if candidate < position.stop_price:
                 position.stop_price = round(candidate, 10)
 
+    def _plan_reentry(self, trade: TradeRecord) -> None:
+        """Remember a stopped-out entry so a reclaim can re-enter once."""
+        cfg = self.settings.risk
+        if cfg.reentry_after_stop <= 0 or trade.exit_reason not in {"stop", "trailing", "breakeven"}:
+            return
+        if self.execution.position is not None:
+            return
+        stop = trade.stop_price
+        entry = trade.entry_price
+        if stop is None:
+            return
+        if trade.side == "long" and stop >= entry:
+            return
+        if trade.side == "short" and stop <= entry:
+            return
+        bars = int(cfg.reentry_window_bars or 3)
+        minutes = self._signal_minutes or self._aggregated_minutes or 1
+        self._reentry = {
+            "symbol": trade.symbol,
+            "side": trade.side,
+            "failed_entry": entry,
+            "stop": stop,
+            "target": trade.target_price,
+            "attempts": int(cfg.reentry_after_stop),
+            "expires_ts": trade.closed_ts + timedelta(minutes=minutes * bars),
+        }
+
+    def _maybe_reentry(self, tick: Tick) -> Signal | None:
+        """Signal to reclaim the failed entry after a stop-out, or None."""
+        plan = self._reentry
+        if plan is None:
+            return None
+        if self.execution.position is not None or self.execution.has_pending():
+            return None
+        bar = tick.bars.get(plan["symbol"])
+        if bar is None:
+            return None
+        if _aware(tick.ts) > _aware(plan["expires_ts"]):
+            self._reentry = None
+            return None
+        side = str(plan["side"])
+        entry = float(plan["failed_entry"])
+        reclaim = bar.c > entry if side == "long" else bar.c < entry
+        if not reclaim:
+            return None
+        stop = float(plan["stop"])
+        if side == "long" and bar.c <= stop:
+            return None
+        if side == "short" and bar.c >= stop:
+            return None
+        target = plan.get("target")
+        self._reentry = None
+        return Signal(
+            key=f"reentry:{plan['symbol']}:{side}:{_aware(tick.ts).isoformat()}",
+            side=side,
+            reason="re-entry after stop",
+            ts=tick.ts,
+            stop_price=stop,
+            target_price=float(target) if target is not None else None,
+            strength=0.5,
+        )
+
+    def _maybe_partial_exit(self, tick: Tick) -> None:
+        """Take the scale-out fraction once the open profit reaches the trigger.
+
+        Exit is at market at the candle close (with exit slippage). The record
+        is a normal closed trade with reason `partial`; the rest of the
+        position keeps its entry, initial stop and R.
+        """
+        cfg = self.settings.risk
+        trigger = float(cfg.partial_exit_at_r or 0)
+        position = self.execution.position
+        if trigger <= 0 or position is None or position.partial_taken:
+            return
+        bar = tick.bars.get(position.symbol)
+        if bar is None:
+            return
+        initial = position.initial_stop_price or position.stop_price
+        risk = abs(position.entry_price - initial)
+        if risk <= 0:
+            return
+        profit_r = (
+            (bar.c - position.entry_price) / risk
+            if position.side == "long"
+            else (position.entry_price - bar.c) / risk
+        )
+        if profit_r < trigger:
+            return
+        trade = self.execution.scale_out(
+            "partial",
+            when=tick.ts,
+            fraction=float(cfg.partial_exit_fraction),
+            diagnostics={"partial_exit_r": round(profit_r, 4)},
+        )
+        if trade is None:
+            return
+        position.partial_taken = True
+        self._on_trade_closed(trade)
+
+    def _maybe_pyramid(self, tick: Tick, signal) -> bool:
+        """Arm a same-side add when the open position is already in profit.
+
+        The add is `pyramid_add_fraction` of the current units, filled at the
+        next open by the normal execution path and capped by
+        `max_pyramid_adds`. The original stop and R remain the reference.
+        """
+        cfg = self.settings.risk
+        trigger = float(cfg.pyramid_at_r or 0)
+        position = self.execution.position
+        if trigger <= 0 or cfg.max_pyramid_adds <= 0 or position is None:
+            return False
+        if signal.side != position.side or position.pyramid_adds >= cfg.max_pyramid_adds:
+            return False
+        if self.execution.has_pending():
+            return False
+        bar = tick.bars.get(position.symbol)
+        if bar is None:
+            return False
+        initial = position.initial_stop_price or position.stop_price
+        risk = abs(position.entry_price - initial)
+        if risk <= 0:
+            return False
+        profit_r = (
+            (bar.c - position.entry_price) / risk
+            if position.side == "long"
+            else (position.entry_price - bar.c) / risk
+        )
+        if profit_r < trigger:
+            return False
+        spec = self.settings.instruments.by_symbol(position.symbol)
+        lot = max(1, spec.lot_size)
+        add_units = int(position.units * cfg.pyramid_add_fraction) // lot * lot
+        if add_units < lot:
+            add_units = lot
+        decision = RiskDecision(
+            approved=True,
+            code="pyramid",
+            message="same-side pyramid add",
+            units=add_units,
+            risk_per_unit=risk,
+            risk_budget=0.0,
+        )
+        order = self.execution.arm(
+            decision,
+            signal,
+            position.symbol,
+            bar.c,
+            tick.ts,
+            purpose="pyramid",
+        )
+        return order is not None
+
     def _maybe_exit_on_opposite(self, signal, tick: Tick) -> None:
         """Close the open position when the strategy calls the other side.
 
@@ -1077,7 +1254,7 @@ class TradingEngine:
         if position is None or signal.side == position.side:
             return
         if signal.valid_until is not None:
-            live = self.mode in {"paper", "live"} and self.state.provider in {"okx", "live"}
+            live = self.mode in {"paper", "live"} and self.state.provider in LIVE_PROVIDERS
             clock = now_utc() if live else tick.ts
             if _aware(clock) > _aware(signal.valid_until):
                 return
@@ -1203,6 +1380,10 @@ class TradingEngine:
             context={"tick_size": self.settings.instruments.by_symbol(primary).tick_size},
         )
         output = self.strategy.evaluate(md)
+        if output.signal is None or self.execution.seen_signal(output.signal.key):
+            reentry = self._maybe_reentry(tick)
+            if reentry is not None:
+                output = output.model_copy(update={"signal": reentry})
         self._output = output
         self.builder.observe_phases(
             output, bar_ts=signal_ts, bar_minutes=self._signal_minutes
@@ -1238,7 +1419,7 @@ class TradingEngine:
             return
         if (
             self.mode in {"paper", "live"}
-            and self.state.provider in {"okx", "live"}
+            and self.state.provider in LIVE_PROVIDERS
             and self.state.quality == "stale"
         ):
             # A living connection is not enough: without fresh candles a connection is not authorized.
@@ -1254,6 +1435,11 @@ class TradingEngine:
             self.state.block_reason = "edge_below_cost"
             self.state.block_detail = guard.detail()
             self._note_rejection("edge_below_cost", guard.detail(), tick.ts)
+            return
+        if self.execution.position is not None and self._maybe_pyramid(tick, output.signal):
+            self.state.block_reason = None
+            self.state.block_detail = None
+            self.state.block_count = 0
             return
         spec = self.settings.instruments.by_symbol(primary)
         template = self.settings.instruments.template_for(primary)
@@ -1295,7 +1481,7 @@ class TradingEngine:
             self._note_rejection(decision.code, decision.message, tick.ts, decision)
             return
         if output.signal.valid_until is not None:
-            live = self.mode in {"paper", "live"} and self.state.provider in {"okx", "live"}
+            live = self.mode in {"paper", "live"} and self.state.provider in LIVE_PROVIDERS
             clock = now_utc() if live else tick.ts
             if _aware(clock) > _aware(output.signal.valid_until):
                 # Risk has already evaluated the hard state so as not to mask a wall
@@ -1306,7 +1492,7 @@ class TradingEngine:
                 return
 
         prior_block = self.state.block_reason
-        live = self.mode in {"paper", "live"} and self.state.provider in {"okx", "live"}
+        live = self.mode in {"paper", "live"} and self.state.provider in LIVE_PROVIDERS
         order = self.execution.arm(
             decision,
             output.signal,
@@ -1316,6 +1502,7 @@ class TradingEngine:
             armed_at=now_utc() if live else None,
         )
         if order is not None:
+            self._reentry = None
             self.state.block_reason = None
             self.state.block_detail = None
             self.state.block_count = 0
@@ -1421,7 +1608,11 @@ class TradingEngine:
         """Is sailing the story of the start, prior to this bullfight?"""
         if self._run_started_at is None:
             return False
-        if self.mode not in {"paper", "live"} or self.state.provider not in {"okx", "live"}:
+        if self.mode not in {"paper", "live"} or self.state.provider not in LIVE_PROVIDERS:
+            return False
+        if self.state.provider == "public":
+            # Public bars are real closed candles; an old one is stale data,
+            # not a replay step, and must block entries.
             return False
         return _aware(when) < _aware(self._run_started_at)
 
@@ -1748,14 +1939,14 @@ class TradingEngine:
                 "discarded trade: close before opening",
                 {"opened_ts": trade.opened_ts.isoformat(), "closed_ts": trade.closed_ts.isoformat()},
             )
-            self.state.position = None
+            self.state.position = self.execution.position
             return
         if not is_new:
             # The row was already in the book: adding it again would count the number twice.
             # same P&L in equity, day and curve (reset with backfill,
             # retry, replay). The registration is the same, so is the account.
             logger.warning("operation %s already registered; is not counted again", trade_id)
-            self.state.position = None
+            self.state.position = self.execution.position
             return
         self.invalidate_stats()
         self.state.equity += trade.pnl_net
@@ -1770,8 +1961,9 @@ class TradingEngine:
             self.state.day_stats.losses += 1
             self.state.day_stats.consecutive_losses += 1
         self.last_exit_ts = trade.closed_ts
+        self._plan_reentry(trade)
         self.store.append_equity(self.state.equity, trade.closed_ts)
-        self.state.position = None
+        self.state.position = self.execution.position
         self._event(
             "info",
             "execution",

@@ -52,8 +52,8 @@
     "csv_path": "data/bars.csv",
     "latency_ms": 0,
     "loop_sessions": false,
-    "poll_interval_s": 5.0,
-    "provider": "okx",
+    "poll_interval_s": 15.0,
+    "provider": "public",
     "replay_speed": 1.0,
     "start_date": null
   },
@@ -153,11 +153,11 @@
       "atr_period": 14,
       "channel": 30,
       "filter": 200,
+      "long_only": false,
       "rr": 6.0,
       "stop_atr": 3.0,
-      "long_only": false,
-      "vol_period": 20,
-      "vol_mult": 1.0
+      "vol_mult": 1.0,
+      "vol_period": 20
     },
     "timeframe": "4h",
     "timeframe_signal": null,

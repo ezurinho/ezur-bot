@@ -39,6 +39,19 @@ def shared_profile_dir(name: str = "okx") -> Path:
     return shared_root() / "profiles" / name
 
 
+def market_data_dir() -> Path:
+    """One market data folder for the packaged exe and a source (Brave) run.
+
+    Candle caches written by the public feed live under ``%LOCALAPPDATA%\\ezur\\market``
+    so both views read the same last candles. ``EZUR_MARKET_DIR`` overrides it
+    for tests or a portable copy.
+    """
+    override = os.getenv("EZUR_MARKET_DIR")
+    if override:
+        return Path(override)
+    return shared_root() / "market"
+
+
 def _copy_sqlite(source: Path, target: Path) -> bool:
     """Consistent snapshot of a live database (WAL included) into target."""
     import sqlite3

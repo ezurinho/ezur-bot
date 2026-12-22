@@ -48,11 +48,15 @@ describe("update chip", () => {
       url: "https://github.com/ezurinho/ezur-bot/releases/tag/v0.2.0",
       notes: "0.2.0",
       asset_url: "https://example.com/ezur.exe",
+      digest: "sha256:" + "a".repeat(64),
       error: null,
     });
     installUpdate.mockResolvedValue({ installed: true, version: "0.2.0", restart: true });
     render(<VersionBadge />);
     fireEvent.click(await screen.findByText("v0.1.60 → v0.2.0"));
+    const sha = document.querySelector("[data-update-sha]") as HTMLElement;
+    expect(sha.textContent).toContain("SHA-256");
+    expect(sha.getAttribute("title")).toBe("a".repeat(64));
     fireEvent.click(screen.getByRole("button", { name: "install and restart" }));
     await waitFor(() => expect(installUpdate).toHaveBeenCalledTimes(1));
   });

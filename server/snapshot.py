@@ -15,6 +15,7 @@ from .config import Settings
 from .db import Store
 from .models import Bar, EngineState
 from .phase_history import PhaseTracker
+from .resample import timeframe_minutes
 from .schemas import (
     SNAPSHOT_VERSION,
     ChartModel,
@@ -454,7 +455,7 @@ class SnapshotBuilder:
         staleness_ms = state.staleness_ms
         if (
             state.mode in {"paper", "live"}
-            and state.provider in {"okx", "live"}
+            and state.provider in {"okx", "live", "public"}
             and state.last_bar_ts is not None
         ):
             # Without new ticks the engine cannot age its quality: the
@@ -463,10 +464,16 @@ class SnapshotBuilder:
             age_s = (
                 _now() - (state.last_bar_ts if state.last_bar_ts.tzinfo else state.last_bar_ts.replace(tzinfo=timezone.utc))
             ).total_seconds()
+            ok_s, stale_s = 180.0, 900.0
+            if state.provider == "public":
+                minutes = timeframe_minutes(
+                    self.settings.strategy.timeframe_signal or self.settings.strategy.timeframe
+                )
+                ok_s, stale_s = minutes * 60 + 180.0, minutes * 60 + 900.0
             staleness_ms = max(staleness_ms, int(max(0.0, age_s) * 1000))
-            if age_s > 900:
+            if age_s > stale_s:
                 quality = "stale"
-            elif age_s > 180:
+            elif age_s > ok_s:
                 quality = "degraded"
         data = SnapshotData(
             status=state.status,

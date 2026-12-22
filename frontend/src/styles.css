@@ -9110,6 +9110,22 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
 
 /* Auto Trading page (0.2.21): the preset that tunes itself. */
 .auto-trading { max-width: 1180px; }
+.auto-trading .auto-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.auto-trading .auto-title-row h2 { margin: 0; }
+.auto-trading .auto-view-switch { display: inline-flex; border: 1px solid var(--line, #2a2f3a); border-radius: 999px; padding: 2px; gap: 2px; }
+.auto-trading .auto-view-switch button { border: 0; background: transparent; color: var(--muted, #8b93a7); padding: 5px 14px; border-radius: 999px; font: inherit; font-size: 12px; cursor: pointer; transition: background 160ms ease, color 160ms ease; }
+.auto-trading .auto-view-switch button.on { background: var(--accent, #f0b35a); color: #14161b; font-weight: 600; }
+.auto-trading .auto-view-switch button:active { transform: scale(0.96); }
+.auto-trading.auto-view-simple .auto-advanced { display: none; }
+.auto-trading .auto-feed { max-width: 100%; flex-wrap: wrap; }
+@media (max-width: 480px) {
+  .auto-trading .auto-title-row { align-items: flex-start; }
+  .auto-trading .auto-view-switch { width: 100%; }
+  .auto-trading .auto-view-switch button { flex: 1 1 0; min-height: 34px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auto-trading .auto-view-switch button { transition: none; }
+}
 .auto-trading .card { margin-bottom: 14px; }
 .auto-trading .auto-mode-switch { display: inline-flex; border: 1px solid var(--line, #2a2f3a); border-radius: 999px; padding: 2px; gap: 2px; }
 .auto-trading .auto-mode-switch button { border: 0; background: transparent; color: var(--muted, #8b93a7); padding: 5px 14px; border-radius: 999px; font: inherit; font-size: 12px; cursor: pointer; }
@@ -9132,6 +9148,7 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
 .auto-trading .auto-today-card .tone-bad { color: #e06c75; }
 .auto-trading .auto-feed { display: inline-flex; align-items: center; gap: 7px; margin: 0 0 12px; padding: 5px 10px; border: 1px solid var(--line, #242a34); border-radius: 999px; font-size: 12px; line-height: 1.3; color: var(--muted, #9aa2b1); font-variant-numeric: tabular-nums; animation: fade-in 160ms ease both; }
 .auto-trading .auto-feed-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted, #8b93a7); flex: 0 0 auto; }
+.auto-trading .auto-feed-clock { opacity: 0.78; }
 .auto-trading .auto-feed.tone-good { color: #56b98a; border-color: color-mix(in srgb, #56b98a 30%, var(--line, #242a34)); }
 .auto-trading .auto-feed.tone-good .auto-feed-dot { background: #56b98a; }
 .auto-trading .auto-feed.tone-watch { color: var(--accent, #f0b35a); border-color: color-mix(in srgb, var(--accent, #f0b35a) 30%, var(--line, #242a34)); }

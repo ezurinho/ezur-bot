@@ -70,6 +70,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Dashboard port (default: 8765).",
     )
     parser.add_argument("--profile", help="Profile directory, for example profiles/demo.")
+    parser.add_argument(
+        "--shared",
+        action="store_true",
+        help="Use the shared paper profile that the installed exe also uses (same book and market data).",
+    )
     parser.add_argument("--open", action="store_true", default=env_flag("OPEN"), help="Open the dashboard in a browser.")
     parser.add_argument("--version", action="version", version=f"ezur bot {__version__}")
     return parser
@@ -115,6 +120,15 @@ def main(argv: Sequence[str] | None = None) -> None:
         print("WARNING: the dashboard is exposed without authentication; use only on a trusted network.")
     if args.profile:
         os.environ["EZUR_PROFILE_DIR"] = args.profile
+    elif args.shared and not os.environ.get("EZUR_PROFILE_DIR"):
+        from pathlib import Path
+
+        from server.paths import adopt_shared_profile, shared_profile_dir
+
+        target = shared_profile_dir("okx")
+        if not (target / "config.json").is_file():
+            adopt_shared_profile([Path("profiles") / "okx"])
+        os.environ["EZUR_PROFILE_DIR"] = str(target)
     if attach_to_running(args):
         return
     if args.open:

@@ -217,6 +217,9 @@ class StrategyConfig(_Model):
 class RiskConfig(_Model):
     initial_capital: float = 25000.0
     risk_per_trade_pct: float = 1.0
+    # Fixed risk budget per trade in quote currency. When > 0 it replaces the
+    # percent-of-equity budget (0 turns it off and keeps the percent sizing).
+    fixed_risk_amount: float = 0.0
     max_daily_loss_pct: float = 3.0
     max_daily_profit_pct: float = 0.0
     max_drawdown_pct: float = 0.0
@@ -260,6 +263,24 @@ class RiskConfig(_Model):
     # other side closes it at market (reason `opposite`) and the new signal is
     # evaluated as usual. False turns it off.
     exit_on_opposite: bool = False
+    # Partial exit: once the open profit reaches this many R, close
+    # `partial_exit_fraction` of the open units at market and let the rest run.
+    # It fires once per position. 0 turns it off.
+    partial_exit_at_r: float = 0.0
+    partial_exit_fraction: float = 0.5
+    # Pyramiding: on a same-side breakout signal while a position is open and
+    # its open profit is at least `pyramid_at_r` R, add `pyramid_add_fraction` of
+    # the open units (at the next open) up to `max_pyramid_adds` times. The
+    # original stop and R stay the reference. 0 turns it off.
+    pyramid_at_r: float = 0.0
+    pyramid_add_fraction: float = 0.5
+    max_pyramid_adds: int = 1
+    # Re-entry after a stop-out: once a position closes at its stop, a close
+    # back beyond the failed entry price within `reentry_window_bars` bars of
+    # the signal timeframe arms one new entry with the same stop and target.
+    # 0 turns it off.
+    reentry_after_stop: int = 0
+    reentry_window_bars: int = 3
     # Daily loss guard in R: once the sum of today's closed R multiples is at or
     # below -max_daily_loss_r, no new entry is allowed until the next session.
     # It works next to the percent limit, so a wide stop cannot hide the day's
@@ -314,6 +335,41 @@ class RiskConfig(_Model):
             raise ValueError("breakeven_at_r must be between 0 and 10")
         return value
 
+    @field_validator("partial_exit_at_r", "pyramid_at_r")
+    @classmethod
+    def _exit_trigger_range(cls, value: float) -> float:
+        if value < 0 or value > 10:
+            raise ValueError("partial and pyramid triggers must be between 0 and 10")
+        return value
+
+    @field_validator("partial_exit_fraction", "pyramid_add_fraction")
+    @classmethod
+    def _fraction_range(cls, value: float) -> float:
+        if not 0 < value <= 1:
+            raise ValueError("partial and pyramid fractions must be in (0, 1]")
+        return value
+
+    @field_validator("reentry_after_stop")
+    @classmethod
+    def _reentry_range(cls, value: int) -> int:
+        if value < 0 or value > 10:
+            raise ValueError("reentry_after_stop must be between 0 and 10")
+        return value
+
+    @field_validator("reentry_window_bars")
+    @classmethod
+    def _reentry_window_range(cls, value: int) -> int:
+        if value < 1 or value > 1000:
+            raise ValueError("reentry_window_bars must be between 1 and 1000")
+        return value
+
+    @field_validator("max_pyramid_adds")
+    @classmethod
+    def _pyramid_adds_range(cls, value: int) -> int:
+        if value < 0 or value > 5:
+            raise ValueError("max_pyramid_adds must be between 0 and 5")
+        return value
+
     @field_validator("max_drawdown_pct")
     @classmethod
     def _drawdown_range(cls, value: float) -> float:
@@ -326,6 +382,13 @@ class RiskConfig(_Model):
     def _pct_range(cls, value: float) -> float:
         if not 0 < value <= 100:
             raise ValueError("risk_per_trade_pct must be in (0, 100]")
+        return value
+
+    @field_validator("fixed_risk_amount")
+    @classmethod
+    def _fixed_risk_range(cls, value: float) -> float:
+        if value < 0:
+            raise ValueError("fixed_risk_amount cannot be negative")
         return value
 
     @field_validator(
@@ -544,7 +607,7 @@ class DataConfig(_Model):
 
 
 class FeedConfig(_Model):
-    provider: Literal["simulated", "csv", "live", "okx"] = "simulated"
+    provider: Literal["simulated", "csv", "live", "okx", "public"] = "simulated"
     csv_path: str = "data/bars.csv"
     replay_speed: float = 2.5
     loop_sessions: bool = False

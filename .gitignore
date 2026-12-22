@@ -34,6 +34,9 @@ profiles/*/
 !profiles/demo/config.json
 !profiles/okx/
 !profiles/okx/config.json
+!profiles/okx-breakeven/
+!profiles/okx-breakeven/config.json
+!profiles/okx-breakeven/README.md
 profiles/*/run.log
 profiles/*/terminal.lock
 profiles/*/terminal.lock.owner
@@ -71,3 +74,13 @@ node_modules/
 !data/okx/*.manifest.json
 data/okx/*.parts.jsonl
 data/okx/*.state.json
+
+# Round 0.2.65 research datasets (Binance Vision public candles used by the report)
+!data/binance/
+data/binance/*
+!data/binance/*_4h.csv
+!data/binance/*_4h.csv.manifest.json
+!data/binance/*_1d.csv
+!data/binance/*_1d.csv.manifest.json
+!data/binance/BTC_1h.csv
+!data/binance/BTC_1h.csv.manifest.json

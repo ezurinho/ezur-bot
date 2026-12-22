@@ -1,0 +1,14 @@
+{
+  "bytes": 175839,
+  "end_ms": 1796083200000,
+  "first_ts": "2020-01-01T00:00:00+00:00",
+  "interval": "1d",
+  "last_ts": "2026-11-30T00:00:00+00:00",
+  "pair": "ETHUSDT",
+  "rows": 2526,
+  "schema": "ezur-bot.binance-history.v1",
+  "sha256": "093aad27465958918132b056d4e4023b71fb811ba008e391fd4ad66be737edcf",
+  "source": "https://data-api.binance.vision/api/v3/klines",
+  "start_ms": 1577836800000,
+  "symbol": "ETH"
+}

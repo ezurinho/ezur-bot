@@ -14,5 +14,5 @@ if not exist frontend\dist (
   call npm run build
   popd
 )
-python run.py
+python run.py --shared
 endlocal

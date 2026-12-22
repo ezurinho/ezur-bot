@@ -1793,3 +1793,110 @@ def test_watchdog_still_flags_a_dead_feed_after_the_first_live_tick_fails(settin
     engine._check_live_freshness()
     assert engine.state.quality == "stale"
     assert engine.state.block_reason == "stale_data"
+
+
+def test_public_freshness_limits_follow_the_strategy_timeframe(settings, store):
+    settings.strategy.timeframe = "4h"
+    settings.feed.provider = "public"
+    engine = TradingEngine(settings, store, feed=None, strategy=_AlwaysSignalStrategy())
+    engine.state.provider = "public"
+    ok_ms, stale_ms = engine._freshness_limits_ms()
+    assert ok_ms == 4 * 3600 * 1000 + 180_000
+    assert stale_ms == 4 * 3600 * 1000 + 900_000
+
+
+def test_old_public_candle_blocks_a_new_entry(settings, store, monkeypatch):
+    settings.strategy.timeframe = "4h"
+    settings.feed.provider = "public"
+    engine = TradingEngine(settings, store, feed=None, strategy=_AlwaysSignalStrategy())
+    engine.state.provider = "public"
+    engine.start()
+    monkeypatch.setattr("server.engine.now_utc", lambda: DAY_ONE)
+    engine._process(_tick(DAY_ONE))
+    engine.execution.cancel_all()
+    engine.state.orders = list(engine.execution.orders)
+
+    # A 4h candle that closed 4h19m ago is past the 4h15m stale limit.
+    candle = DAY_ONE + timedelta(hours=4, minutes=1)
+    monkeypatch.setattr("server.engine.now_utc", lambda: DAY_ONE + timedelta(hours=8, minutes=20))
+    engine._process(_tick(candle))
+
+    assert engine.state.quality == "stale"
+    assert engine.state.block_reason == "stale_data"
+    assert engine.execution.pending_orders() == []
+
+
+def test_partial_exit_takes_fraction_and_keeps_the_rest(settings, store):
+    from server.models import RiskDecision
+    from server.strategy.base import Signal
+
+    settings.risk.partial_exit_at_r = 1.0
+    settings.risk.partial_exit_fraction = 0.5
+    settings.risk.close_at_session_end = False
+    engine = TradingEngine(settings, store, feed=None, strategy=NullStrategy())
+    engine.start()
+    engine._process(_tick(DAY_ONE, price=100.0))
+    signal = Signal(key="k-partial", side="long", reason="test", ts=DAY_ONE, stop_price=90.0, target_price=200.0)
+    engine.execution.arm(
+        RiskDecision(approved=True, units=10, risk_per_unit=1.0), signal, "PRIMARY", 100.0, DAY_ONE
+    )
+    engine._process(_tick(DAY_ONE + timedelta(minutes=1), price=100.0))
+    assert engine.execution.position is not None
+    assert engine.execution.position.units == 10
+    engine._process(_tick(DAY_ONE + timedelta(minutes=2), price=111.0))
+    position = engine.execution.position
+    assert position is not None
+    assert position.units == 5
+    assert position.partial_taken is True
+    trades = store.list_trades()
+    assert trades[0]["exit_reason"] == "partial"
+
+
+def test_pyramid_adds_units_after_the_trigger(settings, store):
+    from server.models import RiskDecision
+    from server.strategy.base import Signal
+
+    settings.risk.pyramid_at_r = 1.0
+    settings.risk.pyramid_add_fraction = 0.5
+    settings.risk.max_pyramid_adds = 1
+    settings.risk.close_at_session_end = False
+    engine = TradingEngine(settings, store, feed=None, strategy=NullStrategy())
+    engine.start()
+    engine._process(_tick(DAY_ONE, price=100.0))
+    signal = Signal(key="k-pyr", side="long", reason="test", ts=DAY_ONE, stop_price=90.0, target_price=200.0)
+    engine.execution.arm(
+        RiskDecision(approved=True, units=10, risk_per_unit=1.0), signal, "PRIMARY", 100.0, DAY_ONE
+    )
+    engine._process(_tick(DAY_ONE + timedelta(minutes=1), price=100.0))
+    tick = _tick(DAY_ONE + timedelta(minutes=2), price=111.0)
+    add = Signal(key="pyr-add-1", side="long", reason="add", ts=tick.ts, stop_price=90.0, target_price=200.0)
+    assert engine._maybe_pyramid(tick, add) is True
+    assert engine.execution.has_pending()
+    engine._process(_tick(DAY_ONE + timedelta(minutes=3), price=111.0))
+    position = engine.execution.position
+    assert position is not None
+    assert position.units == 15
+    assert position.pyramid_adds == 1
+
+
+def test_reentry_after_stop_arms_once_on_reclaim(settings, store):
+    from server.models import RiskDecision
+    from server.strategy.base import Signal
+
+    settings.risk.reentry_after_stop = 1
+    settings.risk.reentry_window_bars = 3
+    settings.risk.close_at_session_end = False
+    engine = TradingEngine(settings, store, feed=None, strategy=NullStrategy())
+    engine.start()
+    engine._process(_tick(DAY_ONE, price=100.0))
+    signal = Signal(key="k-re", side="long", reason="test", ts=DAY_ONE, stop_price=90.0, target_price=200.0)
+    engine.execution.arm(
+        RiskDecision(approved=True, units=1, risk_per_unit=1.0), signal, "PRIMARY", 100.0, DAY_ONE
+    )
+    engine._process(_tick(DAY_ONE + timedelta(minutes=1), price=100.0))
+    engine._process(_tick(DAY_ONE + timedelta(minutes=2), price=85.0))
+    assert engine.execution.position is None
+    assert engine._reentry is not None
+    engine._process(_tick(DAY_ONE + timedelta(minutes=3), price=101.0))
+    orders = [order for order in engine.execution.orders if order.signal_key.startswith("reentry:")]
+    assert len(orders) == 1

@@ -766,9 +766,22 @@ def get_brain(request: Request) -> dict[str, Any]:
         for item in events
         if item.get("category") in {"risk", "engine", "auto"}
     ][:12]
+    feed_ok_s, feed_stale_s = 180.0, 900.0
+    try:
+        if getattr(engine.settings.feed, "provider", None) == "public":
+            from .resample import timeframe_minutes
+
+            tf_min = timeframe_minutes(
+                engine.settings.strategy.timeframe_signal or engine.settings.strategy.timeframe
+            )
+            feed_ok_s, feed_stale_s = tf_min * 60 + 180.0, tf_min * 60 + 900.0
+    except Exception:  # noqa: BLE001 - the chip must still render
+        pass
     feed_health = feed_status(
         getattr(engine.state, "last_bar_ts", None),
         quality=getattr(engine.state, "quality", None),
+        ok_s=feed_ok_s,
+        stale_s=feed_stale_s,
     )
     return {
         "decision": decision,

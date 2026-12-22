@@ -407,12 +407,28 @@ async function main() {
         await page.route("**/api/auto-mode**", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(mode) }));
         await page.goto(`http://127.0.0.1:${PORT}/`, { waitUntil: "networkidle" });
         await page.getByRole("button", { name: /Auto Trading/ }).first().click();
+        await page.waitForSelector("[data-auto-trading]", { timeout: 15000 });
+        // Default view is Simple; capture it before switching to Advanced.
+        await page.waitForSelector("[data-auto-trading-progress]", { timeout: 15000 });
+        await page.waitForTimeout(500);
+        const simpleFile = path.join(OUT, `auto-trading-simple-${width}x${height}.png`);
+        await page.screenshot({ path: simpleFile, fullPage: width < 500 });
+        const simpleMetrics = await page.evaluate(() => ({
+          overflowX: document.documentElement.scrollWidth > window.innerWidth,
+          view: document.querySelector("[data-auto-trading]")?.getAttribute("data-view") ?? null,
+          feed: document.querySelector("[data-auto-feed]")?.textContent?.trim() ?? null,
+          clock: document.querySelector("[data-auto-feed-clock]")?.textContent?.trim() ?? null,
+          progress: Boolean(document.querySelector("[data-auto-trading-progress]")),
+        }));
+        console.log(`auto-trading-simple ${width}x${height}`, JSON.stringify(simpleMetrics));
+        await page.locator('[data-auto-view="advanced"]').click();
         await page.waitForSelector("[data-auto-trading-preset] .auto-grid", { timeout: 15000 });
         await page.waitForTimeout(500);
         const file = path.join(OUT, `auto-trading-${width}x${height}.png`);
         await page.screenshot({ path: file, fullPage: width < 500 });
         const metrics = await page.evaluate(() => ({
           overflowX: document.documentElement.scrollWidth > window.innerWidth,
+          view: document.querySelector("[data-auto-trading]")?.getAttribute("data-view") ?? null,
           fromBase: document.querySelector("[data-auto-from-base]")?.textContent,
           forward: Boolean(document.querySelector("[data-auto-trading-forward]")),
           progress: Boolean(document.querySelector("[data-auto-trading-progress]")),

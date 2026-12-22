@@ -206,6 +206,16 @@ export function feedText(feed: FeedStatus | null | undefined): string {
   return "feed unknown · waiting for the first candle";
 }
 
+/** Local clock time of the last candle the engine received, or empty. */
+export function feedClock(feed: FeedStatus | null | undefined): string {
+  if (!feed || typeof feed !== "object") return "";
+  const ts = (feed as { ts?: unknown }).ts;
+  if (typeof ts !== "string" || !ts.trim()) return "";
+  const stamp = new Date(ts);
+  if (Number.isNaN(stamp.getTime())) return "";
+  return stamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
 /** CSS tone for the feed chip: good, watch, bad or off. */
 export function feedTone(feed: FeedStatus | null | undefined): "good" | "watch" | "bad" | "off" {
   const state = String(feed?.state ?? "unknown");

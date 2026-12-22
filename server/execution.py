@@ -267,12 +267,17 @@ class ExecutionEngine:
         reference_price: float,
         now: datetime | None = None,
         armed_at: datetime | None = None,
+        purpose: str = "entry",
     ) -> Order | None:
         self.last_arm_rejection = None
         if not decision.approved:
             return None
         if signal.key in self._seen_signals:
             return None
+        if purpose == "pyramid":
+            # An add needs an open same-side position and no order in flight.
+            if self.position is None or self.position.side != signal.side or self.has_pending():
+                return None
         stamp = now or datetime.now(timezone.utc)
         shape = (
             symbol,
@@ -286,7 +291,7 @@ class ExecutionEngine:
             self._armed_shapes = set()
         if shape in self._armed_shapes:
             return None
-        if self.position is not None or self.has_pending():
+        if purpose != "pyramid" and (self.position is not None or self.has_pending()):
             return None
         # Cooldown check. The order fills on the next bar, so it is allowed
         # when that next bar is already past the cooldown.
@@ -313,6 +318,7 @@ class ExecutionEngine:
             target_price=signal.target_price,
             signal_key=signal.key,
             risk_budget=decision.risk_budget,
+            purpose="pyramid" if purpose == "pyramid" else "entry",
         )
         self.orders.append(order)
         self._armed_at[order.id] = armed_at or stamp
@@ -444,19 +450,37 @@ class ExecutionEngine:
                 continue
             order.status = "filled"
             order.price = fill
-            self.position = Position(
-                symbol=order.symbol,
-                side=order.side,
-                units=order.units,
-                entry_price=fill,
-                stop_price=order.stop_price or fill,
-                initial_stop_price=order.stop_price or fill,
-                target_price=order.target_price,
-                opened_ts=bar.t,
-                entry_fees=self._fees(order.symbol, order.units, fill),
-                entry_slippage=abs(fill - bar.o),
-                signal_key=order.signal_key,
-            )
+            if (
+                order.purpose == "pyramid"
+                and self.position is not None
+                and self.position.side == order.side
+            ):
+                position = self.position
+                added = order.units
+                total = position.units + added
+                position.entry_price = (
+                    position.entry_price * position.units + fill * added
+                ) / total
+                position.units = total
+                position.entry_fees += self._fees(order.symbol, added, fill)
+                position.pyramid_adds += 1
+                reason = "pyramid"
+                fill_diagnostics["pyramid_add"] = True
+            else:
+                self.position = Position(
+                    symbol=order.symbol,
+                    side=order.side,
+                    units=order.units,
+                    entry_price=fill,
+                    stop_price=order.stop_price or fill,
+                    initial_stop_price=order.stop_price or fill,
+                    target_price=order.target_price,
+                    opened_ts=bar.t,
+                    entry_fees=self._fees(order.symbol, order.units, fill),
+                    entry_slippage=abs(fill - bar.o),
+                    signal_key=order.signal_key,
+                    initial_units=order.units,
+                )
             self._entry_bar_index[order.symbol] = current_bar
             events.append(
                 ExecutionEvent(
@@ -652,6 +676,70 @@ class ExecutionEngine:
             diagnostics=close_diagnostics,
         )
         self.position = None
+        return trade
+
+    def scale_out(
+        self,
+        reason: str = "partial",
+        price: float | None = None,
+        when: datetime | None = None,
+        fraction: float = 0.5,
+        diagnostics: dict[str, Any] | None = None,
+    ) -> TradeRecord | None:
+        """Close part of the open position at market and keep the rest open.
+
+        The closed slice pays its proportional part of the entry fees plus its
+        own exit fee and becomes a normal TradeRecord with exit reason
+        `partial`. The remaining position keeps its entry, initial stop and R.
+        Returns None when the position is too small to split in one lot.
+        """
+        position = self.position
+        if position is None:
+            return None
+        spec = self._instrument(position.symbol)
+        lot = max(1, spec.lot_size)
+        close_units = int(position.units * fraction) // lot * lot
+        close_units = min(close_units, position.units - lot)
+        if close_units < lot:
+            return None
+        close_diagnostics = dict(diagnostics or {})
+        if price is not None:
+            exit_price = price
+        elif self.last_price is not None:
+            exit_price = self.last_price
+        else:
+            exit_price = position.entry_price
+        stamp = when or datetime.now(timezone.utc)
+        if price is None:
+            exit_price, slip = self._exit_slippage(position, exit_price)
+            close_diagnostics["exit_slippage"] = slip
+        pnl_gross = self._pnl(position.symbol, position.side, position.entry_price, exit_price, close_units)
+        entry_fees = position.entry_fees * close_units / position.units
+        fees = entry_fees + self._fees(position.symbol, close_units, exit_price)
+        risk = self._risk_per_unit(position)
+        pnl_net = pnl_gross - fees
+        trade = TradeRecord(
+            symbol=position.symbol,
+            side=position.side,
+            units=close_units,
+            entry_price=position.entry_price,
+            exit_price=exit_price,
+            stop_price=position.stop_price,
+            target_price=position.target_price,
+            opened_ts=position.opened_ts,
+            closed_ts=stamp,
+            pnl_gross=pnl_gross,
+            fees=fees,
+            funding=0.0,
+            pnl_net=pnl_net,
+            r_multiple=(pnl_net / (risk * close_units)) if risk * close_units else 0.0,
+            exit_reason=reason,
+            mode=self.mode,  # type: ignore[arg-type]
+            signal_key=position.signal_key,
+            diagnostics=close_diagnostics,
+        )
+        position.units -= close_units
+        position.entry_fees = max(0.0, position.entry_fees - entry_fees)
         return trade
 
     def _risk_per_unit(self, position: Position) -> float:

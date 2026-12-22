@@ -187,6 +187,8 @@ export function VersionBadge() {
       ? localNotes
       : releaseNotes;
   const label = available ? `v${current} → v${latest}` : current ? `v${current}` : "v—";
+  const digest = typeof info?.digest === "string" ? info.digest.replace(/^sha256:/i, "").toLowerCase() : "";
+  const shortDigest = /^[0-9a-f]{64}$/.test(digest) ? `${digest.slice(0, 16)}…${digest.slice(-8)}` : "";
 
   return (
     <div className="update-chip" data-update={available ? "available" : info ? "current" : "pending"}>
@@ -219,6 +221,11 @@ export function VersionBadge() {
           ) : (
             <p className="update-pop-line">the release has no short note.</p>
           )}
+          {shortDigest ? (
+            <p className="update-pop-line update-pop-sha" data-update-sha title={digest}>
+              SHA-256 <code>{shortDigest}</code>
+            </p>
+          ) : null}
           {available && !info?.asset_url ? (
             <p className="update-pop-line" data-update-noasset>
               {info?.error ?? "the release has no ezur.exe with a checksum yet"}

@@ -32,8 +32,8 @@
     "csv_path": "data/bars.csv",
     "latency_ms": 0,
     "loop_sessions": false,
-    "poll_interval_s": 5.0,
-    "provider": "okx",
+    "poll_interval_s": 15.0,
+    "provider": "public",
     "replay_speed": 1.0,
     "start_date": null
   },

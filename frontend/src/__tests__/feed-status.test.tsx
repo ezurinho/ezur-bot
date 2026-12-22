@@ -1,4 +1,4 @@
-import { render, waitFor } from "@testing-library/react";
+import { fireEvent, render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
@@ -18,7 +18,7 @@ vi.mock("../store", () => ({ useStore: () => ({ snapshot: null }) }));
 
 import { ToastProvider } from "../toast";
 import { AutoTrading } from "../pages/AutoTrading";
-import { feedText, feedTone } from "../brain";
+import { feedClock, feedText, feedTone } from "../brain";
 
 const PRESET = {
   risk_per_trade_pct: 0.5,
@@ -83,6 +83,13 @@ describe("feed freshness helpers", () => {
     expect(feedText("abc" as never)).toBe("");
   });
 
+  it("shows the local clock time of the last candle", () => {
+    expect(feedClock(FEED as never)).toMatch(/\d{2}:\d{2}|\d{1}:\d{2}/);
+    expect(feedClock({ state: "unknown", ts: null, age_s: null })).toBe("");
+    expect(feedClock({ state: "ok", ts: "not a date", age_s: 0 })).toBe("");
+    expect(feedClock(null)).toBe("");
+  });
+
   it("maps each feed state to a tone", () => {
     expect(feedTone(FEED as never)).toBe("good");
     expect(feedTone({ state: "delayed", ts: null, age_s: null })).toBe("watch");
@@ -109,6 +116,22 @@ describe("feed chip on Auto Trading", () => {
     expect(chip.getAttribute("data-feed-state")).toBe("ok");
     expect(chip.textContent).toContain("feed ok · last candle 42s ago");
     expect(chip.className).toContain("tone-good");
+    const clock = view.container.querySelector("[data-auto-feed-clock]") as HTMLElement;
+    expect(clock).not.toBeNull();
+    expect(clock.textContent).toMatch(/data \d{1,2}:\d{2}/);
+  });
+
+  it("opens in simple mode and switches to advanced", async () => {
+    const view = renderPage();
+    await waitFor(() => expect(view.container.querySelector("[data-auto-trading]")).not.toBeNull());
+    const root = view.container.querySelector("[data-auto-trading]") as HTMLElement;
+    expect(root.className).toContain("auto-view-simple");
+    expect(root.getAttribute("data-view")).toBe("simple");
+    fireEvent.click(view.container.querySelector('[data-auto-view="advanced"]') as HTMLElement);
+    expect(root.className).toContain("auto-view-advanced");
+    expect(root.getAttribute("data-view")).toBe("advanced");
+    fireEvent.click(view.container.querySelector('[data-auto-view="simple"]') as HTMLElement);
+    expect(root.getAttribute("data-view")).toBe("simple");
   });
 
   it("colors a stale feed red", async () => {

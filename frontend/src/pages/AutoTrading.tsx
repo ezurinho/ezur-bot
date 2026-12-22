@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, type AutoModeResponse } from "../api";
 import type { BrainPayload, BrainPreset } from "../brain";
-import { presetFromBase, presetMoves, presetProgress, actionWord, blockedReason, rText, sparkGeometry, signedValue, equityChangeText, feedText, feedTone } from "../brain";
+import { presetFromBase, presetMoves, presetProgress, actionWord, blockedReason, rText, sparkGeometry, signedValue, equityChangeText, feedClock, feedText, feedTone } from "../brain";
 import { useToast } from "../toast";
 
 function shortNumber(value: number): string {
@@ -28,6 +28,7 @@ export function AutoTrading() {
   const [brain, setBrain] = useState<BrainPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [view, setView] = useState<"simple" | "advanced">("simple");
 
   const load = useCallback(() => {
     Promise.all([api.autoMode?.(), api.brain?.()])
@@ -88,17 +89,41 @@ export function AutoTrading() {
   const feed = brain?.feed ?? null;
   const feedLine = feedText(feed);
   const feedStateTone = feedTone(feed);
+  const feedTime = feedClock(feed);
   const recent = brain?.forward_trades ?? [];
   const equity = brain?.forward_equity ?? null;
   const spark = equity ? sparkGeometry(equity.points) : null;
   const equityText = equityChangeText(equity);
 
   return (
-    <div className="page auto-trading" data-auto-trading data-mode={active}>
-      <h2>Auto Trading</h2>
+    <div className={`page auto-trading auto-view-${view}`} data-auto-trading data-mode={active} data-view={view}>
+      <div className="auto-title-row">
+        <h2>Auto Trading</h2>
+        <div className="auto-view-switch" role="group" aria-label="detail level">
+          <button
+            type="button"
+            className={view === "simple" ? "on" : ""}
+            aria-pressed={view === "simple"}
+            data-auto-view="simple"
+            onClick={() => setView("simple")}
+          >
+            Simple
+          </button>
+          <button
+            type="button"
+            className={view === "advanced" ? "on" : ""}
+            aria-pressed={view === "advanced"}
+            data-auto-view="advanced"
+            onClick={() => setView("advanced")}
+          >
+            Advanced
+          </button>
+        </div>
+      </div>
       <p className="simple-lead">
-        One bot, one engine. In Auto it reads its own closed results and moves the risk by itself; there is
-        nothing to press. With fewer than 10 closed trades it keeps the base preset and keeps running.
+        {view === "simple"
+          ? "The paper bot in one place: feed freshness, today's result and how far the preset sample is. Switch to Advanced for every number and change."
+          : "One bot, one engine. In Auto it reads its own closed results and moves the risk by itself; there is nothing to press. With fewer than 10 closed trades it keeps the base preset and keeps running."}
       </p>
 
       {error ? (
@@ -114,9 +139,14 @@ export function AutoTrading() {
           data-feed-state={String(feed?.state ?? "unknown")}
           role="status"
           aria-live="polite"
-          title="Age of the last candle the engine received. A stale feed blocks new entries."
+          title="Time and age of the last candle the engine received. A stale feed blocks new entries."
         >
           <i className="auto-feed-dot" aria-hidden="true" /> {feedLine}
+          {feedTime ? (
+            <span className="auto-feed-clock" data-auto-feed-clock>
+              · data {feedTime}
+            </span>
+          ) : null}
         </p>
       ) : null}
 
@@ -193,6 +223,7 @@ export function AutoTrading() {
         </header>
         {preset ? (
           <>
+            <div className="auto-advanced">
             <dl className="auto-grid">
               <div className="auto-cell">
                 <dt>risk per trade</dt>
@@ -251,6 +282,7 @@ export function AutoTrading() {
                 <b>forward vs base</b> {forward.text}
               </p>
             ) : null}
+            </div>
             {progress ? (
               <div className="auto-progress" data-auto-trading-progress>
                 <p className="auto-progress-head" data-auto-progress-headline>
@@ -337,7 +369,7 @@ export function AutoTrading() {
 
       {spark && equity ? (
         <section
-          className="card auto-equity-card"
+          className="card auto-equity-card auto-advanced"
           data-auto-equity
           data-equity-points={equity.points.length}
           data-equity-change={signedValue(equity.change)}
@@ -369,7 +401,7 @@ export function AutoTrading() {
       ) : null}
 
       {recent.length ? (
-        <section className="card auto-forward-trades-card" data-auto-forward-trades data-forward-count={recent.length}>
+        <section className="card auto-forward-trades-card auto-advanced" data-auto-forward-trades data-forward-count={recent.length}>
           <header className="card-header">
             <h3>last forward trades</h3>
             <span className="chip">{recent.length} closed</span>
@@ -402,7 +434,7 @@ export function AutoTrading() {
         </section>
       ) : null}
 
-      <section className="card auto-changes-card" data-auto-trading-changes>
+      <section className="card auto-changes-card auto-advanced" data-auto-trading-changes>
         <header className="card-header">
           <h3>what changed and why</h3>
           <span className="chip">{changes.length} recorded</span>

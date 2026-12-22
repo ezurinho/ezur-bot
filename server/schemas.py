@@ -215,6 +215,7 @@ class OrderModel(_Model):
     target_price: float | None = None
     signal_key: str = ""
     risk_budget: float = 0.0
+    purpose: Literal["entry", "pyramid"] = "entry"
 
 
 class RiskModel(_Model):

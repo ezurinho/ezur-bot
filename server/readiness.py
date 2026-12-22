@@ -75,6 +75,18 @@ def assess(
     moment = now or datetime.now(timezone.utc)
     status = getattr(getattr(engine, "state", None), "status", None)
     reasons: list[str] = []
+    try:
+        settings = getattr(engine, "settings", None)
+        if settings is not None and getattr(settings.feed, "provider", None) == "public":
+            from .resample import timeframe_minutes
+
+            minutes = timeframe_minutes(
+                settings.strategy.timeframe_signal or settings.strategy.timeframe
+            )
+            # A 4h bar closes every 4h: the last close is naturally hours old.
+            feed_max_s = max(feed_max_s, minutes * 60 + 900.0)
+    except Exception:  # noqa: BLE001 - readiness must still answer
+        pass
 
     heartbeat_age = _age(_stamp(store.kv_get("heartbeat")), moment)
     last_bar_age = _age(

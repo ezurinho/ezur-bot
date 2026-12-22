@@ -115,6 +115,8 @@ class Order(_Model):
     signal_key: str = ""
     # Budget captured by approving the signal; execution reapplies it to the actual fill.
     risk_budget: float = 0.0
+    # "entry" opens a new position; "pyramid" adds units to the open one.
+    purpose: Literal["entry", "pyramid"] = "entry"
 
 
 class Position(_Model):
@@ -130,6 +132,12 @@ class Position(_Model):
     entry_fees: float = 0.0
     entry_slippage: float = 0.0
     signal_key: str = ""
+    # Units at the first fill; scale-outs and pyramid adds change `units`.
+    initial_units: int | None = None
+    # True once the scale-out level has been taken; it fires once per position.
+    partial_taken: bool = False
+    # Number of pyramid adds already filled into this position.
+    pyramid_adds: int = 0
 
 
 class TradeRecord(_Model):
