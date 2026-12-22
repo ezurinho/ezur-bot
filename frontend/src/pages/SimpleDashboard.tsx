@@ -432,7 +432,7 @@ export function SimpleDashboard() {
   const live = status === "running" && fresh.tone === "live" && !offline;
   const lastBarLabel = snapshot.data.last_bar_ts
     ? new Date(snapshot.data.last_bar_ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    : "without candle";
+    : null;
   const blocked = Boolean(risk.blocked || risk.block_reason);
   const managing = status === "running" && Boolean(position) && risk.block_reason === "position_open";
   const state = status === "running" ? (blocked && !managing ? "waiting" : "working") : status;
@@ -548,7 +548,7 @@ export function SimpleDashboard() {
                 </span>
               </>
             ) : null}{" "}
-            · last candle {lastBarLabel}
+            {lastBarLabel ? <>· last candle {lastBarLabel}</> : <>· no candle yet</>}
           </div>
           {state === "working" && !blind ? (
             <p className="simple-hint" data-next-step>
@@ -742,6 +742,12 @@ export function SimpleDashboard() {
             role="img"
             aria-label="Paper account curve"
           >
+            <defs>
+              <linearGradient id="home-spark-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" style={{ stopColor: "var(--accent)", stopOpacity: 0.34 }} />
+                <stop offset="100%" style={{ stopColor: "var(--accent)", stopOpacity: 0 }} />
+              </linearGradient>
+            </defs>
             <line x1="0" y1={spark.zeroY} x2="640" y2={spark.zeroY} className="home-spark-zero" />
             <path d={spark.area} className="home-spark-area" />
             <path d={spark.d} pathLength={1} className="home-spark-line" />

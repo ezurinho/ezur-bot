@@ -1,11 +1,11 @@
 # ezur bot
 
-[![Install ezur-setup-0.2.70.exe](https://img.shields.io/badge/Install-ezur--setup--0.2.70.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.70.exe)
+[![Install ezur-setup-0.2.71.exe](https://img.shields.io/badge/Install-ezur--setup--0.2.71.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.71.exe)
 [![Download ezur.exe](https://img.shields.io/badge/Download-ezur.exe-1f6feb?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur.exe)
 
 ezur bot is a local **paper-trading** terminal. It runs a deterministic engine on public crypto candles, shows the result in a browser dashboard, and never places a real order.
 
-Release 0.2.70 adds a **risk sizing** card (Kelly fraction and risk of ruin across risk levels) and a **trade replay** card in History that steps through the candles of one closed trade. It also fixes the last Spanish strings in the UI and docs. The last research round added the newest closed-quarter forward paper check of the break-even 1R profile and real OKX contract sizes for the six new alt files: ADA and DOT keep an edge and stay in the corrected pool, while DOGE, AVAX, LINK and LTC are dropped. The default preset is unchanged.
+Release 0.2.71 is a dashboard polish pass: clearer hierarchy, soft depth on cards, hover and active states, gradient charts, filled sliders, status strips in Auto Trading, and segmented tabs in Statistics and History. It also explains the `equity_mismatch` block in plain words and fixes the "last candle without candle" line. The default preset is unchanged.
 
 ## Research status
 
@@ -22,7 +22,7 @@ Read the full note in `docs/research/round-0.2.69.md` with the pre-registration 
 
 ## Install
 
-- **Windows setup (recommended)**: download `ezur-setup-0.2.70.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur` and adds Start Menu and desktop shortcuts. Settings, logs and the shared paper book stay in `%LOCALAPPDATA%\ezur`.
+- **Windows setup (recommended)**: download `ezur-setup-0.2.71.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur` and adds Start Menu and desktop shortcuts. Settings, logs and the shared paper book stay in `%LOCALAPPDATA%\ezur`.
 - **Single file**: download `ezur.exe` and run it directly. The app is unsigned, so SmartScreen may warn.
 - **Source**: `python -m pip install -r requirements.txt`, then `cd frontend && npm install && npm run build && cd ..`.
 
