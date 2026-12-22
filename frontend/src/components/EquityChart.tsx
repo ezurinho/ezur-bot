@@ -16,7 +16,7 @@ const NO_MARKS: Point[] = [];
  * about whether the account is above or below where it started. The true
  * reference is the starting capital, not the first loaded point — the first
  * point already includes the first trade's result. Without the capital, the
- * line says so: «primer cierre cargado». `fitContent` runs only on the first
+ * line says so: "first loaded close". `fitContent` runs only on the first
  * paint so a live update does not move the view.
  */
 export function baselineLine(

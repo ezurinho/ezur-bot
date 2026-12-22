@@ -584,8 +584,8 @@ def evaluate(
         )
     )
 
-    # The PBO tells if the selection is noise; the DSR says if the Sharpe that the
-    # sostiene sobrevive a haber probado muchas configuraciones. Faltaba: el
+    # The PBO tells if the selection is noise; the DSR says if the Sharpe that
+    # holds up survives having tried many configurations. It was missing: the
     # cycle measured it and the door did not look at it.
     dsr_block = (cycle or {}).get("dsr")
     dsr = dsr_block.get("dsr") if isinstance(dsr_block, dict) else None

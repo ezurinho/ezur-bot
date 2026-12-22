@@ -6,14 +6,14 @@
 Base: `http://127.0.0.1:8765/api`. No authentication: the terminal is local and
 a single operator. All bodies are JSON.
 
-## Estado
+## Status
 
 | Method | Route | Returns |
 |---|---|---|
 | GET | `/health` | `{status, version}` and, if there is a motor, `engine` with status, mode, feed, age of the last candle and session |
 | GET | `/ready` | operational readiness; `200` alone with a recent live candle |
-| GET | `/status` | snapshot completo del contrato v1 |
-| GET | `/validation` | veredicto de puertas + detalle por puerta |
+| GET | `/status` | full snapshot of the v1 contract |
+| GET | `/validation` | gate verdict + detail per gate |
 | GET | `/holdout/status` | state derived from the holdout ledger; does not authorize or consume |
 
 `/api/ready` returns `503` as long as the motor is not `running`, the
@@ -26,19 +26,19 @@ the watchdog alert. The payload includes `startup` with `in_grace`,
 
 If the autostart refuses to operate, the payload adds `startup_block` with
 `code` and `message`, and the ratio `startup_blocked`. The codes are
-`config_invalid`, `equity_mismatch`, `promotion_blocked` y
+`config_invalid`, `equity_mismatch`, `promotion_blocked` and
 `auto_start_failed`. The watchdog treats these cases as a deliberate stop:
 warns once and **does not restart** the process.
 
-## Motor
+## Engine
 
 | Method | Route | Effect |
 |---|---|---|
 | POST | `/bot/start` | starts the engine and replays the feed |
 | POST | `/bot/pause` | stops evaluating, maintains position and status |
 | POST | `/bot/stop` | stops the engine |
-| POST | `/emergency` | parada de emergencia persistente |
-| DELETE | `/emergency` | desactiva la emergencia |
+| POST | `/emergency` | persistent emergency stop |
+| DELETE | `/emergency` | turns the emergency off |
 
 `POST /api/bot/{action}` with an unknown action returns `404`.
 
@@ -51,7 +51,7 @@ warns once and **does not restart** the process.
 | POST | `/orders/cancel` | cancel pending orders |
 
 Closing position during an emergency is allowed by design: stop
-bloquea entradas, no salidas.
+blocks entries, not exits.
 
 ## Configuration
 
@@ -66,18 +66,19 @@ bloquea entradas, no salidas.
 
 `GET /api/risk/auto` returns the auto risk preset for the closed history (nothing is saved). `POST /api/risk/auto` applies it as a normal risk patch and returns `{"preset": ..., "config": ...}`.
 
-`PUT /config` acepta `{"patch": {"risk": {"max_trades_per_day": 4}}}`. Cambiar
-`strategy.id` rebuilds the plugin hot; some invalid parameters for
-that plugin returns `422` and the engine continues with the previous strategy. a change
-instrument rebuilds the feed and restarts the replay so that the symbol
-new have data; the history of candles in memory is discarded.
+`PUT /config` accepts `{"patch": {"risk": {"max_trades_per_day": 4}}}`. Changing
+`strategy.id` rebuilds the plugin hot; invalid parameters for that plugin
+return `422` and the engine continues with the previous strategy. Changing an
+instrument rebuilds the feed and restarts the replay so the new symbol has
+data; the candle history in memory is discarded.
 
 ## History
 
 | Method | Route | Parameters |
 |---|---|---|
 | GET | `/trades` | `limit`, `offset`, `mode`, `side`, `start`, `end` |
-| GET | `/trades/export.csv` | los mismos filtros que `/trades` |
+| GET | `/trades/export.csv` | same filters as `/trades` |
+| GET | `/trades/{trade_id}/replay` | `padding` (0..20, default 3): candles around one closed trade, bar by bar, with the move in R at each bar; `404` for an unknown trade |
 | GET | `/events` | `limit`, `level` |
 | GET | `/stats` | — |
 | GET | `/stats/reset/preview` | — |
@@ -128,11 +129,11 @@ machine-specific dataset path is removed (the content hash stays in
 the same `export_sha256`; copying or renaming the CSV does not change it. To
 verify a file, remove `export_sha256` and hash the JSON dumped with sorted keys,
 `separators=(",", ":")`, `ensure_ascii=false` and `default=str` with SHA-256.
-| GET | `/experiments` | ledger de experimentos + resumen por veredicto |
+| GET | `/experiments` | experiment ledger + summary per verdict |
 | GET | `/funnel` | Evaluation Funnel: Stages, Survival Rate and Breakdown |
 
-`POST /backtest/run` devuelve `run_id`, `metrics`, `trades`, `dataset_id`,
-`verdict`, `validation` (informe completo de puertas) y `experiment_id`.
+`POST /backtest/run` returns `run_id`, `metrics`, `trades`, `dataset_id`,
+`verdict`, `validation` (full gate report) and `experiment_id`.
 
 By default (`"stress": true`) it re-runs the backtest two more times to measure
 G8 (costs ×2) and G2 (determinism). With `"save": true` save the result.
@@ -148,9 +149,9 @@ with `HO-009`, and `/data/validate` does not return the sealed section.
 
 | Method | Route | Parameters |
 |---|---|---|
-| GET | `/chart/history` | `tf` en `1m,5m,15m,30m`, `limit` |
+| GET | `/chart/history` | `tf` in `1m,5m,15m,30m`, `limit` |
 
-## Tiempo real
+## Real time
 
 `WS /api/ws`
 
@@ -158,7 +159,7 @@ with `HO-009`, and `/data/validate` does not return the sealed section.
 - Then it forwards each snapshot emitted by the engine.
 - One queue per customer: a slow customer does not block the engine or the others.
 
-## Alertas
+## Alerts
 
 `GET /api/alerts` — state of the out-of-band notifier.
 
@@ -170,7 +171,7 @@ with `HO-009`, and `/data/validate` does not return the sealed section.
  "webhook_failed": 0, "dropped": 0, "deduped": 0, "filtered": 12}
 ```
 
-Apagado devuelve `{"enabled": false, "reason": "alertas desactivadas",
+Off returns `{"enabled": false, "reason": "alerts are disabled: ...",
 "config_enabled": false}`: shutdown is not an error, but the reason is explicit.
 With active alerts the local file always receives the alert; if there is webhook,
 It is also delivered to that destination. `sent` counts the alert if it reached at least one
@@ -179,7 +180,7 @@ partial, and `local_failed`/`webhook_failed` tell which one failed. The transiti
 `system` and `feed` do not go through the duplicate window: the same text after a
 recovery is delivered again.
 
-## Errores
+## Errors
 
 | Code | When |
 |---|---|
@@ -187,11 +188,11 @@ recovery is delivered again.
 | `409` | startup refused (emergency active, LIVE without adapter) or holdout sealed/consumed |
 | `422` | payload or invalid configuration |
 
-## Laboratorio
+## Lab
 
 | Method | Route | What does it do |
 |---|---|---|
-| GET | `/api/datasets` | CSV disponibles (`data/` o `EZUR_DATA_DIR`) |
+| GET | `/api/datasets` | available CSV files (`data/` or `EZUR_DATA_DIR`) |
 | GET | `/api/backtest/strategies` | plugins with default version and parameters |
 | POST | `/api/backtest/run` | a run; `stress` measures G8 and G2 with two extra runs |
 | POST | `/api/backtest/compare` | same dataset, N strategies, one verdict per row; never about holdout |
@@ -201,7 +202,7 @@ recovery is delivered again.
 `run_id` identifies **the execution** (uuid), `dataset_id` is the hash of the CSV and
 `config_hash` the one with the effective settings. `run_group` groups comparisons.
 
-## Panel del dashboard (0.1.82)
+## Dashboard panels (0.1.82)
 
 | Method | Route | What does it do |
 |---|---|---|
@@ -213,7 +214,7 @@ recovery is delivered again.
 
 
 
-## Panel del dashboard (0.1.83)
+## Dashboard panels (0.1.83)
 
 - `GET /api/dashboard/risk?window=24h|7d|all` (default `all`): same risk payload plus `window`, `windows`, `range_start`; the curve, peak and max drawdown are recomputed inside the selected window. Invalid window returns 422.
 - `GET /api/dashboard/risk/export?format=csv|json&window=24h|7d|all`: downloads the curve (`ts,equity,peak,drawdown_pct`) or canonical JSON `ezur-bot.risk-drawdown.v1`. Read-only, local origin guard applies.
@@ -243,6 +244,7 @@ recovery is delivered again.
 | GET | `/stats/excursions` | MFE and MAE for every closed trade, read from the candles while the trade was open: `covered`, `uncovered`, `misaligned`, `no_risk`, `avg_mfe_r`, `avg_mae_r`, `winners` (avg capture, giveback, share that went red), `losers`, `stopped`, `rows[]` and `note`. A trade is covered only when its open and close fall on candle timestamps. Uses the engine candles first, then the shared public candle cache; `source` says which one. Read-only. |
 | GET | `/stats/cost-stress` | Closed book under higher fees (`1x`, `1.5x`, `2x`, `3x`) and extra slippage (`+1`, `+5`, `+10` bp per side): `net_total`, `fees_total`, `net_before_fees`, `break_even_fee_multiple`, `scenarios[]`, `slippage_scenarios[]` and `note`. Read-only. |
 | GET | `/stats/benchmark` | Closed book against buying and holding the primary symbol from the first trade candle to the last: `available`, `reason`, `window`, `bot_return_pct`, `buy_hold_return_pct`, `difference_pct`, `outperformed`, both max drawdowns and `note`. Uses the engine candles first, then the shared public candle cache; `source` says which one. Read-only. |
+| GET | `/stats/risk-sizing?runs=&horizon=&ruin_pct=&seed=` | Kelly fraction and risk of ruin over the closed R multiples: `measured`, `win_rate`, `payoff`, `expectancy_r`, `kelly_pct`, `half_kelly_pct`, `quarter_kelly_pct`, `current_risk_pct`, `levels[]` (risk_pct, ruin_probability, loss_probability, median_final_multiple, p05/p95_final_multiple, median/p95_max_drawdown_pct, expected_growth_pct), `runs` 1..5000, `horizon` 1..1000, `ruin_pct` > 0 and <= 100, `seed` 0..2^31-1, `422` otherwise. Same seed and history give the same numbers. Read-only. |
 | GET | `/stats/walk-forward/keys?strategy=reference` | Numeric parameter keys a grid can vary for that strategy, with bounds: `{schema: "ezur-bot.walk-forward-keys.v1", strategy, keys}`. Unknown strategy is `422`. |
 | GET | `/stats/walk-forward/export?windows=&days=&bars=&strategy=&grid=` | The same walk-forward table as canonical JSON (sorted keys, fixed separators, LF end), byte-identical for identical requests. Same bounds as `/stats/walk-forward`: `windows` 2..6, `days` 1..20, `bars` 30..390. |
 | GET | `/review/2025-15m` | The 2025 15m comparison read from the review artifacts; it never recalculates operations. Missing artifacts or dataset answer `404` with the reason. |

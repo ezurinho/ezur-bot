@@ -204,7 +204,7 @@ def build(
         for month in month_list:
             try:
                 path, state = download(month, cache, symbol=symbol, interval=interval, market=market)
-            except Exception as error:  # noqa: BLE001 - el mes que falla debe salir en el mensaje
+            except Exception as error:  # noqa: BLE001 - the failing month must show in the message
                 raise ValueError(f"{month}: could not prepare the month:{error}") from error
             downloaded += 1 if state == "downloaded" else 0
             repaired += 1 if state == "repaired" else 0

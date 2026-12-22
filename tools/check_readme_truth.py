@@ -94,6 +94,11 @@ def main() -> int:
     # The Inno Setup output name is an example build path, not a claim about
     # the shipped download; tests/test_release_version.py checks that one.
     text_for_version = re.sub(r"ezur-setup-\d+\.\d+\.\d+\.exe", "ezur-setup.exe", text)
+    # Research note file names carry the round version (round-0.2.69.md,
+    # round-0.2.69-preregistration.md): they are file names, not version claims.
+    text_for_version = re.sub(
+        r"round-\d+\.\d+\.\d+(?:-[a-z0-9]+)*\.md", "round.md", text_for_version
+    )
     documented_versions = set(VERSION.findall(text_for_version))
     wrong = sorted(documented_versions - {version})
     if not documented_versions:

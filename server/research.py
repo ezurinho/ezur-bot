@@ -173,7 +173,7 @@ def seed_documents(
             version="1.0.0",
         )
         document.pop("parent_version", None)
-        document.pop("expected", None)  # no se inventan cifras de rendimiento
+        document.pop("expected", None)  # performance figures are never invented
         document["entry"] = {
             "rule": blueprint["rule"],
             "long": blueprint["long"],

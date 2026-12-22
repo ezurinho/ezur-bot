@@ -40,20 +40,20 @@ class EdgeGuard:
     def passes(self) -> bool | None:
         """True if there is measured cost and the net expectation is positive.
 
-        `expectancy_r` leaves `r_multiple`, which already deducts commissions and
-        slippage. Additionally requiring that it exceed `cost_r` would subtract the toll two
-        times; The gross is obtained by adding the cost and is the one that is compared
-        with him in the detail."""
+        `expectancy_r` comes from `r_multiple`, which already deducts commissions and
+        slippage. Also requiring it to exceed `cost_r` would subtract the toll two
+        times; the gross is obtained by adding the cost and is what the detail
+        compares."""
         if self.expectancy_r is None or self.cost_r is None:
             return None
         return self.expectancy_r > 0.0
 
     def detail(self) -> str:
-        frame = f" en {self.timeframe}" if self.timeframe else ""
+        frame = f" in {self.timeframe}" if self.timeframe else ""
         if self.expectancy_r is None or self.cost_r is None:
             return (
                 f"without measurement of advantage against cost{frame}: "
-                f"{self.reason or 'faltan cifras'}"
+                f"{self.reason or 'missing figures'}"
             )
         gross = self.expectancy_r + self.cost_r
         if not self.passes:
@@ -61,14 +61,14 @@ class EdgeGuard:
         elif self.expectancy_r >= self.cost_r:
             relation = "exceeds the cost per operation"
         else:
-            # Net hope already discounts the cost. When it is positive but
+            # Net expectancy already discounts the cost. When it is positive but
             # less than the nominal cost, it cannot be said that it "exceeds" it:
-            # is compared against zero to pass and against the cost only for
-            # explain where the brute comes from.
-            relation = "It is positive and already discounts the cost"
+            # it is compared against zero to pass and against the cost only to
+            # explain where the gross comes from.
+            relation = "is positive and already discounts the cost"
         return (
             f"the net expectancy{frame} ({self.scope}, "
-            f"{self.expectancy_r:+.3f} R; bruta {gross:+.3f} R) {relation} "
+            f"{self.expectancy_r:+.3f} R; gross {gross:+.3f} R) {relation} "
             f"({self.cost_r:.3f} R)"
         )
 
@@ -100,12 +100,12 @@ def measure(evidence: dict[str, Any] | None, settings: Settings) -> EdgeGuard:
         scope = "global"
     cost, reason = cost_per_trade_r(evidence, execution_model(settings))
     if expectancy is None:
-        reason = reason or "evidence does not measure hope"
+        reason = reason or "evidence does not measure expectancy"
     return EdgeGuard(expectancy, cost, timeframe, scope, reason or None)
 
 
 def measure_path(path: str | Path | None, settings: Settings) -> EdgeGuard | None:
-    """Same as `measure`, reading disk evidence; Without a file, there is no save."""
+    """Same as `measure`, reading disk evidence; without a file there is no answer."""
     if not path:
         return None
     target = Path(path)

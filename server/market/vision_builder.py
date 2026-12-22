@@ -278,7 +278,7 @@ def build(
                     path, digest, state = _download_month(
                         month, cache_dir, data, timeout=timeout
                     )
-                except Exception as error:  # noqa: BLE001 - el mes que falla debe salir en el mensaje
+                except Exception as error:  # noqa: BLE001 - the failing month must show in the message
                     raise ValueError(f"{month}: could not prepare the month:{error}") from error
                 downloaded += int(state == "downloaded")
                 count = 0

@@ -1,11 +1,11 @@
 # ezur bot
 
-[![Install ezur-setup-0.2.69.exe](https://img.shields.io/badge/Install-ezur--setup--0.2.69.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.69.exe)
+[![Install ezur-setup-0.2.70.exe](https://img.shields.io/badge/Install-ezur--setup--0.2.70.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.70.exe)
 [![Download ezur.exe](https://img.shields.io/badge/Download-ezur.exe-1f6feb?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur.exe)
 
 ezur bot is a local **paper-trading** terminal. It runs a deterministic engine on public crypto candles, shows the result in a browser dashboard, and never places a real order.
 
-Release 0.2.69 adds the newest closed-quarter forward paper check of the break-even 1R profile and real OKX contract sizes for the six new alt files: ADA and DOT keep an edge and stay in the corrected pool, while DOGE, AVAX, LINK and LTC are dropped. The default preset is unchanged.
+Release 0.2.70 adds a **risk sizing** card (Kelly fraction and risk of ruin across risk levels) and a **trade replay** card in History that steps through the candles of one closed trade. It also fixes the last Spanish strings in the UI and docs. The last research round added the newest closed-quarter forward paper check of the break-even 1R profile and real OKX contract sizes for the six new alt files: ADA and DOT keep an edge and stay in the corrected pool, while DOGE, AVAX, LINK and LTC are dropped. The default preset is unchanged.
 
 ## Research status
 
@@ -22,7 +22,7 @@ Read the full note in `docs/research/round-0.2.69.md` with the pre-registration 
 
 ## Install
 
-- **Windows setup (recommended)**: download `ezur-setup-0.2.69.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur` and adds Start Menu and desktop shortcuts. Settings, logs and the shared paper book stay in `%LOCALAPPDATA%\ezur`.
+- **Windows setup (recommended)**: download `ezur-setup-0.2.70.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur` and adds Start Menu and desktop shortcuts. Settings, logs and the shared paper book stay in `%LOCALAPPDATA%\ezur`.
 - **Single file**: download `ezur.exe` and run it directly. The app is unsigned, so SmartScreen may warn.
 - **Source**: `python -m pip install -r requirements.txt`, then `cd frontend && npm install && npm run build && cd ..`.
 
@@ -77,6 +77,8 @@ python run.py --profile profiles/daily-1d --port 8767
 - **Risk tools**: fixed-percent or fixed-dollar risk (`fixed_risk_amount`), unit cap (`max_units_per_trade`), break-even at R, R trailing stop, partial exit at R (`partial_exit_at_r`, `partial_exit_fraction`), pyramiding (`pyramid_at_r`, `pyramid_add_fraction`, `max_pyramid_adds`), re-entry after a stop on reclaim (`reentry_after_stop`, `reentry_window_bars`) and opposite-signal exit.
 - **Auto Trading**: Simple and Advanced views; feed state with last-candle clock and age; auto risk preset that tunes itself from closed trades; progress bars for preset sample and forward bar; today's paper result; equity sparkline; recent forward trades; change history.
 - **Record and Statistics**: trade journal with notes and tags, monthly P&L calendar, week/month review, Monte Carlo, walk-forward lab, streak and behaviour stats, CSV exports.
+- **Trade replay**: pick a trade in History and press **replay** in the journal editor. The card draws the candles while the trade was open plus a few on each side, with entry, stop and target lines, and steps through them with prev, play, next or a slider. Each step shows the close move in R and the best and worst move inside the trade. Trades without candles are named, never guessed.
+- **Risk sizing**: Statistics · Performance shows the Kelly fraction from the closed R multiples (full, half and quarter Kelly), the payoff ratio and a risk-of-ruin table at 0.25%, 0.5%, 1%, 2% and 5% risk per trade: ruin chance, loss chance, median final multiple, worst 5% and median drawdown. The current risk row is marked. It is a stress map, not a forecast.
 - **Review tab**: trade excursions (best and worst move while each trade was open, share of the move kept on winners, stopped trades that were up first), cost stress (net result at 1x, 1.5x, 2x and 3x fees, break-even fee multiple, extra slippage of 1, 5 and 10 bp per side) and a buy-and-hold comparison with return and max drawdown.
 - **Alerts and safety**: local alerts, drawdown alerts, heartbeat and stale-feed alerts, startup checks, `127.0.0.1` binding, paper-only live block (`live.live_enabled = false`).
 - **Automatic updates**: the server checks GitHub for a new release 45 seconds after start and every 6 hours after that. It downloads `ezur.exe`, checks the Ed25519 signature of `SHA256SUMS.txt`, the SHA-256 digest and the size, then swaps the exe and restarts. A watchdog restores the old exe and marks the version bad if the new build does not answer `/api/health`. Updates older than the highest installed version are refused. `GET /api/update` shows the check result, the release notes, the asset SHA-256 and the automatic updater state. `EZUR_AUTO_UPDATE=0` turns the automatic install off (the version chip still installs by hand); `EZUR_UPDATE_CHECK=0` turns the check off; `EZUR_UPDATE_INTERVAL_S` and `EZUR_UPDATE_FIRST_DELAY_S` change the timing; `EZUR_UPDATE_URL` points to another manifest.

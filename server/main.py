@@ -522,7 +522,7 @@ def create_app(
             try:
                 engine.start()
                 await engine.start_task()
-            except Exception as error:  # noqa: BLE001 - un fallo de arranque debe quedar visible sin tumbar la UI
+            except Exception as error:  # noqa: BLE001 - a startup failure must stay visible without taking the UI down
                 engine.mark_startup_blocked(
                     "auto_start_failed",
                     f"autostart failed:{error}",

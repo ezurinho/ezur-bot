@@ -477,3 +477,31 @@ All three read the server and never recompute a number from a sample they do not
 Fewer than ten covered or measured trades shows `small sample`. A missing figure prints
 a dash. The cards use the existing `.ratio-grid` and `.review-table` styles and stay
 readable on narrow screens by hiding the last two columns of the trade table.
+
+## Risk sizing (0.2.69)
+
+Statistics · Performance carries a **Risk sizing** card under Monte Carlo. It
+reads `GET /api/stats/risk-sizing` and shows six flat cells: win rate, payoff
+(average win R over average loss R), expectancy in R, full Kelly, half Kelly
+and the current risk per trade. Below them a table lists the fixed risk grid
+(0.25%, 0.5%, 1%, 2%, 5%) with ruin chance, loss chance, median final multiple,
+worst 5% and median drawdown. The row that matches the current risk is marked
+`current`; when the current risk is not on the grid the nearest row is marked
+`nearest`. A high ruin chance (10% or more) is amber and 50% or more is red,
+and the percentage is always printed as text. Fewer than ten measured closes
+shows `small sample`, a missing figure prints a dash, and the footer names the
+runs, the horizon and the ruin floor. The card never estimates an edge of its
+own.
+
+## Trade replay (0.2.69)
+
+History adds a **replay** button in the journal editor. It opens a flat card
+that reads `GET /api/trades/{id}/replay`: the candles while the trade was open
+plus a few candles on each side, drawn as an SVG with entry (accent), stop
+(red) and target (green) dashed lines, a dot at the exit and a playhead on the
+current candle. Candles outside the trade are dimmed. Controls are `prev`,
+`play` / `pause`, `next` and a range slider; the readout names the candle, its
+place (`before entry`, `in trade`, `after exit`), the close price, the move in
+R at that close and the best and worst move inside the trade. When the server
+cannot cover the trade the card prints the reason in plain words instead of a
+chart. The replay never claims an order inside one candle.

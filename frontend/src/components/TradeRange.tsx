@@ -12,7 +12,7 @@ interface Props {
 /**
  * Where the price sits between the stop and the target.
  *
- * A trader reading «stop 61.654 / objetivo 60.832» has to do the geometry in
+ * A trader reading "stop 61.654 / target 60.832" has to do the geometry in
  * their head. This bar does it: the filled part is how much of the way to the
  * target the trade has travelled, and the dot is the price right now. Red side
  * is loss, green side is gain, labelled with the actual numbers.

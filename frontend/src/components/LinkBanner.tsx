@@ -2,7 +2,7 @@ import type { LinkBanner as LinkBannerInfo } from "../utils";
 
 /**
  * Fixed banner while the link to the server is down. It goes outside the
- * `role="status"` of the toasts on purpose: it does not expire, and press «Retry»
+ * `role="status"` of the toasts on purpose: it does not expire, and press "Retry"
  * reopen the websocket without reloading the page.
  */
 export function LinkBanner({

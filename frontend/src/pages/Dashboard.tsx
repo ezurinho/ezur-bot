@@ -50,7 +50,7 @@ export function equityFoot(closures: number, hasPosition: boolean): string {
 }
 
 /**
- * The historical line of the KPI «Operations closed today».
+ * The historical line of the KPI "Operations closed today".
  *
  * The PF and hope are from the entire history. A closure without measurement is not
  * a zero: if the data is missing it is said “—”, and a PF without losses is said to be infinite

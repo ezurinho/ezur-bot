@@ -10525,3 +10525,33 @@ h4 {
   .review-table th:nth-child(6), .review-table td:nth-child(6),
   .review-table th:nth-child(7), .review-table td:nth-child(7) { display: none; }
 }
+
+/* ---- trade replay (0.2.69) ----------------------------------------------- */
+.journal-editor-head-actions { display: inline-flex; gap: 6px; align-items: center; }
+.trade-replay { margin: 10px 0 14px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }
+.trade-replay-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.trade-replay-head h3 { margin: 2px 0 0; font-size: 0.95rem; }
+.trade-replay-meta { display: inline-flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.trade-replay-chart { width: 100%; height: auto; display: block; margin: 8px 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.replay-candle line { stroke-width: 1.2; }
+.replay-candle rect { stroke-width: 1; }
+.replay-candle.up line, .replay-candle.up rect { stroke: var(--good); fill: var(--good); }
+.replay-candle.down line, .replay-candle.down rect { stroke: var(--bad); fill: var(--bad); }
+.replay-candle.dim { opacity: 0.35; }
+.replay-candle.current rect { stroke: var(--text); stroke-width: 1.5; }
+.replay-line { stroke-width: 1; stroke-dasharray: 4 4; }
+.replay-line.entry { stroke: var(--accent); }
+.replay-line.stop { stroke: var(--bad); }
+.replay-line.target { stroke: var(--good); }
+.replay-playhead { stroke: var(--text); stroke-width: 1; opacity: 0.5; }
+.replay-exit { fill: var(--accent); stroke: var(--panel); stroke-width: 2; }
+.replay-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.replay-controls input[type="range"] { flex: 1 1 180px; min-width: 120px; }
+.replay-readout { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; margin-top: 8px; font-size: 0.82rem; }
+@media (prefers-reduced-motion: reduce) {
+  .replay-candle, .replay-playhead { transition: none; }
+}
+.replay-label { font-size: 10px; font-family: var(--font-mono); fill: var(--muted); }
+.replay-label.entry { fill: var(--accent); }
+.replay-label.stop { fill: var(--bad); }
+.replay-label.target { fill: var(--good); }
