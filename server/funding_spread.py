@@ -227,7 +227,7 @@ def run_spread(
                 else:
                     position.missing_funding += 1
 
-        # 2) Rebalanceo al cierre.
+        # 2) Rebalance at the close.
         if not _rebalance_day(date, rebalance):
             continue
         rebalances += 1

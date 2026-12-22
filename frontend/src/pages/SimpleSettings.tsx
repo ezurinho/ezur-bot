@@ -53,7 +53,7 @@ export function riskHelp(pct: number, equity: number | null): string {
   })} that is ${amount}.`;
 }
 
-/** 0.25 → «0.25» in Spanish: the control value remains on point for the input. */
+/** 0.25 → "0.25": the control value stays exact for the input. */
 function shownNumber(raw: string): string {
   const value = Number(raw);
   return Number.isFinite(value)

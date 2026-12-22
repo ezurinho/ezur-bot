@@ -420,7 +420,7 @@ export function Review2025Card({ compact = false }: { compact?: boolean }) {
           ) : null}
 
           <p className="review-meta">
-            {review.note} Porcentajes sobre {review.capital_source}.
+            {review.note} Percentages over {review.capital_source}.
           </p>
           <p className="review-meta">
             BTC: {review.benchmark.method} · {review.benchmark.daily_closes} cierres diarios ·

@@ -596,7 +596,7 @@ export function LabPage() {
         {!loaded ? (
           <p className="empty">Reading the saved runs…</p>
         ) : loadError ? (
-          <p className="empty">No se pudieron leer las corridas guardadas: {loadError}</p>
+          <p className="empty">Could not read the saved runs: {loadError}</p>
         ) : history.length === 0 ? (
           <p className="empty">There are no backtests saved yet.</p>
         ) : (

@@ -69,6 +69,8 @@ from .walkforward import grid_combinations, parse_grid, run_walk_forward
 from .stats_export import summary_csv
 from .streaks import build_streak_summary
 from .ratios import build_ratio_summary
+from .replay import build_trade_replay
+from . import risk_sizing
 from .capture import build_capture_summary
 from .benchmark import build_benchmark
 from .cost_stress import build_cost_stress
@@ -1178,6 +1180,25 @@ def export_trades(
     return buffer.getvalue()
 
 
+@router.get("/trades/{trade_id}/replay")
+def get_trade_replay(
+    request: Request,
+    trade_id: int,
+    padding: int = Query(3, ge=0, le=20),
+) -> dict[str, Any]:
+    """Candles around one closed trade, bar by bar, for the replay card."""
+    trade = _store(request).get_trade(trade_id)
+    if trade is None:
+        raise HTTPException(status_code=404, detail="trade not found")
+    engine = _engine(request)
+    bars, source, timeframe, symbol = _review_bars(engine)
+    payload = build_trade_replay(trade, bars, padding=padding, symbol=symbol)
+    payload["source"] = source
+    payload["timeframe"] = timeframe
+    payload["symbol"] = symbol or payload["trade"].get("symbol") or ""
+    return payload
+
+
 @router.get("/journal")
 def get_journal(request: Request) -> dict[str, Any]:
     """Every trade note and tag, keyed by trade id."""
@@ -1435,6 +1456,31 @@ def get_stats_benchmark(request: Request) -> dict[str, Any]:
     payload["timeframe"] = timeframe
     payload["symbol"] = symbol
     return payload
+
+
+@router.get("/stats/risk-sizing")
+def get_stats_risk_sizing(
+    request: Request,
+    runs: int = Query(risk_sizing.DEFAULT_RUNS, ge=1, le=risk_sizing.MAX_RUNS),
+    horizon: int = Query(
+        risk_sizing.DEFAULT_HORIZON, ge=1, le=risk_sizing.MAX_HORIZON
+    ),
+    ruin_pct: float = Query(risk_sizing.DEFAULT_RUIN_PCT, gt=0, le=100),
+    seed: int = Query(risk_sizing.DEFAULT_SEED, ge=0, le=risk_sizing.MAX_SEED),
+) -> dict[str, Any]:
+    """Kelly fraction and risk of ruin across risk levels for the closed book."""
+    rows = _store(request).list_trades(limit=1_000_000)
+    engine = _engine(request)
+    risk = getattr(getattr(engine, "settings", None), "risk", None)
+    return risk_sizing.build_risk_sizing(
+        rows,
+        initial_capital=getattr(risk, "initial_capital", None),
+        current_risk_pct=getattr(risk, "risk_per_trade_pct", None),
+        runs=runs,
+        horizon=horizon,
+        ruin_pct=ruin_pct,
+        seed=seed,
+    )
 
 
 @router.get("/stats/streaks")

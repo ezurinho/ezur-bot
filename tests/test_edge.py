@@ -59,7 +59,7 @@ def test_la_esperanza_neta_positive_pasa_aunque_sea_menor_que_el_coste():
     assert guard.passes is True
     assert "positive" in guard.detail()
     assert "exceeds" not in guard.detail()
-    assert "bruta +0.080" in guard.detail()
+    assert "gross +0.080" in guard.detail()
 
 
 def test_sin_tramo_fuera_de_muestra_usa_la_global():

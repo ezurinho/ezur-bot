@@ -105,7 +105,7 @@ export function CommandPalette({ open, items, onClose }: Props) {
           data-palette-input
         />
         <ul className="palette-list" role="listbox" aria-label="Results">
-          {results.length === 0 ? <li className="palette-empty">Nada coincide con «{query}»</li> : null}
+          {results.length === 0 ? <li className="palette-empty">Nothing matches "{query}"</li> : null}
           {results.map((item, index) => (
             <li key={item.id} role="option" aria-selected={index === active}>
               <button

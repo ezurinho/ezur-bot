@@ -458,6 +458,96 @@ export interface MonteCarloSummary {
   lot_rounding?: MonteCarloLotRounding;
 }
 
+export interface TradeReplayBar {
+  t: string;
+  o: number;
+  h: number;
+  l: number;
+  c: number;
+  v: number;
+  r_close: number | null;
+  r_high: number | null;
+  r_low: number | null;
+  in_trade: boolean;
+}
+
+export interface TradeReplayTrade {
+  id: number | null;
+  symbol: string;
+  side: string;
+  units: number | null;
+  entry_price: number | null;
+  exit_price: number | null;
+  stop_price: number | null;
+  target_price: number | null;
+  opened_ts: string | null;
+  closed_ts: string | null;
+  pnl_net: number | null;
+  r_multiple: number | null;
+  exit_reason: string;
+}
+
+export interface TradeReplaySummary {
+  available: boolean;
+  reason: string | null;
+  trade: TradeReplayTrade;
+  bars: TradeReplayBar[];
+  open_index: number | null;
+  close_index: number | null;
+  padding: number;
+  risk_distance: number | null;
+  realized_r: number | null;
+  best_r: number | null;
+  worst_r: number | null;
+  bars_total: number;
+  trade_bars: number;
+  note: string;
+  source?: string;
+  timeframe?: string;
+  symbol?: string;
+}
+
+export interface RiskSizingLevel {
+  risk_pct: number;
+  ruin_probability: number | null;
+  loss_probability: number | null;
+  median_final_multiple: number | null;
+  p05_final_multiple: number | null;
+  p95_final_multiple: number | null;
+  median_max_drawdown_pct: number | null;
+  p95_max_drawdown_pct: number | null;
+  expected_growth_pct: number | null;
+}
+
+export interface RiskSizingSummary {
+  trades: number;
+  measured: number;
+  unmeasured: number;
+  wins: number;
+  losses: number;
+  flats: number;
+  initial_capital: number | null;
+  current_risk_pct: number | null;
+  win_rate: number | null;
+  loss_rate: number | null;
+  avg_win_r: number | null;
+  avg_loss_r: number | null;
+  payoff: number | null;
+  expectancy_r: number | null;
+  kelly_pct: number | null;
+  half_kelly_pct: number | null;
+  quarter_kelly_pct: number | null;
+  levels: RiskSizingLevel[];
+  runs: number;
+  horizon: number;
+  ruin_pct: number;
+  seed: number;
+  ready: boolean;
+  small_sample: boolean;
+  method: string;
+  note: string;
+}
+
 export interface WalkForwardWindowRun {
   window: number;
   params: Record<string, string | number | boolean>;
@@ -681,6 +771,10 @@ export const api = {
     const query = tradeQuery(params);
     return `/api/trades/export.csv${query ? `?${query}` : ""}`;
   },
+  tradeReplay: (tradeId: number | string, padding = 3) =>
+    request<TradeReplaySummary>(
+      `/api/trades/${encodeURIComponent(String(tradeId))}/replay?padding=${padding}`,
+    ),
   journal: () => request<{ entries: Record<string, JournalEntry> }>("/api/journal"),
   saveJournal: (tradeId: number, entry: { note: string; tags: string[] }) =>
     request<JournalEntry>(`/api/journal/${tradeId}`, {
@@ -734,6 +828,15 @@ export const api = {
     if (params.block !== undefined) query.set("block", String(params.block));
     const suffix = query.toString();
     return request<MonteCarloSummary>(`/api/stats/monte-carlo${suffix ? `?${suffix}` : ""}`);
+  },
+  riskSizing: (params: { seed?: number; runs?: number; horizon?: number; ruinPct?: number } = {}) => {
+    const query = new URLSearchParams();
+    if (params.seed !== undefined) query.set("seed", String(params.seed));
+    if (params.runs !== undefined) query.set("runs", String(params.runs));
+    if (params.horizon !== undefined) query.set("horizon", String(params.horizon));
+    if (params.ruinPct !== undefined) query.set("ruin_pct", String(params.ruinPct));
+    const suffix = query.toString();
+    return request<RiskSizingSummary>(`/api/stats/risk-sizing${suffix ? `?${suffix}` : ""}`);
   },
   walkForward: (params: {
     windows?: number;

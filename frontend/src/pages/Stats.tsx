@@ -7,6 +7,7 @@ import { RecordHalves } from "../components/RecordHalves";
 import { RecoveryPanel } from "../components/RecoveryPanel";
 import { StreakPanel } from "../components/StreakPanel";
 import { MonteCarloPanel } from "../components/MonteCarloPanel";
+import { RiskSizingPanel } from "../components/RiskSizingPanel";
 import { WalkForwardPanel, downloadWalkForward } from "../components/WalkForwardPanel";
 import { Underwater } from "../components/Underwater";
 import { KvPanel } from "../components/KvPanel";
@@ -18,7 +19,7 @@ import { ExitPanel } from "../components/ExitPanel";
 import { ExcursionPanel } from "../components/ExcursionPanel";
 import { CostStressPanel } from "../components/CostStressPanel";
 import { BenchmarkPanel } from "../components/BenchmarkPanel";
-import type { BenchmarkSummary, CaptureSummary, CostStressSummary, ExcursionSummary, ExitSummary, MonteCarloSummary, RatioSummary, StreakSummary, WalkForwardKey, WalkForwardReport } from "../api";
+import type { BenchmarkSummary, CaptureSummary, CostStressSummary, ExcursionSummary, ExitSummary, MonteCarloSummary, RatioSummary, RiskSizingSummary, StreakSummary, WalkForwardKey, WalkForwardReport } from "../api";
 import { useStore } from "../store";
 import { ageLabel, formatValue, sideLabel, toFinite } from "../utils";
 import type { KvEntry } from "../types";
@@ -215,7 +216,7 @@ export function toEntries(values: Record<string, number>): Record<string, KvEntr
 
 /**
  * The server names the spans with their internal keys: `long` and the
- * `strftime("%a")` from the engine locale. In a Spanish table, «Mon» is not
+ * `strftime("%a")` from the engine locale. In a translated table, "Mon" is not
  * a label and "long" is not understood without knowing English.
  */
 const WEEKDAY_LABELS: Record<string, string> = {
@@ -626,6 +627,8 @@ export function StatsPage() {
   const [streaksError, setStreaksError] = useState(false);
   const [monteCarlo, setMonteCarlo] = useState<MonteCarloSummary | null>(null);
   const [monteCarloError, setMonteCarloError] = useState(false);
+  const [riskSizing, setRiskSizing] = useState<RiskSizingSummary | null>(null);
+  const [riskSizingError, setRiskSizingError] = useState(false);
   const [ratios, setRatios] = useState<RatioSummary | null>(null);
   const [ratiosError, setRatiosError] = useState(false);
   const [capture, setCapture] = useState<CaptureSummary | null>(null);
@@ -805,6 +808,18 @@ export function StatsPage() {
           window.setTimeout(() => setMcRetry((value) => value + 1), 700);
         });
     }
+    if (typeof api.riskSizing === "function") {
+      api
+        .riskSizing()
+        .then((payload) => {
+          if (cancelled) return;
+          setRiskSizing(payload);
+          setRiskSizingError(false);
+        })
+        .catch(() => {
+          if (!cancelled) setRiskSizingError(true);
+        });
+    }
     if (typeof api.walkForwardKeys === "function") {
       api
         .walkForwardKeys("reference")
@@ -898,9 +913,9 @@ export function StatsPage() {
       {stats && (stats.closed.impossible_durations ?? 0) > 0 ? (
         <p className="tone-warn small" data-impossible-durations>
           {stats.closed.impossible_durations === 1
-            ? "1 historical operation closes before opening"
-            : `${stats.closed.impossible_durations} historical trades close before opening`}
-          : these are impossible dates kept as-is. Average duration and the order of the
+            ? "1 historical operation closes before opening."
+            : `${stats.closed.impossible_durations} historical trades close before opening.`}{" "}
+          These are impossible dates kept as-is. Average duration and the order of the
           curve include them, so they are not reliable to the letter.
         </p>
       ) : null}
@@ -1015,6 +1030,13 @@ export function StatsPage() {
           lotSize={mcLot}
           onBlockChange={setMcBlock}
           onLotChange={setMcLot}
+        />
+      ) : null}
+      {tab === "performance" ? (
+        <RiskSizingPanel
+          summary={riskSizing}
+          loading={riskSizing === null && !riskSizingError}
+          error={riskSizingError}
         />
       ) : null}
       {tab === "performance" ? (

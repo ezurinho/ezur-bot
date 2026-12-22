@@ -278,6 +278,13 @@ class Store:
             params = (mode,)
         return int(self.conn.execute(query, params).fetchone()["c"])
 
+    def get_trade(self, trade_id: int) -> dict[str, Any] | None:
+        """One stored trade by id, or None when it does not exist."""
+        row = self.conn.execute(
+            "SELECT * FROM trades WHERE id = ?", (int(trade_id),)
+        ).fetchone()
+        return dict(row) if row is not None else None
+
     # --- trade journal ----------------------------------------------------
     def trade_exists(self, trade_id: int) -> bool:
         row = self.conn.execute("SELECT 1 FROM trades WHERE id = ?", (trade_id,)).fetchone()
@@ -431,7 +438,7 @@ class Store:
             cursor = self.conn.execute(
                 # Backfill recalculates already marked minutes: replace with ts
                 # avoid duplicates and refresh the id so that the graph continues
-                # ordenando por recencia.
+                # ordered by recency.
                 "INSERT OR REPLACE INTO equity_marks (ts, equity) VALUES (?, ?)",
                 (_iso(ts or datetime.now(timezone.utc)), equity),
             )

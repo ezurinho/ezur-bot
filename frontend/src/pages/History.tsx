@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { DynamicTable, type Column } from "../components/DynamicTable";
 import { KvPanel } from "../components/KvPanel";
 import { BrainPanel } from "../components/BrainPanel";
+import { TradeReplayPanel } from "../components/TradeReplayPanel";
 import { RecordPerformance } from "../components/RecordPerformance";
 import { useClock } from "../components/Sparkline";
 import {
@@ -530,6 +531,7 @@ export function HistoryPage() {
   const [outcome, setOutcome] = useState<OutcomeFilter>("all");
   const [journal, setJournal] = useState<Record<string, JournalEntry>>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [replayId, setReplayId] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [tagsText, setTagsText] = useState("");
   const [journalSaving, setJournalSaving] = useState(false);
@@ -693,6 +695,7 @@ export function HistoryPage() {
     if (!id) return;
     const entry = journal[id];
     setSelectedId(id);
+    setReplayId(null);
     setNote(entry?.note ?? "");
     setTagsText((entry?.tags ?? []).join(", "));
     setJournalError(null);
@@ -700,6 +703,7 @@ export function HistoryPage() {
 
   const closeJournal = () => {
     setSelectedId(null);
+    setReplayId(null);
     setJournalError(null);
   };
 
@@ -829,7 +833,7 @@ export function HistoryPage() {
     // When changing periods, the old rows no longer belong to that range:
     // Leaving them on while the answer arrives is teaching another period.
     // When you refresh the same period yes they remain: delete them and return to
-    // pintarlas solo produce un parpadeo.
+    // redrawing them only causes a flicker.
     if (lastStart.current !== start) {
       lastStart.current = start;
       setRows([]);
@@ -1282,9 +1286,19 @@ export function HistoryPage() {
             >
               <div className="journal-editor-head">
                 <span className="journal-editor-title">journal · {selectedLabel}</span>
-                <button type="button" className="journal-edit" onClick={closeJournal}>
-                  close
-                </button>
+                <span className="journal-editor-head-actions">
+                  <button
+                    type="button"
+                    className="journal-edit"
+                    data-replay-open
+                    onClick={() => setReplayId(selectedId)}
+                  >
+                    replay
+                  </button>
+                  <button type="button" className="journal-edit" onClick={closeJournal}>
+                    close
+                  </button>
+                </span>
               </div>
               <label className="journal-field">
                 <span>note</span>
@@ -1326,6 +1340,9 @@ export function HistoryPage() {
                 </button>
               </div>
             </form>
+          ) : null}
+          {replayId ? (
+            <TradeReplayPanel tradeId={replayId} onClose={() => setReplayId(null)} />
           ) : null}
           <DynamicTable
             rows={visibleRows}

@@ -1,5 +1,5 @@
 /**
- * The «Strategy Status» card is a mirror of `strategy.phases`:
+ * The "Strategy Status" card is a mirror of `strategy.phases`:
  * one row per published phase, with its label, its detail and its status.
  *
  * It does not create a fixed script or name its own rules, averages or periods: if the
