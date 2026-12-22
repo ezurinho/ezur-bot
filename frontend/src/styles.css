@@ -10511,3 +10511,17 @@ h4 {
     transition: none;
   }
 }
+
+/* ---- paper review (0.2.66) ----------------------------------------------- */
+.review-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.review-table th, .review-table td { text-align: right; padding: 4px 8px; border-bottom: 1px solid var(--line); font-size: 0.78rem; }
+.review-table thead th { font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.review-table tbody th { text-align: left; font-weight: 600; }
+.review-table td { font-family: var(--font-mono); }
+.review-note { margin: 10px 0 0; }
+.review-sub { margin: 14px 0 6px; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.review-headline { margin: 0 0 10px; font-size: 0.86rem; }
+@media (max-width: 720px) {
+  .review-table th:nth-child(6), .review-table td:nth-child(6),
+  .review-table th:nth-child(7), .review-table td:nth-child(7) { display: none; }
+}

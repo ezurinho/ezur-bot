@@ -271,6 +271,143 @@ export interface ExitSummary {
   ready: boolean;
 }
 
+export interface ExcursionRow {
+  id: number | null;
+  symbol: string;
+  side: string;
+  opened_ts: string | null;
+  closed_ts: string | null;
+  exit_reason: string;
+  realized_r: number | null;
+  mfe_r: number | null;
+  mae_r: number | null;
+  capture: number | null;
+  giveback_r: number | null;
+  bars: number;
+  covered: boolean;
+  reason: string | null;
+}
+
+export interface ExcursionGroup {
+  count: number;
+  avg_mfe_r: number | null;
+  avg_mae_r: number | null;
+  avg_realized_r: number | null;
+  avg_giveback_r?: number | null;
+  avg_capture_pct?: number | null;
+  pct_went_negative?: number | null;
+}
+
+export interface ExcursionStopped {
+  count: number;
+  avg_mfe_r: number | null;
+  avg_mae_r: number | null;
+  pct_mfe_above_half_r: number | null;
+}
+
+export interface ExcursionSummary {
+  trades: number;
+  covered: number;
+  uncovered: number;
+  misaligned: number;
+  no_risk: number;
+  invalid: number;
+  measured: number;
+  unmeasured: number;
+  available: boolean;
+  reason: string | null;
+  source: string;
+  timeframe: string;
+  symbol: string;
+  ready: boolean;
+  avg_mfe_r: number | null;
+  avg_mae_r: number | null;
+  avg_realized_r: number | null;
+  winners: ExcursionGroup;
+  losers: ExcursionGroup;
+  stopped: ExcursionStopped;
+  left_on_table_r: number | null;
+  rows: ExcursionRow[];
+  rows_total: number;
+  rows_truncated: boolean;
+  note: string;
+}
+
+export interface CostScenario {
+  multiple: number;
+  net: number;
+  delta: number;
+  net_pct: number | null;
+  profit_factor: number | null;
+  wins: number;
+  losses: number;
+  measured: number;
+}
+
+export interface SlippageScenario {
+  bps_per_side: number;
+  extra_cost: number;
+  net: number;
+  delta: number;
+  net_pct: number | null;
+  profit_factor: number | null;
+  wins: number;
+  losses: number;
+  measured: number;
+  skipped: number;
+}
+
+export interface CostStressSummary {
+  trades: number;
+  measured: number;
+  unmeasured: number;
+  initial_capital: number;
+  net_total: number;
+  net_total_pct: number | null;
+  fees_total: number;
+  net_before_fees: number;
+  fees_per_trade: number | null;
+  fees_share_of_gross_pct: number | null;
+  break_even_fee_multiple: number | null;
+  profitable_before_fees: boolean;
+  scenarios: CostScenario[];
+  slippage_scenarios: SlippageScenario[];
+  slippage_skipped: number;
+  ready: boolean;
+  note: string;
+}
+
+export interface BenchmarkWindow {
+  start_ts: string | null;
+  end_ts: string | null;
+  start_price: number | null;
+  end_price: number | null;
+  bars: number;
+}
+
+export interface BenchmarkSummary {
+  available: boolean;
+  reason: string | null;
+  symbol: string;
+  timeframe: string;
+  source: string;
+  trades: number;
+  measured: number;
+  unmeasured: number;
+  initial_capital: number;
+  ready: boolean;
+  window: BenchmarkWindow | null;
+  bot_pnl: number | null;
+  bot_return_pct: number | null;
+  buy_hold_pnl: number | null;
+  buy_hold_return_pct: number | null;
+  difference_pct: number | null;
+  outperformed: boolean | null;
+  bot_max_drawdown_pct: number | null;
+  buy_hold_max_drawdown_pct: number | null;
+  note: string;
+}
+
 export interface MonteCarloLotRounding {
   lot_size: number;
   active: boolean;
@@ -577,6 +714,9 @@ export const api = {
   ratios: () => request<RatioSummary>("/api/stats/ratios"),
   capture: () => request<CaptureSummary>("/api/stats/capture"),
   exits: () => request<ExitSummary>("/api/stats/exits"),
+  excursions: () => request<ExcursionSummary>("/api/stats/excursions"),
+  costStress: () => request<CostStressSummary>("/api/stats/cost-stress"),
+  benchmark: () => request<BenchmarkSummary>("/api/stats/benchmark"),
   monteCarlo: (params: {
     seed?: number;
     runs?: number;
