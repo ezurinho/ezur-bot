@@ -2210,6 +2210,17 @@ class TradingEngine:
         _ = base_close
         return result
 
+    def raw_bars(self, limit: int = 16_000) -> list[Bar]:
+        """Raw bars the engine processed, at the feed timeframe."""
+        primary = self.settings.instruments.primary
+        bars = (
+            self._chart_bars
+            if self._chart_symbol == primary and self._chart_bars
+            else self._bars.get(primary, [])
+        )
+        cap = max(1, int(limit))
+        return list(bars[-cap:])
+
     def history(self, timeframe: str = "1m", limit: int = 500) -> list[dict[str, Any]]:
         """Resample the primary series into the requested timeframe."""
         primary = self.settings.instruments.primary

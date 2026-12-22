@@ -451,3 +451,25 @@ update chip measures 0 px internal and page overflow.
 - The **walk-forward lab** card on Statistics · Performance (`[data-walk-forward]`) shows a compact row of controls: `windows` select (`2`/`3`/`4`, `[data-wf-windows]`), `days` select (`3`/`5`/`10`, `[data-wf-days]`), a `grid` input (`[data-wf-grid]`, default `fast=5,9`), a `run` button (`[data-wf-run]`) and `export json` (`[data-wf-export]`).
 - Five flat cells (`[data-wf-cell]`) name the window span, best consistency, mean expectancy, worst window and closed trades. The ranked table (`[data-wf-table]`) lists sets in server order with mean R, worst window, a short consistency meter and trades; the leading row is marked `data-active="true"`. Below it, `[data-wf-breakdown]` lists the leading set windows (`[data-wf-window]`) with dates, trades, expectancy, net, drawdown and an English verdict (`approved` / `rejected` / `inconclusive`); the note keeps the sealed-holdout warning.
 - At 390 px the table hides the worst column (the summary still shows it), the grid field takes a full row and the controls wrap; the card uses the existing accent/surface tokens so the RGB theme and dark default apply without a new palette. Under `prefers-reduced-motion` the entry animation, meter transition and control lift are off.
+
+## Review tab (0.2.66)
+
+Statistics has a new **Review** tab with three cards for the closed paper book.
+All three read the server and never recompute a number from a sample they do not have.
+
+- **Trade excursions**: MFE and MAE for every covered trade, the share of the best
+  move kept by winners, the average giveback, how many winners were red at some point,
+  the average best move of stopped trades, and a table of the latest trades. A trade is
+  covered only when its open and close fall on candle timestamps; trades outside the
+  candles or on a finer timeframe are counted and not guessed.
+- **Cost stress**: net result and profit factor with fees at 1x, 1.5x, 2x and 3x,
+  break-even fee multiple, fee share of the result before fees, and extra slippage of
+  1, 5 and 10 bp on the entry and exit notional.
+- **Versus buy and hold**: the bot against buying the primary symbol at the open of the
+  first trade candle and selling at the close of the last candle that closed inside the
+  window, with no fees and no funding. Shows returns, profit on the same capital and
+  both max drawdowns.
+
+Fewer than ten covered or measured trades shows `small sample`. A missing figure prints
+a dash. The cards use the existing `.ratio-grid` and `.review-table` styles and stay
+readable on narrow screens by hiding the last two columns of the trade table.

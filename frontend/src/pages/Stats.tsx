@@ -15,7 +15,10 @@ import { api } from "../api";
 import { RatioPanel } from "../components/RatioPanel";
 import { CapturePanel } from "../components/CapturePanel";
 import { ExitPanel } from "../components/ExitPanel";
-import type { CaptureSummary, ExitSummary, MonteCarloSummary, RatioSummary, StreakSummary, WalkForwardKey, WalkForwardReport } from "../api";
+import { ExcursionPanel } from "../components/ExcursionPanel";
+import { CostStressPanel } from "../components/CostStressPanel";
+import { BenchmarkPanel } from "../components/BenchmarkPanel";
+import type { BenchmarkSummary, CaptureSummary, CostStressSummary, ExcursionSummary, ExitSummary, MonteCarloSummary, RatioSummary, StreakSummary, WalkForwardKey, WalkForwardReport } from "../api";
 import { useStore } from "../store";
 import { ageLabel, formatValue, sideLabel, toFinite } from "../utils";
 import type { KvEntry } from "../types";
@@ -66,12 +69,13 @@ export function bestSideText(view: BestSide | null): string | null {
   return `${sideLabel(view.side)} · profit factor ${factor} · ${view.trades} trades${net}`;
 }
 
-const TABS = ["summary", "performance", "hold", "direction", "hour", "clock", "month"] as const;
+const TABS = ["summary", "performance", "review", "hold", "direction", "hour", "clock", "month"] as const;
 type Tab = (typeof TABS)[number];
 
 const TAB_LABELS: Record<Tab, string> = {
   summary: "Summary",
   performance: "Performance",
+  review: "Review",
   hold: "Time in trade",
   direction: "Direction",
   hour: "Hour",
@@ -628,6 +632,12 @@ export function StatsPage() {
   const [captureError, setCaptureError] = useState(false);
   const [exits, setExits] = useState<ExitSummary | null>(null);
   const [exitsError, setExitsError] = useState(false);
+  const [excursions, setExcursions] = useState<ExcursionSummary | null>(null);
+  const [excursionsError, setExcursionsError] = useState(false);
+  const [costStress, setCostStress] = useState<CostStressSummary | null>(null);
+  const [costStressError, setCostStressError] = useState(false);
+  const [benchmark, setBenchmark] = useState<BenchmarkSummary | null>(null);
+  const [benchmarkError, setBenchmarkError] = useState(false);
   const [mcSeed, setMcSeed] = useState(1);
   const [mcBlock, setMcBlock] = useState(1);
   const [mcLot, setMcLot] = useState("");
@@ -733,6 +743,42 @@ export function StatsPage() {
         })
         .catch(() => {
           if (!cancelled) setExitsError(true);
+        });
+    }
+    if (typeof api.excursions === "function") {
+      api
+        .excursions()
+        .then((payload) => {
+          if (cancelled) return;
+          setExcursions(payload);
+          setExcursionsError(false);
+        })
+        .catch(() => {
+          if (!cancelled) setExcursionsError(true);
+        });
+    }
+    if (typeof api.costStress === "function") {
+      api
+        .costStress()
+        .then((payload) => {
+          if (cancelled) return;
+          setCostStress(payload);
+          setCostStressError(false);
+        })
+        .catch(() => {
+          if (!cancelled) setCostStressError(true);
+        });
+    }
+    if (typeof api.benchmark === "function") {
+      api
+        .benchmark()
+        .then((payload) => {
+          if (cancelled) return;
+          setBenchmark(payload);
+          setBenchmarkError(false);
+        })
+        .catch(() => {
+          if (!cancelled) setBenchmarkError(true);
         });
     }
     if (typeof api.monteCarlo === "function") {
@@ -1036,6 +1082,28 @@ export function StatsPage() {
       ) : null}
       {tab === "performance" && stats ? (
         <RecoveryPanel points={stats.equity} baseline={initialCapital} />
+      ) : null}
+
+      {tab === "review" ? (
+        <ExcursionPanel
+          summary={excursions}
+          loading={excursions === null && !excursionsError}
+          error={excursionsError}
+        />
+      ) : null}
+      {tab === "review" ? (
+        <CostStressPanel
+          summary={costStress}
+          loading={costStress === null && !costStressError}
+          error={costStressError}
+        />
+      ) : null}
+      {tab === "review" ? (
+        <BenchmarkPanel
+          summary={benchmark}
+          loading={benchmark === null && !benchmarkError}
+          error={benchmarkError}
+        />
       ) : null}
 
       {tab === "performance" ? (
