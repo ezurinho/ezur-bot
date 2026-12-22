@@ -19,10 +19,13 @@ def _trade(units: int) -> SimpleNamespace:
 def test_la_config_de_validacion_quita_el_freno_y_conserva_lo_demas():
     settings = load_settings(ROOT / "config/okx-validation.json")
 
-    assert settings.strategy.id == "reference"
-    assert settings.strategy.params["fast"] == 7
-    assert settings.strategy.params["slow"] == 21
-    assert settings.execution.commission_per_unit_side == 0.049
+    # Since 0.2.61 the shipped paper profile runs the 4h channel trend preset.
+    assert settings.strategy.id == "channel_trend"
+    assert settings.strategy.timeframe == "4h"
+    assert settings.strategy.params["channel"] == 30
+    assert settings.strategy.params["adx_min"] == 25.0
+    assert settings.execution.commission_per_unit_side == 0.0
+    assert settings.execution.fee_taker_bps == 5.0
     assert settings.risk.soft_brakes is False
     assert settings.risk.max_drawdown_pct >= 100
 

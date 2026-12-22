@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 571597,
+  "end_ms": 1797811200000,
+  "first_ts": "2022-12-21T00:00:00+00:00",
+  "instrument": "BNB-USDT",
+  "last_ts": "2026-12-20T20:00:00+00:00",
+  "rows": 8766,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "cca4ba98e67a030f4e23bf90f0949e042d790c738e84b24ac31bb0a99d6394d9",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "BNB"
+}

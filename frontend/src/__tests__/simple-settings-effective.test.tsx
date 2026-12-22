@@ -1,4 +1,4 @@
-import { render, waitFor } from "@testing-library/react";
+import { fireEvent, render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SnapshotData } from "../types";
@@ -19,6 +19,7 @@ vi.mock("../store", () => ({ useStore: () => ({ snapshot: store.snapshot }) }));
 vi.mock("../api", () => ({ api }));
 
 import { UiModeProvider } from "../mode";
+import { ThemeProvider } from "../theme";
 import { ToastProvider } from "../toast";
 import { SimpleSettings } from "../pages/SimpleSettings";
 
@@ -33,11 +34,13 @@ function snapshot(effectiveRisk: number): SnapshotData {
 
 function renderSettings() {
   return render(
-    <UiModeProvider>
-      <ToastProvider>
-        <SimpleSettings />
-      </ToastProvider>
-    </UiModeProvider>,
+    <ThemeProvider>
+      <UiModeProvider>
+        <ToastProvider>
+          <SimpleSettings />
+        </ToastProvider>
+      </UiModeProvider>
+    </ThemeProvider>,
   );
 }
 
@@ -81,5 +84,27 @@ describe("Simple settings: effective risk", () => {
       expect(container.querySelectorAll("input[type='range']").length).toBe(3),
     );
     expect(container.querySelector("[data-effective-risk]")).toBeNull();
+  });
+
+  it("turns the RGB hue cycle on and off from Essential settings", async () => {
+    store.snapshot = snapshot(1);
+    const { container } = renderSettings();
+    const toggle = (await waitFor(() => {
+      const node = container.querySelector("[data-rgb-toggle]") as HTMLButtonElement | null;
+      expect(node).not.toBeNull();
+      return node as HTMLButtonElement;
+    })) as HTMLButtonElement;
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+
+    fireEvent.click(toggle);
+
+    await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
+    expect(document.documentElement.dataset.theme).toBe("rgb");
+    expect(container.querySelector("[data-rgb-card]")?.textContent).toContain("cycling");
+
+    fireEvent.click(toggle);
+
+    await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("false"));
+    expect(document.documentElement.dataset.theme).toBe("wraith");
   });
 });

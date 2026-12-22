@@ -1,0 +1,1112 @@
+{
+  "costs": {
+    "commission_per_unit_side": 0.0,
+    "fee_taker_bps": 5.0,
+    "slippage_ticks": 1
+  },
+  "datasets": [
+    {
+      "bar": "1D",
+      "bytes": 95254,
+      "first_ts": "2022-12-20T16:00:00+00:00",
+      "instrument": "BNB-USDT",
+      "last_ts": "2026-12-20T16:00:00+00:00",
+      "path": "data/okx/BNB_1d.csv",
+      "rows": 1462,
+      "sha256": "a708dd85c8b1810aadba59110e6c4c5906d63191b0af42cd098f53e082e88f69"
+    },
+    {
+      "bar": "4H",
+      "bytes": 571597,
+      "first_ts": "2022-12-21T00:00:00+00:00",
+      "instrument": "BNB-USDT",
+      "last_ts": "2026-12-20T20:00:00+00:00",
+      "path": "data/okx/BNB_4h.csv",
+      "rows": 8766,
+      "sha256": "cca4ba98e67a030f4e23bf90f0949e042d790c738e84b24ac31bb0a99d6394d9"
+    },
+    {
+      "bar": "1D",
+      "bytes": 180618,
+      "first_ts": "2020-01-01T16:00:00+00:00",
+      "instrument": "BTC-USDT",
+      "last_ts": "2026-12-20T16:00:00+00:00",
+      "path": "data/okx/BTC_1d.csv",
+      "rows": 2546,
+      "sha256": "956e43be8abc560a8d5614f50f2d942bc308f558b48833bd63ea76b1ce709a8b"
+    },
+    {
+      "bar": "4H",
+      "bytes": 1087051,
+      "first_ts": "2020-01-01T00:00:00+00:00",
+      "instrument": "BTC-USDT",
+      "last_ts": "2026-12-20T20:00:00+00:00",
+      "path": "data/okx/BTC_4h.csv",
+      "rows": 15276,
+      "sha256": "9ba3a22a4eb2d923c9a7228d1a748660c5a19861a5c165c8003d4de04f95827a"
+    },
+    {
+      "bar": "1D",
+      "bytes": 180117,
+      "first_ts": "2020-01-01T16:00:00+00:00",
+      "instrument": "ETH-USDT",
+      "last_ts": "2026-12-20T16:00:00+00:00",
+      "path": "data/okx/ETH_1d.csv",
+      "rows": 2546,
+      "sha256": "297c811937a7b92eea27cad00c6ebb2db6629b7581e8edb499bd5d08e89393b8"
+    },
+    {
+      "bar": "4H",
+      "bytes": 1084355,
+      "first_ts": "2020-01-01T00:00:00+00:00",
+      "instrument": "ETH-USDT",
+      "last_ts": "2026-12-20T20:00:00+00:00",
+      "path": "data/okx/ETH_4h.csv",
+      "rows": 15276,
+      "sha256": "cd3c65f0eba5837c6cb3a349ace949cbc085f7196c86f52cf88918233d9daf76"
+    },
+    {
+      "bar": "1D",
+      "bytes": 150512,
+      "first_ts": "2020-09-29T16:00:00+00:00",
+      "instrument": "SOL-USDT",
+      "last_ts": "2026-12-20T16:00:00+00:00",
+      "path": "data/okx/SOL_1d.csv",
+      "rows": 2274,
+      "sha256": "36571b50ddda16e98374d35c8e82ab1625be120198a858b22a091b71b8dfb24a"
+    },
+    {
+      "bar": "4H",
+      "bytes": 918768,
+      "first_ts": "2020-09-30T08:00:00+00:00",
+      "instrument": "SOL-USDT",
+      "last_ts": "2026-12-20T20:00:00+00:00",
+      "path": "data/okx/SOL_4h.csv",
+      "rows": 13636,
+      "sha256": "42cb34d239f2861f094591579162a008281c93c05978cc37b275564bdbcfe8ab"
+    },
+    {
+      "bar": "1D",
+      "bytes": 177262,
+      "first_ts": "2020-01-01T16:00:00+00:00",
+      "instrument": "XRP-USDT",
+      "last_ts": "2026-12-20T16:00:00+00:00",
+      "path": "data/okx/XRP_1d.csv",
+      "rows": 2546,
+      "sha256": "7508de93f4b8e29263b444bed342296ddde8fb20550baf6741b1b2942439adb1"
+    },
+    {
+      "bar": "4H",
+      "bytes": 1061357,
+      "first_ts": "2020-01-01T00:00:00+00:00",
+      "instrument": "XRP-USDT",
+      "last_ts": "2026-12-20T20:00:00+00:00",
+      "path": "data/okx/XRP_4h.csv",
+      "rows": 15276,
+      "sha256": "c550da4445d54abe185956e4cf61e6b39667950b3d5d30f4ad1d71bc7825903f"
+    }
+  ],
+  "generated_by": "tools/run_okx_research.py",
+  "runs": [
+    {
+      "dataset": "data/okx/BTC_4h.csv",
+      "full": {
+        "expectancy_ci80_low": 0.3564118982143424,
+        "expectancy_r": 0.7431760115366569,
+        "fees": 324.00496351526164,
+        "first_ts": "2020-02-19T20:00:00+00:00",
+        "last_ts": "2026-11-13T04:00:00+00:00",
+        "losses": 68,
+        "max_drawdown": 1371.686035393559,
+        "max_loss_streak": 8,
+        "pnl_gross": 9579.190961200018,
+        "pnl_net": 9255.185997684757,
+        "profit_factor": 1.9174551243980629,
+        "top5_share": 0.2912337521522621,
+        "trades": 94,
+        "win_rate": 0.2765957446808511,
+        "wins": 26
+      },
+      "gaps": 0,
+      "in_sample": {
+        "expectancy_ci80_low": 0.3791636663440584,
+        "expectancy_r": 0.9008712009040442,
+        "fees": 130.1673867042042,
+        "first_ts": "2020-02-19T20:00:00+00:00",
+        "last_ts": "2023-12-02T16:00:00+00:00",
+        "losses": 34,
+        "max_drawdown": 1371.686035393559,
+        "max_loss_streak": 8,
+        "pnl_gross": 5676.881454000003,
+        "pnl_net": 5546.7140672957985,
+        "profit_factor": 2.211682442130489,
+        "top5_share": 0.4329067227805437,
+        "trades": 50,
+        "win_rate": 0.32,
+        "wins": 16
+      },
+      "out_of_sample": {
+        "expectancy_ci80_low": -0.005306059857673765,
+        "expectancy_r": 0.5639769327100805,
+        "fees": 193.83757681105743,
+        "first_ts": "2024-01-08T16:00:00+00:00",
+        "last_ts": "2026-11-13T04:00:00+00:00",
+        "losses": 34,
+        "max_drawdown": 1283.3280164961652,
+        "max_loss_streak": 8,
+        "pnl_gross": 3902.3095072000165,
+        "pnl_net": 3708.471930388959,
+        "profit_factor": 1.6730202815791049,
+        "top5_share": 0.6005040470094524,
+        "trades": 44,
+        "win_rate": 0.22727272727272727,
+        "wins": 10
+      },
+      "rows": 15276,
+      "strategy": "channel_trend",
+      "symbol": "BTC",
+      "timeframe": "4h",
+      "years": {
+        "2020": {
+          "expectancy_ci80_low": 0.278,
+          "pnl_net": 2179.08,
+          "profit_factor": 2.698,
+          "trades": 18
+        },
+        "2021": {
+          "expectancy_ci80_low": -0.073,
+          "pnl_net": 1755.98,
+          "profit_factor": 2.141,
+          "trades": 15
+        },
+        "2022": {
+          "expectancy_ci80_low": -0.155,
+          "pnl_net": 941.45,
+          "profit_factor": 2.088,
+          "trades": 8
+        },
+        "2023": {
+          "expectancy_ci80_low": -0.615,
+          "pnl_net": 670.21,
+          "profit_factor": 1.753,
+          "trades": 9
+        },
+        "2024": {
+          "expectancy_ci80_low": -0.185,
+          "pnl_net": 1564.8,
+          "profit_factor": 1.654,
+          "trades": 20
+        },
+        "2025": {
+          "expectancy_ci80_low": -1.029,
+          "pnl_net": 556.35,
+          "profit_factor": 1.314,
+          "trades": 13
+        },
+        "2026": {
+          "expectancy_ci80_low": -0.487,
+          "pnl_net": 1587.32,
+          "profit_factor": 2.178,
+          "trades": 11
+        }
+      }
+    },
+    {
+      "dataset": "data/okx/BTC_1d.csv",
+      "full": {
+        "expectancy_ci80_low": -0.09735758304967818,
+        "expectancy_r": 0.15436855831370036,
+        "fees": 256.003538502855,
+        "first_ts": "2020-02-14T16:00:00+00:00",
+        "last_ts": "2026-11-22T16:00:00+00:00",
+        "losses": 48,
+        "max_drawdown": 1501.5329797272461,
+        "max_loss_streak": 8,
+        "pnl_gross": 1864.1457562000164,
+        "pnl_net": 1608.1422176971614,
+        "profit_factor": 1.2597741572535335,
+        "top5_share": 0.35316230777699403,
+        "trades": 76,
+        "win_rate": 0.3684210526315789,
+        "wins": 28
+      },
+      "gaps": 0,
+      "in_sample": {
+        "expectancy_ci80_low": -0.07093992273421279,
+        "expectancy_r": 0.2554893574250802,
+        "fees": 118.49972944873441,
+        "first_ts": "2020-02-14T16:00:00+00:00",
+        "last_ts": "2023-12-03T16:00:00+00:00",
+        "losses": 24,
+        "max_drawdown": 1460.4051718751798,
+        "max_loss_streak": 8,
+        "pnl_gross": 1656.1205654000066,
+        "pnl_net": 1537.6208359512723,
+        "profit_factor": 1.5091262429047445,
+        "top5_share": 0.5237869503482661,
+        "trades": 43,
+        "win_rate": 0.4418604651162791,
+        "wins": 19
+      },
+      "out_of_sample": {
+        "expectancy_ci80_low": -0.37626111769122095,
+        "expectancy_r": 0.022605092804932708,
+        "fees": 137.5038090541206,
+        "first_ts": "2024-01-01T16:00:00+00:00",
+        "last_ts": "2026-11-22T16:00:00+00:00",
+        "losses": 24,
+        "max_drawdown": 1138.8413316032675,
+        "max_loss_streak": 6,
+        "pnl_gross": 208.02519080000974,
+        "pnl_net": 70.52138174588914,
+        "profit_factor": 1.0222435272553092,
+        "top5_share": 0.6918289813926162,
+        "trades": 33,
+        "win_rate": 0.2727272727272727,
+        "wins": 9
+      },
+      "rows": 2546,
+      "strategy": "donchian",
+      "symbol": "BTC",
+      "timeframe": "1d",
+      "years": {
+        "2020": {
+          "expectancy_ci80_low": 0.285,
+          "pnl_net": 1526.21,
+          "profit_factor": 4.463,
+          "trades": 14
+        },
+        "2021": {
+          "expectancy_ci80_low": -0.259,
+          "pnl_net": 775.85,
+          "profit_factor": 2.451,
+          "trades": 7
+        },
+        "2022": {
+          "expectancy_ci80_low": -0.745,
+          "pnl_net": -243.89,
+          "profit_factor": 0.701,
+          "trades": 9
+        },
+        "2023": {
+          "expectancy_ci80_low": -0.838,
+          "pnl_net": -520.55,
+          "profit_factor": 0.577,
+          "trades": 13
+        },
+        "2024": {
+          "expectancy_ci80_low": -0.618,
+          "pnl_net": 35.59,
+          "profit_factor": 1.024,
+          "trades": 15
+        },
+        "2025": {
+          "expectancy_ci80_low": -1.045,
+          "pnl_net": -326.03,
+          "profit_factor": 0.503,
+          "trades": 6
+        },
+        "2026": {
+          "expectancy_ci80_low": -0.407,
+          "pnl_net": 360.96,
+          "profit_factor": 1.344,
+          "trades": 12
+        }
+      }
+    },
+    {
+      "dataset": "data/okx/ETH_4h.csv",
+      "full": {
+        "expectancy_ci80_low": 0.04758093894844321,
+        "expectancy_r": 0.44329624683514895,
+        "fees": 54.932719629032704,
+        "first_ts": "2020-02-14T20:00:00+00:00",
+        "last_ts": "2026-11-23T12:00:00+00:00",
+        "losses": 65,
+        "max_drawdown": 1636.1570772473642,
+        "max_loss_streak": 15,
+        "pnl_gross": 181.8173148999949,
+        "pnl_net": 126.8845952709622,
+        "profit_factor": 1.03666037093675,
+        "top5_share": 0.5609174810290445,
+        "trades": 84,
+        "win_rate": 0.2261904761904762,
+        "wins": 19
+      },
+      "gaps": 0,
+      "in_sample": {
+        "expectancy_ci80_low": 0.06067549562651218,
+        "expectancy_r": 0.6052891422952897,
+        "fees": 22.342033992583502,
+        "first_ts": "2020-02-14T20:00:00+00:00",
+        "last_ts": "2023-12-02T16:00:00+00:00",
+        "losses": 37,
+        "max_drawdown": 921.4236982738366,
+        "max_loss_streak": 10,
+        "pnl_gross": 42.969030499998695,
+        "pnl_net": 20.626996507415193,
+        "profit_factor": 1.0123928719501345,
+        "top5_share": 0.8164986816098686,
+        "trades": 49,
+        "win_rate": 0.24489795918367346,
+        "wins": 12
+      },
+      "out_of_sample": {
+        "expectancy_ci80_low": -0.3341150289587871,
+        "expectancy_r": 0.21650619319095185,
+        "fees": 32.5906856364492,
+        "first_ts": "2024-01-03T12:00:00+00:00",
+        "last_ts": "2026-11-23T12:00:00+00:00",
+        "losses": 28,
+        "max_drawdown": 1025.1897632458895,
+        "max_loss_streak": 15,
+        "pnl_gross": 138.8482843999962,
+        "pnl_net": 106.25759876354701,
+        "profit_factor": 1.059141773230891,
+        "top5_share": 0.8437033103984084,
+        "trades": 35,
+        "win_rate": 0.2,
+        "wins": 7
+      },
+      "rows": 15276,
+      "strategy": "channel_trend",
+      "symbol": "ETH",
+      "timeframe": "4h",
+      "years": {
+        "2020": {
+          "expectancy_ci80_low": 0.164,
+          "pnl_net": 111.63,
+          "profit_factor": 2.369,
+          "trades": 17
+        },
+        "2021": {
+          "expectancy_ci80_low": -0.185,
+          "pnl_net": 147.44,
+          "profit_factor": 1.169,
+          "trades": 15
+        },
+        "2022": {
+          "expectancy_ci80_low": -1.016,
+          "pnl_net": -227.02,
+          "profit_factor": 0.61,
+          "trades": 12
+        },
+        "2023": {
+          "expectancy_ci80_low": -0.869,
+          "pnl_net": -11.42,
+          "profit_factor": 0.91,
+          "trades": 5
+        },
+        "2024": {
+          "expectancy_ci80_low": -1.016,
+          "pnl_net": -796.24,
+          "profit_factor": 0.328,
+          "trades": 20
+        },
+        "2025": {
+          "expectancy_ci80_low": -1.013,
+          "pnl_net": 253.26,
+          "profit_factor": 1.525,
+          "trades": 8
+        },
+        "2026": {
+          "expectancy_ci80_low": -0.297,
+          "pnl_net": 649.23,
+          "profit_factor": 6.024,
+          "trades": 7
+        }
+      }
+    },
+    {
+      "dataset": "data/okx/ETH_1d.csv",
+      "full": {
+        "expectancy_ci80_low": -0.12317330040444832,
+        "expectancy_r": 0.056280718531662645,
+        "fees": 60.40691204356381,
+        "first_ts": "2020-02-25T16:00:00+00:00",
+        "last_ts": "2026-11-13T16:00:00+00:00",
+        "losses": 51,
+        "max_drawdown": 546.7562684017867,
+        "max_loss_streak": 6,
+        "pnl_gross": 937.7748833999949,
+        "pnl_net": 877.3679713564311,
+        "profit_factor": 1.3499266295499384,
+        "top5_share": 0.31206909934850624,
+        "trades": 91,
+        "win_rate": 0.43956043956043955,
+        "wins": 40
+      },
+      "gaps": 0,
+      "in_sample": {
+        "expectancy_ci80_low": -0.16131100364092776,
+        "expectancy_r": 0.07963553694182196,
+        "fees": 28.2981861717438,
+        "first_ts": "2020-02-25T16:00:00+00:00",
+        "last_ts": "2023-12-10T16:00:00+00:00",
+        "losses": 30,
+        "max_drawdown": 192.31029566709185,
+        "max_loss_streak": 5,
+        "pnl_gross": 784.1175433999985,
+        "pnl_net": 755.8193572282546,
+        "profit_factor": 1.618639744306805,
+        "top5_share": 0.5066704130027118,
+        "trades": 54,
+        "win_rate": 0.4444444444444444,
+        "wins": 24
+      },
+      "out_of_sample": {
+        "expectancy_ci80_low": -0.2650381890026119,
+        "expectancy_r": 0.022195307878997705,
+        "fees": 32.10872587182,
+        "first_ts": "2024-01-22T16:00:00+00:00",
+        "last_ts": "2026-11-13T16:00:00+00:00",
+        "losses": 21,
+        "max_drawdown": 426.44580055497136,
+        "max_loss_streak": 6,
+        "pnl_gross": 153.65733999999657,
+        "pnl_net": 121.54861412817657,
+        "profit_factor": 1.0945500911024797,
+        "top5_share": 0.5175560835703532,
+        "trades": 37,
+        "win_rate": 0.43243243243243246,
+        "wins": 16
+      },
+      "rows": 2546,
+      "strategy": "donchian",
+      "symbol": "ETH",
+      "timeframe": "1d",
+      "years": {
+        "2020": {
+          "expectancy_ci80_low": -0.475,
+          "pnl_net": -2.67,
+          "profit_factor": 0.96,
+          "trades": 13
+        },
+        "2021": {
+          "expectancy_ci80_low": -0.062,
+          "pnl_net": 565.39,
+          "profit_factor": 1.954,
+          "trades": 17
+        },
+        "2022": {
+          "expectancy_ci80_low": -0.68,
+          "pnl_net": 152.25,
+          "profit_factor": 1.427,
+          "trades": 10
+        },
+        "2023": {
+          "expectancy_ci80_low": -0.505,
+          "pnl_net": 40.85,
+          "profit_factor": 1.199,
+          "trades": 14
+        },
+        "2024": {
+          "expectancy_ci80_low": -0.687,
+          "pnl_net": -253.88,
+          "profit_factor": 0.575,
+          "trades": 12
+        },
+        "2025": {
+          "expectancy_ci80_low": -0.504,
+          "pnl_net": 45.97,
+          "profit_factor": 1.088,
+          "trades": 13
+        },
+        "2026": {
+          "expectancy_ci80_low": -0.119,
+          "pnl_net": 329.46,
+          "profit_factor": 2.956,
+          "trades": 12
+        }
+      }
+    },
+    {
+      "dataset": "data/okx/SOL_4h.csv",
+      "full": {
+        "expectancy_ci80_low": 0.31453183520585,
+        "expectancy_r": 0.7161487721534509,
+        "fees": 2.7558278198100004,
+        "first_ts": "2020-11-05T12:00:00+00:00",
+        "last_ts": "2026-11-14T00:00:00+00:00",
+        "losses": 62,
+        "max_drawdown": 48.703444221511745,
+        "max_loss_streak": 8,
+        "pnl_gross": 119.81025000000011,
+        "pnl_net": 117.05442218019012,
+        "profit_factor": 1.5618693005952744,
+        "top5_share": 0.4787063075613037,
+        "trades": 85,
+        "win_rate": 0.27058823529411763,
+        "wins": 23
+      },
+      "gaps": 0,
+      "in_sample": {
+        "expectancy_ci80_low": 0.24071407634829786,
+        "expectancy_r": 0.7911139749910062,
+        "fees": 0.88274073186,
+        "first_ts": "2020-11-05T12:00:00+00:00",
+        "last_ts": "2023-12-21T08:00:00+00:00",
+        "losses": 30,
+        "max_drawdown": 48.703444221511745,
+        "max_loss_streak": 8,
+        "pnl_gross": 55.162620000000054,
+        "pnl_net": 54.27987926814006,
+        "profit_factor": 1.5792341720850485,
+        "top5_share": 0.7791225027997908,
+        "trades": 43,
+        "win_rate": 0.3023255813953488,
+        "wins": 13
+      },
+      "out_of_sample": {
+        "expectancy_ci80_low": 0.04267598196115037,
+        "expectancy_r": 0.639398683534049,
+        "fees": 1.8730870879500001,
+        "first_ts": "2024-03-05T12:00:00+00:00",
+        "last_ts": "2026-11-14T00:00:00+00:00",
+        "losses": 32,
+        "max_drawdown": 31.868025537321955,
+        "max_loss_streak": 8,
+        "pnl_gross": 64.64763000000006,
+        "pnl_net": 62.77454291205006,
+        "profit_factor": 1.5476723991733192,
+        "top5_share": 0.6877076033869961,
+        "trades": 42,
+        "win_rate": 0.23809523809523808,
+        "wins": 10
+      },
+      "rows": 13636,
+      "strategy": "channel_trend",
+      "symbol": "SOL",
+      "timeframe": "4h",
+      "years": {
+        "2020": {
+          "expectancy_ci80_low": -1.113,
+          "pnl_net": -0.29,
+          "profit_factor": 0.0,
+          "trades": 3
+        },
+        "2021": {
+          "expectancy_ci80_low": -0.004,
+          "pnl_net": -12.26,
+          "profit_factor": 0.862,
+          "trades": 26
+        },
+        "2022": {
+          "expectancy_ci80_low": 3.183,
+          "pnl_net": 49.7,
+          "profit_factor": 1.0,
+          "trades": 2
+        },
+        "2023": {
+          "expectancy_ci80_low": -0.051,
+          "pnl_net": 17.13,
+          "profit_factor": 4.944,
+          "trades": 12
+        },
+        "2024": {
+          "expectancy_ci80_low": -1.012,
+          "pnl_net": -9.36,
+          "profit_factor": 0.749,
+          "trades": 11
+        },
+        "2025": {
+          "expectancy_ci80_low": 0.206,
+          "pnl_net": 66.35,
+          "profit_factor": 2.193,
+          "trades": 16
+        },
+        "2026": {
+          "expectancy_ci80_low": -0.592,
+          "pnl_net": 5.78,
+          "profit_factor": 1.267,
+          "trades": 15
+        }
+      }
+    },
+    {
+      "dataset": "data/okx/SOL_1d.csv",
+      "full": {
+        "expectancy_ci80_low": -0.14465599647729707,
+        "expectancy_r": 0.07996501161209542,
+        "fees": 2.40000599241,
+        "first_ts": "2020-12-28T16:00:00+00:00",
+        "last_ts": "2026-11-14T16:00:00+00:00",
+        "losses": 52,
+        "max_drawdown": 82.75243714060343,
+        "max_loss_streak": 14,
+        "pnl_gross": -41.86538999999993,
+        "pnl_net": -44.26539599240993,
+        "profit_factor": 0.7584535157886686,
+        "top5_share": 0.3776006213043513,
+        "trades": 84,
+        "win_rate": 0.38095238095238093,
+        "wins": 32
+      },
+      "gaps": 0,
+      "in_sample": {
+        "expectancy_ci80_low": -0.25022109267568865,
+        "expectancy_r": 0.048370785154225916,
+        "fees": 0.93462447546,
+        "first_ts": "2020-12-28T16:00:00+00:00",
+        "last_ts": "2023-12-27T16:00:00+00:00",
+        "losses": 32,
+        "max_drawdown": 43.68418115951863,
+        "max_loss_streak": 14,
+        "pnl_gross": -19.04808,
+        "pnl_net": -19.98270447546,
+        "profit_factor": 0.7467177549140022,
+        "top5_share": 0.5379494954749231,
+        "trades": 51,
+        "win_rate": 0.37254901960784315,
+        "wins": 19
+      },
+      "out_of_sample": {
+        "expectancy_ci80_low": -0.20583789189366758,
+        "expectancy_r": 0.1287924525015301,
+        "fees": 1.4653815169500002,
+        "first_ts": "2024-02-16T16:00:00+00:00",
+        "last_ts": "2026-11-14T16:00:00+00:00",
+        "losses": 20,
+        "max_drawdown": 46.04807737464944,
+        "max_loss_streak": 4,
+        "pnl_gross": -22.81730999999993,
+        "pnl_net": -24.28269151694993,
+        "profit_factor": 0.7673253421180388,
+        "top5_share": 0.6258254501508381,
+        "trades": 33,
+        "win_rate": 0.3939393939393939,
+        "wins": 13
+      },
+      "rows": 2274,
+      "strategy": "donchian",
+      "symbol": "SOL",
+      "timeframe": "1d",
+      "years": {
+        "2020": {
+          "expectancy_ci80_low": -1.05,
+          "pnl_net": -0.07,
+          "profit_factor": 0.0,
+          "trades": 1
+        },
+        "2021": {
+          "expectancy_ci80_low": -0.057,
+          "pnl_net": -8.97,
+          "profit_factor": 0.789,
+          "trades": 22
+        },
+        "2022": {
+          "expectancy_ci80_low": -0.751,
+          "pnl_net": -3.85,
+          "profit_factor": 0.789,
+          "trades": 12
+        },
+        "2023": {
+          "expectancy_ci80_low": -0.635,
+          "pnl_net": -7.09,
+          "profit_factor": 0.608,
+          "trades": 16
+        },
+        "2024": {
+          "expectancy_ci80_low": -0.791,
+          "pnl_net": -17.07,
+          "profit_factor": 0.589,
+          "trades": 11
+        },
+        "2025": {
+          "expectancy_ci80_low": -0.659,
+          "pnl_net": -22.93,
+          "profit_factor": 0.541,
+          "trades": 10
+        },
+        "2026": {
+          "expectancy_ci80_low": 0.056,
+          "pnl_net": 15.72,
+          "profit_factor": 2.223,
+          "trades": 12
+        }
+      }
+    },
+    {
+      "dataset": "data/okx/BNB_4h.csv",
+      "full": {
+        "expectancy_ci80_low": -0.32871525229291165,
+        "expectancy_r": 0.14751994973303,
+        "fees": 8.47539007497,
+        "first_ts": "2023-01-24T20:00:00+00:00",
+        "last_ts": "2026-11-13T00:00:00+00:00",
+        "losses": 35,
+        "max_drawdown": 122.16998693130154,
+        "max_loss_streak": 12,
+        "pnl_gross": 25.844970000000135,
+        "pnl_net": 17.369579925030134,
+        "profit_factor": 1.04299134041183,
+        "top5_share": 0.8350115830855532,
+        "trades": 43,
+        "win_rate": 0.18604651162790697,
+        "wins": 8
+      },
+      "gaps": 0,
+      "in_sample": {
+        "expectancy_ci80_low": -1.0192735997127238,
+        "expectancy_r": -0.8999192631512309,
+        "fees": 0.62136760491,
+        "first_ts": "2023-01-24T20:00:00+00:00",
+        "last_ts": "2023-12-20T16:00:00+00:00",
+        "losses": 7,
+        "max_drawdown": 34.9520776049103,
+        "max_loss_streak": 7,
+        "pnl_gross": -34.33070999999996,
+        "pnl_net": -34.95207760490996,
+        "profit_factor": 0.0,
+        "top5_share": 0.0,
+        "trades": 7,
+        "win_rate": 0.0,
+        "wins": 0
+      },
+      "out_of_sample": {
+        "expectancy_ci80_low": -0.20641718191396055,
+        "expectancy_r": 0.3511886855716363,
+        "fees": 7.85402247006,
+        "first_ts": "2024-02-15T00:00:00+00:00",
+        "last_ts": "2026-11-13T00:00:00+00:00",
+        "losses": 28,
+        "max_drawdown": 122.16998693130154,
+        "max_loss_streak": 12,
+        "pnl_gross": 60.17568000000009,
+        "pnl_net": 52.32165752994009,
+        "profit_factor": 1.14176506168315,
+        "top5_share": 0.8350115830855532,
+        "trades": 36,
+        "win_rate": 0.2222222222222222,
+        "wins": 8
+      },
+      "rows": 8766,
+      "strategy": "channel_trend",
+      "symbol": "BNB",
+      "timeframe": "4h",
+      "years": {
+        "2023": {
+          "expectancy_ci80_low": -1.019,
+          "pnl_net": -34.95,
+          "profit_factor": 0.0,
+          "trades": 7
+        },
+        "2024": {
+          "expectancy_ci80_low": -0.374,
+          "pnl_net": 44.85,
+          "profit_factor": 1.551,
+          "trades": 13
+        },
+        "2025": {
+          "expectancy_ci80_low": -0.679,
+          "pnl_net": -53.81,
+          "profit_factor": 0.746,
+          "trades": 18
+        },
+        "2026": {
+          "expectancy_ci80_low": -1.014,
+          "pnl_net": 61.29,
+          "profit_factor": 1.811,
+          "trades": 5
+        }
+      }
+    },
+    {
+      "dataset": "data/okx/BNB_1d.csv",
+      "full": {
+        "expectancy_ci80_low": 0.13490131475592748,
+        "expectancy_r": 0.4638529594759665,
+        "fees": 7.829212693770001,
+        "first_ts": "2023-02-09T16:00:00+00:00",
+        "last_ts": "2026-11-20T16:00:00+00:00",
+        "losses": 20,
+        "max_drawdown": 89.65813393658755,
+        "max_loss_streak": 3,
+        "pnl_gross": 114.63621000000012,
+        "pnl_net": 106.80699730623012,
+        "profit_factor": 1.4552611241422984,
+        "top5_share": 0.45743011461560895,
+        "trades": 42,
+        "win_rate": 0.5238095238095238,
+        "wins": 22
+      },
+      "gaps": 0,
+      "in_sample": {
+        "expectancy_ci80_low": -0.36187377433510165,
+        "expectancy_r": 0.1946155215788002,
+        "fees": 0.71554640391,
+        "first_ts": "2023-02-09T16:00:00+00:00",
+        "last_ts": "2023-12-27T16:00:00+00:00",
+        "losses": 4,
+        "max_drawdown": 12.719712683941907,
+        "max_loss_streak": 2,
+        "pnl_gross": 3.789870000000038,
+        "pnl_net": 3.074323596090038,
+        "profit_factor": 1.1401663720716118,
+        "top5_share": 1.0,
+        "trades": 9,
+        "win_rate": 0.5555555555555556,
+        "wins": 5
+      },
+      "out_of_sample": {
+        "expectancy_ci80_low": 0.1419944280333752,
+        "expectancy_r": 0.5372813516297391,
+        "fees": 7.11366628986,
+        "first_ts": "2024-01-01T16:00:00+00:00",
+        "last_ts": "2026-11-20T16:00:00+00:00",
+        "losses": 16,
+        "max_drawdown": 89.65813393658755,
+        "max_loss_streak": 3,
+        "pnl_gross": 110.84634000000008,
+        "pnl_net": 103.73267371014008,
+        "profit_factor": 1.487757529712727,
+        "top5_share": 0.4935840002471092,
+        "trades": 33,
+        "win_rate": 0.5151515151515151,
+        "wins": 17
+      },
+      "rows": 1462,
+      "strategy": "donchian",
+      "symbol": "BNB",
+      "timeframe": "1d",
+      "years": {
+        "2023": {
+          "expectancy_ci80_low": -0.362,
+          "pnl_net": 3.07,
+          "profit_factor": 1.14,
+          "trades": 9
+        },
+        "2024": {
+          "expectancy_ci80_low": -0.505,
+          "pnl_net": -8.0,
+          "profit_factor": 0.886,
+          "trades": 10
+        },
+        "2025": {
+          "expectancy_ci80_low": 0.208,
+          "pnl_net": 67.83,
+          "profit_factor": 1.811,
+          "trades": 13
+        },
+        "2026": {
+          "expectancy_ci80_low": -0.092,
+          "pnl_net": 43.9,
+          "profit_factor": 1.743,
+          "trades": 10
+        }
+      }
+    },
+    {
+      "dataset": "data/okx/XRP_4h.csv",
+      "full": {
+        "expectancy_ci80_low": -0.6425916364185095,
+        "expectancy_r": -0.3539851294044586,
+        "fees": 0.024876905625,
+        "first_ts": "2020-02-26T00:00:00+00:00",
+        "last_ts": "2026-11-06T04:00:00+00:00",
+        "losses": 70,
+        "max_drawdown": 1.6071766703098547,
+        "max_loss_streak": 21,
+        "pnl_gross": -0.7502189999999987,
+        "pnl_net": -0.7750959056249987,
+        "profit_factor": 0.7042564144949772,
+        "top5_share": 0.6990991446835751,
+        "trades": 83,
+        "win_rate": 0.1566265060240964,
+        "wins": 13
+      },
+      "gaps": 0,
+      "in_sample": {
+        "expectancy_ci80_low": -0.8858910248519103,
+        "expectancy_r": -0.5876232703095697,
+        "fees": 0.008191915875,
+        "first_ts": "2020-02-26T00:00:00+00:00",
+        "last_ts": "2023-12-26T04:00:00+00:00",
+        "losses": 39,
+        "max_drawdown": 0.9581866120861378,
+        "max_loss_streak": 13,
+        "pnl_gross": -0.9323490000000001,
+        "pnl_net": -0.9405409158750001,
+        "profit_factor": 0.2707651849203903,
+        "top5_share": 0.907698655437953,
+        "trades": 45,
+        "win_rate": 0.13333333333333333,
+        "wins": 6
+      },
+      "out_of_sample": {
+        "expectancy_ci80_low": -0.5779557005446329,
+        "expectancy_r": -0.07730838359577437,
+        "fees": 0.01668498975,
+        "first_ts": "2024-02-15T20:00:00+00:00",
+        "last_ts": "2026-11-06T04:00:00+00:00",
+        "losses": 31,
+        "max_drawdown": 0.7418117559282109,
+        "max_loss_streak": 16,
+        "pnl_gross": 0.1821300000000014,
+        "pnl_net": 0.1654450102500014,
+        "profit_factor": 1.1242944261717287,
+        "top5_share": 0.8622389027194685,
+        "trades": 38,
+        "win_rate": 0.18421052631578946,
+        "wins": 7
+      },
+      "rows": 15276,
+      "strategy": "channel_trend",
+      "symbol": "XRP",
+      "timeframe": "4h",
+      "years": {
+        "2020": {
+          "expectancy_ci80_low": -1.189,
+          "pnl_net": -0.1,
+          "profit_factor": 0.454,
+          "trades": 10
+        },
+        "2021": {
+          "expectancy_ci80_low": -1.112,
+          "pnl_net": -0.54,
+          "profit_factor": 0.167,
+          "trades": 14
+        },
+        "2022": {
+          "expectancy_ci80_low": -1.187,
+          "pnl_net": -0.18,
+          "profit_factor": 0.306,
+          "trades": 11
+        },
+        "2023": {
+          "expectancy_ci80_low": -1.201,
+          "pnl_net": -0.13,
+          "profit_factor": 0.392,
+          "trades": 10
+        },
+        "2024": {
+          "expectancy_ci80_low": -1.216,
+          "pnl_net": 0.09,
+          "profit_factor": 1.306,
+          "trades": 18
+        },
+        "2025": {
+          "expectancy_ci80_low": -1.062,
+          "pnl_net": -0.29,
+          "profit_factor": 0.68,
+          "trades": 14
+        },
+        "2026": {
+          "expectancy_ci80_low": -0.058,
+          "pnl_net": 0.37,
+          "profit_factor": 4.455,
+          "trades": 6
+        }
+      }
+    },
+    {
+      "dataset": "data/okx/XRP_1d.csv",
+      "full": {
+        "expectancy_ci80_low": -0.30646787926073055,
+        "expectancy_r": -0.09501840811115268,
+        "fees": 0.019953624834,
+        "first_ts": "2020-02-14T16:00:00+00:00",
+        "last_ts": "2026-11-11T16:00:00+00:00",
+        "losses": 35,
+        "max_drawdown": 0.4088764068001183,
+        "max_loss_streak": 5,
+        "pnl_gross": 0.06790800000000083,
+        "pnl_net": 0.047954375166000825,
+        "profit_factor": 1.0353012317088937,
+        "top5_share": 0.5121213594145705,
+        "trades": 67,
+        "win_rate": 0.47761194029850745,
+        "wins": 32
+      },
+      "gaps": 0,
+      "in_sample": {
+        "expectancy_ci80_low": -0.5560660360235137,
+        "expectancy_r": -0.3391511474432083,
+        "fees": 0.006716027214,
+        "first_ts": "2020-02-14T16:00:00+00:00",
+        "last_ts": "2023-11-07T16:00:00+00:00",
+        "losses": 21,
+        "max_drawdown": 0.3553558907806291,
+        "max_loss_streak": 5,
+        "pnl_gross": -0.2299920000000001,
+        "pnl_net": -0.2367080272140001,
+        "profit_factor": 0.5911919195334856,
+        "top5_share": 0.6903304349599223,
+        "trades": 39,
+        "win_rate": 0.46153846153846156,
+        "wins": 18
+      },
+      "out_of_sample": {
+        "expectancy_ci80_low": -0.1373232892473104,
+        "expectancy_r": 0.24502362167278186,
+        "fees": 0.013237597620000001,
+        "first_ts": "2024-03-03T16:00:00+00:00",
+        "last_ts": "2026-11-11T16:00:00+00:00",
+        "losses": 14,
+        "max_drawdown": 0.4088764068001183,
+        "max_loss_streak": 5,
+        "pnl_gross": 0.29790000000000094,
+        "pnl_net": 0.28466240238000096,
+        "profit_factor": 1.3652263962125517,
+        "top5_share": 0.6768701612253195,
+        "trades": 28,
+        "win_rate": 0.5,
+        "wins": 14
+      },
+      "rows": 2546,
+      "strategy": "donchian",
+      "symbol": "XRP",
+      "timeframe": "1d",
+      "years": {
+        "2020": {
+          "expectancy_ci80_low": -0.531,
+          "pnl_net": -0.03,
+          "profit_factor": 0.56,
+          "trades": 12
+        },
+        "2021": {
+          "expectancy_ci80_low": -1.056,
+          "pnl_net": -0.18,
+          "profit_factor": 0.471,
+          "trades": 8
+        },
+        "2022": {
+          "expectancy_ci80_low": -0.767,
+          "pnl_net": 0.02,
+          "profit_factor": 1.357,
+          "trades": 10
+        },
+        "2023": {
+          "expectancy_ci80_low": -1.01,
+          "pnl_net": -0.05,
+          "profit_factor": 0.515,
+          "trades": 9
+        },
+        "2024": {
+          "expectancy_ci80_low": -0.279,
+          "pnl_net": 0.27,
+          "profit_factor": 2.714,
+          "trades": 12
+        },
+        "2025": {
+          "expectancy_ci80_low": -0.707,
+          "pnl_net": -0.15,
+          "profit_factor": 0.719,
+          "trades": 9
+        },
+        "2026": {
+          "expectancy_ci80_low": -0.248,
+          "pnl_net": 0.17,
+          "profit_factor": 2.97,
+          "trades": 7
+        }
+      }
+    }
+  ],
+  "schema": "ezur-bot.okx-round-report.v1",
+  "split_at": "2024-01-01",
+  "window": {
+    "from": "2020-01-01",
+    "to": "2026-12-01"
+  }
+}

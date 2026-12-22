@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 1084355,
+  "end_ms": 1797811200000,
+  "first_ts": "2020-01-01T00:00:00+00:00",
+  "instrument": "ETH-USDT",
+  "last_ts": "2026-12-20T20:00:00+00:00",
+  "rows": 15276,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "cd3c65f0eba5837c6cb3a349ace949cbc085f7196c86f52cf88918233d9daf76",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "ETH"
+}

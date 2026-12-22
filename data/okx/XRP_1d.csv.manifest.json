@@ -1,0 +1,14 @@
+{
+  "bar": "1D",
+  "bytes": 177262,
+  "end_ms": 1797811200000,
+  "first_ts": "2020-01-01T16:00:00+00:00",
+  "instrument": "XRP-USDT",
+  "last_ts": "2026-12-20T16:00:00+00:00",
+  "rows": 2546,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "7508de93f4b8e29263b444bed342296ddde8fb20550baf6741b1b2942439adb1",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "XRP"
+}

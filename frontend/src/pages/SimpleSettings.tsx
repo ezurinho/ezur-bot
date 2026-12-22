@@ -4,6 +4,7 @@ import { useUiMode } from "../mode";
 import { useToast } from "../toast";
 import { useStore } from "../store";
 import { effectiveRiskNote } from "../effectiveRisk";
+import { useTheme } from "../theme";
 
 interface Fields {
   risk_per_trade_pct: string;
@@ -90,6 +91,8 @@ export function SimpleSettings() {
   };
 
   const { setMode } = useUiMode();
+  const { theme, setTheme } = useTheme();
+  const rgbOn = theme === "rgb";
   const { push } = useToast();
   const { snapshot } = useStore();
   const equity = snapshot?.risk.equity ?? null;
@@ -280,13 +283,38 @@ export function SimpleSettings() {
         </button>
       </section>
 
+      <section className="card simple-rgb" data-rgb-card>
+        <header className="card-header">
+          <h3>RGB accent</h3>
+          <span className="chip">{rgbOn ? "cycling" : "off"}</span>
+        </header>
+        <p className="simple-hint">
+          The accent hue cycles through the whole spectrum across the screen. It freezes when Windows asks for
+          reduced motion.
+        </p>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={rgbOn}
+          aria-label="RGB accent"
+          className="home-switch"
+          data-rgb-toggle
+          onClick={() => setTheme(rgbOn ? "wraith" : "rgb")}
+        >
+          <span className="home-switch-thumb" aria-hidden="true" />
+        </button>
+      </section>
+
       <section className="card">
         <header className="card-header">
           <h3>What this bot doesn't do</h3>
         </header>
         <ul className="simple-facts">
           <li>It does not move real money: it operates on paper, with real market prices.</li>
-          <li>Does not guarantee profits. The included strategy is intentionally unvalidated.</li>
+          <li>
+            Does not guarantee profits. The default 4h channel trend preset was positive on seven years of BTC 4h paper
+            backtests after fees, but most trades are small losses and past results never promise future ones.
+          </li>
           <li>It is not financial advice. If you don't understand an operation, you wouldn't do it.</li>
         </ul>
       </section>

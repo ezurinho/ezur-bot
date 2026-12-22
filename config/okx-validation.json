@@ -9,13 +9,23 @@
   },
   "auto_start": true,
   "execution": {
-    "commission_per_unit_side": 0.049,
+    "assumed_fill": "taker",
+    "commission_pct_side": 0.0,
+    "commission_per_unit_side": 0.0,
+    "cooldown_bars": 0,
+    "fee_maker_bps": 2.0,
+    "fee_taker_bps": 5.0,
     "fill_model": "next_open",
+    "funding": "none",
+    "funding_rate_bps_8h": 0.0,
+    "half_spread_bps": 0.07,
+    "impact_model": "none",
     "max_slippage_ticks": 5,
     "partial_fill_ratio": 0.6,
     "simulate_partial_fills": false,
     "slippage_ticks": 1,
-    "slippage_ticks_per_100_units": 0.0
+    "slippage_ticks_per_100_units": 0.0,
+    "stop_floor_frac": 0.0
   },
   "feed": {
     "backfill_bars": 240,
@@ -72,12 +82,12 @@
     "live_enabled": false
   },
   "promotion": {
-    "required": true,
-    "mode": "block",
-    "size_factor": 0.25,
+    "cycle": "data/research/cycles/CYCLE-BOT-15M.json",
     "evidence": "data/research/promotion/reference-15m-paper-regime-rr10-stop10.json",
-    "stress_evidence": "data/research/promotion/reference-15m-paper-regime-rr10-stop10-2x.json",
-    "cycle": "data/research/cycles/CYCLE-BOT-15M.json"
+    "mode": "block",
+    "required": true,
+    "size_factor": 0.25,
+    "stress_evidence": "data/research/promotion/reference-15m-paper-regime-rr10-stop10-2x.json"
   },
   "risk": {
     "close_at_session_end": false,
@@ -93,16 +103,16 @@
     "max_daily_profit_pct": 0.0,
     "max_drawdown_pct": 100.0,
     "max_gross_leverage": null,
+    "max_hold_bars": 1000,
     "max_mdd_budget": 0.0,
     "max_stop_ticks": 400000,
-    "max_trades_per_day": 3,
+    "max_trades_per_day": 6,
     "max_units_per_trade": 300,
     "min_reward_risk": 0.0,
     "min_stop_ticks": 0,
     "no_trade_after_consecutive_losses": 0,
     "risk_per_trade_pct": 0.5,
     "session_close_time": "23:59",
-    "max_hold_bars": 16,
     "sizing": "fixed_fractional",
     "soft_brake_floor": 0.25,
     "soft_brake_halt_multiple": 1.5,
@@ -113,15 +123,19 @@
   },
   "strategy": {
     "enabled": true,
-    "id": "reference",
+    "id": "channel_trend",
     "params": {
+      "adx_min": 25.0,
+      "adx_period": 14,
       "atr_period": 14,
-      "fast": 7,
-      "rr": 1.5,
-      "slow": 21,
-      "stop_atr": 1.5
+      "channel": 30,
+      "filter": 200,
+      "long_only": false,
+      "rr": 6.0,
+      "stop_atr": 3.0
     },
-    "timeframe": "15m",
+    "timeframe": "4h",
+    "timeframe_signal": null,
     "version": "0.1.0"
   },
   "ui": {

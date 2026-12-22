@@ -1,0 +1,14 @@
+{
+  "bar": "1D",
+  "bytes": 180618,
+  "end_ms": 1797811200000,
+  "first_ts": "2020-01-01T16:00:00+00:00",
+  "instrument": "BTC-USDT",
+  "last_ts": "2026-12-20T16:00:00+00:00",
+  "rows": 2546,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "956e43be8abc560a8d5614f50f2d942bc308f558b48833bd63ea76b1ce709a8b",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "BTC"
+}

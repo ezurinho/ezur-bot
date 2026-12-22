@@ -81,6 +81,11 @@ function Shell() {
   const current = available.some((item) => item.id === view) ? view :"home";
   const Page = isSimple && current ==="home"? PAGES.simple_home : (PAGES[current] ?? DashboardPage);
 
+  // A new view starts at the top: the old scroll would hide its title under the bar.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [current, isSimple]);
+
   const control = useCallback(
     async (action:"start"|"pause"|"stop", label: string) => {
       try {

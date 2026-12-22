@@ -413,12 +413,37 @@ export function SimpleDashboard() {
   const state = status === "running" ? (blocked && !managing ? "waiting" : "working") : status;
   const blind = status === "running" && (fresh.tone === "stale" || fresh.tone === "none");
 
+  // One word the operator can read from across the room: operating or waiting.
+  const statusKey = offline
+    ? "offline"
+    : status === "running"
+      ? blind || state === "waiting"
+        ? "waiting"
+        : "operating"
+      : status === "paused"
+        ? "paused"
+        : status === "error"
+          ? "error"
+          : "stopped";
+  const statusWord =
+    statusKey === "operating"
+      ? "Operating"
+      : statusKey === "waiting"
+        ? "Waiting"
+        : statusKey === "offline"
+          ? "Offline"
+          : statusKey === "paused"
+            ? "Paused"
+            : statusKey === "error"
+              ? "Error"
+              : "Stopped";
+
   const headline = offline
     ? "ezur is offline"
     : blind
-      ? "ezur cannot see the market"
+      ? "ezur is waiting for the market"
       : state === "working"
-        ? "ezur is working alone"
+        ? "ezur is operating"
         : state === "waiting"
           ? "ezur is waiting"
           : state === "paused"
@@ -434,7 +459,7 @@ export function SimpleDashboard() {
       : state === "working"
         ? position
           ? `It has an open ${sideLabel(position.side)} on ${position.symbol}. You do not need to do anything.`
-          : "It looks for an entry and enters on its own when it finds one."
+          : "It watches the market for an entry and enters on its own when the rule fires."
         : state === "waiting"
           ? "New trades are blocked right now. The reason is below, in plain words."
           : state === "paused"
@@ -471,10 +496,18 @@ export function SimpleDashboard() {
             >
               {fresh.label}
             </span>
+            <span className={`home-state home-state-${statusKey}`} data-engine-state={statusKey}>
+              <i aria-hidden="true" />
+              {statusWord}
+            </span>
           </div>
-          <h2>{headline}</h2>
-          <p>{explanation}</p>
-          {reason ? <p className="simple-reason">{reason}</p> : null}
+          <h2 data-headline>{headline}</h2>
+          <p data-why>{explanation}</p>
+          {reason ? (
+            <p className="simple-reason" data-why>
+              {reason}
+            </p>
+          ) : null}
           {unlock ? <p className="simple-unlock">{unlock}</p> : null}
           <div className="simple-hint home-price" data-hero-hint>
             {primarySymbol ?? "—"} · {price !== null ? <LivePrice price={price} /> : "no price yet"}
@@ -496,9 +529,9 @@ export function SimpleDashboard() {
               <b>Next operation:</b> {nextStep}
             </p>
           ) : null}
-          {state === "working" && !blind && idle ? (
+          {(state === "working" || state === "waiting") && !blind && idle ? (
             <p className="simple-hint" data-idle-reason={idle.code}>
-              <b>Idle reason:</b> {idle.text}
+              <b>Why:</b> {idle.text}
             </p>
           ) : null}
           <div className="simple-hero-actions home-actions">

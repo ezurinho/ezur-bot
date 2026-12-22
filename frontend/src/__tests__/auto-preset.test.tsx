@@ -17,6 +17,7 @@ vi.mock("../api", () => ({ api }));
 vi.mock("../store", () => ({ useStore: () => ({ snapshot: null }) }));
 
 import { UiModeProvider } from "../mode";
+import { ThemeProvider } from "../theme";
 import { ToastProvider } from "../toast";
 import { SimpleSettings } from "../pages/SimpleSettings";
 import { AutoTrading } from "../pages/AutoTrading";
@@ -57,11 +58,13 @@ describe("Simple settings: no auto preset block any more", () => {
 
   it("does not show the old auto preset card or its button", async () => {
     const { container } = render(
-      <UiModeProvider>
-        <ToastProvider>
-          <SimpleSettings />
-        </ToastProvider>
-      </UiModeProvider>,
+      <ThemeProvider>
+        <UiModeProvider>
+          <ToastProvider>
+            <SimpleSettings />
+          </ToastProvider>
+        </UiModeProvider>
+      </ThemeProvider>,
     );
     await waitFor(() => expect(container.querySelector("[data-simple-input]")).not.toBeNull());
     expect(container.querySelector("[data-auto-preset]")).toBeNull();

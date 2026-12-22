@@ -38,7 +38,8 @@ def test_comparison_endpoint_compares_installed_strategies_with_finite_metrics(t
         response = client.get("/api/strategies/comparison")
         assert response.status_code == 200
         body = response.json()
-    assert body["active"] == "reference"
+    # Since 0.2.61 the shipped profile runs the 4h channel trend preset.
+    assert body["active"] == "channel_trend"
     assert body["dataset"]["name"] == "BTC_1m.csv"
     assert body["dataset"]["label"].endswith("data/BTC_1m.csv")
     assert "not a live result" in body["dataset"]["note"]
@@ -62,7 +63,7 @@ def test_comparison_marks_the_active_strategy_and_orders_by_expectancy(tmp_path)
     settings = load_settings(ROOT / "profiles" / "okx" / "config.json")
     body = strategy_comparison(settings, root=ROOT, use_cache=False)
     active = [row for row in body["rows"] if row["active"]]
-    assert len(active) == 1 and active[0]["strategy_id"] == "reference"
+    assert len(active) == 1 and active[0]["strategy_id"] == "channel_trend"
     traded = [row for row in body["rows"] if row["trades"] > 0]
     expectations = [
         (row["metrics"].get("expectancy_r") if row["metrics"] else None) or 0.0
@@ -331,7 +332,7 @@ def test_comparison_export_csv_and_json_are_complete_and_stable(tmp_path):
     lines = csv_response.text.splitlines()
     assert lines[0] == "strategy_id,active,trades,win_rate_pct,expectancy_r,max_drawdown,pnl_net,verdict,failed_gates"
     assert len(lines) == 1 + len(data["rows"])
-    assert any(line.startswith("reference,yes,") for line in lines)
+    assert any(line.startswith("channel_trend,yes,") for line in lines)
     exported = json.loads(json_response.text)
     assert exported["format"] == "ezur-bot.strategy-comparison.v1"
     assert exported["active"] == data["active"]

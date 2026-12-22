@@ -1,0 +1,105 @@
+{
+  "datasets": [
+    {
+      "bar": "1D",
+      "bytes": 95254,
+      "first_ts": "2022-12-20T16:00:00+00:00",
+      "instrument": "BNB-USDT",
+      "last_ts": "2026-12-20T16:00:00+00:00",
+      "path": "data/okx/BNB_1d.csv",
+      "rows": 1462,
+      "sha256": "a708dd85c8b1810aadba59110e6c4c5906d63191b0af42cd098f53e082e88f69"
+    },
+    {
+      "bar": "4H",
+      "bytes": 571597,
+      "first_ts": "2022-12-21T00:00:00+00:00",
+      "instrument": "BNB-USDT",
+      "last_ts": "2026-12-20T20:00:00+00:00",
+      "path": "data/okx/BNB_4h.csv",
+      "rows": 8766,
+      "sha256": "cca4ba98e67a030f4e23bf90f0949e042d790c738e84b24ac31bb0a99d6394d9"
+    },
+    {
+      "bar": "1D",
+      "bytes": 180618,
+      "first_ts": "2020-01-01T16:00:00+00:00",
+      "instrument": "BTC-USDT",
+      "last_ts": "2026-12-20T16:00:00+00:00",
+      "path": "data/okx/BTC_1d.csv",
+      "rows": 2546,
+      "sha256": "956e43be8abc560a8d5614f50f2d942bc308f558b48833bd63ea76b1ce709a8b"
+    },
+    {
+      "bar": "4H",
+      "bytes": 1087051,
+      "first_ts": "2020-01-01T00:00:00+00:00",
+      "instrument": "BTC-USDT",
+      "last_ts": "2026-12-20T20:00:00+00:00",
+      "path": "data/okx/BTC_4h.csv",
+      "rows": 15276,
+      "sha256": "9ba3a22a4eb2d923c9a7228d1a748660c5a19861a5c165c8003d4de04f95827a"
+    },
+    {
+      "bar": "1D",
+      "bytes": 180117,
+      "first_ts": "2020-01-01T16:00:00+00:00",
+      "instrument": "ETH-USDT",
+      "last_ts": "2026-12-20T16:00:00+00:00",
+      "path": "data/okx/ETH_1d.csv",
+      "rows": 2546,
+      "sha256": "297c811937a7b92eea27cad00c6ebb2db6629b7581e8edb499bd5d08e89393b8"
+    },
+    {
+      "bar": "4H",
+      "bytes": 1084355,
+      "first_ts": "2020-01-01T00:00:00+00:00",
+      "instrument": "ETH-USDT",
+      "last_ts": "2026-12-20T20:00:00+00:00",
+      "path": "data/okx/ETH_4h.csv",
+      "rows": 15276,
+      "sha256": "cd3c65f0eba5837c6cb3a349ace949cbc085f7196c86f52cf88918233d9daf76"
+    },
+    {
+      "bar": "1D",
+      "bytes": 150512,
+      "first_ts": "2020-09-29T16:00:00+00:00",
+      "instrument": "SOL-USDT",
+      "last_ts": "2026-12-20T16:00:00+00:00",
+      "path": "data/okx/SOL_1d.csv",
+      "rows": 2274,
+      "sha256": "36571b50ddda16e98374d35c8e82ab1625be120198a858b22a091b71b8dfb24a"
+    },
+    {
+      "bar": "4H",
+      "bytes": 918768,
+      "first_ts": "2020-09-30T08:00:00+00:00",
+      "instrument": "SOL-USDT",
+      "last_ts": "2026-12-20T20:00:00+00:00",
+      "path": "data/okx/SOL_4h.csv",
+      "rows": 13636,
+      "sha256": "42cb34d239f2861f094591579162a008281c93c05978cc37b275564bdbcfe8ab"
+    },
+    {
+      "bar": "1D",
+      "bytes": 177262,
+      "first_ts": "2020-01-01T16:00:00+00:00",
+      "instrument": "XRP-USDT",
+      "last_ts": "2026-12-20T16:00:00+00:00",
+      "path": "data/okx/XRP_1d.csv",
+      "rows": 2546,
+      "sha256": "7508de93f4b8e29263b444bed342296ddde8fb20550baf6741b1b2942439adb1"
+    },
+    {
+      "bar": "4H",
+      "bytes": 1061357,
+      "first_ts": "2020-01-01T00:00:00+00:00",
+      "instrument": "XRP-USDT",
+      "last_ts": "2026-12-20T20:00:00+00:00",
+      "path": "data/okx/XRP_4h.csv",
+      "rows": 15276,
+      "sha256": "c550da4445d54abe185956e4cf61e6b39667950b3d5d30f4ad1d71bc7825903f"
+    }
+  ],
+  "schema": "ezur-bot.okx-datasets.v1"
+}

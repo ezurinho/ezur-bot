@@ -1,0 +1,241 @@
+dataset   data\okx\SOL_4h.csv
+ventana   start -> 2026-12-01
+strategychannel_trend v0.1.0
+hash      42cb34d239f2861f  config f3bb62b97d740902
+ops 85 Â· win rate 27% Â· PF 2 Â· expectancy +1 R (80% CI +0) Â· P&L +117 (gross +120) Â· DD 49 Â· fees 3
+year ops PF 80% CI R net gross fees
+2020      3  0.000  -1.113      -0.29      -0.29      0.00
+2021     26  0.862  -0.004     -12.26     -11.54      0.72
+2022      2  1.000  +3.183     +49.70     +49.75      0.05
+2023     12  4.944  -0.051     +17.13     +17.24      0.11
+2024     11  0.749  -1.012      -9.36      -8.84      0.52
+2025     16  2.193  +0.206     +66.35     +67.27      0.91
+2026     15  1.267  -0.592      +5.78      +6.22      0.44
+in_sample        43 ops Â· PF 1.579 Â· expectancy +1 R Â· P&L +54
+out_of_sample    42 ops Â· PF 1.548 Â· expectancy +1 R Â· P&L +63
+PF degradation out/in0.98Ã—
+{
+  "dataset": "data\\okx\\SOL_4h.csv",
+  "window": {
+    "from": null,
+    "to": "2026-12-01"
+  },
+  "dataset_id": "42cb34d239f2861f094591579162a008281c93c05978cc37b275564bdbcfe8ab",
+  "config_hash": "f3bb62b97d740902",
+  "research_hash": "3e1d48f654f2e0c2",
+  "profile_hash": "95b666a57c6e3882",
+  "brakes": {
+    "initial_capital": 25000.0,
+    "risk_per_trade_pct": 0.5,
+    "max_daily_loss_pct": 2.0,
+    "max_daily_profit_pct": 0.0,
+    "max_drawdown_pct": 20.0,
+    "max_trades_per_day": 6,
+    "max_concurrent_positions": 1,
+    "max_units_per_trade": 300,
+    "max_stop_ticks": 400000,
+    "min_stop_ticks": 0,
+    "max_cost_r": 0.25,
+    "min_reward_risk": 0.0,
+    "trade_window_start": "00:00",
+    "trade_window_end": "23:59",
+    "entry_exclusion_start": null,
+    "entry_exclusion_end": null,
+    "close_at_session_end": false,
+    "session_close_time": "23:59",
+    "max_hold_bars": 1000,
+    "breakeven_at_r": 0.0,
+    "trail_after_r": 0.0,
+    "trail_gap_r": 0.5,
+    "exit_on_opposite": false,
+    "max_daily_loss_r": 0.0,
+    "cooldown_minutes": 0,
+    "no_trade_after_consecutive_losses": 0,
+    "loss_streak_cooldown_min": 240,
+    "soft_brakes": true,
+    "soft_brake_floor": 0.25,
+    "soft_brake_halt_multiple": 1.5,
+    "sizing": "fixed_fractional",
+    "target_vol_annual": null,
+    "max_gross_leverage": null,
+    "max_mdd_budget": 0.0,
+    "kelly_fraction": 0.5
+  },
+  "strategy": {
+    "id": "channel_trend",
+    "version": "0.1.0"
+  },
+  "diagnostics": {
+    "dataset_sessions": 2273,
+    "rows": 13636,
+    "gaps": 0,
+    "holdout": {
+      "overlaps": false,
+      "authorized": false,
+      "window": [
+        "2020-09-30T08:00:00+00:00",
+        "2026-11-30T23:59:59.999999+00:00"
+      ]
+    },
+    "rejections": {},
+    "open_position": {
+      "symbol": "SOL",
+      "side": "short",
+      "units": 300,
+      "entry_price": 75.25,
+      "stop_price": 81.545,
+      "initial_stop_price": 81.545,
+      "target_price": 36.29,
+      "opened_ts": "2026-11-14T08:00:00Z",
+      "entry_fees": 0.011445525000000002,
+      "entry_slippage": 0.010000000000005116,
+      "signal_key": "2026-11-14:CRYPTO24:short:20261114T000000"
+    },
+    "pending_orders": 0,
+    "marked_to_market": true
+  },
+  "metrics": {
+    "trades": 85,
+    "wins": 23,
+    "losses": 62,
+    "win_rate": 0.27058823529411763,
+    "profit_factor": 1.5618693005952744,
+    "expectancy_r": 0.7161487721534509,
+    "pnl_net": 117.05442218019012,
+    "pnl_gross": 119.81025000000011,
+    "fees": 2.7558278198100004,
+    "r_total": 60.87264563304333,
+    "max_drawdown": 48.703444221511745,
+    "avg_win": 14.147163553831307,
+    "avg_loss": -3.360166767063386,
+    "best_trade": 42.39810835590001,
+    "worst_trade": -18.534930803819993,
+    "avg_duration_minutes": 32800.94117647059,
+    "max_loss_streak": 8,
+    "pnl_without_top5": -38.709315648179924,
+    "top5_share": 0.4787063075613037,
+    "ambiguous_trades": 0,
+    "impossible_durations": 0,
+    "expectancy_ci80_low": 0.31453183520585,
+    "r_median": -1.0115244025212151,
+    "r_distribution": {
+      "<= -2R": 0,
+      "-2R a -1R": 61,
+      "-1R a -0.5R": 0,
+      "-0.5R a 0": 1,
+      "0 a 0.5R": 0,
+      "0.5R a 1R": 0,
+      "1R a 2R": 0,
+      "> 2R": 23
+    },
+    "first_ts": "2020-11-05T12:00:00+00:00",
+    "last_ts": "2026-11-14T00:00:00+00:00"
+  },
+  "fill_audit": null,
+  "execution": {
+    "commission_per_unit_side": 0.0,
+    "tick_size": 0.01,
+    "tick_value": 1e-05
+  },
+  "risk_budget": 125.0,
+  "cost_per_trade_r": null,
+  "cost_per_trade_r_weighted": null,
+  "cost_per_trade_r_simple": null,
+  "cost_per_trade_r_median": null,
+  "cost_per_trade_r_p90": null,
+  "cost_per_trade_r_p99": null,
+  "cost_above_1r": 0,
+  "cost_above_1r_rate": null,
+  "cost_min": null,
+  "cost_max": null,
+  "cost_per_trade_r_nominal": null,
+  "cost_method": null,
+  "cost_metric": null,
+  "cost_scope": "out_of_sample",
+  "cost_trades": 0,
+  "avg_risk_per_trade": null,
+  "avg_stop_ticks": null,
+  "risk_budget_utilization": null,
+  "trades_at_cap": 0,
+  "trades_at_units_cap": 0,
+  "trades_blocked_by_daily_cap": 0,
+  "cap_rate": null,
+  "gates": null,
+  "split": {
+    "at": "2024-01-01T00:00:00+00:00",
+    "in_sample": {
+      "trades": 43,
+      "wins": 13,
+      "losses": 30,
+      "win_rate": 0.3023255813953488,
+      "profit_factor": 1.5792341720850485,
+      "expectancy_r": 0.7911139749910062,
+      "pnl_net": 54.27987926814006,
+      "pnl_gross": 55.162620000000054,
+      "fees": 0.88274073186,
+      "r_total": 34.017900924613265,
+      "max_drawdown": 48.703444221511745,
+      "avg_win": 11.383816282843847,
+      "avg_loss": -3.123657746960999,
+      "best_trade": 42.39810835590001,
+      "worst_trade": -18.534930803819993,
+      "avg_duration_minutes": 34649.3023255814,
+      "max_loss_streak": 8,
+      "pnl_without_top5": -61.02215736998996,
+      "top5_share": 0.7791225027997908,
+      "ambiguous_trades": 0,
+      "impossible_durations": 0,
+      "expectancy_ci80_low": 0.24071407634829786,
+      "r_median": -1.0081438527645086,
+      "r_distribution": {
+        "<= -2R": 0,
+        "-2R a -1R": 29,
+        "-1R a -0.5R": 0,
+        "-0.5R a 0": 1,
+        "0 a 0.5R": 0,
+        "0.5R a 1R": 0,
+        "1R a 2R": 0,
+        "> 2R": 13
+      },
+      "first_ts": "2020-11-05T12:00:00+00:00",
+      "last_ts": "2023-12-21T08:00:00+00:00"
+    },
+    "out_of_sample": {
+      "trades": 42,
+      "wins": 10,
+      "losses": 32,
+      "win_rate": 0.23809523809523808,
+      "profit_factor": 1.5476723991733192,
+      "expectancy_r": 0.639398683534049,
+      "pnl_net": 62.77454291205006,
+      "pnl_gross": 64.64763000000006,
+      "fees": 1.8730870879500001,
+      "r_total": 26.85474470843006,
+      "max_drawdown": 31.868025537321955,
+      "avg_win": 17.739515006115003,
+      "avg_loss": -3.5818939734093735,
+      "best_trade": 31.97940667506,
+      "worst_trade": -16.035591599939995,
+      "avg_duration_minutes": 30908.571428571428,
+      "max_loss_streak": 8,
+      "pnl_without_top5": -59.221450588979955,
+      "top5_share": 0.6877076033869961,
+      "ambiguous_trades": 0,
+      "impossible_durations": 0,
+      "expectancy_ci80_low": 0.04267598196115037,
+      "r_median": -1.0141853618384709,
+      "r_distribution": {
+        "<= -2R": 0,
+        "-2R a -1R": 32,
+        "-1R a -0.5R": 0,
+        "-0.5R a 0": 0,
+        "0 a 0.5R": 0,
+        "0.5R a 1R": 0,
+        "1R a 2R": 0,
+        "> 2R": 10
+      },
+      "first_ts": "2024-03-05T12:00:00+00:00",
+      "last_ts": "2026-11-14T00:00:00+00:00"
+    }
+  }
+}

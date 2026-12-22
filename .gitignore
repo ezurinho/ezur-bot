@@ -64,3 +64,10 @@ _chat_archivo/
 !data/specs_h1/*.json
 
 node_modules/
+
+# Round 0.2.61 research datasets (4H and 1D OKX candles, public data)
+!data/okx/
+!data/okx/*.csv
+!data/okx/*.manifest.json
+data/okx/*.parts.jsonl
+data/okx/*.state.json

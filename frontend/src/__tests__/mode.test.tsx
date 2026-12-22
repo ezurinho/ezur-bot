@@ -5,6 +5,7 @@ import { Sidebar, SIMPLE_VIEWS, VIEWS } from "../components/Sidebar";
 import { UiModeProvider, useUiMode } from "../mode";
 import { ToastProvider } from "../toast";
 import { SimpleDashboard } from "../pages/SimpleDashboard";
+import { ThemeProvider } from "../theme";
 import { SimpleSettings } from "../pages/SimpleSettings";
 
 function ModeProbe() {
@@ -124,11 +125,13 @@ describe("vistas de principiante", () => {
       risk: { risk_per_trade_pct: 1, max_daily_loss_pct: 3, max_trades_per_day: 8 },
     });
     const { container } = render(
-      <UiModeProvider>
-        <ToastProvider>
-          <SimpleSettings />
-        </ToastProvider>
-      </UiModeProvider>,
+      <ThemeProvider>
+        <UiModeProvider>
+          <ToastProvider>
+            <SimpleSettings />
+          </ToastProvider>
+        </UiModeProvider>
+      </ThemeProvider>,
     );
     // A slider with example values ​​reads as if they were real values.
     expect(container.querySelectorAll("input[type='range']").length).toBe(0);

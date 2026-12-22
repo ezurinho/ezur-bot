@@ -10109,3 +10109,84 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
     transform: none;
   }
 }
+
+/* ========================================================================
+   Round 0.2.61: the hero names the state (operating / waiting) and the RGB
+   accent switch lives in Essential settings. Flat surfaces, 120-220 ms.
+   ======================================================================== */
+
+.mode-simple .home-v2 .home-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+
+.mode-simple .home-v2 .home-state i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.mode-simple .home-v2 .home-state-operating {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  color: var(--text);
+}
+
+.mode-simple .home-v2 .home-state-operating i {
+  background: var(--accent);
+  animation: home-state-pulse 1.8s ease-in-out infinite;
+}
+
+.mode-simple .home-v2 .home-state-waiting {
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--line));
+  color: var(--text);
+}
+
+.mode-simple .home-v2 .home-state-waiting i {
+  background: var(--warn);
+}
+
+.mode-simple .home-v2 .home-state-error {
+  border-color: color-mix(in srgb, var(--bad) 45%, var(--line));
+  color: var(--text);
+}
+
+.mode-simple .home-v2 .home-state-error i {
+  background: var(--bad);
+}
+
+@keyframes home-state-pulse {
+  50% {
+    transform: scale(1.35);
+    opacity: 0.55;
+  }
+}
+
+.mode-simple .simple-rgb {
+  display: grid;
+  gap: 10px;
+}
+
+.mode-simple .simple-rgb .card-header {
+  align-items: center;
+}
+
+.mode-simple .simple-rgb .home-switch {
+  margin-top: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mode-simple .home-v2 .home-state-operating i {
+    animation: none;
+  }
+}
