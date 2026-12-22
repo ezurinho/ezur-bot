@@ -5,7 +5,8 @@ from pathlib import Path
 
 BANNED = re.compile(
     r"\b(abrir|mover|experimento|experimentos|operativa|bloqueado|"
-    r"determinista|ventana|tope|frenos|rachas|cuenta|totales|fallan|puertas|curva|ayes|fiables)\b",
+    r"determinista|ventana|tope|frenos|rachas|cuenta|totales|fallan|puertas|curva|ayes|fiables|"
+    r"emergencia|medir|yesmbolo|reheats|parado|vigilando|transaccion|transacción)\b",
     re.IGNORECASE,
 )
 

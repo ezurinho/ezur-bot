@@ -170,7 +170,7 @@ export function RecoveryPanel({
           <h3>Drawdown recovery</h3>
           <span className="badge">waiting for closes</span>
         </header>
-        <p className="empty">At least two closed operations are needed to measure a drawdown.</p>
+        <p className="empty">At least two closed trades are needed to measure a drawdown.</p>
       </section>
     );
   }

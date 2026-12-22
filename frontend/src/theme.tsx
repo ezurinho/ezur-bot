@@ -28,7 +28,7 @@ export const THEMES: ThemeDefinition[] = [
     id: "wraith",
     label: "Wraith",
     hint: "emerald · default",
-    swatch: ["#050806", "#35ea86", "#9bf7c5"],
+    swatch: ["#070b09", "#35ea86", "#9bf7c5"],
   },
   {
     id: "hud",

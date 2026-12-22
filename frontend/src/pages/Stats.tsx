@@ -308,7 +308,7 @@ interface ValidationPayload {
   outcomes: { id: string; description: string; status: string; detail: string }[];
 }
 
-interface FunnelPayload {
+export interface FunnelPayload {
   stages: Record<string, number>;
   verdicts: Record<string, number>;
   survival_rate: number;
@@ -324,7 +324,16 @@ const FUNNEL_LABELS: Record<string, string> = {
   approved: "Approved",
 };
 
-function FunnelPanel({ funnel }: { funnel: FunnelPayload }) {
+/** The server stores verdicts in Spanish; the screen shows them in English. */
+export function verdictWord(verdict: string): string {
+  const key = verdict.trim().toUpperCase();
+  if (key === "APROBADA") return "approved";
+  if (key === "RECHAZADA") return "rejected";
+  if (key === "INCONCLUSO") return "inconclusive";
+  return key ? key.toLowerCase() : "no verdict";
+}
+
+export function FunnelPanel({ funnel }: { funnel: FunnelPayload }) {
   const experiments = funnel.stages.experiments;
   const rows = Object.keys(FUNNEL_LABELS).map((key) => ({
     key,
@@ -365,8 +374,8 @@ function FunnelPanel({ funnel }: { funnel: FunnelPayload }) {
                 <strong>{id}</strong> · {node.experiments}{" "}
                 {node.experiments === 1 ? "experiment" : "experiments"} ·{""}
                 {Object.entries(node.verdicts)
-                  .map(([verdict, count]) => `${verdict} ${count}`)
-                  .join(",")}
+                  .map(([verdict, count]) => `${verdictWord(verdict)} ${count}`)
+                  .join(", ")}
               </li>
             ))}
           </ul>

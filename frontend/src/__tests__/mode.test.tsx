@@ -139,9 +139,9 @@ describe("vistas de principiante", () => {
     await waitFor(() =>
       expect(container.querySelectorAll("input[type='range']").length).toBe(3),
     );
-    expect(screen.getByText("How much to risk in each operation")).toBeInTheDocument();
+    expect(screen.getByText("How much to risk on each trade")).toBeInTheDocument();
     expect(screen.getByText("How much can you lose in a day")).toBeInTheDocument();
-    expect(screen.getByText("Maximum operations per day")).toBeInTheDocument();
+    expect(screen.getByText("Maximum trades per day")).toBeInTheDocument();
     expect(screen.getByText(/8 ops/)).toBeInTheDocument();
     // The control must be able to drop exactly to the motor value: with one step
     // which does not reach it, the slider showed 3.25% where the motor had 3%.

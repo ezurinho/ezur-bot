@@ -188,6 +188,31 @@ export function dayChangeLabel(pct: number | null | undefined): string | null {
   return `${pct > 0 ? "+" : ""}${pct.toFixed(2)}% today`;
 }
 
+/** How far the session has moved, and how long is left until it closes. */
+export function sessionProgress(
+  openTs: string | null | undefined,
+  closeTs: string | null | undefined,
+  nowMs: number,
+): { fraction: number; leftMs: number } | null {
+  const open = openTs ? Date.parse(openTs) : NaN;
+  const close = closeTs ? Date.parse(closeTs) : NaN;
+  if (!Number.isFinite(open) || !Number.isFinite(close) || close <= open) return null;
+  const fraction = Math.min(1, Math.max(0, (nowMs - open) / (close - open)));
+  return { fraction, leftMs: Math.max(0, close - nowMs) };
+}
+
+/** "14h 53m" or "45m": short enough for the ring center. */
+export function timeLeftLabel(ms: number): string {
+  const minutes = Math.max(0, Math.ceil(ms / 60_000));
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? `${hours}h ${rest}m` : `${hours}h`;
+}
+
+const RING_RADIUS = 62;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+
 /** A single sentence, without indicator names: what is missing to operate again. */
 export function nextOperationLabel({
   hasPosition,
@@ -477,6 +502,7 @@ export function SimpleDashboard() {
   const sinceStartPct = sinceStart !== null && initialCapital ? (sinceStart / initialCapital) * 100 : null;
   const spark = equity ? sparkGeometry(equity.points, 640, 132, 12) : null;
   const equityTone = equity && equity.change > 0 ? "tone-good" : equity && equity.change < 0 ? "tone-bad" : "";
+  const ring = sessionProgress(session.open_ts, session.close_ts, now.getTime());
 
   return (
     <div className="page simple home-v2" data-simple-home>
@@ -539,11 +565,41 @@ export function SimpleDashboard() {
             <DispatchButton action="stop" label="Stop engine" />
           </div>
         </div>
-        <div className="home-orb" aria-hidden="true">
-          <span className="home-orb-ring home-orb-ring-1" />
-          <span className="home-orb-ring home-orb-ring-2" />
-          <span className="home-orb-dot" />
-        </div>
+        {ring ? (
+          <div
+            className="home-ring"
+            data-session-ring
+            data-progress={ring.fraction.toFixed(3)}
+            role="img"
+            aria-label={`${session.label} session: ${timeLeftLabel(ring.leftMs)} left`}
+          >
+            <svg viewBox="0 0 150 150" aria-hidden="true">
+              <circle className="home-ring-track" cx="75" cy="75" r={RING_RADIUS} />
+              <circle
+                className="home-ring-arc"
+                cx="75"
+                cy="75"
+                r={RING_RADIUS}
+                strokeDasharray={RING_LENGTH}
+                strokeDashoffset={RING_LENGTH * (1 - ring.fraction)}
+              />
+            </svg>
+            <span className="home-ring-copy">
+              <strong>{timeLeftLabel(ring.leftMs)}</strong>
+              <small>left in session</small>
+            </span>
+          </div>
+        ) : (
+          <div className="home-ring home-ring-idle" aria-hidden="true">
+            <svg viewBox="0 0 150 150">
+              <circle className="home-ring-track" cx="75" cy="75" r={RING_RADIUS} />
+            </svg>
+            <span className="home-ring-copy">
+              <strong>—</strong>
+              <small>no session</small>
+            </span>
+          </div>
+        )}
       </section>
 
       <section className="card home-auto" data-full-auto>
@@ -715,9 +771,36 @@ export function SimpleDashboard() {
             </button>
           </p>
         ) : trades.length === 0 ? (
-          <p className="empty">
-            {tradesLoaded ? "No transaction has been closed yet." : "Reading the latest closings…"}
-          </p>
+          <div className="simple-empty" data-empty-closes>
+            <svg
+              className="simple-empty-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 17l5-5 4 3 7-8" />
+              <path d="M4 21h16" />
+            </svg>
+            <div className="simple-empty-copy">
+              <p className="simple-empty-title">
+                {tradesLoaded ? "No trades closed yet." : "Reading the latest trades…"}
+              </p>
+              {tradesLoaded ? (
+                <p className="simple-empty-hint">
+                  {status === "running"
+                    ? "The bot is watching the market. The first paper trade will show up here when the rule fires."
+                    : "Press Resume and the bot will open its first paper trade when the rule fires."}
+                </p>
+              ) : null}
+            </div>
+            {tradesLoaded && status !== "running" ? (
+              <DispatchButton action="start" label="Resume" />
+            ) : null}
+          </div>
         ) : (
           <ul className="simple-list">
             {trades.slice(0, 3).map((trade) => {
@@ -815,41 +898,27 @@ export function SimpleDashboard() {
       >
         <summary>
           <span>More details</span>
-          <small>Risk budget, session clock, alerts, curves and the full breakdown</small>
+          <small>Risk, performance, strategy and alerts</small>
         </summary>
         {moreOpen ? (
         <div className="simple-more-body">
-          <div className="simple-budget-grid" data-start-budget-grid>
-            <RiskBudgetCard
-              dailyPnl={risk.daily_pnl}
-              dailyTrades={risk.daily_trades}
-              equity={risk.equity}
-              limits={risk.limits}
-            />
-            <SessionClock
-              position={position}
-              session={session}
-              now={now.getTime()}
-              lastUpdate={lastUpdate}
-            />
-          </div>
-          <RiskDrawdownCard />
-          <BrainPanel />
-          <AutoPresetStrip />
-          <BacktestCard />
-          <ResultTape trades={trades} loading={!tradesLoaded && !tradesError} />
-          <StrategyCompareCard />
-          <SystemAlertsCard />
-          <div className="simple-cards">
-            <PositionSizer
-              equity={risk.equity}
-              riskPct={risk.limits.risk_per_trade_pct ?? null}
-              price={price}
-              symbol={primarySymbol ?? null}
-            />
-            <ClosureChart trades={trades} />
-            <DailyResults trades={trades} />
-            <PairPerformance trades={trades} />
+          <section className="simple-more-section">
+            <h4>Risk today</h4>
+            <div className="simple-budget-grid" data-start-budget-grid>
+              <RiskBudgetCard
+                dailyPnl={risk.daily_pnl}
+                dailyTrades={risk.daily_trades}
+                equity={risk.equity}
+                limits={risk.limits}
+              />
+              <SessionClock
+                position={position}
+                session={session}
+                now={now.getTime()}
+                lastUpdate={lastUpdate}
+              />
+            </div>
+            <RiskDrawdownCard />
             <article className="simple-card" data-risk-card>
               <RiskGuard
                 openRisk={risk.open_risk}
@@ -858,7 +927,33 @@ export function SimpleDashboard() {
                 dailyLossLimit={dailyLossLimit}
               />
             </article>
-          </div>
+          </section>
+          <section className="simple-more-section">
+            <h4>Performance</h4>
+            <div className="simple-cards">
+              <ClosureChart trades={trades} />
+              <DailyResults trades={trades} />
+              <PairPerformance trades={trades} />
+              <PositionSizer
+                equity={risk.equity}
+                riskPct={risk.limits.risk_per_trade_pct ?? null}
+                price={price}
+                symbol={primarySymbol ?? null}
+              />
+            </div>
+            <ResultTape trades={trades} loading={!tradesLoaded && !tradesError} />
+          </section>
+          <section className="simple-more-section">
+            <h4>Strategy</h4>
+            <BrainPanel />
+            <AutoPresetStrip />
+            <BacktestCard />
+            <StrategyCompareCard />
+          </section>
+          <section className="simple-more-section">
+            <h4>Alerts</h4>
+            <SystemAlertsCard />
+          </section>
         </div>
         ) : null}
       </details>

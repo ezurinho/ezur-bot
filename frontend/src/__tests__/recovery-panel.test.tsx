@@ -105,6 +105,6 @@ describe("RecoveryPanel", () => {
 
   it("waits for two closes", () => {
     const { container } = render(<RecoveryPanel points={[point("2026-01-01T00:00:00Z", 1000)]} />);
-    expect(container.textContent).toContain("At least two closed operations");
+    expect(container.textContent).toContain("At least two closed trades");
   });
 });

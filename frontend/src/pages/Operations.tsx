@@ -73,7 +73,7 @@ export function OperationsPage() {
       <div className="button-row">
         <DispatchButton action="close" label="Close position" />
         <DispatchButton action="cancel" label="Cancel orders" />
-        <DispatchButton action="emergency" label="Emergencia" />
+        <DispatchButton action="emergency" label="Emergency" />
       </div>
 
       <section className="card">
@@ -87,7 +87,7 @@ export function OperationsPage() {
               <dd>{snapshot.position.symbol}</dd>
             </div>
             <div className="kv-row">
-              <dt>Address</dt>
+              <dt>Side</dt>
               <dd>{sideLabel(snapshot.position.side)}</dd>
             </div>
             <div className="kv-row">
@@ -134,7 +134,7 @@ export function OperationsPage() {
         </header>
         <dl className="kv-panel">
           <div className="kv-row">
-            <dt>Day operations</dt>
+            <dt>Trades today</dt>
             <dd>
               {typeof snapshot.day_stats.trades === "number" ? snapshot.day_stats.trades : "—"}
               {maxTrades !== null ? ` / ${maxTrades}` : "· Uncapped"}

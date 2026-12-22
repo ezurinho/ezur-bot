@@ -53,7 +53,7 @@ export function RecordPerformance({ rows, loaded }: { rows: TradeLike[]; loaded:
       <section className="card record-chart-card record-empty" data-record-chart="empty">
         <h3>No closed trades yet</h3>
         <p className="muted small">
-          The bot is in paper mode. When it closes its first operation it shows here: the equity
+          The bot is in paper mode. When it closes its first trade it shows here: the equity
           curve, the daily result and the win rate. Nothing is invented before that.
         </p>
       </section>
@@ -84,7 +84,7 @@ export function RecordPerformance({ rows, loaded }: { rows: TradeLike[]; loaded:
         <div>
           <h3>Equity · paper record</h3>
           <p className="muted small">
-            {stats.measured} closed operations, net after fees, from zero
+            {stats.measured} closed trades, net after fees, from zero
           </p>
         </div>
         <div className={`record-chart-net tone-${tone}`} data-record-net>
