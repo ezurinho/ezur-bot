@@ -226,3 +226,22 @@ recovery is delivered again.
 - `GET /api/autostart` -> `{supported, enabled, command, expected}`; `POST /api/autostart {enabled}` writes or removes the HKCU Run entry `ezur`.
 - `GET /api/restart` -> `{running, restarts, crashes, last_error}` from the in-process supervisor.
 - `POST /api/update/install` -> `{installed, version, target, staged, restart}`: works for the packaged exe (swap + spawn `--updated`) and for a source run (verified `ezur.exe.staged` + in-place server restart).
+
+## Diagnostics, Auto mode and the statistics lab (0.2.x)
+
+| Method | Route | What it does |
+|---|---|---|
+| GET | `/health/feed` | The last feed cycle read from its file: `{status, ...}` aged against the present (`stale` past 15 minutes, `unknown` with no file). No engine call and no side effect; served outside `/api` so a watchdog can poll it. |
+| GET | `/doctor` | Read-only **Check my setup** sweep: `{ok, checks: [{name, ok, detail, hint}]}` over the app folder, the config file and the store. Never writes and never starts the engine. |
+| GET | `/history-lab` | Read-only history lab memory written offline by `python -m server.history_lab`: `{available, generated_at, method, symbols, rounds, oos, curve, memory, preregistration_sha256, range, candles, preset}`. With no file it answers `{available: false, memory: null, preset: null}`. |
+| GET | `/auto-mode` | Saved Manual/Auto risk mode: `{mode, live, changes[], risk_now{risk_per_trade_pct, max_trades_per_day, max_daily_loss_pct}}`, with a one-line `describe_change` per recent re-tune (newest 20). |
+| POST | `/auto-mode` | Body `{"mode": "auto"\|"manual"}`. Saves the mode, sets `engine.auto_risk_live`, and in Auto applies the preset immediately (`applied`). Anything else is `422`. Returns the same shape as `GET` plus `applied`. |
+| GET | `/stats/ratios` | Risk-adjusted ratios over the closed history from the initial capital: Sharpe, Sortino, Calmar and drawdown. Read-only. |
+| GET | `/stats/capture?limit=100` | Share of gross profit held by the best `limit` closes (1..1000, default 100) and the result without them. Read-only. |
+| GET | `/stats/exits` | Closed history grouped by exit reason: trades, win rate, net result and profit factor per reason. Read-only. |
+| GET | `/stats/walk-forward/keys?strategy=reference` | Numeric parameter keys a grid can vary for that strategy, with bounds: `{schema: "ezur-bot.walk-forward-keys.v1", strategy, keys}`. Unknown strategy is `422`. |
+| GET | `/stats/walk-forward/export?windows=&days=&bars=&strategy=&grid=` | The same walk-forward table as canonical JSON (sorted keys, fixed separators, LF end), byte-identical for identical requests. Same bounds as `/stats/walk-forward`: `windows` 2..6, `days` 1..20, `bars` 30..390. |
+| GET | `/review/2025-15m` | The 2025 15m comparison read from the review artifacts; it never recalculates operations. Missing artifacts or dataset answer `404` with the reason. |
+
+Every route here is read-only unless stated, keeps the local origin guard, and
+never records a trade or changes the ledger.
