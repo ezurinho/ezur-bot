@@ -80,6 +80,33 @@ def _wait_mc_fit(page, message: str, timeout_ms: int = 15000) -> None:
         page.wait_for_timeout(150)
 
 
+def _set_lot(page, value: str, timeout_ms: int = 30000) -> None:
+    """Fill the lot size and wait for the lot rounding cell.
+
+    The field is controlled by React: if a re-render lands between the fill and
+    the state update, the value snaps back and no request goes out. Fill again
+    when the field lost the value, and report the field and the card on timeout.
+    """
+    field = page.locator("[data-mc-lot]")
+    cell = page.locator("[data-mc-cell='lot']")
+    field.fill(value)
+    deadline = time.monotonic() + timeout_ms / 1000.0
+    while True:
+        if cell.count() > 0:
+            return
+        if time.monotonic() >= deadline:
+            card = page.locator("[data-monte-carlo]")
+            shown = field.input_value()
+            text = card.inner_text() if card.count() else ""
+            raise AssertionError(
+                f"the lot rounding cell did not appear for lot {value!r}: "
+                f"field shows {shown!r}, card says {text[:400]!r}"
+            )
+        page.wait_for_timeout(250)
+        if field.input_value() != value:
+            field.fill(value)
+
+
 def _seed_journal_trades(profile: Path) -> dict:
     """Return the first trade row; seed four rows on today's date."""
     import sqlite3
@@ -179,7 +206,9 @@ class BrowserWalkTest(unittest.TestCase):
             config["auto_start"] = False
             demo_config.write_text(json.dumps(config), encoding="utf-8")
         cls.port = _free_port()
-        env = dict(os.environ, EZUR_OPEN="0", PYTHONUNBUFFERED="1")
+        # No update check during the walk: the background updater would call
+        # GitHub while the tests run and add noise to the server log.
+        env = dict(os.environ, EZUR_OPEN="0", EZUR_UPDATE_CHECK="0", PYTHONUNBUFFERED="1")
         env.pop("EZUR_HOST", None)
         # Server output goes to a file, not a PIPE: nobody reads a PIPE while
         # the walks run, and once its buffer fills uvicorn blocks on the next
@@ -1171,8 +1200,7 @@ class BrowserWalkTest(unittest.TestCase):
             )
             # A lot coarser than every recorded size skips the trades and puts
             # the rounded expectation next to the unrounded one.
-            page.locator("[data-mc-lot]").fill("10")
-            page.wait_for_selector("[data-mc-cell='lot']", timeout=30000)
+            _set_lot(page, "10")
             lot_text = page.locator("[data-mc-cell='lot']").inner_text()
             self.assertIn("lot rounding", lot_text.lower())
             self.assertIn("lot 10", lot_text)
@@ -1215,8 +1243,7 @@ class BrowserWalkTest(unittest.TestCase):
             narrow.wait_for_timeout(400)
             narrow.get_by_role("button", name="Performance").first.click()
             narrow.wait_for_selector("[data-mc-cell='median']", timeout=20000)
-            narrow.locator("[data-mc-lot]").fill("10")
-            narrow.wait_for_selector("[data-mc-cell='lot']", timeout=30000)
+            _set_lot(narrow, "10")
             narrow.locator("[data-mc-block]").select_option("5")
             narrow.wait_for_function(
                 "() => (document.querySelector('[data-monte-carlo]')?.innerText || '')"
