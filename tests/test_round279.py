@@ -133,9 +133,11 @@ def test_research_report_is_honest_and_matches_the_profile() -> None:
 def test_profile_and_validation_carry_the_chosen_construction() -> None:
     profile = load_settings(ROOT / "profiles" / "okx" / "config.json")
     assert profile.portfolio.enabled is True
-    assert profile.portfolio.symbols == ["BTC", "ETH", "FIL", "XRP"]
-    assert profile.portfolio.vol_target == 0.44
-    assert profile.portfolio.max_correlation == 0.9
+    assert profile.portfolio.symbols == ["BTC", "ETH", "FIL", "SOL", "XRP"]
+    assert profile.portfolio.core_symbols == ["BTC", "ETH", "SOL", "XRP"]
+    assert profile.portfolio.vol_target == 0.48
+    assert profile.portfolio.max_correlation == 0.0
+    assert profile.portfolio.short_weight == 0.85
     assert profile.portfolio.selection == "walk_forward"
     assert profile.portfolio.rebalance == "yearly"
     assert profile.portfolio.min_trades == 75
@@ -146,7 +148,7 @@ def test_profile_and_validation_carry_the_chosen_construction() -> None:
     assert profile.portfolio.max_open_risk_pct == 6.0
     assert profile.auto_start is True
     assert profile.instruments.primary == "BTC"
-    assert profile.instruments.symbols == ["BTC", "ETH", "FIL", "XRP"]
+    assert profile.instruments.symbols == ["BTC", "ETH", "FIL", "SOL", "XRP"]
     assert profile.live.live_enabled is False
     assert profile.live.broker == "none"
 

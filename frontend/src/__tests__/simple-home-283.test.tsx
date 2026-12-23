@@ -209,11 +209,11 @@ describe("paper test against the old test", () => {
     expect(vs.ready).toBe(true);
     expect(vs.bandPct).toBe(20);
     expect(vs.tone).toBe("good");
-    expect(vs.pf).toMatchObject({ live: 1.8, test: 2.14, inside: true });
-    expect(vs.pf?.diffPct).toBeCloseTo(-15.887, 2);
-    expect(vs.pfLine).toBe("Profit factor 1.80 vs 2.14 in the test: 16% below, inside the 20% band.");
-    expect(vs.winRate).toMatchObject({ live: 33, test: 28, inside: true });
-    expect(vs.winRateLine).toBe("Win rate 33% vs 28% in the test: 18% above, inside the 20% band.");
+    expect(vs.pf).toMatchObject({ live: 1.8, test: 2.03, inside: true });
+    expect(vs.pf?.diffPct).toBeCloseTo(-11.33, 2);
+    expect(vs.pfLine).toBe("Profit factor 1.80 vs 2.03 in the test: 11% below, inside the 20% band.");
+    expect(vs.winRate).toMatchObject({ live: 33, test: 30, inside: true });
+    expect(vs.winRateLine).toBe("Win rate 33% vs 30% in the test: 10% above, inside the 20% band.");
     expect(vs.note).toBe("Only 12 trades so far: the band is a guide, not a verdict.");
   });
 
@@ -230,9 +230,9 @@ describe("paper test against the old test", () => {
     );
     expect(bad.tone).toBe("bad");
     expect(bad.pf?.inside).toBe(false);
-    expect(bad.pfLine).toBe("Profit factor 0.90 vs 2.14 in the test: 58% below, outside the 20% band.");
+    expect(bad.pfLine).toBe("Profit factor 0.90 vs 2.03 in the test: 56% below, outside the 20% band.");
     expect(bad.winRate?.inside).toBe(true);
-    expect(bad.winRateLine).toBe("Win rate 25% vs 28% in the test: 11% below, inside the 20% band.");
+    expect(bad.winRateLine).toBe("Win rate 25% vs 30% in the test: 17% below, inside the 20% band.");
     expect(bad.note).toBeNull();
 
     const high = paperVsTest(
@@ -246,8 +246,8 @@ describe("paper test against the old test", () => {
       }),
     );
     expect(high.tone).toBe("watch");
-    expect(high.pfLine).toBe("Profit factor 2.80 vs 2.14 in the test: 31% above, outside the 20% band.");
-    expect(high.winRateLine).toBe("Win rate 28% vs 28% in the test: the same, inside the 20% band.");
+    expect(high.pfLine).toBe("Profit factor 2.80 vs 2.03 in the test: 38% above, outside the 20% band.");
+    expect(high.winRateLine).toBe("Win rate 28% vs 30% in the test: 7% below, inside the 20% band.");
   });
 
   it("is not ready before a win and a loss", () => {
@@ -336,10 +336,10 @@ describe("Simple home 0.2.83: against the old test and drawdown wait", () => {
     expect(vs.getAttribute("data-paper-goal-vs-tone")).toBe("good");
     expect(vs.querySelector("[data-paper-goal-vs-title]")?.textContent).toBe("Against the old test");
     expect(vs.querySelector("[data-paper-goal-vs-pf]")?.textContent).toBe(
-      "Profit factor 1.80 vs 2.14 in the test: 16% below, inside the 20% band.",
+      "Profit factor 1.80 vs 2.03 in the test: 11% below, inside the 20% band.",
     );
     expect(vs.querySelector("[data-paper-goal-vs-winrate]")?.textContent).toBe(
-      "Win rate 33% vs 28% in the test: 18% above, inside the 20% band.",
+      "Win rate 33% vs 30% in the test: 10% above, inside the 20% band.",
     );
     expect(vs.querySelector("[data-paper-goal-vs-note]")?.textContent).toBe(
       "Only 12 trades so far: the band is a guide, not a verdict.",
@@ -392,7 +392,7 @@ describe("Simple home 0.2.83: against the old test and drawdown wait", () => {
     const badVs = badCard.querySelector("[data-paper-goal-vs]") as HTMLElement;
     expect(badVs.getAttribute("data-paper-goal-vs-tone")).toBe("bad");
     expect(badVs.querySelector("[data-paper-goal-vs-pf]")?.textContent).toBe(
-      "Profit factor 0.90 vs 2.14 in the test: 58% below, outside the 20% band.",
+      "Profit factor 0.90 vs 2.03 in the test: 56% below, outside the 20% band.",
     );
     expect(badVs.querySelector("[data-paper-goal-vs-note]")).toBeNull();
     expect(badCard.querySelector("[data-paper-goal-dd]")?.textContent).toBe(

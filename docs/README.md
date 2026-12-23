@@ -126,6 +126,8 @@
 - [round-0.2.88.md](research/round-0.2.88.md) - Round 0.2.88: steady days and the finish line — consistency, the day ride and the paper test pace
 - [round-0.2.89.md](research/round-0.2.89.md) - Round 0.2.89: does one trade carry the test? — profit dependence and the profit factor curve
 - [round-0.2.90.md](research/round-0.2.90.md) - Round 0.2.90: is the edge real yet? — the t-statistic of the average trade
+- [round-0.2.91-preregistration.md](research/round-0.2.91-preregistration.md) - Round 0.2.91 pre-registration
+- [round-0.2.91.md](research/round-0.2.91.md) - Round 0.2.91: raise the annual return for real, the honest 7-year backtest
 
 ## Plans
 

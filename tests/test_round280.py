@@ -23,6 +23,7 @@ from server.strategy.null_strategy import NullStrategy
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "docs" / "research" / "round-0.2.80-report.json"
+REPORT_291 = ROOT / "docs" / "research" / "round-0.2.91-report.json"
 PREREG = ROOT / "docs" / "research" / "round-0.2.80-preregistration.md"
 GOAL_TS = ROOT / "frontend" / "src" / "goal.ts"
 
@@ -152,9 +153,11 @@ def test_research_report_is_honest_and_matches_the_profile() -> None:
 def test_profile_and_validation_carry_the_chosen_construction() -> None:
     profile = load_settings(ROOT / "profiles" / "okx" / "config.json")
     assert profile.portfolio.enabled is True
-    assert profile.portfolio.symbols == ["BTC", "ETH", "FIL", "XRP"]
-    assert profile.portfolio.vol_target == 0.44
-    assert profile.portfolio.max_correlation == 0.9
+    assert profile.portfolio.symbols == ["BTC", "ETH", "FIL", "SOL", "XRP"]
+    assert profile.portfolio.core_symbols == ["BTC", "ETH", "SOL", "XRP"]
+    assert profile.portfolio.vol_target == 0.48
+    assert profile.portfolio.max_correlation == 0.0
+    assert profile.portfolio.short_weight == 0.85
     assert profile.portfolio.selection == "walk_forward"
     assert profile.portfolio.rebalance == "yearly"
     assert profile.portfolio.min_trades == 75
@@ -171,7 +174,7 @@ def test_profile_and_validation_carry_the_chosen_construction() -> None:
     assert profile.alerts.weekly_summary is True
     assert profile.auto_start is True
     assert profile.instruments.primary == "BTC"
-    assert profile.instruments.symbols == ["BTC", "ETH", "FIL", "XRP"]
+    assert profile.instruments.symbols == ["BTC", "ETH", "FIL", "SOL", "XRP"]
     assert profile.live.live_enabled is False
     assert profile.live.broker == "none"
 
@@ -244,7 +247,7 @@ def test_replay_brake_cuts_size_and_halts_new_trades() -> None:
 
 
 def test_goal_constants_match_the_report_and_the_frontend() -> None:
-    report = json.loads(REPORT.read_text(encoding="utf-8"))
+    report = json.loads(REPORT_291.read_text(encoding="utf-8"))
     chosen = report["chosen"]["summary"]
     assert goal_module.TARGET_PER_YEAR == report["target_per_year"] == 24_000.0
     assert goal_module.START_CAPITAL == report["initial_capital"] == 25_000.0
@@ -257,30 +260,44 @@ def test_goal_constants_match_the_report_and_the_frontend() -> None:
     assert goal_module.TRADES == chosen["trades"]
     assert goal_module.YEARS == chosen["years"]
     assert goal_module.LOSING_YEARS == chosen["losing_years"] == []
-    assert goal_module.RULE == report["decision"]["honest_rule"]
+    assert goal_module.RULE == report["decision"]["rule"]
     assert goal_module.CONSTRUCTION == report["decision"]["construction"]
-    assert goal_module.BRAKE == report["decision"]["brake"]
+    assert goal_module.BRAKE == report["chosen"]["brake"]
     payload = goal_module.goal_payload()
     assert payload["target_per_year"] == 24_000.0
-    assert payload["capital_for_target"] == 32_973.0
-    assert payload["avg_year"] == 18_196.46
-    assert payload["years"] == {"2024": 20_178.87, "2025": 2_212.64, "2026": 32_197.87}
+    assert payload["capital_for_target"] == 9_463.0
+    assert payload["avg_year"] == 63_405.62
+    assert payload["years"] == {
+        "2020": 23_223.34,
+        "2021": 9_706.47,
+        "2022": 3_107.28,
+        "2023": 74_039.6,
+        "2024": 120_302.91,
+        "2025": 19_149.54,
+        "2026": 194_310.19,
+    }
     assert payload["losing_years"] == []
 
     text = GOAL_TS.read_text(encoding="utf-8")
     for token in (
         "target_per_year: 24_000",
         "start_capital: 25_000",
-        "avg_year: 18_196.46",
-        "capital_for_target: 32_973",
-        "closed_dd_pct: 11.94",
-        "marked_dd_pct: 28.4",
-        "profit_factor: 2.139",
-        "win_rate: 0.2796",
-        "trades: 447",
-        '"2024": 20_178.87',
-        '"2025": 2_212.64',
-        '"2026": 32_197.87',
+        "avg_year: 63_405.62",
+        "capital_for_target: 9_463",
+        "closed_dd_pct: 16.91",
+        "marked_dd_pct: 17.24",
+        "profit_factor: 2.027",
+        "win_rate: 0.2988",
+        "trades: 994",
+        '"2020": 23_223.34',
+        '"2021": 9_706.47',
+        '"2022": 3_107.28',
+        '"2023": 74_039.6',
+        '"2024": 120_302.91',
+        '"2025": 19_149.54',
+        '"2026": 194_310.19',
+        'rule: "year_pf16_n75_core_funding"',
+        'construction: "corr0_vol048_short085"',
         'brake: "brake_20_100_125"',
     ):
         assert token in text
@@ -292,8 +309,8 @@ def test_snapshot_carries_the_goal_payload() -> None:
         engine = TradingEngine(Settings(), store, feed=None, strategy=NullStrategy())
         built = SnapshotBuilder(engine.settings).build(engine.state, None)["data"]
         assert built["goal"]["target_per_year"] == 24_000.0
-        assert built["goal"]["capital_for_target"] == 32_973.0
-        assert built["goal"]["years"]["2025"] == 2_212.64
+        assert built["goal"]["capital_for_target"] == 9_463.0
+        assert built["goal"]["years"]["2025"] == 19_149.54
         assert built["goal"]["losing_years"] == []
     finally:
         store.close()
