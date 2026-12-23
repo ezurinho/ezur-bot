@@ -499,6 +499,9 @@ def risk_drawdown(
             closed_summary(engine.stats()),
             initial_capital=initial,
             r_values=[getattr(trade, "r_multiple", 0.0) for trade in trades],
+            base_risk=float(getattr(engine, "base_risk", cfg.risk_per_trade_pct)),
+            base_trades=int(getattr(engine, "base_trades", cfg.max_trades_per_day)),
+            base_daily_loss=float(getattr(engine, "base_daily_loss", cfg.max_daily_loss_pct)),
         )
     except Exception:  # pragma: no cover
         auto = None

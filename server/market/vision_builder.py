@@ -426,7 +426,7 @@ def main() -> None:
     parser.add_argument("--market", choices=["spot", "um", "quarterly"], default=None)
     parser.add_argument("--symbol", default=None, help="vendor's exact symbol")
     parser.add_argument("--start", default=None, help="primer mes YYYY-MM")
-    parser.add_argument("--out", default=None, help="CSV de salida")
+    parser.add_argument("--out", default=None, help="output CSV")
     parser.add_argument("--cache", default="data/vision")
     parser.add_argument("--end", default=None, help="last month YYYY-MM (default last closed)")
     parser.add_argument("--manifest", default=None, help="manifest route")

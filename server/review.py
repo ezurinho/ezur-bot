@@ -216,7 +216,7 @@ def _benchmark(
     row = {
         "id": "btc_bh",
         "label": "BTC buy-and-hold",
-        "source": f"{dataset} · cierres diarios",
+        "source": f"{dataset} · daily closes",
         "trades": None,
         "pnl_usd": None,
         "return_pct": return_pct,
@@ -317,7 +317,7 @@ def review_2025(
         _strategy_row(
             profile,
             ident="profile",
-            label="Perfil 15m",
+            label="15m profile",
             source=PROFILE_ARTIFACT,
             initial_capital=float(initial_capital),
         ),

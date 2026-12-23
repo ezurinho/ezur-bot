@@ -28,7 +28,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any, AsyncIterator, Iterator
 
@@ -158,14 +158,19 @@ def aligned_ticks(
     A context symbol with holes would otherwise produce a tick with a missing
     bar and silently drop the primary's candle. ``live=False`` marks the
     startup history so readiness does not error it for the first live bar.
+    The tick is stamped at the candle close, like the public feed, so the
+    engine reads the same clock in backtest and live.
     """
     if not series:
         return
     indexed = {symbol: {bar.t: bar for bar in bars} for symbol, bars in series.items()}
     common = set.intersection(*(set(bars) for bars in indexed.values())) if indexed else set()
+    stamps = sorted({bar.t for bars in series.values() for bar in bars})
+    gaps = [later - earlier for earlier, later in zip(stamps, stamps[1:], strict=False) if later > earlier]
+    step = min(gaps) if gaps else timedelta(minutes=1)
     for stamp in sorted(common):
         yield Tick(
-            ts=stamp,
+            ts=stamp + step,
             bars={symbol: indexed[symbol][stamp] for symbol in indexed},
             live=live,
         )
@@ -411,7 +416,9 @@ class OKXFeed(MarketFeed):
             backfill_ticks[-1] = backfill_ticks[-1].model_copy(update={"quotes": quotes})
 
         for tick in backfill_ticks:
-            self._last_ts = tick.ts
+            # The cursor is the bar time, not the tick time (the bar close):
+            # the next poll filters bars with ``bar.t > self._last_ts``.
+            self._last_ts = next(iter(tick.bars.values())).t
             emitted += 1
             yield tick
             if self.max_ticks is not None and emitted >= self.max_ticks:
@@ -525,7 +532,8 @@ class OKXFeed(MarketFeed):
             self._lagging_polls = 0
             fresh_ticks = list(aligned_ticks(fresh))
             if fresh_ticks and self.health is not None and self._last_ts is not None:
-                gap_s = (fresh_ticks[0].ts - self._last_ts).total_seconds()
+                first_bar = next(iter(fresh_ticks[0].bars.values()))
+                gap_s = (first_bar.t - self._last_ts).total_seconds()
                 if gap_s > 120:
                     # The venue could not return enough history to reach the
                     # last bar (or the backfill cap did). Keep the hole
@@ -541,7 +549,7 @@ class OKXFeed(MarketFeed):
                 # historical recovery and should not inherit the current spread.
                 fresh_ticks[-1] = fresh_ticks[-1].model_copy(update={"quotes": quotes})
             for tick in fresh_ticks:
-                self._last_ts = tick.ts
+                self._last_ts = next(iter(tick.bars.values())).t
                 emitted += 1
                 yield tick
                 if self.max_ticks is not None and emitted >= self.max_ticks:

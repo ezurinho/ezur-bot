@@ -11,7 +11,7 @@ minutes of data: the same parameters, a different system.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from .models import Bar
 
@@ -24,10 +24,10 @@ def timeframe_minutes(value: str) -> int:
     unit = text[-1:]
     amount = text[:-1]
     if unit not in _UNIT_MINUTES or not amount.isdigit():
-        raise ValueError(f"timeframe no soportado: {value!r}")
+        raise ValueError(f"unsupported timeframe: {value!r}")
     minutes = int(amount) * _UNIT_MINUTES[unit]
     if minutes < 1:
-        raise ValueError(f"timeframe no soportado: {value!r}")
+        raise ValueError(f"unsupported timeframe: {value!r}")
     return minutes
 
 
@@ -58,6 +58,13 @@ class BarAggregator:
         start = bucket_start(bar.t, self.minutes)
         current = self.current
         if current is None:
+            if self.bars and self.bars[-1].t == start:
+                last = self.bars[-1]
+                last.h = max(last.h, bar.h)
+                last.l = min(last.l, bar.l)
+                last.c = bar.c
+                last.v += bar.v
+                return
             self.current = self._open(start, bar)
             return
         if start == current.t:
@@ -66,10 +73,30 @@ class BarAggregator:
             current.c = bar.c
             current.v += bar.v
             return
-        self.bars.append(current)
+        self._publish(current)
+        self.current = self._open(start, bar)
+
+    def close_closed(self, now: datetime) -> bool:
+        """Publish the open bucket once ``now`` reaches its close.
+
+        Without this the bucket only reached the strategy when the next bar
+        arrived, so a signal on candle B0 was evaluated on B1 and filled on
+        B2. With the tick stamped at the candle close, the bucket closes on
+        its own tick and the order fills at the next open.
+        """
+        current = self.current
+        if current is None:
+            return False
+        if current.t + timedelta(minutes=self.minutes) > now:
+            return False
+        self._publish(current)
+        self.current = None
+        return True
+
+    def _publish(self, bar: Bar) -> None:
+        self.bars.append(bar)
         if self.limit > 0:
             del self.bars[:-self.limit]
-        self.current = self._open(start, bar)
 
     @staticmethod
     def _open(start: datetime, bar: Bar) -> Bar:

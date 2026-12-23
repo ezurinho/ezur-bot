@@ -38,7 +38,10 @@ MARKERS = re.compile(
     r"desviación|entregada|intentos|vencimiento|cuenta|veredicto|riesgo|"
     r"retorno|falta|porque|mientras|donde|después|también|nunca|expirado|"
     r"fallido|seguidos|medido|medidos|midieron|dataset real|"
-    r"inicial|lenta|umbral|flujo|perpetuos"
+    r"inicial|lenta|umbral|flujo|perpetuos|"
+    r"objetivo|salida|neto|cerradas|ganadoras|perdedoras|largo|corto|"
+    r"muestra|cierres|diarios|perfil|soportado|cuadra|cuadran|vuelve|"
+    r"arrancar|ejecuta|operaciones|seleccion|investigacion"
     r")\b",
     re.IGNORECASE,
 )

@@ -322,7 +322,7 @@ def test_run_selection_cycle_trae_operaciones_y_pf_reales(tmp_path, monkeypatch)
         assert row["exp_r"] != 0.0
         assert row["days"] > 0
     assert payload["inputs"]["daily_observations"] > 0
-    assert payload["inputs"]["limits_source"] == "investigacion"
+    assert payload["inputs"]["limits_source"] == "research"
     assert payload["pbo"]["pbo"] is not None
     assert payload["wfa"]["evaluated_folds"] >= 1
 

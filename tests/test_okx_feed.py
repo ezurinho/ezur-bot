@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -121,7 +121,7 @@ def test_aligned_ticks_only_emits_minutes_every_symbol_has():
         "B": [Bar(t=t2, o=1, h=1, l=1, c=1), Bar(t=t3, o=1, h=1, l=1, c=1)],
     }
     ticks = list(aligned_ticks(series))
-    assert [tick.ts for tick in ticks] == [t2]
+    assert [tick.ts for tick in ticks] == [t2 + timedelta(minutes=1)]
     assert set(ticks[0].bars) == {"A", "B"}
 
 

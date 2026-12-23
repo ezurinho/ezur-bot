@@ -2,13 +2,15 @@
 
 One pure function over the aggregate stats (plus the list of R multiples for
 the dispersion check), so the rule is testable without a store and the UI can
-show the reasons. The preset is deliberately conservative:
+show the reasons. The preset is deliberately conservative and starts from the
+profile's own base risk (``base_risk``, ``base_trades``, ``base_daily_loss``):
 
 * no closed trades: half size, two trades a day;
+* fewer than ten closed trades: the profile's base preset stays;
 * a win rate below 40%: half size, two trades, a brake after two losses and a
   60 minute cooldown;
 * a win rate of 55% or more with an expectancy of at least 0.15 R: one step up
-  (1.25% risk, four trades a day);
+  (1.25x the base risk, one more trade a day);
 * a drawdown of 20% of the initial capital or more: quarter size, one trade a
   day;
 * a dispersion of the R multiples above 1.5: half size and one trade less;
@@ -61,10 +63,11 @@ def _preset(
     cooldown: int,
     reasons: list[str],
     daily_loss_r: float = 0.0,
+    daily_loss: float | None = None,
 ) -> dict[str, Any]:
     return {
         "risk_per_trade_pct": risk,
-        "max_daily_loss_pct": _daily_loss(risk),
+        "max_daily_loss_pct": _daily_loss(risk) if daily_loss is None else daily_loss,
         # Daily loss guard in R: only armed when the history shows a weak
         # streak, so a bad day stops at a fixed risk instead of at a percent.
         "max_daily_loss_r": daily_loss_r,
@@ -81,22 +84,40 @@ def choose_auto_preset(
     summary: dict[str, Any],
     initial_capital: float,
     r_values: list[float] | tuple[float, ...] | None = None,
+    *,
+    base_risk: float = BASE_RISK,
+    base_trades: int = BASE_TRADES,
+    base_daily_loss: float | None = None,
 ) -> dict[str, Any]:
-    """Choose the risk preset from the closed-history summary."""
+    """Choose the risk preset from the closed-history summary.
+
+    ``base_risk``, ``base_trades`` and ``base_daily_loss`` are the profile's
+    own configured numbers: the base preset and every rule start from them,
+    so Auto never changes a profile that is already conservative.
+    """
+    base_risk = float(base_risk)
+    base_trades = int(base_trades)
+    base_daily = _daily_loss(base_risk) if base_daily_loss is None else float(base_daily_loss)
     trades = int(summary.get("trades") or 0)
     if trades <= 0:
-        preset = _preset(0.5, 2, 0, 0, ["no history yet: small size until there is a sample"])
-        preset["max_daily_loss_pct"] = 2.0
-        return preset
+        small = round(base_risk / 2.0, 2)
+        return _preset(
+            small,
+            2,
+            0,
+            0,
+            ["no history yet: small size until there is a sample"],
+        )
     if trades < MIN_SAMPLE:
         # A sample of one or two trades says nothing about the edge: cutting
         # the size on a 0% win rate of one trade froze the engine at 0.5%.
         return _preset(
-            BASE_RISK,
-            BASE_TRADES,
+            base_risk,
+            base_trades,
             0,
             0,
-            [f"sample too small ({trades}/{MIN_SAMPLE} closed): base preset until there is a sample"],
+            [f"sample too small ({trades}/{MIN_SAMPLE} closed): base preset stays until there is a sample"],
+            daily_loss=base_daily,
         )
 
     win_rate = float(summary.get("win_rate") or 0.0)
@@ -105,34 +126,39 @@ def choose_auto_preset(
     streak = int(summary.get("max_loss_streak") or 0)
     dd_pct = (drawdown / initial_capital * 100.0) if initial_capital > 0 else 0.0
 
-    risk = BASE_RISK
-    per_day = BASE_TRADES
+    risk = base_risk
+    per_day = base_trades
+    daily_loss = base_daily
     brake = 0
     cooldown = 0
     reasons: list[str] = []
 
     daily_loss_r = 0.0
     if win_rate < 0.40:
-        risk = 0.5
+        risk = round(base_risk / 2.0, 2)
         per_day = 2
+        daily_loss = _daily_loss(risk)
         brake = 2
         cooldown = 60
         daily_loss_r = 2.0
         reasons.append("low win rate: half size, two trades, a 2 R daily guard and a cooldown after two losses")
     elif win_rate >= 0.55 and expectancy >= 0.15:
-        risk = 1.25
-        per_day = 4
+        risk = round(base_risk * 1.25, 2)
+        per_day = base_trades + 1
+        daily_loss = _daily_loss(risk)
         reasons.append("win rate and expectancy positive: one step up")
 
     if dd_pct >= 20.0:
-        risk = 0.25
+        risk = round(base_risk * 0.25, 2)
         per_day = 1
+        daily_loss = _daily_loss(risk)
         reasons.append("drawdown above 20% of the capital: quarter size and one trade a day")
 
     spread = dispersion(r_values)
     if spread is not None and spread > 1.5:
-        risk = max(0.25, risk / 2.0)
+        risk = max(round(base_risk * 0.25, 2), risk / 2.0)
         per_day = max(1, per_day - 1)
+        daily_loss = _daily_loss(risk)
         reasons.append("high dispersion of the results: half size until they are steadier")
 
     if streak >= 3:
@@ -143,7 +169,7 @@ def choose_auto_preset(
 
     if not reasons:
         reasons.append("normal band: base preset")
-    return _preset(risk, per_day, brake, cooldown, reasons, daily_loss_r)
+    return _preset(risk, per_day, brake, cooldown, reasons, daily_loss_r, daily_loss=daily_loss)
 
 
 def explain_preset(
@@ -152,6 +178,8 @@ def explain_preset(
     r_values: list[float] | tuple[float, ...] | None,
     *,
     bucket: str = "midday",
+    base_risk: float = BASE_RISK,
+    base_trades: int = BASE_TRADES,
 ) -> list[dict[str, str]]:
     """Plain-English evidence behind the preset, with the real numbers.
 
@@ -174,7 +202,10 @@ def explain_preset(
             {
                 "label": "sample",
                 "tone": "plain",
-                "text": "no closed trades yet: base preset stays (1% risk, 3 trades a day)",
+                "text": (
+                    "no closed trades yet: small size until there is a sample "
+                    f"({round(float(base_risk) / 2.0, 2):g}% risk, 2 trades a day)"
+                ),
             }
         )
     elif trades < MIN_SAMPLE:
@@ -182,7 +213,10 @@ def explain_preset(
             {
                 "label": "sample",
                 "tone": "plain",
-                "text": f"{trades} of {MIN_SAMPLE} closed trades: sample too small, base preset stays (1% risk, 3 trades a day)",
+                "text": (
+                    f"{trades} of {MIN_SAMPLE} closed trades: sample too small, "
+                    f"base preset stays ({float(base_risk):g}% risk, {int(base_trades)} trades a day)"
+                ),
             }
         )
     else:

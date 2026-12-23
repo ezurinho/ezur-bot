@@ -242,9 +242,9 @@ def test_csv_feed_respeta_la_ventana_de_fechas(tmp_path):
     )
 
     assert [tick.ts for tick in ticks] == [
-        start + timedelta(minutes=1),
         start + timedelta(minutes=2),
         start + timedelta(minutes=3),
+        start + timedelta(minutes=4),
     ]
 
 

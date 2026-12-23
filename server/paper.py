@@ -86,7 +86,7 @@ def gate(summary: dict[str, Any], capital: float) -> dict[str, Any]:
     )
     criteria = [
         {
-            "name": "muestra",
+            "name": "sample",
             "passed": trades >= PAPER_GATE["min_trades"],
             "value": trades,
             "threshold": PAPER_GATE["min_trades"],

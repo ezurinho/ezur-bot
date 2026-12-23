@@ -197,7 +197,7 @@ def cost_metrics(
     """Cost in R with the real risk of each operation.
 
     `cost_per_trade_r` is the **weighted** (`total fees / total risk`),
-    comparable with the nominal (`fees / operaciones / presupuesto`). The **simple**
+    comparable with the nominal (`fees / trades / budget`). The **simple**
     (`average fees/risk per trade`) is kept separately as a distribution
     (median, p90, p99, tail >1R), not as approval metric: mix the
     average per trade with a weighted nominal gives a misleading factor."""

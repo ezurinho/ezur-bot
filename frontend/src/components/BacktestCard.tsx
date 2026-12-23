@@ -182,7 +182,7 @@ export function BacktestCard() {
       <footer className="backtest-foot">
         <span data-backtest-preset>
           {data.memory?.enabled
-            ? `live preset: channel ${params.channel ?? "—"} · stop ${params.stop_atr ?? "—"} ATR · RR ${params.rr ?? "—"}`
+            ? `history lab preset (Auto): channel ${params.channel ?? "—"} · stop ${params.stop_atr ?? "—"} ATR · RR ${params.rr ?? "—"}`
             : "preset off: out-of-sample not positive after fees"}
         </span>
         {data.preregistration_sha256 ? (

@@ -46,6 +46,21 @@ SPANISH = (
     "tope",
     "frenos",
     "rachas",
+    "objetivo",
+    "salida",
+    "neto",
+    "cerradas",
+    "ganadoras",
+    "perdedoras",
+    "muestra",
+    "cierres",
+    "diarios",
+    "perfil",
+    "soportado",
+    "cuadra",
+    "operaciones",
+    "seleccion",
+    "investigacion",
 )
 
 

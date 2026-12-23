@@ -120,25 +120,50 @@ def time_bucket(now: datetime | None = None, timezone_name: str = "UTC") -> str:
     return "close"
 
 
+def _limits(risk: dict[str, Any]) -> dict[str, Any]:
+    limits = risk.get("limits")
+    return limits if isinstance(limits, dict) else {}
+
+
+def _current_streak(snap: dict[str, Any]) -> int:
+    """Consecutive losses at the tail of the book, from the real snapshot."""
+    day = snap.get("day_stats")
+    if isinstance(day, dict) and "consecutive_losses" in day:
+        return int(_num(day.get("consecutive_losses"), 0.0))
+    risk = snap.get("risk") or {}
+    if isinstance(risk, dict) and "consecutive_losses" in risk:
+        return int(_num(risk.get("consecutive_losses"), 0.0))
+    stats = closed_summary(snap.get("stats"))
+    return int(_num(stats.get("loss_streak", stats.get("max_loss_streak", 0)), 0.0))
+
+
 def panic_state(snapshot: dict[str, Any] | None) -> dict[str, Any]:
     """Panic mode: on when the real numbers say the bot must stop trading now."""
     snap = snapshot or {}
     risk = snap.get("risk") or {}
     stats = snap.get("stats") or {}
     data = snap.get("data") or {}
-    initial = _num(risk.get("initial_capital"), 0.0)
+    limits = _limits(risk)
+    initial = _num(limits.get("initial_capital"), _num(risk.get("initial_capital"), 0.0))
+    equity = _num(risk.get("equity"), 0.0)
+    peak = _num(risk.get("peak_equity"), 0.0)
+    curve = stats.get("equity") if isinstance(stats, dict) else None
+    if isinstance(curve, list):
+        for point in curve:
+            if isinstance(point, dict):
+                peak = max(peak, _num(point.get("equity"), 0.0))
+    peak = max(peak, equity, initial)
     drawdown_pct = _num(risk.get("current_drawdown_pct"), 0.0)
-    if not drawdown_pct and initial > 0:
-        peak = _num(risk.get("peak_equity"), 0.0)
-        equity = _num(risk.get("equity"), 0.0)
-        if peak > 0 and equity > 0:
-            drawdown_pct = max(0.0, (peak - equity) / peak * 100.0)
+    if not drawdown_pct and peak > 0 and equity > 0:
+        drawdown_pct = max(0.0, (peak - equity) / peak * 100.0)
     daily_pnl = _num(risk.get("daily_pnl"), 0.0)
     daily_loss_pct = 0.0
     if initial > 0 and daily_pnl < 0:
         daily_loss_pct = -daily_pnl / initial * 100.0
-    streak = int(risk.get("consecutive_losses", 0) or stats.get("loss_streak", 0) or 0)
-    age = _num(data.get("freshness_s", data.get("last_bar_age_s", 0.0)), 0.0)
+    streak = _current_streak(snap)
+    age = _num(data.get("staleness_ms"), 0.0) / 1000.0
+    if not age:
+        age = _num(data.get("freshness_s", data.get("last_bar_age_s", 0.0)), 0.0)
     reasons: list[str] = []
     if drawdown_pct >= PANIC_DRAWDOWN_PCT:
         reasons.append(f"drawdown {drawdown_pct:.1f}%")
@@ -200,18 +225,25 @@ def decide(
     """
     snap = snapshot or {}
     status = str(snap.get("status", "stopped"))
-    stats = stats if stats is not None else (snap.get("stats") or {})
+    stats = closed_summary(stats if stats is not None else (snap.get("stats") or {}))
     risk = snap.get("risk") or {}
+    limits = _limits(risk)
     data = snap.get("data") or {}
     mode = str(snap.get("mode", "paper"))
-    risk_pct = _num(risk.get("risk_per_trade_pct"), 1.0)
+    risk_pct = _num(limits.get("risk_per_trade_pct"), _num(risk.get("risk_per_trade_pct"), 1.0))
     trades_today = int(risk.get("daily_trades", 0) or 0)
-    max_trades = int(risk.get("max_trades_per_day", 0) or 0)
+    max_trades = int(limits.get("max_trades_per_day", risk.get("max_trades_per_day", 0)) or 0)
     panic = panic_state(snap)
     if manual_panic:
         panic = {**panic, "on": True, "reasons": list(panic["reasons"]) + ["panic mode on"]}
-    streak = int(risk.get("consecutive_losses", 0) or stats.get("loss_streak", 0) or 0)
-    brake = int(risk.get("no_trade_after_consecutive_losses", 0) or 0)
+    streak = _current_streak(snap)
+    brake = int(
+        limits.get(
+            "no_trade_after_consecutive_losses",
+            risk.get("no_trade_after_consecutive_losses", 0),
+        )
+        or 0
+    )
     quality = str(data.get("quality", "unknown"))
     win_rate = _num(stats.get("win_rate"), 0.0) * 100.0 if _num(stats.get("win_rate"), 0.0) <= 1.0 else _num(stats.get("win_rate"))
     expectancy = _num(stats.get("expectancy_r"), 0.0)
@@ -514,6 +546,9 @@ def live_preset(
     now: datetime | None = None,
     timezone_name: str = "UTC",
     current: dict[str, Any] | None = None,
+    base_risk: float = BASE_RISK,
+    base_trades: int = BASE_TRADES,
+    base_daily_loss: float | None = None,
 ) -> dict[str, Any]:
     """Auto preset recomputed from the real closed history + the time of day.
 
@@ -524,17 +559,30 @@ def live_preset(
       half; late entries are the worst of a mean-reversion day;
     * **volatility brake**: an R dispersion above 1.5 halves the size before
       the preset does (already in the base rule), above 2.5 forces the minimum
-      size (0.25%);
+      size (a quarter of the base risk);
     * **steady edge step up**: with at least `MIN_SAMPLE` closed trades, a profit
       factor at or above 1.5, a win rate at or above 55%, fewer than three
-      losses in a row and a drawdown under 10%, the size steps up to 1.5%.
+      losses in a row and a drawdown under 10%, the size steps up to 1.5x the
+      base risk.
     """
     summary = closed_summary(summary)
-    preset = dict(choose_auto_preset(summary, initial_capital, r_values))
+    base_risk = float(base_risk)
+    base_trades = int(base_trades)
+    base_daily = _daily_loss(base_risk) if base_daily_loss is None else float(base_daily_loss)
+    preset = dict(
+        choose_auto_preset(
+            summary,
+            initial_capital,
+            r_values,
+            base_risk=base_risk,
+            base_trades=base_trades,
+            base_daily_loss=base_daily,
+        )
+    )
     bucket = time_bucket(now, timezone_name)
     trades = int(summary.get("trades") or 0)
     reasons = list(preset.get("reasons") or [])
-    risk = _num(preset.get("risk_per_trade_pct"), 1.0)
+    risk = _num(preset.get("risk_per_trade_pct"), base_risk)
     spread = dispersion(r_values)
     profit_factor = _num(summary.get("profit_factor"), 0.0)
     win_rate = _num(summary.get("win_rate"), 0.0)
@@ -552,12 +600,12 @@ def live_preset(
         and bucket != "close"
     )
     if spread is not None and spread > 2.5:
-        risk = min(risk, 0.25)
+        risk = min(risk, round(base_risk * 0.25, 2))
         reasons.append("volatility above 2.5R: minimum size")
     elif steady and drawdown_pct < 10.0:
-        risk = 1.5
+        risk = round(base_risk * 1.5, 2)
         reasons.append("steady edge (PF above 1.5): one small step up")
-    if bucket == "close" and risk > 0.5:
+    if bucket == "close" and risk > base_risk * 0.5:
         risk = round(risk / 2.0, 2)
         reasons.append("close hour: half size")
     preset["risk_per_trade_pct"] = round(risk, 2)
@@ -565,9 +613,9 @@ def live_preset(
     preset["bucket"] = bucket
     preset["volatility"] = spread
     preset["base"] = {
-        "risk_per_trade_pct": BASE_RISK,
-        "max_trades_per_day": BASE_TRADES,
-        "max_daily_loss_pct": _daily_loss(BASE_RISK),
+        "risk_per_trade_pct": base_risk,
+        "max_trades_per_day": base_trades,
+        "max_daily_loss_pct": base_daily,
     }
     preset["basis"] = {
         "trades": trades,
@@ -581,7 +629,14 @@ def live_preset(
         "bucket": bucket,
         "initial_capital": initial_capital,
     }
-    preset["explained"] = explain_preset(summary, initial_capital, r_values, bucket=bucket)
+    preset["explained"] = explain_preset(
+        summary,
+        initial_capital,
+        r_values,
+        bucket=bucket,
+        base_risk=base_risk,
+        base_trades=base_trades,
+    )
     preset["forward"] = forward_vs_base(summary, r_values)
     if current is not None:
         preset["changed"] = {

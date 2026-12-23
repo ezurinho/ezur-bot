@@ -2,7 +2,7 @@
 
 Small pure helpers over plain dicts so the rules are testable without a store:
 
-* ``normalize_mode`` / ``mode_from`` — ``"auto"`` (default) or ``"manual"``;
+* ``normalize_mode`` / ``mode_from`` — ``"manual"`` (default) or ``"auto"``;
 * ``should_auto_start`` — the intended run state survives restarts and updates:
   a bot that was running comes back alone, a bot paused by hand resumes alone,
   only an explicit stop keeps it off;
@@ -16,7 +16,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-DEFAULT_MODE = "auto"
+DEFAULT_MODE = "manual"
 MODES = ("auto", "manual")
 MAX_CHANGES = 40
 KV_MODE = "auto_mode"
@@ -25,13 +25,13 @@ KV_INTENDED = "intended_status"
 
 
 def normalize_mode(value: Any) -> str:
-    """Anything unknown falls back to Auto: the bot tunes itself by default."""
+    """Anything unknown falls back to Manual: Auto is opt-in."""
     text = str(value or "").strip().lower()
     return text if text in MODES else DEFAULT_MODE
 
 
 def mode_from(store: Any) -> str:
-    """The saved mode, or Auto when the store has no answer."""
+    """The saved mode, or Manual when the store has no answer."""
     try:
         return normalize_mode(store.kv_get(KV_MODE))
     except Exception:  # noqa: BLE001 - a broken read must not stop the bot

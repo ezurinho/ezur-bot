@@ -220,6 +220,11 @@ class TradingEngine:
         # closed history on every publish (winrate, streak, drawdown, vol, hour).
         self.auto_risk_live = False
         self._last_live_preset: dict[str, Any] | None = None
+        # The configured base risk: Auto compares its preset against these
+        # numbers and the Brain panel shows them as the base preset.
+        self.base_risk = float(self.settings.risk.risk_per_trade_pct)
+        self.base_trades = int(self.settings.risk.max_trades_per_day)
+        self.base_daily_loss = float(self.settings.risk.max_daily_loss_pct)
         # First accepted candle of a live tick. The startup backfill replay is
         # history, not the present: wall-clock freshness only applies after it.
         self._live_tick_seen = False
@@ -687,6 +692,20 @@ class TradingEngine:
             return tf_ms + 180_000, tf_ms + 900_000
         return 180_000, 900_000
 
+    def _pending_ttl_s(self) -> float:
+        """How long a pending order may wait for its next candle.
+
+        A public feed delivers closed bars at the strategy timeframe: a 4h
+        order waits up to 4h for the next bar, so the 1m TTL canceled it
+        before it could fill.
+        """
+        if self.state.provider == "public":
+            return max(
+                float(PENDING_ORDER_TTL_S),
+                self._aggregated_minutes * 60.0 + 120.0,
+            )
+        return float(PENDING_ORDER_TTL_S)
+
     def _check_live_freshness(self, tick_ts: datetime | None = None) -> bool:
         """Aging live data and canceling pending entries even without ticks."""
         if self.mode not in {"paper", "live"} or self.state.provider not in LIVE_PROVIDERS:
@@ -707,7 +726,7 @@ class TradingEngine:
         if self.state.quality == "stale":
             self._cancel_stale_pending()
         elif self.execution.has_pending():
-            expired = self.execution.expire_pending(PENDING_ORDER_TTL_S, now_utc())
+            expired = self.execution.expire_pending(self._pending_ttl_s(), now_utc())
             if expired:
                 self.state.orders = list(self.execution.orders)
                 self.state.block_reason = "stale_order"
@@ -843,12 +862,25 @@ class TradingEngine:
             aggregator = self._aggregated.get(symbol)
             if aggregator is not None:
                 aggregator.add(bar)
+                aggregator.close_closed(tick.ts)
             # Signal timeframe aggregator
             sig_aggregator = self._signal_aggregated.get(symbol)
             if sig_aggregator is not None:
                 sig_aggregator.add(bar)
+                sig_aggregator.close_closed(tick.ts)
 
     def _process(self, tick: Tick) -> None:
+        # The startup backfill replays hours of old candles in milliseconds.
+        # Those candles feed the indicators, but they must not execute orders
+        # or open trades in the live book: a restart would add historical
+        # trades that happened before the process existed.
+        if not getattr(tick, "live", True):
+            self._ingest_bars(tick)
+            self._previous_tick_ts = tick.ts
+            self.state.bars_available = len(
+                self._bars.get(self.settings.instruments.primary, [])
+            )
+            return
         # A backfilled feed repeats previous candles to the restored position.
         # Those candles do feed the indicators, but not the execution: use them
         # to manage the position I would close it “in the past”.
@@ -1978,8 +2010,9 @@ class TradingEngine:
             self._on_trade_closed(trade)
 
     def _on_trade_closed(self, trade: TradeRecord) -> None:
+        new_equity = self.state.equity + trade.pnl_net
         try:
-            trade_id, is_new = self.store.insert_trade_once(trade)
+            trade_id, is_new = self.store.insert_trade_with_equity(trade, new_equity)
         except ValueError as error:
             # An impossible closure (exit before entry) is not saved or
             # It adds up: it didn't happen. The event remains to be able to reconstruct what
@@ -2001,7 +2034,7 @@ class TradingEngine:
             self.state.position = self.execution.position
             return
         self.invalidate_stats()
-        self.state.equity += trade.pnl_net
+        self.state.equity = new_equity
         self.peak_equity = max(self.peak_equity, self.state.equity)
         self.state.day_stats.trades += 1
         self.state.day_stats.pnl += trade.pnl_net
@@ -2014,7 +2047,6 @@ class TradingEngine:
             self.state.day_stats.consecutive_losses += 1
         self.last_exit_ts = trade.closed_ts
         self._plan_reentry(trade)
-        self.store.append_equity(self.state.equity, trade.closed_ts)
         self.state.position = self.execution.position
         self._event(
             "info",
@@ -2400,6 +2432,9 @@ class TradingEngine:
                     "max_trades_per_day": self.settings.risk.max_trades_per_day,
                     "max_daily_loss_pct": self.settings.risk.max_daily_loss_pct,
                 },
+                base_risk=self.base_risk,
+                base_trades=self.base_trades,
+                base_daily_loss=self.base_daily_loss,
             )
         except Exception:  # noqa: BLE001 - the live preset must never break the loop
             logger.exception("live auto preset failed; keeping the current risk")
@@ -2531,9 +2566,9 @@ class TradingEngine:
         self.notifier.enqueue(
             "info",
             "position",
-            f"Open position:{position.symbol} {_side_label(position.side)} "
-            f"{position.units} u a {position.entry_price:.2f}. "
-            f"Stop {position.stop_price:.2f}; objetivo {target}.",
+            f"Open position: {position.symbol} {_side_label(position.side)} "
+            f"{position.units} u at {position.entry_price:.2f}. "
+            f"Stop {position.stop_price:.2f}; target {target}.",
             {
                 "action": "open",
                 "symbol": position.symbol,
@@ -2563,9 +2598,9 @@ class TradingEngine:
         self.notifier.enqueue(
             "info",
             "position",
-            f"Closed position:{trade.symbol} {_side_label(trade.side)} "
-            f"{trade.units} u, salida {trade.exit_price:.2f} ({reason}). "
-            f"P&L neto {trade.pnl_net:+.2f}.",
+            f"Closed position: {trade.symbol} {_side_label(trade.side)} "
+            f"{trade.units} u, exit {trade.exit_price:.2f} ({reason}). "
+            f"Net P&L {trade.pnl_net:+.2f}.",
             {
                 "action": "close",
                 "symbol": trade.symbol,
@@ -2597,18 +2632,18 @@ class TradingEngine:
         position = self.state.position
         if trades:
             result = (
-                f"{trades} cerradas ({wins} ganadoras, "
-                f"{losses} perdedoras), P&L {pnl:+.2f}"
+                f"{trades} closed ({wins} won, "
+                f"{losses} lost), P&L {pnl:+.2f}"
             )
             # Totals hide whether the result came from one good trade or many:
             # the two extremes are the same line the operator reads in the book.
             if best is not None and worst is not None:
-                result += f", mejor {best:+.2f}, peor {worst:+.2f}"
+                result += f", best {best:+.2f}, worst {worst:+.2f}"
         else:
             result = "no closed operations"
         if position is not None:
             where = (
-                f"open position{position.symbol} {_side_label(position.side)} "
+                f"open position {position.symbol} {_side_label(position.side)} "
                 f"{position.units} u"
             )
             following = "close open position"
@@ -2679,7 +2714,7 @@ class TradingEngine:
 
 
 def _side_label(side: str) -> str:
-    return "largo" if side == "long" else "corto"
+    return "long" if side == "long" else "short"
 
 
 
@@ -2714,5 +2749,5 @@ def _timeframe_minutes(timeframe: str) -> int:
     Returning 1m candles labelled as "7m" would make the chart lie.
     """
     if timeframe not in TIMEFRAMES:
-        raise ValueError(f"invalid timeframe:{timeframe!r}; valid{TIMEFRAMES}")
+        raise ValueError(f"invalid timeframe: {timeframe!r}; valid: {TIMEFRAMES}")
     return int(timeframe.rstrip("m"))
