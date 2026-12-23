@@ -10,7 +10,7 @@ all members see the same clock and the same account.
 from __future__ import annotations
 
 import math
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Any
 
 from .config import Settings
@@ -20,6 +20,7 @@ from .models import DayStats, Order, SessionInfo, Tick, TradeRecord
 from .schemas import PositionModel
 from .strategy.base import BaseStrategy
 from .strategy.registry import resolve_strategy
+from .walk_forward import load_walk_forward, rebalance_date, walk_forward_list
 
 
 class NamespacedStore:
@@ -182,6 +183,49 @@ class PortfolioEngine(TradingEngine):
         self._equity = float(self.state.equity)
         self._day_stats = self.state.day_stats.model_copy()
         self._build_members()
+        self._init_selection()
+
+    # --- walk-forward selection -------------------------------------------
+    def _init_selection(self) -> None:
+        cfg = self.settings.portfolio
+        self._selection: list[str] | None = None
+        self._selection_stamp: str | None = None
+        self._walk_forward = (
+            load_walk_forward() if cfg.enabled and cfg.selection == "walk_forward" else None
+        )
+        if self._walk_forward is not None:
+            self._apply_selection(datetime.now(timezone.utc))
+
+    def _apply_selection(self, when: datetime) -> None:
+        """Pick the coin list for the year of ``when`` from closed trades only."""
+        data = getattr(self, "_walk_forward", None)
+        if data is None:
+            return
+        cfg = self.settings.portfolio
+        stamp = rebalance_date(when, list((data.get("dates") or {}).keys()))
+        if stamp is None or stamp == self._selection_stamp:
+            return
+        chosen = walk_forward_list(
+            data,
+            when,
+            min_trades=int(cfg.min_trades),
+            min_pf=float(cfg.min_pf),
+            max_dd_pct=float(cfg.max_dd_pct),
+            initial_capital=float(self.settings.risk.initial_capital),
+        )
+        if not chosen:
+            return
+        allowed = [symbol for symbol in self._members if symbol in set(chosen)]
+        if not allowed:
+            return
+        self._selection = allowed
+        self._selection_stamp = stamp
+        for symbol, member in self._members.items():
+            member._symbol_allowed = symbol in allowed
+            if member._symbol_allowed and member.state.block_reason == "not_selected":
+                member.state.block_reason = None
+                member.state.block_detail = None
+                member.state.block_count = 0
 
     # --- members ----------------------------------------------------------
     def _build_members(self) -> None:
@@ -362,6 +406,7 @@ class PortfolioEngine(TradingEngine):
                     member._ingest_bars(tick)
                     member._previous_tick_ts = tick.ts
             return
+        self._apply_selection(tick.ts)
         session = self.state.session
         for member in self._others():
             member._ingest_bars(tick)
@@ -456,6 +501,7 @@ class PortfolioEngine(TradingEngine):
         if result.get("ok"):
             self._equity = float(self.state.equity)
             self._build_members()
+            self._init_selection()
         return result
 
     def update_settings(self, settings: Settings) -> None:
@@ -486,6 +532,7 @@ class PortfolioEngine(TradingEngine):
             if symbol == primary
         }
         self._build_members()
+        self._init_selection()
 
     # --- orders and positions --------------------------------------------
     def all_orders(self) -> list[Order]:
@@ -543,11 +590,19 @@ class PortfolioEngine(TradingEngine):
                     ),
                     "last_price": bars[-1].c if bars else None,
                     "block_reason": member.state.block_reason,
+                    "selected": bool(getattr(member, "_symbol_allowed", True)),
                 }
             )
         return {
             "enabled": bool(cfg.enabled),
             "symbols": list(self._members.keys()),
+            "selection": cfg.selection,
+            "active_symbols": (
+                list(self._selection)
+                if getattr(self, "_selection", None) is not None
+                else list(self._members.keys())
+            ),
+            "rebalance_date": getattr(self, "_selection_stamp", None),
             "open_positions": self._open_count(),
             "max_concurrent": int(cfg.max_concurrent),
             "open_risk": round(sum(self._member_risk.values()), 2),

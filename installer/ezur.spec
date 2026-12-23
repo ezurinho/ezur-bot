@@ -36,6 +36,9 @@ DATAS = [
     (str(ROOT / "data" / "okx" / "BTC-USDT-SWAP_4h.csv"), "data/okx"),
     (str(ROOT / "data" / "okx" / "BTC-USDT-SWAP_4h.csv.manifest.json"), "data/okx"),
     (str(ROOT / "data" / "okx" / "contract_specs.json"), "data/okx"),
+    # Yearly coin list from closed trades only: the engine reads it when the
+    # profile sets portfolio.selection to walk_forward.
+    (str(ROOT / "data" / "okx" / "walk_forward.json"), "data/okx"),
     (str(ROOT / "data" / "funding" / "BTCUSDT_funding_binance.csv"), "data/funding"),
     (str(ROOT / "data" / "funding" / "ETHUSDT_funding_binance.csv"), "data/funding"),
     (str(ROOT / "data" / "funding" / "SOLUSDT_funding_binance.csv"), "data/funding"),

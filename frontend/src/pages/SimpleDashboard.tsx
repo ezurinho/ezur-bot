@@ -285,6 +285,53 @@ export function nextLookProgress(
   return { fraction, leftMs };
 }
 
+export interface WeekSquare {
+  key: string;
+  label: string;
+  pnl: number | null;
+  state: "good" | "bad" | "flat";
+}
+
+function mondayKey(date: Date): string {
+  const offset = (date.getUTCDay() + 6) % 7;
+  const monday = new Date(
+    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() - offset),
+  );
+  return monday.toISOString().slice(0, 10);
+}
+
+/** One square per week of the year up to now: green made money, red lost it. */
+export function weekSquares(trades: Trade[], nowMs: number): WeekSquare[] {
+  const now = new Date(nowMs);
+  const year = now.getUTCFullYear();
+  const totals = new Map<string, number>();
+  for (const trade of trades) {
+    const raw = trade.closed_ts;
+    if (raw === null || raw === undefined) continue;
+    const when = new Date(String(raw));
+    if (Number.isNaN(when.getTime()) || when.getUTCFullYear() !== year) continue;
+    const pnl = toFinite(trade.pnl_net);
+    if (pnl === null) continue;
+    const key = mondayKey(when);
+    totals.set(key, (totals.get(key) ?? 0) + pnl);
+  }
+  const firstMonday = Date.parse(`${mondayKey(new Date(Date.UTC(year, 0, 1)))}T00:00:00Z`);
+  const lastMonday = Date.parse(`${mondayKey(now)}T00:00:00Z`);
+  const weeks: WeekSquare[] = [];
+  for (let cursor = firstMonday; cursor <= lastMonday; cursor += 7 * 86_400_000) {
+    const monday = new Date(cursor);
+    const key = monday.toISOString().slice(0, 10);
+    const pnl = totals.has(key) ? (totals.get(key) as number) : null;
+    weeks.push({
+      key,
+      label: monday.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }),
+      pnl,
+      state: pnl === null || pnl === 0 ? "flat" : pnl > 0 ? "good" : "bad",
+    });
+  }
+  return weeks;
+}
+
 const RING_RADIUS = 62;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
@@ -372,6 +419,9 @@ export function SimpleDashboard() {
   const [liveBusy, setLiveBusy] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
   const [liveConfirm, setLiveConfirm] = useState(false);
+  const [closeConfirm, setCloseConfirm] = useState(false);
+  const [closeBusy, setCloseBusy] = useState(false);
+  const [closeError, setCloseError] = useState<string | null>(null);
   const now = useClock(15_000);
 
   useEffect(() => {
@@ -391,7 +441,7 @@ export function SimpleDashboard() {
   useEffect(() => {
     let alive = true;
     api
-      .trades({ limit: 200 })
+      .trades({ limit: 1000 })
       .then((rows) => {
         if (!alive) return;
         setTrades(rows as Trade[]);
@@ -467,6 +517,22 @@ export function SimpleDashboard() {
       setRebuildError((cause as Error).message || "could not rebuild the account");
     } finally {
       setRebuildBusy(false);
+    }
+  };
+
+  const closeNow = async () => {
+    if (closeBusy || typeof api.closePosition !== "function") return;
+    setCloseBusy(true);
+    setCloseError(null);
+    try {
+      const res = await api.closePosition();
+      if (!res?.closed) setCloseError("Nothing was open to close.");
+      setCloseConfirm(false);
+      refresh();
+    } catch (cause) {
+      setCloseError((cause as Error).message || "could not close the trade");
+    } finally {
+      setCloseBusy(false);
     }
   };
 
@@ -667,6 +733,11 @@ export function SimpleDashboard() {
   const realMoneyOn = isLive && !(liveInfo?.dry_run ?? false);
   const keysReady = liveInfo?.keys_present ?? false;
   const safeTone = risk.blocked && risk.block_reason !== "position_open" ? "care" : "safe";
+  const weeks = weekSquares(trades, now.getTime());
+  const thisWeekKey = mondayKey(now);
+  const thisWeek = weeks.find((week) => week.key === thisWeekKey)?.pnl ?? 0;
+  const greenWeeks = weeks.filter((week) => week.state === "good").length;
+  const redWeeks = weeks.filter((week) => week.state === "bad").length;
 
   return (
     <div className="page simple home-v2" data-simple-home>
@@ -838,6 +909,24 @@ export function SimpleDashboard() {
         </section>
       ) : null}
 
+      <section className="card home-how" data-how-it-works>
+        <span className="simple-label">How it works</span>
+        <ol className="home-how-steps">
+          <li data-how-step="look">
+            <strong>1</strong>
+            <span>It looks at the market every {timeframeWord(snapshot.strategy?.timeframe)}.</span>
+          </li>
+          <li data-how-step="trade">
+            <strong>2</strong>
+            <span>It buys or sells when the trend is clear.</span>
+          </li>
+          <li data-how-step="stop">
+            <strong>3</strong>
+            <span>It stops out if the price goes the wrong way.</span>
+          </li>
+        </ol>
+      </section>
+
       <section className="card home-auto" data-full-auto>
         <div className="home-auto-copy">
           <span className="simple-label">Autopilot</span>
@@ -999,6 +1088,40 @@ export function SimpleDashboard() {
               {portfolio.open_positions} of {portfolio.max_concurrent} open · {portfolio.symbols.length} coins watched
             </span>
           ) : null}
+          {positions.length > 0 ? (
+            <div className="home-close">
+              <button
+                type="button"
+                className={`btn ${closeConfirm ? "btn-stop" : "btn-ghost"} home-close-btn`}
+                data-close-now
+                disabled={closeBusy}
+                onClick={() => {
+                  if (closeConfirm) {
+                    void closeNow();
+                  } else {
+                    setCloseConfirm(true);
+                    setCloseError(null);
+                  }
+                }}
+              >
+                {closeBusy ? "…" : closeConfirm ? "Yes, close now" : "Close now"}
+              </button>
+              {closeConfirm ? (
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => setCloseConfirm(false)}
+                >
+                  Cancel
+                </button>
+              ) : null}
+              {closeError ? (
+                <span className="tone-bad small" data-close-error>
+                  {closeError}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
         </article>
       </div>
 
@@ -1070,6 +1193,47 @@ export function SimpleDashboard() {
           ) : null}
         </article>
       </div>
+
+      <section className="card home-weeks" data-week-card>
+        <header className="home-weeks-head">
+          <div>
+            <span className="simple-label">This year, week by week</span>
+            <h3>Each square is one week</h3>
+          </div>
+          <div className="home-weeks-now">
+            <strong
+              className={thisWeek > 0 ? "tone-good" : thisWeek < 0 ? "tone-bad" : ""}
+              data-week-this
+            >
+              {thisWeek > 0 ? "+" : ""}
+              {money(thisWeek)}
+            </strong>
+            <span>this week</span>
+          </div>
+        </header>
+        <div className="home-weeks-grid" data-week-squares>
+          {weeks.map((week, index) => (
+            <span
+              key={week.key}
+              className={`home-week home-week-${week.state}`}
+              data-week-square
+              data-week-state={week.state}
+              style={{ animationDelay: `${Math.min(index, 24) * 16}ms` }}
+              role="img"
+              aria-label={`Week of ${week.label}: ${
+                week.pnl === null ? "no trades" : `${week.pnl > 0 ? "+" : ""}${money(week.pnl)}`
+              }`}
+              title={`Week of ${week.label}: ${
+                week.pnl === null ? "no trades" : `${week.pnl > 0 ? "+" : ""}${money(week.pnl)}`
+              }`}
+            />
+          ))}
+        </div>
+        <span className="simple-hint" data-week-legend>
+          Green = money made. Red = money lost. Grey = no trades. {greenWeeks} green, {redWeeks} red
+          so far this year.
+        </span>
+      </section>
 
       {spark && equity ? (
         <section className="card home-equity" data-equity-card>
