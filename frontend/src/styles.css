@@ -12041,6 +12041,102 @@ p.tone-warn.small {
   color: var(--muted);
 }
 
+.home-coins {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.home-coins-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 14px;
+}
+
+.home-coins-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.home-coin {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-1, var(--surface-2)) 80%, transparent);
+  border: 1px solid var(--line);
+  font-size: 0.9rem;
+  transition: border-color 0.25s ease, background 0.25s ease, transform 0.25s ease;
+}
+
+.home-coin-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  flex: none;
+}
+
+.home-coin-symbol {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.home-coin-word {
+  color: var(--muted);
+}
+
+.home-coin-money {
+  font-weight: 600;
+}
+
+.home-coin-watch .home-coin-dot {
+  background: var(--good);
+  opacity: 0.55;
+}
+
+.home-coin-in {
+  border-color: color-mix(in srgb, var(--good) 45%, var(--line));
+  background: color-mix(in srgb, var(--good) 10%, var(--surface-2));
+}
+
+.home-coin-in .home-coin-dot {
+  background: var(--good);
+  animation: coin-pulse 1.8s ease-in-out infinite;
+}
+
+.home-coin-in .home-coin-word {
+  color: var(--text);
+}
+
+.home-coin-soon .home-coin-dot {
+  background: var(--warn);
+}
+
+.home-coin-wait .home-coin-dot {
+  background: var(--warn);
+  opacity: 0.7;
+}
+
+@keyframes coin-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--good) 55%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+
 @media (max-width: 980px) {
   .mode-simple .home-v2 .home-stats {
     grid-template-columns: 1fr;
@@ -12049,12 +12145,22 @@ p.tone-warn.small {
   .mode-simple .home-v2 .home-safe-row {
     grid-template-columns: 1fr;
   }
+
+  .home-coins-row {
+    gap: 6px;
+  }
+
+  .home-coin {
+    padding: 7px 10px;
+    font-size: 0.85rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .home-year .home-year-big,
   .home-safe::before,
-  .mode-simple .home-v2 .home-real-on {
+  .mode-simple .home-v2 .home-real-on,
+  .home-coin-in .home-coin-dot {
     animation: none !important;
   }
 }

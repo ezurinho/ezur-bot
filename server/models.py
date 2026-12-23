@@ -191,6 +191,8 @@ class PortfolioState(_Model):
     last_price: float | None = None
     # Open trades of the whole portfolio (multi-symbol engine).
     open_positions: int = 0
+    # Another open trade in the same direction moves with this coin.
+    correlation_block: bool = False
 
 
 class RiskDecision(_Model):

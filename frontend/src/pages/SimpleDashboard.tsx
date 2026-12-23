@@ -252,6 +252,39 @@ export function timeLeftLabel(ms: number): string {
   return rest ? `${hours}h ${rest}m` : `${hours}h`;
 }
 
+/** Minutes in a strategy timeframe such as "4h", "15m" or "1d". */
+export function timeframeMinutes(timeframe: string | null | undefined): number | null {
+  if (!timeframe) return null;
+  const match = /^(\d+)([mhd])$/.exec(timeframe.trim());
+  if (!match) return null;
+  const value = Number(match[1]);
+  const unit = match[2];
+  const minutes = unit === "m" ? value : unit === "h" ? value * 60 : value * 1440;
+  return minutes > 0 ? minutes : null;
+}
+
+/** "4 hours", "1 hour", "15 minutes" or "1 day". */
+export function timeframeWord(timeframe: string | null | undefined): string {
+  const minutes = timeframeMinutes(timeframe);
+  if (!minutes) return "candle";
+  if (minutes % 1440 === 0) return minutes === 1440 ? "day" : `${minutes / 1440} days`;
+  if (minutes % 60 === 0) return minutes === 60 ? "hour" : `${minutes / 60} hours`;
+  return `${minutes} minutes`;
+}
+
+/** How far the current candle has moved, and how long until the next look. */
+export function nextLookProgress(
+  timeframe: string | null | undefined,
+  nowMs: number,
+): { fraction: number; leftMs: number } | null {
+  const minutes = timeframeMinutes(timeframe);
+  if (!minutes) return null;
+  const step = minutes * 60_000;
+  const leftMs = step - (((nowMs % step) + step) % step);
+  const fraction = Math.min(1, Math.max(0, 1 - leftMs / step));
+  return { fraction, leftMs };
+}
+
 const RING_RADIUS = 62;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
@@ -619,7 +652,8 @@ export function SimpleDashboard() {
   const sinceStartPct = sinceStart !== null && initialCapital ? (sinceStart / initialCapital) * 100 : null;
   const spark = equity ? sparkGeometry(equity.points, 640, 132, 12) : null;
   const equityTone = equity && equity.change > 0 ? "tone-good" : equity && equity.change < 0 ? "tone-bad" : "";
-  const ring = sessionProgress(session.open_ts, session.close_ts, now.getTime());
+  const look = nextLookProgress(snapshot.strategy?.timeframe, now.getTime());
+  const ring = look ?? sessionProgress(session.open_ts, session.close_ts, now.getTime());
   const yearStats = yearStatsOf(snapshot.stats);
   const positions = snapshot.positions ?? (position ? [position] : []);
   const portfolio = snapshot.portfolio ?? null;
@@ -717,7 +751,11 @@ export function SimpleDashboard() {
             data-session-ring
             data-progress={ring.fraction.toFixed(3)}
             role="img"
-            aria-label={`${session.label} session: ${timeLeftLabel(ring.leftMs)} left`}
+            aria-label={
+              look
+                ? `Next look in ${timeLeftLabel(ring.leftMs)}`
+                : `${session.label} session: ${timeLeftLabel(ring.leftMs)} left`
+            }
           >
             <svg viewBox="0 0 150 150" aria-hidden="true">
               <circle className="home-ring-track" cx="75" cy="75" r={RING_RADIUS} />
@@ -732,7 +770,7 @@ export function SimpleDashboard() {
             </svg>
             <span className="home-ring-copy">
               <strong>{timeLeftLabel(ring.leftMs)}</strong>
-              <small>left in session</small>
+              <small>{look ? "next look" : "left in session"}</small>
             </span>
           </div>
         ) : (
@@ -747,6 +785,58 @@ export function SimpleDashboard() {
           </div>
         )}
       </section>
+
+      {portfolio && portfolio.members && portfolio.members.length > 0 ? (
+        <section className="home-coins" data-coin-chips>
+          <div className="home-coins-head">
+            <span className="simple-label">The coins the bot watches</span>
+            <span className="simple-hint" data-next-look>
+              {look
+                ? `It looks at the market every ${timeframeWord(snapshot.strategy?.timeframe)}. Next look in ${timeLeftLabel(look.leftMs)}.`
+                : "It looks at the market on every new candle."}
+            </span>
+          </div>
+          <div className="home-coins-row">
+            {portfolio.members.map((member) => {
+              const coinState = member.has_position
+                ? "in"
+                : member.has_pending
+                  ? "soon"
+                  : member.block_reason
+                    ? "wait"
+                    : "watch";
+              const coinWord =
+                coinState === "in"
+                  ? "in a trade"
+                  : coinState === "soon"
+                    ? "order ready"
+                    : coinState === "wait"
+                      ? "waiting"
+                      : "watching";
+              return (
+                <div
+                  key={member.symbol}
+                  className={`home-coin home-coin-${coinState}`}
+                  data-coin-chip={member.symbol}
+                  data-coin-state={coinState}
+                >
+                  <span className="home-coin-dot" aria-hidden="true" />
+                  <strong className="home-coin-symbol">{member.symbol}</strong>
+                  <span className="home-coin-word">{coinWord}</span>
+                  {member.has_position && member.unrealized !== null ? (
+                    <span
+                      className={`home-coin-money ${member.unrealized > 0 ? "tone-good" : member.unrealized < 0 ? "tone-bad" : ""}`}
+                    >
+                      {member.unrealized > 0 ? "+" : ""}
+                      {money(member.unrealized)}
+                    </span>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
       <section className="card home-auto" data-full-auto>
         <div className="home-auto-copy">

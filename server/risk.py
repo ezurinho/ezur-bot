@@ -113,6 +113,12 @@ class RiskManager:
                 limit=cfg.max_concurrent_positions,
                 current=portfolio.open_positions,
             )
+        if portfolio.correlation_block:
+            return reject(
+                "correlation",
+                "another open trade in the same direction moves with this coin",
+                gate="correlation",
+            )
         if (
             cfg.daily_cap_enabled
             and portfolio.daily_trades >= cfg.max_trades_per_day

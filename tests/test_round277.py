@@ -359,7 +359,7 @@ def test_research_report_is_honest_and_matches_the_profile() -> None:
     profile = load_settings(ROOT / "profiles" / "okx" / "config.json")
     assert profile.portfolio.enabled is True
     assert profile.portfolio.symbols == honest["list_2026"]
-    assert profile.portfolio.vol_target == 0.30
+    assert profile.portfolio.vol_target == 0.35
     assert profile.portfolio.risk_pct == 1.0
     assert profile.portfolio.max_concurrent == 5
     assert profile.portfolio.max_open_risk_pct == 6.0

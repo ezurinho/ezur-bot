@@ -1500,6 +1500,10 @@ class TradingEngine:
                 return False, f"{have}/{needed} candles"
         return True, ""
 
+    def _correlation_block(self, symbol: str, side: str, when: datetime) -> bool:
+        """A single-symbol engine has no other open trade to compare with."""
+        return False
+
     def _evaluate(self, tick: Tick, session: SessionInfo) -> None:
         primary = self.settings.instruments.primary
         bars = {symbol: list(values) for symbol, values in self._bar_source().items()}
@@ -1627,6 +1631,7 @@ class TradingEngine:
             has_pending_order=self.execution.has_pending(),
             last_price=last_price,
             open_positions=self.state.open_positions,
+            correlation_block=self._correlation_block(primary, output.signal.side, tick.ts),
         )
         # Actual round trip toll per unit. Risk compares it with what is
         # loses at the stop: if the commission eats a large part of the risk,
@@ -2339,7 +2344,11 @@ class TradingEngine:
             self.state.unrealized = 0.0
             return
         spec = self.settings.instruments.by_symbol(position.symbol)
-        ticks = abs(position.entry_price - position.stop_price) / spec.tick_size
+        if position.side == "long":
+            distance = position.entry_price - position.stop_price
+        else:
+            distance = position.stop_price - position.entry_price
+        ticks = max(0.0, distance) / spec.tick_size
         self.state.open_risk = ticks * spec.tick_value * position.units
         bars = self._bars.get(position.symbol) or []
         self.state.unrealized = (

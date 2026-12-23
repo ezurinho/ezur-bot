@@ -1,0 +1,5146 @@
+{
+ "base": {
+  "construction": {
+   "max_concurrent": 5,
+   "max_correlation": 0.0,
+   "max_open_risk_pct": 6.0,
+   "risk_pct": 1.0,
+   "short_weight": 1.0,
+   "vol_target": 0.3
+  },
+  "summary": {
+   "avg_return_pct": 33.06,
+   "avg_year": 10384.12,
+   "cagr_pct": 30.96,
+   "capital_for_24k": 57781.0,
+   "losing_years": [],
+   "marked_max_drawdown": 15312.53,
+   "marked_max_drawdown_pct": 61.25,
+   "marked_max_drawdown_peak_pct": 35.87,
+   "max_drawdown": 4358.74,
+   "max_drawdown_pct": 17.43,
+   "max_drawdown_peak_pct": 9.88,
+   "peak_open": 5,
+   "peak_open_risk_pct": 3.44,
+   "pnl_net": 31152.36,
+   "profit_factor": 1.979,
+   "return_pct": 124.61,
+   "skipped": {
+    "concurrent": 47,
+    "correlation": 0,
+    "open_risk": 0,
+    "selection": 4722
+   },
+   "trades": 509,
+   "win_rate": 0.279,
+   "years": {
+    "2024": 13757.66,
+    "2025": 676.55,
+    "2026": 16718.14
+   }
+  }
+ },
+ "base_rules": {
+  "params": {
+   "adx_min": 25.0,
+   "adx_period": 14,
+   "atr_period": 14,
+   "channel": 30,
+   "filter": 200,
+   "long_only": false,
+   "rr": 6.0,
+   "stop_atr": 3.0,
+   "target_mode": "trailing",
+   "trail_atr_k": 4.0
+  },
+  "risk": {
+   "max_pyramid_adds": 1,
+   "pyramid_add_fraction": 0.5,
+   "pyramid_at_r": 1.0,
+   "risk_per_trade_pct": 1.0
+  },
+  "strategy": "channel_trend"
+ },
+ "capital_for_24k": 44707.0,
+ "check_277": {
+  "base_278_summary": {
+   "avg_return_pct": 33.06,
+   "avg_year": 10384.12,
+   "cagr_pct": 30.96,
+   "capital_for_24k": 57781.0,
+   "losing_years": [],
+   "marked_max_drawdown": 15312.53,
+   "marked_max_drawdown_pct": 61.25,
+   "marked_max_drawdown_peak_pct": 35.87,
+   "max_drawdown": 4358.74,
+   "max_drawdown_pct": 17.43,
+   "max_drawdown_peak_pct": 9.88,
+   "peak_open": 5,
+   "peak_open_risk_pct": 3.44,
+   "pnl_net": 31152.36,
+   "profit_factor": 1.979,
+   "return_pct": 124.61,
+   "skipped": {
+    "concurrent": 47,
+    "correlation": 0,
+    "open_risk": 0,
+    "selection": 4722
+   },
+   "trades": 509,
+   "win_rate": 0.279,
+   "years": {
+    "2024": 13757.66,
+    "2025": 676.55,
+    "2026": 16718.14
+   }
+  },
+  "chosen_277": "year_pf13_n50_vol30",
+  "chosen_277_params": {
+   "max_concurrent": 5,
+   "max_correlation": 0.0,
+   "max_open_risk_pct": 6.0,
+   "risk_pct": 1.0,
+   "short_weight": 1.0,
+   "vol_target": 0.3
+  },
+  "chosen_277_summary": {
+   "avg_return_pct": 31.68,
+   "avg_year": 9810.23,
+   "cagr_pct": 29.61,
+   "capital_for_24k": 61161.0,
+   "losing_years": [],
+   "marked_max_drawdown": 15418.97,
+   "marked_max_drawdown_pct": 61.68,
+   "marked_max_drawdown_peak_pct": 36.33,
+   "max_drawdown": 4225.1,
+   "max_drawdown_pct": 16.9,
+   "max_drawdown_peak_pct": 9.88,
+   "peak_open": 5,
+   "peak_open_risk_pct": 3.46,
+   "pnl_net": 29430.7,
+   "profit_factor": 1.911,
+   "return_pct": 117.72,
+   "skipped": {
+    "concurrent": 19,
+    "correlation": 0,
+    "open_risk": 0,
+    "selection": 4755
+   },
+   "trades": 504,
+   "win_rate": 0.2758,
+   "years": {
+    "2024": 13130.92,
+    "2025": 196.2,
+    "2026": 16103.58
+   }
+  },
+  "honest_net_277": 26617.3,
+  "honest_net_278": 26617.3,
+  "honest_rule_277": "year_pf15_n100"
+ },
+ "chosen": {
+  "construction": "vol_035+corr_09",
+  "list_2026": [
+   "BTC",
+   "ETH",
+   "FIL",
+   "XRP"
+  ],
+  "params": {
+   "max_concurrent": 5,
+   "max_correlation": 0.9,
+   "max_open_risk_pct": 6.0,
+   "risk_pct": 1.0,
+   "short_weight": 1.0,
+   "vol_target": 0.35
+  },
+  "stage": "combo",
+  "summary": {
+   "avg_return_pct": 40.49,
+   "avg_year": 13420.76,
+   "cagr_pct": 37.69,
+   "capital_for_24k": 44707.0,
+   "losing_years": [],
+   "marked_max_drawdown": 14901.13,
+   "marked_max_drawdown_pct": 59.6,
+   "marked_max_drawdown_peak_pct": 34.83,
+   "max_drawdown": 4453.44,
+   "max_drawdown_pct": 17.81,
+   "max_drawdown_peak_pct": 10.1,
+   "peak_open": 5,
+   "peak_open_risk_pct": 4.01,
+   "pnl_net": 40262.28,
+   "profit_factor": 2.089,
+   "return_pct": 161.05,
+   "skipped": {
+    "concurrent": 47,
+    "correlation": 22,
+    "open_risk": 0,
+    "selection": 4722
+   },
+   "trades": 487,
+   "win_rate": 0.2834,
+   "years": {
+    "2024": 16262.95,
+    "2025": 1363.94,
+    "2026": 22635.4
+   }
+  },
+  "variant": {
+   "max_correlation": 0.9,
+   "vol_target": 0.35
+  }
+ },
+ "combos": {
+  "vol_035+corr_09": {
+   "calmar": 3.732,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.9,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": 0.35
+   },
+   "passes": true,
+   "summary": {
+    "avg_return_pct": 40.49,
+    "avg_year": 13420.76,
+    "cagr_pct": 37.69,
+    "capital_for_24k": 44707.0,
+    "losing_years": [],
+    "marked_max_drawdown": 14901.13,
+    "marked_max_drawdown_pct": 59.6,
+    "marked_max_drawdown_peak_pct": 34.83,
+    "max_drawdown": 4453.44,
+    "max_drawdown_pct": 17.81,
+    "max_drawdown_peak_pct": 10.1,
+    "peak_open": 5,
+    "peak_open_risk_pct": 4.01,
+    "pnl_net": 40262.28,
+    "profit_factor": 2.089,
+    "return_pct": 161.05,
+    "skipped": {
+     "concurrent": 47,
+     "correlation": 22,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 487,
+    "win_rate": 0.2834,
+    "years": {
+     "2024": 16262.95,
+     "2025": 1363.94,
+     "2026": 22635.4
+    }
+   },
+   "variant": {
+    "max_correlation": 0.9,
+    "vol_target": 0.35
+   },
+   "why": "raises net with both drawdowns not deeper by more than 2 points"
+  },
+  "vol_035+short_12": {
+   "calmar": 3.044,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.2,
+    "vol_target": 0.35
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 40.92,
+    "avg_year": 13447.98,
+    "cagr_pct": 37.75,
+    "capital_for_24k": 44616.0,
+    "losing_years": [],
+    "marked_max_drawdown": 15104.75,
+    "marked_max_drawdown_pct": 60.42,
+    "marked_max_drawdown_peak_pct": 35.36,
+    "max_drawdown": 5955.83,
+    "max_drawdown_pct": 23.82,
+    "max_drawdown_peak_pct": 12.4,
+    "peak_open": 5,
+    "peak_open_risk_pct": 4.82,
+    "pnl_net": 40343.96,
+    "profit_factor": 1.935,
+    "return_pct": 161.38,
+    "skipped": {
+     "concurrent": 47,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 509,
+    "win_rate": 0.279,
+    "years": {
+     "2024": 16166.4,
+     "2025": 464.92,
+     "2026": 23712.63
+    }
+   },
+   "variant": {
+    "short_weight": 1.2,
+    "vol_target": 0.35
+   },
+   "why": "closed drawdown deeper by more than 2 points"
+  }
+ },
+ "construction": {
+  "corr_06": {
+   "calmar": 1.526,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.6,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 10.57,
+    "avg_year": 2873.24,
+    "cagr_pct": 10.38,
+    "capital_for_24k": 208823.0,
+    "losing_years": [],
+    "marked_max_drawdown": 7634.72,
+    "marked_max_drawdown_pct": 30.54,
+    "marked_max_drawdown_peak_pct": 23.59,
+    "max_drawdown": 1854.83,
+    "max_drawdown_pct": 7.42,
+    "max_drawdown_peak_pct": 6.8,
+    "peak_open": 4,
+    "peak_open_risk_pct": 2.08,
+    "pnl_net": 8619.72,
+    "profit_factor": 1.806,
+    "return_pct": 34.48,
+    "skipped": {
+     "concurrent": 0,
+     "correlation": 315,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 241,
+    "win_rate": 0.2697,
+    "years": {
+     "2024": 1487.79,
+     "2025": 1549.68,
+     "2026": 5582.25
+    }
+   },
+   "variant": {
+    "max_correlation": 0.6
+   },
+   "why": "does not raise net"
+  },
+  "corr_07": {
+   "calmar": 3.165,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.7,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 21.72,
+    "avg_year": 6342.16,
+    "cagr_pct": 20.76,
+    "capital_for_24k": 94605.0,
+    "losing_years": [],
+    "marked_max_drawdown": 12718.4,
+    "marked_max_drawdown_pct": 50.87,
+    "marked_max_drawdown_peak_pct": 32.02,
+    "max_drawdown": 1908.52,
+    "max_drawdown_pct": 7.63,
+    "max_drawdown_peak_pct": 6.56,
+    "peak_open": 5,
+    "peak_open_risk_pct": 2.75,
+    "pnl_net": 19026.46,
+    "profit_factor": 2.265,
+    "return_pct": 76.11,
+    "skipped": {
+     "concurrent": 10,
+     "correlation": 265,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 281,
+    "win_rate": 0.2776,
+    "years": {
+     "2024": 10408.69,
+     "2025": 1460.66,
+     "2026": 7157.12
+    }
+   },
+   "variant": {
+    "max_correlation": 0.7
+   },
+   "why": "does not raise net"
+  },
+  "corr_08": {
+   "calmar": 3.655,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.8,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 26.78,
+    "avg_year": 8186.29,
+    "cagr_pct": 25.62,
+    "capital_for_24k": 73293.0,
+    "losing_years": [],
+    "marked_max_drawdown": 12917.29,
+    "marked_max_drawdown_pct": 51.67,
+    "marked_max_drawdown_peak_pct": 31.85,
+    "max_drawdown": 2242.6,
+    "max_drawdown_pct": 8.97,
+    "max_drawdown_peak_pct": 7.01,
+    "peak_open": 5,
+    "peak_open_risk_pct": 2.79,
+    "pnl_net": 24558.88,
+    "profit_factor": 2.272,
+    "return_pct": 98.24,
+    "skipped": {
+     "concurrent": 20,
+     "correlation": 173,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 363,
+    "win_rate": 0.2948,
+    "years": {
+     "2024": 11928.34,
+     "2025": 2182.33,
+     "2026": 10448.21
+    }
+   },
+   "variant": {
+    "max_correlation": 0.8
+   },
+   "why": "does not raise net"
+  },
+  "corr_09": {
+   "calmar": 3.698,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.9,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": 0.3
+   },
+   "passes": true,
+   "summary": {
+    "avg_return_pct": 34.32,
+    "avg_year": 10942.53,
+    "cagr_pct": 32.25,
+    "capital_for_24k": 54832.0,
+    "losing_years": [],
+    "marked_max_drawdown": 15312.53,
+    "marked_max_drawdown_pct": 61.25,
+    "marked_max_drawdown_peak_pct": 35.87,
+    "max_drawdown": 3522.91,
+    "max_drawdown_pct": 14.09,
+    "max_drawdown_peak_pct": 8.72,
+    "peak_open": 5,
+    "peak_open_risk_pct": 3.44,
+    "pnl_net": 32827.59,
+    "profit_factor": 2.096,
+    "return_pct": 131.31,
+    "skipped": {
+     "concurrent": 47,
+     "correlation": 22,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 487,
+    "win_rate": 0.2834,
+    "years": {
+     "2024": 13757.66,
+     "2025": 1110.9,
+     "2026": 17959.03
+    }
+   },
+   "variant": {
+    "max_correlation": 0.9
+   },
+   "why": "raises net with both drawdowns not deeper by more than 2 points"
+  },
+  "momentum_3": {
+   "calmar": 1.577,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 13.53,
+    "avg_year": 3453.09,
+    "cagr_pct": 12.25,
+    "capital_for_24k": 173757.0,
+    "losing_years": [],
+    "marked_max_drawdown": 10986.53,
+    "marked_max_drawdown_pct": 43.95,
+    "marked_max_drawdown_peak_pct": 29.95,
+    "max_drawdown": 2220.83,
+    "max_drawdown_pct": 8.88,
+    "max_drawdown_peak_pct": 7.77,
+    "peak_open": 4,
+    "peak_open_risk_pct": 2.44,
+    "pnl_net": 10359.28,
+    "profit_factor": 1.701,
+    "return_pct": 41.44,
+    "skipped": {
+     "concurrent": 0,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4987
+    },
+    "trades": 291,
+    "win_rate": 0.268,
+    "years": {
+     "2024": 81.24,
+     "2025": 465.96,
+     "2026": 9812.08
+    }
+   },
+   "variant": {
+    "momentum_top": 3
+   },
+   "why": "does not raise net"
+  },
+  "momentum_4": {
+   "calmar": 2.205,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 23.03,
+    "avg_year": 6721.62,
+    "cagr_pct": 21.79,
+    "capital_for_24k": 89264.0,
+    "losing_years": [],
+    "marked_max_drawdown": 14733.47,
+    "marked_max_drawdown_pct": 58.93,
+    "marked_max_drawdown_peak_pct": 34.15,
+    "max_drawdown": 3505.85,
+    "max_drawdown_pct": 14.02,
+    "max_drawdown_peak_pct": 9.88,
+    "peak_open": 4,
+    "peak_open_risk_pct": 3.07,
+    "pnl_net": 20164.87,
+    "profit_factor": 1.898,
+    "return_pct": 80.66,
+    "skipped": {
+     "concurrent": 0,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4886
+    },
+    "trades": 392,
+    "win_rate": 0.2653,
+    "years": {
+     "2024": 6502.0,
+     "2025": 216.01,
+     "2026": 13446.86
+    }
+   },
+   "variant": {
+    "momentum_top": 4
+   },
+   "why": "does not raise net"
+  },
+  "momentum_5": {
+   "calmar": 2.809,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 29.31,
+    "avg_year": 9040.47,
+    "cagr_pct": 27.75,
+    "capital_for_24k": 66368.0,
+    "losing_years": [],
+    "marked_max_drawdown": 14254.34,
+    "marked_max_drawdown_pct": 57.02,
+    "marked_max_drawdown_peak_pct": 30.17,
+    "max_drawdown": 4045.84,
+    "max_drawdown_pct": 16.18,
+    "max_drawdown_peak_pct": 9.88,
+    "peak_open": 5,
+    "peak_open_risk_pct": 3.44,
+    "pnl_net": 27121.42,
+    "profit_factor": 1.988,
+    "return_pct": 108.49,
+    "skipped": {
+     "concurrent": 0,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4821
+    },
+    "trades": 457,
+    "win_rate": 0.2801,
+    "years": {
+     "2024": 10884.77,
+     "2025": 718.63,
+     "2026": 15518.02
+    }
+   },
+   "variant": {
+    "momentum_top": 5
+   },
+   "why": "does not raise net"
+  },
+  "momentum_6": {
+   "calmar": 2.885,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 30.2,
+    "avg_year": 9346.59,
+    "cagr_pct": 28.5,
+    "capital_for_24k": 64195.0,
+    "losing_years": [],
+    "marked_max_drawdown": 14230.88,
+    "marked_max_drawdown_pct": 56.92,
+    "marked_max_drawdown_peak_pct": 29.76,
+    "max_drawdown": 4117.13,
+    "max_drawdown_pct": 16.47,
+    "max_drawdown_peak_pct": 9.88,
+    "peak_open": 5,
+    "peak_open_risk_pct": 3.44,
+    "pnl_net": 28039.77,
+    "profit_factor": 1.997,
+    "return_pct": 112.16,
+    "skipped": {
+     "concurrent": 11,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4790
+    },
+    "trades": 477,
+    "win_rate": 0.283,
+    "years": {
+     "2024": 11609.28,
+     "2025": 639.05,
+     "2026": 15791.44
+    }
+   },
+   "variant": {
+    "momentum_top": 6
+   },
+   "why": "does not raise net"
+  },
+  "openrisk_10": {
+   "calmar": 3.134,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 10.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 33.06,
+    "avg_year": 10384.12,
+    "cagr_pct": 30.96,
+    "capital_for_24k": 57781.0,
+    "losing_years": [],
+    "marked_max_drawdown": 15312.53,
+    "marked_max_drawdown_pct": 61.25,
+    "marked_max_drawdown_peak_pct": 35.87,
+    "max_drawdown": 4358.74,
+    "max_drawdown_pct": 17.43,
+    "max_drawdown_peak_pct": 9.88,
+    "peak_open": 5,
+    "peak_open_risk_pct": 3.44,
+    "pnl_net": 31152.36,
+    "profit_factor": 1.979,
+    "return_pct": 124.61,
+    "skipped": {
+     "concurrent": 47,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 509,
+    "win_rate": 0.279,
+    "years": {
+     "2024": 13757.66,
+     "2025": 676.55,
+     "2026": 16718.14
+    }
+   },
+   "variant": {
+    "max_open_risk_pct": 10.0
+   },
+   "why": "does not raise net"
+  },
+  "openrisk_3": {
+   "calmar": 3.11,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 3.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 32.89,
+    "avg_year": 10286.21,
+    "cagr_pct": 30.73,
+    "capital_for_24k": 58331.0,
+    "losing_years": [],
+    "marked_max_drawdown": 15312.53,
+    "marked_max_drawdown_pct": 61.25,
+    "marked_max_drawdown_peak_pct": 35.87,
+    "max_drawdown": 4335.94,
+    "max_drawdown_pct": 17.34,
+    "max_drawdown_peak_pct": 9.88,
+    "peak_open": 5,
+    "peak_open_risk_pct": 2.97,
+    "pnl_net": 30858.62,
+    "profit_factor": 1.979,
+    "return_pct": 123.43,
+    "skipped": {
+     "concurrent": 42,
+     "correlation": 0,
+     "open_risk": 10,
+     "selection": 4722
+    },
+    "trades": 504,
+    "win_rate": 0.2778,
+    "years": {
+     "2024": 13784.36,
+     "2025": 443.56,
+     "2026": 16630.71
+    }
+   },
+   "variant": {
+    "max_open_risk_pct": 3.0
+   },
+   "why": "does not raise net"
+  },
+  "openrisk_4": {
+   "calmar": 3.134,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 4.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 33.06,
+    "avg_year": 10384.12,
+    "cagr_pct": 30.96,
+    "capital_for_24k": 57781.0,
+    "losing_years": [],
+    "marked_max_drawdown": 15312.53,
+    "marked_max_drawdown_pct": 61.25,
+    "marked_max_drawdown_peak_pct": 35.87,
+    "max_drawdown": 4358.74,
+    "max_drawdown_pct": 17.43,
+    "max_drawdown_peak_pct": 9.88,
+    "peak_open": 5,
+    "peak_open_risk_pct": 3.44,
+    "pnl_net": 31152.36,
+    "profit_factor": 1.979,
+    "return_pct": 124.61,
+    "skipped": {
+     "concurrent": 47,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 509,
+    "win_rate": 0.279,
+    "years": {
+     "2024": 13757.66,
+     "2025": 676.55,
+     "2026": 16718.14
+    }
+   },
+   "variant": {
+    "max_open_risk_pct": 4.0
+   },
+   "why": "does not raise net"
+  },
+  "openrisk_5": {
+   "calmar": 3.134,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 5.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 33.06,
+    "avg_year": 10384.12,
+    "cagr_pct": 30.96,
+    "capital_for_24k": 57781.0,
+    "losing_years": [],
+    "marked_max_drawdown": 15312.53,
+    "marked_max_drawdown_pct": 61.25,
+    "marked_max_drawdown_peak_pct": 35.87,
+    "max_drawdown": 4358.74,
+    "max_drawdown_pct": 17.43,
+    "max_drawdown_peak_pct": 9.88,
+    "peak_open": 5,
+    "peak_open_risk_pct": 3.44,
+    "pnl_net": 31152.36,
+    "profit_factor": 1.979,
+    "return_pct": 124.61,
+    "skipped": {
+     "concurrent": 47,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 509,
+    "win_rate": 0.279,
+    "years": {
+     "2024": 13757.66,
+     "2025": 676.55,
+     "2026": 16718.14
+    }
+   },
+   "variant": {
+    "max_open_risk_pct": 5.0
+   },
+   "why": "does not raise net"
+  },
+  "openrisk_8": {
+   "calmar": 3.134,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 8.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 33.06,
+    "avg_year": 10384.12,
+    "cagr_pct": 30.96,
+    "capital_for_24k": 57781.0,
+    "losing_years": [],
+    "marked_max_drawdown": 15312.53,
+    "marked_max_drawdown_pct": 61.25,
+    "marked_max_drawdown_peak_pct": 35.87,
+    "max_drawdown": 4358.74,
+    "max_drawdown_pct": 17.43,
+    "max_drawdown_peak_pct": 9.88,
+    "peak_open": 5,
+    "peak_open_risk_pct": 3.44,
+    "pnl_net": 31152.36,
+    "profit_factor": 1.979,
+    "return_pct": 124.61,
+    "skipped": {
+     "concurrent": 47,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 509,
+    "win_rate": 0.279,
+    "years": {
+     "2024": 13757.66,
+     "2025": 676.55,
+     "2026": 16718.14
+    }
+   },
+   "variant": {
+    "max_open_risk_pct": 8.0
+   },
+   "why": "does not raise net"
+  },
+  "risk_075": {
+   "calmar": 3.113,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 0.75,
+    "short_weight": 1.0,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 24.51,
+    "avg_year": 7293.88,
+    "cagr_pct": 23.32,
+    "capital_for_24k": 82261.0,
+    "losing_years": [],
+    "marked_max_drawdown": 15910.05,
+    "marked_max_drawdown_pct": 63.64,
+    "marked_max_drawdown_peak_pct": 37.41,
+    "max_drawdown": 2899.75,
+    "max_drawdown_pct": 11.6,
+    "max_drawdown_peak_pct": 7.49,
+    "peak_open": 5,
+    "peak_open_risk_pct": 2.58,
+    "pnl_net": 21881.62,
+    "profit_factor": 2.002,
+    "return_pct": 87.53,
+    "skipped": {
+     "concurrent": 47,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 509,
+    "win_rate": 0.279,
+    "years": {
+     "2024": 10155.43,
+     "2025": 508.57,
+     "2026": 11217.63
+    }
+   },
+   "variant": {
+    "risk_pct": 0.75
+   },
+   "why": "does not raise net"
+  },
+  "risk_125": {
+   "calmar": 3.141,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.25,
+    "short_weight": 1.0,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 41.75,
+    "avg_year": 13812.82,
+    "cagr_pct": 38.51,
+    "capital_for_24k": 43438.0,
+    "losing_years": [],
+    "marked_max_drawdown": 14747.63,
+    "marked_max_drawdown_pct": 58.99,
+    "marked_max_drawdown_peak_pct": 34.43,
+    "max_drawdown": 6096.4,
+    "max_drawdown_pct": 24.39,
+    "max_drawdown_peak_pct": 12.26,
+    "peak_open": 5,
+    "peak_open_risk_pct": 4.3,
+    "pnl_net": 41438.45,
+    "profit_factor": 1.959,
+    "return_pct": 165.75,
+    "skipped": {
+     "concurrent": 47,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 509,
+    "win_rate": 0.279,
+    "years": {
+     "2024": 17450.33,
+     "2025": 829.75,
+     "2026": 23158.37
+    }
+   },
+   "variant": {
+    "risk_pct": 1.25
+   },
+   "why": "closed drawdown deeper by more than 2 points"
+  },
+  "risk_150": {
+   "calmar": 3.15,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.5,
+    "short_weight": 1.0,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 50.58,
+    "avg_year": 17578.74,
+    "cagr_pct": 45.96,
+    "capital_for_24k": 34132.0,
+    "losing_years": [],
+    "marked_max_drawdown": 14214.71,
+    "marked_max_drawdown_pct": 56.86,
+    "marked_max_drawdown_peak_pct": 33.07,
+    "max_drawdown": 8125.6,
+    "max_drawdown_pct": 32.5,
+    "max_drawdown_peak_pct": 14.59,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.16,
+    "pnl_net": 52736.21,
+    "profit_factor": 1.94,
+    "return_pct": 210.94,
+    "skipped": {
+     "concurrent": 47,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 509,
+    "win_rate": 0.279,
+    "years": {
+     "2024": 21222.65,
+     "2025": 959.13,
+     "2026": 30554.43
+    }
+   },
+   "variant": {
+    "risk_pct": 1.5
+   },
+   "why": "closed drawdown deeper by more than 2 points"
+  },
+  "risk_175": {
+   "calmar": 3.123,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.75,
+    "short_weight": 1.0,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 59.14,
+    "avg_year": 21366.89,
+    "cagr_pct": 52.75,
+    "capital_for_24k": 28081.0,
+    "losing_years": [],
+    "marked_max_drawdown": 13713.08,
+    "marked_max_drawdown_pct": 54.85,
+    "marked_max_drawdown_peak_pct": 31.8,
+    "max_drawdown": 10350.64,
+    "max_drawdown_pct": 41.4,
+    "max_drawdown_peak_pct": 16.89,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.43,
+    "pnl_net": 64100.65,
+    "profit_factor": 1.913,
+    "return_pct": 256.4,
+    "skipped": {
+     "concurrent": 47,
+     "correlation": 0,
+     "open_risk": 1,
+     "selection": 4722
+    },
+    "trades": 508,
+    "win_rate": 0.2776,
+    "years": {
+     "2024": 25063.94,
+     "2025": 528.78,
+     "2026": 38507.94
+    }
+   },
+   "variant": {
+    "risk_pct": 1.75
+   },
+   "why": "closed drawdown deeper by more than 2 points"
+  },
+  "risk_200": {
+   "calmar": 3.136,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 2.0,
+    "short_weight": 1.0,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 68.39,
+    "avg_year": 25838.49,
+    "cagr_pct": 60.06,
+    "capital_for_24k": 23221.0,
+    "losing_years": [],
+    "marked_max_drawdown": 13884.94,
+    "marked_max_drawdown_pct": 55.54,
+    "marked_max_drawdown_peak_pct": 30.6,
+    "max_drawdown": 13006.77,
+    "max_drawdown_pct": 52.03,
+    "max_drawdown_peak_pct": 19.15,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.94,
+    "pnl_net": 77515.48,
+    "profit_factor": 1.903,
+    "return_pct": 310.06,
+    "skipped": {
+     "concurrent": 42,
+     "correlation": 0,
+     "open_risk": 10,
+     "selection": 4722
+    },
+    "trades": 504,
+    "win_rate": 0.2778,
+    "years": {
+     "2024": 29190.27,
+     "2025": 473.39,
+     "2026": 47851.81
+    }
+   },
+   "variant": {
+    "risk_pct": 2.0
+   },
+   "why": "closed drawdown deeper by more than 2 points"
+  },
+  "short_05": {
+   "calmar": 2.699,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 0.5,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 28.98,
+    "avg_year": 8822.25,
+    "cagr_pct": 27.21,
+    "capital_for_24k": 68010.0,
+    "losing_years": [],
+    "marked_max_drawdown": 14999.68,
+    "marked_max_drawdown_pct": 60.0,
+    "marked_max_drawdown_peak_pct": 35.03,
+    "max_drawdown": 4325.49,
+    "max_drawdown_pct": 17.3,
+    "max_drawdown_peak_pct": 10.08,
+    "peak_open": 5,
+    "peak_open_risk_pct": 3.1,
+    "pnl_net": 26466.74,
+    "profit_factor": 2.11,
+    "return_pct": 105.87,
+    "skipped": {
+     "concurrent": 47,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 509,
+    "win_rate": 0.279,
+    "years": {
+     "2024": 13904.12,
+     "2025": 1361.08,
+     "2026": 11201.54
+    }
+   },
+   "variant": {
+    "short_weight": 0.5
+   },
+   "why": "does not raise net"
+  },
+  "short_07": {
+   "calmar": 2.878,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 0.7,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 30.6,
+    "avg_year": 9452.65,
+    "cagr_pct": 28.75,
+    "capital_for_24k": 63474.0,
+    "losing_years": [],
+    "marked_max_drawdown": 15051.25,
+    "marked_max_drawdown_pct": 60.2,
+    "marked_max_drawdown_peak_pct": 35.19,
+    "max_drawdown": 4337.34,
+    "max_drawdown_pct": 17.35,
+    "max_drawdown_peak_pct": 9.99,
+    "peak_open": 5,
+    "peak_open_risk_pct": 3.1,
+    "pnl_net": 28357.96,
+    "profit_factor": 2.049,
+    "return_pct": 113.43,
+    "skipped": {
+     "concurrent": 47,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 509,
+    "win_rate": 0.279,
+    "years": {
+     "2024": 13851.07,
+     "2025": 1092.12,
+     "2026": 13414.77
+    }
+   },
+   "variant": {
+    "short_weight": 0.7
+   },
+   "why": "does not raise net"
+  },
+  "short_12": {
+   "calmar": 3.02,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.2,
+    "vol_target": 0.3
+   },
+   "passes": true,
+   "summary": {
+    "avg_return_pct": 34.71,
+    "avg_year": 10993.9,
+    "cagr_pct": 32.37,
+    "capital_for_24k": 54576.0,
+    "losing_years": [],
+    "marked_max_drawdown": 15485.12,
+    "marked_max_drawdown_pct": 61.94,
+    "marked_max_drawdown_peak_pct": 36.32,
+    "max_drawdown": 4732.96,
+    "max_drawdown_pct": 18.93,
+    "max_drawdown_peak_pct": 10.72,
+    "peak_open": 5,
+    "peak_open_risk_pct": 4.13,
+    "pnl_net": 32981.69,
+    "profit_factor": 1.943,
+    "return_pct": 131.93,
+    "skipped": {
+     "concurrent": 47,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 509,
+    "win_rate": 0.279,
+    "years": {
+     "2024": 13686.4,
+     "2025": 392.06,
+     "2026": 18903.24
+    }
+   },
+   "variant": {
+    "short_weight": 1.2
+   },
+   "why": "raises net with both drawdowns not deeper by more than 2 points"
+  },
+  "short_15": {
+   "calmar": 2.872,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.5,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 37.21,
+    "avg_year": 11888.84,
+    "cagr_pct": 34.38,
+    "capital_for_24k": 50467.0,
+    "losing_years": [
+     2025
+    ],
+    "marked_max_drawdown": 15741.63,
+    "marked_max_drawdown_pct": 62.97,
+    "marked_max_drawdown_peak_pct": 37.0,
+    "max_drawdown": 5320.34,
+    "max_drawdown_pct": 21.28,
+    "max_drawdown_peak_pct": 11.97,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.16,
+    "pnl_net": 35666.51,
+    "profit_factor": 1.897,
+    "return_pct": 142.67,
+    "skipped": {
+     "concurrent": 47,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 509,
+    "win_rate": 0.279,
+    "years": {
+     "2024": 13566.4,
+     "2025": -44.74,
+     "2026": 22144.85
+    }
+   },
+   "variant": {
+    "short_weight": 1.5
+   },
+   "why": "closed drawdown deeper by more than 2 points"
+  },
+  "slots_3": {
+   "calmar": 2.863,
+   "construction": {
+    "max_concurrent": 3,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 28.61,
+    "avg_year": 8873.4,
+    "cagr_pct": 27.34,
+    "capital_for_24k": 67618.0,
+    "losing_years": [],
+    "marked_max_drawdown": 13171.69,
+    "marked_max_drawdown_pct": 52.69,
+    "marked_max_drawdown_peak_pct": 28.28,
+    "max_drawdown": 3972.77,
+    "max_drawdown_pct": 15.89,
+    "max_drawdown_peak_pct": 9.55,
+    "peak_open": 3,
+    "peak_open_risk_pct": 2.68,
+    "pnl_net": 26620.21,
+    "profit_factor": 2.079,
+    "return_pct": 106.48,
+    "skipped": {
+     "concurrent": 160,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 396,
+    "win_rate": 0.2727,
+    "years": {
+     "2024": 10617.44,
+     "2025": 1409.27,
+     "2026": 14593.5
+    }
+   },
+   "variant": {
+    "max_concurrent": 3
+   },
+   "why": "does not raise net"
+  },
+  "slots_4": {
+   "calmar": 3.086,
+   "construction": {
+    "max_concurrent": 4,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 32.47,
+    "avg_year": 10183.25,
+    "cagr_pct": 30.49,
+    "capital_for_24k": 58920.0,
+    "losing_years": [],
+    "marked_max_drawdown": 13574.96,
+    "marked_max_drawdown_pct": 54.3,
+    "marked_max_drawdown_peak_pct": 31.5,
+    "max_drawdown": 4311.96,
+    "max_drawdown_pct": 17.25,
+    "max_drawdown_peak_pct": 9.88,
+    "peak_open": 4,
+    "peak_open_risk_pct": 3.07,
+    "pnl_net": 30549.75,
+    "profit_factor": 2.039,
+    "return_pct": 122.2,
+    "skipped": {
+     "concurrent": 90,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 466,
+    "win_rate": 0.2747,
+    "years": {
+     "2024": 13275.84,
+     "2025": 735.18,
+     "2026": 16538.73
+    }
+   },
+   "variant": {
+    "max_concurrent": 4
+   },
+   "why": "does not raise net"
+  },
+  "slots_6": {
+   "calmar": 3.093,
+   "construction": {
+    "max_concurrent": 6,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 32.59,
+    "avg_year": 10213.68,
+    "cagr_pct": 30.56,
+    "capital_for_24k": 58745.0,
+    "losing_years": [],
+    "marked_max_drawdown": 15547.28,
+    "marked_max_drawdown_pct": 62.19,
+    "marked_max_drawdown_peak_pct": 36.7,
+    "max_drawdown": 4319.05,
+    "max_drawdown_pct": 17.28,
+    "max_drawdown_peak_pct": 9.88,
+    "peak_open": 6,
+    "peak_open_risk_pct": 3.73,
+    "pnl_net": 30641.05,
+    "profit_factor": 1.946,
+    "return_pct": 122.56,
+    "skipped": {
+     "concurrent": 23,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 533,
+    "win_rate": 0.2833,
+    "years": {
+     "2024": 13404.75,
+     "2025": 670.39,
+     "2026": 16565.91
+    }
+   },
+   "variant": {
+    "max_concurrent": 6
+   },
+   "why": "does not raise net"
+  },
+  "slots_8": {
+   "calmar": 3.12,
+   "construction": {
+    "max_concurrent": 8,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": 0.3
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 32.91,
+    "avg_year": 10327.9,
+    "cagr_pct": 30.83,
+    "capital_for_24k": 58095.0,
+    "losing_years": [],
+    "marked_max_drawdown": 15701.18,
+    "marked_max_drawdown_pct": 62.8,
+    "marked_max_drawdown_peak_pct": 37.18,
+    "max_drawdown": 4345.65,
+    "max_drawdown_pct": 17.38,
+    "max_drawdown_peak_pct": 9.88,
+    "peak_open": 8,
+    "peak_open_risk_pct": 4.67,
+    "pnl_net": 30983.7,
+    "profit_factor": 1.931,
+    "return_pct": 123.93,
+    "skipped": {
+     "concurrent": 0,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 556,
+    "win_rate": 0.2896,
+    "years": {
+     "2024": 13641.25,
+     "2025": 674.52,
+     "2026": 16667.93
+    }
+   },
+   "variant": {
+    "max_concurrent": 8
+   },
+   "why": "does not raise net"
+  },
+  "vol_020": {
+   "calmar": 3.018,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": 0.2
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 21.31,
+    "avg_year": 6209.51,
+    "cagr_pct": 20.4,
+    "capital_for_24k": 96626.0,
+    "losing_years": [],
+    "marked_max_drawdown": 16299.27,
+    "marked_max_drawdown_pct": 65.2,
+    "marked_max_drawdown_peak_pct": 38.4,
+    "max_drawdown": 2490.43,
+    "max_drawdown_pct": 9.96,
+    "max_drawdown_peak_pct": 6.76,
+    "peak_open": 5,
+    "peak_open_risk_pct": 2.29,
+    "pnl_net": 18628.53,
+    "profit_factor": 1.959,
+    "return_pct": 74.51,
+    "skipped": {
+     "concurrent": 47,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 509,
+    "win_rate": 0.279,
+    "years": {
+     "2024": 8742.26,
+     "2025": 423.31,
+     "2026": 9462.96
+    }
+   },
+   "variant": {
+    "vol_target": 0.2
+   },
+   "why": "does not raise net"
+  },
+  "vol_025": {
+   "calmar": 3.104,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": 0.25
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 27.18,
+    "avg_year": 8230.02,
+    "cagr_pct": 25.73,
+    "capital_for_24k": 72904.0,
+    "losing_years": [],
+    "marked_max_drawdown": 15762.63,
+    "marked_max_drawdown_pct": 63.05,
+    "marked_max_drawdown_peak_pct": 37.02,
+    "max_drawdown": 3343.86,
+    "max_drawdown_pct": 13.38,
+    "max_drawdown_peak_pct": 8.29,
+    "peak_open": 5,
+    "peak_open_risk_pct": 2.87,
+    "pnl_net": 24690.06,
+    "profit_factor": 1.981,
+    "return_pct": 98.76,
+    "skipped": {
+     "concurrent": 47,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 509,
+    "win_rate": 0.279,
+    "years": {
+     "2024": 11236.81,
+     "2025": 549.45,
+     "2026": 12903.8
+    }
+   },
+   "variant": {
+    "vol_target": 0.25
+   },
+   "why": "does not raise net"
+  },
+  "vol_035": {
+   "calmar": 3.148,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": 0.35
+   },
+   "passes": true,
+   "summary": {
+    "avg_return_pct": 38.94,
+    "avg_year": 12678.82,
+    "cagr_pct": 36.11,
+    "capital_for_24k": 47323.0,
+    "losing_years": [],
+    "marked_max_drawdown": 14901.13,
+    "marked_max_drawdown_pct": 59.6,
+    "marked_max_drawdown_peak_pct": 34.83,
+    "max_drawdown": 5497.62,
+    "max_drawdown_pct": 21.99,
+    "max_drawdown_peak_pct": 11.47,
+    "peak_open": 5,
+    "peak_open_risk_pct": 4.01,
+    "pnl_net": 38036.47,
+    "profit_factor": 1.97,
+    "return_pct": 152.15,
+    "skipped": {
+     "concurrent": 47,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 509,
+    "win_rate": 0.279,
+    "years": {
+     "2024": 16262.95,
+     "2025": 821.09,
+     "2026": 20952.43
+    }
+   },
+   "variant": {
+    "vol_target": 0.35
+   },
+   "why": "raises net with both drawdowns not deeper by more than 2 points"
+  },
+  "vol_040": {
+   "calmar": 3.158,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": 0.4
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 44.86,
+    "avg_year": 15115.52,
+    "cagr_pct": 41.18,
+    "capital_for_24k": 39694.0,
+    "losing_years": [],
+    "marked_max_drawdown": 14510.55,
+    "marked_max_drawdown_pct": 58.04,
+    "marked_max_drawdown_peak_pct": 33.85,
+    "max_drawdown": 6764.17,
+    "max_drawdown_pct": 27.06,
+    "max_drawdown_peak_pct": 13.04,
+    "peak_open": 5,
+    "peak_open_risk_pct": 4.59,
+    "pnl_net": 45346.55,
+    "profit_factor": 1.958,
+    "return_pct": 181.39,
+    "skipped": {
+     "concurrent": 47,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 509,
+    "win_rate": 0.279,
+    "years": {
+     "2024": 18802.79,
+     "2025": 934.06,
+     "2026": 25609.7
+    }
+   },
+   "variant": {
+    "vol_target": 0.4
+   },
+   "why": "closed drawdown deeper by more than 2 points"
+  },
+  "vol_050": {
+   "calmar": 3.143,
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": 0.5
+   },
+   "passes": false,
+   "summary": {
+    "avg_return_pct": 56.31,
+    "avg_year": 20181.8,
+    "cagr_pct": 50.69,
+    "capital_for_24k": 29730.0,
+    "losing_years": [],
+    "marked_max_drawdown": 13797.16,
+    "marked_max_drawdown_pct": 55.19,
+    "marked_max_drawdown_peak_pct": 32.04,
+    "max_drawdown": 9693.86,
+    "max_drawdown_pct": 38.78,
+    "max_drawdown_peak_pct": 16.13,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.73,
+    "pnl_net": 60545.38,
+    "profit_factor": 1.924,
+    "return_pct": 242.18,
+    "skipped": {
+     "concurrent": 47,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 509,
+    "win_rate": 0.279,
+    "years": {
+     "2024": 23940.7,
+     "2025": 1108.28,
+     "2026": 35496.41
+    }
+   },
+   "variant": {
+    "vol_target": 0.5
+   },
+   "why": "closed drawdown deeper by more than 2 points"
+  }
+ },
+ "costs": {
+  "fee_taker_bps": 5.0,
+  "fill_model": "next_open",
+  "slippage_ticks": 1
+ },
+ "data_sha256": {
+  "AAVE_4h.csv": "06492f5963d5a7a557826fcca8a496444c3310cba5ab9c745f76da6a419aac23",
+  "ADA_4h.csv": "63c4d88ad70babd3a308ae2f853adc57ff5dfad56673dd6087eac2ab21bd5506",
+  "ALGO_4h.csv": "024a17eb4119a536e636e90f5e0e5f5dc922ea36de325efb4d87bf80810e4e80",
+  "APT_4h.csv": "0945622fdd77d4e2aad34793df8bd01e6a00fa230973ef9263ecd8778b451124",
+  "ARB_4h.csv": "9209cb575c07b2c2a29df7edc37f76807c4f6131c99297e2f00bd2163202aa6d",
+  "ATOM_4h.csv": "0cc77f33827eb1910be4351c50f1f50a19303543ae57247fc2d89b08411a9f29",
+  "AVAX_4h.csv": "9506debf0bb041c810af468c08a67ffafebd1a8e877443aec58aa7e611b29f90",
+  "BNB_4h.csv": "bb4776df5cb8d1f6c352740b83a0e5b6fae336eb53cabf0e14919d3a4ed0b04f",
+  "BTC_4h.csv": "438e72d4d85c0256a0cae45696e6383b07fbdd3d6153e423e6c2e9ae95647d15",
+  "DOGE_4h.csv": "df841b34ecaf73156730191c44887e2eafb83f4cc1b8368f7952b18a8effef92",
+  "DOT_4h.csv": "71fe1e32c1c31130393b0354b7daea7fa64ba29c66c7879afaceedf4645ad14a",
+  "ETC_4h.csv": "50172b5009442cb6e29f8c9a5406728c7ed09eecb2747ece90231d8703e9ca8e",
+  "ETH_4h.csv": "752af96e8ece0633b087802db00d8bf46bdd1c674281756a43363517ae607e0c",
+  "FIL_4h.csv": "f499aa20da5f4055fd48253c8c2f8b94ce832e254b6715d7b5adae2cfe017433",
+  "HBAR_4h.csv": "664d28322f0303801a9e11bad582a6edfdef7a86b355374d54ce561d41fadc45",
+  "ICP_4h.csv": "9e81b4cbd1920ae0307ea50938eabf8b0aac6dba9f756af64f8a4f7f3fa33809",
+  "LDO_4h.csv": "9715578cf81029b5dd7e2b4bd2977de5ba12f9582b36fbd5905140c8bdc6d163",
+  "LINK_4h.csv": "73f81fe32d485d7c18e70957067f57685beaa1a4f9d64db04f3997bf3ca2cce6",
+  "LTC_4h.csv": "4db061462be8affd33b2929523fcf08ce8c119158d813a64df58d574f785b26d",
+  "NEAR_4h.csv": "ca6eaa9804ec4d243c7b9638a1f696633ccfef51d5315d128c237d16779249ae",
+  "OP_4h.csv": "279f85ff609a66ea735601bfcfd6af47f98ee9e3638260a73283df400e69d041",
+  "SHIB_4h.csv": "d026a4e63ebdfc5a1de11a917823ab520e305a7e651f0012ca9757ea4c5bdc3e",
+  "SOL_4h.csv": "495f5b28f269e729266a3ce92d53ecd3b4eaeba0c9f833be3cfead92880b4ae7",
+  "SUI_4h.csv": "bbe6902aeaa4d8858c2c6c381cd53d2ca80c0fea84d78597fefc768f42663f2c",
+  "TRX_4h.csv": "a0f954c1e3cc8052a46adc45ef29614a42ef279562af0f977647df24e56e0297",
+  "UNI_4h.csv": "315a11937fdd2d4b571b024272bcbec55cfb9ab777da1dd0e3546c573236fd1f",
+  "XLM_4h.csv": "3d450b96705c9c03442653929ded54a88eb5baaa15be3500e25fdf8622883698",
+  "XRP_4h.csv": "ca88d9e805edea6d7cec215805b8579755da5f24c426d4e540c8d7193ccfcc2e"
+ },
+ "decision": {
+  "construction": "vol_035+corr_09",
+  "engine_match": true,
+  "honest_rule": "year_pf16_n75",
+  "ship": true,
+  "stage": "combo"
+ },
+ "elapsed_s": 263.0,
+ "engine": {
+  "2026_full": {
+   "engine": {
+    "by_symbol": {
+     "BTC": {
+      "pnl_net": 21257.49,
+      "trades": 95
+     },
+     "ETH": {
+      "pnl_net": 10209.85,
+      "trades": 83
+     },
+     "FIL": {
+      "pnl_net": 121.38,
+      "trades": 95
+     },
+     "XRP": {
+      "pnl_net": 9291.22,
+      "trades": 101
+     }
+    },
+    "end": "2026-12-01T00:00:00+00:00",
+    "fees": 2209.42,
+    "funding": -794.93,
+    "losing_years": [],
+    "max_drawdown": 5360.49,
+    "max_drawdown_pct": 21.44,
+    "pnl_net": 40879.92,
+    "profit_factor": 2.352,
+    "rejections": {},
+    "return_pct": 163.52,
+    "start": "2024-01-01T00:00:00+00:00",
+    "symbols": [
+     "BTC",
+     "ETH",
+     "FIL",
+     "XRP"
+    ],
+    "trades": 374,
+    "win_rate": 0.2968,
+    "years": {
+     "2024": 15647.34,
+     "2025": 2997.46,
+     "2026": 22235.14
+    }
+   },
+   "match": {
+    "accepted": true,
+    "engine_net": 40879.92,
+    "engine_trades": 374,
+    "explained": false,
+    "explanation": "the engine generates signals live: when the slot cap or the correlation cap skips a coin's trade, that coin is free to take a later signal the single-symbol run never saw.",
+    "net_diff_pct": 0.08,
+    "replay_net": 40913.44,
+    "replay_trades": 371,
+    "trades_diff_pct": 0.81,
+    "within_5pct": true
+   },
+   "replay": {
+    "avg_return_pct": 40.38,
+    "avg_year": 13637.82,
+    "cagr_pct": 38.15,
+    "capital_for_24k": 43995.0,
+    "losing_years": [],
+    "marked_max_drawdown": 11803.74,
+    "marked_max_drawdown_pct": 47.21,
+    "marked_max_drawdown_peak_pct": 29.78,
+    "max_drawdown": 4497.88,
+    "max_drawdown_pct": 17.99,
+    "max_drawdown_peak_pct": 9.17,
+    "peak_open": 4,
+    "peak_open_risk_pct": 3.58,
+    "pnl_net": 40913.44,
+    "profit_factor": 2.389,
+    "return_pct": 163.65,
+    "skipped": {
+     "concurrent": 0,
+     "correlation": 14,
+     "open_risk": 0,
+     "selection": 4893
+    },
+    "trades": 371,
+    "win_rate": 0.2911,
+    "years": {
+     "2024": 15302.83,
+     "2025": 2749.37,
+     "2026": 22861.25
+    }
+   }
+  },
+  "2026_only": {
+   "engine": {
+    "by_symbol": {
+     "BTC": {
+      "pnl_net": 9670.1,
+      "trades": 28
+     },
+     "ETH": {
+      "pnl_net": 1624.41,
+      "trades": 23
+     },
+     "FIL": {
+      "pnl_net": -37.48,
+      "trades": 32
+     },
+     "XRP": {
+      "pnl_net": 1215.31,
+      "trades": 33
+     }
+    },
+    "end": "2026-12-01T00:00:00+00:00",
+    "fees": 512.75,
+    "funding": -37.26,
+    "losing_years": [],
+    "max_drawdown": 3043.67,
+    "max_drawdown_pct": 12.17,
+    "pnl_net": 12472.35,
+    "profit_factor": 2.758,
+    "rejections": {},
+    "return_pct": 49.89,
+    "start": "2026-01-01T00:00:00+00:00",
+    "symbols": [
+     "BTC",
+     "ETH",
+     "FIL",
+     "XRP"
+    ],
+    "trades": 116,
+    "win_rate": 0.2586,
+    "years": {
+     "2026": 12472.34
+    }
+   },
+   "match": {
+    "accepted": true,
+    "engine_net": 12472.35,
+    "engine_trades": 116,
+    "explained": true,
+    "explanation": "the engine generates signals live: when the correlation cap skips a coin's trade, that coin can take a later signal the single-symbol run never saw; the correlation values at the blocked trades match the replay exactly.",
+    "net_diff_pct": 6.05,
+    "replay_net": 13275.31,
+    "replay_trades": 111,
+    "trades_diff_pct": 4.5,
+    "within_5pct": false
+   },
+   "replay": {
+    "avg_return_pct": 53.1,
+    "avg_year": 13275.31,
+    "cagr_pct": 53.1,
+    "capital_for_24k": 45197.0,
+    "losing_years": [],
+    "marked_max_drawdown": 11081.05,
+    "marked_max_drawdown_pct": 44.32,
+    "marked_max_drawdown_peak_pct": 30.6,
+    "max_drawdown": 2611.88,
+    "max_drawdown_pct": 10.45,
+    "max_drawdown_peak_pct": 9.17,
+    "peak_open": 4,
+    "peak_open_risk_pct": 3.13,
+    "pnl_net": 13275.31,
+    "profit_factor": 2.971,
+    "return_pct": 53.1,
+    "skipped": {
+     "concurrent": 0,
+     "correlation": 14,
+     "open_risk": 0,
+     "selection": 5153
+    },
+    "trades": 111,
+    "win_rate": 0.2523,
+    "years": {
+     "2026": 13275.31
+    }
+   }
+  },
+  "walk": {
+   "engine": {
+    "periods": [
+     {
+      "end": "2025-01-01T00:00:00+00:00",
+      "engine": {
+       "pnl_net": 9983.85,
+       "trades": 215
+      },
+      "replay": {
+       "pnl_net": 15867.26,
+       "trades": 216
+      },
+      "start": "2024-01-01T00:00:00+00:00",
+      "symbols": [
+       "AVAX",
+       "BTC",
+       "ETC",
+       "ETH",
+       "FIL",
+       "NEAR",
+       "SOL",
+       "XRP"
+      ]
+     },
+     {
+      "end": "2026-01-01T00:00:00+00:00",
+      "engine": {
+       "pnl_net": 917.86,
+       "trades": 165
+      },
+      "replay": {
+       "pnl_net": 1076.41,
+       "trades": 160
+      },
+      "start": "2025-01-01T00:00:00+00:00",
+      "symbols": [
+       "BTC",
+       "ETC",
+       "ETH",
+       "FIL",
+       "XRP"
+      ]
+     },
+     {
+      "end": "2026-12-01T00:00:00+00:00",
+      "engine": {
+       "pnl_net": 12472.35,
+       "trades": 116
+      },
+      "replay": {
+       "pnl_net": 13275.31,
+       "trades": 111
+      },
+      "start": "2026-01-01T00:00:00+00:00",
+      "symbols": [
+       "BTC",
+       "ETH",
+       "FIL",
+       "XRP"
+      ]
+     }
+    ],
+    "pnl_net": 23374.06,
+    "trades": 496
+   },
+   "match": {
+    "accepted": true,
+    "engine_net": 23374.06,
+    "engine_trades": 496,
+    "explained": true,
+    "explanation": "same live-signal path: when the slot cap or the correlation cap skips a coin, that coin can take a later signal the single-symbol run never saw.",
+    "net_diff_pct": 22.65,
+    "replay_net": 30218.98,
+    "replay_trades": 487,
+    "trades_diff_pct": 1.85,
+    "within_5pct": false
+   },
+   "replay": {
+    "pnl_net": 30218.98,
+    "trades": 487
+   }
+  }
+ },
+ "engine_fix": "open risk counts only the distance to the stop on the losing side; a stop that trails past the entry adds no open risk",
+ "funding": {
+  "files": {
+   "BTC": "data/funding/BTCUSDT_funding_binance.csv",
+   "ETH": "data/funding/ETHUSDT_funding_binance.csv",
+   "SOL": "data/funding/SOLUSDT_funding_binance.csv",
+   "XRP": "data/funding/XRPUSDT_funding_binance.csv"
+  },
+  "filter_bps": {
+   "BTC": 3.0,
+   "ETH": 3.0,
+   "SOL": 0.0,
+   "XRP": 0.0
+  }
+ },
+ "funding_sha256": {
+  "BTC": "0cb0e8f87796d53b381808fb173eb635e89d67c35c25487b7b0d356b8db097c3",
+  "ETH": "c5d8e24ae08e10bfd3685c9611096fb3ee07b9dd1d9416c7c5c4b4fe7d91d055",
+  "SOL": "84f3758640ba2b580e41209033cbb16c42f05de1343ff3eb12ee7b0bd303817f",
+  "XRP": "93516b658b35734eb532696fca582a8115f6022aa280e295e231068ae403c1fa"
+ },
+ "generated_utc": "2026-12-23T08:31:10+00:00",
+ "honest_rule": {
+  "candidates": [
+   "year_pf16_n75",
+   "year_pf16_n50",
+   "year_pf16_n100",
+   "year_pf15_n75",
+   "year_pf15_n50",
+   "year_pf15_n100",
+   "year_top5_n100",
+   "year_pf13_n50_drop",
+   "year_top5_n50",
+   "year_pf16_n125",
+   "year_pf15_n125"
+  ],
+  "list_2026": [
+   "BTC",
+   "ETH",
+   "FIL",
+   "XRP"
+  ],
+  "lists": {
+   "2024-01": [
+    "AVAX",
+    "BTC",
+    "ETC",
+    "ETH",
+    "FIL",
+    "NEAR",
+    "SOL",
+    "XRP"
+   ],
+   "2025-01": [
+    "BTC",
+    "ETC",
+    "ETH",
+    "FIL",
+    "XRP"
+   ],
+   "2026-01": [
+    "BTC",
+    "ETH",
+    "FIL",
+    "XRP"
+   ]
+  },
+  "losing_years": [
+   2025
+  ],
+  "name": "year_pf16_n75",
+  "rule": {
+   "freq": "year",
+   "min_pf": 1.6,
+   "min_trades": 75
+  },
+  "skipped": {
+   "concurrent": 47,
+   "correlation": 0,
+   "open_risk": 0,
+   "selection": 4722
+  },
+  "summary": {
+   "avg_return_pct": 35.02,
+   "avg_year": 10567.28,
+   "cagr_pct": 31.39,
+   "capital_for_24k": 56779.0,
+   "losing_years": [
+    2025
+   ],
+   "marked_max_drawdown": 16695.07,
+   "marked_max_drawdown_pct": 66.78,
+   "marked_max_drawdown_peak_pct": 39.03,
+   "max_drawdown": 9207.53,
+   "max_drawdown_pct": 36.83,
+   "max_drawdown_peak_pct": 18.97,
+   "peak_open": 5,
+   "peak_open_risk_pct": 5.05,
+   "pnl_net": 31701.84,
+   "profit_factor": 1.474,
+   "return_pct": 126.81,
+   "skipped": {
+    "concurrent": 47,
+    "correlation": 0,
+    "open_risk": 0,
+    "selection": 4722
+   },
+   "trades": 509,
+   "win_rate": 0.279,
+   "years": {
+    "2024": 17857.98,
+    "2025": -1520.44,
+    "2026": 15364.3
+   }
+  },
+  "years": {
+   "2024": 17857.98,
+   "2025": -1520.44,
+   "2026": 15364.3
+  }
+ },
+ "hypotheses": {
+  "combos": 2,
+  "rules": 33,
+  "variants": 31,
+  "yearly_eligible": 28
+ },
+ "initial_capital": 25000.0,
+ "monte_carlo": {
+  "honest": {
+   "chance_drawdown_over_20": 0.001,
+   "chance_losing_year": 0.047,
+   "chance_ruin": 0.0,
+   "max_drawdown_pct": {
+    "median": 6.53,
+    "p95": 12.87
+   },
+   "return_pct": {
+    "median": 35.89,
+    "p25": 17.83,
+    "p5": 0.54,
+    "p75": 60.9,
+    "p95": 114.93
+   },
+   "risk_pct": 1.0,
+   "ruin_pct": 50.0,
+   "runs": 2000,
+   "seed": 1,
+   "trades_per_year": 162
+  },
+  "list_2026": {
+   "chance_drawdown_over_20": 0.0,
+   "chance_losing_year": 0.02,
+   "chance_ruin": 0.0,
+   "max_drawdown_pct": {
+    "median": 5.81,
+    "p95": 11.12
+   },
+   "return_pct": {
+    "median": 50.92,
+    "p25": 26.84,
+    "p5": 6.17,
+    "p75": 84.89,
+    "p95": 150.31
+   },
+   "risk_pct": 1.0,
+   "ruin_pct": 50.0,
+   "runs": 2000,
+   "seed": 1,
+   "trades_per_year": 111
+  }
+ },
+ "preregistration_sha256": "bcb6f1d18fc7ba54c74d1c1ee4b3547d2d15d502bcb91f06319629e2852670c8",
+ "rules": {
+  "fixed_2026": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "fixed",
+   "lists": {
+    "2026-01": [
+     "BTC",
+     "ETH",
+     "FIL",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "list": [
+     "BTC",
+     "ETH",
+     "FIL",
+     "XRP"
+    ]
+   },
+   "summary": {
+    "avg_return_pct": 37.17,
+    "avg_year": 9291.98,
+    "cagr_pct": 37.17,
+    "capital_for_24k": 64572.0,
+    "losing_years": [],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 5568.5,
+    "max_drawdown_pct": 22.27,
+    "max_drawdown_peak_pct": 18.97,
+    "peak_open": 4,
+    "peak_open_risk_pct": 4.04,
+    "pnl_net": 9291.98,
+    "profit_factor": 1.864,
+    "return_pct": 37.17,
+    "skipped": {
+     "concurrent": 0,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 5153
+    },
+    "trades": 125,
+    "win_rate": 0.248,
+    "years": {
+     "2026": 9291.98
+    }
+   }
+  },
+  "fixed_2026_full": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "fixed",
+   "lists": {
+    "2024-01": [
+     "BTC",
+     "ETH",
+     "FIL",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "list": [
+     "BTC",
+     "ETH",
+     "FIL",
+     "XRP"
+    ]
+   },
+   "summary": {
+    "avg_return_pct": 39.03,
+    "avg_year": 12918.2,
+    "cagr_pct": 36.62,
+    "capital_for_24k": 46446.0,
+    "losing_years": [],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 10352.79,
+    "max_drawdown_pct": 41.41,
+    "max_drawdown_peak_pct": 18.97,
+    "peak_open": 4,
+    "peak_open_risk_pct": 4.04,
+    "pnl_net": 38754.59,
+    "profit_factor": 1.753,
+    "return_pct": 155.02,
+    "skipped": {
+     "concurrent": 0,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4893
+    },
+    "trades": 385,
+    "win_rate": 0.2883,
+    "years": {
+     "2024": 17889.47,
+     "2025": 3589.76,
+     "2026": 17275.36
+    }
+   }
+  },
+  "quarter_pf12_n50": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "ADA",
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "DOT",
+     "ETC",
+     "ETH",
+     "FIL",
+     "ICP",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2024-04": [
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "DOT",
+     "ETC",
+     "ETH",
+     "FIL",
+     "ICP",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2024-07": [
+     "ALGO",
+     "APT",
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "ICP",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2025-01": [
+     "ALGO",
+     "APT",
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "ICP",
+     "NEAR",
+     "SOL",
+     "UNI",
+     "XLM",
+     "XRP"
+    ],
+    "2025-04": [
+     "ALGO",
+     "APT",
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2025-07": [
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2025-10": [
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XLM",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "quarter",
+    "min_pf": 1.2,
+    "min_trades": 50
+   },
+   "summary": {
+    "avg_return_pct": 26.68,
+    "avg_year": 6997.16,
+    "cagr_pct": 22.53,
+    "capital_for_24k": 85749.0,
+    "losing_years": [
+     2025
+    ],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 15871.6,
+    "max_drawdown_pct": 63.49,
+    "max_drawdown_peak_pct": 32.36,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.08,
+    "pnl_net": 20991.48,
+    "profit_factor": 1.236,
+    "return_pct": 83.97,
+    "skipped": {
+     "concurrent": 325,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4230
+    },
+    "trades": 723,
+    "win_rate": 0.2905,
+    "years": {
+     "2024": 18503.65,
+     "2025": -1441.64,
+     "2026": 3929.47
+    }
+   }
+  },
+  "quarter_pf13_n100": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "SOL",
+     "XRP"
+    ],
+    "2024-04": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2024-07": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2025-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "UNI",
+     "XLM",
+     "XRP"
+    ],
+    "2025-04": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2025-10": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XLM",
+     "XRP"
+    ],
+    "2026-04": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "XLM",
+     "XRP"
+    ],
+    "2026-10": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "quarter",
+    "min_pf": 1.3,
+    "min_trades": 100
+   },
+   "summary": {
+    "avg_return_pct": 20.5,
+    "avg_year": 4749.77,
+    "cagr_pct": 16.22,
+    "capital_for_24k": 126322.0,
+    "losing_years": [
+     2025
+    ],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 15103.71,
+    "max_drawdown_pct": 60.41,
+    "max_drawdown_peak_pct": 33.87,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.08,
+    "pnl_net": 14249.32,
+    "profit_factor": 1.163,
+    "return_pct": 57.0,
+    "skipped": {
+     "concurrent": 154,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4474
+    },
+    "trades": 650,
+    "win_rate": 0.2769,
+    "years": {
+     "2024": 16854.16,
+     "2025": -3821.0,
+     "2026": 1216.16
+    }
+   }
+  },
+  "quarter_pf13_n50": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2024-04": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2024-10": [
+     "APT",
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2025-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "UNI",
+     "XLM",
+     "XRP"
+    ],
+    "2025-04": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2025-10": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XLM",
+     "XRP"
+    ],
+    "2026-04": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "XLM",
+     "XRP"
+    ],
+    "2026-10": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "quarter",
+    "min_pf": 1.3,
+    "min_trades": 50
+   },
+   "summary": {
+    "avg_return_pct": 22.69,
+    "avg_year": 5481.12,
+    "cagr_pct": 18.35,
+    "capital_for_24k": 109467.0,
+    "losing_years": [
+     2025
+    ],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 15948.01,
+    "max_drawdown_pct": 63.79,
+    "max_drawdown_peak_pct": 33.87,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.08,
+    "pnl_net": 16443.36,
+    "profit_factor": 1.18,
+    "return_pct": 65.77,
+    "skipped": {
+     "concurrent": 175,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4442
+    },
+    "trades": 661,
+    "win_rate": 0.2844,
+    "years": {
+     "2024": 17708.14,
+     "2025": -2548.92,
+     "2026": 1284.14
+    }
+   }
+  },
+  "quarter_top5_n50": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "BTC",
+     "ETC",
+     "FIL",
+     "NEAR",
+     "SOL"
+    ],
+    "2024-04": [
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "SOL"
+    ],
+    "2024-07": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL"
+    ],
+    "2024-10": [
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR"
+    ],
+    "2025-01": [
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "XRP"
+    ],
+    "2026-01": [
+     "BTC",
+     "ETH",
+     "FIL",
+     "XLM",
+     "XRP"
+    ],
+    "2026-07": [
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "XRP"
+    ],
+    "2026-10": [
+     "BTC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "quarter",
+    "min_pf": 0.0,
+    "min_trades": 50,
+    "top": 5
+   },
+   "summary": {
+    "avg_return_pct": 20.29,
+    "avg_year": 5774.96,
+    "cagr_pct": 19.18,
+    "capital_for_24k": 103897.0,
+    "losing_years": [
+     2025
+    ],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 8912.0,
+    "max_drawdown_pct": 35.65,
+    "max_drawdown_peak_pct": 23.54,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.06,
+    "pnl_net": 17324.88,
+    "profit_factor": 1.327,
+    "return_pct": 69.3,
+    "skipped": {
+     "concurrent": 0,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4785
+    },
+    "trades": 493,
+    "win_rate": 0.3022,
+    "years": {
+     "2024": 7773.26,
+     "2025": -655.01,
+     "2026": 10206.63
+    }
+   }
+  },
+  "quarter_top8_n50": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2024-10": [
+     "APT",
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL"
+    ],
+    "2025-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2025-10": [
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XLM",
+     "XRP"
+    ],
+    "2026-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "XLM",
+     "XRP"
+    ],
+    "2026-10": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "quarter",
+    "min_pf": 0.0,
+    "min_trades": 50,
+    "top": 8
+   },
+   "summary": {
+    "avg_return_pct": 11.74,
+    "avg_year": 2892.89,
+    "cagr_pct": 10.44,
+    "capital_for_24k": 207405.0,
+    "losing_years": [
+     2025
+    ],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 11500.65,
+    "max_drawdown_pct": 46.0,
+    "max_drawdown_peak_pct": 31.25,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.08,
+    "pnl_net": 8678.67,
+    "profit_factor": 1.115,
+    "return_pct": 34.71,
+    "skipped": {
+     "concurrent": 137,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4495
+    },
+    "trades": 646,
+    "win_rate": 0.2817,
+    "years": {
+     "2024": 8705.31,
+     "2025": -2222.57,
+     "2026": 2195.93
+    }
+   }
+  },
+  "year_pf12_n100": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "ADA",
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "DOT",
+     "ETC",
+     "ETH",
+     "SOL",
+     "XRP"
+    ],
+    "2025-01": [
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "ICP",
+     "NEAR",
+     "SOL",
+     "UNI",
+     "XLM",
+     "XRP"
+    ],
+    "2026-01": [
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XLM",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 1.2,
+    "min_trades": 100
+   },
+   "summary": {
+    "avg_return_pct": 26.79,
+    "avg_year": 8024.68,
+    "cagr_pct": 25.21,
+    "capital_for_24k": 74769.0,
+    "losing_years": [],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 15295.21,
+    "max_drawdown_pct": 61.18,
+    "max_drawdown_peak_pct": 30.17,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.08,
+    "pnl_net": 24074.03,
+    "profit_factor": 1.265,
+    "return_pct": 96.3,
+    "skipped": {
+     "concurrent": 312,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4252
+    },
+    "trades": 714,
+    "win_rate": 0.2885,
+    "years": {
+     "2024": 13913.76,
+     "2025": 6130.14,
+     "2026": 4030.13
+    }
+   }
+  },
+  "year_pf12_n125": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "ALGO",
+     "ETC"
+    ],
+    "2025-01": [
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "NEAR",
+     "SOL",
+     "UNI",
+     "XLM",
+     "XRP"
+    ],
+    "2026-01": [
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XLM",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 1.2,
+    "min_trades": 125
+   },
+   "summary": {
+    "avg_return_pct": 11.97,
+    "avg_year": 3354.62,
+    "cagr_pct": 11.94,
+    "capital_for_24k": 178858.0,
+    "losing_years": [],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 11293.79,
+    "max_drawdown_pct": 45.18,
+    "max_drawdown_peak_pct": 30.86,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.08,
+    "pnl_net": 10063.85,
+    "profit_factor": 1.182,
+    "return_pct": 40.26,
+    "skipped": {
+     "concurrent": 189,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4548
+    },
+    "trades": 541,
+    "win_rate": 0.3031,
+    "years": {
+     "2024": 2809.9,
+     "2025": 4373.89,
+     "2026": 2880.06
+    }
+   }
+  },
+  "year_pf12_n50": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "ADA",
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "DOT",
+     "ETC",
+     "ETH",
+     "FIL",
+     "ICP",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2025-01": [
+     "ALGO",
+     "APT",
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "ICP",
+     "NEAR",
+     "SOL",
+     "UNI",
+     "XLM",
+     "XRP"
+    ],
+    "2026-01": [
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XLM",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 1.2,
+    "min_trades": 50
+   },
+   "summary": {
+    "avg_return_pct": 28.15,
+    "avg_year": 8471.0,
+    "cagr_pct": 26.34,
+    "capital_for_24k": 70830.0,
+    "losing_years": [],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 15023.23,
+    "max_drawdown_pct": 60.09,
+    "max_drawdown_peak_pct": 29.23,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.08,
+    "pnl_net": 25413.01,
+    "profit_factor": 1.283,
+    "return_pct": 101.65,
+    "skipped": {
+     "concurrent": 421,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4112
+    },
+    "trades": 745,
+    "win_rate": 0.2886,
+    "years": {
+     "2024": 14819.13,
+     "2025": 6453.79,
+     "2026": 4140.09
+    }
+   }
+  },
+  "year_pf12_n75": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "ADA",
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "DOT",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2025-01": [
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "ICP",
+     "NEAR",
+     "SOL",
+     "UNI",
+     "XLM",
+     "XRP"
+    ],
+    "2026-01": [
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XLM",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 1.2,
+    "min_trades": 75
+   },
+   "summary": {
+    "avg_return_pct": 30.38,
+    "avg_year": 9211.45,
+    "cagr_pct": 28.17,
+    "capital_for_24k": 65136.0,
+    "losing_years": [],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 16404.88,
+    "max_drawdown_pct": 65.62,
+    "max_drawdown_peak_pct": 30.17,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.08,
+    "pnl_net": 27634.36,
+    "profit_factor": 1.293,
+    "return_pct": 110.54,
+    "skipped": {
+     "concurrent": 369,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4185
+    },
+    "trades": 724,
+    "win_rate": 0.2914,
+    "years": {
+     "2024": 16325.74,
+     "2025": 6986.1,
+     "2026": 4322.52
+    }
+   }
+  },
+  "year_pf13_n100": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "SOL",
+     "XRP"
+    ],
+    "2025-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "UNI",
+     "XLM",
+     "XRP"
+    ],
+    "2026-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XLM",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 1.3,
+    "min_trades": 100
+   },
+   "summary": {
+    "avg_return_pct": 30.43,
+    "avg_year": 9101.22,
+    "cagr_pct": 27.9,
+    "capital_for_24k": 65925.0,
+    "losing_years": [],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 17259.4,
+    "max_drawdown_pct": 69.04,
+    "max_drawdown_peak_pct": 31.49,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.08,
+    "pnl_net": 27303.67,
+    "profit_factor": 1.274,
+    "return_pct": 109.21,
+    "skipped": {
+     "concurrent": 191,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4424
+    },
+    "trades": 663,
+    "win_rate": 0.2941,
+    "years": {
+     "2024": 17009.17,
+     "2025": 6218.99,
+     "2026": 4075.5
+    }
+   }
+  },
+  "year_pf13_n125": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "ALGO",
+     "ETC"
+    ],
+    "2025-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "NEAR",
+     "SOL",
+     "UNI",
+     "XLM",
+     "XRP"
+    ],
+    "2026-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XLM",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 1.3,
+    "min_trades": 125
+   },
+   "summary": {
+    "avg_return_pct": 10.98,
+    "avg_year": 3051.36,
+    "cagr_pct": 10.96,
+    "capital_for_24k": 196634.0,
+    "losing_years": [],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 11836.22,
+    "max_drawdown_pct": 47.34,
+    "max_drawdown_peak_pct": 32.56,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.08,
+    "pnl_net": 9154.08,
+    "profit_factor": 1.159,
+    "return_pct": 36.62,
+    "skipped": {
+     "concurrent": 138,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4616
+    },
+    "trades": 524,
+    "win_rate": 0.2977,
+    "years": {
+     "2024": 2809.9,
+     "2025": 3682.9,
+     "2026": 2661.29
+    }
+   }
+  },
+  "year_pf13_n50": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2025-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "UNI",
+     "XLM",
+     "XRP"
+    ],
+    "2026-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XLM",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 1.3,
+    "min_trades": 50
+   },
+   "summary": {
+    "avg_return_pct": 31.97,
+    "avg_year": 9576.96,
+    "cagr_pct": 29.05,
+    "capital_for_24k": 62650.0,
+    "losing_years": [],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 17730.36,
+    "max_drawdown_pct": 70.92,
+    "max_drawdown_peak_pct": 31.49,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.08,
+    "pnl_net": 28730.89,
+    "profit_factor": 1.281,
+    "return_pct": 114.92,
+    "skipped": {
+     "concurrent": 237,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4357
+    },
+    "trades": 684,
+    "win_rate": 0.2939,
+    "years": {
+     "2024": 18174.52,
+     "2025": 6369.66,
+     "2026": 4186.71
+    }
+   }
+  },
+  "year_pf13_n50_2y": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "BTC",
+     "ETC",
+     "LTC",
+     "XRP"
+    ],
+    "2025-01": [
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2026-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 1.3,
+    "min_trades": 50,
+    "two_years": true
+   },
+   "summary": {
+    "avg_return_pct": 20.75,
+    "avg_year": 5729.23,
+    "cagr_pct": 19.06,
+    "capital_for_24k": 104726.0,
+    "losing_years": [],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 14209.17,
+    "max_drawdown_pct": 56.84,
+    "max_drawdown_peak_pct": 32.04,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.06,
+    "pnl_net": 17187.68,
+    "profit_factor": 1.238,
+    "return_pct": 68.75,
+    "skipped": {
+     "concurrent": 120,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4594
+    },
+    "trades": 564,
+    "win_rate": 0.2713,
+    "years": {
+     "2024": 12407.14,
+     "2025": 521.92,
+     "2026": 4258.62
+    }
+   }
+  },
+  "year_pf13_n50_btc": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2025-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "UNI",
+     "XLM",
+     "XRP"
+    ],
+    "2026-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XLM",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "always": [
+     "BTC"
+    ],
+    "freq": "year",
+    "min_pf": 1.3,
+    "min_trades": 50
+   },
+   "summary": {
+    "avg_return_pct": 31.97,
+    "avg_year": 9576.96,
+    "cagr_pct": 29.05,
+    "capital_for_24k": 62650.0,
+    "losing_years": [],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 17730.36,
+    "max_drawdown_pct": 70.92,
+    "max_drawdown_peak_pct": 31.49,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.08,
+    "pnl_net": 28730.89,
+    "profit_factor": 1.281,
+    "return_pct": 114.92,
+    "skipped": {
+     "concurrent": 237,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4357
+    },
+    "trades": 684,
+    "win_rate": 0.2939,
+    "years": {
+     "2024": 18174.52,
+     "2025": 6369.66,
+     "2026": 4186.71
+    }
+   }
+  },
+  "year_pf13_n50_drop": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "ETH",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2025-01": [
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "UNI",
+     "XLM",
+     "XRP"
+    ],
+    "2026-01": [
+     "AVAX",
+     "ETH",
+     "XLM"
+    ]
+   },
+   "rule": {
+    "drop_losers": true,
+    "freq": "year",
+    "min_pf": 1.3,
+    "min_trades": 50
+   },
+   "summary": {
+    "avg_return_pct": 21.42,
+    "avg_year": 5781.53,
+    "cagr_pct": 19.2,
+    "capital_for_24k": 103779.0,
+    "losing_years": [],
+    "marked_max_drawdown": 17835.37,
+    "marked_max_drawdown_pct": 71.34,
+    "marked_max_drawdown_peak_pct": 38.81,
+    "max_drawdown": 9422.66,
+    "max_drawdown_pct": 37.69,
+    "max_drawdown_peak_pct": 23.16,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.04,
+    "pnl_net": 17344.58,
+    "profit_factor": 1.275,
+    "return_pct": 69.38,
+    "skipped": {
+     "concurrent": 52,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 504,
+    "win_rate": 0.3016,
+    "years": {
+     "2024": 13808.89,
+     "2025": 3023.62,
+     "2026": 512.07
+    }
+   }
+  },
+  "year_pf13_n75": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2025-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "UNI",
+     "XLM",
+     "XRP"
+    ],
+    "2026-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XLM",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 1.3,
+    "min_trades": 75
+   },
+   "summary": {
+    "avg_return_pct": 31.97,
+    "avg_year": 9576.96,
+    "cagr_pct": 29.05,
+    "capital_for_24k": 62650.0,
+    "losing_years": [],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 17730.36,
+    "max_drawdown_pct": 70.92,
+    "max_drawdown_peak_pct": 31.49,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.08,
+    "pnl_net": 28730.89,
+    "profit_factor": 1.281,
+    "return_pct": 114.92,
+    "skipped": {
+     "concurrent": 237,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4357
+    },
+    "trades": 684,
+    "win_rate": 0.2939,
+    "years": {
+     "2024": 18174.52,
+     "2025": 6369.66,
+     "2026": 4186.71
+    }
+   }
+  },
+  "year_pf14_n100": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "SOL",
+     "XRP"
+    ],
+    "2025-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2026-01": [
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "XLM",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 1.4,
+    "min_trades": 100
+   },
+   "summary": {
+    "avg_return_pct": 26.95,
+    "avg_year": 7337.73,
+    "cagr_pct": 23.43,
+    "capital_for_24k": 81769.0,
+    "losing_years": [
+     2025
+    ],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 11834.07,
+    "max_drawdown_pct": 47.34,
+    "max_drawdown_peak_pct": 25.9,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.05,
+    "pnl_net": 22013.18,
+    "profit_factor": 1.268,
+    "return_pct": 88.05,
+    "skipped": {
+     "concurrent": 71,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4621
+    },
+    "trades": 586,
+    "win_rate": 0.285,
+    "years": {
+     "2024": 16458.26,
+     "2025": -3025.06,
+     "2026": 8579.98
+    }
+   }
+  },
+  "year_pf14_n125": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "ETC"
+    ],
+    "2025-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2026-01": [
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "XLM",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 1.4,
+    "min_trades": 125
+   },
+   "summary": {
+    "avg_return_pct": 7.62,
+    "avg_year": 1793.21,
+    "cagr_pct": 6.71,
+    "capital_for_24k": 334596.0,
+    "losing_years": [
+     2025
+    ],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 7752.94,
+    "max_drawdown_pct": 31.01,
+    "max_drawdown_peak_pct": 26.17,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.06,
+    "pnl_net": 5379.63,
+    "profit_factor": 1.12,
+    "return_pct": 21.52,
+    "skipped": {
+     "concurrent": 39,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4813
+    },
+    "trades": 426,
+    "win_rate": 0.2817,
+    "years": {
+     "2024": 2784.43,
+     "2025": -2949.13,
+     "2026": 5544.33
+    }
+   }
+  },
+  "year_pf14_n50": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2026-01": [
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "XLM",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 1.4,
+    "min_trades": 50
+   },
+   "summary": {
+    "avg_return_pct": 28.49,
+    "avg_year": 7693.78,
+    "cagr_pct": 24.36,
+    "capital_for_24k": 77985.0,
+    "losing_years": [
+     2025
+    ],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 12102.94,
+    "max_drawdown_pct": 48.41,
+    "max_drawdown_peak_pct": 25.9,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.05,
+    "pnl_net": 23081.34,
+    "profit_factor": 1.272,
+    "return_pct": 92.33,
+    "skipped": {
+     "concurrent": 109,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4554
+    },
+    "trades": 615,
+    "win_rate": 0.2829,
+    "years": {
+     "2024": 17857.98,
+     "2025": -3551.56,
+     "2026": 8774.92
+    }
+   }
+  },
+  "year_pf14_n75": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2026-01": [
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "XLM",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 1.4,
+    "min_trades": 75
+   },
+   "summary": {
+    "avg_return_pct": 28.49,
+    "avg_year": 7693.78,
+    "cagr_pct": 24.36,
+    "capital_for_24k": 77985.0,
+    "losing_years": [
+     2025
+    ],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 12102.94,
+    "max_drawdown_pct": 48.41,
+    "max_drawdown_peak_pct": 25.9,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.05,
+    "pnl_net": 23081.34,
+    "profit_factor": 1.272,
+    "return_pct": 92.33,
+    "skipped": {
+     "concurrent": 109,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4554
+    },
+    "trades": 615,
+    "win_rate": 0.2829,
+    "years": {
+     "2024": 17857.98,
+     "2025": -3551.56,
+     "2026": 8774.92
+    }
+   }
+  },
+  "year_pf15_n100": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "SOL",
+     "XRP"
+    ],
+    "2025-01": [
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "XRP"
+    ],
+    "2026-01": [
+     "BTC",
+     "ETH",
+     "FIL",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 1.5,
+    "min_trades": 100
+   },
+   "summary": {
+    "avg_return_pct": 31.14,
+    "avg_year": 8872.43,
+    "cagr_pct": 27.34,
+    "capital_for_24k": 67625.0,
+    "losing_years": [
+     2025
+    ],
+    "marked_max_drawdown": 16615.32,
+    "marked_max_drawdown_pct": 66.46,
+    "marked_max_drawdown_peak_pct": 39.3,
+    "max_drawdown": 8506.69,
+    "max_drawdown_pct": 34.03,
+    "max_drawdown_peak_pct": 19.51,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.05,
+    "pnl_net": 26617.3,
+    "profit_factor": 1.397,
+    "return_pct": 106.47,
+    "skipped": {
+     "concurrent": 19,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4755
+    },
+    "trades": 504,
+    "win_rate": 0.2758,
+    "years": {
+     "2024": 16458.26,
+     "2025": -3538.08,
+     "2026": 13697.12
+    }
+   }
+  },
+  "year_pf15_n125": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "ETC"
+    ],
+    "2025-01": [
+     "BTC",
+     "ETC",
+     "ETH",
+     "NEAR",
+     "XRP"
+    ],
+    "2026-01": [
+     "BTC",
+     "ETH",
+     "FIL",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 1.5,
+    "min_trades": 125
+   },
+   "summary": {
+    "avg_return_pct": 13.99,
+    "avg_year": 3606.68,
+    "cagr_pct": 12.74,
+    "capital_for_24k": 166358.0,
+    "losing_years": [
+     2025
+    ],
+    "marked_max_drawdown": 13463.8,
+    "marked_max_drawdown_pct": 53.86,
+    "marked_max_drawdown_peak_pct": 35.84,
+    "max_drawdown": 5935.39,
+    "max_drawdown_pct": 23.74,
+    "max_drawdown_peak_pct": 19.28,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.05,
+    "pnl_net": 10820.03,
+    "profit_factor": 1.303,
+    "return_pct": 43.28,
+    "skipped": {
+     "concurrent": 0,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4947
+    },
+    "trades": 331,
+    "win_rate": 0.2779,
+    "years": {
+     "2024": 2784.43,
+     "2025": -1469.57,
+     "2026": 9505.17
+    }
+   }
+  },
+  "year_pf15_n50": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2025-01": [
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "XRP"
+    ],
+    "2026-01": [
+     "BTC",
+     "ETH",
+     "FIL",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 1.5,
+    "min_trades": 50
+   },
+   "summary": {
+    "avg_return_pct": 32.68,
+    "avg_year": 9263.35,
+    "cagr_pct": 28.29,
+    "capital_for_24k": 64771.0,
+    "losing_years": [
+     2025
+    ],
+    "marked_max_drawdown": 16695.07,
+    "marked_max_drawdown_pct": 66.78,
+    "marked_max_drawdown_peak_pct": 39.03,
+    "max_drawdown": 8962.95,
+    "max_drawdown_pct": 35.85,
+    "max_drawdown_peak_pct": 20.28,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.05,
+    "pnl_net": 27790.06,
+    "profit_factor": 1.399,
+    "return_pct": 111.16,
+    "skipped": {
+     "concurrent": 57,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4688
+    },
+    "trades": 533,
+    "win_rate": 0.2739,
+    "years": {
+     "2024": 17857.98,
+     "2025": -4076.24,
+     "2026": 14008.32
+    }
+   }
+  },
+  "year_pf15_n75": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2025-01": [
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "XRP"
+    ],
+    "2026-01": [
+     "BTC",
+     "ETH",
+     "FIL",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 1.5,
+    "min_trades": 75
+   },
+   "summary": {
+    "avg_return_pct": 32.68,
+    "avg_year": 9263.35,
+    "cagr_pct": 28.29,
+    "capital_for_24k": 64771.0,
+    "losing_years": [
+     2025
+    ],
+    "marked_max_drawdown": 16695.07,
+    "marked_max_drawdown_pct": 66.78,
+    "marked_max_drawdown_peak_pct": 39.03,
+    "max_drawdown": 8962.95,
+    "max_drawdown_pct": 35.85,
+    "max_drawdown_peak_pct": 20.28,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.05,
+    "pnl_net": 27790.06,
+    "profit_factor": 1.399,
+    "return_pct": 111.16,
+    "skipped": {
+     "concurrent": 57,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4688
+    },
+    "trades": 533,
+    "win_rate": 0.2739,
+    "years": {
+     "2024": 17857.98,
+     "2025": -4076.24,
+     "2026": 14008.32
+    }
+   }
+  },
+  "year_pf16_n100": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "SOL",
+     "XRP"
+    ],
+    "2025-01": [
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "XRP"
+    ],
+    "2026-01": [
+     "BTC",
+     "ETH",
+     "FIL",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 1.6,
+    "min_trades": 100
+   },
+   "summary": {
+    "avg_return_pct": 33.5,
+    "avg_year": 10147.39,
+    "cagr_pct": 30.41,
+    "capital_for_24k": 59129.0,
+    "losing_years": [
+     2025
+    ],
+    "marked_max_drawdown": 16615.32,
+    "marked_max_drawdown_pct": 66.46,
+    "marked_max_drawdown_peak_pct": 39.3,
+    "max_drawdown": 9002.98,
+    "max_drawdown_pct": 36.01,
+    "max_drawdown_peak_pct": 18.97,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.05,
+    "pnl_net": 30442.18,
+    "profit_factor": 1.473,
+    "return_pct": 121.77,
+    "skipped": {
+     "concurrent": 9,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4789
+    },
+    "trades": 480,
+    "win_rate": 0.2812,
+    "years": {
+     "2024": 16458.26,
+     "2025": -1039.06,
+     "2026": 15022.98
+    }
+   }
+  },
+  "year_pf16_n125": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "ETC"
+    ],
+    "2025-01": [
+     "BTC",
+     "ETC",
+     "ETH",
+     "XRP"
+    ],
+    "2026-01": [
+     "BTC",
+     "ETH",
+     "FIL",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 1.6,
+    "min_trades": 125
+   },
+   "summary": {
+    "avg_return_pct": 15.8,
+    "avg_year": 4253.16,
+    "cagr_pct": 14.73,
+    "capital_for_24k": 141072.0,
+    "losing_years": [
+     2025
+    ],
+    "marked_max_drawdown": 13575.79,
+    "marked_max_drawdown_pct": 54.3,
+    "marked_max_drawdown_peak_pct": 34.79,
+    "max_drawdown": 6131.58,
+    "max_drawdown_pct": 24.53,
+    "max_drawdown_peak_pct": 18.97,
+    "peak_open": 4,
+    "peak_open_risk_pct": 4.04,
+    "pnl_net": 12759.49,
+    "profit_factor": 1.395,
+    "return_pct": 51.04,
+    "skipped": {
+     "concurrent": 0,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4981
+    },
+    "trades": 297,
+    "win_rate": 0.2828,
+    "years": {
+     "2024": 2784.43,
+     "2025": -256.5,
+     "2026": 10231.56
+    }
+   }
+  },
+  "year_pf16_n50": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2025-01": [
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "XRP"
+    ],
+    "2026-01": [
+     "BTC",
+     "ETH",
+     "FIL",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 1.6,
+    "min_trades": 50
+   },
+   "summary": {
+    "avg_return_pct": 35.02,
+    "avg_year": 10567.28,
+    "cagr_pct": 31.39,
+    "capital_for_24k": 56779.0,
+    "losing_years": [
+     2025
+    ],
+    "marked_max_drawdown": 16695.07,
+    "marked_max_drawdown_pct": 66.78,
+    "marked_max_drawdown_peak_pct": 39.03,
+    "max_drawdown": 9207.53,
+    "max_drawdown_pct": 36.83,
+    "max_drawdown_peak_pct": 18.97,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.05,
+    "pnl_net": 31701.84,
+    "profit_factor": 1.474,
+    "return_pct": 126.81,
+    "skipped": {
+     "concurrent": 47,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 509,
+    "win_rate": 0.279,
+    "years": {
+     "2024": 17857.98,
+     "2025": -1520.44,
+     "2026": 15364.3
+    }
+   }
+  },
+  "year_pf16_n75": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2025-01": [
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "XRP"
+    ],
+    "2026-01": [
+     "BTC",
+     "ETH",
+     "FIL",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 1.6,
+    "min_trades": 75
+   },
+   "summary": {
+    "avg_return_pct": 35.02,
+    "avg_year": 10567.28,
+    "cagr_pct": 31.39,
+    "capital_for_24k": 56779.0,
+    "losing_years": [
+     2025
+    ],
+    "marked_max_drawdown": 16695.07,
+    "marked_max_drawdown_pct": 66.78,
+    "marked_max_drawdown_peak_pct": 39.03,
+    "max_drawdown": 9207.53,
+    "max_drawdown_pct": 36.83,
+    "max_drawdown_peak_pct": 18.97,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.05,
+    "pnl_net": 31701.84,
+    "profit_factor": 1.474,
+    "return_pct": 126.81,
+    "skipped": {
+     "concurrent": 47,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4722
+    },
+    "trades": 509,
+    "win_rate": 0.279,
+    "years": {
+     "2024": 17857.98,
+     "2025": -1520.44,
+     "2026": 15364.3
+    }
+   }
+  },
+  "year_positive_n50": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "ADA",
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "DOT",
+     "ETC",
+     "ETH",
+     "FIL",
+     "ICP",
+     "LTC",
+     "NEAR",
+     "SOL",
+     "UNI",
+     "XRP"
+    ],
+    "2025-01": [
+     "ADA",
+     "ALGO",
+     "APT",
+     "AVAX",
+     "BTC",
+     "DOT",
+     "ETC",
+     "ETH",
+     "FIL",
+     "ICP",
+     "NEAR",
+     "SOL",
+     "TRX",
+     "UNI",
+     "XLM",
+     "XRP"
+    ],
+    "2026-01": [
+     "ADA",
+     "ALGO",
+     "APT",
+     "AVAX",
+     "BTC",
+     "DOT",
+     "ETC",
+     "ETH",
+     "FIL",
+     "HBAR",
+     "ICP",
+     "NEAR",
+     "SOL",
+     "TRX",
+     "UNI",
+     "XLM",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 0.0,
+    "min_trades": 50
+   },
+   "summary": {
+    "avg_return_pct": 20.16,
+    "avg_year": 5435.85,
+    "cagr_pct": 18.22,
+    "capital_for_24k": 110378.0,
+    "losing_years": [
+     2026
+    ],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 16527.48,
+    "max_drawdown_pct": 66.11,
+    "max_drawdown_peak_pct": 32.55,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.09,
+    "pnl_net": 16307.55,
+    "profit_factor": 1.184,
+    "return_pct": 65.23,
+    "skipped": {
+     "concurrent": 718,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 3736
+    },
+    "trades": 824,
+    "win_rate": 0.2937,
+    "years": {
+     "2024": 10164.03,
+     "2025": 9913.84,
+     "2026": -3770.32
+    }
+   }
+  },
+  "year_top5_n100": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "SOL"
+    ],
+    "2025-01": [
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "XRP"
+    ],
+    "2026-01": [
+     "BTC",
+     "ETH",
+     "FIL",
+     "XLM",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 0.0,
+    "min_trades": 100,
+    "top": 5
+   },
+   "summary": {
+    "avg_return_pct": 23.48,
+    "avg_year": 6792.21,
+    "cagr_pct": 21.98,
+    "capital_for_24k": 88336.0,
+    "losing_years": [
+     2025
+    ],
+    "marked_max_drawdown": 15750.23,
+    "marked_max_drawdown_pct": 63.0,
+    "marked_max_drawdown_peak_pct": 33.86,
+    "max_drawdown": 9014.05,
+    "max_drawdown_pct": 36.06,
+    "max_drawdown_peak_pct": 21.82,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.05,
+    "pnl_net": 20376.62,
+    "profit_factor": 1.338,
+    "return_pct": 81.51,
+    "skipped": {
+     "concurrent": 0,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4788
+    },
+    "trades": 490,
+    "win_rate": 0.2898,
+    "years": {
+     "2024": 10706.04,
+     "2025": -654.2,
+     "2026": 10324.79
+    }
+   }
+  },
+  "year_top5_n50": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "BTC",
+     "ETC",
+     "FIL",
+     "NEAR",
+     "SOL"
+    ],
+    "2025-01": [
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "XRP"
+    ],
+    "2026-01": [
+     "BTC",
+     "ETH",
+     "FIL",
+     "XLM",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 0.0,
+    "min_trades": 50,
+    "top": 5
+   },
+   "summary": {
+    "avg_return_pct": 17.66,
+    "avg_year": 4938.3,
+    "cagr_pct": 16.78,
+    "capital_for_24k": 121499.0,
+    "losing_years": [
+     2025
+    ],
+    "marked_max_drawdown": 15361.07,
+    "marked_max_drawdown_pct": 61.44,
+    "marked_max_drawdown_peak_pct": 35.52,
+    "max_drawdown": 7909.22,
+    "max_drawdown_pct": 31.64,
+    "max_drawdown_peak_pct": 21.82,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.04,
+    "pnl_net": 14814.9,
+    "profit_factor": 1.293,
+    "return_pct": 59.26,
+    "skipped": {
+     "concurrent": 0,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4788
+    },
+    "trades": 490,
+    "win_rate": 0.3,
+    "years": {
+     "2024": 6382.83,
+     "2025": -627.22,
+     "2026": 9059.3
+    }
+   }
+  },
+  "year_top8_n100": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "ADA",
+     "ALGO",
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "SOL",
+     "XRP"
+    ],
+    "2025-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2026-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "XLM",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 0.0,
+    "min_trades": 100,
+    "top": 8
+   },
+   "summary": {
+    "avg_return_pct": 19.28,
+    "avg_year": 4687.82,
+    "cagr_pct": 16.04,
+    "capital_for_24k": 127991.0,
+    "losing_years": [
+     2025
+    ],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 13394.37,
+    "max_drawdown_pct": 53.58,
+    "max_drawdown_peak_pct": 31.28,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.08,
+    "pnl_net": 14063.44,
+    "profit_factor": 1.166,
+    "return_pct": 56.25,
+    "skipped": {
+     "concurrent": 138,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4490
+    },
+    "trades": 650,
+    "win_rate": 0.2769,
+    "years": {
+     "2024": 14750.57,
+     "2025": -3277.72,
+     "2026": 2590.6
+    }
+   }
+  },
+  "year_top8_n50": {
+   "construction": {
+    "max_concurrent": 5,
+    "max_correlation": 0.0,
+    "max_open_risk_pct": 6.0,
+    "risk_pct": 1.0,
+    "short_weight": 1.0,
+    "vol_target": null
+   },
+   "kind": "selection",
+   "lists": {
+    "2024-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "SOL",
+     "XRP"
+    ],
+    "2026-01": [
+     "AVAX",
+     "BTC",
+     "ETC",
+     "ETH",
+     "FIL",
+     "NEAR",
+     "XLM",
+     "XRP"
+    ]
+   },
+   "rule": {
+    "freq": "year",
+    "min_pf": 0.0,
+    "min_trades": 50,
+    "top": 8
+   },
+   "summary": {
+    "avg_return_pct": 23.41,
+    "avg_year": 5699.43,
+    "cagr_pct": 18.97,
+    "capital_for_24k": 105274.0,
+    "losing_years": [
+     2025
+    ],
+    "marked_max_drawdown": 0.0,
+    "marked_max_drawdown_pct": 0.0,
+    "marked_max_drawdown_peak_pct": 0.0,
+    "max_drawdown": 14434.98,
+    "max_drawdown_pct": 57.74,
+    "max_drawdown_peak_pct": 31.28,
+    "peak_open": 5,
+    "peak_open_risk_pct": 5.08,
+    "pnl_net": 17098.28,
+    "profit_factor": 1.194,
+    "return_pct": 68.39,
+    "skipped": {
+     "concurrent": 139,
+     "correlation": 0,
+     "open_risk": 0,
+     "selection": 4495
+    },
+    "trades": 644,
+    "win_rate": 0.278,
+    "years": {
+     "2024": 17857.98,
+     "2025": -3551.56,
+     "2026": 2791.86
+    }
+   }
+  }
+ },
+ "schema": "ezur-bot-round-0.2.78-report",
+ "target_per_year": 24000.0,
+ "window": {
+  "end": "2026-12-01T00:00:00+00:00",
+  "start": "2024-01-01T00:00:00+00:00"
+ }
+}
