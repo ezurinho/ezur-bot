@@ -716,6 +716,9 @@ class AlertsConfig(_Model):
     position_events: bool = True
     daily_summary: bool = True
     weekly_summary: bool = True
+    # One alert when the paper forward test reaches 40 closed trades with a
+    # profit factor above 1.335.
+    paper_goal: bool = True
     timeout_s: float = 5.0
     max_retries: int = 3
     dedupe_window_s: float = 60.0

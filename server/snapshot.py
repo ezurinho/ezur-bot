@@ -446,6 +446,7 @@ class SnapshotBuilder:
         rejection_window: int = 0,
         positions: list[PositionModel] | None = None,
         portfolio: dict[str, Any] | None = None,
+        paper_goal: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         public_settings = self.settings.model_dump(mode="json")
         if public_settings["alerts"]["webhook_url"]:
@@ -507,6 +508,7 @@ class SnapshotBuilder:
             positions=list(positions or []),
             portfolio=portfolio,
             goal=goal_payload(),
+            paper_goal=paper_goal,
             orders=[OrderModel.model_validate(order.model_dump()) for order in state.orders],
             risk=self._risk(state, rejection_explain, rejection_window),
             promotion=self.promotion,

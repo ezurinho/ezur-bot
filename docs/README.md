@@ -116,6 +116,7 @@
 - [round-0.2.79.md](research/round-0.2.79.md) - Round 0.2.79: more profit with the honest method, round 2
 - [round-0.2.80-preregistration.md](research/round-0.2.80-preregistration.md) - Round 0.2.80 pre-registration
 - [round-0.2.80.md](research/round-0.2.80.md) - Round 0.2.80: the engine's soft brake in the replay, round 3
+- [round-0.2.81.md](research/round-0.2.81.md) - Round 0.2.81: paper forward test, goal alert and what the bot was missing
 
 ## Plans
 

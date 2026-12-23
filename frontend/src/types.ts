@@ -319,6 +319,32 @@ export interface GoalInfo {
   brake: string;
 }
 
+export interface PaperGoalInfo {
+  start: string;
+  target_trades: number;
+  target_pf: number;
+  trades: number;
+  wins: number;
+  losses: number;
+  flat: number;
+  gross_profit: number;
+  gross_loss: number;
+  /** Gross win over gross loss; null while there is no losing trade. */
+  profit_factor: number | null;
+  has_losses: boolean;
+  has_wins: boolean;
+  win_rate: number;
+  avg_r: number;
+  net: number;
+  max_drawdown: number;
+  days: number;
+  trades_to_go: number;
+  progress_pct: number;
+  on_track: boolean;
+  reached: boolean;
+  status: "empty" | "below" | "on_track" | "passed";
+}
+
 export interface SnapshotData {
   status: EngineStatus;
   mode: RunMode;
@@ -334,6 +360,8 @@ export interface SnapshotData {
   portfolio?: PortfolioInfo | null;
   /** The 24,000 a year goal card numbers (static, from the 0.2.80 report). */
   goal?: GoalInfo | null;
+  /** The paper forward test: 40 closed paper trades with a profit factor above 1.335. */
+  paper_goal?: PaperGoalInfo | null;
   orders: Order[];
   risk: Risk;
   /** Profile gate verdict; null if no promotion required. */

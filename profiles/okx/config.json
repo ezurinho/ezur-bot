@@ -10,6 +10,7 @@
     "file_path": "data/alerts.jsonl",
     "max_retries": 3,
     "min_level": "warn",
+    "paper_goal": true,
     "position_events": true,
     "timeout_s": 5.0,
     "webhook_url": "",
