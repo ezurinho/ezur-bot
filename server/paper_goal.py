@@ -9,7 +9,11 @@ The block also carries the journal numbers that say whether the edge is real:
 the average win and the average loss, the payoff ratio, the breakeven win rate
 (``avg_loss / (avg_win + avg_loss)``, the win rate that makes the test break
 even at this payoff), the expectancy per trade in money and in R, and the
-average time in a trade for winners and losers.
+average time in a trade for winners and losers. It also says how long the
+money stayed under its best day: ``max_drawdown_days`` is the longest wait
+from the trade that went under the high until the curve got back to the high
+(or until now), and ``drawdown_days`` is the current wait while the money is
+still under the high. Both are 0 when the money never went under the high.
 """
 from __future__ import annotations
 
@@ -75,7 +79,9 @@ def paper_goal(
 
     ``payoff_ratio`` and ``breakeven_win_rate`` are ``None`` while there is no
     winning or no losing trade; ``avg_hold_hours`` is ``None`` when the rows
-    carry no usable ``opened_ts``.
+    carry no usable ``opened_ts``. ``max_drawdown_days`` counts from the trade
+    that took the curve under the high until the trade that got it back to the
+    high; while the curve is still under, the wait runs until ``now``.
     """
     start_at = _moment(start) or _moment(PAPER_GOAL_START)
     assert start_at is not None
@@ -154,13 +160,29 @@ def paper_goal(
     running = 0.0
     peak = 0.0
     max_drawdown = 0.0
+    under_since: datetime | None = None
+    max_drawdown_days = 0.0
+    drawdown_days = 0.0
     for row in rows:
+        closed_at = row[0]
         running += row[2]
         if running > peak:
             peak = running
+        if running < peak - FLAT_EPSILON:
+            if under_since is None:
+                under_since = closed_at
+        elif under_since is not None:
+            span = max(0.0, (closed_at - under_since).total_seconds() / 86400.0)
+            if span > max_drawdown_days:
+                max_drawdown_days = span
+            under_since = None
         drop = peak - running
         if drop > max_drawdown:
             max_drawdown = drop
+    if under_since is not None:
+        drawdown_days = max(0.0, (current - under_since).total_seconds() / 86400.0)
+        if drawdown_days > max_drawdown_days:
+            max_drawdown_days = drawdown_days
 
     days = max(0, (current - start_at).days)
     trades_to_go = max(0, target_count - count)
@@ -190,6 +212,8 @@ def paper_goal(
         "expectancy": round(expectancy, 2),
         "net": round(net, 2),
         "max_drawdown": round(max_drawdown, 2),
+        "max_drawdown_days": round(max_drawdown_days, 2),
+        "drawdown_days": round(drawdown_days, 2),
         "avg_hold_hours": round(avg_hold, 2) if avg_hold is not None else None,
         "avg_win_hold_hours": (
             round(avg_win_hold, 2) if avg_win_hold is not None else None

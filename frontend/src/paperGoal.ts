@@ -1,4 +1,4 @@
-import type { PaperGoalInfo } from "./types";
+import type { GoalInfo, PaperGoalInfo } from "./types";
 
 /**
  * The paper forward test: 40 closed paper trades with a profit factor above
@@ -28,6 +28,8 @@ export const DEFAULT_PAPER_GOAL: PaperGoalInfo = {
   expectancy: 0,
   net: 0,
   max_drawdown: 0,
+  max_drawdown_days: 0,
+  drawdown_days: 0,
   avg_hold_hours: null,
   avg_win_hold_hours: null,
   avg_loss_hold_hours: null,
@@ -206,4 +208,122 @@ export function paperGoalHoldLine(goal: PaperGoalInfo): string | null {
     return `Average time in a trade: ${formatHoldHours(goal.avg_hold_hours)}.`;
   }
   return null;
+}
+
+/** How far a number can be from the old test and still count as the same. */
+export const PAPER_TEST_BAND_PCT = 20;
+
+/** The guides say 30 closed trades before win rate and profit factor mean something. */
+export const PAPER_TEST_ENOUGH_TRADES = 30;
+
+export interface PaperVsTestMetric {
+  /** The paper test number, rounded as it is shown. */
+  live: number;
+  /** The 2024-2026 test number, rounded as it is shown. */
+  test: number;
+  /** Signed distance from the old test in percent of the old test number. */
+  diffPct: number;
+  /** True when the distance is inside the 20% band. */
+  inside: boolean;
+}
+
+export interface PaperVsTest {
+  /** False until the paper test has a profit factor (a win and a loss). */
+  ready: boolean;
+  bandPct: number;
+  pf: PaperVsTestMetric | null;
+  winRate: PaperVsTestMetric | null;
+  tone: "good" | "watch" | "bad" | "none";
+  pfLine: string;
+  winRateLine: string;
+  /** Small-sample warning while the test has fewer than 30 trades. */
+  note: string | null;
+}
+
+function bandDiff(diffPct: number): string {
+  const pct = Math.abs(Math.round(diffPct));
+  if (pct === 0) return "the same";
+  return `${pct}% ${diffPct > 0 ? "above" : "below"}`;
+}
+
+function vsMetric(live: number, test: number, bandPct: number): PaperVsTestMetric {
+  const diffPct = test > 0 ? ((live - test) / test) * 100 : 0;
+  return { live, test, diffPct, inside: Math.abs(diffPct) <= bandPct };
+}
+
+/**
+ * The paper forward test against the 2024-2026 test it is meant to repeat.
+ * Public guides say paper results should stay within about 20% of the backtest
+ * on the size-free numbers: profit factor and win rate. Both lines compare the
+ * numbers as they are shown on the card, so the percent matches the reader's
+ * own math. Below the band on profit factor is bad; any other miss is a watch.
+ */
+export function paperVsTest(goal: GoalInfo, paper: PaperGoalInfo): PaperVsTest {
+  const bandPct = PAPER_TEST_BAND_PCT;
+  const none: PaperVsTest = {
+    ready: false,
+    bandPct,
+    pf: null,
+    winRate: null,
+    tone: "none",
+    pfLine: "",
+    winRateLine: "",
+    note: null,
+  };
+  const pfRaw = paper.profit_factor;
+  const testPfRaw = goal.profit_factor;
+  const testWinRaw = goal.win_rate;
+  if (
+    paper.trades <= 0 ||
+    pfRaw === null ||
+    !Number.isFinite(pfRaw) ||
+    !Number.isFinite(testPfRaw) ||
+    testPfRaw <= 0 ||
+    !Number.isFinite(testWinRaw) ||
+    testWinRaw <= 0
+  ) {
+    return none;
+  }
+  const pf = vsMetric(Math.round(pfRaw * 100) / 100, Math.round(testPfRaw * 100) / 100, bandPct);
+  const liveWinPct = Math.round(paper.win_rate * 100);
+  const testWinPct = Math.round(testWinRaw * 100);
+  const winRate = vsMetric(liveWinPct, testWinPct, bandPct);
+  const pfLine = `Profit factor ${pf.live.toFixed(2)} vs ${pf.test.toFixed(2)} in the test: ${bandDiff(pf.diffPct)}, ${pf.inside ? "inside" : "outside"} the ${bandPct}% band.`;
+  const winRateLine = `Win rate ${winRate.live}% vs ${winRate.test}% in the test: ${bandDiff(winRate.diffPct)}, ${winRate.inside ? "inside" : "outside"} the ${bandPct}% band.`;
+  const tone: PaperVsTest["tone"] =
+    !pf.inside && pf.diffPct < 0 ? "bad" : !pf.inside || !winRate.inside ? "watch" : "good";
+  const note =
+    paper.trades < PAPER_TEST_ENOUGH_TRADES
+      ? `Only ${paper.trades} ${paper.trades === 1 ? "trade" : "trades"} so far: the band is a guide, not a verdict.`
+      : null;
+  return { ready: true, bandPct, pf, winRate, tone, pfLine, winRateLine, note };
+}
+
+/**
+ * The deepest fall and how long the money stayed under its best day. Null
+ * without closed trades; the duration part is left out when the server does
+ * not send it.
+ */
+export function paperGoalDrawdownLine(goal: PaperGoalInfo): string | null {
+  if (goal.trades <= 0) return null;
+  const depth = Number.isFinite(goal.max_drawdown) ? Math.max(0, goal.max_drawdown) : 0;
+  if (depth <= 0) return "No drawdown yet: the money is at its best day.";
+  const parts = [`Deepest fall ${money2(depth)}.`];
+  const maxDays = goal.max_drawdown_days;
+  if (maxDays !== undefined && maxDays !== null && Number.isFinite(maxDays) && maxDays > 0) {
+    parts.push(
+      `Money stayed under its best day for ${formatHoldHours(maxDays * 24)} at the longest.`,
+    );
+    const nowDays = goal.drawdown_days;
+    if (
+      nowDays !== undefined &&
+      nowDays !== null &&
+      Number.isFinite(nowDays) &&
+      nowDays > 0 &&
+      nowDays < maxDays - 0.01
+    ) {
+      parts.push(`Right now it is ${formatHoldHours(nowDays * 24)} under its best day.`);
+    }
+  }
+  return parts.join(" ");
 }
