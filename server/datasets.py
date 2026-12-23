@@ -37,7 +37,7 @@ def _bucket(stamp: datetime, rule: str) -> datetime:
         return stamp.replace(minute=(stamp.minute // 15) * 15, second=0, microsecond=0)
     if rule == "1H":
         return stamp.replace(minute=0, second=0, microsecond=0)
-    raise ValueError(f"regla no soportada: {rule!r} (usa 15m, 1H, 4H o 1D)")
+    raise ValueError(f"rule not supported: {rule!r} (use 15m, 1H, 4H or 1D)")
 
 
 def resample(source: Path | str, output: Path | str, rule: str = "1D") -> dict[str, Any]:

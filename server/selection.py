@@ -110,7 +110,7 @@ def cscv_pbo(daily: pd.DataFrame, blocks: int = 10) -> dict:
     """Combinatorially Symmetric Cross-Validation PBO (CSCV)."""
     T, N = daily.shape
     if N < 3 or T < blocks * 4:
-        return {"pbo": None, "reason": "universo o serie demasiado cortos", "n_splits": 0}
+        return {"pbo": None, "reason": "universe or series too short", "n_splits": 0}
 
     b = T // blocks
     usable = b * blocks
@@ -312,7 +312,7 @@ def walk_forward(trade_log: dict[str, pd.DataFrame], folds: int = 5,
         )
         dsr = deflated_sharpe(best_daily.to_numpy(), all_sr_daily)
 
-    pbo_oos: dict = {"pbo": None, "reason": "serie OOS demasiado corta", "n_splits": 0}
+    pbo_oos: dict = {"pbo": None, "reason": "OOS series too short", "n_splits": 0}
     if len(daily) >= 8 and len(daily.columns) >= 3:
         blocks = 10
         while blocks > 2 and len(daily) < blocks * 4:
@@ -351,7 +351,7 @@ def cpcv(daily: pd.DataFrame, blocks: int = 10, test_blocks: int = 2,
     """Combinatorial Purged Cross-Validation over the search space."""
     T, N = daily.shape
     if N < 3 or T < blocks * 4:
-        return {"paths": 0, "reason": "universo o serie demasiado cortos"}
+        return {"paths": 0, "reason": "universe or series too short"}
 
     b = T // blocks
     usable = b * blocks
@@ -1093,9 +1093,9 @@ def run_selection_cycle(
     best_group = next((getattr(s, "_group", None) or s.id for s in specs if s.label == best), None)
     if best_group and best_group in dsr_by_group:
         dsr = dict(dsr_by_group[best_group])
-        dsr["source"] = f"grupo {best_group}"
+        dsr["source"] = f"group {best_group}"
     else:
-        dsr["source"] = "universo completo"
+        dsr["source"] = "full universe"
 
     mbtl = min_backtest_length(len(matrix.columns), dsr.get("sharpe_annual") or 0.0)
     wfa = walk_forward(trade_log, folds=folds)

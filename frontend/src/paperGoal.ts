@@ -620,3 +620,133 @@ export function paperGoalRHistogram(goal: PaperGoalInfo): RHistogramBucket[] {
   });
   return ordered.some((bucket) => bucket.count > 0) ? ordered : [];
 }
+
+export interface PaperGoalPath {
+  /** Trades still needed to reach the target count. */
+  remaining: number;
+  /** Wins needed among the trades left to reach the target profit factor. */
+  winsNeeded: number;
+  /** Share of the trades left that must win, 0 to 1. */
+  shareNeeded: number;
+  /** True when the test stays above the target even if every trade left loses. */
+  safe: boolean;
+  /** True when even winning every trade left is not enough. */
+  impossible: boolean;
+}
+
+/**
+ * What the trades left need to pass the paper test, at the current average
+ * win and average loss. Null when there is nothing to project: no trades yet,
+ * the test is done, or there is no win or no loss to average.
+ */
+export function paperGoalPath(goal: PaperGoalInfo): PaperGoalPath | null {
+  const targetTrades = Math.round(goal.target_trades);
+  const targetPf = goal.target_pf;
+  if (!Number.isFinite(targetTrades) || targetTrades <= 0) return null;
+  if (!Number.isFinite(targetPf) || targetPf <= 0) return null;
+  if (!Number.isFinite(goal.trades) || goal.trades <= 0) return null;
+  if (goal.trades >= targetTrades) return null;
+  if (goal.reached || goal.status === "passed") return null;
+  if (!goal.has_wins || !goal.has_losses) return null;
+  const avgWin = goal.avg_win;
+  const avgLoss = goal.avg_loss;
+  if (!Number.isFinite(avgWin) || avgWin <= 0) return null;
+  if (!Number.isFinite(avgLoss) || avgLoss <= 0) return null;
+  const remaining = targetTrades - goal.trades;
+  const grossProfit = Number.isFinite(goal.gross_profit) ? goal.gross_profit : 0;
+  const grossLoss = Number.isFinite(goal.gross_loss) ? goal.gross_loss : 0;
+  const ratio =
+    (targetPf * (grossLoss + remaining * avgLoss) - grossProfit) / (avgWin + targetPf * avgLoss);
+  if (!Number.isFinite(ratio)) return null;
+  if (ratio <= 0) {
+    return { remaining, winsNeeded: 0, shareNeeded: 0, safe: true, impossible: false };
+  }
+  const winsNeeded = Math.floor(ratio + 1e-9) + 1;
+  if (winsNeeded > remaining) {
+    return { remaining, winsNeeded, shareNeeded: 1, safe: false, impossible: true };
+  }
+  return {
+    remaining,
+    winsNeeded,
+    shareNeeded: winsNeeded / remaining,
+    safe: false,
+    impossible: false,
+  };
+}
+
+/** Chance of at least `k` wins in `n` trades when each trade wins with chance `p`. */
+export function binomialTail(n: number, k: number, p: number): number {
+  const trials = Math.round(n);
+  const need = Math.round(k);
+  if (!Number.isFinite(trials) || trials <= 0) return 0;
+  if (!Number.isFinite(need) || need <= 0) return 1;
+  if (need > trials) return 0;
+  if (!Number.isFinite(p) || p <= 0) return 0;
+  if (p >= 1) return 1;
+  const q = 1 - p;
+  let prob = Math.pow(q, trials);
+  let sum = 0;
+  for (let w = 0; w <= trials; w += 1) {
+    if (w >= need) sum += prob;
+    if (w < trials) prob = (prob * ((trials - w) / (w + 1)) * p) / q;
+  }
+  return Math.min(1, Math.max(0, sum));
+}
+
+/** Plain line: how many wins the trades left need to pass the test. */
+export function paperGoalNeedLine(goal: PaperGoalInfo): string | null {
+  const path = paperGoalPath(goal);
+  if (!path) return null;
+  const targetTrades = Math.round(goal.target_trades);
+  const targetPf = goal.target_pf;
+  const left = `${path.remaining} ${path.remaining === 1 ? "trade" : "trades"}`;
+  if (path.safe) {
+    return `Even if every trade left loses, the test stays above ${targetPf}.`;
+  }
+  if (path.impossible) {
+    if (path.remaining === 1) {
+      return "Even winning the last trade is not enough at this average win and loss: the test needs bigger wins or smaller losses.";
+    }
+    return `Even winning all ${left} left is not enough at this average win and loss: the test needs bigger wins or smaller losses.`;
+  }
+  const wins = `${path.winsNeeded} ${path.winsNeeded === 1 ? "win" : "wins"}`;
+  const pct = Math.round(path.shareNeeded * 100);
+  const rate = Math.round(goal.win_rate * 100);
+  const verb = path.remaining === 1 ? "needs" : "need";
+  return `To pass at ${targetTrades} trades, the next ${left} ${verb} at least ${wins} at the current average win and loss. That is ${pct}% of the trades left; the test wins ${rate}% now.`;
+}
+
+/**
+ * Plain line: chance to pass the test if the trades left win at the current
+ * win rate. A projection from the trades closed so far, not a promise.
+ */
+export function paperGoalPassChanceLine(goal: PaperGoalInfo): string | null {
+  const path = paperGoalPath(goal);
+  if (!path || path.safe || path.impossible) return null;
+  const rate = goal.win_rate;
+  if (!Number.isFinite(rate) || rate <= 0 || rate >= 1) return null;
+  const chance = binomialTail(path.remaining, path.winsNeeded, rate);
+  if (!Number.isFinite(chance)) return null;
+  let chanceText: string;
+  if (chance >= 0.995) chanceText = "over 99%";
+  else if (chance <= 0.005) chanceText = "under 1%";
+  else chanceText = `about ${Math.round(chance * 100)}%`;
+  const targetTrades = Math.round(goal.target_trades);
+  const trades = `${goal.trades} ${goal.trades === 1 ? "trade" : "trades"}`;
+  return `At the current win rate, the chance to pass at ${targetTrades} trades is ${chanceText} (a projection from ${trades}).`;
+}
+
+/** Short plain-text summary of the paper test, for the copy button. */
+export function paperGoalSummaryText(goal: PaperGoalInfo): string {
+  const lines = [
+    "ezur bot paper test",
+    `${paperGoalCount(goal)} · profit factor ${paperGoalPfLabel(goal)} · win rate ${Math.round(goal.win_rate * 100)}%`,
+    `Net ${signedMoney2(goal.net)} · average ${signedR(goal.avg_r)}`,
+  ];
+  const need = paperGoalNeedLine(goal);
+  if (need) lines.push(need);
+  const chance = paperGoalPassChanceLine(goal);
+  if (chance) lines.push(chance);
+  lines.push("Paper money only. Not a promise.");
+  return lines.join("\n");
+}

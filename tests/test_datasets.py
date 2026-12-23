@@ -45,7 +45,7 @@ def test_los_cubos_caen_en_el_borde_utc(rule, expected):
 
 
 def test_una_regla_desconocida_lo_dice():
-    with pytest.raises(ValueError, match="regla no soportada"):
+    with pytest.raises(ValueError, match="rule not supported"):
         datasets._bucket(START, "7D")
 
 

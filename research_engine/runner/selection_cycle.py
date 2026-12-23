@@ -97,7 +97,7 @@ def cscv_pbo(daily: pd.DataFrame, blocks: int = 10) -> dict:
     """Combinatorially Symmetric Cross-Validation PBO (CSCV)."""
     T, N = daily.shape
     if N < 3 or T < blocks * 4:
-        return {"pbo": None, "reason": "universo o serie demasiado cortos", "n_splits": 0}
+        return {"pbo": None, "reason": "universe or series too short", "n_splits": 0}
 
     b = T // blocks
     usable = b * blocks
@@ -193,7 +193,7 @@ def cpcv(daily: pd.DataFrame, blocks: int = 10, test_blocks: int = 2,
     """
     T, N = daily.shape
     if N < 3 or T < blocks * 4:
-        return {"paths": 0, "reason": "universo o serie demasiado cortos"}
+        return {"paths": 0, "reason": "universe or series too short"}
 
     b = T // blocks
     usable = b * blocks
@@ -499,12 +499,12 @@ def main() -> None:
         sys.stdout.reconfigure(encoding="utf-8")
 
     df5, data = rs.load_data()
-    print(f"dataset {data['sha256'][:16]} · {len(df5)} barras 5m")
+    print(f"dataset {data['sha256'][:16]} · {len(df5)} 5m bars")
 
     universe: list[dict] = []
     if args.from_registry:
         universe = registry_universe(args.db)
-        print(f"universo: {len(universe)}registered configurations (real search space)")
+        print(f"universe: {len(universe)} registered configurations (real search space)")
     elif args.spec:
         base = json.loads(args.spec.read_text(encoding="utf-8"))
         axis = args.param or "N"
@@ -515,14 +515,14 @@ def main() -> None:
             universe.extend(neighbour_specs(base, axis, values))
 
     if not args.from_registry:
-        print(f"universo: {len(universe)} configuraciones")
+        print(f"universe: {len(universe)} configurations")
     res, meta = run_universe(universe, df5, quiet=args.quiet)
     matrix, trade_log, summary = res["matrix"], res["trades"], res["summary"]
 
     if matrix.empty or matrix.shape[1] < 3:
         raise SystemExit("insufficient universe: at least 3 setups with trades needed")
 
-    print(f"matriz diaria {matrix.shape[0]}days ×{matrix.shape[1]} configuraciones")
+    print(f"daily matrix {matrix.shape[0]} days × {matrix.shape[1]} configurations")
 
     pbo = cscv_pbo(matrix, blocks=args.blocks)
     sr_daily = {c: sharpe_daily(matrix[c].to_numpy()) for c in matrix.columns}
@@ -552,9 +552,9 @@ def main() -> None:
     best_group = next((s.get("_group") or s["id"] for s in universe if s["label"] == best), None)
     if best_group and best_group in dsr_by_group:
         dsr = dict(dsr_by_group[best_group])
-        dsr["source"] = f"grupo {best_group}"
+        dsr["source"] = f"group {best_group}"
     else:
-        dsr["source"] = "universo completo"
+        dsr["source"] = "full universe"
 
     mbtl = min_backtest_length(len(matrix.columns), dsr.get("sharpe_annual") or 0.0)
     wfa = walk_forward(trade_log, folds=args.folds)
@@ -611,10 +611,10 @@ def main() -> None:
         return "—" if v is None else f"{v:.{n}f}".replace(".", ",")
 
     print()
-    print(f"PBO     {f(pbo.get('pbo'))}  (≤ 0,20)  · {pbo.get('n_splits')} particiones, "
-          f"{pbo.get('blocks')} bloques")
-    print(f"DSR     {f(dsr.get('dsr'))}  (≥ 0,95)  · {dsr.get('source')}: mejor SR anual "
-          f"{f(dsr.get('sharpe_annual'), 2)} vs SR0 {f(dsr.get('sr0_annual'), 2)} en "
+    print(f"PBO     {f(pbo.get('pbo'))}  (≤ 0,20)  · {pbo.get('n_splits')} splits, "
+          f"{pbo.get('blocks')} blocks")
+    print(f"DSR     {f(dsr.get('dsr'))}  (≥ 0,95)  · {dsr.get('source')}: best yearly SR "
+          f"{f(dsr.get('sharpe_annual'), 2)} vs SR0 {f(dsr.get('sr0_annual'), 2)} in "
           f"{dsr.get('trials')} trials")
     print(f"MinBTL  {f(mbtl.get('minbtl_years'), 1)}years (≤{f(years, 1)} disponibles)")
     print(f"WFA     {wfa.get('min_trades_per_fold')}minimum trades/fold"
@@ -643,9 +643,9 @@ def main() -> None:
             "wfa_total_trades": wfa.get("total_oos_trades"),
             "validation_ref": shown.as_posix() if isinstance(shown, Path) else str(shown),
             "actor": "runner",
-            "notes": (f"universo {len(summary)} configs · PBO CSCV {pbo.get('n_splits')} particiones · "
-                      f"DSR sobre {dsr.get('source')} · WFA {wfa.get('evaluated_folds')} folds "
-                      f"con warmup {wfa.get('warmup_share')}"),
+            "notes": (f"universe {len(summary)} configs · PBO CSCV {pbo.get('n_splits')} splits · "
+                      f"DSR over {dsr.get('source')} · WFA {wfa.get('evaluated_folds')} folds "
+                      f"with warmup {wfa.get('warmup_share')}"),
         }
         body = json.dumps(reg).encode("utf-8")
         req = urllib.request.Request(f"{args.register.rstrip('/')}/api/cycles", data=body,

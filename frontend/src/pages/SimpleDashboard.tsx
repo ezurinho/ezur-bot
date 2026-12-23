@@ -22,7 +22,9 @@ import {
   paperGoalHint,
   paperGoalHoldLine,
   paperGoalLine,
+  paperGoalNeedLine,
   paperGoalPaceLine,
+  paperGoalPassChanceLine,
   paperGoalPfCurve,
   paperGoalPfCurveNote,
   paperGoalPfLabel,
@@ -32,6 +34,7 @@ import {
   paperGoalRule,
   paperGoalStatus,
   paperGoalStreaksLine,
+  paperGoalSummaryText,
   paperVsTest,
 } from "../paperGoal";
 import { exitWord, whatWorks } from "../whatWorks";
@@ -463,6 +466,7 @@ export function SimpleDashboard() {
   const [equity, setEquity] = useState<ForwardEquity | null>(null);
   // The folded cards request their own data, so they mount only when opened.
   const [moreOpen, setMoreOpen] = useState(false);
+  const [paperCopyNote, setPaperCopyNote] = useState("");
   const [liveInfo, setLiveInfo] = useState<LiveInfo | null>(null);
   const [liveBusy, setLiveBusy] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
@@ -822,6 +826,20 @@ export function SimpleDashboard() {
   const paperPace = paperGoalPaceLine(paperGoal, now.getTime());
   const paperDependence = paperGoalDependenceLine(paperGoal);
   const paperEdgeT = paperGoalEdgeTLine(paperGoal);
+  const paperNeed = paperGoalNeedLine(paperGoal);
+  const paperChance = paperGoalPassChanceLine(paperGoal);
+  const copyPaperGoal = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(paperGoalSummaryText(paperGoal));
+        setPaperCopyNote("summary copied");
+      } else {
+        setPaperCopyNote("clipboard not available");
+      }
+    } catch {
+      setPaperCopyNote("could not copy");
+    }
+  };
   const rHist = paperGoalRHistogram(paperGoal);
   const rHistMax = Math.max(1, ...rHist.map((bucket) => bucket.count));
   const pfCurve = paperGoalPfCurve(paperGoal);
@@ -1132,6 +1150,8 @@ export function SimpleDashboard() {
           {paperPace ? <p data-paper-goal-pace>{paperPace}</p> : null}
           {paperDependence ? <p data-paper-goal-dependence>{paperDependence}</p> : null}
           {paperEdgeT ? <p data-paper-goal-tstat>{paperEdgeT}</p> : null}
+          {paperNeed ? <p data-paper-goal-to-pass>{paperNeed}</p> : null}
+          {paperChance ? <p data-paper-goal-chance>{paperChance}</p> : null}
         </div>
         {rHist.length > 0 ? (
           <div className="home-rhist" data-paper-goal-rhist>
@@ -1240,6 +1260,21 @@ export function SimpleDashboard() {
             ) : null}
           </div>
         ) : null}
+        <div className="home-paper-goal-actions">
+          <button
+            type="button"
+            className="home-paper-goal-copy-btn"
+            data-paper-goal-copy
+            onClick={() => void copyPaperGoal()}
+          >
+            copy summary
+          </button>
+          {paperCopyNote ? (
+            <span className="home-paper-goal-copy-note" data-paper-goal-copy-note>
+              {paperCopyNote}
+            </span>
+          ) : null}
+        </div>
       </section>
 
       <section
@@ -1838,6 +1873,14 @@ export function SimpleDashboard() {
             <dd>
               The win rate the test needs to break even at its own average win and loss. Under it, the test
               loses money.
+            </dd>
+          </div>
+          <div className="home-words-row" data-glossary-row="test-needs">
+            <dt>What the test needs</dt>
+            <dd>
+              How many of the trades left must win to reach the {paperGoal.target_pf} profit factor at
+              the current average win and loss. The chance line is a guess from the trades closed so
+              far.
             </dd>
           </div>
           <div className="home-words-row" data-glossary-row="expectancy">

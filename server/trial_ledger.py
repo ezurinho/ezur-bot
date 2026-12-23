@@ -328,9 +328,9 @@ def reconstruct_ledger(
     )
     if best_group and best_group in dsr_by_group:
         dsr = dict(dsr_by_group[best_group])
-        dsr["source"] = f"grupo {best_group}"
+        dsr["source"] = f"group {best_group}"
     else:
-        dsr["source"] = "universo completo"
+        dsr["source"] = "full universe"
 
     discarded = [
         {
