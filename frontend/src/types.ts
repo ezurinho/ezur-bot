@@ -335,8 +335,24 @@ export interface PaperGoalInfo {
   has_wins: boolean;
   win_rate: number;
   avg_r: number;
+  /** Average money of a winning trade (0 without wins). */
+  avg_win: number;
+  /** Average money lost on a losing trade, as a positive amount (0 without losses). */
+  avg_loss: number;
+  /** avg_win / avg_loss; null while there is no winning or no losing trade. */
+  payoff_ratio: number | null;
+  /** Win rate that breaks even at this payoff, 0 to 1; null without wins or losses. */
+  breakeven_win_rate: number | null;
+  /** True when the test's win rate is above the breakeven win rate. */
+  beats_breakeven: boolean | null;
+  /** Net money per closed trade. */
+  expectancy: number;
   net: number;
   max_drawdown: number;
+  /** Average time in a trade in hours; null without usable open timestamps. */
+  avg_hold_hours: number | null;
+  avg_win_hold_hours: number | null;
+  avg_loss_hold_hours: number | null;
   days: number;
   trades_to_go: number;
   progress_pct: number;
