@@ -20,6 +20,7 @@ import {
   paperGoalHint,
   paperGoalHoldLine,
   paperGoalLine,
+  paperGoalPaceLine,
   paperGoalPfLabel,
   paperGoalProgress,
   paperGoalRHistogram,
@@ -34,8 +35,11 @@ import { liveChecklist } from "../liveChecklist";
 import {
   yearConcentration,
   yearConcentrationLine,
+  yearConsistency,
+  yearConsistencyLine,
   yearDays,
   yearDaysLine,
+  yearDaysRideLine,
   yearMonths,
   yearMonthsLine,
 } from "../yearRide";
@@ -811,6 +815,7 @@ export function SimpleDashboard() {
   const paperDrawdown = paperGoalDrawdownLine(paperGoal);
   const paperStreaks = paperGoalStreaksLine(paperGoal);
   const paperRecovery = paperGoalRecoveryLine(paperGoal);
+  const paperPace = paperGoalPaceLine(paperGoal, now.getTime());
   const rHist = paperGoalRHistogram(paperGoal);
   const rHistMax = Math.max(1, ...rHist.map((bucket) => bucket.count));
   const paperVs = paperVsTest(goal, paperGoal);
@@ -825,7 +830,10 @@ export function SimpleDashboard() {
   const costsLine = yearCostsLine(yearCosts(trades, now.getTime()));
   const rideConcentration = yearConcentrationLine(yearConcentration(trades, now.getTime()));
   const rideMonths = yearMonthsLine(yearMonths(trades, now.getTime()));
-  const rideDays = yearDaysLine(yearDays(trades, now.getTime()));
+  const rideDayData = yearDays(trades, now.getTime());
+  const rideDays = yearDaysLine(rideDayData);
+  const rideDayRide = yearDaysRideLine(rideDayData);
+  const rideConsistency = yearConsistencyLine(yearConsistency(trades, now.getTime()));
   const underwater = equity ? underwaterGeometry(equity.points, 640, 56, 6) : null;
   const underwaterText = underwaterLine(underwater);
   const worked = whatWorks(trades, now.getTime());
@@ -1113,6 +1121,7 @@ export function SimpleDashboard() {
           {paperDrawdown ? <p data-paper-goal-dd>{paperDrawdown}</p> : null}
           {paperStreaks ? <p data-paper-goal-streaks>{paperStreaks}</p> : null}
           {paperRecovery ? <p data-paper-goal-recovery>{paperRecovery}</p> : null}
+          {paperPace ? <p data-paper-goal-pace>{paperPace}</p> : null}
         </div>
         {rHist.length > 0 ? (
           <div className="home-rhist" data-paper-goal-rhist>
@@ -1735,6 +1744,16 @@ export function SimpleDashboard() {
                 {rideDays}
               </p>
             ) : null}
+            {rideDayRide ? (
+              <p className="simple-hint" data-what-works-dayride>
+                {rideDayRide}
+              </p>
+            ) : null}
+            {rideConsistency ? (
+              <p className="simple-hint" data-what-works-consistency>
+                {rideConsistency}
+              </p>
+            ) : null}
           </>
         )}
       </section>
@@ -1802,6 +1821,13 @@ export function SimpleDashboard() {
             <dd>
               How many losing trades came one after another. The longest one shows what a bad run
               can look like.
+            </dd>
+          </div>
+          <div className="home-words-row" data-glossary-row="consistency">
+            <dt>Consistency</dt>
+            <dd>
+              The share of the year's net that came from the best day. Under 50% means no single
+              day carries the year.
             </dd>
           </div>
           <div className="home-words-row" data-glossary-row="volatility">

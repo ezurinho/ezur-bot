@@ -371,6 +371,12 @@ export interface PaperGoalInfo {
   recovery_factor: number | null;
   /** Shape of the test in R: five buckets from under -1R to over 2R. */
   r_histogram?: RHistogramBucket[];
+  /** Closed trades per day since the test started; null without trades or elapsed time. */
+  trades_per_day?: number | null;
+  /** Days left at this pace; null without a pace or once the test is full. */
+  eta_days?: number | null;
+  /** UTC date (YYYY-MM-DD) the test closes at this pace; null without a pace. */
+  eta_date?: string | null;
   /** Average time in a trade in hours; null without usable open timestamps. */
   avg_hold_hours: number | null;
   avg_win_hold_hours: number | null;

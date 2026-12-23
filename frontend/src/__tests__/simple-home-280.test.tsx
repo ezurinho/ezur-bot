@@ -323,7 +323,7 @@ describe("Simple home 0.2.80: goal, day/night, plain words, week line", () => {
     const card = container.querySelector("[data-glossary]") as HTMLElement;
     expect(card).not.toBeNull();
     const rows = card.querySelectorAll("[data-glossary-row]");
-    expect(rows).toHaveLength(14);
+    expect(rows).toHaveLength(15);
     const words = Array.from(rows).map((row) => row.querySelector("dt")?.textContent);
     expect(words).toEqual([
       "Stop",
@@ -337,6 +337,7 @@ describe("Simple home 0.2.80: goal, day/night, plain words, week line", () => {
       "Fees and funding",
       "Recovery factor",
       "Losing streak",
+      "Consistency",
       "Volatility",
       "Walk-forward list",
       "Backtest",
