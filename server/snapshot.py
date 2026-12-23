@@ -374,6 +374,7 @@ class SnapshotBuilder:
         state: EngineState,
         rejection_explain: list[dict[str, Any]] | None = None,
         rejection_window: int = 0,
+        peak_equity: float | None = None,
     ) -> RiskModel:
         cfg = self.settings.risk
         reason = self._block_reason(state)
@@ -412,12 +413,18 @@ class SnapshotBuilder:
             "exit_on_opposite": 1.0 if cfg.exit_on_opposite else 0.0,
             # 0 = guard off; otherwise the daily loss limit in R.
             "max_daily_loss_r": float(cfg.max_daily_loss_r),
+            # 0 = stop off; otherwise the drawdown stop in percent from the best.
+            "max_drawdown_pct": float(cfg.max_drawdown_pct),
+            "max_concurrent_positions": float(cfg.max_concurrent_positions),
+            "soft_brakes": 1.0 if cfg.soft_brakes else 0.0,
+            "halt_multiple": float(cfg.soft_brake_halt_multiple),
         }
         if cfg.soft_brakes:
             # Same threshold as server/risk.py: 80% of wall, half machine.
             limits["soft_brake_at"] = daily_loss_limit * 0.8
         return RiskModel(
             equity=state.equity,
+            peak_equity=peak_equity,
             open_risk=state.open_risk,
             daily_pnl=state.day_stats.pnl,
             daily_trades=state.day_stats.trades,
@@ -447,6 +454,7 @@ class SnapshotBuilder:
         positions: list[PositionModel] | None = None,
         portfolio: dict[str, Any] | None = None,
         paper_goal: dict[str, Any] | None = None,
+        peak_equity: float | None = None,
     ) -> dict[str, Any]:
         public_settings = self.settings.model_dump(mode="json")
         if public_settings["alerts"]["webhook_url"]:
@@ -510,7 +518,7 @@ class SnapshotBuilder:
             goal=goal_payload(),
             paper_goal=paper_goal,
             orders=[OrderModel.model_validate(order.model_dump()) for order in state.orders],
-            risk=self._risk(state, rejection_explain, rejection_window),
+            risk=self._risk(state, rejection_explain, rejection_window, peak_equity),
             promotion=self.promotion,
             stats=stats or {},
             day_stats=state.day_stats.model_dump(),

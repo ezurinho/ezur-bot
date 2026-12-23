@@ -707,4 +707,5 @@ class PortfolioEngine(TradingEngine):
             positions=self.positions(),
             portfolio=self.portfolio_info(),
             paper_goal=self.paper_goal(),
+            peak_equity=self.peak_equity,
         )

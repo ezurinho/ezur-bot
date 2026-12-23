@@ -35,8 +35,10 @@ import {
   paperGoalStatus,
   paperGoalStreaksLine,
   paperGoalSummaryText,
+  paperGoalTestChanceLine,
   paperVsTest,
 } from "../paperGoal";
+import { drawdownRoomLine } from "../riskRoom";
 import { exitWord, whatWorks } from "../whatWorks";
 import { liveChecklist } from "../liveChecklist";
 import {
@@ -776,11 +778,11 @@ export function SimpleDashboard() {
   const positions = snapshot.positions ?? (position ? [position] : []);
   const portfolio = snapshot.portfolio ?? null;
   const riskPerTrade = risk.limits.risk_per_trade_pct ?? null;
-  const dailyLossPct = risk.limits.max_daily_loss_pct ?? null;
-  const maxOpen = risk.limits.max_concurrent_positions ?? null;
+  const maxOpen = portfolio?.max_concurrent ?? risk.limits.max_concurrent_positions ?? null;
   const maxDrawdownPct = risk.limits.max_drawdown_pct ?? null;
   const riskMoney = riskPerTrade !== null ? (risk.equity * riskPerTrade) / 100 : null;
-  const dayStopMoney = dailyLossPct !== null ? (risk.equity * dailyLossPct) / 100 : null;
+  const dayStopMoney = dailyLossLimit;
+  const drawdownLine = drawdownRoomLine(risk.equity, risk.peak_equity, maxDrawdownPct);
   const isLive = snapshot.mode === "live";
   const realMoneyOn = isLive && !(liveInfo?.dry_run ?? false);
   const keysReady = liveInfo?.keys_present ?? false;
@@ -828,10 +830,11 @@ export function SimpleDashboard() {
   const paperEdgeT = paperGoalEdgeTLine(paperGoal);
   const paperNeed = paperGoalNeedLine(paperGoal);
   const paperChance = paperGoalPassChanceLine(paperGoal);
+  const paperTestChance = paperGoalTestChanceLine(paperGoal, goal);
   const copyPaperGoal = async () => {
     try {
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(paperGoalSummaryText(paperGoal));
+        await navigator.clipboard.writeText(paperGoalSummaryText(paperGoal, goal));
         setPaperCopyNote("summary copied");
       } else {
         setPaperCopyNote("clipboard not available");
@@ -1152,6 +1155,7 @@ export function SimpleDashboard() {
           {paperEdgeT ? <p data-paper-goal-tstat>{paperEdgeT}</p> : null}
           {paperNeed ? <p data-paper-goal-to-pass>{paperNeed}</p> : null}
           {paperChance ? <p data-paper-goal-chance>{paperChance}</p> : null}
+          {paperTestChance ? <p data-paper-goal-test-chance>{paperTestChance}</p> : null}
         </div>
         {rHist.length > 0 ? (
           <div className="home-rhist" data-paper-goal-rhist>
@@ -1606,6 +1610,11 @@ export function SimpleDashboard() {
             {maxOpen !== null ? `At most ${maxOpen} ${maxOpen === 1 ? "trade" : "trades"} open at once. ` : ""}
             {realMoneyOn ? "Real money is on." : "Right now it uses play money."}
           </span>
+          {drawdownLine ? (
+            <span className="simple-hint" data-safe-drawdown>
+              {drawdownLine}
+            </span>
+          ) : null}
         </article>
 
         <article className={`simple-card home-real ${realMoneyOn ? "home-real-on" : ""}`} data-real-money data-real-on={realMoneyOn ? "true" : "false"}>
@@ -1879,8 +1888,8 @@ export function SimpleDashboard() {
             <dt>What the test needs</dt>
             <dd>
               How many of the trades left must win to reach the {paperGoal.target_pf} profit factor at
-              the current average win and loss. The chance line is a guess from the trades closed so
-              far.
+              the current average win and loss. The chance lines are guesses: one from the trades
+              closed so far, one from the 2020-2026 test numbers.
             </dd>
           </div>
           <div className="home-words-row" data-glossary-row="expectancy">
