@@ -39,6 +39,7 @@ from .models import (
     Tick,
     TradeRecord,
 )
+from .paper_goal import paper_goal as compute_paper_goal
 from .rejections import (
     REJECTION_LEDGER_KEY,
     REJECTION_RECENT_LIMIT,
@@ -227,6 +228,7 @@ class TradingEngine:
         self._replay_barrier: datetime | None = None
         self._last_publish_at = 0.0
         self._stats_cache: dict[str, Any] | None = None
+        self._paper_goal_cache: dict[str, Any] | None = None
         # Live auto preset: when on, the risk v2 values are re-read from the
         # closed history on every publish (winrate, streak, drawdown, vol, hour).
         self.auto_risk_live = False
@@ -409,6 +411,7 @@ class TradingEngine:
         self._live_tick_seen = False
         self._event("info", "engine", "engine started", {"mode": self.mode})
         self._catch_up_daily_summary()
+        self._check_paper_goal_alert()
         self._persist()
 
     def pause(self) -> None:
@@ -2169,6 +2172,7 @@ class TradingEngine:
             notify=False,
         )
         self._notify_position_closed(trade)
+        self._check_paper_goal_alert()
 
     # --- persistence ------------------------------------------------------
     def _load_chart_seed(self) -> None:
@@ -2484,8 +2488,19 @@ class TradingEngine:
             )
         return self._stats_cache
 
+    def paper_goal(self) -> dict[str, Any]:
+        """Progress of the paper forward test, cached until a trade closes."""
+        if self._paper_goal_cache is None:
+            try:
+                trades = self.store.all_trades(mode=self.mode)
+            except (BookError, ValueError):
+                trades = []
+            self._paper_goal_cache = compute_paper_goal(trades)
+        return self._paper_goal_cache
+
     def invalidate_stats(self) -> None:
         self._stats_cache = None
+        self._paper_goal_cache = None
 
     def apply_history_memory(self) -> dict[str, Any] | None:
         """Wire the winning walk-forward preset into the live strategy (Auto mode).
@@ -2647,6 +2662,7 @@ class TradingEngine:
             rejections=self.rejection_totals(),
             rejection_explain=self.refusal_recent(),
             rejection_window=self.rejection_window(),
+            paper_goal=self.paper_goal(),
         )
 
     async def publish_now(self) -> None:
@@ -2664,6 +2680,7 @@ class TradingEngine:
         """Force the next tick to publish, e.g. after a control action."""
         self._last_publish_at = 0.0
         self._stats_cache: dict[str, Any] | None = None
+        self._paper_goal_cache: dict[str, Any] | None = None
 
     async def _publish(self) -> None:
         if not self._subscribers:
@@ -2827,6 +2844,42 @@ class TradingEngine:
             self.store.kv_set(key, True)
         return bool(accepted)
 
+    def _check_paper_goal_alert(self) -> bool:
+        """Send one alert when the paper forward test reaches its goal."""
+        if self.notifier is None or not self.settings.alerts.paper_goal:
+            return False
+        if self.store.kv_get("paper_goal_reached"):
+            return False
+        goal = self.paper_goal()
+        if not goal.get("reached"):
+            return False
+        pf = goal.get("profit_factor")
+        pf_text = f"{pf:.2f}" if isinstance(pf, (int, float)) else "no losses yet"
+        message = (
+            f"Paper goal reached: {goal['trades']} trades closed, "
+            f"profit factor {pf_text} (target above {goal['target_pf']:.3f})."
+        )
+        accepted = self.notifier.enqueue(
+            "info",
+            "goal",
+            message,
+            {
+                "trades": goal["trades"],
+                "target_trades": goal["target_trades"],
+                "profit_factor": pf,
+                "target_pf": goal["target_pf"],
+                "win_rate": goal["win_rate"],
+                "avg_r": goal["avg_r"],
+                "net": goal["net"],
+                "max_drawdown": goal["max_drawdown"],
+                "start": goal["start"],
+            },
+            force=True,
+        )
+        if accepted:
+            self.store.kv_set("paper_goal_reached", True)
+        return bool(accepted)
+
     def _send_weekly_summary(self, week_start: datetime, week_end: datetime) -> bool:
         """Sends the report of one finished week and says if it was resolved.
 
@@ -2866,9 +2919,22 @@ class TradingEngine:
                 result += f", best {best:+.2f}, worst {worst:+.2f}"
         else:
             result = "no closed operations"
+        goal = self.paper_goal()
+        goal_pf = goal.get("profit_factor")
+        if goal_pf is not None:
+            goal_pf_text = f"{goal_pf:.2f}"
+        elif goal.get("has_wins"):
+            goal_pf_text = "no losses yet"
+        else:
+            goal_pf_text = "no trades yet"
+        goal_text = (
+            f"paper goal {goal['trades']}/{goal['target_trades']} trades, "
+            f"PF {goal_pf_text}"
+        )
         message = (
             f"Weekly summary {_week_key(week_start)}: {result}; "
-            f"year so far {year_pnl:+.2f}; equity {self.state.equity:.2f}."
+            f"year so far {year_pnl:+.2f}; equity {self.state.equity:.2f}; "
+            f"{goal_text}."
         )
         accepted = self.notifier.enqueue(
             "info",
@@ -2886,6 +2952,7 @@ class TradingEngine:
                 "worst": worst,
                 "year_pnl": year_pnl,
                 "equity": self.state.equity,
+                "paper_goal": goal,
             },
             force=True,
         )

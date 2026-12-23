@@ -9,6 +9,16 @@ import { idleReason } from "../idle";
 import { useUiMode } from "../mode";
 import { useOptionalTheme } from "../theme";
 import { DEFAULT_GOAL, goalProgress, goalYearsLine } from "../goal";
+import {
+  DEFAULT_PAPER_GOAL,
+  paperGoalCount,
+  paperGoalHint,
+  paperGoalLine,
+  paperGoalPfLabel,
+  paperGoalProgress,
+  paperGoalRule,
+  paperGoalStatus,
+} from "../paperGoal";
 import { useStore } from "../store";
 import { formatDateTime, formatValue, marketFreshness, sessionWindow, sideLabel, toFinite } from "../utils";
 import { downloadDailyReport, localDay, sessionDay } from "../dailyReport";
@@ -309,15 +319,21 @@ function mondayKey(date: Date): string {
 export function weekSquares(trades: Trade[], nowMs: number): WeekSquare[] {
   const now = new Date(nowMs);
   const year = now.getUTCFullYear();
+  const firstMonday = Date.parse(`${mondayKey(new Date(Date.UTC(year, 0, 1)))}T00:00:00Z`);
+  const lastMonday = Date.parse(`${mondayKey(now)}T00:00:00Z`);
   const totals = new Map<string, { pnl: number; trades: number; wins: number; losses: number }>();
   for (const trade of trades) {
     const raw = trade.closed_ts;
     if (raw === null || raw === undefined) continue;
     const when = new Date(String(raw));
-    if (Number.isNaN(when.getTime()) || when.getUTCFullYear() !== year) continue;
+    if (Number.isNaN(when.getTime())) continue;
+    const key = mondayKey(when);
+    // The first week of January can start in December: count it by its Monday,
+    // not by the calendar year of the close.
+    const mondayMs = Date.parse(`${key}T00:00:00Z`);
+    if (mondayMs < firstMonday || mondayMs > lastMonday) continue;
     const pnl = toFinite(trade.pnl_net);
     if (pnl === null) continue;
-    const key = mondayKey(when);
     const row = totals.get(key) ?? { pnl: 0, trades: 0, wins: 0, losses: 0 };
     row.pnl += pnl;
     row.trades += 1;
@@ -325,8 +341,6 @@ export function weekSquares(trades: Trade[], nowMs: number): WeekSquare[] {
     if (pnl < 0) row.losses += 1;
     totals.set(key, row);
   }
-  const firstMonday = Date.parse(`${mondayKey(new Date(Date.UTC(year, 0, 1)))}T00:00:00Z`);
-  const lastMonday = Date.parse(`${mondayKey(now)}T00:00:00Z`);
   const weeks: WeekSquare[] = [];
   for (let cursor = firstMonday; cursor <= lastMonday; cursor += 7 * 86_400_000) {
     const monday = new Date(cursor);
@@ -762,6 +776,22 @@ export function SimpleDashboard() {
   const goalPnl = yearStats?.pnl_net ?? 0;
   const goalBar = goalProgress(goalPnl, goal.target_per_year);
   const goalPct = Math.round(goalBar.rawPct);
+  const paperGoal = snapshot.paper_goal ?? DEFAULT_PAPER_GOAL;
+  const paperBar = paperGoalProgress(paperGoal);
+  const paperStatus = paperGoalStatus(paperGoal);
+  const paperPf = paperGoalPfLabel(paperGoal);
+  const paperTrades = Math.max(0, paperGoal.trades);
+  const paperWinRate = paperTrades > 0 ? `${Math.round(paperGoal.win_rate * 100)}%` : "—";
+  const paperAvgR =
+    paperTrades > 0
+      ? `${paperGoal.avg_r > 0 ? "+" : ""}${paperGoal.avg_r.toFixed(2)} R`
+      : "—";
+  const paperNet =
+    paperTrades > 0 ? `${paperGoal.net > 0 ? "+" : ""}${money(paperGoal.net)}` : "—";
+  const paperPaceMonths =
+    goal.trades > 0 && paperGoal.target_trades > 0
+      ? Math.max(1, Math.round((paperGoal.target_trades / (goal.trades / 3)) * 12))
+      : null;
 
   return (
     <div className="page simple home-v2" data-simple-home>
@@ -963,6 +993,84 @@ export function SimpleDashboard() {
         </p>
         <p className="simple-hint" data-goal-years>
           {goalYearsLine(goal)}
+        </p>
+      </section>
+
+      <section
+        className="card home-paper-goal"
+        data-paper-goal
+        data-paper-goal-status={paperStatus.key}
+      >
+        <header className="home-paper-goal-head">
+          <div className="home-paper-goal-copy">
+            <span className="simple-label">Paper test</span>
+            <h3 data-paper-goal-title>{paperGoal.target_trades} trades on paper</h3>
+          </div>
+          <span
+            className={`home-paper-goal-chip home-paper-goal-chip-${paperStatus.key}`}
+            data-paper-goal-status-word
+          >
+            {paperStatus.word}
+          </span>
+        </header>
+        <div className="home-paper-goal-count">
+          <strong data-paper-goal-trades>{paperGoalCount(paperGoal)}</strong>
+          <span data-paper-goal-to-go>
+            {paperBar.tradesToGo > 0
+              ? `${paperBar.tradesToGo} ${paperBar.tradesToGo === 1 ? "trade" : "trades"} to go`
+              : "All trades closed"}
+          </span>
+        </div>
+        <div
+          className="home-paper-goal-bar"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(paperBar.pct)}
+          aria-label="Progress of the paper test"
+          data-paper-goal-bar
+          data-paper-goal-pct={Math.round(paperBar.pct)}
+        >
+          <span className="home-paper-goal-fill" style={{ width: `${paperBar.pct}%` }} />
+        </div>
+        <dl className="home-paper-goal-stats">
+          <div className="home-paper-goal-stat" data-paper-goal-pf-row>
+            <dt>Profit factor</dt>
+            <dd data-paper-goal-pf>{paperPf}</dd>
+          </div>
+          <div className="home-paper-goal-stat">
+            <dt>Win rate</dt>
+            <dd data-paper-goal-winrate>{paperWinRate}</dd>
+          </div>
+          <div className="home-paper-goal-stat">
+            <dt>Average R</dt>
+            <dd data-paper-goal-avgr>{paperAvgR}</dd>
+          </div>
+          <div className="home-paper-goal-stat">
+            <dt>Net</dt>
+            <dd
+              className={paperGoal.net > 0 ? "tone-good" : paperGoal.net < 0 ? "tone-bad" : ""}
+              data-paper-goal-net
+            >
+              {paperNet}
+            </dd>
+          </div>
+        </dl>
+        <p className="home-paper-goal-line" data-paper-goal-line>
+          {paperGoalLine(paperGoal)}
+        </p>
+        <p className="home-paper-goal-rule" data-paper-goal-rule>
+          {paperGoalRule(paperGoal)}
+        </p>
+        <p className="simple-hint" data-paper-goal-hint>
+          {paperGoalHint(paperGoal)}
+        </p>
+        <p className="simple-hint" data-paper-goal-backtest>
+          The 2024-2026 test made profit factor {goal.profit_factor.toFixed(2)} over {goal.trades}{" "}
+          trades.
+          {paperPaceMonths
+            ? ` At that pace ${paperGoal.target_trades} trades take about ${paperPaceMonths} months.`
+            : ""}
         </p>
       </section>
 

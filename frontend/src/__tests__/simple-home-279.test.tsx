@@ -219,7 +219,9 @@ describe("weekSquares: one square per week of the year", () => {
     const march = weeks.find((week) => week.key === "2026-03-02");
     expect(march?.pnl).toBeNull();
     expect(march?.state).toBe("flat");
-    expect(weeks[0].pnl).toBeNull();
+    // The first week of 2026 starts on Monday 2025-12-29: its December days count.
+    expect(weeks[0].pnl).toBe(999);
+    expect(weeks[0].state).toBe("good");
   });
 
   it("shows no squares before the first week of the year", () => {

@@ -258,6 +258,8 @@ class SnapshotData(_Model):
     portfolio: dict[str, Any] | None = None
     # The 24,000 a year goal card: static numbers from the 0.2.80 report.
     goal: dict[str, Any] | None = None
+    # The paper forward test: 40 closed paper trades with a profit factor above 1.335.
+    paper_goal: dict[str, Any] | None = None
     orders: list[OrderModel] = Field(default_factory=list)
     risk: RiskModel
     # Profile Promotion Verdict (PBO, DSR, WFA and Door Locking).

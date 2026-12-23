@@ -1108,6 +1108,7 @@ def get_brain(request: Request) -> dict[str, Any]:
     """The brain panel: one sentence on what the bot is doing, panic state, today's
     summary in words, and the live auto preset recomputed from the real history."""
     from .brain import daily_summary, decide, feed_status, forward_equity, live_preset, panic_state, recent_forward_trades
+    from .paper_goal import paper_goal
 
     engine = _engine(request)
     snapshot = _snapshot_payload(engine)
@@ -1212,6 +1213,7 @@ def get_brain(request: Request) -> dict[str, Any]:
         "today": today,
         "forward_trades": recent_forward_trades(trades, limit=5),
         "forward_equity": forward_equity(trades, limit=20),
+        "paper_goal": paper_goal(trades),
         "preset": preset,
         "curves": curves,
         "auto_mode": auto_mode,
@@ -1228,6 +1230,20 @@ def get_brain(request: Request) -> dict[str, Any]:
             "max_drawdown": closed_stats.get("max_drawdown", 0.0),
         },
     }
+
+
+@router.get("/paper-goal")
+def get_paper_goal(request: Request) -> dict[str, Any]:
+    """The paper forward test: 40 closed paper trades with a profit factor above 1.335."""
+    from .paper_goal import paper_goal
+
+    engine = _engine(request)
+    store = _store(request)
+    try:
+        trades = store.all_trades(mode=engine.mode) or []
+    except Exception:  # noqa: BLE001 - a broken read must not break the panel
+        trades = []
+    return paper_goal(trades)
 
 
 @router.post("/panic")

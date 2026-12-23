@@ -235,6 +235,15 @@ class PortfolioEngine(TradingEngine):
             if symbol == primary:
                 continue
             member_settings = symbol_settings(self.settings, symbol)
+            # The paper goal is one book for the whole account: only the parent
+            # sends the goal alert, and it uses the real store keys.
+            member_settings = member_settings.model_copy(
+                update={
+                    "alerts": member_settings.alerts.model_copy(
+                        update={"paper_goal": False}
+                    )
+                }
+            )
             member = TradingEngine(
                 member_settings,
                 NamespacedStore(self.store, f"pf:{symbol}:"),
@@ -259,6 +268,9 @@ class PortfolioEngine(TradingEngine):
             member.state.emergency = self.state.emergency
             members[symbol] = member
         self._members = members
+        self._member_day_trades = {
+            symbol: member.state.day_stats.trades for symbol, member in members.items()
+        }
         self._member_risk = {
             symbol: float(member.state.open_risk) for symbol, member in members.items()
         }
@@ -375,6 +387,12 @@ class PortfolioEngine(TradingEngine):
             self._equity = float(member.state.equity)
             self.peak_equity = max(self.peak_equity, self._equity)
             self.invalidate_stats()
+        day_trades = member.state.day_stats.trades
+        if self._member_day_trades.get(symbol) != day_trades:
+            # A member closed a trade (a flat trade changes the count, not the
+            # equity): the account stats and the paper goal must read the book again.
+            self._member_day_trades[symbol] = day_trades
+            self.invalidate_stats()
         self._day_stats = member.state.day_stats.model_copy()
         self._member_risk[symbol] = float(member.state.open_risk)
         self._member_unrealized[symbol] = float(member.state.unrealized)
@@ -441,6 +459,7 @@ class PortfolioEngine(TradingEngine):
             for member in self._others():
                 member._persist()
         self._combine_state()
+        self._check_paper_goal_alert()
         self._record_portfolio_mark(tick.ts)
 
     def _record_portfolio_mark(self, stamp: datetime) -> None:
@@ -627,6 +646,7 @@ class PortfolioEngine(TradingEngine):
             self._persist()
             for member in self._others():
                 member._persist()
+            self._check_paper_goal_alert()
         return trades
 
     def cancel_orders(self) -> int:
@@ -685,4 +705,5 @@ class PortfolioEngine(TradingEngine):
             rejection_window=self.rejection_window(),
             positions=self.positions(),
             portfolio=self.portfolio_info(),
+            paper_goal=self.paper_goal(),
         )
