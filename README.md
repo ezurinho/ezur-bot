@@ -1,11 +1,11 @@
 # ezur bot
 
-[![Install ezur-setup-0.2.71.exe](https://img.shields.io/badge/Install-ezur--setup--0.2.71.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.71.exe)
+[![Install ezur-setup-0.2.72.exe](https://img.shields.io/badge/Install-ezur--setup--0.2.72.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.72.exe)
 [![Download ezur.exe](https://img.shields.io/badge/Download-ezur.exe-1f6feb?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur.exe)
 
 ezur bot is a local **paper-trading** terminal. It runs a deterministic engine on public crypto candles, shows the result in a browser dashboard, and never places a real order.
 
-Release 0.2.71 is a dashboard polish pass: clearer hierarchy, soft depth on cards, hover and active states, gradient charts, filled sliders, status strips in Auto Trading, and segmented tabs in Statistics and History. It also explains the `equity_mismatch` block in plain words and fixes the "last candle without candle" line. The default preset is unchanged.
+Release 0.2.72 fixes the broken start when the saved paper account does not match the trade book. The app now rebuilds the account from the trade book by itself at boot and when you press Start, and a new Rebuild account button does the same from the dashboard. The 409 error is plain English now. The default preset is unchanged.
 
 ## Research status
 
@@ -22,7 +22,7 @@ Read the full note in `docs/research/round-0.2.69.md` with the pre-registration 
 
 ## Install
 
-- **Windows setup (recommended)**: download `ezur-setup-0.2.71.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur` and adds Start Menu and desktop shortcuts. Settings, logs and the shared paper book stay in `%LOCALAPPDATA%\ezur`.
+- **Windows setup (recommended)**: download `ezur-setup-0.2.72.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur` and adds Start Menu and desktop shortcuts. Settings, logs and the shared paper book stay in `%LOCALAPPDATA%\ezur`.
 - **Single file**: download `ezur.exe` and run it directly. The app is unsigned, so SmartScreen may warn.
 - **Source**: `python -m pip install -r requirements.txt`, then `cd frontend && npm install && npm run build && cd ..`.
 

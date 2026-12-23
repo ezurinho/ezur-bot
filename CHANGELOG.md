@@ -1,3 +1,11 @@
+## 0.2.72 - 2026-12-22
+
+- **The app fixes a mismatched paper account by itself**: when the saved curve or state does not match the trade book, the app rebuilds the account from the closed trades at boot instead of stopping with `equity_mismatch`. A copy of the database is kept in `backups/` first, and a clean account is left untouched. `POST /api/bot/start` also rebuilds and starts again when the mismatch blocks the start.
+- **Rebuild account button**: the Essential hero and the blocked banner show a `Rebuild account` button when the account does not match the book. It calls the new `POST /api/equity/rebuild` route, rebuilds the account from the trade book, starts the bot again if it was blocked, and shows the error in plain words if the book cannot be read.
+- **Plain-English error**: the 409 error now reads `equity does not fit the book (...). Rebuild the account and start again.` instead of the Spanish terminal command. The `equity` CLI output is English too.
+- **New helper**: `server.equity.repair(db_path, initial, backup_dir, mode)` audits, rebuilds when needed, keeps a copy and reports `{repaired, ok, before, after, backup, error}`.
+- Tests: new `tests/test_equity_rebuild_api.py`, new checks in `tests/test_equity_rebuild.py`, updated `tests/test_auto_start.py`, new `frontend/src/__tests__/equity-rebuild.test.tsx`. Paper only.
+
 ## 0.2.71 - 2026-12-22
 
 - **Dashboard polish pass**: the dark terminal gets calm depth and a clearer hierarchy without changing any logic. Cards, KPI tiles and the Essential home cards use a soft top light, a hairline border and a short hover lift; the top bar is a blurred glass strip with a thin accent line; the sidebar active item has an accent rail with a soft glow; page titles carry an accent bar; buttons get a hover lift, a press state and a focus ring; the mode switch, segmented tabs and Auto Trading switches use one solid accent pill for the active choice.

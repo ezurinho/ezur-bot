@@ -46,7 +46,7 @@ const WORDS: Record<string, string> = {
   edge_below_cost:
     "The expected value of the framework does not exceed the cost per trade: each entry would pay more than the benefit it provides. The engine does not open until the evidence proves it.",
   equity_mismatch:
-    "The saved paper account does not match the trade book. The bot will not trade until the account is rebuilt.",
+    "The saved paper account does not match the trade book. Press Rebuild account to fix it from the trade book.",
 };
 
 /** What would be needed to unlock it. Empty = unlocks automatically. */
@@ -72,7 +72,7 @@ const UNLOCK: Record<string, string> = {
   stop_too_tight: "It is unlocked when volatility gives a wider stop or the profile low is lowered.",
   edge_below_cost:
     "requires new evidence with expected value measured above the cost per transaction",
-  equity_mismatch: "requires rebuilding the paper account from the trade book",
+  equity_mismatch: "press Rebuild account to rebuild it from the trade book",
 };
 
 export interface ReasonContext {

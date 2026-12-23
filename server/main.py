@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta, timezone
 from functools import partial
 from pathlib import Path
-from typing import AsyncIterator
+from typing import Any, AsyncIterator
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
@@ -403,6 +403,44 @@ def create_app(
         # The live auto preset follows the real closed history (winrate, streak,
         # drawdown, volatility, hour of day). EZUR_AUTO_RISK_LIVE=0 turns it off.
         auto_risk_live = env_flag("AUTO_RISK_LIVE", True)
+        # The trade book is the only truth. When the saved curve or state does
+        # not match it, rebuild the account from the book instead of leaving
+        # the bot stopped. A copy of the database is kept first.
+        from . import equity as equity_tool
+
+        rebuilt_account: dict[str, Any] | None = None
+        if db_existed:
+            try:
+                rebuilt_account = equity_tool.repair(
+                    db_path,
+                    settings.risk.initial_capital,
+                    backup_dir=backup_dir,
+                    mode="paper",
+                )
+            except Exception:  # noqa: BLE001 - a repair failure must not stop the app
+                logger.exception("could not rebuild the account from the trade book")
+                rebuilt_account = None
+            if rebuilt_account and rebuilt_account.get("repaired"):
+                if rebuilt_account.get("ok"):
+                    store.insert_event(
+                        "warn",
+                        "accounting",
+                        "account rebuilt from the trade book",
+                        {
+                            "backup": rebuilt_account.get("backup"),
+                            "issues": (rebuilt_account.get("before") or {}).get("issues", []),
+                        },
+                    )
+                else:
+                    store.insert_event(
+                        "error",
+                        "accounting",
+                        "could not rebuild the account from the trade book",
+                        {
+                            "issues": (rebuilt_account.get("after") or {}).get("issues", []),
+                            "error": rebuilt_account.get("error"),
+                        },
+                    )
         from .auto_mode import mode_from, should_auto_start
 
         saved_mode = mode_from(store)

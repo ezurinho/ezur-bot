@@ -2560,6 +2560,7 @@ label {
 
 .simple-hero-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   z-index: 1;
 }
@@ -11840,6 +11841,28 @@ p.tone-warn.small {
   .led-running {
     animation: none;
   }
+}
+
+/* ---- rebuild account action (0.2.72) ----------------------------------- */
+
+.simple-hero-actions .btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.why-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.why-action .btn {
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-weight: 600;
 }
 
 /* ============================================================================

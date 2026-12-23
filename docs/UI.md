@@ -533,3 +533,18 @@ Motion is short: page children rise in with a small stagger, the last chart dot
 pulses, and everything stops under `prefers-reduced-motion`. On narrow screens
 the Statistics tabs and the History toolbar scroll sideways instead of wrapping
 into many rows.
+
+## Account rebuild (0.2.72)
+
+When the saved paper account does not match the trade book, the app no longer
+stops with a terminal command. At boot it rebuilds the account from the closed
+trades (a copy of the database stays in `backups/`), and `POST /api/bot/start`
+does the same if the mismatch still blocks a start.
+
+The Essential hero and the blocked banner show a `Rebuild account` button while
+the block reason is `equity_mismatch`. The button calls
+`POST /api/equity/rebuild`, rebuilds the account from the trade book, starts the
+bot again when it was blocked, and refreshes the screen. If the trade book
+cannot be read, the error shows next to the button in plain words and nothing is
+written. The reason text now says: "The saved paper account does not match the
+trade book. Press Rebuild account to fix it from the trade book."
