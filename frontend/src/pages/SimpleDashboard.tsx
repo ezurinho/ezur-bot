@@ -11,14 +11,20 @@ import { useOptionalTheme } from "../theme";
 import { DEFAULT_GOAL, goalProgress, goalYearsLine } from "../goal";
 import {
   DEFAULT_PAPER_GOAL,
+  paperGoalBreakevenLine,
+  paperGoalBreakevenTone,
   paperGoalCount,
+  paperGoalEdgeLine,
+  paperGoalExpectancyLine,
   paperGoalHint,
+  paperGoalHoldLine,
   paperGoalLine,
   paperGoalPfLabel,
   paperGoalProgress,
   paperGoalRule,
   paperGoalStatus,
 } from "../paperGoal";
+import { exitWord, whatWorks } from "../whatWorks";
 import { useStore } from "../store";
 import { formatDateTime, formatValue, marketFreshness, sessionWindow, sideLabel, toFinite } from "../utils";
 import { downloadDailyReport, localDay, sessionDay } from "../dailyReport";
@@ -84,16 +90,6 @@ function yearStatsOf(stats: Record<string, unknown> | undefined): YearStats | nu
     losses: Number(row.losses) || 0,
   };
 }
-
-const EXIT_WORD: Record<string, string> = {
-  stop: "the stop went off",
-  target: "reached the target",
-  manual: "closed manually",
-  session_close: "closed at the end of the day",
-  time_stop: "closed by the time stop",
-  opposite: "closed on the opposite signal",
-  cancel: "cancelled",
-};
 
 export interface Recap {
   total: number;
@@ -792,6 +788,12 @@ export function SimpleDashboard() {
     goal.trades > 0 && paperGoal.target_trades > 0
       ? Math.max(1, Math.round((paperGoal.target_trades / (goal.trades / 3)) * 12))
       : null;
+  const paperEdge = paperGoalEdgeLine(paperGoal);
+  const paperBreakeven = paperGoalBreakevenLine(paperGoal);
+  const paperBreakevenTone = paperGoalBreakevenTone(paperGoal);
+  const paperExpectancy = paperGoalExpectancyLine(paperGoal);
+  const paperHold = paperGoalHoldLine(paperGoal);
+  const worked = whatWorks(trades, now.getTime());
 
   return (
     <div className="page simple home-v2" data-simple-home>
@@ -1056,6 +1058,24 @@ export function SimpleDashboard() {
             </dd>
           </div>
         </dl>
+        <div className="home-paper-goal-edge" data-paper-goal-edge>
+          <p data-paper-goal-edge-line>{paperEdge}</p>
+          <p
+            className={
+              paperBreakevenTone === "good"
+                ? "tone-good"
+                : paperBreakevenTone === "bad"
+                  ? "tone-bad"
+                  : ""
+            }
+            data-paper-goal-need
+            data-beats-breakeven={paperBreakevenTone}
+          >
+            {paperBreakeven}
+          </p>
+          <p data-paper-goal-expectancy>{paperExpectancy}</p>
+          {paperHold ? <p data-paper-goal-hold>{paperHold}</p> : null}
+        </div>
         <p className="home-paper-goal-line" data-paper-goal-line>
           {paperGoalLine(paperGoal)}
         </p>
@@ -1067,7 +1087,7 @@ export function SimpleDashboard() {
         </p>
         <p className="simple-hint" data-paper-goal-backtest>
           The 2024-2026 test made profit factor {goal.profit_factor.toFixed(2)} over {goal.trades}{" "}
-          trades.
+          trades. It won {Math.round(goal.win_rate * 100)}% of them.
           {paperPaceMonths
             ? ` At that pace ${paperGoal.target_trades} trades take about ${paperPaceMonths} months.`
             : ""}
@@ -1457,6 +1477,62 @@ export function SimpleDashboard() {
         </span>
       </section>
 
+      <section className="card home-what-works" data-what-works>
+        <header className="home-what-head">
+          <span className="simple-label">This year, line by line</span>
+          <h3>What worked this year</h3>
+        </header>
+        {worked.trades === 0 ? (
+          <p className="home-what-empty" data-what-works-empty>
+            No closed trades this year yet.
+          </p>
+        ) : (
+          <>
+            <div className="home-what-grid">
+              <div className="home-what-block" data-what-works-coins>
+                <span className="home-what-title">By coin</span>
+                <ul className="home-what-list">
+                  {worked.byCoin.map((row) => (
+                    <li key={row.key} className="home-what-row" data-what-works-coin={row.key}>
+                      <span className="home-what-name">{row.word}</span>
+                      <span className="home-what-count">
+                        {row.trades} {row.trades === 1 ? "trade" : "trades"}
+                      </span>
+                      <strong className={row.net > 0 ? "tone-good" : row.net < 0 ? "tone-bad" : ""}>
+                        {row.net > 0 ? "+" : ""}
+                        {money(row.net)}
+                      </strong>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="home-what-block" data-what-works-exits>
+                <span className="home-what-title">By how the trade ended</span>
+                <ul className="home-what-list">
+                  {worked.byExit.map((row) => (
+                    <li key={row.key} className="home-what-row" data-what-works-exit={row.key}>
+                      <span className="home-what-name">{row.word}</span>
+                      <span className="home-what-count">
+                        {row.trades} {row.trades === 1 ? "trade" : "trades"}
+                      </span>
+                      <strong className={row.net > 0 ? "tone-good" : row.net < 0 ? "tone-bad" : ""}>
+                        {row.net > 0 ? "+" : ""}
+                        {money(row.net)}
+                      </strong>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <p className="simple-hint" data-what-works-hint>
+              {worked.enough
+                ? "Counts matter more than the money. One big trade can move a line a lot."
+                : `Only ${worked.trades} ${worked.trades === 1 ? "trade" : "trades"} this year: too few to tell what works. Counts matter more than the money.`}
+            </p>
+          </>
+        )}
+      </section>
+
       <section className="card home-words" data-glossary>
         <header className="home-words-head">
           <span className="simple-label">Words in plain English</span>
@@ -1581,10 +1657,7 @@ export function SimpleDashboard() {
               const measured = pnl !== null;
               const side =
                 trade.side === null || trade.side === undefined ? "—" : sideLabel(String(trade.side));
-              const reasonWord =
-                trade.exit_reason === null || trade.exit_reason === undefined || trade.exit_reason === ""
-                  ? "—"
-                  : EXIT_WORD[String(trade.exit_reason)] ?? String(trade.exit_reason);
+              const reasonWord = exitWord(trade.exit_reason);
               return (
                 <li key={String(trade.id ?? `${trade.side}-${trade.closed_ts}-${trade.pnl_net}`)}>
                   <span className="simple-list-side">{side}</span>
@@ -1774,7 +1847,7 @@ function DataSource() {
 }
 
 export function RecapLine({ recap }: { recap: Recap }) {
-  const reason = recap.mainReason ? EXIT_WORD[recap.mainReason] ?? recap.mainReason : null;
+  const reason = recap.mainReason ? exitWord(recap.mainReason) : null;
   return (
     <p className="simple-recap" data-recap>
       Today: <b>{recap.total}</b> {recap.total === 1 ? "operation" : "operations"} ·{" "}

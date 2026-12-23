@@ -4,6 +4,12 @@ The 0.2.80 research was picked on 2024-2026 prices. The honest next step is a
 forward test on paper money with the same rules: 40 closed trades since the
 0.2.80 release, and the test passes when the profit factor is above 1.335.
 This module only reads closed paper trades; it never places an order.
+
+The block also carries the journal numbers that say whether the edge is real:
+the average win and the average loss, the payoff ratio, the breakeven win rate
+(``avg_loss / (avg_win + avg_loss)``, the win rate that makes the test break
+even at this payoff), the expectancy per trade in money and in R, and the
+average time in a trade for winners and losers.
 """
 from __future__ import annotations
 
@@ -46,6 +52,10 @@ def _number(value: Any) -> float | None:
     return number if math.isfinite(number) else None
 
 
+def _mean(values: list[float]) -> float | None:
+    return sum(values) / len(values) if values else None
+
+
 def paper_goal(
     trades: Iterable[Any] | None,
     *,
@@ -62,6 +72,10 @@ def paper_goal(
     divided by zero); ``on_track`` is still true when there are wins and no
     losses. ``reached`` needs both: at least ``target_trades`` closed trades
     and a profit factor above ``target_pf``.
+
+    ``payoff_ratio`` and ``breakeven_win_rate`` are ``None`` while there is no
+    winning or no losing trade; ``avg_hold_hours`` is ``None`` when the rows
+    carry no usable ``opened_ts``.
     """
     start_at = _moment(start) or _moment(PAPER_GOAL_START)
     assert start_at is not None
@@ -69,7 +83,7 @@ def paper_goal(
     target_count = max(1, int(target_trades))
     target_ratio = float(target_pf)
 
-    rows: list[tuple[datetime, int, float, float | None]] = []
+    rows: list[tuple[datetime, int, float, float | None, float | None]] = []
     for index, trade in enumerate(trades or []):
         mode = _field(trade, "mode", "paper")
         if mode not in (None, "paper"):
@@ -81,7 +95,13 @@ def paper_goal(
         if pnl is None:
             continue
         r_value = _number(_field(trade, "r_multiple"))
-        rows.append((closed, index, pnl, r_value))
+        opened = _moment(_field(trade, "opened_ts"))
+        hold: float | None = None
+        if opened is not None:
+            hours = (closed - opened).total_seconds() / 3600.0
+            if hours >= 0 and math.isfinite(hours):
+                hold = hours
+        rows.append((closed, index, pnl, r_value, hold))
     rows.sort(key=lambda row: (row[0], row[1]))
 
     count = len(rows)
@@ -108,6 +128,28 @@ def paper_goal(
         status = "below"
     else:
         status = "empty"
+
+    avg_win = gross_profit / wins if wins else 0.0
+    avg_loss = gross_loss / losses if losses else 0.0
+    payoff_ratio = avg_win / avg_loss if (wins and losses and avg_loss > 0) else None
+    breakeven_win_rate = (
+        avg_loss / (avg_win + avg_loss)
+        if (payoff_ratio is not None and (avg_win + avg_loss) > 0)
+        else None
+    )
+    expectancy = net / count if count else 0.0
+    beats_breakeven = (
+        (wins / count) > breakeven_win_rate
+        if (breakeven_win_rate is not None and count)
+        else None
+    )
+    avg_hold = _mean([row[4] for row in rows if row[4] is not None])
+    avg_win_hold = _mean(
+        [row[4] for row in rows if row[4] is not None and row[2] > FLAT_EPSILON]
+    )
+    avg_loss_hold = _mean(
+        [row[4] for row in rows if row[4] is not None and row[2] < -FLAT_EPSILON]
+    )
 
     running = 0.0
     peak = 0.0
@@ -138,8 +180,23 @@ def paper_goal(
         "has_wins": has_wins,
         "win_rate": round(wins / count, 4) if count else 0.0,
         "avg_r": round(avg_r, 4),
+        "avg_win": round(avg_win, 2),
+        "avg_loss": round(avg_loss, 2),
+        "payoff_ratio": round(payoff_ratio, 4) if payoff_ratio is not None else None,
+        "breakeven_win_rate": (
+            round(breakeven_win_rate, 4) if breakeven_win_rate is not None else None
+        ),
+        "beats_breakeven": beats_breakeven,
+        "expectancy": round(expectancy, 2),
         "net": round(net, 2),
         "max_drawdown": round(max_drawdown, 2),
+        "avg_hold_hours": round(avg_hold, 2) if avg_hold is not None else None,
+        "avg_win_hold_hours": (
+            round(avg_win_hold, 2) if avg_win_hold is not None else None
+        ),
+        "avg_loss_hold_hours": (
+            round(avg_loss_hold, 2) if avg_loss_hold is not None else None
+        ),
         "days": days,
         "trades_to_go": trades_to_go,
         "progress_pct": round(progress_pct, 1),
