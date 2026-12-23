@@ -1,11 +1,11 @@
 # ezur bot
 
-[![Install ezur-setup-0.2.72.exe](https://img.shields.io/badge/Install-ezur--setup--0.2.72.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.72.exe)
+[![Install ezur-setup-0.2.73.exe](https://img.shields.io/badge/Install-ezur--setup--0.2.73.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.73.exe)
 [![Download ezur.exe](https://img.shields.io/badge/Download-ezur.exe-1f6feb?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur.exe)
 
 ezur bot is a local **paper-trading** terminal. It runs a deterministic engine on public crypto candles, shows the result in a browser dashboard, and never places a real order.
 
-Release 0.2.72 fixes the broken start when the saved paper account does not match the trade book. The app now rebuilds the account from the trade book by itself at boot and when you press Start, and a new Rebuild account button does the same from the dashboard. The 409 error is plain English now. The default preset is unchanged.
+Release 0.2.73 adds the annual backtest: the default preset (BTC 4h, break-even 1R, 0.5% risk, real fees) over 7 years of OKX BTC-USDT-SWAP 4h candles, with one row per year (trades, win rate, profit factor, net $, return % and max drawdown). Run it from the new Annual backtest card in Essential → More details → Strategy and in the Lab, or from the terminal with `python -m server.annual`. The repo also ships the swap 1h and 1d candles and the funding history. The default preset is unchanged.
 
 ## Research status
 
@@ -15,6 +15,7 @@ This is a research lab, not a proven bot. No strategy here has shown a large eno
 - **Forward paper quarter (2026-09-01 to 2026-12-01)**: the newest closed quarter before the sealed holdout. This is still historical data, not a live forward book (0 live trades on the new rule). On BTC the break-even profile made PF 2.35 over 7 trades, +1,175 USDT, max drawdown 870, -870 USDT without the 5 best trades, against PF 0.00 over 1 trade, -170 USDT for the profile without break-even. At double fees BTC made PF 1.06 over 7 trades, +35 USDT (baseline PF 1.80, +300). ETH made PF 1.15 over 6 trades, +18 USDT (baseline PF 1.52, +48). The 11-symbol pool made PF 2.24 over 58 trades, +1,238 USDT (baseline PF 0.57, -122; double fees PF 1.24, +165). The corrected 7-symbol pool (real OKX contract sizes for ADA and DOT) made PF 1.71 over 30 trades, +924 USDT and -1,303 USDT without the 5 best trades (baseline PF 0.28, -603); at double fees it lost -119 USDT.
 - **Break-even 1R is in the default preset** (`risk.breakeven_at_r: 1.0`, the stop moves to entry at +1R). It beat the old preset out of sample on OKX BTC (PF 1.67 over 44 trades) and on an independent Binance 4h BTC check (PF 2.22 over 62 trades, +6,117 USDT, +421 USDT without the 5 best trades). The pooled 11-symbol OKX universe went from PF 1.49 over 475 trades to PF 2.00 over 694 trades.
 - **Real OKX contract sizes for the six new alts** (`data/okx/contract_specs.json`, OKX public instruments API, fetched 2026-12-22): DOGE 1,000 DOGE, ADA 100 ADA, AVAX, LINK, LTC and DOT 1 coin per contract. With those sizes over the full out-of-sample 2024-01-01 to 2026-12-01 window, **ADA** (PF 1.62, +2,280 USDT; double fees PF 1.63, +2,064) and **DOT** (PF 1.33, +323 USDT; double fees PF 1.25, +245) keep an edge and stay in the corrected pool. **DOGE** (PF 1.05), **AVAX** (PF 1.09), **LINK** (PF 0.99, -24) and **LTC** (PF 0.61, -1,424) show no edge after the size fix and are dropped, even though DOGE, AVAX and LTC had a good last quarter.
+- **Annual backtest (2020-01-01 to 2026-12-01, OKX BTC-USDT-SWAP 4h, 5 bps fee, 1 tick slippage, 0.5% risk, break-even 1R)**: 134 trades, win rate 16.4%, profit factor 1.75, net +7,851 USDT (+31.4%), max drawdown 1,393 USDT (5.57%). Average year +1,122 USDT (+4.02%), CAGR +3.98%; 2022 was the only losing year (-234 USDT, PF 0.79). This is a full-history backtest, not out of sample; the sealed holdout from 2026-12-01 stays untouched. Run it from the Annual backtest card or with `python -m server.annual`.
 - **What did not help**: SMA slope filters, ATR volatility caps, time stops, opposite-signal exit, trailing stops, partial exits, pyramiding and the earlier 4R / no-Monday / structural-stop plan.
 - **Limits**: the quarter sample is tiny (7 BTC trades, 1 in the baseline; bootstrap p 0.47 on BTC R) and paper only. The BTC double-fee margin is thin (PF 1.06), the corrected pool loses at double fees (-119 USDT), ADA lost money in the quarter, and SOL, BNB and XRP are near zero or worse. No funding cost. The sealed holdout from 2026-12-01 is still untouched.
 
@@ -22,7 +23,7 @@ Read the full note in `docs/research/round-0.2.69.md` with the pre-registration 
 
 ## Install
 
-- **Windows setup (recommended)**: download `ezur-setup-0.2.72.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur` and adds Start Menu and desktop shortcuts. Settings, logs and the shared paper book stay in `%LOCALAPPDATA%\ezur`.
+- **Windows setup (recommended)**: download `ezur-setup-0.2.73.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur` and adds Start Menu and desktop shortcuts. Settings, logs and the shared paper book stay in `%LOCALAPPDATA%\ezur`.
 - **Single file**: download `ezur.exe` and run it directly. The app is unsigned, so SmartScreen may warn.
 - **Source**: `python -m pip install -r requirements.txt`, then `cd frontend && npm install && npm run build && cd ..`.
 

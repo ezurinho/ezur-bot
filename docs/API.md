@@ -122,6 +122,8 @@ curve. Breakdowns use the session time zone, and `closed` includes
 | POST | `/data/validate` | validates alignment, gaps and symbols; rejects the holdout section |
 | POST | `/backtest/run` | run a backtest, save result and record experiment; `stress` shares a single holdout permission |
 | GET | `/backtest/runs` | listing with cursor (`has_more`, `next_cursor`) |
+| GET | `/backtest/annual` | last saved annual backtest for this profile, or `{available: false}` |
+| POST | `/backtest/annual` | run the saved profile over the bundled swap 4h history, year by year; optional `{dataset_path}`; stops at the sealed holdout date |
 
 ### reproducible backtest export
 
@@ -137,6 +139,8 @@ verify a file, remove `export_sha256` and hash the JSON dumped with sorted keys,
 
 `POST /backtest/run` returns `run_id`, `metrics`, `trades`, `dataset_id`,
 `verdict`, `validation` (full gate report) and `experiment_id`.
+
+`POST /api/backtest/annual` runs the saved profile over `data/okx/BTC-USDT-SWAP_4h.csv` (or the `dataset_path` given) with the window ending at 2026-12-01, so the sealed holdout stays untouched. It returns `available`, `dataset`, `window`, `strategy`, `initial_capital`, `risk_per_trade_pct`, `breakeven_at_r`, `fee_taker_bps`, `metrics`, `years` (one row per year with `trades`, `win_rate`, `profit_factor`, `pnl_net`, `return_pct`, `max_drawdown`, `max_drawdown_pct`, `fees`, `start_equity`, `end_equity`), `total`, `average` (`years`, `trades`, `win_rate`, `profit_factor`, `pnl_net`, `return_pct`, `cagr_pct`), `best_year`, `worst_year` and `losing_years`. The report is saved as `annual-backtest.json` next to the profile config; `GET` returns it without running again. A missing dataset answers `404`; an invalid one answers `422`. From the terminal, `python -m server.annual` prints the same table for the saved profile and the bundled swap 4h history (flags: `--dataset`, `--config`, `--to`, `--json`).
 
 By default (`"stress": true`) it re-runs the backtest two more times to measure
 G8 (costs ×2) and G2 (determinism). With `"save": true` save the result.
@@ -200,6 +204,8 @@ recovery is delivered again.
 | POST | `/api/backtest/run` | a run; `stress` measures G8 and G2 with two extra runs |
 | POST | `/api/backtest/compare` | same dataset, N strategies, one verdict per row; never about holdout |
 | GET | `/api/backtest/runs` | last saved runs (summary, not the entire payload) |
+| GET | `/api/backtest/annual` | last saved annual report (`available: false` when missing) |
+| POST | `/api/backtest/annual` | runs the annual report and saves it next to the profile config |
 | POST | `/api/alerts/test` | delivers an alert and responds `sent` or the reason |
 
 `run_id` identifies **the execution** (uuid), `dataset_id` is the hash of the CSV and

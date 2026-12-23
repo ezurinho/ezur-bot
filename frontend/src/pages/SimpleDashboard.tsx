@@ -21,6 +21,7 @@ import { RiskBudgetCard } from "../components/RiskBudget";
 import { SessionClock } from "../components/SessionClock";
 import { RiskGuard } from "../components/RiskGuard";
 import { AutoPresetStrip } from "../components/AutoPresetStrip";
+import { AnnualBacktestCard } from "../components/AnnualBacktestCard";
 import { BacktestCard } from "../components/BacktestCard";
 import { BrainPanel } from "../components/BrainPanel";
 import { StrategyCompareCard } from "../components/StrategyCompare";
@@ -989,6 +990,7 @@ export function SimpleDashboard() {
             <BrainPanel />
             <AutoPresetStrip />
             <BacktestCard />
+            <AnnualBacktestCard />
             <StrategyCompareCard />
           </section>
           <section className="simple-more-section">

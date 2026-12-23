@@ -11865,6 +11865,35 @@ p.tone-warn.small {
   font-weight: 600;
 }
 
+/* ---- annual backtest card (0.2.73) ------------------------------------- */
+
+.annual-card .backtest-kpis {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.annual-table-wrap {
+  overflow-x: auto;
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+
+@media (max-width: 760px) {
+  .annual-card .backtest-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 430px) {
+  .annual-card .backtest-years th:nth-child(5),
+  .annual-card .backtest-years td:nth-child(5) {
+    display: table-cell;
+  }
+  .annual-card .backtest-years th:nth-child(7),
+  .annual-card .backtest-years td:nth-child(7) {
+    display: none;
+  }
+}
+
 /* ============================================================================
    RGB theme: one registered hue drives the accent, the top rule and the title.
    The hue animates for real (a registered number property, not a gradient);

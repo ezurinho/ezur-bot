@@ -548,3 +548,16 @@ bot again when it was blocked, and refreshes the screen. If the trade book
 cannot be read, the error shows next to the button in plain words and nothing is
 written. The reason text now says: "The saved paper account does not match the
 trade book. Press Rebuild account to fix it from the trade book."
+
+## Annual backtest (0.2.73)
+
+The `AnnualBacktestCard` shows the default preset over the bundled OKX
+BTC-USDT-SWAP 4h history, one row per calendar year: trades, win rate, profit
+factor, net $, return % on the equity the year started with, and max drawdown
+in $ and %. Above the table it shows the average year, the CAGR, the total, the
+trades, the win rate, the profit factor, the max drawdown and the losing years.
+The card lives in Essential → More details → Strategy and at the top of the
+Lab. It reads the saved report from `GET /api/backtest/annual`; the
+`Run annual backtest` button calls `POST /api/backtest/annual` (about 20
+seconds), saves the report next to the profile config and refreshes the card.
+The run stops at 2026-12-01 so the sealed holdout stays untouched.

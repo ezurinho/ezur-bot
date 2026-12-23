@@ -1,0 +1,12 @@
+{
+  "bytes": 15158,
+  "end_ms": 1798070400000,
+  "first_ts": "2026-09-22T16:00:00+00:00",
+  "instrument": "BTC-USDT-SWAP",
+  "last_ts": "2026-12-23T00:00:00+00:00",
+  "rows": 275,
+  "schema": "ezur-bot.okx-funding.v1",
+  "sha256": "acbd956b7c6337c9fec4a6042027dcece2a57695d22b3ade36cfecb1b42c77e6",
+  "source": "https://www.okx.com/api/v5/public/funding-rate-history",
+  "start_ms": 1577836800000
+}
