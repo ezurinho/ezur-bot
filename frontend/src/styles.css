@@ -13180,6 +13180,79 @@ p.tone-warn.small {
   }
 }
 
+/* ---- 0.2.89: profit factor after each trade on the paper test card ------ */
+
+.home-pfcurve {
+  margin-top: 12px;
+  padding: 10px 12px 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel-2) 55%, transparent);
+}
+
+.home-pfcurve-title {
+  display: block;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mode-simple .home-pfcurve-chart {
+  display: block;
+  width: 100%;
+  height: 56px;
+  margin-top: 6px;
+  overflow: visible;
+}
+
+.home-pfcurve-one {
+  stroke: color-mix(in srgb, var(--muted) 40%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.home-pfcurve-target {
+  stroke: color-mix(in srgb, var(--good) 55%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.home-pfcurve-area {
+  fill: color-mix(in srgb, var(--accent) 12%, transparent);
+  stroke: none;
+}
+
+.home-pfcurve-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  vector-effect: non-scaling-stroke;
+  animation: home-spark-draw 220ms ease-out forwards;
+}
+
+.home-pfcurve-dot {
+  fill: var(--accent);
+  stroke: var(--surface-2);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  animation: fade-in 180ms ease 120ms both;
+}
+
+.home-pfcurve-note {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
 /* ============================================================================
    RGB theme: one registered hue drives the accent, the top rule and the title.
    The hue animates for real (a registered number property, not a gradient);

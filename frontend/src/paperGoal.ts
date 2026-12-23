@@ -36,6 +36,11 @@ export const DEFAULT_PAPER_GOAL: PaperGoalInfo = {
   longest_win_streak_pnl: 0,
   recovery_factor: null,
   r_histogram: [],
+  pf_without_best: null,
+  pf_without_top3: null,
+  net_without_best: 0,
+  net_without_top3: 0,
+  cumulative_pf: [],
   trades_per_day: null,
   eta_days: null,
   eta_date: null,
@@ -454,6 +459,97 @@ export function paperGoalPaceLine(goal: PaperGoalInfo, nowMs: number): string | 
   const closePart =
     word === "today" ? `${target} trades close today.` : `${target} trades close around ${word}.`;
   return `${goal.trades} ${goal.trades === 1 ? "trade" : "trades"} in ${elapsedWord}. At this pace, ${closePart}`;
+}
+
+/**
+ * Profit dependence: what the profit factor would be without the best trade
+ * and without the 3 best trades. Under 1.00 means the best trades carry the
+ * test. Null without a winning and a losing trade, or under two trades.
+ */
+export function paperGoalDependenceLine(goal: PaperGoalInfo): string | null {
+  if (goal.trades < 2) return null;
+  const pf = goal.profit_factor;
+  if (pf === null || pf === undefined || !Number.isFinite(pf) || pf <= 0) return null;
+  const best = goal.pf_without_best;
+  if (best === null || best === undefined || !Number.isFinite(best)) return null;
+  const parts = [
+    `Without the best trade, profit factor would be ${best.toFixed(2)} (now ${pf.toFixed(2)}).`,
+  ];
+  const top3 = goal.pf_without_top3;
+  const hasTop3 = goal.trades > 3 && top3 !== null && top3 !== undefined && Number.isFinite(top3);
+  if (hasTop3) parts.push(`Without the 3 best trades, ${(top3 as number).toFixed(2)}.`);
+  if (best < 1) parts.push("One trade carries the test.");
+  else if (hasTop3 && (top3 as number) < 1) parts.push("A few big trades carry the test.");
+  return parts.join(" ");
+}
+
+export interface PfCurveGeometry {
+  /** SVG path of the profit factor line in a `width` x `height` box. */
+  d: string;
+  /** Closed area between the line and the bottom edge. */
+  area: string;
+  /** Y of the 1.00 break-even line. */
+  oneY: number;
+  /** Y of the target line. */
+  targetY: number;
+  lastX: number;
+  lastY: number;
+  /** Profit factor after the last trade. */
+  lastPf: number;
+  /** Highest profit factor in the curve. */
+  maxPf: number;
+  /** Trades drawn (points with a profit factor). */
+  points: number;
+}
+
+/**
+ * Profit factor after each trade, mapped onto a small SVG box. Points before
+ * the first loss have no profit factor and stay out; fewer than two points
+ * returns null. The top of the box is the highest factor or the target plus a
+ * half, whichever is higher, so the target line always sits inside the box.
+ */
+export function paperGoalPfCurve(
+  goal: PaperGoalInfo,
+  width = 640,
+  height = 56,
+  pad = 6,
+): PfCurveGeometry | null {
+  const rows = (goal.cumulative_pf ?? []).filter(
+    (row) => row && typeof row.pf === "number" && Number.isFinite(row.pf),
+  );
+  if (rows.length < 2) return null;
+  const w = Math.max(20, width);
+  const h = Math.max(20, height);
+  const p = Math.max(0, Math.min(pad, h / 2 - 1));
+  const values = rows.map((row) => row.pf as number);
+  const target = Number.isFinite(goal.target_pf) && goal.target_pf > 0 ? goal.target_pf : 1.335;
+  const top = Math.max(target + 0.5, ...values);
+  const inner = h - p * 2;
+  const xOf = (index: number) => (index / (rows.length - 1)) * w;
+  const yOf = (value: number) => p + ((top - value) / top) * inner;
+  const xy = values.map((value, index) => [xOf(index), yOf(value)] as const);
+  const d = xy
+    .map(([x, y], index) => `${index === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`)
+    .join(" ");
+  const bottom = h.toFixed(1);
+  const area = `${d} L${w.toFixed(1)} ${bottom} L0 ${bottom} Z`;
+  return {
+    d,
+    area,
+    oneY: yOf(1),
+    targetY: yOf(target),
+    lastX: xy[xy.length - 1][0],
+    lastY: xy[xy.length - 1][1],
+    lastPf: values[values.length - 1],
+    maxPf: Math.max(...values),
+    points: rows.length,
+  };
+}
+
+/** Plain note under the profit factor strip: what the two dashed lines mean. */
+export function paperGoalPfCurveNote(goal: PaperGoalInfo): string {
+  const target = Number.isFinite(goal.target_pf) && goal.target_pf > 0 ? goal.target_pf : 1.335;
+  return `Dashed lines: 1.00 break-even and ${target} target.`;
 }
 
 export const R_BUCKET_ORDER = ["under_-1", "m1_to_0", "0_to_1", "1_to_2", "over_2"];

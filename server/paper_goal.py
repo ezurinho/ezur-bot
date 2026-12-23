@@ -107,6 +107,13 @@ def paper_goal(
     carry no usable ``opened_ts``. ``max_drawdown_days`` counts from the trade
     that took the curve under the high until the trade that got it back to the
     high; while the curve is still under, the wait runs until ``now``.
+
+    ``pf_without_best`` and ``pf_without_top3`` are the profit factor after
+    removing the best trade and the 3 best trades (``None`` when no losing
+    trade is left or no trade is left); ``net_without_best`` and
+    ``net_without_top3`` are the net money of the same remaining trades.
+    ``cumulative_pf`` is the profit factor after each trade in close order
+    (``None`` before the first loss).
     """
     start_at = _moment(start) or _moment(PAPER_GOAL_START)
     assert start_at is not None
@@ -260,6 +267,35 @@ def paper_goal(
         {"key": key, "label": label, "count": r_counts[key]} for key, label in R_BUCKETS
     ]
 
+    # Profit dependence: remove the best trade, then the 3 best, and see what
+    # the profit factor and the net become. A factor under 1 means the best
+    # trades carry the test.
+    ordered = sorted((row[2] for row in rows), reverse=True)
+
+    def _without(remove: int) -> tuple[float | None, float]:
+        kept = ordered[remove:]
+        if not kept:
+            return None, 0.0
+        kept_profit = sum(value for value in kept if value > FLAT_EPSILON)
+        kept_loss = sum(-value for value in kept if value < -FLAT_EPSILON)
+        return (kept_profit / kept_loss if kept_loss > 0 else None), sum(kept)
+
+    pf_without_best, net_without_best = _without(1)
+    pf_without_top3, net_without_top3 = _without(3)
+
+    cumulative_pf: list[dict[str, Any]] = []
+    run_profit = 0.0
+    run_loss = 0.0
+    for index, row in enumerate(rows, start=1):
+        pnl = row[2]
+        if pnl > FLAT_EPSILON:
+            run_profit += pnl
+        elif pnl < -FLAT_EPSILON:
+            run_loss += -pnl
+        cumulative_pf.append(
+            {"trade": index, "pf": round(run_profit / run_loss, 4) if run_loss > 0 else None}
+        )
+
     days = max(0, (current - start_at).days)
     trades_to_go = max(0, target_count - count)
     progress_pct = min(100.0, (count / target_count) * 100.0)
@@ -308,6 +344,11 @@ def paper_goal(
         "longest_win_streak_pnl": round(longest_win_streak_pnl, 2),
         "recovery_factor": round(recovery_factor, 4) if recovery_factor is not None else None,
         "r_histogram": r_histogram,
+        "pf_without_best": round(pf_without_best, 4) if pf_without_best is not None else None,
+        "pf_without_top3": round(pf_without_top3, 4) if pf_without_top3 is not None else None,
+        "net_without_best": round(net_without_best, 2),
+        "net_without_top3": round(net_without_top3, 2),
+        "cumulative_pf": cumulative_pf,
         "avg_hold_hours": round(avg_hold, 2) if avg_hold is not None else None,
         "avg_win_hold_hours": (
             round(avg_win_hold, 2) if avg_win_hold is not None else None
