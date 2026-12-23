@@ -13042,6 +13042,60 @@ p.tone-warn.small {
   margin-top: 10px;
 }
 
+/* ---- 0.2.86: underwater drawdown strip under the account curve ---------- */
+
+.home-underwater {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.home-underwater-label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mode-simple .home-underwater-chart {
+  display: block;
+  width: 100%;
+  height: 56px;
+  overflow: visible;
+}
+
+.home-underwater-zero {
+  stroke: color-mix(in srgb, var(--muted) 35%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.home-underwater-area {
+  fill: color-mix(in srgb, var(--bad) 16%, transparent);
+  stroke: none;
+}
+
+.home-underwater-line {
+  fill: none;
+  stroke: color-mix(in srgb, var(--bad) 80%, var(--text));
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  vector-effect: non-scaling-stroke;
+  animation: home-spark-draw 220ms ease-out forwards;
+}
+
+.mode-simple .home-v2 .home-equity .simple-hint {
+  display: block;
+  margin-top: 8px;
+}
+
 /* ============================================================================
    RGB theme: one registered hue drives the accent, the top rule and the title.
    The hue animates for real (a registered number property, not a gradient);

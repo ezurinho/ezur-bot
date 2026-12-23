@@ -353,6 +353,16 @@ export interface PaperGoalInfo {
   max_drawdown_days: number;
   /** Time under the best day right now, in days; 0 when the money is at a high. */
   drawdown_days: number;
+  /** Longest run of losing trades in a row; 0 without losses. */
+  longest_loss_streak: number;
+  /** Money lost in the longest losing run; 0 without losses. */
+  longest_loss_streak_pnl: number;
+  /** Longest run of winning trades in a row; 0 without wins. */
+  longest_win_streak: number;
+  /** Money made in the longest winning run; 0 without wins. */
+  longest_win_streak_pnl: number;
+  /** Net money divided by the deepest fall; null while the money never fell. */
+  recovery_factor: number | null;
   /** Average time in a trade in hours; null without usable open timestamps. */
   avg_hold_hours: number | null;
   avg_win_hold_hours: number | null;
