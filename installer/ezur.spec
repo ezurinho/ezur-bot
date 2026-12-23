@@ -30,6 +30,9 @@ DATAS = [
     (str(ROOT / "CHANGELOG.md"), "."),
     (str(ROOT / "config" / "gates.json"), "config"),
     (str(ROOT / "data" / "BTC_1m.csv"), "data"),
+    # The annual backtest reads the swap 4h history bundled with the app.
+    (str(ROOT / "data" / "okx" / "BTC-USDT-SWAP_4h.csv"), "data/okx"),
+    (str(ROOT / "data" / "okx" / "BTC-USDT-SWAP_4h.csv.manifest.json"), "data/okx"),
     (str(ROOT / "profiles" / "demo" / "config.json"), "seed_profiles/demo"),
     (str(ROOT / "profiles" / "okx" / "config.json"), "seed_profiles/okx"),
 ]

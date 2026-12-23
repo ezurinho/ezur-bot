@@ -29,7 +29,7 @@ from typing import Any, Callable, Iterable
 OKX = "https://www.okx.com/api/v5"
 HISTORY_CANDLES = "/market/history-candles"
 HEADER = ["ts", "symbol", "o", "h", "l", "c", "v"]
-BARS = ("15m", "4H", "1D")
+BARS = ("15m", "1H", "4H", "1D")
 MAX_LIMIT = 100
 MANIFEST_SUFFIX = ".manifest.json"
 

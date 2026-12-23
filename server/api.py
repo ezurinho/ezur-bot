@@ -720,6 +720,121 @@ def get_history_lab() -> dict[str, Any]:
     }
 
 
+class AnnualRequest(BaseModel):
+    dataset_path: str | None = None
+
+
+def _annual_cache_path(request: Request) -> Path:
+    return Path(request.app.state.config_path).parent / "annual-backtest.json"
+
+
+def _annual_dataset(request: Request, requested: str | None) -> Path:
+    from .paths import app_dir
+
+    if requested and requested.strip():
+        path = Path(requested.strip())
+        return path if path.is_absolute() else app_dir() / path
+    return app_dir() / "data" / "okx" / "BTC-USDT-SWAP_4h.csv"
+
+
+def _dataset_range(dataset: Path) -> dict[str, Any]:
+    manifest = dataset.with_suffix(dataset.suffix + ".manifest.json")
+    if manifest.is_file():
+        try:
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            return {
+                "rows": data.get("rows"),
+                "first_ts": data.get("first_ts"),
+                "last_ts": data.get("last_ts"),
+                "sha256": data.get("sha256"),
+            }
+        except (OSError, json.JSONDecodeError):
+            pass
+    return {}
+
+
+@router.get("/backtest/annual")
+def get_annual_backtest(request: Request) -> dict[str, Any]:
+    """Last annual backtest saved for this profile, if any.
+
+    Read-only: the report is written by ``POST /api/backtest/annual``. When it
+    is missing the card gets ``available: false`` and offers the run button.
+    """
+    path = _annual_cache_path(request)
+    if path.is_file():
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+            if isinstance(payload, dict) and payload.get("available"):
+                return payload
+        except (OSError, json.JSONDecodeError):
+            pass
+    return {"available": False}
+
+
+@router.post("/backtest/annual", dependencies=[Depends(_backtest_slot)])
+def post_annual_backtest(request: Request, body: AnnualRequest | None = None) -> dict[str, Any]:
+    """Run the saved profile over the bundled swap 4h history, year by year.
+
+    The sealed holdout from 2026-12-01 stays untouched: the run stops at that
+    date even when the dataset has newer bars. The report is saved next to the
+    profile config so the next open is instant.
+    """
+    from .annual import annual_report
+    from .backtest import run_backtest
+    from .holdout import HOLDOUT_START, HoldoutSealed
+
+    engine = _engine(request)
+    settings = getattr(request.app.state, "configured_settings", None) or engine.settings
+    dataset = _annual_dataset(request, body.dataset_path if body else None)
+    if not dataset.is_file():
+        raise HTTPException(status_code=404, detail=f"dataset not found: {dataset.name}")
+    try:
+        result = run_backtest(
+            settings,
+            str(dataset),
+            end=HOLDOUT_START,
+            holdout_study=True,
+            holdout_surface="annual",
+        )
+    except HoldoutSealed as error:
+        return _holdout_response(error)
+    except (ValueError, FileNotFoundError) as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    report = annual_report(
+        result.trades, settings.risk.initial_capital, equity=result.equity
+    )
+    info = _dataset_range(dataset)
+    payload = {
+        "available": True,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "dataset": {
+            "name": dataset.name,
+            "id": result.dataset_id,
+            "rows": info.get("rows") or result.diagnostics.get("rows"),
+            "first_ts": info.get("first_ts"),
+            "last_ts": info.get("last_ts"),
+            "sha256": info.get("sha256"),
+        },
+        "window": {
+            "start": info.get("first_ts"),
+            "end": HOLDOUT_START.date().isoformat(),
+        },
+        "strategy": {"id": result.strategy_id, "version": result.strategy_version},
+        "initial_capital": settings.risk.initial_capital,
+        "risk_per_trade_pct": settings.risk.risk_per_trade_pct,
+        "breakeven_at_r": settings.risk.breakeven_at_r,
+        "fee_taker_bps": settings.execution.fee_taker_bps,
+        "metrics": result.metrics,
+        **report,
+    }
+    path = _annual_cache_path(request)
+    try:
+        path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    except OSError:
+        pass
+    return payload
+
+
 @router.get("/brain")
 def get_brain(request: Request) -> dict[str, Any]:
     """The brain panel: one sentence on what the bot is doing, panic state, today's

@@ -75,6 +75,14 @@ node_modules/
 data/okx/*.parts.jsonl
 data/okx/*.state.json
 
+# Round 0.2.73 research datasets (OKX swap candles and funding, public data)
+!data/funding/
+data/funding/*
+!data/funding/BTC-USDT-SWAP_funding.csv
+!data/funding/BTC-USDT-SWAP_funding.csv.manifest.json
+!data/funding/BTCUSDT_funding_binance.csv
+!data/funding/BTCUSDT_funding_binance.csv.manifest.json
+
 # Round 0.2.65 research datasets (Binance Vision public candles used by the report)
 !data/binance/
 data/binance/*

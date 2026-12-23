@@ -116,6 +116,55 @@ export interface HistoryLabResponse {
   preset?: { strategy: string; params: Record<string, number>; source: string; oos_net_pct?: number | null } | null;
 }
 
+export interface AnnualYearRow {
+  year: number;
+  trades: number;
+  wins: number;
+  losses: number;
+  win_rate: number;
+  profit_factor: number;
+  pnl_net: number;
+  return_pct: number;
+  max_drawdown: number;
+  max_drawdown_pct: number;
+  fees: number;
+  start_equity: number;
+  end_equity: number;
+}
+
+export interface AnnualBacktestResponse {
+  available: boolean;
+  generated_at?: string;
+  dataset?: {
+    name: string;
+    id: string;
+    rows: number | null;
+    first_ts: string | null;
+    last_ts: string | null;
+    sha256: string | null;
+  };
+  window?: { start: string | null; end: string | null };
+  strategy?: { id: string; version: string };
+  initial_capital?: number;
+  risk_per_trade_pct?: number;
+  breakeven_at_r?: number;
+  fee_taker_bps?: number;
+  years?: AnnualYearRow[];
+  total?: AnnualYearRow;
+  average?: {
+    years: number;
+    trades: number;
+    win_rate: number;
+    profit_factor: number;
+    pnl_net: number;
+    return_pct: number;
+    cagr_pct: number;
+  };
+  best_year?: number | null;
+  worst_year?: number | null;
+  losing_years?: number[];
+}
+
 export interface JournalEntry {
   trade_id: number;
   note: string;
@@ -677,6 +726,12 @@ export const api = {
       body: JSON.stringify({ mode }),
     }),
   historyLab: () => request<HistoryLabResponse>("/api/history-lab"),
+  annualBacktest: () => request<AnnualBacktestResponse>("/api/backtest/annual"),
+  runAnnualBacktest: (datasetPath?: string) =>
+    request<AnnualBacktestResponse>("/api/backtest/annual", {
+      method: "POST",
+      body: JSON.stringify(datasetPath ? { dataset_path: datasetPath } : {}),
+    }),
   panicOn: () => request<{ panic: boolean }>("/api/panic", { method: "POST" }),
   panicOff: () => request<{ panic: boolean }>("/api/panic", { method: "DELETE" }),
   autostart: () =>

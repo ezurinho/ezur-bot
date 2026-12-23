@@ -152,6 +152,9 @@ def prepare_frozen_home() -> Path:
     data_file = bundle / "data" / "BTC_1m.csv"
     if data_file.is_file():
         shutil.copy2(data_file, target / "data" / data_file.name)
+    okx_data = bundle / "data" / "okx"
+    if okx_data.is_dir():
+        _copy_tree(okx_data, target / "data" / "okx")
     seeds = bundle / "seed_profiles"
     for profile in ("demo", "okx"):
         source = seeds / profile / "config.json"

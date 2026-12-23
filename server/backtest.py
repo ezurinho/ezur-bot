@@ -355,6 +355,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="breakdown by closing calendar year (a total can hide losing years)",
     )
     parser.add_argument(
+        "--annual",
+        action="store_true",
+        help="annual report: trades, win rate, profit factor, net and return percent per year",
+    )
+    parser.add_argument(
         "--max-stop-ticks",
         type=int,
         default=None,
@@ -611,6 +616,14 @@ def _report_run(
     from .stats import aggregate
 
     closed = stats["closed"]
+    annual = None
+    if getattr(args, "annual", False):
+        from .annual import annual_report, format_annual
+
+        annual = annual_report(
+            result.trades, settings.risk.initial_capital, equity=result.equity
+        )
+        print(format_annual(annual))
     budget = settings.risk.initial_capital * settings.risk.risk_per_trade_pct / 100
     execution = execution_model(settings)
     cut = None
@@ -674,6 +687,7 @@ def _report_run(
         "strategy": {"id": result.strategy_id, "version": result.strategy_version},
         "diagnostics": result.diagnostics,
         "metrics": closed,
+        "annual": annual,
         "fill_audit": fill_audit,
         "execution": execution,
         "risk_budget": budget,
