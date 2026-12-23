@@ -12354,6 +12354,223 @@ p.tone-warn.small {
   }
 }
 
+/* ---- 0.2.80: goal card, day/night switch, plain words, week line -------- */
+
+.mode-simple .home-v2 .home-goal {
+  position: relative;
+  padding: 20px 24px 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.mode-simple .home-v2 .home-goal::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--accent);
+  opacity: 0.85;
+}
+
+.home-goal-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.mode-simple .home-goal h3 {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: var(--text);
+}
+
+.home-goal-now {
+  text-align: right;
+}
+
+.home-goal-now strong {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-goal-now span {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.home-goal-bar {
+  position: relative;
+  height: 14px;
+  margin-top: 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted) 16%, transparent);
+  overflow: hidden;
+}
+
+.home-goal-fill {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 18px -4px var(--accent);
+  transition: width 900ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: goal-fill-in 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.home-goal[data-goal-reached="true"] .home-goal-fill {
+  background: var(--good);
+  box-shadow: 0 0 18px -4px var(--good);
+}
+
+@keyframes goal-fill-in {
+  from {
+    transform: scaleX(0.2);
+    transform-origin: left center;
+  }
+  to {
+    transform: none;
+  }
+}
+
+.home-goal-line {
+  margin: 10px 0 0;
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.mode-simple .home-v2 .home-goal .simple-hint {
+  display: block;
+  margin-top: 6px;
+}
+
+.home-daynight {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel-2) 70%, transparent);
+}
+
+.home-daynight-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.home-daynight-btn svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.home-daynight-btn.is-on {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+}
+
+.home-daynight-btn:hover {
+  color: var(--text);
+}
+
+.home-weeks-line {
+  margin: 8px 0 0;
+  color: var(--text-dim);
+  font-size: 0.84rem;
+}
+
+.mode-simple .home-v2 .home-words {
+  padding: 20px 24px 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface-2);
+}
+
+.mode-simple .home-words h3 {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--text);
+}
+
+.home-words-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 18px;
+  margin: 14px 0 0;
+}
+
+.home-words-row {
+  padding: 10px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel-2) 60%, transparent);
+}
+
+.home-words-row dt {
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.home-words-row dd {
+  margin: 4px 0 0;
+  color: var(--text-dim);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 720px) {
+  .home-words-list {
+    grid-template-columns: 1fr;
+  }
+
+  .home-daynight {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-goal-fill {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 /* ============================================================================
    RGB theme: one registered hue drives the accent, the top rule and the title.
    The hue animates for real (a registered number property, not a gradient);

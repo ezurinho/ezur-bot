@@ -715,6 +715,7 @@ class AlertsConfig(_Model):
     # not the technical detail that min_level filters.
     position_events: bool = True
     daily_summary: bool = True
+    weekly_summary: bool = True
     timeout_s: float = 5.0
     max_retries: int = 3
     dedupe_window_s: float = 60.0

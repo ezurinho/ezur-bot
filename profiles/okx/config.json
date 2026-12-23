@@ -12,7 +12,8 @@
     "min_level": "warn",
     "position_events": true,
     "timeout_s": 5.0,
-    "webhook_url": ""
+    "webhook_url": "",
+    "weekly_summary": true
   },
   "auto_start": true,
   "calendar": {
@@ -162,7 +163,7 @@
   },
   "portfolio": {
     "enabled": true,
-    "max_concurrent": 5,
+    "max_concurrent": 4,
     "max_correlation": 0.9,
     "max_dd_pct": 25.0,
     "max_open_risk_pct": 6.0,
@@ -178,7 +179,7 @@
       "FIL",
       "XRP"
     ],
-    "vol_target": 0.42
+    "vol_target": 0.44
   },
   "promotion": {
     "cycle": "data/research/cycles/CYCLE-BOT-15M.json",
@@ -227,8 +228,8 @@
     "risk_per_trade_pct": 1.0,
     "session_close_time": "23:59",
     "sizing": "fixed_fractional",
-    "soft_brake_floor": 0.25,
-    "soft_brake_halt_multiple": 1.5,
+    "soft_brake_floor": 1.0,
+    "soft_brake_halt_multiple": 1.25,
     "soft_brakes": true,
     "target_vol_annual": null,
     "trade_window_end": "23:59",

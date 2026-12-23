@@ -302,6 +302,23 @@ export interface PortfolioInfo {
   members: PortfolioMember[];
 }
 
+export interface GoalInfo {
+  target_per_year: number;
+  start_capital: number;
+  avg_year: number;
+  capital_for_target: number;
+  closed_dd_pct: number;
+  marked_dd_pct: number;
+  profit_factor: number;
+  win_rate: number;
+  trades: number;
+  years: Record<string, number>;
+  losing_years: number[];
+  rule: string;
+  construction: string;
+  brake: string;
+}
+
 export interface SnapshotData {
   status: EngineStatus;
   mode: RunMode;
@@ -315,6 +332,8 @@ export interface SnapshotData {
   /** Every open trade of the account (multi-symbol portfolio). */
   positions?: Position[];
   portfolio?: PortfolioInfo | null;
+  /** The 24,000 a year goal card numbers (static, from the 0.2.80 report). */
+  goal?: GoalInfo | null;
   orders: Order[];
   risk: Risk;
   /** Profile gate verdict; null if no promotion required. */
