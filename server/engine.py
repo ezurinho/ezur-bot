@@ -2663,6 +2663,7 @@ class TradingEngine:
             rejection_explain=self.refusal_recent(),
             rejection_window=self.rejection_window(),
             paper_goal=self.paper_goal(),
+            peak_equity=self.peak_equity,
         )
 
     async def publish_now(self) -> None:

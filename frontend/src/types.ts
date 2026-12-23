@@ -205,6 +205,7 @@ export interface RejectionExplain {
 
 export interface Risk {
   equity: number;
+  peak_equity?: number | null;
   open_risk: number;
   daily_pnl: number;
   daily_trades: number;

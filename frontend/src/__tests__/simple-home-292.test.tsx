@@ -41,6 +41,7 @@ vi.mock("../api", () => ({ api }));
 import { UiModeProvider } from "../mode";
 import { ThemeProvider } from "../theme";
 import { ToastProvider } from "../toast";
+import { DEFAULT_GOAL } from "../goal";
 import {
   DEFAULT_PAPER_GOAL,
   binomialTail,
@@ -393,7 +394,7 @@ describe("paper test path card", () => {
     fireEvent.click(copy);
     const clipboard = navigator.clipboard.writeText as ReturnType<typeof vi.fn>;
     await waitFor(() => expect(clipboard).toHaveBeenCalledTimes(1));
-    expect(String(clipboard.mock.calls[0][0])).toBe(paperGoalSummaryText(RENDER_SEED));
+    expect(String(clipboard.mock.calls[0][0])).toBe(paperGoalSummaryText(RENDER_SEED, DEFAULT_GOAL));
     await waitFor(() =>
       expect(container.querySelector("[data-paper-goal-copy-note]")?.textContent).toBe(
         "summary copied",

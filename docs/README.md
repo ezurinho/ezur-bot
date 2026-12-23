@@ -129,6 +129,7 @@
 - [round-0.2.91-preregistration.md](research/round-0.2.91-preregistration.md) - Round 0.2.91 pre-registration
 - [round-0.2.91.md](research/round-0.2.91.md) - Round 0.2.91: raise the annual return for real, the honest 7-year backtest
 - [round-0.2.92.md](research/round-0.2.92.md) - Round 0.2.92: the path to passing the paper test
+- [round-0.2.93.md](research/round-0.2.93.md) - Round 0.2.93: the risk room and the honest prior
 
 ## Plans
 

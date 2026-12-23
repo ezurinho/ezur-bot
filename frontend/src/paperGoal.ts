@@ -736,8 +736,65 @@ export function paperGoalPassChanceLine(goal: PaperGoalInfo): string | null {
   return `At the current win rate, the chance to pass at ${targetTrades} trades is ${chanceText} (a projection from ${trades}).`;
 }
 
+/** The 2020-2026 test numbers: the bigger sample behind the paper test. */
+export interface PaperGoalTestNumbers {
+  profit_factor: number;
+  win_rate: number;
+}
+
+/**
+ * Plain line: chance to pass if the trades left match the 2020-2026 test
+ * numbers (its win rate and its payoff, at the current average loss). A
+ * second projection next to the current win rate one, from a bigger sample.
+ */
+export function paperGoalTestChanceLine(
+  goal: PaperGoalInfo,
+  test: PaperGoalTestNumbers | null | undefined,
+): string | null {
+  if (!test) return null;
+  const testPf = test.profit_factor;
+  const testWr = test.win_rate;
+  if (!Number.isFinite(testPf) || testPf <= 0) return null;
+  if (!Number.isFinite(testWr) || testWr <= 0 || testWr >= 1) return null;
+  const path = paperGoalPath(goal);
+  if (!path) return null;
+  const avgLoss = goal.avg_loss;
+  if (!Number.isFinite(avgLoss) || avgLoss <= 0) return null;
+  const payoff = (testPf * (1 - testWr)) / testWr;
+  if (!Number.isFinite(payoff) || payoff <= 0) return null;
+  const testWin = payoff * avgLoss;
+  const grossProfit = Number.isFinite(goal.gross_profit) ? goal.gross_profit : 0;
+  const grossLoss = Number.isFinite(goal.gross_loss) ? goal.gross_loss : 0;
+  const targetPf = goal.target_pf;
+  const remaining = path.remaining;
+  let winsNeeded: number | null = null;
+  for (let w = 0; w <= remaining; w += 1) {
+    const pf = (grossProfit + w * testWin) / (grossLoss + (remaining - w) * avgLoss);
+    if (pf > targetPf) {
+      winsNeeded = w;
+      break;
+    }
+  }
+  const head = `At the 2020-2026 test numbers (won ${Math.round(testWr * 100)}%, payoff ${payoff.toFixed(2)})`;
+  if (winsNeeded === null) {
+    return `${head}, even winning every trade left would not be enough.`;
+  }
+  if (winsNeeded === 0) {
+    return `${head}, the test would pass even if every trade left loses.`;
+  }
+  const chance = binomialTail(remaining, winsNeeded, testWr);
+  let chanceText: string;
+  if (chance >= 0.995) chanceText = "over 99%";
+  else if (chance <= 0.005) chanceText = "under 1%";
+  else chanceText = `about ${Math.round(chance * 100)}%`;
+  return `${head}, the chance to pass is ${chanceText}.`;
+}
+
 /** Short plain-text summary of the paper test, for the copy button. */
-export function paperGoalSummaryText(goal: PaperGoalInfo): string {
+export function paperGoalSummaryText(
+  goal: PaperGoalInfo,
+  test?: PaperGoalTestNumbers | null,
+): string {
   const lines = [
     "ezur bot paper test",
     `${paperGoalCount(goal)} · profit factor ${paperGoalPfLabel(goal)} · win rate ${Math.round(goal.win_rate * 100)}%`,
@@ -747,6 +804,8 @@ export function paperGoalSummaryText(goal: PaperGoalInfo): string {
   if (need) lines.push(need);
   const chance = paperGoalPassChanceLine(goal);
   if (chance) lines.push(chance);
+  const testChance = paperGoalTestChanceLine(goal, test);
+  if (testChance) lines.push(testChance);
   lines.push("Paper money only. Not a promise.");
   return lines.join("\n");
 }

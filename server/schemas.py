@@ -220,6 +220,8 @@ class OrderModel(_Model):
 
 class RiskModel(_Model):
     equity: float
+    # Best equity seen so far: the drawdown stop is measured from here.
+    peak_equity: float | None = None
     open_risk: float = 0.0
     daily_pnl: float = 0.0
     daily_trades: int = 0
