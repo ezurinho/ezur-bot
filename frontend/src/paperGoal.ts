@@ -30,6 +30,11 @@ export const DEFAULT_PAPER_GOAL: PaperGoalInfo = {
   max_drawdown: 0,
   max_drawdown_days: 0,
   drawdown_days: 0,
+  longest_loss_streak: 0,
+  longest_loss_streak_pnl: 0,
+  longest_win_streak: 0,
+  longest_win_streak_pnl: 0,
+  recovery_factor: null,
   avg_hold_hours: null,
   avg_win_hold_hours: null,
   avg_loss_hold_hours: null,
@@ -326,4 +331,51 @@ export function paperGoalDrawdownLine(goal: PaperGoalInfo): string | null {
     }
   }
   return parts.join(" ");
+}
+
+function streakWord(count: number): string {
+  return count === 1 ? "trade" : "trades";
+}
+
+/**
+ * The longest losing and winning runs in the paper test, with the money of
+ * each run. A flat trade breaks both runs. Null without closed trades.
+ */
+export function paperGoalStreaksLine(goal: PaperGoalInfo): string | null {
+  if (goal.trades <= 0) return null;
+  const lossCount = Number.isFinite(goal.longest_loss_streak)
+    ? Math.max(0, Math.round(goal.longest_loss_streak))
+    : 0;
+  const winCount = Number.isFinite(goal.longest_win_streak)
+    ? Math.max(0, Math.round(goal.longest_win_streak))
+    : 0;
+  const lossPnl = Number.isFinite(goal.longest_loss_streak_pnl) ? goal.longest_loss_streak_pnl : 0;
+  const winPnl = Number.isFinite(goal.longest_win_streak_pnl) ? goal.longest_win_streak_pnl : 0;
+  const lossPart =
+    lossCount > 0
+      ? `Longest losing streak: ${lossCount} ${streakWord(lossCount)} in a row (${signedMoney2(lossPnl)}).`
+      : "No losing streak yet.";
+  const winPart =
+    winCount > 0
+      ? `Longest winning streak: ${winCount} ${streakWord(winCount)} in a row (${signedMoney2(winPnl)}).`
+      : "No winning streak yet.";
+  return `${lossPart} ${winPart}`;
+}
+
+/**
+ * Net money divided by the deepest fall. Null without closed trades; when the
+ * money never fell there is nothing to divide by and the line says so.
+ */
+export function paperGoalRecoveryLine(goal: PaperGoalInfo): string | null {
+  if (goal.trades <= 0) return null;
+  const depth = Number.isFinite(goal.max_drawdown) ? Math.max(0, goal.max_drawdown) : 0;
+  const raw = goal.recovery_factor;
+  const factor =
+    raw !== undefined && raw !== null && Number.isFinite(raw)
+      ? raw
+      : depth > 0 && Number.isFinite(goal.net)
+        ? goal.net / depth
+        : null;
+  if (factor === null) return "Recovery factor: no fall yet, so there is nothing to divide by.";
+  return `Recovery factor ${factor.toFixed(2)}: net money divided by the deepest fall.`;
 }

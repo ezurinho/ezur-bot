@@ -167,6 +167,79 @@ export function sparkGeometry(points: EquityPoint[] | null | undefined, width = 
   };
 }
 
+export interface UnderwaterGeometry {
+  /** SVG path of the drawdown line in a `width` x `height` box (zero at the top). */
+  d: string;
+  /** Closed area between the zero line and the drawdown line. */
+  area: string;
+  /** Deepest fall from the best day, as a positive amount. */
+  maxDrop: number;
+  /** Fall from the best day at the last point, as a positive amount. */
+  lastDrop: number;
+  lastX: number;
+  lastY: number;
+  zeroY: number;
+}
+
+/**
+ * How far the curve sat under its best day at each point. Zero when the curve
+ * makes a new high; the deeper the fall, the lower the line. Null with fewer
+ * than two points or when the curve never went under its best day.
+ */
+export function underwaterGeometry(
+  points: EquityPoint[] | null | undefined,
+  width = 640,
+  height = 56,
+  pad = 6,
+): UnderwaterGeometry | null {
+  const rows = (points ?? []).filter((row) => row && Number.isFinite(row.value));
+  if (rows.length < 2) return null;
+  const w = Math.max(20, width);
+  const h = Math.max(20, height);
+  const p = Math.max(0, Math.min(pad, h / 2 - 1));
+  let peak = 0;
+  const drops: number[] = [];
+  for (const row of rows) {
+    if (row.value > peak) peak = row.value;
+    drops.push(row.value - peak);
+  }
+  const maxDrop = Math.max(0, ...drops.map((drop) => -drop));
+  if (maxDrop <= 0) return null;
+  const inner = h - p * 2;
+  const xOf = (index: number) => (index / (rows.length - 1)) * w;
+  const yOf = (drop: number) => p + (Math.max(0, -drop) / maxDrop) * inner;
+  const xy = drops.map((drop, index) => [xOf(index), yOf(drop)] as const);
+  const d = xy
+    .map(([x, y], index) => `${index === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`)
+    .join(" ");
+  const zeroY = p;
+  const area = `${d} L${w.toFixed(1)} ${zeroY.toFixed(1)} L0 ${zeroY.toFixed(1)} Z`;
+  return {
+    d,
+    area,
+    maxDrop,
+    lastDrop: Math.max(0, -drops[drops.length - 1]),
+    lastX: xy[xy.length - 1][0],
+    lastY: xy[xy.length - 1][1],
+    zeroY,
+  };
+}
+
+function money2(value: number): string {
+  return Math.abs(value).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+/** Plain line for the drawdown strip under the account curve. */
+export function underwaterLine(geo: UnderwaterGeometry | null): string {
+  if (!geo) return "The curve never went under its best day.";
+  const head = `Deepest fall from the best day: ${money2(geo.maxDrop)}.`;
+  if (geo.lastDrop < 0.005) return `${head} Right now it is at its best day.`;
+  return `${head} Right now ${money2(geo.lastDrop)} under the best day.`;
+}
+
 /** Short signed money label: `+128.4`, `-24.5`, `0.0`. */
 export function signedValue(value: number): string {
   if (!Number.isFinite(value)) return "0.0";

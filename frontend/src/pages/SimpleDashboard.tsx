@@ -22,19 +22,22 @@ import {
   paperGoalLine,
   paperGoalPfLabel,
   paperGoalProgress,
+  paperGoalRecoveryLine,
   paperGoalRule,
   paperGoalStatus,
+  paperGoalStreaksLine,
   paperVsTest,
 } from "../paperGoal";
 import { exitWord, whatWorks } from "../whatWorks";
 import { liveChecklist } from "../liveChecklist";
+import { yearConcentration, yearConcentrationLine, yearMonths, yearMonthsLine } from "../yearRide";
 import { yearCosts, yearCostsLine } from "../yearCosts";
 import { useStore } from "../store";
 import { formatDateTime, formatValue, marketFreshness, sessionWindow, sideLabel, toFinite } from "../utils";
 import { downloadDailyReport, localDay, sessionDay } from "../dailyReport";
 import { downloadSessionReport } from "../sessionReport";
 import { dailyLossLimitOf } from "../riskGuard";
-import { equityChangeText, signedValue, sparkGeometry, type ForwardEquity } from "../brain";
+import { equityChangeText, signedValue, sparkGeometry, underwaterGeometry, underwaterLine, type ForwardEquity } from "../brain";
 import { ClosureChart } from "../components/ClosureChart";
 import { DailyResults } from "../components/DailyResults";
 import { PairPerformance } from "../components/PairPerformance";
@@ -798,6 +801,8 @@ export function SimpleDashboard() {
   const paperExpectancy = paperGoalExpectancyLine(paperGoal);
   const paperHold = paperGoalHoldLine(paperGoal);
   const paperDrawdown = paperGoalDrawdownLine(paperGoal);
+  const paperStreaks = paperGoalStreaksLine(paperGoal);
+  const paperRecovery = paperGoalRecoveryLine(paperGoal);
   const paperVs = paperVsTest(goal, paperGoal);
   const ready = liveChecklist({
     goal,
@@ -808,6 +813,10 @@ export function SimpleDashboard() {
     fresh: fresh.tone === "live",
   });
   const costsLine = yearCostsLine(yearCosts(trades, now.getTime()));
+  const rideConcentration = yearConcentrationLine(yearConcentration(trades, now.getTime()));
+  const rideMonths = yearMonthsLine(yearMonths(trades, now.getTime()));
+  const underwater = equity ? underwaterGeometry(equity.points, 640, 56, 6) : null;
+  const underwaterText = underwaterLine(underwater);
   const worked = whatWorks(trades, now.getTime());
 
   return (
@@ -1091,6 +1100,8 @@ export function SimpleDashboard() {
           <p data-paper-goal-expectancy>{paperExpectancy}</p>
           {paperHold ? <p data-paper-goal-hold>{paperHold}</p> : null}
           {paperDrawdown ? <p data-paper-goal-dd>{paperDrawdown}</p> : null}
+          {paperStreaks ? <p data-paper-goal-streaks>{paperStreaks}</p> : null}
+          {paperRecovery ? <p data-paper-goal-recovery>{paperRecovery}</p> : null}
         </div>
         <p className="home-paper-goal-line" data-paper-goal-line>
           {paperGoalLine(paperGoal)}
@@ -1647,6 +1658,16 @@ export function SimpleDashboard() {
                 {costsLine}
               </p>
             ) : null}
+            {rideConcentration ? (
+              <p className="simple-hint" data-what-works-concentration>
+                {rideConcentration}
+              </p>
+            ) : null}
+            {rideMonths ? (
+              <p className="simple-hint" data-what-works-months>
+                {rideMonths}
+              </p>
+            ) : null}
           </>
         )}
       </section>
@@ -1702,6 +1723,20 @@ export function SimpleDashboard() {
               pays or gets every few hours (funding).
             </dd>
           </div>
+          <div className="home-words-row" data-glossary-row="recovery-factor">
+            <dt>Recovery factor</dt>
+            <dd>
+              The net money divided by the deepest fall. A high number means the test made back
+              many times what it lost at its worst.
+            </dd>
+          </div>
+          <div className="home-words-row" data-glossary-row="losing-streak">
+            <dt>Losing streak</dt>
+            <dd>
+              How many losing trades came one after another. The longest one shows what a bad run
+              can look like.
+            </dd>
+          </div>
           <div className="home-words-row" data-glossary-row="volatility">
             <dt>Volatility</dt>
             <dd>How much the price jumps around. The bot bets smaller when it jumps a lot.</dd>
@@ -1747,6 +1782,31 @@ export function SimpleDashboard() {
             <path d={spark.d} pathLength={1} className="home-spark-line" />
             <circle cx={spark.lastX} cy={spark.lastY} r="4.5" className="home-spark-dot" />
           </svg>
+          {underwater ? (
+            <div className="home-underwater" data-underwater data-underwater-max={underwater.maxDrop.toFixed(2)}>
+              <span className="home-underwater-label">How far under the best day</span>
+              <svg
+                className="home-underwater-chart"
+                viewBox="0 0 640 56"
+                preserveAspectRatio="none"
+                role="img"
+                aria-label="Drawdown from the best day"
+              >
+                <line
+                  x1="0"
+                  y1={underwater.zeroY}
+                  x2="640"
+                  y2={underwater.zeroY}
+                  className="home-underwater-zero"
+                />
+                <path d={underwater.area} className="home-underwater-area" />
+                <path d={underwater.d} pathLength={1} className="home-underwater-line" />
+              </svg>
+            </div>
+          ) : null}
+          <p className="simple-hint" data-underwater-line>
+            {underwaterText}
+          </p>
         </section>
       ) : null}
 

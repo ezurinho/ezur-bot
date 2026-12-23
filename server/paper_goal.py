@@ -14,6 +14,13 @@ money stayed under its best day: ``max_drawdown_days`` is the longest wait
 from the trade that went under the high until the curve got back to the high
 (or until now), and ``drawdown_days`` is the current wait while the money is
 still under the high. Both are 0 when the money never went under the high.
+
+The ride numbers say how bumpy the test was: ``longest_loss_streak`` is the
+longest run of losing trades in a row and ``longest_loss_streak_pnl`` the
+money lost in that run (the most negative one when two runs tie);
+``longest_win_streak`` and ``longest_win_streak_pnl`` are the same for wins;
+a flat trade breaks both runs. ``recovery_factor`` is the net money divided
+by the deepest fall (``None`` while the money never fell).
 """
 from __future__ import annotations
 
@@ -163,6 +170,13 @@ def paper_goal(
     under_since: datetime | None = None
     max_drawdown_days = 0.0
     drawdown_days = 0.0
+    longest_loss_streak = 0
+    longest_loss_streak_pnl = 0.0
+    longest_win_streak = 0
+    longest_win_streak_pnl = 0.0
+    run_kind = 0
+    run_len = 0
+    run_pnl = 0.0
     for row in rows:
         closed_at = row[0]
         running += row[2]
@@ -179,10 +193,36 @@ def paper_goal(
         drop = peak - running
         if drop > max_drawdown:
             max_drawdown = drop
+        pnl = row[2]
+        kind = 1 if pnl > FLAT_EPSILON else -1 if pnl < -FLAT_EPSILON else 0
+        if kind == 0:
+            run_kind = 0
+            run_len = 0
+            run_pnl = 0.0
+            continue
+        if kind == run_kind:
+            run_len += 1
+            run_pnl += pnl
+        else:
+            run_kind = kind
+            run_len = 1
+            run_pnl = pnl
+        if kind > 0:
+            if run_len > longest_win_streak or (
+                run_len == longest_win_streak and run_pnl > longest_win_streak_pnl
+            ):
+                longest_win_streak = run_len
+                longest_win_streak_pnl = run_pnl
+        elif run_len > longest_loss_streak or (
+            run_len == longest_loss_streak and run_pnl < longest_loss_streak_pnl
+        ):
+            longest_loss_streak = run_len
+            longest_loss_streak_pnl = run_pnl
     if under_since is not None:
         drawdown_days = max(0.0, (current - under_since).total_seconds() / 86400.0)
         if drawdown_days > max_drawdown_days:
             max_drawdown_days = drawdown_days
+    recovery_factor = net / max_drawdown if max_drawdown > 0 else None
 
     days = max(0, (current - start_at).days)
     trades_to_go = max(0, target_count - count)
@@ -214,6 +254,11 @@ def paper_goal(
         "max_drawdown": round(max_drawdown, 2),
         "max_drawdown_days": round(max_drawdown_days, 2),
         "drawdown_days": round(drawdown_days, 2),
+        "longest_loss_streak": longest_loss_streak,
+        "longest_loss_streak_pnl": round(longest_loss_streak_pnl, 2),
+        "longest_win_streak": longest_win_streak,
+        "longest_win_streak_pnl": round(longest_win_streak_pnl, 2),
+        "recovery_factor": round(recovery_factor, 4) if recovery_factor is not None else None,
         "avg_hold_hours": round(avg_hold, 2) if avg_hold is not None else None,
         "avg_win_hold_hours": (
             round(avg_win_hold, 2) if avg_win_hold is not None else None

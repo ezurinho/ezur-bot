@@ -121,6 +121,7 @@
 - [round-0.2.83.md](research/round-0.2.83.md) - Round 0.2.83: paper against the old test, the drawdown wait, and the missing words
 - [round-0.2.84.md](research/round-0.2.84.md) - Round 0.2.84: when the test ends below target, the weekdays and the hold time, and the R word
 - [round-0.2.85.md](research/round-0.2.85.md) - Round 0.2.85: the gate before real money, and what fees and funding cost this year
+- [round-0.2.86.md](research/round-0.2.86.md) - Round 0.2.86: the bumpy ride — streaks, recovery factor, profit concentration, months and the underwater curve
 
 ## Plans
 
