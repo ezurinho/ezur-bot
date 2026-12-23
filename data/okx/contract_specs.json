@@ -1,6 +1,17 @@
 {
-  "fetched_utc": "2026-12-22T20:33:32+00:00",
+  "fetched_utc": "2026-12-23T04:53:52+00:00",
   "instruments": {
+    "AAVE": {
+      "ct_mult": 1.0,
+      "ct_val": 0.1,
+      "ct_val_ccy": "AAVE",
+      "inst_id": "AAVE-USDT-SWAP",
+      "lot_sz": 0.1,
+      "min_sz": 0.1,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 0.01
+    },
     "ADA": {
       "ct_mult": 1.0,
       "ct_val": 100.0,
@@ -11,6 +22,50 @@
       "settle_ccy": "USDT",
       "state": "live",
       "tick_sz": 0.0001
+    },
+    "ALGO": {
+      "ct_mult": 1.0,
+      "ct_val": 10.0,
+      "ct_val_ccy": "ALGO",
+      "inst_id": "ALGO-USDT-SWAP",
+      "lot_sz": 1.0,
+      "min_sz": 1.0,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 1e-05
+    },
+    "APT": {
+      "ct_mult": 1.0,
+      "ct_val": 1.0,
+      "ct_val_ccy": "APT",
+      "inst_id": "APT-USDT-SWAP",
+      "lot_sz": 1.0,
+      "min_sz": 1.0,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 0.0001
+    },
+    "ARB": {
+      "ct_mult": 1.0,
+      "ct_val": 10.0,
+      "ct_val_ccy": "ARB",
+      "inst_id": "ARB-USDT-SWAP",
+      "lot_sz": 0.1,
+      "min_sz": 0.1,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 1e-05
+    },
+    "ATOM": {
+      "ct_mult": 1.0,
+      "ct_val": 1.0,
+      "ct_val_ccy": "ATOM",
+      "inst_id": "ATOM-USDT-SWAP",
+      "lot_sz": 1.0,
+      "min_sz": 1.0,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 0.001
     },
     "AVAX": {
       "ct_mult": 1.0,
@@ -67,6 +122,17 @@
       "state": "live",
       "tick_sz": 0.0001
     },
+    "ETC": {
+      "ct_mult": 1.0,
+      "ct_val": 10.0,
+      "ct_val_ccy": "ETC",
+      "inst_id": "ETC-USDT-SWAP",
+      "lot_sz": 0.01,
+      "min_sz": 0.01,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 0.001
+    },
     "ETH": {
       "ct_mult": 1.0,
       "ct_val": 0.1,
@@ -77,6 +143,50 @@
       "settle_ccy": "USDT",
       "state": "live",
       "tick_sz": 0.01
+    },
+    "FIL": {
+      "ct_mult": 1.0,
+      "ct_val": 0.1,
+      "ct_val_ccy": "FIL",
+      "inst_id": "FIL-USDT-SWAP",
+      "lot_sz": 1.0,
+      "min_sz": 1.0,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 0.0001
+    },
+    "HBAR": {
+      "ct_mult": 1.0,
+      "ct_val": 100.0,
+      "ct_val_ccy": "HBAR",
+      "inst_id": "HBAR-USDT-SWAP",
+      "lot_sz": 0.1,
+      "min_sz": 0.1,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 1e-05
+    },
+    "ICP": {
+      "ct_mult": 1.0,
+      "ct_val": 0.01,
+      "ct_val_ccy": "ICP",
+      "inst_id": "ICP-USDT-SWAP",
+      "lot_sz": 1.0,
+      "min_sz": 1.0,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 0.001
+    },
+    "LDO": {
+      "ct_mult": 1.0,
+      "ct_val": 1.0,
+      "ct_val_ccy": "LDO",
+      "inst_id": "LDO-USDT-SWAP",
+      "lot_sz": 1.0,
+      "min_sz": 1.0,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 0.0001
     },
     "LINK": {
       "ct_mult": 1.0,
@@ -100,6 +210,39 @@
       "state": "live",
       "tick_sz": 0.01
     },
+    "NEAR": {
+      "ct_mult": 1.0,
+      "ct_val": 10.0,
+      "ct_val_ccy": "NEAR",
+      "inst_id": "NEAR-USDT-SWAP",
+      "lot_sz": 0.1,
+      "min_sz": 0.1,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 0.001
+    },
+    "OP": {
+      "ct_mult": 1.0,
+      "ct_val": 1.0,
+      "ct_val_ccy": "OP",
+      "inst_id": "OP-USDT-SWAP",
+      "lot_sz": 1.0,
+      "min_sz": 1.0,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 1e-05
+    },
+    "SHIB": {
+      "ct_mult": 1.0,
+      "ct_val": 1000000.0,
+      "ct_val_ccy": "SHIB",
+      "inst_id": "SHIB-USDT-SWAP",
+      "lot_sz": 0.1,
+      "min_sz": 0.1,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 1e-09
+    },
     "SOL": {
       "ct_mult": 1.0,
       "ct_val": 1.0,
@@ -110,6 +253,50 @@
       "settle_ccy": "USDT",
       "state": "live",
       "tick_sz": 0.01
+    },
+    "SUI": {
+      "ct_mult": 1.0,
+      "ct_val": 1.0,
+      "ct_val_ccy": "SUI",
+      "inst_id": "SUI-USDT-SWAP",
+      "lot_sz": 1.0,
+      "min_sz": 1.0,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 0.0001
+    },
+    "TRX": {
+      "ct_mult": 1.0,
+      "ct_val": 1000.0,
+      "ct_val_ccy": "TRX",
+      "inst_id": "TRX-USDT-SWAP",
+      "lot_sz": 0.01,
+      "min_sz": 0.01,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 1e-05
+    },
+    "UNI": {
+      "ct_mult": 1.0,
+      "ct_val": 1.0,
+      "ct_val_ccy": "UNI",
+      "inst_id": "UNI-USDT-SWAP",
+      "lot_sz": 1.0,
+      "min_sz": 1.0,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 0.001
+    },
+    "XLM": {
+      "ct_mult": 1.0,
+      "ct_val": 100.0,
+      "ct_val_ccy": "XLM",
+      "inst_id": "XLM-USDT-SWAP",
+      "lot_sz": 0.1,
+      "min_sz": 0.1,
+      "settle_ccy": "USDT",
+      "state": "live",
+      "tick_sz": 1e-05
     },
     "XRP": {
       "ct_mult": 1.0,

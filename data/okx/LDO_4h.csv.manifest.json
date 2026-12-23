@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 618655,
+  "end_ms": 1796083200000,
+  "first_ts": "2022-09-02T08:00:00+00:00",
+  "instrument": "LDO-USDT",
+  "last_ts": "2026-11-30T20:00:00+00:00",
+  "rows": 9304,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "9715578cf81029b5dd7e2b4bd2977de5ba12f9582b36fbd5905140c8bdc6d163",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "LDO"
+}

@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 1071096,
+  "end_ms": 1796083200000,
+  "first_ts": "2020-01-01T00:00:00+00:00",
+  "instrument": "HBAR-USDT",
+  "last_ts": "2026-11-30T20:00:00+00:00",
+  "rows": 15156,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "664d28322f0303801a9e11bad582a6edfdef7a86b355374d54ce561d41fadc45",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "HBAR"
+}

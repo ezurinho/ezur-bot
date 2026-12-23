@@ -37,10 +37,16 @@ DATAS = [
     (str(ROOT / "data" / "okx" / "BTC-USDT-SWAP_4h.csv.manifest.json"), "data/okx"),
     (str(ROOT / "data" / "okx" / "contract_specs.json"), "data/okx"),
     (str(ROOT / "data" / "funding" / "BTCUSDT_funding_binance.csv"), "data/funding"),
+    (str(ROOT / "data" / "funding" / "ETHUSDT_funding_binance.csv"), "data/funding"),
+    (str(ROOT / "data" / "funding" / "SOLUSDT_funding_binance.csv"), "data/funding"),
+    (str(ROOT / "data" / "funding" / "XRPUSDT_funding_binance.csv"), "data/funding"),
     (str(ROOT / "profiles" / "demo" / "config.json"), "seed_profiles/demo"),
     (str(ROOT / "profiles" / "okx" / "config.json"), "seed_profiles/okx"),
 ]
-for _symbol in ("ETH", "SOL", "BNB", "XRP", "DOGE", "AVAX", "LINK", "LTC", "ADA", "DOT"):
+for _symbol in (
+    "ETH", "SOL", "BNB", "XRP", "DOGE", "AVAX", "LINK", "LTC", "ADA", "DOT",
+    "ETC", "NEAR", "FIL",
+):
     _csv = ROOT / "data" / "okx" / f"{_symbol}_4h.csv"
     if _csv.is_file():
         DATAS.append((str(_csv), "data/okx"))

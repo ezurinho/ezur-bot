@@ -88,6 +88,10 @@ export function AnnualBacktestCard() {
         <span className="chip">{data?.primary ? `${data.primary} · saved profile` : "saved profile"}</span>
         <span className="backtest-range">{range}</span>
       </header>
+      <p className="muted small" data-annual-dataset>
+        Bundled swap file: {data?.dataset?.name ?? "BTC-USDT-SWAP_4h.csv"}. The presets and
+        the research note use OKX spot 4h files, so their numbers differ a little.
+      </p>
 
       {data && total && average ? (
         <>

@@ -157,6 +157,80 @@ const SCHEDULE_LABELS: Record<keyof ScheduleFields, string> = {
   session_close_time: "Logout",
 };
 
+export interface SizingFields {
+  sizing: string;
+  target_vol_annual: string;
+  kelly_fraction: string;
+  short_risk_factor: string;
+  max_gross_leverage: string;
+}
+
+export const SIZING_MODES = ["fixed_fractional", "vol_target", "kelly"] as const;
+
+/** The sizing form opens with the values the engine uses now. */
+export function sizingForm(riskGroup: Record<string, unknown> | undefined): SizingFields {
+  const group = riskGroup ?? {};
+  const target = group.target_vol_annual;
+  const leverage = group.max_gross_leverage;
+  return {
+    sizing: String(group.sizing ?? "fixed_fractional"),
+    target_vol_annual:
+      target === null || target === undefined ? "" : String(Number(target) * 100),
+    kelly_fraction: String(group.kelly_fraction ?? 0.5),
+    short_risk_factor: String(group.short_risk_factor ?? 1),
+    max_gross_leverage:
+      leverage === null || leverage === undefined ? "" : String(leverage),
+  };
+}
+
+/**
+ * The sizing patch. Target volatility is written in percent on the screen and
+ * stored as a fraction; an empty target or leverage is null (off), not zero.
+ */
+export function sizingPayload(form: SizingFields): {
+  error: string | null;
+  patch: Record<string, unknown>;
+} {
+  if (!(SIZING_MODES as readonly string[]).includes(form.sizing)) {
+    return { error: "Pick a sizing mode.", patch: {} };
+  }
+  const number = (
+    raw: string,
+    label: string,
+    min: number,
+    max: number,
+    allowEmpty = false,
+  ): number | null | string => {
+    const text = raw.trim().replace(",", ".");
+    if (text === "") return allowEmpty ? null : `${label} is empty.`;
+    const value = Number(text);
+    if (!Number.isFinite(value)) return `${label} is not a number.`;
+    if (value < min || value > max) return `${label} must be between ${min} and ${max}.`;
+    return value;
+  };
+  const vol = number(form.target_vol_annual, "Target volatility (%)", 0.1, 300, true);
+  if (typeof vol === "string") return { error: vol, patch: {} };
+  const kelly = number(form.kelly_fraction, "Kelly fraction", 0, 1);
+  if (typeof kelly === "string") return { error: kelly, patch: {} };
+  const short = number(form.short_risk_factor, "Short risk factor", 0.01, 2);
+  if (typeof short === "string") return { error: short, patch: {} };
+  const leverage = number(form.max_gross_leverage, "Max gross leverage", 0.01, 100, true);
+  if (typeof leverage === "string") return { error: leverage, patch: {} };
+  if (form.sizing === "vol_target" && vol === null) {
+    return { error: "Vol target needs a target volatility (%).", patch: {} };
+  }
+  return {
+    error: null,
+    patch: {
+      sizing: form.sizing,
+      target_vol_annual: vol === null ? null : vol / 100,
+      kelly_fraction: kelly,
+      short_risk_factor: short,
+      max_gross_leverage: leverage,
+    },
+  };
+}
+
 /**
  * An empty field is not a zero.
  *
@@ -218,6 +292,7 @@ export function ConfigPage() {
   const [paramForm, setParamForm] = useState<Record<string, string> | null>(null);
   const [paramDirty, setParamDirty] = useState(false);
   const [risk, setRisk] = useState<RiskFields | null>(null);
+  const [sizing, setSizing] = useState<SizingFields>(sizingForm(undefined));
   const [schedule, setSchedule] = useState<ScheduleFields | null>(null);
   const [newSymbol, setNewSymbol] = useState("");
   const [newVenue, setNewVenue] = useState("");
@@ -285,6 +360,7 @@ export function ConfigPage() {
             ),
             loss_streak_cooldown_min: String(riskGroup.loss_streak_cooldown_min ?? ""),
           });
+          setSizing(sizingForm(riskGroup));
           setSchedule({
             trade_window_start: String(riskGroup.trade_window_start ?? ""),
             trade_window_end: String(riskGroup.trade_window_end ?? ""),
@@ -412,6 +488,16 @@ export function ConfigPage() {
       Object.entries(risk).map(([key, value]) => [key, Number(value.trim().replace(",", "."))]),
     );
     void save({ risk: patch }, "Saved and applied risk");
+  };
+
+  const saveSizing = () => {
+    const result = sizingPayload(sizing);
+    if (result.error) {
+      setMessage(null);
+      setError(result.error);
+      return;
+    }
+    void save({ risk: result.patch }, "Sizing saved and applied");
   };
 
   const saveSchedule = () => {
@@ -654,6 +740,7 @@ export function ConfigPage() {
 
       {tab === "risk" ? (
         risk ? (
+          <>
           <section className="card">
             <header className="card-header">
               <h3>Risk limits</h3>
@@ -691,6 +778,81 @@ export function ConfigPage() {
               Daily profit are adjusted in server settings.
             </p>
           </section>
+          <section className="card" data-sizing-card>
+            <header className="card-header">
+              <h3>Position sizing</h3>
+            </header>
+            <div className="form-grid">
+              <label>
+                <span>Sizing mode</span>
+                <select
+                  name="sizing"
+                  value={sizing.sizing}
+                  onChange={(event) => setSizing({ ...sizing, sizing: event.target.value })}
+                >
+                  <option value="fixed_fractional">Fixed percent of equity</option>
+                  <option value="vol_target">Volatility target</option>
+                  <option value="kelly">Kelly fraction of the closed book</option>
+                </select>
+              </label>
+              <label>
+                <span>Target volatility (%, vol target)</span>
+                <input
+                  name="target_vol_annual"
+                  value={sizing.target_vol_annual}
+                  placeholder="20"
+                  onChange={(event) =>
+                    setSizing({ ...sizing, target_vol_annual: event.target.value })
+                  }
+                />
+              </label>
+              <label>
+                <span>Kelly fraction (0.5 = half Kelly)</span>
+                <input
+                  name="kelly_fraction"
+                  value={sizing.kelly_fraction}
+                  onChange={(event) =>
+                    setSizing({ ...sizing, kelly_fraction: event.target.value })
+                  }
+                />
+              </label>
+              <label>
+                <span>Short risk factor (1 = same as long)</span>
+                <input
+                  name="short_risk_factor"
+                  value={sizing.short_risk_factor}
+                  onChange={(event) =>
+                    setSizing({ ...sizing, short_risk_factor: event.target.value })
+                  }
+                />
+              </label>
+              <label>
+                <span>Max gross leverage (empty = no cap)</span>
+                <input
+                  name="max_gross_leverage"
+                  value={sizing.max_gross_leverage}
+                  placeholder="no cap"
+                  onChange={(event) =>
+                    setSizing({ ...sizing, max_gross_leverage: event.target.value })
+                  }
+                />
+              </label>
+            </div>
+            <div className="button-row" style={{ marginTop: 12 }}>
+              <button type="button" className="btn" onClick={saveSizing} data-save-sizing>
+                Save sizing
+              </button>
+            </div>
+            <p className="muted small">
+              Vol target scales the risk budget by target volatility over the realized
+              volatility of the last 30 days (clamped 0.25x to 2x). Kelly sizes with the
+              closed book: equity times the Kelly fraction times f*, and keeps the fixed
+              percent until 20 closes. The short risk factor gives shorts a share of the
+              long risk (0.7 = 70%). Max gross leverage caps the notional at equity times
+              that number.
+            </p>
+          </section>
+          </>
         ) : (
           <section className="card">
             <p className="muted small">
@@ -783,6 +945,37 @@ export function ConfigPage() {
                   ].map((entry) => [entry.label, entry]),
                 )}
               />
+              {live.funding ? (
+                <p className="muted small" data-live-funding>
+                  Funding:{" "}
+                  {live.funding.rate_bps_8h === null
+                    ? "no rate loaded"
+                    : `${live.funding.rate_bps_8h.toFixed(2)} bps per 8h`}{" "}
+                  · next payment {live.funding.next_utc.slice(11, 16)} UTC · filter{" "}
+                  {live.funding.filter_bps_8h} bps · source {live.funding.source}
+                </p>
+              ) : null}
+              {live.recent_orders && live.recent_orders.length > 0 ? (
+                <div className="live-orders" data-live-orders>
+                  <h4>Recent live orders</h4>
+                  <ul>
+                    {live.recent_orders.map((row, index) => (
+                      <li key={index}>
+                        {String(row.ts ?? "").slice(0, 19).replace("T", " ")} ·{" "}
+                        {String(row.event ?? "")} · {String(row.symbol ?? "")}{" "}
+                        {row.side ? String(row.side) : ""}{" "}
+                        {row.size !== undefined ? `size ${String(row.size)}` : ""}{" "}
+                        {row.notional !== undefined ? `· $${String(row.notional)}` : ""}{" "}
+                        {row.code ? `· ${String(row.code)}` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : (
+                <p className="muted small" data-live-orders-empty>
+                  No live orders in the audit log yet.
+                </p>
+              )}
               <div className="button-row">
                 <button
                   type="button"

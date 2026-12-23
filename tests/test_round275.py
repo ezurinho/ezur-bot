@@ -814,7 +814,20 @@ def test_presets_api_lists_measured_numbers_and_applies_one(client):
     payload = client.get("/api/presets").json()
     presets = payload["presets"]
     ids = {item["id"] for item in presets}
-    assert {"conservative", "trailing", "balanced", "aggressive", "eth", "sol", "xrp", "dca"} <= ids
+    assert {
+        "conservative",
+        "trailing",
+        "balanced",
+        "aggressive",
+        "eth",
+        "sol",
+        "xrp",
+        "vol_target",
+        "etc",
+        "near",
+        "fil",
+        "dca",
+    } <= ids
     balanced = next(item for item in presets if item["id"] == "balanced")
     assert balanced["measured"]["pnl_net"] == 43330.78
     assert balanced["measured"]["capital_for_24k"] > 0
@@ -839,27 +852,28 @@ def test_presets_measured_numbers_match_the_research_report():
     from pathlib import Path
     from server.presets import PRESETS
 
-    report = json.loads(
-        (
-            Path(__file__).resolve().parents[1]
-            / "docs"
-            / "research"
-            / "round-0.2.75-report.json"
-        ).read_text(encoding="utf-8")
-    )
-    runs = {(row["section"], row["candidate"], row["symbol"]): row for row in report["runs"]}
+    research = Path(__file__).resolve().parents[1] / "docs" / "research"
+    report_275 = json.loads((research / "round-0.2.75-report.json").read_text(encoding="utf-8"))
+    report_276 = json.loads((research / "round-0.2.76-report.json").read_text(encoding="utf-8"))
+    runs_275 = {(row["section"], row["candidate"], row["symbol"]): row for row in report_275["runs"]}
+    runs_276 = {(row["section"], row["candidate"], row["symbol"]): row for row in report_276["runs"]}
     mapping = {
-        "conservative": ("risk", "base_r05", "BTC"),
-        "trailing": ("trailing", "trail_atr_4", "BTC"),
-        "balanced": ("risk", "trail4_pyr_r1", "BTC"),
-        "aggressive": ("risk", "trail4_pyr_r1_5", "BTC"),
-        "eth": ("coins", "trail4_pyr_r1", "ETH"),
-        "sol": ("coins", "trail4_pyr_r1", "SOL"),
-        "xrp": ("coins", "trail4_pyr_r1", "XRP"),
-        "dca": ("grid_dca", "dca_tp10_stop10_r1", "BTC"),
+        "conservative": (runs_276, ("coins", "base", "BTC")),
+        "trailing": (runs_275, ("trailing", "trail_atr_4", "BTC")),
+        "balanced": (runs_276, ("coins", "balanced", "BTC")),
+        "aggressive": (runs_275, ("risk", "trail4_pyr_r1_5", "BTC")),
+        "eth": (runs_276, ("coins", "balanced", "ETH")),
+        "sol": (runs_276, ("coins", "balanced", "SOL")),
+        "xrp": (runs_276, ("coins", "balanced", "XRP")),
+        "vol_target": (runs_276, ("vol_target", "vol_30", "BTC")),
+        "etc": (runs_276, ("coins", "balanced", "ETC")),
+        "near": (runs_276, ("coins", "balanced", "NEAR")),
+        "fil": (runs_276, ("coins", "balanced", "FIL")),
+        "dca": (runs_275, ("grid_dca", "dca_tp10_stop10_r1", "BTC")),
     }
     for preset in PRESETS:
-        row = runs[mapping[preset["id"]]]
+        runs, key = mapping[preset["id"]]
+        row = runs[key]
         measured = preset["measured"]
         assert measured["trades"] == row["trades"]
         assert abs(measured["pnl_net"] - row["pnl_net"]) < 0.01

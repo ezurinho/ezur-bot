@@ -79,7 +79,7 @@ def test_okx_contract_specs_for_six_new_alts() -> None:
         assert row["lot_sz"] == lot
         assert row["ct_val_ccy"] == symbol
         assert row["state"] == "live"
-    assert specs["fetched_utc"].startswith("2026-12-22")
+    assert specs["fetched_utc"].startswith("2026-12-23")
 
 
 def test_alt_pool_rule_keeps_ada_and_dot() -> None:

@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 874514,
+  "end_ms": 1796083200000,
+  "first_ts": "2020-09-17T00:00:00+00:00",
+  "instrument": "UNI-USDT",
+  "last_ts": "2026-11-30T20:00:00+00:00",
+  "rows": 13596,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "315a11937fdd2d4b571b024272bcbec55cfb9ab777da1dd0e3546c573236fd1f",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "UNI"
+}

@@ -296,13 +296,23 @@ class RiskConfig(_Model):
     soft_brakes: bool = False
     soft_brake_floor: float = 0.25
     soft_brake_halt_multiple: float = 2.0
-    # Vol targeting sizing (Barroso & Santa-Clara)
+    # Vol targeting sizing (Barroso & Santa-Clara): the risk budget is scaled by
+    # target_vol_annual / realized_vol_annual, clamped to [0.25, 2.0]. Needs
+    # `sizing="vol_target"` and a target; without them the fixed percent stays.
     sizing: Literal["fixed_fractional", "vol_target", "kelly"] = "fixed_fractional"
     target_vol_annual: float | None = Field(default=None, gt=0, le=3)
     max_gross_leverage: float | None = Field(default=None, gt=0)
     max_mdd_budget: float = 0.0
-    # Kelly sizing
+    # Kelly sizing: the risk budget is equity * kelly_fraction * f*, where f* is
+    # the Kelly fraction of the closed book (same formula as the risk sizing
+    # lab). Before `kelly_min_trades` closes it uses the fixed percent.
     kelly_fraction: float = Field(default=0.5, ge=0.0, le=1.0, description="Kelly fraction to use (0.5 = half-Kelly)")
+    kelly_min_trades: int = Field(default=20, ge=5, le=500, description="Closed trades needed before Kelly sizing")
+    # Days of bars used for the realized volatility of the vol target.
+    vol_lookback_days: int = Field(default=30, ge=5, le=180, description="Days of bars for the realized volatility")
+    # Risk share of a short trade: 0.7 gives shorts 70% of the long risk budget
+    # (the 70/30 long-short split of the trend papers). 1.0 = same as long.
+    short_risk_factor: float = Field(default=1.0, gt=0, le=2, description="Risk share for short trades")
 
     @field_validator("soft_brake_floor")
     @classmethod

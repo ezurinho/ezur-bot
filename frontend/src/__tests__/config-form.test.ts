@@ -6,6 +6,8 @@ import {
   paramsForm,
   paramsPayload,
   scheduleError,
+  sizingForm,
+  sizingPayload,
   withContextInstrument,
 } from "../pages/Config";
 
@@ -119,5 +121,71 @@ describe("advanced forms guards", () => {
     expect(scheduleError({ session_close_time: "9" }, labels)).toContain("HH:MM");
     expect(scheduleError({ session_close_time: "25:00" }, labels)).toContain('"Logout" is not a valid time (00:00–23:59).');
     expect(scheduleError({ session_close_time: "23:59" }, labels)).toBeNull();
+  });
+});
+describe("position sizing form", () => {
+  it("opens with the values the engine uses now", () => {
+    const form = sizingForm({
+      sizing: "vol_target",
+      target_vol_annual: 0.3,
+      kelly_fraction: 0.25,
+      short_risk_factor: 0.7,
+      max_gross_leverage: 2,
+    });
+    expect(form).toEqual({
+      sizing: "vol_target",
+      target_vol_annual: "30",
+      kelly_fraction: "0.25",
+      short_risk_factor: "0.7",
+      max_gross_leverage: "2",
+    });
+  });
+
+  it("writes the target volatility as a fraction and keeps empty leverage off", () => {
+    const result = sizingPayload({
+      sizing: "vol_target",
+      target_vol_annual: "20",
+      kelly_fraction: "0.5",
+      short_risk_factor: "1",
+      max_gross_leverage: "",
+    });
+    expect(result.error).toBeNull();
+    expect(result.patch).toEqual({
+      sizing: "vol_target",
+      target_vol_annual: 0.2,
+      kelly_fraction: 0.5,
+      short_risk_factor: 1,
+      max_gross_leverage: null,
+    });
+  });
+
+  it("a vol target without a target does not save", () => {
+    const result = sizingPayload({
+      sizing: "vol_target",
+      target_vol_annual: "",
+      kelly_fraction: "0.5",
+      short_risk_factor: "1",
+      max_gross_leverage: "",
+    });
+    expect(result.error).toContain("target volatility");
+  });
+
+  it("rejects a Kelly fraction above one and a short factor of zero", () => {
+    const kelly = sizingPayload({
+      sizing: "kelly",
+      target_vol_annual: "",
+      kelly_fraction: "1.5",
+      short_risk_factor: "1",
+      max_gross_leverage: "",
+    });
+    expect(kelly.error).toContain("Kelly fraction");
+    const short = sizingPayload({
+      sizing: "fixed_fractional",
+      target_vol_annual: "",
+      kelly_fraction: "0.5",
+      short_risk_factor: "0",
+      max_gross_leverage: "",
+    });
+    expect(short.error).toContain("Short risk factor");
   });
 });

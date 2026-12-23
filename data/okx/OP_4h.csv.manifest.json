@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 656568,
+  "end_ms": 1796083200000,
+  "first_ts": "2022-05-31T16:00:00+00:00",
+  "instrument": "OP-USDT",
+  "last_ts": "2026-11-30T20:00:00+00:00",
+  "rows": 9866,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "279f85ff609a66ea735601bfcfd6af47f98ee9e3638260a73283df400e69d041",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "OP"
+}

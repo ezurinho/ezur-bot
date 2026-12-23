@@ -242,6 +242,9 @@ class TradingEngine:
         # updates; only an explicit stop sets "stopped" and keeps the bot off.
         self.intended_status: str | None = None
         self._rejections: dict[str, dict[str, object]] = {}
+        # R multiples of the closed book, in close order: the Kelly sizing reads
+        # them without a query on every signal.
+        self._closed_r: list[float] = []
         # Accumulated of the entire run: `_rejections` is emptied in each session and
         # In a backtest of years only the last day would remain.
         self._rejection_totals: dict[str, int] = {}
@@ -1398,6 +1401,34 @@ class TradingEngine:
             }
         return self._bars
 
+    def _realized_vol_annual(self, symbol: str) -> float | None:
+        """Annualized close-to-close volatility of the last `vol_lookback_days`.
+
+        The vol target sizing scales the risk budget by target / realized. It
+        reads the same closed bars the strategy sees; with too few bars it
+        returns None and the fixed percent stays.
+        """
+        bars = self._bar_source().get(symbol) or []
+        minutes = timeframe_minutes(
+            self.settings.strategy.timeframe_signal or self.settings.strategy.timeframe
+        )
+        if minutes <= 0:
+            return None
+        per_day = max(1, int(round(1440 / minutes)))
+        window = self.settings.risk.vol_lookback_days * per_day
+        closes = [bar.c for bar in bars[-(window + 1):] if bar.c > 0]
+        if len(closes) < max(20, window // 2):
+            return None
+        returns = [
+            math.log(closes[index] / closes[index - 1])
+            for index in range(1, len(closes))
+        ]
+        mean = sum(returns) / len(returns)
+        variance = sum((value - mean) ** 2 for value in returns) / max(1, len(returns) - 1)
+        if variance <= 0:
+            return None
+        return math.sqrt(variance) * math.sqrt(365 * per_day)
+
     def _strategy_bars(self, clock: datetime) -> dict[str, list[Bar]]:
         """Strategy Candles – Adds the feed to the configured frame.
 
@@ -1591,6 +1622,8 @@ class TradingEngine:
             clock=tick.ts,
             timezone_name=template.timezone,
             fee_per_unit=fee_per_unit,
+            realized_vol_annual=self._realized_vol_annual(primary),
+            closed_r=self._closed_r,
         )
         if not decision.approved:
             self.state.block_reason = decision.code
@@ -2071,6 +2104,7 @@ class TradingEngine:
             self.state.position = self.execution.position
             return
         self.invalidate_stats()
+        self._closed_r.append(_finite_r(trade.r_multiple))
         self.state.equity = new_equity
         self.peak_equity = max(self.peak_equity, self.state.equity)
         self.state.day_stats.trades += 1
@@ -2215,6 +2249,14 @@ class TradingEngine:
                         self.last_exit_ts = datetime.fromisoformat(str(closed))
                     except ValueError:
                         pass
+        try:
+            self._closed_r = [
+                float(trade.r_multiple)
+                for trade in self.store.all_trades(mode=self.mode)
+                if math.isfinite(float(trade.r_multiple))
+            ]
+        except (BookError, ValueError):
+            self._closed_r = []
         self._restore_orders()
 
     def _restore_orders(self) -> None:

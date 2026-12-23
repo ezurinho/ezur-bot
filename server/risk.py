@@ -7,12 +7,47 @@ agree about why nothing was traded.
 
 from __future__ import annotations
 
+import math
 from datetime import datetime, timezone
 
 from .config import InstrumentConfig, RiskConfig
 from .models import PortfolioState, RiskDecision
 from .strategy.base import Signal
 from .timeutil import in_window, to_zone
+
+# The vol target never scales the risk budget below a quarter or above double:
+# a quiet market should not turn into a ten times bet, and a loud one should
+# not stop trading.
+VOL_SCALE_MIN = 0.25
+VOL_SCALE_MAX = 2.0
+
+
+def kelly_pct(r_values: list[float]) -> float | None:
+    """Kelly fraction of a closed book, as a percent of equity per trade.
+
+    Same formula as the risk sizing lab: ``f* = max(0, p - (1 - p) / b)`` with
+    ``p`` the win rate and ``b`` the average win R over the average loss R.
+    Flat closes count in the sample and in neither side. No wins means no
+    edge (0); no losses means the fraction is not finite (None).
+    """
+    measured = [float(value) for value in r_values if math.isfinite(float(value))]
+    if not measured:
+        return None
+    wins = [value for value in measured if value > 0]
+    losses = [value for value in measured if value < 0]
+    if not wins:
+        return 0.0
+    if not losses:
+        return None
+    avg_win = sum(wins) / len(wins)
+    avg_loss = sum(abs(value) for value in losses) / len(losses)
+    if avg_loss <= 0:
+        return None
+    payoff = avg_win / avg_loss
+    win_rate = len(wins) / len(measured)
+    loss_rate = len(losses) / len(measured)
+    edge = win_rate * payoff - loss_rate
+    return max(0.0, edge / payoff) * 100.0
 
 
 def _aware(value: datetime) -> datetime:
@@ -36,6 +71,8 @@ class RiskManager:
         clock: datetime | None = None,
         timezone_name: str | None = None,
         fee_per_unit: float = 0.0,
+        realized_vol_annual: float | None = None,
+        closed_r: list[float] | None = None,
     ) -> RiskDecision:
         cfg = self.config
 
@@ -264,14 +301,29 @@ class RiskManager:
                     current=f"{elapsed:.1f} min",
                 )
 
-        budget = (
-            cfg.fixed_risk_amount
-            if cfg.fixed_risk_amount > 0
-            else portfolio.equity * cfg.risk_per_trade_pct / 100
+        budget, sizing_note = self._risk_budget(
+            portfolio, signal.side, realized_vol_annual, closed_r
         )
+        if budget <= 0:
+            return reject(
+                "kelly_no_edge",
+                "Kelly sizing: the closed book has no edge, so the size is zero",
+                gate="sizing",
+                limit="0",
+                current="0",
+            )
         units = int(budget // risk_per_unit) if risk_per_unit > 0 else 0
         units = min(units, cfg.max_units_per_trade)
         base_units = units
+        if cfg.max_gross_leverage and instrument.contract_size:
+            cap = int(
+                portfolio.equity
+                * cfg.max_gross_leverage
+                / (entry * instrument.contract_size)
+            )
+            if cap < units:
+                units = max(0, cap)
+                brakes.append(f"gross leverage {cfg.max_gross_leverage:g}x")
         if factor < 1.0:
             units = int(units * factor)
         lot = instrument.lot_size
@@ -299,6 +351,8 @@ class RiskManager:
                 )
 
         details = list(brakes)
+        if sizing_note:
+            details.append(sizing_note)
         if units < int(base_units * factor):
             details.append("lot rounding")
         return RiskDecision(
@@ -306,7 +360,7 @@ class RiskManager:
             code="approved",
             message=(
                 f"size at {realized_factor:.0%} ({', '.join(details)})"
-                if realized_factor < 1.0 and details
+                if details and (realized_factor < 1.0 or sizing_note)
                 else ""
             ),
             units=units,
@@ -314,6 +368,46 @@ class RiskManager:
             risk_budget=budget,
             size_factor=round(realized_factor, 4),
         )
+
+    def _risk_budget(
+        self,
+        portfolio: PortfolioState,
+        side: str,
+        realized_vol_annual: float | None,
+        closed_r: list[float] | None,
+    ) -> tuple[float, str]:
+        """Risk budget of one trade and a short note on how it was sized."""
+        cfg = self.config
+        equity = portfolio.equity
+        note = ""
+        if cfg.fixed_risk_amount > 0:
+            budget = cfg.fixed_risk_amount
+        elif (
+            cfg.sizing == "vol_target"
+            and cfg.target_vol_annual
+            and realized_vol_annual is not None
+            and math.isfinite(realized_vol_annual)
+            and realized_vol_annual > 0
+        ):
+            scale = max(
+                VOL_SCALE_MIN,
+                min(VOL_SCALE_MAX, cfg.target_vol_annual / realized_vol_annual),
+            )
+            budget = equity * cfg.risk_per_trade_pct / 100 * scale
+            note = f"vol target {scale:.2f}x"
+        elif cfg.sizing == "kelly" and closed_r and len(closed_r) >= cfg.kelly_min_trades:
+            pct = kelly_pct(closed_r)
+            if pct is None:
+                budget = equity * cfg.risk_per_trade_pct / 100
+            else:
+                budget = equity * cfg.kelly_fraction * pct / 100
+                note = f"kelly {cfg.kelly_fraction:g}x {pct:.1f}%"
+        else:
+            budget = equity * cfg.risk_per_trade_pct / 100
+        if side == "short" and cfg.short_risk_factor != 1.0:
+            budget *= cfg.short_risk_factor
+            note = (note + " " if note else "") + f"short {cfg.short_risk_factor:g}x"
+        return budget, note
 
     def _outside_window(self, clock: datetime, timezone_name: str) -> tuple[str, str] | None:
         cfg = self.config

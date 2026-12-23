@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ezur-bot"
-version = "0.2.75"
+version = "0.2.76"
 description = "Agnostic trading terminal: deterministic engine, pluggable strategy"
 requires-python = ">=3.11"
 dependencies = [
@@ -51,6 +51,9 @@ select = ["E4", "E7", "E9", "F", "W", "B"]
 # pytest fixtures are imported and injected by name: ruff reads it as
 # a redefinition of the import.
 "tests/test_traceability.py" = ["F811"]
+# The research script is kept byte for byte as it ran: its SHA-256 is in the
+# research note. The unused list does not change any result.
+"tools/run_round276_research.py" = ["F841"]
 
 [tool.coverage.run]
 source = ["server"]

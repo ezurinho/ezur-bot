@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 527363,
+  "end_ms": 1796083200000,
+  "first_ts": "2023-05-03T12:00:00+00:00",
+  "instrument": "SUI-USDT",
+  "last_ts": "2026-11-30T20:00:00+00:00",
+  "rows": 7845,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "bbe6902aeaa4d8858c2c6c381cd53d2ca80c0fea84d78597fefc768f42663f2c",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "SUI"
+}

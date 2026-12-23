@@ -69,6 +69,8 @@ blocks entries, not exits.
 
 `GET /api/risk/auto` returns the auto risk preset for the closed history (nothing is saved). `POST /api/risk/auto` applies it as a normal risk patch and returns `{"preset": ..., "config": ...}`.
 
+Position sizing lives in `risk`: `sizing` is `fixed_fractional` (default), `vol_target` or `kelly`. `vol_target` scales the risk budget by `clamp(target_vol_annual / realized 30-day volatility, 0.25, 2.0)` (`target_vol_annual` default 0.30, `vol_lookback_days` default 30). `kelly` uses the closed R multiples: budget = equity x `kelly_fraction` x full Kelly percent, falls back to fixed risk until `kelly_min_trades` (default 20) closed trades, and rejects a signal with `kelly_no_edge` when the edge is zero or negative. `short_risk_factor` (default 1.0, above 0 and at most 2) scales the risk on short trades and `max_gross_leverage` (default 0, off) caps the total notional at that multiple of equity. The decision message names the sizing mode that set the budget.
+
 `PUT /config` accepts `{"patch": {"risk": {"max_trades_per_day": 4}}}`. Changing
 `strategy.id` rebuilds the plugin hot; invalid parameters for that plugin
 return `422` and the engine continues with the previous strategy. Changing an
@@ -205,7 +207,7 @@ are set and the keys are in `OKX_API_KEY`, `OKX_SECRET_KEY` and
 
 | Method | Route | What does it do |
 |---|---|---|
-| GET | `/api/live/status` | mode, broker, environment, `can_start`, `live_enabled`, `adapter_implemented`, `confirmation_set`, `dry_run`, `keys_present`, `kill_switch`, `kill_switch_file`, `limits` (max order notional, max position notional, max daily loss, max orders per day, allowed symbols, leverage, margin mode, attach TP/SL) and the broker `status` |
+| GET | `/api/live/status` | mode, broker, environment, `can_start`, `live_enabled`, `adapter_implemented`, `confirmation_set`, `dry_run`, `keys_present`, `kill_switch`, `kill_switch_file`, `limits` (max order notional, max position notional, max daily loss, max orders per day, allowed symbols, leverage, margin mode, attach TP/SL), the broker `status`, `funding` (`rate_bps_8h`, `next_utc`, `filter_bps_8h`, `source`, `file`; `null` when the coin has no funding file) and `recent_orders` (the last ten lines of the live audit log, newest first) |
 | POST | `/api/live/kill` | turns the kill switch on: writes the kill switch file; no live order is sent while it exists |
 | DELETE | `/api/live/kill` | turns the kill switch off: removes the kill switch file |
 
@@ -229,8 +231,9 @@ are set and the keys are in `OKX_API_KEY`, `OKX_SECRET_KEY` and
 | GET | `/api/backtest/annual` | last saved annual report (`available: false` when missing) |
 | POST | `/api/backtest/annual` | runs the annual report and saves it next to the profile config |
 | POST | `/api/alerts/test` | delivers an alert and responds `sent` or the reason |
-| GET | `/api/presets` | eight measured presets (conservative, trailing, balanced, aggressive, eth, sol, xrp, dca) with their numbers, losing years, capital for 24,000 USDT a year and the config patch |
+| GET | `/api/presets` | twelve measured presets (conservative, trailing, balanced, aggressive, vol_target, eth, sol, xrp, etc, near, fil, dca) with their numbers, losing years, capital for 24,000 USDT a year and the config patch |
 | POST | `/api/presets/apply` | body `{"id": "balanced"}`; applies the preset through the validated config path and returns `{preset, config}`; unknown id is `404` |
+| GET | `/api/portfolio` | measured portfolio replay from the round 0.2.76 report: `available`, `window` (`start`, `end`, `holdout`), `start_capital`, `target_per_year`, `note`, `variants[]` (id, name, summary, slots, risk_pct, trades, profit_factor, pnl_net, avg_year, cagr_pct, max_drawdown_pct, peak_drawdown_pct, losing_years, capital_for_24k), `passing` (coin symbols), `coins[]` (symbol, trades, win_rate, profit_factor, pnl_net, max_drawdown_pct, avg_year, cagr_pct, losing_years) and `walk_forward_coins` (`rows[]` with year, passing, trades, pnl, profit_factor, start_equity, end_equity; `total_pnl`, `end_equity`, `return_pct`, `years`, `cagr_pct`); read-only, nothing is saved |
 
 `run_id` identifies **the execution** (uuid), `dataset_id` is the hash of the CSV and
 `config_hash` the one with the effective settings. `run_group` groups comparisons.
