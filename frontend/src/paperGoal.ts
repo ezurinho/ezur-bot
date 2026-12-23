@@ -41,6 +41,9 @@ export const DEFAULT_PAPER_GOAL: PaperGoalInfo = {
   net_without_best: 0,
   net_without_top3: 0,
   cumulative_pf: [],
+  r_std: null,
+  t_stat: null,
+  t_trades_needed: null,
   trades_per_day: null,
   eta_days: null,
   eta_date: null,
@@ -481,6 +484,32 @@ export function paperGoalDependenceLine(goal: PaperGoalInfo): string | null {
   if (best < 1) parts.push("One trade carries the test.");
   else if (hasTop3 && (top3 as number) < 1) parts.push("A few big trades carry the test.");
   return parts.join(" ");
+}
+
+/**
+ * Is the edge real yet? The t-statistic of the average trade in R: the
+ * average divided by its standard error. Around 2.0 or more is the usual
+ * line; under it, luck can still explain the result. Null under two trades
+ * or without a spread.
+ */
+export function paperGoalEdgeTLine(goal: PaperGoalInfo): string | null {
+  if (goal.trades < 2) return null;
+  const avg = goal.avg_r;
+  if (avg === undefined || avg === null || !Number.isFinite(avg)) return null;
+  const t = goal.t_stat;
+  if (t === undefined || t === null || !Number.isFinite(t)) return null;
+  const avgText = `${avg > 0 ? "+" : ""}${avg.toFixed(2)}R`;
+  const head = `The average trade is ${avgText}. With ${goal.trades} ${goal.trades === 1 ? "trade" : "trades"} the t-statistic is ${t.toFixed(2)}:`;
+  if (t >= 2) return `${head} above the usual 2.0 line, so the edge is likely real.`;
+  if (avg <= 0) return `${head} the test is not in profit yet.`;
+  const needed = goal.t_trades_needed;
+  if (needed !== undefined && needed !== null && Number.isFinite(needed) && needed > 0) {
+    if (needed >= 1000) {
+      return `${head} not enough to say the edge is real yet (2.0 is the usual line). At this spread it would take many more trades to reach it.`;
+    }
+    return `${head} not enough to say the edge is real yet (2.0 is the usual line). At this spread, about ${Math.round(needed)} trades are needed to reach it.`;
+  }
+  return `${head} not enough to say the edge is real yet (2.0 is the usual line).`;
 }
 
 export interface PfCurveGeometry {

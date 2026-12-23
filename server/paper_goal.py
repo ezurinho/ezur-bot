@@ -114,6 +114,13 @@ def paper_goal(
     ``net_without_top3`` are the net money of the same remaining trades.
     ``cumulative_pf`` is the profit factor after each trade in close order
     (``None`` before the first loss).
+
+    ``r_std`` is the sample standard deviation of the trade R multiples
+    (``None`` under two trades with an R); ``t_stat`` is ``avg_r`` divided by
+    its standard error (``None`` without a spread); ``t_trades_needed`` is the
+    total number of trades needed for ``t_stat`` to reach 2.0 at this average
+    and spread (``None`` once the line is reached, without a positive average
+    or without a spread).
     """
     start_at = _moment(start) or _moment(PAPER_GOAL_START)
     assert start_at is not None
@@ -296,6 +303,26 @@ def paper_goal(
             {"trade": index, "pf": round(run_profit / run_loss, 4) if run_loss > 0 else None}
         )
 
+    # Is the edge real yet? The t-statistic of the average trade in R: the
+    # average divided by its standard error. Around 2.0 or more is the usual
+    # line; under it, luck can still explain the result.
+    r_count = len(r_values)
+    r_std = (
+        math.sqrt(sum((value - avg_r) ** 2 for value in r_values) / (r_count - 1))
+        if r_count >= 2
+        else None
+    )
+    t_stat = (
+        avg_r / (r_std / math.sqrt(r_count))
+        if (r_std is not None and r_std > 0)
+        else None
+    )
+    t_trades_needed = (
+        math.ceil((2.0 * r_std / avg_r) ** 2)
+        if (r_std is not None and r_std > 0 and avg_r > 0 and t_stat is not None and t_stat < 2.0)
+        else None
+    )
+
     days = max(0, (current - start_at).days)
     trades_to_go = max(0, target_count - count)
     progress_pct = min(100.0, (count / target_count) * 100.0)
@@ -349,6 +376,9 @@ def paper_goal(
         "net_without_best": round(net_without_best, 2),
         "net_without_top3": round(net_without_top3, 2),
         "cumulative_pf": cumulative_pf,
+        "r_std": round(r_std, 4) if r_std is not None else None,
+        "t_stat": round(t_stat, 4) if t_stat is not None else None,
+        "t_trades_needed": t_trades_needed,
         "avg_hold_hours": round(avg_hold, 2) if avg_hold is not None else None,
         "avg_win_hold_hours": (
             round(avg_win_hold, 2) if avg_win_hold is not None else None

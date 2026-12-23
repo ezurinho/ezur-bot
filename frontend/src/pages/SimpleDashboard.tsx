@@ -17,6 +17,7 @@ import {
   paperGoalDependenceLine,
   paperGoalDrawdownLine,
   paperGoalEdgeLine,
+  paperGoalEdgeTLine,
   paperGoalExpectancyLine,
   paperGoalHint,
   paperGoalHoldLine,
@@ -820,6 +821,7 @@ export function SimpleDashboard() {
   const paperRecovery = paperGoalRecoveryLine(paperGoal);
   const paperPace = paperGoalPaceLine(paperGoal, now.getTime());
   const paperDependence = paperGoalDependenceLine(paperGoal);
+  const paperEdgeT = paperGoalEdgeTLine(paperGoal);
   const rHist = paperGoalRHistogram(paperGoal);
   const rHistMax = Math.max(1, ...rHist.map((bucket) => bucket.count));
   const pfCurve = paperGoalPfCurve(paperGoal);
@@ -1129,6 +1131,7 @@ export function SimpleDashboard() {
           {paperRecovery ? <p data-paper-goal-recovery>{paperRecovery}</p> : null}
           {paperPace ? <p data-paper-goal-pace>{paperPace}</p> : null}
           {paperDependence ? <p data-paper-goal-dependence>{paperDependence}</p> : null}
+          {paperEdgeT ? <p data-paper-goal-tstat>{paperEdgeT}</p> : null}
         </div>
         {rHist.length > 0 ? (
           <div className="home-rhist" data-paper-goal-rhist>
@@ -1881,6 +1884,13 @@ export function SimpleDashboard() {
             <dd>
               What the profit factor would be without the best trade, and without the 3 best
               trades. Under 1.00 means a few big trades carry the test.
+            </dd>
+          </div>
+          <div className="home-words-row" data-glossary-row="t-statistic">
+            <dt>t-statistic</dt>
+            <dd>
+              How many standard errors the average trade sits above zero. Around 2 or more means
+              luck alone would rarely produce it; under 2 the sample is still small.
             </dd>
           </div>
           <div className="home-words-row" data-glossary-row="volatility">
