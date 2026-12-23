@@ -14,6 +14,7 @@ import {
   paperGoalBreakevenLine,
   paperGoalBreakevenTone,
   paperGoalCount,
+  paperGoalDependenceLine,
   paperGoalDrawdownLine,
   paperGoalEdgeLine,
   paperGoalExpectancyLine,
@@ -21,6 +22,8 @@ import {
   paperGoalHoldLine,
   paperGoalLine,
   paperGoalPaceLine,
+  paperGoalPfCurve,
+  paperGoalPfCurveNote,
   paperGoalPfLabel,
   paperGoalProgress,
   paperGoalRHistogram,
@@ -816,8 +819,11 @@ export function SimpleDashboard() {
   const paperStreaks = paperGoalStreaksLine(paperGoal);
   const paperRecovery = paperGoalRecoveryLine(paperGoal);
   const paperPace = paperGoalPaceLine(paperGoal, now.getTime());
+  const paperDependence = paperGoalDependenceLine(paperGoal);
   const rHist = paperGoalRHistogram(paperGoal);
   const rHistMax = Math.max(1, ...rHist.map((bucket) => bucket.count));
+  const pfCurve = paperGoalPfCurve(paperGoal);
+  const pfCurveNote = paperGoalPfCurveNote(paperGoal);
   const paperVs = paperVsTest(goal, paperGoal);
   const ready = liveChecklist({
     goal,
@@ -1122,6 +1128,7 @@ export function SimpleDashboard() {
           {paperStreaks ? <p data-paper-goal-streaks>{paperStreaks}</p> : null}
           {paperRecovery ? <p data-paper-goal-recovery>{paperRecovery}</p> : null}
           {paperPace ? <p data-paper-goal-pace>{paperPace}</p> : null}
+          {paperDependence ? <p data-paper-goal-dependence>{paperDependence}</p> : null}
         </div>
         {rHist.length > 0 ? (
           <div className="home-rhist" data-paper-goal-rhist>
@@ -1155,6 +1162,45 @@ export function SimpleDashboard() {
                 </div>
               ))}
             </div>
+          </div>
+        ) : null}
+        {pfCurve ? (
+          <div
+            className="home-pfcurve"
+            data-paper-goal-pfcurve
+            data-pfcurve-points={pfCurve.points}
+            data-pfcurve-last={pfCurve.lastPf.toFixed(2)}
+            data-pfcurve-max={pfCurve.maxPf.toFixed(2)}
+          >
+            <span className="home-pfcurve-title">Profit factor after each trade</span>
+            <svg
+              className="home-pfcurve-chart"
+              viewBox="0 0 640 56"
+              preserveAspectRatio="none"
+              role="img"
+              aria-label="Profit factor after each trade"
+            >
+              <line
+                x1="0"
+                y1={pfCurve.oneY}
+                x2="640"
+                y2={pfCurve.oneY}
+                className="home-pfcurve-one"
+              />
+              <line
+                x1="0"
+                y1={pfCurve.targetY}
+                x2="640"
+                y2={pfCurve.targetY}
+                className="home-pfcurve-target"
+              />
+              <path d={pfCurve.area} className="home-pfcurve-area" />
+              <path d={pfCurve.d} pathLength={1} className="home-pfcurve-line" />
+              <circle cx={pfCurve.lastX} cy={pfCurve.lastY} r="4" className="home-pfcurve-dot" />
+            </svg>
+            <span className="home-pfcurve-note" data-paper-goal-pfcurve-note>
+              {pfCurveNote}
+            </span>
           </div>
         ) : null}
         <p className="home-paper-goal-line" data-paper-goal-line>
@@ -1828,6 +1874,13 @@ export function SimpleDashboard() {
             <dd>
               The share of the year's net that came from the best day. Under 50% means no single
               day carries the year.
+            </dd>
+          </div>
+          <div className="home-words-row" data-glossary-row="profit-dependence">
+            <dt>Profit dependence</dt>
+            <dd>
+              What the profit factor would be without the best trade, and without the 3 best
+              trades. Under 1.00 means a few big trades carry the test.
             </dd>
           </div>
           <div className="home-words-row" data-glossary-row="volatility">

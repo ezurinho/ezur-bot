@@ -371,6 +371,16 @@ export interface PaperGoalInfo {
   recovery_factor: number | null;
   /** Shape of the test in R: five buckets from under -1R to over 2R. */
   r_histogram?: RHistogramBucket[];
+  /** Profit factor after removing the single best trade; null without losses left. */
+  pf_without_best?: number | null;
+  /** Profit factor after removing the 3 best trades; null without losses left. */
+  pf_without_top3?: number | null;
+  /** Net money after removing the single best trade. */
+  net_without_best?: number;
+  /** Net money after removing the 3 best trades. */
+  net_without_top3?: number;
+  /** Profit factor after each closed trade, in close order; null before the first loss. */
+  cumulative_pf?: { trade: number; pf: number | null }[];
   /** Closed trades per day since the test started; null without trades or elapsed time. */
   trades_per_day?: number | null;
   /** Days left at this pace; null without a pace or once the test is full. */

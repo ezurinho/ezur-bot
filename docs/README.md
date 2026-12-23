@@ -124,6 +124,7 @@
 - [round-0.2.86.md](research/round-0.2.86.md) - Round 0.2.86: the bumpy ride — streaks, recovery factor, profit concentration, months and the underwater curve
 - [round-0.2.87.md](research/round-0.2.87.md) - Round 0.2.87: where the edge comes from — by side, the shape of the test in R, the best and worst day, and the daily summary
 - [round-0.2.88.md](research/round-0.2.88.md) - Round 0.2.88: steady days and the finish line — consistency, the day ride and the paper test pace
+- [round-0.2.89.md](research/round-0.2.89.md) - Round 0.2.89: does one trade carry the test? — profit dependence and the profit factor curve
 
 ## Plans
 
