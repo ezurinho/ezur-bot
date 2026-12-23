@@ -40,6 +40,7 @@ export interface WhatWorks {
   enough: boolean;
   byCoin: WhatWorksRow[];
   byExit: WhatWorksRow[];
+  bySide: WhatWorksRow[];
   byDay: WhatWorksRow[];
   byHold: WhatWorksRow[];
 }
@@ -56,6 +57,13 @@ export const DAY_WORDS: Record<string, string> = {
   fri: "Friday",
   sat: "Saturday",
   sun: "Sunday",
+};
+
+export const SIDE_ORDER = ["long", "short", "other"];
+export const SIDE_WORDS: Record<string, string> = {
+  long: "Long",
+  short: "Short",
+  other: "Other",
 };
 
 export const HOLD_ORDER = ["under_4h", "h4_to_1d", "d1_to_3d", "over_3d"];
@@ -95,14 +103,15 @@ function sortedByOrder(rows: WhatWorksRow[], order: string[]): WhatWorksRow[] {
 }
 
 /**
- * This year's closed trades cut four ways: by coin, by how the trade ended,
- * by the UTC weekday it closed and by how long it was held. Every row carries
- * the trade count next to the money.
+ * This year's closed trades cut five ways: by coin, by how the trade ended,
+ * by side (long or short), by the UTC weekday it closed and by how long it
+ * was held. Every row carries the trade count next to the money.
  */
 export function whatWorks(trades: Trade[], nowMs: number): WhatWorks {
   const year = new Date(nowMs).getUTCFullYear();
   const coins = new Map<string, WhatWorksRow>();
   const exits = new Map<string, WhatWorksRow>();
+  const sides = new Map<string, WhatWorksRow>();
   const days = new Map<string, WhatWorksRow>();
   const holds = new Map<string, WhatWorksRow>();
   let count = 0;
@@ -117,6 +126,9 @@ export function whatWorks(trades: Trade[], nowMs: number): WhatWorks {
     const reason = String(trade.exit_reason ?? "").trim().toLowerCase();
     add(coins, coin, coin, pnl);
     add(exits, reason || "unlabelled", exitWord(reason || "unlabelled"), pnl);
+    const sideRaw = String(trade.side ?? "").trim().toLowerCase();
+    const sideKey = sideRaw === "long" || sideRaw === "short" ? sideRaw : "other";
+    add(sides, sideKey, SIDE_WORDS[sideKey], pnl);
     const dayKey = DAY_KEYS[when.getUTCDay()] ?? "sun";
     add(days, dayKey, DAY_WORDS[dayKey], pnl);
     const openRaw = trade.opened_ts;
@@ -134,6 +146,7 @@ export function whatWorks(trades: Trade[], nowMs: number): WhatWorks {
     enough: count >= ENOUGH_TRADES,
     byCoin: sorted(Array.from(coins.values())),
     byExit: sorted(Array.from(exits.values())),
+    bySide: sortedByOrder(Array.from(sides.values()), SIDE_ORDER),
     byDay: sortedByOrder(Array.from(days.values()), DAY_ORDER),
     byHold: sortedByOrder(Array.from(holds.values()), HOLD_ORDER),
   };

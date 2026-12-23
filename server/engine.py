@@ -2819,9 +2819,11 @@ class TradingEngine:
                 if pending
                 else "wait for the next signal"
             )
+        goal = self.paper_goal()
+        goal_text = _paper_goal_text(goal)
         message = (
             f"Daily summary {session.id}: {result}; {where}; "
-            f"equity {self.state.equity:.2f}; next: {following}."
+            f"equity {self.state.equity:.2f}; {goal_text}; next: {following}."
         )
         accepted = self.notifier.enqueue(
             "info",
@@ -2836,6 +2838,7 @@ class TradingEngine:
                 "best": best,
                 "worst": worst,
                 "equity": self.state.equity,
+                "paper_goal": goal,
                 "position": position.model_dump(mode="json") if position else None,
             },
             force=True,
@@ -2945,17 +2948,7 @@ class TradingEngine:
         else:
             result = "no closed operations"
         goal = self.paper_goal()
-        goal_pf = goal.get("profit_factor")
-        if goal_pf is not None:
-            goal_pf_text = f"{goal_pf:.2f}"
-        elif goal.get("has_wins"):
-            goal_pf_text = "no losses yet"
-        else:
-            goal_pf_text = "no trades yet"
-        goal_text = (
-            f"paper goal {goal['trades']}/{goal['target_trades']} trades, "
-            f"PF {goal_pf_text}"
-        )
+        goal_text = _paper_goal_text(goal)
         message = (
             f"Weekly summary {_week_key(week_start)}: {result}; "
             f"year so far {year_pnl:+.2f}; equity {self.state.equity:.2f}; "
@@ -3050,6 +3043,18 @@ def _week_key(moment: datetime) -> str:
     """ISO week of a moment, like ``2026-W52``."""
     iso = _aware(moment).isocalendar()
     return f"{iso.year}-W{iso.week:02d}"
+
+
+def _paper_goal_text(goal: dict[str, Any]) -> str:
+    """One plain line for the paper forward test, shared by the daily and weekly reports."""
+    goal_pf = goal.get("profit_factor")
+    if goal_pf is not None:
+        goal_pf_text = f"{goal_pf:.2f}"
+    elif goal.get("has_wins"):
+        goal_pf_text = "no losses yet"
+    else:
+        goal_pf_text = "no trades yet"
+    return f"paper goal {goal['trades']}/{goal['target_trades']} trades, PF {goal_pf_text}"
 
 
 def _week_start(moment: datetime) -> datetime:

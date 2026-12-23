@@ -122,6 +122,7 @@
 - [round-0.2.84.md](research/round-0.2.84.md) - Round 0.2.84: when the test ends below target, the weekdays and the hold time, and the R word
 - [round-0.2.85.md](research/round-0.2.85.md) - Round 0.2.85: the gate before real money, and what fees and funding cost this year
 - [round-0.2.86.md](research/round-0.2.86.md) - Round 0.2.86: the bumpy ride — streaks, recovery factor, profit concentration, months and the underwater curve
+- [round-0.2.87.md](research/round-0.2.87.md) - Round 0.2.87: where the edge comes from — by side, the shape of the test in R, the best and worst day, and the daily summary
 
 ## Plans
 
