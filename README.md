@@ -1,29 +1,40 @@
 # ezur bot
 
-[![Install ezur-setup-0.2.74.exe](https://img.shields.io/badge/Install-ezur--setup--0.2.74.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.74.exe)
+[![Install ezur-setup-0.2.75.exe](https://img.shields.io/badge/Install-ezur--setup--0.2.74.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.75.exe)
 [![Download ezur.exe](https://img.shields.io/badge/Download-ezur.exe-1f6feb?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur.exe)
 
 ezur bot is a local **paper-trading** terminal. It runs a deterministic engine on public crypto candles, shows the result in a browser dashboard, and never places a real order.
 
-Release 0.2.74 fixes the review findings: the startup backfill only warms the indicators and never executes old candles, a restored pending order cannot fill on a candle that closed before it, a signal on candle B0 is evaluated on B0 and fills at the next open (no extra candle delay), Auto is opt-in (a fresh profile starts in Manual and keeps its own base risk), the Brain panel reads the real snapshot fields, the public feed asks OKX first, partial exits keep both legs in the book and the curve, and the last Spanish strings are gone. The default preset is unchanged.
+Release 0.2.75 is the strategy round: eight one-click presets in the Lab (conservative, trailing, balanced, aggressive, ETH, SOL, XRP, DCA) with the measured numbers from the new research report; a 4 ATR trailing stop, a 200-day trend filter, a funding filter and real Binance BTC funding in the backtest; real OKX contract sizes for BTC and the alt coins; a real OKX live adapter with safety limits, a dry-run default, an audit log and a kill switch (`--live`); Telegram and Discord alerts on open and close; and two new strategies, grid and DCA. The default profile stays conservative (0.5% risk, fixed 6R) and now uses the real BTC-USDT-SWAP contract and the funding filter.
 
 ## Research status
 
 This is a research lab, not a proven bot. No strategy here has shown a large enough edge to trust with real money.
 
+- **Round 0.2.75 (2020-01-01 to 2026-12-01, OKX spot 4h files, 5 bps, 1 tick, real OKX contract sizes, real Binance BTC funding, sealed holdout untouched)**: the default profile (`channel_trend`, 0.5% risk, break-even 1R, funding filter 3 bps) made 115 trades, win rate 28.7%, PF 2.06, net +8,748 USDT (+35.0%), max drawdown 1,104 USDT (4.4%), average year +1,250 USDT, CAGR 4.4%; 2022 was the only losing year. What raised the annual profit:
+  - **Trailing stop (4 ATR, no fixed target) at the same 0.5% risk**: 214 trades, PF 1.99, +11,593 USDT (+46.4%), max drawdown 880 USDT (3.5%), average year +1,656 USDT, CAGR 5.6%, no losing year. That is +2,845 USDT (+32.5%) more than the default with a smaller drawdown.
+  - **More risk with one pyramid add at 1R**: at 1% risk, 214 trades, PF 2.10, +43,331 USDT (+173.3%), max drawdown 3,285 USDT (13.1%), average year +6,190 USDT, CAGR 15.4%, 2025 the only losing year. At 1.5% risk: +81,075 USDT (+324.3%), max drawdown 7,229 USDT (28.9%), average year +11,582 USDT, CAGR 22.9%. At 2% risk: +98,063 USDT (+392.2%), max drawdown 10,993 USDT (44.0%), average year +14,009 USDT, CAGR 25.6%. More risk means a deeper drawdown.
+  - **Compounding**: the 1% risk run compounds to +43,331 USDT against +27,300 USDT with a fixed $250 risk per trade (+16,031 USDT, +58.7%).
+  - **Funding**: real Binance BTC funding cost 4,629 USDT on the 1% balanced run (+44,419 without funding, +39,790 paying all). A filter that skips entries when the 8h funding is above 3 bps recovers most of it: +43,331 USDT (filter 3) and +43,360 USDT (filter 5).
+  - **More coins** (balanced rules, 1% risk, real contract sizes): ETH +30,998 USDT (PF 1.97, 202 trades, max drawdown 13.6%, no losing year), SOL +13,178 USDT (PF 1.49, 204 trades, max drawdown 11.2%, losing 2020, 2024, 2025), XRP +17,114 USDT (PF 1.54, 209 trades, max drawdown 20.7%, losing 2025). BTC +43,331 USDT (PF 2.10, 214 trades, max drawdown 13.1%, losing 2025). BNB, DOGE, AVAX, LINK, LTC, ADA and DOT fail the bar (PF >= 1.3, 100+ trades, positive, max drawdown <= 25%).
+  - **Walk-forward** (fit 2 years, test the next year, no refit): 4 of 5 test years positive, +15,863 USDT over 5 years; 2025 lost -863 USDT.
+  - **Monte Carlo** (2,000 draws of one year from the balanced run's per-trade returns): median +12.29%, p5 -6.90%, p95 +58.02%; median max drawdown 5.38%, p95 10.38%; 19% chance of a losing year, 0% chance of a 20% drawdown or ruin.
+  - **What did not help**: the 200-day trend filter (92 trades, PF 1.93, +6,240 USDT, worse than the default), grid strategies (all negative after costs: -784 to -4,141 USDT) and DCA (positive but small: +2,720 USDT at 1% risk, average year +389 USDT, CAGR 1.5%, losing 2022, 2025 and 2026).
+  - **Capital for 24,000 USDT a year** at the measured average year: conservative 480,092; trailing 362,295; balanced 96,929; aggressive 51,804; ETH 135,494; SOL 318,718; XRP 245,408; DCA 1,544,203. With 25,000 USDT the average year is 1,250 to 14,009 USDT, not 24,000.
+- **Earlier rounds (the 2024-2026 validation and the forward quarter, before the real contract sizes and funding)**:
 - **Default 4h BTC profile** (`channel_trend` plus break-even 1R): full out-of-sample validation 2024-01-01 to 2026-12-01 (OKX data, 5 bps) PF 2.30 over 60 trades, +6,395 USDT. It stays positive at +600 USDT without the 5 best trades. At double fees PF 2.00 over 58 trades, +3,937 USDT, and -611 USDT without the 5 best trades.
 - **Forward paper quarter (2026-09-01 to 2026-12-01)**: the newest closed quarter before the sealed holdout. This is still historical data, not a live forward book (0 live trades on the new rule). On BTC the break-even profile made PF 2.35 over 7 trades, +1,175 USDT, max drawdown 870, -870 USDT without the 5 best trades, against PF 0.00 over 1 trade, -170 USDT for the profile without break-even. At double fees BTC made PF 1.06 over 7 trades, +35 USDT (baseline PF 1.80, +300). ETH made PF 1.15 over 6 trades, +18 USDT (baseline PF 1.52, +48). The 11-symbol pool made PF 2.24 over 58 trades, +1,238 USDT (baseline PF 0.57, -122; double fees PF 1.24, +165). The corrected 7-symbol pool (real OKX contract sizes for ADA and DOT) made PF 1.71 over 30 trades, +924 USDT and -1,303 USDT without the 5 best trades (baseline PF 0.28, -603); at double fees it lost -119 USDT.
 - **Break-even 1R is in the default preset** (`risk.breakeven_at_r: 1.0`, the stop moves to entry at +1R). It beat the old preset out of sample on OKX BTC (PF 1.67 over 44 trades) and on an independent Binance 4h BTC check (PF 2.22 over 62 trades, +6,117 USDT, +421 USDT without the 5 best trades). The pooled 11-symbol OKX universe went from PF 1.49 over 475 trades to PF 2.00 over 694 trades.
 - **Real OKX contract sizes for the six new alts** (`data/okx/contract_specs.json`, OKX public instruments API, fetched 2026-12-22): DOGE 1,000 DOGE, ADA 100 ADA, AVAX, LINK, LTC and DOT 1 coin per contract. With those sizes over the full out-of-sample 2024-01-01 to 2026-12-01 window, **ADA** (PF 1.62, +2,280 USDT; double fees PF 1.63, +2,064) and **DOT** (PF 1.33, +323 USDT; double fees PF 1.25, +245) keep an edge and stay in the corrected pool. **DOGE** (PF 1.05), **AVAX** (PF 1.09), **LINK** (PF 0.99, -24) and **LTC** (PF 0.61, -1,424) show no edge after the size fix and are dropped, even though DOGE, AVAX and LTC had a good last quarter.
-- **Annual backtest (2020-01-01 to 2026-12-01, OKX BTC-USDT-SWAP 4h, 5 bps fee, 1 tick slippage, 0.5% risk, break-even 1R)**: 134 trades, win rate 16.4%, profit factor 1.75, net +7,851 USDT (+31.4%), max drawdown 1,393 USDT (5.57%). Average year +1,122 USDT (+4.02%), CAGR +3.98%; 2022 was the only losing year (-234 USDT, PF 0.79). This is a full-history backtest, not out of sample; the sealed holdout from 2026-12-01 stays untouched. Run it from the Annual backtest card or with `python -m server.annual`.
-- **What did not help**: SMA slope filters, ATR volatility caps, time stops, opposite-signal exit, trailing stops, partial exits, pyramiding and the earlier 4R / no-Monday / structural-stop plan.
-- **Limits**: the quarter sample is tiny (7 BTC trades, 1 in the baseline; bootstrap p 0.47 on BTC R) and paper only. The BTC double-fee margin is thin (PF 1.06), the corrected pool loses at double fees (-119 USDT), ADA lost money in the quarter, and SOL, BNB and XRP are near zero or worse. No funding cost. The sealed holdout from 2026-12-01 is still untouched.
+- **Annual backtest card of the 0.2.75 default profile (2020-01-01 to 2026-12-01, OKX BTC-USDT-SWAP 4h, 5 bps fee, 1 tick slippage, 0.5% risk, break-even 1R, real contract size, funding CSV with a 3 bps filter)**: 117 trades, win rate 29.1%, profit factor 1.93, net +7,745 USDT (+31.0%), max drawdown 1,672 USDT (6.69%). Average year +1,106 USDT, CAGR +3.93%; 2022 and 2025 were losing years. The research round above uses the OKX spot 4h files (`data/okx/{coin}_4h.csv`), which is why its BTC numbers differ a little (115 trades, PF 2.06, +8,748 USDT). This is a full-history backtest, not out of sample; the sealed holdout from 2026-12-01 stays untouched. Run it from the Annual backtest card or with `python -m server.annual`.
+- **What did not help**: SMA slope filters, ATR volatility caps, time stops, opposite-signal exit, R-based trailing stops, partial exits and the earlier 4R / no-Monday / structural-stop plan. The 0.2.75 round added the 200-day trend filter, grid and DCA to the list of things that do not raise the annual profit.
+- **Limits**: the 0.2.75 numbers are one historical window (2020-2026), in-sample research, not a live forward record. The alt runs charge no funding (only BTC has a real funding file). 2025 is a losing year for the balanced rules (-1,724 USDT) and for the walk-forward test (-863 USDT). The 2% risk run has a 44.0% max drawdown and 1.5% has 28.9%. The quarter sample in the earlier round is tiny (7 BTC trades, 1 in the baseline; bootstrap p 0.47 on BTC R) and paper only. The sealed holdout from 2026-12-01 is still untouched.
 
-Read the full note in `docs/research/round-0.2.69.md` with the pre-registration in `docs/research/round-0.2.69-preregistration.md`. The previous 2024-2026 validation and Binance check are in `docs/research/round-0.2.68.md`. The reference strategy is unvalidated: `docs/ESTRATEGIA_REFERENCIA.md`.
+Read the full note in `docs/research/round-0.2.75.md` with the pre-registration in `docs/research/round-0.2.75-preregistration.md` and the raw report in `docs/research/round-0.2.75-report.json`. The earlier 2024-2026 validation and Binance check are in `docs/research/round-0.2.68.md`; the forward quarter and the real OKX contract sizes are in `docs/research/round-0.2.69.md` with the pre-registration in `docs/research/round-0.2.69-preregistration.md`. The reference strategy is unvalidated: `docs/ESTRATEGIA_REFERENCIA.md`.
 
 ## Install
 
-- **Windows setup (recommended)**: download `ezur-setup-0.2.74.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur` and adds Start Menu and desktop shortcuts. Settings, logs and the shared paper book stay in `%LOCALAPPDATA%\ezur`.
+- **Windows setup (recommended)**: download `ezur-setup-0.2.75.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur` and adds Start Menu and desktop shortcuts. Settings, logs and the shared paper book stay in `%LOCALAPPDATA%\ezur`.
 - **Single file**: download `ezur.exe` and run it directly. The app is unsigned, so SmartScreen may warn.
 - **Source**: `python -m pip install -r requirements.txt`, then `cd frontend && npm install && npm run build && cd ..`.
 
@@ -51,7 +62,7 @@ The risk card switches between 24h, 7d and all history, and the alerts card sets
 
 ### Break-even 1R in the default profile (BTC 4h)
 
-Since the break-even release the default paper profile (`profiles/okx/config.json`) uses `risk.breakeven_at_r: 1.0`: once a trade is up 1R, the stop moves to the entry price plus one tick. Strategy parameters, risk per trade, fees and paper-only flags are unchanged. `profiles/okx-breakeven/config.json` keeps the same settings as a ready-made side-by-side paper profile with its own book:
+Since the break-even release the default paper profile (`profiles/okx/config.json`) uses `risk.breakeven_at_r: 1.0`: once a trade is up 1R, the stop moves to the entry price plus one tick. Since 0.2.75 the default profile also uses the real BTC-USDT-SWAP contract (0.01 BTC per contract, tick 0.1, tick value 0.001), real Binance BTC funding with a 3 bps filter, and the same 0.5% risk. `profiles/okx-breakeven/config.json` keeps the same settings as a ready-made side-by-side paper profile with its own book:
 
 ```bash
 python run.py --profile profiles/okx-breakeven --port 8766 --open
@@ -72,16 +83,36 @@ mkdir -p profiles/daily-1d && cp config/okx-daily.json profiles/daily-1d/config.
 python run.py --profile profiles/daily-1d --port 8767
 ```
 
+### Presets in the Lab
+
+The Lab page has a Presets card with eight one-click presets. Each row shows the measured numbers from `docs/research/round-0.2.75.md` and the capital needed for 24,000 USDT a year at that average year. Apply copies the strategy, risk, funding and (for the coin presets) the instrument into the saved profile through the normal config validation.
+
+| Preset | Risk | Net USDT | Avg year | CAGR % | Max DD % | Losing years | Capital for 24,000 a year |
+|---|---:|---:|---:|---:|---:|---|---:|
+| Conservative | 0.5% | +8,748 | +1,250 | 4.4 | 4.4 | 2022 | 480,092 |
+| Trailing | 0.5% | +11,593 | +1,656 | 5.6 | 3.5 | none | 362,295 |
+| Balanced | 1% | +43,331 | +6,190 | 15.4 | 13.1 | 2025 | 96,929 |
+| Aggressive | 1.5% | +81,075 | +11,582 | 22.9 | 28.9 | 2025 | 51,804 |
+| ETH balanced | 1% | +30,998 | +4,428 | 12.2 | 13.6 | none | 135,494 |
+| SOL balanced | 1% | +13,178 | +1,883 | 6.2 | 11.2 | 2020, 2024, 2025 | 318,718 |
+| XRP balanced | 1% | +17,114 | +2,445 | 7.7 | 20.7 | 2025 | 245,408 |
+| DCA | 1% | +2,720 | +389 | 1.5 | 12.3 | 2022, 2025, 2026 | 1,544,203 |
+
 ## Features
 
 - **Channel breakout with confirmation** (`channel_trend`): Donchian breakout, SMA trend filter, optional SMA slope (`filter_slope_bars`), ATR floor/cap (`atr_pct_min`, `atr_pct_max`), RSI, ADX and volume filters, ATR stop, optional 4R target and Monday skip (`excluded_weekdays: [0]`).
+- **More strategies**: `channel_trend` with a fixed target or a 4 ATR trailing stop (`target_mode: "trailing"`, `trail_atr_k`), a 200-day trend filter (`filter_days`), `grid` (buy the dips in a range with a take profit and a stop) and `dca` (buy every N days, take profit and stop in percent). Grid and DCA are optional and not mixed into the default profile.
+- **Presets in the Lab**: eight one-click presets (conservative, trailing, balanced, aggressive, ETH, SOL, XRP, DCA) with the measured trades, PF, net, drawdown, average year, CAGR, losing years and the capital needed for 24,000 USDT a year. Applying a preset goes through the same validated config path as the form.
+- **More coins**: the bundled 4h history covers BTC, ETH, SOL, BNB, XRP, DOGE, AVAX, LINK, LTC, ADA and DOT with their real OKX USDT-SWAP contract sizes (`data/okx/contract_specs.json`). The ETH, SOL and XRP presets switch the profile to that coin in one click.
 - **Risk tools**: fixed-percent or fixed-dollar risk (`fixed_risk_amount`), unit cap (`max_units_per_trade`), break-even at R, R trailing stop, partial exit at R (`partial_exit_at_r`, `partial_exit_fraction`), pyramiding (`pyramid_at_r`, `pyramid_add_fraction`, `max_pyramid_adds`), re-entry after a stop on reclaim (`reentry_after_stop`, `reentry_window_bars`) and opposite-signal exit.
 - **Auto Trading**: Simple and Advanced views; feed state with last-candle clock and age; Auto is opt-in (a fresh profile starts in Manual and keeps its own base risk; turn Full auto on to let it tune risk from closed trades); progress bars for preset sample and forward bar; today's paper result; equity sparkline; recent forward trades; change history.
 - **Record and Statistics**: trade journal with notes and tags, monthly P&L calendar, week/month review, Monte Carlo, walk-forward lab, streak and behaviour stats, CSV exports.
 - **Trade replay**: pick a trade in History and press **replay** in the journal editor. The card draws the candles while the trade was open plus a few on each side, with entry, stop and target lines, and steps through them with prev, play, next or a slider. Each step shows the close move in R and the best and worst move inside the trade. Trades without candles are named, never guessed.
 - **Risk sizing**: Statistics · Performance shows the Kelly fraction from the closed R multiples (full, half and quarter Kelly), the payoff ratio and a risk-of-ruin table at 0.25%, 0.5%, 1%, 2% and 5% risk per trade: ruin chance, loss chance, median final multiple, worst 5% and median drawdown. The current risk row is marked. It is a stress map, not a forecast.
 - **Review tab**: trade excursions (best and worst move while each trade was open, share of the move kept on winners, stopped trades that were up first), cost stress (net result at 1x, 1.5x, 2x and 3x fees, break-even fee multiple, extra slippage of 1, 5 and 10 bp per side) and a buy-and-hold comparison with return and max drawdown.
-- **Alerts and safety**: local alerts, drawdown alerts, heartbeat and stale-feed alerts, startup checks, `127.0.0.1` binding, paper-only live block (`live.live_enabled = false`).
+- **Alerts and safety**: local alerts, drawdown alerts, heartbeat and stale-feed alerts, startup checks, `127.0.0.1` binding. Telegram (bot token + chat id) and Discord (webhook) alerts on position open and close: set them in the Config form or with `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` / `DISCORD_WEBHOOK_URL` (the `EZUR_` prefix also works).
+- **Real OKX mode with safety limits**: `--live` starts the engine with the OKX private adapter (`live.broker = "okx"`, `live_enabled`, `live_confirmation`, `adapter_implemented` and the OKX keys in `OKX_API_KEY` / `OKX_SECRET_KEY` / `OKX_PASSPHRASE`). Dry run is on by default: orders are written to `data/live_orders.jsonl` and never sent until `live.dry_run` is turned off. Safety limits: max order notional 100 USD, max position notional 250 USD, max daily loss 50 USD, max 10 orders a day, allowed symbols list, leverage 1-10, isolated margin, optional TP/SL attach, and a kill switch file (`data/LIVE_KILL`) that the Live tab turns on and off. The Live tab shows the mode, dry run, keys present, kill switch and limits.
+- **Funding in the backtest**: real Binance BTCUSDT funding history (`data/funding/BTCUSDT_funding_binance.csv`) is charged on BTC runs, and `risk.max_funding_bps_8h` skips entries when the 8h funding is above the limit (3 bps in the default profile).
 - **Automatic updates**: the server checks GitHub for a new release 45 seconds after start and every 6 hours after that. It downloads `ezur.exe`, checks the Ed25519 signature of `SHA256SUMS.txt`, the SHA-256 digest and the size, then swaps the exe and restarts. A watchdog restores the old exe and marks the version bad if the new build does not answer `/api/health`. Updates older than the highest installed version are refused. `GET /api/update` shows the check result, the release notes, the asset SHA-256 and the automatic updater state. `EZUR_AUTO_UPDATE=0` turns the automatic install off (the version chip still installs by hand); `EZUR_UPDATE_CHECK=0` turns the check off; `EZUR_UPDATE_INTERVAL_S` and `EZUR_UPDATE_FIRST_DELAY_S` change the timing; `EZUR_UPDATE_URL` points to another manifest.
 
 ## Quickstart from source
@@ -112,6 +143,7 @@ The image publishes the port on `127.0.0.1` only; the terminal has no login.
 - `--profile DIR` selects a profile folder.
 - `--shared` uses the shared paper profile that the exe uses.
 - `--open` opens the dashboard in a browser.
+- `--live` starts the engine in live OKX mode (needs the live fields in the profile and the OKX keys in the environment; dry run is on by default).
 - `--version` prints the version.
 - `--help` prints the options.
 
@@ -127,7 +159,7 @@ The image publishes the port on `127.0.0.1` only; the terminal has no login.
 
 ## What it does not do
 
-- It is paper-only. There is no live order path and no real money.
+- It is paper by default. The real OKX mode is off unless you start it with `--live`, set the live fields in the profile and put the API keys in the environment; dry run is on by default and the safety limits and kill switch stay in front of every order. It has not been tested against a real OKX account with real money.
 - The default strategy is a research candidate, not a promise of profit.
 - The dashboard has no authentication. Keep it on `127.0.0.1`.
 - Free public candle sources can be blocked or late; the feed then falls back to the saved cache and blocks new entries while it is stale.

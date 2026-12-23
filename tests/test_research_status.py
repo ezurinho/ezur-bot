@@ -15,6 +15,7 @@ REPORT = ROOT / "docs" / "research" / "round-0.2.68-report.json"
 BINANCE = ROOT / "docs" / "research" / "round-0.2.68-binance-report.json"
 REPORT_269 = ROOT / "docs" / "research" / "round-0.2.69-report.json"
 POOL_269 = ROOT / "docs" / "research" / "round-0.2.69-corrected-pool.json"
+REPORT_275 = ROOT / "docs" / "research" / "round-0.2.75-report.json"
 
 
 def _readme() -> str:
@@ -80,3 +81,27 @@ def test_readme_quotes_the_forward_quarter_and_corrected_pool() -> None:
     assert f"PF {pool['break_even_1r|split']['pooled']['profit_factor']:.2f} over " \
            f"{pool['break_even_1r|split']['pooled']['trades']} trades" in text
     assert f"{pool['break_even_1r|fee2']['pooled']['pnl_net']:+,.0f} USDT" in text
+
+
+def test_readme_quotes_the_round_275_report_and_presets() -> None:
+    from server.presets import PRESETS
+
+    text = _readme()
+    report = json.loads(REPORT_275.read_text(encoding="utf-8"))
+    runs = {(row["section"], row["candidate"], row["symbol"]): row for row in report["runs"]}
+
+    assert "docs/research/round-0.2.75.md" in text
+    assert "docs/research/round-0.2.75-report.json" in text
+    base = runs[("risk", "base_r05", "BTC")]
+    assert f"PF {base['profit_factor']:.2f}" in text
+    assert f"{base['pnl_net']:+,.0f} USDT" in text
+    balanced = runs[("risk", "trail4_pyr_r1", "BTC")]
+    assert f"PF {balanced['profit_factor']:.2f}" in text
+    assert f"{balanced['pnl_net']:+,.0f} USDT" in text
+    eth = runs[("coins", "trail4_pyr_r1", "ETH")]
+    assert f"{eth['pnl_net']:+,.0f} USDT" in text
+    mc = report["monte_carlo"]
+    assert f"median +{mc['return_pct']['median']:.2f}%" in text
+    assert f"p5 {mc['return_pct']['p5']:.2f}%" in text
+    for preset in PRESETS:
+        assert f"{preset['measured']['pnl_net']:+,.0f}" in text

@@ -281,6 +281,10 @@ class RiskConfig(_Model):
     # 0 turns it off.
     reentry_after_stop: int = 0
     reentry_window_bars: int = 3
+    # Funding filter: skip a long when the last funding rate is above this many
+    # bps per 8h (the long pays), and a short when it is below the negative of
+    # it. Needs `execution.funding="csv"` with a schedule. 0 turns it off.
+    max_funding_bps_8h: float = 0.0
     # Daily loss guard in R: once the sum of today's closed R multiples is at or
     # below -max_daily_loss_r, no new entry is allowed until the next session.
     # It works next to the percent limit, so a wide stop cannot hide the day's
@@ -490,7 +494,11 @@ class ExecutionConfig(_Model):
     slippage_ticks_per_100_units: float = 0.0
     assumed_fill: Literal["taker", "maker", "mixed"] = "taker"
     impact_model: Literal["none", "sqrt_law", "ofi"] = "none"
-    funding: Literal["real_timestamps", "none"] = "none"
+    funding: Literal["real_timestamps", "none", "csv"] = "none"
+    # CSV of real funding payments (Binance Vision or OKX format) used when
+    # `funding` is "csv". Relative paths resolve from the app folder.
+    funding_csv: str | None = None
+    funding_instrument: str | None = None
     cooldown_bars: int = 0
     stop_floor_frac: float = 0.0
 
@@ -625,6 +633,24 @@ class LiveConfig(_Model):
     live_enabled: bool = False
     live_confirmation: str | None = None
     adapter_implemented: bool = False
+    # Safety limits of the real OKX adapter. Dry run is the default: the order
+    # is written to the audit log and never sent until dry_run is turned off.
+    dry_run: bool = True
+    max_order_notional_usd: float = 100.0
+    max_position_notional_usd: float = 250.0
+    max_daily_loss_usd: float = 50.0
+    max_orders_per_day: int = 10
+    allowed_symbols: list[str] = Field(default_factory=list)
+    kill_switch_file: str = "data/LIVE_KILL"
+    leverage: int = Field(default=1, ge=1, le=10)
+    margin_mode: Literal["cross", "isolated"] = "isolated"
+    attach_tp_sl: bool = True
+    api_key_env: str = "OKX_API_KEY"
+    secret_key_env: str = "OKX_SECRET_KEY"
+    passphrase_env: str = "OKX_PASSPHRASE"
+    base_url: str = "https://www.okx.com"
+    timeout_s: float = 10.0
+    audit_path: str = "data/live_orders.jsonl"
 
     def can_start(self) -> bool:
         return bool(
@@ -651,6 +677,12 @@ class AlertsConfig(_Model):
     enabled: bool = False
     channel: Literal["auto", "webhook", "file"] = "auto"
     webhook_url: str | None = None
+    # Chat channels: Telegram Bot API (token + chat id) and a Discord webhook.
+    # The environment variables EZUR_TELEGRAM_BOT_TOKEN, EZUR_TELEGRAM_CHAT_ID
+    # and EZUR_DISCORD_WEBHOOK_URL override these and enable alerts on their own.
+    telegram_bot_token: str | None = None
+    telegram_chat_id: str | None = None
+    discord_webhook_url: str | None = None
     # Dead-man heartbeat that sends the watchdog to an external endpoint. The URL
     # holds a token: it is not published in the snapshot.
     deadman_url: str | None = None

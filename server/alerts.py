@@ -211,6 +211,7 @@ class WebhookNotifier:
         dedupe_window_s: float = 60.0,
         queue_size: int = 256,
         transport: Callable[[dict[str, Any]], None] | None = None,
+        extra_channels: list[tuple[str, Callable[[dict[str, Any]], None]]] | None = None,
         on_failure: Callable[[str], None] | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
@@ -233,12 +234,17 @@ class WebhookNotifier:
             self._webhook_transport = self._post
         else:
             self._webhook_transport = None
+        self._extra_channels: list[tuple[str, Callable[[dict[str, Any]], None]]] = [
+            (name, sender) for name, sender in (extra_channels or []) if sender is not None
+        ]
         if self._local_sink is not None and self._webhook_transport is not None:
             self.channel = "dual"
         elif self._local_sink is not None:
             self.channel = "file"
         elif self._webhook_transport is not None:
             self.channel = "webhook"
+        elif self._extra_channels:
+            self.channel = self._extra_channels[0][0]
         else:
             self.channel = "none"
         self.min_level = min_level
@@ -254,7 +260,9 @@ class WebhookNotifier:
         self._lock = threading.Lock()
         self._thread: threading.Thread | None = None
         self._stop = threading.Event()
-        self.enabled = bool(self._local_sink or self._webhook_transport)
+        self.enabled = bool(
+            self._local_sink or self._webhook_transport or self._extra_channels
+        )
         self.stats: dict[str, int] = {
             "queued": 0,
             "sent": 0,
@@ -267,6 +275,9 @@ class WebhookNotifier:
             "webhook_sent": 0,
             "webhook_failed": 0,
         }
+        for name, _ in self._extra_channels:
+            self.stats.setdefault(f"{name}_sent", 0)
+            self.stats.setdefault(f"{name}_failed", 0)
 
     # --- public API -------------------------------------------------------
     def enqueue(
@@ -320,10 +331,10 @@ class WebhookNotifier:
         """
         if not self.enabled:
             return {"sent": False, "reason": "alerts are disabled", "stats": self.snapshot()}
-        delivered, local_ok, webhook_ok = self._deliver(
+        delivered, local_ok, webhook_ok, extra_failed = self._deliver(
             Alert(level, category, message, dict(meta or {}))
         )
-        reason = self._failure_reason(local_ok, webhook_ok)
+        reason = self._failure_reason(local_ok, webhook_ok, extra_failed)
         return {"sent": delivered, "reason": reason, "stats": self.snapshot()}
 
     def close(self, timeout_s: float = 2.0) -> None:
@@ -341,6 +352,9 @@ class WebhookNotifier:
             "min_level": self.min_level,
             "local_configured": self._local_sink is not None,
             "url_configured": self._webhook_transport is not None,
+            "telegram_configured": any(name == "telegram" for name, _ in self._extra_channels),
+            "discord_configured": any(name == "discord" for name, _ in self._extra_channels),
+            "channels": self._channel_names(),
             "file_path": str(self.local_path) if self.local_path else None,
             "desktop_toast": self.desktop_toast,
             "dedupe_window_s": self.dedupe_window_s,
@@ -384,17 +398,34 @@ class WebhookNotifier:
                 continue
             self._deliver(alert)
 
+    def _channel_names(self) -> list[str]:
+        names: list[str] = []
+        if self._local_sink is not None:
+            names.append("local")
+        if self._webhook_transport is not None:
+            names.append("webhook")
+        names.extend(name for name, _ in self._extra_channels)
+        return names
+
     def _failure_reason(
-        self, local_ok: bool | None, webhook_ok: bool | None
+        self,
+        local_ok: bool | None,
+        webhook_ok: bool | None,
+        extra_failed: list[str] | None = None,
     ) -> str | None:
         failed: list[str] = []
         if local_ok is False:
             failed.append("local channel could not write alert")
         if webhook_ok is False:
             failed.append("webhook did not respond correctly")
+        for name in extra_failed or []:
+            failed.append(f"{name} did not respond correctly")
         if not failed:
             return None
-        prefix = "entrega parcial: " if (local_ok or webhook_ok) else ""
+        any_ok = bool(local_ok or webhook_ok) or any(
+            self.stats.get(f"{name}_sent", 0) > 0 for name, _ in self._extra_channels
+        )
+        prefix = "partial delivery: " if any_ok else ""
         return prefix + "; ".join(failed)
 
     def _deliver_channel(
@@ -403,7 +434,12 @@ class WebhookNotifier:
         transport: Callable[[dict[str, Any]], None],
         payload: dict[str, Any],
     ) -> bool:
-        label = "archivo local" if channel == "local" else "webhook"
+        label = {
+            "local": "local file",
+            "webhook": "webhook",
+            "telegram": "Telegram",
+            "discord": "Discord",
+        }.get(channel, channel)
         for attempt in range(1, self.max_retries + 1):
             try:
                 transport(payload)
@@ -420,7 +456,7 @@ class WebhookNotifier:
 
     def _deliver(
         self, alert: Alert
-    ) -> tuple[bool, bool | None, bool | None]:
+    ) -> tuple[bool, bool | None, bool | None, list[str]]:
         """Try each destination; one fallen does not cancel the other.
 
         ``sent`` counts the alert if at least one channel received it and ``failed``
@@ -437,14 +473,21 @@ class WebhookNotifier:
             if self._webhook_transport is not None
             else None
         )
-        if local_ok is None and webhook_ok is None:
-            return False, local_ok, webhook_ok
-        delivered = bool(local_ok) or bool(webhook_ok)
+        extra_failed: list[str] = []
+        extra_ok = False
+        for name, sender in self._extra_channels:
+            if self._deliver_channel(name, sender, payload):
+                extra_ok = True
+            else:
+                extra_failed.append(name)
+        if local_ok is None and webhook_ok is None and not self._extra_channels:
+            return False, local_ok, webhook_ok, extra_failed
+        delivered = bool(local_ok) or bool(webhook_ok) or extra_ok
         if delivered:
             self.stats["sent"] += 1
-        if local_ok is False or webhook_ok is False:
+        if local_ok is False or webhook_ok is False or extra_failed:
             self.stats["failed"] += 1
-        return delivered, local_ok, webhook_ok
+        return delivered, local_ok, webhook_ok, extra_failed
 
     def _post(self, payload: dict[str, Any]) -> None:
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
@@ -462,12 +505,70 @@ class WebhookNotifier:
                 )
 
 
+def _message_text(payload: dict[str, Any]) -> str:
+    """Plain text for chat channels: level and message."""
+    level = str(payload.get("level", "info")).upper()
+    message = str(payload.get("message", ""))
+    return f"ezur {level}: {message}"
+
+
+def _post_json(url: str, body: dict[str, Any], timeout_s: float, label: str) -> None:
+    data = json.dumps(body, ensure_ascii=False).encode("utf-8")
+    request = urllib.request.Request(
+        url,
+        data=data,
+        headers={"Content-Type": "application/json", "User-Agent": SOURCE},
+        method="POST",
+    )
+    with urllib.request.urlopen(request, timeout=timeout_s) as response:
+        status = getattr(response, "status", 200)
+        if status >= 400:
+            raise urllib.error.HTTPError(url, status, f"{label} rejected the alert", None, None)
+
+
+def telegram_sender(
+    token: str, chat_id: str, timeout_s: float = 5.0
+) -> Callable[[dict[str, Any]], None]:
+    """Send the alert text to one Telegram chat through the Bot API."""
+
+    def send(payload: dict[str, Any]) -> None:
+        _post_json(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            {
+                "chat_id": chat_id,
+                "text": _message_text(payload),
+                "disable_web_page_preview": True,
+            },
+            timeout_s,
+            "telegram",
+        )
+
+    return send
+
+
+def discord_sender(url: str, timeout_s: float = 5.0) -> Callable[[dict[str, Any]], None]:
+    """Post the alert text to a Discord webhook."""
+
+    def send(payload: dict[str, Any]) -> None:
+        _post_json(
+            url,
+            {"content": _message_text(payload), "username": "ezur"},
+            timeout_s,
+            "discord",
+        )
+
+    return send
+
+
 def build_notifier(
     config: Any,
     *,
     url_override: str | None = None,
     on_failure: Callable[[str], None] | None = None,
     toast_fn: Callable[[str, str], None] | None = None,
+    telegram_token: str | None = None,
+    telegram_chat_id: str | None = None,
+    discord_url: str | None = None,
 ) -> WebhookNotifier | None:
     """Return a notifier, or ``None`` when alerts are off.
 
@@ -476,21 +577,48 @@ def build_notifier(
     JSONL file is always configured. ``channel="auto"`` (and ``webhook``) adds
     the webhook when a URL exists; ``channel="file"`` keeps the webhook out even
     if one is configured. A forced webhook without URL still writes locally.
+    Telegram and Discord are extra destinations: they are added when a token and
+    chat id (Telegram) or a webhook URL (Discord) are configured, and the
+    environment overrides ``EZUR_TELEGRAM_BOT_TOKEN``, ``EZUR_TELEGRAM_CHAT_ID``
+    and ``EZUR_DISCORD_WEBHOOK_URL`` enable alerts on their own so a secret never
+    needs to be written into config.json.
     """
+    import os
+
+    from .env import env
+
+    def _secret(name: str) -> str | None:
+        return os.getenv(name) or env(name)
+
     url = url_override or getattr(config, "webhook_url", None)
+    token = telegram_token or getattr(config, "telegram_bot_token", None) or _secret("TELEGRAM_BOT_TOKEN")
+    chat_id = telegram_chat_id or getattr(config, "telegram_chat_id", None) or _secret("TELEGRAM_CHAT_ID")
+    discord = discord_url or getattr(config, "discord_webhook_url", None) or _secret("DISCORD_WEBHOOK_URL")
+    env_enabled = bool(
+        (telegram_token and telegram_chat_id)
+        or (_secret("TELEGRAM_BOT_TOKEN") and _secret("TELEGRAM_CHAT_ID"))
+        or _secret("DISCORD_WEBHOOK_URL")
+    )
     # An explicit URL in the environment is an operator decision: it enables
     # alerts even when the file says otherwise, so a secret never needs to be
     # written into config.json just to turn the feature on.
-    if not (getattr(config, "enabled", False) or url_override):
+    if not (getattr(config, "enabled", False) or url_override or env_enabled):
         return None
     channel = getattr(config, "channel", "auto")
     use_webhook = bool(url) and channel != "file"
+    timeout_s = float(getattr(config, "timeout_s", 5.0))
+    extras: list[tuple[str, Callable[[dict[str, Any]], None]]] = []
+    if token and chat_id:
+        extras.append(("telegram", telegram_sender(str(token), str(chat_id), timeout_s)))
+    if discord:
+        extras.append(("discord", discord_sender(str(discord), timeout_s)))
     options = {
         "min_level": getattr(config, "min_level", "warn"),
-        "timeout_s": getattr(config, "timeout_s", 5.0),
+        "timeout_s": timeout_s,
         "max_retries": getattr(config, "max_retries", 3),
         "dedupe_window_s": getattr(config, "dedupe_window_s", 60.0),
         "on_failure": on_failure,
+        "extra_channels": extras,
     }
     return WebhookNotifier(
         url if use_webhook else None,

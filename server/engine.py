@@ -22,7 +22,7 @@ from typing import Any, Awaitable, Callable
 from .config import Settings
 from .db import Store
 from .equity import BookError, audit as equity_audit
-from .execution import ExecutionEngine
+from .execution import ExecutionEngine, FundingSchedule
 from .market.feed import MarketFeed
 from .market.sessions import Calendar
 from .models import (
@@ -145,11 +145,21 @@ class TradingEngine:
         if mode == "live" and not settings.live.can_start():
             raise RuntimeError("LIVE requires an implemented adapter, live_enabled and confirmation")
         self.mode = mode
+        self.broker = None
+        if mode == "live":
+            from .broker import BrokerError, build_live_broker
+
+            try:
+                self.broker = build_live_broker(settings)
+            except BrokerError as error:
+                raise RuntimeError(f"LIVE broker is not ready: {error}") from None
         self.risk = RiskManager(settings.risk)
         self.execution = ExecutionEngine(
             settings.execution,
             {item.symbol: item for item in settings.instruments.items},
             mode=mode,
+            funding_schedule=_funding_schedule(settings),
+            broker=self.broker,
         )
         self.builder = SnapshotBuilder(settings, store)
         self.builder.strategy_meta = {
@@ -500,6 +510,9 @@ class TradingEngine:
             # with the new ones, and the strategy heats up again.
             self._aggregated_minutes = minutes
             self._aggregated = self._aggregators_for(settings)
+        if next_strategy is not None or next_signal_timeframe != self._signal_minutes:
+            self._signal_minutes = next_signal_timeframe
+            self._signal_aggregated = self._signal_aggregators_for(settings)
         if next_feed is not None and self.feed is not None:
             self.feed = next_feed
             self._bars = {symbol: [] for symbol in settings.instruments.symbols}
@@ -1342,12 +1355,18 @@ class TradingEngine:
         if trade is not None:
             self._on_trade_closed(trade)
 
+    def _bar_limit(self) -> int:
+        """Bars kept by the aggregators: the general cap or the strategy warmup."""
+        needed = max(self.strategy.warmup_requirements().bars.values(), default=0)
+        return max(MAX_BARS, needed + 1)
+
     def _aggregators_for(self, settings: Settings) -> dict[str, BarAggregator]:
         minutes = timeframe_minutes(settings.strategy.timeframe)
         if minutes <= 1:
             return {}
+        limit = self._bar_limit()
         return {
-            symbol: BarAggregator(minutes, MAX_BARS)
+            symbol: BarAggregator(minutes, limit)
             for symbol in settings.instruments.symbols
         }
 
@@ -1357,8 +1376,9 @@ class TradingEngine:
         )
         if minutes <= 1:
             return {}
+        limit = self._bar_limit()
         return {
-            symbol: BarAggregator(minutes, MAX_BARS)
+            symbol: BarAggregator(minutes, limit)
             for symbol in settings.instruments.symbols
         }
 
@@ -1516,6 +1536,23 @@ class TradingEngine:
             self.state.block_detail = guard.detail()
             self._note_rejection("edge_below_cost", guard.detail(), tick.ts)
             return
+        funding_limit = float(self.settings.risk.max_funding_bps_8h or 0)
+        if funding_limit > 0:
+            rate = self.execution.funding_rate_at(tick.ts)
+            if rate is not None:
+                bps = rate * 1e4
+                if output.signal.side == "long" and bps > funding_limit:
+                    detail = f"funding {bps:.2f} bps/8h above {funding_limit:g} bps: the long pays too much"
+                    self.state.block_reason = "funding_too_high"
+                    self.state.block_detail = detail
+                    self._note_rejection("funding_too_high", detail, tick.ts)
+                    return
+                if output.signal.side == "short" and bps < -funding_limit:
+                    detail = f"funding {bps:.2f} bps/8h below -{funding_limit:g} bps: the short pays too much"
+                    self.state.block_reason = "funding_too_low"
+                    self.state.block_detail = detail
+                    self._note_rejection("funding_too_low", detail, tick.ts)
+                    return
         if self.execution.position is not None and self._maybe_pyramid(tick, output.signal):
             self.state.block_reason = None
             self.state.block_detail = None
@@ -2732,6 +2769,22 @@ def _finite_r(value: object) -> float:
     except (TypeError, ValueError):
         return 0.0
     return number if math.isfinite(number) else 0.0
+
+
+def _funding_schedule(settings: Settings) -> FundingSchedule | None:
+    """Load the funding CSV when the profile asks for real funding payments."""
+    cfg = settings.execution
+    if cfg.funding != "csv" or not cfg.funding_csv:
+        return None
+    from .paths import app_dir
+
+    raw = Path(cfg.funding_csv).expanduser()
+    candidates = [raw] if raw.is_absolute() else [app_dir() / raw, raw]
+    for candidate in candidates:
+        if candidate.is_file():
+            instrument = cfg.funding_instrument or settings.instruments.primary
+            return FundingSchedule.from_csv(candidate, instrument=instrument)
+    return None
 
 
 def _strategy_key(settings: Settings) -> tuple[str, str, str]:

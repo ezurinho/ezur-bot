@@ -86,12 +86,28 @@ def test_la_config_de_validacion_solo_cambia_el_freno():
     assert changed == {"max_drawdown_pct", "soft_brakes"}
 
 
-def test_el_perfil_vivo_no_infiere_un_contract_size_ambiguo():
+def test_el_perfil_vivo_declara_el_contrato_real_de_okx():
     from server.paper import _profile_contract_size
 
     live = load_settings(ROOT / "profiles/okx/config.json")
     instrument = live.instruments.by_symbol(live.instruments.primary)
     assert instrument.lot_size == 1
     assert instrument.min_notional is None
-    assert instrument.contract_size is None
-    assert _profile_contract_size(ROOT / "profiles" / "okx") is None
+    # The real BTC-USDT-SWAP contract: 0.01 BTC per contract, tick 0.1, tick value 0.001.
+    assert instrument.contract_size == 0.01
+    assert instrument.tick_size == 0.1
+    assert instrument.tick_value == 0.001
+    assert instrument.venue_symbol == "BTC-USDT-SWAP"
+    assert _profile_contract_size(ROOT / "profiles" / "okx") == 0.01
+
+
+def test_un_contract_size_nulo_explicito_no_se_infiere(tmp_path):
+    from server.paper import _profile_contract_size
+
+    profile = tmp_path / "profile"
+    profile.mkdir()
+    (profile / "config.json").write_text(
+        '{"instruments": {"primary": "BTC", "items": [{"symbol": "BTC", "contract_size": null, "tick_size": 0.1, "tick_value": 0.001}]}}',
+        encoding="utf-8",
+    )
+    assert _profile_contract_size(profile) is None

@@ -2,8 +2,12 @@
 
 Entry: the close breaks the previous ``channel`` bars' high (long) or low
 (short). Signal in the breakout direction only while the close sits on the same
-side of the long moving average (``filter`` bars, 0 turns the filter off); a
-breakout against the tide is skipped. Stop and target are multiples of ATR.
+side of the long moving average (``filter`` bars, 0 turns the filter off;
+``filter_days`` sets the same filter in calendar days and overrides ``filter``);
+a breakout against the tide is skipped. Stop and target are multiples of ATR.
+With ``target_mode="trailing"`` there is no fixed target: the trade is closed by
+the trailing stop (``trail_atr_k`` ATR from the best price, or the risk
+``trail_after_r`` rule) instead of a take-profit.
 
 Why the filter: on 4h BTC/ETH the raw Donchian breakout bleeds in ranges; only
 take breakouts aligned with the 200-bar mean. Numbers live in docs/STRATEGY.md.
@@ -28,6 +32,7 @@ from .base import (
     Warmup,
     Zone,
 )
+from ..models import Bar
 from .indicators import adx, atr, highest, lowest, rsi, sma
 
 
@@ -39,6 +44,9 @@ class ChannelTrendParams(BaseModel):
     stop_atr: float = Field(default=3.0, gt=0, le=10, description="Stop on multiples of ATR")
     rr: float = Field(default=3.0, gt=0, le=10, description="Target in multiples of risk")
     filter: int = Field(default=200, ge=0, le=500, description="Trend filter bars (0=off)")
+    filter_days: int = Field(
+        default=0, ge=0, le=400, description="Trend filter in days (0=off; overrides filter bars)"
+    )
     long_only: bool = Field(default=False, description="Take long breakouts only")
     rsi_period: int = Field(default=0, ge=0, le=100, description="RSI filter period (0=off)")
     rsi_min: float = Field(default=0.0, ge=0.0, le=100.0, description="Minimum RSI allowed")
@@ -65,6 +73,13 @@ class ChannelTrendParams(BaseModel):
     atr_pct_max: float = Field(
         default=0.0, ge=0.0, le=20.0, description="Skip entries when ATR/close*100 is above this percent"
     )
+    target_mode: Literal["fixed", "trailing"] = Field(
+        default="fixed",
+        description="fixed: exit at the rr target; trailing: no target, the trailing stop closes the trade",
+    )
+    trail_atr_k: float = Field(
+        default=0.0, ge=0.0, le=10.0, description="ATR trailing stop multiple (0=off)"
+    )
 
     @field_validator("excluded_weekdays")
     @classmethod
@@ -86,17 +101,24 @@ class ChannelTrendStrategy(BaseStrategy):
         self.params = ChannelTrendParams.model_validate(params or {})
 
     def warmup_requirements(self) -> Warmup:
+        filter_bars = self.params.filter
+        if self.params.filter_days > 0:
+            # The real bar count depends on the timeframe; 6 bars a day (4h) is
+            # the default profile. evaluate() enforces the exact count once the
+            # bar timestamps are known.
+            filter_bars = self.params.filter_days * 6
         needed = max(
             self.params.channel,
             self.params.atr_period,
-            self.params.filter + (self.params.filter_slope_bars if self.params.filter_slope_bars > 0 else 0),
+            filter_bars + (self.params.filter_slope_bars if self.params.filter_slope_bars > 0 else 0),
         ) + 2
         return Warmup(bars={"*": needed}, session_ready=False)
 
     def evaluate(self, md: MarketData) -> StrategyOutput:
         p = self.params
         bars = md.bars.get(md.primary, [])
-        needed = _needed(p)
+        filter_bars = _filter_bars(p, bars)
+        needed = _needed(p, filter_bars)
         phases = [
             Phase(
                 key="warmup",
@@ -120,7 +142,7 @@ class ChannelTrendStrategy(BaseStrategy):
         lower = lowest(history, p.channel)
         volatility = atr(bars, p.atr_period)
         closes = [bar.c for bar in bars]
-        tide = sma(closes, p.filter) if p.filter > 0 else None
+        tide = sma(closes, filter_bars) if filter_bars > 0 else None
         if upper is None or lower is None or volatility is None or volatility <= 0:
             return StrategyOutput(state="warmup", state_label="Warming up", phases=phases)
 
@@ -141,7 +163,7 @@ class ChannelTrendStrategy(BaseStrategy):
         slope_block = False
         if tide is not None and p.filter_slope_bars > 0:
             earlier = closes[: -p.filter_slope_bars]
-            tide_earlier = sma(earlier, p.filter)
+            tide_earlier = sma(earlier, filter_bars)
             if tide_earlier is None:
                 slope_block = True
             elif broke_up and tide <= tide_earlier:
@@ -166,7 +188,7 @@ class ChannelTrendStrategy(BaseStrategy):
         if blocked is None and (broke_up or broke_down) and vol_ratio is not None and vol_ratio < p.vol_mult:
             blocked = f"volume {vol_ratio:.2f}x below {p.vol_mult:g}x"
         if blocked is None and slope_block:
-            blocked = f"SMA({p.filter}) slope not aligned over {p.filter_slope_bars} bars"
+            blocked = f"SMA({filter_bars}) slope not aligned over {p.filter_slope_bars} bars"
         if blocked is not None:
             broke_up = False
             broke_down = False
@@ -211,7 +233,7 @@ class ChannelTrendStrategy(BaseStrategy):
             "upper": Metric(label="Upper band", value=round(upper, 4), format="price"),
             "lower": Metric(label="Lower band", value=round(lower, 4), format="price"),
             "atr": Metric(label=f"ATR({p.atr_period})", value=round(volatility, 4), format="price"),
-            "tide": Metric(label=f"SMA({p.filter})", value=round(tide, 4) if tide is not None else "off", format="price" if tide is not None else "text"),
+            "tide": Metric(label=f"SMA({filter_bars})", value=round(tide, 4) if tide is not None else "off", format="price" if tide is not None else "text"),
         }
         if rsi_value is not None:
             metrics["rsi"] = Metric(label=f"RSI({p.rsi_period})", value=round(rsi_value, 2), format="number")
@@ -248,28 +270,31 @@ class ChannelTrendStrategy(BaseStrategy):
             if structural > 0:
                 distance = structural
         stop_price = last.c - distance if side == "long" else last.c + distance
-        target_price = last.c + distance * p.rr if side == "long" else last.c - distance * p.rr
+        target_price = None
+        if p.target_mode == "fixed":
+            target_price = last.c + distance * p.rr if side == "long" else last.c - distance * p.rr
         output.signal = Signal(
             key=f"{md.session.id}:{side}:{_stamp(last.t)}",
             side=side,
-            reason=f"channel breakout {p.channel} with trend filter {p.filter}" + (_confirm_note(p) or ""),
+            reason=f"channel breakout {p.channel} with trend filter {filter_bars}" + (_confirm_note(p, filter_bars) or ""),
             ts=last.t,
             stop_price=round(stop_price, 4),
-            target_price=round(target_price, 4),
+            target_price=round(target_price, 4) if target_price is not None else None,
             strength=min(1.0, abs(last.c - (upper if broke_up else lower)) / volatility),
         )
-        output.zones.append(
-            Zone(
-                id=f"risk-{_stamp(last.t)}",
-                kind="box",
-                label="Risk/objective",
-                from_ts=last.t,
-                price_low=min(stop_price, target_price),
-                price_high=max(stop_price, target_price),
-                style={"color": "#2ea043" if side == "long" else "#f85149", "opacity": 0.1},
-                active=True,
+        if target_price is not None:
+            output.zones.append(
+                Zone(
+                    id=f"risk-{_stamp(last.t)}",
+                    kind="box",
+                    label="Risk/objective",
+                    from_ts=last.t,
+                    price_low=min(stop_price, target_price),
+                    price_high=max(stop_price, target_price),
+                    style={"color": "#2ea043" if side == "long" else "#f85149", "opacity": 0.1},
+                    active=True,
+                )
             )
-        )
         output.markers.append(
             Marker(
                 id=f"marker-{_stamp(last.t)}",
@@ -283,11 +308,35 @@ class ChannelTrendStrategy(BaseStrategy):
         return output
 
 
-def _needed(p: ChannelTrendParams) -> int:
+def _filter_bars(p: ChannelTrendParams, bars: list[Bar]) -> int:
+    """Filter length in bars: ``filter_days`` converted with the bar step, else ``filter``."""
+    if p.filter_days <= 0:
+        return p.filter
+    step_minutes = _step_minutes(bars)
+    if step_minutes <= 0:
+        return p.filter
+    return max(1, int(round(p.filter_days * 1440.0 / step_minutes)))
+
+
+def _step_minutes(bars: list[Bar]) -> float:
+    """Median minutes between consecutive bars of the tail (0 when unknown)."""
+    deltas: list[float] = []
+    start = max(1, len(bars) - 60)
+    for index in range(start, len(bars)):
+        delta = (bars[index].t - bars[index - 1].t).total_seconds() / 60.0
+        if delta > 0:
+            deltas.append(delta)
+    if not deltas:
+        return 0.0
+    deltas.sort()
+    return deltas[len(deltas) // 2]
+
+
+def _needed(p: ChannelTrendParams, filter_bars: int) -> int:
     return max(
         p.channel,
         p.atr_period,
-        p.filter + (p.filter_slope_bars if p.filter_slope_bars > 0 else 0),
+        filter_bars + (p.filter_slope_bars if p.filter_slope_bars > 0 else 0),
         p.rsi_period + 1 if p.rsi_period > 0 else 0,
         2 * p.adx_period + 1 if p.adx_period > 0 else 0,
         p.vol_period + 1 if p.vol_period > 0 else 0,
@@ -304,7 +353,7 @@ def _weekday(value: datetime) -> int:
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
 
-def _confirm_note(p: ChannelTrendParams) -> str:
+def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
     parts = []
     if p.rsi_period > 0:
         parts.append(f"RSI({p.rsi_period}) {p.rsi_min:g}-{p.rsi_max:g}")
@@ -319,7 +368,9 @@ def _confirm_note(p: ChannelTrendParams) -> str:
     if p.atr_pct_max > 0:
         parts.append(f"ATR<={p.atr_pct_max:g}%")
     if p.filter_slope_bars > 0:
-        parts.append(f"SMA({p.filter}) slope {p.filter_slope_bars} bars")
+        parts.append(f"SMA({filter_bars}) slope {p.filter_slope_bars} bars")
+    if p.target_mode == "trailing":
+        parts.append(f"trailing stop {p.trail_atr_k:g} ATR" if p.trail_atr_k > 0 else "trailing stop")
     if p.excluded_weekdays:
         parts.append("no " + ", ".join(WEEKDAYS[d] for d in p.excluded_weekdays))
     if p.stop_mode == "structural":

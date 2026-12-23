@@ -48,8 +48,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Run the ezur bot paper terminal on one local process.",
         epilog=(
-            "The dashboard is paper-only. EZUR_HOST, EZUR_PORT, EZUR_PROFILE_DIR "
-            "and EZUR_OPEN still provide the same defaults."
+            "The dashboard is paper by default; --live starts the OKX live adapter. "
+            "EZUR_HOST, EZUR_PORT, EZUR_PROFILE_DIR and EZUR_OPEN still provide the "
+            "same defaults."
         ),
     )
     parser.add_argument(
@@ -76,6 +77,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Use the shared paper profile that the installed exe also uses (same book and market data).",
     )
     parser.add_argument("--open", action="store_true", default=env_flag("OPEN"), help="Open the dashboard in a browser.")
+    parser.add_argument(
+        "--live",
+        action="store_true",
+        help=(
+            "Start the engine in live OKX mode. Needs live.broker=okx, live_enabled, "
+            "live_confirmation, adapter_implemented and the OKX keys in the environment; "
+            "dry_run stays on until it is turned off in the profile."
+        ),
+    )
     parser.add_argument("--version", action="version", version=f"ezur bot {__version__}")
     return parser
 
@@ -118,6 +128,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         # request from the network.
         os.environ["EZUR_ALLOWED_HOST"] = args.host.strip().lower()
         print("WARNING: the dashboard is exposed without authentication; use only on a trusted network.")
+    if args.live:
+        os.environ["EZUR_MODE"] = "live"
     if args.profile:
         os.environ["EZUR_PROFILE_DIR"] = args.profile
     elif args.shared and not os.environ.get("EZUR_PROFILE_DIR"):

@@ -155,6 +155,9 @@ def prepare_frozen_home() -> Path:
     okx_data = bundle / "data" / "okx"
     if okx_data.is_dir():
         _copy_tree(okx_data, target / "data" / "okx")
+    funding_data = bundle / "data" / "funding"
+    if funding_data.is_dir():
+        _copy_tree(funding_data, target / "data" / "funding")
     seeds = bundle / "seed_profiles"
     for profile in ("demo", "okx"):
         source = seeds / profile / "config.json"

@@ -132,9 +132,24 @@ export interface AnnualYearRow {
   end_equity: number;
 }
 
+export interface AnnualMonteCarlo {
+  runs: number;
+  trades_per_year: number;
+  risk_pct: number;
+  seed: number;
+  return_pct?: { p5: number; p25: number; median: number; p75: number; p95: number };
+  max_drawdown_pct?: { median: number; p95: number };
+  chance_losing_year?: number;
+  chance_drawdown_over_20?: number;
+  chance_ruin?: number;
+  ruin_pct?: number;
+}
+
 export interface AnnualBacktestResponse {
   available: boolean;
   generated_at?: string;
+  primary?: string;
+  monte_carlo?: AnnualMonteCarlo;
   dataset?: {
     name: string;
     id: string;
@@ -732,6 +747,35 @@ export const api = {
       method: "POST",
       body: JSON.stringify(datasetPath ? { dataset_path: datasetPath } : {}),
     }),
+  presets: () =>
+    request<{
+      presets: Array<{
+        id: string;
+        name: string;
+        summary: string;
+        risk_pct: number;
+        coin: string;
+        measured: {
+          trades: number;
+          win_rate: number;
+          profit_factor: number;
+          pnl_net: number;
+          return_pct: number;
+          max_drawdown: number;
+          max_drawdown_pct: number;
+          avg_year: number;
+          cagr_pct: number;
+          losing_years: number[];
+          capital_for_24k: number | null;
+        };
+        patch: Record<string, unknown>;
+      }>;
+    }>("/api/presets"),
+  applyPreset: (id: string) =>
+    request<{ preset: string; config: Record<string, unknown> }>("/api/presets/apply", {
+      method: "POST",
+      body: JSON.stringify({ id }),
+    }),
   panicOn: () => request<{ panic: boolean }>("/api/panic", { method: "POST" }),
   panicOff: () => request<{ panic: boolean }>("/api/panic", { method: "DELETE" }),
   autostart: () =>
@@ -783,6 +827,35 @@ export const api = {
       deduped?: number;
       filtered?: number;
     }>("/api/alerts"),
+  liveStatus: () =>
+    request<{
+      mode: string;
+      broker: string;
+      environment: string;
+      can_start: boolean;
+      live_enabled: boolean;
+      adapter_implemented: boolean;
+      confirmation_set: boolean;
+      dry_run: boolean;
+      keys_present: boolean;
+      kill_switch: boolean;
+      kill_switch_file: string;
+      limits: {
+        max_order_notional_usd: number;
+        max_position_notional_usd: number;
+        max_daily_loss_usd: number;
+        max_orders_per_day: number;
+        allowed_symbols: string[];
+        leverage: number;
+        margin_mode: string;
+        attach_tp_sl: boolean;
+      };
+      status: Record<string, unknown> | null;
+    }>("/api/live/status"),
+  liveKill: () =>
+    request<{ kill_switch: boolean; path: string }>("/api/live/kill", { method: "POST" }),
+  liveKillOff: () =>
+    request<{ kill_switch: boolean; path: string }>("/api/live/kill", { method: "DELETE" }),
   config: () => request<Record<string, unknown>>("/api/config"),
   patchConfig: (patch: Record<string, unknown>) =>
     request<Record<string, unknown>>("/api/config", {
