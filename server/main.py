@@ -401,7 +401,9 @@ def create_app(
             configured_settings, config_hash=config_fingerprint(configured_settings)
         )
         # The live auto preset follows the real closed history (winrate, streak,
-        # drawdown, volatility, hour of day). EZUR_AUTO_RISK_LIVE=0 turns it off.
+        # drawdown, volatility, hour of day) only when the saved mode is Auto:
+        # Auto is opt-in and a fresh profile starts in Manual.
+        # EZUR_AUTO_RISK_LIVE=0 turns it off even in Auto.
         auto_risk_live = env_flag("AUTO_RISK_LIVE", True)
         # The trade book is the only truth. When the saved curve or state does
         # not match it, rebuild the account from the book instead of leaving
@@ -470,6 +472,9 @@ def create_app(
         engine.builder.promotion = promotion_state(config_path.parent)
         engine.subscribe(hub.broadcast)
         engine.auto_risk_live = auto_risk_live and saved_mode == "auto"
+        engine.base_risk = float(configured_settings.risk.risk_per_trade_pct)
+        engine.base_trades = int(configured_settings.risk.max_trades_per_day)
+        engine.base_daily_loss = float(configured_settings.risk.max_daily_loss_pct)
         if not engine.equity_audit["ok"]:
             # The engine also refuses to start; leave a record here avoid
             # Let a silent auto_start hide the reason on the panel.

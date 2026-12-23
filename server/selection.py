@@ -1204,10 +1204,10 @@ def run_selection_cycle(
                     "available": False,
                     "reason": f"the benchmark failed:{error}",
                 }
-    random_block["scope"] = "perfil" if base_settings is not None else "seleccion"
+    random_block["scope"] = "profile" if base_settings is not None else "selection"
 
     candidate = random_label
-    candidate_source = "perfil" if base_settings is not None else "seleccion"
+    candidate_source = "profile" if base_settings is not None else "selection"
     candidate_detail = {
         "label": candidate,
         "spec_id": getattr(random_spec, "id", None),
@@ -1281,7 +1281,7 @@ def run_selection_cycle(
             "universe_size": len(specs),
             "daily_observations": int(matrix.shape[0]),
             "coverage_years": round(float(years), 2),
-            "limits_source": "perfil" if base_settings is not None else "investigacion",
+            "limits_source": "profile" if base_settings is not None else "research",
             "stress_multiplier": stress_multiplier,
             "dataset": dataset_meta,
         },

@@ -152,47 +152,70 @@ class Store:
         An exit prior to the entry is not an operation: it is the trace of
         an old bar running over a live position. It is rejected out loud
         instead of saving a number that no screen can explain."""
+        with self.conn:
+            cur = self._insert_trade_row(trade)
+        if cur.rowcount > 0:
+            return int(cur.lastrowid or 0), True
+        existing = self._find_trade(trade)
+        return (int(existing["id"]) if existing else 0), False
+
+    def insert_trade_with_equity(
+        self, trade: TradeRecord, equity: float
+    ) -> tuple[int, bool]:
+        """Insert the closed trade and its equity point in one transaction.
+
+        A crash between the two used to leave a trade with no point on the
+        curve, and the next start refused to run until the audit repaired it.
+        """
+        with self.conn:
+            cur = self._insert_trade_row(trade)
+            if cur.rowcount > 0:
+                self.conn.execute(
+                    "INSERT INTO equity (ts, equity) VALUES (?, ?)",
+                    (_iso(trade.closed_ts), equity),
+                )
+        if cur.rowcount > 0:
+            return int(cur.lastrowid or 0), True
+        existing = self._find_trade(trade)
+        return (int(existing["id"]) if existing else 0), False
+
+    def _insert_trade_row(self, trade: TradeRecord) -> sqlite3.Cursor:
         if trade.closed_ts < trade.opened_ts:
             raise ValueError(
                 "impossible operation: close"
                 f"{_iso(trade.closed_ts)}before opening{_iso(trade.opened_ts)}"
             )
-        with self.conn:
-            cur = self.conn.execute(
-                """
-                INSERT INTO trades (
-                    symbol, side, units, entry_price, exit_price, stop_price,
-                    target_price, opened_ts, closed_ts, pnl_gross, fees,
-                    funding, pnl_net, r_multiple, exit_reason, mode, signal_key,
-                    diagnostics
-                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-                ON CONFLICT DO NOTHING
-                """,
-                (
-                    trade.symbol,
-                    trade.side,
-                    trade.units,
-                    trade.entry_price,
-                    trade.exit_price,
-                    trade.stop_price,
-                    trade.target_price,
-                    _iso(trade.opened_ts),
-                    _iso(trade.closed_ts),
-                    trade.pnl_gross,
-                    trade.fees,
-                    trade.funding,
-                    trade.pnl_net,
-                    trade.r_multiple,
-                    trade.exit_reason,
-                    trade.mode,
-                    trade.signal_key,
-                    json.dumps(trade.diagnostics),
-                ),
-            )
-        if cur.rowcount > 0:
-            return int(cur.lastrowid or 0), True
-        existing = self._find_trade(trade)
-        return (int(existing["id"]) if existing else 0), False
+        return self.conn.execute(
+            """
+            INSERT INTO trades (
+                symbol, side, units, entry_price, exit_price, stop_price,
+                target_price, opened_ts, closed_ts, pnl_gross, fees,
+                funding, pnl_net, r_multiple, exit_reason, mode, signal_key,
+                diagnostics
+            ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            ON CONFLICT DO NOTHING
+            """,
+            (
+                trade.symbol,
+                trade.side,
+                trade.units,
+                trade.entry_price,
+                trade.exit_price,
+                trade.stop_price,
+                trade.target_price,
+                _iso(trade.opened_ts),
+                _iso(trade.closed_ts),
+                trade.pnl_gross,
+                trade.fees,
+                trade.funding,
+                trade.pnl_net,
+                trade.r_multiple,
+                trade.exit_reason,
+                trade.mode,
+                trade.signal_key,
+                json.dumps(trade.diagnostics),
+            ),
+        )
 
     def _find_trade(self, trade: TradeRecord) -> sqlite3.Row | None:
         row = self.conn.execute(

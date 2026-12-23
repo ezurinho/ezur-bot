@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import csv
 import math
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterator
 
@@ -81,10 +81,11 @@ class SimulatedFeed(MarketFeed):
             )
             for symbol in self.instruments
         }
+        step = timedelta(minutes=self.interval_minutes)
         for index in range(self.bars_count):
             stamps = [series[symbol][index].t for symbol in self.instruments]
             yield Tick(
-                ts=stamps[0],
+                ts=stamps[0] + step,
                 bars={symbol: series[symbol][index] for symbol in self.instruments},
             )
 
@@ -116,6 +117,7 @@ class CSVFeed(MarketFeed):
             raise FileNotFoundError(self.path)
         current_stamp: datetime | None = None
         current: dict[str, Bar] = {}
+        step: timedelta | None = None
         with self.path.open(newline="", encoding="utf-8") as handle:
             for row in csv.DictReader(handle):
                 symbol = row["symbol"]
@@ -132,9 +134,12 @@ class CSVFeed(MarketFeed):
                         f"after{current_stamp.isoformat()}"
                     )
                 if current_stamp is not None and stamp != current_stamp:
+                    gap = stamp - current_stamp
+                    if step is None or gap < step:
+                        step = gap
                     if len(current) == len(self.instruments):
                         yield Tick(
-                            ts=current_stamp,
+                            ts=current_stamp + (step or timedelta(0)),
                             bars={name: current[name] for name in self.instruments},
                         )
                     current = {}
@@ -149,7 +154,7 @@ class CSVFeed(MarketFeed):
                 )
         if current_stamp is not None and len(current) == len(self.instruments):
             yield Tick(
-                ts=current_stamp,
+                ts=current_stamp + (step or timedelta(0)),
                 bars={name: current[name] for name in self.instruments},
             )
 

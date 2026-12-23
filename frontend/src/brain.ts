@@ -290,9 +290,10 @@ export function actionWord(action: BrainAction): string {
 }
 
 /**
- * What the Auto preset moved away from the base preset (1% risk, 3 trades a
- * day), in plain words. Empty when the preset is at base or the book has no
- * closed trades yet (Auto keeps the configured base until there is a sample).
+ * What the Auto preset moved away from the profile's base preset (its own
+ * risk and trades a day), in plain words. Empty when the preset is at base or
+ * the book has no closed trades yet (Auto keeps the configured base until
+ * there is a sample).
  */
 export function presetFromBase(preset: BrainPreset | null | undefined): string[] {
   if (!preset?.base) return [];

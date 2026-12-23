@@ -647,7 +647,7 @@ def test_position_open_and_close_alert_even_with_warn_threshold(tmp_path: Path):
         assert "Open position" in capture.sent[0]["message"]
         assert "Stop 99.00" in capture.sent[0]["message"]
         assert "Closed position" in capture.sent[1]["message"]
-        assert "P&L neto +10.00" in capture.sent[1]["message"]
+        assert "Net P&L +10.00" in capture.sent[1]["message"]
     finally:
         notifier.close()
         store.close()
@@ -728,7 +728,7 @@ def test_daily_summary_is_sent_once_per_session(tmp_path: Path):
         payload = capture.sent[0]
         assert payload["category"] == "daily"
         assert "Daily summary 2026-01-14:CRYPTO24" in payload["message"]
-        assert "2 cerradas (1 ganadoras, 1 perdedoras)" in payload["message"]
+        assert "2 closed (1 won, 1 lost)" in payload["message"]
         assert "P&L +5.50" in payload["message"]
         assert "equity 25005.50" in payload["message"]
         assert store.kv_get("daily_summary:2026-01-14:CRYPTO24") is True
@@ -784,8 +784,8 @@ def test_daily_summary_names_the_best_and_worst_trade(tmp_path: Path):
 
         assert len(capture.sent) == 1
         payload = capture.sent[0]
-        assert "3 cerradas (2 ganadoras, 1 perdedoras)" in payload["message"]
-        assert "P&L +8.00, mejor +10.00, peor -4.50" in payload["message"]
+        assert "3 closed (2 won, 1 lost)" in payload["message"]
+        assert "P&L +8.00, best +10.00, worst -4.50" in payload["message"]
         assert payload["meta"]["best"] == pytest.approx(10.0)
         assert payload["meta"]["worst"] == pytest.approx(-4.5)
     finally:
@@ -837,7 +837,7 @@ def test_start_sends_the_previous_session_summary_once(tmp_path: Path, monkeypat
 
         assert [item["category"] for item in capture.sent] == ["daily"]
         assert "Daily summary 2026-01-13:RTH" in capture.sent[0]["message"]
-        assert "1 cerradas (1 ganadoras, 0 perdedoras)" in capture.sent[0]["message"]
+        assert "1 closed (1 won, 0 lost)" in capture.sent[0]["message"]
         assert store.kv_get("daily_summary:2026-01-13:RTH") is True
         assert store.kv_get("last_session")["id"] == "2026-01-14:RTH"
 

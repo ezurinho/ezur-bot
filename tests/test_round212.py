@@ -48,19 +48,20 @@ def _trade(i: int, pnl: float, r: float, now: datetime) -> TradeRecord:
 # --- pure rules -------------------------------------------------------------
 
 
-def test_mode_defaults_to_auto_and_anything_unknown_falls_back():
-    assert normalize_mode(None) == "auto"
-    assert normalize_mode("") == "auto"
+def test_mode_defaults_to_manual_and_anything_unknown_falls_back():
+    assert normalize_mode(None) == "manual"
+    assert normalize_mode("") == "manual"
     assert normalize_mode("MANUAL") == "manual"
-    assert normalize_mode("weird") == "auto"
+    assert normalize_mode("AUTO") == "auto"
+    assert normalize_mode("weird") == "manual"
 
 
 def test_saved_mode_round_trips_through_the_store(tmp_path):
     store = Store(tmp_path / "t.db")
-    assert mode_from(store) == "auto"
-    assert save_mode(store, "manual") == "manual"
     assert mode_from(store) == "manual"
     assert save_mode(store, "auto") == "auto"
+    assert mode_from(store) == "auto"
+    assert save_mode(store, "manual") == "manual"
     store.close()
 
 
@@ -202,24 +203,25 @@ def test_auto_change_is_logged_with_numbers_when_the_preset_moves(tmp_path):
 
 def test_auto_mode_endpoint_saves_mode_and_brain_shows_it(client: TestClient):
     body = client.get("/api/auto-mode").json()
-    assert body["mode"] == "auto" and body["live"] is True
+    assert body["mode"] == "manual" and body["live"] is False
     assert "risk_now" in body and isinstance(body["changes"], list)
+
+    auto = client.post("/api/auto-mode", json={"mode": "auto"})
+    assert auto.status_code == 200 and auto.json()["mode"] == "auto"
+    assert client.app.state.engine.auto_risk_live is True
+    assert client.get("/api/auto-mode").json()["mode"] == "auto"
+
+    brain = client.get("/api/brain").json()
+    assert brain["auto_mode"] == "auto" and brain["auto_live"] is True
+    assert isinstance(brain["auto_changes"], list)
+    assert isinstance(brain["decisions"], list)
 
     manual = client.post("/api/auto-mode", json={"mode": "manual"})
     assert manual.status_code == 200
     assert manual.json()["mode"] == "manual" and manual.json()["live"] is False
     assert client.app.state.engine.auto_risk_live is False
     assert client.get("/api/auto-mode").json()["mode"] == "manual"
-
-    brain = client.get("/api/brain").json()
-    assert brain["auto_mode"] == "manual" and brain["auto_live"] is False
-    assert isinstance(brain["auto_changes"], list)
-    assert isinstance(brain["decisions"], list)
-
-    auto = client.post("/api/auto-mode", json={"mode": "auto"})
-    assert auto.status_code == 200 and auto.json()["mode"] == "auto"
-    assert client.app.state.engine.auto_risk_live is True
-    assert client.get("/api/brain").json()["auto_mode"] == "auto"
+    assert client.get("/api/brain").json()["auto_mode"] == "manual"
 
     bad = client.post("/api/auto-mode", json={"mode": "turbo"})
     assert bad.status_code == 422

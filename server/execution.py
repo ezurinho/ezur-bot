@@ -350,6 +350,10 @@ class ExecutionEngine:
             bar = bars.get(order.symbol)
             if bar is None:
                 continue
+            if bar.t < order.created_ts:
+                # The order was armed on this candle (or later). A restored
+                # order must not fill on a candle that closed before it existed.
+                continue
             current_bar = self._current_bar_index.get(order.symbol, 0)
             last_entry_bar = self._entry_bar_index.get(order.symbol)
             # Cooldown check at fill time
@@ -735,7 +739,9 @@ class ExecutionEngine:
             r_multiple=(pnl_net / (risk * close_units)) if risk * close_units else 0.0,
             exit_reason=reason,
             mode=self.mode,  # type: ignore[arg-type]
-            signal_key=position.signal_key,
+            # One partial per position: its own key keeps the final close
+            # from colliding with it on the unique signal index.
+            signal_key=f"{position.signal_key}:partial" if position.signal_key else "",
             diagnostics=close_diagnostics,
         )
         position.units -= close_units

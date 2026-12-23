@@ -513,11 +513,16 @@ def _cooldown_signal(key: str):
 def test_cooldown_bars_blocks_arming_until_the_next_allowed_bar(settings, decision):
     execution = _cooldown_engine(settings, 3)
     assert execution.arm(decision, _cooldown_signal("c1"), "PRIMARY", 100.0, NOW) is not None
-    events = execution.on_bar({"PRIMARY": make_bar(o=100.0, h=100.4, l=99.8)}, bar_index=1)
+    events = execution.on_bar(
+        {"PRIMARY": make_bar(t=NOW, o=100.0, h=100.4, l=99.8)}, bar_index=1
+    )
     assert [event.type for event in events] == ["fill"]
     assert execution.close("manual", price=100.0, when=NOW) is not None
 
-    execution.on_bar({"PRIMARY": make_bar(o=100.0, h=100.4, l=99.8)}, bar_index=2)
+    execution.on_bar(
+        {"PRIMARY": make_bar(t=NOW + timedelta(minutes=1), o=100.0, h=100.4, l=99.8)},
+        bar_index=2,
+    )
     assert (
         execution.arm(
             decision, _cooldown_signal("c2"), "PRIMARY", 100.0, NOW + timedelta(minutes=2)
@@ -527,13 +532,19 @@ def test_cooldown_bars_blocks_arming_until_the_next_allowed_bar(settings, decisi
     assert execution.last_arm_rejection == "cooldown_active"
 
     # Bar 3 arms an order that fills on bar 4: 1 + 3 <= 4.
-    execution.on_bar({"PRIMARY": make_bar(o=100.0, h=100.4, l=99.8)}, bar_index=3)
+    execution.on_bar(
+        {"PRIMARY": make_bar(t=NOW + timedelta(minutes=2), o=100.0, h=100.4, l=99.8)},
+        bar_index=3,
+    )
     order = execution.arm(
         decision, _cooldown_signal("c2"), "PRIMARY", 100.0, NOW + timedelta(minutes=3)
     )
     assert order is not None
     assert execution.last_arm_rejection is None
-    events = execution.on_bar({"PRIMARY": make_bar(o=100.0, h=100.4, l=99.8)}, bar_index=4)
+    events = execution.on_bar(
+        {"PRIMARY": make_bar(t=NOW + timedelta(minutes=3), o=100.0, h=100.4, l=99.8)},
+        bar_index=4,
+    )
     assert [event.type for event in events] == ["fill"]
     assert execution.position is not None
 
@@ -541,17 +552,25 @@ def test_cooldown_bars_blocks_arming_until_the_next_allowed_bar(settings, decisi
 def test_cooldown_bars_rejects_a_fill_inside_the_cooldown(settings, decision):
     execution = _cooldown_engine(settings, 3)
     execution.arm(decision, _cooldown_signal("c1"), "PRIMARY", 100.0, NOW)
-    execution.on_bar({"PRIMARY": make_bar(o=100.0, h=100.4, l=99.8)}, bar_index=1)
+    execution.on_bar(
+        {"PRIMARY": make_bar(t=NOW, o=100.0, h=100.4, l=99.8)}, bar_index=1
+    )
     execution.close("manual", price=100.0, when=NOW)
 
-    execution.on_bar({"PRIMARY": make_bar(o=100.0, h=100.4, l=99.8)}, bar_index=3)
+    execution.on_bar(
+        {"PRIMARY": make_bar(t=NOW + timedelta(minutes=2), o=100.0, h=100.4, l=99.8)},
+        bar_index=3,
+    )
     assert (
         execution.arm(
             decision, _cooldown_signal("c2"), "PRIMARY", 100.0, NOW + timedelta(minutes=3)
         )
         is not None
     )
-    events = execution.on_bar({"PRIMARY": make_bar(o=100.0, h=100.4, l=99.8)}, bar_index=3)
+    events = execution.on_bar(
+        {"PRIMARY": make_bar(t=NOW + timedelta(minutes=3), o=100.0, h=100.4, l=99.8)},
+        bar_index=3,
+    )
     assert [event.type for event in events] == ["cancel"]
     assert events[0].reason == "cooldown_active"
     assert execution.position is None
@@ -560,24 +579,32 @@ def test_cooldown_bars_rejects_a_fill_inside_the_cooldown(settings, decision):
 def test_cooldown_bars_counts_bars_without_an_explicit_index(settings, decision):
     execution = _cooldown_engine(settings, 3)
     execution.arm(decision, _cooldown_signal("c1"), "PRIMARY", 100.0, NOW)
-    execution.on_bar({"PRIMARY": make_bar(o=100.0, h=100.4, l=99.8)})  # bar 1: fill
+    execution.on_bar(
+        {"PRIMARY": make_bar(t=NOW, o=100.0, h=100.4, l=99.8)}
+    )  # bar 1: fill
     execution.close("manual", price=100.0, when=NOW)
 
-    execution.on_bar({"PRIMARY": make_bar(o=100.0, h=100.4, l=99.8)})  # bar 2
+    execution.on_bar(
+        {"PRIMARY": make_bar(t=NOW + timedelta(minutes=1), o=100.0, h=100.4, l=99.8)}
+    )  # bar 2
     assert (
         execution.arm(
             decision, _cooldown_signal("c2"), "PRIMARY", 100.0, NOW + timedelta(minutes=2)
         )
         is None
     )
-    execution.on_bar({"PRIMARY": make_bar(o=100.0, h=100.4, l=99.8)})  # bar 3
+    execution.on_bar(
+        {"PRIMARY": make_bar(t=NOW + timedelta(minutes=2), o=100.0, h=100.4, l=99.8)}
+    )  # bar 3
     assert (
         execution.arm(
             decision, _cooldown_signal("c2"), "PRIMARY", 100.0, NOW + timedelta(minutes=3)
         )
         is not None
     )
-    events = execution.on_bar({"PRIMARY": make_bar(o=100.0, h=100.4, l=99.8)})  # bar 4
+    events = execution.on_bar(
+        {"PRIMARY": make_bar(t=NOW + timedelta(minutes=3), o=100.0, h=100.4, l=99.8)}
+    )  # bar 4
     assert [event.type for event in events] == ["fill"]
 
 

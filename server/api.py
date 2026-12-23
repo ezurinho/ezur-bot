@@ -865,6 +865,7 @@ def get_brain(request: Request) -> dict[str, Any]:
     closed_stats = (
         stats.get("closed") if isinstance(stats.get("closed"), dict) else stats
     )
+    configured = getattr(request.app.state, "configured_settings", None) or engine.settings
     preset = live_preset(
         closed_stats,
         initial_capital=engine.settings.risk.initial_capital,
@@ -875,6 +876,9 @@ def get_brain(request: Request) -> dict[str, Any]:
             "max_trades_per_day": engine.settings.risk.max_trades_per_day,
             "max_daily_loss_pct": engine.settings.risk.max_daily_loss_pct,
         },
+        base_risk=configured.risk.risk_per_trade_pct,
+        base_trades=configured.risk.max_trades_per_day,
+        base_daily_loss=configured.risk.max_daily_loss_pct,
     )
     from .auto_mode import describe_change, load_changes, mode_from
     from .brain_series import brain_series
@@ -1027,6 +1031,9 @@ async def put_config(request: Request, body: ConfigPatch) -> dict[str, Any]:
     request.app.state.settings = effective
     request.app.state.configured_settings = updated
     request.app.state.promotion_verdict = verdict
+    engine.base_risk = float(updated.risk.risk_per_trade_pct)
+    engine.base_trades = int(updated.risk.max_trades_per_day)
+    engine.base_daily_loss = float(updated.risk.max_daily_loss_pct)
     _refresh_promotion(request, engine)
 
     # Activating alerts from the interface has to actually activate them: the
@@ -1050,6 +1057,7 @@ def preview_risk_auto(request: Request) -> dict[str, Any]:
         "timezone",
         "UTC",
     )
+    configured = getattr(request.app.state, "configured_settings", None) or engine.settings
     return live_preset(
         summary,
         initial_capital=engine.settings.risk.initial_capital,
@@ -1060,6 +1068,9 @@ def preview_risk_auto(request: Request) -> dict[str, Any]:
             "max_trades_per_day": engine.settings.risk.max_trades_per_day,
             "max_daily_loss_pct": engine.settings.risk.max_daily_loss_pct,
         },
+        base_risk=configured.risk.risk_per_trade_pct,
+        base_trades=configured.risk.max_trades_per_day,
+        base_daily_loss=configured.risk.max_daily_loss_pct,
     )
 
 
@@ -1071,10 +1082,14 @@ async def apply_risk_auto(request: Request) -> dict[str, Any]:
     engine = _engine(request)
     summary = closed_summary(engine.stats())
     trades = _store(request).all_trades(mode=engine.mode)
+    configured = getattr(request.app.state, "configured_settings", None) or engine.settings
     preset = choose_auto_preset(
         summary,
         initial_capital=engine.settings.risk.initial_capital,
         r_values=[trade.r_multiple for trade in trades],
+        base_risk=configured.risk.risk_per_trade_pct,
+        base_trades=configured.risk.max_trades_per_day,
+        base_daily_loss=configured.risk.max_daily_loss_pct,
     )
     updated = await put_config(request, ConfigPatch(patch=preset_patch(preset)))
     return {"preset": preset, "config": updated}
@@ -1151,6 +1166,9 @@ async def reset_config(request: Request) -> dict[str, Any]:
     request.app.state.settings = effective
     request.app.state.configured_settings = fresh
     request.app.state.promotion_verdict = verdict
+    engine.base_risk = float(fresh.risk.risk_per_trade_pct)
+    engine.base_trades = int(fresh.risk.max_trades_per_day)
+    engine.base_daily_loss = float(fresh.risk.max_daily_loss_pct)
     _refresh_promotion(request, engine)
     _rebuild_notifier(request, engine, fresh.alerts)
     return fresh.model_dump(mode="json")

@@ -1,11 +1,11 @@
 # ezur bot
 
-[![Install ezur-setup-0.2.73.exe](https://img.shields.io/badge/Install-ezur--setup--0.2.73.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.73.exe)
+[![Install ezur-setup-0.2.74.exe](https://img.shields.io/badge/Install-ezur--setup--0.2.74.exe-2ea44f?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur-setup-0.2.74.exe)
 [![Download ezur.exe](https://img.shields.io/badge/Download-ezur.exe-1f6feb?style=for-the-badge&logo=github)](https://github.com/ezurinho/ezur-bot/releases/latest/download/ezur.exe)
 
 ezur bot is a local **paper-trading** terminal. It runs a deterministic engine on public crypto candles, shows the result in a browser dashboard, and never places a real order.
 
-Release 0.2.73 adds the annual backtest: the default preset (BTC 4h, break-even 1R, 0.5% risk, real fees) over 7 years of OKX BTC-USDT-SWAP 4h candles, with one row per year (trades, win rate, profit factor, net $, return % and max drawdown). Run it from the new Annual backtest card in Essential → More details → Strategy and in the Lab, or from the terminal with `python -m server.annual`. The repo also ships the swap 1h and 1d candles and the funding history. The default preset is unchanged.
+Release 0.2.74 fixes the review findings: the startup backfill only warms the indicators and never executes old candles, a restored pending order cannot fill on a candle that closed before it, a signal on candle B0 is evaluated on B0 and fills at the next open (no extra candle delay), Auto is opt-in (a fresh profile starts in Manual and keeps its own base risk), the Brain panel reads the real snapshot fields, the public feed asks OKX first, partial exits keep both legs in the book and the curve, and the last Spanish strings are gone. The default preset is unchanged.
 
 ## Research status
 
@@ -23,7 +23,7 @@ Read the full note in `docs/research/round-0.2.69.md` with the pre-registration 
 
 ## Install
 
-- **Windows setup (recommended)**: download `ezur-setup-0.2.73.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur` and adds Start Menu and desktop shortcuts. Settings, logs and the shared paper book stay in `%LOCALAPPDATA%\ezur`.
+- **Windows setup (recommended)**: download `ezur-setup-0.2.74.exe` and run it. It installs per user in `%LOCALAPPDATA%\Programs\ezur` and adds Start Menu and desktop shortcuts. Settings, logs and the shared paper book stay in `%LOCALAPPDATA%\ezur`.
 - **Single file**: download `ezur.exe` and run it directly. The app is unsigned, so SmartScreen may warn.
 - **Source**: `python -m pip install -r requirements.txt`, then `cd frontend && npm install && npm run build && cd ..`.
 
@@ -37,17 +37,17 @@ python run.py --shared --open
 
 For the double-click launcher, run `start.bat` once first (it sets up `pythonw`), then double-click `start_paper.vbs`. It starts hidden and opens no browser; use `start.bat` for the visible window and logs.
 
-`--shared` uses the same account folder as the exe: `%LOCALAPPDATA%\ezur\profiles\okx` (`EZUR_HOME` moves the root). The first start copies the repo paper book there if it is missing. The dashboard opens at `http://127.0.0.1:8765`; the **Auto Trading** page is **Simple** by default (feed time and age, risk mode, today's result, preset progress) and has an **Advanced** toggle for every number, equity curve, recent trades and change history. Both the exe and a source run read the same candles from `%LOCALAPPDATA%\ezur\market` (override with `EZUR_MARKET_DIR`).
+`--shared` uses the same account folder as the exe: `%LOCALAPPDATA%\ezur\profiles\okx` (`EZUR_HOME` moves the root). The first start copies `config.json` (and a `terminal.db` if one exists in `profiles/okx` or the old exe folder) into the shared folder; a new folder starts with an empty paper book. The dashboard opens at `http://127.0.0.1:8765`; the **Auto Trading** page is **Simple** by default (feed time and age, risk mode, today's result, preset progress) and has an **Advanced** toggle for every number, equity curve, recent trades and change history. Both the exe and a source run read the same candles from `%LOCALAPPDATA%\ezur\market` (override with `EZUR_MARKET_DIR`).
 
 The risk card switches between 24h, 7d and all history, and the alerts card sets drawdown alert percentages. **Check my setup** compares the installed version with the latest release and lists open risk, the session clock and feed health.
 
 ### Fresh public data
 
-- `feed.provider: "public"` polls closed candles at the strategy timeframe from Binance Vision (`data-api.binance.vision`), then Kraken, then Coinbase, then OKX. No key and no account are needed.
+- `feed.provider: "public"` polls closed candles at the strategy timeframe from OKX first, then Binance Vision (`data-api.binance.vision`), Kraken and Coinbase. No key and no account are needed.
 - The last fetched bars are merged into `BTC_4h.csv` and `BTC_4h.meta.json` in the shared market folder; the metadata records source, fetch time, rows and SHA-256.
 - If every source fails, the bot replays the saved cache. The engine then treats old cached bars as stale and blocks new entries. A 4h candle is fresh until 3 minutes after the next close, delayed until 15 minutes after, and stale after that.
 - On upgrade, an existing profile still using the old OKX one-minute feed on a timeframe above 1m is switched to the public feed once, with a `.before-public-feed.bak` backup next to `config.json`. Strategy, risk and execution settings are not changed.
-- **Real-data test (2026-12-22)**: started the server on a temporary profile with `EZUR_HOME` and `EZUR_MARKET_DIR` in a temp folder. Binance Vision returned 240 closed BTC 4h bars, `BTC_4h.csv` (18,043 bytes) and its metadata were written, `/api/brain` answered `feed ok · last candle 51 min ago` with the last closed candle at 08:00 UTC, and the real API served it. The engine stale-entry block and timeframe freshness limits were covered by tests with fixed clocks. Offline cache fallback was tested with a fake failing fetcher. Kraken, Coinbase and OKX parsers were checked against real endpoint shapes; full end-to-end server runs used Binance Vision only.
+- **Real-data test (2026-12-22)**: started the server on a temporary profile with `EZUR_HOME` and `EZUR_MARKET_DIR` in a temp folder. Binance Vision returned 240 closed BTC 4h bars, `BTC_4h.csv` (18,043 bytes) and its metadata were written, `/api/brain` answered `feed ok · last candle 51 min ago` with the last closed candle at 08:00 UTC, and the real API served it. The engine stale-entry block and timeframe freshness limits were covered by tests with fixed clocks. Offline cache fallback was tested with a fake failing fetcher. Kraken, Coinbase and OKX parsers were checked against real endpoint shapes; full end-to-end server runs used Binance Vision only. On 2026-12-23 the OKX public candles endpoint answered from the same machine with closed BTC 4h bars (last close 2026-12-22 20:00 UTC, 48,034.8), so the first source in the list is the one the research data uses.
 
 ### Break-even 1R in the default profile (BTC 4h)
 
@@ -76,7 +76,7 @@ python run.py --profile profiles/daily-1d --port 8767
 
 - **Channel breakout with confirmation** (`channel_trend`): Donchian breakout, SMA trend filter, optional SMA slope (`filter_slope_bars`), ATR floor/cap (`atr_pct_min`, `atr_pct_max`), RSI, ADX and volume filters, ATR stop, optional 4R target and Monday skip (`excluded_weekdays: [0]`).
 - **Risk tools**: fixed-percent or fixed-dollar risk (`fixed_risk_amount`), unit cap (`max_units_per_trade`), break-even at R, R trailing stop, partial exit at R (`partial_exit_at_r`, `partial_exit_fraction`), pyramiding (`pyramid_at_r`, `pyramid_add_fraction`, `max_pyramid_adds`), re-entry after a stop on reclaim (`reentry_after_stop`, `reentry_window_bars`) and opposite-signal exit.
-- **Auto Trading**: Simple and Advanced views; feed state with last-candle clock and age; auto risk preset that tunes itself from closed trades; progress bars for preset sample and forward bar; today's paper result; equity sparkline; recent forward trades; change history.
+- **Auto Trading**: Simple and Advanced views; feed state with last-candle clock and age; Auto is opt-in (a fresh profile starts in Manual and keeps its own base risk; turn Full auto on to let it tune risk from closed trades); progress bars for preset sample and forward bar; today's paper result; equity sparkline; recent forward trades; change history.
 - **Record and Statistics**: trade journal with notes and tags, monthly P&L calendar, week/month review, Monte Carlo, walk-forward lab, streak and behaviour stats, CSV exports.
 - **Trade replay**: pick a trade in History and press **replay** in the journal editor. The card draws the candles while the trade was open plus a few on each side, with entry, stop and target lines, and steps through them with prev, play, next or a slider. Each step shows the close move in R and the best and worst move inside the trade. Trades without candles are named, never guessed.
 - **Risk sizing**: Statistics · Performance shows the Kelly fraction from the closed R multiples (full, half and quarter Kelly), the payoff ratio and a risk-of-ruin table at 0.25%, 0.5%, 1%, 2% and 5% risk per trade: ruin chance, loss chance, median final multiple, worst 5% and median drawdown. The current risk row is marked. It is a stress map, not a forecast.

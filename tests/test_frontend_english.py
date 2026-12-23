@@ -6,7 +6,10 @@ from pathlib import Path
 BANNED = re.compile(
     r"\b(abrir|mover|experimento|experimentos|operativa|bloqueado|"
     r"determinista|ventana|tope|frenos|rachas|cuenta|totales|fallan|puertas|curva|ayes|fiables|"
-    r"emergencia|medir|yesmbolo|reheats|parado|vigilando|transaccion|transacción)\b",
+    r"emergencia|medir|yesmbolo|reheats|parado|vigilando|transaccion|transacción|"
+    r"objetivo|salida|neto|cerradas|ganadoras|perdedoras|largo|corto|"
+    r"muestra|cierres|diarios|perfil|soportado|cuadra|cuadran|vuelve|"
+    r"arrancar|ejecuta|operaciones|precio|inicial)\b",
     re.IGNORECASE,
 )
 

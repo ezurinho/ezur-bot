@@ -3,7 +3,7 @@
 The OKX one-minute feed needs tens of thousands of one-minute candles to warm a
 4h strategy and OKX now refuses part of the history from some regions. This
 module asks public candle endpoints for bars at the strategy timeframe, tries
-several venues in order (Binance Vision, Kraken, Coinbase, OKX), writes the
+several venues in order (OKX first, then Binance Vision, Kraken, Coinbase), writes the
 result to one shared CSV folder and feeds closed bars to the engine. A failed
 request falls back to the saved cache; the engine's freshness check then blocks
 new entries while that cached data is too old. No API key, no account, no
@@ -31,7 +31,7 @@ from ..resample import timeframe_minutes
 from .feed import MarketFeed
 
 HEADER = ["ts", "symbol", "o", "h", "l", "c", "v"]
-SOURCES = ("binance", "kraken", "coinbase", "okx")
+SOURCES = ("okx", "binance", "kraken", "coinbase")
 USER_AGENT = "ezur-bot/0.2"
 BINANCE_URL = "https://data-api.binance.vision/api/v3/klines"
 KRAKEN_URL = "https://api.kraken.com/0/public/OHLC"
