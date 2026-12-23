@@ -40,9 +40,40 @@ export interface WhatWorks {
   enough: boolean;
   byCoin: WhatWorksRow[];
   byExit: WhatWorksRow[];
+  byDay: WhatWorksRow[];
+  byHold: WhatWorksRow[];
 }
 
 const ENOUGH_TRADES = 10;
+
+export const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+export const DAY_ORDER = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+export const DAY_WORDS: Record<string, string> = {
+  mon: "Monday",
+  tue: "Tuesday",
+  wed: "Wednesday",
+  thu: "Thursday",
+  fri: "Friday",
+  sat: "Saturday",
+  sun: "Sunday",
+};
+
+export const HOLD_ORDER = ["under_4h", "h4_to_1d", "d1_to_3d", "over_3d"];
+export const HOLD_WORDS: Record<string, string> = {
+  under_4h: "under 4h",
+  h4_to_1d: "4h to 1 day",
+  d1_to_3d: "1 to 3 days",
+  over_3d: "over 3 days",
+};
+
+/** Bucket a hold time in hours; null when it is not a usable number. */
+export function holdBucket(hours: number): string | null {
+  if (!Number.isFinite(hours) || hours < 0) return null;
+  if (hours < 4) return "under_4h";
+  if (hours < 24) return "h4_to_1d";
+  if (hours < 72) return "d1_to_3d";
+  return "over_3d";
+}
 
 function add(map: Map<string, WhatWorksRow>, key: string, word: string, pnl: number): void {
   const row = map.get(key) ?? { key, word, trades: 0, wins: 0, losses: 0, net: 0 };
@@ -57,11 +88,23 @@ function sorted(rows: WhatWorksRow[]): WhatWorksRow[] {
   return rows.sort((a, b) => b.trades - a.trades || b.net - a.net || a.key.localeCompare(b.key));
 }
 
-/** This year's closed trades cut two ways: by coin and by how the trade ended. */
+function sortedByOrder(rows: WhatWorksRow[], order: string[]): WhatWorksRow[] {
+  return rows.sort(
+    (a, b) => b.trades - a.trades || b.net - a.net || order.indexOf(a.key) - order.indexOf(b.key),
+  );
+}
+
+/**
+ * This year's closed trades cut four ways: by coin, by how the trade ended,
+ * by the UTC weekday it closed and by how long it was held. Every row carries
+ * the trade count next to the money.
+ */
 export function whatWorks(trades: Trade[], nowMs: number): WhatWorks {
   const year = new Date(nowMs).getUTCFullYear();
   const coins = new Map<string, WhatWorksRow>();
   const exits = new Map<string, WhatWorksRow>();
+  const days = new Map<string, WhatWorksRow>();
+  const holds = new Map<string, WhatWorksRow>();
   let count = 0;
   for (const trade of trades) {
     const raw = trade.closed_ts;
@@ -74,6 +117,16 @@ export function whatWorks(trades: Trade[], nowMs: number): WhatWorks {
     const reason = String(trade.exit_reason ?? "").trim().toLowerCase();
     add(coins, coin, coin, pnl);
     add(exits, reason || "unlabelled", exitWord(reason || "unlabelled"), pnl);
+    const dayKey = DAY_KEYS[when.getUTCDay()] ?? "sun";
+    add(days, dayKey, DAY_WORDS[dayKey], pnl);
+    const openRaw = trade.opened_ts;
+    if (openRaw !== null && openRaw !== undefined) {
+      const opened = new Date(String(openRaw));
+      if (!Number.isNaN(opened.getTime())) {
+        const bucket = holdBucket((when.getTime() - opened.getTime()) / 3_600_000);
+        if (bucket) add(holds, bucket, HOLD_WORDS[bucket], pnl);
+      }
+    }
     count += 1;
   }
   return {
@@ -81,5 +134,7 @@ export function whatWorks(trades: Trade[], nowMs: number): WhatWorks {
     enough: count >= ENOUGH_TRADES,
     byCoin: sorted(Array.from(coins.values())),
     byExit: sorted(Array.from(exits.values())),
+    byDay: sortedByOrder(Array.from(days.values()), DAY_ORDER),
+    byHold: sortedByOrder(Array.from(holds.values()), HOLD_ORDER),
   };
 }

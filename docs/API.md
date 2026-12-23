@@ -208,13 +208,19 @@ finished week (`_catch_up_weekly_summary`); its category is `weekly` and its
 the paper goal line (`paper goal 12/40 trades, PF 1.80`).
 
 `alerts.paper_goal` (default true) sends one alert in the `goal` category when
-the paper forward test reaches its goal: 40 closed paper trades since
+the paper forward test ends either way. Passed: 40 closed paper trades since
 `2026-12-23T00:00:00+00:00` with a profit factor above 1.335. The message is
-`Paper goal reached: 40 trades closed, profit factor 1.52 (target above 1.335).`;
-the `meta` carries `trades`, `target_trades`, `profit_factor`, `target_pf`,
-`win_rate`, `avg_r`, `net`, `max_drawdown` and `start`. The engine saves the
-`paper_goal_reached` key so the alert never repeats, and checks once at start
-in case the last trade closed while the app was off.
+`Paper goal reached: 40 trades closed, profit factor 1.52 (target above 1.335).`
+(level `info`); the `meta` carries `trades`, `target_trades`, `profit_factor`,
+`target_pf`, `win_rate`, `avg_r`, `net`, `max_drawdown`, `start` and `reached`
+(`true`). Below target: 40 trades closed and the profit factor is still under
+1.335. The message is `Paper test finished below target: 40 trades closed,
+profit factor 0.33 (target above 1.335).` (level `warn`; `no winning trade yet`
+while every trade is flat); `reached` is `false`. The engine saves the
+`paper_goal_reached` or `paper_goal_failed` key so each alert never repeats, and
+checks once at start in case the last trade closed while the app was off. A
+failed test that later climbs above target after more trades still sends the
+passed alert once.
 
 
 ## Live (OKX)
