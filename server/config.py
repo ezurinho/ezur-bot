@@ -313,6 +313,12 @@ class RiskConfig(_Model):
     # Risk share of a short trade: 0.7 gives shorts 70% of the long risk budget
     # (the 70/30 long-short split of the trend papers). 1.0 = same as long.
     short_risk_factor: float = Field(default=1.0, gt=0, le=2, description="Risk share for short trades")
+    # Portfolio heat: the sum of the risk of the open trades plus the new one
+    # cannot pass this percent of equity. 0 turns it off (single-symbol default).
+    max_open_risk_pct: float = Field(default=0.0, ge=0, le=100, description="Max open risk as percent of equity (0 = off)")
+    # Per-symbol funding filter (bps per 8h) for a multi-symbol portfolio. A
+    # symbol not in the map uses `max_funding_bps_8h`.
+    funding_filter_bps: dict[str, float] = Field(default_factory=dict)
 
     @field_validator("soft_brake_floor")
     @classmethod
@@ -509,6 +515,9 @@ class ExecutionConfig(_Model):
     # `funding` is "csv". Relative paths resolve from the app folder.
     funding_csv: str | None = None
     funding_instrument: str | None = None
+    # Per-symbol funding files for a multi-symbol portfolio: symbol -> CSV path.
+    # A symbol not in the map uses `funding_csv`.
+    funding_files: dict[str, str] = Field(default_factory=dict)
     cooldown_bars: int = 0
     stop_floor_frac: float = 0.0
 
@@ -784,11 +793,36 @@ class CalendarConfig(_Model):
     early_closes: dict[date, time] = Field(default_factory=dict)
 
 
+class PortfolioConfig(_Model):
+    """Multi-symbol portfolio: one shared account, one strategy per coin.
+
+    ``symbols`` is the coin list the engine trades (the walk-forward list).
+    ``max_concurrent`` caps the open trades and ``max_open_risk_pct`` caps the
+    total open risk (portfolio heat). ``risk_pct``, ``short_weight`` and
+    ``vol_target`` override the single-symbol risk settings when set.
+    """
+
+    enabled: bool = False
+    symbols: list[str] = Field(default_factory=list)
+    max_concurrent: int = Field(default=5, ge=1, le=50)
+    max_open_risk_pct: float = Field(default=6.0, ge=0, le=100)
+    risk_pct: float | None = Field(default=None, gt=0, le=10)
+    short_weight: float = Field(default=1.0, gt=0, le=2)
+    vol_target: float | None = Field(default=None, gt=0, le=3)
+    max_correlation: float = Field(default=0.0, ge=0, le=1)
+    selection: Literal["fixed", "walk_forward"] = "fixed"
+    rebalance: Literal["yearly", "quarterly"] = "yearly"
+    min_trades: int = Field(default=50, ge=1, le=1000)
+    min_pf: float = Field(default=1.3, ge=0, le=10)
+    max_dd_pct: float = Field(default=25.0, ge=0, le=100)
+
+
 class Settings(_Model):
     version: Literal[1] = 1
     instruments: InstrumentsConfig = Field(default_factory=InstrumentsConfig)
     strategy: StrategyConfig = Field(default_factory=StrategyConfig)
     risk: RiskConfig = Field(default_factory=RiskConfig)
+    portfolio: PortfolioConfig = Field(default_factory=PortfolioConfig)
     promotion: PromotionConfig = Field(default_factory=PromotionConfig)
     execution: ExecutionConfig = Field(default_factory=ExecutionConfig)
     data: DataConfig = Field(default_factory=DataConfig)

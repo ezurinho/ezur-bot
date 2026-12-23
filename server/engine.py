@@ -130,6 +130,7 @@ class TradingEngine:
         feed_factory: Callable[[Settings], MarketFeed] | None = None,
         strategy_factory: Callable[[Settings], Any] | None = None,
         notifier: Any | None = None,
+        broker: Any | None = None,
     ) -> None:
         self.settings = settings
         self.notifier = notifier
@@ -145,8 +146,8 @@ class TradingEngine:
         if mode == "live" and not settings.live.can_start():
             raise RuntimeError("LIVE requires an implemented adapter, live_enabled and confirmation")
         self.mode = mode
-        self.broker = None
-        if mode == "live":
+        self.broker = broker
+        if mode == "live" and broker is None:
             from .broker import BrokerError, build_live_broker
 
             try:
@@ -245,6 +246,8 @@ class TradingEngine:
         # R multiples of the closed book, in close order: the Kelly sizing reads
         # them without a query on every signal.
         self._closed_r: list[float] = []
+        # Portfolio members leave the mark to the portfolio engine.
+        self.record_marks = True
         # Accumulated of the entire run: `_rejections` is emptied in each session and
         # In a backtest of years only the last day would remain.
         self._rejection_totals: dict[str, int] = {}
@@ -886,6 +889,17 @@ class TradingEngine:
                 sig_aggregator.close_closed(tick.ts)
 
     def _process(self, tick: Tick) -> None:
+        if not self._begin_tick(tick):
+            return
+        self._process_symbol(tick, self._session_at(tick.ts))
+        self._finish_tick(tick)
+
+    def _begin_tick(self, tick: Tick) -> bool:
+        """Shared start of a tick: backfill, barrier, dedupe, session, freshness.
+
+        Returns False when the tick was consumed without trading (startup
+        backfill, a candle before the restored position, or a repeated one).
+        """
         # The startup backfill replays hours of old candles in milliseconds.
         # Those candles feed the indicators, but they must not execute orders
         # or open trades in the live book: a restart would add historical
@@ -896,7 +910,7 @@ class TradingEngine:
             self.state.bars_available = len(
                 self._bars.get(self.settings.instruments.primary, [])
             )
-            return
+            return False
         # A backfilled feed repeats previous candles to the restored position.
         # Those candles do feed the indicators, but not the execution: use them
         # to manage the position I would close it “in the past”.
@@ -907,7 +921,7 @@ class TradingEngine:
             self.state.bars_available = len(
                 self._bars.get(self.settings.instruments.primary, [])
             )
-            return
+            return False
         if barrier is not None:
             self._replay_barrier = None
             self._event(
@@ -923,7 +937,7 @@ class TradingEngine:
         # prior to the entrance, which is an impossible line.
         previous = self._previous_tick_ts
         if previous is not None and tick.ts <= previous:
-            return
+            return False
 
         session = self._session_at(tick.ts)
 
@@ -967,7 +981,10 @@ class TradingEngine:
             # about the live market; gap-based quality above still applies.
             self._live_tick_seen = True
             self._check_live_freshness(tick.ts)
+        return True
 
+    def _process_symbol(self, tick: Tick, session: SessionInfo) -> None:
+        """Per-symbol work of a tick: orders, exits, evaluation, rejections."""
         rejections_before = dict(self._rejection_totals)
         execution_rejections: list[tuple[str, str]] = []
         self._bar_index += 1
@@ -1031,6 +1048,7 @@ class TradingEngine:
             if self._rejection_totals.get(reason, 0) == rejections_before.get(reason, 0):
                 self._note_rejection(reason, detail, tick.ts)
 
+    def _finish_tick(self, tick: Tick) -> None:
         # In a backtest the state lives in memory and no one restarts halfway: no
         # there is nothing to restore. Persist it in each candle is ~250,000
         # writes per run that only cost time (17.9 s -> 13.1 s).
@@ -1045,6 +1063,8 @@ class TradingEngine:
         Goes to `equity_marks`, not the audited curve: that curve has a row
         by closed operation. Mixing brands with closures left 463 rows in front
         At 14 trades, he deflected the last point and blocked the start."""
+        if not self.record_marks:
+            return
         if self.execution.position is None:
             return
         self.store.append_equity_mark(
@@ -1606,6 +1626,7 @@ class TradingEngine:
             has_open_position=self.execution.position is not None,
             has_pending_order=self.execution.has_pending(),
             last_price=last_price,
+            open_positions=self.state.open_positions,
         )
         # Actual round trip toll per unit. Risk compares it with what is
         # loses at the stop: if the commission eats a large part of the risk,
@@ -2433,6 +2454,9 @@ class TradingEngine:
                     self.settings.instruments.primary
                 ).timezone,
             )
+            self._stats_cache["year"] = _year_stats(
+                trades, self.settings.risk.initial_capital
+            )
         return self._stats_cache
 
     def invalidate_stats(self) -> None:
@@ -2561,6 +2585,25 @@ class TradingEngine:
             {"preset": preset},
         )
         return preset
+
+    def all_orders(self) -> list[Order]:
+        """Every order of the account; the portfolio engine adds its members."""
+        return list(self.execution.orders)
+
+    def close_positions(self, reason: str = "manual") -> list[TradeRecord]:
+        """Close the open trade; the portfolio engine closes every member."""
+        trade = self.execution.close(reason)
+        if trade is None:
+            return []
+        self._on_trade_closed(trade)
+        self._persist()
+        return [trade]
+
+    def cancel_orders(self) -> int:
+        """Cancel pending orders and return how many were cancelled."""
+        cancelled = self.execution.cancel_all()
+        self.state.orders = list(self.execution.orders)
+        return cancelled
 
     def snapshot(self, stats: dict[str, Any] | None = None) -> dict[str, Any]:
         primary = self.settings.instruments.primary
@@ -2827,6 +2870,24 @@ def _funding_schedule(settings: Settings) -> FundingSchedule | None:
             instrument = cfg.funding_instrument or settings.instruments.primary
             return FundingSchedule.from_csv(candidate, instrument=instrument)
     return None
+
+
+def _year_stats(trades: list[TradeRecord], initial_capital: float) -> dict[str, Any]:
+    """Money made this year: closed trades of the current UTC year."""
+    year = datetime.now(timezone.utc).year
+    before = sum(float(t.pnl_net) for t in trades if t.closed_ts.year < year)
+    rows = [t for t in trades if t.closed_ts.year == year]
+    pnl = sum(float(t.pnl_net) for t in rows)
+    start_equity = initial_capital + before
+    return {
+        "year": year,
+        "trades": len(rows),
+        "pnl_net": round(pnl, 2),
+        "start_equity": round(start_equity, 2),
+        "return_pct": round(pnl / start_equity * 100.0, 2) if start_equity > 0 else 0.0,
+        "wins": sum(1 for t in rows if t.pnl_net > 0),
+        "losses": sum(1 for t in rows if t.pnl_net < 0),
+    }
 
 
 def _strategy_key(settings: Settings) -> tuple[str, str, str]:

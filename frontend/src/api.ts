@@ -921,6 +921,19 @@ export const api = {
     request<{ kill_switch: boolean; path: string }>("/api/live/kill", { method: "POST" }),
   liveKillOff: () =>
     request<{ kill_switch: boolean; path: string }>("/api/live/kill", { method: "DELETE" }),
+  liveArm: (confirm: boolean) =>
+    request<{
+      armed: boolean;
+      missing: string[];
+      restarting: boolean;
+      written?: boolean;
+      mode: string;
+    }>("/api/live/arm", { method: "POST", body: JSON.stringify({ confirm }) }),
+  liveDisarm: () =>
+    request<{ armed: boolean; restarting: boolean; written?: boolean; mode: string }>(
+      "/api/live/disarm",
+      { method: "POST" },
+    ),
   config: () => request<Record<string, unknown>>("/api/config"),
   patchConfig: (patch: Record<string, unknown>) =>
     request<Record<string, unknown>>("/api/config", {

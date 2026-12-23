@@ -253,6 +253,9 @@ class SnapshotData(_Model):
     chart: ChartModel
     strategy: StrategyBlock
     position: PositionModel | None = None
+    # Every open trade of the account (multi-symbol portfolio).
+    positions: list[PositionModel] = Field(default_factory=list)
+    portfolio: dict[str, Any] | None = None
     orders: list[OrderModel] = Field(default_factory=list)
     risk: RiskModel
     # Profile Promotion Verdict (PBO, DSR, WFA and Door Locking).

@@ -32,6 +32,47 @@ import { RiskDrawdownCard } from "../components/RiskDrawdown";
 
 type Trade = Record<string, unknown>;
 
+interface LiveInfo {
+  mode: string;
+  dry_run: boolean;
+  keys_present: boolean;
+  kill_switch: boolean;
+  live_enabled: boolean;
+  limits: {
+    max_order_notional_usd: number;
+    max_position_notional_usd: number;
+    max_daily_loss_usd: number;
+    max_orders_per_day: number;
+  };
+}
+
+interface YearStats {
+  year: number;
+  trades: number;
+  pnl_net: number;
+  start_equity: number;
+  return_pct: number;
+  wins: number;
+  losses: number;
+}
+
+function yearStatsOf(stats: Record<string, unknown> | undefined): YearStats | null {
+  const raw = stats?.year;
+  if (!raw || typeof raw !== "object") return null;
+  const row = raw as Record<string, unknown>;
+  const pnl = toFinite(row.pnl_net);
+  if (pnl === null) return null;
+  return {
+    year: Number(row.year) || new Date().getFullYear(),
+    trades: Number(row.trades) || 0,
+    pnl_net: pnl,
+    start_equity: Number(row.start_equity) || 0,
+    return_pct: Number(row.return_pct) || 0,
+    wins: Number(row.wins) || 0,
+    losses: Number(row.losses) || 0,
+  };
+}
+
 const EXIT_WORD: Record<string, string> = {
   stop: "the stop went off",
   target: "reached the target",
@@ -294,6 +335,10 @@ export function SimpleDashboard() {
   const [equity, setEquity] = useState<ForwardEquity | null>(null);
   // The folded cards request their own data, so they mount only when opened.
   const [moreOpen, setMoreOpen] = useState(false);
+  const [liveInfo, setLiveInfo] = useState<LiveInfo | null>(null);
+  const [liveBusy, setLiveBusy] = useState(false);
+  const [liveError, setLiveError] = useState<string | null>(null);
+  const [liveConfirm, setLiveConfirm] = useState(false);
   const now = useClock(15_000);
 
   useEffect(() => {
@@ -389,6 +434,58 @@ export function SimpleDashboard() {
       setRebuildError((cause as Error).message || "could not rebuild the account");
     } finally {
       setRebuildBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    let alive = true;
+    const load = () => {
+      if (typeof api.liveStatus !== "function") return;
+      Promise.resolve(api.liveStatus())
+        .then((res) => {
+          if (alive && res) setLiveInfo(res as unknown as LiveInfo);
+        })
+        .catch(() => undefined);
+    };
+    load();
+    const timer = window.setInterval(load, 30_000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [snapshot?.mode]);
+
+  const toggleRealMoney = async () => {
+    if (liveBusy) return;
+    const isLive = snapshot?.mode === "live";
+    if (!isLive && !liveConfirm) {
+      setLiveConfirm(true);
+      setLiveError(null);
+      return;
+    }
+    setLiveBusy(true);
+    setLiveError(null);
+    try {
+      if (isLive) {
+        if (typeof api.liveDisarm === "function") await api.liveDisarm();
+      } else if (typeof api.liveArm === "function") {
+        const res = await api.liveArm(true);
+        if (!res?.armed) {
+          const missing = res?.missing ?? [];
+          setLiveError(
+            missing.includes("keys")
+              ? "Add your OKX keys first (OKX_API_KEY, OKX_SECRET_KEY, OKX_PASSPHRASE)."
+              : missing.includes("kill_switch")
+                ? "The kill switch is on. Turn it off in Advanced first."
+                : "Real money was not turned on.",
+          );
+        }
+      }
+    } catch (cause) {
+      setLiveError((cause as Error).message || "could not change the real money switch");
+    } finally {
+      setLiveBusy(false);
+      setLiveConfirm(false);
     }
   };
 
@@ -508,8 +605,8 @@ export function SimpleDashboard() {
         : state === "waiting"
           ? "New trades are blocked right now. The reason is below, in plain words."
           : state === "paused"
-            ? "The bot is paused. It does not read the market. Press Resume to continue."
-            : "The bot is stopped. Press Resume to let it trade on paper again.";
+            ? "The bot is paused. It does not read the market. Press Start to continue."
+            : "The bot is stopped. Press Start to let it trade again.";
 
   const reasonContext = { lossStreakCooldownMin: risk.limits.loss_streak_cooldown_min ?? 0 };
   const reason = risk.block_reason && !managing ? plainReason(risk.block_reason, reasonContext) : null;
@@ -523,6 +620,19 @@ export function SimpleDashboard() {
   const spark = equity ? sparkGeometry(equity.points, 640, 132, 12) : null;
   const equityTone = equity && equity.change > 0 ? "tone-good" : equity && equity.change < 0 ? "tone-bad" : "";
   const ring = sessionProgress(session.open_ts, session.close_ts, now.getTime());
+  const yearStats = yearStatsOf(snapshot.stats);
+  const positions = snapshot.positions ?? (position ? [position] : []);
+  const portfolio = snapshot.portfolio ?? null;
+  const riskPerTrade = risk.limits.risk_per_trade_pct ?? null;
+  const dailyLossPct = risk.limits.max_daily_loss_pct ?? null;
+  const maxOpen = risk.limits.max_concurrent_positions ?? null;
+  const maxDrawdownPct = risk.limits.max_drawdown_pct ?? null;
+  const riskMoney = riskPerTrade !== null ? (risk.equity * riskPerTrade) / 100 : null;
+  const dayStopMoney = dailyLossPct !== null ? (risk.equity * dailyLossPct) / 100 : null;
+  const isLive = snapshot.mode === "live";
+  const realMoneyOn = isLive && !(liveInfo?.dry_run ?? false);
+  const keysReady = liveInfo?.keys_present ?? false;
+  const safeTone = risk.blocked && risk.block_reason !== "position_open" ? "care" : "safe";
 
   return (
     <div className="page simple home-v2" data-simple-home>
@@ -592,8 +702,8 @@ export function SimpleDashboard() {
                 {rebuildBusy ? "Rebuilding…" : "Rebuild account"}
               </button>
             ) : null}
-            {status === "running" ? null : <DispatchButton action="start" label="Resume" />}
-            <DispatchButton action="stop" label="Stop engine" />
+            {status === "running" ? null : <DispatchButton action="start" label="Start" />}
+            {status === "running" ? <DispatchButton action="stop" label="Stop" /> : null}
           </div>
           {rebuildError ? (
             <p className="tone-bad small" data-rebuild-error>
@@ -675,8 +785,33 @@ export function SimpleDashboard() {
       </section>
 
       <div className="simple-cards home-stats">
-        <article className="simple-card primary" data-simple-today>
+        <article className="simple-card primary home-year" data-year-card>
           <span className="simple-card-index" aria-hidden="true">01</span>
+          <span className="simple-label">Money made this year</span>
+          <strong
+            className={`simple-big home-year-big ${yearStats && yearStats.pnl_net > 0 ? "tone-good" : yearStats && yearStats.pnl_net < 0 ? "tone-bad" : ""}`}
+            data-year-money
+          >
+            {yearStats ? (
+              <AnimatedNumber value={yearStats.pnl_net} format={(value) => `${value > 0 ? "+" : ""}${money(value)}`} />
+            ) : (
+              "—"
+            )}
+          </strong>
+          <span className="simple-foot">
+            {yearStats
+              ? `${yearStats.year} · ${yearStats.return_pct > 0 ? "+" : ""}${yearStats.return_pct.toFixed(1)}% on the money at the start of the year`
+              : "No closed trades this year yet."}
+          </span>
+          <span className="simple-hint">
+            {yearStats
+              ? `${yearStats.trades} ${yearStats.trades === 1 ? "trade" : "trades"} closed · ${yearStats.wins} won · ${yearStats.losses} lost`
+              : "The number shows up after the first closed trade."}
+          </span>
+        </article>
+
+        <article className="simple-card" data-simple-today>
+          <span className="simple-card-index" aria-hidden="true">02</span>
           <span className="simple-label">Today</span>
           <strong className={`simple-big ${risk.daily_pnl > 0 ? "tone-good" : risk.daily_pnl < 0 ? "tone-bad" : ""}`}>
             <AnimatedNumber value={risk.daily_pnl} format={(value) => `${value > 0 ? "+" : ""}${money(value)}`} />
@@ -686,7 +821,7 @@ export function SimpleDashboard() {
         </article>
 
         <article className="simple-card">
-          <span className="simple-card-index" aria-hidden="true">02</span>
+          <span className="simple-card-index" aria-hidden="true">03</span>
           <span className="simple-label">Account balance</span>
           <strong className="simple-big">
             <AnimatedNumber value={risk.equity} format={money} />
@@ -710,7 +845,7 @@ export function SimpleDashboard() {
         </article>
 
         <article className="simple-card">
-          <span className="simple-card-index" aria-hidden="true">03</span>
+          <span className="simple-card-index" aria-hidden="true">04</span>
           <span className="simple-label">Open position</span>
           {position ? (
             <>
@@ -756,6 +891,93 @@ export function SimpleDashboard() {
               <span className="simple-foot">There is no money at risk right now</span>
             </>
           )}
+          {positions.length > 1 ? (
+            <ul className="home-positions" data-portfolio-positions>
+              {positions.map((item) => (
+                <li key={item.symbol}>
+                  <span className="home-positions-symbol">{item.symbol}</span>
+                  <span className="home-positions-side">{sideLabel(item.side)}</span>
+                  <strong className={item.unrealized && item.unrealized > 0 ? "tone-good" : item.unrealized && item.unrealized < 0 ? "tone-bad" : ""}>
+                    {item.unrealized === null ? "—" : `${item.unrealized > 0 ? "+" : ""}${money(item.unrealized)}`}
+                  </strong>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {portfolio?.enabled ? (
+            <span className="simple-hint" data-portfolio-line>
+              {portfolio.open_positions} of {portfolio.max_concurrent} open · {portfolio.symbols.length} coins watched
+            </span>
+          ) : null}
+        </article>
+      </div>
+
+      <div className="simple-cards home-safe-row">
+        <article className={`simple-card home-safe home-safe-${safeTone}`} data-safe-card data-safe={safeTone}>
+          <span className="simple-card-index" aria-hidden="true">05</span>
+          <span className="simple-label">Is it safe?</span>
+          <strong className="simple-big home-safe-big" data-safe-answer>
+            {safeTone === "safe" ? "Yes" : "Careful"}
+          </strong>
+          <span className="simple-foot" data-safe-line>
+            {riskMoney !== null
+              ? `It can lose at most ${money(riskMoney)} on one trade`
+              : "The risk per trade is not set"}
+            {dayStopMoney !== null ? ` and ${money(dayStopMoney)} in one day.` : "."}
+          </span>
+          <span className="simple-hint">
+            {maxDrawdownPct !== null ? `It stops if the account drops ${Math.round(maxDrawdownPct)}% from its best. ` : ""}
+            {maxOpen !== null ? `At most ${maxOpen} ${maxOpen === 1 ? "trade" : "trades"} open at once. ` : ""}
+            {realMoneyOn ? "Real money is on." : "Right now it uses play money."}
+          </span>
+        </article>
+
+        <article className={`simple-card home-real ${realMoneyOn ? "home-real-on" : ""}`} data-real-money data-real-on={realMoneyOn ? "true" : "false"}>
+          <span className="simple-card-index" aria-hidden="true">06</span>
+          <span className="simple-label">Real money</span>
+          <strong className="simple-big home-real-big" data-real-state>
+            {realMoneyOn ? "On" : isLive ? "Dry run" : "Off"}
+          </strong>
+          <span className="simple-foot">
+            {realMoneyOn
+              ? "The bot trades with your real money, with the safety limits below."
+              : isLive
+                ? "Live mode is on but dry run is on: orders are only written to the log."
+                : "Play money only. Nothing real is bought or sold."}
+          </span>
+          <span className="simple-hint" data-real-limits>
+            {liveInfo
+              ? `Max ${money(liveInfo.limits.max_order_notional_usd)} per order · max ${money(liveInfo.limits.max_position_notional_usd)} at once · stop after ${money(liveInfo.limits.max_daily_loss_usd)} lost in a day · max ${liveInfo.limits.max_orders_per_day} orders a day.`
+              : "Safety limits: small orders, a daily stop and a kill switch."}
+          </span>
+          {liveError ? <p className="tone-bad small" data-real-error>{liveError}</p> : null}
+          <div className="home-real-actions">
+            <button
+              type="button"
+              className={`btn ${realMoneyOn ? "btn-ghost" : "btn-start"} home-real-btn`}
+              data-real-toggle
+              disabled={liveBusy}
+              onClick={() => void toggleRealMoney()}
+            >
+              {liveBusy
+                ? "…"
+                : realMoneyOn
+                  ? "Back to play money"
+                  : liveConfirm
+                    ? "Yes, use real money"
+                    : "Use real money"}
+            </button>
+            {liveConfirm && !realMoneyOn ? (
+              <button type="button" className="btn btn-ghost" onClick={() => setLiveConfirm(false)}>
+                Cancel
+              </button>
+            ) : null}
+          </div>
+          {!realMoneyOn && !keysReady && liveInfo ? (
+            <span className="simple-hint" data-real-keys>
+              Add your OKX keys first to use real money.
+            </span>
+          ) : null}
         </article>
       </div>
 
@@ -835,12 +1057,12 @@ export function SimpleDashboard() {
                 <p className="simple-empty-hint">
                   {status === "running"
                     ? "The bot is watching the market. The first paper trade will show up here when the rule fires."
-                    : "Press Resume and the bot will open its first paper trade when the rule fires."}
+                    : "Press Start and the bot will open its first trade when the rule fires."}
                 </p>
               ) : null}
             </div>
             {tradesLoaded && status !== "running" ? (
-              <DispatchButton action="start" label="Resume" />
+              <DispatchButton action="start" label="Start" />
             ) : null}
           </div>
         ) : (

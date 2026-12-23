@@ -49,12 +49,14 @@ warns once and **does not restart** the process.
 
 | Method | Route | Effect |
 |---|---|---|
-| GET | `/orders` | known orders with their status and brackets |
-| POST | `/position/close` | closes the market with the last known price |
-| POST | `/orders/cancel` | cancel pending orders |
+| GET | `/orders` | known orders with their status and brackets (every coin of the portfolio) |
+| POST | `/position/close` | closes the market with the last known price (every open coin of the portfolio); returns `{closed: false}` when nothing was open, else `{closed: true, closed_count}` |
+| POST | `/orders/cancel` | cancel pending orders (every coin of the portfolio); returns `{cancelled, count}` |
 
 Closing position during an emergency is allowed by design: stop
 blocks entries, not exits.
+
+`GET /api/status` (and the WebSocket snapshot) carries `positions` (one row per open coin: `symbol`, `side`, `units`, `entry_price`, `stop_price`, `target_price`, `opened_ts`, `unrealized`, `r_open`, `breakeven`, `trailing`) and `portfolio` (`enabled`, `symbols`, `open_positions`, `max_concurrent`, `open_risk`, `max_open_risk_pct`, `unrealized`, `members[]` with `symbol`, `status`, `has_position`, `has_pending`, `side`, `units`, `open_risk`, `unrealized`, `last_price`, `block_reason`). `position` stays the first open position for older clients. When `portfolio.enabled` is true and the profile has more than one coin, the engine runs one strategy per coin on one shared account: shared equity, day stats, open risk and open trade count; `max_concurrent` caps the open trades of the whole portfolio and `max_open_risk_pct` caps the total open risk.
 
 ## Configuration
 
@@ -90,10 +92,10 @@ data; the candle history in memory is discarded.
 | POST | `/stats/reset` | `{include_backtests: bool}` |
 
 `/stats` returns `closed`, `by_hour`, `by_weekday`, `by_month`, `by_side`,
-`by_day`, `hold_buckets`, `equity` and `equity_marks`. `hold_buckets` are six fixed
+`by_day`, `hold_buckets`, `equity`, `equity_marks` and `year`. `hold_buckets` are six fixed
 holding-time bands with count, win rate, net result and expectancy. `equity` are the audited closures;
 `equity_marks` are intraday brands and travel as a separate series, without joining the
-curve. Breakdowns use the session time zone, and `closed` includes
+curve. `year` is this year's closed trades: `year`, `trades`, `pnl_net`, `start_equity`, `return_pct`, `wins` and `losses`. Breakdowns use the session time zone, and `closed` includes
 `r_median` and `r_distribution` with fixed R buckets.
 
 ## Journal
@@ -210,6 +212,10 @@ are set and the keys are in `OKX_API_KEY`, `OKX_SECRET_KEY` and
 | GET | `/api/live/status` | mode, broker, environment, `can_start`, `live_enabled`, `adapter_implemented`, `confirmation_set`, `dry_run`, `keys_present`, `kill_switch`, `kill_switch_file`, `limits` (max order notional, max position notional, max daily loss, max orders per day, allowed symbols, leverage, margin mode, attach TP/SL), the broker `status`, `funding` (`rate_bps_8h`, `next_utc`, `filter_bps_8h`, `source`, `file`; `null` when the coin has no funding file) and `recent_orders` (the last ten lines of the live audit log, newest first) |
 | POST | `/api/live/kill` | turns the kill switch on: writes the kill switch file; no live order is sent while it exists |
 | DELETE | `/api/live/kill` | turns the kill switch off: removes the kill switch file |
+| POST | `/api/live/arm` | body `{"confirm": true}`: turns real money on. Checks the OKX keys (`live.api_key_env`, `live.secret_key_env`, `live.passphrase_env`, `EZUR_` prefix) and the kill switch file; if something is missing it returns `{armed: false, missing: [...], restarting: false, mode}` and writes nothing. Otherwise it writes `auto_start: true` and `live` (`broker: "okx"`, `adapter_implemented: true`, `live_enabled: true`, `live_confirmation: "real money on"`, `dry_run: false`) into the profile, sets `EZUR_MODE=live` and asks the supervisor to restart; returns `{armed: true, missing: [], restarting, written, mode}` |
+| POST | `/api/live/disarm` | turns real money off: writes `live_enabled: false` and `dry_run: true` into the profile, sets `EZUR_MODE=paper` and asks the supervisor to restart; returns `{armed: false, restarting, written, mode}` |
+
+The Simple home **Real money** card calls these two routes. The app re-reads the mode from the environment at start, so the restart lands in the right mode; the safety limits and the kill switch stay in front of every order.
 
 ## Errors
 

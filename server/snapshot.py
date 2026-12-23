@@ -443,6 +443,8 @@ class SnapshotBuilder:
         rejections: dict[str, int] | None = None,
         rejection_explain: list[dict[str, Any]] | None = None,
         rejection_window: int = 0,
+        positions: list[PositionModel] | None = None,
+        portfolio: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         public_settings = self.settings.model_dump(mode="json")
         if public_settings["alerts"]["webhook_url"]:
@@ -496,7 +498,13 @@ class SnapshotBuilder:
                 markers=self._markers(output),
             ),
             strategy=self._strategy(output, rejections, engine_state=state),
-            position=self._position(state),
+            position=(
+                (positions[0] if positions else None)
+                if positions is not None
+                else self._position(state)
+            ),
+            positions=list(positions or []),
+            portfolio=portfolio,
             orders=[OrderModel.model_validate(order.model_dump()) for order in state.orders],
             risk=self._risk(state, rejection_explain, rejection_window),
             promotion=self.promotion,
