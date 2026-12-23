@@ -140,7 +140,7 @@ verify a file, remove `export_sha256` and hash the JSON dumped with sorted keys,
 `POST /backtest/run` returns `run_id`, `metrics`, `trades`, `dataset_id`,
 `verdict`, `validation` (full gate report) and `experiment_id`.
 
-`POST /api/backtest/annual` runs the saved profile over `data/okx/BTC-USDT-SWAP_4h.csv` (or the `dataset_path` given) with the window ending at 2026-12-01, so the sealed holdout stays untouched. It returns `available`, `dataset`, `window`, `strategy`, `initial_capital`, `risk_per_trade_pct`, `breakeven_at_r`, `fee_taker_bps`, `metrics`, `years` (one row per year with `trades`, `win_rate`, `profit_factor`, `pnl_net`, `return_pct`, `max_drawdown`, `max_drawdown_pct`, `fees`, `start_equity`, `end_equity`), `total`, `average` (`years`, `trades`, `win_rate`, `profit_factor`, `pnl_net`, `return_pct`, `cagr_pct`), `best_year`, `worst_year` and `losing_years`. The report is saved as `annual-backtest.json` next to the profile config; `GET` returns it without running again. A missing dataset answers `404`; an invalid one answers `422`. From the terminal, `python -m server.annual` prints the same table for the saved profile and the bundled swap 4h history (flags: `--dataset`, `--config`, `--to`, `--json`).
+`POST /api/backtest/annual` runs the saved profile over `data/okx/{primary}_4h.csv` when the profile primary coin has a bundled file (else `data/okx/BTC-USDT-SWAP_4h.csv`), or the `dataset_path` given, with the window ending at 2026-12-01, so the sealed holdout stays untouched. It returns `available`, `primary`, `dataset`, `window`, `strategy`, `initial_capital`, `risk_per_trade_pct`, `breakeven_at_r`, `fee_taker_bps`, `metrics`, `years` (one row per year with `trades`, `win_rate`, `profit_factor`, `pnl_net`, `return_pct`, `max_drawdown`, `max_drawdown_pct`, `fees`, `start_equity`, `end_equity`), `total`, `average` (`years`, `trades`, `win_rate`, `profit_factor`, `pnl_net`, `return_pct`, `cagr_pct`), `best_year`, `worst_year`, `losing_years` and `monte_carlo` (`runs`, `trades_per_year`, `risk_pct`, `seed`, `return_pct` p5/p25/median/p75/p95, `max_drawdown_pct` median/p95, `chance_losing_year`, `chance_drawdown_over_20`, `chance_ruin`, `ruin_pct`; 2,000 draws of one year from the closed trades' return on equity). The report is saved as `annual-backtest.json` next to the profile config; `GET` returns it without running again. A missing dataset answers `404`; an invalid one answers `422`. From the terminal, `python -m server.annual` prints the same table for the saved profile and the bundled swap 4h history (flags: `--dataset`, `--config`, `--to`, `--json`).
 
 By default (`"stress": true`) it re-runs the backtest two more times to measure
 G8 (costs ×2) and G2 (determinism). With `"save": true` save the result.
@@ -180,12 +180,34 @@ with `HO-009`, and `/data/validate` does not return the sealed section.
 
 Off returns `{"enabled": false, "reason": "alerts are disabled: ...",
 "config_enabled": false}`: shutdown is not an error, but the reason is explicit.
+Telegram (`alerts.telegram_bot_token` + `alerts.telegram_chat_id`) and Discord
+(`alerts.discord_webhook_url`) add two channels; the environment variables
+`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` and `DISCORD_WEBHOOK_URL` (or with the
+`EZUR_` prefix) also work and enable alerts on their own. The snapshot adds
+`telegram_configured`, `discord_configured`, `channels` and the counters
+`telegram_sent`/`telegram_failed`/`discord_sent`/`discord_failed`.
 With active alerts the local file always receives the alert; if there is webhook,
 It is also delivered to that destination. `sent` counts the alert if it reached at least one
 channel and `failed` if at least one failed; both can go up in one delivery
 partial, and `local_failed`/`webhook_failed` tell which one failed. The transitions
 `system` and `feed` do not go through the duplicate window: the same text after a
 recovery is delivered again.
+
+
+## Live (OKX)
+
+The engine is paper by default. `run.py --live` (or `EZUR_MODE=live`) starts it
+with the OKX private adapter; it refuses to start unless `live.broker = "okx"`,
+`live.live_enabled`, `live.live_confirmation` and `live.adapter_implemented`
+are set and the keys are in `OKX_API_KEY`, `OKX_SECRET_KEY` and
+`OKX_PASSPHRASE`. `live.dry_run` is `true` by default: orders are written to
+`data/live_orders.jsonl` and never sent until it is turned off.
+
+| Method | Route | What does it do |
+|---|---|---|
+| GET | `/api/live/status` | mode, broker, environment, `can_start`, `live_enabled`, `adapter_implemented`, `confirmation_set`, `dry_run`, `keys_present`, `kill_switch`, `kill_switch_file`, `limits` (max order notional, max position notional, max daily loss, max orders per day, allowed symbols, leverage, margin mode, attach TP/SL) and the broker `status` |
+| POST | `/api/live/kill` | turns the kill switch on: writes the kill switch file; no live order is sent while it exists |
+| DELETE | `/api/live/kill` | turns the kill switch off: removes the kill switch file |
 
 ## Errors
 
@@ -207,6 +229,8 @@ recovery is delivered again.
 | GET | `/api/backtest/annual` | last saved annual report (`available: false` when missing) |
 | POST | `/api/backtest/annual` | runs the annual report and saves it next to the profile config |
 | POST | `/api/alerts/test` | delivers an alert and responds `sent` or the reason |
+| GET | `/api/presets` | eight measured presets (conservative, trailing, balanced, aggressive, eth, sol, xrp, dca) with their numbers, losing years, capital for 24,000 USDT a year and the config patch |
+| POST | `/api/presets/apply` | body `{"id": "balanced"}`; applies the preset through the validated config path and returns `{preset, config}`; unknown id is `404` |
 
 `run_id` identifies **the execution** (uuid), `dataset_id` is the hash of the CSV and
 `config_hash` the one with the effective settings. `run_group` groups comparisons.

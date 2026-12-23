@@ -168,6 +168,10 @@ class ConfigPatch(BaseModel):
     patch: dict[str, Any] = Field(default_factory=dict)
 
 
+class PresetRequest(BaseModel):
+    id: str
+
+
 class ValidateRequest(BaseModel):
     path: str
 
@@ -494,6 +498,104 @@ def alerts(request: Request) -> dict[str, Any]:
     return notifier.snapshot()
 
 
+@router.get("/live/status")
+def get_live_status(request: Request) -> dict[str, Any]:
+    """Live mode status and safety limits. Paper is the default."""
+    from .broker import SafetyLimits
+    from .env import env
+    from .paths import app_dir
+
+    engine = _engine(request)
+    settings = getattr(request.app.state, "configured_settings", None) or engine.settings
+    live = settings.live
+    limits = SafetyLimits.from_config(live)
+    keys = bool(
+        env(live.api_key_env or "OKX_API_KEY")
+        and env(live.secret_key_env or "OKX_SECRET_KEY")
+        and env(live.passphrase_env or "OKX_PASSPHRASE")
+    )
+    broker = getattr(engine, "broker", None)
+    raw_kill = Path(live.kill_switch_file or "data/LIVE_KILL")
+    kill_path = raw_kill if raw_kill.is_absolute() else app_dir() / raw_kill
+    return {
+        "mode": engine.mode,
+        "broker": live.broker,
+        "environment": live.environment,
+        "can_start": live.can_start(),
+        "live_enabled": live.live_enabled,
+        "adapter_implemented": live.adapter_implemented,
+        "confirmation_set": bool(live.live_confirmation),
+        "dry_run": limits.dry_run,
+        "keys_present": keys,
+        "kill_switch": kill_path.exists(),
+        "kill_switch_file": str(kill_path),
+        "limits": {
+            "max_order_notional_usd": limits.max_order_notional_usd,
+            "max_position_notional_usd": limits.max_position_notional_usd,
+            "max_daily_loss_usd": limits.max_daily_loss_usd,
+            "max_orders_per_day": limits.max_orders_per_day,
+            "allowed_symbols": list(limits.allowed_symbols),
+            "leverage": limits.leverage,
+            "margin_mode": limits.margin_mode,
+            "attach_tp_sl": limits.attach_tp_sl,
+        },
+        "status": broker.status() if broker is not None else None,
+    }
+
+
+@router.post("/live/kill")
+def post_live_kill(request: Request) -> dict[str, Any]:
+    """Turn the live kill switch on: no live order is sent while the file exists."""
+    from .paths import app_dir
+
+    engine = _engine(request)
+    settings = getattr(request.app.state, "configured_settings", None) or engine.settings
+    raw = Path(settings.live.kill_switch_file or "data/LIVE_KILL")
+    path = raw if raw.is_absolute() else app_dir() / raw
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("live orders stopped from the dashboard\n", encoding="utf-8")
+    except OSError as error:
+        raise HTTPException(status_code=500, detail=f"could not write the kill switch: {error}") from error
+    return {"kill_switch": True, "path": str(path)}
+
+
+@router.delete("/live/kill")
+def delete_live_kill(request: Request) -> dict[str, Any]:
+    """Turn the live kill switch off."""
+    from .paths import app_dir
+
+    engine = _engine(request)
+    settings = getattr(request.app.state, "configured_settings", None) or engine.settings
+    raw = Path(settings.live.kill_switch_file or "data/LIVE_KILL")
+    path = raw if raw.is_absolute() else app_dir() / raw
+    try:
+        path.unlink(missing_ok=True)
+    except OSError as error:
+        raise HTTPException(status_code=500, detail=f"could not remove the kill switch: {error}") from error
+    return {"kill_switch": False, "path": str(path)}
+
+
+@router.get("/presets")
+def get_presets() -> dict[str, Any]:
+    """Measured strategy presets: conservative, trailing, balanced, aggressive, coins, DCA."""
+    from .presets import list_presets
+
+    return {"presets": list_presets()}
+
+
+@router.post("/presets/apply")
+async def post_preset_apply(request: Request, body: PresetRequest) -> dict[str, Any]:
+    """Apply one preset to the saved profile through the validated config path."""
+    from .presets import get_preset
+
+    preset = get_preset(body.id)
+    if preset is None:
+        raise HTTPException(status_code=404, detail=f"unknown preset: {body.id}")
+    updated = await put_config(request, ConfigPatch(patch=preset["patch"]))
+    return {"preset": preset["id"], "config": updated}
+
+
 @router.get("/autostart")
 def get_autostart() -> dict[str, Any]:
     """Is the app in the Windows logon list, and with which command."""
@@ -661,7 +763,8 @@ def post_alerts_test(request: Request) -> dict[str, Any]:
             "sent": False,
             "reason": (
                 "alerts are disabled: enable alerts.enabled and choose a local "
-                "channel or set alerts.webhook_url / EZUR_ALERT_WEBHOOK_URL"
+                "channel, or set alerts.webhook_url / EZUR_ALERT_WEBHOOK_URL, "
+                "Telegram (token + chat id) or a Discord webhook URL"
             ),
             "config_enabled": bool(
                 getattr(request.app.state.settings.alerts, "enabled", False)
@@ -734,6 +837,15 @@ def _annual_dataset(request: Request, requested: str | None) -> Path:
     if requested and requested.strip():
         path = Path(requested.strip())
         return path if path.is_absolute() else app_dir() / path
+    settings = getattr(request.app.state, "configured_settings", None)
+    if settings is None:
+        engine = getattr(request.app.state, "engine", None)
+        settings = getattr(engine, "settings", None)
+    primary = getattr(getattr(settings, "instruments", None), "primary", None)
+    if primary and primary != "BTC":
+        candidate = app_dir() / "data" / "okx" / f"{primary}_4h.csv"
+        if candidate.is_file():
+            return candidate
     return app_dir() / "data" / "okx" / "BTC-USDT-SWAP_4h.csv"
 
 
@@ -779,7 +891,7 @@ def post_annual_backtest(request: Request, body: AnnualRequest | None = None) ->
     date even when the dataset has newer bars. The report is saved next to the
     profile config so the next open is instant.
     """
-    from .annual import annual_report
+    from .annual import annual_report, monte_carlo_annual
     from .backtest import run_backtest
     from .holdout import HOLDOUT_START, HoldoutSealed
 
@@ -803,10 +915,14 @@ def post_annual_backtest(request: Request, body: AnnualRequest | None = None) ->
     report = annual_report(
         result.trades, settings.risk.initial_capital, equity=result.equity
     )
+    report["monte_carlo"] = monte_carlo_annual(
+        result.trades, settings.risk.initial_capital, settings.risk.risk_per_trade_pct
+    )
     info = _dataset_range(dataset)
     payload = {
         "available": True,
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "primary": settings.instruments.primary,
         "dataset": {
             "name": dataset.name,
             "id": result.dataset_id,

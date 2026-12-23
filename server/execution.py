@@ -35,6 +35,7 @@ worse than not offering it.
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any, Iterable, Literal, Mapping
 from uuid import uuid4
 
@@ -63,16 +64,113 @@ class ExecutionEvent(BaseModel):
     diagnostics: dict[str, Any] = Field(default_factory=dict)
 
 
+class FundingSchedule:
+    """Funding payments loaded from a CSV, in time order.
+
+    Two layouts are accepted: ``ts,instrument,funding_rate[,interval_hours]``
+    (Binance Vision monthly archives and the OKX funding history) or
+    ``fundingTime,fundingRate`` with epoch milliseconds. ``funding_rate`` is a
+    fraction of the notional per payment (0.0001 = 1 bp). A positive rate means
+    the long pays. ``instrument`` keeps only the rows of one symbol; when it is
+    None every row is kept.
+    """
+
+    def __init__(self, rows: Iterable[tuple[datetime, float]], instrument: str | None = None) -> None:
+        self.instrument = instrument
+        self.rows = sorted(rows, key=lambda item: item[0])
+
+    @classmethod
+    def from_csv(cls, path: str | Path, instrument: str | None = None) -> "FundingSchedule":
+        import csv
+
+        rows: list[tuple[datetime, float]] = []
+        with Path(path).open("r", encoding="utf-8-sig", newline="") as handle:
+            reader = csv.DictReader(handle)
+            for raw in reader:
+                stamp = _parse_funding_stamp(raw)
+                rate = _parse_funding_rate(raw)
+                if stamp is None or rate is None:
+                    continue
+                if instrument and not _instrument_matches(raw.get("instrument"), instrument):
+                    continue
+                rows.append((stamp, rate))
+        return cls(rows, instrument=instrument)
+
+    def rate_at(self, when: datetime) -> float | None:
+        """Last funding rate at or before ``when``, or None when there is none."""
+        stamp = when if when.tzinfo is not None else when.replace(tzinfo=timezone.utc)
+        found: float | None = None
+        for row_stamp, rate in self.rows:
+            if row_stamp > stamp:
+                break
+            found = rate
+        return found
+
+    def sum_between(self, start: datetime, end: datetime) -> float:
+        """Sum of the rates paid in ``(start, end]``."""
+        opened = start if start.tzinfo is not None else start.replace(tzinfo=timezone.utc)
+        closed = end if end.tzinfo is not None else end.replace(tzinfo=timezone.utc)
+        total = 0.0
+        for row_stamp, rate in self.rows:
+            if row_stamp > closed:
+                break
+            if row_stamp > opened:
+                total += rate
+        return total
+
+
+def _parse_funding_stamp(raw: dict[str, Any]) -> datetime | None:
+    value = raw.get("ts") or raw.get("fundingTime") or raw.get("funding_time") or raw.get("time")
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    try:
+        if text.lstrip("-").isdigit():
+            number = int(text)
+            if number > 10**11:
+                number = number / 1000.0
+            return datetime.fromtimestamp(number, tz=timezone.utc)
+        stamp = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except (ValueError, OverflowError):
+        return None
+    return stamp if stamp.tzinfo is not None else stamp.replace(tzinfo=timezone.utc)
+
+
+def _parse_funding_rate(raw: dict[str, Any]) -> float | None:
+    value = raw.get("funding_rate") or raw.get("fundingRate") or raw.get("rate")
+    if value is None:
+        return None
+    try:
+        rate = float(str(value).strip())
+    except (TypeError, ValueError):
+        return None
+    return rate if rate == rate and abs(rate) < 1.0 else None
+
+
+def _instrument_matches(row_instrument: Any, wanted: str) -> bool:
+    if row_instrument is None or not str(row_instrument).strip():
+        return True
+    left = str(row_instrument).upper().replace("-", "").replace("_", "")
+    right = wanted.upper().replace("-", "").replace("_", "")
+    return left.startswith(right) or right.startswith(left)
+
+
 class ExecutionEngine:
     def __init__(
         self,
         config: ExecutionConfig,
         instruments: dict[str, InstrumentConfig],
         mode: str = "paper",
+        funding_schedule: FundingSchedule | None = None,
+        broker: Any | None = None,
     ) -> None:
         self.config = config
         self.instruments = instruments
         self.mode = mode
+        self.funding_schedule = funding_schedule
+        self.broker = broker
         self.position: Position | None = None
         self.orders: list[Order] = []
         self.last_price: float | None = None
@@ -137,13 +235,33 @@ class ExecutionEngine:
         ticks = cfg.slippage_ticks + cfg.slippage_ticks_per_100_units * max(units, 0) / 100.0
         return min(ticks, float(cfg.max_slippage_ticks))
 
+    def funding_rate_at(self, when: datetime) -> float | None:
+        """Last funding rate of the loaded schedule at or before ``when``."""
+        if self.funding_schedule is None:
+            return None
+        return self.funding_schedule.rate_at(when)
+
     def _funding(self, position: Position, when: datetime, price: float) -> float:
         """Accumulated funding of the position, in quote currency.
 
         It is charged/paid at each 8h UTC border (00, 08, 16) that the position
         open cross. Positive rate = the long pays; the short one charges. Without
-        `real_timestamps` or no rate, returns 0: a charge is not invented."""
+        `real_timestamps` or no rate, returns 0: a charge is not invented.
+        With ``funding="csv"`` the payments come from the loaded schedule: every
+        payment between the open and the close is summed and applied to the
+        notional at the entry price."""
         cfg = self.config
+        if cfg.funding == "csv":
+            if self.funding_schedule is None:
+                return 0.0
+            total_rate = self.funding_schedule.sum_between(position.opened_ts, when)
+            if total_rate == 0:
+                return 0.0
+            spec = self._instrument(position.symbol)
+            contract = spec.tick_value / spec.tick_size if spec.tick_size else 0.0
+            notional = position.units * contract * position.entry_price
+            sign = 1.0 if position.side == "long" else -1.0
+            return -sign * notional * total_rate
         if cfg.funding != "real_timestamps" or cfg.funding_rate_bps_8h == 0:
             return 0.0
         opened = position.opened_ts
@@ -452,6 +570,29 @@ class ExecutionEngine:
                     )
                 )
                 continue
+            if self.broker is not None:
+                broker_fill = self.broker.open(order, bar, self._instrument(order.symbol))
+                if broker_fill is None:
+                    order.status = "rejected"
+                    events.append(
+                        ExecutionEvent(
+                            type="cancel",
+                            symbol=order.symbol,
+                            units=order.units,
+                            reason="broker_rejected",
+                            diagnostics={
+                                "broker_error": getattr(self.broker, "_last_error", None),
+                                "order_id": order.id,
+                                "signal_key": order.signal_key,
+                            },
+                        )
+                    )
+                    continue
+                fill = broker_fill.price
+                order.units = broker_fill.units
+                fill_diagnostics.update(broker_fill.diagnostics)
+                if broker_fill.order_id:
+                    fill_diagnostics["broker_order_id"] = broker_fill.order_id
             order.status = "filled"
             order.price = fill
             if (
@@ -515,6 +656,32 @@ class ExecutionEngine:
                     if hit.reason == "stop":
                         price, slip = self._exit_slippage(self.position, price)
                         diagnostics["exit_slippage"] = slip
+                    if self.broker is not None:
+                        broker_close = self.broker.close(
+                            self.position,
+                            hit.reason,
+                            price,
+                            bar.t,
+                            self._instrument(self.position.symbol),
+                        )
+                        if broker_close is None:
+                            events.append(
+                                ExecutionEvent(
+                                    type="cancel",
+                                    symbol=self.position.symbol,
+                                    units=self.position.units,
+                                    reason="broker_close_failed",
+                                    diagnostics={
+                                        "broker_error": getattr(self.broker, "_last_error", None),
+                                        "exit_reason": hit.reason,
+                                    },
+                                )
+                            )
+                            return events
+                        price = broker_close.price
+                        diagnostics.update(broker_close.diagnostics)
+                        if broker_close.order_id:
+                            diagnostics["broker_order_id"] = broker_close.order_id
                     events.append(
                         ExecutionEvent(
                             type="exit",

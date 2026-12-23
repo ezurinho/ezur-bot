@@ -10,6 +10,8 @@ is given.
 
 from __future__ import annotations
 
+import math
+import random
 from typing import Any, Iterable
 
 from .models import TradeRecord
@@ -102,6 +104,85 @@ def annual_report(
     }
 
 
+def monte_carlo_annual(
+    trades: Iterable[TradeRecord],
+    initial_capital: float,
+    risk_pct: float,
+    *,
+    runs: int = 2000,
+    seed: int = 1,
+    ruin_pct: float = 50.0,
+) -> dict[str, Any]:
+    """Bootstrap one year of trades from the closed trades of the book.
+
+    Each draw picks ``trades_per_year`` trades with replacement and compounds
+    their return on the equity at the time they closed (``pnl_net`` over the
+    equity before the trade). That return already carries the real size, the
+    pyramid adds, fees and funding of the sample, so the stress map matches
+    the backtest instead of a flat risk budget. It says how much the order and
+    the luck of this sample move the answer, not a forecast.
+    """
+    records = sorted(trades, key=lambda trade: trade.closed_ts)
+    returns: list[float] = []
+    equity = float(initial_capital)
+    for trade in records:
+        pnl = float(trade.pnl_net or 0.0)
+        if equity > 0 and math.isfinite(pnl):
+            value = pnl / equity
+            if math.isfinite(value) and value > -1.0:
+                returns.append(value)
+        equity += pnl
+    years = max(1, len({trade.closed_ts.year for trade in records}))
+    per_year = max(1, round(len(returns) / years)) if returns else 0
+    if not returns or runs <= 0:
+        return {"runs": 0, "trades_per_year": per_year, "risk_pct": risk_pct, "seed": seed}
+    rng = random.Random(seed)
+    finals: list[float] = []
+    drawdowns: list[float] = []
+    ruined = 0
+    for _ in range(runs):
+        equity = 1.0
+        peak = 1.0
+        worst = 0.0
+        for _ in range(per_year):
+            value = rng.choice(returns)
+            equity *= max(0.0, 1.0 + value)
+            peak = max(peak, equity)
+            worst = max(worst, (peak - equity) / peak if peak > 0 else 0.0)
+        finals.append((equity - 1.0) * 100.0)
+        drawdowns.append(worst * 100.0)
+        if equity * 100.0 <= ruin_pct:
+            ruined += 1
+    finals.sort()
+    drawdowns.sort()
+
+    def quantile(values: list[float], p: float) -> float:
+        index = min(len(values) - 1, max(0, int(p * len(values))))
+        return round(values[index], 2)
+
+    return {
+        "runs": runs,
+        "trades_per_year": per_year,
+        "risk_pct": risk_pct,
+        "seed": seed,
+        "return_pct": {
+            "p5": quantile(finals, 0.05),
+            "p25": quantile(finals, 0.25),
+            "median": quantile(finals, 0.50),
+            "p75": quantile(finals, 0.75),
+            "p95": quantile(finals, 0.95),
+        },
+        "max_drawdown_pct": {
+            "median": quantile(drawdowns, 0.50),
+            "p95": quantile(drawdowns, 0.95),
+        },
+        "chance_losing_year": round(sum(1 for value in finals if value < 0) / runs, 3),
+        "chance_drawdown_over_20": round(sum(1 for value in drawdowns if value > 20) / runs, 3),
+        "chance_ruin": round(ruined / runs, 3),
+        "ruin_pct": ruin_pct,
+    }
+
+
 def format_annual(report: dict[str, Any]) -> str:
     """Plain table for the terminal: one year per line plus the average."""
     lines = ["year  trades  win%   PF     net $      return%  max DD $  max DD%"]
@@ -149,8 +230,16 @@ def main(argv: list[str] | None = None) -> int:
 
     root = Path(__file__).resolve().parents[1]
     config_path = Path(args.config) if args.config else root / "profiles" / "okx" / "config.json"
-    dataset = Path(args.dataset) if args.dataset else root / "data" / "okx" / "BTC-USDT-SWAP_4h.csv"
     settings = load_settings(config_path).model_copy(deep=True)
+    if args.dataset:
+        dataset = Path(args.dataset)
+    else:
+        primary = settings.instruments.primary
+        candidate = root / "data" / "okx" / f"{primary}_4h.csv"
+        if primary != "BTC" and candidate.is_file():
+            dataset = candidate
+        else:
+            dataset = root / "data" / "okx" / "BTC-USDT-SWAP_4h.csv"
     end = HOLDOUT_START
     if args.date_to:
         end = datetime.fromisoformat(args.date_to)
@@ -161,6 +250,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     report = annual_report(
         result.trades, settings.risk.initial_capital, equity=result.equity
+    )
+    report["monte_carlo"] = monte_carlo_annual(
+        result.trades, settings.risk.initial_capital, settings.risk.risk_per_trade_pct
     )
     if args.json:
         print(json.dumps(report, indent=2))

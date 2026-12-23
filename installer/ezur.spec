@@ -30,12 +30,23 @@ DATAS = [
     (str(ROOT / "CHANGELOG.md"), "."),
     (str(ROOT / "config" / "gates.json"), "config"),
     (str(ROOT / "data" / "BTC_1m.csv"), "data"),
-    # The annual backtest reads the swap 4h history bundled with the app.
+    # The annual backtest reads the swap 4h history bundled with the app: BTC
+    # plus the alt coins that pass the research bar, their manifests, the OKX
+    # contract specs and the Binance funding history used by the funding filter.
     (str(ROOT / "data" / "okx" / "BTC-USDT-SWAP_4h.csv"), "data/okx"),
     (str(ROOT / "data" / "okx" / "BTC-USDT-SWAP_4h.csv.manifest.json"), "data/okx"),
+    (str(ROOT / "data" / "okx" / "contract_specs.json"), "data/okx"),
+    (str(ROOT / "data" / "funding" / "BTCUSDT_funding_binance.csv"), "data/funding"),
     (str(ROOT / "profiles" / "demo" / "config.json"), "seed_profiles/demo"),
     (str(ROOT / "profiles" / "okx" / "config.json"), "seed_profiles/okx"),
 ]
+for _symbol in ("ETH", "SOL", "BNB", "XRP", "DOGE", "AVAX", "LINK", "LTC", "ADA", "DOT"):
+    _csv = ROOT / "data" / "okx" / f"{_symbol}_4h.csv"
+    if _csv.is_file():
+        DATAS.append((str(_csv), "data/okx"))
+        _manifest = _csv.with_suffix(_csv.suffix + ".manifest.json")
+        if _manifest.is_file():
+            DATAS.append((str(_manifest), "data/okx"))
 
 HIDDEN = [
     "server.main",

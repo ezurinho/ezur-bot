@@ -306,9 +306,13 @@ def create_app(
     config_path: Path | str | None = None,
     db_path: Path | str | None = None,
     experiment_ledger: Path | str | None = None,
+    mode: str | None = None,
 ) -> FastAPI:
     prepare_frozen_home()
     seed_shipped_configs()
+    mode = (mode or env("MODE", "paper") or "paper").strip().lower()
+    if mode not in {"paper", "live"}:
+        raise ValueError(f"unknown engine mode: {mode}")
     default_config, default_db = resolve_paths()
     config_path = Path(config_path) if config_path else default_config
     db_path = Path(db_path) if db_path else default_db
@@ -347,7 +351,7 @@ def create_app(
         store = Store(db_path)
         # One small record beside the book: the operator can read the last
         # candle, the latency and the error run without opening the dashboard.
-        feed_health_log = HealthLog(health_path, mode="paper")
+        feed_health_log = HealthLog(health_path, mode=mode)
         backup_dir = db_path.parent / "backups"
 
         def make_backup() -> Path:
@@ -417,7 +421,7 @@ def create_app(
                     db_path,
                     settings.risk.initial_capital,
                     backup_dir=backup_dir,
-                    mode="paper",
+                    mode=mode,
                 )
             except Exception:  # noqa: BLE001 - a repair failure must not stop the app
                 logger.exception("could not rebuild the account from the trade book")
@@ -456,6 +460,7 @@ def create_app(
             store,
             feed=build_feed(settings, health=feed_health_log),
             strategy=resolve_strategy(settings.strategy.id, settings.strategy.params),
+            mode=mode,
             feed_factory=partial(build_feed, health=feed_health_log),
             strategy_factory=lambda cfg: resolve_strategy(
                 cfg.strategy.id, cfg.strategy.params
@@ -590,6 +595,7 @@ def create_app(
 
     app = FastAPI(title="ezur", version=__version__, lifespan=lifespan)
     app.state.backtest_lock = asyncio.Lock()
+    app.state.mode = mode
     app.state.health_path = health_path
     app.state.db_path = db_path
     app.add_middleware(LocalOriginMiddleware)

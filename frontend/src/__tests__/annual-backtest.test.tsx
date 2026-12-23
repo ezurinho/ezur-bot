@@ -130,6 +130,35 @@ describe("annual backtest card", () => {
     expect(screen.getByRole("button", { name: "Run again" })).toBeInTheDocument();
   });
 
+  it("shows the primary coin and the Monte Carlo block", async () => {
+    api.annualBacktest.mockResolvedValue({
+      ...report(),
+      primary: "ETH",
+      monte_carlo: {
+        runs: 2000,
+        trades_per_year: 31,
+        risk_pct: 1,
+        seed: 1,
+        return_pct: { p5: -6.9, p25: 2.72, median: 12.29, p75: 27.8, p95: 58.02 },
+        max_drawdown_pct: { median: 5.38, p95: 10.38 },
+        chance_losing_year: 0.19,
+        chance_drawdown_over_20: 0,
+        chance_ruin: 0,
+        ruin_pct: 50,
+      },
+    });
+    render(<AnnualBacktestCard />);
+
+    await screen.findByText("Average per year");
+    expect(screen.getByText("ETH · saved profile")).toBeInTheDocument();
+    const block = document.querySelector("[data-annual-monte-carlo]");
+    expect(block).not.toBeNull();
+    expect(block).toHaveTextContent("Monte Carlo, 2000 runs of 31 trades at 1% risk");
+    expect(block).toHaveTextContent("-6.90% to +58.02%, median +12.29%");
+    expect(block).toHaveTextContent("losing year 19%");
+    expect(block).toHaveTextContent("median drawdown 5.4%");
+  });
+
   it("shows the error in plain words when the run fails", async () => {
     api.runAnnualBacktest.mockRejectedValueOnce(new Error("422: invalid dataset"));
     render(<AnnualBacktestCard />);

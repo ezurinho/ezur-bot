@@ -11899,6 +11899,12 @@ p.tone-warn.small {
    The hue animates for real (a registered number property, not a gradient);
    under reduce-motion it stops at teal. Dark surfaces stay neutral.
    ========================================================================== */
+.presets-scroll {
+  overflow-x: auto;
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+
 @property --ez-hue {
   syntax: "<number>";
   inherits: true;

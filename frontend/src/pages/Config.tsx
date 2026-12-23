@@ -14,7 +14,7 @@ function kv(
   return { label, value, format, unit: null, tone, group: null } as const;
 }
 
-const TABS = ["instruments", "strategy", "risk", "schedule", "advanced"] as const;
+const TABS = ["instruments", "strategy", "risk", "schedule", "live", "advanced"] as const;
 type Tab = (typeof TABS)[number];
 
 type ParamDef = {
@@ -199,8 +199,17 @@ export function ConfigPage() {
   const { push } = useToast();
   const { snapshot } = useStore();
   const [testing, setTesting] = useState(false);
-  const [alertForm, setAlertForm] = useState({ enabled: false, url: "", min_level: "warn" });
+  const [alertForm, setAlertForm] = useState({
+    enabled: false,
+    url: "",
+    min_level: "warn",
+    telegram_token: "",
+    telegram_chat: "",
+    discord_url: "",
+  });
   const [alertDirty, setAlertDirty] = useState(false);
+  const [live, setLive] = useState<Awaited<ReturnType<typeof api.liveStatus>> | null>(null);
+  const [liveBusy, setLiveBusy] = useState(false);
   const [tab, setTab] = useState<Tab>("instruments");
   const [config, setConfig] = useState<Record<string, unknown> | null>(null);
   const [schema, setSchema] = useState<Awaited<ReturnType<typeof api.strategySchema>> | null>(
@@ -323,12 +332,44 @@ export function ConfigPage() {
   };
 
   useEffect(() => {
+    if (tab !== "live") return;
+    let alive = true;
+    api
+      .liveStatus()
+      .then((payload) => {
+        if (alive) setLive(payload);
+      })
+      .catch(() => {
+        if (alive) setLive(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [tab]);
+
+  const toggleKill = async (on: boolean) => {
+    setLiveBusy(true);
+    try {
+      if (on) await api.liveKill();
+      else await api.liveKillOff();
+      setLive(await api.liveStatus());
+    } catch (cause) {
+      setError((cause as Error).message);
+    } finally {
+      setLiveBusy(false);
+    }
+  };
+
+  useEffect(() => {
     if (!config || alertDirty) return;
     const alerts = (config.alerts ?? {}) as Record<string, unknown>;
     setAlertForm({
       enabled: Boolean(alerts.enabled),
       url: String(alerts.webhook_url ?? ""),
       min_level: String(alerts.min_level ?? "warn"),
+      telegram_token: String(alerts.telegram_bot_token ?? ""),
+      telegram_chat: String(alerts.telegram_chat_id ?? ""),
+      discord_url: String(alerts.discord_webhook_url ?? ""),
     });
   }, [config, alertDirty]);
 
@@ -339,6 +380,9 @@ export function ConfigPage() {
           enabled: alertForm.enabled,
           webhook_url: alertForm.url.trim(),
           min_level: alertForm.min_level,
+          telegram_bot_token: alertForm.telegram_token.trim(),
+          telegram_chat_id: alertForm.telegram_chat.trim(),
+          discord_webhook_url: alertForm.discord_url.trim(),
         },
       },
       "Alerts saved and applied",
@@ -695,6 +739,78 @@ export function ConfigPage() {
         )
       ) : null}
 
+      {tab === "live" ? (
+        <section className="card">
+          <header className="card-header">
+            <h3>Live trading (OKX)</h3>
+            <span
+              className={`badge ${live?.mode === "live" ? "tone-bad" : ""}`}
+              data-live-mode={live?.mode ?? "unknown"}
+            >
+              {live ? (live.mode === "live" ? "live" : "paper") : "checking…"}
+            </span>
+          </header>
+          <p className="muted small">
+            Paper is the default. Live mode needs the switches in config.json, the OKX API keys
+            in the environment and every safety limit below. Dry run is on by default: orders
+            are written to the audit log and never sent.
+          </p>
+          {live ? (
+            <>
+              <KvPanel
+                entries={Object.fromEntries(
+                  [
+                    kv("Broker", live.broker),
+                    kv("Environment", live.environment),
+                    kv("Can start live", live.can_start ? "yes" : "no", live.can_start ? "warn" : "neutral"),
+                    kv(
+                      "Dry run",
+                      live.dry_run ? "on (no real orders)" : "off (real orders)",
+                      live.dry_run ? "good" : "bad",
+                    ),
+                    kv(
+                      "API keys in environment",
+                      live.keys_present ? "present" : "missing",
+                      live.keys_present ? "good" : "warn",
+                    ),
+                    kv("Kill switch", live.kill_switch ? "ON: no orders" : "off", live.kill_switch ? "bad" : "good"),
+                    kv("Max order notional", live.limits.max_order_notional_usd, "neutral", "number"),
+                    kv("Max position notional", live.limits.max_position_notional_usd, "neutral", "number"),
+                    kv("Max daily loss", live.limits.max_daily_loss_usd, "neutral", "number"),
+                    kv("Max orders per day", live.limits.max_orders_per_day, "neutral", "number"),
+                    kv("Leverage", live.limits.leverage, "neutral", "number"),
+                    kv("Margin mode", live.limits.margin_mode),
+                  ].map((entry) => [entry.label, entry]),
+                )}
+              />
+              <div className="button-row">
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={liveBusy || live.kill_switch}
+                  onClick={() => void toggleKill(true)}
+                  data-live-kill="on"
+                >
+                  Stop live orders
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={liveBusy || !live.kill_switch}
+                  onClick={() => void toggleKill(false)}
+                  data-live-kill="off"
+                >
+                  Allow live orders again
+                </button>
+              </div>
+              <p className="muted small">{live.kill_switch_file}</p>
+            </>
+          ) : (
+            <p className="muted small">Reading the live status…</p>
+          )}
+        </section>
+      ) : null}
+
       {tab === "advanced" ? (
         <section className="card">
           <header className="card-header">
@@ -771,6 +887,45 @@ export function ConfigPage() {
                 onChange={(event) => {
                   setAlertDirty(true);
                   setAlertForm({ ...alertForm, url: event.target.value });
+                }}
+              />
+            </label>
+            <label className="lab-field">
+              <span>Telegram bot token (optional)</span>
+              <input
+                type="password"
+                placeholder="from @BotFather · or EZUR_TELEGRAM_BOT_TOKEN"
+                value={alertForm.telegram_token}
+                disabled={!config}
+                onChange={(event) => {
+                  setAlertDirty(true);
+                  setAlertForm({ ...alertForm, telegram_token: event.target.value });
+                }}
+              />
+            </label>
+            <label className="lab-field">
+              <span>Telegram chat id (optional)</span>
+              <input
+                type="text"
+                placeholder="your chat id · or EZUR_TELEGRAM_CHAT_ID"
+                value={alertForm.telegram_chat}
+                disabled={!config}
+                onChange={(event) => {
+                  setAlertDirty(true);
+                  setAlertForm({ ...alertForm, telegram_chat: event.target.value });
+                }}
+              />
+            </label>
+            <label className="lab-field">
+              <span>Discord webhook URL (optional)</span>
+              <input
+                type="url"
+                placeholder="https://discord.com/api/webhooks/… · or EZUR_DISCORD_WEBHOOK_URL"
+                value={alertForm.discord_url}
+                disabled={!config}
+                onChange={(event) => {
+                  setAlertDirty(true);
+                  setAlertForm({ ...alertForm, discord_url: event.target.value });
                 }}
               />
             </label>

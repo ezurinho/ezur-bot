@@ -85,7 +85,7 @@ export function AnnualBacktestCard() {
     >
       <header className="backtest-head">
         <h3>annual backtest</h3>
-        <span className="chip">default preset</span>
+        <span className="chip">{data?.primary ? `${data.primary} · saved profile` : "saved profile"}</span>
         <span className="backtest-range">{range}</span>
       </header>
 
@@ -166,6 +166,27 @@ export function AnnualBacktestCard() {
               </tbody>
             </table>
           </div>
+
+          {data.monte_carlo?.return_pct ? (
+            <div className="annual-monte-carlo" data-annual-monte-carlo>
+              <span className="muted small">
+                Monte Carlo, {data.monte_carlo.runs} runs of {data.monte_carlo.trades_per_year}{" "}
+                trades at {data.monte_carlo.risk_pct}% risk:
+              </span>{" "}
+              <strong>
+                one-year return {pct(data.monte_carlo.return_pct.p5)} to{" "}
+                {pct(data.monte_carlo.return_pct.p95)}, median{" "}
+                {pct(data.monte_carlo.return_pct.median)}
+              </strong>
+              {" · "}
+              <span>
+                losing year {((data.monte_carlo.chance_losing_year ?? 0) * 100).toFixed(0)}% ·
+                drawdown over 20%{" "}
+                {((data.monte_carlo.chance_drawdown_over_20 ?? 0) * 100).toFixed(0)}% · median
+                drawdown {data.monte_carlo.max_drawdown_pct?.median.toFixed(1)}%
+              </span>
+            </div>
+          ) : null}
 
           <div className="backtest-foot">
             <span>
