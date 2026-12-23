@@ -14,7 +14,7 @@ import os
 import sys
 import threading
 import time
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -517,6 +517,32 @@ def get_live_status(request: Request) -> dict[str, Any]:
     broker = getattr(engine, "broker", None)
     raw_kill = Path(live.kill_switch_file or "data/LIVE_KILL")
     kill_path = raw_kill if raw_kill.is_absolute() else app_dir() / raw_kill
+    recent_orders: list[dict[str, Any]] = []
+    raw_audit = Path(live.audit_path or "data/live_orders.jsonl")
+    audit_path = raw_audit if raw_audit.is_absolute() else app_dir() / raw_audit
+    if audit_path.is_file():
+        try:
+            lines = audit_path.read_text(encoding="utf-8").splitlines()[-10:]
+            for line in reversed(lines):
+                try:
+                    row = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if isinstance(row, dict):
+                    recent_orders.append(row)
+        except OSError:
+            recent_orders = []
+    now = datetime.now(timezone.utc)
+    rate = engine.execution.funding_rate_at(now)
+    next_hour = ((now.hour // 8) + 1) * 8
+    next_funding = now.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(hours=next_hour)
+    funding = {
+        "rate_bps_8h": round(rate * 1e4, 3) if rate is not None else None,
+        "next_utc": next_funding.isoformat(),
+        "filter_bps_8h": settings.risk.max_funding_bps_8h,
+        "source": settings.execution.funding,
+        "file": settings.execution.funding_csv,
+    }
     return {
         "mode": engine.mode,
         "broker": live.broker,
@@ -540,6 +566,8 @@ def get_live_status(request: Request) -> dict[str, Any]:
             "attach_tp_sl": limits.attach_tp_sl,
         },
         "status": broker.status() if broker is not None else None,
+        "recent_orders": recent_orders,
+        "funding": funding,
     }
 
 
@@ -594,6 +622,14 @@ async def post_preset_apply(request: Request, body: PresetRequest) -> dict[str, 
         raise HTTPException(status_code=404, detail=f"unknown preset: {body.id}")
     updated = await put_config(request, ConfigPatch(patch=preset["patch"]))
     return {"preset": preset["id"], "config": updated}
+
+
+@router.get("/portfolio")
+def get_portfolio() -> dict[str, Any]:
+    """Measured equal-risk portfolio replay from round 0.2.76."""
+    from .portfolio_report import build_portfolio_report
+
+    return build_portfolio_report()
 
 
 @router.get("/autostart")

@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 983342,
+  "end_ms": 1796083200000,
+  "first_ts": "2020-01-01T00:00:00+00:00",
+  "instrument": "ETC-USDT",
+  "last_ts": "2026-11-30T20:00:00+00:00",
+  "rows": 15156,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "50172b5009442cb6e29f8c9a5406728c7ed09eecb2747ece90231d8703e9ca8e",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "ETC"
+}

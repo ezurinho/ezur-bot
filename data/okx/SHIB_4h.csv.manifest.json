@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 1038099,
+  "end_ms": 1796083200000,
+  "first_ts": "2021-05-08T04:00:00+00:00",
+  "instrument": "SHIB-USDT",
+  "last_ts": "2026-11-30T20:00:00+00:00",
+  "rows": 12197,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "d026a4e63ebdfc5a1de11a917823ab520e305a7e651f0012ca9757ea4c5bdc3e",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "SHIB"
+}

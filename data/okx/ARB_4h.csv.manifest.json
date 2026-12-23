@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 550923,
+  "end_ms": 1796083200000,
+  "first_ts": "2023-03-23T12:00:00+00:00",
+  "instrument": "ARB-USDT",
+  "last_ts": "2026-11-30T20:00:00+00:00",
+  "rows": 8091,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "9209cb575c07b2c2a29df7edc37f76807c4f6131c99297e2f00bd2163202aa6d",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "ARB"
+}

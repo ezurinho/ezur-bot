@@ -106,6 +106,8 @@
 - [round-0.2.69.md](research/round-0.2.69.md) - Research note - round 0.2.69 (2026-12-22)
 - [round-0.2.75-preregistration.md](research/round-0.2.75-preregistration.md) - Round 0.2.75 pre-registration
 - [round-0.2.75.md](research/round-0.2.75.md) - Research note - round 0.2.75 (2026-12-23)
+- [round-0.2.76-preregistration.md](research/round-0.2.76-preregistration.md) - Round 0.2.76 pre-registration
+- [round-0.2.76.md](research/round-0.2.76.md) - Research note - round 0.2.76 (2026-12-23)
 
 ## Plans
 

@@ -82,6 +82,12 @@ data/funding/*
 !data/funding/BTC-USDT-SWAP_funding.csv.manifest.json
 !data/funding/BTCUSDT_funding_binance.csv
 !data/funding/BTCUSDT_funding_binance.csv.manifest.json
+!data/funding/ETHUSDT_funding_binance.csv
+!data/funding/ETHUSDT_funding_binance.csv.manifest.json
+!data/funding/SOLUSDT_funding_binance.csv
+!data/funding/SOLUSDT_funding_binance.csv.manifest.json
+!data/funding/XRPUSDT_funding_binance.csv
+!data/funding/XRPUSDT_funding_binance.csv.manifest.json
 
 # Round 0.2.65 research datasets (Binance Vision public candles used by the report)
 !data/binance/

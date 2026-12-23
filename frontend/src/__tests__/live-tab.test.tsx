@@ -81,4 +81,36 @@ describe("live tab", () => {
     fireEvent.click(screen.getByRole("button", { name: "Allow live orders again" }));
     await waitFor(() => expect(api.liveKillOff).toHaveBeenCalledTimes(1));
   });
+
+  it("shows the funding status and the recent live orders", async () => {
+    api.liveStatus.mockResolvedValue({
+      ...STATUS,
+      funding: {
+        rate_bps_8h: 1.25,
+        next_utc: "2026-12-23T16:00:00+00:00",
+        filter_bps_8h: 3,
+        source: "csv",
+        file: "data/funding/BTCUSDT_funding_binance.csv",
+      },
+      recent_orders: [
+        {
+          ts: "2026-12-23T10:00:00+00:00",
+          event: "dry_run_open",
+          symbol: "BTC",
+          side: "buy",
+          size: 1,
+          notional: 100,
+        },
+      ],
+    });
+    render(
+      <ToastProvider>
+        <ConfigPage />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "live" }));
+    expect(await screen.findByText(/1\.25 bps per 8h/)).toBeInTheDocument();
+    expect(screen.getByText(/next payment 16:00 UTC/)).toBeInTheDocument();
+    expect(screen.getByText(/dry_run_open/)).toBeInTheDocument();
+  });
 });

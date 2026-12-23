@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 862044,
+  "end_ms": 1796083200000,
+  "first_ts": "2020-12-03T04:00:00+00:00",
+  "instrument": "NEAR-USDT",
+  "last_ts": "2026-11-30T20:00:00+00:00",
+  "rows": 13133,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "ca6eaa9804ec4d243c7b9638a1f696633ccfef51d5315d128c237d16779249ae",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "NEAR"
+}

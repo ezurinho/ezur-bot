@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 765803,
+  "end_ms": 1796083200000,
+  "first_ts": "2021-05-10T16:00:00+00:00",
+  "instrument": "ICP-USDT",
+  "last_ts": "2026-11-30T20:00:00+00:00",
+  "rows": 12182,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "9e81b4cbd1920ae0307ea50938eabf8b0aac6dba9f756af64f8a4f7f3fa33809",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "ICP"
+}

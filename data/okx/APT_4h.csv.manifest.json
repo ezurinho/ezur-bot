@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 596159,
+  "end_ms": 1796083200000,
+  "first_ts": "2022-10-19T00:00:00+00:00",
+  "instrument": "APT-USDT",
+  "last_ts": "2026-11-30T20:00:00+00:00",
+  "rows": 9024,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "0945622fdd77d4e2aad34793df8bd01e6a00fa230973ef9263ecd8778b451124",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "APT"
+}

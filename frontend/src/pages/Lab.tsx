@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, type CompareResponse, type BacktestRunResponse, type GateOutcome } from "../api";
 import { AnnualBacktestCard } from "../components/AnnualBacktestCard";
 import { PresetsCard } from "../components/PresetsCard";
+import { PortfolioCard } from "../components/PortfolioCard";
 import { dominantRejection, plainReason } from "../reasons";
 import { useToast } from "../toast";
 import { formatDateTime, formatValue } from "../utils";
@@ -206,6 +207,8 @@ export function LabPage() {
       <AnnualBacktestCard />
 
       <PresetsCard />
+
+      <PortfolioCard />
 
       <section className="card lab-setup">
         <div className="lab-controls">

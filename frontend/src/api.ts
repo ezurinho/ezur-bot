@@ -180,6 +180,62 @@ export interface AnnualBacktestResponse {
   losing_years?: number[];
 }
 
+export interface PortfolioVariant {
+  id: string;
+  name: string;
+  summary: string;
+  slots: number;
+  risk_pct: number;
+  trades: number;
+  profit_factor: number;
+  pnl_net: number;
+  avg_year: number;
+  cagr_pct: number;
+  max_drawdown_pct: number;
+  peak_drawdown_pct: number;
+  losing_years: number[];
+  capital_for_24k: number | null;
+}
+
+export interface PortfolioCoin {
+  symbol: string;
+  trades: number;
+  win_rate: number;
+  profit_factor: number;
+  pnl_net: number;
+  max_drawdown_pct: number;
+  avg_year: number;
+  cagr_pct: number;
+  losing_years: number[];
+}
+
+export interface PortfolioResponse {
+  available: boolean;
+  window?: { start: string; end: string; holdout: string };
+  start_capital?: number;
+  target_per_year?: number;
+  note?: string;
+  variants?: PortfolioVariant[];
+  passing?: string[];
+  coins?: PortfolioCoin[];
+  walk_forward_coins?: {
+    rows: Array<{
+      year: number;
+      passing: string[];
+      trades: number;
+      pnl: number;
+      profit_factor: number;
+      start_equity: number;
+      end_equity: number;
+    }>;
+    total_pnl: number;
+    end_equity: number;
+    return_pct: number;
+    years: number;
+    cagr_pct: number;
+  };
+}
+
 export interface JournalEntry {
   trade_id: number;
   note: string;
@@ -776,6 +832,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ id }),
     }),
+  portfolio: () => request<PortfolioResponse>("/api/portfolio"),
   panicOn: () => request<{ panic: boolean }>("/api/panic", { method: "POST" }),
   panicOff: () => request<{ panic: boolean }>("/api/panic", { method: "DELETE" }),
   autostart: () =>
@@ -851,6 +908,14 @@ export const api = {
         attach_tp_sl: boolean;
       };
       status: Record<string, unknown> | null;
+      recent_orders?: Array<Record<string, unknown>>;
+      funding?: {
+        rate_bps_8h: number | null;
+        next_utc: string;
+        filter_bps_8h: number;
+        source: string;
+        file: string | null;
+      };
     }>("/api/live/status"),
   liveKill: () =>
     request<{ kill_switch: boolean; path: string }>("/api/live/kill", { method: "POST" }),

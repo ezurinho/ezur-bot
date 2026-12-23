@@ -1,7 +1,7 @@
 """Strategy presets measured on the bundled OKX 4h history.
 
-Every number here comes from the round 0.2.75 research report
-(``docs/research/round-0.2.75-report.json``): OKX spot 4h candles
+Every number here comes from the round 0.2.76 research report
+(``docs/research/round-0.2.76-report.json``): OKX spot 4h candles
 (``data/okx/{SYMBOL}_4h.csv``) from 2020-01-01 to 2026-12-01 (the sealed
 holdout starts on 2026-12-01 and is never opened), 5 bps taker fee per side,
 one tick of slippage, next-open fills, 25,000 USDT start, real OKX contract
@@ -29,6 +29,14 @@ FUNDING = {
     "funding_csv": "data/funding/BTCUSDT_funding_binance.csv",
     "funding_instrument": "BTC",
 }
+
+
+def _funding(symbol: str) -> dict[str, str]:
+    return {
+        "funding": "csv",
+        "funding_csv": f"data/funding/{symbol}USDT_funding_binance.csv",
+        "funding_instrument": symbol,
+    }
 
 BASE_PARAMS = {
     "channel": 30,
@@ -125,17 +133,19 @@ def _patch(
     strategy: str,
     params: dict[str, Any],
     risk: dict[str, Any],
-    funding: bool = True,
+    funding: bool | dict[str, Any] = True,
     coin: str | None = None,
 ) -> dict[str, Any]:
+    if isinstance(funding, dict):
+        execution = dict(funding)
+    elif funding:
+        execution = dict(FUNDING)
+    else:
+        execution = {"funding": "none", "funding_csv": None, "funding_instrument": None}
     patch: dict[str, Any] = {
         "strategy": {"id": strategy, "params": dict(params)},
         "risk": dict(risk),
-        "execution": (
-            dict(FUNDING)
-            if funding
-            else {"funding": "none", "funding_csv": None, "funding_instrument": None}
-        ),
+        "execution": execution,
     }
     if coin:
         patch["instruments"] = {"primary": coin, "items": [_coin_item(coin)]}
@@ -252,7 +262,7 @@ PRESETS: list[dict[str, Any]] = [
     {
         "id": "eth",
         "name": "ETH balanced",
-        "summary": "Same balanced rules on ETH-USDT-SWAP with its real contract size.",
+        "summary": "Same balanced rules on ETH-USDT-SWAP with its real contract size and ETH funding.",
         "risk_pct": 1.0,
         "coin": "ETH",
         "patch": _patch(
@@ -264,25 +274,26 @@ PRESETS: list[dict[str, Any]] = [
                 "breakeven_at_r": 1.0,
                 **PYRAMID,
             },
+            funding=_funding("ETH"),
             coin="ETH",
         ),
         "measured": _measured(
-            trades=202,
-            win_rate=0.3515,
-            profit_factor=1.971,
-            pnl_net=30997.64,
-            return_pct=123.99,
-            max_drawdown=3386.73,
-            max_drawdown_pct=13.55,
-            avg_year=4428.23,
-            cagr_pct=12.21,
+            trades=199,
+            win_rate=0.3417,
+            profit_factor=1.91,
+            pnl_net=27867.19,
+            return_pct=111.47,
+            max_drawdown=3240.65,
+            max_drawdown_pct=12.96,
+            avg_year=3981.03,
+            cagr_pct=11.29,
             losing_years=[],
         ),
     },
     {
         "id": "sol",
         "name": "SOL balanced",
-        "summary": "Same balanced rules on SOL-USDT-SWAP with its real contract size.",
+        "summary": "Same balanced rules on SOL-USDT-SWAP with its real contract size and SOL funding.",
         "risk_pct": 1.0,
         "coin": "SOL",
         "patch": _patch(
@@ -290,29 +301,30 @@ PRESETS: list[dict[str, Any]] = [
             params=TRAIL_PARAMS,
             risk={
                 "risk_per_trade_pct": 1.0,
-                "max_funding_bps_8h": 3.0,
+                "max_funding_bps_8h": 0.0,
                 "breakeven_at_r": 1.0,
                 **PYRAMID,
             },
+            funding=_funding("SOL"),
             coin="SOL",
         ),
         "measured": _measured(
-            trades=204,
-            win_rate=0.3039,
-            profit_factor=1.492,
-            pnl_net=13177.82,
-            return_pct=52.71,
-            max_drawdown=2812.4,
-            max_drawdown_pct=11.25,
-            avg_year=1882.54,
-            cagr_pct=6.23,
+            trades=212,
+            win_rate=0.2925,
+            profit_factor=1.386,
+            pnl_net=10432.75,
+            return_pct=41.73,
+            max_drawdown=3448.09,
+            max_drawdown_pct=13.79,
+            avg_year=1490.39,
+            cagr_pct=5.11,
             losing_years=[2020, 2024, 2025],
         ),
     },
     {
         "id": "xrp",
         "name": "XRP balanced",
-        "summary": "Same balanced rules on XRP-USDT-SWAP with its real contract size.",
+        "summary": "Same balanced rules on XRP-USDT-SWAP with its real contract size and XRP funding.",
         "risk_pct": 1.0,
         "coin": "XRP",
         "patch": _patch(
@@ -320,23 +332,148 @@ PRESETS: list[dict[str, Any]] = [
             params=TRAIL_PARAMS,
             risk={
                 "risk_per_trade_pct": 1.0,
-                "max_funding_bps_8h": 3.0,
+                "max_funding_bps_8h": 0.0,
                 "breakeven_at_r": 1.0,
                 **PYRAMID,
             },
+            funding=_funding("XRP"),
             coin="XRP",
         ),
         "measured": _measured(
-            trades=209,
-            win_rate=0.3014,
-            profit_factor=1.54,
-            pnl_net=17114.4,
-            return_pct=68.46,
-            max_drawdown=5164.91,
-            max_drawdown_pct=20.66,
-            avg_year=2444.91,
-            cagr_pct=7.73,
+            trades=221,
+            win_rate=0.2941,
+            profit_factor=1.524,
+            pnl_net=19107.59,
+            return_pct=76.43,
+            max_drawdown=5607.93,
+            max_drawdown_pct=22.43,
+            avg_year=2729.66,
+            cagr_pct=8.45,
             losing_years=[2025],
+        ),
+    },
+    {
+        "id": "vol_target",
+        "name": "BTC vol target 30%",
+        "summary": "Balanced rules with the risk scaled by 30% over realized volatility (0.25x to 2x).",
+        "risk_pct": 1.0,
+        "coin": "BTC",
+        "patch": _patch(
+            strategy="channel_trend",
+            params=TRAIL_PARAMS,
+            risk={
+                "risk_per_trade_pct": 1.0,
+                "max_funding_bps_8h": 3.0,
+                "breakeven_at_r": 1.0,
+                "sizing": "vol_target",
+                "target_vol_annual": 0.30,
+                **PYRAMID,
+            },
+        ),
+        "measured": _measured(
+            trades=214,
+            win_rate=0.3224,
+            profit_factor=2.878,
+            pnl_net=48526.93,
+            return_pct=194.11,
+            max_drawdown=2648.52,
+            max_drawdown_pct=10.59,
+            avg_year=6932.42,
+            cagr_pct=16.66,
+            losing_years=[2022, 2025],
+        ),
+    },
+    {
+        "id": "etc",
+        "name": "ETC balanced",
+        "summary": "Balanced rules on ETC-USDT-SWAP with its real contract size; no funding file.",
+        "risk_pct": 1.0,
+        "coin": "ETC",
+        "patch": _patch(
+            strategy="channel_trend",
+            params=TRAIL_PARAMS,
+            risk={
+                "risk_per_trade_pct": 1.0,
+                "max_funding_bps_8h": 0.0,
+                "breakeven_at_r": 1.0,
+                **PYRAMID,
+            },
+            funding=False,
+            coin="ETC",
+        ),
+        "measured": _measured(
+            trades=225,
+            win_rate=0.28,
+            profit_factor=1.385,
+            pnl_net=13492.63,
+            return_pct=53.97,
+            max_drawdown=5836.97,
+            max_drawdown_pct=23.35,
+            avg_year=1927.52,
+            cagr_pct=6.36,
+            losing_years=[2020, 2023, 2025],
+        ),
+    },
+    {
+        "id": "near",
+        "name": "NEAR balanced",
+        "summary": "Balanced rules on NEAR-USDT-SWAP with its real contract size; no funding file.",
+        "risk_pct": 1.0,
+        "coin": "NEAR",
+        "patch": _patch(
+            strategy="channel_trend",
+            params=TRAIL_PARAMS,
+            risk={
+                "risk_per_trade_pct": 1.0,
+                "max_funding_bps_8h": 0.0,
+                "breakeven_at_r": 1.0,
+                **PYRAMID,
+            },
+            funding=False,
+            coin="NEAR",
+        ),
+        "measured": _measured(
+            trades=192,
+            win_rate=0.3229,
+            profit_factor=1.391,
+            pnl_net=9410.09,
+            return_pct=37.64,
+            max_drawdown=3152.9,
+            max_drawdown_pct=12.61,
+            avg_year=1568.35,
+            cagr_pct=5.47,
+            losing_years=[2024, 2025],
+        ),
+    },
+    {
+        "id": "fil",
+        "name": "FIL balanced",
+        "summary": "Balanced rules on FIL-USDT-SWAP with its real contract size; no funding file.",
+        "risk_pct": 1.0,
+        "coin": "FIL",
+        "patch": _patch(
+            strategy="channel_trend",
+            params=TRAIL_PARAMS,
+            risk={
+                "risk_per_trade_pct": 1.0,
+                "max_funding_bps_8h": 0.0,
+                "breakeven_at_r": 1.0,
+                **PYRAMID,
+            },
+            funding=False,
+            coin="FIL",
+        ),
+        "measured": _measured(
+            trades=187,
+            win_rate=0.2995,
+            profit_factor=2.925,
+            pnl_net=6041.87,
+            return_pct=24.17,
+            max_drawdown=628.15,
+            max_drawdown_pct=2.51,
+            avg_year=1006.98,
+            cagr_pct=3.67,
+            losing_years=[2023, 2025, 2026],
         ),
     },
     {

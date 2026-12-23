@@ -11905,6 +11905,21 @@ p.tone-warn.small {
   padding: 0 4px;
 }
 
+.portfolio-scroll {
+  overflow-x: auto;
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+
+.portfolio-subtitle {
+  margin: 14px 0 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted, #8a97a3);
+  text-transform: uppercase;
+}
+
 @property --ez-hue {
   syntax: "<number>";
   inherits: true;

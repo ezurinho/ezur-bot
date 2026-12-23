@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 1040551,
+  "end_ms": 1796083200000,
+  "first_ts": "2020-01-01T00:00:00+00:00",
+  "instrument": "ALGO-USDT",
+  "last_ts": "2026-11-30T20:00:00+00:00",
+  "rows": 15156,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "024a17eb4119a536e636e90f5e0e5f5dc922ea36de325efb4d87bf80810e4e80",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "ALGO"
+}

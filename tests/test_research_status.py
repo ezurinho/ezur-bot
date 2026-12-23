@@ -91,7 +91,7 @@ def test_readme_quotes_the_round_275_report_and_presets() -> None:
     runs = {(row["section"], row["candidate"], row["symbol"]): row for row in report["runs"]}
 
     assert "docs/research/round-0.2.75.md" in text
-    assert "docs/research/round-0.2.75-report.json" in text
+    assert REPORT_275.exists()
     base = runs[("risk", "base_r05", "BTC")]
     assert f"PF {base['profit_factor']:.2f}" in text
     assert f"{base['pnl_net']:+,.0f} USDT" in text
@@ -101,6 +101,32 @@ def test_readme_quotes_the_round_275_report_and_presets() -> None:
     eth = runs[("coins", "trail4_pyr_r1", "ETH")]
     assert f"{eth['pnl_net']:+,.0f} USDT" in text
     mc = report["monte_carlo"]
+    assert f"median +{mc['return_pct']['median']:.2f}%" in text
+    assert f"p5 {mc['return_pct']['p5']:.2f}%" in text
+    for preset in PRESETS:
+        assert f"{preset['measured']['pnl_net']:+,.0f}" in text
+
+
+REPORT_276 = ROOT / "docs" / "research" / "round-0.2.76-report.json"
+
+
+def test_readme_quotes_the_round_276_report_and_presets() -> None:
+    from server.presets import PRESETS
+
+    text = _readme()
+    report = json.loads(REPORT_276.read_text(encoding="utf-8"))
+    runs = {(row["section"], row["candidate"], row["symbol"]): row for row in report["runs"]}
+
+    assert "docs/research/round-0.2.76.md" in text
+    assert "docs/research/round-0.2.76-report.json" in text
+    vol = runs[("vol_target", "vol_30", "BTC")]
+    assert f"PF {vol['profit_factor']:.2f}" in text
+    assert f"{vol['pnl_net']:+,.0f} USDT" in text
+    portfolio = report["portfolio"]["portfolio_pass_5"]["summary"]
+    assert f"{portfolio['pnl_net']:+,.0f} USDT" in text
+    vol20 = report["portfolio"]["portfolio_pass_vol20"]["summary"]
+    assert f"{vol20['pnl_net']:+,.0f} USDT" in text
+    mc = report["monte_carlo"]["btc_balanced"]
     assert f"median +{mc['return_pct']['median']:.2f}%" in text
     assert f"p5 {mc['return_pct']['p5']:.2f}%" in text
     for preset in PRESETS:
