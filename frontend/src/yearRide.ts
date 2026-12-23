@@ -162,3 +162,60 @@ export function yearMonthsLine(months: YearMonths): string | null {
     months.red === 0 ? "no red month" : `${months.red} red ${months.red === 1 ? "month" : "months"}`;
   return `Best month: ${months.best.word} ${signedMoney2(months.best.net)}. Worst month: ${months.worst.word} ${signedMoney2(months.worst.net)}. ${greenPart}, ${redPart}.`;
 }
+
+export interface YearDayRow {
+  key: string;
+  net: number;
+  trades: number;
+}
+
+export interface YearDays {
+  rows: YearDayRow[];
+  best: YearDayRow | null;
+  worst: YearDayRow | null;
+  green: number;
+  red: number;
+}
+
+/** This year's closed trades by UTC day, with the best and worst day. */
+export function yearDays(trades: Trade[], nowMs: number): YearDays {
+  const rows = yearRows(trades, nowMs);
+  const map = new Map<string, YearDayRow>();
+  for (const row of rows) {
+    const key = row.when.toISOString().slice(0, 10);
+    const entry = map.get(key) ?? { key, net: 0, trades: 0 };
+    entry.net += row.pnl;
+    entry.trades += 1;
+    map.set(key, entry);
+  }
+  const list = Array.from(map.values()).sort((a, b) => a.key.localeCompare(b.key));
+  let best: YearDayRow | null = null;
+  let worst: YearDayRow | null = null;
+  for (const row of list) {
+    if (best === null || row.net > best.net) best = row;
+    if (worst === null || row.net < worst.net) worst = row;
+  }
+  return {
+    rows: list,
+    best,
+    worst,
+    green: list.filter((row) => row.net > 0).length,
+    red: list.filter((row) => row.net < 0).length,
+  };
+}
+
+/** Plain line for the best and worst day; null without closed trades. */
+export function yearDaysLine(days: YearDays): string | null {
+  if (days.rows.length === 0 || days.best === null || days.worst === null) return null;
+  if (days.rows.length === 1) {
+    const only = days.rows[0];
+    return `Only one day so far: ${signedMoney2(only.net)}.`;
+  }
+  const greenPart =
+    days.green === 0
+      ? "no green day"
+      : `${days.green} green ${days.green === 1 ? "day" : "days"}`;
+  const redPart =
+    days.red === 0 ? "no red day" : `${days.red} red ${days.red === 1 ? "day" : "days"}`;
+  return `Best day: ${signedMoney2(days.best.net)}. Worst day: ${signedMoney2(days.worst.net)}. ${greenPart}, ${redPart}.`;
+}

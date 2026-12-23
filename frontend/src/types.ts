@@ -319,6 +319,12 @@ export interface GoalInfo {
   brake: string;
 }
 
+export interface RHistogramBucket {
+  key: string;
+  label: string;
+  count: number;
+}
+
 export interface PaperGoalInfo {
   start: string;
   target_trades: number;
@@ -363,6 +369,8 @@ export interface PaperGoalInfo {
   longest_win_streak_pnl: number;
   /** Net money divided by the deepest fall; null while the money never fell. */
   recovery_factor: number | null;
+  /** Shape of the test in R: five buckets from under -1R to over 2R. */
+  r_histogram?: RHistogramBucket[];
   /** Average time in a trade in hours; null without usable open timestamps. */
   avg_hold_hours: number | null;
   avg_win_hold_hours: number | null;

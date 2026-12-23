@@ -13096,6 +13096,90 @@ p.tone-warn.small {
   margin-top: 8px;
 }
 
+/* ---- 0.2.87: R histogram on the paper test card ------------------------- */
+
+.home-rhist {
+  margin-top: 12px;
+  padding: 10px 12px 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel-2) 55%, transparent);
+}
+
+.home-rhist-title {
+  display: block;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.home-rhist-bars {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.home-rhist-col {
+  display: grid;
+  grid-template-rows: auto 44px auto;
+  gap: 4px;
+  align-items: end;
+  justify-items: center;
+  min-width: 0;
+}
+
+.home-rhist-count {
+  color: var(--text);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.home-rhist-track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  height: 44px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.home-rhist-bar {
+  display: block;
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  transition: height 240ms ease;
+}
+
+.home-rhist-bar-bad {
+  background: color-mix(in srgb, var(--bad) 70%, transparent);
+}
+
+.home-rhist-bar-good {
+  background: color-mix(in srgb, var(--good) 70%, transparent);
+}
+
+.home-rhist-label {
+  color: var(--muted);
+  font-size: 0.66rem;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .home-rhist-bars {
+    gap: 4px;
+  }
+
+  .home-rhist-label {
+    font-size: 0.56rem;
+    letter-spacing: -0.01em;
+  }
+}
+
 /* ============================================================================
    RGB theme: one registered hue drives the accent, the top rule and the title.
    The hue animates for real (a registered number property, not a gradient);

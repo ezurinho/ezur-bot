@@ -21,6 +21,10 @@ money lost in that run (the most negative one when two runs tie);
 ``longest_win_streak`` and ``longest_win_streak_pnl`` are the same for wins;
 a flat trade breaks both runs. ``recovery_factor`` is the net money divided
 by the deepest fall (``None`` while the money never fell).
+
+``r_histogram`` is the shape of the test in R: five buckets from under -1R to
+over 2R with the number of trades in each. Rows without a usable
+``r_multiple`` are left out.
 """
 from __future__ import annotations
 
@@ -32,6 +36,13 @@ PAPER_GOAL_START = "2026-12-23T00:00:00+00:00"
 TARGET_TRADES = 40
 TARGET_PF = 1.335
 FLAT_EPSILON = 1e-9
+R_BUCKETS = (
+    ("under_-1", "under -1R"),
+    ("m1_to_0", "-1R to 0"),
+    ("0_to_1", "0 to 1R"),
+    ("1_to_2", "1R to 2R"),
+    ("over_2", "over 2R"),
+)
 
 
 def _field(item: Any, name: str, default: Any = None) -> Any:
@@ -223,6 +234,24 @@ def paper_goal(
         if drawdown_days > max_drawdown_days:
             max_drawdown_days = drawdown_days
     recovery_factor = net / max_drawdown if max_drawdown > 0 else None
+    r_counts = {key: 0 for key, _label in R_BUCKETS}
+    for row in rows:
+        r_value = row[3]
+        if r_value is None:
+            continue
+        if r_value < -1.0:
+            r_counts["under_-1"] += 1
+        elif r_value < 0.0:
+            r_counts["m1_to_0"] += 1
+        elif r_value < 1.0:
+            r_counts["0_to_1"] += 1
+        elif r_value <= 2.0:
+            r_counts["1_to_2"] += 1
+        else:
+            r_counts["over_2"] += 1
+    r_histogram = [
+        {"key": key, "label": label, "count": r_counts[key]} for key, label in R_BUCKETS
+    ]
 
     days = max(0, (current - start_at).days)
     trades_to_go = max(0, target_count - count)
@@ -259,6 +288,7 @@ def paper_goal(
         "longest_win_streak": longest_win_streak,
         "longest_win_streak_pnl": round(longest_win_streak_pnl, 2),
         "recovery_factor": round(recovery_factor, 4) if recovery_factor is not None else None,
+        "r_histogram": r_histogram,
         "avg_hold_hours": round(avg_hold, 2) if avg_hold is not None else None,
         "avg_win_hold_hours": (
             round(avg_win_hold, 2) if avg_win_hold is not None else None

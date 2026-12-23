@@ -1,4 +1,4 @@
-import type { GoalInfo, PaperGoalInfo } from "./types";
+import type { GoalInfo, PaperGoalInfo, RHistogramBucket } from "./types";
 
 /**
  * The paper forward test: 40 closed paper trades with a profit factor above
@@ -35,6 +35,7 @@ export const DEFAULT_PAPER_GOAL: PaperGoalInfo = {
   longest_win_streak: 0,
   longest_win_streak_pnl: 0,
   recovery_factor: null,
+  r_histogram: [],
   avg_hold_hours: null,
   avg_win_hold_hours: null,
   avg_loss_hold_hours: null,
@@ -378,4 +379,44 @@ export function paperGoalRecoveryLine(goal: PaperGoalInfo): string | null {
         : null;
   if (factor === null) return "Recovery factor: no fall yet, so there is nothing to divide by.";
   return `Recovery factor ${factor.toFixed(2)}: net money divided by the deepest fall.`;
+}
+
+export const R_BUCKET_ORDER = ["under_-1", "m1_to_0", "0_to_1", "1_to_2", "over_2"];
+export const R_BUCKET_LABELS: Record<string, string> = {
+  "under_-1": "under -1R",
+  m1_to_0: "-1R to 0",
+  "0_to_1": "0 to 1R",
+  "1_to_2": "1R to 2R",
+  over_2: "over 2R",
+};
+
+/**
+ * The shape of the paper test in R: five buckets in order, with the number of
+ * trades in each. Empty when the server sends no histogram or no trade has a
+ * usable R.
+ */
+export function paperGoalRHistogram(goal: PaperGoalInfo): RHistogramBucket[] {
+  const raw = goal.r_histogram;
+  if (!Array.isArray(raw) || raw.length === 0) return [];
+  const byKey = new Map<string, RHistogramBucket>();
+  for (const bucket of raw) {
+    if (!bucket || typeof bucket !== "object") continue;
+    const key = String(bucket.key ?? "");
+    if (!key) continue;
+    const count = Number(bucket.count);
+    byKey.set(key, {
+      key,
+      label: String(bucket.label ?? R_BUCKET_LABELS[key] ?? key),
+      count: Number.isFinite(count) ? Math.max(0, Math.round(count)) : 0,
+    });
+  }
+  const ordered = R_BUCKET_ORDER.map((key) => {
+    const found = byKey.get(key);
+    return {
+      key,
+      label: found?.label ?? R_BUCKET_LABELS[key],
+      count: found?.count ?? 0,
+    };
+  });
+  return ordered.some((bucket) => bucket.count > 0) ? ordered : [];
 }

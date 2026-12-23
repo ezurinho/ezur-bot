@@ -22,6 +22,7 @@ import {
   paperGoalLine,
   paperGoalPfLabel,
   paperGoalProgress,
+  paperGoalRHistogram,
   paperGoalRecoveryLine,
   paperGoalRule,
   paperGoalStatus,
@@ -30,7 +31,14 @@ import {
 } from "../paperGoal";
 import { exitWord, whatWorks } from "../whatWorks";
 import { liveChecklist } from "../liveChecklist";
-import { yearConcentration, yearConcentrationLine, yearMonths, yearMonthsLine } from "../yearRide";
+import {
+  yearConcentration,
+  yearConcentrationLine,
+  yearDays,
+  yearDaysLine,
+  yearMonths,
+  yearMonthsLine,
+} from "../yearRide";
 import { yearCosts, yearCostsLine } from "../yearCosts";
 import { useStore } from "../store";
 import { formatDateTime, formatValue, marketFreshness, sessionWindow, sideLabel, toFinite } from "../utils";
@@ -803,6 +811,8 @@ export function SimpleDashboard() {
   const paperDrawdown = paperGoalDrawdownLine(paperGoal);
   const paperStreaks = paperGoalStreaksLine(paperGoal);
   const paperRecovery = paperGoalRecoveryLine(paperGoal);
+  const rHist = paperGoalRHistogram(paperGoal);
+  const rHistMax = Math.max(1, ...rHist.map((bucket) => bucket.count));
   const paperVs = paperVsTest(goal, paperGoal);
   const ready = liveChecklist({
     goal,
@@ -815,6 +825,7 @@ export function SimpleDashboard() {
   const costsLine = yearCostsLine(yearCosts(trades, now.getTime()));
   const rideConcentration = yearConcentrationLine(yearConcentration(trades, now.getTime()));
   const rideMonths = yearMonthsLine(yearMonths(trades, now.getTime()));
+  const rideDays = yearDaysLine(yearDays(trades, now.getTime()));
   const underwater = equity ? underwaterGeometry(equity.points, 640, 56, 6) : null;
   const underwaterText = underwaterLine(underwater);
   const worked = whatWorks(trades, now.getTime());
@@ -1103,6 +1114,40 @@ export function SimpleDashboard() {
           {paperStreaks ? <p data-paper-goal-streaks>{paperStreaks}</p> : null}
           {paperRecovery ? <p data-paper-goal-recovery>{paperRecovery}</p> : null}
         </div>
+        {rHist.length > 0 ? (
+          <div className="home-rhist" data-paper-goal-rhist>
+            <span className="home-rhist-title">How the trades ended, in R</span>
+            <div className="home-rhist-bars">
+              {rHist.map((bucket) => (
+                <div
+                  key={bucket.key}
+                  className="home-rhist-col"
+                  data-rhist-bucket={bucket.key}
+                  data-rhist-count={bucket.count}
+                >
+                  <span className="home-rhist-count">{bucket.count}</span>
+                  <span className="home-rhist-track">
+                    <span
+                      className={`home-rhist-bar ${
+                        bucket.key === "under_-1" || bucket.key === "m1_to_0"
+                          ? "home-rhist-bar-bad"
+                          : "home-rhist-bar-good"
+                      }`}
+                      style={{
+                        height: `${
+                          bucket.count > 0
+                            ? Math.max(8, Math.round((bucket.count / rHistMax) * 100))
+                            : 0
+                        }%`,
+                      }}
+                    />
+                  </span>
+                  <span className="home-rhist-label">{bucket.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
         <p className="home-paper-goal-line" data-paper-goal-line>
           {paperGoalLine(paperGoal)}
         </p>
@@ -1647,6 +1692,23 @@ export function SimpleDashboard() {
                   </ul>
                 </div>
               ) : null}
+              <div className="home-what-block" data-what-works-sides>
+                <span className="home-what-title">By side</span>
+                <ul className="home-what-list">
+                  {worked.bySide.map((row) => (
+                    <li key={row.key} className="home-what-row" data-what-works-side={row.key}>
+                      <span className="home-what-name">{row.word}</span>
+                      <span className="home-what-count">
+                        {row.trades} {row.trades === 1 ? "trade" : "trades"}
+                      </span>
+                      <strong className={row.net > 0 ? "tone-good" : row.net < 0 ? "tone-bad" : ""}>
+                        {row.net > 0 ? "+" : ""}
+                        {money(row.net)}
+                      </strong>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
             <p className="simple-hint" data-what-works-hint>
               {worked.enough
@@ -1666,6 +1728,11 @@ export function SimpleDashboard() {
             {rideMonths ? (
               <p className="simple-hint" data-what-works-months>
                 {rideMonths}
+              </p>
+            ) : null}
+            {rideDays ? (
+              <p className="simple-hint" data-what-works-daystats>
+                {rideDays}
               </p>
             ) : null}
           </>
