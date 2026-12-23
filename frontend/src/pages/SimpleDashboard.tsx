@@ -14,6 +14,7 @@ import {
   paperGoalBreakevenLine,
   paperGoalBreakevenTone,
   paperGoalCount,
+  paperGoalDrawdownLine,
   paperGoalEdgeLine,
   paperGoalExpectancyLine,
   paperGoalHint,
@@ -23,6 +24,7 @@ import {
   paperGoalProgress,
   paperGoalRule,
   paperGoalStatus,
+  paperVsTest,
 } from "../paperGoal";
 import { exitWord, whatWorks } from "../whatWorks";
 import { useStore } from "../store";
@@ -793,6 +795,8 @@ export function SimpleDashboard() {
   const paperBreakevenTone = paperGoalBreakevenTone(paperGoal);
   const paperExpectancy = paperGoalExpectancyLine(paperGoal);
   const paperHold = paperGoalHoldLine(paperGoal);
+  const paperDrawdown = paperGoalDrawdownLine(paperGoal);
+  const paperVs = paperVsTest(goal, paperGoal);
   const worked = whatWorks(trades, now.getTime());
 
   return (
@@ -1075,6 +1079,7 @@ export function SimpleDashboard() {
           </p>
           <p data-paper-goal-expectancy>{paperExpectancy}</p>
           {paperHold ? <p data-paper-goal-hold>{paperHold}</p> : null}
+          {paperDrawdown ? <p data-paper-goal-dd>{paperDrawdown}</p> : null}
         </div>
         <p className="home-paper-goal-line" data-paper-goal-line>
           {paperGoalLine(paperGoal)}
@@ -1092,6 +1097,24 @@ export function SimpleDashboard() {
             ? ` At that pace ${paperGoal.target_trades} trades take about ${paperPaceMonths} months.`
             : ""}
         </p>
+        {paperVs.ready ? (
+          <div
+            className={`home-paper-goal-vs home-paper-goal-vs-${paperVs.tone}`}
+            data-paper-goal-vs
+            data-paper-goal-vs-tone={paperVs.tone}
+          >
+            <span className="home-paper-goal-vs-title" data-paper-goal-vs-title>
+              Against the old test
+            </span>
+            <p data-paper-goal-vs-pf>{paperVs.pfLine}</p>
+            <p data-paper-goal-vs-winrate>{paperVs.winRateLine}</p>
+            {paperVs.note ? (
+              <p className="simple-hint" data-paper-goal-vs-note>
+                {paperVs.note}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
       </section>
 
       {portfolio && portfolio.members && portfolio.members.length > 0 ? (
@@ -1550,6 +1573,25 @@ export function SimpleDashboard() {
           <div className="home-words-row" data-glossary-row="profit-factor">
             <dt>Profit factor</dt>
             <dd>Money won divided by money lost. Above 1 means the wins beat the losses.</dd>
+          </div>
+          <div className="home-words-row" data-glossary-row="win-rate">
+            <dt>Win rate</dt>
+            <dd>The share of closed trades that made money. 33% means 1 in 3 trades won.</dd>
+          </div>
+          <div className="home-words-row" data-glossary-row="payoff">
+            <dt>Payoff</dt>
+            <dd>The average win divided by the average loss. 3.60 means wins are 3.6 times bigger than losses.</dd>
+          </div>
+          <div className="home-words-row" data-glossary-row="breakeven-win-rate">
+            <dt>Breakeven win rate</dt>
+            <dd>
+              The win rate the test needs to break even at its own average win and loss. Under it, the test
+              loses money.
+            </dd>
+          </div>
+          <div className="home-words-row" data-glossary-row="expectancy">
+            <dt>Expectancy</dt>
+            <dd>The money one closed trade made on average. Net money divided by closed trades.</dd>
           </div>
           <div className="home-words-row" data-glossary-row="volatility">
             <dt>Volatility</dt>

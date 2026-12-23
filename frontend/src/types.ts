@@ -349,6 +349,10 @@ export interface PaperGoalInfo {
   expectancy: number;
   net: number;
   max_drawdown: number;
+  /** Longest time under the best day, in days; 0 when the money never fell. */
+  max_drawdown_days: number;
+  /** Time under the best day right now, in days; 0 when the money is at a high. */
+  drawdown_days: number;
   /** Average time in a trade in hours; null without usable open timestamps. */
   avg_hold_hours: number | null;
   avg_win_hold_hours: number | null;

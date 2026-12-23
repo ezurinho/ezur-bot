@@ -12882,6 +12882,55 @@ p.tone-warn.small {
   }
 }
 
+/* ---- 0.2.83: paper test against the old test and drawdown wait ---------- */
+
+.home-paper-goal-vs {
+  display: grid;
+  gap: 3px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line-soft);
+  border-left-width: 3px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel-2) 55%, transparent);
+}
+
+.home-paper-goal-vs-good {
+  border-left-color: var(--good);
+}
+
+.home-paper-goal-vs-watch {
+  border-left-color: var(--warn);
+}
+
+.home-paper-goal-vs-bad {
+  border-left-color: var(--bad);
+}
+
+.home-paper-goal-vs-title {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.home-paper-goal-vs p {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.home-paper-goal-vs p[data-paper-goal-vs-pf] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.home-paper-goal-vs p[data-paper-goal-vs-note] {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
 /* ============================================================================
    RGB theme: one registered hue drives the accent, the top rule and the title.
    The hue animates for real (a registered number property, not a gradient);
