@@ -300,7 +300,7 @@ describe("Simple home 0.2.81: paper test card", () => {
       "Started 2026-12-23 · 40 trades to go · Paper money only. No real order is placed.",
     );
     expect(card.querySelector("[data-paper-goal-backtest]")?.textContent).toContain(
-      "The 2024-2026 test made profit factor 2.14 over 447 trades.",
+      "The 2020-2026 test made profit factor 2.03 over 994 trades.",
     );
     expect(card.querySelector("[data-paper-goal-backtest]")?.textContent).toContain(
       "40 trades take about 3 months.",

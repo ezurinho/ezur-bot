@@ -212,6 +212,7 @@ class PortfolioEngine(TradingEngine):
             min_pf=float(cfg.min_pf),
             max_dd_pct=float(cfg.max_dd_pct),
             initial_capital=float(self.settings.risk.initial_capital),
+            core=list(cfg.core_symbols),
         )
         if not chosen:
             return

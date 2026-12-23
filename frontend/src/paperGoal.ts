@@ -236,7 +236,7 @@ export const PAPER_TEST_ENOUGH_TRADES = 30;
 export interface PaperVsTestMetric {
   /** The paper test number, rounded as it is shown. */
   live: number;
-  /** The 2024-2026 test number, rounded as it is shown. */
+  /** The 2020-2026 test number, rounded as it is shown. */
   test: number;
   /** Signed distance from the old test in percent of the old test number. */
   diffPct: number;
@@ -269,7 +269,7 @@ function vsMetric(live: number, test: number, bandPct: number): PaperVsTestMetri
 }
 
 /**
- * The paper forward test against the 2024-2026 test it is meant to repeat.
+ * The paper forward test against the 2020-2026 test it is meant to repeat.
  * Public guides say paper results should stay within about 20% of the backtest
  * on the size-free numbers: profit factor and win rate. Both lines compare the
  * numbers as they are shown on the card, so the percent matches the reader's

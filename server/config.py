@@ -808,6 +808,7 @@ class PortfolioConfig(_Model):
 
     enabled: bool = False
     symbols: list[str] = Field(default_factory=list)
+    core_symbols: list[str] = Field(default_factory=list)
     max_concurrent: int = Field(default=5, ge=1, le=50)
     max_open_risk_pct: float = Field(default=6.0, ge=0, le=100)
     risk_pct: float | None = Field(default=None, gt=0, le=10)

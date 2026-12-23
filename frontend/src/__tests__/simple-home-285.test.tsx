@@ -232,7 +232,7 @@ describe("before real money checklist", () => {
     ]);
     expect(out.items[0].line).toBe("40 trades closed and profit factor 1.80 is above 1.335.");
     expect(out.items[1].line).toBe(
-      "Profit factor and win rate are inside the 20% band of the 2024-2026 test.",
+      "Profit factor and win rate are inside the 20% band of the 2020-2026 test.",
     );
     expect(out.items[2].line).toBe("Max 100 per order and a stop after 50 lost in a day.");
     expect(out.items[3].line).toBe("The bot is answering and new candles are arriving.");
@@ -291,7 +291,7 @@ describe("before real money checklist", () => {
     expect(out.done).toBe(0);
     expect(out.items[0].line).toBe("40 trades closed; profit factor 0.90 is not above 1.335 yet.");
     expect(out.items[1].line).toBe(
-      "Profit factor or win rate is outside the 20% band of the 2024-2026 test.",
+      "Profit factor or win rate is outside the 20% band of the 2020-2026 test.",
     );
     expect(out.items[2].line).toBe("The kill switch file is there: real orders are blocked.");
     expect(out.items[3].line).toBe("No new candles are arriving right now.");
@@ -309,7 +309,7 @@ describe("before real money checklist", () => {
     expect(out.items[0].done).toBe(false);
     expect(out.items[0].line).toBe("40 trades closed; the profit factor is not above 1.335 yet.");
     expect(out.items[1].done).toBe(false);
-    expect(out.items[1].line).toBe("Needs one win and one loss to compare with the 2024-2026 test.");
+    expect(out.items[1].line).toBe("Needs one win and one loss to compare with the 2020-2026 test.");
   });
 });
 

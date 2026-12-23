@@ -214,7 +214,7 @@ describe("goal helpers", () => {
 
   it("says the test years and the honest tail", () => {
     expect(goalYearsLine(DEFAULT_GOAL)).toBe(
-      "Test years: 2024 +20,179 · 2025 +2,213 · 2026 +32,198. No losing year in the test. Not a promise.",
+      "Test years: 2020 +23,223 · 2021 +9,706 · 2022 +3,107 · 2023 +74,040 · 2024 +120,303 · 2025 +19,150 · 2026 +194,310. No losing year in the test. Not a promise.",
     );
     expect(goalYearsLine({ ...DEFAULT_GOAL, losing_years: [2025] })).toContain(
       "Losing years in the test: 2025.",
@@ -260,9 +260,9 @@ describe("Simple home 0.2.80: goal, day/night, plain words, week line", () => {
     expect(card.querySelector("[data-goal-progress]")?.textContent).toContain("50% of the goal");
     expect(card.querySelector("[data-goal-progress]")?.textContent).toContain("12,000 to go this year");
     expect(card.querySelector("[data-goal-honest]")?.textContent).toContain(
-      "With 25,000 the average year is 18,196. To make 24,000 a year you need about 32,973.",
+      "With 25,000 the average year is 63,406. To make 24,000 a year you need about 9,463.",
     );
-    expect(card.querySelector("[data-goal-years]")?.textContent).toContain("2025 +2,213");
+    expect(card.querySelector("[data-goal-years]")?.textContent).toContain("2025 +19,150");
     expect(card.querySelector("[data-goal-years]")?.textContent).toContain("Not a promise.");
     expect(card.getAttribute("data-goal-reached")).toBe("false");
   });

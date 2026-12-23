@@ -809,7 +809,7 @@ export function SimpleDashboard() {
     paperTrades > 0 ? `${paperGoal.net > 0 ? "+" : ""}${money(paperGoal.net)}` : "—";
   const paperPaceMonths =
     goal.trades > 0 && paperGoal.target_trades > 0
-      ? Math.max(1, Math.round((paperGoal.target_trades / (goal.trades / 3)) * 12))
+      ? Math.max(1, Math.round((paperGoal.target_trades / (goal.trades / 7)) * 12))
       : null;
   const paperEdge = paperGoalEdgeLine(paperGoal);
   const paperBreakeven = paperGoalBreakevenLine(paperGoal);
@@ -1216,7 +1216,7 @@ export function SimpleDashboard() {
           {paperGoalHint(paperGoal)}
         </p>
         <p className="simple-hint" data-paper-goal-backtest>
-          The 2024-2026 test made profit factor {goal.profit_factor.toFixed(2)} over {goal.trades}{" "}
+          The 2020-2026 test made profit factor {goal.profit_factor.toFixed(2)} over {goal.trades}{" "}
           trades. It won {Math.round(goal.win_rate * 100)}% of them.
           {paperPaceMonths
             ? ` At that pace ${paperGoal.target_trades} trades take about ${paperPaceMonths} months.`

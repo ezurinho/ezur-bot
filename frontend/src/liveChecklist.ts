@@ -65,10 +65,10 @@ export function liveChecklist(input: LiveCheckInput): LiveChecklist {
       : `${paper.target_trades} trades must close with profit factor above ${target}.`;
   const matchDone = vs.ready && vs.pf?.inside === true && vs.winRate?.inside === true;
   const matchLine = matchDone
-    ? "Profit factor and win rate are inside the 20% band of the 2024-2026 test."
+    ? "Profit factor and win rate are inside the 20% band of the 2020-2026 test."
     : vs.ready
-      ? "Profit factor or win rate is outside the 20% band of the 2024-2026 test."
-      : "Needs one win and one loss to compare with the 2024-2026 test.";
+      ? "Profit factor or win rate is outside the 20% band of the 2020-2026 test."
+      : "Needs one win and one loss to compare with the 2020-2026 test.";
   const limitsDone = Boolean(limits) && !killSwitch;
   const limitsLine = killSwitch
     ? "The kill switch file is there: real orders are blocked."

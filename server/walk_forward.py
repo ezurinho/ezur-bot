@@ -91,8 +91,12 @@ def walk_forward_list(
     min_pf: float,
     max_dd_pct: float,
     initial_capital: float | None = None,
+    core: list[str] | None = None,
 ) -> list[str] | None:
-    """The coin list for ``when``, or None when no rebalance date applies yet."""
+    """The coin list for ``when``, or None when no rebalance date applies yet.
+
+    ``core`` coins are always in the list, even when they do not pass the bar.
+    """
     if not data:
         return None
     dates = data.get("dates") or {}
@@ -105,10 +109,11 @@ def walk_forward_list(
     capital = float(
         initial_capital if initial_capital is not None else data.get("initial_capital", 25_000.0)
     )
-    return passing_symbols(
+    passing = passing_symbols(
         coins,
         min_trades=min_trades,
         min_pf=min_pf,
         max_dd_pct=max_dd_pct,
         initial_capital=capital,
     )
+    return sorted(set(passing) | set(core or []))

@@ -1,6 +1,6 @@
 """The paper forward test: 40 closed paper trades with a profit factor above 1.335.
 
-The 0.2.80 research was picked on 2024-2026 prices. The honest next step is a
+The 0.2.91 research was picked on 2020-2026 prices. The honest next step is a
 forward test on paper money with the same rules: 40 closed trades since the
 0.2.80 release, and the test passes when the profit factor is above 1.335.
 This module only reads closed paper trades; it never places an order.

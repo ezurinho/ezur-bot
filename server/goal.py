@@ -1,9 +1,9 @@
 """The goal card: 24,000 USDT a year, and what the honest test says it takes.
 
-The numbers come from ``docs/research/round-0.2.80-report.json`` (the chosen
-construction on the walk-forward coin list, 2024-2026). They are a test on old
-prices, not a promise. ``tests/test_round280.py`` checks every number here
-against the report.
+The numbers come from ``docs/research/round-0.2.91-report.json`` (the chosen
+construction on the walk-forward coin list with the core coins, 2020-2026).
+They are a test on old prices, not a promise. ``tests/test_round291.py`` checks
+every number here against the report.
 """
 from __future__ import annotations
 
@@ -11,17 +11,25 @@ from typing import Any
 
 TARGET_PER_YEAR = 24_000.0
 START_CAPITAL = 25_000.0
-AVG_YEAR = 18_196.46
-CAPITAL_FOR_TARGET = 32_973.0
-CLOSED_DD_PCT = 11.94
-MARKED_DD_PCT = 28.40
-PROFIT_FACTOR = 2.139
-WIN_RATE = 0.2796
-TRADES = 447
-YEARS = {"2024": 20_178.87, "2025": 2_212.64, "2026": 32_197.87}
+AVG_YEAR = 63_405.62
+CAPITAL_FOR_TARGET = 9_463.0
+CLOSED_DD_PCT = 16.91
+MARKED_DD_PCT = 17.24
+PROFIT_FACTOR = 2.027
+WIN_RATE = 0.2988
+TRADES = 994
+YEARS = {
+    "2020": 23_223.34,
+    "2021": 9_706.47,
+    "2022": 3_107.28,
+    "2023": 74_039.60,
+    "2024": 120_302.91,
+    "2025": 19_149.54,
+    "2026": 194_310.19,
+}
 LOSING_YEARS: list[int] = []
-RULE = "year_pf16_n75"
-CONSTRUCTION = "slots4_vol044"
+RULE = "year_pf16_n75_core_funding"
+CONSTRUCTION = "corr0_vol048_short085"
 BRAKE = "brake_20_100_125"
 
 

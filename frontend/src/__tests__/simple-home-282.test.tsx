@@ -407,7 +407,7 @@ describe("Simple home 0.2.82: edge numbers and what worked card", () => {
     expect(card.querySelector("[data-paper-goal-hold]")?.textContent).toBe(
       "Winners stay 14h in a trade. Losers stay 5h.",
     );
-    expect(card.querySelector("[data-paper-goal-backtest]")?.textContent).toContain("It won 28% of them.");
+    expect(card.querySelector("[data-paper-goal-backtest]")?.textContent).toContain("It won 30% of them.");
   });
 
   it("shows a below-breakeven test and the failed 40-trade line", async () => {

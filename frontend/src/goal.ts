@@ -1,24 +1,32 @@
 import type { GoalInfo } from "./types";
 
 /**
- * The 0.2.80 report numbers. The server sends the same block in the snapshot;
+ * The 0.2.91 report numbers. The server sends the same block in the snapshot;
  * this copy keeps the goal card working with an older server or a test
- * snapshot. `tests/test_round280.py` checks both against the report.
+ * snapshot. `tests/test_round291.py` checks both against the report.
  */
 export const DEFAULT_GOAL: GoalInfo = {
   target_per_year: 24_000,
   start_capital: 25_000,
-  avg_year: 18_196.46,
-  capital_for_target: 32_973,
-  closed_dd_pct: 11.94,
-  marked_dd_pct: 28.4,
-  profit_factor: 2.139,
-  win_rate: 0.2796,
-  trades: 447,
-  years: { "2024": 20_178.87, "2025": 2_212.64, "2026": 32_197.87 },
+  avg_year: 63_405.62,
+  capital_for_target: 9_463,
+  closed_dd_pct: 16.91,
+  marked_dd_pct: 17.24,
+  profit_factor: 2.027,
+  win_rate: 0.2988,
+  trades: 994,
+  years: {
+    "2020": 23_223.34,
+    "2021": 9_706.47,
+    "2022": 3_107.28,
+    "2023": 74_039.6,
+    "2024": 120_302.91,
+    "2025": 19_149.54,
+    "2026": 194_310.19,
+  },
   losing_years: [],
-  rule: "year_pf16_n75",
-  construction: "slots4_vol044",
+  rule: "year_pf16_n75_core_funding",
+  construction: "corr0_vol048_short085",
   brake: "brake_20_100_125",
 };
 
