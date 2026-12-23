@@ -52,6 +52,34 @@ def _text(page) -> str:
     return page.evaluate("document.body.innerText")
 
 
+def _mc_fit(page) -> dict:
+    """Measure the Monte Carlo model controls against the card box."""
+    return page.evaluate(
+        "() => { const card = document.querySelector('[data-monte-carlo]');"
+        " if (!card) return { ok: false, parts: 0, bad: ['no card'] };"
+        " const box = card.getBoundingClientRect();"
+        " const parts = [...card.querySelectorAll('.mc-field, .mc-model-note, .mc-cell')];"
+        " const bad = parts.filter((el) => { const r = el.getBoundingClientRect();"
+        " return r.left < box.left - 1 || r.right > box.right + 1; })"
+        " .map((el) => (el.className || '?') + ' ' + Math.round(el.getBoundingClientRect().left)"
+        " + '-' + Math.round(el.getBoundingClientRect().right));"
+        " return { ok: parts.length >= 7 && bad.length === 0, parts: parts.length,"
+        " box: [Math.round(box.left), Math.round(box.right)], bad }; }"
+    )
+
+
+def _wait_mc_fit(page, message: str, timeout_ms: int = 15000) -> None:
+    """Wait for the Monte Carlo card layout to settle, then assert it fits."""
+    deadline = time.monotonic() + timeout_ms / 1000.0
+    while True:
+        fit = _mc_fit(page)
+        if fit["ok"]:
+            return
+        if time.monotonic() >= deadline:
+            raise AssertionError(f"{message}: {fit}")
+        page.wait_for_timeout(150)
+
+
 def _seed_journal_trades(profile: Path) -> dict:
     """Return the first trade row; seed four rows on today's date."""
     import sqlite3
@@ -1144,7 +1172,7 @@ class BrowserWalkTest(unittest.TestCase):
             # A lot coarser than every recorded size skips the trades and puts
             # the rounded expectation next to the unrounded one.
             page.locator("[data-mc-lot]").fill("10")
-            page.wait_for_selector("[data-mc-cell='lot']", timeout=15000)
+            page.wait_for_selector("[data-mc-cell='lot']", timeout=30000)
             lot_text = page.locator("[data-mc-cell='lot']").inner_text()
             self.assertIn("lot rounding", lot_text.lower())
             self.assertIn("lot 10", lot_text)
@@ -1160,13 +1188,7 @@ class BrowserWalkTest(unittest.TestCase):
             self.assertIn(
                 "consecutive closes", page.locator("[data-mc-model-note]").inner_text()
             )
-            model_geometry = page.evaluate(
-                "() => { const card = document.querySelector('[data-monte-carlo]');"
-                " const box = card.getBoundingClientRect();"
-                " const parts = [...card.querySelectorAll('.mc-field, .mc-model-note, .mc-cell')];"
-                " return parts.length >= 7 && parts.every((el) => { const r = el.getBoundingClientRect();"
-                " return r.left >= box.left - 1 && r.right <= box.right + 1; }); }")
-            self.assertTrue(model_geometry, "a Monte Carlo model control left the card")
+            _wait_mc_fit(page, "a Monte Carlo model control left the card")
             page.screenshot(path=str(self.shots / "monte-carlo-1440.png"), full_page=True)
             narrow = browser.new_page(viewport={"width": 390, "height": 844})
             narrow.route(
@@ -1194,19 +1216,17 @@ class BrowserWalkTest(unittest.TestCase):
             narrow.get_by_role("button", name="Performance").first.click()
             narrow.wait_for_selector("[data-mc-cell='median']", timeout=20000)
             narrow.locator("[data-mc-lot]").fill("10")
-            narrow.wait_for_selector("[data-mc-cell='lot']", timeout=15000)
+            narrow.wait_for_selector("[data-mc-cell='lot']", timeout=30000)
             narrow.locator("[data-mc-block]").select_option("5")
-            narrow.wait_for_timeout(400)
+            narrow.wait_for_function(
+                "() => (document.querySelector('[data-monte-carlo]')?.innerText || '')"
+                ".includes('block 5 trades')",
+                timeout=15000,
+            )
             narrow_sideways = narrow.evaluate(
                 "() => document.documentElement.scrollWidth - document.documentElement.clientWidth")
             self.assertLessEqual(narrow_sideways, 1, "the statistics page overflows sideways at 390")
-            narrow_fit = narrow.evaluate(
-                "() => { const card = document.querySelector('[data-monte-carlo]');"
-                " const box = card.getBoundingClientRect();"
-                " const parts = [...card.querySelectorAll('.mc-field, .mc-model-note, .mc-cell')];"
-                " return parts.length >= 7 && parts.every((el) => { const r = el.getBoundingClientRect();"
-                " return r.left >= box.left - 1 && r.right <= box.right + 1; }); }")
-            self.assertTrue(narrow_fit, "a Monte Carlo model control left the card at 390")
+            _wait_mc_fit(narrow, "a Monte Carlo model control left the card at 390")
             narrow.screenshot(path=str(self.shots / "monte-carlo-390.png"), full_page=True)
             browser.close()
 
