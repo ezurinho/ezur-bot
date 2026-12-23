@@ -360,7 +360,7 @@ def _read_events() -> list[dict[str, Any]]:
             )
         if event.get("prev_hash", "") != previous:
             raise HoldoutSealed(
-                f"holdout ledger broken on line{index}: prev_hash no coincide",
+                f"holdout ledger broken on line{index}: prev_hash does not match",
                 code="HO-011",
                 state="QUARANTINED",
                 status_code=500,
@@ -368,7 +368,7 @@ def _read_events() -> list[dict[str, Any]]:
         body = {key: value for key, value in event.items() if key != "chain_hash"}
         if event.get("chain_hash") != _chain_hash(previous, body):
             raise HoldoutSealed(
-                f"holdout ledger broken on line{index}: chain_hash no corresponde",
+                f"holdout ledger broken on line{index}: chain_hash does not match",
                 code="HO-011",
                 state="QUARANTINED",
                 status_code=500,

@@ -128,6 +128,7 @@
 - [round-0.2.90.md](research/round-0.2.90.md) - Round 0.2.90: is the edge real yet? — the t-statistic of the average trade
 - [round-0.2.91-preregistration.md](research/round-0.2.91-preregistration.md) - Round 0.2.91 pre-registration
 - [round-0.2.91.md](research/round-0.2.91.md) - Round 0.2.91: raise the annual return for real, the honest 7-year backtest
+- [round-0.2.92.md](research/round-0.2.92.md) - Round 0.2.92: the path to passing the paper test
 
 ## Plans
 

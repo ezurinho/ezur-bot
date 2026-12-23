@@ -144,12 +144,12 @@ def load_spec(path: Path) -> dict:
         raise SystemExit("invalid spec:\n" + "\n  ".join(errors))
     split = spec["validation"]["is_oos_split"]
     if abs(sum(float(x) for x in split.split("/")) - 1.0) > 1e-9:
-        raise SystemExit(f"invalid spec: is_oos_split{split} no suma 1.00")
+        raise SystemExit(f"invalid spec: is_oos_split{split} does not add up to 1.00")
     if spec["entry"].get("cooldown_bars", 0):
         raise SystemExit("invalid spec: cooldown_bars is not implemented in engine 4.0.0")
     rule = spec["entry"]["rule"]
     if rule in ("donchian_breakout", "zscore_fade") and "N" not in spec["params"]:
-        raise SystemExit(f"invalid spec: the rule{rule} requiere params.N")
+        raise SystemExit(f"invalid spec: the rule {rule} needs params.N")
     if rule == "ema_state" and not {"fast", "slow"} <= set(spec["params"]):
         raise SystemExit("invalid spec: ema_state rule requires params.fast and params.slow")
     if rule == "orb_session" and not spec["entry"].get("sessions"):
@@ -215,7 +215,7 @@ def resample_rule(tf: str) -> str:
     here, in one place, and not distributed for each call."""
     match = _RULE.fullmatch(tf.strip())
     if match is None:
-        raise SystemExit(f"marco no soportado: {tf!r} (usa 5m, 15m, 30m, 1h, 4h o 1d)")
+        raise SystemExit(f"timeframe not supported: {tf!r} (use 5m, 15m, 30m, 1h, 4h or 1d)")
     size, unit = match.group(1), match.group(2)
     return f"{size}min" if unit == "m" else f"{size}{unit}"
 

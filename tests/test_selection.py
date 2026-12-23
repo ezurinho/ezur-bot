@@ -89,7 +89,7 @@ def test_cscv_pbo_exige_universo_y_serie():
     result = selection.cscv_pbo(short, blocks=10)
 
     assert result["pbo"] is None
-    assert "demasiado cortos" in result["reason"]
+    assert "too short" in result["reason"]
 
 
 def test_cscv_pbo_mide_la_seleccion_sobre_todas_las_particiones():
@@ -211,7 +211,7 @@ def test_cpcv_exige_universo_y_serie():
     result = selection.cpcv(_matrix(days=10, configs=2), blocks=10)
 
     assert result["paths"] == 0
-    assert "demasiado cortos" in result["reason"]
+    assert "too short" in result["reason"]
 
 
 def test_cpcv_recorre_todas_las_particiones_con_purga():
@@ -367,7 +367,7 @@ def test_el_ciclo_completo_produce_pbo_dsr_y_wfa(tmp_path, monkeypatch):
     assert len(payload["stress"]["configs"]) == 3
     assert payload["dsr_config"] in {"a", "b", "c"}
     assert payload["wfa"]["folds_requested"] == 3
-    assert payload["dsr"]["source"] == "grupo BTC-TREND-15M"
+    assert payload["dsr"]["source"] == "group BTC-TREND-15M"
     assert payload["psr"]["observations"] == 120
     assert payload["random_entries"]["available"] is True, payload["random_entries"]
     assert payload["random_entries"]["trades"] == 120
