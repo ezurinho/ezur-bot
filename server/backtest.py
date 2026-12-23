@@ -393,6 +393,9 @@ def run_portfolio_backtest(
         settings.strategy.timeframe_signal or settings.strategy.timeframe
     )
     warmup_bars = max(engine_strategy.warmup_requirements().bars.values(), default=0) + 5
+    if float(settings.portfolio.max_correlation or 0.0) > 0:
+        bars_per_day = max(1, 1440 // max(1, minutes))
+        warmup_bars = max(warmup_bars, 91 * bars_per_day + 5)
     feed_start = (
         start - timedelta(minutes=minutes * warmup_bars) if start is not None else None
     )

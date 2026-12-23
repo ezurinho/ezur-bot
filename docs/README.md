@@ -110,6 +110,8 @@
 - [round-0.2.76.md](research/round-0.2.76.md) - Research note - round 0.2.76 (2026-12-23)
 - [round-0.2.77-preregistration.md](research/round-0.2.77-preregistration.md) - Round 0.2.77 pre-registration
 - [round-0.2.77.md](research/round-0.2.77.md) - Round 0.2.77: honest coin list and the real multi-symbol engine
+- [round-0.2.78-preregistration.md](research/round-0.2.78-preregistration.md) - Round 0.2.78 pre-registration
+- [round-0.2.78.md](research/round-0.2.78.md) - Round 0.2.78: more profit with the honest method
 
 ## Plans
 

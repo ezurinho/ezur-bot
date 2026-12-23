@@ -9,7 +9,8 @@ all members see the same clock and the same account.
 
 from __future__ import annotations
 
-from datetime import datetime
+import math
+from datetime import date, datetime
 from typing import Any
 
 from .config import Settings
@@ -147,6 +148,8 @@ class PortfolioEngine(TradingEngine):
         self._members: dict[str, TradingEngine] = {}
         self._member_risk: dict[str, float] = {}
         self._member_unrealized: dict[str, float] = {}
+        self._returns_cache: dict[str, tuple[datetime, dict[date, float]]] = {}
+        self._corr_cache: dict[tuple[str, str, date], float | None] = {}
         self._equity = float(settings.risk.initial_capital)
         self._day_stats = DayStats()
         primary = settings.instruments.primary
@@ -205,6 +208,7 @@ class PortfolioEngine(TradingEngine):
             member.record_marks = False
             member.auto_risk_live = False
             member.edge_guard = self.edge_guard
+            member._correlation_block = self._correlation_block  # type: ignore[method-assign]
             member.state.status = self.state.status
             member.state.mode = self.state.mode
             member.state.provider = self.state.provider
@@ -254,6 +258,71 @@ class PortfolioEngine(TradingEngine):
             member.state.open_positions = open_count
             member.state.emergency = self.state.emergency
             member.last_exit_ts = last_exit
+
+    # --- correlation cap --------------------------------------------------
+    def _daily_returns(self, symbol: str) -> dict[date, float]:
+        member = self._members.get(symbol)
+        if member is None:
+            return {}
+        bars = member._chart_bars or member._bars.get(symbol) or []
+        if not bars:
+            return {}
+        last = bars[-1].t
+        cached = self._returns_cache.get(symbol)
+        if cached is not None and cached[0] == last:
+            return cached[1]
+        closes: dict[date, float] = {}
+        for bar in bars:
+            closes[bar.t.date()] = bar.c
+        days = sorted(closes)
+        out: dict[date, float] = {}
+        for index in range(1, len(days)):
+            if (days[index] - days[index - 1]).days != 1:
+                continue
+            prev = closes[days[index - 1]]
+            if prev > 0:
+                out[days[index]] = closes[days[index]] / prev - 1.0
+        self._returns_cache[symbol] = (last, out)
+        return out
+
+    def _correlation_between(self, symbol_a: str, symbol_b: str, when: datetime) -> float | None:
+        if symbol_a == symbol_b:
+            return 1.0
+        key = (symbol_a, symbol_b, when.date())
+        if key in self._corr_cache:
+            return self._corr_cache[key]
+        cutoff = when.date()
+        returns_a = self._daily_returns(symbol_a)
+        returns_b = self._daily_returns(symbol_b)
+        common = sorted(day for day in returns_a if day in returns_b and day < cutoff)[-90:]
+        result: float | None = None
+        if len(common) >= 30:
+            xs = [returns_a[day] for day in common]
+            ys = [returns_b[day] for day in common]
+            mean_x = sum(xs) / len(xs)
+            mean_y = sum(ys) / len(ys)
+            cov = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys, strict=True))
+            var_x = sum((x - mean_x) ** 2 for x in xs)
+            var_y = sum((y - mean_y) ** 2 for y in ys)
+            if var_x > 0 and var_y > 0:
+                result = cov / math.sqrt(var_x * var_y)
+        self._corr_cache[key] = result
+        return result
+
+    def _correlation_block(self, symbol: str, side: str, when: datetime) -> bool:
+        limit = float(self.settings.portfolio.max_correlation or 0.0)
+        if limit <= 0:
+            return False
+        for other_symbol, member in self._members.items():
+            if other_symbol == symbol:
+                continue
+            position = member.execution.position
+            if position is None or position.side != side:
+                continue
+            corr = self._correlation_between(symbol, other_symbol, when)
+            if corr is not None and corr > limit:
+                return True
+        return False
 
     def _absorb(self, member: TradingEngine) -> None:
         member._update_open_risk()

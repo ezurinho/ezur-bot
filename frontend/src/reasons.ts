@@ -8,6 +8,9 @@
 
 const WORDS: Record<string, string> = {
   position_open: "You already have an open trade. You must close it first.",
+  max_concurrent: "The bot already has as many open trades as it allows. It waits for one to close.",
+  open_risk_limit: "The money at risk in open trades is already at the limit. It waits for one to close.",
+  correlation: "Another open trade moves with this coin. The bot waits so it does not put all the money in the same move.",
   max_trades_reached:
     "You have already carried out the maximum number of transactions for today. The next trading day starts over.",
   daily_loss_limit:
@@ -52,6 +55,9 @@ const WORDS: Record<string, string> = {
 /** What would be needed to unlock it. Empty = unlocks automatically. */
 const UNLOCK: Record<string, string> = {
   position_open: "It is unlocked when the open trade is closed.",
+  max_concurrent: "It unlocks when an open trade closes.",
+  open_risk_limit: "It unlocks when an open trade closes.",
+  correlation: "It unlocks when the other trade closes or the coins stop moving together.",
   max_trades_reached: "unlocks in the next session",
   daily_loss_limit: "unlocks in the next session",
   daily_profit_limit: "unlocks in the next session",
