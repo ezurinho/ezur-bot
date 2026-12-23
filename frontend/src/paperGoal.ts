@@ -36,6 +36,9 @@ export const DEFAULT_PAPER_GOAL: PaperGoalInfo = {
   longest_win_streak_pnl: 0,
   recovery_factor: null,
   r_histogram: [],
+  trades_per_day: null,
+  eta_days: null,
+  eta_date: null,
   avg_hold_hours: null,
   avg_win_hold_hours: null,
   avg_loss_hold_hours: null,
@@ -379,6 +382,78 @@ export function paperGoalRecoveryLine(goal: PaperGoalInfo): string | null {
         : null;
   if (factor === null) return "Recovery factor: no fall yet, so there is nothing to divide by.";
   return `Recovery factor ${factor.toFixed(2)}: net money divided by the deepest fall.`;
+}
+
+const MONTH_SHORT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+function etaWord(etaKey: string, todayKey: string, nowMs: number): string {
+  if (etaKey <= todayKey) return "today";
+  const [yearText, monthText, dayText] = etaKey.split("-");
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return etaKey;
+  const word = `${MONTH_SHORT[month - 1] ?? monthText} ${day}`;
+  return year === new Date(nowMs).getUTCFullYear() ? word : `${word}, ${year}`;
+}
+
+/**
+ * How fast the paper test is filling and when it should close at this pace.
+ * Null without trades, without a start, or once the test is full. The pace is
+ * a projection from a small sample, not a promise.
+ */
+export function paperGoalPaceLine(goal: PaperGoalInfo, nowMs: number): string | null {
+  if (goal.trades <= 0) return null;
+  const toGo = Number.isFinite(goal.trades_to_go) ? Math.max(0, Math.round(goal.trades_to_go)) : 0;
+  if (toGo <= 0) return null;
+  const startMs = Date.parse(goal.start);
+  if (!Number.isFinite(startMs) || nowMs <= startMs) return null;
+  const elapsedHours = (nowMs - startMs) / 3_600_000;
+  const elapsedDays = elapsedHours / 24;
+  const pace =
+    typeof goal.trades_per_day === "number" &&
+    Number.isFinite(goal.trades_per_day) &&
+    goal.trades_per_day > 0
+      ? goal.trades_per_day
+      : goal.trades / elapsedDays;
+  if (!(pace > 0)) return null;
+  const etaDays =
+    typeof goal.eta_days === "number" && Number.isFinite(goal.eta_days) && goal.eta_days >= 0
+      ? goal.eta_days
+      : toGo / pace;
+  const todayKey = new Date(nowMs).toISOString().slice(0, 10);
+  const etaKey =
+    typeof goal.eta_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(goal.eta_date)
+      ? goal.eta_date
+      : new Date(nowMs + etaDays * 86_400_000).toISOString().slice(0, 10);
+  const word = etaWord(etaKey, todayKey, nowMs);
+  const target =
+    Number.isFinite(goal.target_trades) && goal.target_trades > 0
+      ? Math.round(goal.target_trades)
+      : 40;
+  const hours = Math.max(1, Math.round(elapsedHours));
+  const elapsedWord =
+    elapsedHours < 1
+      ? "the first hour"
+      : elapsedHours < 48
+        ? `${hours} ${hours === 1 ? "hour" : "hours"}`
+        : `${Math.round(elapsedDays)} ${Math.round(elapsedDays) === 1 ? "day" : "days"}`;
+  const closePart =
+    word === "today" ? `${target} trades close today.` : `${target} trades close around ${word}.`;
+  return `${goal.trades} ${goal.trades === 1 ? "trade" : "trades"} in ${elapsedWord}. At this pace, ${closePart}`;
 }
 
 export const R_BUCKET_ORDER = ["under_-1", "m1_to_0", "0_to_1", "1_to_2", "over_2"];

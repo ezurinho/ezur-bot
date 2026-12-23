@@ -25,11 +25,18 @@ by the deepest fall (``None`` while the money never fell).
 ``r_histogram`` is the shape of the test in R: five buckets from under -1R to
 over 2R with the number of trades in each. Rows without a usable
 ``r_multiple`` are left out.
+
+The pace numbers say how fast the test is filling: ``trades_per_day`` is the
+closed trades divided by the days since the start (``None`` without trades or
+elapsed time), ``eta_days`` is the days left at that pace (``None`` without a
+pace or once the test is full) and ``eta_date`` is the UTC date the test
+closes at that pace (``None`` without ``eta_days``). The pace is a projection
+from a small sample, not a promise.
 """
 from __future__ import annotations
 
 import math
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable
 
 PAPER_GOAL_START = "2026-12-23T00:00:00+00:00"
@@ -256,6 +263,18 @@ def paper_goal(
     days = max(0, (current - start_at).days)
     trades_to_go = max(0, target_count - count)
     progress_pct = min(100.0, (count / target_count) * 100.0)
+    elapsed_days = (current - start_at).total_seconds() / 86400.0
+    trades_per_day = count / elapsed_days if (count > 0 and elapsed_days > 0) else None
+    eta_days = (
+        trades_to_go / trades_per_day
+        if (trades_per_day is not None and trades_per_day > 0 and trades_to_go > 0)
+        else None
+    )
+    eta_date = (
+        (current + timedelta(days=eta_days)).date().isoformat()
+        if eta_days is not None
+        else None
+    )
     return {
         "start": start_at.isoformat(),
         "target_trades": target_count,
@@ -299,6 +318,9 @@ def paper_goal(
         "days": days,
         "trades_to_go": trades_to_go,
         "progress_pct": round(progress_pct, 1),
+        "trades_per_day": round(trades_per_day, 2) if trades_per_day is not None else None,
+        "eta_days": round(eta_days, 2) if eta_days is not None else None,
+        "eta_date": eta_date,
         "on_track": on_track,
         "reached": reached,
         "status": status,
