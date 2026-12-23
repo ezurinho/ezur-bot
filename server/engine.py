@@ -2932,10 +2932,16 @@ class TradingEngine:
             for trade in trades
             if year_start <= _aware(trade.closed_ts) < week_end
         )
+        fees = sum(float(getattr(trade, "fees", 0.0) or 0.0) for trade in closed)
+        funding = sum(float(getattr(trade, "funding", 0.0) or 0.0) for trade in closed)
         if count:
             result = f"{count} closed ({wins} won, {losses} lost), P&L {pnl:+.2f}"
             if best is not None and worst is not None:
                 result += f", best {best:+.2f}, worst {worst:+.2f}"
+            if fees:
+                result += f", fees {fees:.2f}"
+            if funding:
+                result += f", funding {funding:+.2f}"
         else:
             result = "no closed operations"
         goal = self.paper_goal()
@@ -2969,6 +2975,8 @@ class TradingEngine:
                 "pnl": pnl,
                 "best": best,
                 "worst": worst,
+                "fees": round(fees, 2),
+                "funding": round(funding, 2),
                 "year_pnl": year_pnl,
                 "equity": self.state.equity,
                 "paper_goal": goal,
