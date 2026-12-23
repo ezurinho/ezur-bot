@@ -2845,22 +2845,40 @@ class TradingEngine:
         return bool(accepted)
 
     def _check_paper_goal_alert(self) -> bool:
-        """Send one alert when the paper forward test reaches its goal."""
+        """Send one alert when the paper forward test ends: passed or below target."""
         if self.notifier is None or not self.settings.alerts.paper_goal:
             return False
-        if self.store.kv_get("paper_goal_reached"):
-            return False
         goal = self.paper_goal()
-        if not goal.get("reached"):
-            return False
+        reached = bool(goal.get("reached"))
+        if reached:
+            if self.store.kv_get("paper_goal_reached"):
+                return False
+        else:
+            if self.store.kv_get("paper_goal_failed"):
+                return False
+            if goal.get("trades", 0) < goal.get("target_trades", 0):
+                return False
         pf = goal.get("profit_factor")
-        pf_text = f"{pf:.2f}" if isinstance(pf, (int, float)) else "no losses yet"
-        message = (
-            f"Paper goal reached: {goal['trades']} trades closed, "
-            f"profit factor {pf_text} (target above {goal['target_pf']:.3f})."
-        )
+        if isinstance(pf, (int, float)):
+            pf_text = f"{pf:.2f}"
+        else:
+            pf_text = "no losses yet" if reached else "no winning trade yet"
+        if reached:
+            level = "info"
+            key = "paper_goal_reached"
+            message = (
+                f"Paper goal reached: {goal['trades']} trades closed, "
+                f"profit factor {pf_text} (target above {goal['target_pf']:.3f})."
+            )
+        else:
+            level = "warn"
+            key = "paper_goal_failed"
+            message = (
+                f"Paper test finished below target: {goal['trades']} trades closed, "
+                f"profit factor {pf_text} (target above {goal['target_pf']:.3f})."
+            )
         accepted = self.notifier.enqueue(
-            "info",
+            level,
             "goal",
             message,
             {
@@ -2873,11 +2891,12 @@ class TradingEngine:
                 "net": goal["net"],
                 "max_drawdown": goal["max_drawdown"],
                 "start": goal["start"],
+                "reached": reached,
             },
             force=True,
         )
         if accepted:
-            self.store.kv_set("paper_goal_reached", True)
+            self.store.kv_set(key, True)
         return bool(accepted)
 
     def _send_weekly_summary(self, week_start: datetime, week_end: datetime) -> bool:

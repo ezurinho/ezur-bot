@@ -119,6 +119,7 @@
 - [round-0.2.81.md](research/round-0.2.81.md) - Round 0.2.81: paper forward test, goal alert and what the bot was missing
 - [round-0.2.82.md](research/round-0.2.82.md) - Round 0.2.82: the breakeven win rate, what worked this year, and what the bot still lacked
 - [round-0.2.83.md](research/round-0.2.83.md) - Round 0.2.83: paper against the old test, the drawdown wait, and the missing words
+- [round-0.2.84.md](research/round-0.2.84.md) - Round 0.2.84: when the test ends below target, the weekdays and the hold time, and the R word
 
 ## Plans
 

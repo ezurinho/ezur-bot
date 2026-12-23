@@ -1546,6 +1546,42 @@ export function SimpleDashboard() {
                   ))}
                 </ul>
               </div>
+              <div className="home-what-block" data-what-works-days>
+                <span className="home-what-title">By weekday</span>
+                <ul className="home-what-list">
+                  {worked.byDay.map((row) => (
+                    <li key={row.key} className="home-what-row" data-what-works-day={row.key}>
+                      <span className="home-what-name">{row.word}</span>
+                      <span className="home-what-count">
+                        {row.trades} {row.trades === 1 ? "trade" : "trades"}
+                      </span>
+                      <strong className={row.net > 0 ? "tone-good" : row.net < 0 ? "tone-bad" : ""}>
+                        {row.net > 0 ? "+" : ""}
+                        {money(row.net)}
+                      </strong>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              {worked.byHold.length > 0 ? (
+                <div className="home-what-block" data-what-works-holds>
+                  <span className="home-what-title">By how long it was held</span>
+                  <ul className="home-what-list">
+                    {worked.byHold.map((row) => (
+                      <li key={row.key} className="home-what-row" data-what-works-hold={row.key}>
+                        <span className="home-what-name">{row.word}</span>
+                        <span className="home-what-count">
+                          {row.trades} {row.trades === 1 ? "trade" : "trades"}
+                        </span>
+                        <strong className={row.net > 0 ? "tone-good" : row.net < 0 ? "tone-bad" : ""}>
+                          {row.net > 0 ? "+" : ""}
+                          {money(row.net)}
+                        </strong>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
             </div>
             <p className="simple-hint" data-what-works-hint>
               {worked.enough
@@ -1592,6 +1628,13 @@ export function SimpleDashboard() {
           <div className="home-words-row" data-glossary-row="expectancy">
             <dt>Expectancy</dt>
             <dd>The money one closed trade made on average. Net money divided by closed trades.</dd>
+          </div>
+          <div className="home-words-row" data-glossary-row="average-r">
+            <dt>Average R</dt>
+            <dd>
+              How much one trade made or lost against the money risked. +1R means the trade made back
+              what was risked; -1R means it lost the full risk.
+            </dd>
           </div>
           <div className="home-words-row" data-glossary-row="volatility">
             <dt>Volatility</dt>
