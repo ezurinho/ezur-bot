@@ -248,6 +248,9 @@ class TradingEngine:
         self._closed_r: list[float] = []
         # Portfolio members leave the mark to the portfolio engine.
         self.record_marks = True
+        # Walk-forward selection: a coin outside this year's list still manages
+        # its open trade but does not open a new one.
+        self._symbol_allowed = True
         # Accumulated of the entire run: `_rejections` is emptied in each session and
         # In a backtest of years only the last day would remain.
         self._rejection_totals: dict[str, int] = {}
@@ -1506,6 +1509,10 @@ class TradingEngine:
 
     def _evaluate(self, tick: Tick, session: SessionInfo) -> None:
         primary = self.settings.instruments.primary
+        if not self._symbol_allowed:
+            self.state.block_reason = "not_selected"
+            self.state.block_detail = "this coin is not in the walk-forward list for this year"
+            return
         bars = {symbol: list(values) for symbol, values in self._bar_source().items()}
         if not bars.get(primary):
             return

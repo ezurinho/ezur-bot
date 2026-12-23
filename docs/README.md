@@ -112,6 +112,8 @@
 - [round-0.2.77.md](research/round-0.2.77.md) - Round 0.2.77: honest coin list and the real multi-symbol engine
 - [round-0.2.78-preregistration.md](research/round-0.2.78-preregistration.md) - Round 0.2.78 pre-registration
 - [round-0.2.78.md](research/round-0.2.78.md) - Round 0.2.78: more profit with the honest method
+- [round-0.2.79-preregistration.md](research/round-0.2.79-preregistration.md) - Round 0.2.79 pre-registration
+- [round-0.2.79.md](research/round-0.2.79.md) - Round 0.2.79: more profit with the honest method, round 2
 
 ## Plans
 

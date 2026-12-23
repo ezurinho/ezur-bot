@@ -12165,6 +12165,195 @@ p.tone-warn.small {
   }
 }
 
+/* ---- 0.2.79: how it works, close now, year in squares ------------------ */
+
+.mode-simple .home-v2 .home-how {
+  padding: 18px 24px 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface-2);
+}
+
+.home-how-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-how-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--panel-2) 60%, transparent);
+  color: var(--text-dim);
+  font-size: 0.86rem;
+  line-height: 1.45;
+  animation: how-step-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.home-how-steps li:nth-child(2) {
+  animation-delay: 90ms;
+}
+
+.home-how-steps li:nth-child(3) {
+  animation-delay: 180ms;
+}
+
+.home-how-steps strong {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+@keyframes how-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.home-close {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.home-close-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.home-close .small {
+  font-size: 0.8rem;
+}
+
+.mode-simple .home-v2 .home-weeks {
+  padding: 20px 24px 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface-2);
+}
+
+.home-weeks-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.mode-simple .home-weeks h3 {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--text);
+}
+
+.home-weeks-now {
+  text-align: right;
+}
+
+.home-weeks-now strong {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.home-weeks-now span {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.home-weeks-grid {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 480px;
+  margin-top: 14px;
+}
+
+.home-week {
+  aspect-ratio: 1;
+  min-height: 12px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--muted) 18%, transparent);
+  animation: week-pop 360ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  transition: transform 140ms ease;
+}
+
+.home-week:hover {
+  transform: scale(1.18);
+}
+
+.home-week-good {
+  background: color-mix(in srgb, var(--good) 72%, transparent);
+}
+
+.home-week-bad {
+  background: color-mix(in srgb, var(--bad) 68%, transparent);
+}
+
+.home-week-flat {
+  background: color-mix(in srgb, var(--muted) 16%, transparent);
+}
+
+@keyframes week-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.mode-simple .home-v2 .home-weeks .simple-hint {
+  display: block;
+  margin-top: 12px;
+}
+
+@media (max-width: 980px) {
+  .home-how-steps {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-how-steps li,
+  .home-week {
+    animation: none !important;
+  }
+}
+
 /* ============================================================================
    RGB theme: one registered hue drives the accent, the top rule and the title.
    The hue animates for real (a registered number property, not a gradient);
