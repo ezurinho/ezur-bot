@@ -7,6 +7,8 @@ import { useClock } from "../components/Sparkline";
 import { plainReason, unblockHint } from "../reasons";
 import { idleReason } from "../idle";
 import { useUiMode } from "../mode";
+import { useOptionalTheme } from "../theme";
+import { DEFAULT_GOAL, goalProgress, goalYearsLine } from "../goal";
 import { useStore } from "../store";
 import { formatDateTime, formatValue, marketFreshness, sessionWindow, sideLabel, toFinite } from "../utils";
 import { downloadDailyReport, localDay, sessionDay } from "../dailyReport";
@@ -290,6 +292,9 @@ export interface WeekSquare {
   label: string;
   pnl: number | null;
   state: "good" | "bad" | "flat";
+  trades: number;
+  wins: number;
+  losses: number;
 }
 
 function mondayKey(date: Date): string {
@@ -304,7 +309,7 @@ function mondayKey(date: Date): string {
 export function weekSquares(trades: Trade[], nowMs: number): WeekSquare[] {
   const now = new Date(nowMs);
   const year = now.getUTCFullYear();
-  const totals = new Map<string, number>();
+  const totals = new Map<string, { pnl: number; trades: number; wins: number; losses: number }>();
   for (const trade of trades) {
     const raw = trade.closed_ts;
     if (raw === null || raw === undefined) continue;
@@ -313,7 +318,12 @@ export function weekSquares(trades: Trade[], nowMs: number): WeekSquare[] {
     const pnl = toFinite(trade.pnl_net);
     if (pnl === null) continue;
     const key = mondayKey(when);
-    totals.set(key, (totals.get(key) ?? 0) + pnl);
+    const row = totals.get(key) ?? { pnl: 0, trades: 0, wins: 0, losses: 0 };
+    row.pnl += pnl;
+    row.trades += 1;
+    if (pnl > 0) row.wins += 1;
+    if (pnl < 0) row.losses += 1;
+    totals.set(key, row);
   }
   const firstMonday = Date.parse(`${mondayKey(new Date(Date.UTC(year, 0, 1)))}T00:00:00Z`);
   const lastMonday = Date.parse(`${mondayKey(now)}T00:00:00Z`);
@@ -321,12 +331,16 @@ export function weekSquares(trades: Trade[], nowMs: number): WeekSquare[] {
   for (let cursor = firstMonday; cursor <= lastMonday; cursor += 7 * 86_400_000) {
     const monday = new Date(cursor);
     const key = monday.toISOString().slice(0, 10);
-    const pnl = totals.has(key) ? (totals.get(key) as number) : null;
+    const row = totals.get(key);
+    const pnl = row ? row.pnl : null;
     weeks.push({
       key,
       label: monday.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }),
       pnl,
       state: pnl === null || pnl === 0 ? "flat" : pnl > 0 ? "good" : "bad",
+      trades: row?.trades ?? 0,
+      wins: row?.wins ?? 0,
+      losses: row?.losses ?? 0,
     });
   }
   return weeks;
@@ -402,6 +416,7 @@ function LivePrice({ price }: { price: number }) {
 export function SimpleDashboard() {
   const { snapshot, error, connection, lastUpdate, refresh } = useStore();
   const { setMode } = useUiMode();
+  const themeCtx = useOptionalTheme();
   const [trades, setTrades] = useState<Trade[]>([]);
   const [tradesLoaded, setTradesLoaded] = useState(false);
   const [tradesError, setTradesError] = useState(false);
@@ -735,9 +750,18 @@ export function SimpleDashboard() {
   const safeTone = risk.blocked && risk.block_reason !== "position_open" ? "care" : "safe";
   const weeks = weekSquares(trades, now.getTime());
   const thisWeekKey = mondayKey(now);
-  const thisWeek = weeks.find((week) => week.key === thisWeekKey)?.pnl ?? 0;
+  const thisWeekSquare = weeks.find((week) => week.key === thisWeekKey);
+  const thisWeek = thisWeekSquare?.pnl ?? 0;
+  const thisWeekTrades = thisWeekSquare?.trades ?? 0;
+  const thisWeekWins = thisWeekSquare?.wins ?? 0;
+  const thisWeekLosses = thisWeekSquare?.losses ?? 0;
   const greenWeeks = weeks.filter((week) => week.state === "good").length;
   const redWeeks = weeks.filter((week) => week.state === "bad").length;
+  const day = themeCtx?.theme === "daylight";
+  const goal = snapshot.goal ?? DEFAULT_GOAL;
+  const goalPnl = yearStats?.pnl_net ?? 0;
+  const goalBar = goalProgress(goalPnl, goal.target_per_year);
+  const goalPct = Math.round(goalBar.rawPct);
 
   return (
     <div className="page simple home-v2" data-simple-home>
@@ -761,6 +785,40 @@ export function SimpleDashboard() {
               <i aria-hidden="true" />
               {statusWord}
             </span>
+            {themeCtx ? (
+              <div
+                className="home-daynight"
+                role="group"
+                aria-label="Day or night look"
+                data-daynight={day ? "day" : "night"}
+              >
+                <button
+                  type="button"
+                  className={`home-daynight-btn ${day ? "is-on" : ""}`}
+                  data-daynight-day
+                  aria-pressed={day}
+                  onClick={() => themeCtx.setTheme("daylight")}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4.2" />
+                    <path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3L17 7M7 17l-1.7 1.7" />
+                  </svg>
+                  Day
+                </button>
+                <button
+                  type="button"
+                  className={`home-daynight-btn ${day ? "" : "is-on"}`}
+                  data-daynight-night
+                  aria-pressed={!day}
+                  onClick={() => themeCtx.setTheme("wraith")}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
+                  </svg>
+                  Night
+                </button>
+              </div>
+            ) : null}
           </div>
           <h2 data-headline>{headline}</h2>
           <p data-why>{explanation}</p>
@@ -855,6 +913,57 @@ export function SimpleDashboard() {
             </span>
           </div>
         )}
+      </section>
+
+      <section
+        className="card home-goal"
+        data-goal-card
+        data-goal-reached={goalBar.reached ? "true" : "false"}
+      >
+        <header className="home-goal-head">
+          <div className="home-goal-copy">
+            <span className="simple-label">Your goal</span>
+            <h3 data-goal-title>{money(goal.target_per_year)} a year</h3>
+          </div>
+          <div className="home-goal-now">
+            <strong
+              className={goalPnl > 0 ? "tone-good" : goalPnl < 0 ? "tone-bad" : ""}
+              data-goal-this-year
+            >
+              {goalPnl > 0 ? "+" : ""}
+              {money(goalPnl)}
+            </strong>
+            <span>this year</span>
+          </div>
+        </header>
+        <div
+          className="home-goal-bar"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(goalBar.pct)}
+          aria-label="Progress toward the goal this year"
+          data-goal-bar
+          data-goal-pct={goalPct}
+        >
+          <span className="home-goal-fill" style={{ width: `${goalBar.pct}%` }} />
+        </div>
+        <p className="home-goal-line" data-goal-progress>
+          {goalBar.reached
+            ? `Goal reached: ${money(goalPnl)} this year, ${goalPct}% of ${money(goal.target_per_year)}.`
+            : goalPnl > 0
+              ? `${goalPct}% of the goal. ${money(goalBar.left)} to go this year.`
+              : goalPnl < 0
+                ? `0% of the goal. This year is down ${money(Math.abs(goalPnl))}.`
+                : "0% of the goal. The bar fills when trades close in profit."}
+        </p>
+        <p className="simple-hint" data-goal-honest>
+          With {money(goal.start_capital)} the average year is {money(goal.avg_year)}. To make{" "}
+          {money(goal.target_per_year)} a year you need about {money(goal.capital_for_target)}.
+        </p>
+        <p className="simple-hint" data-goal-years>
+          {goalYearsLine(goal)}
+        </p>
       </section>
 
       {portfolio && portfolio.members && portfolio.members.length > 0 ? (
@@ -1211,6 +1320,11 @@ export function SimpleDashboard() {
             <span>this week</span>
           </div>
         </header>
+        <p className="home-weeks-line" data-week-line>
+          {thisWeekTrades > 0
+            ? `This week: ${thisWeekTrades} ${thisWeekTrades === 1 ? "trade" : "trades"} closed · ${thisWeekWins} won · ${thisWeekLosses} lost · ${thisWeek > 0 ? "+" : ""}${money(thisWeek)}.`
+            : "This week: no closed trades yet."}
+        </p>
         <div className="home-weeks-grid" data-week-squares>
           {weeks.map((week, index) => (
             <span
@@ -1233,6 +1347,39 @@ export function SimpleDashboard() {
           Green = money made. Red = money lost. Grey = no trades. {greenWeeks} green, {redWeeks} red
           so far this year.
         </span>
+      </section>
+
+      <section className="card home-words" data-glossary>
+        <header className="home-words-head">
+          <span className="simple-label">Words in plain English</span>
+          <h3>What the words mean</h3>
+        </header>
+        <dl className="home-words-list">
+          <div className="home-words-row" data-glossary-row="stop">
+            <dt>Stop</dt>
+            <dd>The price where the bot gets out so a loss stays small.</dd>
+          </div>
+          <div className="home-words-row" data-glossary-row="drawdown">
+            <dt>Drawdown</dt>
+            <dd>How far the account is below its best day. It is the pain on the way down.</dd>
+          </div>
+          <div className="home-words-row" data-glossary-row="profit-factor">
+            <dt>Profit factor</dt>
+            <dd>Money won divided by money lost. Above 1 means the wins beat the losses.</dd>
+          </div>
+          <div className="home-words-row" data-glossary-row="volatility">
+            <dt>Volatility</dt>
+            <dd>How much the price jumps around. The bot bets smaller when it jumps a lot.</dd>
+          </div>
+          <div className="home-words-row" data-glossary-row="walk-forward">
+            <dt>Walk-forward list</dt>
+            <dd>Each January the bot picks coins using only past closed trades, never future ones.</dd>
+          </div>
+          <div className="home-words-row" data-glossary-row="backtest">
+            <dt>Backtest</dt>
+            <dd>A test on old prices. It shows what would have happened, not what will happen.</dd>
+          </div>
+        </dl>
       </section>
 
       {spark && equity ? (

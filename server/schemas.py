@@ -256,6 +256,8 @@ class SnapshotData(_Model):
     # Every open trade of the account (multi-symbol portfolio).
     positions: list[PositionModel] = Field(default_factory=list)
     portfolio: dict[str, Any] | None = None
+    # The 24,000 a year goal card: static numbers from the 0.2.80 report.
+    goal: dict[str, Any] | None = None
     orders: list[OrderModel] = Field(default_factory=list)
     risk: RiskModel
     # Profile Promotion Verdict (PBO, DSR, WFA and Door Locking).

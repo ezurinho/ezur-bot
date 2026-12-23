@@ -13,6 +13,7 @@ from typing import Any, Iterable
 
 from .config import Settings
 from .db import Store
+from .goal import goal_payload
 from .models import Bar, EngineState
 from .phase_history import PhaseTracker
 from .resample import timeframe_minutes
@@ -505,6 +506,7 @@ class SnapshotBuilder:
             ),
             positions=list(positions or []),
             portfolio=portfolio,
+            goal=goal_payload(),
             orders=[OrderModel.model_validate(order.model_dump()) for order in state.orders],
             risk=self._risk(state, rejection_explain, rejection_window),
             promotion=self.promotion,

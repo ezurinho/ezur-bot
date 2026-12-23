@@ -22,6 +22,7 @@ from typing import Any, Callable, Iterable
 
 from .annual import annual_report
 from .models import TradeRecord
+from .risk import _drawdown_size
 
 VOL_SCALE_MIN = 0.25
 VOL_SCALE_MAX = 2.0
@@ -178,6 +179,9 @@ def replay(
     bars: dict[str, list[tuple[datetime, float]]] | None = None,
     max_correlation: float = 0.0,
     correlation_at: Callable[[str, str, datetime], float | None] | None = None,
+    drawdown_limit_pct: float = 0.0,
+    drawdown_floor: float = 0.25,
+    drawdown_halt_multiple: float = 1.5,
 ) -> dict[str, Any]:
     """Replay the closed trades of several symbols on one shared equity.
 
@@ -187,6 +191,10 @@ def replay(
     per side from each trade's R using its entry and stop distance.
     ``max_correlation`` skips a new trade when an open trade in the same
     direction has a correlation above it (0 turns the cap off).
+    ``drawdown_limit_pct`` > 0 turns on the same soft brake the engine uses:
+    full size until half the limit, linear down to ``drawdown_floor`` at the
+    limit, and no new trades past ``drawdown_limit_pct * drawdown_halt_multiple``
+    of drawdown from the peak closed equity.
     """
     source = sorted(
         (trade for trade in trades if trade.closed_ts > trade.opened_ts),
@@ -199,11 +207,18 @@ def replay(
     events.sort(key=lambda item: (item[0], item[1], item[2]))
 
     equity = float(initial_capital)
+    peak_equity = float(initial_capital)
     open_trades: dict[int, dict[str, Any]] = {}
     open_risk = 0.0
     peak_open_risk_pct = 0.0
     peak_open = 0
-    skipped = {"concurrent": 0, "open_risk": 0, "selection": 0, "correlation": 0}
+    skipped = {
+        "concurrent": 0,
+        "open_risk": 0,
+        "selection": 0,
+        "correlation": 0,
+        "drawdown": 0,
+    }
     taken: list[dict[str, Any]] = []
     realized: list[tuple[datetime, float]] = []
 
@@ -218,8 +233,15 @@ def replay(
             if max_concurrent and len(open_trades) >= max_concurrent:
                 skipped["concurrent"] += 1
                 continue
+            brake = 1.0
+            if drawdown_limit_pct > 0 and peak_equity > 0:
+                drawdown_pct = (peak_equity - equity) / peak_equity * 100.0
+                if drawdown_pct >= drawdown_limit_pct * drawdown_halt_multiple:
+                    skipped["drawdown"] += 1
+                    continue
+                brake = _drawdown_size(drawdown_pct, drawdown_limit_pct, drawdown_floor)
             weight = long_weight if trade.side == "long" else short_weight
-            budget = equity * risk_pct / 100.0 * weight
+            budget = equity * risk_pct / 100.0 * weight * brake
             if vol_target and vol_at is not None:
                 vol = vol_at(trade.symbol, trade.opened_ts)
                 if vol is not None and vol > 0:
@@ -261,6 +283,7 @@ def replay(
                 continue
             pnl = item["r"] * item["budget"]
             equity += pnl
+            peak_equity = max(peak_equity, equity)
             open_risk -= item["budget"]
             item["pnl"] = pnl
             item["equity_after"] = equity
@@ -311,6 +334,9 @@ def replay(
     return {
         "initial_capital": float(initial_capital),
         "risk_pct": float(risk_pct),
+        "drawdown_limit_pct": float(drawdown_limit_pct),
+        "drawdown_floor": float(drawdown_floor),
+        "drawdown_halt_multiple": float(drawdown_halt_multiple),
         "trades": len(taken),
         "skipped": skipped,
         "peak_open": peak_open,

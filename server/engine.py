@@ -2008,6 +2008,7 @@ class TradingEngine:
             else:
                 settled = True
         if settled:
+            self._catch_up_weekly_summary()
             self._advance_last_session(current)
 
     def _restore_day_stats(self) -> None:
@@ -2074,6 +2075,14 @@ class TradingEngine:
                     if self._summary_due(previous)
                     else True
                 )
+                if (
+                    previous.open_ts is not None
+                    and session.open_ts is not None
+                    and _week_key(previous.open_ts) != _week_key(session.open_ts)
+                    and self._summary_due(previous)
+                ):
+                    week_start = _week_start(previous.open_ts)
+                    self._send_weekly_summary(week_start, week_start + timedelta(days=7))
         self.state.session = session
         self.state.day_stats = DayStats()
         self._rejections.clear()
@@ -2818,6 +2827,86 @@ class TradingEngine:
             self.store.kv_set(key, True)
         return bool(accepted)
 
+    def _send_weekly_summary(self, week_start: datetime, week_end: datetime) -> bool:
+        """Sends the report of one finished week and says if it was resolved.
+
+        Same contract as the daily summary: ``True`` when nothing is pending
+        (alerts off or the notice was already marked) and when the channel
+        accepted it. One key per ISO week keeps it from repeating on reboot."""
+        if self.notifier is None or not self.settings.alerts.weekly_summary:
+            return True
+        key = f"weekly_summary:{_week_key(week_start)}"
+        if self.store.kv_get(key):
+            return True
+        try:
+            trades = self.store.all_trades(mode=self.mode)
+        except (BookError, ValueError):
+            trades = []
+        closed = [
+            trade
+            for trade in trades
+            if week_start <= _aware(trade.closed_ts) < week_end
+        ]
+        closed.sort(key=lambda trade: _aware(trade.closed_ts))
+        count = len(closed)
+        wins = sum(1 for trade in closed if trade.pnl_net > FLAT_EPSILON)
+        losses = sum(1 for trade in closed if trade.pnl_net < -FLAT_EPSILON)
+        pnl = sum(trade.pnl_net for trade in closed)
+        best = max((trade.pnl_net for trade in closed), default=None)
+        worst = min((trade.pnl_net for trade in closed), default=None)
+        year_start = datetime(week_start.year, 1, 1, tzinfo=timezone.utc)
+        year_pnl = sum(
+            trade.pnl_net
+            for trade in trades
+            if year_start <= _aware(trade.closed_ts) < week_end
+        )
+        if count:
+            result = f"{count} closed ({wins} won, {losses} lost), P&L {pnl:+.2f}"
+            if best is not None and worst is not None:
+                result += f", best {best:+.2f}, worst {worst:+.2f}"
+        else:
+            result = "no closed operations"
+        message = (
+            f"Weekly summary {_week_key(week_start)}: {result}; "
+            f"year so far {year_pnl:+.2f}; equity {self.state.equity:.2f}."
+        )
+        accepted = self.notifier.enqueue(
+            "info",
+            "weekly",
+            message,
+            {
+                "week": _week_key(week_start),
+                "start": week_start.isoformat(),
+                "end": week_end.isoformat(),
+                "trades": count,
+                "wins": wins,
+                "losses": losses,
+                "pnl": pnl,
+                "best": best,
+                "worst": worst,
+                "year_pnl": year_pnl,
+                "equity": self.state.equity,
+            },
+            force=True,
+        )
+        if accepted:
+            self.store.kv_set(key, True)
+        return bool(accepted)
+
+    def _catch_up_weekly_summary(self) -> None:
+        """Sends the weekly report that was pending if the engine was stopped.
+
+        Only the last finished week is sent, once. A fresh install with no
+        saved session has nothing to report yet."""
+        previous = self._last_known_session
+        if previous is None or previous.open_ts is None:
+            return
+        now = now_utc()
+        if _week_key(previous.open_ts) == _week_key(now):
+            return
+        last_start = _week_start(now) - timedelta(days=7)
+        self._send_weekly_summary(last_start, last_start + timedelta(days=7))
+
     def _session_closed_trades(self, session: SessionInfo) -> list[TradeRecord]:
         """Closed trades inside the session, oldest first."""
         if session.open_ts is None or session.close_ts is None:
@@ -2861,6 +2950,19 @@ TIMEFRAMES: tuple[str, ...] = ("1m", "5m", "15m", "30m")
 
 def _aware(value: datetime) -> datetime:
     return value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
+
+
+def _week_key(moment: datetime) -> str:
+    """ISO week of a moment, like ``2026-W52``."""
+    iso = _aware(moment).isocalendar()
+    return f"{iso.year}-W{iso.week:02d}"
+
+
+def _week_start(moment: datetime) -> datetime:
+    """Monday 00:00 UTC of the week that holds ``moment``."""
+    day = _aware(moment).date()
+    monday = day - timedelta(days=day.weekday())
+    return datetime(monday.year, monday.month, monday.day, tzinfo=timezone.utc)
 
 
 def _finite_r(value: object) -> float:

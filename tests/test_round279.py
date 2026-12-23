@@ -134,7 +134,7 @@ def test_profile_and_validation_carry_the_chosen_construction() -> None:
     profile = load_settings(ROOT / "profiles" / "okx" / "config.json")
     assert profile.portfolio.enabled is True
     assert profile.portfolio.symbols == ["BTC", "ETH", "FIL", "XRP"]
-    assert profile.portfolio.vol_target == 0.42
+    assert profile.portfolio.vol_target == 0.44
     assert profile.portfolio.max_correlation == 0.9
     assert profile.portfolio.selection == "walk_forward"
     assert profile.portfolio.rebalance == "yearly"
@@ -142,7 +142,7 @@ def test_profile_and_validation_carry_the_chosen_construction() -> None:
     assert profile.portfolio.min_pf == 1.6
     assert profile.portfolio.max_dd_pct == 25.0
     assert profile.portfolio.risk_pct == 1.0
-    assert profile.portfolio.max_concurrent == 5
+    assert profile.portfolio.max_concurrent == 4
     assert profile.portfolio.max_open_risk_pct == 6.0
     assert profile.auto_start is True
     assert profile.instruments.primary == "BTC"
