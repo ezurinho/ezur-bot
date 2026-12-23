@@ -159,6 +159,94 @@ class CSVFeed(MarketFeed):
             )
 
 
+class MultiCSVFeed(MarketFeed):
+    """Reads one CSV per symbol and merges them by time.
+
+    Each file has the same columns as the single dataset (ts,symbol,o,h,l,c,v).
+    A tick carries every symbol that has a bar at that time; a symbol that
+    starts later simply joins when its first bar arrives.
+    """
+
+    name = "multi_csv"
+
+    def __init__(
+        self,
+        paths: dict[str, str | Path],
+        start: datetime | None = None,
+        end: datetime | None = None,
+        step: timedelta | None = None,
+    ) -> None:
+        self.paths = {symbol: Path(path) for symbol, path in paths.items()}
+        self.start = start
+        self.end = end
+        self.step = step
+
+    def _infer_step(self) -> timedelta:
+        for path in self.paths.values():
+            if not path.exists():
+                continue
+            with path.open(newline="", encoding="utf-8") as handle:
+                first: datetime | None = None
+                for row in csv.DictReader(handle):
+                    stamp = _parse_ts(row["ts"])
+                    if first is None:
+                        first = stamp
+                        continue
+                    gap = stamp - first
+                    if gap > timedelta(0):
+                        return gap
+        return timedelta(0)
+
+    def _next_bar(self, reader: Iterator[dict[str, str]], symbol: str) -> Bar | None:
+        for row in reader:
+            if row.get("symbol") and row["symbol"] != symbol:
+                continue
+            stamp = _parse_ts(row["ts"])
+            if self.start is not None and stamp < self.start:
+                continue
+            if self.end is not None and stamp >= self.end:
+                return None
+            return Bar(
+                t=stamp,
+                o=float(row["o"]),
+                h=float(row["h"]),
+                l=float(row["l"]),
+                c=float(row["c"]),
+                v=float(row.get("v") or 0.0),
+            )
+        return None
+
+    def iter_ticks(self) -> Iterator[Tick]:
+        handles = []
+        readers: dict[str, Iterator[dict[str, str]]] = {}
+        current: dict[str, Bar] = {}
+        try:
+            for symbol, path in self.paths.items():
+                if not path.exists():
+                    raise FileNotFoundError(path)
+                handle = path.open(newline="", encoding="utf-8")
+                handles.append(handle)
+                readers[symbol] = csv.DictReader(handle)
+            step = self.step or self._infer_step()
+            for symbol, reader in readers.items():
+                bar = self._next_bar(reader, symbol)
+                if bar is not None:
+                    current[symbol] = bar
+            while current:
+                stamp = min(bar.t for bar in current.values())
+                bars = {symbol: bar for symbol, bar in current.items() if bar.t == stamp}
+                for symbol in list(bars):
+                    nxt = self._next_bar(readers[symbol], symbol)
+                    if nxt is None:
+                        del current[symbol]
+                    else:
+                        current[symbol] = nxt
+                yield Tick(ts=stamp + step, bars=bars)
+        finally:
+            for handle in handles:
+                handle.close()
+
+
 class LiveFeed(MarketFeed):
     name = "live"
 

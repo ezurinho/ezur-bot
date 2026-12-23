@@ -172,7 +172,7 @@ def test_fresh_paper_profile_defaults_to_the_4h_channel_trend_preset():
     assert live.risk.max_hold_bars == 1000
     assert live.risk.max_drawdown_pct == 20.0
     assert live.risk.max_trades_per_day == 6
-    assert live.risk.risk_per_trade_pct == 0.5
+    assert live.risk.risk_per_trade_pct == 1.0
     # Real taker fee (5 bps per side), not a per-unit commission that blocked every trade.
     assert live.execution.fee_taker_bps == 5.0
     assert live.execution.commission_per_unit_side == 0.0

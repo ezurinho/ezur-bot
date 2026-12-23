@@ -129,12 +129,24 @@ def strategy_comparison(
     except (AttributeError, KeyError, ValueError):
         timezone_name = "UTC"
 
+    # The seed dataset carries one symbol (the primary): a multi-symbol
+    # profile is compared on its main coin so the other coins are not "empty".
+    compare_settings = settings
+    try:
+        primary = settings.instruments.primary
+        item = settings.instruments.by_symbol(primary)
+        compare_settings = settings.model_copy(
+            update={"instruments": settings.instruments.model_copy(update={"items": [item]})}
+        )
+    except (AttributeError, KeyError, ValueError):
+        compare_settings = settings
+
     rows: list[dict[str, Any]] = []
     dataset_id = ""
     dataset_rows = None
     for strategy_id in wanted:
         try:
-            result = run_backtest(settings, path, resolve_strategy(strategy_id, None))
+            result = run_backtest(compare_settings, path, resolve_strategy(strategy_id, None))
         except (ValueError, FileNotFoundError, KeyError) as error:
             rows.append(
                 {

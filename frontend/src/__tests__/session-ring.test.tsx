@@ -163,17 +163,17 @@ describe("the session ring on the Essential home", () => {
     expect(ring?.querySelector(".home-ring-arc")).not.toBeNull();
   });
 
-  it("offers Resume in the empty state when the engine is stopped", async () => {
+  it("offers Start in the empty state when the engine is stopped", async () => {
     store.snapshot = snapshot("stopped");
     const { container } = view();
     await waitFor(() => expect(container.querySelector("[data-empty-closes]")).not.toBeNull());
     const empty = container.querySelector("[data-empty-closes]") as HTMLElement;
     expect(empty.textContent).toContain("No trades closed yet.");
-    expect(empty.textContent).toContain("Press Resume");
+    expect(empty.textContent).toContain("Press Start");
     expect(empty.querySelector("[data-action='start']")).not.toBeNull();
   });
 
-  it("does not offer Resume while the engine is running", async () => {
+  it("does not offer Start while the engine is running", async () => {
     const { container } = view();
     await waitFor(() => expect(container.querySelector("[data-empty-closes]")).not.toBeNull());
     const empty = container.querySelector("[data-empty-closes]") as HTMLElement;

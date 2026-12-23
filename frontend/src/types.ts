@@ -278,6 +278,30 @@ export interface Promotion {
   cycle_id: string | null;
 }
 
+export interface PortfolioMember {
+  symbol: string;
+  status: string;
+  has_position: boolean;
+  has_pending: boolean;
+  side: string | null;
+  units: number;
+  open_risk: number;
+  unrealized: number;
+  last_price: number | null;
+  block_reason: string | null;
+}
+
+export interface PortfolioInfo {
+  enabled: boolean;
+  symbols: string[];
+  open_positions: number;
+  max_concurrent: number;
+  open_risk: number;
+  max_open_risk_pct: number;
+  unrealized: number;
+  members: PortfolioMember[];
+}
+
 export interface SnapshotData {
   status: EngineStatus;
   mode: RunMode;
@@ -288,6 +312,9 @@ export interface SnapshotData {
   chart: Chart;
   strategy: StrategyBlock;
   position: Position | null;
+  /** Every open trade of the account (multi-symbol portfolio). */
+  positions?: Position[];
+  portfolio?: PortfolioInfo | null;
   orders: Order[];
   risk: Risk;
   /** Profile gate verdict; null if no promotion required. */

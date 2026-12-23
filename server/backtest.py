@@ -8,11 +8,12 @@ paper mode by construction.
 from __future__ import annotations
 
 import argparse
+import csv
 import hashlib
 import uuid
 import json
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +40,7 @@ from .market.csv_data import validate_dataset
 from .market.feed import CSVFeed
 from .models import TradeRecord
 from .promotion import cost_metrics, daily_cap_rejections, execution_model
+from .resample import timeframe_minutes
 from .stats import compute_stats
 from .strategy.base import BaseStrategy
 from .strategy.registry import resolve_strategy
@@ -282,6 +284,182 @@ def run_backtest(
             permit.permit_id,
             result.model_dump(mode="json"),
         )
+        result.diagnostics["holdout"] = {**holdout, **attestation}
+    return result
+
+
+def _csv_bounds(paths: dict[str, Path]) -> tuple[datetime | None, datetime | None]:
+    first: datetime | None = None
+    last: datetime | None = None
+    for path in paths.values():
+        with path.open(newline="", encoding="utf-8") as handle:
+            rows = csv.DictReader(handle)
+            head = next(rows, None)
+            if head is None:
+                continue
+            stamp = datetime.fromisoformat(str(head["ts"]).replace("Z", "+00:00"))
+            first = stamp if first is None else min(first, stamp)
+            tail = stamp
+            for row in rows:
+                tail = datetime.fromisoformat(str(row["ts"]).replace("Z", "+00:00"))
+            last = tail if last is None else max(last, tail)
+    return first, last
+
+
+def run_portfolio_backtest(
+    settings: Settings,
+    data_dir: str | Path,
+    symbols: list[str] | None = None,
+    *,
+    start: datetime | None = None,
+    end: datetime | None = None,
+    holdout_permit: HoldoutPermit | str | None = None,
+    holdout_study: bool = True,
+    holdout_surface: str = "portfolio",
+) -> BacktestResult:
+    """Run the multi-symbol portfolio engine over one CSV per coin.
+
+    The files are ``<data_dir>/<SYMBOL>_4h.csv`` with the same columns as the
+    single dataset. The engine is the same one that runs live: one strategy
+    per coin on one shared account.
+    """
+    from .market.feed import MultiCSVFeed
+    from .portfolio_engine import PortfolioEngine, portfolio_symbols
+
+    base = Path(data_dir)
+    coins = list(symbols or portfolio_symbols(settings))
+    paths = {symbol: base / f"{symbol}_4h.csv" for symbol in coins}
+    missing = [symbol for symbol, path in paths.items() if not path.exists()]
+    if missing:
+        raise FileNotFoundError(f"missing coin files: {', '.join(missing)}")
+    first_ts, last_ts = _csv_bounds(paths)
+    engine_strategy = resolve_strategy(settings.strategy.id, settings.strategy.params)
+    holdout = guard_window(
+        first_ts,
+        last_ts,
+        start=start,
+        end=end,
+        dataset_path=str(base),
+        config=holdout_config(settings),
+        strategy=strategy_payload(engine_strategy),
+    )
+    permit: HoldoutPermit | None = None
+    owned_permit = False
+    if holdout.get("overlaps"):
+        study_hash = canonical_hash(holdout_config(settings))
+        strategy_hash = canonical_hash(strategy_payload(engine_strategy))
+        if holdout_permit is None:
+            window = holdout.get("window") or []
+            if len(window) != 2:
+                raise HoldoutSealed("Could not set effective holdout window", code="HO-003")
+            permit = begin_study(
+                surface=holdout_surface,
+                dataset_path=str(base),
+                dataset_id=canonical_hash(sorted(str(path) for path in paths.values())),
+                settings=settings,
+                strategy=engine_strategy,
+                window=(datetime.fromisoformat(window[0]), datetime.fromisoformat(window[1])),
+                request_id=None,
+            )
+            owned_permit = True
+        else:
+            permit = (
+                permit_from_id(holdout_permit)
+                if isinstance(holdout_permit, str)
+                else holdout_permit
+            )
+            permit = verify_permit(
+                permit,
+                dataset_id=canonical_hash(sorted(str(path) for path in paths.values())),
+                study_hash=study_hash,
+                strategy_hash=strategy_hash,
+            )
+        holdout["permit_id"] = permit.permit_id
+        holdout["state"] = "RUNNING"
+        holdout["study_id"] = permit.study_id
+        holdout["expires_at"] = permit.expires_at
+    elif holdout_permit is not None:
+        raise HoldoutSealed(
+            "holdout permission does not correspond to a window that touches it",
+            code="HO-004",
+            state="RUNNING",
+            status_code=403,
+        )
+
+    store = Store(":memory:")
+    open_positions = 0
+    pending_count = 0
+    minutes = timeframe_minutes(
+        settings.strategy.timeframe_signal or settings.strategy.timeframe
+    )
+    warmup_bars = max(engine_strategy.warmup_requirements().bars.values(), default=0) + 5
+    feed_start = (
+        start - timedelta(minutes=minutes * warmup_bars) if start is not None else None
+    )
+    try:
+        engine = PortfolioEngine(
+            settings,
+            store,
+            feed=MultiCSVFeed(paths, start=feed_start, end=end),
+            strategy=engine_strategy,
+            mode="backtest",
+        )
+        engine.start()
+        for tick in MultiCSVFeed(paths, start=feed_start, end=end).iter_ticks():
+            if start is not None and tick.ts <= start:
+                # Warmup bars feed the indicators only, like the live backfill.
+                tick = tick.model_copy(update={"live": False})
+            engine._process(tick)
+        rows = list(reversed(store.list_trades(limit=1_000_000, mode="backtest")))
+        equity = [point["equity"] for point in store.equity_curve(limit=1_000_000)]
+        open_positions = sum(
+            1 for member in engine.members.values() if member.execution.position is not None
+        )
+        pending_count = sum(
+            1 for member in engine.members.values() if member.execution.has_pending()
+        )
+        rejections = engine.rejection_totals()
+        portfolio = engine.portfolio_info()
+    except Exception as error:
+        if permit is not None:
+            fail_study(
+                permit.permit_id,
+                f"error when running the study:{type(error).__name__}",
+                code="HO-012",
+            )
+        raise
+    finally:
+        store.close()
+
+    trades = [TradeRecord.model_validate(_trade_row(row)) for row in rows]
+    metrics = compute_stats(
+        trades, initial_equity=settings.risk.initial_capital, equity=equity
+    )
+    result = BacktestResult(
+        run_id=uuid.uuid4().hex[:12],
+        dataset_id=canonical_hash(sorted(str(path) for path in paths.values())),
+        config_hash=config_fingerprint(settings),
+        research_hash=research_fingerprint(settings),
+        profile_hash=profile_fingerprint(settings),
+        brakes=risk_brakes(settings),
+        run_group=None,
+        strategy_id=engine_strategy.id,
+        strategy_version=engine_strategy.version,
+        trades=trades,
+        equity=equity,
+        metrics=metrics,
+        diagnostics={
+            "symbols": coins,
+            "holdout": holdout,
+            "rejections": rejections,
+            "open_positions": open_positions,
+            "pending_orders": pending_count,
+            "portfolio": portfolio,
+            "marked_to_market": True,
+        },
+    )
+    if owned_permit and not holdout_study:
+        attestation = consume_study(permit.permit_id, result.model_dump(mode="json"))
         result.diagnostics["holdout"] = {**holdout, **attestation}
     return result
 

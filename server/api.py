@@ -604,6 +604,122 @@ def delete_live_kill(request: Request) -> dict[str, Any]:
     return {"kill_switch": False, "path": str(path)}
 
 
+def _update_config_file(config_path: Any, updates: dict[str, Any]) -> bool:
+    """Write a few keys into the profile JSON without touching the rest."""
+    if config_path is None:
+        return False
+    path = Path(config_path)
+    if not path.is_file():
+        return False
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    if not isinstance(data, dict):
+        return False
+    for key, value in updates.items():
+        if isinstance(value, dict) and isinstance(data.get(key), dict):
+            data[key].update(value)
+        else:
+            data[key] = value
+    try:
+        tmp = path.with_suffix(path.suffix + ".tmp")
+        tmp.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        tmp.replace(path)
+    except OSError:
+        return False
+    return True
+
+
+@router.post("/live/arm")
+async def post_live_arm(request: Request, body: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Turn real money on: write the live fields, set MODE=live and restart in place."""
+    from .env import env
+    from .paths import app_dir
+
+    engine = _engine(request)
+    settings = getattr(request.app.state, "configured_settings", None) or engine.settings
+    live = settings.live
+    keys = bool(
+        env(live.api_key_env or "OKX_API_KEY")
+        and env(live.secret_key_env or "OKX_SECRET_KEY")
+        and env(live.passphrase_env or "OKX_PASSPHRASE")
+    )
+    raw_kill = Path(live.kill_switch_file or "data/LIVE_KILL")
+    kill_path = raw_kill if raw_kill.is_absolute() else app_dir() / raw_kill
+    missing: list[str] = []
+    if not keys:
+        missing.append("keys")
+    if kill_path.exists():
+        missing.append("kill_switch")
+    if not bool((body or {}).get("confirm")):
+        missing.append("confirm")
+    if missing:
+        return {"armed": False, "missing": missing, "restarting": False, "mode": engine.mode}
+    live_updates = {
+        "broker": "okx",
+        "adapter_implemented": True,
+        "live_enabled": True,
+        "live_confirmation": "real money on",
+        "dry_run": False,
+    }
+    written = _update_config_file(
+        getattr(request.app.state, "config_path", None),
+        {"auto_start": True, "live": live_updates},
+    )
+    os.environ["EZUR_MODE"] = "live"
+    configured = getattr(request.app.state, "configured_settings", None)
+    if configured is not None:
+        try:
+            request.app.state.configured_settings = configured.model_copy(
+                update={
+                    "auto_start": True,
+                    "live": configured.live.model_copy(update=live_updates),
+                }
+            )
+        except Exception:  # noqa: BLE001 - the restart reads the file anyway
+            pass
+    supervisor = getattr(request.app.state, "supervisor", None)
+    restarting = bool(supervisor is not None and supervisor.request_restart())
+    _store(request).insert_event("warn", "live", "real money armed from the dashboard")
+    return {
+        "armed": True,
+        "missing": [],
+        "restarting": restarting,
+        "written": written,
+        "mode": "live" if restarting else engine.mode,
+    }
+
+
+@router.post("/live/disarm")
+async def post_live_disarm(request: Request) -> dict[str, Any]:
+    """Turn real money off: back to paper, restart in place."""
+    engine = _engine(request)
+    live_updates = {"live_enabled": False, "dry_run": True}
+    written = _update_config_file(
+        getattr(request.app.state, "config_path", None),
+        {"live": live_updates},
+    )
+    os.environ["EZUR_MODE"] = "paper"
+    configured = getattr(request.app.state, "configured_settings", None)
+    if configured is not None:
+        try:
+            request.app.state.configured_settings = configured.model_copy(
+                update={"live": configured.live.model_copy(update=live_updates)}
+            )
+        except Exception:  # noqa: BLE001 - the restart reads the file anyway
+            pass
+    supervisor = getattr(request.app.state, "supervisor", None)
+    restarting = bool(supervisor is not None and supervisor.request_restart())
+    _store(request).insert_event("warn", "live", "real money off from the dashboard")
+    return {
+        "armed": False,
+        "restarting": restarting,
+        "written": written,
+        "mode": "paper" if restarting else engine.mode,
+    }
+
+
 @router.get("/presets")
 def get_presets() -> dict[str, Any]:
     """Measured strategy presets: conservative, trailing, balanced, aggressive, coins, DCA."""
@@ -1424,11 +1540,10 @@ async def rebuild_equity(request: Request) -> dict[str, Any]:
 @router.post("/position/close")
 async def close_position(request: Request) -> dict[str, Any]:
     engine = _engine(request)
-    trade = engine.execution.close("manual")
-    if trade is not None:
-        engine._on_trade_closed(trade)
-        engine._persist()
-    return {"closed": trade is not None}
+    trades = engine.close_positions("manual")
+    if not trades:
+        return {"closed": False}
+    return {"closed": True, "closed_count": len(trades)}
 
 
 @router.post("/orders/cancel")
@@ -1436,15 +1551,14 @@ async def cancel_orders(request: Request) -> dict[str, Any]:
     engine = _engine(request)
     # The actual number of canceled orders: answer "true" with zero
     # pending actions caused the terminal to announce a non-existent action.
-    cancelled = engine.execution.cancel_all()
-    engine.state.orders = list(engine.execution.orders)
+    cancelled = engine.cancel_orders()
     return {"cancelled": cancelled > 0, "count": cancelled}
 
 
 @router.get("/orders")
 def list_orders(request: Request) -> list[dict[str, Any]]:
     engine = _engine(request)
-    return [order.model_dump(mode="json") for order in engine.execution.orders]
+    return [order.model_dump(mode="json") for order in engine.all_orders()]
 
 
 @router.post("/emergency")

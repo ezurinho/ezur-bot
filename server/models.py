@@ -189,6 +189,8 @@ class PortfolioState(_Model):
     has_open_position: bool = False
     has_pending_order: bool = False
     last_price: float | None = None
+    # Open trades of the whole portfolio (multi-symbol engine).
+    open_positions: int = 0
 
 
 class RiskDecision(_Model):
@@ -220,6 +222,7 @@ class EngineState(_Model):
     position: Position | None = None
     orders: list[Order] = Field(default_factory=list)
     day_stats: DayStats = Field(default_factory=DayStats)
+    open_positions: int = 0
     equity: float = 0.0
     open_risk: float = 0.0
     unrealized: float = 0.0

@@ -349,9 +349,15 @@ def create_app(
             runtime_pid = _os.getpid()
             write_instance(lock.path, runtime_port, runtime_pid)
         store = Store(db_path)
+        # The mode can change at runtime (the Real money switch writes MODE and
+        # restarts the server in place): read it again on every boot.
+        runtime_mode = (env("MODE", mode) or mode).strip().lower()
+        if runtime_mode not in {"paper", "live"}:
+            runtime_mode = mode
+        app.state.mode = runtime_mode
         # One small record beside the book: the operator can read the last
         # candle, the latency and the error run without opening the dashboard.
-        feed_health_log = HealthLog(health_path, mode=mode)
+        feed_health_log = HealthLog(health_path, mode=runtime_mode)
         backup_dir = db_path.parent / "backups"
 
         def make_backup() -> Path:
@@ -421,7 +427,7 @@ def create_app(
                     db_path,
                     settings.risk.initial_capital,
                     backup_dir=backup_dir,
-                    mode=mode,
+                    mode=runtime_mode,
                 )
             except Exception:  # noqa: BLE001 - a repair failure must not stop the app
                 logger.exception("could not rebuild the account from the trade book")
@@ -455,12 +461,19 @@ def create_app(
             url_override=env("ALERT_WEBHOOK_URL"),
             on_failure=lambda reason: store.insert_event("warn", "alerts", reason),
         )
-        engine = TradingEngine(
+        from .portfolio_engine import PortfolioEngine, portfolio_symbols
+
+        engine_class = (
+            PortfolioEngine
+            if settings.portfolio.enabled and len(portfolio_symbols(settings)) > 1
+            else TradingEngine
+        )
+        engine = engine_class(
             settings,
             store,
             feed=build_feed(settings, health=feed_health_log),
             strategy=resolve_strategy(settings.strategy.id, settings.strategy.params),
-            mode=mode,
+            mode=runtime_mode,
             feed_factory=partial(build_feed, health=feed_health_log),
             strategy_factory=lambda cfg: resolve_strategy(
                 cfg.strategy.id, cfg.strategy.params

@@ -102,6 +102,18 @@ class RiskManager:
         if portfolio.has_open_position:
             return reject("position_open", "there is already an open position")
         if (
+            cfg.max_concurrent_positions >= 1
+            and portfolio.open_positions >= cfg.max_concurrent_positions
+        ):
+            return reject(
+                "max_concurrent",
+                f"the portfolio already has {portfolio.open_positions} open trades"
+                f" (max {cfg.max_concurrent_positions})",
+                gate="open trades",
+                limit=cfg.max_concurrent_positions,
+                current=portfolio.open_positions,
+            )
+        if (
             cfg.daily_cap_enabled
             and portfolio.daily_trades >= cfg.max_trades_per_day
         ):
@@ -312,6 +324,18 @@ class RiskManager:
                 limit="0",
                 current="0",
             )
+        if cfg.max_open_risk_pct and portfolio.equity > 0:
+            heat = portfolio.open_risk + budget
+            heat_limit = portfolio.equity * cfg.max_open_risk_pct / 100.0
+            if heat > heat_limit:
+                return reject(
+                    "open_risk_limit",
+                    f"open risk {heat:.2f} would pass the {cfg.max_open_risk_pct:g}%"
+                    f" portfolio heat limit ({heat_limit:.2f})",
+                    gate="open risk",
+                    limit=f"{heat_limit:.2f}",
+                    current=f"{heat:.2f}",
+                )
         units = int(budget // risk_per_unit) if risk_per_unit > 0 else 0
         units = min(units, cfg.max_units_per_trade)
         base_units = units

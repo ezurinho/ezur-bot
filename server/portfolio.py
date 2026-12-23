@@ -127,6 +127,9 @@ def _marked_curve(
 ) -> list[float]:
     """Marked-to-market equity curve: realized closes plus open P&L per bar."""
     marks: dict[datetime, float] = {}
+    stamps_by_symbol = {
+        symbol: [ts for ts, _ in rows] for symbol, rows in bars.items()
+    }
     for item in taken:
         trade: ReplayTrade = item["trade"]
         rows = bars.get(trade.symbol)
@@ -135,7 +138,7 @@ def _marked_curve(
         if trade.initial_stop is None and trade.stop is None:
             continue
         scale = trade.risk_total if trade.risk_total is not None else item["budget"]
-        stamps = [ts for ts, _ in rows]
+        stamps = stamps_by_symbol[trade.symbol]
         start = bisect.bisect_left(stamps, trade.opened_ts)
         end = bisect.bisect_left(stamps, trade.closed_ts)
         for index in range(start, end):
@@ -173,6 +176,8 @@ def replay(
     selection: dict[str, set[str]] | None = None,
     extra_cost_bps: float = 0.0,
     bars: dict[str, list[tuple[datetime, float]]] | None = None,
+    max_correlation: float = 0.0,
+    correlation_at: Callable[[str, str, datetime], float | None] | None = None,
 ) -> dict[str, Any]:
     """Replay the closed trades of several symbols on one shared equity.
 
@@ -180,6 +185,8 @@ def replay(
     ``selection`` maps a ``YYYY-MM`` month to the symbols allowed to open in
     it; None allows every symbol. ``extra_cost_bps`` subtracts an extra fee
     per side from each trade's R using its entry and stop distance.
+    ``max_correlation`` skips a new trade when an open trade in the same
+    direction has a correlation above it (0 turns the cap off).
     """
     source = sorted(
         (trade for trade in trades if trade.closed_ts > trade.opened_ts),
@@ -196,7 +203,7 @@ def replay(
     open_risk = 0.0
     peak_open_risk_pct = 0.0
     peak_open = 0
-    skipped = {"concurrent": 0, "open_risk": 0, "selection": 0}
+    skipped = {"concurrent": 0, "open_risk": 0, "selection": 0, "correlation": 0}
     taken: list[dict[str, Any]] = []
     realized: list[tuple[datetime, float]] = []
 
@@ -220,6 +227,19 @@ def replay(
             if max_open_risk_pct and open_risk + budget > equity * max_open_risk_pct / 100.0:
                 skipped["open_risk"] += 1
                 continue
+            if max_correlation and correlation_at is not None:
+                correlated = False
+                for other in open_trades.values():
+                    other_trade = other["trade"]
+                    if other_trade.side != trade.side:
+                        continue
+                    corr = correlation_at(trade.symbol, other_trade.symbol, trade.opened_ts)
+                    if corr is not None and corr > max_correlation:
+                        correlated = True
+                        break
+                if correlated:
+                    skipped["correlation"] += 1
+                    continue
             r_value = float(trade.r)
             if extra_cost_bps:
                 if trade.notional and trade.budget:
