@@ -200,12 +200,14 @@ recovery is delivered again.
 `alerts.daily_summary` (default true) sends one daily summary per session.
 `alerts.weekly_summary` (default true) sends one weekly report per ISO week
 (`weekly_summary:<year-Wxx>` key) with the closed trades, wins, losses, P&L,
-best and worst trade, the year so far and the equity. The weekly report fires
-when a new session opens in a new ISO week and once at boot for the last
-finished week (`_catch_up_weekly_summary`); its category is `weekly` and its
-`meta` carries `week`, `start`, `end`, `trades`, `wins`, `losses`, `pnl`,
-`best`, `worst`, `year_pnl`, `equity` and `paper_goal`; the message ends with
-the paper goal line (`paper goal 12/40 trades, PF 1.80`).
+best and worst trade, the week's fees and funding (only when they are not
+zero: `, fees 2.50`, `, funding -0.50`), the year so far and the equity. The
+weekly report fires when a new session opens in a new ISO week and once at
+boot for the last finished week (`_catch_up_weekly_summary`); its category is
+`weekly` and its `meta` carries `week`, `start`, `end`, `trades`, `wins`,
+`losses`, `pnl`, `best`, `worst`, `fees`, `funding`, `year_pnl`, `equity` and
+`paper_goal`; the message ends with the paper goal line
+(`paper goal 12/40 trades, PF 1.80`).
 
 `alerts.paper_goal` (default true) sends one alert in the `goal` category when
 the paper forward test ends either way. Passed: 40 closed paper trades since

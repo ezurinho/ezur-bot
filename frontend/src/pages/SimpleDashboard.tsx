@@ -27,6 +27,8 @@ import {
   paperVsTest,
 } from "../paperGoal";
 import { exitWord, whatWorks } from "../whatWorks";
+import { liveChecklist } from "../liveChecklist";
+import { yearCosts, yearCostsLine } from "../yearCosts";
 import { useStore } from "../store";
 import { formatDateTime, formatValue, marketFreshness, sessionWindow, sideLabel, toFinite } from "../utils";
 import { downloadDailyReport, localDay, sessionDay } from "../dailyReport";
@@ -797,6 +799,15 @@ export function SimpleDashboard() {
   const paperHold = paperGoalHoldLine(paperGoal);
   const paperDrawdown = paperGoalDrawdownLine(paperGoal);
   const paperVs = paperVsTest(goal, paperGoal);
+  const ready = liveChecklist({
+    goal,
+    paper: paperGoal,
+    limits: liveInfo?.limits ?? null,
+    killSwitch: Boolean(liveInfo?.kill_switch),
+    online: !offline,
+    fresh: fresh.tone === "live",
+  });
+  const costsLine = yearCostsLine(yearCosts(trades, now.getTime()));
   const worked = whatWorks(trades, now.getTime());
 
   return (
@@ -1115,6 +1126,49 @@ export function SimpleDashboard() {
             ) : null}
           </div>
         ) : null}
+      </section>
+
+      <section
+        className={`card home-ready ${ready.ready ? "home-ready-all" : ""}`}
+        data-ready-card
+        data-ready-done={ready.done}
+        data-ready-total={ready.total}
+        data-ready-state={ready.ready ? "ready" : "wait"}
+      >
+        <header className="home-ready-head">
+          <div>
+            <span className="simple-label">The gate</span>
+            <h3>Before real money</h3>
+          </div>
+          <span
+            className={`home-ready-chip ${ready.ready ? "home-ready-chip-done" : ""}`}
+            data-ready-count
+          >
+            {ready.done} of {ready.total} checks done
+          </span>
+        </header>
+        <ul className="home-ready-list">
+          {ready.items.map((item) => (
+            <li
+              key={item.key}
+              className={`home-ready-item ${item.done ? "home-ready-item-done" : ""}`}
+              data-ready-item={item.key}
+              data-ready-check={item.done ? "done" : "todo"}
+            >
+              <span className="home-ready-mark" aria-hidden="true">
+                {item.done ? "✓" : "○"}
+              </span>
+              <div className="home-ready-copy">
+                <span className="home-ready-title">{item.title}</span>
+                <span className="home-ready-line">{item.line}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <p className="simple-hint" data-ready-hint>
+          These checks are a gate, not a promise. Real fills can be worse than paper. Real money
+          stays off until you turn it on.
+        </p>
       </section>
 
       {portfolio && portfolio.members && portfolio.members.length > 0 ? (
@@ -1588,6 +1642,11 @@ export function SimpleDashboard() {
                 ? "Counts matter more than the money. One big trade can move a line a lot."
                 : `Only ${worked.trades} ${worked.trades === 1 ? "trade" : "trades"} this year: too few to tell what works. Counts matter more than the money.`}
             </p>
+            {costsLine ? (
+              <p className="simple-hint" data-what-works-costs>
+                {costsLine}
+              </p>
+            ) : null}
           </>
         )}
       </section>
@@ -1634,6 +1693,13 @@ export function SimpleDashboard() {
             <dd>
               How much one trade made or lost against the money risked. +1R means the trade made back
               what was risked; -1R means it lost the full risk.
+            </dd>
+          </div>
+          <div className="home-words-row" data-glossary-row="fees-funding">
+            <dt>Fees and funding</dt>
+            <dd>
+              The money the exchange takes on each trade (fees) and the small payment a held trade
+              pays or gets every few hours (funding).
             </dd>
           </div>
           <div className="home-words-row" data-glossary-row="volatility">
