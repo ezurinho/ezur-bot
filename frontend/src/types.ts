@@ -381,6 +381,12 @@ export interface PaperGoalInfo {
   net_without_top3?: number;
   /** Profit factor after each closed trade, in close order; null before the first loss. */
   cumulative_pf?: { trade: number; pf: number | null }[];
+  /** Sample standard deviation of the trade R multiples; null under two trades with an R. */
+  r_std?: number | null;
+  /** Average R divided by its standard error; null without a spread. */
+  t_stat?: number | null;
+  /** Total trades needed for the t-statistic to reach 2.0 at this average and spread; null once reached. */
+  t_trades_needed?: number | null;
   /** Closed trades per day since the test started; null without trades or elapsed time. */
   trades_per_day?: number | null;
   /** Days left at this pace; null without a pace or once the test is full. */
