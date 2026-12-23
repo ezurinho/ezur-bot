@@ -21,7 +21,7 @@ from typing import Any, Awaitable, Callable
 
 from .config import Settings
 from .db import Store
-from .equity import audit as equity_audit
+from .equity import BookError, audit as equity_audit
 from .execution import ExecutionEngine
 from .market.feed import MarketFeed
 from .market.sessions import Calendar
@@ -283,9 +283,17 @@ class TradingEngine:
                 "issues": [],
                 "differences": {},
             }
-        return equity_audit(
-            self.store.path, self.settings.risk.initial_capital, self.mode
-        )
+        try:
+            return equity_audit(
+                self.store.path, self.settings.risk.initial_capital, self.mode
+            )
+        except BookError as error:
+            return {
+                "ok": False,
+                "uninitialized": False,
+                "issues": ["unreadable_book"],
+                "differences": {"error": str(error)},
+            }
 
     def _require_reconciled_equity(self) -> None:
         """The starter cannot operate on a deviated curve or state.
@@ -311,8 +319,47 @@ class TradingEngine:
         )
         raise RuntimeError(
             "equity does not fit the book ("
-            f"{detail}); ejecuta python -m server.equity --apply y vuelve a arrancar"
+            f"{detail}). Rebuild the account and start again."
         )
+
+    def rebuild_equity(self) -> dict[str, Any]:
+        """Rebuild the saved account from the trade book and clear the block.
+
+        The book is the only truth: the curve, the saved state and the derived
+        pnl_net are rewritten from it, with a copy of the database kept first.
+        A clean account is left untouched.
+        """
+        from . import equity as equity_tool
+
+        backup_dir = None
+        if str(self.store.path) != ":memory:":
+            backup_dir = Path(self.store.path).parent / "backups"
+        result = equity_tool.repair(
+            self.store.path,
+            self.settings.risk.initial_capital,
+            backup_dir=backup_dir,
+            mode=self.mode,
+        )
+        self.equity_audit = self._equity_snapshot()
+        if result.get("ok"):
+            if self.state.block_reason == "equity_mismatch":
+                self.state.block_reason = None
+                self.state.block_detail = None
+            if self.state.status == "error":
+                self.state.status = "stopped"
+            self._restore()
+            self._restore_day_stats()
+            self._event(
+                "warn",
+                "accounting",
+                "account rebuilt from the trade book",
+                {
+                    "backup": result.get("backup"),
+                    "issues": (result.get("before") or {}).get("issues", []),
+                },
+            )
+            self._persist()
+        return result
 
     def mark_startup_blocked(self, code: str, message: str) -> None:
         """It records a blocked start without turning it into a crash.
@@ -435,9 +482,10 @@ class TradingEngine:
             self._strategy_key = next_strategy_key
             self._output = None
             self._rejections.clear()
-            self.state.block_reason = None
-            self.state.block_detail = None
-            self.state.block_count = 0
+            if self.state.block_reason not in {"equity_mismatch", "emergency_active"}:
+                self.state.block_reason = None
+                self.state.block_detail = None
+                self.state.block_count = 0
         self._sync_strategy_meta()
         for symbol in settings.instruments.symbols:
             self._bars.setdefault(symbol, [])
@@ -1838,9 +1886,13 @@ class TradingEngine:
         if current is None:
             return
         start, end = _aware(current.open_ts), _aware(current.close_ts)
+        try:
+            trades = self.store.all_trades(mode=self.mode)
+        except (BookError, ValueError):
+            return
         closed = [
             trade
-            for trade in self.store.all_trades(mode=self.mode)
+            for trade in trades
             if start <= _aware(trade.closed_ts) <= end
         ]
         closed.sort(key=lambda trade: _aware(trade.closed_ts))
@@ -2259,8 +2311,12 @@ class TradingEngine:
         publish would read the whole trade table ten times per second.
         """
         if self._stats_cache is None:
+            try:
+                trades = self.store.all_trades(mode=self.mode)
+            except (BookError, ValueError):
+                trades = []
             self._stats_cache = aggregate(
-                self.store.all_trades(mode=self.mode),
+                trades,
                 self.settings.risk.initial_capital,
                 timezone_name=self.settings.instruments.template_for(
                     self.settings.instruments.primary

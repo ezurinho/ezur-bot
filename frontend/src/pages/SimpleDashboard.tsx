@@ -288,6 +288,8 @@ export function SimpleDashboard() {
   const [autoMode, setAutoMode] = useState<"auto" | "manual" | null>(null);
   const [autoBusy, setAutoBusy] = useState(false);
   const [autoError, setAutoError] = useState<string | null>(null);
+  const [rebuildBusy, setRebuildBusy] = useState(false);
+  const [rebuildError, setRebuildError] = useState<string | null>(null);
   const [equity, setEquity] = useState<ForwardEquity | null>(null);
   // The folded cards request their own data, so they mount only when opened.
   const [moreOpen, setMoreOpen] = useState(false);
@@ -369,6 +371,23 @@ export function SimpleDashboard() {
       setAutoError((cause as Error).message || "could not save the mode");
     } finally {
       setAutoBusy(false);
+    }
+  };
+
+  const rebuildAccount = async () => {
+    if (rebuildBusy || typeof api.rebuildEquity !== "function") return;
+    setRebuildBusy(true);
+    setRebuildError(null);
+    try {
+      const res = await api.rebuildEquity();
+      if (!res?.ok) {
+        setRebuildError(res?.error || "could not rebuild the account");
+      }
+      refresh();
+    } catch (cause) {
+      setRebuildError((cause as Error).message || "could not rebuild the account");
+    } finally {
+      setRebuildBusy(false);
     }
   };
 
@@ -561,9 +580,25 @@ export function SimpleDashboard() {
             </p>
           ) : null}
           <div className="simple-hero-actions home-actions">
+            {risk.block_reason === "equity_mismatch" ? (
+              <button
+                type="button"
+                className="btn btn-start"
+                data-rebuild-account
+                disabled={rebuildBusy}
+                onClick={() => void rebuildAccount()}
+              >
+                {rebuildBusy ? "Rebuilding…" : "Rebuild account"}
+              </button>
+            ) : null}
             {status === "running" ? null : <DispatchButton action="start" label="Resume" />}
             <DispatchButton action="stop" label="Stop engine" />
           </div>
+          {rebuildError ? (
+            <p className="tone-bad small" data-rebuild-error>
+              {rebuildError}
+            </p>
+          ) : null}
         </div>
         {ring ? (
           <div

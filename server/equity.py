@@ -674,13 +674,66 @@ def apply(
                         datetime.now(timezone.utc).isoformat(),
                         "warn",
                         "maintenance",
-                        f"{repaired}operation(s): pnl_net corrected from gross - fees + funding",
+                        f"{repaired} operation(s): pnl_net corrected from gross - fees + funding",
                         json.dumps({"repaired": repaired}),
                     ),
                 )
     finally:
         conn.close()
     return backup
+
+
+def repair(
+    db_path: Path,
+    initial: float,
+    backup_dir: Path | None = None,
+    mode: str | None = "paper",
+) -> dict[str, Any]:
+    """Rebuild the saved account from the trade book when it does not match.
+
+    The book is the only truth. When the audit fails, the curve, the saved
+    state and the derived ``pnl_net`` are rewritten from it, with a copy of
+    the database kept first. A clean account is left untouched. A book that
+    cannot be read is reported and nothing is written.
+    """
+    try:
+        before = audit(db_path, initial, mode)
+    except (BookError, OSError, sqlite3.Error) as error:
+        return {
+            "repaired": False,
+            "ok": False,
+            "before": {},
+            "after": {},
+            "backup": None,
+            "error": str(error),
+        }
+    if before["ok"]:
+        return {
+            "repaired": False,
+            "ok": True,
+            "before": before,
+            "after": before,
+            "backup": None,
+        }
+    try:
+        backup = apply(db_path, initial, backup_dir=backup_dir, mode=mode)
+        after = audit(db_path, initial, mode)
+    except (BookError, OSError, sqlite3.Error) as error:
+        return {
+            "repaired": False,
+            "ok": False,
+            "before": before,
+            "after": before,
+            "backup": None,
+            "error": str(error),
+        }
+    return {
+        "repaired": True,
+        "ok": bool(after["ok"]),
+        "before": before,
+        "after": after,
+        "backup": str(backup),
+    }
 
 
 def _copy_book(db_path: Path, backup: Path) -> None:
@@ -856,21 +909,21 @@ def _main(argv: list[str] | None = None) -> int:
     if args.json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
     else:
-        print(f"base: {db_path} · modo: {args.mode}")
-        print(f"operations in the book:{planned['trades']}")
+        print(f"base: {db_path} · mode: {args.mode}")
+        print(f"operations in the book: {planned['trades']}")
         print(
             f"components: gross {planned['gross']}, fees {planned['fees']}, "
-            f"funding {planned['funding']}, neto {planned['net']}"
+            f"funding {planned['funding']}, net {planned['net']}"
         )
         if planned["pnl_net_mismatches"]:
             print(f"pnl_net to correct: {planned['pnl_net_mismatches']}")
         print(
             f"before: curve {before['rows']} rows, last {before['last_equity']}, "
-            f"estado {before['kv_equity']}, day{before['kv_day_stats']}"
+            f"state {before['kv_equity']}, day {before['kv_day_stats']}"
         )
         print(
-            "audit before:"
-            + ("cuadra" if audit_before["ok"] else "NO cuadra")
+            "audit before: "
+            + ("matches" if audit_before["ok"] else "does not match")
             + (f" · {', '.join(audit_before['issues'])}" if audit_before["issues"] else "")
         )
         print(
@@ -942,12 +995,12 @@ def _main(argv: list[str] | None = None) -> int:
             print(f"copy: {report['backup']}")
             after_audit = report["audit_after"]
             print(
-                "audit after:"
-                + ("cuadra" if after_audit["ok"] else "NO cuadra")
+                "audit after: "
+                + ("matches" if after_audit["ok"] else "does not match")
                 + (f" · {', '.join(after_audit['issues'])}" if after_audit["issues"] else "")
             )
         else:
-            print("modo seco: nada escrito (usa --apply)")
+            print("dry run: nothing written (use --apply)")
     final_audit = report.get("audit_after", audit_before)
     if args.strict and not final_audit["ok"]:
         print(

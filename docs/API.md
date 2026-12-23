@@ -34,13 +34,16 @@ warns once and **does not restart** the process.
 
 | Method | Route | Effect |
 |---|---|---|
-| POST | `/bot/start` | starts the engine and replays the feed |
+| POST | `/bot/start` | starts the engine and replays the feed; if the saved account does not match the trade book, rebuilds it from the book first and starts again |
 | POST | `/bot/pause` | stops evaluating, maintains position and status |
 | POST | `/bot/stop` | stops the engine |
 | POST | `/emergency` | persistent emergency stop |
 | DELETE | `/emergency` | turns the emergency off |
+| POST | `/equity/rebuild` | rebuilds the saved account from the trade book and starts the bot again if it was blocked |
 
 `POST /api/bot/{action}` with an unknown action returns `404`.
+
+`POST /api/equity/rebuild` keeps a copy of the database in `backups/` first, then rewrites the curve, the saved state and the derived `pnl_net` from the closed trades. A clean account is left untouched. It returns `{rebuilt, ok, started, backup, issues, equity, error}`; when the book cannot be read it answers `ok: false` with the reason in `error` and writes nothing. At boot the app runs the same repair before the engine starts, so a mismatched account no longer blocks the start.
 
 ## Position and orders
 

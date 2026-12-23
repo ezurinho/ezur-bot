@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { rejectionAge } from "../rejectionAge";
 import { unblockHint } from "../reasons";
+import { useStore } from "../store";
 import type { SnapshotData } from "../types";
 
 interface EngineEvent {
@@ -50,7 +51,25 @@ const ROUTINE_BLOCK = new Set([
  */
 export function BlockedBanner({ snapshot }: { snapshot: SnapshotData }) {
   const risk = snapshot.risk;
+  const { refresh } = useStore();
   const [lastReject, setLastReject] = useState<EngineEvent | null>(null);
+  const [rebuildBusy, setRebuildBusy] = useState(false);
+  const [rebuildError, setRebuildError] = useState<string | null>(null);
+
+  const rebuildAccount = async () => {
+    if (rebuildBusy || typeof api.rebuildEquity !== "function") return;
+    setRebuildBusy(true);
+    setRebuildError(null);
+    try {
+      const res = await api.rebuildEquity();
+      if (!res?.ok) setRebuildError(res?.error || "could not rebuild the account");
+      refresh();
+    } catch (cause) {
+      setRebuildError((cause as Error).message || "could not rebuild the account");
+    } finally {
+      setRebuildBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (!risk.blocked) {
@@ -146,6 +165,24 @@ export function BlockedBanner({ snapshot }: { snapshot: SnapshotData }) {
             Measured expectancy ({edgeFigures.scope}) {Math.round(edgeFigures.expectancy)} R ·
             cost per trade {Math.round(edgeFigures.cost)} R
           </span>
+        ) : null}
+        {risk.block_reason === "equity_mismatch" ? (
+          <div className="why-action">
+            <button
+              type="button"
+              className="btn btn-start"
+              data-rebuild-account
+              disabled={rebuildBusy}
+              onClick={() => void rebuildAccount()}
+            >
+              {rebuildBusy ? "Rebuilding…" : "Rebuild account"}
+            </button>
+            {rebuildError ? (
+              <span className="tone-bad small" data-rebuild-error>
+                {rebuildError}
+              </span>
+            ) : null}
+          </div>
         ) : null}
       </div>
     </div>

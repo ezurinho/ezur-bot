@@ -1076,7 +1076,18 @@ async def bot_action(request: Request, action: str) -> dict[str, Any]:
             engine.start()
             await engine.start_task()
         except RuntimeError as error:
-            raise HTTPException(status_code=409, detail=str(error)) from error
+            if engine.state.block_reason == "equity_mismatch":
+                rebuilt = engine.rebuild_equity()
+                if rebuilt.get("ok"):
+                    try:
+                        engine.start()
+                        await engine.start_task()
+                    except RuntimeError as retry_error:
+                        raise HTTPException(status_code=409, detail=str(retry_error)) from retry_error
+                else:
+                    raise HTTPException(status_code=409, detail=str(error)) from error
+            else:
+                raise HTTPException(status_code=409, detail=str(error)) from error
     elif action == "pause":
         engine.pause()
     elif action == "stop":
@@ -1089,6 +1100,40 @@ async def bot_action(request: Request, action: str) -> dict[str, Any]:
     status = engine.state.status
     await engine.publish_now()
     return {"status": status}
+
+
+@router.post("/equity/rebuild")
+async def rebuild_equity(request: Request) -> dict[str, Any]:
+    """Rebuild the saved account from the trade book and start the bot again.
+
+    The book is the only truth. When the saved curve or state does not match
+    it, the account is rebuilt from the closed trades (a copy of the database
+    is kept first). If the bot was stopped because of the mismatch, it starts
+    again after the rebuild.
+    """
+    engine = _engine(request)
+    was_blocked = engine.state.block_reason == "equity_mismatch" or engine.state.status == "error"
+    result = engine.rebuild_equity()
+    started = False
+    error = result.get("error")
+    if result.get("ok") and was_blocked and not engine.state.emergency:
+        try:
+            engine.start()
+            await engine.start_task()
+            started = True
+        except RuntimeError as cause:
+            error = str(cause)
+    await engine.publish_now()
+    audit = result.get("after") or {}
+    return {
+        "rebuilt": bool(result.get("repaired")),
+        "ok": bool(result.get("ok")),
+        "started": started,
+        "backup": result.get("backup"),
+        "issues": audit.get("issues", []),
+        "equity": audit.get("expected_equity"),
+        "error": error,
+    }
 
 
 @router.post("/position/close")

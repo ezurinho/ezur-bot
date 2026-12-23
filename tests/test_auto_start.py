@@ -62,7 +62,9 @@ def test_auto_start_off_leaves_it_waiting_for_orders(tmp_path, monkeypatch):
         assert client.get("/api/status").json()["data"]["status"] in {"idle", "stopped"}
     assert started == []
 
-def test_auto_start_se_bloquea_si_la_equity_no_cuadra(tmp_path):
+def test_auto_start_rebuilds_the_account_when_equity_does_not_match(tmp_path, monkeypatch):
+    started: list[bool] = []
+    monkeypatch.setattr(TradingEngine, "start_task", lambda self: asyncio.sleep(0, result=started.append(True)))
     db = tmp_path / "descuadrada.db"
     stamp = datetime(2026, 1, 15, 15, 0, tzinfo=timezone.utc)
     store = Store(db)
@@ -92,10 +94,15 @@ def test_auto_start_se_bloquea_si_la_equity_no_cuadra(tmp_path):
     )
     with TestClient(app) as client:
         status = client.get("/api/status").json()["data"]["status"]
-        assert status in {"stopped", "error"}
-        assert app.state.engine.startup_block["code"] == "equity_mismatch"
+        assert status == "running"
+        assert app.state.engine.startup_block is None
+        assert app.state.engine.state.block_reason != "equity_mismatch"
+        assert app.state.engine.equity_audit["ok"] is True
+        assert abs(app.state.engine.equity_audit["expected_equity"] - 24_900.0) < 0.01
         events = app.state.store.list_events()
-    assert any("equity doesn't fit the book" in event["message"] for event in events)
+    assert started == [True]
+    assert any("account rebuilt from the trade book" in event["message"] for event in events)
+    assert list((tmp_path / "backups").glob("terminal-*.db"))
 
 
 def test_la_promocion_bloqueada_queda_visible_sin_arrancar(tmp_path, monkeypatch):

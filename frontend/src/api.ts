@@ -757,6 +757,16 @@ export const api = {
     }>(`/api/strategy/schema${id ? `?strategy_id=${encodeURIComponent(id)}` : ""}`),
   bot: (action: string) =>
     request<{ status: string }>(`/api/bot/${action}`, { method: "POST" }),
+  rebuildEquity: () =>
+    request<{
+      rebuilt: boolean;
+      ok: boolean;
+      started: boolean;
+      backup: string | null;
+      issues: string[];
+      equity: number | null;
+      error: string | null;
+    }>("/api/equity/rebuild", { method: "POST" }),
   closePosition: () =>
     request<{ closed: boolean }>("/api/position/close", { method: "POST" }),
   cancelOrders: () =>

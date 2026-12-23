@@ -981,3 +981,124 @@ def test_apply_borra_el_ultimo_cierre_de_un_libro_vacio(tmp_path):
     # trade that no longer exists.
     assert equity.current(db)["kv_last_exit"] is None
     assert equity.audit(db, 25_000.0)["ok"] is True
+
+
+def test_repair_rebuilds_a_mismatched_account_and_keeps_a_copy(tmp_path):
+    db = _db(tmp_path)
+    copies = tmp_path / "copias"
+
+    result = equity.repair(db, 25_000.0, backup_dir=copies)
+
+    assert result["repaired"] is True
+    assert result["ok"] is True
+    assert result["before"]["ok"] is False
+    assert result["after"]["ok"] is True
+    assert Path(result["backup"]).exists()
+    assert equity.audit(db, 25_000.0)["ok"] is True
+    assert result["after"]["expected_equity"] == pytest.approx(24_825.77)
+
+
+def test_repair_leaves_a_clean_account_untouched(tmp_path):
+    db = _db(tmp_path)
+    copies = tmp_path / "copias"
+    equity.apply(db, 25_000.0, backup_dir=copies)
+    before = sorted(p.name for p in copies.iterdir())
+
+    result = equity.repair(db, 25_000.0, backup_dir=copies)
+
+    assert result["repaired"] is False
+    assert result["ok"] is True
+    assert result["backup"] is None
+    assert sorted(p.name for p in copies.iterdir()) == before
+
+
+def test_repair_reports_an_unreadable_book_without_writing(tmp_path):
+    db = _db(tmp_path)
+    conn = sqlite3.connect(db)
+    conn.execute("UPDATE trades SET closed_ts = 'not a date' WHERE signal_key = 'b'")
+    conn.commit()
+    conn.close()
+    copies = tmp_path / "copias"
+
+    result = equity.repair(db, 25_000.0, backup_dir=copies)
+
+    assert result["repaired"] is False
+    assert result["ok"] is False
+    assert "closed_ts" in result["error"]
+    assert result["backup"] is None
+    assert not copies.exists()
+
+
+def test_the_start_error_is_plain_english(tmp_path):
+    from server.config import Settings
+    from server.db import Store
+    from server.engine import TradingEngine
+
+    db = _db(tmp_path)
+    store = Store(db)
+    try:
+        engine = TradingEngine(Settings(), store, feed=None)
+        with pytest.raises(RuntimeError) as caught:
+            engine.start()
+    finally:
+        store.close()
+    message = str(caught.value)
+    assert "equity does not fit the book" in message
+    assert "Rebuild the account and start again." in message
+    assert "ejecuta" not in message
+
+
+def test_rebuild_equity_clears_the_block_and_starts(tmp_path):
+    from server.config import Settings
+    from server.db import Store
+    from server.engine import TradingEngine
+
+    db = _db(tmp_path)
+    store = Store(db)
+    try:
+        engine = TradingEngine(Settings(), store, feed=None)
+        with pytest.raises(RuntimeError):
+            engine.start()
+        assert engine.state.block_reason == "equity_mismatch"
+
+        result = engine.rebuild_equity()
+
+        assert result["ok"] is True
+        assert result["repaired"] is True
+        assert engine.state.block_reason is None
+        assert engine.state.status == "stopped"
+        assert engine.equity_audit["ok"] is True
+        assert engine.state.equity == pytest.approx(24_825.77)
+        engine.start()
+        assert engine.state.status == "running"
+        assert equity.audit(db, 25_000.0)["ok"] is True
+    finally:
+        store.close()
+
+
+def test_an_unreadable_book_blocks_the_start_instead_of_crashing(tmp_path):
+    from server.config import Settings
+    from server.db import Store
+    from server.engine import TradingEngine
+
+    db = _db(tmp_path)
+    conn = sqlite3.connect(db)
+    conn.execute("UPDATE trades SET closed_ts = 'not a date' WHERE signal_key = 'b'")
+    conn.commit()
+    conn.close()
+    store = Store(db)
+    try:
+        engine = TradingEngine(Settings(), store, feed=None)
+        assert engine.equity_audit["ok"] is False
+        assert "unreadable_book" in engine.equity_audit["issues"]
+        assert engine.state.block_reason == "equity_mismatch"
+        with pytest.raises(RuntimeError, match="unreadable_book"):
+            engine.start()
+        result = engine.rebuild_equity()
+        assert result["ok"] is False
+        assert "closed_ts" in result["error"]
+        assert engine.state.block_reason == "equity_mismatch"
+        snap = engine.snapshot()
+        assert snap["data"]["risk"]["block_reason"] == "equity_mismatch"
+    finally:
+        store.close()
