@@ -12,6 +12,7 @@ from typing import Any, Callable
 
 from .base import BaseStrategy
 from .channel_trend import ChannelTrendStrategy
+from .channel_ensemble import ChannelEnsembleStrategy
 from .donchian import DonchianStrategy
 from .dca import DcaStrategy
 from .fade import FadeStrategy
@@ -33,6 +34,7 @@ _PLUGIN_BUILDERS: dict[str, Callable[[dict[str, Any]], BaseStrategy]] = {
     "reference": lambda params: ReferenceStrategy(params),
     "donchian": lambda params: DonchianStrategy(params),
     "channel_trend": lambda params: ChannelTrendStrategy(params),
+    "channel_ensemble": lambda params: ChannelEnsembleStrategy(params),
     "fade": lambda params: FadeStrategy(params),
     "trend": lambda params: TrendStrategy(params),
     "grid": lambda params: GridStrategy(params),

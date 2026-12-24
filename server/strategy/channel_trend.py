@@ -33,7 +33,7 @@ from .base import (
     Zone,
 )
 from ..models import Bar
-from .indicators import adx, atr, highest, lowest, rsi, sma
+from .indicators import adx, atr, atr_series, highest, lowest, rsi, sma
 
 
 class ChannelTrendParams(BaseModel):
@@ -72,6 +72,18 @@ class ChannelTrendParams(BaseModel):
     )
     atr_pct_max: float = Field(
         default=0.0, ge=0.0, le=20.0, description="Skip entries when ATR/close*100 is above this percent"
+    )
+    atr_ratio_max: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=5.0,
+        description="Skip entries when ATR is above this multiple of its 50-bar average (0=off)",
+    )
+    body_min: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=1.0,
+        description="Minimum close position in the bar range: 0.7 means the top or bottom 30% (0=off)",
     )
     momentum_days: int = Field(
         default=0, ge=0, le=400, description="Momentum lookback in calendar days (0=off)"
@@ -216,6 +228,21 @@ class ChannelTrendStrategy(BaseStrategy):
             elif p.atr_pct_max > 0 and atr_pct > p.atr_pct_max:
                 blocked = f"ATR {atr_pct:.2f}% above {p.atr_pct_max:g}%"
                 side = None
+        if side is not None and p.atr_ratio_max > 0:
+            series = [value for value in atr_series(bars, p.atr_period) if value is not None]
+            baseline = sma(series, 50)
+            if baseline is not None and baseline > 0:
+                ratio = volatility / baseline
+                if ratio > p.atr_ratio_max:
+                    blocked = f"ATR ratio {ratio:.2f} above {p.atr_ratio_max:g}"
+                    side = None
+        if side is not None and p.body_min > 0:
+            span = last.h - last.l
+            if span > 0:
+                position = (last.c - last.l) / span if side == "long" else (last.h - last.c) / span
+                if position < p.body_min:
+                    blocked = f"close at {position:.0%} of the bar range below {p.body_min:.0%}"
+                    side = None
         if side is not None and p.excluded_weekdays:
             day = _weekday(last.t)
             if day in p.excluded_weekdays:
@@ -370,6 +397,7 @@ def _needed(p: ChannelTrendParams, filter_bars: int, momentum_bars: int = 0) -> 
         2 * p.adx_period + 1 if p.adx_period > 0 else 0,
         p.vol_period + 1 if p.vol_period > 0 else 0,
         momentum_bars + 1 if momentum_bars > 0 else 0,
+        p.atr_period + 50 if p.atr_ratio_max > 0 else 0,
     ) + 2
 
 
@@ -397,6 +425,10 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
         parts.append(f"ATR>={p.atr_pct_min:g}%")
     if p.atr_pct_max > 0:
         parts.append(f"ATR<={p.atr_pct_max:g}%")
+    if p.atr_ratio_max > 0:
+        parts.append(f"ATR<={p.atr_ratio_max:g}x its 50-bar average")
+    if p.body_min > 0:
+        parts.append(f"close in the top/bottom {1 - p.body_min:.0%} of the bar")
     if p.filter_slope_bars > 0:
         parts.append(f"SMA({filter_bars}) slope {p.filter_slope_bars} bars")
     if p.momentum_days > 0:

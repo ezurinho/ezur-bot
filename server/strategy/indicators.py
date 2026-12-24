@@ -41,6 +41,27 @@ def atr(bars: list[Bar], period: int) -> float | None:
     return sum(ranges) / len(ranges)
 
 
+def atr_series(bars: list[Bar], period: int) -> list[float | None]:
+    """Simple ATR for each bar: None until there are ``period + 1`` bars."""
+    if period <= 0:
+        return [None] * len(bars)
+    out: list[float | None] = [None] * len(bars)
+    ranges: list[float] = []
+    for index in range(1, len(bars)):
+        previous = bars[index - 1]
+        current = bars[index]
+        ranges.append(
+            max(
+                current.h - current.l,
+                abs(current.h - previous.c),
+                abs(current.l - previous.c),
+            )
+        )
+        if len(ranges) >= period:
+            out[index] = sum(ranges[-period:]) / period
+    return out
+
+
 def highest(bars: list[Bar], period: int) -> float | None:
     if period <= 0 or len(bars) < period:
         return None

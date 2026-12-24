@@ -185,11 +185,13 @@
   },
   "promotion": {
     "cycle": "data/research/cycles/CYCLE-BOT-15M.json",
-    "evidence": "data/research/promotion/reference-15m-paper-regime-rr10-stop10.json",
-    "mode": "block",
-    "required": true,
+    "evidence": "data/research/promotion/profile-15m-2026-11-24.json",
+    "holdout_evidence": null,
+    "mode": "reduce",
+    "require_holdout": true,
+    "required": false,
     "size_factor": 0.25,
-    "stress_evidence": "data/research/promotion/reference-15m-paper-regime-rr10-stop10-2x.json"
+    "stress_evidence": null
   },
   "risk": {
     "breakeven_at_r": 1.0,

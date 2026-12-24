@@ -526,6 +526,27 @@ def installed_exe_path() -> Path | None:
     return candidate if candidate.is_file() else None
 
 
+# PyInstaller onefile sets these in the process environment. A new exe started
+# with them reuses the old temporary folder instead of unpacking itself; when
+# the old process exits and deletes that folder, the new build dies with
+# missing modules (seen in the 0.3.5 update: "No module named '_sqlite3'").
+PYI_ENV_VARS = (
+    "_PYI_APPLICATION_HOME_DIR",
+    "_PYI_ARCHIVE_FILE",
+    "_PYI_PARENT_PROCESS_LEVEL",
+    "_PYI_SPLASH_IPC",
+    "_MEIPASS2",
+)
+
+
+def _child_env() -> dict[str, str]:
+    """The environment for a launched exe, without PyInstaller's private keys."""
+    env = os.environ.copy()
+    for name in PYI_ENV_VARS:
+        env.pop(name, None)
+    return env
+
+
 def _launch_command(command: list[str]) -> None:
     import subprocess
     import sys
@@ -541,7 +562,7 @@ def _launch_command(command: list[str]) -> None:
         info.dwFlags |= subprocess.STARTF_USESHOWWINDOW
         info.wShowWindow = getattr(subprocess, "SW_HIDE", 0)
         kwargs["startupinfo"] = info
-    subprocess.Popen(command, close_fds=True, creationflags=flags, **kwargs)
+    subprocess.Popen(command, close_fds=True, creationflags=flags, env=_child_env(), **kwargs)
 
 
 def _launch(path: Path, port: int | None = None) -> None:

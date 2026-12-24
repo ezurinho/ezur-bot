@@ -21,15 +21,36 @@ export function researchIdeasLine(info?: ResearchInfo | null): string {
   return "What was tested: more coins (40), other timeframes (1d, 12h, 8h), funding filters (0 to 10 bps) and momentum filters (30 and 90 days).";
 }
 
+const HYPOTHESIS_KEYS = ["rules", "strategy", "ensemble", "crowd", "combo"] as const;
+
+const HYPOTHESIS_FALLBACK: Record<(typeof HYPOTHESIS_KEYS)[number], string> = {
+  rules: "coin rules",
+  strategy: "strategy variants",
+  ensemble: "channel ensemble variants",
+  crowd: "funding crowding filters",
+  combo: "combinations",
+};
+
 /** One line with the count and the decision. */
 export function researchHeadline(info: ResearchInfo): string {
-  const rules = info.hypotheses?.rules ?? 0;
-  const strategy = info.hypotheses?.strategy ?? 0;
-  const rulesLabel = info.labels?.rules ?? "coin rules";
-  const strategyLabel = info.labels?.strategy ?? "strategy variants";
-  const tested = info.tested ?? rules + strategy;
+  const parts: string[] = [];
+  let total = 0;
+  for (const key of HYPOTHESIS_KEYS) {
+    const count = info.hypotheses?.[key] ?? 0;
+    total += count;
+    if (count <= 0) continue;
+    const label = info.labels?.[key] ?? HYPOTHESIS_FALLBACK[key];
+    parts.push(`${count} ${label}`);
+  }
+  const tested = info.tested ?? total;
   const passed = info.passed ?? 0;
-  const head = `Tested ${tested} ideas: ${rules} ${rulesLabel} and ${strategy} ${strategyLabel}.`;
+  const list =
+    parts.length === 0
+      ? `${tested} ideas`
+      : parts.length === 1
+        ? parts[0]
+        : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  const head = `Tested ${tested} ideas: ${list}.`;
   if (info.decision?.ship) {
     return `${head} ${passed} passed every bar; ${info.decision.name} ships.`;
   }
@@ -57,7 +78,12 @@ export function researchCompare(info: ResearchInfo): string {
 
 /** The closest ideas that did not pass, by 7-year CAGR. */
 export function researchClosest(info: ResearchInfo, limit = 3): { name: string; text: string }[] {
-  const all: ResearchIdea[] = [...(info.rules ?? []), ...(info.strategy ?? [])];
+  const all: ResearchIdea[] = [
+    ...(info.rules ?? []),
+    ...(info.strategy ?? []),
+    ...(info.crowd ?? []),
+    ...(info.combo ?? []),
+  ];
   return all
     .filter((item) => !item.passes)
     .sort((a, b) => b.cagr7 - a.cagr7 || a.name.localeCompare(b.name))
