@@ -22,7 +22,7 @@ describe("dead link poster on screen", () => {
     if (!info) throw new Error("the poster should exist");
     const onRetry = vi.fn();
     render(<LinkBanner info={info} onRetry={onRetry} />);
-    fireEvent.click(screen.getByRole("button", { name: "Reintentar ahora" }));
+    fireEvent.click(screen.getByRole("button", { name: "Retry now" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });

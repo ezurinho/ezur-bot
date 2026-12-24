@@ -304,6 +304,43 @@ a {
   background: color-mix(in srgb, var(--warn) 8%, var(--surface-2));
 }
 
+/* ---- engine stopped / paused / error notice --------------------------- */
+
+.engine-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 18px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-2);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.engine-banner .led {
+  flex: 0 0 auto;
+}
+
+.engine-banner-text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.engine-banner .btn {
+  flex: 0 0 auto;
+}
+
+.engine-warn {
+  border-bottom-color: color-mix(in srgb, var(--warn) 45%, var(--line));
+  background: color-mix(in srgb, var(--warn) 8%, var(--surface-2));
+}
+
+.engine-bad {
+  border-bottom-color: color-mix(in srgb, var(--bad) 45%, var(--line));
+  background: color-mix(in srgb, var(--bad) 10%, var(--surface-2));
+}
+
 .hud-group {
   flex-wrap: nowrap;
 }
@@ -3566,6 +3603,31 @@ label {
   color: var(--text-dim);
   font-size: 0.74rem;
   overflow-wrap: anywhere;
+}
+
+.toast-action {
+  align-self: flex-start;
+  margin-top: 6px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.72rem;
+  text-transform: lowercase;
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: transform 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.toast-action:hover {
+  border-color: var(--accent);
+  color: var(--text);
+  transform: translateY(-1px);
+}
+
+.toast-action:active {
+  transform: translateY(0);
 }
 
 .toast-close {
