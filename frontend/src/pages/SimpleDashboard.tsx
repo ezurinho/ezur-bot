@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { usePrevious } from "../motion";
-import { api, type JournalEntry } from "../api";
+import { api, type ExcursionSummary, type JournalEntry } from "../api";
 import { AnimatedNumber } from "../components/AnimatedNumber";
 import { DispatchButton } from "../components/Controls";
 import { useClock } from "../components/Sparkline";
@@ -39,6 +39,7 @@ import {
   paperVsTest,
 } from "../paperGoal";
 import { drawdownRoomLine } from "../riskRoom";
+import { exitQualityLine } from "../excursions";
 import { exitWord, whatWorks } from "../whatWorks";
 import { liveChecklist } from "../liveChecklist";
 import {
@@ -460,6 +461,7 @@ export function SimpleDashboard() {
   const [tradesError, setTradesError] = useState(false);
   const [tradesReload, setTradesReload] = useState(0);
   const [journal, setJournal] = useState<Record<string, JournalEntry>>({});
+  const [excursions, setExcursions] = useState<ExcursionSummary | null>(null);
   const [autoMode, setAutoMode] = useState<"auto" | "manual" | null>(null);
   const [autoBusy, setAutoBusy] = useState(false);
   const [autoError, setAutoError] = useState<string | null>(null);
@@ -509,6 +511,19 @@ export function SimpleDashboard() {
       alive = false;
     };
   }, [snapshot?.risk.daily_trades, tradesReload]);
+
+  useEffect(() => {
+    let alive = true;
+    if (typeof api.excursions !== "function") return;
+    Promise.resolve(api.excursions())
+      .then((res) => {
+        if (alive && res) setExcursions(res);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [snapshot?.risk.daily_trades, snapshot?.status, tradesReload]);
 
   // Full auto state and the paper account curve: both are optional reads, a
   // server without them keeps the page working without invented figures.
@@ -866,6 +881,7 @@ export function SimpleDashboard() {
   const underwater = equity ? underwaterGeometry(equity.points, 640, 56, 6) : null;
   const underwaterText = underwaterLine(underwater);
   const worked = whatWorks(trades, now.getTime());
+  const exitQualityText = exitQualityLine(excursions);
 
   return (
     <div className="page simple home-v2" data-simple-home>
@@ -1847,6 +1863,11 @@ export function SimpleDashboard() {
                 {rideConsistency}
               </p>
             ) : null}
+            {exitQualityText ? (
+              <p className="simple-hint" data-what-works-exit-quality>
+                {exitQualityText}
+              </p>
+            ) : null}
           </>
         )}
       </section>
@@ -1936,6 +1957,13 @@ export function SimpleDashboard() {
             <dd>
               What the profit factor would be without the best trade, and without the 3 best
               trades. Under 1.00 means a few big trades carry the test.
+            </dd>
+          </div>
+          <div className="home-words-row" data-glossary-row="left-on-table">
+            <dt>Left on the table</dt>
+            <dd>
+              The best move a winning trade reached minus what it actually made, in R. A low share
+              kept means the exit gave back a move that was there.
             </dd>
           </div>
           <div className="home-words-row" data-glossary-row="t-statistic">
@@ -2077,6 +2105,8 @@ export function SimpleDashboard() {
               const side =
                 trade.side === null || trade.side === undefined ? "—" : sideLabel(String(trade.side));
               const reasonWord = exitWord(trade.exit_reason);
+              const entry = journal[String(trade.id ?? "")];
+              const hasJournal = Boolean(entry && ((entry.tags?.length ?? 0) > 0 || entry.note));
               return (
                 <li key={String(trade.id ?? `${trade.side}-${trade.closed_ts}-${trade.pnl_net}`)}>
                   <span className="simple-list-side">{side}</span>
@@ -2089,6 +2119,20 @@ export function SimpleDashboard() {
                   >
                     {pnl === null ? "—" : `${pnl > 0 ? "+" : ""}${money(pnl)}`}
                   </strong>
+                  {hasJournal && entry ? (
+                    <span className="simple-list-journal" data-recent-journal={String(trade.id ?? "")}>
+                      {entry.tags?.length ? (
+                        <span className="simple-list-tags">
+                          {entry.tags.map((tag) => (
+                            <span key={tag} className="simple-list-tag" data-recent-tag={tag}>
+                              {tag}
+                            </span>
+                          ))}
+                        </span>
+                      ) : null}
+                      {entry.note ? <span className="simple-list-note">{entry.note}</span> : null}
+                    </span>
+                  ) : null}
                 </li>
               );
             })}
