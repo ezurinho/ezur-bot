@@ -158,7 +158,7 @@ export function TopBar({ snapshot, connection, lastUpdateMs = null, onOpenPalett
             aria-pressed={isSimple}
             data-mode-option="simple"
           >
-            Essential
+            Simple
           </button>
           <button
             type="button"
@@ -200,7 +200,7 @@ export function TopBar({ snapshot, connection, lastUpdateMs = null, onOpenPalett
                 {qualityLabel(quality)}
               </span>
             ) : null}
-            {/* Essential mode hides the detail, but a feed with no candle must stay
+            {/* Simple mode hides the detail, but a feed with no candle must stay
                 visible: "online" only says the socket is open. */}
             {stale || !isSimple || fresh.tone !== "live" ? (
               <span

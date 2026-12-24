@@ -199,10 +199,10 @@ export function SimpleSettings() {
 
   return (
     <div className="page simple home-settings">
-      <span className="simple-label">Essential</span>
+      <span className="simple-label">Simple</span>
       <h2>Settings</h2>
       <p className="simple-lead">
-        Only what's important. If you want more control, upgrade to advanced mode.
+        Only what's important. If you want more control, switch to Advanced mode.
       </p>
 
       <section className="card simple-settings">

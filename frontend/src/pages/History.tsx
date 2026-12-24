@@ -860,7 +860,7 @@ export function HistoryPage() {
   return (
     <div className="page">
       <h2 className="page-title">
-        Record
+        {isSimple ? "Record" : "History"}
         <span className="muted small">
           {/* With the bot closing operations, a list without a reading date
               It reads like "this is all there is right now." */}

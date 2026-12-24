@@ -69,7 +69,7 @@ export function OperationsPage() {
 
   return (
     <div className="page">
-      <h2>Operations</h2>
+      <h2 className="page-title">Operations</h2>
       <div className="button-row">
         <DispatchButton action="close" label="Close position" />
         <DispatchButton action="cancel" label="Cancel orders" />

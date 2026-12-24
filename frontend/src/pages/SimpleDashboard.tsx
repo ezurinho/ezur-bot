@@ -42,6 +42,15 @@ import { drawdownRoomLine } from "../riskRoom";
 import { exitQualityLine } from "../excursions";
 import { normalizeTag } from "../journalTags";
 import { tagPerformance, tagPerformanceLine } from "../journalStats";
+import {
+  homeWeekReview,
+  homeWeekReviewBestLine,
+  homeWeekReviewCostsLine,
+  homeWeekReviewDaysLine,
+  homeWeekReviewSummaryText,
+  homeWeekReviewTagLine,
+  mondayKey,
+} from "../homeWeekReview";
 import { exitWord, whatWorks } from "../whatWorks";
 import { liveChecklist } from "../liveChecklist";
 import {
@@ -335,14 +344,6 @@ export interface WeekSquare {
   losses: number;
 }
 
-function mondayKey(date: Date): string {
-  const offset = (date.getUTCDay() + 6) % 7;
-  const monday = new Date(
-    Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() - offset),
-  );
-  return monday.toISOString().slice(0, 10);
-}
-
 /** One square per week of the year up to now: green made money, red lost it. */
 export function weekSquares(trades: Trade[], nowMs: number): WeekSquare[] {
   const now = new Date(nowMs);
@@ -480,6 +481,7 @@ export function SimpleDashboard() {
   // The folded cards request their own data, so they mount only when opened.
   const [moreOpen, setMoreOpen] = useState(false);
   const [paperCopyNote, setPaperCopyNote] = useState("");
+  const [weekCopyNote, setWeekCopyNote] = useState("");
   const [liveInfo, setLiveInfo] = useState<LiveInfo | null>(null);
   const [liveBusy, setLiveBusy] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
@@ -953,6 +955,23 @@ export function SimpleDashboard() {
   const tagPerf = tagPerformance(trades, journal, now.getTime());
   const tagLine = tagPerformanceLine(tagPerf);
   const exitQualityText = exitQualityLine(excursions);
+  const week = homeWeekReview(trades, journal, now.getTime());
+  const weekBest = homeWeekReviewBestLine(week);
+  const weekTags = homeWeekReviewTagLine(week);
+  const weekDays = homeWeekReviewDaysLine(week);
+  const weekCosts = homeWeekReviewCostsLine(week);
+  const copyWeekReview = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(homeWeekReviewSummaryText(week));
+        setWeekCopyNote("summary copied");
+      } else {
+        setWeekCopyNote("clipboard not available");
+      }
+    } catch {
+      setWeekCopyNote("could not copy");
+    }
+  };
 
   return (
     <div className="page simple home-v2" data-simple-home>
@@ -1233,16 +1252,6 @@ export function SimpleDashboard() {
             {paperBreakeven}
           </p>
           <p data-paper-goal-expectancy>{paperExpectancy}</p>
-          {paperHold ? <p data-paper-goal-hold>{paperHold}</p> : null}
-          {paperDrawdown ? <p data-paper-goal-dd>{paperDrawdown}</p> : null}
-          {paperStreaks ? <p data-paper-goal-streaks>{paperStreaks}</p> : null}
-          {paperRecovery ? <p data-paper-goal-recovery>{paperRecovery}</p> : null}
-          {paperPace ? <p data-paper-goal-pace>{paperPace}</p> : null}
-          {paperDependence ? <p data-paper-goal-dependence>{paperDependence}</p> : null}
-          {paperEdgeT ? <p data-paper-goal-tstat>{paperEdgeT}</p> : null}
-          {paperNeed ? <p data-paper-goal-to-pass>{paperNeed}</p> : null}
-          {paperChance ? <p data-paper-goal-chance>{paperChance}</p> : null}
-          {paperTestChance ? <p data-paper-goal-test-chance>{paperTestChance}</p> : null}
         </div>
         {rHist.length > 0 ? (
           <div className="home-rhist" data-paper-goal-rhist>
@@ -1278,6 +1287,19 @@ export function SimpleDashboard() {
             </div>
           </div>
         ) : null}
+        <details className="home-more" data-paper-goal-more>
+          <summary>More about the test numbers</summary>
+          <div className="home-more-body">
+            {paperHold ? <p data-paper-goal-hold>{paperHold}</p> : null}
+            {paperDrawdown ? <p data-paper-goal-dd>{paperDrawdown}</p> : null}
+            {paperStreaks ? <p data-paper-goal-streaks>{paperStreaks}</p> : null}
+            {paperRecovery ? <p data-paper-goal-recovery>{paperRecovery}</p> : null}
+            {paperPace ? <p data-paper-goal-pace>{paperPace}</p> : null}
+            {paperDependence ? <p data-paper-goal-dependence>{paperDependence}</p> : null}
+            {paperEdgeT ? <p data-paper-goal-tstat>{paperEdgeT}</p> : null}
+            {paperNeed ? <p data-paper-goal-to-pass>{paperNeed}</p> : null}
+            {paperChance ? <p data-paper-goal-chance>{paperChance}</p> : null}
+            {paperTestChance ? <p data-paper-goal-test-chance>{paperTestChance}</p> : null}
         {pfCurve ? (
           <div
             className="home-pfcurve"
@@ -1351,6 +1373,8 @@ export function SimpleDashboard() {
             ) : null}
           </div>
         ) : null}
+          </div>
+        </details>
         <div className="home-paper-goal-actions">
           <button
             type="button"
@@ -1799,6 +1823,105 @@ export function SimpleDashboard() {
         </span>
       </section>
 
+      <section className="card home-week-review" data-week-review>
+        <header className="home-week-review-head">
+          <div>
+            <span className="simple-label">This week in review</span>
+            <h3 data-week-review-range>
+              Week of {week.startLabel} to {week.endLabel}
+            </h3>
+          </div>
+          {week.trades > 0 ? (
+            <div className="home-paper-goal-actions home-week-review-actions">
+              <button
+                type="button"
+                className="home-paper-goal-copy-btn"
+                data-week-copy
+                onClick={() => void copyWeekReview()}
+              >
+                copy week summary
+              </button>
+              {weekCopyNote ? (
+                <span className="home-paper-goal-copy-note" data-week-copy-note>
+                  {weekCopyNote}
+                </span>
+              ) : null}
+            </div>
+          ) : null}
+        </header>
+        {week.trades === 0 ? (
+          <p className="home-what-empty" data-week-review-empty>
+            No trades closed this week yet. The review fills in as trades close.
+          </p>
+        ) : (
+          <>
+            <div className="home-week-review-stats">
+              <div className="home-week-review-stat" data-week-review-trades>
+                <span className="home-what-title">Trades</span>
+                <strong>{week.trades}</strong>
+                <span className="home-week-review-sub">
+                  {week.wins} won · {week.losses} lost{week.flats > 0 ? ` · ${week.flats} flat` : ""}
+                </span>
+              </div>
+              <div className="home-week-review-stat" data-week-review-net>
+                <span className="home-what-title">Net</span>
+                <strong className={week.net > 0 ? "tone-good" : week.net < 0 ? "tone-bad" : ""}>
+                  {week.net > 0 ? "+" : ""}
+                  {money(week.net)}
+                </strong>
+                <span className="home-week-review-sub">
+                  {week.avgR !== null
+                    ? `Average ${week.avgR > 0 ? "+" : ""}${week.avgR.toFixed(2)}R`
+                    : "Average R not saved"}
+                </span>
+              </div>
+              <div className="home-week-review-stat" data-week-review-pf>
+                <span className="home-what-title">Profit factor</span>
+                <strong
+                  className={
+                    week.profitFactor === null ? "" : week.profitFactor >= 1 ? "tone-good" : "tone-bad"
+                  }
+                >
+                  {week.profitFactor !== null ? week.profitFactor.toFixed(2) : "—"}
+                </strong>
+                <span className="home-week-review-sub">
+                  {week.grossLoss > 0
+                    ? `made ${money(week.grossProfit)} · lost ${money(week.grossLoss)}`
+                    : `made ${money(week.grossProfit)} · no losses`}
+                </span>
+              </div>
+            </div>
+            {weekBest ? (
+              <p className="simple-hint" data-week-review-best>
+                {weekBest}
+              </p>
+            ) : null}
+            {weekTags ? (
+              <p className="simple-hint" data-week-review-tags>
+                {weekTags}
+              </p>
+            ) : (
+              <p className="simple-hint" data-week-review-tags-empty>
+                No tag on this week's trades yet. Add one in recent closes to see what each tag made.
+              </p>
+            )}
+            {weekDays ? (
+              <p className="simple-hint" data-week-review-days>
+                {weekDays}
+              </p>
+            ) : null}
+            {weekCosts ? (
+              <p className="simple-hint" data-week-review-costs>
+                {weekCosts}
+              </p>
+            ) : null}
+            <p className="simple-hint" data-week-review-note>
+              A week is a small sample: a hint, not a verdict. Paper money only.
+            </p>
+          </>
+        )}
+      </section>
+
       <section className="card home-what-works" data-what-works>
         <header className="home-what-head">
           <span className="simple-label">This year, line by line</span>
@@ -1937,6 +2060,9 @@ export function SimpleDashboard() {
                 {costsLine}
               </p>
             ) : null}
+            <details className="home-more" data-what-works-more>
+              <summary>More about this year</summary>
+              <div className="home-more-body">
             {rideConcentration ? (
               <p className="simple-hint" data-what-works-concentration>
                 {rideConcentration}
@@ -1967,6 +2093,8 @@ export function SimpleDashboard() {
                 {exitQualityText}
               </p>
             ) : null}
+              </div>
+            </details>
           </>
         )}
       </section>
@@ -1976,7 +2104,9 @@ export function SimpleDashboard() {
           <span className="simple-label">Words in plain English</span>
           <h3>What the words mean</h3>
         </header>
-        <dl className="home-words-list">
+        <details className="home-more" data-glossary-more>
+          <summary>Open the word list</summary>
+          <dl className="home-words-list">
           <div className="home-words-row" data-glossary-row="stop">
             <dt>Stop</dt>
             <dd>The price where the bot gets out so a loss stays small.</dd>
@@ -2068,8 +2198,8 @@ export function SimpleDashboard() {
           <div className="home-words-row" data-glossary-row="tag">
             <dt>Tag</dt>
             <dd>
-              A short word you save on a trade, like plan or chop. The What worked card shows what
-              each tag made.
+              A short word you save on a trade, like plan or chop. The What worked and week review
+              cards show what each tag made.
             </dd>
           </div>
           <div className="home-words-row" data-glossary-row="replay">
@@ -2077,6 +2207,13 @@ export function SimpleDashboard() {
             <dd>
               The candles while one trade was open, one step at a time, with the move in R at each
               candle.
+            </dd>
+          </div>
+          <div className="home-words-row" data-glossary-row="week-review">
+            <dt>Week review</dt>
+            <dd>
+              This week from Monday to Sunday: trades, net, average R, best and worst trade, and
+              what each tag made. A week is a small sample, not a verdict.
             </dd>
           </div>
           <div className="home-words-row" data-glossary-row="t-statistic">
@@ -2098,7 +2235,8 @@ export function SimpleDashboard() {
             <dt>Backtest</dt>
             <dd>A test on old prices. It shows what would have happened, not what will happen.</dd>
           </div>
-        </dl>
+          </dl>
+        </details>
       </section>
 
       {spark && equity ? (

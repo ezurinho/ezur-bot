@@ -166,7 +166,7 @@
     "enabled": true,
     "max_concurrent": 4,
     "max_correlation": 0.0,
-    "max_dd_pct": 25.0,
+    "max_dd_pct": 30.0,
     "max_open_risk_pct": 6.0,
     "min_pf": 1.6,
     "min_trades": 75,

@@ -17,6 +17,15 @@ function kv(
 const TABS = ["instruments", "strategy", "risk", "schedule", "live", "advanced"] as const;
 type Tab = (typeof TABS)[number];
 
+const TAB_LABELS: Record<Tab, string> = {
+  instruments: "Instruments",
+  strategy: "Strategy",
+  risk: "Risk",
+  schedule: "Schedule",
+  live: "Live",
+  advanced: "Advanced",
+};
+
 type ParamDef = {
   type?: string;
   title?: string;
@@ -545,7 +554,7 @@ export function ConfigPage() {
 
   return (
     <div className="page">
-      <h2>Configuration</h2>
+      <h2 className="page-title">Configuration</h2>
       <div className="button-row">
         {TABS.map((value) => (
           <button
@@ -554,7 +563,7 @@ export function ConfigPage() {
             className={value === tab ? "btn active" : "btn"}
             onClick={() => setTab(value)}
           >
-            {value}
+            {TAB_LABELS[value]}
           </button>
         ))}
       </div>

@@ -200,7 +200,7 @@ export function LabPage() {
   return (
     <div className="page lab-page">
       <h2 className="page-title">
-        Lab
+        Laboratory
         <span className="muted small page-sub">saved data · does not touch the live session</span>
       </h2>
 

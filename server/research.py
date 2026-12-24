@@ -102,6 +102,7 @@ def doctor(home: Path) -> dict[str, Any]:
             capture_output=True,
             text=True,
             timeout=30,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         report["error"] = str(exc)
@@ -422,7 +423,12 @@ def run_spec(
         command += ["--validation", str(Path(validation).resolve())]
     try:
         done = subprocess.run(
-            command, cwd=home, capture_output=True, text=True, timeout=timeout
+            command,
+            cwd=home,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         output, error, code = done.stdout, done.stderr, done.returncode
     except subprocess.TimeoutExpired as expired:
@@ -496,7 +502,12 @@ def run_cycle(
     started = time.time()
     try:
         done = subprocess.run(
-            command, cwd=home, capture_output=True, text=True, timeout=timeout
+            command,
+            cwd=home,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         output, error, code = done.stdout, done.stderr, done.returncode
     except subprocess.TimeoutExpired as expired:

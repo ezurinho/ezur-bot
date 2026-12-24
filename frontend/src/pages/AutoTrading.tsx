@@ -98,7 +98,7 @@ export function AutoTrading() {
   return (
     <div className={`page auto-trading auto-view-${view}`} data-auto-trading data-mode={active} data-view={view}>
       <div className="auto-title-row">
-        <h2>Auto Trading</h2>
+        <h2 className="page-title">Auto Trading</h2>
         <div className="auto-view-switch" role="group" aria-label="detail level">
           <button
             type="button"
@@ -107,7 +107,7 @@ export function AutoTrading() {
             data-auto-view="simple"
             onClick={() => setView("simple")}
           >
-            Simple
+            Summary
           </button>
           <button
             type="button"
@@ -116,13 +116,13 @@ export function AutoTrading() {
             data-auto-view="advanced"
             onClick={() => setView("advanced")}
           >
-            Advanced
+            Full
           </button>
         </div>
       </div>
       <p className="simple-lead">
         {view === "simple"
-          ? "The paper bot in one place: feed freshness, today's result and how far the preset sample is. Switch to Advanced for every number and change."
+          ? "The paper bot in one place: feed freshness, today's result and how far the preset sample is. Switch to Full for every number and change."
           : "One bot, one engine. In Auto it reads its own closed results and moves the risk by itself; there is nothing to press. With fewer than 10 closed trades it keeps the base preset and keeps running."}
       </p>
 

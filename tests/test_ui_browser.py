@@ -89,22 +89,26 @@ def _set_lot(page, value: str, timeout_ms: int = 30000) -> None:
     """
     field = page.locator("[data-mc-lot]")
     cell = page.locator("[data-mc-cell='lot']")
-    field.fill(value)
     deadline = time.monotonic() + timeout_ms / 1000.0
+    filled = False
     while True:
         if cell.count() > 0:
             return
         if time.monotonic() >= deadline:
             card = page.locator("[data-monte-carlo]")
-            shown = field.input_value()
+            shown = field.input_value(timeout=1000) if field.count() else None
             text = card.inner_text() if card.count() else ""
             raise AssertionError(
                 f"the lot rounding cell did not appear for lot {value!r}: "
                 f"field shows {shown!r}, card says {text[:400]!r}"
             )
-        page.wait_for_timeout(250)
-        if field.input_value() != value:
+        if field.count() == 0:
+            page.wait_for_timeout(250)
+            continue
+        if not filled or field.input_value(timeout=1000) != value:
             field.fill(value)
+            filled = True
+        page.wait_for_timeout(250)
 
 
 def _seed_journal_trades(profile: Path) -> dict:
@@ -1104,7 +1108,7 @@ class BrowserWalkTest(unittest.TestCase):
             for label in ("Start", "Pause", "Stop engine"):
                 page.get_by_role("button", name=label).first.click()
                 page.wait_for_timeout(200)
-            page.get_by_role("button", name="ESSENTIAL").first.click()
+            page.get_by_role("button", name="SIMPLE").first.click()
             page.wait_for_timeout(300)
             page.get_by_role("button", name="Settings").first.click()
             page.wait_for_timeout(300)

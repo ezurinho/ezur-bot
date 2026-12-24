@@ -49,7 +49,7 @@ def startup_command(project_root: Path | None = None) -> str:
     pythonw = Path(sys.executable).with_name("pythonw.exe")
     runner = pythonw if pythonw.is_file() else Path(sys.executable)
     script = root / "run.py"
-    return f'"{runner}" "{script}" --port 8765'
+    return f'"{runner}" "{script}" --shared --port 8765'
 
 
 def _winreg() -> Any | None:
@@ -135,11 +135,13 @@ class RestartSupervisor:
         backoff: tuple[float, ...] = (0.5, 2.0, 5.0, 15.0),
         on_restart: Callable[[], None] | None = None,
         clock: Callable[[], float] = time.monotonic,
+        should_stop: Callable[[], bool] | None = None,
     ) -> None:
         self._run_server = run_server
         self._backoff = backoff
         self._on_restart = on_restart
         self._clock = clock
+        self._should_stop = should_stop
         self._lock = threading.Lock()
         self._server: Any | None = None
         self._thread: threading.Thread | None = None
@@ -195,6 +197,9 @@ class RestartSupervisor:
     def _loop(self) -> None:
         failures = 0
         while not self._stop.is_set():
+            if self._should_stop is not None and self._should_stop():
+                self._stop.set()
+                break
             crashed = False
             try:
                 server = self._run_server()
@@ -216,6 +221,9 @@ class RestartSupervisor:
                 with self._lock:
                     self._server = None
             if self._stop.is_set():
+                break
+            if self._should_stop is not None and self._should_stop():
+                self._stop.set()
                 break
             if self._restart.is_set():
                 self._restart.clear()
