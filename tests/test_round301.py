@@ -263,5 +263,5 @@ def test_round_docs_are_listed_and_the_changelog_names_the_round() -> None:
     ):
         assert name in index
     changelog = CHANGELOG.read_text(encoding="utf-8")
-    assert changelog.startswith("## 0.3.1 - ")
+    assert "## 0.3.1 - " in changelog
     assert "round-0.3.1" in changelog

@@ -271,6 +271,70 @@ export interface JournalTagRename {
   updated: number;
 }
 
+export interface JournalDigestEntry {
+  trade_id: number;
+  symbol: string;
+  side: string;
+  opened_ts: string | null;
+  closed_ts: string | null;
+  r_multiple: number | null;
+  pnl_net: number | null;
+  exit_reason: string | null;
+  note: string;
+  tags: string[];
+}
+
+export interface JournalDigestDay {
+  date: string;
+  trades: number;
+  measured: number;
+  wins: number;
+  losses: number;
+  flats: number;
+  win_rate: number | null;
+  net_pnl: number | null;
+  avg_r: number | null;
+  notes: number;
+  entries: JournalDigestEntry[];
+}
+
+export interface JournalDigestWeek {
+  week_start: string;
+  week_end: string;
+  trades: number;
+  measured: number;
+  wins: number;
+  losses: number;
+  flats: number;
+  win_rate: number | null;
+  net_pnl: number | null;
+  avg_r: number | null;
+  notes: number;
+}
+
+export interface JournalDigestTotals {
+  trades: number;
+  measured: number;
+  wins: number;
+  losses: number;
+  flats: number;
+  win_rate: number | null;
+  net_pnl: number | null;
+  avg_r: number | null;
+  journaled: number;
+  notes: number;
+}
+
+export interface JournalDigest {
+  entries: JournalDigestEntry[];
+  days: JournalDigestDay[];
+  weeks: JournalDigestWeek[];
+  totals: JournalDigestTotals;
+  tags: JournalInsightGroup[];
+  start?: string | null;
+  end?: string | null;
+}
+
 export interface CalendarDay {
   date: string;
   trades: number;
@@ -1017,6 +1081,13 @@ export const api = {
     if (params.end) query.set("end", params.end);
     const suffix = query.toString();
     return request<JournalInsights>(`/api/journal/insights${suffix ? `?${suffix}` : ""}`);
+  },
+  journalDigest: (params: { start?: string; end?: string } = {}) => {
+    const query = new URLSearchParams();
+    if (params.start) query.set("start", params.start);
+    if (params.end) query.set("end", params.end);
+    const suffix = query.toString();
+    return request<JournalDigest>(`/api/journal/digest${suffix ? `?${suffix}` : ""}`);
   },
   journalExportUrl: (params: { start?: string; end?: string } = {}) => {
     const query = new URLSearchParams();

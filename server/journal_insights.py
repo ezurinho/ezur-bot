@@ -7,7 +7,7 @@ tested without HTTP and the API stays a thin layer.
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 # Same limits the journal editor enforces; the rename endpoint shares them so a
@@ -262,3 +262,116 @@ def month_calendar(trades: list[dict[str, Any]], month: str) -> dict[str, Any]:
         bucket["net_pnl"] = round(bucket["net_pnl"], 2) if bucket["measured"] else None
         ordered.append(bucket)
     return {"month": month, "days": ordered}
+
+
+def _day_of(value: Any) -> str | None:
+    text = str(value or "")
+    if len(text) < 10 or text[4] != "-" or text[7] != "-":
+        return None
+    try:
+        date.fromisoformat(text[:10])
+    except ValueError:
+        return None
+    return text[:10]
+
+
+def _week_bounds(day: str) -> tuple[str, str]:
+    """Monday and Sunday of the ISO week that holds ``day`` (UTC dates)."""
+    monday = date.fromisoformat(day) - timedelta(days=date.fromisoformat(day).weekday())
+    return monday.isoformat(), (monday + timedelta(days=6)).isoformat()
+
+
+def _bucket_stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    measured: list[float] = []
+    rs: list[float] = []
+    for row in rows:
+        pnl = _finite(row.get("pnl_net"))
+        if pnl is not None:
+            measured.append(pnl)
+        r_multiple = _finite(row.get("r_multiple"))
+        if r_multiple is not None:
+            rs.append(r_multiple)
+    wins = sum(1 for value in measured if value > 0)
+    losses = sum(1 for value in measured if value < 0)
+    return {
+        "trades": len(rows),
+        "measured": len(measured),
+        "wins": wins,
+        "losses": losses,
+        "flats": sum(1 for value in measured if value == 0),
+        "win_rate": _round(wins / len(measured)) if measured else None,
+        "net_pnl": _round(sum(measured), 2) if measured else None,
+        "avg_r": _round(sum(rs) / len(rs)) if rs else None,
+    }
+
+
+def _digest_entry(row: dict[str, Any], entry: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "trade_id": int(row.get("id") or 0),
+        "symbol": str(row.get("symbol") or ""),
+        "side": str(row.get("side") or ""),
+        "opened_ts": row.get("opened_ts"),
+        "closed_ts": row.get("closed_ts"),
+        "r_multiple": _round(_finite(row.get("r_multiple"))),
+        "pnl_net": _round(_finite(row.get("pnl_net")), 2),
+        "exit_reason": row.get("exit_reason"),
+        "note": entry["note"],
+        "tags": entry["tags"],
+    }
+
+
+def build_journal_digest(
+    trades: list[dict[str, Any]], journal: dict[str, dict[str, Any]]
+) -> dict[str, Any]:
+    """Notes and results by UTC close day and by week (Monday to Sunday).
+
+    Every closed trade counts in its day and week stats; a journal entry is
+    listed under the day its trade closed. Days and weeks are newest first.
+    A trade with a note and no tag still counts as journaled. `notes` counts
+    the journaled trades that carry a note; `journaled` counts every entry.
+    A trade without a close time is left out of the days, weeks, totals and tags.
+    """
+    pairs = _journaled_rows(trades, journal)
+    by_id = {str(row.get("id")): entry for row, entry in pairs}
+    days: dict[str, list[dict[str, Any]]] = {}
+    weeks: dict[str, list[dict[str, Any]]] = {}
+    entries: list[dict[str, Any]] = []
+    for row in trades:
+        day = _day_of(row.get("closed_ts"))
+        if day is None:
+            continue
+        days.setdefault(day, []).append(row)
+        week_start, _ = _week_bounds(day)
+        weeks.setdefault(week_start, []).append(row)
+        entry = by_id.get(str(row.get("id")))
+        if entry is not None:
+            entries.append(_digest_entry(row, entry))
+    entries.sort(key=lambda item: (str(item.get("closed_ts") or ""), item["trade_id"]), reverse=True)
+    entries_by_day: dict[str, list[dict[str, Any]]] = {}
+    for item in entries:
+        entries_by_day.setdefault(str(item.get("closed_ts") or "")[:10], []).append(item)
+    day_rows: list[dict[str, Any]] = []
+    for day in sorted(days, reverse=True):
+        stats = _bucket_stats(days[day])
+        day_entries = entries_by_day.get(day, [])
+        notes = sum(1 for item in day_entries if item["note"])
+        day_rows.append({"date": day, **stats, "notes": notes, "entries": day_entries})
+    week_rows: list[dict[str, Any]] = []
+    for week_start in sorted(weeks, reverse=True):
+        rows = weeks[week_start]
+        stats = _bucket_stats(rows)
+        _, week_end = _week_bounds(week_start)
+        notes = sum(1 for row in rows if (by_id.get(str(row.get("id"))) or {}).get("note"))
+        week_rows.append({"week_start": week_start, "week_end": week_end, **stats, "notes": notes})
+    closed_rows = [row for rows in days.values() for row in rows]
+    totals = _bucket_stats(closed_rows)
+    totals["journaled"] = len(entries)
+    totals["notes"] = sum(1 for item in entries if item["note"])
+    insights = build_journal_insights(closed_rows, journal)
+    return {
+        "entries": entries,
+        "days": day_rows,
+        "weeks": week_rows,
+        "totals": totals,
+        "tags": insights["groups"],
+    }

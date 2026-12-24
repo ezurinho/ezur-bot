@@ -8322,6 +8322,27 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
 .journal-rename-input { font: inherit; font-size: 13px; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 4px 8px; min-height: 30px; width: 160px; text-transform: lowercase; }
 .journal-rename-input:focus { outline: none; border-color: var(--accent); }
 .journal-tag-rename .btn { text-transform: lowercase; }
+
+/* ---------- journal digest (Record · Journal tab) ----------------------- */
+.journal-digest { margin: 12px 0; display: flex; flex-direction: column; gap: 10px; }
+.journal-digest .record-panel-head { margin-bottom: 0; }
+.journal-digest-totals { margin: 0; font-size: 0.82rem; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.journal-digest-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.journal-digest-tag { font-size: 11px; letter-spacing: 0.02em; text-transform: lowercase; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--accent); background: transparent; font-variant-numeric: tabular-nums; }
+.journal-digest-weeks, .journal-digest-days { display: flex; flex-direction: column; gap: 6px; }
+.journal-digest-weeks h4, .journal-digest-days h4 { margin: 4px 0 0; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.journal-digest-week { padding: 7px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-1); font-size: 0.78rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.journal-digest-day { padding: 9px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-1); display: flex; flex-direction: column; gap: 6px; }
+.journal-digest-day-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.journal-digest-day-label { font-size: 0.82rem; color: var(--text); }
+.journal-digest-day-line { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.journal-digest-day-notes { font-size: 11px; letter-spacing: 0.02em; text-transform: lowercase; padding: 1px 7px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); color: var(--accent); }
+.journal-digest-day-head .journal-edit { margin-left: auto; }
+.journal-digest-entries { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.journal-digest-entry { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; border-left: 2px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--panel); }
+.journal-digest-entry-line { font-size: 0.74rem; color: var(--text-dim); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.journal-digest-note { margin: 0; font-size: 0.82rem; line-height: 1.4; color: var(--text); overflow-wrap: anywhere; white-space: pre-wrap; }
+.journal-digest-entry-tags { display: flex; flex-wrap: wrap; gap: 4px; }
 @media (prefers-reduced-motion: reduce) {
   .record-panel-actions .btn, button.calendar-cell { transition: none; }
   .record-panel-actions .btn:active, button.calendar-cell:hover, button.calendar-cell:active { transform: none; }
