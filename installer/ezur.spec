@@ -28,6 +28,8 @@ DATAS = [
     # The update chip reads the note for the running version from this file
     # when the release body is empty or the check is offline.
     (str(ROOT / "CHANGELOG.md"), "."),
+    # The research lab card reads the newest round report bundled with the app.
+    (str(ROOT / "docs" / "research" / "round-0.3.0-report.json"), "docs/research"),
     (str(ROOT / "config" / "gates.json"), "config"),
     (str(ROOT / "data" / "BTC_1m.csv"), "data"),
     # The annual backtest reads the swap 4h history bundled with the app: BTC

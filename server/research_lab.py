@@ -1,0 +1,139 @@
+"""Latest research round summary for the dashboard.
+
+Reads the newest ``docs/research/round-*-report.json`` and returns a small
+block: what was tested, what passed, the baseline and the decision. Research
+is in-sample: the forward paper test stays the gate.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+from .paths import app_dir, bundle_dir
+
+REPORT_PATTERN = re.compile(r"^round-(\d+(?:\.\d+)*)-report\.json$")
+NOTE = "In-sample research, not a promise. The forward test stays the gate."
+
+
+def _version(path: Path) -> tuple[int, ...]:
+    match = REPORT_PATTERN.match(path.name)
+    if match is None:
+        return ()
+    return tuple(int(part) for part in match.group(1).split("."))
+
+
+def report_path() -> Path | None:
+    """The newest research report, from the bundle or the repo."""
+    candidates: list[Path] = []
+    for base in (bundle_dir(), app_dir()):
+        folder = base / "docs" / "research"
+        if not folder.is_dir():
+            continue
+        for path in folder.glob("round-*-report.json"):
+            if REPORT_PATTERN.match(path.name) and path not in candidates:
+                candidates.append(path)
+    if not candidates:
+        return None
+    return max(candidates, key=lambda path: (_version(path), path.stat().st_mtime))
+
+
+def _summary(item: dict[str, Any]) -> dict[str, Any]:
+    summary = item.get("summary") or {}
+    return {
+        "trades": int(summary.get("trades", 0)),
+        "profit_factor": round(float(summary.get("profit_factor", 0.0)), 3),
+        "win_rate": round(float(summary.get("win_rate", 0.0)), 4),
+        "net": round(float(summary.get("pnl_net", 0.0)), 2),
+        "max_drawdown_pct": round(float(summary.get("max_drawdown_peak_pct", 0.0)), 2),
+        "marked_max_drawdown_pct": round(float(summary.get("marked_max_drawdown_peak_pct", 0.0)), 2),
+        "losing_years": [int(year) for year in (summary.get("losing_years") or [])],
+    }
+
+
+def _ideas(items: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for name, item in items.items():
+        if not isinstance(item, dict):
+            continue
+        out.append(
+            {
+                "name": name,
+                "passes": bool(item.get("passes")),
+                "cagr7": round(float(item.get("cagr7", 0.0)), 2),
+                "why": str(item.get("why") or ""),
+            }
+        )
+    return out
+
+
+def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
+    """Turn a full research report into the small dashboard block."""
+    rules = _ideas(report.get("rules") or {})
+    strategy = _ideas(report.get("strategy") or {})
+    baseline = report.get("baseline") or {}
+    chosen = report.get("chosen") or {}
+    decision = report.get("decision") or {}
+    hypotheses = report.get("hypotheses") or {}
+    engine = report.get("engine") or {}
+    monte_carlo = report.get("monte_carlo") or None
+    tested = len(rules) + len(strategy)
+    passed = sum(1 for item in rules + strategy if item["passes"])
+    engine_match = bool(engine) and all(bool((item or {}).get("match", {}).get("accepted")) for item in engine.values())
+    mc_block = None
+    if isinstance(monte_carlo, dict) and monte_carlo.get("return_pct"):
+        mc_block = {
+            "runs": int(monte_carlo.get("runs", 0)),
+            "median_return_pct": round(float(monte_carlo["return_pct"].get("median", 0.0)), 2),
+            "median_max_drawdown_pct": round(float((monte_carlo.get("max_drawdown_pct") or {}).get("median", 0.0)), 2),
+            "chance_losing_year": round(float(monte_carlo.get("chance_losing_year", 0.0)), 3),
+            "chance_ruin": round(float(monte_carlo.get("chance_ruin", 0.0)), 3),
+        }
+    return {
+        "available": True,
+        "round": source.removeprefix("round-").removesuffix("-report.json"),
+        "generated_utc": report.get("generated_utc"),
+        "window": report.get("window") or {},
+        "hypotheses": {
+            "rules": int(hypotheses.get("rules", len(rules))),
+            "strategy": int(hypotheses.get("strategy", len(strategy))),
+        },
+        "tested": tested,
+        "passed": passed,
+        "baseline": {**_summary(baseline), "cagr7": round(float(baseline.get("cagr7", 0.0)), 2)},
+        "chosen": {
+            "name": str(chosen.get("name") or "baseline"),
+            "stage": str(chosen.get("stage") or "baseline"),
+            "cagr7": round(float(chosen.get("cagr7", 0.0)), 2),
+            **_summary(chosen),
+        },
+        "decision": {
+            "ship": bool(decision.get("ship")),
+            "reason": str(decision.get("reason") or ""),
+            "name": str(decision.get("name") or "baseline"),
+            "stage": str(decision.get("stage") or "baseline"),
+            "engine_match": bool(decision.get("engine_match", engine_match)),
+        },
+        "rules": rules,
+        "strategy": strategy,
+        "engine_match": engine_match,
+        "monte_carlo": mc_block,
+        "note": NOTE,
+        "source": f"docs/research/{source}",
+    }
+
+
+def latest_research() -> dict[str, Any]:
+    """The newest research round summary, or ``{"available": False}``."""
+    path = report_path()
+    if path is None:
+        return {"available": False}
+    try:
+        report = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"available": False}
+    if not isinstance(report, dict):
+        return {"available": False}
+    return summarize(report, path.name)

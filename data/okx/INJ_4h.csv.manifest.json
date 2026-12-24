@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 439378,
+  "end_ms": 1797811200000,
+  "first_ts": "2023-11-30T08:00:00+00:00",
+  "instrument": "INJ-USDT",
+  "last_ts": "2026-12-20T20:00:00+00:00",
+  "rows": 6700,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "3f9c2c4b27efe6824fda201d5edd273152d48dd60032bbe3db03658d2d6d696e",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "INJ"
+}

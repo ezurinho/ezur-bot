@@ -47,7 +47,8 @@ import {
   paperReplayLine,
   paperReplayWindow,
 } from "../paperReplay";
-import type { PaperReplayInfo } from "../types";
+import type { PaperReplayInfo, ResearchInfo } from "../types";
+import { researchHeadline } from "../research";
 import { drawdownRoomLine } from "../riskRoom";
 import { exitQualityLine } from "../excursions";
 import { normalizeTag } from "../journalTags";
@@ -489,6 +490,7 @@ export function SimpleDashboard() {
   const [rebuildError, setRebuildError] = useState<string | null>(null);
   const [equity, setEquity] = useState<ForwardEquity | null>(null);
   const [paperReplay, setPaperReplay] = useState<PaperReplayInfo | null>(null);
+  const [research, setResearch] = useState<ResearchInfo | null>(null);
   // The folded cards request their own data, so they mount only when opened.
   const [moreOpen, setMoreOpen] = useState(false);
   const [paperCopyNote, setPaperCopyNote] = useState("");
@@ -638,6 +640,21 @@ export function SimpleDashboard() {
       window.clearInterval(timer);
     };
   }, [snapshot?.risk.daily_trades]);
+
+  // The latest research round: what was tested and what stayed.
+  useEffect(() => {
+    let alive = true;
+    if (typeof api.research !== "function") return;
+    Promise.resolve(api.research())
+      .then((res) => {
+        if (!alive || !res || typeof res !== "object") return;
+        setResearch(res);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // The paper replay: the same rules and costs on 2026 candles. The engine
   // runs it once in the background and caches it; the card asks on load.
@@ -1372,6 +1389,16 @@ export function SimpleDashboard() {
             {replayCosts ? (
               <p className="home-paper-replay-costs" data-paper-replay-costs>
                 {replayCosts}
+              </p>
+            ) : null}
+            {research?.available ? (
+              <p
+                className="home-paper-replay-research"
+                data-paper-replay-research
+                data-research-round={research.round ?? ""}
+                data-research-ship={research.decision?.ship ? "yes" : "no"}
+              >
+                {researchHeadline(research)}
               </p>
             ) : null}
             <p className="simple-hint" data-paper-replay-note>

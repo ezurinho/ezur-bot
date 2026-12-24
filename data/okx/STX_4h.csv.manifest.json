@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 855329,
+  "end_ms": 1797811200000,
+  "first_ts": "2021-03-04T08:00:00+00:00",
+  "instrument": "STX-USDT",
+  "last_ts": "2026-12-20T20:00:00+00:00",
+  "rows": 12706,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "282f4734b0624c57127c55bbc493e2406d9b61f41b02b6b41168aa5f608da017",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "STX"
+}

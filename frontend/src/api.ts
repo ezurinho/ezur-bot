@@ -792,6 +792,7 @@ export const api = {
   brain: () => request<import("./brain").BrainPayload>("/api/brain"),
   paperGoal: () => request<import("./types").PaperGoalInfo>("/api/paper-goal"),
   paperReplay: () => request<PaperReplayInfo>("/api/paper-replay"),
+  research: () => request<import("./types").ResearchInfo>("/api/research"),
   runPaperReplay: (force = false) =>
     request<PaperReplayInfo>(`/api/paper-replay${force ? "?force=true" : ""}`, {
       method: "POST",

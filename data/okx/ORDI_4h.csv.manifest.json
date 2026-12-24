@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 517038,
+  "end_ms": 1797811200000,
+  "first_ts": "2023-05-20T12:00:00+00:00",
+  "instrument": "ORDI-USDT",
+  "last_ts": "2026-12-20T20:00:00+00:00",
+  "rows": 7863,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "61391b524a9947b9032605179a898e6714dbc20d6b47233e3971b8fdff5a7f7e",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "ORDI"
+}

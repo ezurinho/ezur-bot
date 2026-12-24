@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 170181,
+  "end_ms": 1797811200000,
+  "first_ts": "2025-11-14T04:00:00+00:00",
+  "instrument": "SEI-USDT",
+  "last_ts": "2026-12-20T20:00:00+00:00",
+  "rows": 2411,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "5abb71b70fc2af071ea0a1336fb7ea2eb93cbaabf1f155be4203bbc9842927c0",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "SEI"
+}

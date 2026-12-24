@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 491049,
+  "end_ms": 1797811200000,
+  "first_ts": "2023-07-24T08:00:00+00:00",
+  "instrument": "WLD-USDT",
+  "last_ts": "2026-12-20T20:00:00+00:00",
+  "rows": 7474,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "5a415a64627cf5bf8b21dc105091126fafd563d39d0c672ca9cf530bee09bfed",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "WLD"
+}

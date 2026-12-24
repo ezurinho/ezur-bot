@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 683746,
+  "end_ms": 1797811200000,
+  "first_ts": "2023-05-01T08:00:00+00:00",
+  "instrument": "PEPE-USDT",
+  "last_ts": "2026-12-20T20:00:00+00:00",
+  "rows": 7978,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "223c37b79c5ee5075e3d6044c4e702d894c79153b9e40460866593bc9fa95439",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "PEPE"
+}

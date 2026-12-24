@@ -141,6 +141,9 @@
 - [round-0.2.99-preregistration.md](research/round-0.2.99-preregistration.md) - Round 0.2.99 pre-registration: can the honest 2020-2026 backtest make more money?
 - [round-0.2.99-strategy.md](research/round-0.2.99-strategy.md) - Round 0.2.99 strategy research: can the honest 2020-2026 backtest make more money?
 - [round-0.2.99.md](research/round-0.2.99.md) - Round 0.2.99: can the honest 2020-2026 backtest make more money, and a clearer forward test card
+- [round-0.3.0-preregistration.md](research/round-0.3.0-preregistration.md) - Round 0.3.0 pre-registration: more coins, another timeframe, funding and momentum
+- [round-0.3.0-strategy.md](research/round-0.3.0-strategy.md) - Round 0.3.0 strategy research: more coins, another timeframe, funding and momentum
+- [round-0.3.0.md](research/round-0.3.0.md) - Round 0.3.0: more coins, another timeframe, funding and momentum, and the research lab card
 
 ## Plans
 

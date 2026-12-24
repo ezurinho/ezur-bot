@@ -3,7 +3,16 @@ import { api, type AutoModeResponse } from "../api";
 import type { BrainPayload, BrainPreset } from "../brain";
 import { presetFromBase, presetMoves, presetProgress, actionWord, blockedReason, rText, sparkGeometry, signedValue, equityChangeText, feedClock, feedText, feedTone } from "../brain";
 import { paperReplayCompare, paperReplayLine, paperReplayWindow } from "../paperReplay";
-import type { PaperGoalInfo, PaperReplayInfo } from "../types";
+import {
+  researchClosest,
+  researchCompare,
+  researchEngineLine,
+  researchHeadline,
+  researchIdeasLine,
+  researchMonteCarloLine,
+  researchVerdict,
+} from "../research";
+import type { PaperGoalInfo, PaperReplayInfo, ResearchInfo } from "../types";
 import { useToast } from "../toast";
 
 function shortNumber(value: number): string {
@@ -30,18 +39,20 @@ export function AutoTrading() {
   const [brain, setBrain] = useState<BrainPayload | null>(null);
   const [replay, setReplay] = useState<PaperReplayInfo | null>(null);
   const [forwardGoal, setForwardGoal] = useState<PaperGoalInfo | null>(null);
+  const [research, setResearch] = useState<ResearchInfo | null>(null);
   const [replayBusy, setReplayBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<"simple" | "advanced">("simple");
 
   const load = useCallback(() => {
-    Promise.all([api.autoMode?.(), api.brain?.(), api.paperReplay?.(), api.paperGoal?.()])
-      .then(([nextMode, nextBrain, nextReplay, nextForward]) => {
+    Promise.all([api.autoMode?.(), api.brain?.(), api.paperReplay?.(), api.paperGoal?.(), api.research?.()])
+      .then(([nextMode, nextBrain, nextReplay, nextForward, nextResearch]) => {
         if (nextMode) setMode(nextMode);
         if (nextBrain) setBrain(nextBrain);
         if (nextReplay && typeof nextReplay === "object") setReplay(nextReplay);
         if (nextForward && typeof nextForward === "object") setForwardGoal(nextForward);
+        if (nextResearch && typeof nextResearch === "object") setResearch(nextResearch);
         setError(null);
       })
       .catch((cause: unknown) => {
@@ -118,6 +129,10 @@ export function AutoTrading() {
   const equity = brain?.forward_equity ?? null;
   const spark = equity ? sparkGeometry(equity.points) : null;
   const equityText = equityChangeText(equity);
+  const researchReady = Boolean(research?.available);
+  const researchChip = researchReady && research ? researchVerdict(research) : null;
+  const researchClosestRows = researchReady && research ? researchClosest(research) : [];
+  const researchMc = researchReady && research ? researchMonteCarloLine(research) : "";
 
   return (
     <div className={`page auto-trading auto-view-${view}`} data-auto-trading data-mode={active} data-view={view}>
@@ -480,6 +495,87 @@ export function AutoTrading() {
           </>
         )}
       </section>
+
+      {researchReady && research ? (
+        <section
+          className="card auto-research-card auto-advanced"
+          data-auto-research
+          data-research-round={research.round ?? ""}
+          data-research-ship={research.decision?.ship ? "yes" : "no"}
+          data-research-tested={research.tested ?? 0}
+          data-research-passed={research.passed ?? 0}
+        >
+          <header className="card-header">
+            <h3>research lab</h3>
+            {researchChip ? (
+              <span
+                className={`chip${researchChip.tone === "ok" ? " chip-on" : ""}`}
+                data-auto-research-chip
+                data-research-chip-tone={researchChip.tone}
+              >
+                round {research.round} · {researchChip.label}
+              </span>
+            ) : null}
+          </header>
+          <p className="auto-hero-line" data-auto-research-line>
+            {researchHeadline(research)}
+          </p>
+          <p className="auto-muted small" data-auto-research-ideas>
+            {researchIdeasLine()}
+          </p>
+          <dl className="auto-grid" data-auto-research-numbers>
+            <div className="auto-cell">
+              <dt>ideas tested</dt>
+              <dd>{research.tested ?? 0}</dd>
+            </div>
+            <div className="auto-cell">
+              <dt>passed every bar</dt>
+              <dd>{research.passed ?? 0}</dd>
+            </div>
+            <div className="auto-cell">
+              <dt>baseline CAGR</dt>
+              <dd>{shortNumber(research.baseline?.cagr7 ?? 0)}%</dd>
+            </div>
+            <div className="auto-cell">
+              <dt>baseline max DD</dt>
+              <dd>{shortNumber(research.baseline?.max_drawdown_pct ?? 0)}%</dd>
+            </div>
+            <div className="auto-cell">
+              <dt>engine match</dt>
+              <dd>{research.engine_match ? "yes" : "no"}</dd>
+            </div>
+            <div className="auto-cell">
+              <dt>window</dt>
+              <dd>
+                {(research.window?.start ?? "").slice(0, 10)} to {(research.window?.end ?? "").slice(0, 10)}
+              </dd>
+            </div>
+          </dl>
+          <p className="auto-research-compare" data-auto-research-compare>
+            {researchCompare(research)}
+          </p>
+          {researchClosestRows.length ? (
+            <ul className="auto-research-list" data-auto-research-closest>
+              {researchClosestRows.map((row) => (
+                <li key={row.name} data-research-idea={row.name}>
+                  <b>{row.name}</b> {row.text}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="auto-muted small" data-auto-research-engine>
+            {researchEngineLine(research)}
+          </p>
+          {researchMc ? (
+            <p className="auto-muted small" data-auto-research-mc>
+              {researchMc}
+            </p>
+          ) : null}
+          <p className="auto-muted small" data-auto-research-note>
+            {research.note}
+          </p>
+        </section>
+      ) : null}
 
       {spark && equity ? (
         <section

@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 388455,
+  "end_ms": 1797811200000,
+  "first_ts": "2024-04-15T08:00:00+00:00",
+  "instrument": "WIF-USDT",
+  "last_ts": "2026-12-20T20:00:00+00:00",
+  "rows": 5878,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "a289c2b8e14e73ff72db0f974d85c533b6b5c8ecc50877d7b2486c2aefaf6b25",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "WIF"
+}

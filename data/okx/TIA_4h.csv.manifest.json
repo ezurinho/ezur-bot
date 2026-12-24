@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 449132,
+  "end_ms": 1797811200000,
+  "first_ts": "2023-10-31T16:00:00+00:00",
+  "instrument": "TIA-USDT",
+  "last_ts": "2026-12-20T20:00:00+00:00",
+  "rows": 6878,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "e599e2a1f383419213f7e14bda855f3d3102aa52e092538f4e8ded319ab75219",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "TIA"
+}
