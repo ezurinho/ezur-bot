@@ -2963,39 +2963,39 @@ label {
 
 [data-theme="wraith"] {
   color-scheme: dark;
-  --bg: #050a07;
-  --bg-deep: #020504;
-  --bg-wash: #07110b;
-  --glow-1: #1bd97b33;
-  --glow-2: #0f8a5228;
-  --panel: #0a140e;
-  --panel-2: #101d15;
-  --panel-3: #17281d;
-  --optical-cut: #060e09;
-  --line: #24382b;
-  --line-soft: #18281d;
-  --text: #edf9f1;
-  --text-dim: #a8c0b1;
-  --muted: #7a9385;
-  --accent: #35ea86;
-  --accent-2: #9bf7c5;
-  --violet: #8fd6ff;
-  --good: #3ddc84;
-  --bad: #ff5c6c;
-  --warn: #ffb547;
-  --surface-1: #08110b;
-  --surface-2: #0c1710;
-  --surface-3: #112018;
-  --surface-4: #0a140e;
-  --surface-5: #0e1b13;
-  --grid: #b6ffd70c;
-  --sheen: #eafff314;
-  --shadow-pop: 0 28px 64px -24px #000000e6;
-  --shadow-panel: 0 22px 44px -20px #000000cc, inset 0 1px 0 #ffffff0d;
-  --glow-accent: 0 0 0 1px #35ea8633, 0 0 26px -6px #35ea8699;
-  --glow-bad: 0 0 0 1px #ff5c6c33, 0 0 22px -6px #ff5c6c77;
-  --radius: 15px;
-  --radius-sm: 10px;
+  --bg: #14110c;
+  --bg-deep: #0e0c08;
+  --bg-wash: #14110c;
+  --glow-1: #ec5f3324;
+  --glow-2: #d9a4411a;
+  --panel: #1b1710;
+  --panel-2: #221d14;
+  --panel-3: #2a2419;
+  --optical-cut: #1b1710;
+  --line: #3b3222;
+  --line-soft: #2c2519;
+  --text: #f2e9d6;
+  --text-dim: #cdbfa4;
+  --muted: #a3957a;
+  --accent: #ec5f33;
+  --accent-2: #f0a35e;
+  --violet: #a58bd0;
+  --good: #5cba86;
+  --bad: #e86060;
+  --warn: #e0a83f;
+  --surface-1: #17130d;
+  --surface-2: #1d1811;
+  --surface-3: #241e15;
+  --surface-4: #17130d;
+  --surface-5: #1f1912;
+  --grid: #f2e9d60a;
+  --sheen: #fff6e014;
+  --shadow-pop: 0 24px 60px -24px #000000e6;
+  --shadow-panel: 0 18px 40px -24px #000000cc, inset 0 1px 0 #fff6e00d;
+  --glow-accent: 0 0 0 1px #ec5f3340;
+  --glow-bad: 0 0 0 1px #e8606040;
+  --radius: 8px;
+  --radius-sm: 5px;
 }
 
 [data-theme="aurora"] {
@@ -3093,36 +3093,39 @@ label {
 
 [data-theme="daylight"] {
   color-scheme: light;
-  --bg: #f2f5fa;
-  --bg-deep: #e7ecf4;
-  --bg-wash: #eef2f8;
-  --glow-1: #0f9e8f1a;
-  --glow-2: #6ea8ff1a;
-  --panel: #ffffff;
-  --panel-2: #f7f9fc;
-  --panel-3: #eef2f8;
-  --optical-cut: #ffffff;
-  --line: #d9e1ec;
-  --line-soft: #e6ecf4;
-  --text: #0e1722;
-  --text-dim: #46566b;
-  --muted: #5d6d82;
-  --accent: #0b7c71;
-  --accent-2: #2f6fed;
-  --good: #15803d;
-  --bad: #d92d3f;
-  --warn: #b45309;
-  --surface-1: #f7f9fc;
-  --surface-2: #fdfefe;
-  --surface-3: #eef3f9;
-  --surface-4: #eaeff6;
-  --surface-5: #f3f6fa;
-  --grid: #0e172208;
+  --bg: #f3eee1;
+  --bg-deep: #e9e2d0;
+  --bg-wash: #f3eee1;
+  --glow-1: #b23a1a1a;
+  --glow-2: #8a5a001a;
+  --panel: #fbf8ee;
+  --panel-2: #f6f1e2;
+  --panel-3: #ece5d2;
+  --optical-cut: #fbf8ee;
+  --line: #d8cdb4;
+  --line-soft: #e6dcc6;
+  --text: #1d1811;
+  --text-dim: #4a4132;
+  --muted: #6b5f4a;
+  --accent: #b23a1a;
+  --accent-2: #8a5a00;
+  --violet: #5b4a8a;
+  --good: #1a6e44;
+  --bad: #b3261e;
+  --warn: #8a5a00;
+  --surface-1: #f7f2e5;
+  --surface-2: #fcf9f0;
+  --surface-3: #efe8d6;
+  --surface-4: #ebe4d1;
+  --surface-5: #f5efe0;
+  --grid: #1d181108;
   --sheen: #ffffff80;
-  --shadow-pop: 0 18px 44px -18px #1b2a3f4d;
-  --shadow-panel: 0 16px 34px -24px #1b2a3f40, inset 0 1px 0 #ffffff;
-  --glow-accent: 0 0 0 1px #0f9e8f33, 0 0 20px -8px #0f9e8f66;
-  --glow-bad: 0 0 0 1px #d92d3f26, 0 0 20px -8px #d92d3f55;
+  --shadow-pop: 0 18px 44px -18px #3a2c1a4d;
+  --shadow-panel: 0 16px 34px -24px #3a2c1a40, inset 0 1px 0 #ffffff;
+  --glow-accent: 0 0 0 1px #b23a1a33;
+  --glow-bad: 0 0 0 1px #b3261e26;
+  --radius: 8px;
+  --radius-sm: 5px;
 }
 
 /* Operator accent: applied as an online variable; here only the selector. */
@@ -6088,33 +6091,45 @@ button.badge-update:disabled {
  *applies.
  */
 :root:is([data-theme="wraith"], :not([data-theme])) {
-  --bg: #070b09;
-  --bg-deep: #050806;
-  --bg-wash: #070b09;
-  --panel: #0b120e;
-  --panel-2: #0f1813;
-  --panel-3: #142019;
-  --optical-cut: #0b120e;
-  --line: #1f2e26;
-  --line-soft: #16221b;
+  --bg: #14110c;
+  --bg-deep: #0e0c08;
+  --bg-wash: #14110c;
+  --panel: #1b1710;
+  --panel-2: #221d14;
+  --panel-3: #2a2419;
+  --optical-cut: #1b1710;
+  --line: #3b3222;
+  --line-soft: #2c2519;
 
-  --text: #e9f2ec;
-  --text-dim: #a9bcb1;
-  --muted: #7e9488;
+  --text: #f2e9d6;
+  --text-dim: #cdbfa4;
+  --muted: #a3957a;
 
-  /* Emerald is the brand signal; green and red stay for results. */
-  --accent: #35ea86;
-  --accent-2: #9bf7c5;
-  --violet: #8fd6ff;
-  --good: #4ade80;
-  --bad: #ff5c6c;
-  --warn: #ffb547;
+  /* Vermilion stamp ink is the brand signal; green and red stay for results. */
+  --accent: #ec5f33;
+  --accent-2: #f0a35e;
+  --violet: #a58bd0;
+  --good: #5cba86;
+  --bad: #e86060;
+  --warn: #e0a83f;
 
-  --surface-1: #0b120e;
-  --surface-2: #0f1813;
-  --surface-3: #142019;
-  --surface-4: #0b120e;
-  --surface-5: #0f1813;
+  --surface-1: #17130d;
+  --surface-2: #1d1811;
+  --surface-3: #241e15;
+  --surface-4: #17130d;
+  --surface-5: #1f1912;
+
+  --glow-1: #ec5f3324;
+  --glow-2: #d9a4411a;
+  --grid: #f2e9d60a;
+  --sheen: #fff6e014;
+  --shadow-pop: 0 24px 60px -24px #000000e6;
+  --shadow-panel: 0 18px 40px -24px #000000cc, inset 0 1px 0 #fff6e00d;
+  --glow-accent: 0 0 0 1px #ec5f3340;
+  --glow-bad: 0 0 0 1px #e8606040;
+  --radius: 8px;
+  --radius-sm: 5px;
+  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif;
 }
 
 /* No washes, grids or ambient lighting: the background is the background. */
@@ -13790,6 +13805,273 @@ p.tone-warn.small {
   letter-spacing: 0.02em;
   color: var(--muted, #8a97a3);
   text-transform: uppercase;
+}
+
+/* ============================================================================
+   Round 0.3.5 — Ledger identity
+   ----------------------------------------------------------------------------
+   ezur bot is a paper trading book: warm ink on ruled paper, a vermilion stamp,
+   a serif hand for the titles and tabular figures for the money. The default
+   theme is the night ledger (warm ink); the day theme is the paper page.
+   ========================================================================== */
+
+[data-theme="daylight"] {
+  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Times New Roman", serif;
+  --shadow-pop: 0 18px 44px -18px #3a2c1a4d;
+  --shadow-panel: 0 16px 34px -24px #3a2c1a40, inset 0 1px 0 #ffffff;
+}
+
+/* Paper grain: a still, cheap texture, never a moving light. */
+:root:is([data-theme="wraith"], :not([data-theme])) body::before,
+[data-theme="daylight"] body::before {
+  display: block;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+  opacity: 0.05;
+}
+
+[data-theme="daylight"] body::before {
+  opacity: 0.07;
+  mix-blend-mode: multiply;
+}
+
+body {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Serif hand for the titles: the ledger is written, not stamped by a machine. */
+.brand-name,
+.page > h2,
+.simple-hero h2,
+.card-header h3,
+.simple-card h3,
+.simple-card h4,
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+}
+
+.brand-name {
+  font-size: 1.24rem;
+  font-weight: 700;
+  letter-spacing: 0.005em;
+  text-transform: none;
+}
+
+.brand-sub {
+  letter-spacing: 0.26em;
+}
+
+.page > h2 {
+  font-size: 1.28rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.page > h2::after {
+  display: block;
+  height: 1px;
+  background: var(--line);
+}
+
+.card-header h3,
+h3 {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--text-dim);
+}
+
+/* The stamp: paper only, no real orders. Rotated, double-ruled, pressed in. */
+.stamp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 2px;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 80%, transparent);
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 24%, transparent);
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  line-height: 1.25;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: rotate(-1.6deg);
+  transform-origin: center;
+}
+
+.top-stamp,
+.hero-stamp {
+  margin-left: 2px;
+}
+
+@media (max-width: 860px) {
+  .top-stamp {
+    display: none;
+  }
+}
+
+/* Cards: a ledger tab on the top rule and a quiet paper sheen. */
+.card,
+.simple-card {
+  border-radius: var(--radius);
+  border-color: color-mix(in srgb, var(--line) 84%, var(--accent) 16%);
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--sheen) 60%, transparent), transparent 46%);
+}
+
+.card::before {
+  display: block;
+  height: 2px;
+  background: linear-gradient(90deg, var(--accent) 0 30px, var(--line) 30px 100%);
+}
+
+.simple-card {
+  border-top-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+}
+
+/* The hero is a ledger page: double margin rule on the left, ruled lines, serif title. */
+.simple-hero {
+  border: 1px solid color-mix(in srgb, var(--line) 78%, var(--accent) 22%);
+  border-left: 4px double var(--accent);
+  border-radius: var(--radius);
+  background-color: var(--panel);
+  background-image:
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0 31px,
+      color-mix(in srgb, var(--line) 42%, transparent) 31px 32px
+    ),
+    linear-gradient(180deg, color-mix(in srgb, var(--sheen) 55%, transparent), transparent 50%);
+  background-position: 0 10px, 0 0;
+}
+
+.simple-hero h2 {
+  max-width: 26ch;
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 2.4vw, 1.95rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+
+.simple-kicker {
+  font-family: var(--font-display);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.home-paper-goal-wait {
+  margin: 8px 0 0;
+  color: var(--text-dim);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+/* Buttons: no light sweep; a stamp press instead. Start is the solid stamp. */
+.btn::after {
+  display: none;
+}
+
+.btn {
+  border-radius: var(--radius-sm);
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease, transform 90ms ease, box-shadow 90ms ease;
+}
+
+.btn:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+.simple-hero-actions .btn-start {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--accent) 52%, #000);
+}
+
+.simple-hero-actions .btn-start:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 86%, #fff);
+  color: var(--bg);
+}
+
+.simple-hero-actions .btn-start:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.btn-start,
+.btn-stop,
+.btn-pause {
+  font-family: var(--font-display);
+  letter-spacing: 0.04em;
+}
+
+/* Rules: a double line under the top bar and beside the rail, like a ledger header. */
+.top-bar {
+  border-bottom: 3px double color-mix(in srgb, var(--line) 82%, var(--accent) 18%);
+}
+
+.sidebar::after {
+  width: 4px;
+  right: -2px;
+  background: linear-gradient(90deg, var(--line) 0 1px, transparent 1px 3px, var(--line) 3px 4px);
+}
+
+/* Tables: ruled rows and aligned figures. */
+.dynamic-table tbody tr,
+.symbols-table tbody tr {
+  border-bottom: 1px solid var(--line-soft);
+}
+
+/* Motion: a short ink settle, only when the operator allows motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .stamp-badge {
+    animation: ledger-stamp 420ms cubic-bezier(0.2, 0.9, 0.25, 1.12) both;
+  }
+
+  .page {
+    animation: ledger-page-in 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .simple .simple-cards .simple-card {
+    animation: ledger-card-in 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  .simple .simple-cards .simple-card:nth-child(2) { animation-delay: 35ms; }
+  .simple .simple-cards .simple-card:nth-child(3) { animation-delay: 70ms; }
+  .simple .simple-cards .simple-card:nth-child(4) { animation-delay: 105ms; }
+  .simple .simple-cards .simple-card:nth-child(5) { animation-delay: 140ms; }
+  .simple .simple-cards .simple-card:nth-child(6) { animation-delay: 175ms; }
+
+  @keyframes ledger-stamp {
+    0% { opacity: 0; transform: rotate(-1.6deg) scale(1.4); }
+    62% { opacity: 1; transform: rotate(-1.6deg) scale(0.95); }
+    100% { opacity: 1; transform: rotate(-1.6deg) scale(1); }
+  }
+
+  @keyframes ledger-page-in {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  @keyframes ledger-card-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
 }
 
 @property --ez-hue {

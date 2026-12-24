@@ -4,8 +4,9 @@ interface Props {
 }
 
 /**
- * Flat mark: one plate, one accent, three bars for the E.
- * No gradient, no glow and no shadow: the same mark reads at 16 px and at 48 px.
+ * Ledger seal: a hand-pressed stamp, tilted a little, with a dashed inner ring
+ * and the E drawn in three strokes. One accent, no gradient, no glow: it reads
+ * at 16 px and at 48 px.
  */
 export function Logo({ size = 30, title }: Props) {
   return (
@@ -18,23 +19,37 @@ export function Logo({ size = 30, title }: Props) {
       aria-hidden={title ? undefined : true}
       data-logo="ezur"
     >
-      <rect
-        x="2.5"
-        y="2.5"
-        width="43"
-        height="43"
-        rx="8"
-        fill="var(--panel-2, #161a1f)"
-        stroke="var(--accent, #5eead4)"
-        strokeWidth="2"
-      />
-      <path
-        d="M15 14h19M15 14v20M15 24h15M15 34h19"
-        fill="none"
-        stroke="var(--accent, #5eead4)"
-        strokeWidth="4"
-        strokeLinecap="square"
-      />
+      <g transform="rotate(-3 24 24)">
+        <rect
+          x="3.5"
+          y="3.5"
+          width="41"
+          height="41"
+          rx="5"
+          fill="var(--panel-2, #221d14)"
+          stroke="var(--accent, #ec5f33)"
+          strokeWidth="2.2"
+        />
+        <rect
+          x="7.5"
+          y="7.5"
+          width="33"
+          height="33"
+          rx="2.5"
+          fill="none"
+          stroke="var(--accent, #ec5f33)"
+          strokeWidth="1"
+          strokeDasharray="2 2.6"
+          opacity="0.72"
+        />
+        <path
+          d="M16.5 15h15M16.5 15v18M16.5 24h11M16.5 33h15"
+          fill="none"
+          stroke="var(--accent, #ec5f33)"
+          strokeWidth="3.2"
+          strokeLinecap="square"
+        />
+      </g>
     </svg>
   );
 }

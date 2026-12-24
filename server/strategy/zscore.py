@@ -96,7 +96,7 @@ class ZScoreStrategy(BaseStrategy):
         phases.append(
             Phase(
                 key="levels",
-                label="Niveles",
+                label="Levels",
                 status="done",
                 ts=last.t,
                 detail=f"MA={ma:.2f} SD={sd:.2f} z={z_score:.2f}",

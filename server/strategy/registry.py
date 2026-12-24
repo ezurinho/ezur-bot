@@ -21,6 +21,7 @@ from .null_strategy import NullStrategy
 from .reference import ReferenceStrategy
 from .trend import TrendStrategy
 from .volbreak import VolBreakStrategy
+from .zscore import ZScoreStrategy
 from .spec_schema import StrategySpec, load_spec, validate_spec
 
 # --------------------------------------------------------------------------- #
@@ -38,6 +39,7 @@ _PLUGIN_BUILDERS: dict[str, Callable[[dict[str, Any]], BaseStrategy]] = {
     "dca": lambda params: DcaStrategy(params),
     "momentum": lambda params: MomentumStrategy(params),
     "volbreak": lambda params: VolBreakStrategy(params),
+    "zscore_fade": lambda params: ZScoreStrategy(params),
 }
 
 # --------------------------------------------------------------------------- #
