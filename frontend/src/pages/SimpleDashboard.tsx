@@ -40,6 +40,9 @@ import {
 } from "../paperGoal";
 import {
   paperReplayAutoNote,
+  paperReplayChip,
+  paperReplayCompare,
+  paperReplayCosts,
   paperReplayEngineCheck,
   paperReplayLine,
   paperReplayWindow,
@@ -980,6 +983,9 @@ export function SimpleDashboard() {
   const pfCurveNote = paperGoalPfCurveNote(paperGoal);
   const paperVs = paperVsTest(goal, paperGoal);
   const replayAutoNote = paperReplayAutoNote(autoMode);
+  const replayChip = paperReplay?.available ? paperReplayChip(paperReplay) : null;
+  const replayCompare = paperReplay?.available ? paperReplayCompare(paperReplay, paperGoal) : "";
+  const replayCosts = paperReplay?.available ? paperReplayCosts(paperReplay) : "";
   const engineCheck = paperReplayEngineCheck(snapshot, now.getTime());
   const ready = liveChecklist({
     goal,
@@ -1342,11 +1348,32 @@ export function SimpleDashboard() {
             data-paper-replay-pf={paperReplay.profit_factor ?? 0}
             data-paper-replay-reached={paperReplay.goal?.reached ? "yes" : "no"}
           >
-            <span className="home-paper-replay-title">
-              Replay on 2026 candles
-              {paperReplayWindow(paperReplay) ? ` · ${paperReplayWindow(paperReplay)}` : ""}
-            </span>
+            <div className="home-paper-replay-head">
+              <span className="home-paper-replay-title">
+                Replay on 2026 candles
+                {paperReplayWindow(paperReplay) ? ` · ${paperReplayWindow(paperReplay)}` : ""}
+              </span>
+              {replayChip ? (
+                <span
+                  className={`home-paper-replay-chip home-paper-replay-chip-${replayChip.tone}`}
+                  data-paper-replay-chip
+                  data-paper-replay-chip-tone={replayChip.tone}
+                >
+                  {replayChip.label}
+                </span>
+              ) : null}
+            </div>
             <p data-paper-replay-line>{paperReplayLine(paperReplay)}</p>
+            {replayCompare ? (
+              <p className="home-paper-replay-vs" data-paper-replay-vs>
+                {replayCompare}
+              </p>
+            ) : null}
+            {replayCosts ? (
+              <p className="home-paper-replay-costs" data-paper-replay-costs>
+                {replayCosts}
+              </p>
+            ) : null}
             <p className="simple-hint" data-paper-replay-note>
               {paperReplay.note}
             </p>

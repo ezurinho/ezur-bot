@@ -13101,6 +13101,61 @@ p.tone-warn.small {
   font-size: 0.78rem;
 }
 
+.home-paper-replay-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.home-paper-replay-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--panel-2) 70%, transparent);
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.home-paper-replay-chip-ok {
+  border-color: color-mix(in srgb, var(--good) 55%, transparent);
+  background: color-mix(in srgb, var(--good) 18%, transparent);
+  color: var(--good);
+}
+
+.home-paper-replay-chip-wait {
+  border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+  background: color-mix(in srgb, var(--warn) 12%, transparent);
+  color: var(--warn);
+}
+
+.home-paper-replay p[data-paper-replay-vs] {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--text-dim);
+  font-size: 0.78rem;
+}
+
+.home-paper-replay p[data-paper-replay-costs] {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.auto-trading .auto-replay-vs {
+  margin: 0 0 10px;
+  color: var(--text-dim);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
 .home-paper-replay-auto-warn {
   color: var(--warn) !important;
   font-weight: 600;

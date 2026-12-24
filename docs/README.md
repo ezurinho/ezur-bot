@@ -138,6 +138,9 @@
 - [round-0.2.97.md](research/round-0.2.97.md) - Round 0.2.97: this week in review, a simpler interface, and the 30% drawdown rule
 - [round-0.2.98-paper-replay.md](research/round-0.2.98-paper-replay.md) - Round 0.2.98 paper replay: the same rules and costs on 2026 candles
 - [round-0.2.98.md](research/round-0.2.98.md) - Round 0.2.98: why the paper test had 0 trades, and the paper replay on 2026 candles
+- [round-0.2.99-preregistration.md](research/round-0.2.99-preregistration.md) - Round 0.2.99 pre-registration: can the honest 2020-2026 backtest make more money?
+- [round-0.2.99-strategy.md](research/round-0.2.99-strategy.md) - Round 0.2.99 strategy research: can the honest 2020-2026 backtest make more money?
+- [round-0.2.99.md](research/round-0.2.99.md) - Round 0.2.99: can the honest 2020-2026 backtest make more money, and a clearer forward test card
 
 ## Plans
 

@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { api, type AutoModeResponse } from "../api";
 import type { BrainPayload, BrainPreset } from "../brain";
 import { presetFromBase, presetMoves, presetProgress, actionWord, blockedReason, rText, sparkGeometry, signedValue, equityChangeText, feedClock, feedText, feedTone } from "../brain";
-import { paperReplayLine, paperReplayWindow } from "../paperReplay";
-import type { PaperReplayInfo } from "../types";
+import { paperReplayCompare, paperReplayLine, paperReplayWindow } from "../paperReplay";
+import type { PaperGoalInfo, PaperReplayInfo } from "../types";
 import { useToast } from "../toast";
 
 function shortNumber(value: number): string {
@@ -29,17 +29,19 @@ export function AutoTrading() {
   const [mode, setMode] = useState<AutoModeResponse | null>(null);
   const [brain, setBrain] = useState<BrainPayload | null>(null);
   const [replay, setReplay] = useState<PaperReplayInfo | null>(null);
+  const [forwardGoal, setForwardGoal] = useState<PaperGoalInfo | null>(null);
   const [replayBusy, setReplayBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<"simple" | "advanced">("simple");
 
   const load = useCallback(() => {
-    Promise.all([api.autoMode?.(), api.brain?.(), api.paperReplay?.()])
-      .then(([nextMode, nextBrain, nextReplay]) => {
+    Promise.all([api.autoMode?.(), api.brain?.(), api.paperReplay?.(), api.paperGoal?.()])
+      .then(([nextMode, nextBrain, nextReplay, nextForward]) => {
         if (nextMode) setMode(nextMode);
         if (nextBrain) setBrain(nextBrain);
         if (nextReplay && typeof nextReplay === "object") setReplay(nextReplay);
+        if (nextForward && typeof nextForward === "object") setForwardGoal(nextForward);
         setError(null);
       })
       .catch((cause: unknown) => {
@@ -408,6 +410,9 @@ export function AutoTrading() {
             <p className="auto-hero-line" data-auto-replay-line>
               {paperReplayLine(replay)}
             </p>
+            <p className="auto-replay-vs" data-auto-replay-vs>
+              {paperReplayCompare(replay, forwardGoal)}
+            </p>
             <dl className="auto-grid" data-auto-replay-numbers>
               <div className="auto-cell">
                 <dt>window</dt>
@@ -416,6 +421,14 @@ export function AutoTrading() {
               <div className="auto-cell">
                 <dt>coins</dt>
                 <dd>{(replay.symbols ?? []).join(" · ") || "—"}</dd>
+              </div>
+              <div className="auto-cell">
+                <dt>win rate</dt>
+                <dd>{Math.round((replay.win_rate ?? 0) * 100)}%</dd>
+              </div>
+              <div className="auto-cell">
+                <dt>net</dt>
+                <dd>{shortNumber(replay.net ?? 0)}</dd>
               </div>
               <div className="auto-cell">
                 <dt>max drawdown</dt>
