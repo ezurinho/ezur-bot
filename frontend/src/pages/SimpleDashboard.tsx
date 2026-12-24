@@ -23,6 +23,7 @@ import {
   paperGoalHoldLine,
   paperGoalLine,
   paperGoalNeedLine,
+  paperGoalOldClosesNote,
   paperGoalPaceLine,
   paperGoalPassChanceLine,
   paperGoalPfCurve,
@@ -957,6 +958,7 @@ export function SimpleDashboard() {
   const paperStatus = paperGoalStatus(paperGoal);
   const paperPf = paperGoalPfLabel(paperGoal);
   const paperTrades = Math.max(0, paperGoal.trades);
+  const oldClosesNote = paperGoalOldClosesNote(trades, paperGoal);
   const paperWinRate = paperTrades > 0 ? `${Math.round(paperGoal.win_rate * 100)}%` : "—";
   const paperAvgR =
     paperTrades > 0
@@ -2650,6 +2652,11 @@ export function SimpleDashboard() {
             })}
           </ul>
         )}
+        {oldClosesNote ? (
+          <p className="simple-hint" data-old-closes-note>
+            {oldClosesNote}
+          </p>
+        ) : null}
         {replayId !== null ? (
           <TradeReplayPanel tradeId={replayId} onClose={() => setReplayId(null)} />
         ) : null}

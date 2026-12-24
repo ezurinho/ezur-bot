@@ -157,6 +157,10 @@
 - [round-0.3.5-report.json](research/round-0.3.5-report.json) - Round 0.3.5 report: raw numbers for every rule, strategy, volatility and cross-sectional variant
 - [round-0.3.5-strategy.md](research/round-0.3.5-strategy.md) - Round 0.3.5 strategy research: funding carry, cross-sectional momentum, volatility targeting, breakout filters, mean reversion on 4h/1d, more coins and timeframes
 - [round-0.3.5.md](research/round-0.3.5.md) - Round 0.3.5: funding carry, cross-sectional momentum, volatility targeting, breakout filters, mean reversion on 4h/1d, more coins and timeframes
+- [round-0.3.6-preregistration.md](research/round-0.3.6-preregistration.md) - Round 0.3.6 pre-registration: funding crowding filter, funding tilt, Donchian channel ensemble, ATR compression, body quality, volume and slope filters, partial exits, re-entry, break-even and trail-by-R
+- [round-0.3.6-report.json](research/round-0.3.6-report.json) - Round 0.3.6 report: raw numbers for every strategy, ensemble, crowding and combination variant
+- [round-0.3.6-strategy.md](research/round-0.3.6-strategy.md) - Round 0.3.6 strategy research: funding crowding filter, funding tilt, Donchian channel ensemble, ATR compression, body quality, volume and slope filters, partial exits, re-entry, break-even and trail-by-R
+- [round-0.3.6.md](research/round-0.3.6.md) - Round 0.3.6: funding crowding filter, funding tilt, Donchian channel ensemble, ATR compression, body quality, volume and slope filters, partial exits, re-entry, break-even and trail-by-R
 
 ## Plans
 

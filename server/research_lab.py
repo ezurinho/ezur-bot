@@ -73,14 +73,16 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
     """Turn a full research report into the small dashboard block."""
     rules = _ideas(report.get("rules") or {})
     strategy = _ideas(report.get("strategy") or {})
+    crowd = _ideas(report.get("crowd") or {})
+    combo = _ideas(report.get("combo") or {})
     baseline = report.get("baseline") or {}
     chosen = report.get("chosen") or {}
     decision = report.get("decision") or {}
     hypotheses = report.get("hypotheses") or {}
     engine = report.get("engine") or {}
     monte_carlo = report.get("monte_carlo") or None
-    tested = len(rules) + len(strategy)
-    passed = sum(1 for item in rules + strategy if item["passes"])
+    tested = len(rules) + len(strategy) + len(crowd) + len(combo)
+    passed = sum(1 for item in rules + strategy + crowd + combo if item["passes"])
     engine_match = bool(engine) and all(bool((item or {}).get("match", {}).get("accepted")) for item in engine.values())
     mc_block = None
     if isinstance(monte_carlo, dict) and monte_carlo.get("return_pct"):
@@ -96,6 +98,19 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
         "rules": str(labels.get("rules") or "coin rules"),
         "strategy": str(labels.get("strategy") or "strategy variants"),
     }
+    hypotheses_block = {
+        "rules": int(hypotheses.get("rules", len(rules))),
+        "strategy": int(hypotheses.get("strategy", len(strategy))),
+    }
+    if "ensemble" in hypotheses or "ensemble" in labels:
+        hypotheses_block["ensemble"] = int(hypotheses.get("ensemble", 0))
+        label_block["ensemble"] = str(labels.get("ensemble") or "channel ensemble variants")
+    if crowd or "crowd" in hypotheses or "crowd" in labels:
+        hypotheses_block["crowd"] = int(hypotheses.get("crowd", len(crowd)))
+        label_block["crowd"] = str(labels.get("crowd") or "funding crowding filters")
+    if combo or "combo" in hypotheses or "combo" in labels:
+        hypotheses_block["combo"] = int(hypotheses.get("combo", len(combo)))
+        label_block["combo"] = str(labels.get("combo") or "combinations")
     construction = chosen.get("params") if isinstance(chosen.get("params"), dict) else {}
     brake = chosen.get("brake") if isinstance(chosen.get("brake"), dict) else {}
     risk_block = None
@@ -116,10 +131,7 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
         "round": source.removeprefix("round-").removesuffix("-report.json"),
         "generated_utc": report.get("generated_utc"),
         "window": report.get("window") or {},
-        "hypotheses": {
-            "rules": int(hypotheses.get("rules", len(rules))),
-            "strategy": int(hypotheses.get("strategy", len(strategy))),
-        },
+        "hypotheses": hypotheses_block,
         "labels": label_block,
         "tested_line": str(report.get("tested_line") or ""),
         "risk": risk_block,
@@ -141,6 +153,8 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
         },
         "rules": rules,
         "strategy": strategy,
+        "crowd": crowd,
+        "combo": combo,
         "engine_match": engine_match,
         "monte_carlo": mc_block,
         "note": NOTE,

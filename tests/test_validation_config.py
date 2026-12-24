@@ -86,6 +86,19 @@ def test_la_config_de_validacion_solo_cambia_el_freno():
     assert changed == {"max_drawdown_pct", "soft_brakes"}
 
 
+def test_la_config_de_validacion_usa_la_promocion_del_perfil_vivo():
+    """The old block pointed to the reference strategy and blocked the validated profile."""
+    live = load_settings(ROOT / "profiles/okx/config.json")
+    valid = load_settings(ROOT / "config/okx-validation.json")
+
+    assert valid.promotion == live.promotion
+    assert valid.promotion.required is False
+    assert valid.promotion.mode == "reduce"
+    assert valid.promotion.size_factor == 0.25
+    assert valid.promotion.evidence == "data/research/promotion/profile-15m-2026-11-24.json"
+    assert valid.promotion.cycle == "data/research/cycles/CYCLE-BOT-15M.json"
+
+
 def test_el_perfil_vivo_declara_el_contrato_real_de_okx():
     from server.paper import _profile_contract_size
 

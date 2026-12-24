@@ -179,6 +179,7 @@ def replay(
     bars: dict[str, list[tuple[datetime, float]]] | None = None,
     max_correlation: float = 0.0,
     correlation_at: Callable[[str, str, datetime], float | None] | None = None,
+    size_at: Callable[[str, str, datetime], float | None] | None = None,
     drawdown_limit_pct: float = 0.0,
     drawdown_floor: float = 0.25,
     drawdown_halt_multiple: float = 1.5,
@@ -190,7 +191,9 @@ def replay(
     it; None allows every symbol. ``extra_cost_bps`` subtracts an extra fee
     per side from each trade's R using its entry and stop distance.
     ``max_correlation`` skips a new trade when an open trade in the same
-    direction has a correlation above it (0 turns the cap off).
+    direction has a correlation above it (0 turns the cap off). ``size_at``
+    scales each trade's risk budget (a funding tilt, for example); None keeps
+    the full budget.
     ``drawdown_limit_pct`` > 0 turns on the same soft brake the engine uses:
     full size until half the limit, linear down to ``drawdown_floor`` at the
     limit, and no new trades past ``drawdown_limit_pct * drawdown_halt_multiple``
@@ -246,6 +249,10 @@ def replay(
                 vol = vol_at(trade.symbol, trade.opened_ts)
                 if vol is not None and vol > 0:
                     budget *= _clamp(vol_target / vol, VOL_SCALE_MIN, VOL_SCALE_MAX)
+            if size_at is not None:
+                factor = size_at(trade.symbol, trade.side, trade.opened_ts)
+                if factor is not None:
+                    budget *= max(0.0, float(factor))
             if max_open_risk_pct and open_risk + budget > equity * max_open_risk_pct / 100.0:
                 skipped["open_risk"] += 1
                 continue

@@ -142,6 +142,31 @@ export function paperGoalHint(goal: PaperGoalInfo): string {
   return `Started ${paperGoalStartDate(goal)} · ${tail} · Paper money only. No real order is placed.`;
 }
 
+/** Closes made before the paper test started do not count for the test. */
+export function paperGoalOldCloses(
+  trades: Array<Record<string, unknown>>,
+  goal: PaperGoalInfo,
+): number {
+  const startMs = Date.parse(goal.start ?? "");
+  if (!Number.isFinite(startMs)) return 0;
+  let count = 0;
+  for (const trade of trades) {
+    const ts = Date.parse(String(trade.closed_ts ?? ""));
+    if (Number.isFinite(ts) && ts < startMs) count += 1;
+  }
+  return count;
+}
+
+export function paperGoalOldClosesNote(
+  trades: Array<Record<string, unknown>>,
+  goal: PaperGoalInfo,
+): string | null {
+  const old = paperGoalOldCloses(trades, goal);
+  if (old <= 0) return null;
+  const word = old === 1 ? "close is" : "closes are";
+  return `${old} ${word} from before the paper test started (${paperGoalStartDate(goal)}). The test counts only closes after that date.`;
+}
+
 function money2(value: number): string {
   const safe = Number.isFinite(value) ? value : 0;
   return Math.abs(safe).toLocaleString("en-US", {

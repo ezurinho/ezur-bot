@@ -465,8 +465,8 @@ export interface ResearchInfo {
   round?: string;
   generated_utc?: string | null;
   window?: { start?: string; end?: string };
-  hypotheses?: { rules: number; strategy: number };
-  labels?: { rules: string; strategy: string };
+  hypotheses?: { rules: number; strategy: number; ensemble?: number; crowd?: number; combo?: number };
+  labels?: { rules: string; strategy: string; ensemble?: string; crowd?: string; combo?: string };
   tested_line?: string;
   risk?: ResearchRisk | null;
   tested?: number;
@@ -476,6 +476,8 @@ export interface ResearchInfo {
   decision?: { ship: boolean; reason: string; name: string; stage: string; engine_match: boolean };
   rules?: ResearchIdea[];
   strategy?: ResearchIdea[];
+  crowd?: ResearchIdea[];
+  combo?: ResearchIdea[];
   engine_match?: boolean;
   monte_carlo?: {
     runs: number;
