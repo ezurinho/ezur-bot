@@ -10,6 +10,8 @@ import {
   researchHeadline,
   researchIdeasLine,
   researchMonteCarloLine,
+  researchRiskCells,
+  researchRiskLine,
   researchVerdict,
 } from "../research";
 import type { PaperGoalInfo, PaperReplayInfo, ResearchInfo } from "../types";
@@ -133,6 +135,8 @@ export function AutoTrading() {
   const researchChip = researchReady && research ? researchVerdict(research) : null;
   const researchClosestRows = researchReady && research ? researchClosest(research) : [];
   const researchMc = researchReady && research ? researchMonteCarloLine(research) : "";
+  const researchRiskRows = researchReady && research ? researchRiskCells(research) : [];
+  const researchRiskText = researchReady && research ? researchRiskLine(research) : "";
 
   return (
     <div className={`page auto-trading auto-view-${view}`} data-auto-trading data-mode={active} data-view={view}>
@@ -521,7 +525,7 @@ export function AutoTrading() {
             {researchHeadline(research)}
           </p>
           <p className="auto-muted small" data-auto-research-ideas>
-            {researchIdeasLine()}
+            {researchIdeasLine(research)}
           </p>
           <dl className="auto-grid" data-auto-research-numbers>
             <div className="auto-cell">
@@ -573,6 +577,33 @@ export function AutoTrading() {
           ) : null}
           <p className="auto-muted small" data-auto-research-note>
             {research.note}
+          </p>
+        </section>
+      ) : null}
+
+      {researchReady && research && researchRiskRows.length ? (
+        <section
+          className="card auto-risk-card auto-advanced"
+          data-auto-risk-settings
+          data-risk-slots={research.risk?.max_concurrent ?? 0}
+          data-risk-pct={research.risk?.risk_pct ?? 0}
+        >
+          <header className="card-header">
+            <h3>risk settings</h3>
+            <span className="chip" data-auto-risk-chip>
+              round {research.round}
+            </span>
+          </header>
+          <dl className="auto-grid" data-auto-risk-numbers>
+            {researchRiskRows.map((row) => (
+              <div className="auto-cell" key={row.label} data-risk-cell={row.label}>
+                <dt>{row.label}</dt>
+                <dd>{row.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="auto-risk-line" data-auto-risk-line>
+            {researchRiskText}
           </p>
         </section>
       ) : null}

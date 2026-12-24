@@ -144,6 +144,9 @@
 - [round-0.3.0-preregistration.md](research/round-0.3.0-preregistration.md) - Round 0.3.0 pre-registration: more coins, another timeframe, funding and momentum
 - [round-0.3.0-strategy.md](research/round-0.3.0-strategy.md) - Round 0.3.0 strategy research: more coins, another timeframe, funding and momentum
 - [round-0.3.0.md](research/round-0.3.0.md) - Round 0.3.0: more coins, another timeframe, funding and momentum, and the research lab card
+- [round-0.3.1-preregistration.md](research/round-0.3.1-preregistration.md) - Round 0.3.1 pre-registration: risk management and position sizing
+- [round-0.3.1-strategy.md](research/round-0.3.1-strategy.md) - Round 0.3.1 strategy research: risk management and position sizing
+- [round-0.3.1.md](research/round-0.3.1.md) - Round 0.3.1: risk management and position sizing, and the risk settings card
 
 ## Plans
 

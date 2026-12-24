@@ -10,8 +10,14 @@ function pf(value: number | undefined): string {
   return safe.toFixed(2);
 }
 
+function trim(value: number | undefined): string {
+  const safe = Number.isFinite(value) ? (value as number) : 0;
+  return String(Math.round(safe * 100) / 100);
+}
+
 /** What the round tested, in one line. */
-export function researchIdeasLine(): string {
+export function researchIdeasLine(info?: ResearchInfo | null): string {
+  if (info?.tested_line) return info.tested_line;
   return "What was tested: more coins (40), other timeframes (1d, 12h, 8h), funding filters (0 to 10 bps) and momentum filters (30 and 90 days).";
 }
 
@@ -19,9 +25,11 @@ export function researchIdeasLine(): string {
 export function researchHeadline(info: ResearchInfo): string {
   const rules = info.hypotheses?.rules ?? 0;
   const strategy = info.hypotheses?.strategy ?? 0;
+  const rulesLabel = info.labels?.rules ?? "coin rules";
+  const strategyLabel = info.labels?.strategy ?? "strategy variants";
   const tested = info.tested ?? rules + strategy;
   const passed = info.passed ?? 0;
-  const head = `Tested ${tested} ideas: ${rules} coin rules and ${strategy} strategy variants.`;
+  const head = `Tested ${tested} ideas: ${rules} ${rulesLabel} and ${strategy} ${strategyLabel}.`;
   if (info.decision?.ship) {
     return `${head} ${passed} passed every bar; ${info.decision.name} ships.`;
   }
@@ -70,4 +78,41 @@ export function researchMonteCarloLine(info: ResearchInfo): string {
   const mc = info.monte_carlo;
   if (!mc) return "";
   return `Monte Carlo (${mc.runs.toLocaleString("en-US")} draws of one year): median return ${pct(mc.median_return_pct)}, median max drawdown ${pct(mc.median_max_drawdown_pct)}, chance of a losing year ${pct(mc.chance_losing_year * 100, 1)}, chance of ruin ${pct(mc.chance_ruin * 100, 1)}.`;
+}
+
+/** The risk settings that ship, in plain words. */
+export function researchRiskLine(info: ResearchInfo): string {
+  const risk = info.risk;
+  if (!risk) return "";
+  const parts: string[] = [];
+  parts.push(`Each trade risks ${trim(risk.risk_pct)}% of the paper equity.`);
+  parts.push(`Up to ${risk.max_concurrent} trades open at once, ${trim(risk.max_open_risk_pct)}% open risk in total.`);
+  parts.push(risk.max_correlation > 0 ? `Correlation cap ${trim(risk.max_correlation)}.` : "Correlation cap off.");
+  parts.push(risk.vol_target != null ? `Vol target ${Math.round(risk.vol_target * 100)}%.` : "Vol target off.");
+  parts.push(`Shorts at ${trim(risk.short_weight)} weight.`);
+  const half = risk.brake_limit / 2;
+  const halt = risk.brake_limit * risk.brake_halt;
+  if (risk.brake_floor < 1) {
+    parts.push(
+      `Soft brake: size cut from ${trim(half)}% to ${trim(risk.brake_limit)}% drawdown down to ${Math.round(risk.brake_floor * 100)}%, no new trades past ${trim(halt)}%.`,
+    );
+  } else {
+    parts.push(`Soft brake: no new trades past ${trim(halt)}% drawdown from the peak.`);
+  }
+  return parts.join(" ");
+}
+
+/** The risk settings as small cells. */
+export function researchRiskCells(info: ResearchInfo): { label: string; value: string }[] {
+  const risk = info.risk;
+  if (!risk) return [];
+  return [
+    { label: "risk per trade", value: `${trim(risk.risk_pct)}%` },
+    { label: "slots", value: String(risk.max_concurrent) },
+    { label: "max open risk", value: `${trim(risk.max_open_risk_pct)}%` },
+    { label: "correlation cap", value: risk.max_correlation > 0 ? trim(risk.max_correlation) : "off" },
+    { label: "vol target", value: risk.vol_target != null ? `${Math.round(risk.vol_target * 100)}%` : "off" },
+    { label: "short weight", value: trim(risk.short_weight) },
+    { label: "brake halt", value: `${trim(risk.brake_limit * risk.brake_halt)}%` },
+  ];
 }
