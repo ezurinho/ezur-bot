@@ -430,6 +430,49 @@ export interface PaperReplayInfo {
   computed_at?: string;
 }
 
+export interface ResearchIdea {
+  name: string;
+  passes: boolean;
+  cagr7: number;
+  why: string;
+}
+
+export interface ResearchNumbers {
+  trades: number;
+  profit_factor: number;
+  win_rate: number;
+  net: number;
+  max_drawdown_pct: number;
+  marked_max_drawdown_pct: number;
+  losing_years: number[];
+  cagr7: number;
+}
+
+export interface ResearchInfo {
+  available: boolean;
+  round?: string;
+  generated_utc?: string | null;
+  window?: { start?: string; end?: string };
+  hypotheses?: { rules: number; strategy: number };
+  tested?: number;
+  passed?: number;
+  baseline?: ResearchNumbers;
+  chosen?: ResearchNumbers & { name: string; stage: string };
+  decision?: { ship: boolean; reason: string; name: string; stage: string; engine_match: boolean };
+  rules?: ResearchIdea[];
+  strategy?: ResearchIdea[];
+  engine_match?: boolean;
+  monte_carlo?: {
+    runs: number;
+    median_return_pct: number;
+    median_max_drawdown_pct: number;
+    chance_losing_year: number;
+    chance_ruin: number;
+  } | null;
+  note?: string;
+  source?: string;
+}
+
 export interface SnapshotData {
   status: EngineStatus;
   mode: RunMode;

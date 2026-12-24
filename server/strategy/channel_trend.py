@@ -73,6 +73,12 @@ class ChannelTrendParams(BaseModel):
     atr_pct_max: float = Field(
         default=0.0, ge=0.0, le=20.0, description="Skip entries when ATR/close*100 is above this percent"
     )
+    momentum_days: int = Field(
+        default=0, ge=0, le=400, description="Momentum lookback in calendar days (0=off)"
+    )
+    momentum_min: float = Field(
+        default=0.0, ge=0.0, le=1000.0, description="Min absolute return % over the momentum lookback"
+    )
     target_mode: Literal["fixed", "trailing"] = Field(
         default="fixed",
         description="fixed: exit at the rr target; trailing: no target, the trailing stop closes the trade",
@@ -107,10 +113,12 @@ class ChannelTrendStrategy(BaseStrategy):
             # the default profile. evaluate() enforces the exact count once the
             # bar timestamps are known.
             filter_bars = self.params.filter_days * 6
+        momentum_bars = self.params.momentum_days * 6 if self.params.momentum_days > 0 else 0
         needed = max(
             self.params.channel,
             self.params.atr_period,
             filter_bars + (self.params.filter_slope_bars if self.params.filter_slope_bars > 0 else 0),
+            momentum_bars + 1 if momentum_bars > 0 else 0,
         ) + 2
         return Warmup(bars={"*": needed}, session_ready=False)
 
@@ -118,7 +126,8 @@ class ChannelTrendStrategy(BaseStrategy):
         p = self.params
         bars = md.bars.get(md.primary, [])
         filter_bars = _filter_bars(p, bars)
-        needed = _needed(p, filter_bars)
+        momentum_bars = _momentum_bars(p, bars)
+        needed = _needed(p, filter_bars, momentum_bars)
         phases = [
             Phase(
                 key="warmup",
@@ -212,6 +221,16 @@ class ChannelTrendStrategy(BaseStrategy):
             if day in p.excluded_weekdays:
                 blocked = f"{WEEKDAYS[day]} excluded"
                 side = None
+        if side is not None and momentum_bars > 0 and len(bars) > momentum_bars:
+            past = bars[-1 - momentum_bars].c
+            if past > 0:
+                change = (last.c / past - 1.0) * 100.0
+                if side == "long" and change < p.momentum_min:
+                    blocked = f"momentum {change:.1f}% over {p.momentum_days} days below {p.momentum_min:g}%"
+                    side = None
+                elif side == "short" and change > -p.momentum_min:
+                    blocked = f"momentum {change:.1f}% over {p.momentum_days} days above -{p.momentum_min:g}%"
+                    side = None
 
         phases.append(
             Phase(key="channel", label="Channel", status="done", ts=last.t, detail=f"{lower:.2f} – {upper:.2f}")
@@ -318,6 +337,16 @@ def _filter_bars(p: ChannelTrendParams, bars: list[Bar]) -> int:
     return max(1, int(round(p.filter_days * 1440.0 / step_minutes)))
 
 
+def _momentum_bars(p: ChannelTrendParams, bars: list[Bar]) -> int:
+    """Momentum lookback in bars: ``momentum_days`` converted with the bar step."""
+    if p.momentum_days <= 0:
+        return 0
+    step_minutes = _step_minutes(bars)
+    if step_minutes <= 0:
+        return 0
+    return max(1, int(round(p.momentum_days * 1440.0 / step_minutes)))
+
+
 def _step_minutes(bars: list[Bar]) -> float:
     """Median minutes between consecutive bars of the tail (0 when unknown)."""
     deltas: list[float] = []
@@ -332,7 +361,7 @@ def _step_minutes(bars: list[Bar]) -> float:
     return deltas[len(deltas) // 2]
 
 
-def _needed(p: ChannelTrendParams, filter_bars: int) -> int:
+def _needed(p: ChannelTrendParams, filter_bars: int, momentum_bars: int = 0) -> int:
     return max(
         p.channel,
         p.atr_period,
@@ -340,6 +369,7 @@ def _needed(p: ChannelTrendParams, filter_bars: int) -> int:
         p.rsi_period + 1 if p.rsi_period > 0 else 0,
         2 * p.adx_period + 1 if p.adx_period > 0 else 0,
         p.vol_period + 1 if p.vol_period > 0 else 0,
+        momentum_bars + 1 if momentum_bars > 0 else 0,
     ) + 2
 
 
@@ -369,6 +399,8 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
         parts.append(f"ATR<={p.atr_pct_max:g}%")
     if p.filter_slope_bars > 0:
         parts.append(f"SMA({filter_bars}) slope {p.filter_slope_bars} bars")
+    if p.momentum_days > 0:
+        parts.append(f"momentum {p.momentum_min:g}% over {p.momentum_days} days")
     if p.target_mode == "trailing":
         parts.append(f"trailing stop {p.trail_atr_k:g} ATR" if p.trail_atr_k > 0 else "trailing stop")
     if p.excluded_weekdays:

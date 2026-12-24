@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 426003,
+  "end_ms": 1797811200000,
+  "first_ts": "2024-01-31T12:00:00+00:00",
+  "instrument": "JUP-USDT",
+  "last_ts": "2026-12-20T20:00:00+00:00",
+  "rows": 6327,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "ff62b30c8d10ca9fda55aa9c2ec883be21402c9516c251bcee19e8011b7bf67e",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "JUP"
+}

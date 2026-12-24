@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 473968,
+  "end_ms": 1797811200000,
+  "first_ts": "2023-11-20T12:00:00+00:00",
+  "instrument": "PYTH-USDT",
+  "last_ts": "2026-12-20T20:00:00+00:00",
+  "rows": 6759,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "7f27162b2866f47c05b521294e6b8fc73fdb4f16bbfd1cc530b406be08f7b287",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "PYTH"
+}

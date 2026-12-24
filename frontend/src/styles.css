@@ -13165,6 +13165,50 @@ p.tone-warn.small {
   color: var(--muted);
 }
 
+.home-paper-replay p[data-paper-replay-research] {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--text-dim);
+  font-size: 0.78rem;
+}
+
+/* ---- 0.3.0: research lab card ------------------------------------------ */
+
+.auto-trading .auto-research-card .auto-hero-line {
+  margin: 0 0 6px;
+}
+
+.auto-trading .auto-research-compare {
+  margin: 10px 0 8px;
+  color: var(--text-dim);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.auto-trading .auto-research-list {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.auto-trading .auto-research-list li {
+  padding: 6px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel-2) 55%, transparent);
+  color: var(--text-dim);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.auto-trading .auto-research-list li b {
+  color: var(--text);
+  font-weight: 700;
+}
+
 /* ---- 0.2.85: before real money checklist and year costs ---------------- */
 
 .mode-simple .home-v2 .home-ready {

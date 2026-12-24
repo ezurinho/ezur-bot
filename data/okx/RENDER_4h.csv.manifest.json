@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 354084,
+  "end_ms": 1797811200000,
+  "first_ts": "2024-07-15T04:00:00+00:00",
+  "instrument": "RENDER-USDT",
+  "last_ts": "2026-12-20T20:00:00+00:00",
+  "rows": 5333,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "c228cf8864d031480359f72cabf857012af877935c0d79b54c43fc95ac3d7f76",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "RENDER"
+}

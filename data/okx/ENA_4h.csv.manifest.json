@@ -1,0 +1,14 @@
+{
+  "bar": "4H",
+  "bytes": 192620,
+  "end_ms": 1797811200000,
+  "first_ts": "2025-09-17T04:00:00+00:00",
+  "instrument": "ENA-USDT",
+  "last_ts": "2026-12-20T20:00:00+00:00",
+  "rows": 2759,
+  "schema": "ezur-bot.okx-history.v1",
+  "sha256": "f8c5e84d7b5b5bdc7e1804c0549e36ed294a1c3b0299cbdb41f816ec8f115ba8",
+  "source": "https://www.okx.com/api/v5/market/history-candles",
+  "start_ms": 1577836800000,
+  "symbol": "ENA"
+}

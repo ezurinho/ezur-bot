@@ -1269,6 +1269,14 @@ def post_paper_replay(request: Request, force: bool = False) -> dict[str, Any]:
     return {**paper_replay(settings, profile_dir), "started": started}
 
 
+@router.get("/research")
+def get_research() -> dict[str, Any]:
+    """The latest research round: what was tested, what passed and the decision."""
+    from .research_lab import latest_research
+
+    return latest_research()
+
+
 @router.post("/panic")
 async def panic_on(request: Request) -> dict[str, Any]:
     """Panic mode: stop new entries right now, keep managing what is open."""
