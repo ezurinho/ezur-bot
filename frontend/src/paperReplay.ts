@@ -1,10 +1,18 @@
 import { timeframeMinutes } from "./idle";
-import type { PaperReplayInfo, SnapshotData } from "./types";
+import type { PaperGoalInfo, PaperReplayInfo, SnapshotData } from "./types";
 
 function signedMoney(value: number): string {
   const safe = Number.isFinite(value) ? value : 0;
   const sign = safe < 0 ? "-" : "+";
   return `${sign}$${Math.abs(safe).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+function plainMoney(value: number): string {
+  const safe = Number.isFinite(value) ? value : 0;
+  return `$${Math.abs(safe).toLocaleString("en-US", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
@@ -31,6 +39,40 @@ export function paperReplayWindow(replay: PaperReplayInfo): string {
   const end = replay.window?.end?.slice(0, 10) ?? "";
   if (!start || !end) return "";
   return `${start} to ${end}`;
+}
+
+/** Short chip for the replay goal: clears the test or how many trades are left. */
+export function paperReplayChip(replay: PaperReplayInfo): { tone: "ok" | "wait"; label: string } {
+  const goal = replay.goal;
+  if (goal?.reached) return { tone: "ok", label: "clears the test" };
+  const toGo = goal?.trades_to_go ?? 0;
+  return { tone: "wait", label: `${toGo} ${toGo === 1 ? "trade" : "trades"} to go` };
+}
+
+/** The forward test (the gate) next to the replay (in-sample). */
+export function paperReplayCompare(
+  replay: PaperReplayInfo,
+  forward: PaperGoalInfo | null | undefined,
+): string {
+  const target = replay.goal?.target_trades ?? forward?.target_trades ?? 40;
+  const targetPf = replay.goal?.target_pf ?? forward?.target_pf ?? 1.335;
+  const replayTrades = replay.trades ?? 0;
+  const replayPf = (replay.profit_factor ?? 0).toFixed(2);
+  const replayPart = `Replay (in-sample): ${replayTrades} trades, profit factor ${replayPf} against the ${targetPf} bar.`;
+  if (!forward) return `The forward test is the gate. ${replayPart}`;
+  const forwardPf = forward.profit_factor != null ? forward.profit_factor.toFixed(2) : "—";
+  return `Forward test (the gate): ${forward.trades} of ${target} trades, profit factor ${forwardPf}. ${replayPart}`;
+}
+
+/** The replay costs and coins in one short line. */
+export function paperReplayCosts(replay: PaperReplayInfo): string {
+  const parts: string[] = [];
+  if (replay.max_drawdown_pct != null) parts.push(`Max drawdown ${replay.max_drawdown_pct.toFixed(1)}%`);
+  if (replay.fees != null) parts.push(`Fees ${plainMoney(replay.fees)}`);
+  if (replay.funding != null) parts.push(`Funding ${signedMoney(replay.funding)}`);
+  const coins = (replay.symbols ?? []).join(", ");
+  if (coins) parts.push(`Coins ${coins}`);
+  return parts.join(" · ");
 }
 
 /** What the risk mode means for the paper test. */
