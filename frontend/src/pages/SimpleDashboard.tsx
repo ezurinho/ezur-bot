@@ -63,6 +63,7 @@ import { downloadSessionReport } from "../sessionReport";
 import { dailyLossLimitOf } from "../riskGuard";
 import { equityChangeText, signedValue, sparkGeometry, underwaterGeometry, underwaterLine, type ForwardEquity } from "../brain";
 import { ClosureChart } from "../components/ClosureChart";
+import { TradeReplayPanel } from "../components/TradeReplayPanel";
 import { DailyResults } from "../components/DailyResults";
 import { PairPerformance } from "../components/PairPerformance";
 import { ResultTape } from "../components/ResultTape";
@@ -468,6 +469,7 @@ export function SimpleDashboard() {
   const [journalTagsText, setJournalTagsText] = useState("");
   const [journalSaving, setJournalSaving] = useState(false);
   const [journalError, setJournalError] = useState<string | null>(null);
+  const [replayId, setReplayId] = useState<number | null>(null);
   const [excursions, setExcursions] = useState<ExcursionSummary | null>(null);
   const [autoMode, setAutoMode] = useState<"auto" | "manual" | null>(null);
   const [autoBusy, setAutoBusy] = useState(false);
@@ -2070,6 +2072,13 @@ export function SimpleDashboard() {
               each tag made.
             </dd>
           </div>
+          <div className="home-words-row" data-glossary-row="replay">
+            <dt>Replay</dt>
+            <dd>
+              The candles while one trade was open, one step at a time, with the move in R at each
+              candle.
+            </dd>
+          </div>
           <div className="home-words-row" data-glossary-row="t-statistic">
             <dt>t-statistic</dt>
             <dd>
@@ -2210,9 +2219,12 @@ export function SimpleDashboard() {
                 trade.side === null || trade.side === undefined ? "—" : sideLabel(String(trade.side));
               const reasonWord = exitWord(trade.exit_reason);
               const tradeKey = String(trade.id ?? "");
+              const hasId = trade.id !== null && trade.id !== undefined && tradeKey !== "";
+              const tradeId = hasId ? Number(trade.id) : null;
               const entry = journal[tradeKey];
               const hasJournal = Boolean(entry && ((entry.tags?.length ?? 0) > 0 || entry.note));
               const editing = journalEditId === tradeKey;
+              const replayOpen = tradeId !== null && replayId === tradeId;
               return (
                 <li key={String(trade.id ?? `${trade.side}-${trade.closed_ts}-${trade.pnl_net}`)}>
                   <span className="simple-list-side">{side}</span>
@@ -2245,6 +2257,18 @@ export function SimpleDashboard() {
                       >
                         edit note
                       </button>
+                      {tradeId !== null ? (
+                        <button
+                          type="button"
+                          className="simple-list-edit"
+                          data-recent-replay={tradeKey}
+                          onClick={() =>
+                            setReplayId((current) => (current === tradeId ? null : tradeId))
+                          }
+                        >
+                          {replayOpen ? "hide replay" : "replay"}
+                        </button>
+                      ) : null}
                     </span>
                   ) : (
                     <span className="simple-list-journal">
@@ -2256,6 +2280,18 @@ export function SimpleDashboard() {
                       >
                         add note
                       </button>
+                      {tradeId !== null ? (
+                        <button
+                          type="button"
+                          className="simple-list-edit"
+                          data-recent-replay={tradeKey}
+                          onClick={() =>
+                            setReplayId((current) => (current === tradeId ? null : tradeId))
+                          }
+                        >
+                          {replayOpen ? "hide replay" : "replay"}
+                        </button>
+                      ) : null}
                     </span>
                   )}
                   {editing ? (
@@ -2324,6 +2360,9 @@ export function SimpleDashboard() {
             })}
           </ul>
         )}
+        {replayId !== null ? (
+          <TradeReplayPanel tradeId={replayId} onClose={() => setReplayId(null)} />
+        ) : null}
         {trades.length > 0 ? (
           dayTrades.length > 0 ? (
             <RecapLine recap={summarize(dayTrades)} />
