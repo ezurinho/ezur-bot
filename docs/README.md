@@ -147,6 +147,7 @@
 - [round-0.3.1-preregistration.md](research/round-0.3.1-preregistration.md) - Round 0.3.1 pre-registration: risk management and position sizing
 - [round-0.3.1-strategy.md](research/round-0.3.1-strategy.md) - Round 0.3.1 strategy research: risk management and position sizing
 - [round-0.3.1.md](research/round-0.3.1.md) - Round 0.3.1: risk management and position sizing, and the risk settings card
+- [round-0.3.2.md](research/round-0.3.2.md) - Round 0.3.2: the journal digest — notes and results by day and week
 
 ## Plans
 

@@ -4,10 +4,12 @@ import { KvPanel } from "../components/KvPanel";
 import { BrainPanel } from "../components/BrainPanel";
 import { TradeReplayPanel } from "../components/TradeReplayPanel";
 import { RecordPerformance } from "../components/RecordPerformance";
+import { JournalDigest } from "../components/JournalDigest";
 import { useClock } from "../components/Sparkline";
 import {
   api,
   type CalendarMonth,
+  type JournalDigest as JournalDigestData,
   type JournalEntry,
   type JournalInsights,
 } from "../api";
@@ -50,11 +52,12 @@ const EXIT_WORD: Record<string, string> = {
   cancel: "cancelled",
 };
 
-type HistoryView = "trades" | "summary";
+type HistoryView = "trades" | "summary" | "journal";
 
 const HISTORY_VIEWS: { id: HistoryView; label: string }[] = [
   { id: "trades", label: "Trades" },
   { id: "summary", label: "Summary" },
+  { id: "journal", label: "Journal" },
 ];
 
 /** Keep only rows closed on the chosen UTC calendar day (YYYY-MM-DD). */
@@ -539,6 +542,7 @@ export function HistoryPage() {
   const [tagFilter, setTagFilter] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [insights, setInsights] = useState<JournalInsights | null>(null);
+  const [digest, setDigest] = useState<JournalDigestData | null>(null);
   const [insightsTick, setInsightsTick] = useState(0);
   const [tagRename, setTagRename] = useState<{ from: string; to: string } | null>(null);
   const [tagRenameSaving, setTagRenameSaving] = useState(false);
@@ -599,6 +603,7 @@ export function HistoryPage() {
 
   const journalRetries = useRef(0);
   const insightRetries = useRef(0);
+  const digestRetries = useRef(0);
   useEffect(() => {
     let cancelled = false;
     let retry = 0;
@@ -637,6 +642,28 @@ export function HistoryPage() {
       .catch(() => {
         if (cancelled || insightRetries.current >= 3) return;
         insightRetries.current += 1;
+        retry = window.setTimeout(() => setInsightsTick((value) => value + 1), 600);
+      });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(retry);
+    };
+  }, [start, nonce, insightsTick]);
+
+  useEffect(() => {
+    let cancelled = false;
+    let retry = 0;
+    if (typeof api.journalDigest !== "function") return;
+    api
+      .journalDigest({ start })
+      .then((data) => {
+        if (cancelled) return;
+        digestRetries.current = 0;
+        setDigest(data ?? null);
+      })
+      .catch(() => {
+        if (cancelled || digestRetries.current >= 3) return;
+        digestRetries.current += 1;
         retry = window.setTimeout(() => setInsightsTick((value) => value + 1), 600);
       });
     return () => {
@@ -888,6 +915,7 @@ export function HistoryPage() {
               role="tab"
               aria-selected={view === item.id}
               className={view === item.id ? "btn active" : "btn"}
+              data-history-view={item.id}
               onClick={() => setView(item.id)}
             >
               {item.label}
@@ -1262,6 +1290,11 @@ export function HistoryPage() {
           Period totals: closed trades only, money after fees.
         </p>
       ) : null}
+      {isSimple && view === "journal" ? (
+        <p className="simple-lead">
+          Notes and results by day and week. Days use UTC close time.
+        </p>
+      ) : null}
       {period === "today" && snapshot?.session.label ? (
         <p className="muted small" data-today-session>
           "Today" counts from when session {snapshot.session.label} opened
@@ -1376,7 +1409,7 @@ export function HistoryPage() {
             <p className="muted small">{rowsNote(tableRows.length)}</p>
           ) : null}
         </section>
-      ) : (
+      ) : view === "summary" ? (
         <HistorySummaryView
           rows={rows}
           loaded={loaded}
@@ -1384,6 +1417,16 @@ export function HistoryPage() {
           period={period}
           simple={isSimple}
           truncated={rows.length >= SUMMARY_LIMIT}
+        />
+      ) : (
+        <JournalDigest
+          digest={digest}
+          loaded={loaded}
+          error={error}
+          onOpenDay={(day) => {
+            setCalendarDay(day);
+            setView("trades");
+          }}
         />
       )}
     </div>

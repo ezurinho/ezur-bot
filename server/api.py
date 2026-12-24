@@ -35,6 +35,7 @@ from .config import Settings, apply_settings, save_settings
 from .journal_insights import (
     JOURNAL_TAG_MAX,
     JOURNAL_TAGS_MAX,
+    build_journal_digest,
     build_journal_insights,
     journal_markdown,
     month_bounds,
@@ -1710,6 +1711,25 @@ def journal_insights(
     store = _store(request)
     rows = store.list_trades(limit=1_000_000, start=start_ts, end=end_ts)
     payload = build_journal_insights(rows, store.list_journal())
+    payload["start"] = start_ts
+    payload["end"] = end_ts
+    return payload
+
+
+@router.get("/journal/digest")
+def journal_digest(
+    request: Request,
+    start: str | None = None,
+    end: str | None = None,
+) -> dict[str, Any]:
+    """Journal notes and results by UTC close day and by week (Monday to Sunday)."""
+    start_ts = _trade_bound(start, "start", False)
+    end_ts = _trade_bound(end, "end", True)
+    if start_ts is not None and end_ts is not None and start_ts > end_ts:
+        raise HTTPException(status_code=422, detail="start must be before end")
+    store = _store(request)
+    rows = store.list_trades(limit=1_000_000, start=start_ts, end=end_ts)
+    payload = build_journal_digest(rows, store.list_journal())
     payload["start"] = start_ts
     payload["end"] = end_ts
     return payload
