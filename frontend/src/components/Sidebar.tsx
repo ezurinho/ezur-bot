@@ -87,7 +87,7 @@ export const VIEWS: ViewDefinition[] = [
 export const SIMPLE_VIEWS: ViewDefinition[] = [
   { id: "home", label: "Start", hint: "summary" },
   { id: "history", label: "Record", hint: "results" },
-  { id: "settings", label: "Settings", hint: "essential" },
+  { id: "settings", label: "Settings", hint: "simple" },
 ];
 
 const SIMPLE_ICONS: Record<string, JSX.Element> = {
@@ -110,7 +110,7 @@ export function Sidebar({ active, onSelect, simple = false }: Props) {
   const views = simple ? SIMPLE_VIEWS : VIEWS;
   return (
     <nav className="sidebar" aria-label="Views" data-mode={simple ? "simple" : "advanced"}>
-      <span className="sidebar-title">{simple ? "essential" : "console"}</span>
+      <span className="sidebar-title">{simple ? "simple" : "console"}</span>
       <span
         className="nav-rail"
         aria-hidden="true"
@@ -136,7 +136,7 @@ export function Sidebar({ active, onSelect, simple = false }: Props) {
       <div className="sidebar-foot">
         {simple ? (
           <>
-            <b>essential mode</b>
+            <b>simple mode</b>
             <br />
             only what matters
             <br />

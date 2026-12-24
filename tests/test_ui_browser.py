@@ -1104,7 +1104,7 @@ class BrowserWalkTest(unittest.TestCase):
             for label in ("Start", "Pause", "Stop engine"):
                 page.get_by_role("button", name=label).first.click()
                 page.wait_for_timeout(200)
-            page.get_by_role("button", name="ESSENTIAL").first.click()
+            page.get_by_role("button", name="SIMPLE").first.click()
             page.wait_for_timeout(300)
             page.get_by_role("button", name="Settings").first.click()
             page.wait_for_timeout(300)

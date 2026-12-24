@@ -1252,16 +1252,6 @@ export function SimpleDashboard() {
             {paperBreakeven}
           </p>
           <p data-paper-goal-expectancy>{paperExpectancy}</p>
-          {paperHold ? <p data-paper-goal-hold>{paperHold}</p> : null}
-          {paperDrawdown ? <p data-paper-goal-dd>{paperDrawdown}</p> : null}
-          {paperStreaks ? <p data-paper-goal-streaks>{paperStreaks}</p> : null}
-          {paperRecovery ? <p data-paper-goal-recovery>{paperRecovery}</p> : null}
-          {paperPace ? <p data-paper-goal-pace>{paperPace}</p> : null}
-          {paperDependence ? <p data-paper-goal-dependence>{paperDependence}</p> : null}
-          {paperEdgeT ? <p data-paper-goal-tstat>{paperEdgeT}</p> : null}
-          {paperNeed ? <p data-paper-goal-to-pass>{paperNeed}</p> : null}
-          {paperChance ? <p data-paper-goal-chance>{paperChance}</p> : null}
-          {paperTestChance ? <p data-paper-goal-test-chance>{paperTestChance}</p> : null}
         </div>
         {rHist.length > 0 ? (
           <div className="home-rhist" data-paper-goal-rhist>
@@ -1297,6 +1287,19 @@ export function SimpleDashboard() {
             </div>
           </div>
         ) : null}
+        <details className="home-more" data-paper-goal-more>
+          <summary>More about the test numbers</summary>
+          <div className="home-more-body">
+            {paperHold ? <p data-paper-goal-hold>{paperHold}</p> : null}
+            {paperDrawdown ? <p data-paper-goal-dd>{paperDrawdown}</p> : null}
+            {paperStreaks ? <p data-paper-goal-streaks>{paperStreaks}</p> : null}
+            {paperRecovery ? <p data-paper-goal-recovery>{paperRecovery}</p> : null}
+            {paperPace ? <p data-paper-goal-pace>{paperPace}</p> : null}
+            {paperDependence ? <p data-paper-goal-dependence>{paperDependence}</p> : null}
+            {paperEdgeT ? <p data-paper-goal-tstat>{paperEdgeT}</p> : null}
+            {paperNeed ? <p data-paper-goal-to-pass>{paperNeed}</p> : null}
+            {paperChance ? <p data-paper-goal-chance>{paperChance}</p> : null}
+            {paperTestChance ? <p data-paper-goal-test-chance>{paperTestChance}</p> : null}
         {pfCurve ? (
           <div
             className="home-pfcurve"
@@ -1370,6 +1373,8 @@ export function SimpleDashboard() {
             ) : null}
           </div>
         ) : null}
+          </div>
+        </details>
         <div className="home-paper-goal-actions">
           <button
             type="button"
@@ -2055,6 +2060,9 @@ export function SimpleDashboard() {
                 {costsLine}
               </p>
             ) : null}
+            <details className="home-more" data-what-works-more>
+              <summary>More about this year</summary>
+              <div className="home-more-body">
             {rideConcentration ? (
               <p className="simple-hint" data-what-works-concentration>
                 {rideConcentration}
@@ -2085,6 +2093,8 @@ export function SimpleDashboard() {
                 {exitQualityText}
               </p>
             ) : null}
+              </div>
+            </details>
           </>
         )}
       </section>
@@ -2094,7 +2104,9 @@ export function SimpleDashboard() {
           <span className="simple-label">Words in plain English</span>
           <h3>What the words mean</h3>
         </header>
-        <dl className="home-words-list">
+        <details className="home-more" data-glossary-more>
+          <summary>Open the word list</summary>
+          <dl className="home-words-list">
           <div className="home-words-row" data-glossary-row="stop">
             <dt>Stop</dt>
             <dd>The price where the bot gets out so a loss stays small.</dd>
@@ -2223,7 +2235,8 @@ export function SimpleDashboard() {
             <dt>Backtest</dt>
             <dd>A test on old prices. It shows what would have happened, not what will happen.</dd>
           </div>
-        </dl>
+          </dl>
+        </details>
       </section>
 
       {spark && equity ? (

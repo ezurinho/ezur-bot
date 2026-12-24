@@ -39,7 +39,7 @@ export function Shortcuts({ open, onClose, views }: Props) {
             <Row keys={["Ctrl", "K"]} label="Command palette" />
             <Row keys={["?"]} label="This help" />
             <Row keys={["Esc"]} label="Close layer or dialog" />
-            <Row keys={["Essential", "Advanced"]} label="Change density (on HUD)" />
+            <Row keys={["Simple", "Advanced"]} label="Change density (on HUD)" />
           </div>
           <div className="shortcuts-group">
             <span className="shortcuts-title">Go to a view</span>

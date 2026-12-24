@@ -332,6 +332,7 @@ def create_app(
             lock.acquire()
         except InstanceAlreadyRunning as error:
             logger.error("%s", error)
+            app.state.instance_busy = True
             raise
         app.state.instance_lock = lock
         # The address of the running engine, so a second window can open this
@@ -666,6 +667,25 @@ def _build_server(host: str, port: int):
     return uvicorn.Server(config)
 
 
+def account_lock_busy() -> bool:
+    """True when another process already holds the account lock.
+
+    A second start must exit, not retry: the restart supervisor would keep a
+    duplicate worker alive forever, each one waiting for a lock it can never
+    take. The keepalive and the logon entry can both fire at the same time.
+    """
+    from .instance_lock import InstanceAlreadyRunning, InstanceLock
+
+    _, db_path = resolve_paths()
+    lock = InstanceLock(Path(db_path).with_name(Path(db_path).stem + ".lock"))
+    try:
+        lock.acquire()
+    except InstanceAlreadyRunning:
+        return True
+    lock.release()
+    return False
+
+
 def serve(host: str = "127.0.0.1", port: int = 8765) -> None:
     """Run the app with the restart supervisor: crash -> back off -> come back.
 
@@ -681,6 +701,9 @@ def serve(host: str = "127.0.0.1", port: int = 8765) -> None:
 
     app.state.port = port
     app.state.host = host
+    if account_lock_busy():
+        logger.info("another instance already uses this account; exiting")
+        return
     if not env_flag("RESTART_SUPERVISOR", True):
         _build_server(host, port).run()
         return
@@ -693,7 +716,10 @@ def serve(host: str = "127.0.0.1", port: int = 8765) -> None:
     except Exception:  # noqa: BLE001 - a restricted registry must not stop the app
         logger.exception("could not register the logon entry")
 
-    supervisor = RestartSupervisor(lambda: _build_server(host, port))
+    supervisor = RestartSupervisor(
+        lambda: _build_server(host, port),
+        should_stop=lambda: bool(getattr(app.state, "instance_busy", False)),
+    )
     app.state.supervisor = supervisor
     supervisor.start()
     try:

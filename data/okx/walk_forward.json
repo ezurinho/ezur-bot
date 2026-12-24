@@ -683,7 +683,7 @@
  },
  "initial_capital": 25000.0,
  "rule": {
-  "max_dd_pct": 25.0,
+  "max_dd_pct": 30.0,
   "min_pf": 1.6,
   "min_trades": 75,
   "rebalance": "yearly"

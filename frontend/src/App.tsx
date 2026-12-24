@@ -92,7 +92,7 @@ function Shell() {
         await api.bot(action);
         push({ title: label, tone:"good", detail:"The engine has accepted the command." });
       } catch (cause) {
-        push({ title: `${label}Unable To`, tone: "bad", detail: (cause as Error).message });
+        push({ title: `Could not ${action} the engine`, tone: "bad", detail: (cause as Error).message });
       }
     },
     [push],
@@ -110,10 +110,10 @@ function Shell() {
     const controls: PaletteItem[] = [
       { id:"act-start", label:"Restart the engine", group:"Engine", hint:"running", run: () => void control("start","Engine resumed") },
       { id:"act-pause", label:"Pause the engine", group:"Engine", hint:"paused", run: () => void control("pause","Engine paused") },
-      { id:"act-stop", label:"Stop the engine.", group:"Engine", hint:"stopped", run: () => void control("stop","Engine stopped") },
+      { id:"act-stop", label:"Stop the engine", group:"Engine", hint:"stopped", run: () => void control("stop","Engine stopped") },
       {
         id:"act-mode",
-        label: isSimple ?"Switch to Advanced mode":"Switch to Basic mode",
+        label: isSimple ?"Switch to Advanced mode":"Switch to Simple mode",
         group:"Interface",
         run: () => setMode(isSimple ?"advanced":"simple"),
       },

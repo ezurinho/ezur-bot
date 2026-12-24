@@ -68,7 +68,7 @@ describe("live tab", () => {
       </ToastProvider>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "live" }));
+    fireEvent.click(screen.getByRole("button", { name: "Live" }));
     await screen.findByText("Live trading (OKX)");
     expect(await screen.findByText("on (no real orders)")).toBeInTheDocument();
     expect(screen.getByText("missing")).toBeInTheDocument();
@@ -108,7 +108,7 @@ describe("live tab", () => {
         <ConfigPage />
       </ToastProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: "live" }));
+    fireEvent.click(screen.getByRole("button", { name: "Live" }));
     expect(await screen.findByText(/1\.25 bps per 8h/)).toBeInTheDocument();
     expect(screen.getByText(/next payment 16:00 UTC/)).toBeInTheDocument();
     expect(screen.getByText(/dry_run_open/)).toBeInTheDocument();

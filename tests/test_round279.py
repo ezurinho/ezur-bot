@@ -142,7 +142,7 @@ def test_profile_and_validation_carry_the_chosen_construction() -> None:
     assert profile.portfolio.rebalance == "yearly"
     assert profile.portfolio.min_trades == 75
     assert profile.portfolio.min_pf == 1.6
-    assert profile.portfolio.max_dd_pct == 25.0
+    assert profile.portfolio.max_dd_pct == 30.0
     assert profile.portfolio.risk_pct == 1.0
     assert profile.portfolio.max_concurrent == 4
     assert profile.portfolio.max_open_risk_pct == 6.0
@@ -164,7 +164,7 @@ def test_walk_forward_file_holds_the_yearly_lists() -> None:
     assert data["rule"] == {
         "min_trades": 75,
         "min_pf": 1.6,
-        "max_dd_pct": 25.0,
+        "max_dd_pct": 30.0,
         "rebalance": "yearly",
     }
     assert data["initial_capital"] == 25000.0
@@ -192,6 +192,7 @@ def test_walk_forward_file_holds_the_yearly_lists() -> None:
     ]
     assert walk_forward_list(data, datetime(2025, 1, 1, tzinfo=timezone.utc), **kwargs) == [
         "BTC",
+        "DOGE",
         "ETC",
         "ETH",
         "FIL",

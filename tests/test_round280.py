@@ -162,7 +162,7 @@ def test_profile_and_validation_carry_the_chosen_construction() -> None:
     assert profile.portfolio.rebalance == "yearly"
     assert profile.portfolio.min_trades == 75
     assert profile.portfolio.min_pf == 1.6
-    assert profile.portfolio.max_dd_pct == 25.0
+    assert profile.portfolio.max_dd_pct == 30.0
     assert profile.portfolio.risk_pct == 1.0
     assert profile.portfolio.max_concurrent == 4
     assert profile.portfolio.max_open_risk_pct == 6.0

@@ -3069,8 +3069,8 @@ label {
   --line-soft: #e6ecf4;
   --text: #0e1722;
   --text-dim: #46566b;
-  --muted: #74849a;
-  --accent: #0f9e8f;
+  --muted: #5d6d82;
+  --accent: #0b7c71;
   --accent-2: #2f6fed;
   --good: #15803d;
   --bad: #d92d3f;
@@ -3637,6 +3637,7 @@ label {
   padding: 6px;
   list-style: none;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .palette-item {
@@ -3742,6 +3743,7 @@ label {
   height: fit-content;
   max-height: min(70vh, 560px);
   overflow: auto;
+  overscroll-behavior: contain;
 }
 
 .shortcuts-head {
@@ -13451,6 +13453,75 @@ p.tone-warn.small {
   .home-week-review-stats {
     grid-template-columns: 1fr;
   }
+}
+
+/* ---- 0.2.97: the simple home keeps the long lists one click away --------- */
+
+.home-more {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.home-more > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 2px;
+  border-radius: 7px;
+  color: var(--text-dim);
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.home-more > summary::-webkit-details-marker {
+  display: none;
+}
+
+.home-more > summary::before {
+  content: "+";
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1;
+}
+
+.home-more[open] > summary::before {
+  content: "−";
+}
+
+.home-more > summary:hover {
+  color: var(--text);
+}
+
+.home-more > summary:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.home-more-body {
+  padding-top: 6px;
+}
+
+.home-more-body > p {
+  margin: 0 0 4px;
+  color: var(--text-dim);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.home-more-body > p:last-child {
+  margin-bottom: 0;
 }
 
 /* ============================================================================

@@ -133,7 +133,9 @@
 - [round-0.2.94.md](research/round-0.2.94.md) - Round 0.2.94: exit quality and the journal on the home
 - [round-0.2.95.md](research/round-0.2.95.md) - Round 0.2.95: the journal on the home — write it and see what each tag makes
 - [round-0.2.96.md](research/round-0.2.96.md) - Round 0.2.96: replay a trade from the home
-- [round-0.2.97.md](research/round-0.2.97.md) - Round 0.2.97: this week in review on the home
+- [round-0.2.97-preregistration.md](research/round-0.2.97-preregistration.md) - Round 0.2.97 pre-registration: can the honest 2020-2026 backtest make more money?
+- [round-0.2.97-strategy.md](research/round-0.2.97-strategy.md) - Round 0.2.97 strategy research: can the honest 2020-2026 backtest make more money?
+- [round-0.2.97.md](research/round-0.2.97.md) - Round 0.2.97: this week in review, a simpler interface, and the 30% drawdown rule
 
 ## Plans
 

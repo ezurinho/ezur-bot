@@ -533,7 +533,7 @@ def _launch_command(command: list[str]) -> None:
     flags = 0
     kwargs: dict[str, object] = {}
     if sys.platform == "win32":
-        flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(
             subprocess, "CREATE_NEW_PROCESS_GROUP", 0
         )
         # No console flash: the new process is a windowless server or the app window.

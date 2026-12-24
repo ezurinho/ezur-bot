@@ -39,6 +39,7 @@ def main() -> int:
         proc = subprocess.Popen(
             [sys.executable, "run.py", "--profile", str(profile), "--port", str(PORT)],
             cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         try:
             deadline = time.time() + 40
