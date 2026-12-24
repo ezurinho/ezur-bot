@@ -448,12 +448,27 @@ export interface ResearchNumbers {
   cagr7: number;
 }
 
+export interface ResearchRisk {
+  risk_pct: number;
+  max_concurrent: number;
+  max_open_risk_pct: number;
+  max_correlation: number;
+  short_weight: number;
+  vol_target: number | null;
+  brake_limit: number;
+  brake_floor: number;
+  brake_halt: number;
+}
+
 export interface ResearchInfo {
   available: boolean;
   round?: string;
   generated_utc?: string | null;
   window?: { start?: string; end?: string };
   hypotheses?: { rules: number; strategy: number };
+  labels?: { rules: string; strategy: string };
+  tested_line?: string;
+  risk?: ResearchRisk | null;
   tested?: number;
   passed?: number;
   baseline?: ResearchNumbers;

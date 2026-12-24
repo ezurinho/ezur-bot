@@ -91,6 +91,26 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
             "chance_losing_year": round(float(monte_carlo.get("chance_losing_year", 0.0)), 3),
             "chance_ruin": round(float(monte_carlo.get("chance_ruin", 0.0)), 3),
         }
+    labels = report.get("labels") or {}
+    label_block = {
+        "rules": str(labels.get("rules") or "coin rules"),
+        "strategy": str(labels.get("strategy") or "strategy variants"),
+    }
+    construction = chosen.get("params") if isinstance(chosen.get("params"), dict) else {}
+    brake = chosen.get("brake") if isinstance(chosen.get("brake"), dict) else {}
+    risk_block = None
+    if construction:
+        risk_block = {
+            "risk_pct": round(float(construction.get("risk_pct", 0.0)), 3),
+            "max_concurrent": int(construction.get("max_concurrent", 0)),
+            "max_open_risk_pct": round(float(construction.get("max_open_risk_pct", 0.0)), 3),
+            "max_correlation": round(float(construction.get("max_correlation", 0.0) or 0.0), 3),
+            "short_weight": round(float(construction.get("short_weight", 1.0)), 3),
+            "vol_target": round(float(construction["vol_target"]), 3) if construction.get("vol_target") is not None else None,
+            "brake_limit": round(float(brake.get("limit", 0.0)), 3),
+            "brake_floor": round(float(brake.get("floor", 0.0)), 3),
+            "brake_halt": round(float(brake.get("halt", 0.0)), 3),
+        }
     return {
         "available": True,
         "round": source.removeprefix("round-").removesuffix("-report.json"),
@@ -100,6 +120,9 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
             "rules": int(hypotheses.get("rules", len(rules))),
             "strategy": int(hypotheses.get("strategy", len(strategy))),
         },
+        "labels": label_block,
+        "tested_line": str(report.get("tested_line") or ""),
+        "risk": risk_block,
         "tested": tested,
         "passed": passed,
         "baseline": {**_summary(baseline), "cagr7": round(float(baseline.get("cagr7", 0.0)), 2)},
