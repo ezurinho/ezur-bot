@@ -153,6 +153,10 @@
 - [round-0.3.4-report.json](research/round-0.3.4-report.json) - Round 0.3.4 report: raw numbers for every rule and strategy variant
 - [round-0.3.4-strategy.md](research/round-0.3.4-strategy.md) - Round 0.3.4 strategy research: strategy families, more coins and timeframe combos
 - [round-0.3.4.md](research/round-0.3.4.md) - Round 0.3.4: strategy families, more coins and timeframe combos
+- [round-0.3.5-preregistration.md](research/round-0.3.5-preregistration.md) - Round 0.3.5 pre-registration: funding carry, cross-sectional momentum, volatility targeting, breakout filters, mean reversion on 4h/1d, more coins and timeframes
+- [round-0.3.5-report.json](research/round-0.3.5-report.json) - Round 0.3.5 report: raw numbers for every rule, strategy, volatility and cross-sectional variant
+- [round-0.3.5-strategy.md](research/round-0.3.5-strategy.md) - Round 0.3.5 strategy research: funding carry, cross-sectional momentum, volatility targeting, breakout filters, mean reversion on 4h/1d, more coins and timeframes
+- [round-0.3.5.md](research/round-0.3.5.md) - Round 0.3.5: funding carry, cross-sectional momentum, volatility targeting, breakout filters, mean reversion on 4h/1d, more coins and timeframes
 
 ## Plans
 

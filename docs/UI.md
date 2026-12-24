@@ -44,12 +44,23 @@ Below the tabs, **export summary csv** downloads the full summary as one CSV.
 ## Themes and accent
 
 Seven themes are sets of tokens, not separate stylesheets: the same components,
-seven moods. `wraith` (default dark: carbon black with an emerald signal), `hud`
-(cyan), `aurora`, `ember` (amber), `matrix` (lime), `rgb` (an animated hue,
-frozen under reduce-motion) and `daylight` (light). The choice lives in
-`localStorage` (`ezur.theme`) and **Automatic** resolves it against
-`prefers-color-scheme` live: if the system changes with the terminal open, the
-theme changes with it.
+seven moods. The default theme (`wraith`) is the **Ledger** identity: warm ink
+on ruled paper, a vermilion stamp for the signal, a serif hand for the titles
+and tabular figures for the money. `daylight` is the same book on paper (cream
+page, ink text, vermilion stamp). The other moods are `hud` (cyan), `aurora`,
+`ember` (amber), `matrix` (lime) and `rgb` (an animated hue, frozen under
+reduce-motion). The choice lives in `localStorage` (`ezur.theme`) and
+**Automatic** resolves it against `prefers-color-scheme` live: if the system
+changes with the terminal open, the theme changes with it.
+
+The Ledger details: a still paper grain behind the panels, a double rule under
+the top bar and beside the rail, a double margin rule and ruled lines on the
+Simple hero, a short vermilion tab on the top rule of every card, a solid
+stamp-press Start button, and the tilted "paper only" stamp in the top bar and
+the hero. The stamp presses in and the cards settle in with a short ink motion,
+only when the operator allows motion (`prefers-reduced-motion: no-preference`);
+under reduce-motion nothing moves. The brand mark is a tilted ledger seal with
+a dashed inner ring.
 
 The accent belongs to the operator, not the subject. Eight presets
 (`ACCENT_PRESETS`) and one free selector write `--accent` and `--glow-accent`

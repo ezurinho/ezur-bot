@@ -87,7 +87,7 @@ export function TopBar({ snapshot, connection, lastUpdateMs = null, onOpenPalett
       </span>
       <span className="brand-text">
         <span className="brand-name">ezur bot</span>
-        <span className="brand-sub">trading terminal</span>
+        <span className="brand-sub">paper ledger</span>
       </span>
     </>
   );
@@ -113,6 +113,13 @@ export function TopBar({ snapshot, connection, lastUpdateMs = null, onOpenPalett
 
         <span className="badge badge-mode" title={loaded ? `mode ${mode}` : "Waiting for the first state of the engine"}>
           {loaded ? mode : "—"}
+        </span>
+        <span
+          className="stamp-badge top-stamp"
+          data-paper-stamp
+          title="Paper money only: no real order is placed"
+        >
+          Paper only
         </span>
         <span className="hud-sep" aria-hidden="true" />
         <div className="hud-group equity-group">

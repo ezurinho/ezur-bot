@@ -1055,6 +1055,13 @@ export function SimpleDashboard() {
           <div className="home-meta">
             <span className="simple-kicker">Paper · {session.label}</span>
             <span
+              className="stamp-badge hero-stamp"
+              data-paper-stamp
+              title="Paper money only: no real order is placed"
+            >
+              Paper money only
+            </span>
+            <span
               className={`fresh-chip fresh-${fresh.tone}`}
               title="Age of the last candle received from the market"
               data-freshness={fresh.tone}
@@ -1271,6 +1278,12 @@ export function SimpleDashboard() {
               : "All trades closed"}
           </span>
         </div>
+        {paperGoal.trades <= 0 ? (
+          <p className="home-paper-goal-wait" data-paper-goal-wait>
+            No trade has closed yet. The bot looks at the market every 4 hours and waits for a
+            breakout; a quiet week is normal.
+          </p>
+        ) : null}
         <div
           className="home-paper-goal-bar"
           role="progressbar"

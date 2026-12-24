@@ -4,9 +4,9 @@ import type { ReactNode } from "react";
 /**
  * Themes are token sets, not stylesheets: the same components, six moods.
  *
- * `wraith` is the default: carbon-black glass with an emerald signal, the same
- * language as the Nitro and Chess Wraith panels. `hud` keeps the original cyan
- * mission-control palette for operators who prefer it.
+ * `wraith` is the default and carries the Ledger identity: warm ink, a
+ * vermilion stamp and a serif hand, like a paper trading book. `daylight` is
+ * the same book on paper. The other themes are moods the operator can pick.
  *
  * Two things are the operator's, not the theme's: whether the choice follows the
  * system (`auto`) and the accent colour. Both live in localStorage because they
@@ -26,9 +26,9 @@ export interface ThemeDefinition {
 export const THEMES: ThemeDefinition[] = [
   {
     id: "wraith",
-    label: "Wraith",
-    hint: "emerald · default",
-    swatch: ["#070b09", "#35ea86", "#9bf7c5"],
+    label: "Ledger",
+    hint: "ink & paper · default",
+    swatch: ["#14110c", "#ec5f33", "#f2e9d6"],
   },
   {
     id: "hud",
@@ -63,13 +63,14 @@ export const THEMES: ThemeDefinition[] = [
   {
     id: "daylight",
     label: "Day",
-    hint: "light · office",
-    swatch: ["#f4f6fa", "#0f9e8f", "#15803d"],
+    hint: "paper · office",
+    swatch: ["#f3eee1", "#b23a1a", "#1d1811"],
   },
 ];
 
 /** Accents that already work on both the dark and the light surfaces. */
 export const ACCENT_PRESETS: { label: string; value: string }[] = [
+  { label: "vermilion", value: "#ec5f33" },
   { label: "emerald", value: "#35ea86" },
   { label: "cyan", value: "#37e0d0" },
   { label: "violet", value: "#b07bff" },
