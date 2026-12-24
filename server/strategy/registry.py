@@ -16,9 +16,11 @@ from .donchian import DonchianStrategy
 from .dca import DcaStrategy
 from .fade import FadeStrategy
 from .grid import GridStrategy
+from .momentum import MomentumStrategy
 from .null_strategy import NullStrategy
 from .reference import ReferenceStrategy
 from .trend import TrendStrategy
+from .volbreak import VolBreakStrategy
 from .spec_schema import StrategySpec, load_spec, validate_spec
 
 # --------------------------------------------------------------------------- #
@@ -34,6 +36,8 @@ _PLUGIN_BUILDERS: dict[str, Callable[[dict[str, Any]], BaseStrategy]] = {
     "trend": lambda params: TrendStrategy(params),
     "grid": lambda params: GridStrategy(params),
     "dca": lambda params: DcaStrategy(params),
+    "momentum": lambda params: MomentumStrategy(params),
+    "volbreak": lambda params: VolBreakStrategy(params),
 }
 
 # --------------------------------------------------------------------------- #
