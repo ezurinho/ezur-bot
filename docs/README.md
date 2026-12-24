@@ -149,6 +149,10 @@
 - [round-0.3.1.md](research/round-0.3.1.md) - Round 0.3.1: risk management and position sizing, and the risk settings card
 - [round-0.3.2.md](research/round-0.3.2.md) - Round 0.3.2: the journal digest — notes and results by day and week
 - [round-0.3.3.md](research/round-0.3.3.md) - Round 0.3.3: engine and trade notices in the UI
+- [round-0.3.4-preregistration.md](research/round-0.3.4-preregistration.md) - Round 0.3.4 pre-registration: strategy families, more coins and timeframe combos
+- [round-0.3.4-report.json](research/round-0.3.4-report.json) - Round 0.3.4 report: raw numbers for every rule and strategy variant
+- [round-0.3.4-strategy.md](research/round-0.3.4-strategy.md) - Round 0.3.4 strategy research: strategy families, more coins and timeframe combos
+- [round-0.3.4.md](research/round-0.3.4.md) - Round 0.3.4: strategy families, more coins and timeframe combos
 
 ## Plans
 

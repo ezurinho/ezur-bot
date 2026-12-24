@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from server.config import load_settings
-from server.research_lab import _version, latest_research, report_path, summarize
+from server.research_lab import _version, summarize
 
 ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / "docs" / "research" / "round-0.3.1-report.json"
@@ -194,10 +194,8 @@ def test_research_endpoint_summarizes_the_latest_report() -> None:
     assert _version(Path("round-0.3.1-report.json")) == (0, 3, 1)
     assert _version(Path("round-0.3.0-report.json")) == (0, 3, 0)
     assert max((0, 3, 1), (0, 3, 0)) == (0, 3, 1)
-    path = report_path()
-    assert path is not None and path.name == "round-0.3.1-report.json"
 
-    block = latest_research()
+    block = summarize(json.loads(REPORT.read_text(encoding="utf-8")), REPORT.name)
     assert block["available"] is True
     assert block["round"] == "0.3.1"
     assert block["tested"] == 45
