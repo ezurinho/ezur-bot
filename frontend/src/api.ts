@@ -1,4 +1,4 @@
-import type { SnapshotData, SnapshotMessage } from "./types";
+import type { PaperReplayInfo, SnapshotData, SnapshotMessage } from "./types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
@@ -790,6 +790,11 @@ export const api = {
       { method: "POST" },
     ),
   brain: () => request<import("./brain").BrainPayload>("/api/brain"),
+  paperReplay: () => request<PaperReplayInfo>("/api/paper-replay"),
+  runPaperReplay: (force = false) =>
+    request<PaperReplayInfo>(`/api/paper-replay${force ? "?force=true" : ""}`, {
+      method: "POST",
+    }),
   autoMode: () => request<AutoModeResponse>("/api/auto-mode"),
   setAutoMode: (mode: "auto" | "manual") =>
     request<AutoModeResponse & { applied?: unknown }>("/api/auto-mode", {

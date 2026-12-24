@@ -9151,6 +9151,7 @@ button.calendar-cell:active { transform: translateY(0); opacity: 0.85; }
 .auto-trading .auto-cell dt { color: var(--muted, #8b93a7); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
 .auto-trading .auto-cell dd { margin: 4px 0 0; font-size: 20px; font-weight: 600; }
 .auto-trading .auto-hero-line { margin: 0 0 10px; font-size: 13px; }
+.auto-trading .auto-replay-actions { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
 .auto-trading .auto-reasons { margin: 0 0 12px; padding-left: 18px; }
 .auto-trading .auto-evidence { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
 .auto-trading .auto-evidence li { font-size: 13px; line-height: 1.45; padding: 8px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.025); border-left: 2px solid var(--line, #2a2f3a); }
@@ -13061,6 +13062,52 @@ p.tone-warn.small {
 .home-paper-goal-vs p[data-paper-goal-vs-note] {
   color: var(--muted);
   font-size: 0.78rem;
+}
+
+/* ---- 0.2.98: paper replay on 2026 candles and the engine check --------- */
+
+.home-paper-replay {
+  display: grid;
+  gap: 3px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line-soft);
+  border-left: 3px solid var(--accent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel-2) 55%, transparent);
+}
+
+.home-paper-replay-title {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.home-paper-replay p {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.home-paper-replay p[data-paper-replay-line] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.home-paper-replay p[data-paper-replay-note] {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.home-paper-replay-auto-warn {
+  color: var(--warn) !important;
+  font-weight: 600;
+}
+
+.home-paper-replay-auto-ok {
+  color: var(--muted);
 }
 
 /* ---- 0.2.85: before real money checklist and year costs ---------------- */

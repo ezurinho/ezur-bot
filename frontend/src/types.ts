@@ -406,6 +406,30 @@ export interface PaperGoalInfo {
   status: "empty" | "below" | "on_track" | "passed";
 }
 
+export interface PaperReplayInfo {
+  available: boolean;
+  computing: boolean;
+  cached?: boolean;
+  started?: boolean;
+  key: string;
+  window: { start: string; end: string };
+  note: string;
+  symbols?: string[];
+  trades?: number;
+  net?: number;
+  return_pct?: number;
+  profit_factor?: number;
+  win_rate?: number;
+  max_drawdown?: number;
+  max_drawdown_pct?: number;
+  fees?: number;
+  funding?: number;
+  years?: Record<string, number>;
+  losing_years?: number[];
+  goal?: PaperGoalInfo;
+  computed_at?: string;
+}
+
 export interface SnapshotData {
   status: EngineStatus;
   mode: RunMode;
