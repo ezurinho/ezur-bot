@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Sidebar, SIMPLE_VIEWS, VIEWS } from "./components/Sidebar";
 import { TopBar } from "./components/TopBar";
 import { LinkBanner } from "./components/LinkBanner";
+import { EngineBanner } from "./components/EngineBanner";
 import { StoreProvider, useStore } from "./store";
 import { DashboardPage } from "./pages/Dashboard";
 import { ChartPage } from "./pages/Chart";
@@ -23,6 +24,7 @@ import { Shortcuts } from "./components/Shortcuts";
 import { api } from "./api";
 import { useClock } from "./components/Sparkline";
 import { connectionNotice, linkBanner } from "./utils";
+import { useEngineNotices } from "./useEngineNotices";
 
 const PAGES: Record<string, () => JSX.Element> = {
   home: DashboardPage,
@@ -50,31 +52,21 @@ function Shell() {
 
   const linkTick = useClock(5_000);
   const link = linkBanner(connection, lastUpdate, linkTick.getTime());
+  const openHistory = useCallback(() => setView("history"), []);
+  const engineNotice = useEngineNotices(
+    snapshot,
+    connection,
+    lastUpdate,
+    linkTick.getTime(),
+    push,
+    openHistory,
+  );
   const linkDown = useRef(false);
   useEffect(() => {
     const { notice, down } = connectionNotice(linkDown.current, connection);
     linkDown.current = down;
     if (notice) push({ ...notice, ttl: 8000 });
   }, [connection, push]);
-
-  // A warning when closing a trade: The engine wins or loses without anyone watching.
-  // No amount, because the result is not yet in the snapshot at that tick and
-  // A filler"+0.00"would be a made-up figure.
-  const tradesSeen = useRef<number | null>(null);
-  const tradesToday = snapshot?.risk.daily_trades ?? null;
-  useEffect(() => {
-    if (tradesToday === null) return;
-    const previous = tradesSeen.current;
-    tradesSeen.current = tradesToday;
-    if (previous === null || tradesToday <= previous) return;
-    const closed = tradesToday - previous;
-    push({
-      title: closed === 1 ?"A trade was closed" : `${closed} trades closed`,
-      detail: "The result is in Home and History.",
-      tone:"info",
-      ttl: 8000,
-    });
-  }, [tradesToday, push]);
 
   // A view that only exists in one mode must not survive a mode change.
   const available = isSimple ? SIMPLE_VIEWS : VIEWS;
@@ -235,6 +227,7 @@ function Shell() {
         onHome={() => setView("home")}
       />
       {link ? <LinkBanner info={link} onRetry={refresh} /> : null}
+      {engineNotice ? <EngineBanner info={engineNotice} onOpen={() => setView("home")} /> : null}
       <div className="app-body">
         <Sidebar active={current} onSelect={setView} simple={isSimple} />
         <main className="app-main" id="main">

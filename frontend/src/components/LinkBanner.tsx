@@ -24,7 +24,7 @@ export function LinkBanner({
         <b>{info.title}.</b> {info.detail}
       </p>
       <button type="button" className="btn btn-ghost" onClick={onRetry}>
-        Reintentar ahora
+        Retry now
       </button>
     </div>
   );
