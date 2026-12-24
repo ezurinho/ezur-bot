@@ -192,7 +192,7 @@ def test_one_engine_per_account_and_hidden_workers(monkeypatch, tmp_path) -> Non
     command = startup_command(ROOT)
     assert "--shared" in command
     assert "--port 8765" in command
-    if not getattr(sys, "frozen", False):
+    if not getattr(sys, "frozen", False) and sys.platform == "win32":
         assert "pythonw.exe" in command
 
     lock_path = tmp_path / "terminal.lock"
