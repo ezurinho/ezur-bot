@@ -90,6 +90,12 @@ def symbol_settings(settings: Settings, symbol: str) -> Settings:
         execution_updates["funding"] = "csv"
         execution_updates["funding_csv"] = funding_csv
         execution_updates["funding_instrument"] = symbol
+    elif settings.execution.funding_files:
+        # A coin without its own funding file pays no funding. It must never
+        # borrow the default coin's file.
+        execution_updates["funding"] = "none"
+        execution_updates["funding_csv"] = None
+        execution_updates["funding_instrument"] = None
     execution = (
         settings.execution.model_copy(update=execution_updates)
         if execution_updates

@@ -38,6 +38,13 @@ import {
   paperGoalTestChanceLine,
   paperVsTest,
 } from "../paperGoal";
+import {
+  paperReplayAutoNote,
+  paperReplayEngineCheck,
+  paperReplayLine,
+  paperReplayWindow,
+} from "../paperReplay";
+import type { PaperReplayInfo } from "../types";
 import { drawdownRoomLine } from "../riskRoom";
 import { exitQualityLine } from "../excursions";
 import { normalizeTag } from "../journalTags";
@@ -478,6 +485,7 @@ export function SimpleDashboard() {
   const [rebuildBusy, setRebuildBusy] = useState(false);
   const [rebuildError, setRebuildError] = useState<string | null>(null);
   const [equity, setEquity] = useState<ForwardEquity | null>(null);
+  const [paperReplay, setPaperReplay] = useState<PaperReplayInfo | null>(null);
   // The folded cards request their own data, so they mount only when opened.
   const [moreOpen, setMoreOpen] = useState(false);
   const [paperCopyNote, setPaperCopyNote] = useState("");
@@ -627,6 +635,43 @@ export function SimpleDashboard() {
       window.clearInterval(timer);
     };
   }, [snapshot?.risk.daily_trades]);
+
+  // The paper replay: the same rules and costs on 2026 candles. The engine
+  // runs it once in the background and caches it; the card asks on load.
+  useEffect(() => {
+    let alive = true;
+    let timer: number | null = null;
+    let asked = false;
+    const read = () => {
+      if (typeof api.paperReplay !== "function") return;
+      Promise.resolve(api.paperReplay())
+        .then((res) => {
+          if (!alive || !res || typeof res !== "object") return;
+          setPaperReplay(res);
+          if (res.available) return;
+          if (res.computing) {
+            timer = window.setTimeout(read, 4000);
+            return;
+          }
+          if (!asked && typeof api.runPaperReplay === "function") {
+            asked = true;
+            Promise.resolve(api.runPaperReplay())
+              .then((next) => {
+                if (!alive || !next || typeof next !== "object") return;
+                setPaperReplay(next);
+                if (!next.available) timer = window.setTimeout(read, 4000);
+              })
+              .catch(() => undefined);
+          }
+        })
+        .catch(() => undefined);
+    };
+    read();
+    return () => {
+      alive = false;
+      if (timer !== null) window.clearTimeout(timer);
+    };
+  }, []);
 
   const toggleAuto = async () => {
     if (autoBusy || autoMode === null || typeof api.setAutoMode !== "function") return;
@@ -934,6 +979,8 @@ export function SimpleDashboard() {
   const pfCurve = paperGoalPfCurve(paperGoal);
   const pfCurveNote = paperGoalPfCurveNote(paperGoal);
   const paperVs = paperVsTest(goal, paperGoal);
+  const replayAutoNote = paperReplayAutoNote(autoMode);
+  const engineCheck = paperReplayEngineCheck(snapshot, now.getTime());
   const ready = liveChecklist({
     goal,
     paper: paperGoal,
@@ -1287,6 +1334,44 @@ export function SimpleDashboard() {
             </div>
           </div>
         ) : null}
+        {paperReplay?.available ? (
+          <div
+            className="home-paper-replay"
+            data-paper-replay
+            data-paper-replay-trades={paperReplay.trades ?? 0}
+            data-paper-replay-pf={paperReplay.profit_factor ?? 0}
+            data-paper-replay-reached={paperReplay.goal?.reached ? "yes" : "no"}
+          >
+            <span className="home-paper-replay-title">
+              Replay on 2026 candles
+              {paperReplayWindow(paperReplay) ? ` · ${paperReplayWindow(paperReplay)}` : ""}
+            </span>
+            <p data-paper-replay-line>{paperReplayLine(paperReplay)}</p>
+            <p className="simple-hint" data-paper-replay-note>
+              {paperReplay.note}
+            </p>
+          </div>
+        ) : paperReplay?.computing ? (
+          <p className="simple-hint" data-paper-replay data-paper-replay-state="computing">
+            Replaying the same rules on 2026 candles… It takes about a minute and runs once.
+          </p>
+        ) : null}
+        {replayAutoNote ? (
+          <p
+            className={`simple-hint home-paper-replay-auto home-paper-replay-auto-${replayAutoNote.tone}`}
+            data-paper-replay-auto
+            data-paper-replay-auto-tone={replayAutoNote.tone}
+          >
+            {replayAutoNote.line}
+          </p>
+        ) : null}
+        <p
+          className="simple-hint"
+          data-paper-engine
+          data-paper-engine-state={engineCheck.state}
+        >
+          {engineCheck.line}
+        </p>
         <details className="home-more" data-paper-goal-more>
           <summary>More about the test numbers</summary>
           <div className="home-more-body">

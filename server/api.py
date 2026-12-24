@@ -1246,6 +1246,29 @@ def get_paper_goal(request: Request) -> dict[str, Any]:
     return paper_goal(trades)
 
 
+@router.get("/paper-replay")
+def get_paper_replay(request: Request) -> dict[str, Any]:
+    """The paper replay: the same rules and costs on the 2026 candles."""
+    from .paper_replay import paper_replay
+
+    engine = _engine(request)
+    settings = getattr(request.app.state, "configured_settings", None) or engine.settings
+    profile_dir = Path(request.app.state.config_path).parent
+    return paper_replay(settings, profile_dir)
+
+
+@router.post("/paper-replay")
+def post_paper_replay(request: Request, force: bool = False) -> dict[str, Any]:
+    """Start the paper replay in the background; GET reads the result."""
+    from .paper_replay import paper_replay, start_replay
+
+    engine = _engine(request)
+    settings = getattr(request.app.state, "configured_settings", None) or engine.settings
+    profile_dir = Path(request.app.state.config_path).parent
+    started = start_replay(settings, profile_dir, force=force)
+    return {**paper_replay(settings, profile_dir), "started": started}
+
+
 @router.post("/panic")
 async def panic_on(request: Request) -> dict[str, Any]:
     """Panic mode: stop new entries right now, keep managing what is open."""

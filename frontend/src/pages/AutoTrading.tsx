@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { api, type AutoModeResponse } from "../api";
 import type { BrainPayload, BrainPreset } from "../brain";
 import { presetFromBase, presetMoves, presetProgress, actionWord, blockedReason, rText, sparkGeometry, signedValue, equityChangeText, feedClock, feedText, feedTone } from "../brain";
+import { paperReplayLine, paperReplayWindow } from "../paperReplay";
+import type { PaperReplayInfo } from "../types";
 import { useToast } from "../toast";
 
 function shortNumber(value: number): string {
@@ -26,15 +28,18 @@ export function AutoTrading() {
   const { push } = useToast();
   const [mode, setMode] = useState<AutoModeResponse | null>(null);
   const [brain, setBrain] = useState<BrainPayload | null>(null);
+  const [replay, setReplay] = useState<PaperReplayInfo | null>(null);
+  const [replayBusy, setReplayBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<"simple" | "advanced">("simple");
 
   const load = useCallback(() => {
-    Promise.all([api.autoMode?.(), api.brain?.()])
-      .then(([nextMode, nextBrain]) => {
+    Promise.all([api.autoMode?.(), api.brain?.(), api.paperReplay?.()])
+      .then(([nextMode, nextBrain, nextReplay]) => {
         if (nextMode) setMode(nextMode);
         if (nextBrain) setBrain(nextBrain);
+        if (nextReplay && typeof nextReplay === "object") setReplay(nextReplay);
         setError(null);
       })
       .catch((cause: unknown) => {
@@ -71,6 +76,23 @@ export function AutoTrading() {
       });
     } finally {
       setBusy(false);
+    }
+  };
+
+  const runReplay = async (force: boolean) => {
+    if (replayBusy || typeof api.runPaperReplay !== "function") return;
+    setReplayBusy(true);
+    try {
+      const next = await api.runPaperReplay(force);
+      if (next && typeof next === "object") setReplay(next);
+    } catch (cause) {
+      push({
+        title: "Could not run the replay",
+        detail: cause instanceof Error ? cause.message : "could not run the replay",
+        tone: "bad",
+      });
+    } finally {
+      setReplayBusy(false);
     }
   };
 
@@ -366,6 +388,85 @@ export function AutoTrading() {
           </dl>
         </section>
       ) : null}
+
+      <section
+        className="card auto-replay-card auto-advanced"
+        data-auto-replay
+        data-replay-available={replay?.available ? "yes" : "no"}
+        data-replay-computing={replay?.computing ? "yes" : "no"}
+      >
+        <header className="card-header">
+          <h3>paper replay on 2026 candles</h3>
+          {replay?.available ? (
+            <span className={`chip${replay.goal?.reached ? " chip-on" : ""}`} data-auto-replay-chip>
+              {replay.goal?.reached ? "clears the test" : `${replay.goal?.trades_to_go ?? 0} to go`}
+            </span>
+          ) : null}
+        </header>
+        {replay?.available ? (
+          <>
+            <p className="auto-hero-line" data-auto-replay-line>
+              {paperReplayLine(replay)}
+            </p>
+            <dl className="auto-grid" data-auto-replay-numbers>
+              <div className="auto-cell">
+                <dt>window</dt>
+                <dd>{paperReplayWindow(replay) || "—"}</dd>
+              </div>
+              <div className="auto-cell">
+                <dt>coins</dt>
+                <dd>{(replay.symbols ?? []).join(" · ") || "—"}</dd>
+              </div>
+              <div className="auto-cell">
+                <dt>max drawdown</dt>
+                <dd>{shortNumber(replay.max_drawdown_pct ?? 0)}%</dd>
+              </div>
+              <div className="auto-cell">
+                <dt>fees / funding</dt>
+                <dd>
+                  {shortNumber(replay.fees ?? 0)} / {shortNumber(replay.funding ?? 0)}
+                </dd>
+              </div>
+            </dl>
+            <p className="auto-muted small" data-auto-replay-note>
+              {replay.note}
+            </p>
+            <div className="auto-replay-actions">
+              <button
+                type="button"
+                className="btn ghost"
+                data-auto-replay-run
+                disabled={replayBusy || replay.computing}
+                onClick={() => void runReplay(true)}
+              >
+                {replay.computing ? "Replaying…" : "Run replay again"}
+              </button>
+            </div>
+          </>
+        ) : replay?.computing ? (
+          <p className="muted small" data-auto-replay-computing>
+            Replaying the same rules on 2026 candles… It takes about a minute and runs once.
+          </p>
+        ) : (
+          <>
+            <p className="muted small" data-auto-replay-empty>
+              The replay has not run yet. It uses the same rules and costs on 2026 candles, before
+              the sealed holdout.
+            </p>
+            <div className="auto-replay-actions">
+              <button
+                type="button"
+                className="btn ghost"
+                data-auto-replay-run
+                disabled={replayBusy}
+                onClick={() => void runReplay(false)}
+              >
+                Run replay
+              </button>
+            </div>
+          </>
+        )}
+      </section>
 
       {spark && equity ? (
         <section
