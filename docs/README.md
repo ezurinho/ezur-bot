@@ -131,6 +131,7 @@
 - [round-0.2.92.md](research/round-0.2.92.md) - Round 0.2.92: the path to passing the paper test
 - [round-0.2.93.md](research/round-0.2.93.md) - Round 0.2.93: the risk room and the honest prior
 - [round-0.2.94.md](research/round-0.2.94.md) - Round 0.2.94: exit quality and the journal on the home
+- [round-0.2.95.md](research/round-0.2.95.md) - Round 0.2.95: the journal on the home — write it and see what each tag makes
 
 ## Plans
 

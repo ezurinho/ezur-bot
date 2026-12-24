@@ -102,19 +102,16 @@ function sortedByOrder(rows: WhatWorksRow[], order: string[]): WhatWorksRow[] {
   );
 }
 
-/**
- * This year's closed trades cut five ways: by coin, by how the trade ended,
- * by side (long or short), by the UTC weekday it closed and by how long it
- * was held. Every row carries the trade count next to the money.
- */
-export function whatWorks(trades: Trade[], nowMs: number): WhatWorks {
+export interface YearTrade {
+  trade: Trade;
+  pnl: number;
+  when: Date;
+}
+
+/** This year's closed trades with a usable net result, in the order given. */
+export function yearClosedTrades(trades: Trade[], nowMs: number): YearTrade[] {
   const year = new Date(nowMs).getUTCFullYear();
-  const coins = new Map<string, WhatWorksRow>();
-  const exits = new Map<string, WhatWorksRow>();
-  const sides = new Map<string, WhatWorksRow>();
-  const days = new Map<string, WhatWorksRow>();
-  const holds = new Map<string, WhatWorksRow>();
-  let count = 0;
+  const out: YearTrade[] = [];
   for (const trade of trades) {
     const raw = trade.closed_ts;
     if (raw === null || raw === undefined) continue;
@@ -122,6 +119,24 @@ export function whatWorks(trades: Trade[], nowMs: number): WhatWorks {
     if (Number.isNaN(when.getTime()) || when.getUTCFullYear() !== year) continue;
     const pnl = toFinite(trade.pnl_net);
     if (pnl === null) continue;
+    out.push({ trade, pnl, when });
+  }
+  return out;
+}
+
+/**
+ * This year's closed trades cut five ways: by coin, by how the trade ended,
+ * by side (long or short), by the UTC weekday it closed and by how long it
+ * was held. Every row carries the trade count next to the money.
+ */
+export function whatWorks(trades: Trade[], nowMs: number): WhatWorks {
+  const coins = new Map<string, WhatWorksRow>();
+  const exits = new Map<string, WhatWorksRow>();
+  const sides = new Map<string, WhatWorksRow>();
+  const days = new Map<string, WhatWorksRow>();
+  const holds = new Map<string, WhatWorksRow>();
+  let count = 0;
+  for (const { trade, pnl, when } of yearClosedTrades(trades, nowMs)) {
     const coin = String(trade.symbol ?? "").trim().toUpperCase() || "—";
     const reason = String(trade.exit_reason ?? "").trim().toLowerCase();
     add(coins, coin, coin, pnl);

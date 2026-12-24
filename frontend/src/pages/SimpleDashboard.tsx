@@ -40,6 +40,8 @@ import {
 } from "../paperGoal";
 import { drawdownRoomLine } from "../riskRoom";
 import { exitQualityLine } from "../excursions";
+import { normalizeTag } from "../journalTags";
+import { tagPerformance, tagPerformanceLine } from "../journalStats";
 import { exitWord, whatWorks } from "../whatWorks";
 import { liveChecklist } from "../liveChecklist";
 import {
@@ -461,6 +463,11 @@ export function SimpleDashboard() {
   const [tradesError, setTradesError] = useState(false);
   const [tradesReload, setTradesReload] = useState(0);
   const [journal, setJournal] = useState<Record<string, JournalEntry>>({});
+  const [journalEditId, setJournalEditId] = useState<string | null>(null);
+  const [journalNote, setJournalNote] = useState("");
+  const [journalTagsText, setJournalTagsText] = useState("");
+  const [journalSaving, setJournalSaving] = useState(false);
+  const [journalError, setJournalError] = useState<string | null>(null);
   const [excursions, setExcursions] = useState<ExcursionSummary | null>(null);
   const [autoMode, setAutoMode] = useState<"auto" | "manual" | null>(null);
   const [autoBusy, setAutoBusy] = useState(false);
@@ -524,6 +531,66 @@ export function SimpleDashboard() {
       alive = false;
     };
   }, [snapshot?.risk.daily_trades, snapshot?.status, tradesReload]);
+
+  const openJournalEditor = (tradeKey: string, entry: JournalEntry | undefined) => {
+    setJournalEditId(tradeKey);
+    setJournalNote(entry?.note ?? "");
+    setJournalTagsText((entry?.tags ?? []).join(", "));
+    setJournalError(null);
+  };
+
+  const saveJournalEntry = async (tradeKey: string) => {
+    const id = Number(tradeKey);
+    if (!Number.isFinite(id)) return;
+    if (typeof api.saveJournal !== "function") {
+      setJournalError("this server cannot save notes");
+      return;
+    }
+    setJournalSaving(true);
+    setJournalError(null);
+    const tags = journalTagsText
+      .split(",")
+      .map((tag) => normalizeTag(tag))
+      .filter(Boolean);
+    try {
+      const saved = await api.saveJournal(id, { note: journalNote, tags });
+      setJournal((current) => {
+        const next = { ...current };
+        if (saved && !saved.cleared) next[tradeKey] = saved;
+        else delete next[tradeKey];
+        return next;
+      });
+      setJournalEditId(null);
+    } catch (cause) {
+      setJournalError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setJournalSaving(false);
+    }
+  };
+
+  const clearJournalEntry = async (tradeKey: string) => {
+    const id = Number(tradeKey);
+    if (!Number.isFinite(id)) return;
+    if (typeof api.clearJournal !== "function") {
+      setJournalError("this server cannot clear notes");
+      return;
+    }
+    setJournalSaving(true);
+    setJournalError(null);
+    try {
+      await api.clearJournal(id);
+      setJournal((current) => {
+        const next = { ...current };
+        delete next[tradeKey];
+        return next;
+      });
+      setJournalEditId(null);
+    } catch (cause) {
+      setJournalError(cause instanceof Error ? cause.message : String(cause));
+    } finally {
+      setJournalSaving(false);
+    }
+  };
 
   // Full auto state and the paper account curve: both are optional reads, a
   // server without them keeps the page working without invented figures.
@@ -881,6 +948,8 @@ export function SimpleDashboard() {
   const underwater = equity ? underwaterGeometry(equity.points, 640, 56, 6) : null;
   const underwaterText = underwaterLine(underwater);
   const worked = whatWorks(trades, now.getTime());
+  const tagPerf = tagPerformance(trades, journal, now.getTime());
+  const tagLine = tagPerformanceLine(tagPerf);
   const exitQualityText = exitQualityLine(excursions);
 
   return (
@@ -1827,12 +1896,40 @@ export function SimpleDashboard() {
                   ))}
                 </ul>
               </div>
+              <div className="home-what-block" data-what-works-tags>
+                <span className="home-what-title">By tag</span>
+                {tagPerf.rows.length > 0 ? (
+                  <ul className="home-what-list">
+                    {tagPerf.rows.map((row) => (
+                      <li key={row.tag} className="home-what-row" data-what-works-tag={row.tag}>
+                        <span className="home-what-name">{row.tag}</span>
+                        <span className="home-what-count">
+                          {row.trades} {row.trades === 1 ? "trade" : "trades"}
+                        </span>
+                        <strong className={row.net > 0 ? "tone-good" : row.net < 0 ? "tone-bad" : ""}>
+                          {row.net > 0 ? "+" : ""}
+                          {money(row.net)}
+                        </strong>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="simple-hint" data-what-works-tags-empty>
+                    No trade has a tag yet. Add a tag on a recent close to see what each one makes.
+                  </p>
+                )}
+              </div>
             </div>
             <p className="simple-hint" data-what-works-hint>
               {worked.enough
                 ? "Counts matter more than the money. One big trade can move a line a lot."
                 : `Only ${worked.trades} ${worked.trades === 1 ? "trade" : "trades"} this year: too few to tell what works. Counts matter more than the money.`}
             </p>
+            {tagLine ? (
+              <p className="simple-hint" data-what-works-tags-line>
+                {tagLine}
+              </p>
+            ) : null}
             {costsLine ? (
               <p className="simple-hint" data-what-works-costs>
                 {costsLine}
@@ -1964,6 +2061,13 @@ export function SimpleDashboard() {
             <dd>
               The best move a winning trade reached minus what it actually made, in R. A low share
               kept means the exit gave back a move that was there.
+            </dd>
+          </div>
+          <div className="home-words-row" data-glossary-row="tag">
+            <dt>Tag</dt>
+            <dd>
+              A short word you save on a trade, like plan or chop. The What worked card shows what
+              each tag made.
             </dd>
           </div>
           <div className="home-words-row" data-glossary-row="t-statistic">
@@ -2105,8 +2209,10 @@ export function SimpleDashboard() {
               const side =
                 trade.side === null || trade.side === undefined ? "—" : sideLabel(String(trade.side));
               const reasonWord = exitWord(trade.exit_reason);
-              const entry = journal[String(trade.id ?? "")];
+              const tradeKey = String(trade.id ?? "");
+              const entry = journal[tradeKey];
               const hasJournal = Boolean(entry && ((entry.tags?.length ?? 0) > 0 || entry.note));
+              const editing = journalEditId === tradeKey;
               return (
                 <li key={String(trade.id ?? `${trade.side}-${trade.closed_ts}-${trade.pnl_net}`)}>
                   <span className="simple-list-side">{side}</span>
@@ -2120,7 +2226,7 @@ export function SimpleDashboard() {
                     {pnl === null ? "—" : `${pnl > 0 ? "+" : ""}${money(pnl)}`}
                   </strong>
                   {hasJournal && entry ? (
-                    <span className="simple-list-journal" data-recent-journal={String(trade.id ?? "")}>
+                    <span className="simple-list-journal" data-recent-journal={tradeKey}>
                       {entry.tags?.length ? (
                         <span className="simple-list-tags">
                           {entry.tags.map((tag) => (
@@ -2131,7 +2237,87 @@ export function SimpleDashboard() {
                         </span>
                       ) : null}
                       {entry.note ? <span className="simple-list-note">{entry.note}</span> : null}
+                      <button
+                        type="button"
+                        className="simple-list-edit"
+                        data-recent-edit={tradeKey}
+                        onClick={() => openJournalEditor(tradeKey, entry)}
+                      >
+                        edit note
+                      </button>
                     </span>
+                  ) : (
+                    <span className="simple-list-journal">
+                      <button
+                        type="button"
+                        className="simple-list-edit"
+                        data-recent-edit={tradeKey}
+                        onClick={() => openJournalEditor(tradeKey, entry)}
+                      >
+                        add note
+                      </button>
+                    </span>
+                  )}
+                  {editing ? (
+                    <form
+                      className="simple-list-editor"
+                      data-recent-editor={tradeKey}
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void saveJournalEntry(tradeKey);
+                      }}
+                    >
+                      <label className="simple-list-field">
+                        <span>note</span>
+                        <textarea
+                          data-recent-note
+                          value={journalNote}
+                          maxLength={600}
+                          rows={2}
+                          placeholder="what happened and why"
+                          onChange={(event) => setJournalNote(event.target.value)}
+                        />
+                      </label>
+                      <label className="simple-list-field">
+                        <span>tags</span>
+                        <input
+                          data-recent-tags
+                          value={journalTagsText}
+                          placeholder="comma separated, up to 5"
+                          onChange={(event) => setJournalTagsText(event.target.value)}
+                        />
+                      </label>
+                      {journalError ? (
+                        <p className="tone-bad small" data-recent-error>
+                          {journalError}
+                        </p>
+                      ) : null}
+                      <div className="simple-list-editor-actions">
+                        <button type="submit" className="btn" data-recent-save disabled={journalSaving}>
+                          {journalSaving ? "saving…" : "save note"}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-ghost"
+                          data-recent-clear
+                          disabled={journalSaving}
+                          onClick={() => void clearJournalEntry(tradeKey)}
+                        >
+                          clear
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-ghost"
+                          data-recent-cancel
+                          onClick={() => {
+                            setJournalEditId(null);
+                            setJournalError(null);
+                          }}
+                        >
+                          cancel
+                        </button>
+                      </div>
+                    </form>
                   ) : null}
                 </li>
               );
