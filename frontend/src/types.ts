@@ -157,6 +157,8 @@ export interface StrategyBlock {
   rejections?: Record<string, number>;
   /** UTC weekdays with no new entries at the fill bar (0=Monday .. 6=Sunday). */
   excluded_entry_weekdays?: number[];
+  /** UTC hours with no new entries at the fill bar (0..23). */
+  excluded_entry_hours?: number[];
 }
 
 export interface Position {
@@ -467,8 +469,8 @@ export interface ResearchInfo {
   round?: string;
   generated_utc?: string | null;
   window?: { start?: string; end?: string };
-  hypotheses?: { rules: number; strategy: number; ensemble?: number; crowd?: number; overlay?: number; day?: number; regime?: number; month?: number; vol?: number; combo?: number };
-  labels?: { rules: string; strategy: string; ensemble?: string; crowd?: string; overlay?: string; day?: string; regime?: string; month?: string; vol?: string; combo?: string };
+  hypotheses?: { rules: number; strategy: number; ensemble?: number; crowd?: number; overlay?: number; day?: number; hour?: number; regime?: number; month?: number; vol?: number; combo?: number };
+  labels?: { rules: string; strategy: string; ensemble?: string; crowd?: string; overlay?: string; day?: string; hour?: string; regime?: string; month?: string; vol?: string; combo?: string };
   tested_line?: string;
   risk?: ResearchRisk | null;
   tested?: number;
@@ -481,6 +483,7 @@ export interface ResearchInfo {
   crowd?: ResearchIdea[];
   overlay?: ResearchIdea[];
   day?: ResearchIdea[];
+  hour?: ResearchIdea[];
   regime?: ResearchIdea[];
   month?: ResearchIdea[];
   vol?: ResearchIdea[];
@@ -576,6 +579,8 @@ export interface AgentInfo {
     failed: number;
     passed: number;
     families?: Record<string, { failed: number; passed: number }>;
+    blocked_families?: string[];
+    closest?: { name?: string; why?: string; family?: string; score?: number } | null;
     prior_trials?: number;
   };
   versions?: AgentVersion[];

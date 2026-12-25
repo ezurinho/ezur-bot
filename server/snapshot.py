@@ -215,6 +215,9 @@ class SnapshotBuilder:
         excluded_entry_weekdays = [
             int(day) for day in ((cfg.params or {}).get("excluded_entry_weekdays") or [])
         ]
+        excluded_entry_hours = [
+            int(hour) for hour in ((cfg.params or {}).get("excluded_entry_hours") or [])
+        ]
         if output is None:
             # The stopped engine is not "without strategy": the profile is still loaded.
             # Only the actual NullStrategy (id "null") has no rule to apply.
@@ -244,6 +247,7 @@ class SnapshotBuilder:
                 state_label=state_label,
                 rejections=dict(rejections or {}),
                 excluded_entry_weekdays=excluded_entry_weekdays,
+                excluded_entry_hours=excluded_entry_hours,
             )
         signal = None
         if output.signal is not None:
@@ -277,6 +281,7 @@ class SnapshotBuilder:
             rejection=output.rejection,
             rejections=dict(rejections or {}),
             excluded_entry_weekdays=excluded_entry_weekdays,
+            excluded_entry_hours=excluded_entry_hours,
         )
 
     def _session(self, state: EngineState) -> SessionModel:

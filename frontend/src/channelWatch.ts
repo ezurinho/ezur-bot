@@ -89,12 +89,25 @@ export function nextFillWeekday(
   return (day + 6) % 7;
 }
 
+/** UTC hour (0..23) of the fill bar after the last bar. */
+export function nextFillHour(
+  lastBarTs: string | null | undefined,
+  timeframe?: string | null,
+): number | null {
+  const minutes = timeframeMinutes(timeframe);
+  if (!minutes || !lastBarTs) return null;
+  const ms = Date.parse(lastBarTs);
+  if (!Number.isFinite(ms)) return null;
+  return new Date(ms + minutes * 60_000).getUTCHours();
+}
+
 export function channelWatch(
   phases: Phase[] | null | undefined,
   price: number | null | undefined,
   timeframe?: string | null,
   lastBarTs?: string | null,
   excludedEntryWeekdays?: number[] | null,
+  excludedEntryHours?: number[] | null,
 ): ChannelWatch | null {
   if (!phases || phases.length === 0) return null;
   const channel = phases.find((phase) => phase.key === "channel");
@@ -115,6 +128,10 @@ export function channelWatch(
   const fillDay = nextFillWeekday(lastBarTs, timeframe);
   if (fillDay !== null && excludedEntryWeekdays && excludedEntryWeekdays.includes(fillDay)) {
     line += ` No new entries on ${WEEKDAY_NAMES[fillDay]}.`;
+  }
+  const fillHour = nextFillHour(lastBarTs, timeframe);
+  if (fillHour !== null && excludedEntryHours && excludedEntryHours.includes(fillHour)) {
+    line += ` No new entries at ${String(fillHour).padStart(2, "0")}:00 UTC.`;
   }
   return { low: range.low, high: range.high, price, toHighPct, toLowPct, line };
 }

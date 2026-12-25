@@ -211,6 +211,7 @@ def indicator_snapshot(
         "volume_ratio": None,
         "body_position": None,
         "momentum_pct": None,
+        "momentum_30d_pct": None,
     }
     if not window:
         return empty
@@ -259,6 +260,10 @@ def indicator_snapshot(
         back = max(1, int(round(momentum_days * 1440.0 / step)))
         if len(window) > back and window[-1 - back].c > 0:
             momentum_pct = (last.c / window[-1 - back].c - 1.0) * 100.0
+    momentum_30d_pct: float | None = None
+    back_30d = max(1, int(round(30 * 1440.0 / step)))
+    if len(window) > back_30d and window[-1 - back_30d].c > 0:
+        momentum_30d_pct = (last.c / window[-1 - back_30d].c - 1.0) * 100.0
     return {
         "atr_pct": _round(atr_pct, 3),
         "adx": _round(adx_value, 2),
@@ -269,6 +274,7 @@ def indicator_snapshot(
         "volume_ratio": _round(volume_ratio, 3),
         "body_position": _round(body_position, 3),
         "momentum_pct": _round(momentum_pct, 2),
+        "momentum_30d_pct": _round(momentum_30d_pct, 2),
     }
 
 

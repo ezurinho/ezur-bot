@@ -67,6 +67,10 @@ class ChannelTrendParams(BaseModel):
         default_factory=list,
         description="UTC months with no new entries at the fill bar (1=January .. 12=December)",
     )
+    excluded_entry_hours: list[int] = Field(
+        default_factory=list,
+        description="UTC hours with no new entries at the fill bar (0..23)",
+    )
     stop_mode: Literal["atr", "structural"] = Field(
         default="atr", description="Stop at a multiple of ATR or at the opposite channel edge"
     )
@@ -127,6 +131,15 @@ class ChannelTrendParams(BaseModel):
             raise ValueError("excluded months must contain months 1..12")
         if len(value) != len(set(value)):
             raise ValueError("duplicate excluded month")
+        return sorted(value)
+
+    @field_validator("excluded_entry_hours")
+    @classmethod
+    def _valid_excluded_hours(cls, value: list[int]) -> list[int]:
+        if any(hour < 0 or hour > 23 for hour in value):
+            raise ValueError("excluded hours must contain hours 0..23")
+        if len(value) != len(set(value)):
+            raise ValueError("duplicate excluded hour")
         return sorted(value)
 
 
@@ -288,6 +301,12 @@ class ChannelTrendStrategy(BaseStrategy):
             fill_month = (last.t + step).month
             if fill_month in p.excluded_entry_months:
                 blocked = f"{MONTHS[fill_month - 1]} entry excluded"
+                side = None
+        if side is not None and p.excluded_entry_hours and len(bars) >= 2:
+            step = last.t - bars[-2].t
+            fill_hour = (last.t + step).hour
+            if fill_hour in p.excluded_entry_hours:
+                blocked = f"{fill_hour:02d}:00 UTC entry excluded"
                 side = None
         if side is not None and momentum_bars > 0 and len(bars) > momentum_bars:
             past = bars[-1 - momentum_bars].c
@@ -491,6 +510,8 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
         parts.append("no " + ", ".join(WEEKDAYS[d] for d in p.excluded_entry_weekdays) + " entries")
     if p.excluded_entry_months:
         parts.append("no " + ", ".join(MONTHS[m - 1] for m in p.excluded_entry_months) + " entries")
+    if p.excluded_entry_hours:
+        parts.append("no " + ", ".join(f"{hour:02d}:00" for hour in p.excluded_entry_hours) + " UTC entries")
     if p.stop_mode == "structural":
         parts.append("structural stop")
     return " + " + " + ".join(parts) if parts else ""

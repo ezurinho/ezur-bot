@@ -46,12 +46,18 @@ from .config import Settings, apply_settings, save_settings
 from .strategy.registry import resolve_strategy
 
 MAX_PROPOSALS = 3
-DEFAULT_PROPOSALS = 2
+DEFAULT_PROPOSALS = 3
 MAX_FAMILY_FAILURES = 2
 SCHEDULE_ENV = "EZUR_AGENT_SCHEDULE"
 DEFAULT_SCHEDULE = "weekly"
 SCHEDULE_MODES = ("off", "daily", "weekly")
 SCHEDULE_HOUR_UTC = 6
+HOUR_BUCKETS: dict[str, list[int]] = {
+    "00-06 UTC": [0, 1, 2, 3, 4, 5],
+    "06-12 UTC": [6, 7, 8, 9, 10, 11],
+    "12-18 UTC": [12, 13, 14, 15, 16, 17],
+    "18-24 UTC": [18, 19, 20, 21, 22, 23],
+}
 NOTE = (
     "The agent reads the journal and the memory. The engine computes every number; "
     "the gate decides. Paper only: it never touches risk settings or real money."
@@ -79,6 +85,10 @@ def family_of(params: dict[str, Any]) -> str:
         return "weekday_exclude"
     if "excluded_entry_months" in changed:
         return "month_exclude"
+    if "excluded_entry_hours" in changed:
+        return "hour_exclude"
+    if "momentum_min" in changed or "momentum_days" in changed:
+        return "momentum_min"
     if "rsi_min" in changed and "rsi_max" in changed:
         return "rsi_band"
     if "rsi_max" in changed:
@@ -240,6 +250,31 @@ def rule_month(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[s
                 f"Entries opened in {name} lost money: {_line(bucket)}.",
                 f"Skipping {name} entries raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
                 _score(bucket, 8.0),
+            )
+        )
+    return out
+
+
+def rule_hour(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    current = [int(hour) for hour in (base.get("excluded_entry_hours") or [])]
+    for name, hours in HOUR_BUCKETS.items():
+        bucket = _bucket(attribution, "hour", name)
+        if not _negative(bucket):
+            continue
+        assert bucket is not None
+        if all(hour in current for hour in hours):
+            continue
+        params = {"excluded_entry_hours": sorted(set(current + hours))}
+        out.append(
+            _candidate(
+                "hour_exclude",
+                f"Skip {name} entries",
+                f"No new entries that fill between {name} (excluded_entry_hours adds {hours[0]}..{hours[-1]}).",
+                params,
+                f"Entries opened between {name} lost money: {_line(bucket)}.",
+                f"Skipping {name} entries raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                _score(bucket, 7.0),
             )
         )
     return out
@@ -615,9 +650,35 @@ def rule_body(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[st
     return out
 
 
+def rule_momentum(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    current = float(base.get("momentum_min") or 0.0)
+    current_days = int(base.get("momentum_days") or 0)
+    down = _bucket(attribution, "momentum_bucket", "down")
+    if not _negative(down):
+        return out
+    assert down is not None
+    for target in (10.0, 20.0):
+        if current_days == 30 and current >= target:
+            continue
+        out.append(
+            _candidate(
+                "momentum_min",
+                f"30-day momentum filter {target:g}%",
+                f"Only take a trade when the 30-day move agrees with it by at least {target:g}% (momentum_days 30, momentum_min {target:g}).",
+                {"momentum_days": 30, "momentum_min": target},
+                f"Entries after a 30-day drop lost money: {_line(down)}.",
+                f"Requiring a 30-day move of at least {target:g}% in the trade direction raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                _score(down, 4.0),
+            )
+        )
+    return out
+
+
 RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], ...] = (
     rule_weekday,
     rule_month,
+    rule_hour,
     rule_adx_min,
     rule_adx_max,
     rule_rsi,
@@ -630,6 +691,7 @@ RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], .
     rule_long_only,
     rule_volume,
     rule_body,
+    rule_momentum,
 )
 
 
@@ -1034,6 +1096,7 @@ def run_round(
                 result = _gate_summary(gate)
                 result["family"] = candidate["family"]
                 result["changes"] = candidate["params"]
+                result["score"] = candidate["score"]
                 status = "passed" if gate.get("passes") else "failed"
                 store.update_agent_proposal(
                     proposal["id"],
@@ -1266,6 +1329,23 @@ def agent_payload(store: Any, *, mode: str | None = None) -> dict[str, Any]:
         elif item.get("status") == "passed":
             bucket["passed"] += 1
     due = next_round_at(store)
+    blocked_families = sorted(
+        family for family, counts in families.items() if counts["failed"] >= MAX_FAMILY_FAILURES
+    )
+    failed_items = [item for item in memory if item.get("status") == "failed"]
+    closest: dict[str, Any] | None = None
+    if failed_items:
+        best = max(
+            failed_items,
+            key=lambda item: float(((item.get("result") or {}).get("score") or 0.0)),
+        )
+        best_result = best.get("result") or {}
+        closest = {
+            "name": best.get("name"),
+            "why": best_result.get("why") or "",
+            "family": best_result.get("family") or "",
+            "score": best_result.get("score"),
+        }
     return {
         "available": True,
         "round": latest["summary"] if latest else None,
@@ -1311,6 +1391,8 @@ def agent_payload(store: Any, *, mode: str | None = None) -> dict[str, Any]:
             "failed": sum(1 for item in memory if item.get("status") == "failed"),
             "passed": sum(1 for item in memory if item.get("status") == "passed"),
             "families": families,
+            "blocked_families": blocked_families,
+            "closest": closest,
             "prior_trials": PRIOR_TRIALS,
         },
         "versions": versions,

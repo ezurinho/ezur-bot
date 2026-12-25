@@ -319,7 +319,7 @@ describe("the AI research card on the Advanced page", () => {
     const run = card.querySelector("[data-auto-agent-run]") as HTMLButtonElement;
     expect(run).not.toBeNull();
     fireEvent.click(run);
-    await waitFor(() => expect(api.runAgent).toHaveBeenCalledWith(2));
+    await waitFor(() => expect(api.runAgent).toHaveBeenCalledWith(3));
     const rollback = card.querySelector("[data-auto-agent-rollback='baseline-0.3.9']") as HTMLButtonElement;
     expect(rollback).not.toBeNull();
     fireEvent.click(rollback);

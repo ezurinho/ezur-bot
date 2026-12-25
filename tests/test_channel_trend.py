@@ -375,3 +375,33 @@ def test_channel_trend_excluded_entry_months_validates_and_sorts():
         ChannelTrendStrategy({"excluded_entry_months": [0]})
     with pytest.raises(ValidationError):
         ChannelTrendStrategy({"excluded_entry_months": [9, 9]})
+
+
+def test_channel_trend_excluded_entry_hours_checks_the_fill_bar():
+    closes = [100 + i * 0.5 for i in range(15)] + [112.0]
+    start = datetime(2026, 1, 9, 12, tzinfo=timezone.utc) - timedelta(hours=4 * 15)
+    bars = _bars_at(start, closes)
+    assert bars[-1].t.hour == 12
+    blocked = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "excluded_entry_hours": [16]})
+    out = blocked.evaluate(_md(bars))
+    assert out.signal is None
+    assert out.state == "scanning"
+    assert out.phases[-1].detail == "16:00 UTC entry excluded"
+    other = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "excluded_entry_hours": [12]})
+    allowed = other.evaluate(_md(bars))
+    assert allowed.signal is not None
+    assert "no 12:00 UTC entries" in allowed.signal.reason
+
+
+def test_channel_trend_excluded_entry_hours_validates_and_sorts():
+    import pytest
+    from pydantic import ValidationError
+
+    strategy = ChannelTrendStrategy({"excluded_entry_hours": [20, 4, 12]})
+    assert strategy.params.excluded_entry_hours == [4, 12, 20]
+    with pytest.raises(ValidationError):
+        ChannelTrendStrategy({"excluded_entry_hours": [24]})
+    with pytest.raises(ValidationError):
+        ChannelTrendStrategy({"excluded_entry_hours": [-1]})
+    with pytest.raises(ValidationError):
+        ChannelTrendStrategy({"excluded_entry_hours": [4, 4]})

@@ -52,7 +52,9 @@ import {
 import type { AgentInfo, PaperReplayInfo, ResearchInfo } from "../types";
 import { researchHeadline } from "../research";
 import {
+  agentBlockedLine,
   agentBucketLines,
+  agentClosestLine,
   agentHeadline,
   agentJournalLine,
   agentMemoryLine,
@@ -976,6 +978,7 @@ export function SimpleDashboard() {
     snapshot.strategy?.timeframe,
     snapshot.data.last_bar_ts,
     snapshot.strategy?.excluded_entry_weekdays,
+    snapshot.strategy?.excluded_entry_hours,
   );
   const ring = look ?? sessionProgress(session.open_ts, session.close_ts, now.getTime());
   const yearStats = yearStatsOf(snapshot.stats);
@@ -2382,6 +2385,16 @@ export function SimpleDashboard() {
             <p className="simple-hint" data-agent-memory>
               {agentMemoryLine(agent)}
             </p>
+            {agentBlockedLine(agent) ? (
+              <p className="simple-hint" data-agent-blocked>
+                {agentBlockedLine(agent)}
+              </p>
+            ) : null}
+            {agentClosestLine(agent) ? (
+              <p className="simple-hint" data-agent-closest>
+                {agentClosestLine(agent)}
+              </p>
+            ) : null}
             <p className="simple-hint" data-agent-schedule>
               {agentScheduleLine(agent)}
             </p>

@@ -176,6 +176,11 @@ GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
         "close strength",
         lambda f: _bucket(f.get("body_position"), (0.4, 0.7), ("weak", "mid", "strong")),
     ),
+    (
+        "momentum_bucket",
+        "30d momentum",
+        lambda f: _bucket(f.get("momentum_30d_pct"), (-5.0, 5.0), ("down", "flat", "up")),
+    ),
 )
 
 SKIPPED_GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
