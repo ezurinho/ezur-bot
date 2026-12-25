@@ -149,6 +149,15 @@ export function paperGoalHint(goal: PaperGoalInfo, nowMs?: number): string {
   return `Started ${started}, ${tail}. Paper money only. No real order is placed.`;
 }
 
+/** How long the test usually takes, from the 7-year backtest pace (922 trades in 7 years). */
+export function paperGoalPaceExpectation(goal: PaperGoalInfo): string | null {
+  if (goal.trades > 0 || goal.reached) return null;
+  const target = Math.max(1, goal.target_trades);
+  const weeks = Math.ceil(target / 2.5);
+  const months = Math.max(1, Math.round(weeks / 4.33));
+  return `The backtest averages about 2.5 trades a week, so ${target} trades take about ${months} months.`;
+}
+
 /** Closes made before the paper test started do not count for the test. */
 export function paperGoalOldCloses(
   trades: Array<Record<string, unknown>>,

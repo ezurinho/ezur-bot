@@ -77,9 +77,14 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
     overlay = _ideas(report.get("overlay") or {})
     day = _ideas(report.get("day") or {})
     hour = _ideas(report.get("hour") or {})
+    breadth = _ideas(report.get("breadth") or {})
+    ethbtc = _ideas(report.get("ethbtc") or {})
     regime = _ideas(report.get("regime") or {})
     month = _ideas(report.get("month") or {})
     vol = _ideas(report.get("vol") or {})
+    sentiment = _ideas(report.get("sentiment") or {})
+    onchain = _ideas(report.get("onchain") or {})
+    timeframe = _ideas(report.get("timeframe") or {})
     combo = _ideas(report.get("combo") or {})
     baseline = report.get("baseline") or {}
     chosen = report.get("chosen") or {}
@@ -87,8 +92,11 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
     hypotheses = report.get("hypotheses") or {}
     engine = report.get("engine") or {}
     monte_carlo = report.get("monte_carlo") or None
-    tested = len(rules) + len(strategy) + len(crowd) + len(overlay) + len(day) + len(hour) + len(regime) + len(month) + len(vol) + len(combo)
-    passed = sum(1 for item in rules + strategy + crowd + overlay + day + hour + regime + month + vol + combo if item["passes"])
+    families = (
+        rules + strategy + crowd + overlay + day + hour + breadth + ethbtc + regime + month + vol + sentiment + onchain + timeframe + combo
+    )
+    tested = len(families)
+    passed = sum(1 for item in families if item["passes"])
     engine_match = bool(engine) and all(bool((item or {}).get("match", {}).get("accepted")) for item in engine.values())
     mc_block = None
     if isinstance(monte_carlo, dict) and monte_carlo.get("return_pct"):
@@ -123,6 +131,12 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
     if hour or "hour" in hypotheses or "hour" in labels:
         hypotheses_block["hour"] = int(hypotheses.get("hour", len(hour)))
         label_block["hour"] = str(labels.get("hour") or "hour-of-day entry filters")
+    if breadth or "breadth" in hypotheses or "breadth" in labels:
+        hypotheses_block["breadth"] = int(hypotheses.get("breadth", len(breadth)))
+        label_block["breadth"] = str(labels.get("breadth") or "market breadth filters")
+    if ethbtc or "ethbtc" in hypotheses or "ethbtc" in labels:
+        hypotheses_block["ethbtc"] = int(hypotheses.get("ethbtc", len(ethbtc)))
+        label_block["ethbtc"] = str(labels.get("ethbtc") or "ETH/BTC regime filters")
     if regime or "regime" in hypotheses or "regime" in labels:
         hypotheses_block["regime"] = int(hypotheses.get("regime", len(regime)))
         label_block["regime"] = str(labels.get("regime") or "regime risk scaling variants")
@@ -132,6 +146,15 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
     if vol or "vol" in hypotheses or "vol" in labels:
         hypotheses_block["vol"] = int(hypotheses.get("vol", len(vol)))
         label_block["vol"] = str(labels.get("vol") or "Bitcoin volatility regime filters")
+    if sentiment or "sentiment" in hypotheses or "sentiment" in labels:
+        hypotheses_block["sentiment"] = int(hypotheses.get("sentiment", len(sentiment)))
+        label_block["sentiment"] = str(labels.get("sentiment") or "Fear & Greed filters")
+    if onchain or "onchain" in hypotheses or "onchain" in labels:
+        hypotheses_block["onchain"] = int(hypotheses.get("onchain", len(onchain)))
+        label_block["onchain"] = str(labels.get("onchain") or "on-chain filters")
+    if timeframe or "timeframe" in hypotheses or "timeframe" in labels:
+        hypotheses_block["timeframe"] = int(hypotheses.get("timeframe", len(timeframe)))
+        label_block["timeframe"] = str(labels.get("timeframe") or "timeframe variants")
     if combo or "combo" in hypotheses or "combo" in labels:
         hypotheses_block["combo"] = int(hypotheses.get("combo", len(combo)))
         label_block["combo"] = str(labels.get("combo") or "combinations")
@@ -181,9 +204,14 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
         "overlay": overlay,
         "day": day,
         "hour": hour,
+        "breadth": breadth,
+        "ethbtc": ethbtc,
         "regime": regime,
         "month": month,
         "vol": vol,
+        "sentiment": sentiment,
+        "onchain": onchain,
+        "timeframe": timeframe,
         "combo": combo,
         "engine_match": engine_match,
         "monte_carlo": mc_block,

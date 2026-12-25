@@ -89,6 +89,12 @@ def family_of(params: dict[str, Any]) -> str:
         return "hour_exclude"
     if "momentum_min" in changed or "momentum_days" in changed:
         return "momentum_min"
+    if "breadth_min" in changed or "breadth_max" in changed:
+        return "breadth"
+    if "ethbtc_mode" in changed:
+        return "ethbtc"
+    if "vol_percentile_max" in changed or "vol_percentile_min" in changed:
+        return "vol_percentile"
     if "rsi_min" in changed and "rsi_max" in changed:
         return "rsi_band"
     if "rsi_max" in changed:
@@ -675,6 +681,93 @@ def rule_momentum(attribution: dict[str, Any], base: dict[str, Any]) -> list[dic
     return out
 
 
+def rule_breadth(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "breadth_bucket", "low")
+    high = _bucket(attribution, "breadth_bucket", "high")
+    current_min = float(base.get("breadth_min") or 0.0)
+    current_max = float(base.get("breadth_max") or 0.0)
+    if _negative(low):
+        assert low is not None
+        for target in (30.0, 50.0):
+            if current_min >= target:
+                continue
+            out.append(
+                _candidate(
+                    "breadth",
+                    f"Market breadth floor {target:g}%",
+                    f"Only take a trade when at least {target:g}% of the coins sit above their SMA(200) (breadth_min {target:g}).",
+                    {"breadth_min": target},
+                    f"Entries when market breadth was low lost money: {_line(low)}.",
+                    f"Requiring breadth of at least {target:g}% raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    _score(low, 5.0),
+                )
+            )
+    if _negative(high):
+        assert high is not None
+        for target in (70.0, 90.0):
+            if current_max > 0 and current_max <= target:
+                continue
+            out.append(
+                _candidate(
+                    "breadth",
+                    f"Market breadth cap {target:g}%",
+                    f"Skip a trade when more than {target:g}% of the coins sit above their SMA(200) (breadth_max {target:g}).",
+                    {"breadth_max": target},
+                    f"Entries when market breadth was high lost money: {_line(high)}.",
+                    f"Skipping entries above {target:g}% breadth raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    _score(high, 5.0),
+                )
+            )
+    return out
+
+
+def rule_ethbtc(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "ethbtc_bucket", "below")
+    above = _bucket(attribution, "ethbtc_bucket", "above")
+    current = str(base.get("ethbtc_mode") or "off")
+    if _negative(below):
+        assert below is not None
+        for mode, name, rule in (
+            ("longs_above", "Longs only when ETH/BTC is above its SMA(200)", "Only take long breakouts when ETH/BTC trades above its SMA(200) (ethbtc_mode longs_above)."),
+            ("all_above", "All entries only when ETH/BTC is above its SMA(200)", "Only take a trade when ETH/BTC trades above its SMA(200) (ethbtc_mode all_above)."),
+        ):
+            if current == mode:
+                continue
+            out.append(
+                _candidate(
+                    "ethbtc",
+                    name,
+                    rule,
+                    {"ethbtc_mode": mode},
+                    f"Entries when ETH/BTC was below its SMA(200) lost money: {_line(below)}.",
+                    "Requiring ETH/BTC above its SMA(200) raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    _score(below, 5.0),
+                )
+            )
+    if _negative(above):
+        assert above is not None
+        for mode, name, rule in (
+            ("longs_below", "Longs only when ETH/BTC is below its SMA(200)", "Only take long breakouts when ETH/BTC trades below its SMA(200) (ethbtc_mode longs_below)."),
+            ("all_below", "All entries only when ETH/BTC is below its SMA(200)", "Only take a trade when ETH/BTC trades below its SMA(200) (ethbtc_mode all_below)."),
+        ):
+            if current == mode:
+                continue
+            out.append(
+                _candidate(
+                    "ethbtc",
+                    name,
+                    rule,
+                    {"ethbtc_mode": mode},
+                    f"Entries when ETH/BTC was above its SMA(200) lost money: {_line(above)}.",
+                    "Requiring ETH/BTC below its SMA(200) raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    _score(above, 5.0),
+                )
+            )
+    return out
+
+
 RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], ...] = (
     rule_weekday,
     rule_month,
@@ -692,6 +785,8 @@ RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], .
     rule_volume,
     rule_body,
     rule_momentum,
+    rule_breadth,
+    rule_ethbtc,
 )
 
 

@@ -469,8 +469,8 @@ export interface ResearchInfo {
   round?: string;
   generated_utc?: string | null;
   window?: { start?: string; end?: string };
-  hypotheses?: { rules: number; strategy: number; ensemble?: number; crowd?: number; overlay?: number; day?: number; hour?: number; regime?: number; month?: number; vol?: number; combo?: number };
-  labels?: { rules: string; strategy: string; ensemble?: string; crowd?: string; overlay?: string; day?: string; hour?: string; regime?: string; month?: string; vol?: string; combo?: string };
+  hypotheses?: { rules: number; strategy: number; ensemble?: number; crowd?: number; overlay?: number; day?: number; hour?: number; breadth?: number; ethbtc?: number; regime?: number; month?: number; vol?: number; sentiment?: number; onchain?: number; timeframe?: number; combo?: number };
+  labels?: { rules: string; strategy: string; ensemble?: string; crowd?: string; overlay?: string; day?: string; hour?: string; breadth?: string; ethbtc?: string; regime?: string; month?: string; vol?: string; sentiment?: string; onchain?: string; timeframe?: string; combo?: string };
   tested_line?: string;
   risk?: ResearchRisk | null;
   tested?: number;
@@ -484,9 +484,14 @@ export interface ResearchInfo {
   overlay?: ResearchIdea[];
   day?: ResearchIdea[];
   hour?: ResearchIdea[];
+  breadth?: ResearchIdea[];
+  ethbtc?: ResearchIdea[];
   regime?: ResearchIdea[];
   month?: ResearchIdea[];
   vol?: ResearchIdea[];
+  sentiment?: ResearchIdea[];
+  onchain?: ResearchIdea[];
+  timeframe?: ResearchIdea[];
   combo?: ResearchIdea[];
   engine_match?: boolean;
   monte_carlo?: {

@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal, Protocol, runtime_checkable
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, SkipValidation
 
 from ..models import Bar, SessionInfo
 
@@ -42,7 +42,9 @@ class MarketData(_Model):
     session: SessionInfo
     clock: datetime
     primary: str
-    bars: dict[str, list[Bar]]
+    # The engine already holds validated Bar objects: re-validating thousands
+    # of them on every tick made a long warm-up take minutes.
+    bars: SkipValidation[dict[str, list[Bar]]]
     params: BaseModel = Field(default_factory=lambda: _Model())
     context: dict[str, Any] = Field(default_factory=dict)
 

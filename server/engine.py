@@ -259,6 +259,9 @@ class TradingEngine:
         # Walk-forward selection: a coin outside this year's list still manages
         # its open trade but does not open a new one.
         self._symbol_allowed = True
+        # Portfolio members read every coin's bars through this shared map so
+        # market filters (breadth, ETH/BTC, BTC volatility) see the whole market.
+        self._shared_bars: dict[str, list[Bar]] | None = None
         # Accumulated of the entire run: `_rejections` is emptied in each session and
         # In a backtest of years only the last day would remain.
         self._rejection_totals: dict[str, int] = {}
@@ -1419,6 +1422,8 @@ class TradingEngine:
 
     def _bar_source(self) -> dict[str, list[Bar]]:
         """What the strategy reads: closed buckets of the signal timeframe."""
+        if self._shared_bars is not None:
+            return self._shared_bars
         # Use signal timeframe aggregators if available
         if self._signal_aggregated:
             return {
@@ -2176,6 +2181,21 @@ class TradingEngine:
         bars = self._bar_source().get("BTC") or self._bars.get("BTC")
         return list(bars) if bars else []
 
+    def _market_bars(self) -> dict[str, list[Bar]]:
+        parent = getattr(self, "_portfolio_parent", None)
+        source = parent if parent is not None else self
+        out: dict[str, list[Bar]] = {}
+        for symbol in source.settings.instruments.symbols:
+            bars = source._bar_source().get(symbol)
+            if bars:
+                out[symbol] = list(bars)
+        if not out:
+            for symbol in source.settings.instruments.symbols:
+                bars = self._feature_bars(symbol)
+                if bars:
+                    out[symbol] = bars
+        return out
+
     def _strategy_params(self) -> dict[str, Any]:
         params = getattr(self.strategy, "params", None)
         if hasattr(params, "model_dump"):
@@ -2213,6 +2233,7 @@ class TradingEngine:
                 trade,
                 bars=self._feature_bars(trade.symbol),
                 btc_bars=self._btc_bars(),
+                market_bars=self._market_bars(),
                 funding_bps=self._funding_bps_at(trade.opened_ts),
                 correlation=self._correlation_at(trade.symbol, trade.opened_ts),
                 params=self._strategy_params(),
@@ -2244,6 +2265,7 @@ class TradingEngine:
                 {**signal, "symbol": primary},
                 bars=bars.get(primary) or [],
                 btc_bars=self._btc_bars(),
+                market_bars=self._market_bars(),
                 funding_bps=self._funding_bps_at(when),
                 correlation=self._correlation_at(primary, when),
                 params=self._strategy_params(),

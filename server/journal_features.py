@@ -35,6 +35,7 @@ from typing import Any
 
 from .models import Bar
 from .strategy.indicators import adx, atr, highest, lowest, rsi, sma
+from .strategy.regime import ethbtc_regime, market_breadth_pct
 
 FEATURE_SCHEMA = 1
 REGIME_SMA_BARS = 200
@@ -410,11 +411,20 @@ def _value(source: Any, key: str, default: Any = None) -> Any:
     return getattr(source, key, default)
 
 
+def market_regime(market_bars: dict[str, list[Bar]] | None, when: datetime | None) -> dict[str, Any]:
+    """Market breadth and the ETH/BTC regime at ``when``."""
+    return {
+        "breadth_pct": market_breadth_pct(market_bars, when),
+        "ethbtc_regime": ethbtc_regime(market_bars, when),
+    }
+
+
 def closed_features(
     trade: Any,
     *,
     bars: list[Bar] | None,
     btc_bars: list[Bar] | None = None,
+    market_bars: dict[str, list[Bar]] | None = None,
     funding_bps: float | None = None,
     correlation: float | None = None,
     params: dict[str, Any] | None = None,
@@ -435,6 +445,7 @@ def closed_features(
         hold_hours = round(max(0.0, (closed - opened).total_seconds() / 3600.0), 2)
     snapshot = indicator_snapshot(bars, opened, params)
     regime = btc_regime(btc_bars, opened)
+    breadth = market_regime(market_bars, opened)
     excursions = trade_excursions(trade, bars)
     return {
         "schema": FEATURE_SCHEMA,
@@ -464,6 +475,7 @@ def closed_features(
         "funding_bps": _round(_finite(funding_bps), 3),
         "correlation": _round(_finite(correlation), 3),
         **regime,
+        **breadth,
         "tags": [str(tag) for tag in (tags or [])],
         "note": str(note or ""),
         "mode": str(_value(trade, "mode") or ""),
@@ -543,6 +555,7 @@ def skipped_features(
     *,
     bars: list[Bar] | None,
     btc_bars: list[Bar] | None = None,
+    market_bars: dict[str, list[Bar]] | None = None,
     funding_bps: float | None = None,
     correlation: float | None = None,
     params: dict[str, Any] | None = None,
@@ -552,6 +565,7 @@ def skipped_features(
     entry = _finite(signal.get("entry"))
     snapshot = indicator_snapshot(bars, when, params)
     regime = btc_regime(btc_bars, when)
+    breadth = market_regime(market_bars, when)
     return {
         "schema": FEATURE_SCHEMA,
         "kind": "skipped",
@@ -573,4 +587,5 @@ def skipped_features(
         "funding_bps": _round(_finite(funding_bps), 3),
         "correlation": _round(_finite(correlation), 3),
         **regime,
+        **breadth,
     }

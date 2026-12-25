@@ -1,0 +1,12 @@
+{
+  "asset": "btc",
+  "bytes": 46341,
+  "fetched_utc": "2026-12-25T10:47:06+00:00",
+  "first_date": "2020-01-01",
+  "last_date": "2026-12-24",
+  "metric": "AdrActCnt",
+  "rows": 2550,
+  "schema": "ezur-bot.onchain-adr-act.v1",
+  "sha256": "7d6e6526a130fd5c3827c4d862d26f10bc3fde62d6eedcd8f6d674b441fd4c16",
+  "source": "https://community-api.coinmetrics.io/v4/timeseries/asset-metrics"
+}

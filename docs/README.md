@@ -173,6 +173,10 @@
 - [round-0.5.0-report.json](research/round-0.5.0-report.json) - Round 0.5.0 report: raw numbers for every hour filter, strategy variant and combination
 - [round-0.5.0-strategy.md](research/round-0.5.0-strategy.md) - Round 0.5.0 strategy research: hour-of-day entry filters, 30-day momentum filter, trend filter in days and near-miss refinements
 - [round-0.5.0.md](research/round-0.5.0.md) - Round 0.5.0: hour-of-day entry filters, 30-day momentum filter, trend filter in days and agent memory
+- [round-0.6.0-preregistration.md](research/round-0.6.0-preregistration.md) - Round 0.6.0 pre-registration: market breadth, ETH/BTC, funding regime, Fear & Greed, on-chain and volatility percentile
+- [round-0.6.0-report.json](research/round-0.6.0-report.json) - Round 0.6.0 report: raw numbers for every breadth, ETH/BTC, funding, sentiment, on-chain, volatility and timeframe variant
+- [round-0.6.0-strategy.md](research/round-0.6.0-strategy.md) - Round 0.6.0 strategy research: market breadth, ETH/BTC, funding regime, Fear & Greed, on-chain and volatility percentile
+- [round-0.6.0.md](research/round-0.6.0.md) - Round 0.6.0: market breadth, ETH/BTC, funding regime, Fear & Greed, on-chain and volatility percentile
 - [round-0.3.8-preregistration.md](research/round-0.3.8-preregistration.md) - Round 0.3.8 pre-registration: day-of-week entry filters, near-miss refinements and return ideas
 - [round-0.3.8-report.json](research/round-0.3.8-report.json) - Round 0.3.8 report: raw numbers for every day filter, refinement and combination variant
 - [round-0.3.8-strategy.md](research/round-0.3.8-strategy.md) - Round 0.3.8 strategy research: day-of-week entry filters, near-miss refinements and return ideas

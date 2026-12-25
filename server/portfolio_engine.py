@@ -16,7 +16,7 @@ from typing import Any
 from .config import Settings
 from .db import Store
 from .engine import MAX_BARS, REJECTION_RECENT_LIMIT, TradingEngine
-from .models import DayStats, Order, SessionInfo, Tick, TradeRecord
+from .models import Bar, DayStats, Order, SessionInfo, Tick, TradeRecord
 from .schemas import PositionModel
 from .strategy.base import BaseStrategy
 from .strategy.registry import resolve_strategy
@@ -277,6 +277,16 @@ class PortfolioEngine(TradingEngine):
             member.state.emergency = self.state.emergency
             members[symbol] = member
         self._members = members
+        # Every member reads the whole market: the regime filters (breadth,
+        # ETH/BTC, BTC volatility) need the other coins' closed bars.
+        shared: dict[str, list[Bar]] = {}
+        for symbol, engine in members.items():
+            own = engine._signal_aggregated or engine._aggregated
+            bars = own[symbol].bars if own and symbol in own else engine._bars.get(symbol)
+            if bars is not None:
+                shared[symbol] = bars
+        for engine in members.values():
+            engine._shared_bars = shared
         self._member_day_trades = {
             symbol: member.state.day_stats.trades for symbol, member in members.items()
         }

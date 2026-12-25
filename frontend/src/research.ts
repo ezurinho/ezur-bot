@@ -21,7 +21,7 @@ export function researchIdeasLine(info?: ResearchInfo | null): string {
   return "What was tested: more coins (40), other timeframes (1d, 12h, 8h), funding filters (0 to 10 bps) and momentum filters (30 and 90 days).";
 }
 
-const HYPOTHESIS_KEYS = ["rules", "strategy", "ensemble", "crowd", "overlay", "day", "hour", "regime", "month", "vol", "combo"] as const;
+const HYPOTHESIS_KEYS = ["rules", "strategy", "ensemble", "crowd", "overlay", "day", "hour", "breadth", "ethbtc", "regime", "month", "vol", "sentiment", "onchain", "timeframe", "combo"] as const;
 
 const HYPOTHESIS_FALLBACK: Record<(typeof HYPOTHESIS_KEYS)[number], string> = {
   rules: "coin rules",
@@ -31,9 +31,14 @@ const HYPOTHESIS_FALLBACK: Record<(typeof HYPOTHESIS_KEYS)[number], string> = {
   overlay: "market de-risk overlays",
   day: "day-of-week entry filters",
   hour: "hour-of-day entry filters",
+  breadth: "market breadth filters",
+  ethbtc: "ETH/BTC regime filters",
   regime: "regime risk scaling variants",
   month: "month-of-year entry filters",
   vol: "Bitcoin volatility regime filters",
+  sentiment: "Fear & Greed filters",
+  onchain: "on-chain filters",
+  timeframe: "timeframe variants",
   combo: "combinations",
 };
 
@@ -91,9 +96,14 @@ export function researchClosest(info: ResearchInfo, limit = 3): { name: string; 
     ...(info.overlay ?? []),
     ...(info.day ?? []),
     ...(info.hour ?? []),
+    ...(info.breadth ?? []),
+    ...(info.ethbtc ?? []),
     ...(info.regime ?? []),
     ...(info.month ?? []),
     ...(info.vol ?? []),
+    ...(info.sentiment ?? []),
+    ...(info.onchain ?? []),
+    ...(info.timeframe ?? []),
     ...(info.combo ?? []),
   ];
   return all

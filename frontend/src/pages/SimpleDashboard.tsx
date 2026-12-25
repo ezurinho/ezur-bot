@@ -25,6 +25,7 @@ import {
   paperGoalLine,
   paperGoalNeedLine,
   paperGoalOldClosesNote,
+  paperGoalPaceExpectation,
   paperGoalPaceLine,
   paperGoalPassChanceLine,
   paperGoalPfCurve,
@@ -1034,6 +1035,7 @@ export function SimpleDashboard() {
   const paperStreaks = paperGoalStreaksLine(paperGoal);
   const paperRecovery = paperGoalRecoveryLine(paperGoal);
   const paperPace = paperGoalPaceLine(paperGoal, now.getTime());
+  const paperPaceExpectation = paperGoalPaceExpectation(paperGoal);
   const paperDependence = paperGoalDependenceLine(paperGoal);
   const paperEdgeT = paperGoalEdgeTLine(paperGoal);
   const paperNeed = paperGoalNeedLine(paperGoal);
@@ -1342,6 +1344,11 @@ export function SimpleDashboard() {
           <p className="home-paper-goal-wait" data-paper-goal-wait>
             No trade has closed yet. The bot looks at the market every 4 hours and waits for a
             breakout; a slow week is normal.
+          </p>
+        ) : null}
+        {paperPaceExpectation ? (
+          <p className="home-paper-goal-wait" data-paper-goal-pace-expectation>
+            {paperPaceExpectation}
           </p>
         ) : null}
         <div

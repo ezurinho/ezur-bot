@@ -79,6 +79,14 @@ def _bars_from(rows: Iterable[tuple[datetime, float, float, float, float, float]
     return sorted(unique.values(), key=lambda bar: bar.t)[-max(1, int(limit)):]
 
 
+def _merge_bars(*groups: Iterable[Bar]) -> list[Bar]:
+    unique: dict[datetime, Bar] = {}
+    for group in groups:
+        for bar in group:
+            unique[bar.t] = bar
+    return sorted(unique.values(), key=lambda bar: bar.t)
+
+
 def parse_binance(payload: Any, interval: str, now: datetime | None = None, limit: int = 300) -> list[Bar]:
     """Closed klines from the Binance Vision public endpoint."""
     if isinstance(payload, dict):
@@ -193,8 +201,22 @@ def fetch_from_source(
         step = BINANCE_INTERVALS.get(interval)
         if step is None:
             raise FreshFeedError(f"Binance does not serve {interval} candles")
-        payload = _request_json(BINANCE_URL, {"symbol": pair, "interval": step, "limit": str(min(1000, need + 1))}, timeout)
-        return parse_binance(payload, interval, now=now, limit=need)
+        collected: list[Bar] = []
+        end_time: int | None = None
+        while len(collected) < need:
+            want = min(1000, need - len(collected) + 1)
+            params = {"symbol": pair, "interval": step, "limit": str(want)}
+            if end_time is not None:
+                params["endTime"] = str(end_time)
+            payload = _request_json(BINANCE_URL, params, timeout)
+            chunk = parse_binance(payload, interval, now=now, limit=need)
+            if not chunk:
+                break
+            collected = _merge_bars(chunk, collected)
+            if len(chunk) < want:
+                break
+            end_time = int(chunk[0].t.timestamp() * 1000) - 1
+        return collected[-need:]
     if source == "kraken":
         pair = KRAKEN_PAIRS.get(symbol.upper())
         step = KRAKEN_INTERVALS.get(interval)
@@ -214,8 +236,22 @@ def fetch_from_source(
         bar = OKX_BARS.get(interval)
         if bar is None:
             raise FreshFeedError(f"OKX does not serve {interval} candles")
-        payload = _request_json(OKX_URL, {"instId": inst, "bar": bar, "limit": str(min(300, need + 1))}, timeout)
-        return parse_okx(payload, interval, now=now, limit=need)
+        collected = []
+        after: int | None = None
+        while len(collected) < need:
+            want = min(300, need - len(collected) + 1)
+            params = {"instId": inst, "bar": bar, "limit": str(want)}
+            if after is not None:
+                params["after"] = str(after)
+            payload = _request_json(OKX_URL, params, timeout)
+            chunk = parse_okx(payload, interval, now=now, limit=need)
+            if not chunk:
+                break
+            collected = _merge_bars(chunk, collected)
+            if len(chunk) < want:
+                break
+            after = int(chunk[0].t.timestamp() * 1000)
+        return collected[-need:]
     raise FreshFeedError(f"unknown public source: {source}")
 
 
@@ -228,7 +264,11 @@ def fetch_with_fallback(
     timeout: float = 15.0,
     now: datetime | None = None,
 ) -> tuple[list[Bar], str]:
-    """Try each public source in order and return the first useful answer."""
+    """Try each public source in order and return the first useful answer.
+
+    A long backfill (more than one page of candles) keeps asking the next
+    source and returns the longest history any of them gave.
+    """
     need = max(1, int(limit))
     errors: list[str] = []
     best: tuple[list[Bar], str] | None = None
@@ -238,10 +278,12 @@ def fetch_with_fallback(
         except Exception as error:  # noqa: BLE001 - another public source may answer
             errors.append(f"{source}: {error}")
             continue
-        if len(bars) >= min(need, 20):
+        if len(bars) >= need:
             return bars, source
         if bars and (best is None or len(bars) > len(best[0])):
             best = (bars, source)
+        if need <= 300 and len(bars) >= min(need, 20):
+            return bars, source
     if best is not None:
         return best
     raise FreshFeedError("; ".join(errors) or f"no public candles for {symbol} {interval}")
@@ -358,7 +400,9 @@ def refresh_market_cache(
             raise FreshFeedError(f"{symbol} {timeframe}: {error}") from error
         if not bars:
             raise FreshFeedError(f"{symbol} {timeframe}: public sources returned no closed candles")
-        lookup[symbol] = {bar.t: bar for bar in bars[-need:] if now is None or bar.t + timedelta(minutes=timeframe_minutes(timeframe)) <= _utc(now)}
+        cached = _read_cache_file(_cache_paths(symbol, timeframe, base)[0], symbol)
+        merged = _merge_bars(cached.values(), bars)[-need:]
+        lookup[symbol] = {bar.t: bar for bar in merged if now is None or bar.t + timedelta(minutes=timeframe_minutes(timeframe)) <= _utc(now)}
         used.append(source)
     common = sorted(set.intersection(*(set(bars) for bars in lookup.values())))
     common = common[-need:]
