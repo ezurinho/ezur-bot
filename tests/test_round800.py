@@ -141,9 +141,9 @@ def test_shadow_matches_the_portfolio_backtest_on_the_same_window(tmp_path: Path
     assert shadow["trades"] == len(result.trades)
     assert shadow["net"] == round(float(result.metrics["pnl_net"]), 2)
     assert shadow["open"] == result.diagnostics.get("open_positions", 0)
-    assert len(shadow["equity"]) == shadow["trades"] + 1
     assert shadow["equity"][0] == {"ts": window_start, "net": 0.0}
-    assert shadow["equity"][-1]["net"] == shadow["net"]
+    assert shadow["equity"][-1] == {"ts": window_end, "net": shadow["net"]}
+    assert len(shadow["equity"]) in (shadow["trades"] + 1, shadow["trades"] + 2)
     closed_rows = [row for row in shadow["rows"] if row["status"] == "closed"]
     open_rows = [row for row in shadow["rows"] if row["status"] == "open"]
     assert len(closed_rows) == shadow["trades"]
@@ -156,6 +156,21 @@ def test_shadow_matches_the_portfolio_backtest_on_the_same_window(tmp_path: Path
         assert shadow["profit_factor"] is not None
         assert 0.0 <= shadow["win_rate"] <= 1.0
         assert shadow["max_drawdown"] >= 0.0
+
+
+def test_shadow_equity_spans_the_window_even_with_no_trades(tmp_path: Path) -> None:
+    start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    data_dir = _coin_dir(tmp_path, start=start, bars=260)
+    settings = _settings()
+    window_start = "2026-02-09T20:00:00+00:00"
+    window_end = "2026-02-10T00:00:00+00:00"
+    shadow = run_shadow(settings, start=window_start, end=window_end, data_dir=data_dir)
+    assert shadow["available"] is True
+    assert shadow["trades"] == 0
+    assert shadow["equity"] == [
+        {"ts": window_start, "net": 0.0},
+        {"ts": window_end, "net": 0.0},
+    ]
 
 
 def test_shadow_runs_inside_the_sealed_holdout_without_a_permit(tmp_path: Path) -> None:
@@ -402,7 +417,8 @@ def test_paper_test_endpoint_returns_goal_trades_equity_and_shadow(tmp_path: Pat
         assert shadow["end"] == last_closed_bar(data_dir, ["BTC", "ETH"]).isoformat()
         assert shadow["symbols"] == ["BTC", "ETH"]
         assert shadow["equity"][0] == {"ts": PAPER_GOAL_START, "net": 0.0}
-        assert len(shadow["equity"]) == shadow["trades"] + 1
+        assert shadow["equity"][-1] == {"ts": shadow["end"], "net": shadow["net"]}
+        assert len(shadow["equity"]) in (shadow["trades"] + 1, shadow["trades"] + 2)
         assert (tmp_path / "paper_shadow.json").is_file()
         again = client.get("/api/paper-shadow").json()
         assert again["available"] is True
