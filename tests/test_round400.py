@@ -700,16 +700,17 @@ def test_seed_memory_from_the_0_3_9_report(store) -> None:
     assert [item["name"] for item in seeded] == ["Trailing stop 3 ATR", "Skip Saturday entries", "RSI floor 60"]
 
 
-def test_gate_bars_are_the_0_3_9_numbers() -> None:
+def test_gate_bars_are_the_0_6_0_gate_baseline() -> None:
     bars = gate.GATE_BARS
-    assert bars["cagr7_min"] == pytest.approx(53.79)
-    assert bars["closed_dd_max"] == pytest.approx(14.97)
-    assert bars["marked_dd_max"] == pytest.approx(15.74)
+    base = gate.GATE_BASELINE
+    assert bars["cagr7_min"] == pytest.approx(40.45)
+    assert bars["closed_dd_max"] == pytest.approx(15.93)
+    assert bars["marked_dd_max"] == pytest.approx(20.00)
     assert bars["min_trades"] == 300
-    assert bars["robust_net_min"] == pytest.approx(373596.56)
-    assert bars["fresh_net_min"] == pytest.approx(73235.50)
-    assert bars["fresh_closed_dd_max"] == pytest.approx(14.97)
-    assert bars["fresh_marked_dd_max"] == pytest.approx(26.21)
+    assert bars["robust_net_min"] == pytest.approx(188730.64)
+    assert bars["fresh_net_min"] == pytest.approx(73631.16)
+    assert bars["fresh_closed_dd_max"] == pytest.approx(15.93)
+    assert bars["fresh_marked_dd_max"] == pytest.approx(23.11)
     assert bars["engine_match_pct"] == pytest.approx(5.0)
     assert bars["mc_runs"] == 2000 and bars["mc_seed"] == 1
     assert bars["mc_chance_ruin_max"] == pytest.approx(0.05)
@@ -719,12 +720,20 @@ def test_gate_bars_are_the_0_3_9_numbers() -> None:
     assert bars["wf_min_positive_folds"] == 4 and bars["wf_min_pf"] == pytest.approx(1.3)
     assert bars["dsr_min"] == pytest.approx(0.95)
     assert bars["bonferroni_alpha"] == pytest.approx(0.05)
-    assert gate.PRIOR_TRIALS == 28
-    assert gate.BASELINE_DAILY_SHARPE == pytest.approx(0.130133, abs=1e-6)
+    assert base["trades"] == 736 and base["net"] == pytest.approx(244581.44)
+    assert base["cagr7"] == pytest.approx(40.45)
+    assert base["closed_dd"] == pytest.approx(15.93) and base["marked_dd"] == pytest.approx(20.0)
+    assert base["net_without_best"] == pytest.approx(188730.64)
+    assert base["fresh_trades"] == 429 and base["fresh_net"] == pytest.approx(73631.16)
+    assert base["fresh_closed_dd"] == pytest.approx(15.93) and base["fresh_marked_dd"] == pytest.approx(23.11)
+    assert base["daily_sharpe"] == pytest.approx(0.13467)
+    assert gate.PRIOR_TRIALS == 104
+    assert gate.BASELINE_DAILY_SHARPE == pytest.approx(0.13467, abs=1e-6)
     assert gate.BASE_PARAMS["channel"] == 30
     assert gate.BASE_PARAMS["trail_atr_k"] == 4.0
     assert gate.BASE_PARAMS["stop_atr"] == 3.0
     assert gate.BASE_PARAMS["excluded_entry_weekdays"] == [6]
+    assert gate.BASE_PARAMS["vol_percentile_max"] == pytest.approx(90.0)
     assert gate.ACTIVE == ("BTC", "ETH", "SOL", "XRP", "AVAX", "ETC", "FIL", "NEAR")
     assert len(gate.BASE_SYMBOLS) == 28 and len(gate.SYMBOLS) == 40
 
@@ -789,7 +798,18 @@ def test_round_0_4_0_report_is_honest() -> None:
     assert report["window"]["end"].startswith("2026-12-01")
     assert report["initial_capital"] == 25_000.0
     assert report["costs"] == {"fee_taker_bps": 5.0, "fill_model": "next_open", "slippage_ticks": 1}
-    assert report["bars"] == gate.GATE_BARS
+    bars = report["bars"]
+    assert bars["cagr7_min"] == pytest.approx(53.79)
+    assert bars["closed_dd_max"] == pytest.approx(14.97)
+    assert bars["marked_dd_max"] == pytest.approx(15.74)
+    assert bars["robust_net_min"] == pytest.approx(373596.56)
+    assert bars["fresh_net_min"] == pytest.approx(73235.50)
+    assert bars["fresh_closed_dd_max"] == pytest.approx(14.97)
+    assert bars["fresh_marked_dd_max"] == pytest.approx(26.21)
+    assert bars["min_trades"] == 300 and bars["engine_match_pct"] == pytest.approx(5.0)
+    assert bars["mc_runs"] == 2000 and bars["mc_seed"] == 1
+    assert bars["wf_folds"] == 5 and bars["wf_min_positive_folds"] == 4
+    assert bars["dsr_min"] == pytest.approx(0.95) and bars["bonferroni_alpha"] == pytest.approx(0.05)
 
     baseline = report["baseline"]
     assert baseline["summary"]["trades"] == 922

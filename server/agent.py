@@ -58,6 +58,10 @@ HOUR_BUCKETS: dict[str, list[int]] = {
     "12-18 UTC": [12, 13, 14, 15, 16, 17],
     "18-24 UTC": [18, 19, 20, 21, 22, 23],
 }
+BARS_TEXT = (
+    f"the 7-year CAGR above {GATE_BARS['cagr7_min']:.2f}% with drawdowns at or below "
+    f"{GATE_BARS['closed_dd_max']:.2f}% / {GATE_BARS['marked_dd_max']:.2f}%"
+)
 NOTE = (
     "The agent reads the journal and the memory. The engine computes every number; "
     "the gate decides. Paper only: it never touches risk settings or real money."
@@ -231,7 +235,7 @@ def rule_weekday(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict
                 f"No new entries that fill on {name} UTC (excluded_entry_weekdays adds {index}).",
                 params,
                 f"Entries opened on {name} lost money: {_line(bucket)}.",
-                f"Skipping {name} entries raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                f"Skipping {name} entries raises {BARS_TEXT}.",
                 _score(bucket, 10.0),
             )
         )
@@ -254,7 +258,7 @@ def rule_month(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[s
                 f"No new entries that fill in {name} UTC (excluded_entry_months adds {index + 1}).",
                 params,
                 f"Entries opened in {name} lost money: {_line(bucket)}.",
-                f"Skipping {name} entries raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                f"Skipping {name} entries raises {BARS_TEXT}.",
                 _score(bucket, 8.0),
             )
         )
@@ -279,7 +283,7 @@ def rule_hour(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[st
                 f"No new entries that fill between {name} (excluded_entry_hours adds {hours[0]}..{hours[-1]}).",
                 params,
                 f"Entries opened between {name} lost money: {_line(bucket)}.",
-                f"Skipping {name} entries raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                f"Skipping {name} entries raises {BARS_TEXT}.",
                 _score(bucket, 7.0),
             )
         )
@@ -305,7 +309,7 @@ def rule_adx_min(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict
                 f"Only take breakouts when ADX(14) is at least {target:g}.",
                 {"adx_min": target},
                 f"Weak ADX trades lost money: {_line(weak)}.",
-                f"Raising the ADX floor to {target:g} raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                f"Raising the ADX floor to {target:g} raises {BARS_TEXT}.",
                 _score(weak, 6.0),
             )
         )
@@ -329,7 +333,7 @@ def rule_adx_max(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict
                 f"Skip breakouts when ADX(14) is above {target:g}.",
                 {"adx_max": target},
                 f"Strong ADX trades lost money: {_line(strong)}.",
-                f"Capping ADX at {target:g} raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                f"Capping ADX at {target:g} raises {BARS_TEXT}.",
                 _score(strong, 5.0),
             )
         )
@@ -350,7 +354,7 @@ def rule_rsi(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str
                     f"Only take breakouts when RSI(14) is at most {target:g}.",
                     {"rsi_period": 14, "rsi_max": target},
                     f"High RSI trades lost money: {_line(high)}.",
-                    f"Capping RSI at {target:g} raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    f"Capping RSI at {target:g} raises {BARS_TEXT}.",
                     _score(high, 5.0),
                 )
             )
@@ -364,7 +368,7 @@ def rule_rsi(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str
                     f"Only take breakouts when RSI(14) is at least {target:g}.",
                     {"rsi_period": 14, "rsi_min": target},
                     f"Low RSI trades lost money: {_line(low)}.",
-                    f"Raising the RSI floor to {target:g} raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    f"Raising the RSI floor to {target:g} raises {BARS_TEXT}.",
                     _score(low, 5.0),
                 )
             )
@@ -377,7 +381,7 @@ def rule_rsi(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str
                 "Only take breakouts when RSI(14) is between 40 and 70.",
                 {"rsi_period": 14, "rsi_min": 40.0, "rsi_max": 70.0},
                 f"Both RSI tails lost money: high {_line(high)}; low {_line(low)}.",
-                "Keeping RSI inside 40-70 raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                f"Keeping RSI inside 40-70 raises {BARS_TEXT}.",
                 _score(high, 4.0) + _score(low, 4.0),
             )
         )
@@ -392,7 +396,7 @@ def rule_rsi(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str
                     "Only take breakouts when RSI(14) is at least 60: keep the strong momentum, skip the middle.",
                     {"rsi_period": 14, "rsi_min": 60.0},
                     f"Middle RSI trades lost money: {_line(mid)}; high RSI trades did well: {_line(high)}.",
-                    "Taking only strong RSI breakouts raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    f"Taking only strong RSI breakouts raises {BARS_TEXT}.",
                     _score(mid, 5.0),
                 )
             )
@@ -413,7 +417,7 @@ def rule_atr(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str
                     f"Skip entries when ATR(14) is above {target:g}% of the close.",
                     {"atr_pct_max": target},
                     f"High ATR trades lost money: {_line(high)}.",
-                    f"Capping ATR at {target:g}% raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    f"Capping ATR at {target:g}% raises {BARS_TEXT}.",
                     _score(high, 5.0),
                 )
             )
@@ -427,7 +431,7 @@ def rule_atr(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str
                     f"Skip entries when ATR(14) is below {target:g}% of the close.",
                     {"atr_pct_min": target},
                     f"Quiet ATR trades lost money: {_line(low)}.",
-                    f"Raising the ATR floor to {target:g}% raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    f"Raising the ATR floor to {target:g}% raises {BARS_TEXT}.",
                     _score(low, 5.0),
                 )
             )
@@ -448,7 +452,7 @@ def rule_breakout(attribution: dict[str, Any], base: dict[str, Any]) -> list[dic
                     f"Skip entries when the close is more than {target:g} ATR beyond the channel edge.",
                     {"max_breakout_atr": target},
                     f"Extended breakouts lost money: {_line(big)}.",
-                    f"Capping the breakout at {target:g} ATR raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    f"Capping the breakout at {target:g} ATR raises {BARS_TEXT}.",
                     _score(big, 5.0),
                 )
             )
@@ -462,7 +466,7 @@ def rule_breakout(attribution: dict[str, Any], base: dict[str, Any]) -> list[dic
                     f"Skip entries when the close is less than {target:g} ATR beyond the channel edge.",
                     {"min_breakout_atr": target},
                     f"Tiny breakouts lost money: {_line(small)}.",
-                    f"Requiring {target:g} ATR beyond the edge raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    f"Requiring {target:g} ATR beyond the edge raises {BARS_TEXT}.",
                     _score(small, 5.0),
                 )
             )
@@ -487,7 +491,7 @@ def rule_trail(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[s
                 f"Trail the stop {target:g} ATR behind the best price instead of {current:g} ATR.",
                 {"trail_atr_k": target},
                 f"Exits left {float(left):.2f} R on the table on average: the book kept {float(capture):.0f}% of the best move.",
-                "A tighter trail keeps more of each move and raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                f"A tighter trail keeps more of each move and raises {BARS_TEXT}.",
                 round((50.0 - float(capture)) * 0.5 + float(left) * 10.0, 4),
             )
         )
@@ -511,7 +515,7 @@ def rule_stop(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[st
                 f"Place the initial stop {target:g} ATR from the entry instead of {current:g} ATR.",
                 {"stop_atr": target},
                 f"Stop exits lost money: {_line(stop)}.",
-                "A wider stop gives the trade room and raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                f"A wider stop gives the trade room and raises {BARS_TEXT}.",
                 _score(stop, 4.0),
             )
         )
@@ -532,7 +536,7 @@ def rule_channel(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict
                 "Use a 20-bar channel instead of 30: enter earlier, before the breakout is extended.",
                 {"channel": 20},
                 f"Extended breakouts lost money: {_line(big)}.",
-                "A shorter channel enters earlier and raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                f"A shorter channel enters earlier and raises {BARS_TEXT}.",
                 _score(big, 3.0),
             )
         )
@@ -545,7 +549,7 @@ def rule_channel(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict
                 "Use a 40-bar channel instead of 30: only the bigger breakouts count.",
                 {"channel": 40},
                 f"Tiny breakouts lost money: {_line(small)}.",
-                "A longer channel skips tiny breakouts and raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                f"A longer channel skips tiny breakouts and raises {BARS_TEXT}.",
                 _score(small, 3.0),
             )
         )
@@ -569,7 +573,7 @@ def rule_filter(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[
                     f"Use a {target}-bar SMA as the trend filter instead of {current} bars.",
                     {"filter": target},
                     f"Trades with BTC below its SMA(200) lost money: {_line(below)}.",
-                    "A longer trend filter raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    f"A longer trend filter raises {BARS_TEXT}.",
                     _score(below, 3.0),
                 )
             )
@@ -585,7 +589,7 @@ def rule_filter(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[
                     f"Use a {target}-bar SMA as the trend filter instead of {current} bars.",
                     {"filter": target},
                     f"Trades with BTC above its SMA(200) lost money: {_line(above)}.",
-                    "A shorter trend filter raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    f"A shorter trend filter raises {BARS_TEXT}.",
                     _score(above, 3.0),
                 )
             )
@@ -607,7 +611,7 @@ def rule_long_only(attribution: dict[str, Any], base: dict[str, Any]) -> list[di
             "Take long breakouts only (long_only: true).",
             {"long_only": True},
             f"Short trades lost money: {_line(short)}.",
-            "Long-only raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+            f"Long-only raises {BARS_TEXT}.",
             _score(short, 4.0),
         )
     )
@@ -628,7 +632,7 @@ def rule_volume(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[
                 f"Only take breakouts when volume is at least {target:g} times its 20-bar average.",
                 {"vol_period": 20, "vol_mult": target},
                 f"Low volume breakouts lost money: {_line(low)}.",
-                f"Requiring {target:g}x volume raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                f"Requiring {target:g}x volume raises {BARS_TEXT}.",
                 _score(low, 4.0),
             )
         )
@@ -649,7 +653,7 @@ def rule_body(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[st
                 f"Only take breakouts when the close sits in the top {int(round((1 - target) * 100))}% of the bar range (body_min {target:g}).",
                 {"body_min": target},
                 f"Weak closes lost money: {_line(weak)}.",
-                "Requiring a stronger close raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                f"Requiring a stronger close raises {BARS_TEXT}.",
                 _score(weak, 4.0),
             )
         )
@@ -674,7 +678,7 @@ def rule_momentum(attribution: dict[str, Any], base: dict[str, Any]) -> list[dic
                 f"Only take a trade when the 30-day move agrees with it by at least {target:g}% (momentum_days 30, momentum_min {target:g}).",
                 {"momentum_days": 30, "momentum_min": target},
                 f"Entries after a 30-day drop lost money: {_line(down)}.",
-                f"Requiring a 30-day move of at least {target:g}% in the trade direction raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                f"Requiring a 30-day move of at least {target:g}% in the trade direction raises {BARS_TEXT}.",
                 _score(down, 4.0),
             )
         )
@@ -699,7 +703,7 @@ def rule_breadth(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict
                     f"Only take a trade when at least {target:g}% of the coins sit above their SMA(200) (breadth_min {target:g}).",
                     {"breadth_min": target},
                     f"Entries when market breadth was low lost money: {_line(low)}.",
-                    f"Requiring breadth of at least {target:g}% raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    f"Requiring breadth of at least {target:g}% raises {BARS_TEXT}.",
                     _score(low, 5.0),
                 )
             )
@@ -715,7 +719,7 @@ def rule_breadth(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict
                     f"Skip a trade when more than {target:g}% of the coins sit above their SMA(200) (breadth_max {target:g}).",
                     {"breadth_max": target},
                     f"Entries when market breadth was high lost money: {_line(high)}.",
-                    f"Skipping entries above {target:g}% breadth raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    f"Skipping entries above {target:g}% breadth raises {BARS_TEXT}.",
                     _score(high, 5.0),
                 )
             )
@@ -742,7 +746,7 @@ def rule_ethbtc(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[
                     rule,
                     {"ethbtc_mode": mode},
                     f"Entries when ETH/BTC was below its SMA(200) lost money: {_line(below)}.",
-                    "Requiring ETH/BTC above its SMA(200) raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    f"Requiring ETH/BTC above its SMA(200) raises {BARS_TEXT}.",
                     _score(below, 5.0),
                 )
             )
@@ -761,7 +765,7 @@ def rule_ethbtc(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[
                     rule,
                     {"ethbtc_mode": mode},
                     f"Entries when ETH/BTC was above its SMA(200) lost money: {_line(above)}.",
-                    "Requiring ETH/BTC below its SMA(200) raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    f"Requiring ETH/BTC below its SMA(200) raises {BARS_TEXT}.",
                     _score(above, 5.0),
                 )
             )
@@ -836,6 +840,58 @@ def propose(
     return chosen
 
 
+def _seed_060_ideas(report: dict[str, Any]) -> list[dict[str, Any]]:
+    """Ideas from the 0.6.0 report that map to strategy params (all sides)."""
+    out: list[dict[str, Any]] = []
+    for family in ("vol", "breadth", "ethbtc"):
+        items = report.get(family) or {}
+        if not isinstance(items, dict):
+            continue
+        for name, item in items.items():
+            if not isinstance(item, dict):
+                continue
+            if item.get("passes"):
+                # A passing idea is not a failure: the chosen one is the
+                # baseline and the other passing one stays a known option.
+                continue
+            spec = item.get("filter") if isinstance(item.get("filter"), dict) else {}
+            kind = str(spec.get("kind") or "")
+            if str(spec.get("side") or "all") != "all":
+                continue
+            params: dict[str, Any] = {}
+            if kind == "vol_pct":
+                op = str(spec.get("op") or "")
+                value = float(spec.get("value") or 0.0)
+                if op == "gt":
+                    params = {"vol_percentile_max": value}
+                elif op == "lt":
+                    params = {"vol_percentile_min": value}
+            elif kind == "breadth":
+                op = str(spec.get("op") or "")
+                value = float(spec.get("value") or 0.0)
+                if op == "gt":
+                    params = {"breadth_max": value}
+                elif op == "lt":
+                    params = {"breadth_min": value}
+            elif kind == "ethbtc":
+                want = str(spec.get("want") or "")
+                if want in ("above", "below"):
+                    params = {"ethbtc_mode": f"all_{want}"}
+            if not params:
+                continue
+            full = {**BASE_PARAMS, **params}
+            out.append(
+                {
+                    "name": name,
+                    "family": family_of(full),
+                    "params": full,
+                    "why": str(item.get("why") or ""),
+                    "cagr7": item.get("cagr7"),
+                }
+            )
+    return out
+
+
 def seed_memory_from_report(store: Any, report_path: str | Path) -> int:
     """Load the ideas round 0.3.9 already tested so the agent never repeats them."""
     path = Path(report_path)
@@ -893,6 +949,30 @@ def seed_memory_from_report(store: Any, report_path: str | Path) -> int:
                 }
             )
             added += 1
+    for item in _seed_060_ideas(report):
+        full = item["params"]
+        store.save_agent_proposal(
+            {
+                "id": f"seed-060-{item['family']}-{item['name']}",
+                "round_id": "round-0.6.0",
+                "created_ts": created,
+                "name": item["name"],
+                "rule": f"0.6.0 research idea {item['name']}.",
+                "params": full,
+                "why": item["why"],
+                "expected": {},
+                "signature": signature(full),
+                "status": "failed",
+                "result": {
+                    "why": item["why"],
+                    "cagr7": item["cagr7"],
+                    "source": "round-0.6.0",
+                    "family": item["family"],
+                },
+                "decided_ts": created,
+            }
+        )
+        added += 1
     return added
 
 
