@@ -24,6 +24,7 @@ from typing import Any
 from .paper_goal import PAPER_GOAL_START
 
 CACHE_NAME = "paper_shadow.json"
+SHADOW_VERSION = 2
 NOTE = (
     "Shadow: the same strategy on the same candles since the paper test started. "
     "It is not the test and never counts for the 40-trade gate."
@@ -110,6 +111,7 @@ def shadow_key(
 ) -> str:
     """Hash of the settings, the window and the coin files that change the shadow."""
     parts = {
+        "v": SHADOW_VERSION,
         "strategy": settings.strategy.model_dump(mode="json"),
         "risk": settings.risk.model_dump(mode="json"),
         "portfolio": settings.portfolio.model_dump(mode="json"),
@@ -232,6 +234,8 @@ def run_shadow(
                 "exit_reason": trade.exit_reason,
             }
         )
+    if _parse(equity[-1]["ts"]) < end_at:
+        equity.append({"ts": end_at.isoformat(), "net": round(cumulative, 2)})
     for position in open_positions:
         r_open = float(position.r_open) if position.r_open is not None else None
         rows.append(
