@@ -1,3 +1,8 @@
+## 0.6.1 - 2026-12-25
+
+- **Fix: long backfill pagination in the public feed (`server/market/fresh.py`)**: the newest page of Binance and OKX carries the candle still in progress, which the parser drops, so the first page came back one bar short and the loop stopped after one page (999 bars from Binance, 299 from OKX). The live engine then stayed in warmup at 999/2402 candles with the 2,400-bar volatility filter. The loop now treats one bar short as a full page and keeps paginating: Binance returns 2,432 bars (2025-11-15 to 2026-12-25) and OKX 1,439. The new tests in `tests/test_round600.py` feed the in-progress candle on the first page.
+- **Version**: 0.6.1 in `server/__init__.py`, `pyproject.toml`, `frontend/package.json`, `frontend/package-lock.json`, `installer/ezur.iss`; README badge and install line.
+
 ## 0.6.0 - 2026-12-25
 
 - **New strategy knob: BTC volatility percentile filter (`server/strategy/channel_trend.py`, `server/strategy/regime.py`, `profiles/okx/config.json`)**: `vol_percentile_max` and `vol_percentile_min` (0 is off) skip a new entry when BTC's 30-day realized volatility sits above or below that percentile of its last 365 days. The profile sets `vol_percentile_max: 90.0` and `backfill_bars: 2400` so the live engine has the full year of BTC candles; `config/okx-4h-trend.json` and `config/okx-validation.json` carry the same strategy. The strategy also gets `breadth_min`, `breadth_max` (share of the profile coins above their SMA(200)) and `ethbtc_mode` (ETH/BTC against its SMA(200): off, longs_above, longs_below, shorts_above, shorts_below, all_above, all_below), all off by default. When the volatility filter is on, the warmup asks for 2,400 bars at 4h so the percentile sees the same history as the research.
