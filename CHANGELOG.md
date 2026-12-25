@@ -1,3 +1,9 @@
+## 0.8.2 - 2026-12-25
+
+- **Shadow cache key follows the candles, not the file clock (`server/paper_shadow.py`)**: the live feed rewrites the same coin files every poll, so the old key (file size and mtime) changed every few seconds and the shadow recomputed on every Paper test poll. The key now hashes the file size and the last bar (time and close) of each coin file, so an identical rewrite keeps the cached shadow and a new bar still recomputes it. `SHADOW_VERSION` is 3, so an older cached shadow is recomputed once.
+- **Tests**: `tests/test_round800.py` adds `test_shadow_key_ignores_identical_rewrites` (14 tests).
+- **Version**: 0.8.2 in `server/__init__.py`, `pyproject.toml`, `frontend/package.json`, `frontend/package-lock.json`, `installer/ezur.iss`; README badge, release line and install line.
+
 ## 0.8.1 - 2026-12-25
 
 - **Shadow equity spans the whole window (`server/paper_shadow.py`)**: the shadow equity now ends at the last closed bar of the window, so the shadow line in the Paper test page runs from the test start to the newest candle even before the first shadow trade closes, and the chart axis shows the real window end. The shadow cache key carries a format version (`SHADOW_VERSION` 2), so an older cached shadow is recomputed once. The shadow is still not the test and never counts for the 40-trade gate.

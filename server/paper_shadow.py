@@ -24,7 +24,7 @@ from typing import Any
 from .paper_goal import PAPER_GOAL_START
 
 CACHE_NAME = "paper_shadow.json"
-SHADOW_VERSION = 2
+SHADOW_VERSION = 3
 NOTE = (
     "Shadow: the same strategy on the same candles since the paper test started. "
     "It is not the test and never counts for the 40-trade gate."
@@ -91,14 +91,26 @@ def last_closed_bar(directory: Path, symbols: list[str] | tuple[str, ...]) -> da
 
 
 def _file_stamp(directory: Path, symbols: list[str] | tuple[str, ...]) -> str:
+    """Size and last bar of each coin file: stable when the same candles are rewritten."""
     parts = []
     for symbol in symbols:
         path = Path(directory) / f"{symbol}_4h.csv"
         try:
-            stat = path.stat()
-            parts.append(f"{symbol}:{stat.st_size}:{int(stat.st_mtime)}")
+            with path.open("rb") as handle:
+                handle.seek(0, 2)
+                size = handle.tell()
+                handle.seek(max(0, size - 4096))
+                tail = handle.read().decode("utf-8", errors="ignore").strip().splitlines()
         except OSError:
             parts.append(f"{symbol}:missing")
+            continue
+        last = ""
+        for line in reversed(tail):
+            fields = line.split(",")
+            if len(fields) >= 6:
+                last = f"{fields[0]}:{fields[5]}"
+                break
+        parts.append(f"{symbol}:{size}:{last}")
     return "|".join(parts)
 
 
