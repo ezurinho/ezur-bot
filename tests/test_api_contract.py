@@ -146,6 +146,7 @@ def test_ws_snapshot_has_no_strategy_specific_keys(client):
         "signal",
         "rejection",
         "rejections",
+        "excluded_entry_weekdays",
     }
     assert data["strategy"]["phases"] == []
     assert data["strategy"]["metrics"] == {}

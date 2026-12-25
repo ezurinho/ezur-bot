@@ -267,6 +267,9 @@
       "adx_period": 14,
       "atr_period": 14,
       "channel": 30,
+      "excluded_entry_weekdays": [
+        6
+      ],
       "filter": 200,
       "long_only": false,
       "rr": 6.0,

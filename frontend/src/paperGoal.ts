@@ -136,10 +136,17 @@ export function paperGoalRule(goal: PaperGoalInfo): string {
   return `The test passes when ${goal.target_trades} trades close and the profit factor is above ${goal.target_pf}.`;
 }
 
-export function paperGoalHint(goal: PaperGoalInfo): string {
+export function paperGoalHint(goal: PaperGoalInfo, nowMs?: number): string {
   const left = paperGoalProgress(goal).tradesToGo;
   const tail = left > 0 ? `${left} ${left === 1 ? "trade" : "trades"} to go` : "All trades closed";
-  return `Started ${paperGoalStartDate(goal)} · ${tail} · Paper money only. No real order is placed.`;
+  const startMs = Date.parse(goal.start ?? "");
+  let started = paperGoalStartDate(goal);
+  if (typeof nowMs === "number" && Number.isFinite(nowMs) && Number.isFinite(startMs)) {
+    const days = Math.floor((nowMs - startMs) / 86_400_000);
+    if (days >= 1) started = `${started} (${days} ${days === 1 ? "day" : "days"} ago)`;
+    else if (days === 0) started = `${started} (today)`;
+  }
+  return `Started ${started} · ${tail} · Paper money only. No real order is placed.`;
 }
 
 /** Closes made before the paper test started do not count for the test. */

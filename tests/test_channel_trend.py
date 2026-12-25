@@ -202,6 +202,32 @@ def test_channel_trend_excluded_weekdays_validates_and_sorts():
         ChannelTrendStrategy({"excluded_weekdays": [1, 1]})
 
 
+def test_channel_trend_excluded_entry_weekdays_checks_the_fill_bar():
+    closes = [100 + i * 0.5 for i in range(15)] + [112.0]
+    friday = datetime(2026, 1, 9, 20, tzinfo=timezone.utc)
+    bars = _bars_at(friday - timedelta(hours=4 * 15), closes)
+    assert bars[-1].t.weekday() == 4 and bars[-1].t.hour == 20
+    blocked = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "excluded_entry_weekdays": [5]})
+    out = blocked.evaluate(_md(bars))
+    assert out.signal is None
+    assert out.state == "scanning"
+    assert out.phases[-1].detail == "Saturday entry excluded"
+    other = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "excluded_entry_weekdays": [4]})
+    assert other.evaluate(_md(bars)).signal is not None
+
+
+def test_channel_trend_excluded_entry_weekdays_validates_and_sorts():
+    import pytest
+    from pydantic import ValidationError
+
+    strategy = ChannelTrendStrategy({"excluded_entry_weekdays": [6, 5]})
+    assert strategy.params.excluded_entry_weekdays == [5, 6]
+    with pytest.raises(ValidationError):
+        ChannelTrendStrategy({"excluded_entry_weekdays": [7]})
+    with pytest.raises(ValidationError):
+        ChannelTrendStrategy({"excluded_entry_weekdays": [5, 5]})
+
+
 def test_channel_trend_structural_stop_uses_the_opposite_channel_edge():
     closes = [100 + i * 0.5 for i in range(15)] + [112.0]
     bars = _bars(closes)

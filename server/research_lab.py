@@ -75,6 +75,7 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
     strategy = _ideas(report.get("strategy") or {})
     crowd = _ideas(report.get("crowd") or {})
     overlay = _ideas(report.get("overlay") or {})
+    day = _ideas(report.get("day") or {})
     combo = _ideas(report.get("combo") or {})
     baseline = report.get("baseline") or {}
     chosen = report.get("chosen") or {}
@@ -82,8 +83,8 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
     hypotheses = report.get("hypotheses") or {}
     engine = report.get("engine") or {}
     monte_carlo = report.get("monte_carlo") or None
-    tested = len(rules) + len(strategy) + len(crowd) + len(overlay) + len(combo)
-    passed = sum(1 for item in rules + strategy + crowd + overlay + combo if item["passes"])
+    tested = len(rules) + len(strategy) + len(crowd) + len(overlay) + len(day) + len(combo)
+    passed = sum(1 for item in rules + strategy + crowd + overlay + day + combo if item["passes"])
     engine_match = bool(engine) and all(bool((item or {}).get("match", {}).get("accepted")) for item in engine.values())
     mc_block = None
     if isinstance(monte_carlo, dict) and monte_carlo.get("return_pct"):
@@ -112,6 +113,9 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
     if overlay or "overlay" in hypotheses or "overlay" in labels:
         hypotheses_block["overlay"] = int(hypotheses.get("overlay", len(overlay)))
         label_block["overlay"] = str(labels.get("overlay") or "market de-risk overlays")
+    if day or "day" in hypotheses or "day" in labels:
+        hypotheses_block["day"] = int(hypotheses.get("day", len(day)))
+        label_block["day"] = str(labels.get("day") or "day-of-week entry filters")
     if combo or "combo" in hypotheses or "combo" in labels:
         hypotheses_block["combo"] = int(hypotheses.get("combo", len(combo)))
         label_block["combo"] = str(labels.get("combo") or "combinations")
@@ -159,6 +163,7 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
         "strategy": strategy,
         "crowd": crowd,
         "overlay": overlay,
+        "day": day,
         "combo": combo,
         "engine_match": engine_match,
         "monte_carlo": mc_block,

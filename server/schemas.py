@@ -167,6 +167,8 @@ class StrategyBlock(_Model):
     # survives session restarts, so it serves to explain "why
     # does not enter" without depending on the last candle.
     rejections: dict[str, int] = Field(default_factory=dict)
+    # UTC weekdays with no new entries at the fill bar (0=Monday .. 6=Sunday).
+    excluded_entry_weekdays: list[int] = Field(default_factory=list)
 
 
 class SessionModel(_Model):

@@ -296,8 +296,8 @@ describe("Simple home 0.2.81: paper test card", () => {
     expect(card.querySelector("[data-paper-goal-rule]")?.textContent).toBe(
       "The test passes when 40 trades close and the profit factor is above 1.335.",
     );
-    expect(card.querySelector("[data-paper-goal-hint]")?.textContent).toBe(
-      "Started 2026-12-23 · 40 trades to go · Paper money only. No real order is placed.",
+    expect(card.querySelector("[data-paper-goal-hint]")?.textContent).toMatch(
+      /^Started 2026-12-23( \(\d+ (day|days) ago\)| \(today\))? · 40 trades to go · Paper money only\. No real order is placed\.$/,
     );
     expect(card.querySelector("[data-paper-goal-backtest]")?.textContent).toContain(
       "The 2020-2026 test made profit factor 2.03 over 994 trades.",

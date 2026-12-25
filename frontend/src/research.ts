@@ -21,7 +21,7 @@ export function researchIdeasLine(info?: ResearchInfo | null): string {
   return "What was tested: more coins (40), other timeframes (1d, 12h, 8h), funding filters (0 to 10 bps) and momentum filters (30 and 90 days).";
 }
 
-const HYPOTHESIS_KEYS = ["rules", "strategy", "ensemble", "crowd", "overlay", "combo"] as const;
+const HYPOTHESIS_KEYS = ["rules", "strategy", "ensemble", "crowd", "overlay", "day", "combo"] as const;
 
 const HYPOTHESIS_FALLBACK: Record<(typeof HYPOTHESIS_KEYS)[number], string> = {
   rules: "coin rules",
@@ -29,6 +29,7 @@ const HYPOTHESIS_FALLBACK: Record<(typeof HYPOTHESIS_KEYS)[number], string> = {
   ensemble: "channel ensemble variants",
   crowd: "funding crowding filters",
   overlay: "market de-risk overlays",
+  day: "day-of-week entry filters",
   combo: "combinations",
 };
 
@@ -84,6 +85,7 @@ export function researchClosest(info: ResearchInfo, limit = 3): { name: string; 
     ...(info.strategy ?? []),
     ...(info.crowd ?? []),
     ...(info.overlay ?? []),
+    ...(info.day ?? []),
     ...(info.combo ?? []),
   ];
   return all

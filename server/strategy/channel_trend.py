@@ -58,6 +58,10 @@ class ChannelTrendParams(BaseModel):
     excluded_weekdays: list[int] = Field(
         default_factory=list, description="UTC weekdays with no new entries (0=Monday .. 6=Sunday)"
     )
+    excluded_entry_weekdays: list[int] = Field(
+        default_factory=list,
+        description="UTC weekdays with no new entries at the fill bar (0=Monday .. 6=Sunday)",
+    )
     stop_mode: Literal["atr", "structural"] = Field(
         default="atr", description="Stop at a multiple of ATR or at the opposite channel edge"
     )
@@ -99,11 +103,11 @@ class ChannelTrendParams(BaseModel):
         default=0.0, ge=0.0, le=10.0, description="ATR trailing stop multiple (0=off)"
     )
 
-    @field_validator("excluded_weekdays")
+    @field_validator("excluded_weekdays", "excluded_entry_weekdays")
     @classmethod
     def _valid_excluded_weekdays(cls, value: list[int]) -> list[int]:
         if any(day < 0 or day > 6 for day in value):
-            raise ValueError("excluded_weekdays must contain ISO days 0..6")
+            raise ValueError("excluded weekdays must contain ISO days 0..6")
         if len(value) != len(set(value)):
             raise ValueError("duplicate excluded weekday")
         return sorted(value)
@@ -247,6 +251,12 @@ class ChannelTrendStrategy(BaseStrategy):
             day = _weekday(last.t)
             if day in p.excluded_weekdays:
                 blocked = f"{WEEKDAYS[day]} excluded"
+                side = None
+        if side is not None and p.excluded_entry_weekdays and len(bars) >= 2:
+            step = last.t - bars[-2].t
+            fill_day = _weekday(last.t + step)
+            if fill_day in p.excluded_entry_weekdays:
+                blocked = f"{WEEKDAYS[fill_day]} entry excluded"
                 side = None
         if side is not None and momentum_bars > 0 and len(bars) > momentum_bars:
             past = bars[-1 - momentum_bars].c
@@ -437,6 +447,8 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
         parts.append(f"trailing stop {p.trail_atr_k:g} ATR" if p.trail_atr_k > 0 else "trailing stop")
     if p.excluded_weekdays:
         parts.append("no " + ", ".join(WEEKDAYS[d] for d in p.excluded_weekdays))
+    if p.excluded_entry_weekdays:
+        parts.append("no " + ", ".join(WEEKDAYS[d] for d in p.excluded_entry_weekdays) + " entries")
     if p.stop_mode == "structural":
         parts.append("structural stop")
     return " + " + " + ".join(parts) if parts else ""
