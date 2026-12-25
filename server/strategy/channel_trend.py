@@ -53,6 +53,7 @@ class ChannelTrendParams(BaseModel):
     rsi_max: float = Field(default=100.0, ge=0.0, le=100.0, description="Maximum RSI allowed")
     adx_period: int = Field(default=0, ge=0, le=100, description="ADX filter period (0=off)")
     adx_min: float = Field(default=0.0, ge=0.0, le=100.0, description="Minimum ADX allowed")
+    adx_max: float = Field(default=0.0, ge=0.0, le=100.0, description="Maximum ADX allowed (0=off)")
     vol_period: int = Field(default=0, ge=0, le=200, description="Volume SMA period (0=off)")
     vol_mult: float = Field(default=0.0, ge=0.0, le=20.0, description="Min volume as multiple of its SMA")
     excluded_weekdays: list[int] = Field(
@@ -62,6 +63,10 @@ class ChannelTrendParams(BaseModel):
         default_factory=list,
         description="UTC weekdays with no new entries at the fill bar (0=Monday .. 6=Sunday)",
     )
+    excluded_entry_months: list[int] = Field(
+        default_factory=list,
+        description="UTC months with no new entries at the fill bar (1=January .. 12=December)",
+    )
     stop_mode: Literal["atr", "structural"] = Field(
         default="atr", description="Stop at a multiple of ATR or at the opposite channel edge"
     )
@@ -70,6 +75,9 @@ class ChannelTrendParams(BaseModel):
     )
     min_breakout_atr: float = Field(
         default=0.0, ge=0.0, le=5.0, description="Minimum close beyond the channel edge, in ATR"
+    )
+    max_breakout_atr: float = Field(
+        default=0.0, ge=0.0, le=10.0, description="Maximum close beyond the channel edge, in ATR (0=off)"
     )
     filter_slope_bars: int = Field(
         default=0, ge=0, le=500, description="Bars back for the trend filter slope check (0=off)"
@@ -110,6 +118,15 @@ class ChannelTrendParams(BaseModel):
             raise ValueError("excluded weekdays must contain ISO days 0..6")
         if len(value) != len(set(value)):
             raise ValueError("duplicate excluded weekday")
+        return sorted(value)
+
+    @field_validator("excluded_entry_months")
+    @classmethod
+    def _valid_excluded_months(cls, value: list[int]) -> list[int]:
+        if any(month < 1 or month > 12 for month in value):
+            raise ValueError("excluded months must contain months 1..12")
+        if len(value) != len(set(value)):
+            raise ValueError("duplicate excluded month")
         return sorted(value)
 
 
@@ -210,6 +227,8 @@ class ChannelTrendStrategy(BaseStrategy):
             blocked = f"RSI {rsi_value:.0f} outside {p.rsi_min:g}-{p.rsi_max:g}"
         if blocked is None and (broke_up or broke_down) and adx_value is not None and adx_value < p.adx_min:
             blocked = f"ADX {adx_value:.0f} below {p.adx_min:g}"
+        if blocked is None and (broke_up or broke_down) and adx_value is not None and p.adx_max > 0 and adx_value > p.adx_max:
+            blocked = f"ADX {adx_value:.0f} above {p.adx_max:g}"
         if blocked is None and (broke_up or broke_down) and vol_ratio is not None and vol_ratio < p.vol_mult:
             blocked = f"volume {vol_ratio:.2f}x below {p.vol_mult:g}x"
         if blocked is None and slope_block:
@@ -223,6 +242,12 @@ class ChannelTrendStrategy(BaseStrategy):
             breakout_atr = abs(last.c - edge) / volatility
             if breakout_atr < p.min_breakout_atr:
                 blocked = f"breakout {breakout_atr:.2f} ATR below {p.min_breakout_atr:g} ATR"
+                side = None
+        if side is not None and p.max_breakout_atr > 0:
+            edge = upper if side == "long" else lower
+            breakout_atr = abs(last.c - edge) / volatility
+            if breakout_atr > p.max_breakout_atr:
+                blocked = f"breakout {breakout_atr:.2f} ATR above {p.max_breakout_atr:g} ATR"
                 side = None
         if side is not None and (p.atr_pct_min > 0 or p.atr_pct_max > 0):
             atr_pct = volatility / last.c * 100.0 if last.c > 0 else 0.0
@@ -257,6 +282,12 @@ class ChannelTrendStrategy(BaseStrategy):
             fill_day = _weekday(last.t + step)
             if fill_day in p.excluded_entry_weekdays:
                 blocked = f"{WEEKDAYS[fill_day]} entry excluded"
+                side = None
+        if side is not None and p.excluded_entry_months and len(bars) >= 2:
+            step = last.t - bars[-2].t
+            fill_month = (last.t + step).month
+            if fill_month in p.excluded_entry_months:
+                blocked = f"{MONTHS[fill_month - 1]} entry excluded"
                 side = None
         if side is not None and momentum_bars > 0 and len(bars) > momentum_bars:
             past = bars[-1 - momentum_bars].c
@@ -419,6 +450,10 @@ def _weekday(value: datetime) -> int:
 
 
 WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+MONTHS = (
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+)
 
 
 def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
@@ -426,11 +461,16 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
     if p.rsi_period > 0:
         parts.append(f"RSI({p.rsi_period}) {p.rsi_min:g}-{p.rsi_max:g}")
     if p.adx_period > 0:
-        parts.append(f"ADX({p.adx_period})>={p.adx_min:g}")
+        if p.adx_max > 0:
+            parts.append(f"ADX({p.adx_period}) {p.adx_min:g}-{p.adx_max:g}")
+        else:
+            parts.append(f"ADX({p.adx_period})>={p.adx_min:g}")
     if p.vol_period > 0 and p.vol_mult > 0:
         parts.append(f"volume>={p.vol_mult:g}x SMA({p.vol_period})")
     if p.min_breakout_atr > 0:
         parts.append(f"breakout>={p.min_breakout_atr:g} ATR")
+    if p.max_breakout_atr > 0:
+        parts.append(f"breakout<={p.max_breakout_atr:g} ATR")
     if p.atr_pct_min > 0:
         parts.append(f"ATR>={p.atr_pct_min:g}%")
     if p.atr_pct_max > 0:
@@ -449,6 +489,8 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
         parts.append("no " + ", ".join(WEEKDAYS[d] for d in p.excluded_weekdays))
     if p.excluded_entry_weekdays:
         parts.append("no " + ", ".join(WEEKDAYS[d] for d in p.excluded_entry_weekdays) + " entries")
+    if p.excluded_entry_months:
+        parts.append("no " + ", ".join(MONTHS[m - 1] for m in p.excluded_entry_months) + " entries")
     if p.stop_mode == "structural":
         parts.append("structural stop")
     return " + " + " + ".join(parts) if parts else ""

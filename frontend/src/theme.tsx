@@ -4,9 +4,10 @@ import type { ReactNode } from "react";
 /**
  * Themes are token sets, not stylesheets: the same components, six moods.
  *
- * `wraith` is the default and carries the Ledger identity: warm ink, a
- * vermilion stamp and a serif hand, like a paper trading book. `daylight` is
- * the same book on paper. The other themes are moods the operator can pick.
+ * `wraith` is the default and carries the Midnight Atelier identity: ink-blue
+ * paper, parchment ink, brass foil, a violet data accent and a serif hand,
+ * like a private ledger at midnight. `daylight` is the same book on paper.
+ * The other themes are moods the operator can pick.
  *
  * Two things are the operator's, not the theme's: whether the choice follows the
  * system (`auto`) and the accent colour. Both live in localStorage because they
@@ -27,32 +28,32 @@ export const THEMES: ThemeDefinition[] = [
   {
     id: "wraith",
     label: "Ledger",
-    hint: "ink & paper · default",
-    swatch: ["#14110c", "#ec5f33", "#f2e9d6"],
+    hint: "midnight & brass · default",
+    swatch: ["#0b0e17", "#e8b45a", "#f4ecd8"],
   },
   {
     id: "hud",
-    label: "HUD",
-    hint: "cyan · classic",
-    swatch: ["#070b11", "#37e0d0", "#3ddc84"],
+    label: "Deep Sea",
+    hint: "coral & ice · classic",
+    swatch: ["#06121c", "#ff8a5c", "#6fd3ff"],
   },
   {
     id: "aurora",
     label: "Aurora",
     hint: "violet · night",
-    swatch: ["#08060f", "#b07bff", "#4ce0a8"],
+    swatch: ["#0a0716", "#b98cff", "#6fd0ff"],
   },
   {
     id: "ember",
     label: "Ember",
     hint: "amber · warm",
-    swatch: ["#0b0806", "#ff9f45", "#8fd66b"],
+    swatch: ["#100a07", "#ffa24d", "#ffd27a"],
   },
   {
     id: "matrix",
-    label: "Matrix",
-    hint: "lime · console",
-    swatch: ["#050a07", "#a3e635", "#22d3ee"],
+    label: "Phosphor",
+    hint: "teal · console",
+    swatch: ["#04100e", "#45e0b8", "#ffd166"],
   },
   {
     id: "rgb",
@@ -64,22 +65,22 @@ export const THEMES: ThemeDefinition[] = [
     id: "daylight",
     label: "Day",
     hint: "paper · office",
-    swatch: ["#f3eee1", "#b23a1a", "#1d1811"],
+    swatch: ["#f6f1e4", "#8a5a00", "#1a1a24"],
   },
 ];
 
 /** Accents that already work on both the dark and the light surfaces. */
 export const ACCENT_PRESETS: { label: string; value: string }[] = [
-  { label: "vermilion", value: "#ec5f33" },
-  { label: "emerald", value: "#35ea86" },
-  { label: "cyan", value: "#37e0d0" },
-  { label: "violet", value: "#b07bff" },
-  { label: "amber", value: "#ff9f45" },
-  { label: "lime", value: "#a3e635" },
+  { label: "brass", value: "#e8b45a" },
+  { label: "violet", value: "#9b8cff" },
+  { label: "jade", value: "#5fd0a0" },
+  { label: "coral", value: "#ff6b57" },
+  { label: "ice", value: "#6fd3ff" },
+  { label: "amber", value: "#ffa24d" },
+  { label: "rose", value: "#ff6b9a" },
   { label: "blue", value: "#4c8dff" },
-  { label: "pink", value: "#ff5c9a" },
-  { label: "red", value: "#ff5c6c" },
-  { label: "white", value: "#e6edf7" },
+  { label: "lime", value: "#a3e635" },
+  { label: "parchment", value: "#f4ecd8" },
 ];
 
 const THEME_KEY = "ezur.theme";

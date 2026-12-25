@@ -83,6 +83,46 @@ def test_panic_fires_on_daily_loss_streak_or_stale_data():
     assert "Panic mode" in d["sentence"]
 
 
+def test_panic_stale_uses_the_real_bar_age_and_the_strategy_timeframe():
+    from server.timeutil import now_utc
+
+    now = now_utc()
+    fresh_4h = snap(
+        data={
+            "quality": "ok",
+            "provider": "public",
+            "staleness_ms": 4 * 3600 * 1000,
+            "last_bar_ts": (now - timedelta(hours=2, minutes=19)).isoformat(),
+        },
+        strategy={"timeframe": "4h"},
+    )
+    assert panic_state(fresh_4h)["on"] is False
+
+    stale_4h = snap(
+        data={
+            "quality": "ok",
+            "provider": "public",
+            "staleness_ms": 4 * 3600 * 1000,
+            "last_bar_ts": (now - timedelta(hours=5, minutes=20)).isoformat(),
+        },
+        strategy={"timeframe": "4h"},
+    )
+    state = panic_state(stale_4h)
+    assert state["on"] is True
+    assert any("last candle 5 h 20 min ago" in reason for reason in state["reasons"])
+
+    stale_1m = snap(
+        data={
+            "quality": "ok",
+            "provider": "public",
+            "last_bar_ts": (now - timedelta(minutes=20)).isoformat(),
+        },
+        strategy={"timeframe": "1m"},
+    )
+    assert panic_state(stale_1m)["on"] is True
+    assert any("last candle 20 min ago" in reason for reason in panic_state(stale_1m)["reasons"])
+
+
 def test_manual_panic_wins_over_a_healthy_snapshot():
     d = decide(snap(), manual_panic=True)
     assert d["panic"] is True and "panic mode on" in d["reasons"]

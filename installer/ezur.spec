@@ -32,6 +32,7 @@ DATAS = [
     (str(ROOT / "docs" / "research" / "round-0.3.6-report.json"), "docs/research"),
     (str(ROOT / "docs" / "research" / "round-0.3.7-report.json"), "docs/research"),
     (str(ROOT / "docs" / "research" / "round-0.3.8-report.json"), "docs/research"),
+    (str(ROOT / "docs" / "research" / "round-0.3.9-report.json"), "docs/research"),
     (str(ROOT / "config" / "gates.json"), "config"),
     (str(ROOT / "data" / "BTC_1m.csv"), "data"),
     # The annual backtest reads the swap 4h history bundled with the app: BTC

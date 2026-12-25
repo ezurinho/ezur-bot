@@ -161,6 +161,10 @@
 - [round-0.3.6-report.json](research/round-0.3.6-report.json) - Round 0.3.6 report: raw numbers for every strategy, ensemble, crowding and combination variant
 - [round-0.3.6-strategy.md](research/round-0.3.6-strategy.md) - Round 0.3.6 strategy research: funding crowding filter, funding tilt, Donchian channel ensemble, ATR compression, body quality, volume and slope filters, partial exits, re-entry, break-even and trail-by-R
 - [round-0.3.6.md](research/round-0.3.6.md) - Round 0.3.6: funding crowding filter, funding tilt, Donchian channel ensemble, ATR compression, body quality, volume and slope filters, partial exits, re-entry, break-even and trail-by-R
+- [round-0.3.9-preregistration.md](research/round-0.3.9-preregistration.md) - Round 0.3.9 pre-registration: regime risk scaling on the new baseline, month-of-year filters, volatility regime, breakout distance, RSI and ADX caps
+- [round-0.3.9-report.json](research/round-0.3.9-report.json) - Round 0.3.9 report: raw numbers for every regime, month, volatility, strategy and combination variant
+- [round-0.3.9-strategy.md](research/round-0.3.9-strategy.md) - Round 0.3.9 strategy research: regime risk scaling on the new baseline, month-of-year filters, volatility regime, breakout distance, RSI and ADX caps
+- [round-0.3.9.md](research/round-0.3.9.md) - Round 0.3.9: regime risk scaling on the new baseline, month-of-year filters, volatility regime, breakout distance, RSI and ADX caps
 - [round-0.3.8-preregistration.md](research/round-0.3.8-preregistration.md) - Round 0.3.8 pre-registration: day-of-week entry filters, near-miss refinements and return ideas
 - [round-0.3.8-report.json](research/round-0.3.8-report.json) - Round 0.3.8 report: raw numbers for every day filter, refinement and combination variant
 - [round-0.3.8-strategy.md](research/round-0.3.8-strategy.md) - Round 0.3.8 strategy research: day-of-week entry filters, near-miss refinements and return ideas

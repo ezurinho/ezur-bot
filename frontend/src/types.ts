@@ -467,8 +467,8 @@ export interface ResearchInfo {
   round?: string;
   generated_utc?: string | null;
   window?: { start?: string; end?: string };
-  hypotheses?: { rules: number; strategy: number; ensemble?: number; crowd?: number; overlay?: number; day?: number; combo?: number };
-  labels?: { rules: string; strategy: string; ensemble?: string; crowd?: string; overlay?: string; day?: string; combo?: string };
+  hypotheses?: { rules: number; strategy: number; ensemble?: number; crowd?: number; overlay?: number; day?: number; regime?: number; month?: number; vol?: number; combo?: number };
+  labels?: { rules: string; strategy: string; ensemble?: string; crowd?: string; overlay?: string; day?: string; regime?: string; month?: string; vol?: string; combo?: string };
   tested_line?: string;
   risk?: ResearchRisk | null;
   tested?: number;
@@ -481,6 +481,9 @@ export interface ResearchInfo {
   crowd?: ResearchIdea[];
   overlay?: ResearchIdea[];
   day?: ResearchIdea[];
+  regime?: ResearchIdea[];
+  month?: ResearchIdea[];
+  vol?: ResearchIdea[];
   combo?: ResearchIdea[];
   engine_match?: boolean;
   monte_carlo?: {
