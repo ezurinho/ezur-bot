@@ -213,7 +213,9 @@ def fetch_from_source(
             if not chunk:
                 break
             collected = _merge_bars(chunk, collected)
-            if len(chunk) < want:
+            # The newest page carries the candle still in progress, which the
+            # parser drops: one short of the request is still a full page.
+            if len(chunk) < want - 1:
                 break
             end_time = int(chunk[0].t.timestamp() * 1000) - 1
         return collected[-need:]
@@ -248,7 +250,9 @@ def fetch_from_source(
             if not chunk:
                 break
             collected = _merge_bars(chunk, collected)
-            if len(chunk) < want:
+            # The newest page carries the candle still in progress, which the
+            # parser drops: one short of the request is still a full page.
+            if len(chunk) < want - 1:
                 break
             after = int(chunk[0].t.timestamp() * 1000)
         return collected[-need:]

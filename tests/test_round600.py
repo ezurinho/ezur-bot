@@ -410,6 +410,12 @@ def test_binance_backfill_paginates_to_the_requested_history(monkeypatch) -> Non
         limit = int(params["limit"])
         end = int(params["endTime"]) if "endTime" in params else now_ms
         rows = []
+        if "endTime" not in params:
+            # The newest page carries the candle still in progress: one less closed bar.
+            opened = now_ms - step + 1000
+            rows.append([opened, "1", "2", "0.5", "1.5", "10", opened + step - 1])
+            end = opened
+            limit -= 1
         for index in range(limit):
             opened = end - step * (index + 1)
             rows.append([opened, "1", "2", "0.5", "1.5", "10", opened + step - 1])
@@ -438,6 +444,12 @@ def test_okx_backfill_paginates_with_after(monkeypatch) -> None:
         limit = int(params["limit"])
         after = int(params["after"]) if "after" in params else now_ms
         rows = []
+        if "after" not in params:
+            # The newest page carries the candle still in progress: one less closed bar.
+            opened = now_ms - step + 1000
+            rows.append([str(opened), "1", "2", "0.5", "1.5", "10", "0", "0", "0"])
+            after = opened
+            limit -= 1
         for index in range(limit):
             opened = after - step * (index + 1)
             rows.append([str(opened), "1", "2", "0.5", "1.5", "10", "0", "0", "1"])
