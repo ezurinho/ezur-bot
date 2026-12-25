@@ -495,12 +495,36 @@ export interface PaperShadowInfo {
   computed_at?: string;
 }
 
+export interface PaperHoldCoin {
+  symbol: string;
+  start_price: number;
+  end_price: number;
+  return_pct: number | null;
+}
+
+export interface PaperBuyHoldInfo {
+  available: boolean;
+  reason?: string;
+  start?: string;
+  end?: string | null;
+  symbols?: string[];
+  initial?: number;
+  coins?: PaperHoldCoin[];
+  equal_weight_pct?: number;
+  equal_weight_net?: number;
+  btc_pct?: number | null;
+  equity?: PaperEquityPoint[];
+  note?: string;
+  computed_at?: string;
+}
+
 export interface PaperTestInfo {
   start: string;
   goal: PaperGoalInfo;
   trades: PaperTestTrade[];
   equity: PaperEquityPoint[];
   shadow: PaperShadowInfo;
+  buy_hold?: PaperBuyHoldInfo;
 }
 
 export interface ResearchIdea {

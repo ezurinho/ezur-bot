@@ -34,6 +34,15 @@ from datetime import date, datetime, timezone
 from typing import Any
 
 from .models import Bar
+from .market.macro import (
+    change_pct_at,
+    dxy_regime,
+    percentile_at,
+    spx_correlation,
+    squeeze_percentile_before,
+    sum_at,
+    xs_momentum_percentile,
+)
 from .strategy.indicators import adx, atr, highest, lowest, rsi, sma
 from .strategy.regime import ethbtc_regime, market_breadth_pct
 
@@ -419,12 +428,28 @@ def market_regime(market_bars: dict[str, list[Bar]] | None, when: datetime | Non
     }
 
 
+def _signal_bar_before(bars: list[Bar] | None, when: datetime | None) -> datetime | None:
+    """The signal bar stamp: the last bar that closed at or before `when`."""
+    if not bars or when is None:
+        return None
+    found = None
+    for bar in bars:
+        stamp = _utc(bar.t)
+        if stamp is not None and stamp < when:
+            found = stamp
+        else:
+            break
+    return found
+
+
 def closed_features(
     trade: Any,
     *,
     bars: list[Bar] | None,
     btc_bars: list[Bar] | None = None,
     market_bars: dict[str, list[Bar]] | None = None,
+    xs_bars: dict[str, list[Bar]] | None = None,
+    macro: dict[str, Any] | None = None,
     funding_bps: float | None = None,
     correlation: float | None = None,
     params: dict[str, Any] | None = None,
@@ -447,6 +472,20 @@ def closed_features(
     regime = btc_regime(btc_bars, opened)
     breadth = market_regime(market_bars, opened)
     excursions = trade_excursions(trade, bars)
+    macro_map = macro if isinstance(macro, dict) else {}
+    signal_ts = _signal_bar_before(bars, opened)
+    squeeze_pct = squeeze_percentile_before(bars or [], opened, 20, 200) if opened is not None else None
+    xs_pct = (
+        xs_momentum_percentile(xs_bars, symbol, signal_ts, 30)
+        if xs_bars and signal_ts is not None
+        else None
+    )
+    spx_corr = spx_correlation(bars, macro_map.get("SPX"), opened, 30) if opened is not None else None
+    dxy_trend = dxy_regime(macro_map.get("DXY"), opened, 50) if opened is not None else None
+    stables_flow = change_pct_at(macro_map.get("STABLES"), opened, 30) if opened is not None else None
+    etf_flow = sum_at(macro_map.get("ETF_FLOW"), opened, 5) if opened is not None else None
+    oi_change = change_pct_at(macro_map.get("BTC_OI"), opened, 1) if opened is not None else None
+    oi_pct = percentile_at(macro_map.get("BTC_OI"), opened, 365) if opened is not None else None
     return {
         "schema": FEATURE_SCHEMA,
         "kind": "closed",
@@ -474,6 +513,14 @@ def closed_features(
         **snapshot,
         "funding_bps": _round(_finite(funding_bps), 3),
         "correlation": _round(_finite(correlation), 3),
+        "squeeze_pct": _round(_finite(squeeze_pct), 1),
+        "xs_momentum_pct": _round(_finite(xs_pct), 1),
+        "spx_corr": _round(_finite(spx_corr), 3),
+        "dxy_trend": dxy_trend,
+        "stables_flow_30d": _round(_finite(stables_flow), 3),
+        "etf_flow_5d": _round(_finite(etf_flow), 2),
+        "oi_change_24h": _round(_finite(oi_change), 3),
+        "oi_percentile": _round(_finite(oi_pct), 1),
         **regime,
         **breadth,
         "tags": [str(tag) for tag in (tags or [])],

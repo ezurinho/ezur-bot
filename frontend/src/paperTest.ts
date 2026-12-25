@@ -1,4 +1,4 @@
-import type { PaperShadowInfo, PaperTestTrade } from "./types";
+import type { PaperBuyHoldInfo, PaperShadowInfo, PaperTestTrade } from "./types";
 import { formatDateTime, formatValue, sideLabel, toFinite } from "./utils";
 
 /** Closed and open paper trades since the test started. */
@@ -80,4 +80,27 @@ export function paperShadowSummary(shadow: PaperShadowInfo): string {
   const closedWord = `${trades} closed ${trades === 1 ? "trade" : "trades"}`;
   const openWord = open > 0 ? ` · ${open} open` : "";
   return `${closedWord}${openWord} · net ${paperShadowNet(shadow)} · PF ${paperShadowPf(shadow)} · win rate ${paperShadowWinRate(shadow)} · avg R ${paperShadowAvgR(shadow)}`;
+}
+
+export function paperHoldPct(hold: PaperBuyHoldInfo): string {
+  const pct = toFinite(hold.equal_weight_pct);
+  if (pct === null) return "—";
+  return `${pct > 0 ? "+" : ""}${pct.toFixed(2)}%`;
+}
+
+export function paperHoldNet(hold: PaperBuyHoldInfo): string {
+  const net = toFinite(hold.equal_weight_net);
+  if (net === null) return "—";
+  return signedMoney(net);
+}
+
+export function paperHoldBtc(hold: PaperBuyHoldInfo): string {
+  const pct = toFinite(hold.btc_pct);
+  if (pct === null) return "—";
+  return `${pct > 0 ? "+" : ""}${pct.toFixed(2)}%`;
+}
+
+export function paperHoldLine(hold: PaperBuyHoldInfo): string {
+  const coins = hold.symbols?.length ?? hold.coins?.length ?? 0;
+  return `Buy and hold of the same ${coins} coins since the test start: ${paperHoldPct(hold)} (${paperHoldNet(hold)}). BTC: ${paperHoldBtc(hold)}.`;
 }

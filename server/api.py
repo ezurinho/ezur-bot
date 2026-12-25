@@ -1289,10 +1289,38 @@ def _paper_test_row(row: dict[str, Any], *, status: str) -> dict[str, Any]:
     }
 
 
-@router.get("/paper-test")
-def get_paper_test(request: Request) -> dict[str, Any]:
+PAPER_CSV_COLUMNS = [
+    "status",
+    "symbol",
+    "side",
+    "units",
+    "entry_price",
+    "exit_price",
+    "stop_price",
+    "target_price",
+    "opened_ts",
+    "closed_ts",
+    "pnl_net",
+    "r_multiple",
+    "exit_reason",
+    "unrealized",
+    "r_open",
+]
+
+
+def _paper_csv(rows: list[dict[str, Any]]) -> str:
+    buffer = io.StringIO()
+    writer = csv.DictWriter(buffer, fieldnames=PAPER_CSV_COLUMNS, extrasaction="ignore")
+    writer.writeheader()
+    for row in rows:
+        writer.writerow({name: row.get(name, "") for name in PAPER_CSV_COLUMNS})
+    return buffer.getvalue()
+
+
+def _paper_test_payload(request: Request) -> dict[str, Any]:
     """The paper test page: the goal, every trade since the start, the equity curve and the shadow."""
     from .paper_goal import PAPER_GOAL_START, paper_goal
+    from .paper_hold import buy_hold
     from .paper_shadow import paper_shadow, start_shadow
 
     engine = _engine(request)
@@ -1361,7 +1389,44 @@ def get_paper_test(request: Request) -> dict[str, Any]:
         "trades": rows,
         "equity": equity,
         "shadow": shadow,
+        "buy_hold": buy_hold(settings, start=PAPER_GOAL_START),
     }
+
+
+@router.get("/paper-test")
+def get_paper_test(request: Request) -> dict[str, Any]:
+    """The paper test page: the goal, every trade since the start, the equity curve and the shadow."""
+    return _paper_test_payload(request)
+
+
+@router.get("/paper-test/trades.csv", response_class=PlainTextResponse)
+def export_paper_test_trades(request: Request) -> PlainTextResponse:
+    """Every paper test trade since the start as a CSV file."""
+    payload = _paper_test_payload(request)
+    return PlainTextResponse(
+        _paper_csv(payload["trades"]),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="ezur-paper-test-trades.csv"'},
+    )
+
+
+@router.get("/paper-shadow/trades.csv", response_class=PlainTextResponse)
+def export_paper_shadow_trades(request: Request) -> PlainTextResponse:
+    """Every shadow trade since the start as a CSV file."""
+    from .paper_shadow import paper_shadow, start_shadow
+
+    engine = _engine(request)
+    settings = getattr(request.app.state, "configured_settings", None) or engine.settings
+    profile_dir = Path(request.app.state.config_path).parent
+    payload = paper_shadow(settings, profile_dir)
+    if not payload.get("available") and not payload.get("computing") and payload.get("reason") is None:
+        start_shadow(settings, profile_dir)
+        payload = paper_shadow(settings, profile_dir)
+    return PlainTextResponse(
+        _paper_csv(payload.get("rows") or []),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="ezur-paper-shadow-trades.csv"'},
+    )
 
 
 @router.get("/paper-shadow")

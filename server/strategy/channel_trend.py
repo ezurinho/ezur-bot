@@ -33,6 +33,16 @@ from .base import (
     Zone,
 )
 from ..models import Bar
+from ..market.macro import (
+    change_pct_at,
+    dxy_regime,
+    etf_regime,
+    flow_regime,
+    percentile_at,
+    spx_correlation,
+    squeeze_percentile,
+    xs_momentum_percentile,
+)
 from .indicators import adx, atr, atr_series, highest, lowest, rsi, sma
 from .regime import VOL_WARMUP_DAYS, btc_vol_percentile, ethbtc_regime, market_breadth_pct
 
@@ -151,6 +161,115 @@ class ChannelTrendParams(BaseModel):
     trail_atr_k: float = Field(
         default=0.0, ge=0.0, le=10.0, description="ATR trailing stop multiple (0=off)"
     )
+    squeeze_bars: int = Field(default=0, ge=0, le=200, description="Bars in the squeeze window (0=off)")
+    squeeze_lookback: int = Field(
+        default=200, ge=20, le=1000, description="Bars of squeeze history for the percentile"
+    )
+    squeeze_max: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=100.0,
+        description="Skip entries when the squeeze percentile is above this (0=off)",
+    )
+    squeeze_min: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=100.0,
+        description="Skip entries when the squeeze percentile is below this (0=off)",
+    )
+    xs_momentum_days: int = Field(
+        default=0, ge=0, le=400, description="Cross-sectional momentum lookback in days (0=off)"
+    )
+    xs_momentum_min: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=100.0,
+        description="Min cross-sectional momentum percentile for longs, mirrored for shorts (0=off)",
+    )
+    xs_mode: Literal["with", "against"] = Field(
+        default="with",
+        description="with: longs in the top and shorts in the bottom; against: the reverse",
+    )
+    spx_corr_days: int = Field(
+        default=30, ge=5, le=200, description="Days of daily returns for the SPX correlation"
+    )
+    spx_corr_max: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=1.0,
+        description="Skip entries when the SPX correlation is above this (0=off)",
+    )
+    spx_corr_min: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=1.0,
+        description="Skip entries when the SPX correlation is below this (0=off)",
+    )
+    dxy_days: int = Field(default=50, ge=5, le=400, description="SMA days of the dollar index")
+    dxy_mode: Literal[
+        "off",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+        "all_above",
+        "all_below",
+    ] = Field(
+        default="off",
+        description="DXY against its SMA: which side needs which regime (off=no filter)",
+    )
+    stables_days: int = Field(
+        default=30, ge=1, le=400, description="Days of the stablecoin supply change"
+    )
+    stables_mode: Literal[
+        "off",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+        "all_above",
+        "all_below",
+    ] = Field(
+        default="off",
+        description="Stablecoin supply change over the days: which side needs which regime (off=no filter)",
+    )
+    etf_days: int = Field(default=5, ge=1, le=60, description="Days of the ETF net flow sum")
+    etf_mode: Literal[
+        "off",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+        "all_above",
+        "all_below",
+    ] = Field(
+        default="off",
+        description="ETF net flow over the days: which side needs which regime (off=no filter)",
+    )
+    oi_change_max: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=100.0,
+        description="Skip entries when BTC open interest 24h change % is above this (0=off)",
+    )
+    oi_percentile_max: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=100.0,
+        description="Skip entries when BTC open interest percentile over a year is above this (0=off)",
+    )
+    oi_percentile_min: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=100.0,
+        description="Skip entries when BTC open interest percentile over a year is below this (0=off)",
+    )
+    funding_max_bps: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=100.0,
+        description="Skip longs when the funding rate is above this many bps and shorts when below minus this (0=off)",
+    )
 
     @field_validator("excluded_weekdays", "excluded_entry_weekdays")
     @classmethod
@@ -208,6 +327,7 @@ class ChannelTrendStrategy(BaseStrategy):
             filter_bars + (self.params.filter_slope_bars if self.params.filter_slope_bars > 0 else 0),
             momentum_bars + 1 if momentum_bars > 0 else 0,
             vol_bars,
+            _extra_bars(self.params),
         ) + 2
         return Warmup(bars={"*": needed}, session_ready=False)
 
@@ -387,6 +507,86 @@ class ChannelTrendStrategy(BaseStrategy):
                 elif side == "short" and change > -p.momentum_min:
                     blocked = f"momentum {change:.1f}% over {p.momentum_days} days above -{p.momentum_min:g}%"
                     side = None
+        macro = md.context.get("macro") if isinstance(md.context, dict) else None
+        macro = macro if isinstance(macro, dict) else {}
+        if side is not None and p.squeeze_bars > 0 and (p.squeeze_max > 0 or p.squeeze_min > 0):
+            squeeze = squeeze_percentile(history, p.squeeze_bars, p.squeeze_lookback)
+            if squeeze is not None:
+                if p.squeeze_max > 0 and squeeze > p.squeeze_max:
+                    blocked = f"squeeze percentile {squeeze:.0f} above {p.squeeze_max:g}"
+                    side = None
+                elif p.squeeze_min > 0 and squeeze < p.squeeze_min:
+                    blocked = f"squeeze percentile {squeeze:.0f} below {p.squeeze_min:g}"
+                    side = None
+        if side is not None and p.xs_momentum_days > 0 and p.xs_momentum_min > 0:
+            rank = xs_momentum_percentile(md.bars, md.primary, last.t, p.xs_momentum_days)
+            if rank is not None:
+                want = rank if p.xs_mode == "with" else 100.0 - rank
+                if side == "long" and want < p.xs_momentum_min:
+                    blocked = f"cross-sectional momentum percentile {rank:.0f} below {p.xs_momentum_min:g}"
+                    side = None
+                elif side == "short" and want > 100.0 - p.xs_momentum_min:
+                    blocked = f"cross-sectional momentum percentile {rank:.0f} above {100.0 - p.xs_momentum_min:g}"
+                    side = None
+        if side is not None and (p.spx_corr_max > 0 or p.spx_corr_min > 0):
+            corr = spx_correlation(bars, macro.get("SPX"), last.t, p.spx_corr_days)
+            if corr is not None:
+                if p.spx_corr_max > 0 and corr > p.spx_corr_max:
+                    blocked = f"SPX correlation {corr:.2f} above {p.spx_corr_max:g}"
+                    side = None
+                elif p.spx_corr_min > 0 and corr < p.spx_corr_min:
+                    blocked = f"SPX correlation {corr:.2f} below {p.spx_corr_min:g}"
+                    side = None
+        if side is not None and p.dxy_mode != "off":
+            regime = dxy_regime(macro.get("DXY"), last.t, p.dxy_days)
+            if regime is not None:
+                scope, want = p.dxy_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"DXY {regime} its SMA({p.dxy_days})"
+                    side = None
+        if side is not None and p.stables_mode != "off":
+            regime = flow_regime(macro.get("STABLES"), last.t, p.stables_days)
+            if regime is not None:
+                scope, want = p.stables_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"stablecoin supply {regime} over {p.stables_days} days"
+                    side = None
+        if side is not None and p.etf_mode != "off":
+            regime = etf_regime(macro.get("ETF_FLOW"), last.t, p.etf_days)
+            if regime is not None:
+                scope, want = p.etf_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"ETF net flow {regime} over {p.etf_days} days"
+                    side = None
+        if side is not None and (p.oi_change_max > 0 or p.oi_percentile_max > 0 or p.oi_percentile_min > 0):
+            oi = macro.get("BTC_OI")
+            if p.oi_change_max > 0:
+                oi_change = change_pct_at(oi, last.t, 1)
+                if oi_change is not None and oi_change > p.oi_change_max:
+                    blocked = f"BTC open interest 24h change {oi_change:.1f}% above {p.oi_change_max:g}%"
+                    side = None
+            if side is not None and p.oi_percentile_max > 0:
+                oi_rank = percentile_at(oi, last.t, 365)
+                if oi_rank is not None and oi_rank > p.oi_percentile_max:
+                    blocked = f"BTC open interest percentile {oi_rank:.0f} above {p.oi_percentile_max:g}"
+                    side = None
+            if side is not None and p.oi_percentile_min > 0:
+                oi_rank = percentile_at(oi, last.t, 365)
+                if oi_rank is not None and oi_rank < p.oi_percentile_min:
+                    blocked = f"BTC open interest percentile {oi_rank:.0f} below {p.oi_percentile_min:g}"
+                    side = None
+        if side is not None and p.funding_max_bps > 0:
+            funding = md.context.get("funding_bps") if isinstance(md.context, dict) else None
+            if isinstance(funding, (int, float)):
+                if side == "long" and funding > p.funding_max_bps:
+                    blocked = f"funding {funding:.1f} bps above {p.funding_max_bps:g} bps"
+                    side = None
+                elif side == "short" and funding < -p.funding_max_bps:
+                    blocked = f"funding {funding:.1f} bps below -{p.funding_max_bps:g} bps"
+                    side = None
 
         phases.append(
             Phase(key="channel", label="Channel", status="done", ts=last.t, detail=f"{lower:.2f} – {upper:.2f}")
@@ -517,6 +717,16 @@ def _step_minutes(bars: list[Bar]) -> float:
     return deltas[len(deltas) // 2]
 
 
+def _extra_bars(p: ChannelTrendParams) -> int:
+    """Bars the newer filters need: squeeze history, cross-sectional and SPX lookbacks."""
+    squeeze = 0
+    if p.squeeze_bars > 0 and (p.squeeze_max > 0 or p.squeeze_min > 0):
+        squeeze = p.squeeze_lookback + p.squeeze_bars + 1
+    xs = p.xs_momentum_days * 6 + 2 if (p.xs_momentum_days > 0 and p.xs_momentum_min > 0) else 0
+    corr = (p.spx_corr_days + 2) * 6 if (p.spx_corr_max > 0 or p.spx_corr_min > 0) else 0
+    return max(squeeze, xs, corr)
+
+
 def _needed(p: ChannelTrendParams, filter_bars: int, momentum_bars: int = 0) -> int:
     return max(
         p.channel,
@@ -527,6 +737,7 @@ def _needed(p: ChannelTrendParams, filter_bars: int, momentum_bars: int = 0) -> 
         p.vol_period + 1 if p.vol_period > 0 else 0,
         momentum_bars + 1 if momentum_bars > 0 else 0,
         p.atr_period + 50 if p.atr_ratio_max > 0 else 0,
+        _extra_bars(p),
     ) + 2
 
 
@@ -593,6 +804,30 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
         parts.append(f"BTC vol percentile>={p.vol_percentile_min:g}")
     if p.stop_mode == "structural":
         parts.append("structural stop")
+    if p.squeeze_bars > 0 and p.squeeze_max > 0:
+        parts.append(f"squeeze percentile<={p.squeeze_max:g}")
+    if p.squeeze_bars > 0 and p.squeeze_min > 0:
+        parts.append(f"squeeze percentile>={p.squeeze_min:g}")
+    if p.xs_momentum_days > 0 and p.xs_momentum_min > 0:
+        parts.append(f"cross-sectional momentum {p.xs_mode} {p.xs_momentum_min:g}% over {p.xs_momentum_days} days")
+    if p.spx_corr_max > 0:
+        parts.append(f"SPX correlation<={p.spx_corr_max:g}")
+    if p.spx_corr_min > 0:
+        parts.append(f"SPX correlation>={p.spx_corr_min:g}")
+    if p.dxy_mode != "off":
+        parts.append("DXY " + p.dxy_mode.replace("_", " "))
+    if p.stables_mode != "off":
+        parts.append("stablecoin supply " + p.stables_mode.replace("_", " "))
+    if p.etf_mode != "off":
+        parts.append("ETF flow " + p.etf_mode.replace("_", " "))
+    if p.oi_change_max > 0:
+        parts.append(f"BTC OI 24h change<={p.oi_change_max:g}%")
+    if p.oi_percentile_max > 0:
+        parts.append(f"BTC OI percentile<={p.oi_percentile_max:g}")
+    if p.oi_percentile_min > 0:
+        parts.append(f"BTC OI percentile>={p.oi_percentile_min:g}")
+    if p.funding_max_bps > 0:
+        parts.append(f"funding<={p.funding_max_bps:g} bps")
     return " + " + " + ".join(parts) if parts else ""
 
 

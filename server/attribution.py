@@ -194,6 +194,42 @@ GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
     ),
     ("breadth_bucket", "market breadth", lambda f: _breadth_bucket(f.get("breadth_pct"))),
     ("ethbtc_bucket", "ETH/BTC vs SMA200", lambda f: _text(f.get("ethbtc_regime"))),
+    (
+        "squeeze_bucket",
+        "squeeze percentile",
+        lambda f: _bucket(f.get("squeeze_pct"), (33.0, 66.0), ("low", "mid", "high")),
+    ),
+    (
+        "xs_bucket",
+        "cross-sectional momentum",
+        lambda f: _bucket(f.get("xs_momentum_pct"), (33.0, 66.0), ("low", "mid", "high")),
+    ),
+    (
+        "spx_corr_bucket",
+        "SPX correlation",
+        lambda f: _bucket(f.get("spx_corr"), (0.2, 0.5), ("low", "mid", "high")),
+    ),
+    ("dxy_bucket", "DXY vs SMA50", lambda f: _text(f.get("dxy_trend"))),
+    (
+        "stables_bucket",
+        "stablecoin supply",
+        lambda f: _bucket(f.get("stables_flow_30d"), (-1.0, 1.0), ("down", "flat", "up")),
+    ),
+    (
+        "etf_bucket",
+        "ETF flow",
+        lambda f: _bucket(f.get("etf_flow_5d"), (-100.0, 100.0), ("outflow", "flat", "inflow")),
+    ),
+    (
+        "oi_bucket",
+        "BTC open interest 24h",
+        lambda f: _bucket(f.get("oi_change_24h"), (-1.0, 1.0), ("down", "flat", "up")),
+    ),
+    (
+        "oi_pct_bucket",
+        "BTC open interest percentile",
+        lambda f: _bucket(f.get("oi_percentile"), (33.0, 66.0), ("low", "mid", "high")),
+    ),
 )
 
 SKIPPED_GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (

@@ -1,0 +1,10 @@
+{
+  "bytes": 52784,
+  "fetched_utc": "2026-12-25T16:46:33+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-spx.v1",
+  "sha256": "2992f10a420066f4de3ec234ff53aa27ba184e4984943058c38b0d6abaad8764",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/%5EGSPC?range=10y&interval=1d"
+}

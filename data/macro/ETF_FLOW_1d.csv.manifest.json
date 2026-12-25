@@ -1,0 +1,10 @@
+{
+  "bytes": 12965,
+  "fetched_utc": "2026-12-25T16:46:34+00:00",
+  "first_date": "2024-01-11",
+  "last_date": "2026-12-24",
+  "rows": 758,
+  "schema": "ezur-bot.macro-etf-flow.v1",
+  "sha256": "126720c3f57f121dc333134a7f8d01ed98324667a95f5d921336b3ab4d1d2244",
+  "source": "https://farside.co.uk/bitcoin-etf-flow-all-data/"
+}

@@ -1,0 +1,10 @@
+{
+  "bytes": 83459,
+  "fetched_utc": "2026-12-25T16:48:17+00:00",
+  "first_date": "2020-09-01",
+  "last_date": "2026-12-24",
+  "rows": 2306,
+  "schema": "ezur-bot.macro-btc-oi.v1",
+  "sha256": "b0268c2d17b3cff67817bcba79727fdc826344af55ec0e3dd559c12d7675d39c",
+  "source": "https://data.binance.vision/data/futures/um/daily/metrics/BTCUSDT/"
+}

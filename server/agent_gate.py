@@ -167,7 +167,7 @@ BASELINE_DAILY_SHARPE = 0.13467
 # 0.6.0 (39 ideas) and 0.7.0 (2 agent proposals) tested 106 ideas on the same
 # data. They are part of the search space, so they count in the trial number
 # of the deflated Sharpe ratio even when their daily series is not kept.
-PRIOR_TRIALS = 106
+PRIOR_TRIALS = 110
 EULER_GAMMA = 0.5772156649015329
 
 ENGINE_EXPLANATION = (
@@ -247,12 +247,12 @@ _MARKET_BARS_CACHE: dict[tuple[str, str], list[Any]] = {}
 
 
 def load_market_bars(folder: Path | None = None) -> dict[str, list[Any]]:
-    """Full 4h bars of the market coins for the regime filters."""
+    """Full 4h bars of the 28 base coins for the regime and cross-sectional filters."""
     from .models import Bar
 
     base = folder or data_dir()
     out: dict[str, list[Any]] = {}
-    for symbol in MARKET_COINS:
+    for symbol in BASE_SYMBOLS:
         path = base / f"{symbol}_4h.csv"
         if not path.is_file():
             continue

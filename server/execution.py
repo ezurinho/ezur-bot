@@ -34,6 +34,8 @@ worse than not offering it.
 
 from __future__ import annotations
 
+from bisect import bisect_right
+
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable, Literal, Mapping
@@ -96,27 +98,27 @@ class FundingSchedule:
                 rows.append((stamp, rate))
         return cls(rows, instrument=instrument)
 
+    def _stamps(self) -> list[datetime]:
+        stamps = getattr(self, "_stamp_cache", None)
+        if stamps is None or len(stamps) != len(self.rows):
+            stamps = [row[0] for row in self.rows]
+            self._stamp_cache = stamps
+        return stamps
+
     def rate_at(self, when: datetime) -> float | None:
         """Last funding rate at or before ``when``, or None when there is none."""
         stamp = when if when.tzinfo is not None else when.replace(tzinfo=timezone.utc)
-        found: float | None = None
-        for row_stamp, rate in self.rows:
-            if row_stamp > stamp:
-                break
-            found = rate
-        return found
+        index = bisect_right(self._stamps(), stamp) - 1
+        return self.rows[index][1] if index >= 0 else None
 
     def sum_between(self, start: datetime, end: datetime) -> float:
         """Sum of the rates paid in ``(start, end]``."""
         opened = start if start.tzinfo is not None else start.replace(tzinfo=timezone.utc)
         closed = end if end.tzinfo is not None else end.replace(tzinfo=timezone.utc)
-        total = 0.0
-        for row_stamp, rate in self.rows:
-            if row_stamp > closed:
-                break
-            if row_stamp > opened:
-                total += rate
-        return total
+        stamps = self._stamps()
+        lo = bisect_right(stamps, opened)
+        hi = bisect_right(stamps, closed)
+        return sum(rate for _, rate in self.rows[lo:hi])
 
 
 def _parse_funding_stamp(raw: dict[str, Any]) -> datetime | None:
