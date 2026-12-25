@@ -1279,7 +1279,7 @@ def get_research() -> dict[str, Any]:
 
 
 class AgentRunRequest(BaseModel):
-    max_proposals: int = Field(default=2, ge=1, le=3)
+    max_proposals: int = Field(default=3, ge=1, le=3)
 
 
 class AgentRollbackRequest(BaseModel):

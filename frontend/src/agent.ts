@@ -47,6 +47,21 @@ export function agentMemoryLine(info?: AgentInfo | null): string {
   return `Memory: ${total} ${total === 1 ? "idea" : "ideas"} tried, ${failed} failed, ${passed} passed, ${families} ${families === 1 ? "family" : "families"}.`;
 }
 
+/** One line: the families the agent leaves alone after two failures. */
+export function agentBlockedLine(info?: AgentInfo | null): string {
+  const blocked = info?.memory?.blocked_families ?? [];
+  if (blocked.length === 0) return "";
+  return `Blocked families: ${blocked.join(", ")}.`;
+}
+
+/** One line: the failed idea closest to passing, so the memory teaches something. */
+export function agentClosestLine(info?: AgentInfo | null): string {
+  const closest = info?.memory?.closest;
+  if (!closest || !closest.name) return "";
+  const why = closest.why ? ` — ${closest.why}` : "";
+  return `Closest idea: ${closest.name}${why}.`;
+}
+
 /** One line: when the next round runs. */
 export function agentScheduleLine(info?: AgentInfo | null): string {
   const schedule = info?.schedule;

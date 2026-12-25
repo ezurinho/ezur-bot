@@ -858,7 +858,7 @@ export const api = {
   paperReplay: () => request<PaperReplayInfo>("/api/paper-replay"),
   research: () => request<import("./types").ResearchInfo>("/api/research"),
   agent: () => request<import("./types").AgentInfo>("/api/agent"),
-  runAgent: (maxProposals = 2) =>
+  runAgent: (maxProposals = 3) =>
     request<{ started: boolean; running: boolean; progress?: { stage?: string; detail?: string } }>(
       "/api/agent/run",
       { method: "POST", body: JSON.stringify({ max_proposals: maxProposals }) },

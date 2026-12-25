@@ -169,6 +169,8 @@ class StrategyBlock(_Model):
     rejections: dict[str, int] = Field(default_factory=dict)
     # UTC weekdays with no new entries at the fill bar (0=Monday .. 6=Sunday).
     excluded_entry_weekdays: list[int] = Field(default_factory=list)
+    # UTC hours with no new entries at the fill bar (0..23).
+    excluded_entry_hours: list[int] = Field(default_factory=list)
 
 
 class SessionModel(_Model):

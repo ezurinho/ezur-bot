@@ -219,6 +219,7 @@ def test_snapshot_has_no_strategy_specific_keys(settings):
         "rejection",
         "rejections",
         "excluded_entry_weekdays",
+        "excluded_entry_hours",
     }
 
 

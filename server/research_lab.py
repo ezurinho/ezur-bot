@@ -76,6 +76,7 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
     crowd = _ideas(report.get("crowd") or {})
     overlay = _ideas(report.get("overlay") or {})
     day = _ideas(report.get("day") or {})
+    hour = _ideas(report.get("hour") or {})
     regime = _ideas(report.get("regime") or {})
     month = _ideas(report.get("month") or {})
     vol = _ideas(report.get("vol") or {})
@@ -86,8 +87,8 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
     hypotheses = report.get("hypotheses") or {}
     engine = report.get("engine") or {}
     monte_carlo = report.get("monte_carlo") or None
-    tested = len(rules) + len(strategy) + len(crowd) + len(overlay) + len(day) + len(regime) + len(month) + len(vol) + len(combo)
-    passed = sum(1 for item in rules + strategy + crowd + overlay + day + regime + month + vol + combo if item["passes"])
+    tested = len(rules) + len(strategy) + len(crowd) + len(overlay) + len(day) + len(hour) + len(regime) + len(month) + len(vol) + len(combo)
+    passed = sum(1 for item in rules + strategy + crowd + overlay + day + hour + regime + month + vol + combo if item["passes"])
     engine_match = bool(engine) and all(bool((item or {}).get("match", {}).get("accepted")) for item in engine.values())
     mc_block = None
     if isinstance(monte_carlo, dict) and monte_carlo.get("return_pct"):
@@ -119,6 +120,9 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
     if day or "day" in hypotheses or "day" in labels:
         hypotheses_block["day"] = int(hypotheses.get("day", len(day)))
         label_block["day"] = str(labels.get("day") or "day-of-week entry filters")
+    if hour or "hour" in hypotheses or "hour" in labels:
+        hypotheses_block["hour"] = int(hypotheses.get("hour", len(hour)))
+        label_block["hour"] = str(labels.get("hour") or "hour-of-day entry filters")
     if regime or "regime" in hypotheses or "regime" in labels:
         hypotheses_block["regime"] = int(hypotheses.get("regime", len(regime)))
         label_block["regime"] = str(labels.get("regime") or "regime risk scaling variants")
@@ -176,6 +180,7 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
         "crowd": crowd,
         "overlay": overlay,
         "day": day,
+        "hour": hour,
         "regime": regime,
         "month": month,
         "vol": vol,

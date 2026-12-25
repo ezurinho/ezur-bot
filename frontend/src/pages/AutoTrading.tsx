@@ -16,7 +16,9 @@ import {
 } from "../research";
 import type { AgentInfo, PaperGoalInfo, PaperReplayInfo, ResearchInfo } from "../types";
 import {
+  agentBlockedLine,
   agentBucketLines,
+  agentClosestLine,
   agentHeadline,
   agentJournalLine,
   agentMemoryLine,
@@ -132,7 +134,7 @@ export function AutoTrading() {
     if (agentBusy || agent?.running || typeof api.runAgent !== "function") return;
     setAgentBusy(true);
     try {
-      const result = await api.runAgent(2);
+      const result = await api.runAgent(3);
       push({
         title: result.started ? "Round started" : "A round is already running",
         detail: result.started
@@ -754,6 +756,16 @@ export function AutoTrading() {
           <p className="auto-muted small" data-auto-agent-memory>
             {agentMemoryLine(agent)}
           </p>
+          {agentBlockedLine(agent) ? (
+            <p className="auto-muted small" data-auto-agent-blocked>
+              {agentBlockedLine(agent)}
+            </p>
+          ) : null}
+          {agentClosestLine(agent) ? (
+            <p className="auto-muted small" data-auto-agent-closest>
+              {agentClosestLine(agent)}
+            </p>
+          ) : null}
           <p className="auto-muted small" data-auto-agent-schedule>
             {agentScheduleLine(agent)}
           </p>
