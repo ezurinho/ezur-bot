@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import csv
+import os
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -249,6 +250,24 @@ def test_shadow_key_changes_with_settings_window_and_new_bars(tmp_path: Path) ->
     newer = last_closed_bar(data_dir, symbols)
     assert newer is not None and newer > end
     assert shadow_key(settings, "2026-01-02T00:00:00+00:00", newer.isoformat(), data_dir, symbols) != key
+
+
+def test_shadow_key_ignores_identical_rewrites(tmp_path: Path) -> None:
+    start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    data_dir = _coin_dir(tmp_path, start=start, bars=10)
+    settings = _settings()
+    symbols = ["BTC", "ETH"]
+    end = last_closed_bar(data_dir, symbols)
+    assert end is not None
+    key = shadow_key(settings, "2026-01-02T00:00:00+00:00", end.isoformat(), data_dir, symbols)
+    path = data_dir / "BTC_4h.csv"
+    before = path.read_bytes()
+    path.write_bytes(before)
+    os.utime(path, (1_800_000_000, 1_800_000_000))
+    assert path.read_bytes() == before
+    assert shadow_key(settings, "2026-01-02T00:00:00+00:00", end.isoformat(), data_dir, symbols) == key
+    _write_coin_csv(path, "BTC", start=start, bars=11, price=60000.0)
+    assert shadow_key(settings, "2026-01-02T00:00:00+00:00", end.isoformat(), data_dir, symbols) != key
 
 
 def test_shadow_cache_roundtrip_and_background_start(tmp_path: Path, monkeypatch) -> None:
