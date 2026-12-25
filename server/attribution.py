@@ -109,6 +109,17 @@ def _funding_bucket(value: Any) -> str:
     return "near zero"
 
 
+def _breadth_bucket(value: Any) -> str:
+    number = _finite(value)
+    if number is None:
+        return "unknown"
+    if number < 40.0:
+        return "low"
+    if number > 70.0:
+        return "high"
+    return "mid"
+
+
 def _weekday(value: Any) -> str:
     number = _finite(value)
     if number is None:
@@ -181,6 +192,8 @@ GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
         "30d momentum",
         lambda f: _bucket(f.get("momentum_30d_pct"), (-5.0, 5.0), ("down", "flat", "up")),
     ),
+    ("breadth_bucket", "market breadth", lambda f: _breadth_bucket(f.get("breadth_pct"))),
+    ("ethbtc_bucket", "ETH/BTC vs SMA200", lambda f: _text(f.get("ethbtc_regime"))),
 )
 
 SKIPPED_GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
@@ -195,6 +208,8 @@ SKIPPED_GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
     ("atr_bucket", "ATR %", lambda f: _bucket(f.get("atr_pct"), (1.5, 3.0), ("low", "mid", "high"))),
     ("btc_trend", "BTC vs SMA200", lambda f: _text(f.get("btc_trend"))),
     ("funding_bucket", "funding", lambda f: _funding_bucket(f.get("funding_bps"))),
+    ("breadth_bucket", "market breadth", lambda f: _breadth_bucket(f.get("breadth_pct"))),
+    ("ethbtc_bucket", "ETH/BTC vs SMA200", lambda f: _text(f.get("ethbtc_regime"))),
 )
 
 

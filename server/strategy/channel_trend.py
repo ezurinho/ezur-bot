@@ -34,6 +34,7 @@ from .base import (
 )
 from ..models import Bar
 from .indicators import adx, atr, atr_series, highest, lowest, rsi, sma
+from .regime import VOL_WARMUP_DAYS, btc_vol_percentile, ethbtc_regime, market_breadth_pct
 
 
 class ChannelTrendParams(BaseModel):
@@ -70,6 +71,42 @@ class ChannelTrendParams(BaseModel):
     excluded_entry_hours: list[int] = Field(
         default_factory=list,
         description="UTC hours with no new entries at the fill bar (0..23)",
+    )
+    breadth_min: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=100.0,
+        description="Skip entries when market breadth (share of coins above SMA(200)) is below this percent (0=off)",
+    )
+    breadth_max: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=100.0,
+        description="Skip entries when market breadth is above this percent (0=off)",
+    )
+    ethbtc_mode: Literal[
+        "off",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+        "all_above",
+        "all_below",
+    ] = Field(
+        default="off",
+        description="ETH/BTC against its SMA(200): which side needs which regime (off=no filter)",
+    )
+    vol_percentile_max: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=100.0,
+        description="Skip entries when BTC 30-day realized volatility percentile over 1 year is above this (0=off)",
+    )
+    vol_percentile_min: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=100.0,
+        description="Skip entries when BTC 30-day realized volatility percentile over 1 year is below this (0=off)",
     )
     stop_mode: Literal["atr", "structural"] = Field(
         default="atr", description="Stop at a multiple of ATR or at the opposite channel edge"
@@ -160,11 +197,17 @@ class ChannelTrendStrategy(BaseStrategy):
             # bar timestamps are known.
             filter_bars = self.params.filter_days * 6
         momentum_bars = self.params.momentum_days * 6 if self.params.momentum_days > 0 else 0
+        vol_bars = 0
+        if self.params.vol_percentile_max > 0 or self.params.vol_percentile_min > 0:
+            # Same 4h default as filter_days: the percentile needs a full year
+            # of daily closes plus the 30-day window.
+            vol_bars = VOL_WARMUP_DAYS * 6
         needed = max(
             self.params.channel,
             self.params.atr_period,
             filter_bars + (self.params.filter_slope_bars if self.params.filter_slope_bars > 0 else 0),
             momentum_bars + 1 if momentum_bars > 0 else 0,
+            vol_bars,
         ) + 2
         return Warmup(bars={"*": needed}, session_ready=False)
 
@@ -308,6 +351,32 @@ class ChannelTrendStrategy(BaseStrategy):
             if fill_hour in p.excluded_entry_hours:
                 blocked = f"{fill_hour:02d}:00 UTC entry excluded"
                 side = None
+        if side is not None and (p.breadth_min > 0 or p.breadth_max > 0):
+            breadth = market_breadth_pct(md.bars, last.t)
+            if breadth is not None:
+                if p.breadth_min > 0 and breadth < p.breadth_min:
+                    blocked = f"breadth {breadth:.0f}% below {p.breadth_min:g}%"
+                    side = None
+                elif p.breadth_max > 0 and breadth > p.breadth_max:
+                    blocked = f"breadth {breadth:.0f}% above {p.breadth_max:g}%"
+                    side = None
+        if side is not None and p.ethbtc_mode != "off":
+            regime = ethbtc_regime(md.bars, last.t)
+            if regime is not None:
+                scope, want = p.ethbtc_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"ETH/BTC {regime} its SMA(200)"
+                    side = None
+        if side is not None and (p.vol_percentile_min > 0 or p.vol_percentile_max > 0):
+            percentile = btc_vol_percentile(md.bars.get("BTC") or [], last.t)
+            if percentile is not None:
+                if p.vol_percentile_max > 0 and percentile > p.vol_percentile_max:
+                    blocked = f"BTC volatility percentile {percentile:.0f} above {p.vol_percentile_max:g}"
+                    side = None
+                elif p.vol_percentile_min > 0 and percentile < p.vol_percentile_min:
+                    blocked = f"BTC volatility percentile {percentile:.0f} below {p.vol_percentile_min:g}"
+                    side = None
         if side is not None and momentum_bars > 0 and len(bars) > momentum_bars:
             past = bars[-1 - momentum_bars].c
             if past > 0:
@@ -512,6 +581,16 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
         parts.append("no " + ", ".join(MONTHS[m - 1] for m in p.excluded_entry_months) + " entries")
     if p.excluded_entry_hours:
         parts.append("no " + ", ".join(f"{hour:02d}:00" for hour in p.excluded_entry_hours) + " UTC entries")
+    if p.breadth_min > 0:
+        parts.append(f"breadth>={p.breadth_min:g}%")
+    if p.breadth_max > 0:
+        parts.append(f"breadth<={p.breadth_max:g}%")
+    if p.ethbtc_mode != "off":
+        parts.append("ETH/BTC " + p.ethbtc_mode.replace("_", " "))
+    if p.vol_percentile_max > 0:
+        parts.append(f"BTC vol percentile<={p.vol_percentile_max:g}")
+    if p.vol_percentile_min > 0:
+        parts.append(f"BTC vol percentile>={p.vol_percentile_min:g}")
     if p.stop_mode == "structural":
         parts.append("structural stop")
     return " + " + " + ".join(parts) if parts else ""

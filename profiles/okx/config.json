@@ -58,7 +58,7 @@
     "stop_floor_frac": 0.0
   },
   "feed": {
-    "backfill_bars": 240,
+    "backfill_bars": 2400,
     "csv_path": "data/bars.csv",
     "latency_ms": 0,
     "loop_sessions": false,
@@ -275,7 +275,8 @@
       "rr": 6.0,
       "stop_atr": 3.0,
       "target_mode": "trailing",
-      "trail_atr_k": 4.0
+      "trail_atr_k": 4.0,
+      "vol_percentile_max": 90.0
     },
     "timeframe": "4h",
     "timeframe_signal": null,
