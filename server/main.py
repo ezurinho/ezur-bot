@@ -590,9 +590,43 @@ def create_app(
                     f"autostart failed:{error}",
                 )
                 store.insert_event("warn", "engine", f"auto_start failed:{error}")
+
+        async def agent_loop() -> None:
+            """One agent round when the schedule says so, paper mode only."""
+            while True:
+                await asyncio.sleep(1800)
+                try:
+                    from .agent import round_due, schedule_mode, start_round_thread
+                    from .attribution import build_attribution
+
+                    if schedule_mode() == "off" or not round_due(store):
+                        continue
+                    if engine.mode != "paper" or engine.state.status != "running":
+                        continue
+                    if int(build_attribution(store, mode=engine.mode).get("trades") or 0) < 5:
+                        continue
+                    configured = getattr(app.state, "configured_settings", None) or engine.settings
+                    start_round_thread(
+                        store,
+                        settings=configured,
+                        config_path=config_path,
+                        trigger="schedule",
+                        mode=engine.mode,
+                        engine=engine,
+                        app_state=app.state,
+                    )
+                except Exception:  # noqa: BLE001 - a failed round must not stop the app
+                    logger.exception("agent round failed")
+
+        agent_task = asyncio.create_task(agent_loop())
         try:
             yield
         finally:
+            agent_task.cancel()
+            try:
+                await agent_task
+            except asyncio.CancelledError:
+                pass
             auto_updater.stop()
             backup_task.cancel()
             try:

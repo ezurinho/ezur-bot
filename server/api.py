@@ -1278,6 +1278,78 @@ def get_research() -> dict[str, Any]:
     return latest_research()
 
 
+class AgentRunRequest(BaseModel):
+    max_proposals: int = Field(default=2, ge=1, le=3)
+
+
+class AgentRollbackRequest(BaseModel):
+    version_id: int = Field(ge=1)
+
+
+@router.get("/agent")
+def get_agent(request: Request) -> dict[str, Any]:
+    """The AI research card: what the agent learned, proposed and promoted."""
+    from .agent import agent_payload
+
+    engine = _engine(request)
+    return agent_payload(_store(request), mode=engine.mode)
+
+
+@router.get("/attribution")
+def get_attribution(request: Request) -> dict[str, Any]:
+    """The deterministic attribution summary over the saved journal."""
+    from .attribution import build_attribution
+
+    engine = _engine(request)
+    return build_attribution(_store(request), mode=engine.mode)
+
+
+@router.post("/agent/run")
+def run_agent_round(request: Request, body: AgentRunRequest | None = None) -> dict[str, Any]:
+    """Start one agent round in the background. One round at a time."""
+    from .agent import round_status, start_round_thread
+
+    engine = _engine(request)
+    configured = getattr(request.app.state, "configured_settings", None) or engine.settings
+    payload = body or AgentRunRequest()
+    started = start_round_thread(
+        _store(request),
+        settings=configured,
+        config_path=getattr(request.app.state, "config_path", None),
+        trigger="manual",
+        mode=engine.mode,
+        max_proposals=payload.max_proposals,
+        engine=engine,
+        app_state=request.app.state,
+    )
+    return {
+        "started": started,
+        "running": True if started else bool(round_status().get("running")),
+        "progress": round_status(),
+    }
+
+
+@router.post("/agent/rollback")
+def rollback_agent(request: Request, body: AgentRollbackRequest) -> dict[str, Any]:
+    """Return the strategy to an earlier version (strategy params only)."""
+    from .agent import agent_payload, rollback
+
+    engine = _engine(request)
+    configured = getattr(request.app.state, "configured_settings", None) or engine.settings
+    try:
+        active = rollback(
+            _store(request),
+            version_id=body.version_id,
+            configured_settings=configured,
+            config_path=getattr(request.app.state, "config_path", None),
+            engine=engine,
+            app_state=request.app.state,
+        )
+    except (ValueError, KeyError) as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return {"active": active, "agent": agent_payload(_store(request), mode=engine.mode)}
+
+
 @router.post("/panic")
 async def panic_on(request: Request) -> dict[str, Any]:
     """Panic mode: stop new entries right now, keep managing what is open."""

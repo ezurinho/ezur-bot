@@ -271,7 +271,7 @@ describe("paperReplay 0.2.99 helpers", () => {
 
   it("writes the replay costs and coins in one line", () => {
     expect(paperReplayCosts(replay())).toBe(
-      "Max drawdown 18.7% · Fees $854.78 · Funding -$131.70 · Coins BTC, ETH, FIL, SOL, XRP",
+      "Max drawdown 18.7%, Fees $854.78, Funding -$131.70, Coins BTC, ETH, FIL, SOL, XRP",
     );
     expect(paperReplayCosts(replay({ max_drawdown_pct: undefined, fees: undefined, funding: undefined, symbols: undefined }))).toBe("");
   });
@@ -292,7 +292,7 @@ describe("paper replay comparison on the Simple home", () => {
       "Forward test (the gate): 0 of 40 trades, profit factor —. Replay (in-sample): 142 trades, profit factor 2.60 against the 1.335 bar.",
     );
     expect(block.querySelector("[data-paper-replay-costs]")?.textContent).toBe(
-      "Max drawdown 18.7% · Fees $854.78 · Funding -$131.70 · Coins BTC, ETH, FIL, SOL, XRP",
+      "Max drawdown 18.7%, Fees $854.78, Funding -$131.70, Coins BTC, ETH, FIL, SOL, XRP",
     );
     expect(block.querySelector("[data-paper-replay-line]")?.textContent).toContain(
       "142 trades, profit factor 2.60, win rate 27%, net +$19,648.35.",

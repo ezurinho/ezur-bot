@@ -1,0 +1,419 @@
+"""Deterministic attribution of the closed book and the skipped signals.
+
+No AI and no prediction: plain counts and averages over the feature rows the
+engine saved. The agent reads this summary; it never reads raw candles and
+never computes a metric itself.
+
+Every bucket reports the same columns: trades, win rate, expectancy in R,
+profit factor, net, average MFE and MAE in R, what was left on the table
+(``mfe_r - r``) and the share of the best move the exit kept. A bucket with
+fewer than ``MIN_SAMPLE`` trades is shown but never named a lesson.
+"""
+
+from __future__ import annotations
+
+import math
+from datetime import datetime, timezone
+from typing import Any, Callable
+
+MIN_SAMPLE = 5
+TOP_LIMIT = 3
+NOTE = (
+    "Counts and averages over the saved journal. Small samples are noise: "
+    "a bucket needs at least 5 trades to be named a lesson."
+)
+
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+MONTHS = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
+
+
+def _finite(value: Any) -> float | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _round(value: float | None, places: int = 3) -> float | None:
+    if value is None or not math.isfinite(value):
+        return None
+    return round(value, places)
+
+
+def _mean(values: list[float]) -> float | None:
+    return sum(values) / len(values) if values else None
+
+
+def _bucket(value: Any, edges: tuple[float, float], names: tuple[str, str, str]) -> str:
+    number = _finite(value)
+    if number is None:
+        return "unknown"
+    if number < edges[0]:
+        return names[0]
+    if number > edges[1]:
+        return names[2]
+    return names[1]
+
+
+def _hour_bucket(value: Any) -> str:
+    number = _finite(value)
+    if number is None:
+        return "unknown"
+    hour = int(number) % 24
+    if hour < 6:
+        return "00-06 UTC"
+    if hour < 12:
+        return "06-12 UTC"
+    if hour < 18:
+        return "12-18 UTC"
+    return "18-24 UTC"
+
+
+def _hold_bucket(value: Any) -> str:
+    number = _finite(value)
+    if number is None:
+        return "unknown"
+    if number < 24:
+        return "under 1 day"
+    if number < 96:
+        return "1 to 4 days"
+    if number < 240:
+        return "4 to 10 days"
+    return "over 10 days"
+
+
+def _funding_bucket(value: Any) -> str:
+    number = _finite(value)
+    if number is None:
+        return "unknown"
+    if number < -1.0:
+        return "shorts pay"
+    if number > 1.0:
+        return "longs pay"
+    return "near zero"
+
+
+def _weekday(value: Any) -> str:
+    number = _finite(value)
+    if number is None:
+        return "unknown"
+    index = int(number)
+    return WEEKDAYS[index] if 0 <= index <= 6 else "unknown"
+
+
+def _month(value: Any) -> str:
+    number = _finite(value)
+    if number is None:
+        return "unknown"
+    index = int(number)
+    return MONTHS[index - 1] if 1 <= index <= 12 else "unknown"
+
+
+def _text(value: Any, fallback: str = "unknown") -> str:
+    text = str(value or "").strip()
+    return text or fallback
+
+
+# (key, label, reader). The reader turns one feature dict into a bucket name.
+GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
+    ("symbol", "coin", lambda f: _text(f.get("symbol"))),
+    ("side", "side", lambda f: _text(f.get("side"))),
+    ("exit_reason", "exit", lambda f: _text(f.get("exit_reason"))),
+    ("weekday", "weekday", lambda f: _weekday(f.get("weekday"))),
+    ("hour", "hour of day", lambda f: _hour_bucket(f.get("hour"))),
+    ("month", "month", lambda f: _month(f.get("month"))),
+    ("regime", "regime", lambda f: _text(f.get("regime"))),
+    ("btc_trend", "BTC vs SMA200", lambda f: _text(f.get("btc_trend"))),
+    ("btc_vol_bucket", "BTC volatility", lambda f: _text(f.get("btc_vol_bucket"))),
+    (
+        "atr_bucket",
+        "ATR %",
+        lambda f: _bucket(f.get("atr_pct"), (1.5, 3.0), ("low", "mid", "high")),
+    ),
+    ("adx_bucket", "ADX", lambda f: _bucket(f.get("adx"), (20.0, 30.0), ("weak", "mid", "strong"))),
+    ("rsi_bucket", "RSI", lambda f: _bucket(f.get("rsi"), (40.0, 60.0), ("low", "mid", "high"))),
+    ("funding_bucket", "funding", lambda f: _funding_bucket(f.get("funding_bps"))),
+    (
+        "correlation_bucket",
+        "BTC correlation",
+        lambda f: _bucket(f.get("correlation"), (0.5, 0.8), ("low", "mid", "high")),
+    ),
+    (
+        "breakout_bucket",
+        "breakout ATR",
+        lambda f: _bucket(f.get("breakout_atr"), (0.25, 0.75), ("small", "mid", "big")),
+    ),
+    (
+        "tide_bucket",
+        "trend distance",
+        lambda f: _bucket(f.get("tide_distance_pct"), (-5.0, 5.0), ("far below", "near", "far above")),
+    ),
+    ("hold_bucket", "hold time", lambda f: _hold_bucket(f.get("hold_hours"))),
+    ("channel_side", "channel side", lambda f: _text(f.get("channel_side"))),
+    (
+        "volume_bucket",
+        "volume",
+        lambda f: _bucket(f.get("volume_ratio"), (0.8, 1.5), ("low", "normal", "high")),
+    ),
+    (
+        "body_bucket",
+        "close strength",
+        lambda f: _bucket(f.get("body_position"), (0.4, 0.7), ("weak", "mid", "strong")),
+    ),
+)
+
+SKIPPED_GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
+    ("reason", "reason", lambda f: _text(f.get("reason"))),
+    ("symbol", "coin", lambda f: _text(f.get("symbol"))),
+    ("side", "side", lambda f: _text(f.get("side"))),
+    ("regime", "regime", lambda f: _text(f.get("regime"))),
+    ("weekday", "weekday", lambda f: _weekday(f.get("weekday"))),
+    ("hour", "hour of day", lambda f: _hour_bucket(f.get("hour"))),
+    ("adx_bucket", "ADX", lambda f: _bucket(f.get("adx"), (20.0, 30.0), ("weak", "mid", "strong"))),
+    ("rsi_bucket", "RSI", lambda f: _bucket(f.get("rsi"), (40.0, 60.0), ("low", "mid", "high"))),
+    ("atr_bucket", "ATR %", lambda f: _bucket(f.get("atr_pct"), (1.5, 3.0), ("low", "mid", "high"))),
+    ("btc_trend", "BTC vs SMA200", lambda f: _text(f.get("btc_trend"))),
+    ("funding_bucket", "funding", lambda f: _funding_bucket(f.get("funding_bps"))),
+)
+
+
+def _stats(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    trades = len(rows)
+    pnls = [row["pnl"] for row in rows]
+    wins = [value for value in pnls if value > 0]
+    losses = [value for value in pnls if value < 0]
+    gross_win = sum(wins)
+    gross_loss = -sum(losses)
+    rs = [row["r"] for row in rows if row["r"] is not None]
+    mfe = [row["mfe_r"] for row in rows if row["mfe_r"] is not None]
+    mae = [row["mae_r"] for row in rows if row["mae_r"] is not None]
+    giveback = [row["giveback_r"] for row in rows if row["giveback_r"] is not None]
+    pairs = [(row["r"], row["mfe_r"]) for row in rows if row["r"] is not None and row["mfe_r"] is not None]
+    total_r = sum(r for r, _ in pairs)
+    total_mfe = sum(m for _, m in pairs)
+    profit_factor: float | None = None
+    if gross_loss > 0:
+        profit_factor = round(gross_win / gross_loss, 3)
+    return {
+        "trades": trades,
+        "wins": len(wins),
+        "losses": len(losses),
+        "win_rate": round(len(wins) / trades, 4) if trades else None,
+        "expectancy_r": _round(_mean(rs)),
+        "profit_factor": profit_factor,
+        "net": round(sum(pnls), 2),
+        "avg_mfe_r": _round(_mean(mfe)),
+        "avg_mae_r": _round(_mean(mae)),
+        "left_on_table_r": _round(_mean(giveback)),
+        "capture_pct": round(total_r / total_mfe * 100.0, 1) if pairs and total_mfe > 0 else None,
+    }
+
+
+def _row(trade: dict[str, Any], features: dict[str, Any], journal: dict[str, Any] | None) -> dict[str, Any]:
+    entry = journal or {}
+    tags = entry.get("tags") if isinstance(entry.get("tags"), list) else features.get("tags") or []
+    note = str(entry.get("note") or features.get("note") or "")
+    merged = {
+        **features,
+        "symbol": features.get("symbol") or trade.get("symbol"),
+        "side": features.get("side") or trade.get("side"),
+        "exit_reason": features.get("exit_reason") or trade.get("exit_reason"),
+        "tags": [str(tag) for tag in tags],
+        "note": note,
+    }
+    return {
+        "trade_id": trade.get("id"),
+        "pnl": _finite(trade.get("pnl_net")) or 0.0,
+        "r": _finite(trade.get("r_multiple")),
+        "mfe_r": _finite(features.get("mfe_r")),
+        "mae_r": _finite(features.get("mae_r")),
+        "giveback_r": _finite(features.get("giveback_r")),
+        "capture": _finite(features.get("capture")),
+        "features": merged,
+    }
+
+
+def _fallback_features(trade: dict[str, Any]) -> dict[str, Any]:
+    """Old trades saved before the journal: the basics still count."""
+    opened = None
+    raw = trade.get("opened_ts")
+    if isinstance(raw, str) and raw:
+        try:
+            opened = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        except ValueError:
+            opened = None
+    return {
+        "symbol": trade.get("symbol"),
+        "side": trade.get("side"),
+        "exit_reason": trade.get("exit_reason"),
+        "weekday": opened.weekday() if opened else None,
+        "hour": opened.hour if opened else None,
+        "month": opened.month if opened else None,
+    }
+
+
+def _line(label: str, stats: dict[str, Any]) -> str:
+    parts = [f"{stats['trades']} trades"]
+    if stats.get("win_rate") is not None:
+        parts.append(f"{stats['win_rate'] * 100:.0f}% wins")
+    if stats.get("expectancy_r") is not None:
+        parts.append(f"{stats['expectancy_r']:+.2f} R each")
+    if stats.get("profit_factor") is not None:
+        parts.append(f"PF {stats['profit_factor']:.2f}")
+    parts.append(f"net {stats['net']:+,.2f}")
+    return f"{label}: " + ", ".join(parts)
+
+
+def summarize_attribution(
+    trades: list[dict[str, Any]],
+    features: dict[int, dict[str, Any]],
+    journal: dict[str, dict[str, Any]] | None = None,
+    skipped: list[dict[str, Any]] | None = None,
+    *,
+    mode: str | None = None,
+) -> dict[str, Any]:
+    """Group the closed book and the skipped signals by every feature."""
+    entries = journal or {}
+    rows: list[dict[str, Any]] = []
+    for trade in trades:
+        ident = trade.get("id")
+        feature = features.get(int(ident)) if ident is not None else None
+        if not isinstance(feature, dict):
+            feature = _fallback_features(trade)
+        rows.append(_row(trade, feature, entries.get(str(ident))))
+    overall = _stats(rows)
+    groups: dict[str, dict[str, Any]] = {}
+    for key, label, reader in GROUPS:
+        buckets: dict[str, list[dict[str, Any]]] = {}
+        for row in rows:
+            buckets.setdefault(reader(row["features"]), []).append(row)
+        groups[key] = {
+            "label": label,
+            "buckets": [
+                {"key": name, "label": name, **_stats(items)}
+                for name, items in sorted(buckets.items(), key=lambda item: (-len(item[1]), item[0]))
+            ],
+        }
+    tag_buckets: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        for tag in row["features"].get("tags") or []:
+            tag_buckets.setdefault(str(tag), []).append(row)
+    groups["tag"] = {
+        "label": "tag",
+        "buckets": [
+            {"key": name, "label": name, **_stats(items)}
+            for name, items in sorted(tag_buckets.items(), key=lambda item: (-len(item[1]), item[0]))
+        ],
+    }
+    noted = [row for row in rows if row["features"].get("note")]
+    groups["note"] = {
+        "label": "note",
+        "buckets": [
+            {"key": "with note", "label": "with note", **_stats(noted)},
+            {"key": "no note", "label": "no note", **_stats([row for row in rows if not row["features"].get("note")])},
+        ]
+        if rows
+        else [],
+    }
+
+    candidates: list[dict[str, Any]] = []
+    for key, label, _reader in GROUPS:
+        if key in ("hold_bucket", "exit_reason"):
+            continue
+        for bucket in groups[key]["buckets"]:
+            if bucket["trades"] < MIN_SAMPLE or bucket["expectancy_r"] is None:
+                continue
+            candidates.append(
+                {
+                    "group": key,
+                    "group_label": label,
+                    "key": bucket["key"],
+                    "label": f"{label}: {bucket['key']}",
+                    "trades": bucket["trades"],
+                    "win_rate": bucket["win_rate"],
+                    "expectancy_r": bucket["expectancy_r"],
+                    "profit_factor": bucket["profit_factor"],
+                    "net": bucket["net"],
+                    "left_on_table_r": bucket["left_on_table_r"],
+                    "capture_pct": bucket["capture_pct"],
+                    "line": _line(f"{label}: {bucket['key']}", bucket),
+                }
+            )
+    wins = sorted(
+        (item for item in candidates if item["expectancy_r"] > 0),
+        key=lambda item: (-item["expectancy_r"], -item["trades"], item["label"]),
+    )[:TOP_LIMIT]
+    mistakes = sorted(
+        (item for item in candidates if item["expectancy_r"] < -0.05 and item["net"] < 0),
+        key=lambda item: (item["expectancy_r"], -item["trades"], item["label"]),
+    )[:TOP_LIMIT]
+
+    skipped_rows = [item for item in (skipped or []) if isinstance(item, dict)]
+    skipped_features = [
+        item.get("features") if isinstance(item.get("features"), dict) else item for item in skipped_rows
+    ]
+    skipped_groups: dict[str, dict[str, Any]] = {}
+    for key, label, reader in SKIPPED_GROUPS:
+        counts: dict[str, int] = {}
+        for feature in skipped_features:
+            name = reader(feature)
+            counts[name] = counts.get(name, 0) + 1
+        skipped_groups[key] = {
+            "label": label,
+            "buckets": [
+                {"key": name, "label": name, "count": count}
+                for name, count in sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+            ],
+        }
+    skipped_top = [
+        {
+            "reason": bucket["key"],
+            "count": bucket["count"],
+            "line": f"{bucket['key']}: {bucket['count']} skipped",
+        }
+        for bucket in (skipped_groups.get("reason", {}).get("buckets") or [])[:TOP_LIMIT]
+    ]
+    return {
+        "available": bool(rows or skipped_features),
+        "generated_ts": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "mode": mode,
+        "trades": len(rows),
+        "skipped": len(skipped_features),
+        "overall": overall,
+        "groups": groups,
+        "top_wins": wins,
+        "top_mistakes": mistakes,
+        "skipped_groups": skipped_groups,
+        "skipped_top": skipped_top,
+        "note": NOTE,
+    }
+
+
+def build_attribution(store: Any, mode: str | None = None) -> dict[str, Any]:
+    """Read the store and return the attribution summary."""
+    trades = list(reversed(store.list_trades(limit=1_000_000, mode=mode)))
+    feature_rows = store.list_trade_features("closed", limit=1_000_000)
+    features: dict[int, dict[str, Any]] = {}
+    for row in feature_rows:
+        trade_id = row.get("trade_id")
+        if trade_id is not None:
+            features[int(trade_id)] = row.get("features") or {}
+    journal = store.list_journal()
+    skipped = store.list_trade_features("skipped", limit=1_000_000)
+    return summarize_attribution(trades, features, journal, skipped, mode=mode)

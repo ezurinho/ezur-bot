@@ -242,7 +242,7 @@ describe("paper goal helpers", () => {
       "The test passes when 40 trades close and the profit factor is above 1.335.",
     );
     expect(paperGoalHint(goal({ trades: 12 }))).toBe(
-      "Started 2026-12-23 · 28 trades to go · Paper money only. No real order is placed.",
+      "Started 2026-12-23, 28 trades to go. Paper money only. No real order is placed.",
     );
     expect(paperGoalHint(goal({ trades: 40 }))).toContain("All trades closed");
     expect(paperGoalCount(goal({ trades: 12 }))).toBe("12 of 40 trades");
@@ -297,7 +297,7 @@ describe("Simple home 0.2.81: paper test card", () => {
       "The test passes when 40 trades close and the profit factor is above 1.335.",
     );
     expect(card.querySelector("[data-paper-goal-hint]")?.textContent).toMatch(
-      /^Started 2026-12-23( \(\d+ (day|days) ago\)| \(today\))? · 40 trades to go · Paper money only\. No real order is placed\.$/,
+      /^Started 2026-12-23( \(\d+ (day|days) ago\)| \(today\))?, 40 trades to go\. Paper money only\. No real order is placed\.$/,
     );
     expect(card.querySelector("[data-paper-goal-backtest]")?.textContent).toContain(
       "The 2020-2026 test made profit factor 2.03 over 994 trades.",

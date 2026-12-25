@@ -15010,6 +15010,360 @@ textarea:focus-visible {
   }
 }
 
+/* ==========================================================================
+   Round 0.4.0 — AI research ledger
+   ----------------------------------------------------------------------------
+   The native research agent's card: a ruled sheet with the wins, the
+   mistakes, the last round's ideas and the gate verdict. Same midnight ink,
+   brass rules and mono figures as the ledger; jade for wins, coral for
+   mistakes, violet for the agent's memory.
+   ========================================================================== */
+
+.mode-simple .home-v2 .home-agent {
+  padding: 20px 24px 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface-2);
+}
+
+.home-agent-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mode-simple .home-v2 .home-agent h3 {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-transform: none;
+  color: var(--text);
+}
+
+.home-agent-line {
+  margin: 12px 0 0;
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.home-agent-progress {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--violet) 32%, var(--line));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--violet) 10%, transparent);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+}
+
+.home-agent-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+  margin-top: 14px;
+}
+
+.home-agent-block,
+.home-agent-proposals {
+  padding: 10px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel-2) 60%, transparent);
+}
+
+.home-agent-proposals {
+  margin-top: 14px;
+}
+
+.home-agent-title {
+  display: block;
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.home-agent-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.home-agent-row {
+  position: relative;
+  padding-left: 14px;
+  color: var(--text);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.home-agent-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.5em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.home-agent-row-good::before {
+  background: var(--good);
+}
+
+.home-agent-row-bad::before {
+  background: var(--bad);
+}
+
+.home-agent-proposal {
+  padding: 10px 0 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.home-agent-proposal:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.home-agent-proposal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.home-agent-proposal-head strong {
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.home-agent-chip {
+  flex: none;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: var(--font-ui);
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.home-agent-chip-ok {
+  border-color: color-mix(in srgb, var(--good) 50%, var(--line));
+  color: var(--good);
+}
+
+.home-agent-chip-wait {
+  border-color: color-mix(in srgb, var(--bad) 40%, var(--line));
+  color: var(--bad);
+}
+
+.home-agent-rule,
+.home-agent-why,
+.home-agent-expected,
+.home-agent-result {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.home-agent-rule {
+  color: var(--text);
+}
+
+.home-agent-why,
+.home-agent-expected {
+  color: var(--muted);
+}
+
+.home-agent-result {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+.mode-simple .home-v2 .home-agent .simple-hint {
+  display: block;
+  margin-top: 10px;
+}
+
+@media (max-width: 720px) {
+  .home-agent-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Advanced: the same card in the auto trading page. */
+
+.auto-trading .auto-agent-card .auto-hero-line {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+
+.auto-trading .auto-agent-learned {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin: 12px 0;
+}
+
+.auto-trading .auto-agent-block {
+  padding: 10px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel-2) 60%, transparent);
+}
+
+.auto-trading .auto-agent-title {
+  display: block;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.auto-trading .auto-agent-list,
+.auto-trading .auto-agent-proposals,
+.auto-trading .auto-agent-versions {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.auto-trading .auto-agent-row {
+  position: relative;
+  padding-left: 14px;
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.auto-trading .auto-agent-row::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.5em;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.auto-trading .auto-agent-row-good::before {
+  background: var(--good);
+}
+
+.auto-trading .auto-agent-row-bad::before {
+  background: var(--bad);
+}
+
+.auto-trading .auto-agent-proposal {
+  padding: 10px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--panel-2) 60%, transparent);
+}
+
+.auto-trading .auto-agent-proposal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.auto-trading .auto-agent-verdict {
+  margin: 6px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text);
+}
+
+.auto-trading .auto-agent-actions {
+  margin-top: 12px;
+}
+
+.auto-trading .auto-agent-version-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+@media (max-width: 720px) {
+  .auto-trading .auto-agent-learned {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---- AI tells cleanup: no glow wash, no pulsing dot, no colored left rule -- */
+
+.app-shell::before {
+  background:
+    radial-gradient(1200px 560px at 84% -14%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 66%),
+    radial-gradient(1000px 520px at 2% 112%, color-mix(in srgb, var(--violet) 6%, transparent), transparent 68%);
+}
+
+.simple-hero,
+.mode-simple .home-v2 .simple-hero {
+  border-left: 1px solid color-mix(in srgb, var(--line) 80%, var(--accent) 20%);
+  background-image:
+    repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--line) 34%, transparent) 31px 32px),
+    linear-gradient(180deg, color-mix(in srgb, var(--panel-2) 70%, var(--panel)), var(--panel));
+  background-position: 0 12px, 0 0;
+}
+
+.mode-simple .home-v2 .simple-reason {
+  border-left: 1px solid color-mix(in srgb, var(--warn) 26%, var(--line));
+}
+
+.mode-simple .home-v2 .home-state-operating i {
+  animation: none;
+}
+
+.promotion-gate-list li { border: 1px solid var(--line); }
+.promotion-gate-list li.is-blocking { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+.gate { border: 1px solid var(--line-soft); }
+.toast { border: 1px solid var(--line); }
+.toast-good { border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
+.toast-bad { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+.toast-warn { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
+.lab-running { border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); border-radius: 10px; padding: 10px 12px; }
+.lab-empty-reason { border: 1px solid color-mix(in srgb, var(--warn) 30%, var(--line)); }
+.reasoning { border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px 12px; }
+.reasoning.tone-border-good { border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
+.reasoning.tone-border-warn { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
+.hour-rate-best { border: 1px solid color-mix(in srgb, var(--good) 35%, var(--line)); border-radius: 8px; }
+.risk-budget { border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--line)); }
+.risk-budget-blocked { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+.risk-budget-unknown { border-color: var(--line); }
+.session-clock { border: 1px solid color-mix(in srgb, var(--accent) 14%, var(--line)); }
+.journal-digest-entry { border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--line)); border-radius: var(--radius-sm); }
+.brain-evidence-row { border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--line)); border-radius: 8px; }
+.brain-evidence-row.tone-good { border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
+.brain-evidence-row.tone-bad { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+.auto-trading .auto-evidence li { border: 1px solid var(--line); }
+.auto-trading .auto-evidence li.tone-bad { border-color: color-mix(in srgb, #e2665f 45%, var(--line)); }
+.auto-trading .auto-evidence li.tone-good { border-color: color-mix(in srgb, #56b98a 45%, var(--line)); }
+.auto-trading .auto-blocked { border: 1px solid var(--line); }
+.auto-trading .auto-blocked.tone-watch { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.auto-trading .auto-blocked.tone-bad { border-color: color-mix(in srgb, #e06c75 45%, var(--line)); }
+.auto-trading .auto-muted { text-transform: none; font-size: 12px; letter-spacing: 0; }
+
 @property --ez-hue {
   syntax: "<number>";
   inherits: true;

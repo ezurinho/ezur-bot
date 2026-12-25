@@ -40,6 +40,12 @@ from .models import (
     TradeRecord,
 )
 from .paper_goal import paper_goal as compute_paper_goal
+from .journal_features import (
+    closed_features,
+    correlation_to_btc,
+    skipped_features,
+    strategy_filter_skip,
+)
 from .rejections import (
     REJECTION_LEDGER_KEY,
     REJECTION_RECENT_LIMIT,
@@ -1572,6 +1578,7 @@ class TradingEngine:
                 self.state.block_reason = None
                 self.state.block_detail = None
                 self.state.block_count = 0
+            self._capture_strategy_filter(output, bars, primary)
             return
         if self.execution.seen_signal(output.signal.key):
             # `arm` discards a repeated key; evaluate it before risk
@@ -1581,6 +1588,7 @@ class TradingEngine:
             self.state.block_reason = "outside_window"
             self.state.block_detail = "the session is closed"
             self._note_rejection("outside_window", "the session is closed", tick.ts)
+            self._skip_signal("outside_window", "the session is closed", output, bars, primary)
             return
         if (
             self.mode in {"paper", "live"}
@@ -1592,6 +1600,7 @@ class TradingEngine:
             self.state.block_reason = "stale_data"
             self.state.block_detail = "the feed is stale"
             self._note_rejection("stale_data", "the feed is stale", tick.ts)
+            self._skip_signal("stale_data", "the feed is stale", output, bars, primary)
             return
         guard = self.edge_guard
         if guard is not None and guard.passes is False:
@@ -1600,6 +1609,7 @@ class TradingEngine:
             self.state.block_reason = "edge_below_cost"
             self.state.block_detail = guard.detail()
             self._note_rejection("edge_below_cost", guard.detail(), tick.ts)
+            self._skip_signal("edge_below_cost", guard.detail(), output, bars, primary)
             return
         funding_limit = float(self.settings.risk.max_funding_bps_8h or 0)
         if funding_limit > 0:
@@ -1611,12 +1621,14 @@ class TradingEngine:
                     self.state.block_reason = "funding_too_high"
                     self.state.block_detail = detail
                     self._note_rejection("funding_too_high", detail, tick.ts)
+                    self._skip_signal("funding_too_high", detail, output, bars, primary)
                     return
                 if output.signal.side == "short" and bps < -funding_limit:
                     detail = f"funding {bps:.2f} bps/8h below -{funding_limit:g} bps: the short pays too much"
                     self.state.block_reason = "funding_too_low"
                     self.state.block_detail = detail
                     self._note_rejection("funding_too_low", detail, tick.ts)
+                    self._skip_signal("funding_too_low", detail, output, bars, primary)
                     return
         if self.execution.position is not None and self._maybe_pyramid(tick, output.signal):
             self.state.block_reason = None
@@ -1665,6 +1677,7 @@ class TradingEngine:
             self.state.block_reason = decision.code
             self.state.block_detail = decision.message
             self._note_rejection(decision.code, decision.message, tick.ts, decision)
+            self._skip_signal(decision.code, decision.message, output, bars, primary)
             return
         if output.signal.valid_until is not None:
             live = self.mode in {"paper", "live"} and self.state.provider in LIVE_PROVIDERS
@@ -1675,6 +1688,7 @@ class TradingEngine:
                 self.state.block_reason = "stale_signal"
                 self.state.block_detail = "the signal expired"
                 self._note_rejection("stale_signal", "the signal expired", clock)
+                self._skip_signal("stale_signal", "the signal expired", output, bars, primary)
                 return
 
         prior_block = self.state.block_reason
@@ -1704,6 +1718,7 @@ class TradingEngine:
             self.state.block_reason = "cooldown_active"
             self.state.block_detail = detail
             self._note_rejection("cooldown_active", detail, tick.ts)
+            self._skip_signal("cooldown_active", detail, output, bars, primary, source="execution")
         elif prior_block == "stale_order" or prior_block in EXECUTION_REJECTIONS:
             self.state.block_reason = prior_block
             self.state.block_count = 0
@@ -1711,6 +1726,15 @@ class TradingEngine:
             self.state.block_reason = None
             self.state.block_detail = None
             self.state.block_count = 0
+            if self.execution.last_arm_rejection:
+                self._skip_signal(
+                    str(self.execution.last_arm_rejection),
+                    execution_rejection_message(str(self.execution.last_arm_rejection)),
+                    output,
+                    bars,
+                    primary,
+                    source="execution",
+                )
 
     def _expire_blocks(self, clock: datetime) -> None:
         """A lock expires when its condition is no longer met, not just on reassessment."""
@@ -2126,6 +2150,160 @@ class TradingEngine:
         if trade is not None:
             self._on_trade_closed(trade)
 
+    # --- journal features -------------------------------------------------
+    def _journal_enabled(self) -> bool:
+        return self.mode in {"paper", "live", "dry_run"}
+
+    def _feature_bars(self, symbol: str) -> list[Bar]:
+        if self._chart_symbol == symbol and self._chart_bars:
+            return list(self._chart_bars)
+        bars = self._bar_source().get(symbol)
+        if bars:
+            return list(bars)
+        return list(self._bars.get(symbol) or [])
+
+    def _btc_bars(self) -> list[Bar]:
+        parent = getattr(self, "_portfolio_parent", None)
+        if parent is not None:
+            bars = parent._bars.get("BTC") or parent._bar_source().get("BTC")
+            if bars:
+                return list(bars)
+            member = getattr(parent, "_members", {}).get("BTC")
+            if member is not None:
+                return member._feature_bars("BTC")
+        if self.settings.instruments.primary == "BTC":
+            return self._feature_bars("BTC")
+        bars = self._bar_source().get("BTC") or self._bars.get("BTC")
+        return list(bars) if bars else []
+
+    def _strategy_params(self) -> dict[str, Any]:
+        params = getattr(self.strategy, "params", None)
+        if hasattr(params, "model_dump"):
+            try:
+                return dict(params.model_dump())
+            except Exception:  # noqa: BLE001 - a feature row must not stop trading
+                return {}
+        return dict(params) if isinstance(params, dict) else {}
+
+    def _funding_bps_at(self, when: datetime) -> float | None:
+        try:
+            rate = self.execution.funding_rate_at(when)
+        except Exception:  # noqa: BLE001
+            return None
+        if rate is None:
+            return None
+        return float(rate) * 1e4
+
+    def _correlation_at(self, symbol: str, when: datetime) -> float | None:
+        parent = getattr(self, "_portfolio_parent", None)
+        if parent is not None and hasattr(parent, "_correlation_between"):
+            try:
+                return parent._correlation_between(symbol, "BTC", when)
+            except Exception:  # noqa: BLE001
+                return None
+        if symbol == "BTC":
+            return 1.0
+        return correlation_to_btc(self._feature_bars(symbol), self._btc_bars(), when)
+
+    def _capture_trade_features(self, trade: TradeRecord, trade_id: int) -> None:
+        if not self._journal_enabled():
+            return
+        try:
+            features = closed_features(
+                trade,
+                bars=self._feature_bars(trade.symbol),
+                btc_bars=self._btc_bars(),
+                funding_bps=self._funding_bps_at(trade.opened_ts),
+                correlation=self._correlation_at(trade.symbol, trade.opened_ts),
+                params=self._strategy_params(),
+            )
+            self.store.save_trade_features(
+                kind="closed",
+                ref_key=f"trade:{trade_id}",
+                trade_id=trade_id,
+                signal_key=trade.signal_key,
+                symbol=trade.symbol,
+                side=trade.side,
+                ts=trade.closed_ts.isoformat(),
+                reason=trade.exit_reason,
+                features=features,
+            )
+        except Exception:  # noqa: BLE001 - a journal row must never stop trading
+            logger.warning("could not save trade features", exc_info=True)
+
+    def _capture_skipped(
+        self, signal: dict[str, Any], bars: dict[str, list[Bar]], primary: str
+    ) -> None:
+        if not self._journal_enabled():
+            return
+        try:
+            when = signal.get("ts")
+            if not isinstance(when, datetime):
+                return
+            features = skipped_features(
+                {**signal, "symbol": primary},
+                bars=bars.get(primary) or [],
+                btc_bars=self._btc_bars(),
+                funding_bps=self._funding_bps_at(when),
+                correlation=self._correlation_at(primary, when),
+                params=self._strategy_params(),
+            )
+            key = str(
+                signal.get("key")
+                or f"{primary}:{when.isoformat()}:{signal.get('side')}:{signal.get('reason')}"
+            )
+            self.store.save_trade_features(
+                kind="skipped",
+                ref_key=f"skip:{key}",
+                trade_id=None,
+                signal_key=key,
+                symbol=primary,
+                side=str(signal.get("side") or ""),
+                ts=when.isoformat(),
+                reason=str(signal.get("reason") or "unknown"),
+                features=features,
+            )
+        except Exception:  # noqa: BLE001
+            logger.warning("could not save skipped signal features", exc_info=True)
+
+    def _skip_signal(
+        self,
+        code: str,
+        detail: str,
+        output: StrategyOutput,
+        bars: dict[str, list[Bar]],
+        primary: str,
+        source: str = "risk",
+    ) -> None:
+        signal = output.signal
+        if signal is None:
+            return
+        window = bars.get(primary) or []
+        entry = float(window[-1].c) if window else None
+        self._capture_skipped(
+            {
+                "key": signal.key,
+                "side": signal.side,
+                "entry": entry,
+                "stop": signal.stop_price,
+                "target": signal.target_price,
+                "ts": signal.ts,
+                "strength": signal.strength,
+                "reason": code,
+                "detail": detail,
+                "source": source,
+            },
+            bars,
+            primary,
+        )
+
+    def _capture_strategy_filter(
+        self, output: StrategyOutput, bars: dict[str, list[Bar]], primary: str
+    ) -> None:
+        skip = strategy_filter_skip(output, bars.get(primary) or [], self._strategy_params())
+        if skip is not None:
+            self._capture_skipped(skip, bars, primary)
+
     def _on_trade_closed(self, trade: TradeRecord) -> None:
         new_equity = self.state.equity + trade.pnl_net
         try:
@@ -2151,6 +2329,7 @@ class TradingEngine:
             self.state.position = self.execution.position
             return
         self.invalidate_stats()
+        self._capture_trade_features(trade, trade_id)
         self._closed_r.append(_finite_r(trade.r_multiple))
         self.state.equity = new_equity
         self.peak_equity = max(self.peak_equity, self.state.equity)

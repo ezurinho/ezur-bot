@@ -332,7 +332,7 @@ describe("homeWeekReview: this week in one place", () => {
       "Best trade: BTC +180 (+3.00R). Worst trade: ETH -35 (-0.58R).",
     );
     expect(homeWeekReviewTagLine(review)).toBe(
-      "By tag: plan 2 trades +240 · breakout 1 trade +180 · chop 1 trade -35. 1 trade has no tag.",
+      "By tag: plan 2 trades +240, breakout 1 trade +180, chop 1 trade -35. 1 trade has no tag.",
     );
     expect(homeWeekReviewDaysLine(review)).toBe("2 green days, 0 red days this week.");
     expect(homeWeekReviewCostsLine(review)).toBe("Fees and funding took 6 this week.");
@@ -446,18 +446,18 @@ describe("this week in review on the Simple home", () => {
       `Week of ${win.startLabel} to ${win.endLabel}`,
     );
     expect(container.querySelector("[data-week-review-trades]")?.textContent).toContain("4");
-    expect(container.querySelector("[data-week-review-trades]")?.textContent).toContain("2 won · 2 lost");
+    expect(container.querySelector("[data-week-review-trades]")?.textContent).toContain("2 won, 2 lost");
     expect(container.querySelector("[data-week-review-net]")?.textContent).toContain("+175");
     expect(container.querySelector("[data-week-review-net]")?.textContent).toContain("Average +0.73R");
     expect(container.querySelector("[data-week-review-pf]")?.textContent).toContain("3.69");
     expect(container.querySelector("[data-week-review-pf]")?.textContent).toContain(
-      "made 240 · lost 65",
+      "made 240, lost 65",
     );
     expect(container.querySelector("[data-week-review-best]")?.textContent).toBe(
       "Best trade: BTC +180 (+3.00R). Worst trade: ETH -35 (-0.58R).",
     );
     expect(container.querySelector("[data-week-review-tags]")?.textContent).toBe(
-      "By tag: plan 2 trades +240 · breakout 1 trade +180 · chop 1 trade -35. 1 trade has no tag.",
+      "By tag: plan 2 trades +240, breakout 1 trade +180, chop 1 trade -35. 1 trade has no tag.",
     );
     expect(container.querySelector("[data-week-review-days]")?.textContent).toBe(
       "2 green days, 0 red days this week.",

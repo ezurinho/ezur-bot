@@ -56,7 +56,7 @@ export function goalYearsLine(goal: GoalInfo): string {
   const rows = Object.entries(goal.years ?? {}).sort(([a], [b]) => a.localeCompare(b));
   const years = rows
     .map(([year, value]) => `${year} ${value > 0 ? "+" : ""}${Math.round(value).toLocaleString("en-US")}`)
-    .join(" · ");
+    .join(", ");
   const losing = goal.losing_years ?? [];
   const tail =
     losing.length === 0

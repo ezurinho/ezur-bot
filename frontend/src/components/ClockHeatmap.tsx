@@ -263,7 +263,7 @@ export function ClockHeatmap({
           ? `The worst is ${clockSlotName(summary.worst)}, with ${summary.worst.bucket.trades} trades. `
           : ""}
         This describes the paper record; it does not say the next session repeats it.
-        A slot can be quiet for a reason, so read the count before the colour. made by
+        A slot can be slow for a reason, so read the count before the colour. made by
         ezur.
       </p>
       <table className="sr-only">

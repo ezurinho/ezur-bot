@@ -214,7 +214,7 @@ describe("paper goal edge helpers", () => {
       paperGoalEdgeLine(
         goal({ trades: 5, has_wins: true, has_losses: true, avg_win: 110, avg_loss: 40, payoff_ratio: 2.75 }),
       ),
-    ).toBe("Average win +110.00 · Average loss -40.00 · Payoff 2.75");
+    ).toBe("Average win +110.00, Average loss -40.00, Payoff 2.75");
     expect(
       paperGoalEdgeLine(goal({ trades: 2, has_wins: true, avg_win: 15 })),
     ).toBe("Average win +15.00");
@@ -395,7 +395,7 @@ describe("Simple home 0.2.82: edge numbers and what worked card", () => {
     await screen.findByText("recent closes");
     const card = container.querySelector("[data-paper-goal]") as HTMLElement;
     expect(card.querySelector("[data-paper-goal-edge-line]")?.textContent).toBe(
-      "Average win +112.50 · Average loss -31.25 · Payoff 3.60",
+      "Average win +112.50, Average loss -31.25, Payoff 3.60",
     );
     const need = card.querySelector("[data-paper-goal-need]") as HTMLElement;
     expect(need.textContent).toBe("Breakeven win rate 22%. The test wins 33%, above breakeven.");

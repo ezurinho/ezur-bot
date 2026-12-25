@@ -267,6 +267,8 @@ class PortfolioEngine(TradingEngine):
             )
             member.record_marks = False
             member.auto_risk_live = False
+            # The journal reads BTC's candles and the correlation from the parent.
+            member._portfolio_parent = self
             member.edge_guard = self.edge_guard
             member._correlation_block = self._correlation_block  # type: ignore[method-assign]
             member.state.status = self.state.status

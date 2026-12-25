@@ -49,8 +49,20 @@ import {
   paperReplayLine,
   paperReplayWindow,
 } from "../paperReplay";
-import type { PaperReplayInfo, ResearchInfo } from "../types";
+import type { AgentInfo, PaperReplayInfo, ResearchInfo } from "../types";
 import { researchHeadline } from "../research";
+import {
+  agentBucketLines,
+  agentHeadline,
+  agentJournalLine,
+  agentMemoryLine,
+  agentProposalExpected,
+  agentProposalRule,
+  agentProposalTone,
+  agentProposalVerdict,
+  agentProposalWhy,
+  agentScheduleLine,
+} from "../agent";
 import { drawdownRoomLine } from "../riskRoom";
 import { exitQualityLine } from "../excursions";
 import { normalizeTag } from "../journalTags";
@@ -493,6 +505,7 @@ export function SimpleDashboard() {
   const [equity, setEquity] = useState<ForwardEquity | null>(null);
   const [paperReplay, setPaperReplay] = useState<PaperReplayInfo | null>(null);
   const [research, setResearch] = useState<ResearchInfo | null>(null);
+  const [agent, setAgent] = useState<AgentInfo | null>(null);
   // The folded cards request their own data, so they mount only when opened.
   const [moreOpen, setMoreOpen] = useState(false);
   const [paperCopyNote, setPaperCopyNote] = useState("");
@@ -658,6 +671,38 @@ export function SimpleDashboard() {
     };
   }, []);
 
+  // The AI research card: what the agent learned, proposed and promoted.
+  useEffect(() => {
+    let alive = true;
+    if (typeof api.agent !== "function") return;
+    Promise.resolve(api.agent())
+      .then((res) => {
+        if (!alive || !res || typeof res !== "object") return;
+        setAgent(res);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [snapshot?.risk.daily_trades]);
+
+  useEffect(() => {
+    if (!agent?.running) return;
+    let alive = true;
+    const timer = window.setInterval(() => {
+      if (typeof api.agent !== "function") return;
+      Promise.resolve(api.agent())
+        .then((res) => {
+          if (alive && res && typeof res === "object") setAgent(res);
+        })
+        .catch(() => undefined);
+    }, 5000);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+    };
+  }, [agent?.running]);
+
   // The paper replay: the same rules and costs on 2026 candles. The engine
   // runs it once in the background and caches it; the card asks on load.
   useEffect(() => {
@@ -802,7 +847,6 @@ export function SimpleDashboard() {
       return (
         <div className="page simple home-v2">
           <section className="card simple-start-error" role="alert" data-start-error>
-            <span className="simple-label">Start</span>
             <h2>The dashboard cannot reach the local server.</h2>
             <p>Start ezur.exe and wait for the paper engine. Then press Retry.</p>
             {error ? (
@@ -1063,7 +1107,6 @@ export function SimpleDashboard() {
         <span className="simple-led" aria-hidden="true" />
         <div className="hero-copy">
           <div className="home-meta">
-            <span className="simple-kicker">Paper · {session.label}</span>
             <span
               className="stamp-badge hero-stamp"
               data-paper-stamp
@@ -1126,10 +1169,10 @@ export function SimpleDashboard() {
           ) : null}
           {unlock ? <p className="simple-unlock">{unlock}</p> : null}
           <div className="simple-hint home-price" data-hero-hint>
-            {primarySymbol ?? "—"} · {price !== null ? <LivePrice price={price} /> : "no price yet"}
+            {primarySymbol ?? "—"} {price !== null ? <LivePrice price={price} /> : "no price yet"}
             {dayChange ? (
               <>
-                {" "}·{" "}
+                {", "}
                 <span
                   className={`day-change ${primaryQuote && primaryQuote.change_pct && primaryQuote.change_pct > 0 ? "tone-good" : primaryQuote && primaryQuote.change_pct && primaryQuote.change_pct < 0 ? "tone-bad" : "muted"}`}
                   data-day-change
@@ -1138,7 +1181,7 @@ export function SimpleDashboard() {
                 </span>
               </>
             ) : null}{" "}
-            {lastBarLabel ? <>· last candle {lastBarLabel}</> : <>· no candle yet</>}
+            {lastBarLabel ? <>, last candle {lastBarLabel}</> : <>, no candle yet</>}
           </div>
           {state === "working" && !blind ? (
             <p className="simple-hint" data-next-step>
@@ -1275,7 +1318,6 @@ export function SimpleDashboard() {
       >
         <header className="home-paper-goal-head">
           <div className="home-paper-goal-copy">
-            <span className="simple-label">Paper test</span>
             <h3 data-paper-goal-title>{paperGoal.target_trades} trades on paper</h3>
           </div>
           <span
@@ -1296,7 +1338,7 @@ export function SimpleDashboard() {
         {paperGoal.trades <= 0 ? (
           <p className="home-paper-goal-wait" data-paper-goal-wait>
             No trade has closed yet. The bot looks at the market every 4 hours and waits for a
-            breakout; a quiet week is normal.
+            breakout; a slow week is normal.
           </p>
         ) : null}
         <div
@@ -1396,7 +1438,7 @@ export function SimpleDashboard() {
             <div className="home-paper-replay-head">
               <span className="home-paper-replay-title">
                 Replay on 2026 candles
-                {paperReplayWindow(paperReplay) ? ` · ${paperReplayWindow(paperReplay)}` : ""}
+                {paperReplayWindow(paperReplay) ? ` (${paperReplayWindow(paperReplay)})` : ""}
               </span>
               {replayChip ? (
                 <span
@@ -1568,7 +1610,6 @@ export function SimpleDashboard() {
       >
         <header className="home-ready-head">
           <div>
-            <span className="simple-label">The gate</span>
             <h3>Before real money</h3>
           </div>
           <span
@@ -1674,7 +1715,6 @@ export function SimpleDashboard() {
 
       <section className="card home-auto" data-full-auto>
         <div className="home-auto-copy">
-          <span className="simple-label">Autopilot</span>
           <h3>Full auto</h3>
           <p>
             The bot picks its own risk after every closed trade and comes back by itself after a restart.
@@ -1724,12 +1764,12 @@ export function SimpleDashboard() {
           </strong>
           <span className="simple-foot">
             {yearStats
-              ? `${yearStats.year} · ${yearStats.return_pct > 0 ? "+" : ""}${yearStats.return_pct.toFixed(1)}% on the money at the start of the year`
+              ? `${yearStats.year}: ${yearStats.return_pct > 0 ? "+" : ""}${yearStats.return_pct.toFixed(1)}% on the money at the start of the year`
               : "No closed trades this year yet."}
           </span>
           <span className="simple-hint">
             {yearStats
-              ? `${yearStats.trades} ${yearStats.trades === 1 ? "trade" : "trades"} closed · ${yearStats.wins} won · ${yearStats.losses} lost`
+              ? `${yearStats.trades} ${yearStats.trades === 1 ? "trade" : "trades"} closed, ${yearStats.wins} won, ${yearStats.losses} lost`
               : "The number shows up after the first closed trade."}
           </span>
         </article>
@@ -1763,7 +1803,7 @@ export function SimpleDashboard() {
           <span className="simple-hint">
             {position ? "Only closed operations: the open one does not change this figure yet. " : ""}
             {closedTodayLabel(risk.daily_trades)}
-            {position ? " · 1 open" : ""} ·{" "}
+            {position ? ", 1 open" : ""},{" "}
             {price !== null ? <>price now <LivePrice price={price} /></> : "no price yet"}
           </span>
         </article>
@@ -1784,9 +1824,9 @@ export function SimpleDashboard() {
                     : `${position.unrealized > 0 ? "winning" : "losing"} ${money(Math.abs(position.unrealized))} right now`}
               </span>
               <span className="simple-hint">
-                Entered at {formatValue(position.entry_price, "price")} · stop{" "}
+                Entered at {formatValue(position.entry_price, "price")}, stop{" "}
                 {formatValue(position.stop_price, "price")}
-                {position.target_price !== null ? ` · target ${formatValue(position.target_price, "price")}` : ""}
+                {position.target_price !== null ? `, target ${formatValue(position.target_price, "price")}` : ""}
               </span>
               {position.breakeven ? (
                 <span className="simple-hint tone-good" data-breakeven>
@@ -1830,7 +1870,7 @@ export function SimpleDashboard() {
           ) : null}
           {portfolio?.enabled ? (
             <span className="simple-hint" data-portfolio-line>
-              {portfolio.open_positions} of {portfolio.max_concurrent} open · {portfolio.symbols.length} coins watched
+              {portfolio.open_positions} of {portfolio.max_concurrent} open, {portfolio.symbols.length} coins watched
             </span>
           ) : null}
           {positions.length > 0 ? (
@@ -1910,7 +1950,7 @@ export function SimpleDashboard() {
           </span>
           <span className="simple-hint" data-real-limits>
             {liveInfo
-              ? `Max ${money(liveInfo.limits.max_order_notional_usd)} per order · max ${money(liveInfo.limits.max_position_notional_usd)} at once · stop after ${money(liveInfo.limits.max_daily_loss_usd)} lost in a day · max ${liveInfo.limits.max_orders_per_day} orders a day.`
+              ? `Max ${money(liveInfo.limits.max_order_notional_usd)} per order, max ${money(liveInfo.limits.max_position_notional_usd)} at once, stop after ${money(liveInfo.limits.max_daily_loss_usd)} lost in a day, max ${liveInfo.limits.max_orders_per_day} orders a day.`
               : "Safety limits: small orders, a daily stop and a kill switch."}
           </span>
           {liveError ? <p className="tone-bad small" data-real-error>{liveError}</p> : null}
@@ -1947,7 +1987,6 @@ export function SimpleDashboard() {
       <section className="card home-weeks" data-week-card>
         <header className="home-weeks-head">
           <div>
-            <span className="simple-label">This year, week by week</span>
             <h3>Each square is one week</h3>
           </div>
           <div className="home-weeks-now">
@@ -1963,7 +2002,7 @@ export function SimpleDashboard() {
         </header>
         <p className="home-weeks-line" data-week-line>
           {thisWeekTrades > 0
-            ? `This week: ${thisWeekTrades} ${thisWeekTrades === 1 ? "trade" : "trades"} closed · ${thisWeekWins} won · ${thisWeekLosses} lost · ${thisWeek > 0 ? "+" : ""}${money(thisWeek)}.`
+            ? `This week: ${thisWeekTrades} ${thisWeekTrades === 1 ? "trade" : "trades"} closed, ${thisWeekWins} won, ${thisWeekLosses} lost, ${thisWeek > 0 ? "+" : ""}${money(thisWeek)}.`
             : "This week: no closed trades yet."}
         </p>
         <div className="home-weeks-grid" data-week-squares>
@@ -1993,7 +2032,6 @@ export function SimpleDashboard() {
       <section className="card home-week-review" data-week-review>
         <header className="home-week-review-head">
           <div>
-            <span className="simple-label">This week in review</span>
             <h3 data-week-review-range>
               Week of {week.startLabel} to {week.endLabel}
             </h3>
@@ -2027,7 +2065,7 @@ export function SimpleDashboard() {
                 <span className="home-what-title">Trades</span>
                 <strong>{week.trades}</strong>
                 <span className="home-week-review-sub">
-                  {week.wins} won · {week.losses} lost{week.flats > 0 ? ` · ${week.flats} flat` : ""}
+                  {week.wins} won, {week.losses} lost{week.flats > 0 ? `, ${week.flats} flat` : ""}
                 </span>
               </div>
               <div className="home-week-review-stat" data-week-review-net>
@@ -2053,8 +2091,8 @@ export function SimpleDashboard() {
                 </strong>
                 <span className="home-week-review-sub">
                   {week.grossLoss > 0
-                    ? `made ${money(week.grossProfit)} · lost ${money(week.grossLoss)}`
-                    : `made ${money(week.grossProfit)} · no losses`}
+                    ? `made ${money(week.grossProfit)}, lost ${money(week.grossLoss)}`
+                    : `made ${money(week.grossProfit)}, no losses`}
                 </span>
               </div>
             </div>
@@ -2091,7 +2129,6 @@ export function SimpleDashboard() {
 
       <section className="card home-what-works" data-what-works>
         <header className="home-what-head">
-          <span className="simple-label">This year, line by line</span>
           <h3>What worked this year</h3>
         </header>
         {worked.trades === 0 ? (
@@ -2266,9 +2303,97 @@ export function SimpleDashboard() {
         )}
       </section>
 
+      <section
+        className="card home-agent"
+        data-ai-research
+        data-agent-available={agent?.available ? "yes" : "no"}
+        data-agent-running={agent?.running ? "yes" : "no"}
+      >
+        <header className="home-agent-head">
+          <h3>AI research</h3>
+        </header>
+        <p className="home-agent-line" data-agent-headline>
+          {agentHeadline(agent)}
+        </p>
+        {agent?.running ? (
+          <p className="home-agent-progress" data-agent-progress>
+            {agent.progress?.detail || agent.progress?.stage || "Working…"}
+          </p>
+        ) : null}
+        <p className="simple-hint" data-agent-journal>
+          {agentJournalLine(agent)}
+        </p>
+        {agent?.available ? (
+          <>
+            <div className="home-agent-grid">
+              <div className="home-agent-block" data-agent-wins>
+                <span className="home-agent-title">What worked</span>
+                {agentBucketLines(agent.attribution?.top_wins).length > 0 ? (
+                  <ul className="home-agent-list">
+                    {agentBucketLines(agent.attribution?.top_wins).map((line, index) => (
+                      <li key={`win-${index}`} className="home-agent-row home-agent-row-good">
+                        {line}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="simple-hint">No clear win yet.</p>
+                )}
+              </div>
+              <div className="home-agent-block" data-agent-mistakes>
+                <span className="home-agent-title">What went wrong</span>
+                {agentBucketLines(agent.attribution?.top_mistakes).length > 0 ? (
+                  <ul className="home-agent-list">
+                    {agentBucketLines(agent.attribution?.top_mistakes).map((line, index) => (
+                      <li key={`miss-${index}`} className="home-agent-row home-agent-row-bad">
+                        {line}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="simple-hint">No clear mistake yet.</p>
+                )}
+              </div>
+            </div>
+            {(agent.proposals ?? []).length > 0 ? (
+              <div className="home-agent-proposals" data-agent-proposals>
+                <span className="home-agent-title">Last round</span>
+                <ul className="home-agent-list">
+                  {(agent.proposals ?? []).map((proposal) => (
+                    <li key={proposal.id} className="home-agent-proposal" data-agent-proposal={proposal.id}>
+                      <div className="home-agent-proposal-head">
+                        <strong>{proposal.name}</strong>
+                        <span
+                          className={`home-agent-chip home-agent-chip-${agentProposalTone(proposal)}`}
+                          data-agent-proposal-status={proposal.status}
+                        >
+                          {proposal.status === "passed" ? "passed" : "failed"}
+                        </span>
+                      </div>
+                      <p className="home-agent-rule">{agentProposalRule(proposal)}</p>
+                      <p className="home-agent-why">{agentProposalWhy(proposal)}</p>
+                      <p className="home-agent-expected">{agentProposalExpected(proposal)}</p>
+                      <p className="home-agent-result">{agentProposalVerdict(proposal)}</p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            <p className="simple-hint" data-agent-memory>
+              {agentMemoryLine(agent)}
+            </p>
+            <p className="simple-hint" data-agent-schedule>
+              {agentScheduleLine(agent)}
+            </p>
+            <p className="simple-hint" data-agent-note>
+              {agent.note}
+            </p>
+          </>
+        ) : null}
+      </section>
+
       <section className="card home-words" data-glossary>
         <header className="home-words-head">
-          <span className="simple-label">Words in plain English</span>
           <h3>What the words mean</h3>
         </header>
         <details className="home-more" data-glossary-more>
@@ -2410,7 +2535,6 @@ export function SimpleDashboard() {
         <section className="card home-equity" data-equity-card>
           <header className="home-equity-head">
             <div>
-              <span className="simple-label">Performance</span>
               <h3>Account curve</h3>
             </div>
             <div className="home-equity-figure">
@@ -2848,10 +2972,10 @@ export function RecapLine({ recap }: { recap: Recap }) {
   const reason = recap.mainReason ? exitWord(recap.mainReason) : null;
   return (
     <p className="simple-recap" data-recap>
-      Today: <b>{recap.total}</b> {recap.total === 1 ? "operation" : "operations"} ·{" "}
+      Today: <b>{recap.total}</b> {recap.total === 1 ? "operation" : "operations"},{" "}
       {/* A zero in green is read as a profit and a zero in red as a loss. */}
       <b className={recap.wins > 0 ? "tone-good" : undefined}>{recap.wins}</b>{" "}
-      {recap.wins === 1 ? "win" : "wins"} ·{" "}
+      {recap.wins === 1 ? "win" : "wins"},{" "}
       <b className={recap.losses > 0 ? "tone-bad" : undefined}>{recap.losses}</b>{" "}
       {recap.losses === 1 ? "loss" : "losses"}.
       {recap.unmeasured > 0 ? (

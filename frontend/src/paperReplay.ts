@@ -72,7 +72,7 @@ export function paperReplayCosts(replay: PaperReplayInfo): string {
   if (replay.funding != null) parts.push(`Funding ${signedMoney(replay.funding)}`);
   const coins = (replay.symbols ?? []).join(", ");
   if (coins) parts.push(`Coins ${coins}`);
-  return parts.join(" · ");
+  return parts.join(", ");
 }
 
 /** What the risk mode means for the paper test. */

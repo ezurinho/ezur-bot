@@ -266,16 +266,16 @@ describe("paper test hint with the days running", () => {
     const goal: PaperGoalInfo = { ...DEFAULT_PAPER_GOAL, start: "2026-12-23T00:00:00Z" };
     const twoDays = Date.parse("2026-12-25T01:00:00Z");
     expect(paperGoalHint(goal, twoDays)).toBe(
-      "Started 2026-12-23 (2 days ago) · 40 trades to go · Paper money only. No real order is placed.",
+      "Started 2026-12-23 (2 days ago), 40 trades to go. Paper money only. No real order is placed.",
     );
     expect(paperGoalHint(goal, Date.parse("2026-12-24T12:00:00Z"))).toBe(
-      "Started 2026-12-23 (1 day ago) · 40 trades to go · Paper money only. No real order is placed.",
+      "Started 2026-12-23 (1 day ago), 40 trades to go. Paper money only. No real order is placed.",
     );
     expect(paperGoalHint(goal, Date.parse("2026-12-23T12:00:00Z"))).toBe(
-      "Started 2026-12-23 (today) · 40 trades to go · Paper money only. No real order is placed.",
+      "Started 2026-12-23 (today), 40 trades to go. Paper money only. No real order is placed.",
     );
     expect(paperGoalHint(goal)).toBe(
-      "Started 2026-12-23 · 40 trades to go · Paper money only. No real order is placed.",
+      "Started 2026-12-23, 40 trades to go. Paper money only. No real order is placed.",
     );
   });
 
@@ -283,7 +283,7 @@ describe("paper test hint with the days running", () => {
     const start = new Date(Date.now() - 2 * 86_400_000 - 3_600_000).toISOString();
     store.snapshot = snapshot({ paper_goal: { ...DEFAULT_PAPER_GOAL, start } });
     view();
-    const hint = await screen.findByText(/\(2 days ago\) · 40 trades to go · Paper money only\./);
+    const hint = await screen.findByText(/\(2 days ago\), 40 trades to go\. Paper money only\./);
     expect(hint.getAttribute("data-paper-goal-hint")).not.toBeNull();
   });
 });

@@ -1,0 +1,570 @@
+"""What the market looked like when a trade opened or a signal was skipped.
+
+Pure functions over the candles the engine already keeps. Nothing here
+predicts or scores: it only records the facts the attribution engine groups
+later. The agent never reads raw candles; it reads the attribution summary.
+
+Definitions, fixed before the data:
+
+- Entry features are read on the signal bar: the last closed candle at or
+  before the trade's open time (or the skipped signal's time).
+- ``atr_pct`` is ATR(14) divided by the close, in percent. ``adx`` is ADX(14)
+  and ``rsi`` is RSI(14); the strategy's own periods are used when it sets
+  them, 14 otherwise, so the column exists even when the filter is off.
+- ``tide_distance_pct`` is the close against SMA(200) in percent (or the
+  strategy's trend filter when it sets one).
+- ``breakout_atr`` is how far the close sits beyond the channel edge, in ATR.
+  Zero means the close is inside the channel.
+- ``btc_trend`` is BTC's close against its SMA(200): ``above`` or ``below``.
+  ``btc_vol_pct`` is the annualized close-to-close volatility of the last 30
+  daily closes. ``regime`` joins both: ``above_low``, ``above_normal``,
+  ``above_high``, ``below_low``, ``below_normal``, ``below_high``.
+- ``mfe_r`` and ``mae_r`` are the best and worst price moves while the trade
+  was open, divided by the risk distance (entry to initial stop). The order
+  inside one candle is unknown: a candle that touched both counts in both.
+  When the kept candles do not cover the whole window the numbers stay null.
+- ``capture`` is ``r / mfe_r`` when ``mfe_r > 0``; ``giveback_r`` is
+  ``mfe_r - r``: what was left on the table.
+"""
+
+from __future__ import annotations
+
+import math
+from datetime import date, datetime, timezone
+from typing import Any
+
+from .models import Bar
+from .strategy.indicators import adx, atr, highest, lowest, rsi, sma
+
+FEATURE_SCHEMA = 1
+REGIME_SMA_BARS = 200
+VOL_LOOKBACK_DAYS = 30
+CORR_LOOKBACK_DAYS = 90
+CORR_MIN_DAYS = 20
+DEFAULT_ATR_PERIOD = 14
+DEFAULT_ADX_PERIOD = 14
+DEFAULT_RSI_PERIOD = 14
+VOLUME_PERIOD = 20
+VOL_LOW = 40.0
+VOL_HIGH = 65.0
+
+# The reasons a signal can be skipped. Strategy filters come from the
+# strategy's own confirmation phase; the rest are the engine gates.
+SKIP_REASONS = (
+    "strategy_filter_adx",
+    "strategy_filter_rsi",
+    "strategy_filter_volume",
+    "strategy_filter_breakout",
+    "strategy_filter_atr",
+    "strategy_filter_momentum",
+    "strategy_filter_slope",
+    "strategy_filter_weekday",
+    "strategy_filter_month",
+    "strategy_filter",
+    "outside_window",
+    "stale_data",
+    "edge_below_cost",
+    "funding_too_high",
+    "funding_too_low",
+    "stale_signal",
+    "cooldown_active",
+    "not_selected",
+)
+
+_MONTH_WORDS = (
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december",
+)
+
+
+def _utc(value: Any) -> datetime | None:
+    if isinstance(value, datetime):
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+    if isinstance(value, str) and value:
+        try:
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+        return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+    return None
+
+
+def _finite(value: Any) -> float | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _round(value: float | None, places: int = 4) -> float | None:
+    if value is None or not math.isfinite(value):
+        return None
+    return round(value, places)
+
+
+def _slice(bars: list[Bar] | None, when: datetime | None) -> list[Bar]:
+    if not bars or when is None:
+        return []
+    out: list[Bar] = []
+    for bar in bars:
+        stamp = _utc(bar.t)
+        if stamp is not None and stamp <= when:
+            out.append(bar)
+    return out
+
+
+def _bar_step_minutes(bars: list[Bar]) -> float:
+    if len(bars) < 2:
+        return 240.0
+    first = _utc(bars[-2].t)
+    second = _utc(bars[-1].t)
+    if first is None or second is None:
+        return 240.0
+    step = (second - first).total_seconds() / 60.0
+    return step if step > 0 else 240.0
+
+
+def _daily_closes(bars: list[Bar]) -> dict[date, float]:
+    closes: dict[date, float] = {}
+    for bar in bars:
+        stamp = _utc(bar.t)
+        if stamp is not None:
+            closes[stamp.date()] = float(bar.c)
+    return closes
+
+
+def btc_regime(btc_bars: list[Bar] | None, when: datetime | None) -> dict[str, Any]:
+    """BTC against its SMA(200) and its recent volatility, at ``when``."""
+    window = _slice(btc_bars, when)
+    empty = {
+        "btc_trend": "unknown",
+        "btc_distance_pct": None,
+        "btc_vol_pct": None,
+        "btc_vol_bucket": "unknown",
+        "regime": "unknown",
+    }
+    if len(window) < REGIME_SMA_BARS:
+        return empty
+    closes = [float(bar.c) for bar in window]
+    tide = sma(closes, REGIME_SMA_BARS)
+    if tide is None or tide <= 0:
+        return empty
+    close = closes[-1]
+    trend = "above" if close > tide else "below"
+    distance = (close / tide - 1.0) * 100.0
+    days = _daily_closes(window)
+    ordered = sorted(days)
+    returns: list[float] = []
+    for index in range(1, len(ordered)):
+        if (ordered[index] - ordered[index - 1]).days != 1:
+            continue
+        previous = days[ordered[index - 1]]
+        if previous > 0:
+            returns.append(days[ordered[index]] / previous - 1.0)
+    recent = returns[-VOL_LOOKBACK_DAYS:]
+    vol: float | None = None
+    if len(recent) >= 10:
+        mean = sum(recent) / len(recent)
+        variance = sum((value - mean) ** 2 for value in recent) / len(recent)
+        vol = math.sqrt(variance) * math.sqrt(365.0) * 100.0
+    bucket = "unknown"
+    if vol is not None:
+        bucket = "low" if vol < VOL_LOW else "high" if vol > VOL_HIGH else "normal"
+    regime = f"{trend}_{bucket}" if bucket != "unknown" else "unknown"
+    return {
+        "btc_trend": trend,
+        "btc_distance_pct": _round(distance, 2),
+        "btc_vol_pct": _round(vol, 2),
+        "btc_vol_bucket": bucket,
+        "regime": regime,
+    }
+
+
+def indicator_snapshot(
+    bars: list[Bar] | None,
+    when: datetime | None,
+    params: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """ATR, ADX, RSI, trend distance, breakout size and volume at ``when``."""
+    settings = params if isinstance(params, dict) else {}
+    window = _slice(bars, when)
+    empty = {
+        "atr_pct": None,
+        "adx": None,
+        "rsi": None,
+        "tide_distance_pct": None,
+        "breakout_atr": None,
+        "channel_side": "unknown",
+        "volume_ratio": None,
+        "body_position": None,
+        "momentum_pct": None,
+    }
+    if not window:
+        return empty
+    last = window[-1]
+    closes = [float(bar.c) for bar in window]
+    atr_period = int(settings.get("atr_period") or DEFAULT_ATR_PERIOD)
+    atr_value = atr(window, atr_period) if atr_period > 0 else None
+    atr_pct = atr_value / last.c * 100.0 if atr_value is not None and last.c > 0 else None
+    adx_period = int(settings.get("adx_period") or 0) or DEFAULT_ADX_PERIOD
+    adx_value = adx(window, adx_period) if adx_period > 0 else None
+    rsi_period = int(settings.get("rsi_period") or 0) or DEFAULT_RSI_PERIOD
+    rsi_value = rsi(closes, rsi_period) if rsi_period > 0 else None
+    step = _bar_step_minutes(window)
+    filter_bars = int(settings.get("filter") or 0)
+    filter_days = int(settings.get("filter_days") or 0)
+    if filter_days > 0:
+        filter_bars = max(1, int(round(filter_days * 1440.0 / step)))
+    tide = sma(closes, filter_bars) if filter_bars > 0 else None
+    tide_distance = (last.c / tide - 1.0) * 100.0 if tide is not None and tide > 0 else None
+    channel = int(settings.get("channel") or 100)
+    history = window[:-1]
+    upper = highest(history, channel) if channel > 0 else None
+    lower = lowest(history, channel) if channel > 0 else None
+    channel_side = "unknown"
+    breakout_atr: float | None = None
+    if upper is not None and lower is not None:
+        if last.c > upper:
+            channel_side = "above"
+            breakout_atr = (last.c - upper) / atr_value if atr_value and atr_value > 0 else None
+        elif last.c < lower:
+            channel_side = "below"
+            breakout_atr = (lower - last.c) / atr_value if atr_value and atr_value > 0 else None
+        else:
+            channel_side = "inside"
+            breakout_atr = 0.0
+    volume_ratio: float | None = None
+    if len(window) > VOLUME_PERIOD:
+        average = sma([float(bar.v) for bar in history], VOLUME_PERIOD)
+        if average is not None and average > 0:
+            volume_ratio = float(last.v) / average
+    span = last.h - last.l
+    body_position = (last.c - last.l) / span if span > 0 else None
+    momentum_pct: float | None = None
+    momentum_days = int(settings.get("momentum_days") or 0)
+    if momentum_days > 0:
+        back = max(1, int(round(momentum_days * 1440.0 / step)))
+        if len(window) > back and window[-1 - back].c > 0:
+            momentum_pct = (last.c / window[-1 - back].c - 1.0) * 100.0
+    return {
+        "atr_pct": _round(atr_pct, 3),
+        "adx": _round(adx_value, 2),
+        "rsi": _round(rsi_value, 2),
+        "tide_distance_pct": _round(tide_distance, 2),
+        "breakout_atr": _round(breakout_atr, 3),
+        "channel_side": channel_side,
+        "volume_ratio": _round(volume_ratio, 3),
+        "body_position": _round(body_position, 3),
+        "momentum_pct": _round(momentum_pct, 2),
+    }
+
+
+def correlation_to_btc(
+    symbol_bars: list[Bar] | None,
+    btc_bars: list[Bar] | None,
+    when: datetime | None,
+    lookback_days: int = CORR_LOOKBACK_DAYS,
+) -> float | None:
+    """Daily-return correlation with BTC over the last ``lookback_days`` days."""
+    left = _daily_closes(_slice(symbol_bars, when))
+    right = _daily_closes(_slice(btc_bars, when))
+    common = sorted(day for day in left if day in right)
+    if len(common) < CORR_MIN_DAYS + 1:
+        return None
+    xs: list[float] = []
+    ys: list[float] = []
+    for index in range(1, len(common)):
+        if (common[index] - common[index - 1]).days != 1:
+            continue
+        prev_x = left[common[index - 1]]
+        prev_y = right[common[index - 1]]
+        if prev_x > 0 and prev_y > 0:
+            xs.append(left[common[index]] / prev_x - 1.0)
+            ys.append(right[common[index]] / prev_y - 1.0)
+    xs = xs[-lookback_days:]
+    ys = ys[-lookback_days:]
+    if len(xs) < CORR_MIN_DAYS:
+        return None
+    mean_x = sum(xs) / len(xs)
+    mean_y = sum(ys) / len(ys)
+    cov = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys, strict=True))
+    var_x = sum((x - mean_x) ** 2 for x in xs)
+    var_y = sum((y - mean_y) ** 2 for y in ys)
+    if var_x <= 0 or var_y <= 0:
+        return None
+    return _round(cov / math.sqrt(var_x * var_y), 3)
+
+
+def _risk_distance(
+    side: str,
+    entry: float,
+    exit_price: float | None,
+    stop: float | None,
+    r_multiple: float | None,
+    pnl_net: float | None,
+    pnl_gross: float | None,
+) -> float | None:
+    if (
+        r_multiple is not None
+        and abs(r_multiple) > 1e-12
+        and pnl_net is not None
+        and pnl_gross is not None
+        and exit_price is not None
+    ):
+        move = (exit_price - entry) if side == "long" else (entry - exit_price)
+        if abs(move) > 1e-12:
+            value_per_price = pnl_gross / move
+            risk_total = pnl_net / r_multiple
+            if value_per_price > 0 and risk_total > 0:
+                distance = risk_total / value_per_price
+                if math.isfinite(distance) and distance > 0:
+                    return distance
+    if stop is not None:
+        distance = abs(entry - stop)
+        if distance > 0:
+            return distance
+    return None
+
+
+def trade_excursions(trade: Any, bars: list[Bar] | None) -> dict[str, Any]:
+    """MFE, MAE, capture and giveback for one closed trade."""
+    get = trade.get if isinstance(trade, dict) else lambda key, default=None: getattr(trade, key, default)
+    side = str(get("side") or "").lower()
+    opened = _utc(get("opened_ts"))
+    closed = _utc(get("closed_ts"))
+    entry = _finite(get("entry_price"))
+    exit_price = _finite(get("exit_price"))
+    stop = _finite(get("stop_price"))
+    realized = _finite(get("r_multiple"))
+    pnl_net = _finite(get("pnl_net"))
+    pnl_gross = _finite(get("pnl_gross"))
+    empty = {
+        "mfe_r": None,
+        "mae_r": None,
+        "capture": None,
+        "giveback_r": None,
+        "hold_bars": None,
+        "mfe_covered": False,
+    }
+    if side not in ("long", "short") or opened is None or closed is None or entry is None or entry <= 0:
+        return empty
+    if opened > closed:
+        return empty
+    candles = [bar for bar in (bars or []) if _utc(bar.t) is not None]
+    if not candles:
+        return empty
+    times = [_utc(bar.t) for bar in candles]
+    first = times[0]
+    last = times[-1]
+    covered = first is not None and last is not None and first <= opened and last >= closed
+    window = [bar for bar, stamp in zip(candles, times, strict=True) if stamp is not None and opened <= stamp <= closed]
+    if not window:
+        return empty
+    high = max(float(bar.h) for bar in window)
+    low = min(float(bar.l) for bar in window)
+    if side == "long":
+        favorable = max(0.0, high - entry)
+        adverse = max(0.0, entry - low)
+    else:
+        favorable = max(0.0, entry - low)
+        adverse = max(0.0, high - entry)
+    risk = _risk_distance(side, entry, exit_price, stop, realized, pnl_net, pnl_gross)
+    if risk is None:
+        return {**empty, "hold_bars": len(window) if covered else None}
+    mfe_r = favorable / risk
+    mae_r = adverse / risk
+    capture = realized / mfe_r if realized is not None and mfe_r > 0 else None
+    giveback = mfe_r - realized if realized is not None else None
+    return {
+        "mfe_r": _round(mfe_r, 3),
+        "mae_r": _round(mae_r, 3),
+        "capture": _round(capture, 3),
+        "giveback_r": _round(giveback, 3),
+        "hold_bars": len(window) if covered else None,
+        "mfe_covered": bool(covered),
+    }
+
+
+def _value(source: Any, key: str, default: Any = None) -> Any:
+    if isinstance(source, dict):
+        return source.get(key, default)
+    return getattr(source, key, default)
+
+
+def closed_features(
+    trade: Any,
+    *,
+    bars: list[Bar] | None,
+    btc_bars: list[Bar] | None = None,
+    funding_bps: float | None = None,
+    correlation: float | None = None,
+    params: dict[str, Any] | None = None,
+    tags: list[str] | None = None,
+    note: str = "",
+) -> dict[str, Any]:
+    """The feature row of one closed trade, read at its open time."""
+    opened = _utc(_value(trade, "opened_ts"))
+    closed = _utc(_value(trade, "closed_ts"))
+    entry = _finite(_value(trade, "entry_price"))
+    exit_price = _finite(_value(trade, "exit_price"))
+    stop = _finite(_value(trade, "stop_price"))
+    target = _finite(_value(trade, "target_price"))
+    side = str(_value(trade, "side") or "").lower()
+    symbol = str(_value(trade, "symbol") or "")
+    hold_hours = None
+    if opened is not None and closed is not None:
+        hold_hours = round(max(0.0, (closed - opened).total_seconds() / 3600.0), 2)
+    snapshot = indicator_snapshot(bars, opened, params)
+    regime = btc_regime(btc_bars, opened)
+    excursions = trade_excursions(trade, bars)
+    return {
+        "schema": FEATURE_SCHEMA,
+        "kind": "closed",
+        "symbol": symbol,
+        "side": side,
+        "entry": _round(entry, 6),
+        "exit": _round(exit_price, 6),
+        "stop": _round(stop, 6),
+        "target": _round(target, 6),
+        "r": _round(_finite(_value(trade, "r_multiple")), 4),
+        "pnl_net": _round(_finite(_value(trade, "pnl_net")), 2),
+        "exit_reason": str(_value(trade, "exit_reason") or ""),
+        "opened_ts": opened.isoformat() if opened else None,
+        "closed_ts": closed.isoformat() if closed else None,
+        "hold_hours": hold_hours,
+        "hold_bars": excursions["hold_bars"],
+        "mfe_r": excursions["mfe_r"],
+        "mae_r": excursions["mae_r"],
+        "capture": excursions["capture"],
+        "giveback_r": excursions["giveback_r"],
+        "mfe_covered": excursions["mfe_covered"],
+        "weekday": opened.weekday() if opened else None,
+        "hour": opened.hour if opened else None,
+        "month": opened.month if opened else None,
+        **snapshot,
+        "funding_bps": _round(_finite(funding_bps), 3),
+        "correlation": _round(_finite(correlation), 3),
+        **regime,
+        "tags": [str(tag) for tag in (tags or [])],
+        "note": str(note or ""),
+        "mode": str(_value(trade, "mode") or ""),
+        "signal_key": str(_value(trade, "signal_key") or ""),
+    }
+
+
+def filter_code(detail: str) -> str:
+    """Map the strategy's blocked message to one stable reason code."""
+    text = (detail or "").lower()
+    if "adx" in text:
+        return "strategy_filter_adx"
+    if "rsi" in text:
+        return "strategy_filter_rsi"
+    if "volume" in text:
+        return "strategy_filter_volume"
+    if "breakout" in text:
+        return "strategy_filter_breakout"
+    if "atr" in text:
+        return "strategy_filter_atr"
+    if "momentum" in text:
+        return "strategy_filter_momentum"
+    if "slope" in text:
+        return "strategy_filter_slope"
+    if "excluded" in text:
+        if any(word in text for word in _MONTH_WORDS):
+            return "strategy_filter_month"
+        return "strategy_filter_weekday"
+    return "strategy_filter"
+
+
+def strategy_filter_skip(
+    output: Any,
+    bars: list[Bar] | None,
+    params: dict[str, Any] | None = None,
+) -> dict[str, Any] | None:
+    """A breakout the strategy saw and its own confirmation filter refused.
+
+    The strategy returns no signal in that case; the confirmation phase keeps
+    the sentence that explains why. The side is read from the close against
+    the channel edges in the metrics, so the skip is still a long or a short.
+    """
+    phases = getattr(output, "phases", None) or []
+    confirm = next((phase for phase in phases if getattr(phase, "key", "") == "confirm"), None)
+    if confirm is None or getattr(confirm, "status", "") != "pending":
+        return None
+    detail = str(getattr(confirm, "detail", "") or "").strip()
+    if not detail or detail in ("passed", "no breakout"):
+        return None
+    metrics = getattr(output, "metrics", None) or {}
+    upper = _finite(getattr(metrics.get("upper"), "value", None))
+    lower = _finite(getattr(metrics.get("lower"), "value", None))
+    window = list(bars or [])
+    if not window or upper is None or lower is None:
+        return None
+    last = window[-1]
+    side = "long" if last.c > upper else "short" if last.c < lower else None
+    if side is None:
+        return None
+    stamp = _utc(last.t)
+    return {
+        "key": f"filter:{stamp.isoformat() if stamp else ''}:{side}",
+        "side": side,
+        "entry": float(last.c),
+        "stop": None,
+        "target": None,
+        "ts": stamp,
+        "strength": None,
+        "reason": filter_code(detail),
+        "detail": detail,
+        "source": "strategy",
+    }
+
+
+def skipped_features(
+    signal: dict[str, Any],
+    *,
+    bars: list[Bar] | None,
+    btc_bars: list[Bar] | None = None,
+    funding_bps: float | None = None,
+    correlation: float | None = None,
+    params: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """The feature row of one skipped signal, read at its signal bar."""
+    when = _utc(signal.get("ts"))
+    entry = _finite(signal.get("entry"))
+    snapshot = indicator_snapshot(bars, when, params)
+    regime = btc_regime(btc_bars, when)
+    return {
+        "schema": FEATURE_SCHEMA,
+        "kind": "skipped",
+        "symbol": str(signal.get("symbol") or ""),
+        "side": str(signal.get("side") or ""),
+        "entry": _round(entry, 6),
+        "stop": _round(_finite(signal.get("stop")), 6),
+        "target": _round(_finite(signal.get("target")), 6),
+        "strength": _round(_finite(signal.get("strength")), 3),
+        "reason": str(signal.get("reason") or "unknown"),
+        "detail": str(signal.get("detail") or ""),
+        "source": str(signal.get("source") or "risk"),
+        "signal_key": str(signal.get("key") or ""),
+        "signal_ts": when.isoformat() if when else None,
+        "weekday": when.weekday() if when else None,
+        "hour": when.hour if when else None,
+        "month": when.month if when else None,
+        **snapshot,
+        "funding_bps": _round(_finite(funding_bps), 3),
+        "correlation": _round(_finite(correlation), 3),
+        **regime,
+    }

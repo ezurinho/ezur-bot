@@ -1,0 +1,1326 @@
+"""The native research agent: learns from the journal and proposes one evolution at a time.
+
+The agent is deterministic and local. It reads:
+
+- the attribution summary (counts and averages over the saved journal),
+- the proposal memory (what was tried, what happened, what failed),
+- the baseline bars (the 0.3.9 shipped numbers).
+
+It never computes a metric: the attribution engine does the counts and the
+gate does the backtests. The agent only writes hypotheses in plain JSON:
+name, rule, params, why, expected.
+
+Guardrails:
+
+- at most ``MAX_PROPOSALS`` proposals per round (default 2),
+- never touches risk settings or real money: only strategy params are proposed,
+- every proposal is pre-registered before the gate runs,
+- a signature already tried is never proposed again, and a family that failed
+  twice is left alone,
+- only a proposal that passes every gate bar is promoted; the rest is learned,
+- every promotion saves a strategy version and can be rolled back.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+import threading
+import time
+import uuid
+from collections import Counter
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Callable
+
+from .agent_gate import (
+    BASE_PARAMS,
+    GATE_BARS,
+    PRIOR_TRIALS,
+    run_gate,
+)
+from .attribution import MIN_SAMPLE, WEEKDAYS, MONTHS, build_attribution
+from .config import Settings, apply_settings, save_settings
+from .strategy.registry import resolve_strategy
+
+MAX_PROPOSALS = 3
+DEFAULT_PROPOSALS = 2
+MAX_FAMILY_FAILURES = 2
+SCHEDULE_ENV = "EZUR_AGENT_SCHEDULE"
+DEFAULT_SCHEDULE = "weekly"
+SCHEDULE_MODES = ("off", "daily", "weekly")
+SCHEDULE_HOUR_UTC = 6
+NOTE = (
+    "The agent reads the journal and the memory. The engine computes every number; "
+    "the gate decides. Paper only: it never touches risk settings or real money."
+)
+
+_RUN_LOCK = threading.Lock()
+_PROGRESS: dict[str, Any] = {"running": False, "stage": "", "detail": "", "started_ts": None}
+
+
+# --------------------------------------------------------------------------- #
+# signatures and expected effects
+# --------------------------------------------------------------------------- #
+
+
+def signature(params: dict[str, Any]) -> str:
+    """Stable id of one full parameter set: the same idea has the same id."""
+    canonical = json.dumps(params, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:24]
+
+
+def family_of(params: dict[str, Any]) -> str:
+    """The knob a parameter set turns, read from what differs from the baseline."""
+    changed = {key for key, value in params.items() if BASE_PARAMS.get(key) != value}
+    if "excluded_entry_weekdays" in changed:
+        return "weekday_exclude"
+    if "excluded_entry_months" in changed:
+        return "month_exclude"
+    if "rsi_min" in changed and "rsi_max" in changed:
+        return "rsi_band"
+    if "rsi_max" in changed:
+        return "rsi_max"
+    if "rsi_min" in changed:
+        return "rsi_min"
+    for key in (
+        "adx_min",
+        "adx_max",
+        "atr_pct_max",
+        "atr_pct_min",
+        "max_breakout_atr",
+        "min_breakout_atr",
+        "trail_atr_k",
+        "stop_atr",
+        "channel",
+        "filter",
+        "long_only",
+        "vol_mult",
+        "body_min",
+    ):
+        if key in changed:
+            return key
+    return "other"
+
+
+def _memory_family(item: dict[str, Any]) -> str:
+    family = item.get("family")
+    if family:
+        return str(family)
+    result = item.get("result") if isinstance(item.get("result"), dict) else {}
+    return str(result.get("family") or "")
+
+
+def _expected(statement: str, evidence: str) -> dict[str, Any]:
+    return {
+        "statement": statement,
+        "direction": "higher 7-year CAGR with the same or lower drawdown",
+        "evidence": evidence,
+        "bars": {
+            "cagr7_above": GATE_BARS["cagr7_min"],
+            "closed_dd_at_most": GATE_BARS["closed_dd_max"],
+            "marked_dd_at_most": GATE_BARS["marked_dd_max"],
+            "trades_at_least": GATE_BARS["min_trades"],
+            "net_without_best_above": GATE_BARS["robust_net_min"],
+            "fresh_net_above": GATE_BARS["fresh_net_min"],
+            "engine_match_pct": GATE_BARS["engine_match_pct"],
+            "monte_carlo": "ruin at most 5%, losing year at most 10%, p95 drawdown at most 20%",
+            "walk_forward": "at least 4 of 5 folds positive, out-of-sample PF at least 1.3",
+            "multiple_testing": "deflated Sharpe at least 0.95 and Bonferroni p below 0.05 / trials",
+        },
+    }
+
+
+def _bucket(attribution: dict[str, Any], group: str, key: str) -> dict[str, Any] | None:
+    for bucket in (attribution.get("groups", {}).get(group, {}).get("buckets") or []):
+        if bucket.get("key") == key:
+            return bucket
+    return None
+
+
+def _negative(
+    bucket: dict[str, Any] | None,
+    *,
+    min_trades: int = MIN_SAMPLE,
+    max_expectancy: float = -0.05,
+    max_net: float = 0.0,
+) -> bool:
+    if not bucket or int(bucket.get("trades") or 0) < min_trades:
+        return False
+    expectancy = bucket.get("expectancy_r")
+    if expectancy is None or float(expectancy) > max_expectancy:
+        return False
+    return float(bucket.get("net") or 0.0) < max_net
+
+
+def _line(bucket: dict[str, Any]) -> str:
+    parts = [f"{bucket.get('trades', 0)} trades"]
+    if bucket.get("win_rate") is not None:
+        parts.append(f"{float(bucket['win_rate']) * 100:.0f}% wins")
+    if bucket.get("expectancy_r") is not None:
+        parts.append(f"{float(bucket['expectancy_r']):+.2f} R each")
+    if bucket.get("profit_factor") is not None:
+        parts.append(f"PF {float(bucket['profit_factor']):.2f}")
+    parts.append(f"net {float(bucket.get('net') or 0.0):+,.2f}")
+    return ", ".join(parts)
+
+
+def _score(bucket: dict[str, Any], weight: float) -> float:
+    expectancy = abs(float(bucket.get("expectancy_r") or 0.0))
+    trades = int(bucket.get("trades") or 0)
+    return round(expectancy * math.sqrt(max(1, trades)) * weight, 4)
+
+
+def _candidate(
+    family: str,
+    name: str,
+    rule: str,
+    params: dict[str, Any],
+    why: str,
+    statement: str,
+    score: float,
+) -> dict[str, Any]:
+    return {
+        "family": family,
+        "name": name,
+        "rule": rule,
+        "params": params,
+        "why": why,
+        "expected": _expected(statement, why),
+        "score": score,
+    }
+
+
+# --------------------------------------------------------------------------- #
+# the hypothesis catalog: every rule maps one attribution finding to one
+# engine-supported strategy parameter. No risk settings, no new mechanisms.
+# --------------------------------------------------------------------------- #
+
+
+def rule_weekday(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    current = [int(day) for day in (base.get("excluded_entry_weekdays") or [])]
+    for index, name in enumerate(WEEKDAYS):
+        bucket = _bucket(attribution, "weekday", name)
+        if not _negative(bucket) or index in current:
+            continue
+        assert bucket is not None
+        params = {"excluded_entry_weekdays": sorted(set(current + [index]))}
+        out.append(
+            _candidate(
+                "weekday_exclude",
+                f"Skip {name} entries",
+                f"No new entries that fill on {name} UTC (excluded_entry_weekdays adds {index}).",
+                params,
+                f"Entries opened on {name} lost money: {_line(bucket)}.",
+                f"Skipping {name} entries raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                _score(bucket, 10.0),
+            )
+        )
+    return out
+
+
+def rule_month(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    current = [int(month) for month in (base.get("excluded_entry_months") or [])]
+    for index, name in enumerate(MONTHS):
+        bucket = _bucket(attribution, "month", name)
+        if not _negative(bucket) or (index + 1) in current:
+            continue
+        assert bucket is not None
+        params = {"excluded_entry_months": sorted(set(current + [index + 1]))}
+        out.append(
+            _candidate(
+                "month_exclude",
+                f"Skip {name} entries",
+                f"No new entries that fill in {name} UTC (excluded_entry_months adds {index + 1}).",
+                params,
+                f"Entries opened in {name} lost money: {_line(bucket)}.",
+                f"Skipping {name} entries raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                _score(bucket, 8.0),
+            )
+        )
+    return out
+
+
+def rule_adx_min(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    current = float(base.get("adx_min") or 0.0)
+    weak = _bucket(attribution, "adx_bucket", "weak")
+    mid = _bucket(attribution, "adx_bucket", "mid")
+    if not _negative(weak):
+        return out
+    assert weak is not None
+    targets = [target for target in (30.0, 35.0) if target > current]
+    for target in targets:
+        if target == 35.0 and not _negative(mid):
+            continue
+        out.append(
+            _candidate(
+                "adx_min",
+                f"ADX floor {target:g}",
+                f"Only take breakouts when ADX(14) is at least {target:g}.",
+                {"adx_min": target},
+                f"Weak ADX trades lost money: {_line(weak)}.",
+                f"Raising the ADX floor to {target:g} raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                _score(weak, 6.0),
+            )
+        )
+    return out
+
+
+def rule_adx_max(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    current = float(base.get("adx_max") or 0.0)
+    strong = _bucket(attribution, "adx_bucket", "strong")
+    if not _negative(strong):
+        return out
+    assert strong is not None
+    for target in (40.0, 35.0):
+        if current > 0 and target >= current:
+            continue
+        out.append(
+            _candidate(
+                "adx_max",
+                f"ADX cap {target:g}",
+                f"Skip breakouts when ADX(14) is above {target:g}.",
+                {"adx_max": target},
+                f"Strong ADX trades lost money: {_line(strong)}.",
+                f"Capping ADX at {target:g} raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                _score(strong, 5.0),
+            )
+        )
+    return out
+
+
+def rule_rsi(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    high = _bucket(attribution, "rsi_bucket", "high")
+    low = _bucket(attribution, "rsi_bucket", "low")
+    if _negative(high):
+        assert high is not None
+        for target in (70.0, 75.0):
+            out.append(
+                _candidate(
+                    "rsi_max",
+                    f"RSI cap {target:g}",
+                    f"Only take breakouts when RSI(14) is at most {target:g}.",
+                    {"rsi_period": 14, "rsi_max": target},
+                    f"High RSI trades lost money: {_line(high)}.",
+                    f"Capping RSI at {target:g} raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    _score(high, 5.0),
+                )
+            )
+    if _negative(low):
+        assert low is not None
+        for target in (40.0, 45.0):
+            out.append(
+                _candidate(
+                    "rsi_min",
+                    f"RSI floor {target:g}",
+                    f"Only take breakouts when RSI(14) is at least {target:g}.",
+                    {"rsi_period": 14, "rsi_min": target},
+                    f"Low RSI trades lost money: {_line(low)}.",
+                    f"Raising the RSI floor to {target:g} raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    _score(low, 5.0),
+                )
+            )
+    if _negative(high) and _negative(low):
+        assert high is not None and low is not None
+        out.append(
+            _candidate(
+                "rsi_band",
+                "RSI band 40-70",
+                "Only take breakouts when RSI(14) is between 40 and 70.",
+                {"rsi_period": 14, "rsi_min": 40.0, "rsi_max": 70.0},
+                f"Both RSI tails lost money: high {_line(high)}; low {_line(low)}.",
+                "Keeping RSI inside 40-70 raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                _score(high, 4.0) + _score(low, 4.0),
+            )
+        )
+    mid = _bucket(attribution, "rsi_bucket", "mid")
+    if _negative(mid) and not _negative(high) and not _negative(low):
+        assert mid is not None
+        if high is not None and float(high.get("expectancy_r") or 0.0) > 0:
+            out.append(
+                _candidate(
+                    "rsi_min",
+                    "RSI floor 60",
+                    "Only take breakouts when RSI(14) is at least 60: keep the strong momentum, skip the middle.",
+                    {"rsi_period": 14, "rsi_min": 60.0},
+                    f"Middle RSI trades lost money: {_line(mid)}; high RSI trades did well: {_line(high)}.",
+                    "Taking only strong RSI breakouts raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    _score(mid, 5.0),
+                )
+            )
+    return out
+
+
+def rule_atr(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    high = _bucket(attribution, "atr_bucket", "high")
+    low = _bucket(attribution, "atr_bucket", "low")
+    if _negative(high):
+        assert high is not None
+        for target in (4.0, 3.0):
+            out.append(
+                _candidate(
+                    "atr_pct_max",
+                    f"ATR cap {target:g}%",
+                    f"Skip entries when ATR(14) is above {target:g}% of the close.",
+                    {"atr_pct_max": target},
+                    f"High ATR trades lost money: {_line(high)}.",
+                    f"Capping ATR at {target:g}% raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    _score(high, 5.0),
+                )
+            )
+    if _negative(low):
+        assert low is not None
+        for target in (1.0, 1.5):
+            out.append(
+                _candidate(
+                    "atr_pct_min",
+                    f"ATR floor {target:g}%",
+                    f"Skip entries when ATR(14) is below {target:g}% of the close.",
+                    {"atr_pct_min": target},
+                    f"Quiet ATR trades lost money: {_line(low)}.",
+                    f"Raising the ATR floor to {target:g}% raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    _score(low, 5.0),
+                )
+            )
+    return out
+
+
+def rule_breakout(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    big = _bucket(attribution, "breakout_bucket", "big")
+    small = _bucket(attribution, "breakout_bucket", "small")
+    if _negative(big):
+        assert big is not None
+        for target in (1.0, 1.5):
+            out.append(
+                _candidate(
+                    "max_breakout_atr",
+                    f"Breakout cap {target:g} ATR",
+                    f"Skip entries when the close is more than {target:g} ATR beyond the channel edge.",
+                    {"max_breakout_atr": target},
+                    f"Extended breakouts lost money: {_line(big)}.",
+                    f"Capping the breakout at {target:g} ATR raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    _score(big, 5.0),
+                )
+            )
+    if _negative(small):
+        assert small is not None
+        for target in (0.25, 0.5):
+            out.append(
+                _candidate(
+                    "min_breakout_atr",
+                    f"Breakout floor {target:g} ATR",
+                    f"Skip entries when the close is less than {target:g} ATR beyond the channel edge.",
+                    {"min_breakout_atr": target},
+                    f"Tiny breakouts lost money: {_line(small)}.",
+                    f"Requiring {target:g} ATR beyond the edge raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    _score(small, 5.0),
+                )
+            )
+    return out
+
+
+def rule_trail(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    overall = attribution.get("overall") or {}
+    capture = overall.get("capture_pct")
+    left = overall.get("left_on_table_r")
+    current = float(base.get("trail_atr_k") or 0.0)
+    if capture is None or left is None or float(capture) >= 50.0 or float(left) <= 0.5:
+        return out
+    for target in (3.0, 3.5):
+        if current > 0 and target >= current:
+            continue
+        out.append(
+            _candidate(
+                "trail_atr_k",
+                f"Trailing stop {target:g} ATR",
+                f"Trail the stop {target:g} ATR behind the best price instead of {current:g} ATR.",
+                {"trail_atr_k": target},
+                f"Exits left {float(left):.2f} R on the table on average: the book kept {float(capture):.0f}% of the best move.",
+                "A tighter trail keeps more of each move and raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                round((50.0 - float(capture)) * 0.5 + float(left) * 10.0, 4),
+            )
+        )
+    return out
+
+
+def rule_stop(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    stop = _bucket(attribution, "exit_reason", "stop")
+    current = float(base.get("stop_atr") or 0.0)
+    if not _negative(stop, max_expectancy=-0.5):
+        return out
+    assert stop is not None
+    for target in (3.5, 4.0):
+        if current > 0 and target <= current:
+            continue
+        out.append(
+            _candidate(
+                "stop_atr",
+                f"Stop {target:g} ATR",
+                f"Place the initial stop {target:g} ATR from the entry instead of {current:g} ATR.",
+                {"stop_atr": target},
+                f"Stop exits lost money: {_line(stop)}.",
+                "A wider stop gives the trade room and raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                _score(stop, 4.0),
+            )
+        )
+    return out
+
+
+def rule_channel(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    current = int(base.get("channel") or 30)
+    big = _bucket(attribution, "breakout_bucket", "big")
+    small = _bucket(attribution, "breakout_bucket", "small")
+    if _negative(big) and current > 20:
+        assert big is not None
+        out.append(
+            _candidate(
+                "channel",
+                "Channel 20 bars",
+                "Use a 20-bar channel instead of 30: enter earlier, before the breakout is extended.",
+                {"channel": 20},
+                f"Extended breakouts lost money: {_line(big)}.",
+                "A shorter channel enters earlier and raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                _score(big, 3.0),
+            )
+        )
+    if _negative(small) and current < 40:
+        assert small is not None
+        out.append(
+            _candidate(
+                "channel",
+                "Channel 40 bars",
+                "Use a 40-bar channel instead of 30: only the bigger breakouts count.",
+                {"channel": 40},
+                f"Tiny breakouts lost money: {_line(small)}.",
+                "A longer channel skips tiny breakouts and raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                _score(small, 3.0),
+            )
+        )
+    return out
+
+
+def rule_filter(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    current = int(base.get("filter") or 200)
+    below = _bucket(attribution, "btc_trend", "below")
+    above = _bucket(attribution, "btc_trend", "above")
+    if _negative(below) and current < 300:
+        assert below is not None
+        for target in (300, 250):
+            if target <= current:
+                continue
+            out.append(
+                _candidate(
+                    "filter",
+                    f"Trend filter {target} bars",
+                    f"Use a {target}-bar SMA as the trend filter instead of {current} bars.",
+                    {"filter": target},
+                    f"Trades with BTC below its SMA(200) lost money: {_line(below)}.",
+                    "A longer trend filter raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    _score(below, 3.0),
+                )
+            )
+    if _negative(above) and current > 100:
+        assert above is not None
+        for target in (100, 150):
+            if target >= current:
+                continue
+            out.append(
+                _candidate(
+                    "filter",
+                    f"Trend filter {target} bars",
+                    f"Use a {target}-bar SMA as the trend filter instead of {current} bars.",
+                    {"filter": target},
+                    f"Trades with BTC above its SMA(200) lost money: {_line(above)}.",
+                    "A shorter trend filter raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                    _score(above, 3.0),
+                )
+            )
+    return out
+
+
+def rule_long_only(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    if base.get("long_only"):
+        return out
+    short = _bucket(attribution, "side", "short")
+    if not _negative(short):
+        return out
+    assert short is not None
+    out.append(
+        _candidate(
+            "long_only",
+            "Long only",
+            "Take long breakouts only (long_only: true).",
+            {"long_only": True},
+            f"Short trades lost money: {_line(short)}.",
+            "Long-only raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+            _score(short, 4.0),
+        )
+    )
+    return out
+
+
+def rule_volume(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "volume_bucket", "low")
+    if not _negative(low):
+        return out
+    assert low is not None
+    for target in (1.0, 1.2):
+        out.append(
+            _candidate(
+                "vol_mult",
+                f"Volume filter {target:g}x",
+                f"Only take breakouts when volume is at least {target:g} times its 20-bar average.",
+                {"vol_period": 20, "vol_mult": target},
+                f"Low volume breakouts lost money: {_line(low)}.",
+                f"Requiring {target:g}x volume raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                _score(low, 4.0),
+            )
+        )
+    return out
+
+
+def rule_body(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    weak = _bucket(attribution, "body_bucket", "weak")
+    if not _negative(weak):
+        return out
+    assert weak is not None
+    for target in (0.5, 0.6):
+        out.append(
+            _candidate(
+                "body_min",
+                f"Close strength {target:g}",
+                f"Only take breakouts when the close sits in the top {int(round((1 - target) * 100))}% of the bar range (body_min {target:g}).",
+                {"body_min": target},
+                f"Weak closes lost money: {_line(weak)}.",
+                "Requiring a stronger close raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.",
+                _score(weak, 4.0),
+            )
+        )
+    return out
+
+
+RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], ...] = (
+    rule_weekday,
+    rule_month,
+    rule_adx_min,
+    rule_adx_max,
+    rule_rsi,
+    rule_atr,
+    rule_breakout,
+    rule_trail,
+    rule_stop,
+    rule_channel,
+    rule_filter,
+    rule_long_only,
+    rule_volume,
+    rule_body,
+)
+
+
+# --------------------------------------------------------------------------- #
+# memory and proposals
+# --------------------------------------------------------------------------- #
+
+
+def propose(
+    attribution: dict[str, Any],
+    memory: list[dict[str, Any]],
+    *,
+    max_proposals: int = DEFAULT_PROPOSALS,
+    baseline_params: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Deterministic hypotheses from the attribution and the memory."""
+    base = {**BASE_PARAMS, **(baseline_params or {})}
+    limit = max(1, min(MAX_PROPOSALS, int(max_proposals)))
+    seen = {str(item.get("signature") or "") for item in memory if item.get("signature")}
+    family_failures = Counter(
+        _memory_family(item)
+        for item in memory
+        if item.get("status") == "failed" and _memory_family(item)
+    )
+    candidates: list[dict[str, Any]] = []
+    for rule in RULES:
+        for item in rule(attribution, base):
+            full = {**base, **item["params"]}
+            sig = signature(full)
+            if sig in seen:
+                continue
+            if family_failures.get(item["family"], 0) >= MAX_FAMILY_FAILURES:
+                continue
+            candidates.append({**item, "signature": sig, "full_params": full})
+    candidates.sort(key=lambda item: (-float(item["score"]), item["family"], item["name"]))
+    chosen: list[dict[str, Any]] = []
+    used_families: set[str] = set()
+    used_signatures: set[str] = set()
+    for item in candidates:
+        if item["family"] in used_families or item["signature"] in used_signatures:
+            continue
+        chosen.append(item)
+        used_families.add(item["family"])
+        used_signatures.add(item["signature"])
+        if len(chosen) >= limit:
+            break
+    return chosen
+
+
+def seed_memory_from_report(store: Any, report_path: str | Path) -> int:
+    """Load the ideas round 0.3.9 already tested so the agent never repeats them."""
+    path = Path(report_path)
+    if not path.is_file():
+        return 0
+    try:
+        report = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return 0
+    created = str(report.get("generated_utc") or datetime.now(timezone.utc).isoformat())
+    added = 0
+    for family in ("strategy", "month"):
+        items = report.get(family) or {}
+        if not isinstance(items, dict):
+            continue
+        for name, item in items.items():
+            if not isinstance(item, dict):
+                continue
+            if family == "strategy":
+                changes = item.get("changes") or {}
+                params = changes.get("params") if isinstance(changes, dict) else None
+                if not isinstance(params, dict):
+                    continue
+                full = {**BASE_PARAMS, **params}
+                rule_text = str(item.get("change") or name)
+                kind = family_of(full)
+            else:
+                spec = item.get("month") or {}
+                months = spec.get("months") if isinstance(spec, dict) else None
+                if not isinstance(months, list):
+                    continue
+                full = {**BASE_PARAMS, "excluded_entry_months": [int(month) for month in months]}
+                rule_text = f"Skip entries that fill in months {months}."
+                kind = "month_exclude"
+            proposal_id = f"seed-039-{family}-{name}"
+            store.save_agent_proposal(
+                {
+                    "id": proposal_id,
+                    "round_id": "round-0.3.9",
+                    "created_ts": created,
+                    "name": name,
+                    "rule": rule_text,
+                    "params": full,
+                    "why": str(item.get("why") or ""),
+                    "expected": {},
+                    "signature": signature(full),
+                    "status": "failed",
+                    "result": {
+                        "why": str(item.get("why") or ""),
+                        "cagr7": item.get("cagr7"),
+                        "source": "round-0.3.9",
+                        "family": kind,
+                    },
+                    "decided_ts": created,
+                }
+            )
+            added += 1
+    return added
+
+
+def ensure_baseline_version(store: Any, settings: Settings) -> dict[str, Any]:
+    """Record the shipped strategy as the first version when the book is empty."""
+    active = store.active_strategy_version()
+    if active is not None:
+        return active
+    params = {**BASE_PARAMS, **dict(settings.strategy.params)}
+    version = "baseline-0.3.9"
+    store.save_strategy_version(
+        version=version,
+        created_ts=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        status="active",
+        source="baseline",
+        proposal_id="",
+        strategy_id=settings.strategy.id,
+        params=params,
+        note="Shipped 0.3.9 strategy before the agent",
+        metrics={},
+    )
+    active = store.active_strategy_version()
+    return active or {"version": version, "params": params, "status": "active"}
+
+
+def _proposal_row(
+    round_id: str,
+    candidate: dict[str, Any],
+    created_ts: str,
+) -> dict[str, Any]:
+    return {
+        "id": f"{round_id}-{candidate['family']}-{candidate['signature'][:6]}",
+        "round_id": round_id,
+        "created_ts": created_ts,
+        "name": candidate["name"],
+        "rule": candidate["rule"],
+        "params": candidate["full_params"],
+        "why": candidate["why"],
+        "expected": candidate["expected"],
+        "signature": candidate["signature"],
+        "status": "proposed",
+        "result": {"family": candidate["family"], "changes": candidate["params"], "score": candidate["score"]},
+        "decided_ts": None,
+    }
+
+
+def _gate_summary(gate: dict[str, Any]) -> dict[str, Any]:
+    """The small result kept in memory: enough to learn, not the whole report."""
+    checks = gate.get("checks") or {}
+    stages = gate.get("stages") or {}
+    summary: dict[str, Any] = {
+        "passes": bool(gate.get("passes")),
+        "failed": gate.get("failed"),
+        "why": gate.get("why"),
+        "daily_sharpe": gate.get("daily_sharpe"),
+        "elapsed_s": gate.get("elapsed_s"),
+        "checks": {
+            name: {"passes": bool(check.get("passes")), "detail": check.get("detail")}
+            for name, check in checks.items()
+        },
+    }
+    for stage in ("active_8", "base_28", "pool_40"):
+        item = stages.get(stage)
+        if isinstance(item, dict) and isinstance(item.get("summary"), dict):
+            s = item["summary"]
+            summary[stage] = {
+                "cagr7": item.get("cagr7"),
+                "trades": s.get("trades"),
+                "net": s.get("pnl_net"),
+                "profit_factor": s.get("profit_factor"),
+                "win_rate": s.get("win_rate"),
+                "closed_dd": s.get("max_drawdown_peak_pct"),
+                "marked_dd": s.get("marked_max_drawdown_peak_pct"),
+                "losing_years": s.get("losing_years"),
+                "net_without_best": item.get("net_without_best"),
+            }
+    if isinstance(stages.get("monte_carlo"), dict):
+        mc = stages["monte_carlo"]
+        summary["monte_carlo"] = {
+            "chance_ruin": mc.get("chance_ruin"),
+            "chance_losing_year": mc.get("chance_losing_year"),
+            "median_return_pct": (mc.get("return_pct") or {}).get("median"),
+            "p95_drawdown_pct": (mc.get("max_drawdown_pct") or {}).get("p95"),
+        }
+    if isinstance(stages.get("walk_forward"), dict):
+        wf = stages["walk_forward"]
+        summary["walk_forward"] = {
+            "positive_folds": wf.get("positive_folds"),
+            "folds": wf.get("folds_requested"),
+            "oos_pf": wf.get("oos_pf"),
+        }
+    if isinstance(stages.get("multiple_testing"), dict):
+        mt = stages["multiple_testing"]
+        summary["multiple_testing"] = {
+            "dsr": mt.get("dsr"),
+            "bonferroni_p": mt.get("bonferroni_p"),
+            "trials": mt.get("trials"),
+            "sharpe_annual": mt.get("sharpe_annual"),
+        }
+    return summary
+
+
+# --------------------------------------------------------------------------- #
+# promotion and rollback
+# --------------------------------------------------------------------------- #
+
+
+def apply_strategy_params(settings: Settings, params: dict[str, Any]) -> Settings:
+    """A copy with only the strategy params changed. Risk is never touched."""
+    updated = apply_settings(settings, {"strategy": {"params": dict(params)}})
+    resolve_strategy(updated.strategy.id, updated.strategy.params)
+    return updated
+
+
+def _apply_live(
+    updated: Settings,
+    *,
+    config_path: str | Path | None,
+    engine: Any | None,
+    app_state: Any | None,
+) -> None:
+    from .promotion import effective_settings_and_verdict
+
+    effective, verdict = effective_settings_and_verdict(updated)
+    if engine is not None:
+        engine.update_settings(effective)
+    if config_path is not None:
+        save_settings(updated, config_path)
+    if app_state is not None:
+        app_state.settings = effective
+        app_state.configured_settings = updated
+        app_state.promotion_verdict = verdict
+    if engine is not None:
+        engine.base_risk = float(updated.risk.risk_per_trade_pct)
+        engine.base_trades = int(updated.risk.max_trades_per_day)
+        engine.base_daily_loss = float(updated.risk.max_daily_loss_pct)
+
+
+def promote(
+    store: Any,
+    *,
+    proposal: dict[str, Any],
+    gate: dict[str, Any],
+    configured_settings: Settings,
+    config_path: str | Path | None = None,
+    engine: Any | None = None,
+    app_state: Any | None = None,
+) -> dict[str, Any]:
+    """Apply a passing proposal as a new strategy version (strategy params only)."""
+    params = dict(proposal.get("params") or {})
+    updated = apply_strategy_params(configured_settings, params)
+    _apply_live(updated, config_path=config_path, engine=engine, app_state=app_state)
+    previous = store.active_strategy_version()
+    if previous is not None:
+        store.update_strategy_version_status(int(previous["id"]), "superseded")
+    version = f"agent-{proposal['round_id']}"
+    metrics = _gate_summary(gate)
+    store.save_strategy_version(
+        version=version,
+        created_ts=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        status="active",
+        source="agent",
+        proposal_id=str(proposal["id"]),
+        strategy_id=updated.strategy.id,
+        params=params,
+        note=str(proposal.get("name") or ""),
+        metrics=metrics,
+    )
+    active = store.active_strategy_version()
+    return active or {"version": version, "params": params, "status": "active", "metrics": metrics}
+
+
+def rollback(
+    store: Any,
+    *,
+    version_id: int,
+    configured_settings: Settings,
+    config_path: str | Path | None = None,
+    engine: Any | None = None,
+    app_state: Any | None = None,
+) -> dict[str, Any]:
+    """Return the strategy to an earlier version. Risk is never touched."""
+    versions = store.list_strategy_versions(limit=200)
+    target = next((item for item in versions if int(item["id"]) == int(version_id)), None)
+    if target is None:
+        raise ValueError(f"unknown strategy version {version_id}")
+    params = dict(target.get("params") or {})
+    updated = apply_strategy_params(configured_settings, params)
+    _apply_live(updated, config_path=config_path, engine=engine, app_state=app_state)
+    current = store.active_strategy_version()
+    if current is not None:
+        store.update_strategy_version_status(int(current["id"]), "rolled_back")
+    version = f"rollback-{target['version']}"
+    store.save_strategy_version(
+        version=version,
+        created_ts=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        status="active",
+        source="rollback",
+        proposal_id=str(target.get("proposal_id") or ""),
+        strategy_id=updated.strategy.id,
+        params=params,
+        note=f"Rolled back to {target['version']}",
+        metrics={},
+    )
+    active = store.active_strategy_version()
+    return active or {"version": version, "params": params, "status": "active"}
+
+
+# --------------------------------------------------------------------------- #
+# the round
+# --------------------------------------------------------------------------- #
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def run_round(
+    store: Any,
+    *,
+    settings: Settings | None = None,
+    config_path: str | Path | None = None,
+    trigger: str = "manual",
+    mode: str = "paper",
+    max_proposals: int = DEFAULT_PROPOSALS,
+    progress: Callable[[str, str], None] | None = None,
+    gate_runner: Callable[..., dict[str, Any]] | None = None,
+    apply_promotion: bool = True,
+    engine: Any | None = None,
+    app_state: Any | None = None,
+    cache_dir: Path | None = None,
+    folder: Path | None = None,
+    profile_path: Path | None = None,
+    baseline_params: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """One agent round: read, propose, pre-register, gate, promote or learn."""
+    started = time.time()
+    round_id = f"r{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S')}-{uuid.uuid4().hex[:6]}"
+    created_ts = _now_iso()
+
+    def note(stage: str, detail: str) -> None:
+        if progress is not None:
+            try:
+                progress(stage, detail)
+            except Exception:  # noqa: BLE001
+                pass
+
+    note("read", "reading the journal and the memory")
+    attribution = build_attribution(store, mode=mode)
+    memory = store.list_agent_proposals(limit=1000)
+    base_params = dict(baseline_params) if baseline_params is not None else None
+    if base_params is None and settings is not None:
+        base_params = {**BASE_PARAMS, **dict(settings.strategy.params)}
+    active_version = ensure_baseline_version(store, settings) if settings is not None else store.active_strategy_version()
+
+    proposals: list[dict[str, Any]] = []
+    promoted: dict[str, Any] | None = None
+    decision = "no new hypothesis"
+    if int(attribution.get("trades") or 0) < MIN_SAMPLE:
+        decision = "not enough closed trades yet"
+    else:
+        note("propose", "looking for a hypothesis in the journal")
+        candidates = propose(
+            attribution,
+            memory,
+            max_proposals=max_proposals,
+            baseline_params=base_params,
+        )
+        if not candidates:
+            decision = "every idea in the catalog was already tried or has no evidence"
+        else:
+            trial_sharpes = [
+                float(item["result"]["daily_sharpe"])
+                for item in memory
+                if isinstance(item.get("result"), dict)
+                and item["result"].get("daily_sharpe") is not None
+            ]
+            runner = gate_runner or run_gate
+            for index, candidate in enumerate(candidates, start=1):
+                proposal = _proposal_row(round_id, candidate, created_ts)
+                store.save_agent_proposal(proposal)
+                note("gate", f"proposal {index} of {len(candidates)}: {proposal['name']}")
+                gate = runner(
+                    {
+                        "id": proposal["id"],
+                        "slug": f"{round_id}-{candidate['family']}",
+                        "name": proposal["name"],
+                        "params": candidate["params"],
+                    },
+                    trial_sharpes=trial_sharpes,
+                    cache_dir=cache_dir,
+                    folder=folder,
+                    profile_path=profile_path,
+                    progress=progress,
+                )
+                result = _gate_summary(gate)
+                result["family"] = candidate["family"]
+                result["changes"] = candidate["params"]
+                status = "passed" if gate.get("passes") else "failed"
+                store.update_agent_proposal(
+                    proposal["id"],
+                    status=status,
+                    result=result,
+                    decided_ts=_now_iso(),
+                )
+                proposal["status"] = status
+                proposal["result"] = result
+                proposal["decided_ts"] = _now_iso()
+                proposals.append(proposal)
+                if result.get("daily_sharpe") is not None:
+                    trial_sharpes.append(float(result["daily_sharpe"]))
+                if status == "passed" and promoted is None and apply_promotion and settings is not None:
+                    promoted = promote(
+                        store,
+                        proposal=proposal,
+                        gate=gate,
+                        configured_settings=settings,
+                        config_path=config_path,
+                        engine=engine,
+                        app_state=app_state,
+                    )
+                    decision = f"{proposal['name']} passed every bar and is now the active strategy"
+                elif status == "passed" and promoted is None:
+                    decision = f"{proposal['name']} passed every bar"
+            if promoted is None and proposals:
+                failed = [item for item in proposals if item["status"] == "failed"]
+                if failed:
+                    decision = f"no proposal passed every bar; {len(failed)} learned"
+                elif any(item["status"] == "passed" for item in proposals):
+                    decision = "a proposal passed every bar"
+    passed = sum(1 for item in proposals if item["status"] == "passed")
+    summary = {
+        "round_id": round_id,
+        "created_ts": created_ts,
+        "trigger": trigger,
+        "trades": int(attribution.get("trades") or 0),
+        "skipped": int(attribution.get("skipped") or 0),
+        "proposals": len(proposals),
+        "passed": passed,
+        "promoted": promoted["version"] if promoted else None,
+        "decision": decision,
+        "top_wins": attribution.get("top_wins") or [],
+        "top_mistakes": attribution.get("top_mistakes") or [],
+        "skipped_top": attribution.get("skipped_top") or [],
+        "overall": attribution.get("overall") or {},
+        "version": (store.active_strategy_version() or active_version or {}).get("version"),
+        "elapsed_s": round(time.time() - started, 1),
+    }
+    report = {
+        "round_id": round_id,
+        "created_ts": created_ts,
+        "trigger": trigger,
+        "mode": mode,
+        "decision": decision,
+        "promoted": promoted,
+        "proposals": proposals,
+        "attribution": {
+            "trades": attribution.get("trades"),
+            "skipped": attribution.get("skipped"),
+            "overall": attribution.get("overall"),
+            "top_wins": attribution.get("top_wins"),
+            "top_mistakes": attribution.get("top_mistakes"),
+            "skipped_top": attribution.get("skipped_top"),
+            "groups": attribution.get("groups"),
+            "skipped_groups": attribution.get("skipped_groups"),
+            "note": attribution.get("note"),
+        },
+        "memory": {
+            "total": len(memory) + len(proposals),
+            "failed": sum(1 for item in memory if item.get("status") == "failed")
+            + sum(1 for item in proposals if item["status"] == "failed"),
+            "passed": sum(1 for item in memory if item.get("status") == "passed")
+            + passed,
+            "prior_trials": PRIOR_TRIALS,
+        },
+        "elapsed_s": round(time.time() - started, 1),
+    }
+    store.save_agent_round(
+        round_id,
+        created_ts=created_ts,
+        trigger=trigger,
+        status="done",
+        summary=summary,
+        report=report,
+    )
+    note("done", decision)
+    return {"summary": summary, "report": report}
+
+
+# --------------------------------------------------------------------------- #
+# schedule and background runner
+# --------------------------------------------------------------------------- #
+
+
+def schedule_mode() -> str:
+    value = (os.getenv(SCHEDULE_ENV) or DEFAULT_SCHEDULE).strip().lower()
+    return value if value in SCHEDULE_MODES else DEFAULT_SCHEDULE
+
+
+def _parse_iso(value: Any) -> datetime | None:
+    if not value:
+        return None
+    try:
+        stamp = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return stamp if stamp.tzinfo else stamp.replace(tzinfo=timezone.utc)
+
+
+def last_round_at(store: Any) -> datetime | None:
+    rounds = store.list_agent_rounds(limit=1)
+    if not rounds:
+        return None
+    return _parse_iso(rounds[0].get("created_ts"))
+
+
+def next_round_at(
+    store: Any,
+    *,
+    mode: str | None = None,
+    now: datetime | None = None,
+) -> datetime | None:
+    """When the next scheduled round is due. Manual rounds count as a round."""
+    chosen = mode or schedule_mode()
+    if chosen == "off":
+        return None
+    moment = now or datetime.now(timezone.utc)
+    last = last_round_at(store)
+    if chosen == "daily":
+        if last is None:
+            candidate = moment.replace(hour=SCHEDULE_HOUR_UTC, minute=0, second=0, microsecond=0)
+            if candidate <= moment:
+                candidate += timedelta(days=1)
+            return candidate
+        return last + timedelta(days=1)
+    if last is None:
+        days_ahead = (6 - moment.weekday()) % 7
+        candidate = (moment + timedelta(days=days_ahead)).replace(
+            hour=SCHEDULE_HOUR_UTC, minute=0, second=0, microsecond=0
+        )
+        if candidate <= moment:
+            candidate += timedelta(days=7)
+        return candidate
+    return last + timedelta(days=7)
+
+
+def round_due(store: Any, *, now: datetime | None = None) -> bool:
+    moment = now or datetime.now(timezone.utc)
+    due = next_round_at(store, now=moment)
+    return due is not None and due <= moment
+
+
+def round_status() -> dict[str, Any]:
+    return dict(_PROGRESS)
+
+
+def start_round_thread(
+    store: Any,
+    *,
+    settings: Settings,
+    config_path: str | Path | None,
+    trigger: str = "manual",
+    mode: str = "paper",
+    max_proposals: int = DEFAULT_PROPOSALS,
+    engine: Any | None = None,
+    app_state: Any | None = None,
+    cache_dir: Path | None = None,
+) -> bool:
+    """Run one round in a background thread. Returns False when one is running."""
+    if not _RUN_LOCK.acquire(blocking=False):
+        return False
+    _PROGRESS.update(
+        {"running": True, "stage": "start", "detail": "round started", "started_ts": _now_iso()}
+    )
+
+    def progress(stage: str, detail: str) -> None:
+        _PROGRESS.update({"running": True, "stage": stage, "detail": detail})
+
+    def work() -> None:
+        try:
+            run_round(
+                store,
+                settings=settings,
+                config_path=config_path,
+                trigger=trigger,
+                mode=mode,
+                max_proposals=max_proposals,
+                progress=progress,
+                engine=engine,
+                app_state=app_state,
+                cache_dir=cache_dir,
+            )
+        except Exception as error:  # noqa: BLE001 - a failed round must stay visible in the UI
+            _PROGRESS.update({"stage": "error", "detail": f"{type(error).__name__}: {error}"})
+        finally:
+            _PROGRESS["running"] = False
+            _RUN_LOCK.release()
+
+    thread = threading.Thread(target=work, name="ezur-agent-round", daemon=True)
+    thread.start()
+    return True
+
+
+# --------------------------------------------------------------------------- #
+# the payload the dashboard reads
+# --------------------------------------------------------------------------- #
+
+
+def agent_payload(store: Any, *, mode: str | None = None) -> dict[str, Any]:
+    """Everything the AI research card needs in one small object."""
+    progress = round_status()
+    running = bool(progress.get("running"))
+    rounds = store.list_agent_rounds(limit=10)
+    latest = rounds[0] if rounds else None
+    proposals = store.list_agent_proposals(round_id=latest["id"]) if latest else []
+    memory = store.list_agent_proposals(limit=1000)
+    versions = store.list_strategy_versions(limit=20)
+    active = store.active_strategy_version()
+    attribution = build_attribution(store, mode=mode)
+    families: dict[str, dict[str, int]] = {}
+    for item in memory:
+        family = str((item.get("result") or {}).get("family") or "")
+        if not family:
+            continue
+        bucket = families.setdefault(family, {"failed": 0, "passed": 0})
+        if item.get("status") == "failed":
+            bucket["failed"] += 1
+        elif item.get("status") == "passed":
+            bucket["passed"] += 1
+    due = next_round_at(store)
+    return {
+        "available": True,
+        "round": latest["summary"] if latest else None,
+        "round_id": latest["id"] if latest else None,
+        "rounds": [
+            {
+                "id": item["id"],
+                "created_ts": item["created_ts"],
+                "trigger": item["trigger"],
+                "decision": item["summary"].get("decision"),
+                "proposals": item["summary"].get("proposals"),
+                "passed": item["summary"].get("passed"),
+                "promoted": item["summary"].get("promoted"),
+            }
+            for item in rounds
+        ],
+        "proposals": [
+            {
+                "id": item["id"],
+                "name": item["name"],
+                "rule": item["rule"],
+                "why": item["why"],
+                "expected": item["expected"],
+                "params": (item.get("result") or {}).get("changes") or {},
+                "status": item["status"],
+                "result": item["result"],
+                "created_ts": item["created_ts"],
+                "decided_ts": item["decided_ts"],
+            }
+            for item in proposals
+        ],
+        "attribution": {
+            "trades": attribution.get("trades"),
+            "skipped": attribution.get("skipped"),
+            "overall": attribution.get("overall"),
+            "top_wins": attribution.get("top_wins"),
+            "top_mistakes": attribution.get("top_mistakes"),
+            "skipped_top": attribution.get("skipped_top"),
+            "note": attribution.get("note"),
+        },
+        "memory": {
+            "total": len(memory),
+            "failed": sum(1 for item in memory if item.get("status") == "failed"),
+            "passed": sum(1 for item in memory if item.get("status") == "passed"),
+            "families": families,
+            "prior_trials": PRIOR_TRIALS,
+        },
+        "versions": versions,
+        "active_version": active,
+        "running": running,
+        "progress": {"stage": progress.get("stage") or "", "detail": progress.get("detail") or ""},
+        "schedule": {
+            "mode": schedule_mode(),
+            "next_due": due.isoformat() if due else None,
+            "last_round": last_round_at(store).isoformat() if last_round_at(store) else None,
+        },
+        "note": NOTE,
+    }
