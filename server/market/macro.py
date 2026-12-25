@@ -1,0 +1,360 @@
+"""Macro and flow series for the strategy filters: SPX, DXY, stablecoins, ETF flows and BTC open interest.
+
+The files live in ``data/macro`` (repo), the app data dir or the bundle dir:
+``SPX_1d.csv``, ``DXY_1d.csv``, ``STABLES_1d.csv``, ``ETF_FLOW_1d.csv`` and
+``BTC_OI_1d.csv``. Each file is a daily CSV with a ``date`` column and one
+value column. A daily value for day D is stamped at D + 1 day 00:00 UTC, so a
+signal on day D never reads a close that was not known yet.
+
+The strategy reads the series through ``MarketData.context["macro"]``; the
+journal features read the same helpers at the entry time.
+"""
+from __future__ import annotations
+
+import csv
+from bisect import bisect_left, bisect_right
+from collections import deque
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+MACRO_NAMES = ("SPX", "DXY", "STABLES", "ETF_FLOW", "BTC_OI")
+MACRO_FILES = {
+    "SPX": "SPX_1d.csv",
+    "DXY": "DXY_1d.csv",
+    "STABLES": "STABLES_1d.csv",
+    "ETF_FLOW": "ETF_FLOW_1d.csv",
+    "BTC_OI": "BTC_OI_1d.csv",
+}
+VALUE_COLUMNS = {
+    "SPX": "close",
+    "DXY": "close",
+    "STABLES": "supply_usd",
+    "ETF_FLOW": "net_flow_musd",
+    "BTC_OI": "oi_btc",
+}
+_CACHE: dict[str, tuple[tuple[int, int], list[tuple[datetime, float]]]] = {}
+
+
+def macro_dir() -> Path:
+    """The folder with the macro CSVs: app data, bundle, then the repo data."""
+    from ..paths import app_dir, bundle_dir
+
+    candidates = [
+        app_dir() / "data" / "macro",
+        bundle_dir() / "data" / "macro",
+        Path(__file__).resolve().parents[2] / "data" / "macro",
+    ]
+    for folder in candidates:
+        if folder.is_dir() and any(folder.glob("*_1d.csv")):
+            return folder
+    return candidates[2]
+
+
+def _parse_day(text: str) -> datetime | None:
+    try:
+        day = datetime.strptime(str(text).strip()[:10], "%Y-%m-%d")
+    except ValueError:
+        return None
+    return day.replace(tzinfo=timezone.utc) + timedelta(days=1)
+
+
+def load_series(name: str, folder: Path | None = None) -> list[tuple[datetime, float]]:
+    """One daily series as (stamp, value), cached by file stamp."""
+    if name not in MACRO_FILES:
+        return []
+    path = (Path(folder) if folder is not None else macro_dir()) / MACRO_FILES[name]
+    try:
+        stat = path.stat()
+    except OSError:
+        return []
+    key = f"{path.resolve()}:{stat.st_size}:{int(stat.st_mtime)}"
+    cached = _CACHE.get(key)
+    if cached is not None:
+        return cached[1]
+    column = VALUE_COLUMNS[name]
+    rows: list[tuple[datetime, float]] = []
+    try:
+        with path.open(encoding="utf-8") as handle:
+            reader = csv.DictReader(handle)
+            for row in reader:
+                stamp = _parse_day(str(row.get("date") or ""))
+                if stamp is None:
+                    continue
+                try:
+                    value = float(row.get(column) or 0.0)
+                except (TypeError, ValueError):
+                    continue
+                rows.append((stamp, value))
+    except OSError:
+        return []
+    rows.sort(key=lambda item: item[0])
+    _CACHE[key] = ((stat.st_size, int(stat.st_mtime)), rows)
+    return rows
+
+
+def macro_series(folder: Path | None = None) -> dict[str, list[tuple[datetime, float]]]:
+    """Every macro series that exists, keyed by name."""
+    out: dict[str, list[tuple[datetime, float]]] = {}
+    for name in MACRO_NAMES:
+        series = load_series(name, folder)
+        if series:
+            out[name] = series
+    return out
+
+
+def _utc(when: datetime) -> datetime:
+    return when.astimezone(timezone.utc) if when.tzinfo else when.replace(tzinfo=timezone.utc)
+
+
+def _until(series: list[tuple[datetime, float]] | None, when: datetime) -> list[tuple[datetime, float]]:
+    if not series:
+        return []
+    stamp = _utc(when)
+    lo, hi = 0, len(series)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if series[mid][0] <= stamp:
+            lo = mid + 1
+        else:
+            hi = mid
+    return series[:lo]
+
+
+def value_at(series: list[tuple[datetime, float]] | None, when: datetime) -> float | None:
+    """The last value known at `when`, or None."""
+    window = _until(series, when)
+    return window[-1][1] if window else None
+
+
+def sma_at(series: list[tuple[datetime, float]] | None, when: datetime, days: int) -> float | None:
+    window = [value for _, value in _until(series, when)][-max(1, int(days)) :]
+    if len(window) < max(1, int(days)):
+        return None
+    return sum(window) / len(window)
+
+
+def change_pct_at(series: list[tuple[datetime, float]] | None, when: datetime, days: int) -> float | None:
+    window = _until(series, when)
+    span = max(1, int(days))
+    if len(window) <= span:
+        return None
+    past = window[-1 - span][1]
+    if past == 0:
+        return None
+    return (window[-1][1] / past - 1.0) * 100.0
+
+
+def sum_at(series: list[tuple[datetime, float]] | None, when: datetime, days: int) -> float | None:
+    span = max(1, int(days))
+    window = [value for _, value in _until(series, when)][-span:]
+    if len(window) < span:
+        return None
+    return sum(window)
+
+
+def percentile_at(series: list[tuple[datetime, float]] | None, when: datetime, days: int = 365) -> float | None:
+    window = [value for _, value in _until(series, when)][-max(30, int(days)) :]
+    if len(window) < 30:
+        return None
+    current = window[-1]
+    below = sum(1 for value in window if value <= current)
+    return below / len(window) * 100.0
+
+
+def _bar_time(bar: Any) -> datetime:
+    return _utc(bar.t)
+
+
+def _rolling_ranges(bars: list[Any], span: int) -> list[float | None]:
+    """(high - low) / close * 100 of every `span`-bar window ending at each bar."""
+    out: list[float | None] = [None] * len(bars)
+    highs: deque[int] = deque()
+    lows: deque[int] = deque()
+    for index, bar in enumerate(bars):
+        high = float(bar.h)
+        low = float(bar.l)
+        while highs and float(bars[highs[-1]].h) <= high:
+            highs.pop()
+        highs.append(index)
+        while lows and float(bars[lows[-1]].l) >= low:
+            lows.pop()
+        lows.append(index)
+        if highs[0] <= index - span:
+            highs.popleft()
+        if lows[0] <= index - span:
+            lows.popleft()
+        if index >= span - 1:
+            close = float(bar.c)
+            if close > 0:
+                out[index] = (float(bars[highs[0]].h) - float(bars[lows[0]].l)) / close * 100.0
+    return out
+
+
+def squeeze_percentile(history: list[Any], squeeze_bars: int, lookback: int = 200) -> float | None:
+    """Percentile of the last `squeeze_bars` range against the last `lookback` windows.
+
+    `history` is the bars before the signal bar. The range is (high - low) /
+    close * 100 of each window; a low percentile means a compressed market.
+    """
+    span = max(2, int(squeeze_bars))
+    windows = max(20, int(lookback))
+    if len(history) < span + windows:
+        return None
+    tail = history[-(windows + span - 1) :]
+    ranges = [value for value in _rolling_ranges(tail, span) if value is not None]
+    if not ranges:
+        return None
+    current = ranges[-1]
+    below = sum(1 for value in ranges if value <= current)
+    return below / len(ranges) * 100.0
+
+
+def squeeze_percentile_before(bars: list[Any], when: datetime, squeeze_bars: int, lookback: int = 200) -> float | None:
+    """Squeeze percentile of the bars before the signal bar that closed at `when`."""
+    if not bars:
+        return None
+    stamp = _utc(when)
+    index = bisect_left(bars, stamp, key=_bar_time)
+    signal = index - 1
+    if signal <= 0:
+        return None
+    return squeeze_percentile(bars[:signal], squeeze_bars, lookback)
+
+
+def _last_index_at(bars: list[Any], when: datetime) -> int:
+    """Index of the last bar at or before `when`, or -1."""
+    if not bars:
+        return -1
+    return bisect_right(bars, _utc(when), key=_bar_time) - 1
+
+
+def _last_bar_at(bars: list[Any] | None, when: datetime) -> Any | None:
+    if not bars:
+        return None
+    index = _last_index_at(bars, when)
+    return bars[index] if index >= 0 else None
+
+
+def xs_momentum_percentile(
+    market_bars: dict[str, list[Any]] | None,
+    symbol: str,
+    when: datetime,
+    days: int,
+) -> float | None:
+    """Percentile rank of the coin's return over `days` against the other coins."""
+    if not market_bars:
+        return None
+    back = max(1, int(days)) * 6
+    returns: dict[str, float] = {}
+    for name, bars in market_bars.items():
+        if not bars or len(bars) <= back:
+            continue
+        position = _last_index_at(bars, when)
+        if position < back:
+            continue
+        past = float(bars[position - back].c)
+        if past <= 0:
+            continue
+        returns[str(name)] = (float(bars[position].c) / past - 1.0) * 100.0
+    if symbol not in returns or len(returns) < 5:
+        return None
+    current = returns[symbol]
+    below = sum(1 for value in returns.values() if value <= current)
+    return below / len(returns) * 100.0
+
+
+def _daily_closes(bars: list[Any], when: datetime, days: int = 60) -> dict[str, float]:
+    """Last close of each complete UTC day before the signal day, newest `days` days."""
+    stamp = _utc(when)
+    cutoff = stamp.date()
+    end = bisect_left(bars, datetime.combine(cutoff, datetime.min.time(), tzinfo=timezone.utc), key=_bar_time)
+    out: dict[str, float] = {}
+    for index in range(end - 1, -1, -1):
+        bar = bars[index]
+        day = _utc(bar.t).date()
+        key = day.isoformat()
+        if key not in out:
+            out[key] = float(bar.c)
+            if len(out) >= max(10, int(days)):
+                break
+    return out
+
+
+def spx_correlation(
+    bars: list[Any] | None,
+    series: list[tuple[datetime, float]] | None,
+    when: datetime,
+    days: int = 30,
+) -> float | None:
+    """Correlation of the coin's daily returns with the macro series over `days`."""
+    if not bars or not series:
+        return None
+    coin = _daily_closes(bars, when, days * 2 + 10)
+    stamp = _utc(when)
+    lo, hi = 0, len(series)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if series[mid][0] <= stamp:
+            lo = mid + 1
+        else:
+            hi = mid
+    macro: dict[str, float] = {}
+    for entry_stamp, value in series[max(0, lo - (days * 2 + 20)) : lo]:
+        day = (entry_stamp - timedelta(days=1)).date().isoformat()
+        macro[day] = value
+    common = sorted(set(coin) & set(macro))[-max(10, int(days)) :]
+    if len(common) < 10:
+        return None
+    coin_returns: list[float] = []
+    macro_returns: list[float] = []
+    for index in range(1, len(common)):
+        prev_day, day = common[index - 1], common[index]
+        if coin[prev_day] <= 0 or macro[prev_day] == 0:
+            continue
+        coin_returns.append(coin[day] / coin[prev_day] - 1.0)
+        macro_returns.append(macro[day] / macro[prev_day] - 1.0)
+    if len(coin_returns) < 10:
+        return None
+    n = len(coin_returns)
+    mean_x = sum(coin_returns) / n
+    mean_y = sum(macro_returns) / n
+    cov = sum((x - mean_x) * (y - mean_y) for x, y in zip(coin_returns, macro_returns, strict=True))
+    var_x = sum((x - mean_x) ** 2 for x in coin_returns)
+    var_y = sum((y - mean_y) ** 2 for y in macro_returns)
+    if var_x <= 0 or var_y <= 0:
+        return None
+    return cov / (var_x * var_y) ** 0.5
+
+
+def dxy_regime(series: list[tuple[datetime, float]] | None, when: datetime, days: int = 50) -> str | None:
+    """DXY against its SMA: 'above' or 'below', or None when the series is short."""
+    value = value_at(series, when)
+    average = sma_at(series, when, days)
+    if value is None or average is None:
+        return None
+    return "above" if value >= average else "below"
+
+
+def flow_regime(series: list[tuple[datetime, float]] | None, when: datetime, days: int) -> str | None:
+    """Sign of a flow change: 'above' when positive, 'below' when negative."""
+    change = change_pct_at(series, when, days)
+    if change is None:
+        return None
+    if change > 0:
+        return "above"
+    if change < 0:
+        return "below"
+    return None
+
+
+def etf_regime(series: list[tuple[datetime, float]] | None, when: datetime, days: int) -> str | None:
+    """Sign of the ETF net flow sum: 'above' when positive, 'below' when negative."""
+    total = sum_at(series, when, days)
+    if total is None:
+        return None
+    if total > 0:
+        return "above"
+    if total < 0:
+        return "below"
+    return None

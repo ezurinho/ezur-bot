@@ -99,6 +99,22 @@ def family_of(params: dict[str, Any]) -> str:
         return "ethbtc"
     if "vol_percentile_max" in changed or "vol_percentile_min" in changed:
         return "vol_percentile"
+    if "squeeze_bars" in changed or "squeeze_max" in changed or "squeeze_min" in changed:
+        return "squeeze"
+    if "xs_momentum_days" in changed or "xs_momentum_min" in changed or "xs_mode" in changed:
+        return "xs_momentum"
+    if "spx_corr_max" in changed or "spx_corr_min" in changed or "spx_corr_days" in changed:
+        return "spx_corr"
+    if "dxy_mode" in changed or "dxy_days" in changed:
+        return "dxy"
+    if "stables_mode" in changed or "stables_days" in changed:
+        return "stables"
+    if "etf_mode" in changed or "etf_days" in changed:
+        return "etf_flow"
+    if "oi_change_max" in changed or "oi_percentile_max" in changed or "oi_percentile_min" in changed:
+        return "oi"
+    if "funding_max_bps" in changed:
+        return "funding_extreme"
     if "rsi_min" in changed and "rsi_max" in changed:
         return "rsi_band"
     if "rsi_max" in changed:
@@ -893,6 +909,360 @@ def rule_ethbtc(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[
     return out
 
 
+def rule_squeeze(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    high = _bucket(attribution, "squeeze_bucket", "high")
+    low = _bucket(attribution, "squeeze_bucket", "low")
+    if _negative(high):
+        assert high is not None
+        for target in (30.0, 20.0):
+            out.append(
+                _candidate(
+                    "squeeze",
+                    f"Squeeze cap {target:g}",
+                    f"Only take breakouts when the 20-bar range is in the lowest {target:g}% of the last 200 bars.",
+                    {"squeeze_bars": 20, "squeeze_max": target},
+                    f"Breakouts after an expanded range lost money: {_line(high)}.",
+                    f"Taking only compressed breakouts raises {BARS_TEXT}.",
+                    _score(high, 5.0),
+                )
+            )
+    if _negative(low):
+        assert low is not None
+        for target in (50.0, 70.0):
+            out.append(
+                _candidate(
+                    "squeeze",
+                    f"Squeeze floor {target:g}",
+                    f"Only take breakouts when the 20-bar range is in the top {100 - target:g}% of the last 200 bars.",
+                    {"squeeze_bars": 20, "squeeze_min": target},
+                    f"Breakouts after a compressed range lost money: {_line(low)}.",
+                    f"Taking only expanded breakouts raises {BARS_TEXT}.",
+                    _score(low, 5.0),
+                )
+            )
+    return out
+
+
+def rule_xs_momentum(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "xs_bucket", "low")
+    high = _bucket(attribution, "xs_bucket", "high")
+    if _negative(low):
+        assert low is not None
+        for target in (50.0, 70.0):
+            out.append(
+                _candidate(
+                    "xs_momentum",
+                    f"Cross-sectional momentum top {target:g}%",
+                    f"Only take longs in the top and shorts in the bottom of the 28 coins by 30-day return (min {target:g}%).",
+                    {"xs_momentum_days": 30, "xs_momentum_min": target, "xs_mode": "with"},
+                    f"Weak coins' breakouts lost money: {_line(low)}.",
+                    f"Taking only the strong side raises {BARS_TEXT}.",
+                    _score(low, 5.0),
+                )
+            )
+    if _negative(high):
+        assert high is not None
+        for target in (50.0, 70.0):
+            out.append(
+                _candidate(
+                    "xs_momentum",
+                    f"Cross-sectional momentum against top {target:g}%",
+                    f"Only take longs in the bottom and shorts in the top of the 28 coins by 30-day return (min {target:g}%).",
+                    {"xs_momentum_days": 30, "xs_momentum_min": target, "xs_mode": "against"},
+                    f"Strong coins' breakouts lost money: {_line(high)}.",
+                    f"Taking the other side raises {BARS_TEXT}.",
+                    _score(high, 5.0),
+                )
+            )
+    return out
+
+
+def rule_spx_corr(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    high = _bucket(attribution, "spx_corr_bucket", "high")
+    low = _bucket(attribution, "spx_corr_bucket", "low")
+    if _negative(high):
+        assert high is not None
+        for target in (0.5, 0.3):
+            out.append(
+                _candidate(
+                    "spx_corr",
+                    f"SPX correlation cap {target:g}",
+                    f"Skip breakouts when the 30-day correlation with the S&P 500 is above {target:g}.",
+                    {"spx_corr_days": 30, "spx_corr_max": target},
+                    f"Trades when the coin moved with the S&P 500 lost money: {_line(high)}.",
+                    f"Capping the SPX correlation at {target:g} raises {BARS_TEXT}.",
+                    _score(high, 4.0),
+                )
+            )
+    if _negative(low):
+        assert low is not None
+        for target in (0.3, 0.5):
+            out.append(
+                _candidate(
+                    "spx_corr",
+                    f"SPX correlation floor {target:g}",
+                    f"Skip breakouts when the 30-day correlation with the S&P 500 is below {target:g}.",
+                    {"spx_corr_days": 30, "spx_corr_min": target},
+                    f"Trades when the coin was decoupled from the S&P 500 lost money: {_line(low)}.",
+                    f"Raising the SPX correlation floor to {target:g} raises {BARS_TEXT}.",
+                    _score(low, 4.0),
+                )
+            )
+    return out
+
+
+def rule_dxy(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    above = _bucket(attribution, "dxy_bucket", "above")
+    below = _bucket(attribution, "dxy_bucket", "below")
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "dxy",
+                "Longs only with DXY below its SMA50",
+                "Only take longs when the dollar index is below its 50-day average.",
+                {"dxy_days": 50, "dxy_mode": "longs_below"},
+                f"Trades when the dollar index was above its SMA50 lost money: {_line(above)}.",
+                f"Taking longs only with a weak dollar raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+        out.append(
+            _candidate(
+                "dxy",
+                "No entries with DXY above its SMA50",
+                "Skip every entry when the dollar index is above its 50-day average.",
+                {"dxy_days": 50, "dxy_mode": "all_below"},
+                f"Trades when the dollar index was above its SMA50 lost money: {_line(above)}.",
+                f"Taking entries only with a weak dollar raises {BARS_TEXT}.",
+                _score(above, 3.5),
+            )
+        )
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "dxy",
+                "Longs only with DXY above its SMA50",
+                "Only take longs when the dollar index is above its 50-day average.",
+                {"dxy_days": 50, "dxy_mode": "longs_above"},
+                f"Trades when the dollar index was below its SMA50 lost money: {_line(below)}.",
+                f"Taking longs only with a strong dollar raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+        out.append(
+            _candidate(
+                "dxy",
+                "No entries with DXY below its SMA50",
+                "Skip every entry when the dollar index is below its 50-day average.",
+                {"dxy_days": 50, "dxy_mode": "all_above"},
+                f"Trades when the dollar index was below its SMA50 lost money: {_line(below)}.",
+                f"Taking entries only with a strong dollar raises {BARS_TEXT}.",
+                _score(below, 3.5),
+            )
+        )
+    return out
+
+
+def rule_stables(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    down = _bucket(attribution, "stables_bucket", "down")
+    up = _bucket(attribution, "stables_bucket", "up")
+    if _negative(down):
+        assert down is not None
+        out.append(
+            _candidate(
+                "stables",
+                "Longs only while stablecoin supply grows",
+                "Only take longs when the total stablecoin supply grew over 30 days.",
+                {"stables_days": 30, "stables_mode": "longs_above"},
+                f"Trades when the stablecoin supply shrank lost money: {_line(down)}.",
+                f"Taking longs only while supply grows raises {BARS_TEXT}.",
+                _score(down, 4.0),
+            )
+        )
+        out.append(
+            _candidate(
+                "stables",
+                "No entries while stablecoin supply shrinks",
+                "Skip every entry when the total stablecoin supply fell over 30 days.",
+                {"stables_days": 30, "stables_mode": "all_above"},
+                f"Trades when the stablecoin supply shrank lost money: {_line(down)}.",
+                f"Taking entries only while supply grows raises {BARS_TEXT}.",
+                _score(down, 3.5),
+            )
+        )
+    if _negative(up):
+        assert up is not None
+        out.append(
+            _candidate(
+                "stables",
+                "Longs only while stablecoin supply shrinks",
+                "Only take longs when the total stablecoin supply fell over 30 days.",
+                {"stables_days": 30, "stables_mode": "longs_below"},
+                f"Trades when the stablecoin supply grew lost money: {_line(up)}.",
+                f"Taking longs only while supply shrinks raises {BARS_TEXT}.",
+                _score(up, 4.0),
+            )
+        )
+        out.append(
+            _candidate(
+                "stables",
+                "No entries while stablecoin supply grows",
+                "Skip every entry when the total stablecoin supply grew over 30 days.",
+                {"stables_days": 30, "stables_mode": "all_below"},
+                f"Trades when the stablecoin supply grew lost money: {_line(up)}.",
+                f"Taking entries only while supply shrinks raises {BARS_TEXT}.",
+                _score(up, 3.5),
+            )
+        )
+    return out
+
+
+def rule_etf(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    outflow = _bucket(attribution, "etf_bucket", "outflow")
+    inflow = _bucket(attribution, "etf_bucket", "inflow")
+    if _negative(outflow):
+        assert outflow is not None
+        out.append(
+            _candidate(
+                "etf_flow",
+                "Longs only during ETF inflows",
+                "Only take longs when the 5-day US spot Bitcoin ETF net flow is positive.",
+                {"etf_days": 5, "etf_mode": "longs_above"},
+                f"Trades during ETF outflows lost money: {_line(outflow)}.",
+                f"Taking longs only during ETF inflows raises {BARS_TEXT}.",
+                _score(outflow, 4.0),
+            )
+        )
+        out.append(
+            _candidate(
+                "etf_flow",
+                "No entries during ETF outflows",
+                "Skip every entry when the 5-day US spot Bitcoin ETF net flow is negative.",
+                {"etf_days": 5, "etf_mode": "all_above"},
+                f"Trades during ETF outflows lost money: {_line(outflow)}.",
+                f"Taking entries only during ETF inflows raises {BARS_TEXT}.",
+                _score(outflow, 3.5),
+            )
+        )
+    if _negative(inflow):
+        assert inflow is not None
+        out.append(
+            _candidate(
+                "etf_flow",
+                "Longs only during ETF outflows",
+                "Only take longs when the 5-day US spot Bitcoin ETF net flow is negative.",
+                {"etf_days": 5, "etf_mode": "longs_below"},
+                f"Trades during ETF inflows lost money: {_line(inflow)}.",
+                f"Taking longs only during ETF outflows raises {BARS_TEXT}.",
+                _score(inflow, 4.0),
+            )
+        )
+        out.append(
+            _candidate(
+                "etf_flow",
+                "No entries during ETF inflows",
+                "Skip every entry when the 5-day US spot Bitcoin ETF net flow is positive.",
+                {"etf_days": 5, "etf_mode": "all_below"},
+                f"Trades during ETF inflows lost money: {_line(inflow)}.",
+                f"Taking entries only during ETF outflows raises {BARS_TEXT}.",
+                _score(inflow, 3.5),
+            )
+        )
+    return out
+
+
+def rule_oi(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    up = _bucket(attribution, "oi_bucket", "up")
+    high = _bucket(attribution, "oi_pct_bucket", "high")
+    low = _bucket(attribution, "oi_pct_bucket", "low")
+    if _negative(up):
+        assert up is not None
+        for target in (3.0, 5.0):
+            out.append(
+                _candidate(
+                    "oi",
+                    f"BTC open interest 24h cap {target:g}%",
+                    f"Skip breakouts when BTC open interest rose more than {target:g}% in 24 hours.",
+                    {"oi_change_max": target},
+                    f"Trades when open interest jumped lost money: {_line(up)}.",
+                    f"Capping the open interest jump at {target:g}% raises {BARS_TEXT}.",
+                    _score(up, 4.0),
+                )
+            )
+    if _negative(high):
+        assert high is not None
+        for target in (90.0, 80.0):
+            out.append(
+                _candidate(
+                    "oi",
+                    f"BTC open interest percentile cap {target:g}",
+                    f"Skip breakouts when BTC open interest is above the {target:g}th percentile of the last year.",
+                    {"oi_percentile_max": target},
+                    f"Trades when open interest was crowded lost money: {_line(high)}.",
+                    f"Capping the open interest percentile at {target:g} raises {BARS_TEXT}.",
+                    _score(high, 4.0),
+                )
+            )
+    if _negative(low):
+        assert low is not None
+        out.append(
+            _candidate(
+                "oi",
+                "BTC open interest above its median",
+                "Skip breakouts when BTC open interest is below the 50th percentile of the last year.",
+                {"oi_percentile_min": 50.0},
+                f"Trades when open interest was low lost money: {_line(low)}.",
+                f"Taking only entries with open interest above its median raises {BARS_TEXT}.",
+                _score(low, 4.0),
+            )
+        )
+    return out
+
+
+def rule_funding_extreme(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    longs_pay = _bucket(attribution, "funding_bucket", "longs pay")
+    shorts_pay = _bucket(attribution, "funding_bucket", "shorts pay")
+    if _negative(longs_pay):
+        assert longs_pay is not None
+        for target in (3.0, 5.0):
+            out.append(
+                _candidate(
+                    "funding_extreme",
+                    f"Funding cap {target:g} bps",
+                    f"Skip longs when the funding rate is above {target:g} bps and shorts when below minus {target:g} bps.",
+                    {"funding_max_bps": target},
+                    f"Trades when longs paid funding lost money: {_line(longs_pay)}.",
+                    f"Capping extreme funding at {target:g} bps raises {BARS_TEXT}.",
+                    _score(longs_pay, 4.0),
+                )
+            )
+    if _negative(shorts_pay):
+        assert shorts_pay is not None
+        for target in (3.0, 5.0):
+            out.append(
+                _candidate(
+                    "funding_extreme",
+                    f"Funding cap {target:g} bps",
+                    f"Skip longs when the funding rate is above {target:g} bps and shorts when below minus {target:g} bps.",
+                    {"funding_max_bps": target},
+                    f"Trades when shorts paid funding lost money: {_line(shorts_pay)}.",
+                    f"Capping extreme funding at {target:g} bps raises {BARS_TEXT}.",
+                    _score(shorts_pay, 4.0),
+                )
+            )
+    return out
+
+
 RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], ...] = (
     rule_weekday,
     rule_month,
@@ -916,6 +1286,14 @@ RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], .
     rule_long_only_weak,
     rule_breadth,
     rule_ethbtc,
+    rule_squeeze,
+    rule_xs_momentum,
+    rule_spx_corr,
+    rule_dxy,
+    rule_stables,
+    rule_etf,
+    rule_oi,
+    rule_funding_extreme,
 )
 
 

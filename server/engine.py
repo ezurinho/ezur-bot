@@ -1554,7 +1554,11 @@ class TradingEngine:
             primary=primary,
             bars=bars,
             params=self.strategy.params,
-            context={"tick_size": self.settings.instruments.by_symbol(primary).tick_size},
+            context={
+                "tick_size": self.settings.instruments.by_symbol(primary).tick_size,
+                "macro": self._macro_series(),
+                "funding_bps": self._funding_bps_at(signal_ts),
+            },
         )
         output = self.strategy.evaluate(md)
         if output.signal is None or self.execution.seen_signal(output.signal.key):
@@ -2214,6 +2218,16 @@ class TradingEngine:
         if rate is None:
             return None
         return float(rate) * 1e4
+
+    def _macro_series(self) -> dict[str, Any]:
+        """The macro and flow series for the strategy filters, read once."""
+        cached = getattr(self, "_macro_cache", None)
+        if cached is None:
+            from .market.macro import macro_series
+
+            cached = macro_series()
+            self._macro_cache = cached
+        return cached
 
     def _correlation_at(self, symbol: str, when: datetime) -> float | None:
         parent = getattr(self, "_portfolio_parent", None)

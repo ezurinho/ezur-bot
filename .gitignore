@@ -89,6 +89,11 @@ data/funding/*
 !data/funding/XRPUSDT_funding_binance.csv
 !data/funding/XRPUSDT_funding_binance.csv.manifest.json
 
+# Round 0.9.0 research datasets (macro and flow series, public data)
+!data/macro/
+!data/macro/*.csv
+!data/macro/*.manifest.json
+
 # Round 0.2.65 research datasets (Binance Vision public candles used by the report)
 !data/binance/
 data/binance/*

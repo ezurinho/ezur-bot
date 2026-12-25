@@ -1,0 +1,10 @@
+{
+  "bytes": 48758,
+  "fetched_utc": "2026-12-25T16:46:33+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2515,
+  "schema": "ezur-bot.macro-dxy.v1",
+  "sha256": "f7caeb44e1aff1442f22fc1897ed70c104de1afd81b70162ab0a3f38b8efe347",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/DX-Y.NYB?range=10y&interval=1d"
+}

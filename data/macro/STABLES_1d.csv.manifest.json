@@ -1,0 +1,10 @@
+{
+  "bytes": 76462,
+  "fetched_utc": "2026-12-25T16:46:33+00:00",
+  "first_date": "2017-11-29",
+  "last_date": "2026-12-25",
+  "rows": 3314,
+  "schema": "ezur-bot.macro-stables.v1",
+  "sha256": "87021b9170a218d8bc53a487e0ba7906753d9536850074b687d8df6ac8c096aa",
+  "source": "https://stablecoins.llama.fi/stablecoincharts/all"
+}

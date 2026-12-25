@@ -15611,6 +15611,25 @@ textarea:focus-visible {
   line-height: 1.45;
 }
 
+.paper-test-hold-line {
+  margin: 8px 0 0;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.paper-test-head-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.paper-test-export {
+  text-decoration: none;
+  white-space: nowrap;
+}
+
 .paper-curve {
   display: grid;
   gap: 8px;
@@ -15665,6 +15684,16 @@ textarea:focus-visible {
   fill: var(--muted);
 }
 
+.paper-curve-line-hold {
+  stroke: var(--good);
+  stroke-dasharray: 2 5;
+  opacity: 0.9;
+}
+
+.paper-curve-dot-hold {
+  fill: var(--good);
+}
+
 .paper-curve-legend {
   display: flex;
   flex-wrap: wrap;
@@ -15688,6 +15717,10 @@ textarea:focus-visible {
 
 .paper-curve-key-shadow i {
   border-top: 2px dashed var(--muted);
+}
+
+.paper-curve-key-hold i {
+  border-top: 2px dotted var(--good);
 }
 
 .paper-test-chip,

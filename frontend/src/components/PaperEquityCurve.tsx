@@ -5,7 +5,7 @@ export interface EquitySeries {
   id: string;
   label: string;
   points: PaperEquityPoint[];
-  tone: "test" | "shadow";
+  tone: "test" | "shadow" | "hold";
 }
 
 const WIDTH = 640;
@@ -26,7 +26,7 @@ function moneyLabel(value: number): string {
 export interface EquityLine {
   id: string;
   label: string;
-  tone: "test" | "shadow";
+  tone: "test" | "shadow" | "hold";
   coords: { x: number; y: number }[];
   path: string;
 }
@@ -107,7 +107,7 @@ export function PaperEquityCurve({
       <svg
         viewBox={`0 0 ${geo.width} ${height}`}
         role="img"
-        aria-label="Equity curve of the paper test and the shadow"
+        aria-label="Equity curve of the paper test, the shadow and buy and hold"
         className="paper-curve-svg"
       >
         <line

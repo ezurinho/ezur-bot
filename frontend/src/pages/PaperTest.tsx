@@ -15,6 +15,10 @@ import {
   paperGoalSummaryLine,
 } from "../paperGoal";
 import {
+  paperHoldBtc,
+  paperHoldLine,
+  paperHoldNet,
+  paperHoldPct,
   paperShadowAvgR,
   paperShadowNet,
   paperShadowPf,
@@ -26,10 +30,11 @@ import {
   signedR,
 } from "../paperTest";
 import { useStore } from "../store";
-import type { PaperShadowInfo, PaperTestInfo, PaperTestTrade } from "../types";
+import type { PaperBuyHoldInfo, PaperShadowInfo, PaperTestInfo, PaperTestTrade } from "../types";
 import { formatDateTime, formatValue, sideLabel, toFinite } from "../utils";
 
 const EMPTY_SHADOW: PaperShadowInfo = { available: false, computing: false };
+const EMPTY_HOLD: PaperBuyHoldInfo = { available: false };
 
 function TradeRows({ rows, empty }: { rows: PaperTestTrade[]; empty: string }) {
   if (!rows.length) {
@@ -163,6 +168,8 @@ export function PaperTestPage() {
   const shadow = data.shadow ?? EMPTY_SHADOW;
   const shadowAvailable = Boolean(shadow.available);
   const shadowRows = shadow.rows ?? [];
+  const hold = data.buy_hold ?? EMPTY_HOLD;
+  const holdAvailable = Boolean(hold.available);
   const testPoints = data.equity?.length ? data.equity : [{ ts: data.start, net: 0 }];
   const series: EquitySeries[] = [
     { id: "test", label: "Paper test", points: testPoints, tone: "test" },
@@ -173,6 +180,14 @@ export function PaperTestPage() {
       label: "Shadow (not the test)",
       points: shadow.equity ?? [],
       tone: "shadow",
+    });
+  }
+  if (holdAvailable && (hold.equity?.length ?? 0) > 0) {
+    series.push({
+      id: "hold",
+      label: "Buy and hold (not the test)",
+      points: hold.equity ?? [],
+      tone: "hold",
     });
   }
 
@@ -285,14 +300,117 @@ export function PaperTestPage() {
             ? "Closed paper trades only, in dollars. The shadow line is the same rules on the same candles; it is not the test."
             : "No closed paper trades yet, so the test line is flat at zero. The shadow line shows how the rules would have done on the same candles; it is not the test."}
         </p>
+        {holdAvailable ? (
+          <p className="paper-test-hold-line" data-paper-hold-line>
+            {paperHoldLine(hold)}
+          </p>
+        ) : null}
       </section>
+
+      {holdAvailable ? (
+        <section className="card paper-test-hold" data-paper-hold>
+          <header className="card-header">
+            <h3>Buy and hold</h3>
+            <span className="paper-test-chip" data-paper-hold-chip>
+              Yardstick — not the test
+            </span>
+          </header>
+          <p className="paper-test-shadow-note" data-paper-hold-note>
+            {hold.note}
+          </p>
+          <dl className="paper-test-stats paper-test-stats-hold">
+            <div>
+              <dt>Equal weight</dt>
+              <dd
+                className={
+                  (hold.equal_weight_pct ?? 0) > 0
+                    ? "tone-good"
+                    : (hold.equal_weight_pct ?? 0) < 0
+                      ? "tone-bad"
+                      : ""
+                }
+                data-paper-hold-pct
+              >
+                {paperHoldPct(hold)}
+              </dd>
+            </div>
+            <div>
+              <dt>Net</dt>
+              <dd
+                className={
+                  (hold.equal_weight_net ?? 0) > 0
+                    ? "tone-good"
+                    : (hold.equal_weight_net ?? 0) < 0
+                      ? "tone-bad"
+                      : ""
+                }
+                data-paper-hold-net
+              >
+                {paperHoldNet(hold)}
+              </dd>
+            </div>
+            <div>
+              <dt>BTC</dt>
+              <dd data-paper-hold-btc>{paperHoldBtc(hold)}</dd>
+            </div>
+            <div>
+              <dt>Coins</dt>
+              <dd data-paper-hold-coins>{hold.coins?.length ?? 0}</dd>
+            </div>
+          </dl>
+          <div className="paper-test-table-wrap">
+            <table className="paper-test-table">
+              <thead>
+                <tr>
+                  <th>Coin</th>
+                  <th>Start</th>
+                  <th>End</th>
+                  <th>Return</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(hold.coins ?? []).map((coin) => {
+                  const pct = toFinite(coin.return_pct) ?? 0;
+                  return (
+                    <tr
+                      key={coin.symbol}
+                      className="paper-test-row"
+                      data-paper-hold-coin={coin.symbol}
+                    >
+                      <td>
+                        <span className="paper-test-side">{coin.symbol}</span>
+                      </td>
+                      <td>{formatValue(coin.start_price, "price", 2)}</td>
+                      <td>{formatValue(coin.end_price, "price", 2)}</td>
+                      <td className={pct > 0 ? "tone-good" : pct < 0 ? "tone-bad" : ""}>
+                        {pct > 0 ? "+" : ""}
+                        {pct.toFixed(2)}%
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ) : null}
 
       <section className="card paper-test-trades" data-paper-test-trades>
         <header className="card-header">
           <h3>Paper trades since the test started</h3>
-          <span className="paper-test-chip" data-paper-test-trades-count>
-            {counts.closed} closed · {counts.open} open
-          </span>
+          <div className="paper-test-head-actions">
+            <span className="paper-test-chip" data-paper-test-trades-count>
+              {counts.closed} closed · {counts.open} open
+            </span>
+            <a
+              className="btn btn-ghost paper-test-export"
+              href="/api/paper-test/trades.csv"
+              download="ezur-paper-test-trades.csv"
+              data-paper-export
+            >
+              Export CSV
+            </a>
+          </div>
         </header>
         <TradeRows
           rows={data.trades ?? []}
@@ -367,15 +485,25 @@ export function PaperTestPage() {
               <span className="paper-test-shadow-stamp" data-paper-shadow-stamp>
                 {shadow.computed_at ? `Computed ${formatDateTime(shadow.computed_at)}` : ""}
               </span>
-              <button
-                type="button"
-                className="btn btn-ghost paper-test-shadow-refresh"
-                data-paper-shadow-refresh
-                onClick={() => void refreshShadow()}
-                disabled={shadowBusy || shadow.computing}
-              >
-                {shadow.computing ? "Computing…" : shadowBusy ? "Starting…" : "Refresh shadow"}
-              </button>
+              <div className="paper-test-head-actions">
+                <a
+                  className="btn btn-ghost paper-test-export"
+                  href="/api/paper-shadow/trades.csv"
+                  download="ezur-paper-shadow-trades.csv"
+                  data-paper-shadow-export
+                >
+                  Export CSV
+                </a>
+                <button
+                  type="button"
+                  className="btn btn-ghost paper-test-shadow-refresh"
+                  data-paper-shadow-refresh
+                  onClick={() => void refreshShadow()}
+                  disabled={shadowBusy || shadow.computing}
+                >
+                  {shadow.computing ? "Computing…" : shadowBusy ? "Starting…" : "Refresh shadow"}
+                </button>
+              </div>
             </div>
             {shadow.note ? (
               <p className="paper-test-note" data-paper-shadow-footnote>
