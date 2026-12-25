@@ -11,7 +11,7 @@ DOCTOR = ROOT / "app" / "ui" / "doctor.js"
 
 
 def _run(script: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["node", "-e", script, str(DOCTOR)], text=True, capture_output=True, check=False)
+    return subprocess.run(["node", "-e", script, str(DOCTOR)], text=True, capture_output=True, check=False, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def test_doctor_rows_show_the_missing_data_and_last_error() -> None:

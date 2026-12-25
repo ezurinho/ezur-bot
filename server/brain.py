@@ -35,6 +35,7 @@ from .auto_preset import (
     dispersion,
     explain_preset,
 )
+from .timeutil import now_utc
 
 # A panic needs at least one of these signals. Thresholds are conservative on
 # purpose: a false panic keeps the bot flat for a day, a missed one costs money.
@@ -137,6 +138,60 @@ def _current_streak(snap: dict[str, Any]) -> int:
     return int(_num(stats.get("loss_streak", stats.get("max_loss_streak", 0)), 0.0))
 
 
+def _timeframe_minutes(timeframe: Any) -> int | None:
+    """Minutes in a timeframe label such as ``4h``, ``15m`` or ``1d``."""
+    text = str(timeframe or "").strip().lower()
+    if len(text) < 2 or text[-1] not in "mhd":
+        return None
+    try:
+        value = int(text[:-1])
+    except ValueError:
+        return None
+    if value <= 0:
+        return None
+    return value if text[-1] == "m" else value * 60 if text[-1] == "h" else value * 1440
+
+
+def _age_text(seconds: float) -> str:
+    """A short age for the panic reason: ``2 h 19 min`` or ``20 min``."""
+    if seconds >= 3600:
+        hours = int(seconds // 3600)
+        minutes = int((seconds % 3600) // 60)
+        return f"{hours} h {minutes} min" if minutes else f"{hours} h"
+    return f"{int(round(seconds / 60))} min"
+
+
+def _bar_age_seconds(snap: dict[str, Any], data: dict[str, Any]) -> tuple[float, float]:
+    """Age of the last bar and the stale limit for the strategy timeframe.
+
+    The snapshot's ``staleness_ms`` is the gap between ticks: on a 4h public
+    feed that gap is the bar interval itself, so it can never be the age of
+    the candle. The real age comes from ``last_bar_ts`` and the wall clock,
+    and the limit follows the engine: one timeframe plus 15 minutes.
+    """
+    limit_s = PANIC_STALE_MINUTES * 60.0
+    last_bar = data.get("last_bar_ts")
+    if last_bar:
+        try:
+            stamp = datetime.fromisoformat(str(last_bar).replace("Z", "+00:00"))
+        except ValueError:
+            stamp = None
+        if stamp is not None:
+            if stamp.tzinfo is None:
+                stamp = stamp.replace(tzinfo=timezone.utc)
+            age = max(0.0, (now_utc() - stamp).total_seconds())
+            provider = str(data.get("provider") or "")
+            strategy = snap.get("strategy") if isinstance(snap.get("strategy"), dict) else {}
+            minutes = _timeframe_minutes(strategy.get("timeframe"))
+            if provider == "public" and minutes:
+                limit_s = minutes * 60.0 + 900.0
+            return age, limit_s
+    age = _num(data.get("staleness_ms"), 0.0) / 1000.0
+    if not age:
+        age = _num(data.get("freshness_s", data.get("last_bar_age_s", 0.0)), 0.0)
+    return age, limit_s
+
+
 def panic_state(snapshot: dict[str, Any] | None) -> dict[str, Any]:
     """Panic mode: on when the real numbers say the bot must stop trading now."""
     snap = snapshot or {}
@@ -161,9 +216,7 @@ def panic_state(snapshot: dict[str, Any] | None) -> dict[str, Any]:
     if initial > 0 and daily_pnl < 0:
         daily_loss_pct = -daily_pnl / initial * 100.0
     streak = _current_streak(snap)
-    age = _num(data.get("staleness_ms"), 0.0) / 1000.0
-    if not age:
-        age = _num(data.get("freshness_s", data.get("last_bar_age_s", 0.0)), 0.0)
+    age, stale_limit_s = _bar_age_seconds(snap, data)
     reasons: list[str] = []
     if drawdown_pct >= PANIC_DRAWDOWN_PCT:
         reasons.append(f"drawdown {drawdown_pct:.1f}%")
@@ -174,8 +227,8 @@ def panic_state(snapshot: dict[str, Any] | None) -> dict[str, Any]:
     status = str(snap.get("status", ""))
     if data.get("quality") == "stale":
         reasons.append("stale data")
-    elif age and age >= PANIC_STALE_MINUTES * 60:
-        reasons.append(f"last candle {age / 60:.0f} min ago")
+    elif age and age >= stale_limit_s:
+        reasons.append(f"last candle {_age_text(age)} ago")
     return {
         "on": bool(reasons),
         "reasons": reasons,

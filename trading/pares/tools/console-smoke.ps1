@@ -17,7 +17,7 @@ $err = Join-Path $data "console-server.err.txt"
 $status = Join-Path $data "console-status.txt"
 Set-Content -Encoding ascii $status "starting"
 $proc = Start-Process -FilePath $Exe -ArgumentList "serve", "--port", $Port `
-    -WorkingDirectory (Split-Path -Parent $Exe) -PassThru `
+    -WorkingDirectory (Split-Path -Parent $Exe) -PassThru -WindowStyle Hidden `
     -RedirectStandardOutput $out -RedirectStandardError $err
 
 try {

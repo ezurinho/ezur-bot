@@ -79,6 +79,7 @@ def ls_remote(repo: str) -> "dict[str, set[str]] | None":
         text=True,
         check=False,
         timeout=120,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     if result.returncode != 0:
         return None

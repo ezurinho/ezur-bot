@@ -44,26 +44,31 @@ Below the tabs, **export summary csv** downloads the full summary as one CSV.
 ## Themes and accent
 
 Seven themes are sets of tokens, not separate stylesheets: the same components,
-seven moods. The default theme (`wraith`) is the **Ledger** identity: warm ink
-on ruled paper, a vermilion stamp for the signal, a serif hand for the titles
-and tabular figures for the money. `daylight` is the same book on paper (cream
-page, ink text, vermilion stamp). The other moods are `hud` (cyan), `aurora`,
-`ember` (amber), `matrix` (lime) and `rgb` (an animated hue, frozen under
-reduce-motion). The choice lives in `localStorage` (`ezur.theme`) and
-**Automatic** resolves it against `prefers-color-scheme` live: if the system
-changes with the terminal open, the theme changes with it.
+seven moods. The default theme (`wraith`) is the **Midnight Atelier Ledger**
+identity: midnight ink-blue surfaces, parchment text, a brass accent and a
+violet data accent, Sitka Display titles, Bahnschrift UI text and Cascadia Mono
+numbers. `daylight` is the same book on paper (cream page, ink text, brass
+accent, vermilion stamp). The other moods are `hud` (Deep Sea: coral and ice),
+`aurora` (violet and ice), `ember` (amber), `matrix` (Phosphor: teal and
+gold) and `rgb` (an animated hue, frozen under reduce-motion). The choice lives
+in `localStorage` (`ezur.theme`) and **Automatic** resolves it against
+`prefers-color-scheme` live: if the system changes with the terminal open, the
+theme changes with it.
 
-The Ledger details: a still paper grain behind the panels, a double rule under
-the top bar and beside the rail, a double margin rule and ruled lines on the
-Simple hero, a short vermilion tab on the top rule of every card, a solid
-stamp-press Start button, and the tilted "paper only" stamp in the top bar and
-the hero. The stamp presses in and the cards settle in with a short ink motion,
-only when the operator allows motion (`prefers-reduced-motion: no-preference`);
-under reduce-motion nothing moves. The brand mark is a tilted ledger seal with
-a dashed inner ring.
+The Midnight Atelier details: a still paper grain and ruled lines behind the
+panels, a brass double rule under the top bar and beside the rail, brass corner
+marks on every card, a brass top rule, ruled ledger sheets with a double brass
+left border on the Simple hero, a wax-seal status dot, a vermilion "paper only"
+stamp tilted two degrees in the top bar and the hero, and a brass Start button.
+The page fades in, the blocks rise in a short stagger, the seal pulses and the
+logo settles in, only when the operator allows motion
+(`prefers-reduced-motion: no-preference`); under reduce-motion nothing moves.
+The brand mark and the favicon are a brass seal on midnight with a dashed ring
+and four corner studs. On phones the sidebar rail keeps only the icons.
 
-The accent belongs to the operator, not the subject. Eight presets
-(`ACCENT_PRESETS`) and one free selector write `--accent` and `--glow-accent`
+The accent belongs to the operator, not the subject. Ten presets
+(`ACCENT_PRESETS`: brass, violet, jade, coral, ice, amber, rose, blue, lime and
+parchment) and one free selector write `--accent` and `--glow-accent`
 as inline variables of `documentElement`, which win over any theme block;
 "reset" deletes the variable instead of guessing the theme color. Only
 `#rrggbb` is accepted and the saved value is checked again when read

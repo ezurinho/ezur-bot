@@ -318,9 +318,9 @@ def test_activation_rejects_duplicate_and_empty_series(tmp_path: Path) -> None:
 def test_git_state_counts_untracked_files(tmp_path: Path) -> None:
     if shutil.which("git") is None:
         pytest.skip("git is not available")
-    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     (tmp_path / "tracked.txt").write_text("one\n", encoding="utf-8")
-    subprocess.run(["git", "-C", str(tmp_path), "add", "tracked.txt"], check=True)
+    subprocess.run(["git", "-C", str(tmp_path), "add", "tracked.txt"], check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     subprocess.run(
         [
             "git",
@@ -336,6 +336,7 @@ def test_git_state_counts_untracked_files(tmp_path: Path) -> None:
             "initial",
         ],
         check=True,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     assert git_state(tmp_path)["dirty"] is False
     (tmp_path / "untracked.txt").write_text("two\n", encoding="utf-8")
@@ -459,8 +460,8 @@ def test_activation_accepts_a_clean_git_checkout(tmp_path: Path) -> None:
     _bars(paths.lake_dir, "spot", "BTC", mark_ts=mark, price=100.0)
     _bars(paths.lake_dir, "perp", "BTC", mark_ts=mark, price=101.0)
     _funding(paths.lake_dir, "BTC", mark_ts=mark, interval_h=8)
-    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
-    subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True)
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    subprocess.run(["git", "-C", str(tmp_path), "add", "-A"], check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     subprocess.run(
         [
             "git",
@@ -476,6 +477,7 @@ def test_activation_accepts_a_clean_git_checkout(tmp_path: Path) -> None:
             "fixture",
         ],
         check=True,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     state = git_state(tmp_path)
     assert state["dirty"] is False and state["commit"]

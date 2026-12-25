@@ -107,7 +107,7 @@ function Save-Capture([System.Drawing.Bitmap]$Bitmap, [string]$Path) {
 
 if ($SelfTest) {
     Write-Output "self-test: $Exe $SelfTestArguments"
-    $test = Start-Process -FilePath $Exe -ArgumentList $SelfTestArguments -Wait -PassThru -NoNewWindow
+    $test = Start-Process -FilePath $Exe -ArgumentList $SelfTestArguments -Wait -PassThru -NoNewWindow -WindowStyle Hidden
     if ($test.ExitCode -ne 0) { throw "self-test failed with exit code $($test.ExitCode)" }
     Write-Output "self-test: pass"
 }

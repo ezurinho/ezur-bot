@@ -31,7 +31,7 @@ def test_registry_age_days() -> None:
       if (registryAgeDays('', now) !== null) throw new Error('empty');
       if (registryAgeDays('2026-12-20T12:00:00Z', now) !== 0) throw new Error('future');
     """
-    run = subprocess.run(["node", "-e", script], text=True, capture_output=True, check=False)
+    run = subprocess.run(["node", "-e", script], text=True, capture_output=True, check=False, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     assert run.returncode == 0, run.stderr
 
 

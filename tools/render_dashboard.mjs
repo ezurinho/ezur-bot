@@ -32,7 +32,7 @@ fs.writeFileSync(
 const server = spawn(
   "python",
   ["run.py", "--port", String(PORT), "--profile", profile],
-  { cwd: ROOT, env: { ...process.env, EZUR_RESTART_SUPERVISOR: "0", EZUR_AUTOSTART: "0" }, stdio: "ignore" },
+  { cwd: ROOT, env: { ...process.env, EZUR_RESTART_SUPERVISOR: "0", EZUR_AUTOSTART: "0" }, stdio: "ignore", windowsHide: true },
 );
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

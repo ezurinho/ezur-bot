@@ -25,6 +25,7 @@ class Shortcuts(unittest.TestCase):
             text=True,
             check=False,
             cwd=ROOT,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         self.assertIn("pass", done.stdout)

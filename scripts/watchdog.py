@@ -232,6 +232,7 @@ def listening_pid() -> int | None:
             errors="replace",
             timeout=5,
             check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     except (OSError, subprocess.SubprocessError):
         return None
@@ -260,6 +261,7 @@ def stop_listener(pid: int) -> None:
             errors="replace",
             timeout=10,
             check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     else:
         try:

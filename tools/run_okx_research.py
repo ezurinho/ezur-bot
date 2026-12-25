@@ -96,7 +96,7 @@ def _run(work: Path, out_json: Path, out_txt: Path, dataset: Path, config: dict,
         "--to", to, "--split", split, "--years",
         "--json", "--out", str(out_json),
     ]
-    done = subprocess.run(command, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600, check=False)
+    done = subprocess.run(command, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600, check=False, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     out_txt.write_text(done.stdout, encoding="utf-8")
     return done.returncode, done.stdout
 

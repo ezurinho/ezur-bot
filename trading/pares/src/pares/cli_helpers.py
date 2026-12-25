@@ -231,6 +231,7 @@ def _git_commit() -> str:
             capture_output=True,
             text=True,
             check=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         return result.stdout.strip() or "unknown"
     except (OSError, subprocess.CalledProcessError):

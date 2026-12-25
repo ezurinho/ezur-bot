@@ -116,6 +116,7 @@ def _git(*args: str) -> str:
         text=True,
         encoding="utf-8",
         check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     if result.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)}: {result.stderr.strip()}")

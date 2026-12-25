@@ -76,6 +76,9 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
     crowd = _ideas(report.get("crowd") or {})
     overlay = _ideas(report.get("overlay") or {})
     day = _ideas(report.get("day") or {})
+    regime = _ideas(report.get("regime") or {})
+    month = _ideas(report.get("month") or {})
+    vol = _ideas(report.get("vol") or {})
     combo = _ideas(report.get("combo") or {})
     baseline = report.get("baseline") or {}
     chosen = report.get("chosen") or {}
@@ -83,8 +86,8 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
     hypotheses = report.get("hypotheses") or {}
     engine = report.get("engine") or {}
     monte_carlo = report.get("monte_carlo") or None
-    tested = len(rules) + len(strategy) + len(crowd) + len(overlay) + len(day) + len(combo)
-    passed = sum(1 for item in rules + strategy + crowd + overlay + day + combo if item["passes"])
+    tested = len(rules) + len(strategy) + len(crowd) + len(overlay) + len(day) + len(regime) + len(month) + len(vol) + len(combo)
+    passed = sum(1 for item in rules + strategy + crowd + overlay + day + regime + month + vol + combo if item["passes"])
     engine_match = bool(engine) and all(bool((item or {}).get("match", {}).get("accepted")) for item in engine.values())
     mc_block = None
     if isinstance(monte_carlo, dict) and monte_carlo.get("return_pct"):
@@ -116,6 +119,15 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
     if day or "day" in hypotheses or "day" in labels:
         hypotheses_block["day"] = int(hypotheses.get("day", len(day)))
         label_block["day"] = str(labels.get("day") or "day-of-week entry filters")
+    if regime or "regime" in hypotheses or "regime" in labels:
+        hypotheses_block["regime"] = int(hypotheses.get("regime", len(regime)))
+        label_block["regime"] = str(labels.get("regime") or "regime risk scaling variants")
+    if month or "month" in hypotheses or "month" in labels:
+        hypotheses_block["month"] = int(hypotheses.get("month", len(month)))
+        label_block["month"] = str(labels.get("month") or "month-of-year entry filters")
+    if vol or "vol" in hypotheses or "vol" in labels:
+        hypotheses_block["vol"] = int(hypotheses.get("vol", len(vol)))
+        label_block["vol"] = str(labels.get("vol") or "Bitcoin volatility regime filters")
     if combo or "combo" in hypotheses or "combo" in labels:
         hypotheses_block["combo"] = int(hypotheses.get("combo", len(combo)))
         label_block["combo"] = str(labels.get("combo") or "combinations")
@@ -164,6 +176,9 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
         "crowd": crowd,
         "overlay": overlay,
         "day": day,
+        "regime": regime,
+        "month": month,
+        "vol": vol,
         "combo": combo,
         "engine_match": engine_match,
         "monte_carlo": mc_block,

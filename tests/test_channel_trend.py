@@ -308,3 +308,70 @@ def test_channel_trend_atr_pct_max_skips_extreme_volatility():
     out_ok = loose.evaluate(_md(_bars(closes)))
     assert out_ok.signal is not None
     assert out_ok.signal.reason.endswith("ATR<=20%")
+
+
+# ---------------------------------------------------------------------------
+# 0.3.9 - optional ADX cap, breakout distance cap and excluded entry months
+# ---------------------------------------------------------------------------
+
+def test_channel_trend_adx_cap_breakout_cap_and_months_default_to_off():
+    params = ChannelTrendParams()
+    assert params.adx_max == 0.0
+    assert params.max_breakout_atr == 0.0
+    assert params.excluded_entry_months == []
+
+
+def test_channel_trend_adx_max_blocks_a_hot_breakout():
+    closes = [100 + i * 0.5 for i in range(15)] + [112.0]
+    base = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "adx_period": 3})
+    assert base.evaluate(_md(_bars(closes))).signal is not None
+    capped = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "adx_period": 3, "adx_max": 1.0})
+    out = capped.evaluate(_md(_bars(closes)))
+    assert out.signal is None
+    assert out.phases[-1].detail == "ADX 100 above 1"
+    loose = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "adx_period": 3, "adx_max": 100.0})
+    assert loose.evaluate(_md(_bars(closes))).signal is not None
+
+
+def test_channel_trend_max_breakout_atr_skips_an_extended_breakout():
+    closes = [100 + i * 0.5 for i in range(15)] + [112.0]
+    base = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10})
+    assert base.evaluate(_md(_bars(closes))).signal is not None
+    capped = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "max_breakout_atr": 1.0})
+    out = capped.evaluate(_md(_bars(closes)))
+    assert out.signal is None
+    assert out.phases[-1].detail == "breakout 2.33 ATR above 1 ATR"
+    loose = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "max_breakout_atr": 5.0})
+    out_ok = loose.evaluate(_md(_bars(closes)))
+    assert out_ok.signal is not None
+    assert out_ok.signal.reason.endswith("breakout<=5 ATR")
+
+
+def test_channel_trend_excluded_entry_months_checks_the_fill_bar():
+    closes = [100 + i * 0.5 for i in range(15)] + [112.0]
+    start = datetime(2026, 8, 31, 20, tzinfo=timezone.utc) - timedelta(hours=4 * 15)
+    bars = _bars_at(start, closes)
+    assert bars[-1].t.month == 8 and bars[-1].t.hour == 20
+    blocked = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "excluded_entry_months": [9]})
+    out = blocked.evaluate(_md(bars))
+    assert out.signal is None
+    assert out.state == "scanning"
+    assert out.phases[-1].detail == "September entry excluded"
+    other = ChannelTrendStrategy({"channel": 5, "atr_period": 3, "filter": 10, "excluded_entry_months": [8]})
+    allowed = other.evaluate(_md(bars))
+    assert allowed.signal is not None
+    assert "no August entries" in allowed.signal.reason
+
+
+def test_channel_trend_excluded_entry_months_validates_and_sorts():
+    import pytest
+    from pydantic import ValidationError
+
+    strategy = ChannelTrendStrategy({"excluded_entry_months": [12, 9]})
+    assert strategy.params.excluded_entry_months == [9, 12]
+    with pytest.raises(ValidationError):
+        ChannelTrendStrategy({"excluded_entry_months": [13]})
+    with pytest.raises(ValidationError):
+        ChannelTrendStrategy({"excluded_entry_months": [0]})
+    with pytest.raises(ValidationError):
+        ChannelTrendStrategy({"excluded_entry_months": [9, 9]})

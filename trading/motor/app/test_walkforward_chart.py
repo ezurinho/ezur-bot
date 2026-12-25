@@ -33,6 +33,7 @@ def test_chart_draws_one_bar_pair_per_fold() -> None:
     run = subprocess.run(
         ["node", "-e", script, str(JS), json.dumps(folds)],
         text=True, encoding="utf-8", capture_output=True, check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     assert run.returncode == 0, run.stderr
     assert "Fold 2 out of sample PF 0.99" in run.stdout
@@ -56,6 +57,7 @@ def test_equity_chart_accumulates_the_out_of_sample_r() -> None:
     run = subprocess.run(
         ["node", "-e", script, str(JS), json.dumps(folds)],
         text=True, encoding="utf-8", capture_output=True, check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     assert run.returncode == 0, run.stderr
     assert "Fold 2 equity 2.25 R" in run.stdout
@@ -75,6 +77,7 @@ def test_equity_falls_back_to_the_real_fold_profit_factor() -> None:
     run = subprocess.run(
         ["node", "-e", script, str(JS)],
         text=True, encoding="utf-8", capture_output=True, check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     assert run.returncode == 0, run.stderr
     assert "No fold has an out-of-sample R result or profit factor" in run.stdout
@@ -101,6 +104,7 @@ def test_ranking_sorts_folds_by_out_of_sample_r() -> None:
     run = subprocess.run(
         ["node", "-e", script, str(JS), json.dumps(folds)],
         text=True, encoding="utf-8", capture_output=True, check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     assert run.returncode == 0, run.stderr
 
@@ -110,6 +114,7 @@ def test_ranking_without_r_does_not_invent_a_result() -> None:
     run = subprocess.run(
         ["node", "-e", script, str(JS)],
         text=True, encoding="utf-8", capture_output=True, check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     assert run.returncode == 0, run.stderr
     assert "No fold has an out-of-sample R result to rank" in run.stdout
@@ -136,6 +141,7 @@ def test_heatmap_shows_each_symbol_and_fold() -> None:
     run = subprocess.run(
         ["node", "-e", script, str(JS), json.dumps(folds)],
         text=True, encoding="utf-8", capture_output=True, check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     assert run.returncode == 0, run.stderr
     assert "Fold 1 · BTCUSDT · +2.50 R · 4 trades" in run.stdout
@@ -167,6 +173,7 @@ def test_symbol_totals_add_folds_and_name_the_worst() -> None:
     run = subprocess.run(
         ["node", "-e", script, str(JS), json.dumps(folds)],
         text=True, encoding="utf-8", capture_output=True, check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     assert run.returncode == 0, run.stderr
     assert "Out-of-sample result by symbol" in run.stdout
@@ -177,6 +184,7 @@ def test_csv_has_a_header_and_no_rows_without_folds() -> None:
     run = subprocess.run(
         ["node", "-e", script, str(JS)],
         text=True, encoding="utf-8", capture_output=True, check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     assert run.returncode == 0, run.stderr
     assert run.stdout.splitlines() == ["window,IS,OOS,net,PF,trades"]
@@ -187,6 +195,7 @@ def test_missing_fold_data_has_a_plain_sentence() -> None:
     run = subprocess.run(
         ["node", "-e", script, str(JS)],
         text=True, encoding="utf-8", capture_output=True, check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     assert run.returncode == 0, run.stderr
     assert "No fold has both" in run.stdout
@@ -215,6 +224,7 @@ def test_summary_counts_real_folds_and_names_the_edges() -> None:
     run = subprocess.run(
         ["node", "-e", script, str(JS), json.dumps(folds)],
         text=True, encoding="utf-8", capture_output=True, check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     assert run.returncode == 0, run.stderr
     assert "Out-of-sample consistency" in run.stdout
@@ -230,6 +240,7 @@ def test_summary_does_not_count_a_fold_without_pf() -> None:
     run = subprocess.run(
         ["node", "-e", script, str(JS)],
         text=True, encoding="utf-8", capture_output=True, check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     assert run.returncode == 0, run.stderr
     assert "No fold has an out-of-sample profit factor" in run.stdout

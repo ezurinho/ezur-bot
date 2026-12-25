@@ -336,6 +336,7 @@ class WiringTest(unittest.TestCase):
             capture_output=True,
             text=True,
             check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertEqual(run.stdout, "ok")

@@ -36,6 +36,7 @@ def run_js(script: str) -> subprocess.CompletedProcess:
         text=True,
         capture_output=True,
         check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
 
 

@@ -152,7 +152,8 @@ def test_los_dos_lectores_obtienen_los_mismos_numeros():
     )
     env = {**os.environ, gates.GATES_ENV: str(gates.gates_path())}
     done = subprocess.run(
-        [sys.executable, "-c", script], capture_output=True, text=True, env=env, timeout=90
+        [sys.executable, "-c", script], capture_output=True, text=True, env=env, timeout=90,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     assert done.returncode == 0, done.stderr
 

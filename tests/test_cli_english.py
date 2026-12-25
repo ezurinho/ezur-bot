@@ -72,6 +72,7 @@ def test_help_text_is_english(module: str) -> None:
         capture_output=True,
         text=True,
         check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     assert done.returncode == 0, done.stderr
     text = (done.stdout + done.stderr).lower()

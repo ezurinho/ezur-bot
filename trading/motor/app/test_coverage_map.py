@@ -25,6 +25,7 @@ def run_js(script: str) -> subprocess.CompletedProcess:
         text=True,
         capture_output=True,
         check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
 
 
@@ -83,7 +84,8 @@ class CoverageMapTest(unittest.TestCase):
     def test_empty_registry_has_an_honest_state(self) -> None:
         script = "const cov=require(process.argv[1]); process.stdout.write(cov.chart([], {}));"
         run = subprocess.run(
-            ["node", "-e", script, str(JS)], text=True, capture_output=True, check=False
+            ["node", "-e", script, str(JS)], text=True, capture_output=True, check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertIn("No saved runs yet", run.stdout)

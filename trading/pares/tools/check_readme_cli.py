@@ -52,6 +52,7 @@ def help_text(command: str, *args: str) -> str:
         errors="replace",
         env={**os.environ, "PYTHONIOENCODING": "utf-8"},
         check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     if result.returncode != 0:
         raise SystemExit(
@@ -70,6 +71,7 @@ def version_text(command: str) -> str:
         encoding="utf-8",
         errors="replace",
         check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     if result.returncode != 0:
         raise SystemExit("readme-cli: pares --version failed")

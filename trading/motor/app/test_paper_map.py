@@ -12,7 +12,8 @@ class PaperReadinessTest(unittest.TestCase):
     def test_shipped_javascript_suite_passes(self) -> None:
         test = ROOT / "tests" / "ui" / "paper.test.js"
         run = subprocess.run(
-            ["node", str(test)], cwd=ROOT, text=True, capture_output=True, check=False
+            ["node", str(test)], cwd=ROOT, text=True, capture_output=True, check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         self.assertEqual(run.returncode, 0, run.stderr + run.stdout)
 

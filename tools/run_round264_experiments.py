@@ -77,7 +77,7 @@ def run_one(work: Path, candidate: str, symbol: str, mode: str, config: dict) ->
     if mode == "oos_fee2":
         cmd = [sys.executable, "-m", "server.backtest", "--dataset", f"data/okx/{symbol}_4h.csv",
                "--config", str(cfg), "--from", SPLIT, "--to", END, "--json", "--out", str(out)]
-    done = subprocess.run(cmd, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600, check=False)
+    done = subprocess.run(cmd, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600, check=False, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     row = {"candidate": candidate, "symbol": symbol, "mode": mode, "rc": done.returncode, "error": ""}
     if done.returncode != 0 or not out.is_file():
         row["error"] = done.stdout[-300:]
