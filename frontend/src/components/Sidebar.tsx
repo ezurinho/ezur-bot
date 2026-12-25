@@ -64,6 +64,12 @@ const ICONS: Record<string, JSX.Element> = {
       <circle cx="12" cy="12" r="2" />
     </>
   ),
+  paper: (
+    <>
+      <rect x="4" y="3.5" width="16" height="17" rx="2" />
+      <path d="M8 15l2.5-3 2 2L16 9.5" />
+    </>
+  ),
 };
 
 export const VIEWS: ViewDefinition[] = [
@@ -72,6 +78,7 @@ export const VIEWS: ViewDefinition[] = [
   { id: "chart", label: "Chart", hint: "price" },
   { id: "operations", label: "Operations", hint: "orders" },
   { id: "history", label: "History", hint: "trades" },
+  { id: "paper", label: "Paper test", hint: "test and shadow" },
   { id: "stats", label: "Statistics", hint: "metrics" },
   { id: "lab", label: "Laboratory", hint: "backtest" },
   { id: "config", label: "Configuration", hint: "settings" },
@@ -80,12 +87,14 @@ export const VIEWS: ViewDefinition[] = [
 ];
 
 /**
- * Three views for a beginner: what is happening, the record, the three knobs.
- * Auto Trading, the chart and the setup check stay one click away in Advanced;
- * the home already carries the Full auto switch, the curve and the risk cards.
+ * Four views for a beginner: what is happening, the paper test, the record,
+ * the three knobs. Auto Trading, the chart and the setup check stay one click
+ * away in Advanced; the home already carries the Full auto switch, the curve
+ * and the risk cards.
  */
 export const SIMPLE_VIEWS: ViewDefinition[] = [
   { id: "home", label: "Start", hint: "summary" },
+  { id: "paper", label: "Paper test", hint: "test and shadow" },
   { id: "history", label: "Record", hint: "results" },
   { id: "settings", label: "Settings", hint: "simple" },
 ];

@@ -1,0 +1,2430 @@
+{
+ "attribution": {
+  "groups": {
+   "adx_bucket": {
+    "buckets": [
+     {
+      "avg_mae_r": 0.728,
+      "avg_mfe_r": 1.224,
+      "capture_pct": 33.7,
+      "expectancy_r": 0.412,
+      "key": "strong",
+      "label": "strong",
+      "left_on_table_r": 0.812,
+      "losses": 492,
+      "net": 527944.45,
+      "profit_factor": 2.369,
+      "trades": 719,
+      "win_rate": 0.3143,
+      "wins": 226
+     },
+     {
+      "avg_mae_r": 0.729,
+      "avg_mfe_r": 1.077,
+      "capture_pct": 22.5,
+      "expectancy_r": 0.242,
+      "key": "mid",
+      "label": "mid",
+      "left_on_table_r": 0.835,
+      "losses": 96,
+      "net": 65141.96,
+      "profit_factor": 1.896,
+      "trades": 149,
+      "win_rate": 0.3557,
+      "wins": 53
+     }
+    ],
+    "label": "ADX"
+   },
+   "atr_bucket": {
+    "buckets": [
+     {
+      "avg_mae_r": 0.721,
+      "avg_mfe_r": 1.147,
+      "capture_pct": 21.9,
+      "expectancy_r": 0.252,
+      "key": "mid",
+      "label": "mid",
+      "left_on_table_r": 0.895,
+      "losses": 331,
+      "net": 224734.69,
+      "profit_factor": 1.997,
+      "trades": 489,
+      "win_rate": 0.3211,
+      "wins": 157
+     },
+     {
+      "avg_mae_r": 0.813,
+      "avg_mfe_r": 1.452,
+      "capture_pct": 53.1,
+      "expectancy_r": 0.772,
+      "key": "low",
+      "label": "low",
+      "left_on_table_r": 0.68,
+      "losses": 135,
+      "net": 308532.0,
+      "profit_factor": 2.544,
+      "trades": 199,
+      "win_rate": 0.3216,
+      "wins": 64
+     },
+     {
+      "avg_mae_r": 0.653,
+      "avg_mfe_r": 1.06,
+      "capture_pct": 29.2,
+      "expectancy_r": 0.31,
+      "key": "high",
+      "label": "high",
+      "left_on_table_r": 0.75,
+      "losses": 122,
+      "net": 59819.72,
+      "profit_factor": 2.817,
+      "trades": 180,
+      "win_rate": 0.3222,
+      "wins": 58
+     }
+    ],
+    "label": "ATR %"
+   },
+   "body_bucket": {
+    "buckets": [
+     {
+      "avg_mae_r": 0.767,
+      "avg_mfe_r": 1.218,
+      "capture_pct": 32.0,
+      "expectancy_r": 0.39,
+      "key": "weak",
+      "label": "weak",
+      "left_on_table_r": 0.829,
+      "losses": 219,
+      "net": 257992.51,
+      "profit_factor": 2.428,
+      "trades": 316,
+      "win_rate": 0.307,
+      "wins": 97
+     },
+     {
+      "avg_mae_r": 0.693,
+      "avg_mfe_r": 1.153,
+      "capture_pct": 25.3,
+      "expectancy_r": 0.292,
+      "key": "mid",
+      "label": "mid",
+      "left_on_table_r": 0.861,
+      "losses": 195,
+      "net": 76099.79,
+      "profit_factor": 1.571,
+      "trades": 283,
+      "win_rate": 0.3074,
+      "wins": 87
+     },
+     {
+      "avg_mae_r": 0.719,
+      "avg_mfe_r": 1.223,
+      "capture_pct": 38.4,
+      "expectancy_r": 0.47,
+      "key": "strong",
+      "label": "strong",
+      "left_on_table_r": 0.753,
+      "losses": 174,
+      "net": 258994.11,
+      "profit_factor": 2.793,
+      "trades": 269,
+      "win_rate": 0.3532,
+      "wins": 95
+     }
+    ],
+    "label": "close strength"
+   },
+   "breadth_bucket": {
+    "buckets": [
+     {
+      "avg_mae_r": 0.681,
+      "avg_mfe_r": 1.054,
+      "capture_pct": 12.9,
+      "expectancy_r": 0.135,
+      "key": "low",
+      "label": "low",
+      "left_on_table_r": 0.919,
+      "losses": 234,
+      "net": 167361.28,
+      "profit_factor": 1.975,
+      "trades": 354,
+      "win_rate": 0.3362,
+      "wins": 119
+     },
+     {
+      "avg_mae_r": 0.792,
+      "avg_mfe_r": 1.406,
+      "capture_pct": 52.0,
+      "expectancy_r": 0.732,
+      "key": "high",
+      "label": "high",
+      "left_on_table_r": 0.674,
+      "losses": 196,
+      "net": 262836.54,
+      "profit_factor": 2.553,
+      "trades": 281,
+      "win_rate": 0.3025,
+      "wins": 85
+     },
+     {
+      "avg_mae_r": 0.721,
+      "avg_mfe_r": 1.168,
+      "capture_pct": 28.9,
+      "expectancy_r": 0.338,
+      "key": "mid",
+      "label": "mid",
+      "left_on_table_r": 0.83,
+      "losses": 158,
+      "net": 162888.59,
+      "profit_factor": 2.388,
+      "trades": 233,
+      "win_rate": 0.3219,
+      "wins": 75
+     }
+    ],
+    "label": "market breadth"
+   },
+   "breakout_bucket": {
+    "buckets": [
+     {
+      "avg_mae_r": 0.758,
+      "avg_mfe_r": 1.129,
+      "capture_pct": 29.9,
+      "expectancy_r": 0.338,
+      "key": "small",
+      "label": "small",
+      "left_on_table_r": 0.791,
+      "losses": 485,
+      "net": 492899.06,
+      "profit_factor": 2.241,
+      "trades": 698,
+      "win_rate": 0.3037,
+      "wins": 212
+     },
+     {
+      "avg_mae_r": 0.654,
+      "avg_mfe_r": 1.457,
+      "capture_pct": 41.5,
+      "expectancy_r": 0.604,
+      "key": "mid",
+      "label": "mid",
+      "left_on_table_r": 0.853,
+      "losses": 66,
+      "net": 50307.77,
+      "profit_factor": 2.09,
+      "trades": 95,
+      "win_rate": 0.3053,
+      "wins": 29
+     },
+     {
+      "avg_mae_r": 0.541,
+      "avg_mfe_r": 1.523,
+      "capture_pct": 34.2,
+      "expectancy_r": 0.521,
+      "key": "big",
+      "label": "big",
+      "left_on_table_r": 1.002,
+      "losses": 37,
+      "net": 49879.58,
+      "profit_factor": 4.367,
+      "trades": 75,
+      "win_rate": 0.5067,
+      "wins": 38
+     }
+    ],
+    "label": "breakout ATR"
+   },
+   "btc_trend": {
+    "buckets": [
+     {
+      "avg_mae_r": 0.766,
+      "avg_mfe_r": 1.315,
+      "capture_pct": 44.0,
+      "expectancy_r": 0.578,
+      "key": "above",
+      "label": "above",
+      "left_on_table_r": 0.737,
+      "losses": 326,
+      "net": 456538.31,
+      "profit_factor": 2.688,
+      "trades": 483,
+      "win_rate": 0.323,
+      "wins": 156
+     },
+     {
+      "avg_mae_r": 0.68,
+      "avg_mfe_r": 1.053,
+      "capture_pct": 13.1,
+      "expectancy_r": 0.138,
+      "key": "below",
+      "label": "below",
+      "left_on_table_r": 0.915,
+      "losses": 262,
+      "net": 136548.1,
+      "profit_factor": 1.727,
+      "trades": 385,
+      "win_rate": 0.3195,
+      "wins": 123
+     }
+    ],
+    "label": "BTC vs SMA200"
+   },
+   "btc_vol_bucket": {
+    "buckets": [
+     {
+      "avg_mae_r": 0.743,
+      "avg_mfe_r": 1.107,
+      "capture_pct": 24.0,
+      "expectancy_r": 0.266,
+      "key": "normal",
+      "label": "normal",
+      "left_on_table_r": 0.841,
+      "losses": 287,
+      "net": 87538.83,
+      "profit_factor": 1.462,
+      "trades": 415,
+      "win_rate": 0.3084,
+      "wins": 128
+     },
+     {
+      "avg_mae_r": 0.713,
+      "avg_mfe_r": 1.394,
+      "capture_pct": 48.7,
+      "expectancy_r": 0.679,
+      "key": "low",
+      "label": "low",
+      "left_on_table_r": 0.715,
+      "losses": 214,
+      "net": 499537.68,
+      "profit_factor": 2.959,
+      "trades": 328,
+      "win_rate": 0.3445,
+      "wins": 113
+     },
+     {
+      "avg_mae_r": 0.716,
+      "avg_mfe_r": 0.991,
+      "capture_pct": -0.5,
+      "expectancy_r": -0.005,
+      "key": "high",
+      "label": "high",
+      "left_on_table_r": 0.996,
+      "losses": 87,
+      "net": 6009.9,
+      "profit_factor": 1.436,
+      "trades": 125,
+      "win_rate": 0.304,
+      "wins": 38
+     }
+    ],
+    "label": "BTC volatility"
+   },
+   "channel_side": {
+    "buckets": [
+     {
+      "avg_mae_r": 0.777,
+      "avg_mfe_r": 1.118,
+      "capture_pct": 29.2,
+      "expectancy_r": 0.327,
+      "key": "inside",
+      "label": "inside",
+      "left_on_table_r": 0.791,
+      "losses": 432,
+      "net": 490516.22,
+      "profit_factor": 2.353,
+      "trades": 618,
+      "win_rate": 0.2994,
+      "wins": 185
+     },
+     {
+      "avg_mae_r": 0.639,
+      "avg_mfe_r": 1.66,
+      "capture_pct": 55.9,
+      "expectancy_r": 0.929,
+      "key": "above",
+      "label": "above",
+      "left_on_table_r": 0.732,
+      "losses": 75,
+      "net": 81532.41,
+      "profit_factor": 2.681,
+      "trades": 125,
+      "win_rate": 0.4,
+      "wins": 50
+     },
+     {
+      "avg_mae_r": 0.572,
+      "avg_mfe_r": 1.136,
+      "capture_pct": 10.2,
+      "expectancy_r": 0.116,
+      "key": "below",
+      "label": "below",
+      "left_on_table_r": 1.021,
+      "losses": 81,
+      "net": 21037.78,
+      "profit_factor": 1.446,
+      "trades": 125,
+      "win_rate": 0.352,
+      "wins": 44
+     }
+    ],
+    "label": "channel side"
+   },
+   "correlation_bucket": {
+    "buckets": [
+     {
+      "avg_mae_r": 0.74,
+      "avg_mfe_r": 1.169,
+      "capture_pct": 30.0,
+      "expectancy_r": 0.351,
+      "key": "high",
+      "label": "high",
+      "left_on_table_r": 0.819,
+      "losses": 300,
+      "net": 351021.39,
+      "profit_factor": 2.088,
+      "trades": 435,
+      "win_rate": 0.3103,
+      "wins": 135
+     },
+     {
+      "avg_mae_r": 0.712,
+      "avg_mfe_r": 1.304,
+      "capture_pct": 37.5,
+      "expectancy_r": 0.489,
+      "key": "mid",
+      "label": "mid",
+      "left_on_table_r": 0.815,
+      "losses": 231,
+      "net": 237783.52,
+      "profit_factor": 2.921,
+      "trades": 350,
+      "win_rate": 0.3371,
+      "wins": 118
+     },
+     {
+      "avg_mae_r": 0.732,
+      "avg_mfe_r": 0.907,
+      "capture_pct": 11.1,
+      "expectancy_r": 0.101,
+      "key": "low",
+      "label": "low",
+      "left_on_table_r": 0.806,
+      "losses": 57,
+      "net": 4281.5,
+      "profit_factor": 1.357,
+      "trades": 83,
+      "win_rate": 0.3133,
+      "wins": 26
+     }
+    ],
+    "label": "BTC correlation"
+   },
+   "ethbtc_bucket": {
+    "buckets": [
+     {
+      "avg_mae_r": 0.708,
+      "avg_mfe_r": 1.192,
+      "capture_pct": 28.6,
+      "expectancy_r": 0.341,
+      "key": "below",
+      "label": "below",
+      "left_on_table_r": 0.851,
+      "losses": 337,
+      "net": 341585.96,
+      "profit_factor": 2.333,
+      "trades": 515,
+      "win_rate": 0.3437,
+      "wins": 177
+     },
+     {
+      "avg_mae_r": 0.756,
+      "avg_mfe_r": 1.209,
+      "capture_pct": 36.8,
+      "expectancy_r": 0.445,
+      "key": "above",
+      "label": "above",
+      "left_on_table_r": 0.764,
+      "losses": 251,
+      "net": 251500.45,
+      "profit_factor": 2.245,
+      "trades": 353,
+      "win_rate": 0.289,
+      "wins": 102
+     }
+    ],
+    "label": "ETH/BTC vs SMA200"
+   },
+   "exit_reason": {
+    "buckets": [
+     {
+      "avg_mae_r": 0.728,
+      "avg_mfe_r": 1.199,
+      "capture_pct": 31.9,
+      "expectancy_r": 0.383,
+      "key": "unknown",
+      "label": "unknown",
+      "left_on_table_r": 0.816,
+      "losses": 588,
+      "net": 593086.41,
+      "profit_factor": 2.294,
+      "trades": 868,
+      "win_rate": 0.3214,
+      "wins": 279
+     }
+    ],
+    "label": "exit"
+   },
+   "funding_bucket": {
+    "buckets": [
+     {
+      "avg_mae_r": 0.718,
+      "avg_mfe_r": 1.257,
+      "capture_pct": 37.5,
+      "expectancy_r": 0.471,
+      "key": "near zero",
+      "label": "near zero",
+      "left_on_table_r": 0.785,
+      "losses": 365,
+      "net": 521843.39,
+      "profit_factor": 2.588,
+      "trades": 558,
+      "win_rate": 0.3459,
+      "wins": 193
+     },
+     {
+      "avg_mae_r": 0.721,
+      "avg_mfe_r": 0.938,
+      "capture_pct": 3.8,
+      "expectancy_r": 0.035,
+      "key": "unknown",
+      "label": "unknown",
+      "left_on_table_r": 0.903,
+      "losses": 160,
+      "net": 31000.44,
+      "profit_factor": 1.291,
+      "trades": 220,
+      "win_rate": 0.2682,
+      "wins": 59
+     },
+     {
+      "avg_mae_r": 0.793,
+      "avg_mfe_r": 1.529,
+      "capture_pct": 46.7,
+      "expectancy_r": 0.713,
+      "key": "longs pay",
+      "label": "longs pay",
+      "left_on_table_r": 0.816,
+      "losses": 46,
+      "net": 23922.35,
+      "profit_factor": 2.696,
+      "trades": 65,
+      "win_rate": 0.2923,
+      "wins": 19
+     },
+     {
+      "avg_mae_r": 0.829,
+      "avg_mfe_r": 1.339,
+      "capture_pct": 45.1,
+      "expectancy_r": 0.604,
+      "key": "shorts pay",
+      "label": "shorts pay",
+      "left_on_table_r": 0.734,
+      "losses": 17,
+      "net": 16320.23,
+      "profit_factor": 2.802,
+      "trades": 25,
+      "win_rate": 0.32,
+      "wins": 8
+     }
+    ],
+    "label": "funding"
+   },
+   "hold_bucket": {
+    "buckets": [
+     {
+      "avg_mae_r": 0.802,
+      "avg_mfe_r": 0.694,
+      "capture_pct": -63.4,
+      "expectancy_r": -0.44,
+      "key": "1 to 4 days",
+      "label": "1 to 4 days",
+      "left_on_table_r": 1.135,
+      "losses": 372,
+      "net": -224481.52,
+      "profit_factor": 0.245,
+      "trades": 410,
+      "win_rate": 0.0927,
+      "wins": 38
+     },
+     {
+      "avg_mae_r": 0.545,
+      "avg_mfe_r": 1.505,
+      "capture_pct": 52.9,
+      "expectancy_r": 0.795,
+      "key": "4 to 10 days",
+      "label": "4 to 10 days",
+      "left_on_table_r": 0.709,
+      "losses": 127,
+      "net": 320199.57,
+      "profit_factor": 6.845,
+      "trades": 307,
+      "win_rate": 0.5831,
+      "wins": 179
+     },
+     {
+      "avg_mae_r": 1.089,
+      "avg_mfe_r": 0.55,
+      "capture_pct": -122.4,
+      "expectancy_r": -0.674,
+      "key": "under 1 day",
+      "label": "under 1 day",
+      "left_on_table_r": 1.224,
+      "losses": 89,
+      "net": -93371.63,
+      "profit_factor": 0.121,
+      "trades": 95,
+      "win_rate": 0.0632,
+      "wins": 6
+     },
+     {
+      "avg_mae_r": 0.581,
+      "avg_mfe_r": 4.311,
+      "capture_pct": 137.8,
+      "expectancy_r": 5.939,
+      "key": "over 10 days",
+      "label": "over 10 days",
+      "left_on_table_r": -1.628,
+      "losses": 0,
+      "net": 590739.99,
+      "profit_factor": null,
+      "trades": 56,
+      "win_rate": 1.0,
+      "wins": 56
+     }
+    ],
+    "label": "hold time"
+   },
+   "hour": {
+    "buckets": [
+     {
+      "avg_mae_r": 0.726,
+      "avg_mfe_r": 1.045,
+      "capture_pct": 13.6,
+      "expectancy_r": 0.142,
+      "key": "12-18 UTC",
+      "label": "12-18 UTC",
+      "left_on_table_r": 0.902,
+      "losses": 222,
+      "net": 35993.23,
+      "profit_factor": 1.197,
+      "trades": 323,
+      "win_rate": 0.3127,
+      "wins": 101
+     },
+     {
+      "avg_mae_r": 0.764,
+      "avg_mfe_r": 1.234,
+      "capture_pct": 36.5,
+      "expectancy_r": 0.451,
+      "key": "00-06 UTC",
+      "label": "00-06 UTC",
+      "left_on_table_r": 0.783,
+      "losses": 216,
+      "net": 308129.31,
+      "profit_factor": 2.798,
+      "trades": 313,
+      "win_rate": 0.3099,
+      "wins": 97
+     },
+     {
+      "avg_mae_r": 0.638,
+      "avg_mfe_r": 1.445,
+      "capture_pct": 58.6,
+      "expectancy_r": 0.846,
+      "key": "18-24 UTC",
+      "label": "18-24 UTC",
+      "left_on_table_r": 0.599,
+      "losses": 89,
+      "net": 241810.64,
+      "profit_factor": 5.296,
+      "trades": 141,
+      "win_rate": 0.3688,
+      "wins": 52
+     },
+     {
+      "avg_mae_r": 0.75,
+      "avg_mfe_r": 1.243,
+      "capture_pct": 23.0,
+      "expectancy_r": 0.285,
+      "key": "06-12 UTC",
+      "label": "06-12 UTC",
+      "left_on_table_r": 0.958,
+      "losses": 61,
+      "net": 7153.23,
+      "profit_factor": 1.151,
+      "trades": 91,
+      "win_rate": 0.3187,
+      "wins": 29
+     }
+    ],
+    "label": "hour of day"
+   },
+   "momentum_bucket": {
+    "buckets": [
+     {
+      "avg_mae_r": 0.71,
+      "avg_mfe_r": 1.066,
+      "capture_pct": 15.2,
+      "expectancy_r": 0.162,
+      "key": "down",
+      "label": "down",
+      "left_on_table_r": 0.904,
+      "losses": 209,
+      "net": 112424.02,
+      "profit_factor": 1.77,
+      "trades": 314,
+      "win_rate": 0.3344,
+      "wins": 105
+     },
+     {
+      "avg_mae_r": 0.756,
+      "avg_mfe_r": 1.241,
+      "capture_pct": 33.0,
+      "expectancy_r": 0.409,
+      "key": "up",
+      "label": "up",
+      "left_on_table_r": 0.832,
+      "losses": 226,
+      "net": 153699.7,
+      "profit_factor": 2.015,
+      "trades": 310,
+      "win_rate": 0.271,
+      "wins": 84
+     },
+     {
+      "avg_mae_r": 0.715,
+      "avg_mfe_r": 1.315,
+      "capture_pct": 48.2,
+      "expectancy_r": 0.633,
+      "key": "flat",
+      "label": "flat",
+      "left_on_table_r": 0.682,
+      "losses": 153,
+      "net": 326962.69,
+      "profit_factor": 3.031,
+      "trades": 244,
+      "win_rate": 0.3689,
+      "wins": 90
+     }
+    ],
+    "label": "30d momentum"
+   },
+   "month": {
+    "buckets": [
+     {
+      "avg_mae_r": 0.656,
+      "avg_mfe_r": 1.207,
+      "capture_pct": 20.5,
+      "expectancy_r": 0.248,
+      "key": "October",
+      "label": "October",
+      "left_on_table_r": 0.959,
+      "losses": 68,
+      "net": 15039.67,
+      "profit_factor": 1.227,
+      "trades": 99,
+      "win_rate": 0.3131,
+      "wins": 31
+     },
+     {
+      "avg_mae_r": 0.781,
+      "avg_mfe_r": 0.902,
+      "capture_pct": 1.4,
+      "expectancy_r": 0.013,
+      "key": "May",
+      "label": "May",
+      "left_on_table_r": 0.889,
+      "losses": 61,
+      "net": 5517.94,
+      "profit_factor": 1.083,
+      "trades": 85,
+      "win_rate": 0.2706,
+      "wins": 23
+     },
+     {
+      "avg_mae_r": 0.713,
+      "avg_mfe_r": 1.449,
+      "capture_pct": 59.5,
+      "expectancy_r": 0.862,
+      "key": "July",
+      "label": "July",
+      "left_on_table_r": 0.586,
+      "losses": 55,
+      "net": 53300.05,
+      "profit_factor": 1.908,
+      "trades": 79,
+      "win_rate": 0.3038,
+      "wins": 24
+     },
+     {
+      "avg_mae_r": 0.741,
+      "avg_mfe_r": 0.833,
+      "capture_pct": -10.1,
+      "expectancy_r": -0.084,
+      "key": "September",
+      "label": "September",
+      "left_on_table_r": 0.917,
+      "losses": 54,
+      "net": 20511.39,
+      "profit_factor": 1.501,
+      "trades": 79,
+      "win_rate": 0.3165,
+      "wins": 25
+     },
+     {
+      "avg_mae_r": 0.863,
+      "avg_mfe_r": 0.946,
+      "capture_pct": -6.8,
+      "expectancy_r": -0.064,
+      "key": "December",
+      "label": "December",
+      "left_on_table_r": 1.01,
+      "losses": 57,
+      "net": -27329.34,
+      "profit_factor": 0.41,
+      "trades": 78,
+      "win_rate": 0.2692,
+      "wins": 21
+     },
+     {
+      "avg_mae_r": 0.68,
+      "avg_mfe_r": 1.379,
+      "capture_pct": 62.0,
+      "expectancy_r": 0.855,
+      "key": "August",
+      "label": "August",
+      "left_on_table_r": 0.523,
+      "losses": 47,
+      "net": 203132.58,
+      "profit_factor": 6.548,
+      "trades": 74,
+      "win_rate": 0.3649,
+      "wins": 27
+     },
+     {
+      "avg_mae_r": 0.739,
+      "avg_mfe_r": 1.052,
+      "capture_pct": 10.4,
+      "expectancy_r": 0.109,
+      "key": "June",
+      "label": "June",
+      "left_on_table_r": 0.943,
+      "losses": 46,
+      "net": -7450.17,
+      "profit_factor": 0.806,
+      "trades": 70,
+      "win_rate": 0.3429,
+      "wins": 24
+     },
+     {
+      "avg_mae_r": 0.664,
+      "avg_mfe_r": 1.56,
+      "capture_pct": 63.2,
+      "expectancy_r": 0.986,
+      "key": "January",
+      "label": "January",
+      "left_on_table_r": 0.574,
+      "losses": 36,
+      "net": 101727.0,
+      "profit_factor": 5.468,
+      "trades": 69,
+      "win_rate": 0.4783,
+      "wins": 33
+     },
+     {
+      "avg_mae_r": 0.764,
+      "avg_mfe_r": 1.77,
+      "capture_pct": 65.5,
+      "expectancy_r": 1.159,
+      "key": "November",
+      "label": "November",
+      "left_on_table_r": 0.611,
+      "losses": 45,
+      "net": 197699.7,
+      "profit_factor": 9.388,
+      "trades": 69,
+      "win_rate": 0.3478,
+      "wins": 24
+     },
+     {
+      "avg_mae_r": 0.719,
+      "avg_mfe_r": 0.888,
+      "capture_pct": -16.4,
+      "expectancy_r": -0.146,
+      "key": "March",
+      "label": "March",
+      "left_on_table_r": 1.034,
+      "losses": 45,
+      "net": -8796.12,
+      "profit_factor": 0.592,
+      "trades": 59,
+      "win_rate": 0.2373,
+      "wins": 14
+     },
+     {
+      "avg_mae_r": 0.726,
+      "avg_mfe_r": 1.099,
+      "capture_pct": 22.6,
+      "expectancy_r": 0.248,
+      "key": "April",
+      "label": "April",
+      "left_on_table_r": 0.851,
+      "losses": 41,
+      "net": -8872.27,
+      "profit_factor": 0.637,
+      "trades": 58,
+      "win_rate": 0.2931,
+      "wins": 17
+     },
+     {
+      "avg_mae_r": 0.678,
+      "avg_mfe_r": 1.401,
+      "capture_pct": 37.0,
+      "expectancy_r": 0.518,
+      "key": "February",
+      "label": "February",
+      "left_on_table_r": 0.883,
+      "losses": 33,
+      "net": 48605.98,
+      "profit_factor": 4.827,
+      "trades": 49,
+      "win_rate": 0.3265,
+      "wins": 16
+     }
+    ],
+    "label": "month"
+   },
+   "note": {
+    "buckets": [
+     {
+      "avg_mae_r": null,
+      "avg_mfe_r": null,
+      "capture_pct": null,
+      "expectancy_r": null,
+      "key": "with note",
+      "label": "with note",
+      "left_on_table_r": null,
+      "losses": 0,
+      "net": 0,
+      "profit_factor": null,
+      "trades": 0,
+      "win_rate": null,
+      "wins": 0
+     },
+     {
+      "avg_mae_r": 0.728,
+      "avg_mfe_r": 1.199,
+      "capture_pct": 31.9,
+      "expectancy_r": 0.383,
+      "key": "no note",
+      "label": "no note",
+      "left_on_table_r": 0.816,
+      "losses": 588,
+      "net": 593086.41,
+      "profit_factor": 2.294,
+      "trades": 868,
+      "win_rate": 0.3214,
+      "wins": 279
+     }
+    ],
+    "label": "note"
+   },
+   "regime": {
+    "buckets": [
+     {
+      "avg_mae_r": 0.791,
+      "avg_mfe_r": 1.223,
+      "capture_pct": 38.6,
+      "expectancy_r": 0.472,
+      "key": "above_normal",
+      "label": "above_normal",
+      "left_on_table_r": 0.752,
+      "losses": 162,
+      "net": 126158.04,
+      "profit_factor": 2.1,
+      "trades": 229,
+      "win_rate": 0.2926,
+      "wins": 67
+     },
+     {
+      "avg_mae_r": 0.685,
+      "avg_mfe_r": 0.963,
+      "capture_pct": 1.2,
+      "expectancy_r": 0.012,
+      "key": "below_normal",
+      "label": "below_normal",
+      "left_on_table_r": 0.951,
+      "losses": 125,
+      "net": -38619.21,
+      "profit_factor": 0.483,
+      "trades": 186,
+      "win_rate": 0.328,
+      "wins": 61
+     },
+     {
+      "avg_mae_r": 0.737,
+      "avg_mfe_r": 1.512,
+      "capture_pct": 58.2,
+      "expectancy_r": 0.881,
+      "key": "above_low",
+      "label": "above_low",
+      "left_on_table_r": 0.631,
+      "losses": 116,
+      "net": 328354.32,
+      "profit_factor": 3.238,
+      "trades": 184,
+      "win_rate": 0.3641,
+      "wins": 67
+     },
+     {
+      "avg_mae_r": 0.682,
+      "avg_mfe_r": 1.244,
+      "capture_pct": 33.9,
+      "expectancy_r": 0.422,
+      "key": "below_low",
+      "label": "below_low",
+      "left_on_table_r": 0.822,
+      "losses": 98,
+      "net": 171183.36,
+      "profit_factor": 2.58,
+      "trades": 144,
+      "win_rate": 0.3194,
+      "wins": 46
+     },
+     {
+      "avg_mae_r": 0.76,
+      "avg_mfe_r": 1.098,
+      "capture_pct": 12.1,
+      "expectancy_r": 0.133,
+      "key": "above_high",
+      "label": "above_high",
+      "left_on_table_r": 0.965,
+      "losses": 48,
+      "net": 2025.95,
+      "profit_factor": 1.226,
+      "trades": 70,
+      "win_rate": 0.3143,
+      "wins": 22
+     },
+     {
+      "avg_mae_r": 0.66,
+      "avg_mfe_r": 0.854,
+      "capture_pct": -21.1,
+      "expectancy_r": -0.181,
+      "key": "below_high",
+      "label": "below_high",
+      "left_on_table_r": 1.035,
+      "losses": 39,
+      "net": 3983.95,
+      "profit_factor": 1.83,
+      "trades": 55,
+      "win_rate": 0.2909,
+      "wins": 16
+     }
+    ],
+    "label": "regime"
+   },
+   "rsi_bucket": {
+    "buckets": [
+     {
+      "avg_mae_r": 0.678,
+      "avg_mfe_r": 1.055,
+      "capture_pct": 15.4,
+      "expectancy_r": 0.162,
+      "key": "low",
+      "label": "low",
+      "left_on_table_r": 0.893,
+      "losses": 259,
+      "net": 170896.04,
+      "profit_factor": 1.899,
+      "trades": 402,
+      "win_rate": 0.3532,
+      "wins": 142
+     },
+     {
+      "avg_mae_r": 0.757,
+      "avg_mfe_r": 1.476,
+      "capture_pct": 51.3,
+      "expectancy_r": 0.757,
+      "key": "high",
+      "label": "high",
+      "left_on_table_r": 0.719,
+      "losses": 263,
+      "net": 465872.4,
+      "profit_factor": 3.326,
+      "trades": 383,
+      "win_rate": 0.3133,
+      "wins": 120
+     },
+     {
+      "avg_mae_r": 0.833,
+      "avg_mfe_r": 0.614,
+      "capture_pct": -44.5,
+      "expectancy_r": -0.273,
+      "key": "mid",
+      "label": "mid",
+      "left_on_table_r": 0.887,
+      "losses": 66,
+      "net": -43682.03,
+      "profit_factor": 0.357,
+      "trades": 83,
+      "win_rate": 0.2048,
+      "wins": 17
+     }
+    ],
+    "label": "RSI"
+   },
+   "side": {
+    "buckets": [
+     {
+      "avg_mae_r": 0.697,
+      "avg_mfe_r": 1.001,
+      "capture_pct": 10.6,
+      "expectancy_r": 0.106,
+      "key": "short",
+      "label": "short",
+      "left_on_table_r": 0.895,
+      "losses": 295,
+      "net": 141099.48,
+      "profit_factor": 1.622,
+      "trades": 444,
+      "win_rate": 0.3333,
+      "wins": 148
+     },
+     {
+      "avg_mae_r": 0.76,
+      "avg_mfe_r": 1.406,
+      "capture_pct": 47.9,
+      "expectancy_r": 0.673,
+      "key": "long",
+      "label": "long",
+      "left_on_table_r": 0.732,
+      "losses": 293,
+      "net": 451986.93,
+      "profit_factor": 2.954,
+      "trades": 424,
+      "win_rate": 0.309,
+      "wins": 131
+     }
+    ],
+    "label": "side"
+   },
+   "symbol": {
+    "buckets": [
+     {
+      "avg_mae_r": 0.761,
+      "avg_mfe_r": 1.369,
+      "capture_pct": 50.0,
+      "expectancy_r": 0.685,
+      "key": "BTC",
+      "label": "BTC",
+      "left_on_table_r": 0.684,
+      "losses": 112,
+      "net": 285653.85,
+      "profit_factor": 3.21,
+      "trades": 169,
+      "win_rate": 0.3373,
+      "wins": 57
+     },
+     {
+      "avg_mae_r": 0.734,
+      "avg_mfe_r": 1.323,
+      "capture_pct": 40.2,
+      "expectancy_r": 0.532,
+      "key": "XRP",
+      "label": "XRP",
+      "left_on_table_r": 0.791,
+      "losses": 109,
+      "net": 112391.29,
+      "profit_factor": 2.32,
+      "trades": 164,
+      "win_rate": 0.3354,
+      "wins": 55
+     },
+     {
+      "avg_mae_r": 0.729,
+      "avg_mfe_r": 1.148,
+      "capture_pct": 25.5,
+      "expectancy_r": 0.293,
+      "key": "SOL",
+      "label": "SOL",
+      "left_on_table_r": 0.855,
+      "losses": 107,
+      "net": 87137.96,
+      "profit_factor": 2.347,
+      "trades": 160,
+      "win_rate": 0.3312,
+      "wins": 53
+     },
+     {
+      "avg_mae_r": 0.694,
+      "avg_mfe_r": 1.304,
+      "capture_pct": 36.9,
+      "expectancy_r": 0.482,
+      "key": "ETH",
+      "label": "ETH",
+      "left_on_table_r": 0.822,
+      "losses": 100,
+      "net": 76902.87,
+      "profit_factor": 2.06,
+      "trades": 155,
+      "win_rate": 0.3548,
+      "wins": 55
+     },
+     {
+      "avg_mae_r": 0.784,
+      "avg_mfe_r": 0.911,
+      "capture_pct": -2.0,
+      "expectancy_r": -0.018,
+      "key": "ETC",
+      "label": "ETC",
+      "left_on_table_r": 0.93,
+      "losses": 59,
+      "net": 4273.71,
+      "profit_factor": 1.102,
+      "trades": 76,
+      "win_rate": 0.2237,
+      "wins": 17
+     },
+     {
+      "avg_mae_r": 0.657,
+      "avg_mfe_r": 1.197,
+      "capture_pct": 28.9,
+      "expectancy_r": 0.346,
+      "key": "XLM",
+      "label": "XLM",
+      "left_on_table_r": 0.851,
+      "losses": 27,
+      "net": 33342.66,
+      "profit_factor": 1.858,
+      "trades": 45,
+      "win_rate": 0.4,
+      "wins": 18
+     },
+     {
+      "avg_mae_r": 0.651,
+      "avg_mfe_r": 0.892,
+      "capture_pct": -4.7,
+      "expectancy_r": -0.042,
+      "key": "NEAR",
+      "label": "NEAR",
+      "left_on_table_r": 0.934,
+      "losses": 27,
+      "net": -1697.35,
+      "profit_factor": 0.901,
+      "trades": 39,
+      "win_rate": 0.3077,
+      "wins": 12
+     },
+     {
+      "avg_mae_r": 0.746,
+      "avg_mfe_r": 0.743,
+      "capture_pct": -0.5,
+      "expectancy_r": -0.004,
+      "key": "FIL",
+      "label": "FIL",
+      "left_on_table_r": 0.747,
+      "losses": 29,
+      "net": -306.49,
+      "profit_factor": 0.384,
+      "trades": 38,
+      "win_rate": 0.2105,
+      "wins": 8
+     },
+     {
+      "avg_mae_r": 0.716,
+      "avg_mfe_r": 0.918,
+      "capture_pct": -22.9,
+      "expectancy_r": -0.21,
+      "key": "AVAX",
+      "label": "AVAX",
+      "left_on_table_r": 1.128,
+      "losses": 18,
+      "net": -4612.09,
+      "profit_factor": 0.43,
+      "trades": 22,
+      "win_rate": 0.1818,
+      "wins": 4
+     }
+    ],
+    "label": "coin"
+   },
+   "tag": {
+    "buckets": [],
+    "label": "tag"
+   },
+   "tide_bucket": {
+    "buckets": [
+     {
+      "avg_mae_r": 0.741,
+      "avg_mfe_r": 1.188,
+      "capture_pct": 37.1,
+      "expectancy_r": 0.44,
+      "key": "near",
+      "label": "near",
+      "left_on_table_r": 0.747,
+      "losses": 233,
+      "net": 286087.97,
+      "profit_factor": 2.297,
+      "trades": 343,
+      "win_rate": 0.3178,
+      "wins": 109
+     },
+     {
+      "avg_mae_r": 0.683,
+      "avg_mfe_r": 1.073,
+      "capture_pct": 17.7,
+      "expectancy_r": 0.19,
+      "key": "far below",
+      "label": "far below",
+      "left_on_table_r": 0.884,
+      "losses": 177,
+      "net": 163729.91,
+      "profit_factor": 2.408,
+      "trades": 274,
+      "win_rate": 0.354,
+      "wins": 97
+     },
+     {
+      "avg_mae_r": 0.758,
+      "avg_mfe_r": 1.351,
+      "capture_pct": 38.1,
+      "expectancy_r": 0.515,
+      "key": "far above",
+      "label": "far above",
+      "left_on_table_r": 0.836,
+      "losses": 178,
+      "net": 143268.53,
+      "profit_factor": 2.18,
+      "trades": 251,
+      "win_rate": 0.2908,
+      "wins": 73
+     }
+    ],
+    "label": "trend distance"
+   },
+   "volume_bucket": {
+    "buckets": [
+     {
+      "avg_mae_r": 0.729,
+      "avg_mfe_r": 1.281,
+      "capture_pct": 33.3,
+      "expectancy_r": 0.427,
+      "key": "high",
+      "label": "high",
+      "left_on_table_r": 0.854,
+      "losses": 270,
+      "net": 200562.16,
+      "profit_factor": 1.916,
+      "trades": 398,
+      "win_rate": 0.3216,
+      "wins": 128
+     },
+     {
+      "avg_mae_r": 0.74,
+      "avg_mfe_r": 1.134,
+      "capture_pct": 32.3,
+      "expectancy_r": 0.366,
+      "key": "normal",
+      "label": "normal",
+      "left_on_table_r": 0.768,
+      "losses": 230,
+      "net": 331047.21,
+      "profit_factor": 2.868,
+      "trades": 339,
+      "win_rate": 0.3186,
+      "wins": 108
+     },
+     {
+      "avg_mae_r": 0.695,
+      "avg_mfe_r": 1.115,
+      "capture_pct": 26.1,
+      "expectancy_r": 0.291,
+      "key": "low",
+      "label": "low",
+      "left_on_table_r": 0.824,
+      "losses": 88,
+      "net": 61477.04,
+      "profit_factor": 1.989,
+      "trades": 131,
+      "win_rate": 0.3282,
+      "wins": 43
+     }
+    ],
+    "label": "volume"
+   },
+   "weekday": {
+    "buckets": [
+     {
+      "avg_mae_r": 0.864,
+      "avg_mfe_r": 1.259,
+      "capture_pct": 26.0,
+      "expectancy_r": 0.327,
+      "key": "Monday",
+      "label": "Monday",
+      "left_on_table_r": 0.932,
+      "losses": 145,
+      "net": 248136.33,
+      "profit_factor": 3.028,
+      "trades": 200,
+      "win_rate": 0.275,
+      "wins": 55
+     },
+     {
+      "avg_mae_r": 0.689,
+      "avg_mfe_r": 1.149,
+      "capture_pct": 30.9,
+      "expectancy_r": 0.355,
+      "key": "Thursday",
+      "label": "Thursday",
+      "left_on_table_r": 0.794,
+      "losses": 114,
+      "net": 143456.15,
+      "profit_factor": 2.745,
+      "trades": 171,
+      "win_rate": 0.3333,
+      "wins": 57
+     },
+     {
+      "avg_mae_r": 0.576,
+      "avg_mfe_r": 1.054,
+      "capture_pct": 28.4,
+      "expectancy_r": 0.3,
+      "key": "Friday",
+      "label": "Friday",
+      "left_on_table_r": 0.755,
+      "losses": 95,
+      "net": 15587.33,
+      "profit_factor": 1.229,
+      "trades": 148,
+      "win_rate": 0.3581,
+      "wins": 53
+     },
+     {
+      "avg_mae_r": 0.712,
+      "avg_mfe_r": 1.136,
+      "capture_pct": 28.0,
+      "expectancy_r": 0.318,
+      "key": "Wednesday",
+      "label": "Wednesday",
+      "left_on_table_r": 0.818,
+      "losses": 87,
+      "net": 70561.4,
+      "profit_factor": 2.106,
+      "trades": 129,
+      "win_rate": 0.3256,
+      "wins": 42
+     },
+     {
+      "avg_mae_r": 0.751,
+      "avg_mfe_r": 1.405,
+      "capture_pct": 54.5,
+      "expectancy_r": 0.766,
+      "key": "Tuesday",
+      "label": "Tuesday",
+      "left_on_table_r": 0.639,
+      "losses": 82,
+      "net": 122427.47,
+      "profit_factor": 2.61,
+      "trades": 124,
+      "win_rate": 0.3387,
+      "wins": 42
+     },
+     {
+      "avg_mae_r": 0.74,
+      "avg_mfe_r": 1.2,
+      "capture_pct": 22.4,
+      "expectancy_r": 0.269,
+      "key": "Saturday",
+      "label": "Saturday",
+      "left_on_table_r": 0.931,
+      "losses": 65,
+      "net": -7082.27,
+      "profit_factor": 0.846,
+      "trades": 96,
+      "win_rate": 0.3125,
+      "wins": 30
+     }
+    ],
+    "label": "weekday"
+   }
+  },
+  "note": "Counts and averages over the saved journal. Small samples are noise: a bucket needs at least 5 trades to be named a lesson.",
+  "overall": {
+   "avg_mae_r": 0.728,
+   "avg_mfe_r": 1.199,
+   "capture_pct": 31.9,
+   "expectancy_r": 0.383,
+   "left_on_table_r": 0.816,
+   "losses": 588,
+   "net": 593086.41,
+   "profit_factor": 2.294,
+   "trades": 868,
+   "win_rate": 0.3214,
+   "wins": 279
+  },
+  "skipped": 0,
+  "skipped_top": [],
+  "top_mistakes": [
+   {
+    "capture_pct": -44.5,
+    "expectancy_r": -0.273,
+    "group": "rsi_bucket",
+    "group_label": "RSI",
+    "key": "mid",
+    "label": "RSI: mid",
+    "left_on_table_r": 0.887,
+    "line": "RSI: mid: 83 trades, 20% wins, -0.27 R each, PF 0.36, net -43,682.03",
+    "net": -43682.03,
+    "profit_factor": 0.357,
+    "trades": 83,
+    "win_rate": 0.2048
+   },
+   {
+    "capture_pct": -22.9,
+    "expectancy_r": -0.21,
+    "group": "symbol",
+    "group_label": "coin",
+    "key": "AVAX",
+    "label": "coin: AVAX",
+    "left_on_table_r": 1.128,
+    "line": "coin: AVAX: 22 trades, 18% wins, -0.21 R each, PF 0.43, net -4,612.09",
+    "net": -4612.09,
+    "profit_factor": 0.43,
+    "trades": 22,
+    "win_rate": 0.1818
+   },
+   {
+    "capture_pct": -16.4,
+    "expectancy_r": -0.146,
+    "group": "month",
+    "group_label": "month",
+    "key": "March",
+    "label": "month: March",
+    "left_on_table_r": 1.034,
+    "line": "month: March: 59 trades, 24% wins, -0.15 R each, PF 0.59, net -8,796.12",
+    "net": -8796.12,
+    "profit_factor": 0.592,
+    "trades": 59,
+    "win_rate": 0.2373
+   }
+  ],
+  "top_wins": [
+   {
+    "capture_pct": 65.5,
+    "expectancy_r": 1.159,
+    "group": "month",
+    "group_label": "month",
+    "key": "November",
+    "label": "month: November",
+    "left_on_table_r": 0.611,
+    "line": "month: November: 69 trades, 35% wins, +1.16 R each, PF 9.39, net +197,699.70",
+    "net": 197699.7,
+    "profit_factor": 9.388,
+    "trades": 69,
+    "win_rate": 0.3478
+   },
+   {
+    "capture_pct": 63.2,
+    "expectancy_r": 0.986,
+    "group": "month",
+    "group_label": "month",
+    "key": "January",
+    "label": "month: January",
+    "left_on_table_r": 0.574,
+    "line": "month: January: 69 trades, 48% wins, +0.99 R each, PF 5.47, net +101,727.00",
+    "net": 101727.0,
+    "profit_factor": 5.468,
+    "trades": 69,
+    "win_rate": 0.4783
+   },
+   {
+    "capture_pct": 55.9,
+    "expectancy_r": 0.929,
+    "group": "channel_side",
+    "group_label": "channel side",
+    "key": "above",
+    "label": "channel side: above",
+    "left_on_table_r": 0.732,
+    "line": "channel side: above: 125 trades, 40% wins, +0.93 R each, PF 2.68, net +81,532.41",
+    "net": 81532.41,
+    "profit_factor": 2.681,
+    "trades": 125,
+    "win_rate": 0.4
+   }
+  ],
+  "trades": 868
+ },
+ "bars": {
+  "bonferroni_alpha": 0.05,
+  "cagr7_min": 40.45,
+  "closed_dd_max": 15.93,
+  "dsr_min": 0.95,
+  "engine_match_pct": 5.0,
+  "fresh_closed_dd_max": 15.93,
+  "fresh_marked_dd_max": 23.11,
+  "fresh_net_min": 73631.16,
+  "marked_dd_max": 20.0,
+  "mc_chance_losing_year_max": 0.1,
+  "mc_chance_ruin_max": 0.05,
+  "mc_p95_dd_max": 20.0,
+  "mc_runs": 2000,
+  "mc_seed": 1,
+  "min_trades": 300,
+  "robust_net_min": 188730.64,
+  "wf_folds": 5,
+  "wf_min_pf": 1.3,
+  "wf_min_positive_folds": 4,
+  "wf_warmup": 0.3
+ },
+ "base_rules": {
+  "params": {
+   "adx_min": 25.0,
+   "adx_period": 14,
+   "atr_period": 14,
+   "channel": 30,
+   "excluded_entry_weekdays": [
+    6
+   ],
+   "filter": 200,
+   "long_only": false,
+   "rr": 6.0,
+   "stop_atr": 3.0,
+   "target_mode": "trailing",
+   "trail_atr_k": 4.0,
+   "vol_percentile_max": 90.0
+  },
+  "risk": {
+   "max_pyramid_adds": 1,
+   "pyramid_add_fraction": 0.5,
+   "pyramid_at_r": 1.0,
+   "risk_per_trade_pct": 1.0
+  },
+  "strategy": "channel_trend"
+ },
+ "baseline": {
+  "cagr7": 58.13,
+  "daily_sharpe": 0.140581,
+  "fresh": {
+   "avg_return_pct": 69.69,
+   "avg_year": 30034.83,
+   "cagr_pct": 66.36,
+   "capital_for_24k": 19977.0,
+   "losing_years": [],
+   "marked_max_drawdown": 11310.57,
+   "marked_max_drawdown_pct": 45.24,
+   "marked_max_drawdown_peak_pct": 24.69,
+   "max_drawdown": 9107.3,
+   "max_drawdown_pct": 36.43,
+   "max_drawdown_peak_pct": 13.38,
+   "peak_open": 4,
+   "peak_open_risk_pct": 5.31,
+   "pnl_net": 90104.48,
+   "profit_factor": 2.303,
+   "return_pct": 360.42,
+   "skipped": {
+    "concurrent": 129,
+    "correlation": 0,
+    "drawdown": 0,
+    "open_risk": 0,
+    "selection": 3894
+   },
+   "trades": 451,
+   "win_rate": 0.3082,
+   "years": {
+    "2024": 26751.37,
+    "2025": 14090.02,
+    "2026": 49263.09
+   }
+  },
+  "lists": {
+   "2020-01-01": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "XRP"
+   ],
+   "2021-01-01": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "XRP"
+   ],
+   "2022-01-01": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "XRP"
+   ],
+   "2023-01-01": [
+    "BTC",
+    "ETC",
+    "ETH",
+    "SOL",
+    "XRP"
+   ],
+   "2024-01-01": [
+    "AVAX",
+    "BTC",
+    "ETC",
+    "ETH",
+    "NEAR",
+    "SOL",
+    "XRP"
+   ],
+   "2025-01-01": [
+    "BTC",
+    "ETC",
+    "ETH",
+    "FIL",
+    "NEAR",
+    "SOL",
+    "XLM",
+    "XRP"
+   ],
+   "2026-01-01": [
+    "BTC",
+    "ETH",
+    "FIL",
+    "SOL",
+    "XLM",
+    "XRP"
+   ]
+  },
+  "net_without_best": 474883.0,
+  "robust": {
+   "summary": {
+    "avg_return_pct": 58.63,
+    "avg_year": 65665.04,
+    "cagr_pct": 52.73,
+    "capital_for_24k": 9137.0,
+    "losing_years": [],
+    "marked_max_drawdown": 48988.28,
+    "marked_max_drawdown_pct": 195.95,
+    "marked_max_drawdown_peak_pct": 14.0,
+    "max_drawdown": 48904.21,
+    "max_drawdown_pct": 195.62,
+    "max_drawdown_peak_pct": 13.38,
+    "peak_open": 4,
+    "peak_open_risk_pct": 5.77,
+    "pnl_net": 459655.3,
+    "profit_factor": 2.028,
+    "return_pct": 1838.62,
+    "skipped": {
+     "concurrent": 132,
+     "correlation": 0,
+     "drawdown": 0,
+     "open_risk": 0,
+     "selection": 3473
+    },
+    "trades": 868,
+    "win_rate": 0.3203,
+    "years": {
+     "2020": 16691.68,
+     "2021": 9319.44,
+     "2022": 4784.7,
+     "2023": 78448.79,
+     "2024": 143649.1,
+     "2025": 75660.35,
+     "2026": 131101.24
+    }
+   }
+  },
+  "summary": {
+   "avg_return_pct": 64.02,
+   "avg_year": 84726.6,
+   "cagr_pct": 58.13,
+   "capital_for_24k": 7082.0,
+   "losing_years": [],
+   "marked_max_drawdown": 49413.35,
+   "marked_max_drawdown_pct": 197.65,
+   "marked_max_drawdown_peak_pct": 14.0,
+   "max_drawdown": 48904.21,
+   "max_drawdown_pct": 195.62,
+   "max_drawdown_peak_pct": 13.38,
+   "peak_open": 4,
+   "peak_open_risk_pct": 5.77,
+   "pnl_net": 593086.23,
+   "profit_factor": 2.294,
+   "return_pct": 2372.34,
+   "skipped": {
+    "concurrent": 133,
+    "correlation": 0,
+    "drawdown": 0,
+    "open_risk": 0,
+    "selection": 3473
+   },
+   "trades": 868,
+   "win_rate": 0.3214,
+   "years": {
+    "2020": 16691.68,
+    "2021": 9319.44,
+    "2022": 4784.7,
+    "2023": 78448.79,
+    "2024": 143649.1,
+    "2025": 75660.35,
+    "2026": 264532.17
+   }
+  }
+ },
+ "chosen": {
+  "brake": {
+   "floor": 1.0,
+   "halt": 1.25,
+   "limit": 20.0
+  },
+  "cagr7": 58.13,
+  "name": "baseline",
+  "params": {
+   "long_weight": 1.0,
+   "max_concurrent": 4,
+   "max_correlation": 0.0,
+   "max_open_risk_pct": 6.0,
+   "risk_pct": 1.0,
+   "short_weight": 0.85,
+   "vol_target": 0.48
+  },
+  "rule": {
+   "core": [
+    "BTC",
+    "ETH",
+    "SOL",
+    "XRP"
+   ],
+   "freq": "year",
+   "max_dd": 0.3,
+   "min_pf": 1.6,
+   "min_trades": 75
+  },
+  "stage": "baseline",
+  "strategy_params": {
+   "adx_min": 25.0,
+   "adx_period": 14,
+   "atr_period": 14,
+   "channel": 30,
+   "excluded_entry_weekdays": [
+    6
+   ],
+   "filter": 200,
+   "long_only": false,
+   "rr": 6.0,
+   "stop_atr": 3.0,
+   "target_mode": "trailing",
+   "trail_atr_k": 4.0,
+   "vol_percentile_max": 90.0
+  },
+  "summary": {
+   "avg_return_pct": 64.02,
+   "avg_year": 84726.6,
+   "cagr_pct": 58.13,
+   "capital_for_24k": 7082.0,
+   "losing_years": [],
+   "marked_max_drawdown": 49413.35,
+   "marked_max_drawdown_pct": 197.65,
+   "marked_max_drawdown_peak_pct": 14.0,
+   "max_drawdown": 48904.21,
+   "max_drawdown_pct": 195.62,
+   "max_drawdown_peak_pct": 13.38,
+   "peak_open": 4,
+   "peak_open_risk_pct": 5.77,
+   "pnl_net": 593086.23,
+   "profit_factor": 2.294,
+   "return_pct": 2372.34,
+   "skipped": {
+    "concurrent": 133,
+    "correlation": 0,
+    "drawdown": 0,
+    "open_risk": 0,
+    "selection": 3473
+   },
+   "trades": 868,
+   "win_rate": 0.3214,
+   "years": {
+    "2020": 16691.68,
+    "2021": 9319.44,
+    "2022": 4784.7,
+    "2023": 78448.79,
+    "2024": 143649.1,
+    "2025": 75660.35,
+    "2026": 264532.17
+   }
+  }
+ },
+ "costs": {
+  "fee_taker_bps": 5.0,
+  "fill_model": "next_open",
+  "slippage_ticks": 1
+ },
+ "data_sha256": {
+  "AAVE_4h.csv": "06492f5963d5a7a557826fcca8a496444c3310cba5ab9c745f76da6a419aac23",
+  "ADA_4h.csv": "63c4d88ad70babd3a308ae2f853adc57ff5dfad56673dd6087eac2ab21bd5506",
+  "ALGO_4h.csv": "024a17eb4119a536e636e90f5e0e5f5dc922ea36de325efb4d87bf80810e4e80",
+  "APT_4h.csv": "0945622fdd77d4e2aad34793df8bd01e6a00fa230973ef9263ecd8778b451124",
+  "ARB_4h.csv": "9209cb575c07b2c2a29df7edc37f76807c4f6131c99297e2f00bd2163202aa6d",
+  "ATOM_4h.csv": "0cc77f33827eb1910be4351c50f1f50a19303543ae57247fc2d89b08411a9f29",
+  "AVAX_4h.csv": "9506debf0bb041c810af468c08a67ffafebd1a8e877443aec58aa7e611b29f90",
+  "BNB_4h.csv": "bb4776df5cb8d1f6c352740b83a0e5b6fae336eb53cabf0e14919d3a4ed0b04f",
+  "BTC_4h.csv": "438e72d4d85c0256a0cae45696e6383b07fbdd3d6153e423e6c2e9ae95647d15",
+  "DOGE_4h.csv": "df841b34ecaf73156730191c44887e2eafb83f4cc1b8368f7952b18a8effef92",
+  "DOT_4h.csv": "71fe1e32c1c31130393b0354b7daea7fa64ba29c66c7879afaceedf4645ad14a",
+  "ENA_4h.csv": "f8c5e84d7b5b5bdc7e1804c0549e36ed294a1c3b0299cbdb41f816ec8f115ba8",
+  "ETC_4h.csv": "50172b5009442cb6e29f8c9a5406728c7ed09eecb2747ece90231d8703e9ca8e",
+  "ETH_4h.csv": "752af96e8ece0633b087802db00d8bf46bdd1c674281756a43363517ae607e0c",
+  "FIL_4h.csv": "f499aa20da5f4055fd48253c8c2f8b94ce832e254b6715d7b5adae2cfe017433",
+  "HBAR_4h.csv": "664d28322f0303801a9e11bad582a6edfdef7a86b355374d54ce561d41fadc45",
+  "ICP_4h.csv": "9e81b4cbd1920ae0307ea50938eabf8b0aac6dba9f756af64f8a4f7f3fa33809",
+  "INJ_4h.csv": "3f9c2c4b27efe6824fda201d5edd273152d48dd60032bbe3db03658d2d6d696e",
+  "JUP_4h.csv": "ff62b30c8d10ca9fda55aa9c2ec883be21402c9516c251bcee19e8011b7bf67e",
+  "LDO_4h.csv": "9715578cf81029b5dd7e2b4bd2977de5ba12f9582b36fbd5905140c8bdc6d163",
+  "LINK_4h.csv": "73f81fe32d485d7c18e70957067f57685beaa1a4f9d64db04f3997bf3ca2cce6",
+  "LTC_4h.csv": "4db061462be8affd33b2929523fcf08ce8c119158d813a64df58d574f785b26d",
+  "NEAR_4h.csv": "ca6eaa9804ec4d243c7b9638a1f696633ccfef51d5315d128c237d16779249ae",
+  "OP_4h.csv": "279f85ff609a66ea735601bfcfd6af47f98ee9e3638260a73283df400e69d041",
+  "ORDI_4h.csv": "61391b524a9947b9032605179a898e6714dbc20d6b47233e3971b8fdff5a7f7e",
+  "PEPE_4h.csv": "223c37b79c5ee5075e3d6044c4e702d894c79153b9e40460866593bc9fa95439",
+  "PYTH_4h.csv": "7f27162b2866f47c05b521294e6b8fc73fdb4f16bbfd1cc530b406be08f7b287",
+  "RENDER_4h.csv": "c228cf8864d031480359f72cabf857012af877935c0d79b54c43fc95ac3d7f76",
+  "SEI_4h.csv": "5abb71b70fc2af071ea0a1336fb7ea2eb93cbaabf1f155be4203bbc9842927c0",
+  "SHIB_4h.csv": "d026a4e63ebdfc5a1de11a917823ab520e305a7e651f0012ca9757ea4c5bdc3e",
+  "SOL_4h.csv": "495f5b28f269e729266a3ce92d53ecd3b4eaeba0c9f833be3cfead92880b4ae7",
+  "STX_4h.csv": "282f4734b0624c57127c55bbc493e2406d9b61f41b02b6b41168aa5f608da017",
+  "SUI_4h.csv": "bbe6902aeaa4d8858c2c6c381cd53d2ca80c0fea84d78597fefc768f42663f2c",
+  "TIA_4h.csv": "e599e2a1f383419213f7e14bda855f3d3102aa52e092538f4e8ded319ab75219",
+  "TRX_4h.csv": "a0f954c1e3cc8052a46adc45ef29614a42ef279562af0f977647df24e56e0297",
+  "UNI_4h.csv": "315a11937fdd2d4b571b024272bcbec55cfb9ab777da1dd0e3546c573236fd1f",
+  "WIF_4h.csv": "a289c2b8e14e73ff72db0f974d85c533b6b5c8ecc50877d7b2486c2aefaf6b25",
+  "WLD_4h.csv": "5a415a64627cf5bf8b21dc105091126fafd563d39d0c672ca9cf530bee09bfed",
+  "XLM_4h.csv": "3d450b96705c9c03442653929ded54a88eb5baaa15be3500e25fdf8622883698",
+  "XRP_4h.csv": "ca88d9e805edea6d7cec215805b8579755da5f24c426d4e540c8d7193ccfcc2e"
+ },
+ "decision": {
+  "engine_match": true,
+  "name": "baseline",
+  "promoted_version": null,
+  "reason": "no proposal passed every bar; the strategy stays as in round 0.6.0",
+  "ship": false,
+  "stage": "baseline"
+ },
+ "elapsed_s": 828.6,
+ "engine": {
+  "2024_2026": {
+   "engine": {
+    "end": "2026-12-01T00:00:00+00:00",
+    "fees": 3841.35,
+    "funding": -1416.31,
+    "losing_years": [],
+    "max_drawdown": 7419.71,
+    "max_drawdown_pct": 29.68,
+    "pnl_net": 75428.61,
+    "profit_factor": 2.467,
+    "return_pct": 301.71,
+    "start": "2024-01-01T00:00:00+00:00",
+    "symbols": [
+     "BTC",
+     "ETH",
+     "FIL",
+     "SOL",
+     "XRP"
+    ],
+    "trades": 390,
+    "win_rate": 0.3103,
+    "years": {
+     "2024": 26683.39,
+     "2025": 5381.9,
+     "2026": 43363.32
+    }
+   },
+   "match": {
+    "accepted": true,
+    "engine_net": 75428.61,
+    "engine_trades": 390,
+    "explained": true,
+    "explanation": "the engine generates signals live: when the slot cap or the correlation cap skips a coin's trade, that coin can take a later signal the single-symbol run never saw.",
+    "net_diff_pct": 8.19,
+    "replay_net": 82158.15,
+    "replay_trades": 379,
+    "trades_diff_pct": 2.9,
+    "within_5pct": false
+   },
+   "replay": {
+    "avg_return_pct": 68.35,
+    "avg_year": 27386.05,
+    "cagr_pct": 62.44,
+    "capital_for_24k": 21909.0,
+    "losing_years": [],
+    "marked_max_drawdown": 11893.02,
+    "marked_max_drawdown_pct": 47.57,
+    "marked_max_drawdown_peak_pct": 23.92,
+    "max_drawdown": 7837.41,
+    "max_drawdown_pct": 31.35,
+    "max_drawdown_peak_pct": 12.52,
+    "peak_open": 4,
+    "peak_open_risk_pct": 5.32,
+    "pnl_net": 82158.15,
+    "profit_factor": 2.572,
+    "return_pct": 328.63,
+    "skipped": {
+     "concurrent": 28,
+     "correlation": 0,
+     "drawdown": 0,
+     "open_risk": 0,
+     "selection": 4067
+    },
+    "trades": 379,
+    "win_rate": 0.3034,
+    "years": {
+     "2024": 25589.67,
+     "2025": 4963.15,
+     "2026": 51605.33
+    }
+   }
+  },
+  "2026_only": {
+   "engine": {
+    "end": "2026-12-01T00:00:00+00:00",
+    "fees": 859.02,
+    "funding": -128.12,
+    "losing_years": [],
+    "max_drawdown": 3515.74,
+    "max_drawdown_pct": 14.06,
+    "pnl_net": 22949.96,
+    "profit_factor": 3.102,
+    "return_pct": 91.8,
+    "start": "2026-01-01T00:00:00+00:00",
+    "symbols": [
+     "BTC",
+     "ETH",
+     "FIL",
+     "SOL",
+     "XRP"
+    ],
+    "trades": 123,
+    "win_rate": 0.3089,
+    "years": {
+     "2026": 22950.09
+    }
+   },
+   "match": {
+    "accepted": true,
+    "engine_net": 22949.96,
+    "engine_trades": 123,
+    "explained": false,
+    "explanation": "the engine generates signals live: when the slot cap or the correlation cap skips a coin's trade, that coin can take a later signal the single-symbol run never saw.",
+    "net_diff_pct": 1.18,
+    "replay_net": 23223.55,
+    "replay_trades": 121,
+    "trades_diff_pct": 1.65,
+    "within_5pct": true
+   },
+   "replay": {
+    "avg_return_pct": 92.89,
+    "avg_year": 23223.55,
+    "cagr_pct": 92.89,
+    "capital_for_24k": 25836.0,
+    "losing_years": [],
+    "marked_max_drawdown": 12414.51,
+    "marked_max_drawdown_pct": 49.66,
+    "marked_max_drawdown_peak_pct": 32.38,
+    "max_drawdown": 3527.01,
+    "max_drawdown_pct": 14.11,
+    "max_drawdown_peak_pct": 11.66,
+    "peak_open": 4,
+    "peak_open_risk_pct": 5.32,
+    "pnl_net": 23223.55,
+    "profit_factor": 3.081,
+    "return_pct": 92.89,
+    "skipped": {
+     "concurrent": 10,
+     "correlation": 0,
+     "drawdown": 0,
+     "open_risk": 0,
+     "selection": 4343
+    },
+    "trades": 121,
+    "win_rate": 0.3058,
+    "years": {
+     "2026": 23223.55
+    }
+   }
+  }
+ },
+ "funding": {
+  "files": {
+   "BTC": "data/funding/BTCUSDT_funding_binance.csv",
+   "ETH": "data/funding/ETHUSDT_funding_binance.csv",
+   "SOL": "data/funding/SOLUSDT_funding_binance.csv",
+   "XRP": "data/funding/XRPUSDT_funding_binance.csv"
+  },
+  "filter_bps": {
+   "BTC": 3.0,
+   "ETH": 3.0,
+   "SOL": 0.0,
+   "XRP": 0.0
+  }
+ },
+ "funding_sha256": {
+  "BTC": "0cb0e8f87796d53b381808fb173eb635e89d67c35c25487b7b0d356b8db097c3",
+  "ETH": "c5d8e24ae08e10bfd3685c9611096fb3ee07b9dd1d9416c7c5c4b4fe7d91d055",
+  "SOL": "84f3758640ba2b580e41209033cbb16c42f05de1343ff3eb12ee7b0bd303817f",
+  "XRP": "93516b658b35734eb532696fca582a8115f6022aa280e295e231068ae403c1fa"
+ },
+ "gate_baseline": {
+  "cagr7": 40.45,
+  "closed_dd": 15.93,
+  "daily_sharpe": 0.13467,
+  "days": 472,
+  "fresh_closed_dd": 15.93,
+  "fresh_marked_dd": 23.11,
+  "fresh_net": 73631.16,
+  "fresh_trades": 429,
+  "marked_dd": 20.0,
+  "net": 244581.44,
+  "net_without_best": 188730.64,
+  "note": "The 0.6.0 shipped strategy measured through the same gate pipeline (single-symbol engine rows on the 28 base coins + replay). The 0.6.0 research numbers (868 trades, 58.13% CAGR) came from the 0.2.76 rows replay; the engine rows are lower because the 400-day volatility warmup skips 2020 and the per-coin soft brake halts a coin that draws down 25%. The bars are this baseline, so a proposal must beat the 0.6.0 strategy on the same pipeline.",
+  "robust_net": 195669.07,
+  "trades": 736
+ },
+ "generated_utc": "2026-12-25T15:22:47+00:00",
+ "hypotheses": {
+  "proposals": 4
+ },
+ "initial_capital": 25000.0,
+ "labels": {
+  "proposals": "agent proposals"
+ },
+ "memory": {
+  "families": [
+   "adx_max",
+   "adx_min",
+   "breadth",
+   "channel",
+   "ethbtc",
+   "filter",
+   "hour_exclude",
+   "max_breakout_atr",
+   "momentum_min",
+   "month_exclude",
+   "rsi_band",
+   "rsi_min",
+   "stop_atr",
+   "trail_atr_k",
+   "vol_percentile",
+   "weekday_exclude"
+  ],
+  "prior_trials": 106,
+  "rounds": [
+   "0.3.9",
+   "0.4.0",
+   "0.5.0",
+   "0.6.0",
+   "0.7.0"
+  ],
+  "seeded": 56
+ },
+ "preregistration_sha256": "5df1d22f1c72ce0558a56e557f44604385d40e3c794b75dc743b30743146018e",
+ "proposals": [
+  {
+   "expected": {
+    "bars": {
+     "cagr7_above": 40.45,
+     "closed_dd_at_most": 15.93,
+     "engine_match_pct": 5.0,
+     "fresh_net_above": 73631.16,
+     "marked_dd_at_most": 20.0,
+     "monte_carlo": "ruin at most 5%, losing year at most 10%, p95 drawdown at most 20%",
+     "multiple_testing": "deflated Sharpe at least 0.95 and Bonferroni p below 0.05 / trials",
+     "net_without_best_above": 188730.64,
+     "trades_at_least": 300,
+     "walk_forward": "at least 4 of 5 folds positive, out-of-sample PF at least 1.3"
+    },
+    "direction": "higher 7-year CAGR with the same or lower drawdown",
+    "evidence": "Quiet ATR entries did much better: low ATR 199 trades, 32% wins, +0.77 R each, PF 2.54, net +308,532.00; mid 489 trades, 32% wins, +0.25 R each, PF 2.00, net +224,734.69; high 180 trades, 32% wins, +0.31 R each, PF 2.82, net +59,819.72.",
+    "statement": "Skipping entries when ATR jumps above 1 times its average raises the 7-year CAGR above 40.45% with drawdowns at or below 15.93% / 20.00%."
+   },
+   "family": "atr_ratio_max",
+   "full_params": {
+    "adx_min": 25.0,
+    "adx_period": 14,
+    "atr_period": 14,
+    "atr_ratio_max": 1.0,
+    "channel": 30,
+    "excluded_entry_weekdays": [
+     6
+    ],
+    "filter": 200,
+    "long_only": false,
+    "rr": 6.0,
+    "stop_atr": 3.0,
+    "target_mode": "trailing",
+    "trail_atr_k": 4.0,
+    "vol_percentile_max": 90.0
+   },
+   "id": "r080-1-atr_ratio_max",
+   "name": "ATR ratio cap 1",
+   "params": {
+    "atr_ratio_max": 1.0
+   },
+   "result": {
+    "base_28": {
+     "cagr7": 16.84,
+     "closed_dd": 14.19,
+     "losing_years": [
+      2022
+     ],
+     "marked_dd": 23.05,
+     "net": 49320.22,
+     "net_without_best": 36681.35,
+     "profit_factor": 2.009,
+     "trades": 361,
+     "win_rate": 0.3324
+    },
+    "checks": {
+     "base_28": {
+      "detail": "7-year CAGR 16.84% not above 40.45%",
+      "passes": false
+     }
+    },
+    "daily_sharpe": 0.0,
+    "elapsed_s": 517.1,
+    "failed": "base_28",
+    "passes": false,
+    "why": "7-year CAGR 16.84% not above 40.45%"
+   },
+   "rule": "Skip entries when ATR(14) is above 1 times its 50-bar average (atr_ratio_max 1).",
+   "score": 54.452,
+   "signature": "5307628bdd85b75aa5b10a91",
+   "why": "Quiet ATR entries did much better: low ATR 199 trades, 32% wins, +0.77 R each, PF 2.54, net +308,532.00; mid 489 trades, 32% wins, +0.25 R each, PF 2.00, net +224,734.69; high 180 trades, 32% wins, +0.31 R each, PF 2.82, net +59,819.72."
+  },
+  {
+   "expected": {
+    "bars": {
+     "cagr7_above": 40.45,
+     "closed_dd_at_most": 15.93,
+     "engine_match_pct": 5.0,
+     "fresh_net_above": 73631.16,
+     "marked_dd_at_most": 20.0,
+     "monte_carlo": "ruin at most 5%, losing year at most 10%, p95 drawdown at most 20%",
+     "multiple_testing": "deflated Sharpe at least 0.95 and Bonferroni p below 0.05 / trials",
+     "net_without_best_above": 188730.64,
+     "trades_at_least": 300,
+     "walk_forward": "at least 4 of 5 folds positive, out-of-sample PF at least 1.3"
+    },
+    "direction": "higher 7-year CAGR with the same or lower drawdown",
+    "evidence": "Entries far below the trend filter did worse: 274 trades, 35% wins, +0.19 R each, PF 2.41, net +163,729.91 vs 343 trades, 32% wins, +0.44 R each, PF 2.30, net +286,087.97 near it.",
+    "statement": "Requiring the trend filter to slope the right way over 10 bars raises the 7-year CAGR above 40.45% with drawdowns at or below 15.93% / 20.00%."
+   },
+   "family": "filter_slope_bars",
+   "full_params": {
+    "adx_min": 25.0,
+    "adx_period": 14,
+    "atr_period": 14,
+    "channel": 30,
+    "excluded_entry_weekdays": [
+     6
+    ],
+    "filter": 200,
+    "filter_slope_bars": 10,
+    "long_only": false,
+    "rr": 6.0,
+    "stop_atr": 3.0,
+    "target_mode": "trailing",
+    "trail_atr_k": 4.0,
+    "vol_percentile_max": 90.0
+   },
+   "id": "r080-2-filter_slope_bars",
+   "name": "Trend filter slope 10 bars",
+   "params": {
+    "filter_slope_bars": 10
+   },
+   "result": {
+    "base_28": {
+     "cagr7": 24.97,
+     "closed_dd": 15.08,
+     "losing_years": [],
+     "marked_dd": 17.84,
+     "net": 93983.95,
+     "net_without_best": 68521.92,
+     "profit_factor": 1.767,
+     "trades": 550,
+     "win_rate": 0.3036
+    },
+    "checks": {
+     "base_28": {
+      "detail": "7-year CAGR 24.97% not above 40.45%",
+      "passes": false
+     }
+    },
+    "daily_sharpe": 0.0,
+    "elapsed_s": 485.8,
+    "failed": "base_28",
+    "passes": false,
+    "why": "7-year CAGR 24.97% not above 40.45%"
+   },
+   "rule": "Only take a trade when the trend filter slopes the same way over the last 10 bars (filter_slope_bars 10).",
+   "score": 15.7253,
+   "signature": "c06e9c02246cffc9599ffa8b",
+   "why": "Entries far below the trend filter did worse: 274 trades, 35% wins, +0.19 R each, PF 2.41, net +163,729.91 vs 343 trades, 32% wins, +0.44 R each, PF 2.30, net +286,087.97 near it."
+  },
+  {
+   "expected": {
+    "bars": {
+     "cagr7_above": 40.45,
+     "closed_dd_at_most": 15.93,
+     "engine_match_pct": 5.0,
+     "fresh_net_above": 73631.16,
+     "marked_dd_at_most": 20.0,
+     "monte_carlo": "ruin at most 5%, losing year at most 10%, p95 drawdown at most 20%",
+     "multiple_testing": "deflated Sharpe at least 0.95 and Bonferroni p below 0.05 / trials",
+     "net_without_best_above": 188730.64,
+     "trades_at_least": 300,
+     "walk_forward": "at least 4 of 5 folds positive, out-of-sample PF at least 1.3"
+    },
+    "direction": "higher 7-year CAGR with the same or lower drawdown",
+    "evidence": "Low volume breakouts did worse: 131 trades, 33% wins, +0.29 R each, PF 1.99, net +61,477.04 vs 398 trades, 32% wins, +0.43 R each, PF 1.92, net +200,562.16 on high volume.",
+    "statement": "Requiring 1.2x volume raises the 7-year CAGR above 40.45% with drawdowns at or below 15.93% / 20.00%."
+   },
+   "family": "vol_mult",
+   "full_params": {
+    "adx_min": 25.0,
+    "adx_period": 14,
+    "atr_period": 14,
+    "channel": 30,
+    "excluded_entry_weekdays": [
+     6
+    ],
+    "filter": 200,
+    "long_only": false,
+    "rr": 6.0,
+    "stop_atr": 3.0,
+    "target_mode": "trailing",
+    "trail_atr_k": 4.0,
+    "vol_mult": 1.2,
+    "vol_percentile_max": 90.0,
+    "vol_period": 20
+   },
+   "id": "r080-3-vol_mult",
+   "name": "Volume filter 1.2x",
+   "params": {
+    "vol_mult": 1.2,
+    "vol_period": 20
+   },
+   "result": {
+    "base_28": {
+     "cagr7": 38.11,
+     "closed_dd": 14.91,
+     "losing_years": [],
+     "marked_dd": 19.43,
+     "net": 214624.97,
+     "net_without_best": 164754.28,
+     "profit_factor": 2.021,
+     "trades": 699,
+     "win_rate": 0.3305
+    },
+    "checks": {
+     "base_28": {
+      "detail": "7-year CAGR 38.11% not above 40.45%",
+      "passes": false
+     }
+    },
+    "daily_sharpe": 0.0,
+    "elapsed_s": 709.9,
+    "failed": "base_28",
+    "passes": false,
+    "why": "7-year CAGR 38.11% not above 40.45%"
+   },
+   "rule": "Only take breakouts when volume is at least 1.2 times its 20-bar average.",
+   "score": 13.3226,
+   "signature": "82ef5b9a03a3be10e5821d20",
+   "why": "Low volume breakouts did worse: 131 trades, 33% wins, +0.29 R each, PF 1.99, net +61,477.04 vs 398 trades, 32% wins, +0.43 R each, PF 1.92, net +200,562.16 on high volume."
+  },
+  {
+   "expected": {
+    "bars": {
+     "cagr7_above": 40.45,
+     "closed_dd_at_most": 15.93,
+     "engine_match_pct": 5.0,
+     "fresh_net_above": 73631.16,
+     "marked_dd_at_most": 20.0,
+     "monte_carlo": "ruin at most 5%, losing year at most 10%, p95 drawdown at most 20%",
+     "multiple_testing": "deflated Sharpe at least 0.95 and Bonferroni p below 0.05 / trials",
+     "net_without_best_above": 188730.64,
+     "trades_at_least": 300,
+     "walk_forward": "at least 4 of 5 folds positive, out-of-sample PF at least 1.3"
+    },
+    "direction": "higher 7-year CAGR with the same or lower drawdown",
+    "evidence": "Shorts did much worse than longs: 444 trades, 33% wins, +0.11 R each, PF 1.62, net +141,099.48 vs 424 trades, 31% wins, +0.67 R each, PF 2.95, net +451,986.93.",
+    "statement": "Long-only raises the 7-year CAGR above 40.45% with drawdowns at or below 15.93% / 20.00%."
+   },
+   "family": "long_only",
+   "full_params": {
+    "adx_min": 25.0,
+    "adx_period": 14,
+    "atr_period": 14,
+    "channel": 30,
+    "excluded_entry_weekdays": [
+     6
+    ],
+    "filter": 200,
+    "long_only": true,
+    "rr": 6.0,
+    "stop_atr": 3.0,
+    "target_mode": "trailing",
+    "trail_atr_k": 4.0,
+    "vol_percentile_max": 90.0
+   },
+   "id": "r080-4-long_only",
+   "name": "Long only",
+   "params": {
+    "long_only": true
+   },
+   "result": {
+    "base_28": {
+     "cagr7": 33.13,
+     "closed_dd": 16.26,
+     "losing_years": [
+      2022
+     ],
+     "marked_dd": 18.96,
+     "net": 160319.5,
+     "net_without_best": 120395.28,
+     "profit_factor": 2.713,
+     "trades": 321,
+     "win_rate": 0.3084
+    },
+    "checks": {
+     "base_28": {
+      "detail": "7-year CAGR 33.13% not above 40.45%",
+      "passes": false
+     }
+    },
+    "daily_sharpe": 0.0,
+    "elapsed_s": 432.9,
+    "failed": "base_28",
+    "passes": false,
+    "why": "7-year CAGR 33.13% not above 40.45%"
+   },
+   "rule": "Take long breakouts only (long_only: true).",
+   "score": 8.9342,
+   "signature": "61aa92e1ffd09347431702a3",
+   "why": "Shorts did much worse than longs: 444 trades, 33% wins, +0.11 R each, PF 1.62, net +141,099.48 vs 424 trades, 31% wins, +0.67 R each, PF 2.95, net +451,986.93."
+  }
+ ],
+ "schema": "ezur-bot-round-0.8.0-report",
+ "tested_line": "What was tested: 4 agent proposals on the 0.6.0 baseline.",
+ "window": {
+  "end": "2026-12-01T00:00:00+00:00",
+  "start": "2020-01-01T00:00:00+00:00"
+ }
+}

@@ -12,7 +12,7 @@ name, rule, params, why, expected.
 
 Guardrails:
 
-- at most ``MAX_PROPOSALS`` proposals per round (default 2),
+- at most ``MAX_PROPOSALS`` proposals per round (default 3),
 - never touches risk settings or real money: only strategy params are proposed,
 - every proposal is pre-registered before the gate runs,
 - a signature already tried is never proposed again, and a family that failed
@@ -45,7 +45,7 @@ from .attribution import MIN_SAMPLE, WEEKDAYS, MONTHS, build_attribution
 from .config import Settings, apply_settings, save_settings
 from .strategy.registry import resolve_strategy
 
-MAX_PROPOSALS = 3
+MAX_PROPOSALS = 4
 DEFAULT_PROPOSALS = 3
 MAX_FAMILY_FAILURES = 2
 SCHEDULE_ENV = "EZUR_AGENT_SCHEDULE"
@@ -105,20 +105,29 @@ def family_of(params: dict[str, Any]) -> str:
         return "rsi_max"
     if "rsi_min" in changed:
         return "rsi_min"
+    if "filter" in changed or "filter_days" in changed:
+        return "filter"
     for key in (
         "adx_min",
         "adx_max",
         "atr_pct_max",
         "atr_pct_min",
+        "atr_ratio_max",
         "max_breakout_atr",
         "min_breakout_atr",
         "trail_atr_k",
         "stop_atr",
         "channel",
-        "filter",
+        "filter_slope_bars",
         "long_only",
         "vol_mult",
+        "vol_period",
         "body_min",
+        "atr_period",
+        "rsi_period",
+        "stop_mode",
+        "target_mode",
+        "rr",
     ):
         if key in changed:
             return key
@@ -685,6 +694,118 @@ def rule_momentum(attribution: dict[str, Any], base: dict[str, Any]) -> list[dic
     return out
 
 
+def rule_atr_ratio(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    """Quiet entries did much better: cap ATR against its 50-bar average."""
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "atr_bucket", "low")
+    mid = _bucket(attribution, "atr_bucket", "mid")
+    high = _bucket(attribution, "atr_bucket", "high")
+    if not low or int(low.get("trades") or 0) < MIN_SAMPLE:
+        return out
+    low_exp = float(low.get("expectancy_r") or 0.0)
+    others = [float(item.get("expectancy_r") or 0.0) for item in (mid, high) if item]
+    if low_exp < 0.5 or not others or low_exp < 1.5 * max(others):
+        return out
+    for target in (1.0, 1.2):
+        out.append(
+            _candidate(
+                "atr_ratio_max",
+                f"ATR ratio cap {target:g}",
+                f"Skip entries when ATR(14) is above {target:g} times its 50-bar average (atr_ratio_max {target:g}).",
+                {"atr_ratio_max": target},
+                f"Quiet ATR entries did much better: low ATR {_line(low)}; mid {_line(mid) if mid else 'n/a'}; high {_line(high) if high else 'n/a'}.",
+                f"Skipping entries when ATR jumps above {target:g} times its average raises {BARS_TEXT}.",
+                _score(low, 5.0),
+            )
+        )
+    return out
+
+
+def rule_filter_slope(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    """Entries far below the trend filter did worse: require the filter to slope the right way."""
+    out: list[dict[str, Any]] = []
+    far_below = _bucket(attribution, "tide_bucket", "far below")
+    near = _bucket(attribution, "tide_bucket", "near")
+    if not far_below or not near:
+        return out
+    if int(far_below.get("trades") or 0) < MIN_SAMPLE:
+        return out
+    far_exp = float(far_below.get("expectancy_r") or 0.0)
+    near_exp = float(near.get("expectancy_r") or 0.0)
+    if far_exp >= 0.25 or near_exp <= 0 or far_exp >= 0.6 * near_exp:
+        return out
+    for target in (10, 20):
+        out.append(
+            _candidate(
+                "filter_slope_bars",
+                f"Trend filter slope {target} bars",
+                f"Only take a trade when the trend filter slopes the same way over the last {target} bars (filter_slope_bars {target}).",
+                {"filter_slope_bars": target},
+                f"Entries far below the trend filter did worse: {_line(far_below)} vs {_line(near)} near it.",
+                f"Requiring the trend filter to slope the right way over {target} bars raises {BARS_TEXT}.",
+                _score(far_below, 5.0),
+            )
+        )
+    return out
+
+
+def rule_long_only_weak(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    """Shorts did much worse than longs: take long breakouts only."""
+    out: list[dict[str, Any]] = []
+    if base.get("long_only"):
+        return out
+    short = _bucket(attribution, "side", "short")
+    long = _bucket(attribution, "side", "long")
+    if not short or not long:
+        return out
+    if int(short.get("trades") or 0) < MIN_SAMPLE or int(long.get("trades") or 0) < MIN_SAMPLE:
+        return out
+    short_exp = float(short.get("expectancy_r") or 0.0)
+    long_exp = float(long.get("expectancy_r") or 0.0)
+    if long_exp <= 0.3 or short_exp >= 0.2 or short_exp >= 0.4 * long_exp:
+        return out
+    out.append(
+        _candidate(
+            "long_only",
+            "Long only",
+            "Take long breakouts only (long_only: true).",
+            {"long_only": True},
+            f"Shorts did much worse than longs: {_line(short)} vs {_line(long)}.",
+            f"Long-only raises {BARS_TEXT}.",
+            _score(short, 4.0),
+        )
+    )
+    return out
+
+
+def rule_volume_weak(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    """Low volume breakouts did worse than high volume ones: require volume above its average."""
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "volume_bucket", "low")
+    high = _bucket(attribution, "volume_bucket", "high")
+    if not low or not high:
+        return out
+    if int(low.get("trades") or 0) < MIN_SAMPLE:
+        return out
+    low_exp = float(low.get("expectancy_r") or 0.0)
+    high_exp = float(high.get("expectancy_r") or 0.0)
+    if high_exp <= 0 or low_exp >= 0.3 or low_exp >= 0.75 * high_exp:
+        return out
+    for target in (1.0, 1.2):
+        out.append(
+            _candidate(
+                "vol_mult",
+                f"Volume filter {target:g}x",
+                f"Only take breakouts when volume is at least {target:g} times its 20-bar average.",
+                {"vol_period": 20, "vol_mult": target},
+                f"Low volume breakouts did worse: {_line(low)} vs {_line(high)} on high volume.",
+                f"Requiring {target:g}x volume raises {BARS_TEXT}.",
+                _score(low, 4.0),
+            )
+        )
+    return out
+
+
 def rule_breadth(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     low = _bucket(attribution, "breadth_bucket", "low")
@@ -787,8 +908,12 @@ RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], .
     rule_filter,
     rule_long_only,
     rule_volume,
+    rule_volume_weak,
     rule_body,
     rule_momentum,
+    rule_atr_ratio,
+    rule_filter_slope,
+    rule_long_only_weak,
     rule_breadth,
     rule_ethbtc,
 )

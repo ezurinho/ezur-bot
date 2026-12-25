@@ -279,7 +279,7 @@ def test_gate_baseline_is_the_0_6_0_strategy() -> None:
     assert gate.GATE_BARS["fresh_marked_dd_max"] == 23.11
     assert gate.GATE_BASELINE["trades"] == 736
     assert gate.GATE_BASELINE["net"] == 244581.44
-    assert gate.PRIOR_TRIALS == 104
+    assert gate.PRIOR_TRIALS == 106
     assert gate.BASELINE_DAILY_SHARPE == 0.13467
     assert gate.MARKET_COINS == ("BTC", "ETH", "FIL", "SOL", "XRP")
 
@@ -302,7 +302,7 @@ def test_round_700_report_is_honest() -> None:
         assert report["chosen"]["name"] == "baseline"
         assert report["decision"]["promoted_version"] is None
     assert report["hypotheses"]["proposals"] == len(report["proposals"])
-    assert report["memory"]["prior_trials"] == gate.PRIOR_TRIALS
+    assert report["memory"]["prior_trials"] == 104
     summary = research_lab.summarize(report, report_path.name)
     assert summary["round"] == "0.7.0"
     assert summary["tested"] == len(report["proposals"])

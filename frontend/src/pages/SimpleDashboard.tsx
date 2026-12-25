@@ -487,7 +487,7 @@ function LivePrice({ price }: { price: number }) {
  * the last few results. Everything else (phases, ATR, gates, funnel) lives one
  * click away in Pro; here it would only be noise.
  */
-export function SimpleDashboard() {
+export function SimpleDashboard({ onOpenPaperTest }: { onOpenPaperTest?: () => void } = {}) {
   const { snapshot, error, connection, lastUpdate, refresh } = useStore();
   const { setMode } = useUiMode();
   const themeCtx = useOptionalTheme();
@@ -1364,6 +1364,16 @@ export function SimpleDashboard() {
           <p className="home-paper-goal-wait" data-paper-goal-close>
             {paperClose}
           </p>
+        ) : null}
+        {onOpenPaperTest ? (
+          <button
+            type="button"
+            className="btn btn-ghost home-paper-goal-open"
+            data-paper-goal-open
+            onClick={onOpenPaperTest}
+          >
+            See the paper test
+          </button>
         ) : null}
         <div
           className="home-paper-goal-bar"

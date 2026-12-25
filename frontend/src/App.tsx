@@ -13,6 +13,7 @@ import { ConfigPage } from "./pages/Config";
 import { ConsolePage } from "./pages/Console";
 import { SimpleDashboard } from "./pages/SimpleDashboard";
 import { SimpleSettings } from "./pages/SimpleSettings";
+import { PaperTestPage } from "./pages/PaperTest";
 import { SetupCheckPage } from "./pages/SetupCheck";
 import { LabPage } from "./pages/Lab";
 import { AutoTrading } from "./pages/AutoTrading";
@@ -32,13 +33,13 @@ const PAGES: Record<string, () => JSX.Element> = {
   chart: ChartPage,
   operations: OperationsPage,
   history: HistoryPage,
+  paper: PaperTestPage,
   stats: StatsPage,
   lab: LabPage,
   config: ConfigPage,
   console: ConsolePage,
   settings: SimpleSettings,
   setup: SetupCheckPage,
-  simple_home: SimpleDashboard,
 };
 
 function Shell() {
@@ -71,7 +72,8 @@ function Shell() {
   // A view that only exists in one mode must not survive a mode change.
   const available = isSimple ? SIMPLE_VIEWS : VIEWS;
   const current = available.some((item) => item.id === view) ? view :"home";
-  const Page = isSimple && current ==="home"? PAGES.simple_home : (PAGES[current] ?? DashboardPage);
+  const Page = PAGES[current] ?? DashboardPage;
+  const openPaperTest = useCallback(() => setView("paper"), []);
 
   // A new view starts at the top: the old scroll would hide its title under the bar.
   useEffect(() => {
@@ -232,7 +234,11 @@ function Shell() {
         <Sidebar active={current} onSelect={setView} simple={isSimple} />
         <main className="app-main" id="main">
           <div className="page-swap" key={`${isSimple ? "simple":"advanced"}-${current}`}>
-            <Page />
+            {isSimple && current === "home" ? (
+              <SimpleDashboard onOpenPaperTest={openPaperTest} />
+            ) : (
+              <Page />
+            )}
           </div>
         </main>
       </div>

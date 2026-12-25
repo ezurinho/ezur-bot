@@ -311,7 +311,7 @@ describe("one name for the two modes: Simple and Advanced", () => {
     expect(container.querySelector(".sidebar-foot")?.textContent).not.toMatch(/essential/i);
     rerender(<Sidebar active="home" onSelect={() => undefined} />);
     expect(container.querySelector(".sidebar-title")?.textContent).toBe("console");
-    expect(SIMPLE_VIEWS.map((item) => item.label)).toEqual(["Start", "Record", "Settings"]);
+    expect(SIMPLE_VIEWS.map((item) => item.label)).toEqual(["Start", "Paper test", "Record", "Settings"]);
     expect(VIEWS.map((item) => item.label)).toContain("Auto Trading");
   });
 

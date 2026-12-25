@@ -198,12 +198,12 @@ def test_agent_payload_memory_blocked_and_closest(store, profile) -> None:
 
 def test_agent_default_is_three_proposals() -> None:
     assert agent.DEFAULT_PROPOSALS == 3
-    assert agent.MAX_PROPOSALS == 3
+    assert agent.MAX_PROPOSALS == 4
     assert AgentRunRequest().max_proposals == 3
     from pydantic import ValidationError
 
     with pytest.raises(ValidationError):
-        AgentRunRequest(max_proposals=4)
+        AgentRunRequest(max_proposals=5)
 
 
 def test_snapshot_strategy_block_carries_excluded_entry_hours(settings) -> None:
