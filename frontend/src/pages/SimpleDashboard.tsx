@@ -926,7 +926,13 @@ export function SimpleDashboard() {
   const spark = equity ? sparkGeometry(equity.points, 640, 132, 12) : null;
   const equityTone = equity && equity.change > 0 ? "tone-good" : equity && equity.change < 0 ? "tone-bad" : "";
   const look = nextLookProgress(snapshot.strategy?.timeframe, now.getTime());
-  const channel = channelWatch(snapshot.strategy?.phases, price, snapshot.strategy?.timeframe);
+  const channel = channelWatch(
+    snapshot.strategy?.phases,
+    price,
+    snapshot.strategy?.timeframe,
+    snapshot.data.last_bar_ts,
+    snapshot.strategy?.excluded_entry_weekdays,
+  );
   const ring = look ?? sessionProgress(session.open_ts, session.close_ts, now.getTime());
   const yearStats = yearStatsOf(snapshot.stats);
   const positions = snapshot.positions ?? (position ? [position] : []);
@@ -1507,7 +1513,7 @@ export function SimpleDashboard() {
           {paperGoalRule(paperGoal)}
         </p>
         <p className="simple-hint" data-paper-goal-hint>
-          {paperGoalHint(paperGoal)}
+          {paperGoalHint(paperGoal, now.getTime())}
         </p>
         <p className="simple-hint" data-paper-goal-backtest>
           The 2020-2026 test made profit factor {goal.profit_factor.toFixed(2)} over {goal.trades}{" "}

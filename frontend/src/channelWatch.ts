@@ -50,14 +50,19 @@ function pct(value: number): string {
   return `${Math.abs(value).toFixed(1)}%`;
 }
 
-function candleWord(timeframe: string | null | undefined): string {
-  if (!timeframe) return "Next candle";
+function timeframeMinutes(timeframe: string | null | undefined): number | null {
+  if (!timeframe) return null;
   const match = /^(\d+)([mhd])$/.exec(timeframe.trim());
-  if (!match) return "Next candle";
+  if (!match) return null;
   const value = Number(match[1]);
   const unit = match[2];
   const minutes = unit === "m" ? value : unit === "h" ? value * 60 : value * 1440;
-  if (!minutes || minutes <= 0) return "Next candle";
+  return minutes > 0 ? minutes : null;
+}
+
+function candleWord(timeframe: string | null | undefined): string {
+  const minutes = timeframeMinutes(timeframe);
+  if (!minutes) return "Next candle";
   if (minutes % 1440 === 0) {
     const days = minutes / 1440;
     return days === 1 ? "Next day candle" : `Next ${days} day candles`;
@@ -69,10 +74,27 @@ function candleWord(timeframe: string | null | undefined): string {
   return `Next ${minutes} minute candle`;
 }
 
+const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+/** UTC weekday (0=Monday .. 6=Sunday) of the fill bar after the last bar. */
+export function nextFillWeekday(
+  lastBarTs: string | null | undefined,
+  timeframe?: string | null,
+): number | null {
+  const minutes = timeframeMinutes(timeframe);
+  if (!minutes || !lastBarTs) return null;
+  const ms = Date.parse(lastBarTs);
+  if (!Number.isFinite(ms)) return null;
+  const day = new Date(ms + minutes * 60_000).getUTCDay();
+  return (day + 6) % 7;
+}
+
 export function channelWatch(
   phases: Phase[] | null | undefined,
   price: number | null | undefined,
   timeframe?: string | null,
+  lastBarTs?: string | null,
+  excludedEntryWeekdays?: number[] | null,
 ): ChannelWatch | null {
   if (!phases || phases.length === 0) return null;
   const channel = phases.find((phase) => phase.key === "channel");
@@ -89,6 +111,10 @@ export function channelWatch(
   } else {
     where = `Price ${money(price)} is ${pct(toHighPct)} below the top edge and ${pct(toLowPct)} above the bottom edge.`;
   }
-  const line = `${candleWord(timeframe)}: a close above ${money(range.high)} opens a long; a close below ${money(range.low)} opens a short. ${where}`;
+  let line = `${candleWord(timeframe)}: a close above ${money(range.high)} opens a long; a close below ${money(range.low)} opens a short. ${where}`;
+  const fillDay = nextFillWeekday(lastBarTs, timeframe);
+  if (fillDay !== null && excludedEntryWeekdays && excludedEntryWeekdays.includes(fillDay)) {
+    line += ` No new entries on ${WEEKDAY_NAMES[fillDay]}.`;
+  }
   return { low: range.low, high: range.high, price, toHighPct, toLowPct, line };
 }

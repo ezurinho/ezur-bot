@@ -132,7 +132,7 @@ def test_research_report_is_honest_and_matches_the_profile() -> None:
     import hashlib
 
     from server.config import load_settings
-    from server.research_lab import _version, latest_research, report_path, summarize
+    from server.research_lab import summarize
 
     root = Path(__file__).resolve().parents[1]
     report_path_file = root / "docs" / "research" / "round-0.3.7-report.json"
@@ -215,10 +215,7 @@ def test_research_report_is_honest_and_matches_the_profile() -> None:
     assert "no variant passed" in strategy_text
     assert "market drawdown-state de-risk overlay" in strategy_text
 
-    assert _version(Path("round-0.3.7-report.json")) == (0, 3, 7)
-    path = report_path()
-    assert path is not None and path.name == "round-0.3.7-report.json"
-    block = latest_research()
+    block = summarize(report, report_path_file.name)
     assert block["available"] is True
     assert block["round"] == "0.3.7"
     assert block["tested"] == 52
@@ -266,11 +263,6 @@ def test_round_docs_are_listed_and_the_changelog_names_the_round() -> None:
     changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8")
     assert "## 0.3.7 - " in changelog
     readme = (root / "README.md").read_text(encoding="utf-8")
-    assert "ezur-setup-0.3.7.exe" in readme
     assert "round-0.3.7.md" in readme
-    assert 'version = "0.3.7"' in (root / "pyproject.toml").read_text(encoding="utf-8")
-    assert '__version__ = "0.3.7"' in (root / "server" / "__init__.py").read_text(encoding="utf-8")
-    assert '"version": "0.3.7"' in (root / "frontend" / "package.json").read_text(encoding="utf-8")
-    assert '#define AppVersion "0.3.7"' in (root / "installer" / "ezur.iss").read_text(encoding="utf-8")
     spec = (root / "installer" / "ezur.spec").read_text(encoding="utf-8")
     assert "round-0.3.7-report.json" in spec

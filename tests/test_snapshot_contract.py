@@ -218,6 +218,7 @@ def test_snapshot_has_no_strategy_specific_keys(settings):
         "signal",
         "rejection",
         "rejections",
+        "excluded_entry_weekdays",
     }
 
 

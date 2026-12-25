@@ -155,6 +155,8 @@ export interface StrategyBlock {
   signal: Signal | null;
   rejection: Record<string, string> | null;
   rejections?: Record<string, number>;
+  /** UTC weekdays with no new entries at the fill bar (0=Monday .. 6=Sunday). */
+  excluded_entry_weekdays?: number[];
 }
 
 export interface Position {
@@ -465,8 +467,8 @@ export interface ResearchInfo {
   round?: string;
   generated_utc?: string | null;
   window?: { start?: string; end?: string };
-  hypotheses?: { rules: number; strategy: number; ensemble?: number; crowd?: number; overlay?: number; combo?: number };
-  labels?: { rules: string; strategy: string; ensemble?: string; crowd?: string; overlay?: string; combo?: string };
+  hypotheses?: { rules: number; strategy: number; ensemble?: number; crowd?: number; overlay?: number; day?: number; combo?: number };
+  labels?: { rules: string; strategy: string; ensemble?: string; crowd?: string; overlay?: string; day?: string; combo?: string };
   tested_line?: string;
   risk?: ResearchRisk | null;
   tested?: number;
@@ -478,6 +480,7 @@ export interface ResearchInfo {
   strategy?: ResearchIdea[];
   crowd?: ResearchIdea[];
   overlay?: ResearchIdea[];
+  day?: ResearchIdea[];
   combo?: ResearchIdea[];
   engine_match?: boolean;
   monte_carlo?: {
