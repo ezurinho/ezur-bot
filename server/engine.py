@@ -1812,21 +1812,24 @@ class TradingEngine:
         """Count each rejection and record the first plus one per window.
 
         A strategy that fires on every candle should not bury the console. A
-        reject for old backfill data still counts and blocks, but
-        It is saved as information: it is not an operational problem of the live feed."""
+        reject for old backfill data still counts and blocks, but it is saved
+        as information: it is not an operational problem of the live feed, so
+        it stays out of the 24 h book and the recent list."""
         entry = self._rejections.setdefault(
             code, {"count": 0, "last": None, "message": message}
         )
         entry["message"] = message
         explain = explain_rejection(code, facts, fallback=message)
         moment = _aware(when)
-        recorded = self._record_rejection(code, moment)
-        if recorded is not None:
+        startup = code == "stale_data" and self._is_startup_backfill(when)
+        recorded = None if startup else self._record_rejection(code, moment)
+        if startup or recorded is not None:
             # The book decides: a future or broken notice does not count in the panel or in
             # the totals if the 24h window ignores it.
             entry["count"] = int(entry["count"]) + 1
             self._rejection_totals[code] = self._rejection_totals.get(code, 0) + 1
             self.state.block_count = int(entry["count"])
+        if recorded is not None:
             self._rejection_recent.append(
                 {"ts": recorded["ts"], "code": code, "explain": explain}
             )
@@ -1836,11 +1839,6 @@ class TradingEngine:
             value = str(getattr(facts, name, "") or "")
             if value:
                 meta[name] = value
-        if recorded is None and self.mode in {"paper", "live", "dry_run"}:
-            # A broken or future brand does not announce anything or move the clock.
-            # deduplication: the following real warning cannot remain silent.
-            return
-        startup = code == "stale_data" and self._is_startup_backfill(when)
         if startup:
             # The backfill has its own window: it should not consume the one of the
             # live notices and cover up a real rejection that comes right after.
@@ -1855,6 +1853,10 @@ class TradingEngine:
                 {**meta, "startup_backfill": True},
                 notify=False,
             )
+            return
+        if recorded is None and self.mode in {"paper", "live", "dry_run"}:
+            # A broken or future brand does not announce anything or move the clock.
+            # deduplication: the following real warning cannot remain silent.
             return
         last = entry["last"]
         first = last is None

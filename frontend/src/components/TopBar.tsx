@@ -71,7 +71,7 @@ export function TopBar({ snapshot, connection, lastUpdateMs = null, onOpenPalett
   const equity = snapshot?.risk.equity ?? null;
   const dailyPnl = snapshot?.risk.daily_pnl ?? null;
   const now = useClock();
-  const fresh = marketFreshness(snapshot?.data.last_bar_ts ?? null, now.getTime());
+  const fresh = marketFreshness(snapshot?.data.last_bar_ts ?? null, now.getTime(), snapshot?.strategy?.timeframe);
   const silent = snapshotAgeLabel(connection, lastUpdateMs, now.getTime());
   // A frozen snapshot is not "running": with the link closed or the socket
   // silent the header says offline, and the Live chip never shows on old data.

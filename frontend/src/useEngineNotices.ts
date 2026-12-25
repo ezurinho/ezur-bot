@@ -49,7 +49,7 @@ export function useEngineNotices(
   const quality = snapshot?.data.quality ?? "unknown";
   const tone: Freshness["tone"] =
     quality === "ok" ? "live" : quality === "degraded" ? "lag" : quality === "stale" ? "stale" : "none";
-  const label = marketFreshness(snapshot?.data.last_bar_ts ?? null, nowMs).label;
+  const label = marketFreshness(snapshot?.data.last_bar_ts ?? null, nowMs, snapshot?.strategy?.timeframe).label;
   const freshSeen = useRef<Freshness["tone"] | undefined>(undefined);
   useEffect(() => {
     if (connection !== "open" || silent !== null) return;
