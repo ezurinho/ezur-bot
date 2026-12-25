@@ -38,6 +38,7 @@ DATAS = [
     (str(ROOT / "docs" / "research" / "round-0.6.0-report.json"), "docs/research"),
     (str(ROOT / "docs" / "research" / "round-0.8.0-report.json"), "docs/research"),
     (str(ROOT / "docs" / "research" / "round-0.9.0-report.json"), "docs/research"),
+    (str(ROOT / "docs" / "research" / "round-0.10.0-report.json"), "docs/research"),
     # Macro and flow series for the strategy filters (SPX, DXY, stablecoins,
     # ETF flows and BTC open interest).
     (str(ROOT / "data" / "macro" / "SPX_1d.csv"), "data/macro"),

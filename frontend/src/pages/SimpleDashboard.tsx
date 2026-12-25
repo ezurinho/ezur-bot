@@ -1271,8 +1271,35 @@ export function SimpleDashboard({ onOpenPaperTest }: { onOpenPaperTest?: () => v
         )}
       </section>
 
+      <nav className="simple-jump" aria-label="Jump to a section" data-simple-jump>
+        {(
+          [
+            ["simple-goal", "Goal"],
+            ["simple-paper", "Paper test"],
+            ["simple-money", "Money"],
+            ["simple-week", "Week"],
+            ["simple-works", "What works"],
+            ["simple-research", "Research"],
+            ["simple-history", "History"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            className="simple-jump-link"
+            data-simple-jump-link={id}
+            onClick={() =>
+              document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" })
+            }
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
       <section
         className="card home-goal"
+        id="simple-goal"
         data-goal-card
         data-goal-reached={goalBar.reached ? "true" : "false"}
       >
@@ -1324,6 +1351,7 @@ export function SimpleDashboard({ onOpenPaperTest }: { onOpenPaperTest?: () => v
 
       <section
         className="card home-paper-goal"
+        id="simple-paper"
         data-paper-goal
         data-paper-goal-status={paperStatus.key}
       >
@@ -1804,7 +1832,7 @@ export function SimpleDashboard({ onOpenPaperTest }: { onOpenPaperTest?: () => v
       </section>
 
       <div className="simple-cards home-stats">
-        <article className="simple-card primary home-year" data-year-card>
+        <article className="simple-card primary home-year" id="simple-money" data-year-card>
           <span className="simple-card-index" aria-hidden="true">01</span>
           <span className="simple-label">Money made this year</span>
           <strong
@@ -2039,7 +2067,7 @@ export function SimpleDashboard({ onOpenPaperTest }: { onOpenPaperTest?: () => v
         </article>
       </div>
 
-      <section className="card home-weeks" data-week-card>
+      <section className="card home-weeks" id="simple-week" data-week-card>
         <header className="home-weeks-head">
           <div>
             <h3>Each square is one week</h3>
@@ -2182,7 +2210,7 @@ export function SimpleDashboard({ onOpenPaperTest }: { onOpenPaperTest?: () => v
         )}
       </section>
 
-      <section className="card home-what-works" data-what-works>
+      <section className="card home-what-works" id="simple-works" data-what-works>
         <header className="home-what-head">
           <h3>What worked this year</h3>
         </header>
@@ -2360,6 +2388,7 @@ export function SimpleDashboard({ onOpenPaperTest }: { onOpenPaperTest?: () => v
 
       <section
         className="card home-agent"
+        id="simple-research"
         data-ai-research
         data-agent-available={agent?.available ? "yes" : "no"}
         data-agent-running={agent?.running ? "yes" : "no"}
@@ -2653,7 +2682,7 @@ export function SimpleDashboard({ onOpenPaperTest }: { onOpenPaperTest?: () => v
         </section>
       ) : null}
 
-      <section className="card simple-history">
+      <section className="card simple-history" id="simple-history">
         <header className="card-header">
           <h3>recent closes</h3>
           <span className="badge">{session.label}</span>

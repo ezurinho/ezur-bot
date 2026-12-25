@@ -86,6 +86,8 @@ def _proposals(items: Any) -> list[dict[str, Any]]:
                 "passes": bool(result.get("passes")),
                 "cagr7": round(float(stage.get("cagr7") or 0.0), 2),
                 "why": str(result.get("why") or ""),
+                "family": str(item.get("family") or ""),
+                "source": str(item.get("source") or ""),
             }
         )
     return out

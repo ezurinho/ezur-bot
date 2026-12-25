@@ -1,4 +1,5 @@
-import type { PaperBuyHoldInfo, PaperShadowInfo, PaperTestTrade } from "./types";
+import { paperGoalPfLabel } from "./paperGoal";
+import type { PaperBuyHoldInfo, PaperGoalInfo, PaperShadowInfo, PaperTestTrade } from "./types";
 import { formatDateTime, formatValue, sideLabel, toFinite } from "./utils";
 
 /** Closed and open paper trades since the test started. */
@@ -103,4 +104,74 @@ export function paperHoldBtc(hold: PaperBuyHoldInfo): string {
 export function paperHoldLine(hold: PaperBuyHoldInfo): string {
   const coins = hold.symbols?.length ?? hold.coins?.length ?? 0;
   return `Buy and hold of the same ${coins} coins since the test start: ${paperHoldPct(hold)} (${paperHoldNet(hold)}). BTC: ${paperHoldBtc(hold)}.`;
+}
+
+/** Where the open trade sits between its stop (0%) and its target (100%). */
+export function paperOpenProgress(trade: PaperTestTrade): number | null {
+  const entry = toFinite(trade.entry_price);
+  const stop = toFinite(trade.stop_price);
+  const target = toFinite(trade.target_price);
+  const r = toFinite(trade.r_open ?? trade.r_multiple);
+  if (entry === null || stop === null || target === null || r === null) return null;
+  const risk = Math.abs(entry - stop);
+  const reward = Math.abs(target - entry);
+  if (risk <= 0 || reward <= 0) return null;
+  const rr = reward / risk;
+  const pct = ((r + 1) / (rr + 1)) * 100;
+  return Math.max(0, Math.min(100, pct));
+}
+
+/** One plain line for an open trade: entry, stop, target and where it is now. */
+export function paperOpenLine(trade: PaperTestTrade): string {
+  const side = trade.side ? sideLabel(trade.side) : "";
+  const entry = toFinite(trade.entry_price);
+  const stop = toFinite(trade.stop_price);
+  const target = toFinite(trade.target_price);
+  const pnl = toFinite(trade.unrealized ?? trade.pnl_net);
+  const r = toFinite(trade.r_open ?? trade.r_multiple);
+  const bits: string[] = [];
+  if (entry !== null) bits.push(`entry ${formatValue(entry, "price", 2)}`);
+  if (stop !== null) bits.push(`stop ${formatValue(stop, "price", 2)}`);
+  if (target !== null) bits.push(`target ${formatValue(target, "price", 2)}`);
+  if (pnl !== null) bits.push(`now ${signedMoney(pnl)}`);
+  if (r !== null) bits.push(signedR(r));
+  return `${trade.symbol} ${side} · ${bits.join(" · ")}`;
+}
+
+/** The test against the buy and hold yardstick, in one line. */
+export function paperVsHold(goal: PaperGoalInfo, hold: PaperBuyHoldInfo): string | null {
+  const testNet = toFinite(goal.net);
+  const holdNet = toFinite(hold.equal_weight_net);
+  if (testNet === null || holdNet === null) return null;
+  const diff = testNet - holdNet;
+  if (Math.abs(diff) < 0.005) return "The test and buy and hold are even.";
+  if (diff > 0) return `The test is ${signedMoney(diff)} ahead of buy and hold.`;
+  return `Buy and hold is ${signedMoney(-diff)} ahead of the test.`;
+}
+
+/** A short plain text summary of the paper test for the clipboard. */
+export function paperTestSummaryText(
+  goal: PaperGoalInfo,
+  trades: PaperTestTrade[],
+  hold: PaperBuyHoldInfo,
+  shadow: PaperShadowInfo,
+): string {
+  const counts = paperTestCounts(trades);
+  const lines: string[] = [];
+  lines.push(
+    `Paper test: ${goal.trades} of ${goal.target_trades} closed trades, ${counts.open} open.`,
+  );
+  lines.push(
+    `Net ${signedMoney(goal.net)} · PF ${paperGoalPfLabel(goal)} · win rate ${
+      goal.trades > 0 ? `${Math.round(goal.win_rate * 100)}%` : "—"
+    } · avg R ${goal.trades > 0 ? signedR(goal.avg_r) : "—"}.`,
+  );
+  if (hold.available) {
+    lines.push(paperHoldLine(hold));
+    const vs = paperVsHold(goal, hold);
+    if (vs) lines.push(vs);
+  }
+  if (shadow.available) lines.push(`Shadow (not the test): ${paperShadowSummary(shadow)}.`);
+  lines.push("Paper money only. No real order is placed.");
+  return lines.join("\n");
 }

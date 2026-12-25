@@ -115,6 +115,24 @@ export function researchClosest(info: ResearchInfo, limit = 3): { name: string; 
     .map((item) => ({ name: item.name, text: `CAGR ${pct(item.cagr7)} — ${item.why}` }));
 }
 
+/** The families the latest round tested, one row each, with the pass mark. */
+export function researchFamilies(info: ResearchInfo): { family: string; label: string; passes: boolean; name: string }[] {
+  const out: { family: string; label: string; passes: boolean; name: string }[] = [];
+  const seen = new Set<string>();
+  for (const item of info.proposals ?? []) {
+    const family = (item.family ?? "").trim();
+    if (!family || seen.has(family)) continue;
+    seen.add(family);
+    out.push({
+      family,
+      label: family.replace(/_/g, " "),
+      passes: Boolean(item.passes),
+      name: item.name,
+    });
+  }
+  return out;
+}
+
 /** The real engine check in one line. */
 export function researchEngineLine(info: ResearchInfo): string {
   if (info.engine_match) {

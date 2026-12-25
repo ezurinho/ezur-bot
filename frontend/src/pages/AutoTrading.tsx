@@ -7,6 +7,7 @@ import {
   researchClosest,
   researchCompare,
   researchEngineLine,
+  researchFamilies,
   researchHeadline,
   researchIdeasLine,
   researchMonteCarloLine,
@@ -200,6 +201,7 @@ export function AutoTrading() {
   const researchReady = Boolean(research?.available);
   const researchChip = researchReady && research ? researchVerdict(research) : null;
   const researchClosestRows = researchReady && research ? researchClosest(research) : [];
+  const researchFamilyRows = researchReady && research ? researchFamilies(research) : [];
   const researchMc = researchReady && research ? researchMonteCarloLine(research) : "";
   const researchRiskRows = researchReady && research ? researchRiskCells(research) : [];
   const researchRiskText = researchReady && research ? researchRiskLine(research) : "";
@@ -628,6 +630,20 @@ export function AutoTrading() {
           <p className="auto-research-compare" data-auto-research-compare>
             {researchCompare(research)}
           </p>
+          {researchFamilyRows.length ? (
+            <ul className="auto-research-families" data-auto-research-families>
+              {researchFamilyRows.map((row) => (
+                <li
+                  key={row.family}
+                  className={row.passes ? "auto-family auto-family-pass" : "auto-family"}
+                  data-research-family={row.family}
+                  data-research-family-pass={row.passes ? "yes" : "no"}
+                >
+                  <b>{row.label}</b> {row.passes ? "passed" : "failed"}
+                </li>
+              ))}
+            </ul>
+          ) : null}
           {researchClosestRows.length ? (
             <ul className="auto-research-list" data-auto-research-closest>
               {researchClosestRows.map((row) => (

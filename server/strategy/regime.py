@@ -138,6 +138,47 @@ def ethbtc_regime(
     return "above" if ratios[-1] > tide else "below"
 
 
+CORR_MIN_DAYS = 20
+
+
+def daily_correlation(
+    left_bars: list[Bar] | None,
+    right_bars: list[Bar] | None,
+    when: datetime | None,
+    days: int = 30,
+) -> float | None:
+    """Correlation of daily returns over the last ``days`` days at or before ``when``."""
+    if not left_bars or not right_bars or when is None or days <= 0:
+        return None
+    left = dict(_daily_closes(_slice(left_bars, when)))
+    right = dict(_daily_closes(_slice(right_bars, when)))
+    common = sorted(day for day in left if day in right)
+    if len(common) < CORR_MIN_DAYS + 1:
+        return None
+    xs: list[float] = []
+    ys: list[float] = []
+    for index in range(1, len(common)):
+        if (common[index] - common[index - 1]).days != 1:
+            continue
+        prev_x = left[common[index - 1]]
+        prev_y = right[common[index - 1]]
+        if prev_x > 0 and prev_y > 0:
+            xs.append(left[common[index]] / prev_x - 1.0)
+            ys.append(right[common[index]] / prev_y - 1.0)
+    xs = xs[-days:]
+    ys = ys[-days:]
+    if len(xs) < CORR_MIN_DAYS:
+        return None
+    mean_x = sum(xs) / len(xs)
+    mean_y = sum(ys) / len(ys)
+    cov = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, ys, strict=True))
+    var_x = sum((x - mean_x) ** 2 for x in xs)
+    var_y = sum((y - mean_y) ** 2 for y in ys)
+    if var_x <= 0 or var_y <= 0:
+        return None
+    return round(cov / math.sqrt(var_x * var_y), 3)
+
+
 def _daily_closes(bars: list[Bar]) -> list[tuple[date, float]]:
     closes: dict[date, float] = {}
     for bar, stamp in zip(bars, _stamps(bars), strict=True):

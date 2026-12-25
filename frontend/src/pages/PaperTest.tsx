@@ -19,6 +19,8 @@ import {
   paperHoldLine,
   paperHoldNet,
   paperHoldPct,
+  paperOpenLine,
+  paperOpenProgress,
   paperShadowAvgR,
   paperShadowNet,
   paperShadowPf,
@@ -26,6 +28,8 @@ import {
   paperShadowWinRate,
   paperShadowWindow,
   paperTestCounts,
+  paperTestSummaryText,
+  paperVsHold,
   signedMoney,
   signedR,
 } from "../paperTest";
@@ -106,6 +110,7 @@ export function PaperTestPage() {
   const [data, setData] = useState<PaperTestInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [shadowBusy, setShadowBusy] = useState(false);
+  const [copyNote, setCopyNote] = useState("");
   const now = useClock(15_000);
   const goalTrades = snapshot?.paper_goal?.trades ?? 0;
 
@@ -141,6 +146,28 @@ export function PaperTestPage() {
     }
   }, []);
 
+  const copySummary = async () => {
+    if (!data) return;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(
+          paperTestSummaryText(
+            data.goal ?? DEFAULT_PAPER_GOAL,
+            data.trades ?? [],
+            data.buy_hold ?? EMPTY_HOLD,
+            data.shadow ?? EMPTY_SHADOW,
+          ),
+        );
+        setCopyNote("copied");
+      } else {
+        setCopyNote("clipboard not available");
+      }
+    } catch {
+      setCopyNote("could not copy");
+    }
+    window.setTimeout(() => setCopyNote(""), 2500);
+  };
+
   if (!data) {
     return (
       <div className="page paper-test-page" data-paper-test>
@@ -170,6 +197,8 @@ export function PaperTestPage() {
   const shadowRows = shadow.rows ?? [];
   const hold = data.buy_hold ?? EMPTY_HOLD;
   const holdAvailable = Boolean(hold.available);
+  const openRows = (data.trades ?? []).filter((row) => row.status === "open");
+  const vsHold = holdAvailable ? paperVsHold(goal, hold) : null;
   const testPoints = data.equity?.length ? data.equity : [{ ts: data.start, net: 0 }];
   const series: EquitySeries[] = [
     { id: "test", label: "Paper test", points: testPoints, tone: "test" },
@@ -200,12 +229,27 @@ export function PaperTestPage() {
             {paperGoalHint(goal, now.getTime())}
           </p>
         </div>
-        <span
-          className={`home-paper-goal-chip home-paper-goal-chip-${status.key}`}
-          data-paper-test-status-word
-        >
-          {status.word}
-        </span>
+        <div className="paper-test-head-actions">
+          <button
+            type="button"
+            className="btn btn-ghost paper-test-copy"
+            data-paper-copy
+            onClick={() => void copySummary()}
+          >
+            Copy summary
+          </button>
+          {copyNote ? (
+            <span className="paper-test-copy-note" data-paper-copy-note>
+              {copyNote}
+            </span>
+          ) : null}
+          <span
+            className={`home-paper-goal-chip home-paper-goal-chip-${status.key}`}
+            data-paper-test-status-word
+          >
+            {status.word}
+          </span>
+        </div>
       </header>
 
       <section className="card paper-test-goal" data-paper-test-goal>
@@ -252,6 +296,15 @@ export function PaperTestPage() {
           data-paper-test-pct={Math.round(bar.pct)}
         >
           <span className="home-paper-goal-fill" style={{ width: `${bar.pct}%` }} />
+          {[25, 50, 75].map((mark) => (
+            <span
+              key={mark}
+              className="paper-test-milestone"
+              style={{ left: `${mark}%` }}
+              data-paper-test-milestone={mark}
+              aria-hidden="true"
+            />
+          ))}
         </div>
         <dl className="paper-test-stats">
           <div>
@@ -290,6 +343,80 @@ export function PaperTestPage() {
         </dl>
       </section>
 
+      {openRows.length > 0 ? (
+        <section className="card paper-test-open" data-paper-open>
+          <header className="card-header">
+            <h3>Open trade</h3>
+            <span className="paper-test-chip" data-paper-open-chip>
+              {openRows.length === 1 ? "1 open" : `${openRows.length} open`}
+            </span>
+          </header>
+          {openRows.map((row, index) => {
+            const pct = paperOpenProgress(row);
+            const r = toFinite(row.r_open ?? row.r_multiple);
+            const pnl = toFinite(row.unrealized ?? row.pnl_net) ?? 0;
+            return (
+              <div
+                key={`${row.symbol}:${row.opened_ts}:${index}`}
+                className="paper-open-row"
+                data-paper-open-row={row.symbol}
+              >
+                <div className="paper-open-head">
+                  <span className={`paper-test-side paper-test-side-${row.side}`}>
+                    {row.symbol} {sideLabel(row.side)}
+                  </span>
+                  <span
+                    className={pnl > 0 ? "tone-good" : pnl < 0 ? "tone-bad" : ""}
+                    data-paper-open-pnl
+                  >
+                    {signedMoney(pnl)}
+                  </span>
+                  <span
+                    className={r !== null && r > 0 ? "tone-good" : r !== null && r < 0 ? "tone-bad" : ""}
+                    data-paper-open-r
+                  >
+                    {signedR(r)}
+                  </span>
+                </div>
+                {pct !== null ? (
+                  <div
+                    className="paper-open-bar"
+                    role="img"
+                    aria-label={`Open trade progress: ${Math.round(pct)}% from stop to target`}
+                    data-paper-open-bar
+                    data-paper-open-pct={Math.round(pct)}
+                  >
+                    <span className="paper-open-fill" style={{ width: `${pct}%` }} />
+                    <span
+                      className="paper-open-marker"
+                      style={{ left: `${pct}%` }}
+                      data-paper-open-marker
+                    />
+                  </div>
+                ) : null}
+                <dl className="paper-open-levels">
+                  <div>
+                    <dt>Stop</dt>
+                    <dd data-paper-open-stop>{formatValue(row.stop_price, "price", 2)}</dd>
+                  </div>
+                  <div>
+                    <dt>Entry</dt>
+                    <dd data-paper-open-entry>{formatValue(row.entry_price, "price", 2)}</dd>
+                  </div>
+                  <div>
+                    <dt>Target</dt>
+                    <dd data-paper-open-target>{formatValue(row.target_price, "price", 2)}</dd>
+                  </div>
+                </dl>
+                <p className="paper-test-note" data-paper-open-line>
+                  {paperOpenLine(row)}
+                </p>
+              </div>
+            );
+          })}
+        </section>
+      ) : null}
+
       <section className="card paper-test-curve-card" data-paper-test-curve>
         <header className="card-header">
           <h3>Equity since the test started</h3>
@@ -303,6 +430,11 @@ export function PaperTestPage() {
         {holdAvailable ? (
           <p className="paper-test-hold-line" data-paper-hold-line>
             {paperHoldLine(hold)}
+          </p>
+        ) : null}
+        {vsHold ? (
+          <p className="paper-test-vs-hold" data-paper-vs-hold>
+            {vsHold}
           </p>
         ) : null}
       </section>

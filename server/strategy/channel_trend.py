@@ -43,8 +43,25 @@ from ..market.macro import (
     squeeze_percentile,
     xs_momentum_percentile,
 )
-from .indicators import adx, atr, atr_series, highest, lowest, rsi, sma
-from .regime import VOL_WARMUP_DAYS, btc_vol_percentile, ethbtc_regime, market_breadth_pct
+from .indicators import (
+    adx,
+    atr,
+    atr_series,
+    dollar_volume_millions,
+    highest,
+    lowest,
+    rsi,
+    rsi_divergence,
+    sma,
+    volume_rank,
+)
+from .regime import (
+    VOL_WARMUP_DAYS,
+    btc_vol_percentile,
+    daily_correlation,
+    ethbtc_regime,
+    market_breadth_pct,
+)
 
 
 class ChannelTrendParams(BaseModel):
@@ -270,8 +287,97 @@ class ChannelTrendParams(BaseModel):
         le=100.0,
         description="Skip longs when the funding rate is above this many bps and shorts when below minus this (0=off)",
     )
+    wick_max: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=100.0,
+        description="Skip entries when the wick against the trade side is above this percent of the bar range (0=off)",
+    )
+    rsi_div_bars: int = Field(
+        default=0, ge=0, le=200, description="Bars of the RSI divergence window (0=off)"
+    )
+    rsi_div_min: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=100.0,
+        description="Min RSI gap in points for a divergence to block the entry (0=any gap)",
+    )
+    btc_corr_days: int = Field(
+        default=30, ge=5, le=200, description="Days of daily returns for the BTC correlation"
+    )
+    btc_corr_max: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=1.0,
+        description="Skip entries when the correlation with BTC is above this (0=off)",
+    )
+    btc_corr_min: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=1.0,
+        description="Skip entries when the correlation with BTC is below this (0=off)",
+    )
+    eth_btc_corr_days: int = Field(
+        default=30, ge=5, le=200, description="Days of daily returns for the ETH/BTC correlation"
+    )
+    eth_btc_corr_max: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=1.0,
+        description="Skip entries when the BTC/ETH correlation is above this (0=off)",
+    )
+    eth_btc_corr_min: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=1.0,
+        description="Skip entries when the BTC/ETH correlation is below this (0=off)",
+    )
+    vol_rank_bars: int = Field(
+        default=200, ge=20, le=1000, description="Bars of the relative volume window"
+    )
+    vol_rank_min: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=100.0,
+        description="Skip entries when the bar volume percentile is below this (0=off)",
+    )
+    vol_rank_max: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=100.0,
+        description="Skip entries when the bar volume percentile is above this (0=off)",
+    )
+    dollar_vol_bars: int = Field(
+        default=50, ge=5, le=500, description="Bars of the dollar volume median"
+    )
+    dollar_vol_min: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=1_000_000.0,
+        description="Skip entries when the median dollar volume is below this many millions (0=off)",
+    )
+    funding_oi_bps: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=100.0,
+        description="Extreme funding in bps for the combined funding and open interest filter (0=off)",
+    )
+    funding_oi_change: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=100.0,
+        description="Min BTC open interest 24h change % for the combined funding and open interest filter (0=off)",
+    )
+    entry_hours: list[int] = Field(
+        default_factory=list,
+        description="Only take entries that fill in these UTC hours (empty=all)",
+    )
+    entry_weekdays: list[int] = Field(
+        default_factory=list,
+        description="Only take entries that fill on these ISO weekdays 0..6 (empty=all)",
+    )
 
-    @field_validator("excluded_weekdays", "excluded_entry_weekdays")
+    @field_validator("excluded_weekdays", "excluded_entry_weekdays", "entry_weekdays")
     @classmethod
     def _valid_excluded_weekdays(cls, value: list[int]) -> list[int]:
         if any(day < 0 or day > 6 for day in value):
@@ -289,7 +395,7 @@ class ChannelTrendParams(BaseModel):
             raise ValueError("duplicate excluded month")
         return sorted(value)
 
-    @field_validator("excluded_entry_hours")
+    @field_validator("excluded_entry_hours", "entry_hours")
     @classmethod
     def _valid_excluded_hours(cls, value: list[int]) -> list[int]:
         if any(hour < 0 or hour > 23 for hour in value):
@@ -587,6 +693,90 @@ class ChannelTrendStrategy(BaseStrategy):
                 elif side == "short" and funding < -p.funding_max_bps:
                     blocked = f"funding {funding:.1f} bps below -{p.funding_max_bps:g} bps"
                     side = None
+        if side is not None and p.wick_max > 0:
+            span = last.h - last.l
+            if span > 0:
+                if side == "long":
+                    wick = (last.h - max(last.o, last.c)) / span * 100.0
+                else:
+                    wick = (min(last.o, last.c) - last.l) / span * 100.0
+                if wick > p.wick_max:
+                    blocked = f"wick against the trade {wick:.0f}% of the bar range above {p.wick_max:g}%"
+                    side = None
+        if side is not None and p.rsi_div_bars > 0:
+            div = rsi_divergence(bars, p.rsi_period if p.rsi_period > 0 else 14, p.rsi_div_bars)
+            if div is not None:
+                kind, gap = div
+                if side == "long" and kind == "high" and gap < -p.rsi_div_min:
+                    blocked = f"bearish RSI divergence {gap:.1f} points at the new high"
+                    side = None
+                elif side == "short" and kind == "low" and gap > p.rsi_div_min:
+                    blocked = f"bullish RSI divergence {gap:.1f} points at the new low"
+                    side = None
+        if side is not None and (p.btc_corr_max > 0 or p.btc_corr_min > 0):
+            corr = daily_correlation(bars, md.bars.get("BTC") or [], last.t, p.btc_corr_days)
+            if corr is not None:
+                if p.btc_corr_max > 0 and corr > p.btc_corr_max:
+                    blocked = f"BTC correlation {corr:.2f} above {p.btc_corr_max:g}"
+                    side = None
+                elif p.btc_corr_min > 0 and corr < p.btc_corr_min:
+                    blocked = f"BTC correlation {corr:.2f} below {p.btc_corr_min:g}"
+                    side = None
+        if side is not None and (p.eth_btc_corr_max > 0 or p.eth_btc_corr_min > 0):
+            corr = daily_correlation(
+                md.bars.get("ETH") or [], md.bars.get("BTC") or [], last.t, p.eth_btc_corr_days
+            )
+            if corr is not None:
+                if p.eth_btc_corr_max > 0 and corr > p.eth_btc_corr_max:
+                    blocked = f"BTC/ETH correlation {corr:.2f} above {p.eth_btc_corr_max:g}"
+                    side = None
+                elif p.eth_btc_corr_min > 0 and corr < p.eth_btc_corr_min:
+                    blocked = f"BTC/ETH correlation {corr:.2f} below {p.eth_btc_corr_min:g}"
+                    side = None
+        if side is not None and (p.vol_rank_min > 0 or p.vol_rank_max > 0):
+            rank = volume_rank(bars, p.vol_rank_bars)
+            if rank is not None:
+                if p.vol_rank_max > 0 and rank > p.vol_rank_max:
+                    blocked = f"volume percentile {rank:.0f} above {p.vol_rank_max:g}"
+                    side = None
+                elif p.vol_rank_min > 0 and rank < p.vol_rank_min:
+                    blocked = f"volume percentile {rank:.0f} below {p.vol_rank_min:g}"
+                    side = None
+        if side is not None and p.dollar_vol_min > 0:
+            median = dollar_volume_millions(bars, p.dollar_vol_bars)
+            if median is not None and median < p.dollar_vol_min:
+                blocked = f"median dollar volume {median:.1f}M below {p.dollar_vol_min:g}M"
+                side = None
+        if side is not None and p.funding_oi_bps > 0 and p.funding_oi_change > 0:
+            funding = md.context.get("funding_bps") if isinstance(md.context, dict) else None
+            oi_change = change_pct_at(macro.get("BTC_OI"), last.t, 1)
+            if (
+                isinstance(funding, (int, float))
+                and oi_change is not None
+                and oi_change > p.funding_oi_change
+            ):
+                if side == "long" and funding > p.funding_oi_bps:
+                    blocked = (
+                        f"funding {funding:.1f} bps and open interest +{oi_change:.1f}% crowded the long side"
+                    )
+                    side = None
+                elif side == "short" and funding < -p.funding_oi_bps:
+                    blocked = (
+                        f"funding {funding:.1f} bps and open interest +{oi_change:.1f}% crowded the short side"
+                    )
+                    side = None
+        if side is not None and p.entry_hours and len(bars) >= 2:
+            step = last.t - bars[-2].t
+            fill_hour = (last.t + step).hour
+            if fill_hour not in p.entry_hours:
+                blocked = f"{fill_hour:02d}:00 UTC entry outside the allowed hours"
+                side = None
+        if side is not None and p.entry_weekdays and len(bars) >= 2:
+            step = last.t - bars[-2].t
+            fill_day = _weekday(last.t + step)
+            if fill_day not in p.entry_weekdays:
+                blocked = f"{WEEKDAYS[fill_day]} entry outside the allowed days"
+                side = None
 
         phases.append(
             Phase(key="channel", label="Channel", status="done", ts=last.t, detail=f"{lower:.2f} – {upper:.2f}")
@@ -718,13 +908,20 @@ def _step_minutes(bars: list[Bar]) -> float:
 
 
 def _extra_bars(p: ChannelTrendParams) -> int:
-    """Bars the newer filters need: squeeze history, cross-sectional and SPX lookbacks."""
+    """Bars the newer filters need: squeeze history, cross-sectional and correlation lookbacks."""
     squeeze = 0
     if p.squeeze_bars > 0 and (p.squeeze_max > 0 or p.squeeze_min > 0):
         squeeze = p.squeeze_lookback + p.squeeze_bars + 1
     xs = p.xs_momentum_days * 6 + 2 if (p.xs_momentum_days > 0 and p.xs_momentum_min > 0) else 0
     corr = (p.spx_corr_days + 2) * 6 if (p.spx_corr_max > 0 or p.spx_corr_min > 0) else 0
-    return max(squeeze, xs, corr)
+    btc_corr = (p.btc_corr_days + 2) * 6 if (p.btc_corr_max > 0 or p.btc_corr_min > 0) else 0
+    eth_btc = (p.eth_btc_corr_days + 2) * 6 if (p.eth_btc_corr_max > 0 or p.eth_btc_corr_min > 0) else 0
+    vol_rank = p.vol_rank_bars if (p.vol_rank_min > 0 or p.vol_rank_max > 0) else 0
+    dollar_vol = p.dollar_vol_bars if p.dollar_vol_min > 0 else 0
+    rsi_div = (
+        (p.rsi_period if p.rsi_period > 0 else 14) + p.rsi_div_bars + 2 if p.rsi_div_bars > 0 else 0
+    )
+    return max(squeeze, xs, corr, btc_corr, eth_btc, vol_rank, dollar_vol, rsi_div)
 
 
 def _needed(p: ChannelTrendParams, filter_bars: int, momentum_bars: int = 0) -> int:
@@ -828,6 +1025,30 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
         parts.append(f"BTC OI percentile>={p.oi_percentile_min:g}")
     if p.funding_max_bps > 0:
         parts.append(f"funding<={p.funding_max_bps:g} bps")
+    if p.wick_max > 0:
+        parts.append(f"wick against the trade<={p.wick_max:g}% of the bar")
+    if p.rsi_div_bars > 0:
+        parts.append(f"no RSI divergence over {p.rsi_div_bars} bars")
+    if p.btc_corr_max > 0:
+        parts.append(f"BTC correlation<={p.btc_corr_max:g}")
+    if p.btc_corr_min > 0:
+        parts.append(f"BTC correlation>={p.btc_corr_min:g}")
+    if p.eth_btc_corr_max > 0:
+        parts.append(f"BTC/ETH correlation<={p.eth_btc_corr_max:g}")
+    if p.eth_btc_corr_min > 0:
+        parts.append(f"BTC/ETH correlation>={p.eth_btc_corr_min:g}")
+    if p.vol_rank_min > 0:
+        parts.append(f"volume percentile>={p.vol_rank_min:g}")
+    if p.vol_rank_max > 0:
+        parts.append(f"volume percentile<={p.vol_rank_max:g}")
+    if p.dollar_vol_min > 0:
+        parts.append(f"median dollar volume>={p.dollar_vol_min:g}M")
+    if p.funding_oi_bps > 0 and p.funding_oi_change > 0:
+        parts.append(f"no extreme funding with open interest +{p.funding_oi_change:g}%")
+    if p.entry_hours:
+        parts.append("entries only at " + ", ".join(f"{hour:02d}:00" for hour in p.entry_hours) + " UTC")
+    if p.entry_weekdays:
+        parts.append("entries only on " + ", ".join(WEEKDAYS[d] for d in p.entry_weekdays))
     return " + " + " + ".join(parts) if parts else ""
 
 
