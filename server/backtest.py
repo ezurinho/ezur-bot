@@ -141,6 +141,7 @@ def run_backtest(
     holdout_permit: HoldoutPermit | str | None = None,
     holdout_study: bool = False,
     holdout_surface: str = "runner",
+    market_bars: dict[str, list[Any]] | None = None,
 ) -> BacktestResult:
     symbols = settings.instruments.symbols
     dataset = Dataset.load(dataset_path, symbols)
@@ -220,6 +221,14 @@ def run_backtest(
             strategy=engine_strategy,
             mode="backtest",
         )
+        if market_bars:
+            # The regime filters (breadth, ETH/BTC, BTC volatility) read the
+            # other coins' closed bars. The regime helpers slice by the signal
+            # bar time, so the full history is safe; the engine's own bars stay
+            # the live list it updates on every tick.
+            shared = dict(market_bars)
+            shared.update(engine._bar_source())
+            engine._shared_bars = shared
         engine.start()
         for tick in CSVFeed(dataset.path, symbols, start=start, end=end).iter_ticks():
             engine._process(tick)

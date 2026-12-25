@@ -222,6 +222,20 @@ class OrderModel(_Model):
     purpose: Literal["entry", "pyramid"] = "entry"
 
 
+class PaperEventModel(_Model):
+    kind: Literal["opened", "closed"]
+    ts: datetime
+    symbol: str
+    side: str = ""
+    units: int | None = None
+    price: float | None = None
+    stop_price: float | None = None
+    target_price: float | None = None
+    pnl_net: float | None = None
+    r_multiple: float | None = None
+    exit_reason: str | None = None
+
+
 class RiskModel(_Model):
     equity: float
     # Best equity seen so far: the drawdown stop is measured from here.
@@ -266,6 +280,8 @@ class SnapshotData(_Model):
     goal: dict[str, Any] | None = None
     # The paper forward test: 40 closed paper trades with a profit factor above 1.335.
     paper_goal: dict[str, Any] | None = None
+    # The newest paper trade opens and closes, newest first.
+    paper_events: list[PaperEventModel] = Field(default_factory=list)
     orders: list[OrderModel] = Field(default_factory=list)
     risk: RiskModel
     # Profile Promotion Verdict (PBO, DSR, WFA and Door Locking).

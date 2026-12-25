@@ -3,23 +3,34 @@
 Every proposal is registered before any result exists. The gate then runs the
 same research pipeline the rounds use:
 
-1. Strategy backtest on the 8 active coins with the real engine (4h candles,
+1. Strategy backtest on the 28 base coins with the real engine (4h candles,
    2020-01-01 to 2026-12-01, 5 bps taker per side, one tick slippage,
    next-open fills, real funding for BTC, ETH, SOL and XRP).
 2. Portfolio replay of those trades on one shared account with the shipped
    construction and brake.
-3. The bars: 7-year CAGR above 53.79%, closed drawdown at most 14.97%, marked
-   drawdown at most 15.74%, no losing year, at least 300 trades, net without
-   the best trade above 373,596.56, 2024-2026 fresh net above 73,235.50 with
-   the same drawdowns, and the real engine matching the replay within 5% (or
-   the difference explained by the live engine's slot cap, the same rule the
-   research rounds use).
-4. Monte Carlo (2000 one-year draws, seed 1): chance of ruin at most 5%,
+3. The bars: the 0.6.0 shipped strategy measured through this same gate
+   pipeline (single-symbol engine rows on the 28 base coins + replay):
+   736 trades, net 244,581.44, 7-year CAGR 40.45%, closed drawdown 15.93%,
+   marked drawdown 20.00%, net without the best trade 188,730.64, 2024-2026
+   fresh net 73,631.16 with closed drawdown 15.93% and marked drawdown 23.11%.
+   The bars are: 7-year CAGR above 40.45%, closed drawdown at most 15.93%,
+   marked drawdown at most 20.00%, no losing year, at least 300 trades, net
+   without the best trade above 188,730.64, fresh net above 73,631.16 with
+   closed drawdown at most 15.93% and marked drawdown at most 23.11%, and the
+   real engine matching the replay within 5% (or the difference explained by
+   the live engine's slot cap, the same rule the research rounds use).
+   The 0.6.0 research numbers (868 trades, 58.13% CAGR) came from the 0.2.76
+   rows replay; the engine rows are lower because the engine's 400-day
+   volatility warmup skips 2020 and the per-coin soft brake halts a coin that
+   draws down 25%. The bars are the baseline measured the same way as the
+   proposals, so the comparison is fair.
+4. Re-run on the 40-coin pool with the same bars.
+5. Monte Carlo (2000 one-year draws, seed 1): chance of ruin at most 5%,
    chance of a losing year at most 10%, median return above 0, p95 drawdown
    at most 20%.
-5. Walk-forward: 5 expanding folds over the last 70% of the window; at least
+6. Walk-forward: 5 expanding folds over the last 70% of the window; at least
    4 of 5 folds positive and the out-of-sample profit factor at least 1.3.
-6. Multiple testing: deflated Sharpe at least 0.95 against every trial in
+7. Multiple testing: deflated Sharpe at least 0.95 against every trial in
    memory (the baseline plus every proposal tested so far) and the Bonferroni
    p-value below 0.05 / trials.
 
@@ -79,7 +90,12 @@ BASE_PARAMS: dict[str, Any] = {
     "target_mode": "trailing",
     "trail_atr_k": 4.0,
     "excluded_entry_weekdays": [6],
+    "vol_percentile_max": 90.0,
 }
+# The coins whose closed bars the regime filters read (breadth, ETH/BTC, BTC
+# volatility). The single-symbol backtest gets their full history; the regime
+# helpers slice it by the signal bar time, so there is no look-ahead.
+MARKET_COINS = ("BTC", "ETH", "FIL", "SOL", "XRP")
 PYRAMID = {"pyramid_at_r": 1.0, "pyramid_add_fraction": 0.5, "max_pyramid_adds": 1}
 BASE_RULE = {"freq": "year", "min_trades": 75, "min_pf": 1.6, "max_dd": 0.30, "core": list(CORE)}
 BASE_CONSTRUCTION = {
@@ -93,16 +109,41 @@ BASE_CONSTRUCTION = {
 }
 BASE_BRAKE = {"limit": 20.0, "floor": 1.0, "halt": 1.25}
 
-# The pre-registered bars. They are the 0.3.9 shipped baseline numbers.
+# The 0.6.0 shipped strategy measured through this gate pipeline: the
+# single-symbol engine rows on the 28 base coins with the 0.6.0 params
+# (vol_percentile_max 90, no Sunday fills) and the shipped replay. The
+# 0.6.0 research numbers (868 trades, net 593,086.23, CAGR 58.13%) came from
+# the 0.2.76 rows replay; the engine rows are lower because the 400-day
+# volatility warmup skips 2020 and the per-coin soft brake halts a coin that
+# draws down 25%. The bars are the baseline measured the same way as the
+# proposals, so the comparison is fair.
+GATE_BASELINE: dict[str, Any] = {
+    "trades": 736,
+    "net": 244581.44,
+    "cagr7": 40.45,
+    "closed_dd": 15.93,
+    "marked_dd": 20.0,
+    "net_without_best": 188730.64,
+    "robust_net": 195669.07,
+    "fresh_trades": 429,
+    "fresh_net": 73631.16,
+    "fresh_closed_dd": 15.93,
+    "fresh_marked_dd": 23.11,
+    "daily_sharpe": 0.13467,
+    "days": 472,
+}
+
+# The pre-registered bars. They are the 0.6.0 shipped strategy measured
+# through the gate pipeline (see GATE_BASELINE).
 GATE_BARS: dict[str, Any] = {
-    "cagr7_min": 53.79,
-    "closed_dd_max": 14.97,
-    "marked_dd_max": 15.74,
+    "cagr7_min": 40.45,
+    "closed_dd_max": 15.93,
+    "marked_dd_max": 20.00,
     "min_trades": 300,
-    "robust_net_min": 373596.56,
-    "fresh_net_min": 73235.50,
-    "fresh_closed_dd_max": 14.97,
-    "fresh_marked_dd_max": 26.21,
+    "robust_net_min": 188730.64,
+    "fresh_net_min": 73631.16,
+    "fresh_closed_dd_max": 15.93,
+    "fresh_marked_dd_max": 23.11,
     "engine_match_pct": 5.0,
     "mc_runs": 2000,
     "mc_seed": 1,
@@ -117,15 +158,16 @@ GATE_BARS: dict[str, Any] = {
     "bonferroni_alpha": 0.05,
 }
 
-# Daily Sharpe of the shipped baseline replay (922 trades, 600 days). The
-# deflated Sharpe ratio needs the dispersion of the trials; the baseline is
-# always one of them.
-BASELINE_DAILY_SHARPE = 0.130133
+# Daily Sharpe of the baseline measured through the gate pipeline (736
+# trades, 472 days). The deflated Sharpe ratio needs the dispersion of the
+# trials; the baseline is always one of them.
+BASELINE_DAILY_SHARPE = 0.13467
 
-# Round 0.3.9 tested 28 ideas on the same data. They are part of the search
-# space, so they count in the trial number of the deflated Sharpe ratio even
-# when their daily series is not kept.
-PRIOR_TRIALS = 28
+# Rounds 0.3.9 (28 ideas), 0.4.0 (3 agent proposals), 0.5.0 (34 ideas) and
+# 0.6.0 (39 ideas) tested 104 ideas on the same data. They are part of the
+# search space, so they count in the trial number of the deflated Sharpe ratio
+# even when their daily series is not kept.
+PRIOR_TRIALS = 104
 EULER_GAMMA = 0.5772156649015329
 
 ENGINE_EXPLANATION = (
@@ -198,6 +240,49 @@ def load_bars(symbol: str, folder: Path | None = None) -> list[tuple[datetime, f
                 out.append((parse_ts(parts[ts_index]), float(parts[close_index])))
             except ValueError:
                 continue
+    return out
+
+
+_MARKET_BARS_CACHE: dict[tuple[str, str], list[Any]] = {}
+
+
+def load_market_bars(folder: Path | None = None) -> dict[str, list[Any]]:
+    """Full 4h bars of the market coins for the regime filters."""
+    from .models import Bar
+
+    base = folder or data_dir()
+    out: dict[str, list[Any]] = {}
+    for symbol in MARKET_COINS:
+        path = base / f"{symbol}_4h.csv"
+        if not path.is_file():
+            continue
+        key = (str(path.resolve()), symbol)
+        cached = _MARKET_BARS_CACHE.get(key)
+        if cached is None:
+            bars: list[Any] = []
+            with path.open(encoding="utf-8") as handle:
+                header = handle.readline().strip().split(",")
+                index = {name: position for position, name in enumerate(header)}
+                for line in handle:
+                    parts = line.strip().split(",")
+                    if len(parts) < len(header):
+                        continue
+                    try:
+                        bars.append(
+                            Bar(
+                                t=parse_ts(parts[index["ts"]]),
+                                o=float(parts[index["o"]]),
+                                h=float(parts[index["h"]]),
+                                l=float(parts[index["l"]]),
+                                c=float(parts[index["c"]]),
+                                v=float(parts[index["v"]]),
+                            )
+                        )
+                    except (ValueError, KeyError):
+                        continue
+            _MARKET_BARS_CACHE[key] = bars
+            cached = bars
+        out[symbol] = cached
     return out
 
 
@@ -800,6 +885,7 @@ def strategy_rows(
         end=end,
         holdout_study=True,
         holdout_surface="round400",
+        market_bars=load_market_bars(folder),
     )
     rows = trade_rows(result.trades, settings)
     if cache_dir is not None:
@@ -1019,30 +1105,12 @@ def run_gate(
         return store
 
     try:
-        # --- stage 1: the 8 active coins ---------------------------------
-        note("active_8", "backtesting the 8 active coins")
-        rows8 = rows_for(ACTIVE)
-        last_rows = rows8
-        bars = bars_for(ACTIVE)
-        vol_at = _vol_lookup(bars)
-        item8 = evaluate_rows(rows8, list(ACTIVE), bars, vol_at)
-        stages["active_8"] = {k: v for k, v in item8.items() if k not in ("rows", "lists")}
-        checks["active_8"] = _check(
-            item8["passes"],
-            item8["why"],
-            cagr7=item8["cagr7"],
-            trades=item8["summary"]["trades"],
-            net=item8["summary"]["pnl_net"],
-            closed_dd=item8["summary"]["max_drawdown_peak_pct"],
-            marked_dd=item8["summary"]["marked_max_drawdown_peak_pct"],
-        )
-        if not item8["passes"]:
-            return finish(False, "active_8", item8["why"])
-
-        # --- stage 2: the 28 base coins ----------------------------------
-        note("base_28", "backtesting the other 20 base coins")
-        rest = [symbol for symbol in BASE_SYMBOLS if symbol not in ACTIVE]
-        rows28 = normalize_rows(rows8 + rows_for(rest))
+        # --- stage 1: the 28 base coins ----------------------------------
+        # The 0.6.0 baseline numbers are the 28-coin replay: with the
+        # volatility filter the yearly coin list picks XLM, so the 8 active
+        # coins alone are not the baseline any more.
+        note("base_28", "backtesting the 28 base coins")
+        rows28 = rows_for(BASE_SYMBOLS)
         last_rows = rows28
         bars = bars_for(BASE_SYMBOLS)
         vol_at = _vol_lookup(bars)
@@ -1060,7 +1128,7 @@ def run_gate(
         if not item28["passes"]:
             return finish(False, "base_28", item28["why"])
 
-        # --- stage 3: the 40 coin pool -----------------------------------
+        # --- stage 2: the 40 coin pool -----------------------------------
         note("pool_40", "backtesting the 12 new coins")
         rows40 = normalize_rows(rows28 + rows_for(NEW_COINS))
         last_rows = rows40

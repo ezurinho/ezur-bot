@@ -69,10 +69,33 @@ def _ideas(items: dict[str, Any]) -> list[dict[str, Any]]:
     return out
 
 
+def _proposals(items: Any) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    if not isinstance(items, list):
+        return out
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        result = item.get("result") if isinstance(item.get("result"), dict) else {}
+        stage = result.get("base_28") or result.get("active_8") or {}
+        if not isinstance(stage, dict):
+            stage = {}
+        out.append(
+            {
+                "name": str(item.get("name") or ""),
+                "passes": bool(result.get("passes")),
+                "cagr7": round(float(stage.get("cagr7") or 0.0), 2),
+                "why": str(result.get("why") or ""),
+            }
+        )
+    return out
+
+
 def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
     """Turn a full research report into the small dashboard block."""
     rules = _ideas(report.get("rules") or {})
     strategy = _ideas(report.get("strategy") or {})
+    proposals = _proposals(report.get("proposals"))
     crowd = _ideas(report.get("crowd") or {})
     overlay = _ideas(report.get("overlay") or {})
     day = _ideas(report.get("day") or {})
@@ -93,7 +116,7 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
     engine = report.get("engine") or {}
     monte_carlo = report.get("monte_carlo") or None
     families = (
-        rules + strategy + crowd + overlay + day + hour + breadth + ethbtc + regime + month + vol + sentiment + onchain + timeframe + combo
+        rules + strategy + proposals + crowd + overlay + day + hour + breadth + ethbtc + regime + month + vol + sentiment + onchain + timeframe + combo
     )
     tested = len(families)
     passed = sum(1 for item in families if item["passes"])
@@ -116,6 +139,9 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
         "rules": int(hypotheses.get("rules", len(rules))),
         "strategy": int(hypotheses.get("strategy", len(strategy))),
     }
+    if proposals or "proposals" in hypotheses or "proposals" in labels:
+        hypotheses_block["proposals"] = int(hypotheses.get("proposals", len(proposals)))
+        label_block["proposals"] = str(labels.get("proposals") or "agent proposals")
     if "ensemble" in hypotheses or "ensemble" in labels:
         hypotheses_block["ensemble"] = int(hypotheses.get("ensemble", 0))
         label_block["ensemble"] = str(labels.get("ensemble") or "channel ensemble variants")
@@ -200,6 +226,7 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
         },
         "rules": rules,
         "strategy": strategy,
+        "proposals": proposals,
         "crowd": crowd,
         "overlay": overlay,
         "day": day,

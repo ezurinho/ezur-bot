@@ -14,6 +14,7 @@ import {
   DEFAULT_PAPER_GOAL,
   paperGoalBreakevenLine,
   paperGoalBreakevenTone,
+  paperGoalCloseExpectation,
   paperGoalCount,
   paperGoalDependenceLine,
   paperGoalDrawdownLine,
@@ -37,10 +38,12 @@ import {
   paperGoalRule,
   paperGoalStatus,
   paperGoalStreaksLine,
+  paperGoalSummaryLine,
   paperGoalSummaryText,
   paperGoalTestChanceLine,
   paperVsTest,
 } from "../paperGoal";
+import { paperEventLine } from "../paperLog";
 import {
   paperReplayAutoNote,
   paperReplayChip,
@@ -1036,6 +1039,9 @@ export function SimpleDashboard() {
   const paperRecovery = paperGoalRecoveryLine(paperGoal);
   const paperPace = paperGoalPaceLine(paperGoal, now.getTime());
   const paperPaceExpectation = paperGoalPaceExpectation(paperGoal);
+  const paperSummary = paperGoalSummaryLine(paperGoal, now.getTime());
+  const paperClose = paperGoalCloseExpectation(paperGoal, now.getTime());
+  const paperEvents = Array.isArray(snapshot.paper_events) ? snapshot.paper_events.slice(0, 5) : [];
   const paperDependence = paperGoalDependenceLine(paperGoal);
   const paperEdgeT = paperGoalEdgeTLine(paperGoal);
   const paperNeed = paperGoalNeedLine(paperGoal);
@@ -1340,6 +1346,9 @@ export function SimpleDashboard() {
               : "All trades closed"}
           </span>
         </div>
+        <p className="home-paper-goal-summary" data-paper-goal-summary>
+          {paperSummary}
+        </p>
         {paperGoal.trades <= 0 ? (
           <p className="home-paper-goal-wait" data-paper-goal-wait>
             No trade has closed yet. The bot looks at the market every 4 hours and waits for a
@@ -1349,6 +1358,11 @@ export function SimpleDashboard() {
         {paperPaceExpectation ? (
           <p className="home-paper-goal-wait" data-paper-goal-pace-expectation>
             {paperPaceExpectation}
+          </p>
+        ) : null}
+        {paperClose ? (
+          <p className="home-paper-goal-wait" data-paper-goal-close>
+            {paperClose}
           </p>
         ) : null}
         <div
@@ -1402,6 +1416,27 @@ export function SimpleDashboard() {
             {paperBreakeven}
           </p>
           <p data-paper-goal-expectancy>{paperExpectancy}</p>
+        </div>
+        <div className="home-paper-log" data-paper-log>
+          <span className="home-paper-log-title">Recent paper trades</span>
+          {paperEvents.length ? (
+            <ul className="home-paper-log-list">
+              {paperEvents.map((event) => (
+                <li
+                  key={`${event.kind}:${event.ts}:${event.symbol}:${event.side}`}
+                  className={`home-paper-log-row home-paper-log-${event.kind}`}
+                  data-paper-event={event.kind}
+                >
+                  <span className="home-paper-log-time">{formatDateTime(event.ts)}</span>
+                  <span className="home-paper-log-text">{paperEventLine(event)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="home-paper-log-empty" data-paper-log-empty>
+              No paper trades opened or closed yet. Opens and closes show here as they happen.
+            </p>
+          )}
         </div>
         {rHist.length > 0 ? (
           <div className="home-rhist" data-paper-goal-rhist>

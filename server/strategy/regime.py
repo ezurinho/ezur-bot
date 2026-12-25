@@ -28,7 +28,7 @@ MIN_HISTORY = 60
 # Days of bars the engine needs so the percentile sees a full year of volatility.
 VOL_WARMUP_DAYS = VOL_LOOKBACK_DAYS + VOL_DAYS + 5
 
-_STAMP_CACHE: dict[tuple, list[datetime]] = {}
+_STAMP_CACHE: dict[int, tuple[list[Bar], list[datetime], datetime, datetime]] = {}
 _STAMP_CACHE_MAX = 16
 
 
@@ -48,14 +48,32 @@ def _bars_key(bars: list[Bar]) -> tuple:
 
 
 def _stamps(bars: list[Bar]) -> list[datetime]:
-    key = _bars_key(bars)
-    cached = _STAMP_CACHE.get(key)
-    if cached is not None:
-        return cached
+    """UTC stamps of the bars, cached across the live list growing or sliding."""
+    if not bars:
+        return []
+    key = id(bars)
+    entry = _STAMP_CACHE.get(key)
+    if entry is not None and entry[0] is bars:
+        stamps = entry[1]
+        if len(stamps) == len(bars) and stamps[0] == _utc(bars[0].t) and stamps[-1] == _utc(bars[-1].t):
+            return stamps
+        if len(stamps) + 1 == len(bars) and stamps[0] == _utc(bars[0].t) and stamps[-1] == _utc(bars[-2].t):
+            stamps.append(_utc(bars[-1].t))
+            _STAMP_CACHE[key] = (bars, stamps, stamps[0], stamps[-1])
+            return stamps
+        if (
+            len(stamps) == len(bars)
+            and len(stamps) > 1
+            and stamps[1] == _utc(bars[0].t)
+            and stamps[-1] == _utc(bars[-2].t)
+        ):
+            stamps = stamps[1:] + [_utc(bars[-1].t)]
+            _STAMP_CACHE[key] = (bars, stamps, stamps[0], stamps[-1])
+            return stamps
     stamps = [_utc(bar.t) for bar in bars]
     if len(_STAMP_CACHE) >= _STAMP_CACHE_MAX:
         _STAMP_CACHE.clear()
-    _STAMP_CACHE[key] = stamps
+    _STAMP_CACHE[key] = (bars, stamps, stamps[0], stamps[-1])
     return stamps
 
 
@@ -128,37 +146,113 @@ def _daily_closes(bars: list[Bar]) -> list[tuple[date, float]]:
     return sorted(closes.items())
 
 
-_VOL_CACHE: dict[tuple, tuple[list[tuple[date, float]], list[tuple[date, float]]]] = {}
+def _vol_at(days: list[tuple[date, float]], index: int) -> float | None:
+    if index < VOL_DAYS - 1:
+        return None
+    values: list[float] = []
+    for position in range(index - VOL_DAYS + 1, index + 1):
+        prev_day, prev_close = days[position - 1]
+        day, close = days[position]
+        if (day - prev_day).days != 1 or prev_close <= 0:
+            return None
+        values.append(close / prev_close - 1.0)
+    mean = sum(values) / len(values)
+    variance = sum((value - mean) ** 2 for value in values) / len(values)
+    return math.sqrt(variance) * math.sqrt(365.0) * 100.0
+
+
+def _vol_from_days(days: list[tuple[date, float]]) -> list[tuple[date, float]]:
+    series: list[tuple[date, float]] = []
+    for index in range(VOL_DAYS - 1, len(days)):
+        value = _vol_at(days, index)
+        if value is not None:
+            series.append((days[index][0], value))
+    return series
+
+
+_VOL_CACHE: dict[int, dict] = {}
 _VOL_CACHE_MAX = 8
 
 
+def _vol_entry(bars: list[Bar]) -> dict:
+    stamps = _stamps(bars)
+    closes: dict[date, float] = {}
+    for bar, stamp in zip(bars, stamps, strict=True):
+        if stamp is not None:
+            closes[stamp.date()] = float(bar.c)
+    days = sorted(closes.items())
+    return {
+        "bars": bars,
+        "first_t": stamps[0],
+        "last_t": stamps[-1],
+        "built": len(bars),
+        "closes": closes,
+        "days": days,
+        "series": _vol_from_days(days),
+    }
+
+
+def _extend_vol(entry: dict, day: date, close: float) -> None:
+    closes = entry["closes"]
+    days = entry["days"]
+    series = entry["series"]
+    closes[day] = close
+    if days and days[-1][0] == day:
+        days[-1] = (day, close)
+        value = _vol_at(days, len(days) - 1)
+        if series and series[-1][0] == day:
+            if value is None:
+                series.pop()
+            else:
+                series[-1] = (day, value)
+        elif value is not None:
+            series.append((day, value))
+        return
+    days.append((day, close))
+    value = _vol_at(days, len(days) - 1)
+    if value is not None:
+        series.append((day, value))
+
+
 def _vol_series(btc_bars: list[Bar]) -> tuple[list[tuple[date, float]], list[tuple[date, float]]]:
-    key = _bars_key(btc_bars)
-    cached = _VOL_CACHE.get(key)
-    if cached is not None:
-        return cached
-    days = _daily_closes(btc_bars)
-    returns: list[float | None] = [None]
-    for index in range(1, len(days)):
-        prev_day, prev_close = days[index - 1]
-        day, close = days[index]
-        if (day - prev_day).days != 1 or prev_close <= 0:
-            returns.append(None)
-        else:
-            returns.append(close / prev_close - 1.0)
-    series: list[tuple[date, float]] = []
-    for index in range(VOL_DAYS - 1, len(days)):
-        chunk = returns[index - VOL_DAYS + 1 : index + 1]
-        if any(value is None for value in chunk):
-            continue
-        values = [float(value) for value in chunk]
-        mean = sum(values) / len(values)
-        variance = sum((value - mean) ** 2 for value in values) / len(values)
-        series.append((days[index][0], math.sqrt(variance) * math.sqrt(365.0) * 100.0))
+    """Daily closes and the 30-day volatility series, cached across live bars."""
+    if not btc_bars:
+        return [], []
+    stamps = _stamps(btc_bars)
+    key = id(btc_bars)
+    entry = _VOL_CACHE.get(key)
+    if entry is not None and entry["bars"] is btc_bars:
+        built = entry["built"]
+        if len(btc_bars) == built and entry["first_t"] == stamps[0] and entry["last_t"] == stamps[-1]:
+            return entry["days"], entry["series"]
+        if len(btc_bars) == built + 1 and entry["first_t"] == stamps[0] and entry["last_t"] == stamps[-2]:
+            _extend_vol(entry, stamps[-1].date(), float(btc_bars[-1].c))
+            entry["built"] = len(btc_bars)
+            entry["last_t"] = stamps[-1]
+            return entry["days"], entry["series"]
+        if (
+            len(btc_bars) == built
+            and len(btc_bars) > 1
+            and entry["first_t"] == stamps[1]
+            and entry["last_t"] == stamps[-2]
+        ):
+            old_day = stamps[0].date()
+            if old_day != stamps[1].date():
+                entry["closes"].pop(old_day, None)
+                if entry["days"] and entry["days"][0][0] == old_day:
+                    entry["days"].pop(0)
+                    series = entry["series"]
+                    if series and len(entry["days"]) >= VOL_DAYS and series[0][0] < entry["days"][VOL_DAYS - 1][0]:
+                        series.pop(0)
+            _extend_vol(entry, stamps[-1].date(), float(btc_bars[-1].c))
+            entry["first_t"] = stamps[0]
+            entry["last_t"] = stamps[-1]
+            return entry["days"], entry["series"]
+    entry = _vol_entry(btc_bars)
     if len(_VOL_CACHE) >= _VOL_CACHE_MAX:
         _VOL_CACHE.clear()
-    _VOL_CACHE[key] = (days, series)
-    return days, series
+    _VOL_CACHE[key] = entry
+    return entry["days"], entry["series"]
 
 
 def btc_vol_percentile(

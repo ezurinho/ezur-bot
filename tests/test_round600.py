@@ -339,7 +339,8 @@ def test_agent_proposes_breadth_and_ethbtc_rules() -> None:
     base = dict(gate.BASE_PARAMS)
     assert agent.family_of({**base, "breadth_min": 30.0}) == "breadth"
     assert agent.family_of({**base, "ethbtc_mode": "longs_above"}) == "ethbtc"
-    assert agent.family_of({**base, "vol_percentile_max": 90.0}) == "vol_percentile"
+    assert agent.family_of({**base, "vol_percentile_max": 80.0}) == "vol_percentile"
+    assert agent.family_of({**base, "vol_percentile_min": 20.0}) == "vol_percentile"
 
 
 # --- research lab -----------------------------------------------------------

@@ -158,6 +158,73 @@ export function paperGoalPaceExpectation(goal: PaperGoalInfo): string | null {
   return `The backtest averages about 2.5 trades a week, so ${target} trades take about ${months} months.`;
 }
 
+/**
+ * The UTC date the test is expected to close, as a short word ("Apr 14, 2027").
+ * With trades it uses the pace so far; with no trades yet it uses the 7-year
+ * backtest pace (2.5 trades a week). Null once the test is full.
+ */
+export function paperGoalExpectedClose(goal: PaperGoalInfo, nowMs: number): string | null {
+  if (goal.reached || goal.status === "passed") return null;
+  const target = Math.max(1, Math.round(goal.target_trades));
+  const trades = Math.max(0, goal.trades);
+  const toGo = Math.max(0, target - trades);
+  if (toGo <= 0) return null;
+  const todayKey = new Date(nowMs).toISOString().slice(0, 10);
+  let etaKey: string | null = null;
+  if (trades > 0) {
+    const pace =
+      typeof goal.trades_per_day === "number" &&
+      Number.isFinite(goal.trades_per_day) &&
+      goal.trades_per_day > 0
+        ? goal.trades_per_day
+        : null;
+    if (pace !== null) {
+      const etaDays =
+        typeof goal.eta_days === "number" && Number.isFinite(goal.eta_days) && goal.eta_days >= 0
+          ? goal.eta_days
+          : toGo / pace;
+      etaKey =
+        typeof goal.eta_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(goal.eta_date)
+          ? goal.eta_date
+          : new Date(nowMs + etaDays * 86_400_000).toISOString().slice(0, 10);
+    }
+  }
+  if (etaKey === null) {
+    const startMs = Date.parse(goal.start);
+    const base = Number.isFinite(startMs) ? startMs : nowMs;
+    const days = Math.ceil((toGo / 2.5) * 7);
+    etaKey = new Date(base + days * 86_400_000).toISOString().slice(0, 10);
+  }
+  return etaWord(etaKey, todayKey, nowMs);
+}
+
+/** When the paper test is expected to close, in one sentence. */
+export function paperGoalCloseExpectation(goal: PaperGoalInfo, nowMs: number): string | null {
+  const word = paperGoalExpectedClose(goal, nowMs);
+  if (word === null) return null;
+  const paceWord =
+    goal.trades > 0 ? "At this pace" : "At the backtest pace (about 2.5 trades a week)";
+  return word === "today"
+    ? `${paceWord}, the test closes today.`
+    : `${paceWord}, the test closes around ${word}.`;
+}
+
+/** One line with the four numbers the home asks for: trades of 40, PF, left and the close date. */
+export function paperGoalSummaryLine(goal: PaperGoalInfo, nowMs: number): string {
+  const target = Math.max(1, Math.round(goal.target_trades));
+  const trades = Math.max(0, goal.trades);
+  const left = Math.max(0, target - trades);
+  const parts = [`${Math.min(trades, target)} of ${target} trades`, `PF ${paperGoalPfLabel(goal)}`];
+  if (goal.reached || goal.status === "passed") {
+    parts.push("test passed");
+  } else if (left > 0) {
+    parts.push(`${left} ${left === 1 ? "trade" : "trades"} to go`);
+  }
+  const close = paperGoalExpectedClose(goal, nowMs);
+  if (close) parts.push(close === "today" ? "expected to close today" : `expected to close around ${close}`);
+  return parts.join(" · ");
+}
+
 /** Closes made before the paper test started do not count for the test. */
 export function paperGoalOldCloses(
   trades: Array<Record<string, unknown>>,

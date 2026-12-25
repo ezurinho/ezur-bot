@@ -40,6 +40,7 @@ from .models import (
     TradeRecord,
 )
 from .paper_goal import paper_goal as compute_paper_goal
+from .paper_log import paper_events as compute_paper_events
 from .journal_features import (
     closed_features,
     correlation_to_btc,
@@ -1527,7 +1528,7 @@ class TradingEngine:
             self.state.block_reason = "not_selected"
             self.state.block_detail = "this coin is not in the walk-forward list for this year"
             return
-        bars = {symbol: list(values) for symbol, values in self._bar_source().items()}
+        bars = self._bar_source()
         if not bars.get(primary):
             return
         # A new signal sail for evaluation: with 5 m version, the same
@@ -2701,6 +2702,17 @@ class TradingEngine:
             self._paper_goal_cache = compute_paper_goal(trades)
         return self._paper_goal_cache
 
+    def paper_events(self, limit: int = 8) -> list[dict[str, Any]]:
+        """The newest paper trade opens and closes for the home log and alerts."""
+        try:
+            trades = self.store.all_trades(mode=self.mode)
+        except (BookError, ValueError):
+            trades = []
+        positions = self.positions() if hasattr(self, "positions") else []
+        if not positions and self.state.position is not None:
+            positions = [self.state.position]
+        return compute_paper_events(trades, positions, limit=limit, mode=self.mode)
+
     def invalidate_stats(self) -> None:
         self._stats_cache = None
         self._paper_goal_cache = None
@@ -2866,6 +2878,7 @@ class TradingEngine:
             rejection_explain=self.refusal_recent(),
             rejection_window=self.rejection_window(),
             paper_goal=self.paper_goal(),
+            paper_events=self.paper_events(),
             peak_equity=self.peak_equity,
         )
 

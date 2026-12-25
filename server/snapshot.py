@@ -464,6 +464,7 @@ class SnapshotBuilder:
         positions: list[PositionModel] | None = None,
         portfolio: dict[str, Any] | None = None,
         paper_goal: dict[str, Any] | None = None,
+        paper_events: list[dict[str, Any]] | None = None,
         peak_equity: float | None = None,
     ) -> dict[str, Any]:
         public_settings = self.settings.model_dump(mode="json")
@@ -527,6 +528,7 @@ class SnapshotBuilder:
             portfolio=portfolio,
             goal=goal_payload(),
             paper_goal=paper_goal,
+            paper_events=list(paper_events or []),
             orders=[OrderModel.model_validate(order.model_dump()) for order in state.orders],
             risk=self._risk(state, rejection_explain, rejection_window, peak_equity),
             promotion=self.promotion,

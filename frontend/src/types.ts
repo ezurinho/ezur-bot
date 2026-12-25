@@ -175,6 +175,20 @@ export interface Position {
   trailing?: boolean;
 }
 
+export interface PaperEvent {
+  kind: "opened" | "closed";
+  ts: string;
+  symbol: string;
+  side: string;
+  units: number | null;
+  price: number | null;
+  stop_price: number | null;
+  target_price: number | null;
+  pnl_net: number | null;
+  r_multiple: number | null;
+  exit_reason: string | null;
+}
+
 export interface Order {
   id: string;
   symbol: string;
@@ -469,8 +483,8 @@ export interface ResearchInfo {
   round?: string;
   generated_utc?: string | null;
   window?: { start?: string; end?: string };
-  hypotheses?: { rules: number; strategy: number; ensemble?: number; crowd?: number; overlay?: number; day?: number; hour?: number; breadth?: number; ethbtc?: number; regime?: number; month?: number; vol?: number; sentiment?: number; onchain?: number; timeframe?: number; combo?: number };
-  labels?: { rules: string; strategy: string; ensemble?: string; crowd?: string; overlay?: string; day?: string; hour?: string; breadth?: string; ethbtc?: string; regime?: string; month?: string; vol?: string; sentiment?: string; onchain?: string; timeframe?: string; combo?: string };
+  hypotheses?: { rules: number; strategy: number; proposals?: number; ensemble?: number; crowd?: number; overlay?: number; day?: number; hour?: number; breadth?: number; ethbtc?: number; regime?: number; month?: number; vol?: number; sentiment?: number; onchain?: number; timeframe?: number; combo?: number };
+  labels?: { rules: string; strategy: string; proposals?: string; ensemble?: string; crowd?: string; overlay?: string; day?: string; hour?: string; breadth?: string; ethbtc?: string; regime?: string; month?: string; vol?: string; sentiment?: string; onchain?: string; timeframe?: string; combo?: string };
   tested_line?: string;
   risk?: ResearchRisk | null;
   tested?: number;
@@ -480,6 +494,7 @@ export interface ResearchInfo {
   decision?: { ship: boolean; reason: string; name: string; stage: string; engine_match: boolean };
   rules?: ResearchIdea[];
   strategy?: ResearchIdea[];
+  proposals?: ResearchIdea[];
   crowd?: ResearchIdea[];
   overlay?: ResearchIdea[];
   day?: ResearchIdea[];
@@ -613,6 +628,8 @@ export interface SnapshotData {
   goal?: GoalInfo | null;
   /** The paper forward test: 40 closed paper trades with a profit factor above 1.335. */
   paper_goal?: PaperGoalInfo | null;
+  /** The newest paper trade opens and closes, newest first. */
+  paper_events?: PaperEvent[];
   orders: Order[];
   risk: Risk;
   /** Profile gate verdict; null if no promotion required. */

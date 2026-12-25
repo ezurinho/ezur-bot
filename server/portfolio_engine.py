@@ -725,5 +725,6 @@ class PortfolioEngine(TradingEngine):
             positions=self.positions(),
             portfolio=self.portfolio_info(),
             paper_goal=self.paper_goal(),
+            paper_events=self.paper_events(),
             peak_equity=self.peak_equity,
         )
