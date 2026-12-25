@@ -164,10 +164,11 @@ GATE_BARS: dict[str, Any] = {
 BASELINE_DAILY_SHARPE = 0.13467
 
 # Rounds 0.3.9 (28 ideas), 0.4.0 (3 agent proposals), 0.5.0 (34 ideas),
-# 0.6.0 (39 ideas) and 0.7.0 (2 agent proposals) tested 106 ideas on the same
-# data. They are part of the search space, so they count in the trial number
-# of the deflated Sharpe ratio even when their daily series is not kept.
-PRIOR_TRIALS = 110
+# 0.6.0 (39 ideas), 0.7.0 (2 agent proposals), 0.8.0 (2 agent proposals) and
+# 0.9.0 (11 proposals) tested 119 ideas on the same data. They are part of the
+# search space, so they count in the trial number of the deflated Sharpe ratio
+# even when their daily series is not kept.
+PRIOR_TRIALS = 121
 EULER_GAMMA = 0.5772156649015329
 
 ENGINE_EXPLANATION = (

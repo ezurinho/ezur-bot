@@ -516,7 +516,7 @@ def test_new_rules_propose_fresh_ideas_from_the_full_memory() -> None:
         assert item["params"]
         assert item["full_params"] != gate.BASE_PARAMS
     assert agent.MAX_PROPOSALS == 4
-    assert gate.PRIOR_TRIALS == 110
+    assert gate.PRIOR_TRIALS == 121
 
 
 def test_round_800_report_is_honest() -> None:

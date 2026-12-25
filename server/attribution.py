@@ -136,6 +136,44 @@ def _month(value: Any) -> str:
     return MONTHS[index - 1] if 1 <= index <= 12 else "unknown"
 
 
+def _wick_bucket(f: dict[str, Any]) -> str:
+    side = str(f.get("side") or "").lower()
+    key = "upper_wick_pct" if side == "long" else "lower_wick_pct" if side == "short" else ""
+    number = _finite(f.get(key)) if key else None
+    if number is None:
+        return "unknown"
+    if number < 25.0:
+        return "small"
+    if number < 50.0:
+        return "mid"
+    return "big"
+
+
+def _rsi_div_bucket(f: dict[str, Any]) -> str:
+    kind = f.get("rsi_div_kind")
+    gap = _finite(f.get("rsi_div_gap"))
+    side = str(f.get("side") or "").lower()
+    if kind not in ("high", "low") or gap is None:
+        return "none"
+    if side == "long" and kind == "high":
+        return "bearish" if gap < 0 else "confirm"
+    if side == "short" and kind == "low":
+        return "bullish" if gap > 0 else "confirm"
+    return "other"
+
+
+def _funding_oi_bucket(f: dict[str, Any]) -> str:
+    funding = _finite(f.get("funding_bps"))
+    oi = _finite(f.get("oi_change_24h"))
+    if funding is None or oi is None:
+        return "unknown"
+    if oi > 2.0 and funding > 3.0:
+        return "crowded long"
+    if oi > 2.0 and funding < -3.0:
+        return "crowded short"
+    return "calm"
+
+
 def _text(value: Any, fallback: str = "unknown") -> str:
     text = str(value or "").strip()
     return text or fallback
@@ -230,6 +268,29 @@ GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
         "BTC open interest percentile",
         lambda f: _bucket(f.get("oi_percentile"), (33.0, 66.0), ("low", "mid", "high")),
     ),
+    ("wick_bucket", "wick against the trade", lambda f: _wick_bucket(f)),
+    ("rsi_div_bucket", "RSI divergence", lambda f: _rsi_div_bucket(f)),
+    (
+        "btc_corr_bucket",
+        "BTC correlation 30d",
+        lambda f: _bucket(f.get("btc_corr_30d"), (0.5, 0.8), ("low", "mid", "high")),
+    ),
+    (
+        "eth_btc_corr_bucket",
+        "BTC/ETH correlation 30d",
+        lambda f: _bucket(f.get("eth_btc_corr_30d"), (0.5, 0.8), ("low", "mid", "high")),
+    ),
+    (
+        "vol_rank_bucket",
+        "relative volume",
+        lambda f: _bucket(f.get("volume_rank"), (33.0, 66.0), ("low", "mid", "high")),
+    ),
+    (
+        "dollar_vol_bucket",
+        "dollar volume",
+        lambda f: _bucket(f.get("dollar_volume_m"), (1.0, 10.0), ("thin", "mid", "deep")),
+    ),
+    ("funding_oi_bucket", "funding and open interest", lambda f: _funding_oi_bucket(f)),
 )
 
 SKIPPED_GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (

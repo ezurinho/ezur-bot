@@ -115,6 +115,24 @@ def family_of(params: dict[str, Any]) -> str:
         return "oi"
     if "funding_max_bps" in changed:
         return "funding_extreme"
+    if "wick_max" in changed:
+        return "wick"
+    if "rsi_div_bars" in changed or "rsi_div_min" in changed:
+        return "rsi_divergence"
+    if "btc_corr_max" in changed or "btc_corr_min" in changed or "btc_corr_days" in changed:
+        return "btc_corr"
+    if "eth_btc_corr_max" in changed or "eth_btc_corr_min" in changed or "eth_btc_corr_days" in changed:
+        return "eth_btc_corr"
+    if "vol_rank_min" in changed or "vol_rank_max" in changed or "vol_rank_bars" in changed:
+        return "vol_rank"
+    if "dollar_vol_min" in changed or "dollar_vol_bars" in changed:
+        return "liquidity"
+    if "funding_oi_bps" in changed or "funding_oi_change" in changed:
+        return "funding_oi"
+    if "entry_hours" in changed:
+        return "hour_allow"
+    if "entry_weekdays" in changed:
+        return "weekday_allow"
     if "rsi_min" in changed and "rsi_max" in changed:
         return "rsi_band"
     if "rsi_max" in changed:
@@ -1263,6 +1281,221 @@ def rule_funding_extreme(attribution: dict[str, Any], base: dict[str, Any]) -> l
     return out
 
 
+def rule_wick(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    big = _bucket(attribution, "wick_bucket", "big")
+    if _negative(big):
+        assert big is not None
+        for target in (50.0, 35.0):
+            out.append(
+                _candidate(
+                    "wick",
+                    f"Wick cap {target:g}%",
+                    f"Skip entries when the wick against the trade side is above {target:g}% of the bar range.",
+                    {"wick_max": target},
+                    f"Breakout bars with a long rejection wick lost money: {_line(big)}.",
+                    f"Capping the rejection wick at {target:g}% raises {BARS_TEXT}.",
+                    _score(big, 5.0),
+                )
+            )
+    return out
+
+
+def rule_rsi_divergence(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    bearish = _bucket(attribution, "rsi_div_bucket", "bearish")
+    bullish = _bucket(attribution, "rsi_div_bucket", "bullish")
+    if _negative(bearish):
+        assert bearish is not None
+        for bars in (20, 10):
+            out.append(
+                _candidate(
+                    "rsi_divergence",
+                    f"Skip bearish RSI divergence over {bars} bars",
+                    f"Skip longs when the bar makes a new high over the last {bars} bars but RSI(14) is lower than at the prior high.",
+                    {"rsi_div_bars": bars},
+                    f"Longs at a bearish RSI divergence lost money: {_line(bearish)}.",
+                    f"Skipping bearish divergences raises {BARS_TEXT}.",
+                    _score(bearish, 4.0),
+                )
+            )
+    if _negative(bullish):
+        assert bullish is not None
+        for bars in (20, 10):
+            out.append(
+                _candidate(
+                    "rsi_divergence",
+                    f"Skip bullish RSI divergence over {bars} bars",
+                    f"Skip shorts when the bar makes a new low over the last {bars} bars but RSI(14) is higher than at the prior low.",
+                    {"rsi_div_bars": bars},
+                    f"Shorts at a bullish RSI divergence lost money: {_line(bullish)}.",
+                    f"Skipping bullish divergences raises {BARS_TEXT}.",
+                    _score(bullish, 4.0),
+                )
+            )
+    return out
+
+
+def rule_btc_corr(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    high = _bucket(attribution, "btc_corr_bucket", "high")
+    low = _bucket(attribution, "btc_corr_bucket", "low")
+    if _negative(high):
+        assert high is not None
+        for target in (0.8, 0.6):
+            out.append(
+                _candidate(
+                    "btc_corr",
+                    f"BTC correlation cap {target:g}",
+                    f"Skip entries when the 30-day correlation with BTC is above {target:g}.",
+                    {"btc_corr_days": 30, "btc_corr_max": target},
+                    f"Trades when the coin moved with BTC lost money: {_line(high)}.",
+                    f"Capping the BTC correlation at {target:g} raises {BARS_TEXT}.",
+                    _score(high, 4.0),
+                )
+            )
+    if _negative(low):
+        assert low is not None
+        for target in (0.5, 0.7):
+            out.append(
+                _candidate(
+                    "btc_corr",
+                    f"BTC correlation floor {target:g}",
+                    f"Skip entries when the 30-day correlation with BTC is below {target:g}.",
+                    {"btc_corr_days": 30, "btc_corr_min": target},
+                    f"Trades when the coin was decoupled from BTC lost money: {_line(low)}.",
+                    f"Raising the BTC correlation floor to {target:g} raises {BARS_TEXT}.",
+                    _score(low, 4.0),
+                )
+            )
+    return out
+
+
+def rule_eth_btc_corr(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    high = _bucket(attribution, "eth_btc_corr_bucket", "high")
+    low = _bucket(attribution, "eth_btc_corr_bucket", "low")
+    if _negative(high):
+        assert high is not None
+        for target in (0.8, 0.6):
+            out.append(
+                _candidate(
+                    "eth_btc_corr",
+                    f"BTC/ETH correlation cap {target:g}",
+                    f"Skip entries when the 30-day correlation between BTC and ETH is above {target:g}.",
+                    {"eth_btc_corr_days": 30, "eth_btc_corr_max": target},
+                    f"Trades when BTC and ETH moved as one lost money: {_line(high)}.",
+                    f"Capping the BTC/ETH correlation at {target:g} raises {BARS_TEXT}.",
+                    _score(high, 4.0),
+                )
+            )
+    if _negative(low):
+        assert low is not None
+        for target in (0.3, 0.5):
+            out.append(
+                _candidate(
+                    "eth_btc_corr",
+                    f"BTC/ETH correlation floor {target:g}",
+                    f"Skip entries when the 30-day correlation between BTC and ETH is below {target:g}.",
+                    {"eth_btc_corr_days": 30, "eth_btc_corr_min": target},
+                    f"Trades when BTC and ETH moved apart lost money: {_line(low)}.",
+                    f"Raising the BTC/ETH correlation floor to {target:g} raises {BARS_TEXT}.",
+                    _score(low, 4.0),
+                )
+            )
+    return out
+
+
+def rule_vol_rank(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "vol_rank_bucket", "low")
+    high = _bucket(attribution, "vol_rank_bucket", "high")
+    if _negative(low):
+        assert low is not None
+        for target in (50.0, 33.0):
+            out.append(
+                _candidate(
+                    "vol_rank",
+                    f"Relative volume floor {target:g}%",
+                    f"Only take breakouts when the bar volume is above the {target:g}th percentile of the last 200 bars.",
+                    {"vol_rank_bars": 200, "vol_rank_min": target},
+                    f"Breakouts on quiet volume lost money: {_line(low)}.",
+                    f"Requiring relative volume above {target:g}% raises {BARS_TEXT}.",
+                    _score(low, 4.0),
+                )
+            )
+    if _negative(high):
+        assert high is not None
+        for target in (90.0, 80.0):
+            out.append(
+                _candidate(
+                    "vol_rank",
+                    f"Relative volume cap {target:g}%",
+                    f"Skip breakouts when the bar volume is above the {target:g}th percentile of the last 200 bars.",
+                    {"vol_rank_bars": 200, "vol_rank_max": target},
+                    f"Breakouts on volume spikes lost money: {_line(high)}.",
+                    f"Capping relative volume at {target:g}% raises {BARS_TEXT}.",
+                    _score(high, 4.0),
+                )
+            )
+    return out
+
+
+def rule_liquidity(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    thin = _bucket(attribution, "dollar_vol_bucket", "thin")
+    if _negative(thin):
+        assert thin is not None
+        for target in (1.0, 2.0):
+            out.append(
+                _candidate(
+                    "liquidity",
+                    f"Dollar volume floor {target:g}M",
+                    f"Skip entries when the median 50-bar dollar volume is below {target:g} million USDT.",
+                    {"dollar_vol_bars": 50, "dollar_vol_min": target},
+                    f"Breakouts in thin markets lost money: {_line(thin)}.",
+                    f"Requiring at least {target:g}M of median dollar volume raises {BARS_TEXT}.",
+                    _score(thin, 3.0),
+                )
+            )
+    return out
+
+
+def rule_funding_oi(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    crowded_long = _bucket(attribution, "funding_oi_bucket", "crowded long")
+    crowded_short = _bucket(attribution, "funding_oi_bucket", "crowded short")
+    if _negative(crowded_long):
+        assert crowded_long is not None
+        for bps, change in ((3.0, 2.0), (5.0, 3.0)):
+            out.append(
+                _candidate(
+                    "funding_oi",
+                    f"Funding {bps:g} bps with open interest +{change:g}%",
+                    f"Skip longs when the funding rate is above {bps:g} bps and BTC open interest grew more than {change:g}% in 24 hours.",
+                    {"funding_oi_bps": bps, "funding_oi_change": change},
+                    f"Longs when funding was high and open interest was rising lost money: {_line(crowded_long)}.",
+                    f"Skipping crowded longs raises {BARS_TEXT}.",
+                    _score(crowded_long, 4.0),
+                )
+            )
+    if _negative(crowded_short):
+        assert crowded_short is not None
+        for bps, change in ((3.0, 2.0), (5.0, 3.0)):
+            out.append(
+                _candidate(
+                    "funding_oi",
+                    f"Funding -{bps:g} bps with open interest +{change:g}%",
+                    f"Skip shorts when the funding rate is below minus {bps:g} bps and BTC open interest grew more than {change:g}% in 24 hours.",
+                    {"funding_oi_bps": bps, "funding_oi_change": change},
+                    f"Shorts when funding was negative and open interest was rising lost money: {_line(crowded_short)}.",
+                    f"Skipping crowded shorts raises {BARS_TEXT}.",
+                    _score(crowded_short, 4.0),
+                )
+            )
+    return out
+
+
 RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], ...] = (
     rule_weekday,
     rule_month,
@@ -1294,6 +1527,13 @@ RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], .
     rule_etf,
     rule_oi,
     rule_funding_extreme,
+    rule_wick,
+    rule_rsi_divergence,
+    rule_btc_corr,
+    rule_eth_btc_corr,
+    rule_vol_rank,
+    rule_liquidity,
+    rule_funding_oi,
 )
 
 

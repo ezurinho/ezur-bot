@@ -532,6 +532,8 @@ export interface ResearchIdea {
   passes: boolean;
   cagr7: number;
   why: string;
+  family?: string;
+  source?: string;
 }
 
 export interface ResearchNumbers {

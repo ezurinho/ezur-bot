@@ -43,7 +43,17 @@ from .market.macro import (
     sum_at,
     xs_momentum_percentile,
 )
-from .strategy.indicators import adx, atr, highest, lowest, rsi, sma
+from .strategy.indicators import (
+    adx,
+    atr,
+    dollar_volume_millions,
+    highest,
+    lowest,
+    rsi,
+    rsi_divergence,
+    sma,
+    volume_rank,
+)
 from .strategy.regime import ethbtc_regime, market_breadth_pct
 
 FEATURE_SCHEMA = 1
@@ -220,6 +230,12 @@ def indicator_snapshot(
         "channel_side": "unknown",
         "volume_ratio": None,
         "body_position": None,
+        "upper_wick_pct": None,
+        "lower_wick_pct": None,
+        "volume_rank": None,
+        "dollar_volume_m": None,
+        "rsi_div_kind": None,
+        "rsi_div_gap": None,
         "momentum_pct": None,
         "momentum_30d_pct": None,
     }
@@ -264,6 +280,11 @@ def indicator_snapshot(
             volume_ratio = float(last.v) / average
     span = last.h - last.l
     body_position = (last.c - last.l) / span if span > 0 else None
+    upper_wick = (last.h - max(last.o, last.c)) / span * 100.0 if span > 0 else None
+    lower_wick = (min(last.o, last.c) - last.l) / span * 100.0 if span > 0 else None
+    vol_rank = volume_rank(window, 200)
+    dollar_vol = dollar_volume_millions(window, 50)
+    div = rsi_divergence(window, rsi_period, 20) if rsi_period > 0 else None
     momentum_pct: float | None = None
     momentum_days = int(settings.get("momentum_days") or 0)
     if momentum_days > 0:
@@ -283,6 +304,12 @@ def indicator_snapshot(
         "channel_side": channel_side,
         "volume_ratio": _round(volume_ratio, 3),
         "body_position": _round(body_position, 3),
+        "upper_wick_pct": _round(upper_wick, 1),
+        "lower_wick_pct": _round(lower_wick, 1),
+        "volume_rank": _round(vol_rank, 1),
+        "dollar_volume_m": _round(dollar_vol, 3),
+        "rsi_div_kind": div[0] if div else None,
+        "rsi_div_gap": _round(div[1], 2) if div else None,
         "momentum_pct": _round(momentum_pct, 2),
         "momentum_30d_pct": _round(momentum_30d_pct, 2),
     }
@@ -486,6 +513,14 @@ def closed_features(
     etf_flow = sum_at(macro_map.get("ETF_FLOW"), opened, 5) if opened is not None else None
     oi_change = change_pct_at(macro_map.get("BTC_OI"), opened, 1) if opened is not None else None
     oi_pct = percentile_at(macro_map.get("BTC_OI"), opened, 365) if opened is not None else None
+    btc_corr_30d = correlation_to_btc(bars, btc_bars, opened, 30) if opened is not None else None
+    eth_btc_corr = (
+        correlation_to_btc(
+            (market_bars or {}).get("ETH"), (market_bars or {}).get("BTC"), opened, 30
+        )
+        if opened is not None
+        else None
+    )
     return {
         "schema": FEATURE_SCHEMA,
         "kind": "closed",
@@ -521,6 +556,8 @@ def closed_features(
         "etf_flow_5d": _round(_finite(etf_flow), 2),
         "oi_change_24h": _round(_finite(oi_change), 3),
         "oi_percentile": _round(_finite(oi_pct), 1),
+        "btc_corr_30d": _round(_finite(btc_corr_30d), 3),
+        "eth_btc_corr_30d": _round(_finite(eth_btc_corr), 3),
         **regime,
         **breadth,
         "tags": [str(tag) for tag in (tags or [])],
@@ -535,8 +572,26 @@ def filter_code(detail: str) -> str:
     text = (detail or "").lower()
     if "adx" in text:
         return "strategy_filter_adx"
+    if "divergence" in text:
+        return "strategy_filter_rsi_divergence"
     if "rsi" in text:
         return "strategy_filter_rsi"
+    if "wick" in text:
+        return "strategy_filter_wick"
+    if "btc/eth correlation" in text:
+        return "strategy_filter_eth_btc_corr"
+    if "btc correlation" in text:
+        return "strategy_filter_btc_corr"
+    if "dollar volume" in text:
+        return "strategy_filter_liquidity"
+    if "volume percentile" in text:
+        return "strategy_filter_volume_rank"
+    if "funding" in text:
+        return "strategy_filter_funding"
+    if "allowed hours" in text:
+        return "strategy_filter_hour_allow"
+    if "allowed days" in text:
+        return "strategy_filter_weekday_allow"
     if "volume" in text:
         return "strategy_filter_volume"
     if "breakout" in text:

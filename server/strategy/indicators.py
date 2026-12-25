@@ -105,6 +105,76 @@ def rsi(closes: list[float], period: int) -> float | None:
     return 100.0 - 100.0 / (1.0 + rs)
 
 
+def rsi_series(closes: list[float], period: int) -> list[float | None]:
+    """RSI for each bar: None until there are ``period + 1`` closes."""
+    if period <= 0:
+        return [None] * len(closes)
+    out: list[float | None] = [None] * len(closes)
+    for index in range(period, len(closes)):
+        gains = 0.0
+        losses = 0.0
+        for position in range(index - period, index):
+            delta = closes[position + 1] - closes[position]
+            if delta >= 0:
+                gains += delta
+            else:
+                losses -= delta
+        if losses == 0:
+            out[index] = 100.0 if gains > 0 else 50.0
+        else:
+            rs = gains / losses
+            out[index] = 100.0 - 100.0 / (1.0 + rs)
+    return out
+
+
+def rsi_divergence(bars: list[Bar], period: int, lookback: int) -> tuple[str, float] | None:
+    """RSI gap at a new extreme over the last ``lookback`` bars.
+
+    Returns ("high", rsi_now - rsi_at_prior_high) when the last bar's high is
+    at or above the highest high of the previous ``lookback`` bars, or
+    ("low", rsi_now - rsi_at_prior_low) at a new low. None when there is no
+    new extreme or not enough history.
+    """
+    if lookback <= 0 or period <= 0 or len(bars) < lookback + period + 2:
+        return None
+    window = bars[-(lookback + period + 2) :]
+    closes = [float(bar.c) for bar in window]
+    series = rsi_series(closes, period)
+    last = window[-1]
+    prior = window[-lookback - 1 : -1]
+    prior_rsi = series[-lookback - 1 : -1]
+    now = series[-1]
+    if now is None or not prior:
+        return None
+    high_bar = max(range(len(prior)), key=lambda index: prior[index].h)
+    low_bar = min(range(len(prior)), key=lambda index: prior[index].l)
+    if last.h > prior[high_bar].h and prior_rsi[high_bar] is not None:
+        return "high", now - prior_rsi[high_bar]
+    if last.l < prior[low_bar].l and prior_rsi[low_bar] is not None:
+        return "low", now - prior_rsi[low_bar]
+    return None
+
+
+def volume_rank(bars: list[Bar], lookback: int) -> float | None:
+    """Percentile (0..100) of the last bar's volume within the last ``lookback`` bars."""
+    if lookback <= 1 or len(bars) < lookback:
+        return None
+    window = [float(bar.v) for bar in bars[-lookback:]]
+    last = window[-1]
+    below = sum(1 for value in window if value <= last)
+    return below / len(window) * 100.0
+
+
+def dollar_volume_millions(bars: list[Bar], lookback: int) -> float | None:
+    """Median close times volume over the last ``lookback`` bars, in millions."""
+    if lookback <= 0 or len(bars) < lookback:
+        return None
+    values = sorted(float(bar.c) * float(bar.v) for bar in bars[-lookback:])
+    middle = len(values) // 2
+    median = values[middle] if len(values) % 2 else (values[middle - 1] + values[middle]) / 2.0
+    return median / 1e6
+
+
 def adx(bars: list[Bar], period: int) -> float | None:
     """Wilder ADX over the last ``2 * period`` bars (trend strength, 0..100).
 
