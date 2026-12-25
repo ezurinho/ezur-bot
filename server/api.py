@@ -1270,6 +1270,127 @@ def post_paper_replay(request: Request, force: bool = False) -> dict[str, Any]:
     return {**paper_replay(settings, profile_dir), "started": started}
 
 
+def _paper_test_row(row: dict[str, Any], *, status: str) -> dict[str, Any]:
+    r_value = row.get("r_multiple")
+    return {
+        "status": status,
+        "symbol": row.get("symbol"),
+        "side": row.get("side"),
+        "units": row.get("units"),
+        "entry_price": row.get("entry_price"),
+        "exit_price": row.get("exit_price"),
+        "stop_price": row.get("stop_price"),
+        "target_price": row.get("target_price"),
+        "opened_ts": row.get("opened_ts"),
+        "closed_ts": row.get("closed_ts"),
+        "pnl_net": round(float(row.get("pnl_net") or 0.0), 2),
+        "r_multiple": round(float(r_value), 4) if r_value is not None else None,
+        "exit_reason": row.get("exit_reason") or "",
+    }
+
+
+@router.get("/paper-test")
+def get_paper_test(request: Request) -> dict[str, Any]:
+    """The paper test page: the goal, every trade since the start, the equity curve and the shadow."""
+    from .paper_goal import PAPER_GOAL_START, paper_goal
+    from .paper_shadow import paper_shadow, start_shadow
+
+    engine = _engine(request)
+    store = _store(request)
+    try:
+        trades = store.all_trades(mode=engine.mode) or []
+    except Exception:  # noqa: BLE001 - a broken read must not break the page
+        trades = []
+    goal = paper_goal(trades)
+    start_at = datetime.fromisoformat(PAPER_GOAL_START)
+    closed: list[dict[str, Any]] = []
+    for trade in trades:
+        row = trade.model_dump(mode="json") if hasattr(trade, "model_dump") else dict(trade)
+        closed_at = row.get("closed_ts")
+        if not closed_at:
+            continue
+        try:
+            stamp = datetime.fromisoformat(str(closed_at).replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=timezone.utc)
+        if stamp < start_at:
+            continue
+        closed.append(row)
+    closed.sort(key=lambda row: str(row.get("closed_ts") or ""))
+    rows: list[dict[str, Any]] = []
+    equity: list[dict[str, Any]] = [{"ts": PAPER_GOAL_START, "net": 0.0}]
+    cumulative = 0.0
+    for row in closed:
+        pnl = float(row.get("pnl_net") or 0.0)
+        cumulative += pnl
+        equity.append({"ts": row.get("closed_ts"), "net": round(cumulative, 2)})
+        rows.append(_paper_test_row(row, status="closed"))
+    positions = engine.positions() if hasattr(engine, "positions") else []
+    if not positions and getattr(engine.state, "position", None) is not None:
+        positions = [engine.state.position]
+    for position in positions:
+        data = position.model_dump(mode="json") if hasattr(position, "model_dump") else dict(position)
+        r_open = data.get("r_open")
+        unrealized = float(data.get("unrealized") or 0.0)
+        row = _paper_test_row(
+            {
+                **data,
+                "exit_price": None,
+                "closed_ts": None,
+                "pnl_net": unrealized,
+                "r_multiple": r_open,
+                "exit_reason": "",
+            },
+            status="open",
+        )
+        row["unrealized"] = round(unrealized, 2)
+        row["r_open"] = round(float(r_open), 4) if r_open is not None else None
+        rows.append(row)
+    rows.sort(key=lambda item: str(item.get("opened_ts") or ""))
+    settings = getattr(request.app.state, "configured_settings", None) or engine.settings
+    profile_dir = Path(request.app.state.config_path).parent
+    shadow = paper_shadow(settings, profile_dir)
+    if not shadow.get("available") and not shadow.get("computing") and shadow.get("reason") is None:
+        start_shadow(settings, profile_dir)
+        shadow = paper_shadow(settings, profile_dir)
+    return {
+        "start": PAPER_GOAL_START,
+        "goal": goal,
+        "trades": rows,
+        "equity": equity,
+        "shadow": shadow,
+    }
+
+
+@router.get("/paper-shadow")
+def get_paper_shadow(request: Request) -> dict[str, Any]:
+    """The shadow of the paper test: the same rules on the same candles since the test started."""
+    from .paper_shadow import paper_shadow, start_shadow
+
+    engine = _engine(request)
+    settings = getattr(request.app.state, "configured_settings", None) or engine.settings
+    profile_dir = Path(request.app.state.config_path).parent
+    payload = paper_shadow(settings, profile_dir)
+    if not payload.get("available") and not payload.get("computing") and payload.get("reason") is None:
+        start_shadow(settings, profile_dir)
+        payload = paper_shadow(settings, profile_dir)
+    return payload
+
+
+@router.post("/paper-shadow")
+def post_paper_shadow(request: Request, force: bool = False) -> dict[str, Any]:
+    """Start the shadow in the background; GET reads the result."""
+    from .paper_shadow import paper_shadow, start_shadow
+
+    engine = _engine(request)
+    settings = getattr(request.app.state, "configured_settings", None) or engine.settings
+    profile_dir = Path(request.app.state.config_path).parent
+    started = start_shadow(settings, profile_dir, force=force)
+    return {**paper_shadow(settings, profile_dir), "started": started}
+
+
 @router.get("/research")
 def get_research() -> dict[str, Any]:
     """The latest research round: what was tested, what passed and the decision."""
@@ -1279,7 +1400,7 @@ def get_research() -> dict[str, Any]:
 
 
 class AgentRunRequest(BaseModel):
-    max_proposals: int = Field(default=3, ge=1, le=3)
+    max_proposals: int = Field(default=3, ge=1, le=4)
 
 
 class AgentRollbackRequest(BaseModel):

@@ -855,6 +855,12 @@ export const api = {
     ),
   brain: () => request<import("./brain").BrainPayload>("/api/brain"),
   paperGoal: () => request<import("./types").PaperGoalInfo>("/api/paper-goal"),
+  paperTest: () => request<import("./types").PaperTestInfo>("/api/paper-test"),
+  paperShadow: () => request<import("./types").PaperShadowInfo>("/api/paper-shadow"),
+  runPaperShadow: (force = false) =>
+    request<import("./types").PaperShadowInfo>(`/api/paper-shadow${force ? "?force=true" : ""}`, {
+      method: "POST",
+    }),
   paperReplay: () => request<PaperReplayInfo>("/api/paper-replay"),
   research: () => request<import("./types").ResearchInfo>("/api/research"),
   agent: () => request<import("./types").AgentInfo>("/api/agent"),

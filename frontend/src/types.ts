@@ -448,6 +448,61 @@ export interface PaperReplayInfo {
   computed_at?: string;
 }
 
+export interface PaperTestTrade {
+  status: "open" | "closed";
+  symbol: string;
+  side: string;
+  units: number;
+  entry_price: number;
+  exit_price: number | null;
+  stop_price: number | null;
+  target_price: number | null;
+  opened_ts: string;
+  closed_ts: string | null;
+  pnl_net: number;
+  r_multiple: number | null;
+  exit_reason: string;
+  unrealized?: number;
+  r_open?: number | null;
+}
+
+export interface PaperEquityPoint {
+  ts: string;
+  net: number;
+}
+
+export interface PaperShadowInfo {
+  available: boolean;
+  computing: boolean;
+  cached?: boolean;
+  started?: boolean;
+  reason?: string;
+  key?: string;
+  start?: string;
+  end?: string | null;
+  symbols?: string[];
+  trades?: number;
+  open?: number;
+  net?: number;
+  profit_factor?: number | null;
+  win_rate?: number;
+  avg_r?: number;
+  max_drawdown?: number;
+  max_drawdown_pct?: number;
+  equity?: PaperEquityPoint[];
+  rows?: PaperTestTrade[];
+  note?: string;
+  computed_at?: string;
+}
+
+export interface PaperTestInfo {
+  start: string;
+  goal: PaperGoalInfo;
+  trades: PaperTestTrade[];
+  equity: PaperEquityPoint[];
+  shadow: PaperShadowInfo;
+}
+
 export interface ResearchIdea {
   name: string;
   passes: boolean;
