@@ -10,7 +10,7 @@ from __future__ import annotations
 import sqlite3
 from datetime import datetime, timezone
 
-CURRENT_VERSION = 7
+CURRENT_VERSION = 8
 
 MIGRATIONS: dict[int, list[str]] = {
     1: [
@@ -200,6 +200,72 @@ MIGRATIONS[7] = [
         note TEXT NOT NULL DEFAULT '',
         tags TEXT NOT NULL DEFAULT '[]',
         updated_ts TEXT NOT NULL DEFAULT ''
+    )
+    """,
+]
+
+# v8: the enriched journal and the agent memory. One row per closed trade and
+# per skipped signal keeps the market features the attribution engine groups;
+# the agent keeps its rounds, its pre-registered proposals and the strategy
+# versions it may roll back to. Nothing here touches the trades table.
+MIGRATIONS[8] = [
+    """
+    CREATE TABLE IF NOT EXISTS trade_features (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind TEXT NOT NULL,
+        ref_key TEXT NOT NULL,
+        trade_id INTEGER,
+        signal_key TEXT NOT NULL DEFAULT '',
+        symbol TEXT NOT NULL,
+        side TEXT NOT NULL DEFAULT '',
+        ts TEXT NOT NULL,
+        reason TEXT NOT NULL DEFAULT '',
+        features TEXT NOT NULL DEFAULT '{}',
+        created_ts TEXT NOT NULL DEFAULT ''
+    )
+    """,
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_trade_features_ref ON trade_features(ref_key)",
+    "CREATE INDEX IF NOT EXISTS idx_trade_features_kind ON trade_features(kind, ts)",
+    """
+    CREATE TABLE IF NOT EXISTS agent_rounds (
+        id TEXT PRIMARY KEY,
+        created_ts TEXT NOT NULL,
+        trigger TEXT NOT NULL DEFAULT 'manual',
+        status TEXT NOT NULL DEFAULT 'done',
+        summary TEXT NOT NULL DEFAULT '{}',
+        report TEXT NOT NULL DEFAULT '{}'
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS agent_proposals (
+        id TEXT PRIMARY KEY,
+        round_id TEXT NOT NULL,
+        created_ts TEXT NOT NULL,
+        name TEXT NOT NULL,
+        rule TEXT NOT NULL DEFAULT '',
+        params TEXT NOT NULL DEFAULT '{}',
+        why TEXT NOT NULL DEFAULT '',
+        expected TEXT NOT NULL DEFAULT '{}',
+        signature TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'proposed',
+        result TEXT NOT NULL DEFAULT '{}',
+        decided_ts TEXT
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_agent_proposals_round ON agent_proposals(round_id)",
+    "CREATE INDEX IF NOT EXISTS idx_agent_proposals_signature ON agent_proposals(signature)",
+    """
+    CREATE TABLE IF NOT EXISTS strategy_versions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        version TEXT NOT NULL,
+        created_ts TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'active',
+        source TEXT NOT NULL DEFAULT 'baseline',
+        proposal_id TEXT NOT NULL DEFAULT '',
+        strategy_id TEXT NOT NULL DEFAULT '',
+        params TEXT NOT NULL DEFAULT '{}',
+        note TEXT NOT NULL DEFAULT '',
+        metrics TEXT NOT NULL DEFAULT '{}'
     )
     """,
 ]

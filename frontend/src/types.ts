@@ -497,6 +497,95 @@ export interface ResearchInfo {
   source?: string;
 }
 
+export interface AgentProposalResult {
+  passes?: boolean;
+  why?: string;
+  family?: string;
+  changes?: Record<string, unknown>;
+  checks?: Record<string, { passes?: boolean; why?: string }>;
+  stages?: Record<string, Record<string, unknown>>;
+  daily_sharpe?: number | null;
+  elapsed_s?: number;
+  [key: string]: unknown;
+}
+
+export interface AgentProposal {
+  id: string;
+  name: string;
+  rule: string;
+  why: string;
+  expected?: { statement?: string; direction?: string; evidence?: string } | Record<string, unknown>;
+  params?: Record<string, unknown>;
+  status: string;
+  result?: AgentProposalResult | null;
+  created_ts?: string | null;
+  decided_ts?: string | null;
+}
+
+export interface AgentRound {
+  id: string;
+  created_ts: string;
+  trigger: string;
+  decision?: string | null;
+  proposals?: number | null;
+  passed?: number | null;
+  promoted?: string | null;
+}
+
+export interface AgentBucket {
+  key: string;
+  label: string;
+  trades?: number;
+  win_rate?: number | null;
+  expectancy_r?: number | null;
+  profit_factor?: number | null;
+  net?: number;
+  line?: string;
+}
+
+export interface AgentVersion {
+  id: number;
+  version: string;
+  created_ts: string;
+  status: string;
+  source: string;
+  proposal_id: string;
+  strategy_id: string;
+  params: Record<string, unknown>;
+  note: string;
+  metrics: Record<string, unknown>;
+}
+
+export interface AgentInfo {
+  available: boolean;
+  round?: Record<string, unknown> | null;
+  round_id?: string | null;
+  rounds?: AgentRound[];
+  proposals?: AgentProposal[];
+  attribution?: {
+    trades?: number;
+    skipped?: number;
+    overall?: Record<string, number | null>;
+    top_wins?: AgentBucket[];
+    top_mistakes?: AgentBucket[];
+    skipped_top?: Array<{ reason: string; count: number; line: string }>;
+    note?: string;
+  };
+  memory?: {
+    total: number;
+    failed: number;
+    passed: number;
+    families?: Record<string, { failed: number; passed: number }>;
+    prior_trials?: number;
+  };
+  versions?: AgentVersion[];
+  active_version?: AgentVersion | null;
+  running?: boolean;
+  progress?: { stage?: string; detail?: string };
+  schedule?: { mode?: string; next_due?: string | null; last_round?: string | null };
+  note?: string;
+}
+
 export interface SnapshotData {
   status: EngineStatus;
   mode: RunMode;

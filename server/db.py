@@ -25,6 +25,56 @@ def _iso(value: datetime | None) -> str | None:
     return value.isoformat() if value is not None else None
 
 
+class _LockedCursor:
+    """A cursor whose reads hold the connection lock.
+
+    `execute` alone is not enough: the statement is stepped on `fetchone`,
+    `fetchall` or iteration, and a commit from another thread on the same
+    connection in between can hand back a half-built row.
+    """
+
+    def __init__(self, cursor: sqlite3.Cursor, lock: threading.RLock) -> None:
+        self._cursor = cursor
+        self._lock = lock
+
+    def fetchone(self):
+        with self._lock:
+            return self._cursor.fetchone()
+
+    def fetchall(self):
+        with self._lock:
+            return self._cursor.fetchall()
+
+    def fetchmany(self, size: int | None = None):
+        with self._lock:
+            if size is None:
+                return self._cursor.fetchmany()
+            return self._cursor.fetchmany(size)
+
+    def __iter__(self):
+        with self._lock:
+            yield from self._cursor
+
+    def close(self) -> None:
+        with self._lock:
+            self._cursor.close()
+
+    @property
+    def lastrowid(self):
+        return self._cursor.lastrowid
+
+    @property
+    def rowcount(self):
+        return self._cursor.rowcount
+
+    @property
+    def description(self):
+        return self._cursor.description
+
+    def __getattr__(self, item: str) -> Any:
+        return getattr(self._cursor, item)
+
+
 class _LockedConnection:
     """One SQLite connection, serialised across threads.
 
@@ -32,7 +82,8 @@ class _LockedConnection:
     the engine (event loop) and a request handler can both be inside
     `with self.conn:` at the same time — which surfaces as
     «cannot commit - no transaction is active». A re-entrant lock is the least
-    invasive truthful fix: writes are serialised, reads stay untouched.
+    invasive truthful fix: writes and the reads that step a statement are
+    serialised.
     """
 
     def __init__(self, conn: sqlite3.Connection) -> None:
@@ -41,11 +92,11 @@ class _LockedConnection:
 
     def execute(self, *args: Any, **kwargs: Any):
         with self._lock:
-            return self._conn.execute(*args, **kwargs)
+            return _LockedCursor(self._conn.execute(*args, **kwargs), self._lock)
 
     def executemany(self, *args: Any, **kwargs: Any):
         with self._lock:
-            return self._conn.executemany(*args, **kwargs)
+            return _LockedCursor(self._conn.executemany(*args, **kwargs), self._lock)
 
     def commit(self) -> None:
         with self._lock:
@@ -579,6 +630,306 @@ class Store:
             "next_cursor": runs[-1]["run_id"] if has_more and runs else None,
         }
 
+    # --- trade features ---------------------------------------------------
+    def save_trade_features(
+        self,
+        *,
+        kind: str,
+        ref_key: str,
+        trade_id: int | None,
+        signal_key: str,
+        symbol: str,
+        side: str,
+        ts: str,
+        reason: str,
+        features: dict[str, Any],
+    ) -> bool:
+        """Save one feature row once. A repeated key is ignored, not rewritten."""
+        with self.conn:
+            cur = self.conn.execute(
+                """
+                INSERT INTO trade_features (
+                    kind, ref_key, trade_id, signal_key, symbol, side, ts,
+                    reason, features, created_ts
+                ) VALUES (?,?,?,?,?,?,?,?,?,?)
+                ON CONFLICT(ref_key) DO NOTHING
+                """,
+                (
+                    kind,
+                    ref_key,
+                    trade_id,
+                    signal_key,
+                    symbol,
+                    side,
+                    ts,
+                    reason,
+                    json.dumps(features, default=str),
+                    _iso(datetime.now(timezone.utc)),
+                ),
+            )
+        return cur.rowcount > 0
+
+    def _feature_row(self, row: sqlite3.Row | dict[str, Any]) -> dict[str, Any]:
+        try:
+            features = json.loads(row["features"] or "{}")
+        except (TypeError, ValueError):
+            features = {}
+        return {
+            "id": int(row["id"]),
+            "kind": row["kind"],
+            "ref_key": row["ref_key"],
+            "trade_id": row["trade_id"],
+            "signal_key": row["signal_key"],
+            "symbol": row["symbol"],
+            "side": row["side"],
+            "ts": row["ts"],
+            "reason": row["reason"],
+            "features": features if isinstance(features, dict) else {},
+            "created_ts": row["created_ts"],
+        }
+
+    def list_trade_features(
+        self, kind: str | None = None, limit: int = 5000
+    ) -> list[dict[str, Any]]:
+        if kind is None:
+            rows = self.conn.execute(
+                "SELECT * FROM trade_features ORDER BY ts ASC, id ASC LIMIT ?", (limit,)
+            ).fetchall()
+        else:
+            rows = self.conn.execute(
+                "SELECT * FROM trade_features WHERE kind = ? ORDER BY ts ASC, id ASC LIMIT ?",
+                (kind, limit),
+            ).fetchall()
+        return [self._feature_row(row) for row in rows]
+
+    def count_trade_features(self, kind: str | None = None) -> int:
+        if kind is None:
+            row = self.conn.execute("SELECT COUNT(*) c FROM trade_features").fetchone()
+        else:
+            row = self.conn.execute(
+                "SELECT COUNT(*) c FROM trade_features WHERE kind = ?", (kind,)
+            ).fetchone()
+        return int(row["c"] or 0)
+
+    # --- agent memory -----------------------------------------------------
+    def save_agent_round(
+        self,
+        round_id: str,
+        *,
+        created_ts: str,
+        trigger: str,
+        status: str,
+        summary: dict[str, Any],
+        report: dict[str, Any],
+    ) -> None:
+        with self.conn:
+            self.conn.execute(
+                """
+                INSERT INTO agent_rounds (id, created_ts, trigger, status, summary, report)
+                VALUES (?,?,?,?,?,?)
+                ON CONFLICT(id) DO UPDATE SET
+                    status = excluded.status,
+                    summary = excluded.summary,
+                    report = excluded.report
+                """,
+                (
+                    round_id,
+                    created_ts,
+                    trigger,
+                    status,
+                    json.dumps(summary, default=str),
+                    json.dumps(report, default=str),
+                ),
+            )
+
+    def _round_row(self, row: sqlite3.Row | dict[str, Any]) -> dict[str, Any]:
+        try:
+            summary = json.loads(row["summary"] or "{}")
+        except (TypeError, ValueError):
+            summary = {}
+        try:
+            report = json.loads(row["report"] or "{}")
+        except (TypeError, ValueError):
+            report = {}
+        return {
+            "id": row["id"],
+            "created_ts": row["created_ts"],
+            "trigger": row["trigger"],
+            "status": row["status"],
+            "summary": summary if isinstance(summary, dict) else {},
+            "report": report if isinstance(report, dict) else {},
+        }
+
+    def list_agent_rounds(self, limit: int = 20) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            "SELECT * FROM agent_rounds ORDER BY created_ts DESC, rowid DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+        return [self._round_row(row) for row in rows]
+
+    def get_agent_round(self, round_id: str) -> dict[str, Any] | None:
+        row = self.conn.execute(
+            "SELECT * FROM agent_rounds WHERE id = ?", (round_id,)
+        ).fetchone()
+        return self._round_row(row) if row else None
+
+    def save_agent_proposal(self, proposal: dict[str, Any]) -> None:
+        with self.conn:
+            self.conn.execute(
+                """
+                INSERT INTO agent_proposals (
+                    id, round_id, created_ts, name, rule, params, why, expected,
+                    signature, status, result, decided_ts
+                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+                ON CONFLICT(id) DO UPDATE SET
+                    status = excluded.status,
+                    result = excluded.result,
+                    decided_ts = excluded.decided_ts
+                """,
+                (
+                    str(proposal["id"]),
+                    str(proposal.get("round_id") or ""),
+                    str(proposal.get("created_ts") or ""),
+                    str(proposal.get("name") or ""),
+                    str(proposal.get("rule") or ""),
+                    json.dumps(proposal.get("params") or {}, default=str),
+                    str(proposal.get("why") or ""),
+                    json.dumps(proposal.get("expected") or {}, default=str),
+                    str(proposal.get("signature") or ""),
+                    str(proposal.get("status") or "proposed"),
+                    json.dumps(proposal.get("result") or {}, default=str),
+                    proposal.get("decided_ts"),
+                ),
+            )
+
+    def update_agent_proposal(
+        self,
+        proposal_id: str,
+        *,
+        status: str,
+        result: dict[str, Any],
+        decided_ts: str | None,
+    ) -> None:
+        with self.conn:
+            self.conn.execute(
+                "UPDATE agent_proposals SET status = ?, result = ?, decided_ts = ? WHERE id = ?",
+                (status, json.dumps(result, default=str), decided_ts, proposal_id),
+            )
+
+    def _proposal_row(self, row: sqlite3.Row | dict[str, Any]) -> dict[str, Any]:
+        def parsed(name: str) -> dict[str, Any]:
+            try:
+                value = json.loads(row[name] or "{}")
+            except (TypeError, ValueError):
+                value = {}
+            return value if isinstance(value, dict) else {}
+
+        return {
+            "id": row["id"],
+            "round_id": row["round_id"],
+            "created_ts": row["created_ts"],
+            "name": row["name"],
+            "rule": row["rule"],
+            "params": parsed("params"),
+            "why": row["why"],
+            "expected": parsed("expected"),
+            "signature": row["signature"],
+            "status": row["status"],
+            "result": parsed("result"),
+            "decided_ts": row["decided_ts"],
+        }
+
+    def list_agent_proposals(
+        self, round_id: str | None = None, limit: int = 500
+    ) -> list[dict[str, Any]]:
+        if round_id is None:
+            rows = self.conn.execute(
+                "SELECT * FROM agent_proposals ORDER BY created_ts DESC, rowid DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        else:
+            rows = self.conn.execute(
+                "SELECT * FROM agent_proposals WHERE round_id = ? "
+                "ORDER BY created_ts ASC, rowid ASC LIMIT ?",
+                (round_id, limit),
+            ).fetchall()
+        return [self._proposal_row(row) for row in rows]
+
+    # --- strategy versions ------------------------------------------------
+    def save_strategy_version(
+        self,
+        *,
+        version: str,
+        created_ts: str,
+        status: str,
+        source: str,
+        proposal_id: str,
+        strategy_id: str,
+        params: dict[str, Any],
+        note: str,
+        metrics: dict[str, Any],
+    ) -> int:
+        with self.conn:
+            cur = self.conn.execute(
+                """
+                INSERT INTO strategy_versions (
+                    version, created_ts, status, source, proposal_id,
+                    strategy_id, params, note, metrics
+                ) VALUES (?,?,?,?,?,?,?,?,?)
+                """,
+                (
+                    version,
+                    created_ts,
+                    status,
+                    source,
+                    proposal_id,
+                    strategy_id,
+                    json.dumps(params, default=str),
+                    note,
+                    json.dumps(metrics, default=str),
+                ),
+            )
+        return int(cur.lastrowid or 0)
+
+    def _version_row(self, row: sqlite3.Row | dict[str, Any]) -> dict[str, Any]:
+        def parsed(name: str) -> dict[str, Any]:
+            try:
+                value = json.loads(row[name] or "{}")
+            except (TypeError, ValueError):
+                value = {}
+            return value if isinstance(value, dict) else {}
+
+        return {
+            "id": int(row["id"]),
+            "version": row["version"],
+            "created_ts": row["created_ts"],
+            "status": row["status"],
+            "source": row["source"],
+            "proposal_id": row["proposal_id"],
+            "strategy_id": row["strategy_id"],
+            "params": parsed("params"),
+            "note": row["note"],
+            "metrics": parsed("metrics"),
+        }
+
+    def list_strategy_versions(self, limit: int = 50) -> list[dict[str, Any]]:
+        rows = self.conn.execute(
+            "SELECT * FROM strategy_versions ORDER BY id DESC LIMIT ?", (limit,)
+        ).fetchall()
+        return [self._version_row(row) for row in rows]
+
+    def update_strategy_version_status(self, version_id: int, status: str) -> None:
+        with self.conn:
+            self.conn.execute(
+                "UPDATE strategy_versions SET status = ? WHERE id = ?", (status, version_id)
+            )
+
+    def active_strategy_version(self) -> dict[str, Any] | None:
+        row = self.conn.execute(
+            "SELECT * FROM strategy_versions WHERE status = 'active' ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+        return self._version_row(row) if row else None
+
     # --- maintenance ------------------------------------------------------
     def stats_counts(self) -> dict[str, int]:
         return {
@@ -599,15 +950,22 @@ class Store:
         with self.conn:
             if include_backtests:
                 self.conn.execute("DELETE FROM trade_journal")
+                self.conn.execute("DELETE FROM trade_features WHERE kind = 'closed'")
                 self.conn.execute("DELETE FROM trades")
             elif mode is not None:
                 self.conn.execute(
                     "DELETE FROM trade_journal WHERE trade_id IN (SELECT id FROM trades WHERE mode = ?)",
                     (mode,),
                 )
+                self.conn.execute(
+                    "DELETE FROM trade_features WHERE kind = 'closed' AND trade_id IN "
+                    "(SELECT id FROM trades WHERE mode = ?)",
+                    (mode,),
+                )
                 self.conn.execute("DELETE FROM trades WHERE mode = ?", (mode,))
             else:
                 self.conn.execute("DELETE FROM trade_journal")
+                self.conn.execute("DELETE FROM trade_features WHERE kind = 'closed'")
                 self.conn.execute("DELETE FROM trades")
             self.conn.execute("DELETE FROM equity")
             self.conn.execute("DELETE FROM events")

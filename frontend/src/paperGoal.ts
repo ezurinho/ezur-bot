@@ -146,7 +146,7 @@ export function paperGoalHint(goal: PaperGoalInfo, nowMs?: number): string {
     if (days >= 1) started = `${started} (${days} ${days === 1 ? "day" : "days"} ago)`;
     else if (days === 0) started = `${started} (today)`;
   }
-  return `Started ${started} · ${tail} · Paper money only. No real order is placed.`;
+  return `Started ${started}, ${tail}. Paper money only. No real order is placed.`;
 }
 
 /** Closes made before the paper test started do not count for the test. */
@@ -203,7 +203,7 @@ export function paperGoalEdgeLine(goal: PaperGoalInfo): string {
     parts.push(`Payoff ${goal.payoff_ratio.toFixed(2)}`);
   }
   if (parts.length === 0) return "All trades were flat.";
-  return parts.join(" · ");
+  return parts.join(", ");
 }
 
 export function paperGoalBreakevenTone(goal: PaperGoalInfo): "good" | "bad" | "none" {

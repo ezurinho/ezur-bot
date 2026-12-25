@@ -214,7 +214,7 @@ describe("goal helpers", () => {
 
   it("says the test years and the honest tail", () => {
     expect(goalYearsLine(DEFAULT_GOAL)).toBe(
-      "Test years: 2020 +23,223 · 2021 +9,706 · 2022 +3,107 · 2023 +74,040 · 2024 +120,303 · 2025 +19,150 · 2026 +194,310. No losing year in the test. Not a promise.",
+      "Test years: 2020 +23,223, 2021 +9,706, 2022 +3,107, 2023 +74,040, 2024 +120,303, 2025 +19,150, 2026 +194,310. No losing year in the test. Not a promise.",
     );
     expect(goalYearsLine({ ...DEFAULT_GOAL, losing_years: [2025] })).toContain(
       "Losing years in the test: 2025.",
@@ -368,7 +368,7 @@ describe("Simple home 0.2.80: goal, day/night, plain words, week line", () => {
     await screen.findByText("recent closes");
     const line = container.querySelector("[data-week-line]") as HTMLElement;
     expect(line).not.toBeNull();
-    expect(line.textContent).toBe("This week: 2 trades closed · 1 won · 1 lost · +125.");
+    expect(line.textContent).toBe("This week: 2 trades closed, 1 won, 1 lost, +125.");
   });
 
   it("says when this week has no closed trades yet", async () => {

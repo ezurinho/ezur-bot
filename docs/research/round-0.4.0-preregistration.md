@@ -1,0 +1,120 @@
+# Round 0.4.0 pre-registration: the native research agent
+
+Paper research only. No account, no key, no order. Written before the gate runs.
+
+- Window: 2020-01-01 to 2026-12-01. The sealed holdout 2026-12-01 to
+  2027-05-31 is never opened.
+- Start: 25,000.00 USDT. Costs: 5 bps taker per side, one tick slippage,
+  next-open fills. Real Binance funding for BTC, ETH, SOL and XRP.
+- Baseline: the 0.3.9 shipped construction (channel_trend channel 30, stop 3 ATR,
+  trailing 4 ATR, one pyramid add at 1R, break-even at 1R, 1% risk, ADX 14 above 25,
+  200-bar trend filter, no Sunday fills; rule year_pf16_n75_dd30_core; construction
+  corr0_vol048_085; brake 20/100/125).
+  - 7 years: 922 trades, profit factor 2.225, net 483,584.25, 7-year CAGR 53.79%, closed drawdown 14.97%, marked drawdown 15.74%, losing years none.
+  - Without the best trade: net 391,498.50 (replay without it: 373,596.56).
+  - 2024-2026 fresh: 475 trades, net 73,235.50, closed drawdown 14.97%, marked drawdown 26.21%, losing years none.
+  - Daily Sharpe of the baseline replay: 0.1301 (600 days).
+
+## What the agent read
+
+- The deterministic attribution over 922 closed trades. Every feature is read on the entry bar from the 4h candles: weekday, month, ADX(14), RSI(14), ATR(14) as a percent of the close, breakout distance in ATR, volume against its 20-bar average, close strength in the bar range, BTC against its SMA(200), BTC 30-day volatility, correlation with BTC, funding at entry, MFE and MAE in R.
+- The memory: 12 ideas from round 0.3.9 already tested and failed. The agent never proposes a signature already in memory, and leaves a family alone after two failures.
+
+### Top mistakes in the baseline book
+
+- RSI: mid: 87 trades, 20% wins, -0.41 R each, PF 0.38, net -36,642.56
+- coin: FIL: 71 trades, 20% wins, -0.39 R each, PF 0.59, net -391.21
+- regime: below_high: 95 trades, 20% wins, -0.38 R each, PF 0.39, net -10,962.76
+
+### Top wins in the baseline book
+
+- month: November: 68 trades, 37% wins, +0.41 R each, PF 10.66, net +189,424.88
+- month: January: 72 trades, 46% wins, +0.34 R each, PF 6.74, net +96,644.48
+- channel side: above: 139 trades, 37% wins, +0.17 R each, PF 2.96, net +81,423.41
+
+## Proposals (pre-registered before the gate)
+
+### 1. Trailing stop 3 ATR
+
+- Rule: Trail the stop 3 ATR behind the best price instead of 4 ATR.
+- Params: `{"trail_atr_k": 3.0}`
+- Why: Exits left 1.23 R on the table on average: the book kept -6% of the best move.
+- Expected: A tighter trail keeps more of each move and raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.
+- Signature: `b3145ab8fce019083926533d`
+
+### 2. RSI floor 60
+
+- Rule: Only take breakouts when RSI(14) is at least 60: keep the strong momentum, skip the middle.
+- Params: `{"rsi_min": 60.0, "rsi_period": 14}`
+- Why: Middle RSI trades lost money: 87 trades, 20% wins, -0.41 R each, PF 0.38, net -36,642.56; high RSI trades did well: 411 trades, 29% wins, +0.04 R each, PF 3.00, net +356,918.12.
+- Expected: Taking only strong RSI breakouts raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.
+- Signature: `e88ea49820b06d19ef46111e`
+
+### 3. Skip Saturday entries
+
+- Rule: No new entries that fill on Saturday UTC (excluded_entry_weekdays adds 5).
+- Params: `{"excluded_entry_weekdays": [5, 6]}`
+- Why: Entries opened on Saturday lost money: 101 trades, 31% wins, -0.12 R each, PF 0.94, net -2,331.85.
+- Expected: Skipping Saturday entries raises the 7-year CAGR above 53.79% with drawdowns at or below 14.97% / 15.74%.
+- Signature: `3492e6610f4ddf810666b15b`
+
+## The gate (every bar must pass)
+
+1. Strategy backtest on the 8 active coins (BTC, ETH, SOL, XRP, AVAX, ETC, FIL, NEAR) with the real engine.
+2. Portfolio replay with the shipped construction and brake.
+3. Bars: 7-year CAGR above 53.79%; closed drawdown at most 14.97%; marked drawdown at most 15.74%; no losing year; at least 300 trades; net without the best trade above 373,596.56; 2024-2026 fresh net above 73,235.50 with closed drawdown at most 14.97% and marked drawdown at most 26.21%; no fresh losing year.
+4. Re-run on the 28 base coins and on the 40-coin pool with the same bars.
+5. Real engine check on 2026 only and 2024-2026: the engine matches the replay within 5% (or the difference is explained by the live engine's slot cap, the same rule the research rounds use).
+6. Monte Carlo (2000 one-year draws, seed 1): chance of ruin at most 5%, chance of a losing year at most 10%, median return above 0, p95 drawdown at most 20%.
+7. Walk-forward: 5 expanding folds over the last 70% of the window; at least 4 of 5 folds positive and the out-of-sample profit factor at least 1.3.
+8. Multiple testing: deflated Sharpe at least 0.95 against the baseline, every proposal tested and the 28 ideas of round 0.3.9 (30 or more trials); Bonferroni p below 0.05 / trials.
+
+Only a proposal that passes every bar is promoted to the live paper profile (strategy params only; risk is never touched). The rest is recorded as learned in the agent's memory.
+
+## Data hashes
+
+- `AAVE_4h.csv`: `06492f5963d5a7a557826fcca8a496444c3310cba5ab9c745f76da6a419aac23`
+- `ADA_4h.csv`: `63c4d88ad70babd3a308ae2f853adc57ff5dfad56673dd6087eac2ab21bd5506`
+- `ALGO_4h.csv`: `024a17eb4119a536e636e90f5e0e5f5dc922ea36de325efb4d87bf80810e4e80`
+- `APT_4h.csv`: `0945622fdd77d4e2aad34793df8bd01e6a00fa230973ef9263ecd8778b451124`
+- `ARB_4h.csv`: `9209cb575c07b2c2a29df7edc37f76807c4f6131c99297e2f00bd2163202aa6d`
+- `ATOM_4h.csv`: `0cc77f33827eb1910be4351c50f1f50a19303543ae57247fc2d89b08411a9f29`
+- `AVAX_4h.csv`: `9506debf0bb041c810af468c08a67ffafebd1a8e877443aec58aa7e611b29f90`
+- `BNB_4h.csv`: `bb4776df5cb8d1f6c352740b83a0e5b6fae336eb53cabf0e14919d3a4ed0b04f`
+- `BTC_4h.csv`: `438e72d4d85c0256a0cae45696e6383b07fbdd3d6153e423e6c2e9ae95647d15`
+- `DOGE_4h.csv`: `df841b34ecaf73156730191c44887e2eafb83f4cc1b8368f7952b18a8effef92`
+- `DOT_4h.csv`: `71fe1e32c1c31130393b0354b7daea7fa64ba29c66c7879afaceedf4645ad14a`
+- `ENA_4h.csv`: `f8c5e84d7b5b5bdc7e1804c0549e36ed294a1c3b0299cbdb41f816ec8f115ba8`
+- `ETC_4h.csv`: `50172b5009442cb6e29f8c9a5406728c7ed09eecb2747ece90231d8703e9ca8e`
+- `ETH_4h.csv`: `752af96e8ece0633b087802db00d8bf46bdd1c674281756a43363517ae607e0c`
+- `FIL_4h.csv`: `f499aa20da5f4055fd48253c8c2f8b94ce832e254b6715d7b5adae2cfe017433`
+- `HBAR_4h.csv`: `664d28322f0303801a9e11bad582a6edfdef7a86b355374d54ce561d41fadc45`
+- `ICP_4h.csv`: `9e81b4cbd1920ae0307ea50938eabf8b0aac6dba9f756af64f8a4f7f3fa33809`
+- `INJ_4h.csv`: `3f9c2c4b27efe6824fda201d5edd273152d48dd60032bbe3db03658d2d6d696e`
+- `JUP_4h.csv`: `ff62b30c8d10ca9fda55aa9c2ec883be21402c9516c251bcee19e8011b7bf67e`
+- `LDO_4h.csv`: `9715578cf81029b5dd7e2b4bd2977de5ba12f9582b36fbd5905140c8bdc6d163`
+- `LINK_4h.csv`: `73f81fe32d485d7c18e70957067f57685beaa1a4f9d64db04f3997bf3ca2cce6`
+- `LTC_4h.csv`: `4db061462be8affd33b2929523fcf08ce8c119158d813a64df58d574f785b26d`
+- `NEAR_4h.csv`: `ca6eaa9804ec4d243c7b9638a1f696633ccfef51d5315d128c237d16779249ae`
+- `OP_4h.csv`: `279f85ff609a66ea735601bfcfd6af47f98ee9e3638260a73283df400e69d041`
+- `ORDI_4h.csv`: `61391b524a9947b9032605179a898e6714dbc20d6b47233e3971b8fdff5a7f7e`
+- `PEPE_4h.csv`: `223c37b79c5ee5075e3d6044c4e702d894c79153b9e40460866593bc9fa95439`
+- `PYTH_4h.csv`: `7f27162b2866f47c05b521294e6b8fc73fdb4f16bbfd1cc530b406be08f7b287`
+- `RENDER_4h.csv`: `c228cf8864d031480359f72cabf857012af877935c0d79b54c43fc95ac3d7f76`
+- `SEI_4h.csv`: `5abb71b70fc2af071ea0a1336fb7ea2eb93cbaabf1f155be4203bbc9842927c0`
+- `SHIB_4h.csv`: `d026a4e63ebdfc5a1de11a917823ab520e305a7e651f0012ca9757ea4c5bdc3e`
+- `SOL_4h.csv`: `495f5b28f269e729266a3ce92d53ecd3b4eaeba0c9f833be3cfead92880b4ae7`
+- `STX_4h.csv`: `282f4734b0624c57127c55bbc493e2406d9b61f41b02b6b41168aa5f608da017`
+- `SUI_4h.csv`: `bbe6902aeaa4d8858c2c6c381cd53d2ca80c0fea84d78597fefc768f42663f2c`
+- `TIA_4h.csv`: `e599e2a1f383419213f7e14bda855f3d3102aa52e092538f4e8ded319ab75219`
+- `TRX_4h.csv`: `a0f954c1e3cc8052a46adc45ef29614a42ef279562af0f977647df24e56e0297`
+- `UNI_4h.csv`: `315a11937fdd2d4b571b024272bcbec55cfb9ab777da1dd0e3546c573236fd1f`
+- `WIF_4h.csv`: `a289c2b8e14e73ff72db0f974d85c533b6b5c8ecc50877d7b2486c2aefaf6b25`
+- `WLD_4h.csv`: `5a415a64627cf5bf8b21dc105091126fafd563d39d0c672ca9cf530bee09bfed`
+- `XLM_4h.csv`: `3d450b96705c9c03442653929ded54a88eb5baaa15be3500e25fdf8622883698`
+- `XRP_4h.csv`: `ca88d9e805edea6d7cec215805b8579755da5f24c426d4e540c8d7193ccfcc2e`
+- `BTC`: `0cb0e8f87796d53b381808fb173eb635e89d67c35c25487b7b0d356b8db097c3`
+- `ETH`: `c5d8e24ae08e10bfd3685c9611096fb3ee07b9dd1d9416c7c5c4b4fe7d91d055`
+- `SOL`: `84f3758640ba2b580e41209033cbb16c42f05de1343ff3eb12ee7b0bd303817f`
+- `XRP`: `93516b658b35734eb532696fca582a8115f6022aa280e295e231068ae403c1fa`
+

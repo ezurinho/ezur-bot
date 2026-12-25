@@ -14,7 +14,21 @@ import {
   researchRiskLine,
   researchVerdict,
 } from "../research";
-import type { PaperGoalInfo, PaperReplayInfo, ResearchInfo } from "../types";
+import type { AgentInfo, PaperGoalInfo, PaperReplayInfo, ResearchInfo } from "../types";
+import {
+  agentBucketLines,
+  agentHeadline,
+  agentJournalLine,
+  agentMemoryLine,
+  agentProposalExpected,
+  agentProposalRule,
+  agentProposalTone,
+  agentProposalVerdict,
+  agentProposalWhy,
+  agentRollbackRows,
+  agentScheduleLine,
+  agentVersionLine,
+} from "../agent";
 import { useToast } from "../toast";
 
 function shortNumber(value: number): string {
@@ -42,19 +56,22 @@ export function AutoTrading() {
   const [replay, setReplay] = useState<PaperReplayInfo | null>(null);
   const [forwardGoal, setForwardGoal] = useState<PaperGoalInfo | null>(null);
   const [research, setResearch] = useState<ResearchInfo | null>(null);
+  const [agent, setAgent] = useState<AgentInfo | null>(null);
+  const [agentBusy, setAgentBusy] = useState(false);
   const [replayBusy, setReplayBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<"simple" | "advanced">("simple");
 
   const load = useCallback(() => {
-    Promise.all([api.autoMode?.(), api.brain?.(), api.paperReplay?.(), api.paperGoal?.(), api.research?.()])
-      .then(([nextMode, nextBrain, nextReplay, nextForward, nextResearch]) => {
+    Promise.all([api.autoMode?.(), api.brain?.(), api.paperReplay?.(), api.paperGoal?.(), api.research?.(), api.agent?.()])
+      .then(([nextMode, nextBrain, nextReplay, nextForward, nextResearch, nextAgent]) => {
         if (nextMode) setMode(nextMode);
         if (nextBrain) setBrain(nextBrain);
         if (nextReplay && typeof nextReplay === "object") setReplay(nextReplay);
         if (nextForward && typeof nextForward === "object") setForwardGoal(nextForward);
         if (nextResearch && typeof nextResearch === "object") setResearch(nextResearch);
+        if (nextAgent && typeof nextAgent === "object") setAgent(nextAgent);
         setError(null);
       })
       .catch((cause: unknown) => {
@@ -111,6 +128,53 @@ export function AutoTrading() {
     }
   };
 
+  const runAgent = async () => {
+    if (agentBusy || agent?.running || typeof api.runAgent !== "function") return;
+    setAgentBusy(true);
+    try {
+      const result = await api.runAgent(2);
+      push({
+        title: result.started ? "Round started" : "A round is already running",
+        detail: result.started
+          ? "The agent reads the journal, writes the ideas down first, then the gate tests them on the 7-year candles."
+          : "Wait for the running round to finish.",
+        tone: result.started ? "good" : "info",
+      });
+      load();
+    } catch (cause) {
+      push({
+        title: "Could not start the round",
+        detail: cause instanceof Error ? cause.message : "could not start the round",
+        tone: "bad",
+      });
+    } finally {
+      setAgentBusy(false);
+    }
+  };
+
+  const rollbackAgent = async (versionId: number, version: string) => {
+    if (agentBusy || typeof api.rollbackAgent !== "function") return;
+    setAgentBusy(true);
+    try {
+      const result = await api.rollbackAgent(versionId);
+      if (result.agent && typeof result.agent === "object") setAgent(result.agent);
+      push({
+        title: "Strategy rolled back",
+        detail: `The strategy is back on ${version}. Risk settings did not change.`,
+        tone: "good",
+      });
+      load();
+    } catch (cause) {
+      push({
+        title: "Could not roll back",
+        detail: cause instanceof Error ? cause.message : "could not roll back the strategy",
+        tone: "bad",
+      });
+    } finally {
+      setAgentBusy(false);
+    }
+  };
+
   const active = mode?.mode ?? brain?.auto_mode ?? "auto";
   const risk = brain?.risk_now ?? mode?.risk_now ?? null;
   const preset: BrainPreset | null = brain?.preset ?? null;
@@ -137,6 +201,10 @@ export function AutoTrading() {
   const researchMc = researchReady && research ? researchMonteCarloLine(research) : "";
   const researchRiskRows = researchReady && research ? researchRiskCells(research) : [];
   const researchRiskText = researchReady && research ? researchRiskLine(research) : "";
+  const agentReady = Boolean(agent?.available);
+  const agentWins = agentReady ? agentBucketLines(agent?.attribution?.top_wins) : [];
+  const agentMistakes = agentReady ? agentBucketLines(agent?.attribution?.top_mistakes) : [];
+  const agentRollbacks = agentReady ? agentRollbackRows(agent) : [];
 
   return (
     <div className={`page auto-trading auto-view-${view}`} data-auto-trading data-mode={active} data-view={view}>
@@ -577,6 +645,154 @@ export function AutoTrading() {
           ) : null}
           <p className="auto-muted small" data-auto-research-note>
             {research.note}
+          </p>
+        </section>
+      ) : null}
+
+      {agentReady && agent ? (
+        <section
+          className="card auto-agent-card auto-advanced"
+          data-auto-agent
+          data-agent-running={agent.running ? "yes" : "no"}
+          data-agent-memory={agent.memory?.total ?? 0}
+          data-agent-proposals={agent.proposals?.length ?? 0}
+        >
+          <header className="card-header">
+            <h3>AI research</h3>
+            <span className="chip" data-auto-agent-chip>
+              {agent.running ? "running" : `${agent.memory?.total ?? 0} ideas in memory`}
+            </span>
+          </header>
+          <p className="auto-hero-line" data-auto-agent-line>
+            {agentHeadline(agent)}
+          </p>
+          {agent.running ? (
+            <p className="auto-muted small" data-auto-agent-progress>
+              {agent.progress?.detail || agent.progress?.stage || "Working…"}
+            </p>
+          ) : null}
+          <p className="auto-muted small" data-auto-agent-journal>
+            {agentJournalLine(agent)}
+          </p>
+          <dl className="auto-grid" data-auto-agent-numbers>
+            <div className="auto-cell">
+              <dt>closed trades read</dt>
+              <dd>{agent.attribution?.trades ?? 0}</dd>
+            </div>
+            <div className="auto-cell">
+              <dt>skipped signals</dt>
+              <dd>{agent.attribution?.skipped ?? 0}</dd>
+            </div>
+            <div className="auto-cell">
+              <dt>ideas in memory</dt>
+              <dd>{agent.memory?.total ?? 0}</dd>
+            </div>
+            <div className="auto-cell">
+              <dt>failed ideas</dt>
+              <dd>{agent.memory?.failed ?? 0}</dd>
+            </div>
+            <div className="auto-cell">
+              <dt>prior trials counted</dt>
+              <dd>{agent.memory?.prior_trials ?? 0}</dd>
+            </div>
+            <div className="auto-cell">
+              <dt>active version</dt>
+              <dd>{agent.active_version?.version ?? "baseline"}</dd>
+            </div>
+          </dl>
+          <div className="auto-agent-learned">
+            <div className="auto-agent-block" data-auto-agent-wins>
+              <span className="auto-agent-title">what worked</span>
+              {agentWins.length ? (
+                <ul className="auto-agent-list">
+                  {agentWins.map((line, index) => (
+                    <li key={`win-${index}`} className="auto-agent-row auto-agent-row-good">
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="auto-muted small">No clear win yet.</p>
+              )}
+            </div>
+            <div className="auto-agent-block" data-auto-agent-mistakes>
+              <span className="auto-agent-title">what went wrong</span>
+              {agentMistakes.length ? (
+                <ul className="auto-agent-list">
+                  {agentMistakes.map((line, index) => (
+                    <li key={`miss-${index}`} className="auto-agent-row auto-agent-row-bad">
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="auto-muted small">No clear mistake yet.</p>
+              )}
+            </div>
+          </div>
+          {(agent.proposals ?? []).length ? (
+            <ul className="auto-agent-proposals" data-auto-agent-proposal-list>
+              {(agent.proposals ?? []).map((proposal) => (
+                <li key={proposal.id} className="auto-agent-proposal" data-auto-agent-proposal={proposal.id}>
+                  <div className="auto-agent-proposal-head">
+                    <b>{proposal.name}</b>
+                    <span
+                      className={`chip${agentProposalTone(proposal) === "ok" ? " chip-on" : ""}`}
+                      data-auto-agent-proposal-status={proposal.status}
+                    >
+                      {proposal.status === "passed" ? "passed" : "failed"}
+                    </span>
+                  </div>
+                  <p className="auto-muted small">{agentProposalRule(proposal)}</p>
+                  <p className="auto-muted small">{agentProposalWhy(proposal)}</p>
+                  <p className="auto-muted small">{agentProposalExpected(proposal)}</p>
+                  <p className="auto-agent-verdict">{agentProposalVerdict(proposal)}</p>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="auto-muted small" data-auto-agent-memory>
+            {agentMemoryLine(agent)}
+          </p>
+          <p className="auto-muted small" data-auto-agent-schedule>
+            {agentScheduleLine(agent)}
+          </p>
+          <p className="auto-muted small" data-auto-agent-version>
+            {agentVersionLine(agent.active_version)}
+          </p>
+          <div className="auto-agent-actions">
+            <button
+              type="button"
+              className="btn ghost"
+              data-auto-agent-run
+              disabled={agentBusy || Boolean(agent.running)}
+              onClick={() => void runAgent()}
+            >
+              {agent.running ? "Round running…" : "Run a round now"}
+            </button>
+          </div>
+          {agentRollbacks.length ? (
+            <ul className="auto-agent-versions" data-auto-agent-versions>
+              {agentRollbacks.map((version) => (
+                <li key={version.id} className="auto-agent-version-row">
+                  <span>
+                    {version.version} · {version.status}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    data-auto-agent-rollback={version.version}
+                    disabled={agentBusy}
+                    onClick={() => void rollbackAgent(version.id, version.version)}
+                  >
+                    Roll back
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="auto-muted small" data-auto-agent-note>
+            {agent.note}
           </p>
         </section>
       ) : null}

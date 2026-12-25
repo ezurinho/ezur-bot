@@ -324,3 +324,13 @@ The Simple home **Real money** card calls these two routes. The app re-reads the
 
 Every route here is read-only unless stated, keeps the local origin guard, and
 never records a trade or changes the ledger.
+
+
+## Research agent and attribution (0.4.0)
+
+| Method | Route | What it does |
+|---|---|---|
+| GET | `/agent` | The AI research card: `available`, `round` (the latest round summary), `round_id`, `rounds[]`, `proposals[]` (name, rule, why, expected, params, status, result), `attribution` (trades, skipped, overall, top_wins, top_mistakes, skipped_top, note), `memory` (total, failed, passed, families, prior_trials), `versions[]`, `active_version`, `running`, `progress{stage, detail}`, `schedule{mode, next_due, last_round}` and `note`. Read-only. |
+| POST | `/agent/run` | Body `{"max_proposals": 1..3}` (default 2). Starts one agent round in the background and returns `{started, running, progress}`. One round at a time; a second call while one runs returns `started: false`. Paper mode only. |
+| POST | `/agent/rollback` | Body `{"version_id": <int>}`. Returns the strategy params to a saved version (strategy params only, never risk settings) and returns `{active, agent}`. Unknown version is `422`. |
+| GET | `/attribution` | The deterministic attribution summary over the saved journal: `available`, `trades`, `skipped`, `overall`, `groups`, `top_wins`, `top_mistakes`, `skipped_top`, `note`. Plain counts and averages, no AI. Read-only. |

@@ -857,6 +857,17 @@ export const api = {
   paperGoal: () => request<import("./types").PaperGoalInfo>("/api/paper-goal"),
   paperReplay: () => request<PaperReplayInfo>("/api/paper-replay"),
   research: () => request<import("./types").ResearchInfo>("/api/research"),
+  agent: () => request<import("./types").AgentInfo>("/api/agent"),
+  runAgent: (maxProposals = 2) =>
+    request<{ started: boolean; running: boolean; progress?: { stage?: string; detail?: string } }>(
+      "/api/agent/run",
+      { method: "POST", body: JSON.stringify({ max_proposals: maxProposals }) },
+    ),
+  rollbackAgent: (versionId: number) =>
+    request<{ active: import("./types").AgentVersion | null; agent: import("./types").AgentInfo }>(
+      "/api/agent/rollback",
+      { method: "POST", body: JSON.stringify({ version_id: versionId }) },
+    ),
   runPaperReplay: (force = false) =>
     request<PaperReplayInfo>(`/api/paper-replay${force ? "?force=true" : ""}`, {
       method: "POST",

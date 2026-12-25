@@ -235,7 +235,7 @@ export function homeWeekReviewTagLine(review: HomeWeekReview): string | null {
   const rows = review.tags.map(
     (row) => `${row.tag} ${row.trades} ${row.trades === 1 ? "trade" : "trades"} ${signedMoney(row.net)}`,
   );
-  const head = `By tag: ${rows.join(" · ")}.`;
+  const head = `By tag: ${rows.join(", ")}.`;
   if (review.untagged === 0) return head;
   return `${head} ${review.untagged} ${review.untagged === 1 ? "trade has" : "trades have"} no tag.`;
 }
