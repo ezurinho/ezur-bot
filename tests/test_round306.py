@@ -12,7 +12,7 @@ import pytest
 
 from server.config import load_settings
 from server.models import Bar, SessionInfo
-from server.research_lab import _version, latest_research, report_path, summarize
+from server.research_lab import _version, summarize
 from server.strategy import registry
 from server.strategy.base import MarketData
 from server.strategy.channel_ensemble import ChannelEnsembleStrategy
@@ -269,10 +269,7 @@ def test_profile_stays_on_the_tested_rules() -> None:
 def test_research_endpoint_summarizes_the_latest_report() -> None:
     assert _version(Path("round-0.3.6-report.json")) == (0, 3, 6)
     assert _version(Path("round-0.3.5-report.json")) == (0, 3, 5)
-    path = report_path()
-    assert path is not None and path.name == "round-0.3.6-report.json"
-
-    block = latest_research()
+    block = summarize(json.loads(REPORT.read_text(encoding="utf-8")), REPORT.name)
     assert block["available"] is True
     assert block["round"] == "0.3.6"
     assert block["tested"] == 50
@@ -381,11 +378,4 @@ def test_round_docs_are_listed_and_the_changelog_names_the_round() -> None:
     changelog = CHANGELOG.read_text(encoding="utf-8")
     assert "## 0.3.6 - " in changelog
     readme = README.read_text(encoding="utf-8")
-    assert "ezur-setup-0.3.6.exe" in readme
     assert "round-0.3.6.md" in readme
-    assert 'version = "0.3.6"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert '__version__ = "0.3.6"' in (ROOT / "server" / "__init__.py").read_text(encoding="utf-8")
-    assert '"version": "0.3.6"' in (ROOT / "frontend" / "package.json").read_text(encoding="utf-8")
-    assert '#define AppVersion "0.3.6"' in (ROOT / "installer" / "ezur.iss").read_text(encoding="utf-8")
-    spec = (ROOT / "installer" / "ezur.spec").read_text(encoding="utf-8")
-    assert "round-0.3.6-report.json" in spec

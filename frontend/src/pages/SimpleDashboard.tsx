@@ -5,6 +5,7 @@ import { AnimatedNumber } from "../components/AnimatedNumber";
 import { DispatchButton } from "../components/Controls";
 import { useClock } from "../components/Sparkline";
 import { plainReason, unblockHint } from "../reasons";
+import { channelWatch } from "../channelWatch";
 import { idleReason } from "../idle";
 import { useUiMode } from "../mode";
 import { useOptionalTheme } from "../theme";
@@ -849,7 +850,7 @@ export function SimpleDashboard() {
   const reportDay = sessionDay(session.open_ts) ?? localDay();
   const reportSession = hours ? { label: session.label, ...hours } : null;
 
-  const fresh = marketFreshness(snapshot.data.last_bar_ts, now.getTime());
+  const fresh = marketFreshness(snapshot.data.last_bar_ts, now.getTime(), snapshot.strategy?.timeframe);
   const offline = connection !== "open";
   const live = status === "running" && fresh.tone === "live" && !offline;
   const lastBarLabel = snapshot.data.last_bar_ts
@@ -925,6 +926,7 @@ export function SimpleDashboard() {
   const spark = equity ? sparkGeometry(equity.points, 640, 132, 12) : null;
   const equityTone = equity && equity.change > 0 ? "tone-good" : equity && equity.change < 0 ? "tone-bad" : "";
   const look = nextLookProgress(snapshot.strategy?.timeframe, now.getTime());
+  const channel = channelWatch(snapshot.strategy?.phases, price, snapshot.strategy?.timeframe);
   const ring = look ?? sessionProgress(session.open_ts, session.close_ts, now.getTime());
   const yearStats = yearStatsOf(snapshot.stats);
   const positions = snapshot.positions ?? (position ? [position] : []);
@@ -1135,6 +1137,11 @@ export function SimpleDashboard() {
           {state === "working" && !blind ? (
             <p className="simple-hint" data-next-step>
               <b>Next operation:</b> {nextStep}
+            </p>
+          ) : null}
+          {channel && !position && !blind && (state === "working" || state === "waiting") ? (
+            <p className="simple-hint" data-channel-watch>
+              {channel.line}
             </p>
           ) : null}
           {(state === "working" || state === "waiting") && !blind && idle ? (

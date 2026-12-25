@@ -418,7 +418,7 @@ describe("Simple home 0.2.85: before real money checklist and year costs", () =>
       data: {
         provider: "okx",
         quality: "ok",
-        last_bar_ts: new Date(Date.now() - 3_600_000).toISOString(),
+        last_bar_ts: new Date(Date.now() - 5 * 3_600_000).toISOString(),
         staleness_ms: 0,
         bars_available: 8,
       },

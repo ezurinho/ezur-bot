@@ -134,17 +134,33 @@ export function groupEntries(
  */
 export type Freshness = { tone: "live" | "lag" | "stale" | "none"; label: string };
 
+function timeframeMs(timeframe: string | null | undefined): number | null {
+  if (!timeframe) return null;
+  const match = /^(\d+)([mhd])$/.exec(timeframe.trim());
+  if (!match) return null;
+  const value = Number(match[1]);
+  const unit = match[2];
+  const minutes = unit === "m" ? value : unit === "h" ? value * 60 : value * 1440;
+  return minutes > 0 ? minutes * 60_000 : null;
+}
+
 export function marketFreshness(
   lastBarTs: string | null | undefined,
   nowMs: number = Date.now(),
+  timeframe?: string | null,
 ): Freshness {
   if (!lastBarTs) return { tone: "none", label: "no data" };
   const ts = Date.parse(lastBarTs);
   if (Number.isNaN(ts)) return { tone: "none", label: "no data" };
   const ageSeconds = Math.max(0, (nowMs - ts) / 1000);
-  if (ageSeconds <= 150) return { tone: "live", label: "Live" };
+  // The engine grades a public feed by its bar interval: a 4h candle is on
+  // time until 3 minutes after the next close and stale 15 minutes later.
+  const stepMs = timeframeMs(timeframe);
+  const liveSeconds = stepMs === null ? 150 : stepMs / 1000 + 180;
+  const lagSeconds = stepMs === null ? 900 : stepMs / 1000 + 900;
+  if (ageSeconds <= liveSeconds) return { tone: "live", label: "Live" };
   const minutes = Math.round(ageSeconds / 60);
-  if (ageSeconds <= 900) return { tone: "lag", label: `delayed ${minutes} min` };
+  if (ageSeconds <= lagSeconds) return { tone: "lag", label: `delayed ${minutes} min` };
   const hours = Math.round(minutes / 60);
   const days = Math.round(minutes / 1440);
   return {

@@ -161,6 +161,10 @@
 - [round-0.3.6-report.json](research/round-0.3.6-report.json) - Round 0.3.6 report: raw numbers for every strategy, ensemble, crowding and combination variant
 - [round-0.3.6-strategy.md](research/round-0.3.6-strategy.md) - Round 0.3.6 strategy research: funding crowding filter, funding tilt, Donchian channel ensemble, ATR compression, body quality, volume and slope filters, partial exits, re-entry, break-even and trail-by-R
 - [round-0.3.6.md](research/round-0.3.6.md) - Round 0.3.6: funding crowding filter, funding tilt, Donchian channel ensemble, ATR compression, body quality, volume and slope filters, partial exits, re-entry, break-even and trail-by-R
+- [round-0.3.7-preregistration.md](research/round-0.3.7-preregistration.md) - Round 0.3.7 pre-registration: market drawdown-state de-risk overlay and near-miss refinements
+- [round-0.3.7-report.json](research/round-0.3.7-report.json) - Round 0.3.7 report: raw numbers for every refinement, overlay and combination variant
+- [round-0.3.7-strategy.md](research/round-0.3.7-strategy.md) - Round 0.3.7 strategy research: market drawdown-state de-risk overlay and near-miss refinements
+- [round-0.3.7.md](research/round-0.3.7.md) - Round 0.3.7: market drawdown-state de-risk overlay and near-miss refinements
 
 ## Plans
 

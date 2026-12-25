@@ -137,7 +137,7 @@ export function ChartPage() {
   // A clock of its own: if the feed stops, no snapshots arrive and the chip stops
   // it would be saying "live" forever with the last hour frozen.
   const tick = useClock(15_000);
-  const measured = marketFreshness(liveBar, tick.getTime());
+  const measured = marketFreshness(liveBar, tick.getTime(), snapshot?.strategy.timeframe);
   // A closed link cannot call itself live, whatever the last candle says.
   const fresh = connection === "closed" ? { tone: "stale" as const, label: "offline" } : measured;
 

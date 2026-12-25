@@ -74,6 +74,7 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
     rules = _ideas(report.get("rules") or {})
     strategy = _ideas(report.get("strategy") or {})
     crowd = _ideas(report.get("crowd") or {})
+    overlay = _ideas(report.get("overlay") or {})
     combo = _ideas(report.get("combo") or {})
     baseline = report.get("baseline") or {}
     chosen = report.get("chosen") or {}
@@ -81,8 +82,8 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
     hypotheses = report.get("hypotheses") or {}
     engine = report.get("engine") or {}
     monte_carlo = report.get("monte_carlo") or None
-    tested = len(rules) + len(strategy) + len(crowd) + len(combo)
-    passed = sum(1 for item in rules + strategy + crowd + combo if item["passes"])
+    tested = len(rules) + len(strategy) + len(crowd) + len(overlay) + len(combo)
+    passed = sum(1 for item in rules + strategy + crowd + overlay + combo if item["passes"])
     engine_match = bool(engine) and all(bool((item or {}).get("match", {}).get("accepted")) for item in engine.values())
     mc_block = None
     if isinstance(monte_carlo, dict) and monte_carlo.get("return_pct"):
@@ -108,6 +109,9 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
     if crowd or "crowd" in hypotheses or "crowd" in labels:
         hypotheses_block["crowd"] = int(hypotheses.get("crowd", len(crowd)))
         label_block["crowd"] = str(labels.get("crowd") or "funding crowding filters")
+    if overlay or "overlay" in hypotheses or "overlay" in labels:
+        hypotheses_block["overlay"] = int(hypotheses.get("overlay", len(overlay)))
+        label_block["overlay"] = str(labels.get("overlay") or "market de-risk overlays")
     if combo or "combo" in hypotheses or "combo" in labels:
         hypotheses_block["combo"] = int(hypotheses.get("combo", len(combo)))
         label_block["combo"] = str(labels.get("combo") or "combinations")
@@ -154,6 +158,7 @@ def summarize(report: dict[str, Any], source: str) -> dict[str, Any]:
         "rules": rules,
         "strategy": strategy,
         "crowd": crowd,
+        "overlay": overlay,
         "combo": combo,
         "engine_match": engine_match,
         "monte_carlo": mc_block,

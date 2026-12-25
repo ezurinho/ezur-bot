@@ -341,6 +341,12 @@ describe("paper test pace", () => {
 describe("Simple home 0.2.88: steady days and the finish line", () => {
   it("shows the pace line in the paper test card", async () => {
     const start = new Date(Date.now() - 12 * 3_600_000).toISOString();
+    const eta = new Date(Date.now() + 3 * 86_400_000);
+    const etaKey = eta.toISOString().slice(0, 10);
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const etaLabel = `${months[eta.getUTCMonth()]} ${eta.getUTCDate()}${
+      eta.getUTCFullYear() === new Date().getUTCFullYear() ? "" : `, ${eta.getUTCFullYear()}`
+    }`;
     store.snapshot = snapshot({
       paper_goal: goal({
         start,
@@ -356,7 +362,7 @@ describe("Simple home 0.2.88: steady days and the finish line", () => {
         progress_pct: 30,
         trades_per_day: 24,
         eta_days: 1.17,
-        eta_date: "2026-12-25",
+        eta_date: etaKey,
         on_track: true,
         status: "on_track",
       }),
@@ -365,7 +371,7 @@ describe("Simple home 0.2.88: steady days and the finish line", () => {
     await screen.findByText("recent closes");
     const card = container.querySelector("[data-paper-goal]") as HTMLElement;
     expect(card.querySelector("[data-paper-goal-pace]")?.textContent).toBe(
-      "12 trades in 12 hours. At this pace, 40 trades close around Dec 25.",
+      `12 trades in 12 hours. At this pace, 40 trades close around ${etaLabel}.`,
     );
   });
 

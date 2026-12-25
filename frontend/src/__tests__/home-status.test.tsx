@@ -163,7 +163,7 @@ describe("Operating or waiting on the Essential home", () => {
   it("says Waiting for the market when the feed is stale", async () => {
     const stale = snapshot();
     stale.data.quality = "stale";
-    stale.data.last_bar_ts = new Date(Date.now() - 30 * 60_000).toISOString();
+    stale.data.last_bar_ts = new Date(Date.now() - 5 * 3_600_000).toISOString();
     store.snapshot = stale;
     const { container } = view();
     await screen.findByText("recent closes");
