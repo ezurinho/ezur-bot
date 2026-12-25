@@ -14930,6 +14930,38 @@ textarea:focus-visible {
   }
 }
 
+/* ---- top bar at laptop widths: keep the row inside 1280 px -------------- */
+
+@media (max-width: 1340px) {
+  .top-bar {
+    gap: 6px;
+  }
+
+  .top-bar-right {
+    gap: 6px;
+  }
+
+  .brand-name {
+    font-size: 1.18rem;
+  }
+
+  .brand-sub {
+    letter-spacing: 0.2em;
+  }
+
+  .hud-group {
+    padding: 4px 8px;
+  }
+
+  .hud-label {
+    letter-spacing: 0.12em;
+  }
+
+  .mode-option {
+    letter-spacing: 0.08em;
+  }
+}
+
 /* ---- small screens ------------------------------------------------------ */
 
 @media (max-width: 900px) {
