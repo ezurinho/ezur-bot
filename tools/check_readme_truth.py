@@ -32,6 +32,7 @@ def run_entry(entry: str, *args: str) -> str:
         stderr=subprocess.STDOUT,
         timeout=30,
         check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     if result.returncode != 0:
         raise RuntimeError(f"{entry} {' '.join(args)} exited {result.returncode}")

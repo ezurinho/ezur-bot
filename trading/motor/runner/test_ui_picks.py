@@ -32,6 +32,7 @@ def pick(runs):
     done = subprocess.run(
         ["node", "-e", SCRIPT, str(PICKS), json.dumps(runs)],
         capture_output=True, text=True, check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout)

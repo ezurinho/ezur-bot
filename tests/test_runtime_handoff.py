@@ -104,6 +104,7 @@ def test_the_desktop_launcher_hands_over_to_the_engine_already_running(tmp_path:
         env=env,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     try:
         url = f"http://127.0.0.1:{port}"
@@ -120,6 +121,7 @@ def test_the_desktop_launcher_hands_over_to_the_engine_already_running(tmp_path:
             capture_output=True,
             text=True,
             timeout=60,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         assert second.returncode == 0, second.stderr
         payload = json.loads(second.stdout.strip().splitlines()[-1])
@@ -167,6 +169,7 @@ def test_self_test_reports_the_live_account_engine_instead_of_a_second_one(tmp_p
         env=env,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     try:
         url = f"http://127.0.0.1:{port}"
@@ -178,6 +181,7 @@ def test_self_test_reports_the_live_account_engine_instead_of_a_second_one(tmp_p
             capture_output=True,
             text=True,
             timeout=60,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         assert probe.returncode == 0, probe.stderr
         payload = json.loads(probe.stdout.strip().splitlines()[-1])

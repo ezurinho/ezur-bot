@@ -225,6 +225,7 @@ class BrowserWalkTest(unittest.TestCase):
             env=env,
             stdout=cls.server_log_handle,
             stderr=subprocess.STDOUT,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         try:
             _wait_for(f"http://127.0.0.1:{cls.port}/")

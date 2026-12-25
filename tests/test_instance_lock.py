@@ -75,6 +75,7 @@ def _kill_tree(process: subprocess.Popen[bytes]) -> None:
             ["taskkill", "/PID", str(process.pid), "/T", "/F"],
             capture_output=True,
             check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
     else:
         process.terminate()
@@ -87,6 +88,7 @@ def test_otro_proceso_del_sistema_no_puede_compartir_la_cuenta(tmp_path):
     holder = subprocess.Popen(
         [sys.executable, "-c", HOLDER, str(path), str(ready)],
         cwd=str(ROOT),
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     try:
         deadline = time.monotonic() + 15

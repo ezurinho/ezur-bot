@@ -82,7 +82,7 @@ class DigestTest(unittest.TestCase):
                 [sys.executable, str(RUNNER / "run_strategy.py"),
                  "--spec", str(reproduce.DEFAULT_SPEC), "--sample",
                  "--sample-bars", "1000", "--out", folder, "--quiet"],
-                cwd=str(ROOT), capture_output=True, text=True, timeout=120)
+                cwd=str(ROOT), capture_output=True, text=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             self.assertEqual(result.returncode, 0, result.stderr)
             artifact = json.loads(next(Path(folder).glob("*.json")).read_text("utf-8"))
         self.assertEqual(artifact["result_digest"], rs.result_digest(artifact))
@@ -173,7 +173,7 @@ class CommandTest(unittest.TestCase):
     def run_cli(self, *args: str) -> subprocess.CompletedProcess:
         return subprocess.run([sys.executable, str(RUNNER / "reproduce.py"), *args],
                               cwd=str(ROOT), capture_output=True, text=True,
-                              timeout=240)
+                              timeout=240, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
     def test_the_committed_pin_is_well_formed(self) -> None:
         pin = json.loads(reproduce.DEFAULT_FINGERPRINT.read_text("utf-8"))

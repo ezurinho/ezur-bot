@@ -53,6 +53,7 @@ def test_the_drill_also_runs_as_a_script():
         capture_output=True,
         text=True,
         timeout=60,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
 
     assert result.returncode == 0, result.stderr

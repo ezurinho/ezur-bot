@@ -34,6 +34,7 @@ def _git(root: Path | str, *args: str) -> str:
         text=True,
         encoding="utf-8",
         errors="replace",
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     return completed.stdout
 
@@ -113,7 +114,7 @@ def violations(root: Path | str) -> list[str]:
 def _init_repo(tmp_path: Path) -> Path:
     repo = tmp_path / "repo"
     repo.mkdir()
-    subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True)
+    subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return repo
 
 
@@ -134,6 +135,7 @@ def _commit(
         check=True,
         capture_output=True,
         text=True,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
 
 

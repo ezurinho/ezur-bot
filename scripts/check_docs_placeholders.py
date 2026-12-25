@@ -31,6 +31,7 @@ def tracked_files() -> list[Path]:
         ["git", "ls-files", "-z"],
         check=True,
         capture_output=True,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     return [Path(item.decode()) for item in result.stdout.split(b"\0") if item]
 

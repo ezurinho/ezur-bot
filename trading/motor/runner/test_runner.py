@@ -956,6 +956,7 @@ class SpecReadErrors(unittest.TestCase):
             [sys.executable, str(ROOT / "runner/run_strategy.py"),
              "--spec", str(spec), "--dry-run"],
             cwd=ROOT, capture_output=True, text=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
 
     def test_a_missing_spec_is_a_clean_error(self):
@@ -1003,6 +1004,7 @@ class SampleUsage(unittest.TestCase):
              "--spec", str(ROOT / "runner/specs/btc-trend-1d-donchian-40.json"),
              "--sample"],
             cwd=ROOT, capture_output=True, text=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         self.assertEqual(result.returncode, 2)
         self.assertNotIn("Traceback", result.stderr)
@@ -1022,6 +1024,7 @@ class OutputPath(unittest.TestCase):
                  "--spec", str(ROOT / "runner/specs/btc-mom-5m-ema-12-48.json"),
                  "--sample", "--out", str(out)],
                 cwd=ROOT, capture_output=True, text=True,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
         self.assertEqual(result.returncode, 2)
         self.assertNotIn("Traceback", result.stderr)
@@ -1038,6 +1041,7 @@ class OutputPath(unittest.TestCase):
                  "--spec", str(ROOT / "runner/specs/btc-trend-1d-donchian-40.json"),
                  "--out", str(out), "--quiet"],
                 cwd=ROOT, capture_output=True, text=True,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
         self.assertEqual(result.returncode, 2)
         self.assertNotIn("Traceback", result.stderr)
@@ -1064,6 +1068,7 @@ class SelectionCycleSpecErrors(unittest.TestCase):
             [sys.executable, str(ROOT / "runner/selection_cycle.py"),
              "--spec", str(spec), "--quiet"],
             cwd=ROOT, capture_output=True, text=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
 
     def test_a_missing_spec_is_a_clean_error(self):
@@ -1095,6 +1100,7 @@ class SelectionCycleUsage(unittest.TestCase):
         return subprocess.run(
             [sys.executable, str(ROOT / "runner/selection_cycle.py"), *args],
             cwd=ROOT, capture_output=True, text=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
 
     def test_an_odd_block_count_is_a_usage_error(self):

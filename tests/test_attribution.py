@@ -114,7 +114,7 @@ def _repo_commit(tmp_path, name: str, email: str, committer: tuple[str, str] | N
         ["git", "config", "user.email", email],
         ["git", "commit", "-q", "--allow-empty", "-m", "Un cambio\n"],
     ):
-        subprocess.run(command, cwd=tmp_path, check=True, capture_output=True, text=True, env=env)
+        subprocess.run(command, cwd=tmp_path, check=True, capture_output=True, text=True, env=env, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
 
 
 def test_check_commits_rechaza_un_autor_ajeno(tmp_path, monkeypatch) -> None:

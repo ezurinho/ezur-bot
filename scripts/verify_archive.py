@@ -57,7 +57,7 @@ def check_panel(folder: Path) -> bool:
 
 def run_json(script: str, json_path: Path, *args: str) -> dict | None:
     command = [PY, str(ROOT / "scripts" / script), "--json", str(json_path), *args]
-    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if not json_path.is_file():
         print(f"  salida de {script}: {result.stdout[-300:]} {result.stderr[-300:]}")
         return None
@@ -281,7 +281,7 @@ def main() -> int:
     ledger = ROOT / "data" / "lab_ledger.jsonl"
     if ledger.is_file():
         result = subprocess.run([PY, str(ROOT / "scripts" / "lab_ledger.py"), "--verify"],
-                                cwd=ROOT, capture_output=True, text=True)
+                                cwd=ROOT, capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         ok &= check("ledger de ensayos", result.returncode == 0,
                     result.stdout.strip() or result.stderr.strip())
     else:

@@ -138,7 +138,7 @@ def run_one(work: Path, dataset: Path, source: str, timeframe: str, candidate: s
     else:  # plan856_5 / plan856_10: fresh run on the 856-session window
         cmd = [sys.executable, "-m", "server.backtest", "--dataset", str(dataset), "--config", str(cfg),
                "--from", PLAN_856_START, "--to", END, "--json", "--out", str(out)]
-    done = subprocess.run(cmd, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=1800, check=False)
+    done = subprocess.run(cmd, cwd=ROOT, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=1800, check=False, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     row = {"source": source, "timeframe": timeframe, "candidate": candidate, "symbol": symbol, "mode": mode, "rc": done.returncode, "error": ""}
     if done.returncode != 0 or not out.is_file():
         row["error"] = done.stdout[-500:]

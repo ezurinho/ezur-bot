@@ -59,6 +59,7 @@ def _dom(path: Path, case: str, width: int | None = None) -> str:
         encoding="utf-8",
         errors="replace",
         timeout=45,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     assert result.returncode == 0, result.stderr
     return result.stdout

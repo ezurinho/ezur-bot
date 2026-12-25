@@ -22,6 +22,7 @@ def test_readme_matches_the_shipped_entry_points() -> None:
         stderr=subprocess.STDOUT,
         timeout=60,
         check=False,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
 
     assert result.returncode == 0, result.stdout

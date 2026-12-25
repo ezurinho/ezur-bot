@@ -79,6 +79,7 @@ def git_state(root: Path) -> dict[str, object]:
             capture_output=True,
             text=True,
             check=False,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         return completed.stdout.strip() if completed.returncode == 0 else ""
 

@@ -49,7 +49,7 @@ def run_once(spec: Path, bars: int, out_dir: Path) -> tuple[dict, str]:
     cmd = [sys.executable, str(RUN_SCRIPT), "--spec", str(spec), "--sample",
            "--sample-bars", str(bars), "--out", str(out_dir), "--quiet"]
     result = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True,
-                            encoding="utf-8", errors="replace", timeout=300)
+                            encoding="utf-8", errors="replace", timeout=300, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if result.returncode != 0:
         tail = (result.stderr or result.stdout).strip().splitlines()
         raise RuntimeError(tail[-1] if tail else f"run_strategy exited {result.returncode}")

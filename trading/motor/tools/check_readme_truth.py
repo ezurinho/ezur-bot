@@ -33,6 +33,7 @@ def run_help(script: str) -> str:
         capture_output=True,
         text=True,
         timeout=30,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     if result.returncode != 0:
         raise RuntimeError(
@@ -75,6 +76,7 @@ def version_checks() -> list[str]:
         capture_output=True,
         text=True,
         timeout=30,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     if result.returncode != 0:
         return [f"app/server.py --version exited {result.returncode}"]
