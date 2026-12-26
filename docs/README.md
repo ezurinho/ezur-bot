@@ -197,6 +197,10 @@
 - [round-0.11.0-report.json](research/round-0.11.0-report.json) - Round 0.11.0 report: raw numbers for the agent proposals, the new family probes, the gate baseline and the decision
 - [round-0.11.0-strategy.md](research/round-0.11.0-strategy.md) - Round 0.11.0 strategy note: the native research agent on the 0.6.0 baseline with new families
 - [round-0.11.0.md](research/round-0.11.0.md) - Round 0.11.0: new families (VIX, 10-year yield, gold, BTC basis, day of month, close streak, 365-day high distance, OBV), next check and open trade risk on the paper test page
+- [round-0.12.0-preregistration.md](research/round-0.12.0-preregistration.md) - Round 0.12.0 pre-registration: the native research agent on the 0.6.0 baseline with new families (taker flow, top trader ratio, DVOL, yield curve, credit, copper/gold, S&P 500 trend, alt season, dispersion, VWAP)
+- [round-0.12.0-report.json](research/round-0.12.0-report.json) - Round 0.12.0 report: raw numbers for the agent proposals, the new family probes, the gate baseline and the decision
+- [round-0.12.0-strategy.md](research/round-0.12.0-strategy.md) - Round 0.12.0 strategy note: the native research agent on the 0.6.0 baseline with new families
+- [round-0.12.0.md](research/round-0.12.0.md) - Round 0.12.0: new families (taker flow, top trader ratio, DVOL, yield curve, credit, copper/gold, S&P 500 trend, alt season, dispersion, VWAP), open trade risk bar and open age on the paper test page
 - [round-0.3.8-preregistration.md](research/round-0.3.8-preregistration.md) - Round 0.3.8 pre-registration: day-of-week entry filters, near-miss refinements and return ideas
 - [round-0.3.8-report.json](research/round-0.3.8-report.json) - Round 0.3.8 report: raw numbers for every day filter, refinement and combination variant
 - [round-0.3.8-strategy.md](research/round-0.3.8-strategy.md) - Round 0.3.8 strategy research: day-of-week entry filters, near-miss refinements and return ideas

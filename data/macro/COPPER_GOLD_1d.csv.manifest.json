@@ -1,0 +1,10 @@
+{
+  "bytes": 50311,
+  "fetched_utc": "2026-12-26T03:49:16+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2515,
+  "schema": "ezur-bot.macro-copper-gold.v1",
+  "sha256": "b48220b6e693dc94a292e88bb13d42f8c962c9ea91e7d56c9d49bc5bd6b1ebd8",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/HG%3DF (copper) and GOLD_1d.csv (gold)"
+}

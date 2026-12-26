@@ -1,0 +1,10 @@
+{
+  "bytes": 35834,
+  "fetched_utc": "2026-12-26T03:49:13+00:00",
+  "first_date": "2021-03-24",
+  "last_date": "2026-12-26",
+  "rows": 2104,
+  "schema": "ezur-bot.macro-dvol.v1",
+  "sha256": "ae84695012a07259bd9bfbdab34c5a841a998ad856ac150f7002bdd9f58e825f",
+  "source": "https://www.deribit.com/api/v2/public/get_volatility_index_data?currency=BTC&resolution=1D"
+}

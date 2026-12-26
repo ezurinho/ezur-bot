@@ -304,3 +304,29 @@ export function paperOpenPositionLine(position: Position): string {
   if (r !== null) bits.push(signedR(r));
   return `${position.symbol} ${side} · ${bits.join(" · ")}`;
 }
+
+/** Where the open trade sits between its stop (0%) and +1R (100%) when it has no target. */
+export function paperOpenRiskProgress(trade: PaperTestTrade): number | null {
+  const entry = toFinite(trade.entry_price);
+  const stop = toFinite(trade.stop_price);
+  const r = toFinite(trade.r_open ?? trade.r_multiple);
+  if (entry === null || stop === null || r === null) return null;
+  if (Math.abs(entry - stop) <= 0) return null;
+  const pct = ((r + 1) / 2) * 100;
+  return Math.max(0, Math.min(100, pct));
+}
+
+/** How long the open trade has been open, in one short line. */
+export function paperOpenAge(trade: PaperTestTrade, now: number): string | null {
+  if (!trade.opened_ts) return null;
+  const opened = Date.parse(trade.opened_ts);
+  if (!Number.isFinite(opened)) return null;
+  const minutes = Math.floor((now - opened) / 60000);
+  if (minutes < 0) return null;
+  if (minutes < 1) return "Open for under 1m";
+  const hours = Math.floor(minutes / 60);
+  if (hours < 1) return `Open for ${minutes}m`;
+  const days = Math.floor(hours / 24);
+  if (days >= 1) return `Open for ${days}d ${hours % 24}h`;
+  return `Open for ${hours}h ${minutes % 60}m`;
+}

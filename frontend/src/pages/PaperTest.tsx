@@ -21,10 +21,12 @@ import {
   paperHoldPct,
   paperLastClosed,
   paperNextCheck,
+  paperOpenAge,
   paperOpenDistance,
   paperOpenLine,
   paperOpenProgress,
   paperOpenRisk,
+  paperOpenRiskProgress,
   paperShadowAvgR,
   paperShadowNet,
   paperShadowPf,
@@ -371,6 +373,10 @@ export function PaperTestPage() {
           </header>
           {openRows.map((row, index) => {
             const pct = paperOpenProgress(row);
+            const riskPct = pct === null ? paperOpenRiskProgress(row) : null;
+            const barPct = pct ?? riskPct;
+            const barMode = pct !== null ? "target" : "risk";
+            const age = paperOpenAge(row, now.getTime());
             const r = toFinite(row.r_open ?? row.r_multiple);
             const pnl = toFinite(row.unrealized ?? row.pnl_net) ?? 0;
             return (
@@ -396,18 +402,23 @@ export function PaperTestPage() {
                     {signedR(r)}
                   </span>
                 </div>
-                {pct !== null ? (
+                {barPct !== null ? (
                   <div
-                    className="paper-open-bar"
+                    className={barMode === "risk" ? "paper-open-bar paper-open-bar-risk" : "paper-open-bar"}
                     role="img"
-                    aria-label={`Open trade progress: ${Math.round(pct)}% from stop to target`}
+                    aria-label={
+                      barMode === "target"
+                        ? `Open trade progress: ${Math.round(barPct)}% from stop to target`
+                        : `Open trade risk: ${Math.round(barPct)}% from stop to +1R`
+                    }
                     data-paper-open-bar
-                    data-paper-open-pct={Math.round(pct)}
+                    data-paper-open-bar-mode={barMode}
+                    data-paper-open-pct={Math.round(barPct)}
                   >
-                    <span className="paper-open-fill" style={{ width: `${pct}%` }} />
+                    <span className="paper-open-fill" style={{ width: `${barPct}%` }} />
                     <span
                       className="paper-open-marker"
-                      style={{ left: `${pct}%` }}
+                      style={{ left: `${barPct}%` }}
                       data-paper-open-marker
                     />
                   </div>
@@ -429,6 +440,11 @@ export function PaperTestPage() {
                 <p className="paper-test-note" data-paper-open-line>
                   {paperOpenLine(row)}
                 </p>
+                {age ? (
+                  <p className="paper-test-note" data-paper-open-age>
+                    {age}
+                  </p>
+                ) : null}
                 {paperOpenRisk(row, hold.initial) ? (
                   <p className="paper-test-note" data-paper-open-risk>
                     {paperOpenRisk(row, hold.initial)}

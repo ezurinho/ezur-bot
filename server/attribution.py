@@ -330,6 +330,44 @@ GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
         lambda f: _bucket(f.get("high_dist_pct"), (10.0, 30.0), ("near", "mid", "far")),
     ),
     ("obv_bucket", "OBV vs SMA20", lambda f: _text(f.get("obv_trend"))),
+    (
+        "taker_bucket",
+        "taker buy/sell ratio",
+        lambda f: _bucket(f.get("taker_ratio"), (0.8, 1.2), ("low", "mid", "high")),
+    ),
+    (
+        "top_trader_bucket",
+        "top trader long/short ratio",
+        lambda f: _bucket(f.get("top_trader_ratio"), (1.2, 2.0), ("low", "mid", "high")),
+    ),
+    (
+        "dvol_bucket",
+        "BTC implied volatility",
+        lambda f: _bucket(f.get("dvol"), (45.0, 70.0), ("low", "mid", "high")),
+    ),
+    (
+        "curve_bucket",
+        "10-year minus 3-month yield",
+        lambda f: _bucket(f.get("yield_curve"), (0.0, 1.0), ("inverted", "flat", "steep")),
+    ),
+    ("credit_bucket", "credit HYG/LQD vs SMA50", lambda f: _text(f.get("credit_trend"))),
+    ("copper_bucket", "copper/gold vs SMA50", lambda f: _text(f.get("copper_trend"))),
+    ("spx_trend_bucket", "S&P 500 vs SMA200", lambda f: _text(f.get("spx_trend"))),
+    (
+        "alt_season_bucket",
+        "alt/BTC 50-day",
+        lambda f: _bucket(f.get("alt_season"), (-10.0, 10.0), ("btc season", "flat", "alt season")),
+    ),
+    (
+        "dispersion_bucket",
+        "30-day dispersion",
+        lambda f: _bucket(f.get("dispersion"), (10.0, 20.0), ("low", "mid", "high")),
+    ),
+    (
+        "vwap_bucket",
+        "close vs 20-day VWAP",
+        lambda f: _bucket(f.get("vwap_dist_pct"), (-5.0, 5.0), ("below", "near", "above")),
+    ),
 )
 
 SKIPPED_GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
