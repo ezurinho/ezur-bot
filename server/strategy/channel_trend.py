@@ -41,15 +41,20 @@ from ..market.macro import (
     percentile_at,
     spx_correlation,
     squeeze_percentile,
+    value_at,
     xs_momentum_percentile,
 )
 from .indicators import (
     adx,
     atr,
     atr_series,
+    close_streak,
     dollar_volume_millions,
+    high_distance_pct,
     highest,
+    low_distance_pct,
     lowest,
+    obv_trend,
     rsi,
     rsi_divergence,
     sma,
@@ -376,6 +381,65 @@ class ChannelTrendParams(BaseModel):
         default_factory=list,
         description="Only take entries that fill on these ISO weekdays 0..6 (empty=all)",
     )
+    vix_max: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=200.0,
+        description="Skip entries when the VIX close is above this (0=off)",
+    )
+    yield_days: int = Field(default=50, ge=5, le=400, description="SMA days of the 10-year Treasury yield")
+    yield_mode: Literal[
+        "off",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+        "all_above",
+        "all_below",
+    ] = Field(
+        default="off",
+        description="10-year yield against its SMA: which side needs which regime (off=no filter)",
+    )
+    gold_days: int = Field(default=200, ge=5, le=400, description="SMA days of gold")
+    gold_mode: Literal[
+        "off",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+        "all_above",
+        "all_below",
+    ] = Field(
+        default="off",
+        description="Gold against its SMA: which side needs which regime (off=no filter)",
+    )
+    basis_bps_max: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=1000.0,
+        description="Skip longs when the BTC perp basis is above this many bps and shorts when below minus this (0=off)",
+    )
+    excluded_entry_days: list[int] = Field(
+        default_factory=list,
+        description="UTC days of the month with no new entries at the fill bar (1..31)",
+    )
+    streak_max: int = Field(
+        default=0,
+        ge=0,
+        le=20,
+        description="Skip entries when the last N bars all closed in the trade direction (0=off)",
+    )
+    high_dist_max: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=100.0,
+        description="Skip longs when the close is more than this percent below its 365-day high and shorts when more than this percent above its 365-day low (0=off)",
+    )
+    obv_bars: int = Field(default=20, ge=2, le=200, description="SMA bars of the on-balance volume")
+    obv_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="OBV against its SMA: above or below for all entries, confirm for longs above and shorts below (off=no filter)",
+    )
 
     @field_validator("excluded_weekdays", "excluded_entry_weekdays", "entry_weekdays")
     @classmethod
@@ -384,6 +448,15 @@ class ChannelTrendParams(BaseModel):
             raise ValueError("excluded weekdays must contain ISO days 0..6")
         if len(value) != len(set(value)):
             raise ValueError("duplicate excluded weekday")
+        return sorted(value)
+
+    @field_validator("excluded_entry_days")
+    @classmethod
+    def _valid_excluded_days(cls, value: list[int]) -> list[int]:
+        if any(day < 1 or day > 31 for day in value):
+            raise ValueError("excluded days must contain days of the month 1..31")
+        if len(value) != len(set(value)):
+            raise ValueError("duplicate excluded day")
         return sorted(value)
 
     @field_validator("excluded_entry_months")
@@ -777,6 +850,78 @@ class ChannelTrendStrategy(BaseStrategy):
             if fill_day not in p.entry_weekdays:
                 blocked = f"{WEEKDAYS[fill_day]} entry outside the allowed days"
                 side = None
+        if side is not None and p.vix_max > 0:
+            vix = value_at(macro.get("VIX"), last.t)
+            if vix is not None and vix > p.vix_max:
+                blocked = f"VIX {vix:.1f} above {p.vix_max:g}"
+                side = None
+        if side is not None and p.yield_mode != "off":
+            regime = dxy_regime(macro.get("TNX"), last.t, p.yield_days)
+            if regime is not None:
+                scope, want = p.yield_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"10-year yield {regime} its SMA({p.yield_days})"
+                    side = None
+        if side is not None and p.gold_mode != "off":
+            regime = dxy_regime(macro.get("GOLD"), last.t, p.gold_days)
+            if regime is not None:
+                scope, want = p.gold_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"gold {regime} its SMA({p.gold_days})"
+                    side = None
+        if side is not None and p.basis_bps_max > 0:
+            basis = value_at(macro.get("BTC_BASIS"), last.t)
+            if basis is not None:
+                if side == "long" and basis > p.basis_bps_max:
+                    blocked = f"BTC basis {basis:.1f} bps above {p.basis_bps_max:g} bps"
+                    side = None
+                elif side == "short" and basis < -p.basis_bps_max:
+                    blocked = f"BTC basis {basis:.1f} bps below -{p.basis_bps_max:g} bps"
+                    side = None
+        if side is not None and p.excluded_entry_days and len(bars) >= 2:
+            step = last.t - bars[-2].t
+            fill_day_of_month = (last.t + step).day
+            if fill_day_of_month in p.excluded_entry_days:
+                blocked = f"day {fill_day_of_month} of the month entry excluded"
+                side = None
+        if side is not None and p.streak_max > 0:
+            streak = close_streak(bars)
+            if side == "long" and streak >= p.streak_max:
+                blocked = f"{streak} up closes in a row at or above {p.streak_max}"
+                side = None
+            elif side == "short" and -streak >= p.streak_max:
+                blocked = f"{-streak} down closes in a row at or above {p.streak_max}"
+                side = None
+        if side is not None and p.high_dist_max > 0:
+            lookback = _days_bars(bars, 365)
+            if side == "long":
+                distance = high_distance_pct(bars, lookback)
+                if distance is not None and distance > p.high_dist_max:
+                    blocked = f"close {distance:.0f}% below the 365-day high above {p.high_dist_max:g}%"
+                    side = None
+            else:
+                distance = low_distance_pct(bars, lookback)
+                if distance is not None and distance > p.high_dist_max:
+                    blocked = f"close {distance:.0f}% above the 365-day low above {p.high_dist_max:g}%"
+                    side = None
+        if side is not None and p.obv_mode != "off":
+            trend = obv_trend(bars, p.obv_bars)
+            if trend is not None:
+                if p.obv_mode == "above" and trend != "above":
+                    blocked = f"OBV {trend} its SMA({p.obv_bars})"
+                    side = None
+                elif p.obv_mode == "below" and trend != "below":
+                    blocked = f"OBV {trend} its SMA({p.obv_bars})"
+                    side = None
+                elif p.obv_mode == "confirm":
+                    if side == "long" and trend != "above":
+                        blocked = f"OBV {trend} its SMA({p.obv_bars}) against the long"
+                        side = None
+                    elif side == "short" and trend != "below":
+                        blocked = f"OBV {trend} its SMA({p.obv_bars}) against the short"
+                        side = None
 
         phases.append(
             Phase(key="channel", label="Channel", status="done", ts=last.t, detail=f"{lower:.2f} – {upper:.2f}")
@@ -893,6 +1038,14 @@ def _momentum_bars(p: ChannelTrendParams, bars: list[Bar]) -> int:
     return max(1, int(round(p.momentum_days * 1440.0 / step_minutes)))
 
 
+def _days_bars(bars: list[Bar], days: int) -> int:
+    """Calendar days converted to bars with the bar step (6 bars a day when unknown)."""
+    step_minutes = _step_minutes(bars)
+    if step_minutes <= 0:
+        return max(1, int(days) * 6)
+    return max(1, int(round(days * 1440.0 / step_minutes)))
+
+
 def _step_minutes(bars: list[Bar]) -> float:
     """Median minutes between consecutive bars of the tail (0 when unknown)."""
     deltas: list[float] = []
@@ -921,7 +1074,10 @@ def _extra_bars(p: ChannelTrendParams) -> int:
     rsi_div = (
         (p.rsi_period if p.rsi_period > 0 else 14) + p.rsi_div_bars + 2 if p.rsi_div_bars > 0 else 0
     )
-    return max(squeeze, xs, corr, btc_corr, eth_btc, vol_rank, dollar_vol, rsi_div)
+    high_dist = 365 * 6 if p.high_dist_max > 0 else 0
+    obv = p.obv_bars + 2 if p.obv_mode != "off" else 0
+    streak = p.streak_max + 1 if p.streak_max > 0 else 0
+    return max(squeeze, xs, corr, btc_corr, eth_btc, vol_rank, dollar_vol, rsi_div, high_dist, obv, streak)
 
 
 def _needed(p: ChannelTrendParams, filter_bars: int, momentum_bars: int = 0) -> int:
@@ -1049,6 +1205,22 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
         parts.append("entries only at " + ", ".join(f"{hour:02d}:00" for hour in p.entry_hours) + " UTC")
     if p.entry_weekdays:
         parts.append("entries only on " + ", ".join(WEEKDAYS[d] for d in p.entry_weekdays))
+    if p.vix_max > 0:
+        parts.append(f"VIX<={p.vix_max:g}")
+    if p.yield_mode != "off":
+        parts.append("10-year yield " + p.yield_mode.replace("_", " "))
+    if p.gold_mode != "off":
+        parts.append("gold " + p.gold_mode.replace("_", " "))
+    if p.basis_bps_max > 0:
+        parts.append(f"BTC basis<={p.basis_bps_max:g} bps")
+    if p.excluded_entry_days:
+        parts.append("no " + ", ".join(str(day) for day in p.excluded_entry_days) + " entries")
+    if p.streak_max > 0:
+        parts.append(f"streak<{p.streak_max} bars")
+    if p.high_dist_max > 0:
+        parts.append(f"within {p.high_dist_max:g}% of the 365-day high/low")
+    if p.obv_mode != "off":
+        parts.append("OBV " + p.obv_mode.replace("_", " ") + f" SMA({p.obv_bars})")
     return " + " + " + ".join(parts) if parts else ""
 
 

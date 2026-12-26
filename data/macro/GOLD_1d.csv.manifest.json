@@ -1,0 +1,10 @@
+{
+  "bytes": 52826,
+  "fetched_utc": "2026-12-26T02:29:14+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2515,
+  "schema": "ezur-bot.macro-gold.v1",
+  "sha256": "67ed0e9acf37ae63d73f331ea95d3e5ee0f4695ab986672d734fe0bc035e49af",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/GC%3DF?range=10y&interval=1d"
+}

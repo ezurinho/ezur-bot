@@ -1,0 +1,10 @@
+{
+  "bytes": 47756,
+  "fetched_utc": "2026-12-26T02:29:14+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2516,
+  "schema": "ezur-bot.macro-vix.v1",
+  "sha256": "93c35db79b8c9781aa2177ad575de580aa31a77329eb96150bca3792c20bcad9",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/%5EVIX?range=10y&interval=1d"
+}

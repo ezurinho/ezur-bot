@@ -16052,3 +16052,31 @@ textarea:focus-visible {
   border-color: color-mix(in srgb, var(--good) 55%, transparent);
   color: var(--good);
 }
+
+/* Round 0.11.0: next check, last closed trade, open trade risk and test vs shadow */
+.paper-test-next,
+.paper-test-last {
+  margin: 6px 0 0;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.paper-test-last {
+  color: var(--muted);
+}
+
+.paper-test-open [data-paper-open-risk] {
+  color: var(--text-dim);
+}
+
+.paper-test-open [data-paper-open-dist] {
+  margin-top: 4px;
+}
+
+.home-paper-goal-open-line {
+  margin: 6px 0 0;
+  color: var(--text-dim);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}

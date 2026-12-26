@@ -174,6 +174,29 @@ def _funding_oi_bucket(f: dict[str, Any]) -> str:
     return "calm"
 
 
+def _day_bucket(value: Any) -> str:
+    day = _finite(value)
+    if day is None:
+        return "unknown"
+    if day <= 10:
+        return "start"
+    if day <= 20:
+        return "mid"
+    return "end"
+
+
+def _streak_bucket(f: dict[str, Any]) -> str:
+    streak = _finite(f.get("streak"))
+    if streak is None:
+        return "unknown"
+    size = abs(streak)
+    if size <= 0:
+        return "none"
+    if size <= 2:
+        return "short"
+    return "long"
+
+
 def _text(value: Any, fallback: str = "unknown") -> str:
     text = str(value or "").strip()
     return text or fallback
@@ -291,6 +314,22 @@ GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
         lambda f: _bucket(f.get("dollar_volume_m"), (1.0, 10.0), ("thin", "mid", "deep")),
     ),
     ("funding_oi_bucket", "funding and open interest", lambda f: _funding_oi_bucket(f)),
+    ("vix_bucket", "VIX", lambda f: _bucket(f.get("vix"), (15.0, 25.0), ("calm", "mid", "high"))),
+    ("yield_bucket", "10-year yield vs SMA50", lambda f: _text(f.get("yield_trend"))),
+    ("gold_bucket", "gold vs SMA200", lambda f: _text(f.get("gold_trend"))),
+    (
+        "basis_bucket",
+        "BTC basis",
+        lambda f: _bucket(f.get("basis_bps"), (2.0, 8.0), ("low", "mid", "high")),
+    ),
+    ("day_bucket", "day of month", lambda f: _day_bucket(f.get("day_of_month"))),
+    ("streak_bucket", "close streak", lambda f: _streak_bucket(f)),
+    (
+        "high_dist_bucket",
+        "distance from 365-day high",
+        lambda f: _bucket(f.get("high_dist_pct"), (10.0, 30.0), ("near", "mid", "far")),
+    ),
+    ("obv_bucket", "OBV vs SMA20", lambda f: _text(f.get("obv_trend"))),
 )
 
 SKIPPED_GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (

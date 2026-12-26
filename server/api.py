@@ -1383,6 +1383,20 @@ def _paper_test_payload(request: Request) -> dict[str, Any]:
     if not shadow.get("available") and not shadow.get("computing") and shadow.get("reason") is None:
         start_shadow(settings, profile_dir)
         shadow = paper_shadow(settings, profile_dir)
+    last_bar = getattr(engine.state, "last_bar_ts", None)
+    if isinstance(last_bar, datetime):
+        last_bar = last_bar if last_bar.tzinfo else last_bar.replace(tzinfo=timezone.utc)
+    else:
+        last_bar = None
+    next_check: datetime | None = None
+    if last_bar is not None:
+        try:
+            from .resample import timeframe_minutes
+
+            minutes = timeframe_minutes(settings.strategy.timeframe_signal or settings.strategy.timeframe)
+        except Exception:  # noqa: BLE001 - a bad timeframe must not break the page
+            minutes = 240
+        next_check = last_bar + timedelta(minutes=minutes)
     return {
         "start": PAPER_GOAL_START,
         "goal": goal,
@@ -1390,6 +1404,8 @@ def _paper_test_payload(request: Request) -> dict[str, Any]:
         "equity": equity,
         "shadow": shadow,
         "buy_hold": buy_hold(settings, start=PAPER_GOAL_START),
+        "last_bar": last_bar.isoformat() if last_bar is not None else None,
+        "next_check": next_check.isoformat() if next_check is not None else None,
     }
 
 

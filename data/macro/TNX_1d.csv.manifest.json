@@ -1,0 +1,10 @@
+{
+  "bytes": 45245,
+  "fetched_utc": "2026-12-26T02:29:14+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-tnx.v1",
+  "sha256": "34c465365deb57a09b749312bfd073c1d90cd3c5d5ce857721702c9f5f282119",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/%5ETNX?range=10y&interval=1d"
+}

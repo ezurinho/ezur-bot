@@ -525,6 +525,8 @@ export interface PaperTestInfo {
   equity: PaperEquityPoint[];
   shadow: PaperShadowInfo;
   buy_hold?: PaperBuyHoldInfo;
+  last_bar?: string | null;
+  next_check?: string | null;
 }
 
 export interface ResearchIdea {

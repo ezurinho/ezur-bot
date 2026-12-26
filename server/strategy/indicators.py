@@ -175,6 +175,63 @@ def dollar_volume_millions(bars: list[Bar], lookback: int) -> float | None:
     return median / 1e6
 
 
+def close_streak(bars: list[Bar]) -> int:
+    """Consecutive closes in one direction at the end of the bars.
+
+    Positive when the last closes went up, negative when they went down, 0
+    when the last close is unchanged or there is only one bar.
+    """
+    if len(bars) < 2:
+        return 0
+    direction = 0
+    count = 0
+    for index in range(len(bars) - 1, 0, -1):
+        delta = float(bars[index].c) - float(bars[index - 1].c)
+        step = 1 if delta > 0 else -1 if delta < 0 else 0
+        if step == 0:
+            break
+        if direction == 0:
+            direction = step
+        elif step != direction:
+            break
+        count += 1
+    return direction * count
+
+
+def high_distance_pct(bars: list[Bar], lookback: int) -> float | None:
+    """Percent the last close sits below the highest high of the last ``lookback`` bars."""
+    if lookback <= 0 or len(bars) < lookback:
+        return None
+    peak = max(float(bar.h) for bar in bars[-lookback:])
+    if peak <= 0:
+        return None
+    return (peak - float(bars[-1].c)) / peak * 100.0
+
+
+def low_distance_pct(bars: list[Bar], lookback: int) -> float | None:
+    """Percent the last close sits above the lowest low of the last ``lookback`` bars."""
+    if lookback <= 0 or len(bars) < lookback:
+        return None
+    trough = min(float(bar.l) for bar in bars[-lookback:])
+    if trough <= 0:
+        return None
+    return (float(bars[-1].c) - trough) / trough * 100.0
+
+
+def obv_trend(bars: list[Bar], period: int) -> str | None:
+    """On-balance volume against its SMA over the last ``period`` bars: "above" or "below"."""
+    if period <= 1 or len(bars) < period + 2:
+        return None
+    window = bars[-(period + 2) :]
+    values: list[float] = [0.0]
+    for previous, current in zip(window[:-1], window[1:], strict=True):
+        delta = float(current.c) - float(previous.c)
+        step = float(current.v) if delta > 0 else -float(current.v) if delta < 0 else 0.0
+        values.append(values[-1] + step)
+    average = sum(values[-period:]) / period
+    return "above" if values[-1] > average else "below"
+
+
 def adx(bars: list[Bar], period: int) -> float | None:
     """Wilder ADX over the last ``2 * period`` bars (trend strength, 0..100).
 

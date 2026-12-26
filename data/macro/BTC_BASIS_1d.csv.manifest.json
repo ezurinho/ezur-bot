@@ -1,0 +1,12 @@
+{
+  "bytes": 45208,
+  "daily": 26,
+  "fetched_utc": "2026-12-26T02:29:23+00:00",
+  "first_date": "2020-01-01",
+  "last_date": "2026-12-24",
+  "months": 83,
+  "rows": 2542,
+  "schema": "ezur-bot.macro-btc-basis.v1",
+  "sha256": "46cf46ee033c944adda6ae913ad8c6288772962767ca6f61b9a7e9750aa1eaac",
+  "source": "https://data.binance.vision/data/futures/um/monthly/premiumIndexKlines/BTCUSDT/4h/"
+}
