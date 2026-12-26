@@ -15781,6 +15781,23 @@ textarea:focus-visible {
   background: color-mix(in srgb, var(--accent) 5%, transparent);
 }
 
+.paper-test-closed-stats {
+  margin: 0 0 10px;
+  color: var(--text-dim);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+}
+
+.paper-test-held {
+  color: var(--muted);
+}
+
+.paper-test-why {
+  color: var(--text);
+}
+
 .paper-test-side {
   color: var(--text);
   font-weight: 600;

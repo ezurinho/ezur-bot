@@ -202,6 +202,17 @@ def _text(value: Any, fallback: str = "unknown") -> str:
     return text or fallback
 
 
+def _sign_bucket(value: Any) -> str:
+    number = _finite(value)
+    if number is None:
+        return "unknown"
+    if number > 0:
+        return "above"
+    if number < 0:
+        return "below"
+    return "flat"
+
+
 # (key, label, reader). The reader turns one feature dict into a bucket name.
 GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
     ("symbol", "coin", lambda f: _text(f.get("symbol"))),
@@ -367,6 +378,33 @@ GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
         "vwap_bucket",
         "close vs 20-day VWAP",
         lambda f: _bucket(f.get("vwap_dist_pct"), (-5.0, 5.0), ("below", "near", "above")),
+    ),
+    ("macd_bucket", "MACD histogram", lambda f: _sign_bucket(f.get("macd_hist"))),
+    (
+        "stoch_bucket",
+        "stochastic %K",
+        lambda f: _bucket(f.get("stoch_k"), (20.0, 80.0), ("low", "mid", "high")),
+    ),
+    (
+        "bb_bucket",
+        "Bollinger %B",
+        lambda f: _bucket(f.get("bb_pct_b"), (0.2, 0.8), ("low", "mid", "high")),
+    ),
+    ("mfi_bucket", "MFI", lambda f: _bucket(f.get("mfi"), (20.0, 80.0), ("low", "mid", "high"))),
+    ("cci_bucket", "CCI", lambda f: _bucket(f.get("cci"), (-100.0, 100.0), ("low", "mid", "high"))),
+    ("supertrend_bucket", "Supertrend", lambda f: _text(f.get("supertrend"))),
+    ("ichi_bucket", "Ichimoku cloud", lambda f: _text(f.get("ichi_cloud"))),
+    ("oil_bucket", "WTI oil vs SMA50", lambda f: _text(f.get("oil_trend"))),
+    ("carry_bucket", "AUD/JPY vs SMA50", lambda f: _text(f.get("carry_trend"))),
+    (
+        "vix_term_bucket",
+        "VIX/VIX3M",
+        lambda f: _bucket(f.get("vix_term"), (0.9, 1.0), ("contango", "flat", "backwardation")),
+    ),
+    (
+        "halving_bucket",
+        "days since halving",
+        lambda f: _bucket(f.get("halving_days"), (180.0, 540.0), ("early", "mid", "late")),
     ),
 )
 

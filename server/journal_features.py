@@ -37,6 +37,7 @@ from .models import Bar
 from .market.macro import (
     alt_season_pct,
     change_pct_at,
+    days_since_halving,
     dispersion_pct,
     dxy_regime,
     percentile_at,
@@ -49,16 +50,23 @@ from .market.macro import (
 from .strategy.indicators import (
     adx,
     atr,
+    bollinger_percent_b,
+    cci,
     close_streak,
     dollar_volume_millions,
     high_distance_pct,
     highest,
+    ichimoku_cloud_state,
     low_distance_pct,
     lowest,
+    macd_histogram,
+    mfi,
     obv_trend,
     rsi,
     rsi_divergence,
     sma,
+    stochastic_kd,
+    supertrend_direction,
     volume_rank,
     vwap_distance_pct,
 )
@@ -250,6 +258,14 @@ def indicator_snapshot(
         "high_dist_pct": None,
         "obv_trend": None,
         "vwap_dist_pct": None,
+        "macd_hist": None,
+        "stoch_k": None,
+        "stoch_d": None,
+        "bb_pct_b": None,
+        "mfi": None,
+        "cci": None,
+        "supertrend": None,
+        "ichi_cloud": None,
     }
     if not window:
         return empty
@@ -314,6 +330,13 @@ def indicator_snapshot(
     high_dist_pct = high_dist if high_dist is not None else low_dist
     obv = obv_trend(window, 20)
     vwap_dist = vwap_distance_pct(window, 120)
+    macd_hist = macd_histogram(window, 12, 26, 9)
+    kd = stochastic_kd(window, 14, 3)
+    bb_pct_b = bollinger_percent_b(window, 20, 2.0)
+    mfi_value = mfi(window, 14)
+    cci_value = cci(window, 20)
+    supertrend = supertrend_direction(window, 10, 3.0)
+    ichi_cloud = ichimoku_cloud_state(window, 9, 26, 52)
     return {
         "atr_pct": _round(atr_pct, 3),
         "adx": _round(adx_value, 2),
@@ -335,6 +358,14 @@ def indicator_snapshot(
         "high_dist_pct": _round(high_dist_pct, 1),
         "obv_trend": obv,
         "vwap_dist_pct": _round(vwap_dist, 2),
+        "macd_hist": _round(macd_hist, 2),
+        "stoch_k": _round(kd[0], 1) if kd else None,
+        "stoch_d": _round(kd[1], 1) if kd else None,
+        "bb_pct_b": _round(bb_pct_b, 3),
+        "mfi": _round(mfi_value, 1),
+        "cci": _round(cci_value, 1),
+        "supertrend": supertrend,
+        "ichi_cloud": ichi_cloud,
     }
 
 
@@ -558,6 +589,11 @@ def closed_features(
     spx_trend = dxy_regime(macro_map.get("SPX"), opened, 200) if opened is not None else None
     alt_season = alt_season_pct(xs_bars, signal_ts, 50) if xs_bars and signal_ts is not None else None
     dispersion = dispersion_pct(xs_bars, signal_ts, 30) if xs_bars and signal_ts is not None else None
+    oil_trend = dxy_regime(macro_map.get("OIL"), opened, 50) if opened is not None else None
+    carry_trend = dxy_regime(macro_map.get("CARRY"), opened, 50) if opened is not None else None
+    vix3m = value_at(macro_map.get("VIX3M"), opened) if opened is not None else None
+    vix_term = vix / vix3m if vix is not None and vix3m is not None and vix3m > 0 else None
+    halving_days = days_since_halving(opened) if opened is not None else None
     return {
         "schema": FEATURE_SCHEMA,
         "kind": "closed",
@@ -610,6 +646,10 @@ def closed_features(
         "spx_trend": spx_trend,
         "alt_season": _round(_finite(alt_season), 2),
         "dispersion": _round(_finite(dispersion), 2),
+        "oil_trend": oil_trend,
+        "carry_trend": carry_trend,
+        "vix_term": _round(_finite(vix_term), 3),
+        "halving_days": halving_days,
         **regime,
         **breadth,
         "tags": [str(tag) for tag in (tags or [])],
@@ -646,6 +686,8 @@ def filter_code(detail: str) -> str:
         return "strategy_filter_hour_allow"
     if "allowed days" in text:
         return "strategy_filter_weekday_allow"
+    if "vix/vix3m" in text:
+        return "strategy_filter_vix_term"
     if "vix" in text:
         return "strategy_filter_vix"
     if "10-year yield" in text:
@@ -680,6 +722,26 @@ def filter_code(detail: str) -> str:
         return "strategy_filter_alt_season"
     if "vwap" in text:
         return "strategy_filter_vwap"
+    if "macd" in text:
+        return "strategy_filter_macd"
+    if "stochastic" in text:
+        return "strategy_filter_stochastic"
+    if "bollinger" in text:
+        return "strategy_filter_bollinger"
+    if "mfi" in text:
+        return "strategy_filter_mfi"
+    if "cci" in text:
+        return "strategy_filter_cci"
+    if "supertrend" in text:
+        return "strategy_filter_supertrend"
+    if "ichimoku" in text:
+        return "strategy_filter_ichimoku"
+    if "wti oil" in text:
+        return "strategy_filter_oil"
+    if "aud/jpy" in text:
+        return "strategy_filter_carry"
+    if "halving" in text:
+        return "strategy_filter_halving"
     if "volume" in text:
         return "strategy_filter_volume"
     if "breakout" in text:

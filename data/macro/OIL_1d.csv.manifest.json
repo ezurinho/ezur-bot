@@ -1,0 +1,10 @@
+{
+  "bytes": 45397,
+  "fetched_utc": "2026-12-26T07:11:23+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2515,
+  "schema": "ezur-bot.macro-oil.v1",
+  "sha256": "445c76b7ab5099457b0ba5328b7cb3504dcc2598bf59b6cdeb5faff59e864869",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/CL%3DF"
+}

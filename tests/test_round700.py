@@ -279,7 +279,7 @@ def test_gate_baseline_is_the_0_6_0_strategy() -> None:
     assert gate.GATE_BARS["fresh_marked_dd_max"] == 23.11
     assert gate.GATE_BASELINE["trades"] == 736
     assert gate.GATE_BASELINE["net"] == 244581.44
-    assert gate.PRIOR_TRIALS == 137
+    assert gate.PRIOR_TRIALS == 147
     assert gate.BASELINE_DAILY_SHARPE == 0.13467
     assert gate.MARKET_COINS == ("BTC", "ETH", "FIL", "SOL", "XRP")
 

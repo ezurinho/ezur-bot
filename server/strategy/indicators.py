@@ -284,3 +284,170 @@ def adx(bars: list[Bar], period: int) -> float | None:
     if len(dxs) < period:
         return None
     return sum(dxs[-period:]) / period
+
+
+def ema_series(values: list[float], period: int) -> list[float | None]:
+    """EMA for each value: None until there are ``period`` values, then SMA seeded."""
+    if period <= 0:
+        return [None] * len(values)
+    out: list[float | None] = [None] * len(values)
+    if len(values) < period:
+        return out
+    alpha = 2.0 / (period + 1)
+    current = sum(values[:period]) / period
+    out[period - 1] = current
+    for index in range(period, len(values)):
+        current = alpha * values[index] + (1.0 - alpha) * current
+        out[index] = current
+    return out
+
+
+def macd_histogram(bars: list[Bar], fast: int = 12, slow: int = 26, signal: int = 9) -> float | None:
+    """MACD line minus its signal line (the histogram) at the last bar."""
+    if fast <= 0 or slow <= 0 or signal <= 0 or fast >= slow:
+        return None
+    if len(bars) < slow + signal:
+        return None
+    closes = [float(bar.c) for bar in bars]
+    fast_series = ema_series(closes, fast)
+    slow_series = ema_series(closes, slow)
+    macd_line: list[float] = []
+    for index in range(slow - 1, len(closes)):
+        fast_value = fast_series[index]
+        slow_value = slow_series[index]
+        if fast_value is None or slow_value is None:
+            continue
+        macd_line.append(fast_value - slow_value)
+    if len(macd_line) < signal:
+        return None
+    signal_series = ema_series(macd_line, signal)
+    signal_value = signal_series[-1]
+    if signal_value is None:
+        return None
+    return macd_line[-1] - signal_value
+
+
+def stochastic_kd(bars: list[Bar], k: int = 14, d: int = 3) -> tuple[float, float] | None:
+    """Stochastic %K and %D at the last bar (0..100)."""
+    if k <= 1 or d <= 0 or len(bars) < k + d - 1:
+        return None
+    window = bars[-(k + d - 1) :]
+    values: list[float] = []
+    for end in range(k, len(window) + 1):
+        chunk = window[end - k : end]
+        high = max(float(bar.h) for bar in chunk)
+        low = min(float(bar.l) for bar in chunk)
+        close = float(chunk[-1].c)
+        if high <= low:
+            values.append(50.0)
+        else:
+            values.append((close - low) / (high - low) * 100.0)
+    if len(values) < d:
+        return None
+    return values[-1], sum(values[-d:]) / d
+
+
+def bollinger_percent_b(bars: list[Bar], period: int = 20, k: float = 2.0) -> float | None:
+    """Position of the last close inside the Bollinger bands: 0 at the lower band, 1 at the upper."""
+    if period <= 1 or k <= 0 or len(bars) < period:
+        return None
+    closes = [float(bar.c) for bar in bars[-period:]]
+    middle = sum(closes) / period
+    variance = sum((value - middle) ** 2 for value in closes) / period
+    deviation = variance**0.5
+    if deviation <= 0:
+        return None
+    upper = middle + k * deviation
+    lower = middle - k * deviation
+    if upper - lower <= 0:
+        return None
+    return (closes[-1] - lower) / (upper - lower)
+
+
+def mfi(bars: list[Bar], period: int = 14) -> float | None:
+    """Money Flow Index over the last ``period`` changes (0..100)."""
+    if period <= 0 or len(bars) < period + 1:
+        return None
+    window = bars[-(period + 1) :]
+    typical = [(float(bar.h) + float(bar.l) + float(bar.c)) / 3.0 for bar in window]
+    positive = 0.0
+    negative = 0.0
+    for index in range(1, len(window)):
+        flow = typical[index] * float(window[index].v)
+        if typical[index] > typical[index - 1]:
+            positive += flow
+        elif typical[index] < typical[index - 1]:
+            negative += flow
+    if negative <= 0:
+        return 100.0 if positive > 0 else 50.0
+    ratio = positive / negative
+    return 100.0 - 100.0 / (1.0 + ratio)
+
+
+def cci(bars: list[Bar], period: int = 20) -> float | None:
+    """Commodity Channel Index over the last ``period`` bars."""
+    if period <= 1 or len(bars) < period:
+        return None
+    typical = [(float(bar.h) + float(bar.l) + float(bar.c)) / 3.0 for bar in bars[-period:]]
+    average = sum(typical) / period
+    deviation = sum(abs(value - average) for value in typical) / period
+    if deviation <= 0:
+        return None
+    return (typical[-1] - average) / (0.015 * deviation)
+
+
+def supertrend_direction(bars: list[Bar], period: int = 10, mult: float = 3.0) -> str | None:
+    """Supertrend direction at the last bar: "up" or "down"."""
+    if period <= 1 or mult <= 0 or len(bars) < period + 2:
+        return None
+    atrs = atr_series(bars, period)
+    final_upper: float | None = None
+    final_lower: float | None = None
+    direction: str | None = None
+    for index in range(period, len(bars)):
+        atr_value = atrs[index]
+        if atr_value is None or atr_value <= 0:
+            continue
+        bar = bars[index]
+        hl2 = (float(bar.h) + float(bar.l)) / 2.0
+        upper = hl2 + mult * atr_value
+        lower = hl2 - mult * atr_value
+        close = float(bar.c)
+        previous_close = float(bars[index - 1].c)
+        if final_upper is None or final_lower is None or direction is None:
+            final_upper, final_lower = upper, lower
+            direction = "up" if close >= hl2 else "down"
+            continue
+        final_upper = upper if (upper < final_upper or previous_close > final_upper) else final_upper
+        final_lower = lower if (lower > final_lower or previous_close < final_lower) else final_lower
+        if direction == "up" and close < final_lower:
+            direction = "down"
+        elif direction == "down" and close > final_upper:
+            direction = "up"
+    return direction
+
+
+def ichimoku_cloud_state(bars: list[Bar], tenkan: int = 9, kijun: int = 26, senkou: int = 52) -> str | None:
+    """Where the last close sits against the Ichimoku cloud: "above", "below" or "inside"."""
+    if tenkan <= 0 or kijun <= 0 or senkou <= 0 or len(bars) < senkou + kijun:
+        return None
+    anchor = len(bars) - 1 - kijun
+    if anchor < senkou - 1:
+        return None
+
+    def midpoint(end: int, span: int) -> float:
+        chunk = bars[end - span + 1 : end + 1]
+        return (max(float(bar.h) for bar in chunk) + min(float(bar.l) for bar in chunk)) / 2.0
+
+    tenkan_sen = midpoint(anchor, tenkan)
+    kijun_sen = midpoint(anchor, kijun)
+    span_a = (tenkan_sen + kijun_sen) / 2.0
+    span_b = midpoint(anchor, senkou)
+    top = max(span_a, span_b)
+    bottom = min(span_a, span_b)
+    close = float(bars[-1].c)
+    if close > top:
+        return "above"
+    if close < bottom:
+        return "below"
+    return "inside"

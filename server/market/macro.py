@@ -1,13 +1,14 @@
-"""Macro and flow series for the strategy filters: SPX, DXY, VIX, yields, gold, stablecoins, ETF flows, BTC open interest, the BTC perp basis, taker flow, top trader ratio, BTC implied volatility, the yield curve, credit and copper/gold.
+"""Macro and flow series for the strategy filters: SPX, DXY, VIX, the 3-month VIX, yields, gold, WTI oil, the AUD/JPY carry pair, stablecoins, ETF flows, BTC open interest, the BTC perp basis, taker flow, top trader ratio, BTC implied volatility, the yield curve, credit and copper/gold.
 
 The files live in ``data/macro`` (repo), the app data dir or the bundle dir:
-``SPX_1d.csv``, ``DXY_1d.csv``, ``VIX_1d.csv``, ``TNX_1d.csv``, ``GOLD_1d.csv``,
-``STABLES_1d.csv``, ``ETF_FLOW_1d.csv``, ``BTC_OI_1d.csv``,
-``BTC_BASIS_1d.csv``, ``TAKER_RATIO_1d.csv``, ``TOP_TRADER_1d.csv``,
-``DVOL_1d.csv``, ``YIELD_CURVE_1d.csv``, ``CREDIT_1d.csv`` and
-``COPPER_GOLD_1d.csv``. Each file is a daily CSV with a ``date`` column and one
-value column. A daily value for day D is stamped at D + 1 day 00:00 UTC, so a
-signal on day D never reads a close that was not known yet.
+``SPX_1d.csv``, ``DXY_1d.csv``, ``VIX_1d.csv``, ``VIX3M_1d.csv``, ``TNX_1d.csv``,
+``GOLD_1d.csv``, ``OIL_1d.csv``, ``CARRY_1d.csv``, ``STABLES_1d.csv``,
+``ETF_FLOW_1d.csv``, ``BTC_OI_1d.csv``, ``BTC_BASIS_1d.csv``,
+``TAKER_RATIO_1d.csv``, ``TOP_TRADER_1d.csv``, ``DVOL_1d.csv``,
+``YIELD_CURVE_1d.csv``, ``CREDIT_1d.csv`` and ``COPPER_GOLD_1d.csv``. Each file
+is a daily CSV with a ``date`` column and one value column. A daily value for
+day D is stamped at D + 1 day 00:00 UTC, so a signal on day D never reads a
+close that was not known yet.
 
 The strategy reads the series through ``MarketData.context["macro"]``; the
 journal features read the same helpers at the entry time.
@@ -37,6 +38,9 @@ MACRO_NAMES = (
     "YIELD_CURVE",
     "CREDIT",
     "COPPER_GOLD",
+    "OIL",
+    "CARRY",
+    "VIX3M",
 )
 MACRO_FILES = {
     "SPX": "SPX_1d.csv",
@@ -54,6 +58,9 @@ MACRO_FILES = {
     "YIELD_CURVE": "YIELD_CURVE_1d.csv",
     "CREDIT": "CREDIT_1d.csv",
     "COPPER_GOLD": "COPPER_GOLD_1d.csv",
+    "OIL": "OIL_1d.csv",
+    "CARRY": "CARRY_1d.csv",
+    "VIX3M": "VIX3M_1d.csv",
 }
 VALUE_COLUMNS = {
     "SPX": "close",
@@ -71,6 +78,9 @@ VALUE_COLUMNS = {
     "YIELD_CURVE": "spread",
     "CREDIT": "ratio",
     "COPPER_GOLD": "ratio",
+    "OIL": "close",
+    "CARRY": "close",
+    "VIX3M": "close",
 }
 _CACHE: dict[str, tuple[tuple[int, int], list[tuple[datetime, float]]]] = {}
 
@@ -461,3 +471,21 @@ def etf_regime(series: list[tuple[datetime, float]] | None, when: datetime, days
     if total < 0:
         return "below"
     return None
+
+
+HALVING_DATES = (
+    datetime(2012, 11, 28, tzinfo=timezone.utc),
+    datetime(2016, 7, 9, tzinfo=timezone.utc),
+    datetime(2020, 5, 11, tzinfo=timezone.utc),
+    datetime(2024, 4, 19, tzinfo=timezone.utc),
+)
+
+
+def days_since_halving(when: datetime) -> int:
+    """Days since the last Bitcoin halving (negative before the first one)."""
+    stamp = _utc(when)
+    last = HALVING_DATES[0]
+    for moment in HALVING_DATES:
+        if moment <= stamp:
+            last = moment
+    return (stamp - last).days
