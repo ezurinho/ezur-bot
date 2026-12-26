@@ -41,14 +41,19 @@ from .market.macro import (
     spx_correlation,
     squeeze_percentile_before,
     sum_at,
+    value_at,
     xs_momentum_percentile,
 )
 from .strategy.indicators import (
     adx,
     atr,
+    close_streak,
     dollar_volume_millions,
+    high_distance_pct,
     highest,
+    low_distance_pct,
     lowest,
+    obv_trend,
     rsi,
     rsi_divergence,
     sma,
@@ -238,6 +243,9 @@ def indicator_snapshot(
         "rsi_div_gap": None,
         "momentum_pct": None,
         "momentum_30d_pct": None,
+        "streak": None,
+        "high_dist_pct": None,
+        "obv_trend": None,
     }
     if not window:
         return empty
@@ -295,6 +303,12 @@ def indicator_snapshot(
     back_30d = max(1, int(round(30 * 1440.0 / step)))
     if len(window) > back_30d and window[-1 - back_30d].c > 0:
         momentum_30d_pct = (last.c / window[-1 - back_30d].c - 1.0) * 100.0
+    streak = close_streak(window)
+    back_year = max(1, int(round(365 * 1440.0 / step)))
+    high_dist = high_distance_pct(window, back_year)
+    low_dist = low_distance_pct(window, back_year)
+    high_dist_pct = high_dist if high_dist is not None else low_dist
+    obv = obv_trend(window, 20)
     return {
         "atr_pct": _round(atr_pct, 3),
         "adx": _round(adx_value, 2),
@@ -312,6 +326,9 @@ def indicator_snapshot(
         "rsi_div_gap": _round(div[1], 2) if div else None,
         "momentum_pct": _round(momentum_pct, 2),
         "momentum_30d_pct": _round(momentum_30d_pct, 2),
+        "streak": streak,
+        "high_dist_pct": _round(high_dist_pct, 1),
+        "obv_trend": obv,
     }
 
 
@@ -521,6 +538,11 @@ def closed_features(
         if opened is not None
         else None
     )
+    vix = value_at(macro_map.get("VIX"), opened) if opened is not None else None
+    yield_10y = value_at(macro_map.get("TNX"), opened) if opened is not None else None
+    yield_trend = dxy_regime(macro_map.get("TNX"), opened, 50) if opened is not None else None
+    gold_trend = dxy_regime(macro_map.get("GOLD"), opened, 200) if opened is not None else None
+    basis_bps = value_at(macro_map.get("BTC_BASIS"), opened) if opened is not None else None
     return {
         "schema": FEATURE_SCHEMA,
         "kind": "closed",
@@ -558,6 +580,12 @@ def closed_features(
         "oi_percentile": _round(_finite(oi_pct), 1),
         "btc_corr_30d": _round(_finite(btc_corr_30d), 3),
         "eth_btc_corr_30d": _round(_finite(eth_btc_corr), 3),
+        "vix": _round(_finite(vix), 2),
+        "yield_10y": _round(_finite(yield_10y), 3),
+        "yield_trend": yield_trend,
+        "gold_trend": gold_trend,
+        "basis_bps": _round(_finite(basis_bps), 3),
+        "day_of_month": opened.day if opened else None,
         **regime,
         **breadth,
         "tags": [str(tag) for tag in (tags or [])],
@@ -592,6 +620,22 @@ def filter_code(detail: str) -> str:
         return "strategy_filter_hour_allow"
     if "allowed days" in text:
         return "strategy_filter_weekday_allow"
+    if "vix" in text:
+        return "strategy_filter_vix"
+    if "10-year yield" in text:
+        return "strategy_filter_yield"
+    if "gold" in text:
+        return "strategy_filter_gold"
+    if "btc basis" in text:
+        return "strategy_filter_basis"
+    if "of the month" in text:
+        return "strategy_filter_day_of_month"
+    if "in a row" in text:
+        return "strategy_filter_streak"
+    if "365-day" in text:
+        return "strategy_filter_high_distance"
+    if "obv" in text:
+        return "strategy_filter_obv"
     if "volume" in text:
         return "strategy_filter_volume"
     if "breakout" in text:

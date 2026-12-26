@@ -1,8 +1,9 @@
-"""Macro and flow series for the strategy filters: SPX, DXY, stablecoins, ETF flows and BTC open interest.
+"""Macro and flow series for the strategy filters: SPX, DXY, VIX, yields, gold, stablecoins, ETF flows, BTC open interest and the BTC perp basis.
 
 The files live in ``data/macro`` (repo), the app data dir or the bundle dir:
-``SPX_1d.csv``, ``DXY_1d.csv``, ``STABLES_1d.csv``, ``ETF_FLOW_1d.csv`` and
-``BTC_OI_1d.csv``. Each file is a daily CSV with a ``date`` column and one
+``SPX_1d.csv``, ``DXY_1d.csv``, ``VIX_1d.csv``, ``TNX_1d.csv``, ``GOLD_1d.csv``,
+``STABLES_1d.csv``, ``ETF_FLOW_1d.csv``, ``BTC_OI_1d.csv`` and
+``BTC_BASIS_1d.csv``. Each file is a daily CSV with a ``date`` column and one
 value column. A daily value for day D is stamped at D + 1 day 00:00 UTC, so a
 signal on day D never reads a close that was not known yet.
 
@@ -18,20 +19,28 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-MACRO_NAMES = ("SPX", "DXY", "STABLES", "ETF_FLOW", "BTC_OI")
+MACRO_NAMES = ("SPX", "DXY", "VIX", "TNX", "GOLD", "STABLES", "ETF_FLOW", "BTC_OI", "BTC_BASIS")
 MACRO_FILES = {
     "SPX": "SPX_1d.csv",
     "DXY": "DXY_1d.csv",
+    "VIX": "VIX_1d.csv",
+    "TNX": "TNX_1d.csv",
+    "GOLD": "GOLD_1d.csv",
     "STABLES": "STABLES_1d.csv",
     "ETF_FLOW": "ETF_FLOW_1d.csv",
     "BTC_OI": "BTC_OI_1d.csv",
+    "BTC_BASIS": "BTC_BASIS_1d.csv",
 }
 VALUE_COLUMNS = {
     "SPX": "close",
     "DXY": "close",
+    "VIX": "close",
+    "TNX": "close",
+    "GOLD": "close",
     "STABLES": "supply_usd",
     "ETF_FLOW": "net_flow_musd",
     "BTC_OI": "oi_btc",
+    "BTC_BASIS": "basis_bps",
 }
 _CACHE: dict[str, tuple[tuple[int, int], list[tuple[datetime, float]]]] = {}
 

@@ -1,5 +1,11 @@
 import { paperGoalPfLabel } from "./paperGoal";
-import type { PaperBuyHoldInfo, PaperGoalInfo, PaperShadowInfo, PaperTestTrade } from "./types";
+import type {
+  PaperBuyHoldInfo,
+  PaperGoalInfo,
+  PaperShadowInfo,
+  PaperTestTrade,
+  Position,
+} from "./types";
 import { formatDateTime, formatValue, sideLabel, toFinite } from "./utils";
 
 /** Closed and open paper trades since the test started. */
@@ -166,12 +172,135 @@ export function paperTestSummaryText(
       goal.trades > 0 ? `${Math.round(goal.win_rate * 100)}%` : "—"
     } · avg R ${goal.trades > 0 ? signedR(goal.avg_r) : "—"}.`,
   );
+  for (const row of trades) {
+    if (row.status === "open") lines.push(`Open: ${paperOpenLine(row)}.`);
+  }
   if (hold.available) {
     lines.push(paperHoldLine(hold));
     const vs = paperVsHold(goal, hold);
     if (vs) lines.push(vs);
   }
-  if (shadow.available) lines.push(`Shadow (not the test): ${paperShadowSummary(shadow)}.`);
+  if (shadow.available) {
+    lines.push(`Shadow (not the test): ${paperShadowSummary(shadow)}.`);
+    const vs = paperVsShadow(goal, shadow);
+    if (vs) lines.push(vs);
+  }
   lines.push("Paper money only. No real order is placed.");
   return lines.join("\n");
+}
+
+/** Minutes of a timeframe string like "4h" or "15m" (4h when unknown). */
+export function timeframeMinutes(value: string | null | undefined): number {
+  const text = (value ?? "").trim().toLowerCase();
+  const match = /^(\d+)([mhd])$/.exec(text);
+  if (!match) return 240;
+  const amount = Number(match[1]);
+  const unit = match[2];
+  const minutes = unit === "m" ? amount : unit === "h" ? amount * 60 : amount * 1440;
+  return minutes > 0 ? minutes : 240;
+}
+
+/** The next candle close after the last closed bar, as an ISO string. */
+export function nextCheckFrom(
+  lastBar: string | null | undefined,
+  timeframe: string | null | undefined,
+): string | null {
+  if (!lastBar) return null;
+  const stamp = Date.parse(lastBar);
+  if (!Number.isFinite(stamp)) return null;
+  return new Date(stamp + timeframeMinutes(timeframe) * 60000).toISOString();
+}
+
+/** When the bot looks at the market next: the next candle close, in UTC. */
+export function paperNextCheck(nextCheck: string | null | undefined, now: number): string | null {
+  if (!nextCheck) return null;
+  const stamp = Date.parse(nextCheck);
+  if (!Number.isFinite(stamp)) return null;
+  const date = new Date(stamp);
+  const hh = String(date.getUTCHours()).padStart(2, "0");
+  const mm = String(date.getUTCMinutes()).padStart(2, "0");
+  const clock = `${hh}:${mm} UTC`;
+  const diff = stamp - now;
+  if (diff <= 0) return `Next check at ${clock} (due now).`;
+  const totalMinutes = Math.round(diff / 60000);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  const left = hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+  return `Next check at ${clock} (in ${left}).`;
+}
+
+/** Dollars at risk on the open trade and its share of the starting capital. */
+export function paperOpenRisk(
+  trade: PaperTestTrade,
+  initial: number | null | undefined,
+): string | null {
+  const entry = toFinite(trade.entry_price);
+  const stop = toFinite(trade.stop_price);
+  const units = toFinite(trade.units);
+  if (entry === null || stop === null || units === null) return null;
+  const risk = Math.abs(entry - stop) * units;
+  if (!(risk > 0)) return null;
+  const capital = toFinite(initial);
+  if (capital !== null && capital > 0) {
+    return `Risk ${formatValue(risk, "price", 2)} (${((risk / capital) * 100).toFixed(1)}% of the account).`;
+  }
+  return `Risk ${formatValue(risk, "price", 2)}.`;
+}
+
+/** How far the open trade sits from its stop and target, in percent. */
+export function paperOpenDistance(trade: PaperTestTrade): string | null {
+  const entry = toFinite(trade.entry_price);
+  const stop = toFinite(trade.stop_price);
+  const target = toFinite(trade.target_price);
+  if (entry === null || stop === null || entry <= 0) return null;
+  const toStop = Math.abs(((stop - entry) / entry) * 100);
+  const bits = [`${toStop.toFixed(1)}% to stop`];
+  if (target !== null) {
+    const toTarget = Math.abs(((target - entry) / entry) * 100);
+    bits.push(`${toTarget.toFixed(1)}% to target`);
+  }
+  return bits.join(" · ");
+}
+
+/** The test against the shadow, in one line. */
+export function paperVsShadow(goal: PaperGoalInfo, shadow: PaperShadowInfo): string | null {
+  if (!shadow.available) return null;
+  const testNet = toFinite(goal.net);
+  const shadowNet = toFinite(shadow.net);
+  if (testNet === null || shadowNet === null) return null;
+  const diff = testNet - shadowNet;
+  if (Math.abs(diff) < 0.005) return "The test and the shadow are even.";
+  if (diff > 0) return `The test is ${signedMoney(diff)} ahead of the shadow.`;
+  return `The shadow is ${signedMoney(-diff)} ahead of the test.`;
+}
+
+/** The last closed paper trade in one line, or null when none closed yet. */
+export function paperLastClosed(trades: PaperTestTrade[]): string | null {
+  const closed = trades.filter((row) => row.status !== "open" && row.closed_ts);
+  if (!closed.length) return null;
+  closed.sort((a, b) => String(a.closed_ts).localeCompare(String(b.closed_ts)));
+  const last = closed[closed.length - 1];
+  const side = last.side ? sideLabel(last.side) : "";
+  const r = toFinite(last.r_multiple);
+  const pnl = toFinite(last.pnl_net) ?? 0;
+  const bits = [signedMoney(pnl)];
+  if (r !== null) bits.push(signedR(r));
+  return `Last closed trade: ${last.symbol} ${side} · ${bits.join(" · ")}`;
+}
+
+/** One plain line for an open position from the status snapshot. */
+export function paperOpenPositionLine(position: Position): string {
+  const side = position.side ? sideLabel(position.side) : "";
+  const entry = toFinite(position.entry_price);
+  const stop = toFinite(position.stop_price);
+  const target = toFinite(position.target_price);
+  const pnl = toFinite(position.unrealized);
+  const r = toFinite(position.r_open);
+  const bits: string[] = [];
+  if (entry !== null) bits.push(`entry ${formatValue(entry, "price", 2)}`);
+  if (stop !== null) bits.push(`stop ${formatValue(stop, "price", 2)}`);
+  if (target !== null) bits.push(`target ${formatValue(target, "price", 2)}`);
+  if (pnl !== null) bits.push(`now ${signedMoney(pnl)}`);
+  if (r !== null) bits.push(signedR(r));
+  return `${position.symbol} ${side} · ${bits.join(" · ")}`;
 }

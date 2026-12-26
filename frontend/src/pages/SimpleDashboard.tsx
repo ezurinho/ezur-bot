@@ -44,6 +44,7 @@ import {
   paperVsTest,
 } from "../paperGoal";
 import { paperEventLine } from "../paperLog";
+import { nextCheckFrom, paperNextCheck, paperOpenPositionLine } from "../paperTest";
 import {
   paperReplayAutoNote,
   paperReplayChip,
@@ -1042,6 +1043,19 @@ export function SimpleDashboard({ onOpenPaperTest }: { onOpenPaperTest?: () => v
   const paperSummary = paperGoalSummaryLine(paperGoal, now.getTime());
   const paperClose = paperGoalCloseExpectation(paperGoal, now.getTime());
   const paperEvents = Array.isArray(snapshot.paper_events) ? snapshot.paper_events.slice(0, 5) : [];
+  const paperNextCheckLine = paperNextCheck(
+    nextCheckFrom(snapshot.data?.last_bar_ts ?? null, snapshot.strategy?.timeframe ?? null),
+    now.getTime(),
+  );
+  const openPositions =
+    Array.isArray(snapshot.positions) && snapshot.positions.length
+      ? snapshot.positions
+      : snapshot.position
+        ? [snapshot.position]
+        : [];
+  const paperOpenLine = openPositions.length
+    ? `Open now: ${paperOpenPositionLine(openPositions[0])}`
+    : null;
   const paperDependence = paperGoalDependenceLine(paperGoal);
   const paperEdgeT = paperGoalEdgeTLine(paperGoal);
   const paperNeed = paperGoalNeedLine(paperGoal);
@@ -1377,6 +1391,16 @@ export function SimpleDashboard({ onOpenPaperTest }: { onOpenPaperTest?: () => v
         <p className="home-paper-goal-summary" data-paper-goal-summary>
           {paperSummary}
         </p>
+        {paperNextCheckLine ? (
+          <p className="home-paper-goal-wait" data-paper-goal-next-check>
+            {paperNextCheckLine}
+          </p>
+        ) : null}
+        {paperOpenLine ? (
+          <p className="home-paper-goal-open-line" data-paper-goal-open-line>
+            {paperOpenLine}
+          </p>
+        ) : null}
         {paperGoal.trades <= 0 ? (
           <p className="home-paper-goal-wait" data-paper-goal-wait>
             No trade has closed yet. The bot looks at the market every 4 hours and waits for a

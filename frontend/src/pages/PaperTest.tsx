@@ -19,8 +19,12 @@ import {
   paperHoldLine,
   paperHoldNet,
   paperHoldPct,
+  paperLastClosed,
+  paperNextCheck,
+  paperOpenDistance,
   paperOpenLine,
   paperOpenProgress,
+  paperOpenRisk,
   paperShadowAvgR,
   paperShadowNet,
   paperShadowPf,
@@ -30,6 +34,7 @@ import {
   paperTestCounts,
   paperTestSummaryText,
   paperVsHold,
+  paperVsShadow,
   signedMoney,
   signedR,
 } from "../paperTest";
@@ -198,6 +203,9 @@ export function PaperTestPage() {
   const hold = data.buy_hold ?? EMPTY_HOLD;
   const holdAvailable = Boolean(hold.available);
   const openRows = (data.trades ?? []).filter((row) => row.status === "open");
+  const nextCheck = paperNextCheck(data.next_check, now.getTime());
+  const lastClosed = paperLastClosed(data.trades ?? []);
+  const vsShadow = paperVsShadow(goal, shadow);
   const vsHold = holdAvailable ? paperVsHold(goal, hold) : null;
   const testPoints = data.equity?.length ? data.equity : [{ ts: data.start, net: 0 }];
   const series: EquitySeries[] = [
@@ -269,6 +277,16 @@ export function PaperTestPage() {
         <p className="paper-test-summary" data-paper-test-summary>
           {summary}
         </p>
+        {nextCheck ? (
+          <p className="paper-test-next" data-paper-next-check>
+            {nextCheck}
+          </p>
+        ) : null}
+        {lastClosed ? (
+          <p className="paper-test-last" data-paper-last-closed>
+            {lastClosed}
+          </p>
+        ) : null}
         {goal.trades <= 0 ? (
           <p className="paper-test-wait" data-paper-test-wait>
             No trade has closed yet. The bot looks at the market every 4 hours and waits for a
@@ -411,6 +429,16 @@ export function PaperTestPage() {
                 <p className="paper-test-note" data-paper-open-line>
                   {paperOpenLine(row)}
                 </p>
+                {paperOpenRisk(row, hold.initial) ? (
+                  <p className="paper-test-note" data-paper-open-risk>
+                    {paperOpenRisk(row, hold.initial)}
+                  </p>
+                ) : null}
+                {paperOpenDistance(row) ? (
+                  <p className="paper-test-note" data-paper-open-dist>
+                    {paperOpenDistance(row)}
+                  </p>
+                ) : null}
               </div>
             );
           })}
@@ -435,6 +463,11 @@ export function PaperTestPage() {
         {vsHold ? (
           <p className="paper-test-vs-hold" data-paper-vs-hold>
             {vsHold}
+          </p>
+        ) : null}
+        {vsShadow ? (
+          <p className="paper-test-vs-hold" data-paper-vs-shadow>
+            {vsShadow}
           </p>
         ) : null}
       </section>
