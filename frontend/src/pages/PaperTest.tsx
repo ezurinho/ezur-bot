@@ -15,7 +15,10 @@ import {
   paperGoalSummaryLine,
 } from "../paperGoal";
 import {
+  paperClosedStats,
+  paperExitReasonLabel,
   paperHoldBtc,
+  paperHoldLabel,
   paperHoldLine,
   paperHoldNet,
   paperHoldPct,
@@ -47,7 +50,7 @@ import { formatDateTime, formatValue, sideLabel, toFinite } from "../utils";
 const EMPTY_SHADOW: PaperShadowInfo = { available: false, computing: false };
 const EMPTY_HOLD: PaperBuyHoldInfo = { available: false };
 
-function TradeRows({ rows, empty }: { rows: PaperTestTrade[]; empty: string }) {
+function TradeRows({ rows, empty, now }: { rows: PaperTestTrade[]; empty: string; now: number }) {
   if (!rows.length) {
     return (
       <p className="paper-test-empty" data-paper-test-empty>
@@ -63,6 +66,8 @@ function TradeRows({ rows, empty }: { rows: PaperTestTrade[]; empty: string }) {
             <th>Trade</th>
             <th>Opened</th>
             <th>Closed</th>
+            <th>Held</th>
+            <th>Why</th>
             <th>Entry</th>
             <th>Exit</th>
             <th>Net</th>
@@ -90,6 +95,12 @@ function TradeRows({ rows, empty }: { rows: PaperTestTrade[]; empty: string }) {
                 </td>
                 <td>{formatDateTime(row.opened_ts)}</td>
                 <td>{open ? "—" : formatDateTime(row.closed_ts)}</td>
+                <td className="paper-test-held" data-paper-trade-held>
+                  {paperHoldLabel(row, now)}
+                </td>
+                <td className="paper-test-why" data-paper-trade-why>
+                  {open ? "—" : paperExitReasonLabel(row.exit_reason)}
+                </td>
                 <td>{formatValue(row.entry_price, "price", 2)}</td>
                 <td>{open ? "open" : formatValue(row.exit_price, "price", 2)}</td>
                 <td className={pnl > 0 ? "tone-good" : pnl < 0 ? "tone-bad" : ""}>
@@ -199,6 +210,7 @@ export function PaperTestPage() {
   const close = paperGoalCloseExpectation(goal, now.getTime());
   const pace = paperGoalPaceExpectation(goal);
   const counts = paperTestCounts(data.trades ?? []);
+  const closedStats = paperClosedStats(data.trades ?? []);
   const shadow = data.shadow ?? EMPTY_SHADOW;
   const shadowAvailable = Boolean(shadow.available);
   const shadowRows = shadow.rows ?? [];
@@ -593,9 +605,15 @@ export function PaperTestPage() {
             </a>
           </div>
         </header>
+        {closedStats ? (
+          <p className="paper-test-closed-stats" data-paper-closed-stats>
+            {closedStats}
+          </p>
+        ) : null}
         <TradeRows
           rows={data.trades ?? []}
           empty="No paper trades since the test started yet. Opens and closes show here as they happen."
+          now={now.getTime()}
         />
       </section>
 
@@ -661,6 +679,7 @@ export function PaperTestPage() {
             <TradeRows
               rows={shadowRows}
               empty="The shadow has no trades in this window yet. It fills in as new candles close."
+              now={now.getTime()}
             />
             <div className="paper-test-shadow-foot">
               <span className="paper-test-shadow-stamp" data-paper-shadow-stamp>

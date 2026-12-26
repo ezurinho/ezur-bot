@@ -532,7 +532,7 @@ def test_new_rules_propose_ideas_from_negative_buckets() -> None:
 
 
 def test_prior_trials_counts_the_0_11_0_round() -> None:
-    assert gate.PRIOR_TRIALS == 137
+    assert gate.PRIOR_TRIALS == 147
     assert agent.MAX_PROPOSALS == 4
 
 

@@ -1,0 +1,10 @@
+{
+  "bytes": 49876,
+  "fetched_utc": "2026-12-26T07:11:23+00:00",
+  "first_date": "2016-12-26",
+  "last_date": "2026-12-24",
+  "rows": 2603,
+  "schema": "ezur-bot.macro-carry.v1",
+  "sha256": "b0c7ff8d629314951dea997008f6d43414d670b6fd6046b6e7a2dfe5b97c404f",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/AUDJPY%3DX"
+}

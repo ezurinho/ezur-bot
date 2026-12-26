@@ -330,3 +330,92 @@ export function paperOpenAge(trade: PaperTestTrade, now: number): string | null 
   if (days >= 1) return `Open for ${days}d ${hours % 24}h`;
   return `Open for ${hours}h ${minutes % 60}m`;
 }
+
+const EXIT_REASON_LABELS: Record<string, string> = {
+  stop: "Stop",
+  target: "Target",
+  trailing: "Trailing stop",
+  breakeven: "Break-even stop",
+  time_stop: "Time stop",
+  opposite: "Opposite signal",
+  session_close: "Session close",
+  end_of_data: "End of data",
+  risk: "Risk",
+  manual: "Manual",
+  replay: "Replay",
+  cancel: "Cancel",
+};
+
+/** Plain words for the engine exit reason of a closed paper trade. */
+export function paperExitReasonLabel(reason: string | null | undefined): string {
+  const key = (reason ?? "").trim().toLowerCase();
+  if (!key) return "—";
+  return EXIT_REASON_LABELS[key] ?? key.replace(/_/g, " ");
+}
+
+/** Short text for a number of minutes: "2d 3h", "9h 20m", "30m", "<1m". */
+export function paperDurationText(minutes: number): string {
+  if (!Number.isFinite(minutes) || minutes < 0) return "—";
+  if (minutes < 1) return "<1m";
+  const whole = Math.floor(minutes);
+  const hours = Math.floor(whole / 60);
+  if (hours < 1) return `${whole}m`;
+  const days = Math.floor(hours / 24);
+  if (days >= 1) return `${days}d ${hours % 24}h`;
+  return `${hours}h ${whole % 60}m`;
+}
+
+/** How long a closed trade was held, or null when the stamps are missing. */
+export function paperHoldDuration(
+  openedTs: string | null | undefined,
+  closedTs: string | null | undefined,
+): string | null {
+  if (!openedTs || !closedTs) return null;
+  const opened = Date.parse(openedTs);
+  const closed = Date.parse(closedTs);
+  if (!Number.isFinite(opened) || !Number.isFinite(closed)) return null;
+  const minutes = (closed - opened) / 60000;
+  if (minutes < 0) return null;
+  return paperDurationText(minutes);
+}
+
+/** The Held cell of a trade row: the hold time when closed, the age when open. */
+export function paperHoldLabel(trade: PaperTestTrade, now: number): string {
+  if (trade.status === "open") {
+    if (!trade.opened_ts) return "—";
+    const opened = Date.parse(trade.opened_ts);
+    if (!Number.isFinite(opened)) return "—";
+    const minutes = (now - opened) / 60000;
+    if (minutes < 0) return "—";
+    return paperDurationText(minutes);
+  }
+  return paperHoldDuration(trade.opened_ts, trade.closed_ts) ?? "—";
+}
+
+/** One line of closed-trade stats: average hold, best R and worst R. */
+export function paperClosedStats(trades: PaperTestTrade[]): string | null {
+  const closed = trades.filter((row) => row.status !== "open" && row.closed_ts);
+  if (!closed.length) return null;
+  const holds: number[] = [];
+  const rs: number[] = [];
+  for (const row of closed) {
+    const opened = Date.parse(row.opened_ts ?? "");
+    const ended = Date.parse(row.closed_ts ?? "");
+    if (Number.isFinite(opened) && Number.isFinite(ended) && ended >= opened) {
+      holds.push((ended - opened) / 60000);
+    }
+    const r = toFinite(row.r_multiple);
+    if (r !== null) rs.push(r);
+  }
+  const bits: string[] = [];
+  if (holds.length) {
+    const avg = holds.reduce((sum, value) => sum + value, 0) / holds.length;
+    bits.push(`avg hold ${paperDurationText(avg)}`);
+  }
+  if (rs.length) {
+    bits.push(`best ${signedR(Math.max(...rs))}`);
+    bits.push(`worst ${signedR(Math.min(...rs))}`);
+  }
+  if (!bits.length) return null;
+  return `Closed trades: ${bits.join(" · ")}`;
+}

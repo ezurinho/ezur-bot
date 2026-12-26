@@ -41,9 +41,11 @@ DATAS = [
     (str(ROOT / "docs" / "research" / "round-0.10.0-report.json"), "docs/research"),
     (str(ROOT / "docs" / "research" / "round-0.11.0-report.json"), "docs/research"),
     (str(ROOT / "docs" / "research" / "round-0.12.0-report.json"), "docs/research"),
+    (str(ROOT / "docs" / "research" / "round-0.13.0-report.json"), "docs/research"),
     # Macro and flow series for the strategy filters (SPX, DXY, stablecoins,
     # ETF flows, BTC open interest, VIX, 10-year yield, gold, BTC basis, taker
-    # flow, top trader ratio, DVOL, yield curve, credit and copper/gold).
+    # flow, top trader ratio, DVOL, yield curve, credit, copper/gold, WTI oil,
+    # AUD/JPY carry and the 3-month VIX).
     (str(ROOT / "data" / "macro" / "SPX_1d.csv"), "data/macro"),
     (str(ROOT / "data" / "macro" / "DXY_1d.csv"), "data/macro"),
     (str(ROOT / "data" / "macro" / "STABLES_1d.csv"), "data/macro"),
@@ -59,6 +61,9 @@ DATAS = [
     (str(ROOT / "data" / "macro" / "YIELD_CURVE_1d.csv"), "data/macro"),
     (str(ROOT / "data" / "macro" / "CREDIT_1d.csv"), "data/macro"),
     (str(ROOT / "data" / "macro" / "COPPER_GOLD_1d.csv"), "data/macro"),
+    (str(ROOT / "data" / "macro" / "OIL_1d.csv"), "data/macro"),
+    (str(ROOT / "data" / "macro" / "CARRY_1d.csv"), "data/macro"),
+    (str(ROOT / "data" / "macro" / "VIX3M_1d.csv"), "data/macro"),
     (str(ROOT / "config" / "gates.json"), "config"),
     (str(ROOT / "data" / "BTC_1m.csv"), "data"),
     # The annual backtest reads the swap 4h history bundled with the app: BTC

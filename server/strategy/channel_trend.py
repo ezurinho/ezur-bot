@@ -36,6 +36,7 @@ from ..models import Bar
 from ..market.macro import (
     alt_season_pct,
     change_pct_at,
+    days_since_halving,
     dispersion_pct,
     dxy_regime,
     etf_regime,
@@ -50,16 +51,23 @@ from .indicators import (
     adx,
     atr,
     atr_series,
+    bollinger_percent_b,
+    cci,
     close_streak,
     dollar_volume_millions,
     high_distance_pct,
     highest,
+    ichimoku_cloud_state,
     low_distance_pct,
     lowest,
+    macd_histogram,
+    mfi,
     obv_trend,
     rsi,
     rsi_divergence,
     sma,
+    stochastic_kd,
+    supertrend_direction,
     volume_rank,
     vwap_distance_pct,
 )
@@ -562,6 +570,96 @@ class ChannelTrendParams(BaseModel):
         ge=0.0,
         le=100.0,
         description="Skip longs when the close is more than this percent above the VWAP and shorts when more than this percent below (0=off)",
+    )
+    macd_fast: int = Field(default=12, ge=2, le=100, description="MACD fast EMA bars")
+    macd_slow: int = Field(default=26, ge=3, le=200, description="MACD slow EMA bars")
+    macd_signal: int = Field(default=9, ge=1, le=100, description="MACD signal EMA bars")
+    macd_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="MACD histogram filter: above, below, confirm the trade side, or off",
+    )
+    stoch_k: int = Field(default=14, ge=2, le=200, description="Stochastic %K bars")
+    stoch_d: int = Field(default=3, ge=1, le=50, description="Stochastic %D bars")
+    stoch_min: float = Field(default=20.0, ge=0.0, le=100.0, description="Stochastic %K floor for the stoch_mode filter")
+    stoch_max: float = Field(default=80.0, ge=0.0, le=100.0, description="Stochastic %K cap for the stoch_mode filter")
+    stoch_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Stochastic filter: above the floor, below the cap, confirm the trade side, or off",
+    )
+    bb_bars: int = Field(default=20, ge=5, le=200, description="Bollinger band bars")
+    bb_k: float = Field(default=2.0, ge=0.5, le=5.0, description="Bollinger band standard deviations")
+    bb_min: float = Field(default=0.0, ge=-1.0, le=2.0, description="Bollinger %B floor for the bb_mode filter")
+    bb_max: float = Field(default=1.0, ge=-1.0, le=2.0, description="Bollinger %B cap for the bb_mode filter")
+    bb_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Bollinger %B filter: above the floor, below the cap, confirm the trade side, or off",
+    )
+    mfi_bars: int = Field(default=14, ge=2, le=200, description="Money Flow Index bars")
+    mfi_min: float = Field(default=20.0, ge=0.0, le=100.0, description="MFI floor for the mfi_mode filter")
+    mfi_max: float = Field(default=80.0, ge=0.0, le=100.0, description="MFI cap for the mfi_mode filter")
+    mfi_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Money Flow Index filter: above the floor, below the cap, confirm the trade side, or off",
+    )
+    cci_bars: int = Field(default=20, ge=2, le=200, description="Commodity Channel Index bars")
+    cci_min: float = Field(default=0.0, ge=-500.0, le=500.0, description="CCI floor for the cci_mode filter")
+    cci_max: float = Field(default=100.0, ge=-500.0, le=500.0, description="CCI cap for the cci_mode filter")
+    cci_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Commodity Channel Index filter: above the floor, below the cap, confirm the trade side, or off",
+    )
+    supertrend_bars: int = Field(default=10, ge=2, le=100, description="Supertrend ATR bars")
+    supertrend_mult: float = Field(default=3.0, ge=0.5, le=10.0, description="Supertrend ATR multiple")
+    supertrend_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Supertrend filter: up only, down only, confirm the trade side, or off",
+    )
+    ichi_tenkan: int = Field(default=9, ge=2, le=100, description="Ichimoku tenkan bars")
+    ichi_kijun: int = Field(default=26, ge=3, le=200, description="Ichimoku kijun bars")
+    ichi_senkou: int = Field(default=52, ge=5, le=300, description="Ichimoku senkou span bars")
+    ichi_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Ichimoku cloud filter: above the cloud, below the cloud, confirm the trade side, or off",
+    )
+    oil_days: int = Field(default=50, ge=5, le=400, description="SMA days of WTI crude oil")
+    oil_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="WTI oil against its SMA filter")
+    carry_days: int = Field(default=50, ge=5, le=400, description="SMA days of the AUD/JPY carry pair")
+    carry_mode: Literal[
+        "off",
+        "all_above",
+        "all_below",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+    ] = Field(default="off", description="AUD/JPY against its SMA filter")
+    vix_term_min: float = Field(
+        default=1.0,
+        ge=0.5,
+        le=2.0,
+        description="VIX/VIX3M ratio threshold for the vix_term_mode filter",
+    )
+    vix_term_mode: Literal["off", "above", "below"] = Field(
+        default="off",
+        description="VIX term structure filter: skip when the VIX/VIX3M ratio is above or below the threshold",
+    )
+    halving_days: int = Field(
+        default=540,
+        ge=0,
+        le=2000,
+        description="Days since the last halving threshold for the halving_mode filter",
+    )
+    halving_mode: Literal["off", "above", "below"] = Field(
+        default="off",
+        description="Halving cycle filter: only trade after (above) or within (below) this many days of a halving",
     )
 
     @field_validator("excluded_weekdays", "excluded_entry_weekdays", "entry_weekdays")
@@ -1131,6 +1229,154 @@ class ChannelTrendStrategy(BaseStrategy):
                 elif side == "short" and distance < -p.vwap_max:
                     blocked = f"close {-distance:.1f}% below the {p.vwap_bars}-bar VWAP above {p.vwap_max:g}%"
                     side = None
+        if side is not None and p.macd_mode != "off":
+            hist = macd_histogram(bars, p.macd_fast, p.macd_slow, p.macd_signal)
+            if hist is not None:
+                if p.macd_mode == "above" and hist <= 0:
+                    blocked = f"MACD histogram {hist:.2f} below 0"
+                    side = None
+                elif p.macd_mode == "below" and hist >= 0:
+                    blocked = f"MACD histogram {hist:.2f} above 0"
+                    side = None
+                elif p.macd_mode == "confirm":
+                    if side == "long" and hist <= 0:
+                        blocked = f"MACD histogram {hist:.2f} below 0 against the long"
+                        side = None
+                    elif side == "short" and hist >= 0:
+                        blocked = f"MACD histogram {hist:.2f} above 0 against the short"
+                        side = None
+        if side is not None and p.stoch_mode != "off":
+            kd = stochastic_kd(bars, p.stoch_k, p.stoch_d)
+            if kd is not None:
+                k_value, d_value = kd
+                if p.stoch_mode == "above" and k_value < p.stoch_min:
+                    blocked = f"stochastic %K {k_value:.0f} below {p.stoch_min:g}"
+                    side = None
+                elif p.stoch_mode == "below" and k_value > p.stoch_max:
+                    blocked = f"stochastic %K {k_value:.0f} above {p.stoch_max:g}"
+                    side = None
+                elif p.stoch_mode == "confirm":
+                    if side == "long" and k_value <= d_value:
+                        blocked = f"stochastic %K {k_value:.0f} below %D {d_value:.0f} against the long"
+                        side = None
+                    elif side == "short" and k_value >= d_value:
+                        blocked = f"stochastic %K {k_value:.0f} above %D {d_value:.0f} against the short"
+                        side = None
+        if side is not None and p.bb_mode != "off":
+            pct_b = bollinger_percent_b(bars, p.bb_bars, p.bb_k)
+            if pct_b is not None:
+                if p.bb_mode == "above" and pct_b < p.bb_min:
+                    blocked = f"Bollinger %B {pct_b:.2f} below {p.bb_min:g}"
+                    side = None
+                elif p.bb_mode == "below" and pct_b > p.bb_max:
+                    blocked = f"Bollinger %B {pct_b:.2f} above {p.bb_max:g}"
+                    side = None
+                elif p.bb_mode == "confirm":
+                    if side == "long" and pct_b < 0.5:
+                        blocked = f"Bollinger %B {pct_b:.2f} below 0.5 against the long"
+                        side = None
+                    elif side == "short" and pct_b > 0.5:
+                        blocked = f"Bollinger %B {pct_b:.2f} above 0.5 against the short"
+                        side = None
+        if side is not None and p.mfi_mode != "off":
+            mfi_value = mfi(bars, p.mfi_bars)
+            if mfi_value is not None:
+                if p.mfi_mode == "above" and mfi_value < p.mfi_min:
+                    blocked = f"MFI {mfi_value:.0f} below {p.mfi_min:g}"
+                    side = None
+                elif p.mfi_mode == "below" and mfi_value > p.mfi_max:
+                    blocked = f"MFI {mfi_value:.0f} above {p.mfi_max:g}"
+                    side = None
+                elif p.mfi_mode == "confirm":
+                    if side == "long" and mfi_value < 50.0:
+                        blocked = f"MFI {mfi_value:.0f} below 50 against the long"
+                        side = None
+                    elif side == "short" and mfi_value > 50.0:
+                        blocked = f"MFI {mfi_value:.0f} above 50 against the short"
+                        side = None
+        if side is not None and p.cci_mode != "off":
+            cci_value = cci(bars, p.cci_bars)
+            if cci_value is not None:
+                if p.cci_mode == "above" and cci_value < p.cci_min:
+                    blocked = f"CCI {cci_value:.0f} below {p.cci_min:g}"
+                    side = None
+                elif p.cci_mode == "below" and cci_value > p.cci_max:
+                    blocked = f"CCI {cci_value:.0f} above {p.cci_max:g}"
+                    side = None
+                elif p.cci_mode == "confirm":
+                    if side == "long" and cci_value <= 0:
+                        blocked = f"CCI {cci_value:.0f} below 0 against the long"
+                        side = None
+                    elif side == "short" and cci_value >= 0:
+                        blocked = f"CCI {cci_value:.0f} above 0 against the short"
+                        side = None
+        if side is not None and p.supertrend_mode != "off":
+            trend = supertrend_direction(bars, p.supertrend_bars, p.supertrend_mult)
+            if trend is not None:
+                if p.supertrend_mode == "above" and trend != "up":
+                    blocked = f"Supertrend {trend} against the long"
+                    side = None
+                elif p.supertrend_mode == "below" and trend != "down":
+                    blocked = f"Supertrend {trend} against the short"
+                    side = None
+                elif p.supertrend_mode == "confirm":
+                    if side == "long" and trend != "up":
+                        blocked = f"Supertrend {trend} against the long"
+                        side = None
+                    elif side == "short" and trend != "down":
+                        blocked = f"Supertrend {trend} against the short"
+                        side = None
+        if side is not None and p.ichi_mode != "off":
+            cloud = ichimoku_cloud_state(bars, p.ichi_tenkan, p.ichi_kijun, p.ichi_senkou)
+            if cloud is not None:
+                if p.ichi_mode == "above" and cloud != "above":
+                    blocked = f"close {cloud} the Ichimoku cloud"
+                    side = None
+                elif p.ichi_mode == "below" and cloud != "below":
+                    blocked = f"close {cloud} the Ichimoku cloud"
+                    side = None
+                elif p.ichi_mode == "confirm":
+                    if side == "long" and cloud != "above":
+                        blocked = f"close {cloud} the Ichimoku cloud against the long"
+                        side = None
+                    elif side == "short" and cloud != "below":
+                        blocked = f"close {cloud} the Ichimoku cloud against the short"
+                        side = None
+        if side is not None and p.oil_mode != "off":
+            regime = dxy_regime(macro.get("OIL"), last.t, p.oil_days)
+            if regime is not None:
+                scope, want = p.oil_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"WTI oil {regime} its SMA({p.oil_days})"
+                    side = None
+        if side is not None and p.carry_mode != "off":
+            regime = dxy_regime(macro.get("CARRY"), last.t, p.carry_days)
+            if regime is not None:
+                scope, want = p.carry_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"AUD/JPY {regime} its SMA({p.carry_days})"
+                    side = None
+        if side is not None and p.vix_term_mode != "off":
+            vix = value_at(macro.get("VIX"), last.t)
+            vix3m = value_at(macro.get("VIX3M"), last.t)
+            if vix is not None and vix3m is not None and vix3m > 0:
+                ratio = vix / vix3m
+                if p.vix_term_mode == "above" and ratio <= p.vix_term_min:
+                    blocked = f"VIX/VIX3M ratio {ratio:.2f} below {p.vix_term_min:g}"
+                    side = None
+                elif p.vix_term_mode == "below" and ratio >= p.vix_term_min:
+                    blocked = f"VIX/VIX3M ratio {ratio:.2f} above {p.vix_term_min:g}"
+                    side = None
+        if side is not None and p.halving_mode != "off":
+            days = days_since_halving(last.t)
+            if p.halving_mode == "above" and days < p.halving_days:
+                blocked = f"days since the halving {days} below {p.halving_days}"
+                side = None
+            elif p.halving_mode == "below" and days > p.halving_days:
+                blocked = f"days since the halving {days} above {p.halving_days}"
+                side = None
 
         phases.append(
             Phase(key="channel", label="Channel", status="done", ts=last.t, detail=f"{lower:.2f} – {upper:.2f}")
@@ -1289,7 +1535,36 @@ def _extra_bars(p: ChannelTrendParams) -> int:
     alt = p.alt_days * 6 + 2 if p.alt_mode != "off" else 0
     dispersion = p.dispersion_days * 6 + 2 if p.dispersion_mode != "off" else 0
     vwap = p.vwap_bars + 1 if p.vwap_max > 0 else 0
-    return max(squeeze, xs, corr, btc_corr, eth_btc, vol_rank, dollar_vol, rsi_div, high_dist, obv, streak, alt, dispersion, vwap)
+    macd = p.macd_slow + p.macd_signal + 2 if p.macd_mode != "off" else 0
+    stoch = p.stoch_k + p.stoch_d + 2 if p.stoch_mode != "off" else 0
+    bb = p.bb_bars + 2 if p.bb_mode != "off" else 0
+    mfi_bars = p.mfi_bars + 2 if p.mfi_mode != "off" else 0
+    cci_bars = p.cci_bars + 2 if p.cci_mode != "off" else 0
+    supertrend = p.supertrend_bars + 3 if p.supertrend_mode != "off" else 0
+    ichi = p.ichi_senkou + p.ichi_kijun + 2 if p.ichi_mode != "off" else 0
+    return max(
+        squeeze,
+        xs,
+        corr,
+        btc_corr,
+        eth_btc,
+        vol_rank,
+        dollar_vol,
+        rsi_div,
+        high_dist,
+        obv,
+        streak,
+        alt,
+        dispersion,
+        vwap,
+        macd,
+        stoch,
+        bb,
+        mfi_bars,
+        cci_bars,
+        supertrend,
+        ichi,
+    )
 
 
 def _needed(p: ChannelTrendParams, filter_bars: int, momentum_bars: int = 0) -> int:
@@ -1453,6 +1728,28 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
         parts.append(f"dispersion {p.dispersion_mode} {p.dispersion_min:g}% over {p.dispersion_days} days")
     if p.vwap_max > 0:
         parts.append(f"close within {p.vwap_max:g}% of VWAP({p.vwap_bars})")
+    if p.macd_mode != "off":
+        parts.append(f"MACD {p.macd_mode} {p.macd_fast}/{p.macd_slow}/{p.macd_signal}")
+    if p.stoch_mode != "off":
+        parts.append(f"stochastic {p.stoch_mode} {p.stoch_min:g}-{p.stoch_max:g} ({p.stoch_k},{p.stoch_d})")
+    if p.bb_mode != "off":
+        parts.append(f"Bollinger %B {p.bb_mode} {p.bb_min:g}-{p.bb_max:g} ({p.bb_bars},{p.bb_k:g})")
+    if p.mfi_mode != "off":
+        parts.append(f"MFI {p.mfi_mode} {p.mfi_min:g}-{p.mfi_max:g} ({p.mfi_bars})")
+    if p.cci_mode != "off":
+        parts.append(f"CCI {p.cci_mode} {p.cci_min:g}-{p.cci_max:g} ({p.cci_bars})")
+    if p.supertrend_mode != "off":
+        parts.append(f"Supertrend {p.supertrend_mode} ({p.supertrend_bars},{p.supertrend_mult:g})")
+    if p.ichi_mode != "off":
+        parts.append(f"Ichimoku {p.ichi_mode} ({p.ichi_tenkan},{p.ichi_kijun},{p.ichi_senkou})")
+    if p.oil_mode != "off":
+        parts.append(f"WTI oil {p.oil_mode.replace('_', ' ')} SMA({p.oil_days})")
+    if p.carry_mode != "off":
+        parts.append(f"AUD/JPY {p.carry_mode.replace('_', ' ')} SMA({p.carry_days})")
+    if p.vix_term_mode != "off":
+        parts.append(f"VIX/VIX3M {p.vix_term_mode} {p.vix_term_min:g}")
+    if p.halving_mode != "off":
+        parts.append(f"halving {p.halving_mode} {p.halving_days} days")
     return " + " + " + ".join(parts) if parts else ""
 
 

@@ -169,6 +169,28 @@ def family_of(params: dict[str, Any]) -> str:
         return "dispersion"
     if "vwap_max" in changed or "vwap_bars" in changed:
         return "vwap"
+    if "macd_mode" in changed or "macd_fast" in changed or "macd_slow" in changed or "macd_signal" in changed:
+        return "macd"
+    if "stoch_mode" in changed or "stoch_k" in changed or "stoch_d" in changed or "stoch_min" in changed or "stoch_max" in changed:
+        return "stochastic"
+    if "bb_mode" in changed or "bb_bars" in changed or "bb_k" in changed or "bb_min" in changed or "bb_max" in changed:
+        return "bollinger"
+    if "mfi_mode" in changed or "mfi_bars" in changed or "mfi_min" in changed or "mfi_max" in changed:
+        return "mfi"
+    if "cci_mode" in changed or "cci_bars" in changed or "cci_min" in changed or "cci_max" in changed:
+        return "cci"
+    if "supertrend_mode" in changed or "supertrend_bars" in changed or "supertrend_mult" in changed:
+        return "supertrend"
+    if "ichi_mode" in changed or "ichi_tenkan" in changed or "ichi_kijun" in changed or "ichi_senkou" in changed:
+        return "ichimoku"
+    if "oil_mode" in changed or "oil_days" in changed:
+        return "oil_trend"
+    if "carry_mode" in changed or "carry_days" in changed:
+        return "carry"
+    if "vix_term_mode" in changed or "vix_term_min" in changed:
+        return "vix_term"
+    if "halving_mode" in changed or "halving_days" in changed:
+        return "halving"
     if "rsi_min" in changed and "rsi_max" in changed:
         return "rsi_band"
     if "rsi_max" in changed:
@@ -2143,6 +2165,488 @@ def rule_vwap(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[st
     return out
 
 
+
+
+def rule_macd(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "macd_bucket", "below")
+    above = _bucket(attribution, "macd_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "macd",
+                "Only trade when the MACD histogram is above 0",
+                "Skip entries when the MACD histogram (12, 26, 9) is below 0.",
+                {"macd_mode": "above"},
+                f"Trades when the MACD histogram was below 0 lost money: {_line(below)}.",
+                f"Trading only when the MACD histogram is above 0 raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+        out.append(
+            _candidate(
+                "macd",
+                "MACD confirms the trade",
+                "Longs need the MACD histogram (12, 26, 9) above 0; shorts need it below 0.",
+                {"macd_mode": "confirm"},
+                f"Trades when the MACD histogram was below 0 lost money: {_line(below)}.",
+                f"Trading only with the MACD histogram on the trade side raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "macd",
+                "Only trade when the MACD histogram is below 0",
+                "Skip entries when the MACD histogram (12, 26, 9) is above 0.",
+                {"macd_mode": "below"},
+                f"Trades when the MACD histogram was above 0 lost money: {_line(above)}.",
+                f"Trading only when the MACD histogram is below 0 raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_stochastic(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "stoch_bucket", "low")
+    mid = _bucket(attribution, "stoch_bucket", "mid")
+    high = _bucket(attribution, "stoch_bucket", "high")
+    if _negative(low):
+        assert low is not None
+        out.append(
+            _candidate(
+                "stochastic",
+                "Only trade when stochastic %K is above 20",
+                "Skip entries when the stochastic %K (14, 3) is below 20.",
+                {"stoch_mode": "above", "stoch_min": 20.0},
+                f"Trades when stochastic %K was low lost money: {_line(low)}.",
+                f"Trading only above a stochastic %K of 20 raises {BARS_TEXT}.",
+                _score(low, 4.0),
+            )
+        )
+    if _negative(high):
+        assert high is not None
+        out.append(
+            _candidate(
+                "stochastic",
+                "Only trade when stochastic %K is below 80",
+                "Skip entries when the stochastic %K (14, 3) is above 80.",
+                {"stoch_mode": "below", "stoch_max": 80.0},
+                f"Trades when stochastic %K was high lost money: {_line(high)}.",
+                f"Trading only below a stochastic %K of 80 raises {BARS_TEXT}.",
+                _score(high, 4.0),
+            )
+        )
+    if _negative(mid):
+        assert mid is not None
+        out.append(
+            _candidate(
+                "stochastic",
+                "Stochastic confirms the trade",
+                "Longs need stochastic %K above %D; shorts need %K below %D.",
+                {"stoch_mode": "confirm"},
+                f"Trades when stochastic %K was mid lost money: {_line(mid)}.",
+                f"Trading only with the stochastic on the trade side raises {BARS_TEXT}.",
+                _score(mid, 4.0),
+            )
+        )
+    return out
+
+
+def rule_bollinger(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "bb_bucket", "low")
+    mid = _bucket(attribution, "bb_bucket", "mid")
+    high = _bucket(attribution, "bb_bucket", "high")
+    if _negative(high):
+        assert high is not None
+        out.append(
+            _candidate(
+                "bollinger",
+                "Only trade when Bollinger %B is below 1",
+                "Skip entries when the close is above the upper Bollinger band (20 bars, 2 sigma).",
+                {"bb_mode": "below", "bb_max": 1.0},
+                f"Trades when the close was above the upper band lost money: {_line(high)}.",
+                f"Capping Bollinger %B at 1 raises {BARS_TEXT}.",
+                _score(high, 4.0),
+            )
+        )
+    if _negative(low):
+        assert low is not None
+        out.append(
+            _candidate(
+                "bollinger",
+                "Only trade when Bollinger %B is above 0",
+                "Skip entries when the close is below the lower Bollinger band (20 bars, 2 sigma).",
+                {"bb_mode": "above", "bb_min": 0.0},
+                f"Trades when the close was below the lower band lost money: {_line(low)}.",
+                f"Floors Bollinger %B at 0 raises {BARS_TEXT}.",
+                _score(low, 4.0),
+            )
+        )
+    if _negative(mid):
+        assert mid is not None
+        out.append(
+            _candidate(
+                "bollinger",
+                "Bollinger %B confirms the trade",
+                "Longs need Bollinger %B at or above 0.5; shorts need it at or below 0.5.",
+                {"bb_mode": "confirm"},
+                f"Trades when Bollinger %B was mid lost money: {_line(mid)}.",
+                f"Trading only with Bollinger %B on the trade side raises {BARS_TEXT}.",
+                _score(mid, 4.0),
+            )
+        )
+    return out
+
+
+def rule_mfi(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "mfi_bucket", "low")
+    mid = _bucket(attribution, "mfi_bucket", "mid")
+    high = _bucket(attribution, "mfi_bucket", "high")
+    if _negative(low):
+        assert low is not None
+        out.append(
+            _candidate(
+                "mfi",
+                "Only trade when MFI is above 20",
+                "Skip entries when the Money Flow Index (14) is below 20.",
+                {"mfi_mode": "above", "mfi_min": 20.0},
+                f"Trades when MFI was low lost money: {_line(low)}.",
+                f"Trading only above an MFI of 20 raises {BARS_TEXT}.",
+                _score(low, 4.0),
+            )
+        )
+    if _negative(high):
+        assert high is not None
+        out.append(
+            _candidate(
+                "mfi",
+                "Only trade when MFI is below 80",
+                "Skip entries when the Money Flow Index (14) is above 80.",
+                {"mfi_mode": "below", "mfi_max": 80.0},
+                f"Trades when MFI was high lost money: {_line(high)}.",
+                f"Trading only below an MFI of 80 raises {BARS_TEXT}.",
+                _score(high, 4.0),
+            )
+        )
+    if _negative(mid):
+        assert mid is not None
+        out.append(
+            _candidate(
+                "mfi",
+                "MFI confirms the trade",
+                "Longs need MFI at or above 50; shorts need MFI at or below 50.",
+                {"mfi_mode": "confirm"},
+                f"Trades when MFI was mid lost money: {_line(mid)}.",
+                f"Trading only with MFI on the trade side raises {BARS_TEXT}.",
+                _score(mid, 4.0),
+            )
+        )
+    return out
+
+
+def rule_cci(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "cci_bucket", "low")
+    mid = _bucket(attribution, "cci_bucket", "mid")
+    high = _bucket(attribution, "cci_bucket", "high")
+    if _negative(low):
+        assert low is not None
+        out.append(
+            _candidate(
+                "cci",
+                "Only trade when CCI is above 0",
+                "Skip entries when the CCI (20) is below 0.",
+                {"cci_mode": "above", "cci_min": 0.0},
+                f"Trades when CCI was low lost money: {_line(low)}.",
+                f"Trading only above a CCI of 0 raises {BARS_TEXT}.",
+                _score(low, 4.0),
+            )
+        )
+    if _negative(high):
+        assert high is not None
+        out.append(
+            _candidate(
+                "cci",
+                "Only trade when CCI is below 100",
+                "Skip entries when the CCI (20) is above 100.",
+                {"cci_mode": "below", "cci_max": 100.0},
+                f"Trades when CCI was high lost money: {_line(high)}.",
+                f"Trading only below a CCI of 100 raises {BARS_TEXT}.",
+                _score(high, 4.0),
+            )
+        )
+    if _negative(mid):
+        assert mid is not None
+        out.append(
+            _candidate(
+                "cci",
+                "CCI confirms the trade",
+                "Longs need CCI above 0; shorts need CCI below 0.",
+                {"cci_mode": "confirm"},
+                f"Trades when CCI was mid lost money: {_line(mid)}.",
+                f"Trading only with CCI on the trade side raises {BARS_TEXT}.",
+                _score(mid, 4.0),
+            )
+        )
+    return out
+
+
+def rule_supertrend(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    down = _bucket(attribution, "supertrend_bucket", "down")
+    up = _bucket(attribution, "supertrend_bucket", "up")
+    if _negative(down):
+        assert down is not None
+        out.append(
+            _candidate(
+                "supertrend",
+                "Only trade when Supertrend is up",
+                "Skip entries when the Supertrend (10, 3) points down.",
+                {"supertrend_mode": "above"},
+                f"Trades when Supertrend pointed down lost money: {_line(down)}.",
+                f"Trading only when Supertrend points up raises {BARS_TEXT}.",
+                _score(down, 4.0),
+            )
+        )
+        out.append(
+            _candidate(
+                "supertrend",
+                "Supertrend confirms the trade",
+                "Longs need the Supertrend (10, 3) up; shorts need it down.",
+                {"supertrend_mode": "confirm"},
+                f"Trades when Supertrend pointed down lost money: {_line(down)}.",
+                f"Trading only with Supertrend on the trade side raises {BARS_TEXT}.",
+                _score(down, 4.0),
+            )
+        )
+    if _negative(up):
+        assert up is not None
+        out.append(
+            _candidate(
+                "supertrend",
+                "Only trade when Supertrend is down",
+                "Skip entries when the Supertrend (10, 3) points up.",
+                {"supertrend_mode": "below"},
+                f"Trades when Supertrend pointed up lost money: {_line(up)}.",
+                f"Trading only when Supertrend points down raises {BARS_TEXT}.",
+                _score(up, 4.0),
+            )
+        )
+    return out
+
+
+def rule_ichimoku(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    inside = _bucket(attribution, "ichi_bucket", "inside")
+    below = _bucket(attribution, "ichi_bucket", "below")
+    above = _bucket(attribution, "ichi_bucket", "above")
+    if _negative(inside):
+        assert inside is not None
+        out.append(
+            _candidate(
+                "ichimoku",
+                "Only trade when the close is above the Ichimoku cloud",
+                "Skip entries when the close is not above the Ichimoku cloud (9, 26, 52).",
+                {"ichi_mode": "above"},
+                f"Trades when the close was inside the cloud lost money: {_line(inside)}.",
+                f"Trading only above the Ichimoku cloud raises {BARS_TEXT}.",
+                _score(inside, 4.0),
+            )
+        )
+        out.append(
+            _candidate(
+                "ichimoku",
+                "Ichimoku confirms the trade",
+                "Longs need the close above the Ichimoku cloud (9, 26, 52); shorts need it below.",
+                {"ichi_mode": "confirm"},
+                f"Trades when the close was inside the cloud lost money: {_line(inside)}.",
+                f"Trading only with the close outside the Ichimoku cloud on the trade side raises {BARS_TEXT}.",
+                _score(inside, 4.0),
+            )
+        )
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "ichimoku",
+                "Only trade when the close is above the Ichimoku cloud",
+                "Skip entries when the close is below the Ichimoku cloud (9, 26, 52).",
+                {"ichi_mode": "above"},
+                f"Trades when the close was below the cloud lost money: {_line(below)}.",
+                f"Trading only above the Ichimoku cloud raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "ichimoku",
+                "Only trade when the close is below the Ichimoku cloud",
+                "Skip entries when the close is above the Ichimoku cloud (9, 26, 52).",
+                {"ichi_mode": "below"},
+                f"Trades when the close was above the cloud lost money: {_line(above)}.",
+                f"Trading only below the Ichimoku cloud raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_oil(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "oil_bucket", "below")
+    above = _bucket(attribution, "oil_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "oil_trend",
+                "Only trade when WTI oil is above its SMA(50)",
+                "Skip entries when WTI crude oil is below its SMA(50).",
+                {"oil_mode": "all_above", "oil_days": 50},
+                f"Trades when WTI oil was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while WTI oil is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "oil_trend",
+                "Only trade when WTI oil is below its SMA(50)",
+                "Skip entries when WTI crude oil is above its SMA(50).",
+                {"oil_mode": "all_below", "oil_days": 50},
+                f"Trades when WTI oil was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while WTI oil is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_carry(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "carry_bucket", "below")
+    above = _bucket(attribution, "carry_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "carry",
+                "Only trade when AUD/JPY is above its SMA(50)",
+                "Skip entries when the AUD/JPY carry pair is below its SMA(50).",
+                {"carry_mode": "all_above", "carry_days": 50},
+                f"Trades when AUD/JPY was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while AUD/JPY is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "carry",
+                "Only trade when AUD/JPY is below its SMA(50)",
+                "Skip entries when the AUD/JPY carry pair is above its SMA(50).",
+                {"carry_mode": "all_below", "carry_days": 50},
+                f"Trades when AUD/JPY was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while AUD/JPY is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_vix_term(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    backwardation = _bucket(attribution, "vix_term_bucket", "backwardation")
+    contango = _bucket(attribution, "vix_term_bucket", "contango")
+    if _negative(backwardation):
+        assert backwardation is not None
+        out.append(
+            _candidate(
+                "vix_term",
+                "Only trade when the VIX/VIX3M ratio is below 1",
+                "Skip entries when the VIX is above the 3-month VIX (inverted term structure).",
+                {"vix_term_mode": "below", "vix_term_min": 1.0},
+                f"Trades when the VIX term structure was inverted lost money: {_line(backwardation)}.",
+                f"Trading only while the VIX/VIX3M ratio is below 1 raises {BARS_TEXT}.",
+                _score(backwardation, 4.0),
+            )
+        )
+    if _negative(contango):
+        assert contango is not None
+        out.append(
+            _candidate(
+                "vix_term",
+                "Only trade when the VIX/VIX3M ratio is above 0.9",
+                "Skip entries when the VIX/VIX3M ratio is below 0.9.",
+                {"vix_term_mode": "above", "vix_term_min": 0.9},
+                f"Trades when the VIX term structure was calm lost money: {_line(contango)}.",
+                f"Trading only while the VIX/VIX3M ratio is above 0.9 raises {BARS_TEXT}.",
+                _score(contango, 4.0),
+            )
+        )
+    return out
+
+
+def rule_halving(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    early = _bucket(attribution, "halving_bucket", "early")
+    mid = _bucket(attribution, "halving_bucket", "mid")
+    late = _bucket(attribution, "halving_bucket", "late")
+    if _negative(early):
+        assert early is not None
+        out.append(
+            _candidate(
+                "halving",
+                "Only trade 180 days after a halving",
+                "Skip entries in the first 180 days after a Bitcoin halving.",
+                {"halving_mode": "above", "halving_days": 180},
+                f"Trades in the first 180 days after a halving lost money: {_line(early)}.",
+                f"Trading only 180 days after a halving raises {BARS_TEXT}.",
+                _score(early, 4.0),
+            )
+        )
+    if _negative(mid):
+        assert mid is not None
+        out.append(
+            _candidate(
+                "halving",
+                "Only trade within 540 days of a halving",
+                "Skip entries more than 540 days after a Bitcoin halving.",
+                {"halving_mode": "below", "halving_days": 540},
+                f"Trades 180 to 540 days after a halving lost money: {_line(mid)}.",
+                f"Trading only within 540 days of a halving raises {BARS_TEXT}.",
+                _score(mid, 4.0),
+            )
+        )
+    if _negative(late):
+        assert late is not None
+        out.append(
+            _candidate(
+                "halving",
+                "Only trade within 720 days of a halving",
+                "Skip entries more than 720 days after a Bitcoin halving.",
+                {"halving_mode": "below", "halving_days": 720},
+                f"Trades more than 540 days after a halving lost money: {_line(late)}.",
+                f"Trading only within 720 days of a halving raises {BARS_TEXT}.",
+                _score(late, 4.0),
+            )
+        )
+    return out
+
+
 RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], ...] = (
     rule_weekday,
     rule_month,
@@ -2199,6 +2703,17 @@ RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], .
     rule_alt_season,
     rule_dispersion,
     rule_vwap,
+    rule_macd,
+    rule_stochastic,
+    rule_bollinger,
+    rule_mfi,
+    rule_cci,
+    rule_supertrend,
+    rule_ichimoku,
+    rule_oil,
+    rule_carry,
+    rule_vix_term,
+    rule_halving,
 )
 
 
