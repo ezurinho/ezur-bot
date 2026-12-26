@@ -161,7 +161,7 @@ with `HO-009`, and `/data/validate` does not return the sealed section.
 
 | Method | Route | Parameters |
 |---|---|---|
-| GET | `/chart/history` | `tf` in `1m,5m,15m,30m`, `limit` |
+| GET | `/chart/history` | `tf` in `1m,5m,15m,30m`, `limit`, `symbol` (optional, defaults to the primary) |
 
 ## Real time
 

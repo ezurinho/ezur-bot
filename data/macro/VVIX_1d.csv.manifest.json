@@ -1,0 +1,10 @@
+{
+  "bytes": 43653,
+  "fetched_utc": "2026-12-26T20:16:46+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2505,
+  "schema": "ezur-bot.macro-vvix.v1",
+  "sha256": "a17f35339d11806d2b9d15ead77962855110a79c1f5ba634783c3229eefb4ad4",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/%5EVVIX"
+}

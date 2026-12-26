@@ -46,6 +46,10 @@ MACRO_NAMES = (
     "SKEW",
     "RUT",
     "ARKK",
+    "EEM",
+    "WGMI",
+    "VIX9D",
+    "VVIX",
 )
 MACRO_FILES = {
     "SPX": "SPX_1d.csv",
@@ -70,6 +74,10 @@ MACRO_FILES = {
     "SKEW": "SKEW_1d.csv",
     "RUT": "RUT_1d.csv",
     "ARKK": "ARKK_1d.csv",
+    "EEM": "EEM_1d.csv",
+    "WGMI": "WGMI_1d.csv",
+    "VIX9D": "VIX9D_1d.csv",
+    "VVIX": "VVIX_1d.csv",
 }
 VALUE_COLUMNS = {
     "SPX": "close",
@@ -94,6 +102,10 @@ VALUE_COLUMNS = {
     "SKEW": "close",
     "RUT": "close",
     "ARKK": "close",
+    "EEM": "close",
+    "WGMI": "close",
+    "VIX9D": "close",
+    "VVIX": "close",
 }
 _CACHE: dict[str, tuple[tuple[int, int], list[tuple[datetime, float]]]] = {}
 

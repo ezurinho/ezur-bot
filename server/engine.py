@@ -2652,14 +2652,19 @@ class TradingEngine:
         cap = max(1, int(limit))
         return list(bars[-cap:])
 
-    def history(self, timeframe: str = "1m", limit: int = 500) -> list[dict[str, Any]]:
-        """Resample the primary series into the requested timeframe."""
+    def history(
+        self, timeframe: str = "1m", limit: int = 500, symbol: str | None = None
+    ) -> list[dict[str, Any]]:
+        """Resample one symbol's series into the requested timeframe."""
         primary = self.settings.instruments.primary
+        chosen = (symbol or primary).strip().upper() or primary
+        if chosen not in self._bars:
+            raise ValueError(f"unknown symbol: {chosen}")
         minutes = _timeframe_minutes(timeframe)
         bars = (
             self._chart_bars
-            if self._chart_symbol == primary and self._chart_bars
-            else self._bars.get(primary, [])
+            if chosen == primary and self._chart_symbol == primary and self._chart_bars
+            else self._bars.get(chosen, [])
         )
         if minutes <= 1:
             return [bar.model_dump(mode="json") for bar in bars][-limit:]

@@ -1380,6 +1380,28 @@ def test_history_rejects_an_unknown_timeframe(engine):
         engine.history("7m", 10)
 
 
+def test_history_reads_another_symbol(engine):
+    _feed_bars(engine, DAY_ONE, 10)
+    engine._bars["ETH"] = [
+        Bar(t=DAY_ONE, o=2000, h=2010, l=1990, c=2005, v=3),
+        Bar(t=DAY_ONE + timedelta(minutes=1), o=2005, h=2020, l=2000, c=2015, v=4),
+    ]
+    candles = engine.history("1m", 100, symbol="eth")
+    assert [row["c"] for row in candles] == [2005, 2015]
+    assert engine.history("1m", 100, symbol="PRIMARY")[0]["c"] == 100.5
+    resampled = engine.history("5m", 100, symbol="ETH")
+    assert len(resampled) == 1
+    assert resampled[0]["h"] == 2020
+    assert resampled[0]["v"] == 7
+
+
+def test_history_rejects_an_unknown_symbol(engine):
+    import pytest
+
+    with pytest.raises(ValueError):
+        engine.history("1m", 10, symbol="NOPE")
+
+
 def test_snapshot_publishing_is_rate_limited(settings, store):
     import asyncio
 

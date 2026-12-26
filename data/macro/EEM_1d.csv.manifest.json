@@ -1,0 +1,10 @@
+{
+  "bytes": 42732,
+  "fetched_utc": "2026-12-26T20:16:45+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-eem.v1",
+  "sha256": "0540a0ca34781078c56d07c339f2a4869779dde759914c4a349e49e5851af633",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/EEM"
+}

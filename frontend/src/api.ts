@@ -1217,9 +1217,16 @@ export const api = {
         detail: string;
       }[];
     }>("/api/validation"),
-  chart: (tf: string, limit = 500) =>
-    request<{ primary: string; timeframe: string; candles: SnapshotData["chart"]["candles"] }>(
-      `/api/chart/history?tf=${tf}&limit=${limit}`,
+  chart: (tf: string, limit = 500, symbol?: string | null) =>
+    request<{
+      primary: string;
+      symbol?: string;
+      timeframe: string;
+      candles: SnapshotData["chart"]["candles"];
+    }>(
+      `/api/chart/history?tf=${tf}&limit=${limit}${
+        symbol ? `&symbol=${encodeURIComponent(symbol)}` : ""
+      }`,
     ),
   validate: (path: string) =>
     request<Record<string, unknown>>("/api/data/validate", {

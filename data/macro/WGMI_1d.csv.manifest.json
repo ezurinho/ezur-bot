@@ -1,0 +1,10 @@
+{
+  "bytes": 20636,
+  "fetched_utc": "2026-12-26T20:16:45+00:00",
+  "first_date": "2022-02-08",
+  "last_date": "2026-12-24",
+  "rows": 1225,
+  "schema": "ezur-bot.macro-wgmi.v1",
+  "sha256": "d1d36877de73e3ea1fa4fc462d4e79ee0a57d1308eb05438c0a95b44f0689c43",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/WGMI"
+}

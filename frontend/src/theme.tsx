@@ -4,10 +4,10 @@ import type { ReactNode } from "react";
 /**
  * Themes are token sets, not stylesheets: the same components, six moods.
  *
- * `wraith` is the default and carries the Midnight Atelier identity: ink-blue
- * paper, parchment ink, brass foil, a violet data accent and a serif hand,
- * like a private ledger at midnight. `daylight` is the same book on paper.
- * The other themes are moods the operator can pick.
+ * `wraith` is the default and carries the Night Tape identity: graphite ink,
+ * bone paper, one signal orange, a sky data accent and a technical hand.
+ * `daylight` is the same desk on paper. The other themes are moods the
+ * operator can pick.
  *
  * Two things are the operator's, not the theme's: whether the choice follows the
  * system (`auto`) and the accent colour. Both live in localStorage because they
@@ -27,9 +27,9 @@ export interface ThemeDefinition {
 export const THEMES: ThemeDefinition[] = [
   {
     id: "wraith",
-    label: "Ledger",
-    hint: "midnight & brass · default",
-    swatch: ["#0b0e17", "#e8b45a", "#f4ecd8"],
+    label: "Night Tape",
+    hint: "graphite & signal · default",
+    swatch: ["#0e1012", "#ff6b2c", "#f2efe8"],
   },
   {
     id: "hud",
@@ -71,16 +71,14 @@ export const THEMES: ThemeDefinition[] = [
 
 /** Accents that already work on both the dark and the light surfaces. */
 export const ACCENT_PRESETS: { label: string; value: string }[] = [
-  { label: "brass", value: "#e8b45a" },
-  { label: "violet", value: "#9b8cff" },
-  { label: "jade", value: "#5fd0a0" },
-  { label: "coral", value: "#ff6b57" },
+  { label: "signal", value: "#ff6b2c" },
+  { label: "amber", value: "#ffb454" },
+  { label: "jade", value: "#3ddc97" },
   { label: "ice", value: "#6fd3ff" },
-  { label: "amber", value: "#ffa24d" },
-  { label: "rose", value: "#ff6b9a" },
   { label: "blue", value: "#4c8dff" },
+  { label: "rose", value: "#ff6b9a" },
   { label: "lime", value: "#a3e635" },
-  { label: "parchment", value: "#f4ecd8" },
+  { label: "bone", value: "#f2efe8" },
 ];
 
 const THEME_KEY = "ezur.theme";

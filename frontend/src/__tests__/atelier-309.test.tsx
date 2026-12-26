@@ -78,11 +78,11 @@ describe("round 0.3.9 research card", () => {
   });
 });
 
-describe("the Midnight Atelier theme list", () => {
+describe("the Night Tape theme list", () => {
   it("keeps the ids and order and gives every theme its own name", () => {
     expect(THEMES.map((item) => item.id)).toEqual(["wraith", "hud", "aurora", "ember", "matrix", "rgb", "daylight"]);
     expect(THEMES.map((item) => item.label)).toEqual([
-      "Ledger",
+      "Night Tape",
       "Deep Sea",
       "Aurora",
       "Ember",
@@ -90,14 +90,14 @@ describe("the Midnight Atelier theme list", () => {
       "RGB",
       "Day",
     ]);
-    expect(THEMES[0].hint).toBe("midnight & brass · default");
-    expect(THEMES[0].swatch).toEqual(["#0b0e17", "#e8b45a", "#f4ecd8"]);
+    expect(THEMES[0].hint).toBe("graphite & signal · default");
+    expect(THEMES[0].swatch).toEqual(["#0e1012", "#ff6b2c", "#f2efe8"]);
     expect(THEMES[1].swatch).toEqual(["#06121c", "#ff8a5c", "#6fd3ff"]);
     expect(THEMES[4].swatch).toEqual(["#04100e", "#45e0b8", "#ffd166"]);
   });
 
-  it("offers brass, violet and jade accents first", () => {
-    expect(ACCENT_PRESETS.slice(0, 4).map((item) => item.value)).toEqual(["#e8b45a", "#9b8cff", "#5fd0a0", "#ff6b57"]);
+  it("offers signal, amber and jade accents first", () => {
+    expect(ACCENT_PRESETS.slice(0, 4).map((item) => item.value)).toEqual(["#ff6b2c", "#ffb454", "#3ddc97", "#6fd3ff"]);
     expect(ACCENT_PRESETS.every((item) => /^#[0-9a-f]{6}$/.test(item.value))).toBe(true);
   });
 });

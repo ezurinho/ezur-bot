@@ -434,6 +434,34 @@ GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (
     ("skew_bucket", "SKEW index vs SMA50", lambda f: _text(f.get("skew_trend"))),
     ("rut_bucket", "Russell 2000 vs SMA200", lambda f: _text(f.get("rut_trend"))),
     ("arkk_bucket", "ARKK vs SMA50", lambda f: _text(f.get("arkk_trend"))),
+    (
+        "vortex_bucket",
+        "Vortex oscillator",
+        lambda f: _bucket(f.get("vortex"), (-0.2, 0.2), ("low", "mid", "high")),
+    ),
+    ("trix_bucket", "TRIX", lambda f: _sign_bucket(f.get("trix"))),
+    ("klinger_bucket", "Klinger oscillator", lambda f: _sign_bucket(f.get("klinger"))),
+    ("force_bucket", "Elder Force Index", lambda f: _sign_bucket(f.get("force"))),
+    ("eom_bucket", "Ease of Movement", lambda f: _sign_bucket(f.get("eom"))),
+    ("chandelier_bucket", "Chandelier exit", lambda f: _text(f.get("chandelier"))),
+    (
+        "efficiency_bucket",
+        "Efficiency ratio",
+        lambda f: _bucket(f.get("efficiency"), (0.3, 0.5), ("low", "mid", "high")),
+    ),
+    (
+        "ulcer_bucket",
+        "Ulcer index",
+        lambda f: _bucket(f.get("ulcer"), (1.0, 3.0), ("low", "mid", "high")),
+    ),
+    ("eem_bucket", "EEM vs SMA50", lambda f: _text(f.get("eem_trend"))),
+    ("wgmi_bucket", "WGMI vs SMA50", lambda f: _text(f.get("wgmi_trend"))),
+    (
+        "vix9d_bucket",
+        "VIX9D/VIX",
+        lambda f: _bucket(f.get("vix9d_ratio"), (0.9, 1.0), ("contango", "flat", "backwardation")),
+    ),
+    ("vvix_bucket", "VVIX vs SMA50", lambda f: _text(f.get("vvix_trend"))),
 )
 
 SKIPPED_GROUPS: tuple[tuple[str, str, Callable[[dict[str, Any]], str]], ...] = (

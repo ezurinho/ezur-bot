@@ -154,6 +154,7 @@
       "adx_min": 25.0,
       "adx_period": 14,
       "atr_period": 14,
+      "chandelier_mode": "confirm",
       "channel": 30,
       "excluded_entry_weekdays": [
         6
