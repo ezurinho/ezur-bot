@@ -1,0 +1,10 @@
+{
+  "bytes": 43347,
+  "fetched_utc": "2026-12-26T03:49:14+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2513,
+  "schema": "ezur-bot.macro-yield-curve.v1",
+  "sha256": "12fceeec261f91511bb5982963bde9c35aad3fecc40fec7a15b53083f0a375e6",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/%5EIRX (13-week) and TNX_1d.csv (10-year)"
+}

@@ -232,6 +232,21 @@ def obv_trend(bars: list[Bar], period: int) -> str | None:
     return "above" if values[-1] > average else "below"
 
 
+def vwap_distance_pct(bars: list[Bar], period: int) -> float | None:
+    """Signed percent the last close sits above (positive) or below (negative) the VWAP over ``period`` bars."""
+    if period <= 1 or len(bars) < period:
+        return None
+    window = bars[-period:]
+    volume = sum(float(bar.v) for bar in window)
+    if volume <= 0:
+        return None
+    typical = sum(((float(bar.h) + float(bar.l) + float(bar.c)) / 3.0) * float(bar.v) for bar in window)
+    vwap = typical / volume
+    if vwap <= 0:
+        return None
+    return (float(bars[-1].c) / vwap - 1.0) * 100.0
+
+
 def adx(bars: list[Bar], period: int) -> float | None:
     """Wilder ADX over the last ``2 * period`` bars (trend strength, 0..100).
 

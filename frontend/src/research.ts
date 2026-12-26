@@ -116,8 +116,8 @@ export function researchClosest(info: ResearchInfo, limit = 3): { name: string; 
 }
 
 /** The families the latest round tested, one row each, with the pass mark. */
-export function researchFamilies(info: ResearchInfo): { family: string; label: string; passes: boolean; name: string }[] {
-  const out: { family: string; label: string; passes: boolean; name: string }[] = [];
+export function researchFamilies(info: ResearchInfo): { family: string; label: string; passes: boolean; name: string; why: string }[] {
+  const out: { family: string; label: string; passes: boolean; name: string; why: string }[] = [];
   const seen = new Set<string>();
   for (const item of info.proposals ?? []) {
     const family = (item.family ?? "").trim();
@@ -128,6 +128,7 @@ export function researchFamilies(info: ResearchInfo): { family: string; label: s
       label: family.replace(/_/g, " "),
       passes: Boolean(item.passes),
       name: item.name,
+      why: (item.why ?? "").trim(),
     });
   }
   return out;

@@ -638,6 +638,7 @@ export function AutoTrading() {
                   className={row.passes ? "auto-family auto-family-pass" : "auto-family"}
                   data-research-family={row.family}
                   data-research-family-pass={row.passes ? "yes" : "no"}
+                  title={row.why || undefined}
                 >
                   <b>{row.label}</b> {row.passes ? "passed" : "failed"}
                 </li>

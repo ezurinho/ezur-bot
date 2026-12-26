@@ -34,7 +34,9 @@ from .base import (
 )
 from ..models import Bar
 from ..market.macro import (
+    alt_season_pct,
     change_pct_at,
+    dispersion_pct,
     dxy_regime,
     etf_regime,
     flow_regime,
@@ -59,6 +61,7 @@ from .indicators import (
     rsi_divergence,
     sma,
     volume_rank,
+    vwap_distance_pct,
 )
 from .regime import (
     VOL_WARMUP_DAYS,
@@ -439,6 +442,126 @@ class ChannelTrendParams(BaseModel):
     obv_mode: Literal["off", "above", "below", "confirm"] = Field(
         default="off",
         description="OBV against its SMA: above or below for all entries, confirm for longs above and shorts below (off=no filter)",
+    )
+    taker_min: float = Field(
+        default=1.0,
+        ge=0.1,
+        le=10.0,
+        description="Taker buy/sell volume ratio threshold: above, below or confirm (longs need at least this, shorts at most its inverse)",
+    )
+    taker_mode: Literal["off", "above", "below", "confirm"] = Field(
+        default="off",
+        description="Taker buy/sell ratio: above or below for all entries, confirm for longs above and shorts below (off=no filter)",
+    )
+    top_trader_level: float = Field(
+        default=2.0,
+        ge=0.0,
+        le=20.0,
+        description="Top trader long/short ratio threshold for the top_trader_mode filter",
+    )
+    top_trader_mode: Literal[
+        "off",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+        "all_above",
+        "all_below",
+    ] = Field(
+        default="off",
+        description="Top trader long/short ratio: which side needs which side of the level (off=no filter)",
+    )
+    dvol_max: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=300.0,
+        description="Skip entries when the BTC implied volatility (DVOL) close is above this (0=off)",
+    )
+    curve_min: float = Field(
+        default=0.0,
+        ge=-20.0,
+        le=20.0,
+        description="10-year minus 3-month yield threshold for the curve_mode filter",
+    )
+    curve_mode: Literal[
+        "off",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+        "all_above",
+        "all_below",
+    ] = Field(
+        default="off",
+        description="10-year minus 3-month yield: which side needs which side of the threshold (off=no filter)",
+    )
+    credit_days: int = Field(default=50, ge=5, le=400, description="SMA days of the HYG/LQD credit ratio")
+    credit_mode: Literal[
+        "off",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+        "all_above",
+        "all_below",
+    ] = Field(
+        default="off",
+        description="Credit ratio (HYG/LQD) against its SMA: which side needs which regime (off=no filter)",
+    )
+    copper_days: int = Field(default=50, ge=5, le=400, description="SMA days of the copper/gold ratio")
+    copper_mode: Literal[
+        "off",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+        "all_above",
+        "all_below",
+    ] = Field(
+        default="off",
+        description="Copper/gold ratio against its SMA: which side needs which regime (off=no filter)",
+    )
+    spx_days: int = Field(default=200, ge=5, le=400, description="SMA days of the S&P 500")
+    spx_mode: Literal[
+        "off",
+        "longs_above",
+        "longs_below",
+        "shorts_above",
+        "shorts_below",
+        "all_above",
+        "all_below",
+    ] = Field(
+        default="off",
+        description="S&P 500 against its SMA: which side needs which regime (off=no filter)",
+    )
+    alt_days: int = Field(default=50, ge=5, le=400, description="Lookback days of the alt/BTC relative return")
+    alt_min: float = Field(
+        default=0.0,
+        ge=-100.0,
+        le=100.0,
+        description="Alt/BTC relative return threshold in percent for the alt_mode filter",
+    )
+    alt_mode: Literal["off", "above", "below"] = Field(
+        default="off",
+        description="Alt/BTC relative return over alt_days: above or below alt_min (off=no filter)",
+    )
+    dispersion_days: int = Field(default=30, ge=5, le=400, description="Lookback days of the cross-sectional dispersion")
+    dispersion_min: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=200.0,
+        description="Cross-sectional dispersion threshold in percent for the dispersion_mode filter",
+    )
+    dispersion_mode: Literal["off", "above", "below"] = Field(
+        default="off",
+        description="Cross-sectional dispersion over dispersion_days: above or below dispersion_min (off=no filter)",
+    )
+    vwap_bars: int = Field(default=120, ge=10, le=1000, description="VWAP lookback bars")
+    vwap_max: float = Field(
+        default=0.0,
+        ge=0.0,
+        le=100.0,
+        description="Skip longs when the close is more than this percent above the VWAP and shorts when more than this percent below (0=off)",
     )
 
     @field_validator("excluded_weekdays", "excluded_entry_weekdays", "entry_weekdays")
@@ -922,6 +1045,92 @@ class ChannelTrendStrategy(BaseStrategy):
                     elif side == "short" and trend != "below":
                         blocked = f"OBV {trend} its SMA({p.obv_bars}) against the short"
                         side = None
+        if side is not None and p.taker_mode != "off":
+            ratio = value_at(macro.get("TAKER_RATIO"), last.t)
+            if ratio is not None:
+                if p.taker_mode == "above" and ratio < p.taker_min:
+                    blocked = f"taker buy/sell ratio {ratio:.2f} below {p.taker_min:g}"
+                    side = None
+                elif p.taker_mode == "below" and ratio > p.taker_min:
+                    blocked = f"taker buy/sell ratio {ratio:.2f} above {p.taker_min:g}"
+                    side = None
+                elif p.taker_mode == "confirm":
+                    if side == "long" and ratio < p.taker_min:
+                        blocked = f"taker buy/sell ratio {ratio:.2f} below {p.taker_min:g} against the long"
+                        side = None
+                    elif side == "short" and ratio > 1.0 / p.taker_min:
+                        blocked = f"taker buy/sell ratio {ratio:.2f} above {1.0 / p.taker_min:g} against the short"
+                        side = None
+        if side is not None and p.top_trader_mode != "off":
+            ratio = value_at(macro.get("TOP_TRADER"), last.t)
+            if ratio is not None:
+                scope, want = p.top_trader_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                ok = ratio >= p.top_trader_level if want == "above" else ratio <= p.top_trader_level
+                if in_scope and not ok:
+                    blocked = f"top trader long/short ratio {ratio:.2f} {'below' if want == 'above' else 'above'} {p.top_trader_level:g}"
+                    side = None
+        if side is not None and p.dvol_max > 0:
+            dvol = value_at(macro.get("DVOL"), last.t)
+            if dvol is not None and dvol > p.dvol_max:
+                blocked = f"DVOL {dvol:.1f} above {p.dvol_max:g}"
+                side = None
+        if side is not None and p.curve_mode != "off":
+            spread = value_at(macro.get("YIELD_CURVE"), last.t)
+            if spread is not None:
+                scope, want = p.curve_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                ok = spread >= p.curve_min if want == "above" else spread <= p.curve_min
+                if in_scope and not ok:
+                    blocked = f"10-year minus 3-month yield {spread:.2f} {'below' if want == 'above' else 'above'} {p.curve_min:g}"
+                    side = None
+        if side is not None and p.credit_mode != "off":
+            regime = dxy_regime(macro.get("CREDIT"), last.t, p.credit_days)
+            if regime is not None:
+                scope, want = p.credit_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"credit ratio {regime} its SMA({p.credit_days})"
+                    side = None
+        if side is not None and p.copper_mode != "off":
+            regime = dxy_regime(macro.get("COPPER_GOLD"), last.t, p.copper_days)
+            if regime is not None:
+                scope, want = p.copper_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"copper/gold {regime} its SMA({p.copper_days})"
+                    side = None
+        if side is not None and p.spx_mode != "off":
+            regime = dxy_regime(macro.get("SPX"), last.t, p.spx_days)
+            if regime is not None:
+                scope, want = p.spx_mode.split("_", 1)
+                in_scope = scope == "all" or (scope == "longs" and side == "long") or (scope == "shorts" and side == "short")
+                if in_scope and regime != want:
+                    blocked = f"S&P 500 {regime} its SMA({p.spx_days})"
+                    side = None
+        if side is not None and p.alt_mode != "off":
+            perf = alt_season_pct(md.bars, last.t, p.alt_days)
+            if perf is not None:
+                ok = perf >= p.alt_min if p.alt_mode == "above" else perf <= p.alt_min
+                if not ok:
+                    blocked = f"alt/BTC {p.alt_days}-day relative return {perf:.1f}% {'below' if p.alt_mode == 'above' else 'above'} {p.alt_min:g}%"
+                    side = None
+        if side is not None and p.dispersion_mode != "off":
+            disp = dispersion_pct(md.bars, last.t, p.dispersion_days)
+            if disp is not None:
+                ok = disp >= p.dispersion_min if p.dispersion_mode == "above" else disp <= p.dispersion_min
+                if not ok:
+                    blocked = f"{p.dispersion_days}-day dispersion {disp:.1f}% {'below' if p.dispersion_mode == 'above' else 'above'} {p.dispersion_min:g}%"
+                    side = None
+        if side is not None and p.vwap_max > 0:
+            distance = vwap_distance_pct(bars, p.vwap_bars)
+            if distance is not None:
+                if side == "long" and distance > p.vwap_max:
+                    blocked = f"close {distance:.1f}% above the {p.vwap_bars}-bar VWAP above {p.vwap_max:g}%"
+                    side = None
+                elif side == "short" and distance < -p.vwap_max:
+                    blocked = f"close {-distance:.1f}% below the {p.vwap_bars}-bar VWAP above {p.vwap_max:g}%"
+                    side = None
 
         phases.append(
             Phase(key="channel", label="Channel", status="done", ts=last.t, detail=f"{lower:.2f} – {upper:.2f}")
@@ -1077,7 +1286,10 @@ def _extra_bars(p: ChannelTrendParams) -> int:
     high_dist = 365 * 6 if p.high_dist_max > 0 else 0
     obv = p.obv_bars + 2 if p.obv_mode != "off" else 0
     streak = p.streak_max + 1 if p.streak_max > 0 else 0
-    return max(squeeze, xs, corr, btc_corr, eth_btc, vol_rank, dollar_vol, rsi_div, high_dist, obv, streak)
+    alt = p.alt_days * 6 + 2 if p.alt_mode != "off" else 0
+    dispersion = p.dispersion_days * 6 + 2 if p.dispersion_mode != "off" else 0
+    vwap = p.vwap_bars + 1 if p.vwap_max > 0 else 0
+    return max(squeeze, xs, corr, btc_corr, eth_btc, vol_rank, dollar_vol, rsi_div, high_dist, obv, streak, alt, dispersion, vwap)
 
 
 def _needed(p: ChannelTrendParams, filter_bars: int, momentum_bars: int = 0) -> int:
@@ -1221,6 +1433,26 @@ def _confirm_note(p: ChannelTrendParams, filter_bars: int) -> str:
         parts.append(f"within {p.high_dist_max:g}% of the 365-day high/low")
     if p.obv_mode != "off":
         parts.append("OBV " + p.obv_mode.replace("_", " ") + f" SMA({p.obv_bars})")
+    if p.taker_mode != "off":
+        parts.append(f"taker ratio {p.taker_mode} {p.taker_min:g}")
+    if p.top_trader_mode != "off":
+        parts.append(f"top trader ratio {p.top_trader_mode.replace('_', ' ')} {p.top_trader_level:g}")
+    if p.dvol_max > 0:
+        parts.append(f"DVOL<={p.dvol_max:g}")
+    if p.curve_mode != "off":
+        parts.append(f"yield curve {p.curve_mode.replace('_', ' ')} {p.curve_min:g}")
+    if p.credit_mode != "off":
+        parts.append(f"credit {p.credit_mode.replace('_', ' ')} SMA({p.credit_days})")
+    if p.copper_mode != "off":
+        parts.append(f"copper/gold {p.copper_mode.replace('_', ' ')} SMA({p.copper_days})")
+    if p.spx_mode != "off":
+        parts.append(f"S&P 500 {p.spx_mode.replace('_', ' ')} SMA({p.spx_days})")
+    if p.alt_mode != "off":
+        parts.append(f"alt/BTC {p.alt_mode} {p.alt_min:g}% over {p.alt_days} days")
+    if p.dispersion_mode != "off":
+        parts.append(f"dispersion {p.dispersion_mode} {p.dispersion_min:g}% over {p.dispersion_days} days")
+    if p.vwap_max > 0:
+        parts.append(f"close within {p.vwap_max:g}% of VWAP({p.vwap_bars})")
     return " + " + " + ".join(parts) if parts else ""
 
 

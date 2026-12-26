@@ -16080,3 +16080,17 @@ textarea:focus-visible {
   font-size: 0.8rem;
   line-height: 1.45;
 }
+
+/* Round 0.12.0: open trade risk bar and open age */
+.paper-open-bar-risk .paper-open-fill {
+  background: color-mix(in srgb, var(--warn) 55%, transparent);
+}
+
+.paper-open-bar-risk .paper-open-marker {
+  background: var(--warn);
+}
+
+.paper-test-open [data-paper-open-age] {
+  margin-top: 4px;
+  color: var(--muted);
+}

@@ -35,7 +35,9 @@ from typing import Any
 
 from .models import Bar
 from .market.macro import (
+    alt_season_pct,
     change_pct_at,
+    dispersion_pct,
     dxy_regime,
     percentile_at,
     spx_correlation,
@@ -58,6 +60,7 @@ from .strategy.indicators import (
     rsi_divergence,
     sma,
     volume_rank,
+    vwap_distance_pct,
 )
 from .strategy.regime import ethbtc_regime, market_breadth_pct
 
@@ -246,6 +249,7 @@ def indicator_snapshot(
         "streak": None,
         "high_dist_pct": None,
         "obv_trend": None,
+        "vwap_dist_pct": None,
     }
     if not window:
         return empty
@@ -309,6 +313,7 @@ def indicator_snapshot(
     low_dist = low_distance_pct(window, back_year)
     high_dist_pct = high_dist if high_dist is not None else low_dist
     obv = obv_trend(window, 20)
+    vwap_dist = vwap_distance_pct(window, 120)
     return {
         "atr_pct": _round(atr_pct, 3),
         "adx": _round(adx_value, 2),
@@ -329,6 +334,7 @@ def indicator_snapshot(
         "streak": streak,
         "high_dist_pct": _round(high_dist_pct, 1),
         "obv_trend": obv,
+        "vwap_dist_pct": _round(vwap_dist, 2),
     }
 
 
@@ -543,6 +549,15 @@ def closed_features(
     yield_trend = dxy_regime(macro_map.get("TNX"), opened, 50) if opened is not None else None
     gold_trend = dxy_regime(macro_map.get("GOLD"), opened, 200) if opened is not None else None
     basis_bps = value_at(macro_map.get("BTC_BASIS"), opened) if opened is not None else None
+    taker_ratio = value_at(macro_map.get("TAKER_RATIO"), opened) if opened is not None else None
+    top_trader_ratio = value_at(macro_map.get("TOP_TRADER"), opened) if opened is not None else None
+    dvol = value_at(macro_map.get("DVOL"), opened) if opened is not None else None
+    yield_curve = value_at(macro_map.get("YIELD_CURVE"), opened) if opened is not None else None
+    credit_trend = dxy_regime(macro_map.get("CREDIT"), opened, 50) if opened is not None else None
+    copper_trend = dxy_regime(macro_map.get("COPPER_GOLD"), opened, 50) if opened is not None else None
+    spx_trend = dxy_regime(macro_map.get("SPX"), opened, 200) if opened is not None else None
+    alt_season = alt_season_pct(xs_bars, signal_ts, 50) if xs_bars and signal_ts is not None else None
+    dispersion = dispersion_pct(xs_bars, signal_ts, 30) if xs_bars and signal_ts is not None else None
     return {
         "schema": FEATURE_SCHEMA,
         "kind": "closed",
@@ -586,6 +601,15 @@ def closed_features(
         "gold_trend": gold_trend,
         "basis_bps": _round(_finite(basis_bps), 3),
         "day_of_month": opened.day if opened else None,
+        "taker_ratio": _round(_finite(taker_ratio), 3),
+        "top_trader_ratio": _round(_finite(top_trader_ratio), 3),
+        "dvol": _round(_finite(dvol), 2),
+        "yield_curve": _round(_finite(yield_curve), 3),
+        "credit_trend": credit_trend,
+        "copper_trend": copper_trend,
+        "spx_trend": spx_trend,
+        "alt_season": _round(_finite(alt_season), 2),
+        "dispersion": _round(_finite(dispersion), 2),
         **regime,
         **breadth,
         "tags": [str(tag) for tag in (tags or [])],
@@ -598,6 +622,8 @@ def closed_features(
 def filter_code(detail: str) -> str:
     """Map the strategy's blocked message to one stable reason code."""
     text = (detail or "").lower()
+    if "dispersion" in text:
+        return "strategy_filter_dispersion"
     if "adx" in text:
         return "strategy_filter_adx"
     if "divergence" in text:
@@ -624,6 +650,8 @@ def filter_code(detail: str) -> str:
         return "strategy_filter_vix"
     if "10-year yield" in text:
         return "strategy_filter_yield"
+    if "copper/gold" in text:
+        return "strategy_filter_copper_gold"
     if "gold" in text:
         return "strategy_filter_gold"
     if "btc basis" in text:
@@ -636,6 +664,22 @@ def filter_code(detail: str) -> str:
         return "strategy_filter_high_distance"
     if "obv" in text:
         return "strategy_filter_obv"
+    if "taker" in text:
+        return "strategy_filter_taker"
+    if "top trader" in text:
+        return "strategy_filter_top_trader"
+    if "dvol" in text:
+        return "strategy_filter_dvol"
+    if "minus 3-month" in text:
+        return "strategy_filter_yield_curve"
+    if "credit ratio" in text:
+        return "strategy_filter_credit"
+    if "s&p 500" in text:
+        return "strategy_filter_spx_trend"
+    if "alt/btc" in text:
+        return "strategy_filter_alt_season"
+    if "vwap" in text:
+        return "strategy_filter_vwap"
     if "volume" in text:
         return "strategy_filter_volume"
     if "breakout" in text:

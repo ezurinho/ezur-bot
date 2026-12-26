@@ -149,6 +149,26 @@ def family_of(params: dict[str, Any]) -> str:
         return "high_distance"
     if "obv_mode" in changed or "obv_bars" in changed:
         return "obv"
+    if "taker_mode" in changed or "taker_min" in changed:
+        return "taker_flow"
+    if "top_trader_mode" in changed or "top_trader_level" in changed:
+        return "top_trader"
+    if "dvol_max" in changed:
+        return "dvol"
+    if "curve_mode" in changed or "curve_min" in changed:
+        return "yield_curve"
+    if "credit_mode" in changed or "credit_days" in changed:
+        return "credit"
+    if "copper_mode" in changed or "copper_days" in changed:
+        return "copper_gold"
+    if "spx_mode" in changed or "spx_days" in changed:
+        return "spx_trend"
+    if "alt_mode" in changed or "alt_min" in changed or "alt_days" in changed:
+        return "alt_season"
+    if "dispersion_mode" in changed or "dispersion_min" in changed or "dispersion_days" in changed:
+        return "dispersion"
+    if "vwap_max" in changed or "vwap_bars" in changed:
+        return "vwap"
     if "rsi_min" in changed and "rsi_max" in changed:
         return "rsi_band"
     if "rsi_max" in changed:
@@ -1747,6 +1767,382 @@ def rule_obv(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str
     return out
 
 
+def rule_taker(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "taker_bucket", "low")
+    mid = _bucket(attribution, "taker_bucket", "mid")
+    high = _bucket(attribution, "taker_bucket", "high")
+    if _negative(low):
+        assert low is not None
+        for target in (1.0, 0.9):
+            out.append(
+                _candidate(
+                    "taker_flow",
+                    f"Only trade when the taker buy/sell ratio is above {target:g}",
+                    f"Skip entries when the taker buy/sell volume ratio is below {target:g}.",
+                    {"taker_mode": "above", "taker_min": target},
+                    f"Trades when the taker ratio was low lost money: {_line(low)}.",
+                    f"Trading only above a taker ratio of {target:g} raises {BARS_TEXT}.",
+                    _score(low, 4.0),
+                )
+            )
+    if _negative(high):
+        assert high is not None
+        for target in (1.0, 1.2):
+            out.append(
+                _candidate(
+                    "taker_flow",
+                    f"Only trade when the taker buy/sell ratio is below {target:g}",
+                    f"Skip entries when the taker buy/sell volume ratio is above {target:g}.",
+                    {"taker_mode": "below", "taker_min": target},
+                    f"Trades when the taker ratio was high lost money: {_line(high)}.",
+                    f"Trading only below a taker ratio of {target:g} raises {BARS_TEXT}.",
+                    _score(high, 4.0),
+                )
+            )
+    if _negative(mid):
+        assert mid is not None
+        out.append(
+            _candidate(
+                "taker_flow",
+                "Taker buy/sell ratio confirms the trade",
+                "Longs need a taker buy/sell ratio of at least 1; shorts need at most 1.",
+                {"taker_mode": "confirm", "taker_min": 1.0},
+                f"Trades when the taker ratio was mixed lost money: {_line(mid)}.",
+                f"Trading only with the taker flow on the trade side raises {BARS_TEXT}.",
+                _score(mid, 4.0),
+            )
+        )
+    return out
+
+
+def rule_top_trader(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "top_trader_bucket", "low")
+    high = _bucket(attribution, "top_trader_bucket", "high")
+    if _negative(high):
+        assert high is not None
+        for level in (2.0, 1.5):
+            out.append(
+                _candidate(
+                    "top_trader",
+                    f"Top trader long/short ratio cap {level:g}",
+                    f"Skip longs when the top trader long/short ratio is above {level:g}.",
+                    {"top_trader_mode": "longs_below", "top_trader_level": level},
+                    f"Longs when top traders were crowded long lost money: {_line(high)}.",
+                    f"Capping the top trader ratio at {level:g} for longs raises {BARS_TEXT}.",
+                    _score(high, 4.0),
+                )
+            )
+    if _negative(low):
+        assert low is not None
+        for level in (1.2, 1.0):
+            out.append(
+                _candidate(
+                    "top_trader",
+                    f"Only take longs when the top trader long/short ratio is above {level:g}",
+                    f"Skip longs when the top trader long/short ratio is below {level:g}.",
+                    {"top_trader_mode": "longs_above", "top_trader_level": level},
+                    f"Longs when top traders were not long lost money: {_line(low)}.",
+                    f"Taking longs only above a top trader ratio of {level:g} raises {BARS_TEXT}.",
+                    _score(low, 4.0),
+                )
+            )
+    return out
+
+
+def rule_dvol(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    high = _bucket(attribution, "dvol_bucket", "high")
+    mid = _bucket(attribution, "dvol_bucket", "mid")
+    if _negative(high):
+        assert high is not None
+        for target in (70.0, 60.0):
+            out.append(
+                _candidate(
+                    "dvol",
+                    f"DVOL cap {target:g}",
+                    f"Skip entries when the BTC implied volatility (DVOL) close is above {target:g}.",
+                    {"dvol_max": target},
+                    f"Trades when implied volatility was high lost money: {_line(high)}.",
+                    f"Capping DVOL at {target:g} raises {BARS_TEXT}.",
+                    _score(high, 4.0),
+                )
+            )
+    if _negative(mid):
+        assert mid is not None
+        out.append(
+            _candidate(
+                "dvol",
+                "DVOL cap 45",
+                "Skip entries when the BTC implied volatility (DVOL) close is above 45.",
+                {"dvol_max": 45.0},
+                f"Trades when implied volatility was mid lost money: {_line(mid)}.",
+                f"Capping DVOL at 45 raises {BARS_TEXT}.",
+                _score(mid, 4.0),
+            )
+        )
+    return out
+
+
+def rule_yield_curve(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    inverted = _bucket(attribution, "curve_bucket", "inverted")
+    flat = _bucket(attribution, "curve_bucket", "flat")
+    steep = _bucket(attribution, "curve_bucket", "steep")
+    if _negative(inverted):
+        assert inverted is not None
+        for target in (0.0, -0.5):
+            out.append(
+                _candidate(
+                    "yield_curve",
+                    f"Only trade when the 10-year minus 3-month yield is above {target:g}",
+                    f"Skip entries when the 10-year minus 3-month yield is below {target:g}.",
+                    {"curve_mode": "all_above", "curve_min": target},
+                    f"Trades when the yield curve was inverted lost money: {_line(inverted)}.",
+                    f"Trading only above a curve of {target:g} raises {BARS_TEXT}.",
+                    _score(inverted, 4.0),
+                )
+            )
+    if _negative(flat):
+        assert flat is not None
+        out.append(
+            _candidate(
+                "yield_curve",
+                "Only trade when the 10-year minus 3-month yield is above 0.5",
+                "Skip entries when the 10-year minus 3-month yield is below 0.5.",
+                {"curve_mode": "all_above", "curve_min": 0.5},
+                f"Trades when the yield curve was flat lost money: {_line(flat)}.",
+                f"Trading only above a curve of 0.5 raises {BARS_TEXT}.",
+                _score(flat, 4.0),
+            )
+        )
+    if _negative(steep):
+        assert steep is not None
+        out.append(
+            _candidate(
+                "yield_curve",
+                "Only trade when the 10-year minus 3-month yield is below 1",
+                "Skip entries when the 10-year minus 3-month yield is above 1.",
+                {"curve_mode": "all_below", "curve_min": 1.0},
+                f"Trades when the yield curve was steep lost money: {_line(steep)}.",
+                f"Trading only below a curve of 1 raises {BARS_TEXT}.",
+                _score(steep, 4.0),
+            )
+        )
+    return out
+
+
+def rule_credit(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    above = _bucket(attribution, "credit_bucket", "above")
+    below = _bucket(attribution, "credit_bucket", "below")
+    if _negative(below):
+        assert below is not None
+        for days in (50, 20):
+            out.append(
+                _candidate(
+                    "credit",
+                    f"Only trade when HYG/LQD is above its SMA({days})",
+                    f"Skip entries when the HYG/LQD credit ratio is below its SMA({days}).",
+                    {"credit_mode": "all_above", "credit_days": days},
+                    f"Trades when credit was weak lost money: {_line(below)}.",
+                    f"Trading only above the credit SMA({days}) raises {BARS_TEXT}.",
+                    _score(below, 4.0),
+                )
+            )
+    if _negative(above):
+        assert above is not None
+        for days in (50, 20):
+            out.append(
+                _candidate(
+                    "credit",
+                    f"Only trade when HYG/LQD is below its SMA({days})",
+                    f"Skip entries when the HYG/LQD credit ratio is above its SMA({days}).",
+                    {"credit_mode": "all_below", "credit_days": days},
+                    f"Trades when credit was strong lost money: {_line(above)}.",
+                    f"Trading only below the credit SMA({days}) raises {BARS_TEXT}.",
+                    _score(above, 4.0),
+                )
+            )
+    return out
+
+
+def rule_copper_gold(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    above = _bucket(attribution, "copper_bucket", "above")
+    below = _bucket(attribution, "copper_bucket", "below")
+    if _negative(below):
+        assert below is not None
+        for days in (50, 20):
+            out.append(
+                _candidate(
+                    "copper_gold",
+                    f"Only trade when copper/gold is above its SMA({days})",
+                    f"Skip entries when the copper/gold ratio is below its SMA({days}).",
+                    {"copper_mode": "all_above", "copper_days": days},
+                    f"Trades when copper/gold was weak lost money: {_line(below)}.",
+                    f"Trading only above the copper/gold SMA({days}) raises {BARS_TEXT}.",
+                    _score(below, 4.0),
+                )
+            )
+    if _negative(above):
+        assert above is not None
+        for days in (50, 20):
+            out.append(
+                _candidate(
+                    "copper_gold",
+                    f"Only trade when copper/gold is below its SMA({days})",
+                    f"Skip entries when the copper/gold ratio is above its SMA({days}).",
+                    {"copper_mode": "all_below", "copper_days": days},
+                    f"Trades when copper/gold was strong lost money: {_line(above)}.",
+                    f"Trading only below the copper/gold SMA({days}) raises {BARS_TEXT}.",
+                    _score(above, 4.0),
+                )
+            )
+    return out
+
+
+def rule_spx_trend(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    above = _bucket(attribution, "spx_trend_bucket", "above")
+    below = _bucket(attribution, "spx_trend_bucket", "below")
+    if _negative(below):
+        assert below is not None
+        for days in (200, 100):
+            out.append(
+                _candidate(
+                    "spx_trend",
+                    f"Only trade when the S&P 500 is above its SMA({days})",
+                    f"Skip entries when the S&P 500 is below its SMA({days}).",
+                    {"spx_mode": "all_above", "spx_days": days},
+                    f"Trades when the S&P 500 was below its SMA lost money: {_line(below)}.",
+                    f"Trading only above the S&P 500 SMA({days}) raises {BARS_TEXT}.",
+                    _score(below, 4.0),
+                )
+            )
+    if _negative(above):
+        assert above is not None
+        for days in (200, 100):
+            out.append(
+                _candidate(
+                    "spx_trend",
+                    f"Only trade when the S&P 500 is below its SMA({days})",
+                    f"Skip entries when the S&P 500 is above its SMA({days}).",
+                    {"spx_mode": "all_below", "spx_days": days},
+                    f"Trades when the S&P 500 was above its SMA lost money: {_line(above)}.",
+                    f"Trading only below the S&P 500 SMA({days}) raises {BARS_TEXT}.",
+                    _score(above, 4.0),
+                )
+            )
+    return out
+
+
+def rule_alt_season(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    btc_season = _bucket(attribution, "alt_season_bucket", "btc season")
+    alt_season = _bucket(attribution, "alt_season_bucket", "alt season")
+    if _negative(btc_season):
+        assert btc_season is not None
+        for days in (50, 20):
+            out.append(
+                _candidate(
+                    "alt_season",
+                    f"Only trade when alts beat BTC over {days} days",
+                    f"Skip entries when the equal-weight alt basket underperformed BTC over the last {days} days.",
+                    {"alt_mode": "above", "alt_min": 0.0, "alt_days": days},
+                    f"Trades when BTC beat the alts lost money: {_line(btc_season)}.",
+                    f"Trading only in alt season over {days} days raises {BARS_TEXT}.",
+                    _score(btc_season, 4.0),
+                )
+            )
+    if _negative(alt_season):
+        assert alt_season is not None
+        for days in (50, 20):
+            out.append(
+                _candidate(
+                    "alt_season",
+                    f"Only trade when BTC beats alts over {days} days",
+                    f"Skip entries when the equal-weight alt basket outperformed BTC over the last {days} days.",
+                    {"alt_mode": "below", "alt_min": 0.0, "alt_days": days},
+                    f"Trades when the alts beat BTC lost money: {_line(alt_season)}.",
+                    f"Trading only in BTC season over {days} days raises {BARS_TEXT}.",
+                    _score(alt_season, 4.0),
+                )
+            )
+    return out
+
+
+def rule_dispersion(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "dispersion_bucket", "low")
+    high = _bucket(attribution, "dispersion_bucket", "high")
+    if _negative(low):
+        assert low is not None
+        for target in (15.0, 10.0):
+            out.append(
+                _candidate(
+                    "dispersion",
+                    f"Only trade when the 30-day dispersion is above {target:g}%",
+                    f"Skip entries when the 30-day cross-sectional dispersion is below {target:g}%.",
+                    {"dispersion_mode": "above", "dispersion_min": target, "dispersion_days": 30},
+                    f"Trades when the coins moved together lost money: {_line(low)}.",
+                    f"Trading only above a dispersion of {target:g}% raises {BARS_TEXT}.",
+                    _score(low, 4.0),
+                )
+            )
+    if _negative(high):
+        assert high is not None
+        for target in (10.0, 20.0):
+            out.append(
+                _candidate(
+                    "dispersion",
+                    f"Only trade when the 30-day dispersion is below {target:g}%",
+                    f"Skip entries when the 30-day cross-sectional dispersion is above {target:g}%.",
+                    {"dispersion_mode": "below", "dispersion_min": target, "dispersion_days": 30},
+                    f"Trades when the coins were very dispersed lost money: {_line(high)}.",
+                    f"Trading only below a dispersion of {target:g}% raises {BARS_TEXT}.",
+                    _score(high, 4.0),
+                )
+            )
+    return out
+
+
+def rule_vwap(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    above = _bucket(attribution, "vwap_bucket", "above")
+    below = _bucket(attribution, "vwap_bucket", "below")
+    if _negative(above):
+        assert above is not None
+        for target in (10.0, 5.0):
+            out.append(
+                _candidate(
+                    "vwap",
+                    f"Close within {target:g}% of the 20-day VWAP",
+                    f"Skip longs when the close is more than {target:g}% above the 120-bar VWAP and shorts when more than {target:g}% below.",
+                    {"vwap_max": target, "vwap_bars": 120},
+                    f"Trades when the close was far above the VWAP lost money: {_line(above)}.",
+                    f"Capping the distance from the VWAP at {target:g}% raises {BARS_TEXT}.",
+                    _score(above, 4.0),
+                )
+            )
+    if _negative(below):
+        assert below is not None
+        for target in (10.0, 5.0):
+            out.append(
+                _candidate(
+                    "vwap",
+                    f"Close within {target:g}% of the 20-day VWAP",
+                    f"Skip longs when the close is more than {target:g}% above the 120-bar VWAP and shorts when more than {target:g}% below.",
+                    {"vwap_max": target, "vwap_bars": 120},
+                    f"Trades when the close was far below the VWAP lost money: {_line(below)}.",
+                    f"Capping the distance from the VWAP at {target:g}% raises {BARS_TEXT}.",
+                    _score(below, 4.0),
+                )
+            )
+    return out
+
+
 RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], ...] = (
     rule_weekday,
     rule_month,
@@ -1793,6 +2189,16 @@ RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], .
     rule_streak,
     rule_high_distance,
     rule_obv,
+    rule_taker,
+    rule_top_trader,
+    rule_dvol,
+    rule_yield_curve,
+    rule_credit,
+    rule_copper_gold,
+    rule_spx_trend,
+    rule_alt_season,
+    rule_dispersion,
+    rule_vwap,
 )
 
 

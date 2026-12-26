@@ -1,9 +1,11 @@
-"""Macro and flow series for the strategy filters: SPX, DXY, VIX, yields, gold, stablecoins, ETF flows, BTC open interest and the BTC perp basis.
+"""Macro and flow series for the strategy filters: SPX, DXY, VIX, yields, gold, stablecoins, ETF flows, BTC open interest, the BTC perp basis, taker flow, top trader ratio, BTC implied volatility, the yield curve, credit and copper/gold.
 
 The files live in ``data/macro`` (repo), the app data dir or the bundle dir:
 ``SPX_1d.csv``, ``DXY_1d.csv``, ``VIX_1d.csv``, ``TNX_1d.csv``, ``GOLD_1d.csv``,
-``STABLES_1d.csv``, ``ETF_FLOW_1d.csv``, ``BTC_OI_1d.csv`` and
-``BTC_BASIS_1d.csv``. Each file is a daily CSV with a ``date`` column and one
+``STABLES_1d.csv``, ``ETF_FLOW_1d.csv``, ``BTC_OI_1d.csv``,
+``BTC_BASIS_1d.csv``, ``TAKER_RATIO_1d.csv``, ``TOP_TRADER_1d.csv``,
+``DVOL_1d.csv``, ``YIELD_CURVE_1d.csv``, ``CREDIT_1d.csv`` and
+``COPPER_GOLD_1d.csv``. Each file is a daily CSV with a ``date`` column and one
 value column. A daily value for day D is stamped at D + 1 day 00:00 UTC, so a
 signal on day D never reads a close that was not known yet.
 
@@ -19,7 +21,23 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-MACRO_NAMES = ("SPX", "DXY", "VIX", "TNX", "GOLD", "STABLES", "ETF_FLOW", "BTC_OI", "BTC_BASIS")
+MACRO_NAMES = (
+    "SPX",
+    "DXY",
+    "VIX",
+    "TNX",
+    "GOLD",
+    "STABLES",
+    "ETF_FLOW",
+    "BTC_OI",
+    "BTC_BASIS",
+    "TAKER_RATIO",
+    "TOP_TRADER",
+    "DVOL",
+    "YIELD_CURVE",
+    "CREDIT",
+    "COPPER_GOLD",
+)
 MACRO_FILES = {
     "SPX": "SPX_1d.csv",
     "DXY": "DXY_1d.csv",
@@ -30,6 +48,12 @@ MACRO_FILES = {
     "ETF_FLOW": "ETF_FLOW_1d.csv",
     "BTC_OI": "BTC_OI_1d.csv",
     "BTC_BASIS": "BTC_BASIS_1d.csv",
+    "TAKER_RATIO": "TAKER_RATIO_1d.csv",
+    "TOP_TRADER": "TOP_TRADER_1d.csv",
+    "DVOL": "DVOL_1d.csv",
+    "YIELD_CURVE": "YIELD_CURVE_1d.csv",
+    "CREDIT": "CREDIT_1d.csv",
+    "COPPER_GOLD": "COPPER_GOLD_1d.csv",
 }
 VALUE_COLUMNS = {
     "SPX": "close",
@@ -41,6 +65,12 @@ VALUE_COLUMNS = {
     "ETF_FLOW": "net_flow_musd",
     "BTC_OI": "oi_btc",
     "BTC_BASIS": "basis_bps",
+    "TAKER_RATIO": "ratio",
+    "TOP_TRADER": "ratio",
+    "DVOL": "close",
+    "YIELD_CURVE": "spread",
+    "CREDIT": "ratio",
+    "COPPER_GOLD": "ratio",
 }
 _CACHE: dict[str, tuple[tuple[int, int], list[tuple[datetime, float]]]] = {}
 
@@ -271,6 +301,70 @@ def xs_momentum_percentile(
     current = returns[symbol]
     below = sum(1 for value in returns.values() if value <= current)
     return below / len(returns) * 100.0
+
+
+def alt_season_pct(
+    market_bars: dict[str, list[Any]] | None,
+    when: datetime,
+    days: int,
+) -> float | None:
+    """Average alt return over BTC over `days` days, in percent (positive = alts beat BTC)."""
+    if not market_bars:
+        return None
+    btc = market_bars.get("BTC")
+    if not btc or len(btc) <= 1:
+        return None
+    back = max(1, int(days)) * 6
+    btc_position = _last_index_at(btc, when)
+    if btc_position < back:
+        return None
+    btc_past = float(btc[btc_position - back].c)
+    btc_now = float(btc[btc_position].c)
+    if btc_past <= 0 or btc_now <= 0:
+        return None
+    btc_return = btc_now / btc_past
+    relative: list[float] = []
+    for name, bars in market_bars.items():
+        if str(name) == "BTC" or not bars or len(bars) <= back:
+            continue
+        position = _last_index_at(bars, when)
+        if position < back:
+            continue
+        past = float(bars[position - back].c)
+        now = float(bars[position].c)
+        if past <= 0 or now <= 0:
+            continue
+        relative.append(((now / past) / btc_return - 1.0) * 100.0)
+    if len(relative) < 5:
+        return None
+    return sum(relative) / len(relative)
+
+
+def dispersion_pct(
+    market_bars: dict[str, list[Any]] | None,
+    when: datetime,
+    days: int,
+) -> float | None:
+    """Cross-sectional standard deviation of the coins' returns over `days` days, in percent."""
+    if not market_bars:
+        return None
+    back = max(1, int(days)) * 6
+    returns: list[float] = []
+    for bars in market_bars.values():
+        if not bars or len(bars) <= back:
+            continue
+        position = _last_index_at(bars, when)
+        if position < back:
+            continue
+        past = float(bars[position - back].c)
+        if past <= 0:
+            continue
+        returns.append((float(bars[position].c) / past - 1.0) * 100.0)
+    if len(returns) < 5:
+        return None
+    mean = sum(returns) / len(returns)
+    variance = sum((value - mean) ** 2 for value in returns) / len(returns)
+    return variance ** 0.5
 
 
 def _daily_closes(bars: list[Any], when: datetime, days: int = 60) -> dict[str, float]:
