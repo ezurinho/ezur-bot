@@ -17973,6 +17973,13 @@ details > summary {
   outline-offset: 2px;
 }
 
+/* Streak card labels read as sentences, like the card header. */
+.streak-label {
+  text-transform: none;
+  letter-spacing: 0.01em;
+  font-size: 0.68rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .home-ring-arc,
   .home-goal-fill,
