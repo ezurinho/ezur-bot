@@ -1,0 +1,10 @@
+{
+  "bytes": 45373,
+  "fetched_utc": "2026-12-26T10:30:38+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2482,
+  "schema": "ezur-bot.macro-move.v1",
+  "sha256": "29c6f5e4da20fe029eabd66868e18418bacce0bc24db344b6046deb09f3f3bfc",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/%5EMOVE"
+}

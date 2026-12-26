@@ -1,0 +1,88 @@
+# Round 0.14.0: new families (Parabolic SAR, Keltner channel, Williams %R, rate of change, Aroon, Chaikin Money Flow, Awesome Oscillator, Parkinson volatility, MOVE, SKEW, Russell 2000, ARKK), trade table filter chips, why tones, exits line and open trade age
+
+Paper research only. No account, no key, no order. The native research agent read the 0.6.0 book, the memory of every earlier round (110 failed ideas from rounds 0.3.9, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0 and 0.13.0) and the new journal features: the Parabolic SAR (0.02, 0.2), the Keltner channel (20 bars, 2 ATR), Williams %R (14), the 20-bar rate of change, the Aroon oscillator (25), Chaikin Money Flow (20), the Awesome Oscillator (5, 34), Parkinson range volatility (14), the MOVE index against its SMA(50), the SKEW index against its SMA(50), the Russell 2000 against its SMA(200) and ARKK against its SMA(50). The macro series come from Yahoo (^MOVE, ^SKEW, ^RUT, ARKK). The journal had negative buckets for some of the new families, so the agent proposed 1 ideas from its catalog (Only trade when the close is above the Ichimoku cloud) and the round pre-registered one fixed probe per new family (12 probes: Parabolic SAR confirms the trade, Keltner channel confirms the trade, Williams %R confirms the trade, Rate of change confirms the trade, Aroon confirms the trade, Chaikin Money Flow confirms the trade, Awesome Oscillator confirms the trade, Parkinson volatility cap 2%, Only trade when the MOVE index is below its SMA(50), Only trade when the SKEW index is below its SMA(50), Only trade when the Russell 2000 is above its SMA(200), Only trade when ARKK is above its SMA(50)); the strict gate tested all 13 on the 28 base coins with the real engine. None passed every bar, so the strategy stays as in round 0.6.0.
+
+- Pre-registration: `docs/research/round-0.14.0-preregistration.md` (sha256 `b0825340d3176a9fb58d21f82410470b0cb70c87992cc045b75d558f8636952e`)
+- Full numbers: `docs/research/round-0.14.0-report.json` and `docs/research/round-0.14.0-strategy.md`
+- Window: 2020-01-01 to 2026-12-01. The sealed holdout is not opened.
+- Costs: 5 bps taker per side, one tick slippage, next-open fills, real funding for BTC, ETH, SOL and XRP, 25,000 USDT start.
+
+## Web research note
+
+What the public sources say about the new families:
+
+- **Parabolic SAR.** Wilder's Parabolic SAR (Sleepwell Trade, "Parabolic SAR indicator"; Sort Finance, "Parabolic SAR: what it is and how to trade it"; Central Command, "Parabolic SAR") trails the price with an accelerating stop: the dots sit below the price in an uptrend and above it in a downtrend, and flip when the price crosses them. The round tests entries only when the SAR sits on the trade side (below the close for longs, above for shorts).
+- **Keltner channel.** Chester Keltner's channel (StockCharts, "Keltner Channels"; PyQuantLab, "Keltner Channel strategy") wraps an EMA in ATR bands; the position inside the channel reads whether the close is stretched to the top or the bottom. The round tests entries only when the close sits on the trade side of the midline.
+- **Williams %R.** Larry Williams' %R (Papers with Backtest, "Williams %R strategy"; Quantified Strategies, "Williams %R indicator backtested") reads where the close sits in the 14-bar range on a -100 to 0 scale. The round tests entries only when %R is on the trade side of -50.
+- **Rate of change.** The 20-bar rate of change ("Momentum, Rate of Change and the Cross-Section of Expected Returns", Journal of Investing, doi 10.3905/joi.2011.20.3.072) measures the move in percent over the lookback. The round tests entries only when the move is on the trade side.
+- **Aroon.** Tushar Chande's Aroon (Fidelity, "Aroon indicator"; BP Wealth, "Aroon oscillator") compares how recently the high and the low were set over 25 bars; the oscillator runs from -100 to 100. The round tests entries only when the recent extreme is on the trade side.
+- **Chaikin Money Flow.** Marc Chaikin's money flow (StockCharts, "Chaikin Money Flow"; OANDA, "Chaikin Money Flow"; Fidelity, "Chaikin Money Flow") weights the close position in each bar by volume over 20 bars. The round tests entries only when the money flow is on the trade side.
+- **Awesome Oscillator.** Bill Williams' Awesome Oscillator (Smrussell, "Awesome Oscillator"; StatOasis, "Awesome Oscillator") compares the 5-bar and 34-bar median price. The round tests entries only when the fast median is on the trade side.
+- **Parkinson volatility.** Parkinson (1980), "The Extreme Value Method for Estimating the Variance of the Rate of Return", Journal of Business, doi 10.1086/296071; Shu and Zhang (2006); Akay (2010): the high-low range estimates volatility better than closes. The round caps the 14-bar Parkinson volatility at 2% per 4h bar.
+- **MOVE index.** The ICE BofA MOVE index (Charles Schwab, "MOVE index"; StoneX, "What is the MOVE index"; MacroMicro, "MOVE index") is the bond market's implied volatility gauge. The round tests entries only while the MOVE index sits below its SMA(50).
+- **SKEW index.** The CBOE SKEW index (Cboe, "SKEW index"; Investopedia, "SKEW index") prices tail risk in the S&P 500. The round tests entries only while the SKEW index sits below its SMA(50).
+- **Russell 2000.** The small caps index (Yahoo Finance, "^RUT"; TradingView news, "Russell 2000") leads risk appetite. The round tests entries only while the Russell 2000 sits above its SMA(200).
+- **ARKK.** The ARK Innovation ETF (ARK Invest, "ARKK"; Yahoo Finance, "ARKK") is a proxy for high-beta growth appetite. The round tests entries only while ARKK sits above its SMA(50).
+- **Multiple testing and the gate.** Bailey and López de Prado (2014), "The Deflated Sharpe Ratio" (SSRN 2460551); LeetQuant, "Multiple Testing in Strategy Replication". The gate counts every trial: 161 ideas from the earlier rounds plus the 13 proposals of this round.
+- **The paper forward test.** The 40-trade, profit factor above 1.335 test stays the gate; in-sample research is not a promise.
+
+## What the agent read
+
+- **The 0.6.0 book:** 868 trades, profit factor 2.294, net 593,086.23, 7-year CAGR 58.13%, closed drawdown 13.38%, marked drawdown 14.00%, losing years none; without the best trade 474,883.00 (replay 459,655.30); 2024-2026 fresh 451 trades, net 90,104.48, drawdowns 13.38% / 24.69%; daily Sharpe 0.1406 over 563 days.
+- **The deterministic attribution over the 868 closed trades:** top mistakes CCI: mid: 37 trades, 14% wins, -0.53 R each, PF 0.13, net -42,672.02; Bollinger %B: mid: 57 trades, 16% wins, -0.40 R each, PF 0.12, net -60,263.56; RSI: mid: 83 trades, 20% wins, -0.27 R each, PF 0.36, net -43,682.03; top wins funding and open interest: crowded long: 10 trades, 30% wins, +1.62 R each, PF 3.48, net +3,095.07; close streak: none: 6 trades, 17% wins, +1.26 R each, PF 11.27, net +14,553.09; month: November: 69 trades, 35% wins, +1.16 R each, PF 9.39, net +197,699.70.
+- **The new family buckets in the same book:**
+  - Parabolic SAR: down: 445 trades, +0.10 R each, net +136,278.03; up: 423 trades, +0.68 R each, net +456,808.38.
+  - Keltner channel position: low: 412 trades, +0.17 R each, net +176,273.38; high: 391 trades, +0.68 R each, net +418,119.40; mid: 65 trades, -0.01 R each, net -1,306.37.
+  - Williams %R: high: 300 trades, +0.77 R each, net +341,818.10; mid: 299 trades, +0.17 R each, net +172,848.64; low: 269 trades, +0.19 R each, net +78,419.67.
+  - rate of change: below: 444 trades, +0.11 R each, net +141,885.64; above: 424 trades, +0.67 R each, net +451,200.77.
+  - Aroon oscillator: low: 345 trades, +0.04 R each, net +63,308.37; high: 333 trades, +0.83 R each, net +434,911.75; mid: 190 trades, +0.23 R each, net +94,866.29.
+  - Chaikin Money Flow: above: 472 trades, +0.65 R each, net +546,981.25; below: 394 trades, +0.07 R each, net +46,871.69; flat: 2 trades, -0.80 R each, net -766.53.
+  - Awesome Oscillator: below: 426 trades, +0.11 R each, net +144,669.30; above: 415 trades, +0.70 R each, net +463,769.80; flat: 27 trades, -0.26 R each, net -15,352.69.
+  - Parkinson volatility: mid: 492 trades, +0.28 R each, net +242,120.92; high: 199 trades, +0.28 R each, net +64,228.82; low: 177 trades, +0.80 R each, net +286,736.67.
+  - MOVE index vs SMA(50): below: 499 trades, +0.50 R each, net +544,535.50; above: 369 trades, +0.22 R each, net +48,550.91.
+  - SKEW index vs SMA(50): above: 496 trades, +0.14 R each, net +25,545.18; below: 372 trades, +0.71 R each, net +567,541.23.
+  - Russell 2000 vs SMA(200): above: 562 trades, +0.44 R each, net +451,509.61; below: 306 trades, +0.28 R each, net +141,576.80.
+  - ARKK vs SMA(50): above: 482 trades, +0.39 R each, net +367,199.63; below: 386 trades, +0.37 R each, net +225,886.78.
+- **The memory:** 110 failed ideas from rounds 0.3.9, 0.4.0, 0.5.0, 0.6.0, 0.7.0, 0.8.0, 0.9.0, 0.10.0, 0.11.0, 0.12.0 and 0.13.0. The agent never proposes a signature already in memory and leaves a family alone after two failures. The 161 prior trials of the earlier rounds count in the deflated Sharpe.
+- **The wider catalog:** twelve new rules map the new families to engine params no earlier round tested: `rule_psar`, `rule_keltner`, `rule_williams_r`, `rule_roc`, `rule_aroon`, `rule_cmf`, `rule_ao`, `rule_parkinson`, `rule_move`, `rule_skew`, `rule_rut` and `rule_arkk`; `family_of` also maps the new knobs (`psar_mode`, `psar_step` and `psar_max`, `keltner_mode`, `keltner_bars`, `keltner_mult`, `keltner_min` and `keltner_max`, `willr_mode`, `willr_bars`, `willr_min` and `willr_max`, `roc_mode`, `roc_bars`, `roc_min` and `roc_max`, `aroon_mode`, `aroon_bars` and `aroon_min`, `cmf_mode`, `cmf_bars`, `cmf_min` and `cmf_max`, `ao_mode`, `ao_fast` and `ao_slow`, `parkinson_mode`, `parkinson_bars`, `parkinson_min` and `parkinson_max`, `move_mode` and `move_days`, `skew_mode` and `skew_days`, `rut_mode` and `rut_days`, `arkk_mode` and `arkk_days`). The agent proposed from the new rules where the journal had negative evidence and the round added one fixed probe per new family.
+
+## The gate bars are the 0.6.0 strategy measured the same way
+
+The bars were measured in round 0.7.0 through the same gate pipeline and the data hashes are unchanged: 736 trades, net 244,581.44, 7-year CAGR 40.45%, closed drawdown 15.93%, marked drawdown 20.00%, net without the best trade 188,730.64, 2024-2026 fresh 429 trades and net 73,631.16 with drawdowns 15.93% / 23.11%, daily Sharpe 0.13467 over 472 days.
+
+The 0.6.0 research numbers (868 trades, 58.13% CAGR) came from the 0.2.76 rows replay. The engine rows are lower because the engine's 400-day volatility warmup skips 2020 and the per-coin soft brake halts a coin that draws down 25%. Comparing a proposal's engine rows to the 0.2.76 replay would be apples to oranges, so the bars are the baseline measured the same way as the proposals: a proposal must beat the 0.6.0 strategy on the same pipeline.
+
+## What was tested
+
+| Proposal | Source | Rule | Params | Result |
+|---|---|---|---|---|
+| Only trade when the close is above the Ichimoku cloud | agent | Skip entries when the close is not above the Ichimoku cloud (9, 26, 52). | `ichi_mode` above | failed base_28: 7-year CAGR 30.01% not above 40.45%; 303 trades, net 131992.17, CAGR 30.01%, closed drawdown 15.95%, marked drawdown 18.82%, PF 2.646, losing years [2022], without the best trade 102435.47 |
+| Parabolic SAR confirms the trade | probe | Longs need the Parabolic SAR (0.02, 0.2) below the close; shorts need it above. | `psar_mode` confirm | failed base_28: closed drawdown 15.94% deeper than 15.93%; 741 trades, net 251092.31, CAGR 40.93%, closed drawdown 15.94%, marked drawdown 20.73%, PF 2.058, losing years none, without the best trade 193683.16 |
+| Keltner channel confirms the trade | probe | Longs need the close at or above the Keltner midline; shorts need it at or below. | `keltner_mode` confirm | failed base_28: 7-year CAGR 40.45% not above 40.45%; 736 trades, net 244581.44, CAGR 40.45%, closed drawdown 15.93%, marked drawdown 20.0%, PF 2.041, losing years none, without the best trade 188730.64 |
+| Williams %R confirms the trade | probe | Longs need Williams %R (14) at or above -50; shorts need it at or below -50. | `willr_mode` confirm | failed base_28: 7-year CAGR 40.28% not above 40.45%; 736 trades, net 242192.17, CAGR 40.28%, closed drawdown 15.94%, marked drawdown 20.0%, PF 2.036, losing years none, without the best trade 186853.45 |
+| Rate of change confirms the trade | probe | Longs need the 20-bar rate of change above 0%; shorts need it below 0%. | `roc_mode` confirm | failed base_28: 7-year CAGR 40.45% not above 40.45%; 736 trades, net 244581.44, CAGR 40.45%, closed drawdown 15.93%, marked drawdown 20.0%, PF 2.041, losing years none, without the best trade 188730.64 |
+| Aroon confirms the trade | probe | Longs need the Aroon oscillator (25) above 0; shorts need it below 0. | `aroon_mode` confirm | failed base_28: 7-year CAGR 40.45% not above 40.45%; 736 trades, net 244581.44, CAGR 40.45%, closed drawdown 15.93%, marked drawdown 20.0%, PF 2.041, losing years none, without the best trade 188730.64 |
+| Chaikin Money Flow confirms the trade | probe | Longs need Chaikin Money Flow (20) above 0; shorts need it below 0. | `cmf_mode` confirm | failed base_28: closed drawdown 17.39% deeper than 15.93%; 706 trades, net 253147.09, CAGR 41.08%, closed drawdown 17.39%, marked drawdown 20.45%, PF 2.063, losing years none, without the best trade 195299.47 |
+| Awesome Oscillator confirms the trade | probe | Longs need the Awesome Oscillator (5, 34) above 0; shorts need it below 0. | `ao_mode` confirm | failed base_28: 7-year CAGR 38.15% not above 40.45%; 755 trades, net 215055.7, CAGR 38.15%, closed drawdown 17.17%, marked drawdown 18.35%, PF 1.972, losing years none, without the best trade 164206.54 |
+| Parkinson volatility cap 2% | probe | Skip entries when the 14-bar Parkinson range volatility is above 2% per bar. | `parkinson_max` 2.0, `parkinson_mode` below | failed base_28: 7-year CAGR 31.79% not above 40.45%; 612 trades, net 147622.95, CAGR 31.79%, closed drawdown 14.23%, marked drawdown 19.44%, PF 1.956, losing years none, without the best trade 108747.69 |
+| Only trade when the MOVE index is below its SMA(50) | probe | Skip entries when the MOVE bond volatility index is above its SMA(50). | `move_days` 50, `move_mode` all_below | failed base_28: 7-year CAGR 27.99% not above 40.45%; 404 trades, net 115681.58, CAGR 27.99%, closed drawdown 15.86%, marked drawdown 18.01%, PF 2.304, losing years none, without the best trade 86281.68 |
+| Only trade when the SKEW index is below its SMA(50) | probe | Skip entries when the CBOE SKEW index is above its SMA(50). | `skew_days` 50, `skew_mode` all_below | failed base_28: 7-year CAGR 30.96% not above 40.45%; 335 trades, net 140125.51, CAGR 30.96%, closed drawdown 12.98%, marked drawdown 20.43%, PF 3.007, losing years none, without the best trade 105743.64 |
+| Only trade when the Russell 2000 is above its SMA(200) | probe | Skip entries when the Russell 2000 small caps index is below its SMA(200). | `rut_days` 200, `rut_mode` all_above | failed base_28: 7-year CAGR 28.29% not above 40.45%; 462 trades, net 117986.76, CAGR 28.29%, closed drawdown 16.15%, marked drawdown 17.16%, PF 2.026, losing years none, without the best trade 87098.36 |
+| Only trade when ARKK is above its SMA(50) | probe | Skip entries when the ARK Innovation ETF is above its SMA(50). | `arkk_days` 50, `arkk_mode` all_above | failed base_28: 7-year CAGR 17.76% not above 40.45%; 340 trades, net 53532.26, CAGR 17.76%, closed drawdown 14.58%, marked drawdown 15.62%, PF 2.105, losing years [2022], without the best trade 36649.83 |
+
+## Decision
+
+- **Ship: False** — no proposal passed every bar; the strategy stays as in round 0.6.0.
+- The live paper profile, the validation file and the 2027 coin list stay as they are.
+- The 0.6.0 book stays the baseline: 868 trades, PF 2.29, net 593,086.23, 58.13% a year, closed drawdown 13.38%, marked drawdown 14.00%, losing years none; without the best trade 459,655.30; 2024-2026 fresh 90,104.48 with drawdowns 13.38% / 24.69%.
+- The real engine check stays accepted: 2024_2026 replay 82,158.15 / 379 trades against engine 75,428.61 / 390 trades (net 8.19%, trades 2.9%); 2026_only replay 23,223.55 / 121 trades against engine 22,949.96 / 123 trades (net 1.18%, trades 1.65%).
+- The paper forward test stays the gate: 40 closed paper trades, profit factor above 1.335.
+
+## Limits
+
+- In-sample research, not a promise: the 7-year window was used in earlier rounds to pick the base rules.
+- The macro series come from Yahoo (^MOVE close, ^SKEW close, ^RUT close and ARKK close, 2016-12-27 to 2026-12-24). The Parabolic SAR, Keltner, Williams %R, rate of change, Aroon, Chaikin Money Flow, Awesome Oscillator and Parkinson volatility values are computed from the coin's own 4h candles. Every daily value is stamped at the next day 00:00 UTC, so a signal on day D never reads a close that was not known yet. The new filters are off by default.
+- The gate's engine rows are lower than the 0.6.0 research replay because of the engine's 400-day volatility warmup and the per-coin soft brake; the bars are the baseline measured the same way, so the comparison is fair, but the absolute numbers are not the 0.6.0 research numbers.
+- The paper test page now filters the trade table with All, Open and Closed chips, tones the Why cell by exit reason, shows one exits line under the closed stats line and shows the age of the open trade on the simple home card. These are display changes, not research.
+- The forward paper test stays the gate; paper only, no real money until it passes.
+

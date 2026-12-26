@@ -191,6 +191,41 @@ def family_of(params: dict[str, Any]) -> str:
         return "vix_term"
     if "halving_mode" in changed or "halving_days" in changed:
         return "halving"
+    if "psar_mode" in changed or "psar_step" in changed or "psar_max" in changed:
+        return "psar"
+    if (
+        "keltner_mode" in changed
+        or "keltner_bars" in changed
+        or "keltner_mult" in changed
+        or "keltner_min" in changed
+        or "keltner_max" in changed
+    ):
+        return "keltner"
+    if "willr_mode" in changed or "willr_bars" in changed or "willr_min" in changed or "willr_max" in changed:
+        return "williams_r"
+    if "roc_mode" in changed or "roc_bars" in changed or "roc_min" in changed or "roc_max" in changed:
+        return "roc"
+    if "aroon_mode" in changed or "aroon_bars" in changed or "aroon_min" in changed:
+        return "aroon"
+    if "cmf_mode" in changed or "cmf_bars" in changed or "cmf_min" in changed or "cmf_max" in changed:
+        return "cmf"
+    if "ao_mode" in changed or "ao_fast" in changed or "ao_slow" in changed:
+        return "awesome_oscillator"
+    if (
+        "parkinson_mode" in changed
+        or "parkinson_bars" in changed
+        or "parkinson_min" in changed
+        or "parkinson_max" in changed
+    ):
+        return "parkinson"
+    if "move_mode" in changed or "move_days" in changed:
+        return "move_index"
+    if "skew_mode" in changed or "skew_days" in changed:
+        return "skew_index"
+    if "rut_mode" in changed or "rut_days" in changed:
+        return "russell_2000"
+    if "arkk_mode" in changed or "arkk_days" in changed:
+        return "arkk"
     if "rsi_min" in changed and "rsi_max" in changed:
         return "rsi_band"
     if "rsi_max" in changed:
@@ -2647,6 +2682,488 @@ def rule_halving(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict
     return out
 
 
+def rule_psar(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    down = _bucket(attribution, "psar_bucket", "down")
+    up = _bucket(attribution, "psar_bucket", "up")
+    if _negative(down):
+        assert down is not None
+        out.append(
+            _candidate(
+                "psar",
+                "Only trade when Parabolic SAR is up",
+                "Skip entries when the Parabolic SAR (0.02, 0.2) points down.",
+                {"psar_mode": "above"},
+                f"Trades when Parabolic SAR pointed down lost money: {_line(down)}.",
+                f"Trading only when Parabolic SAR points up raises {BARS_TEXT}.",
+                _score(down, 4.0),
+            )
+        )
+        out.append(
+            _candidate(
+                "psar",
+                "Parabolic SAR confirms the trade",
+                "Longs need the Parabolic SAR (0.02, 0.2) below the close; shorts need it above.",
+                {"psar_mode": "confirm"},
+                f"Trades when Parabolic SAR pointed down lost money: {_line(down)}.",
+                f"Trading only with Parabolic SAR on the trade side raises {BARS_TEXT}.",
+                _score(down, 4.0),
+            )
+        )
+    if _negative(up):
+        assert up is not None
+        out.append(
+            _candidate(
+                "psar",
+                "Only trade when Parabolic SAR is down",
+                "Skip entries when the Parabolic SAR (0.02, 0.2) points up.",
+                {"psar_mode": "below"},
+                f"Trades when Parabolic SAR pointed up lost money: {_line(up)}.",
+                f"Trading only when Parabolic SAR points down raises {BARS_TEXT}.",
+                _score(up, 4.0),
+            )
+        )
+    return out
+
+
+def rule_keltner(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "keltner_bucket", "low")
+    mid = _bucket(attribution, "keltner_bucket", "mid")
+    high = _bucket(attribution, "keltner_bucket", "high")
+    if _negative(low):
+        assert low is not None
+        out.append(
+            _candidate(
+                "keltner",
+                "Only trade when the close is above the lower Keltner band",
+                "Skip entries when the close sits below the lower Keltner band (20 bars, 2 ATR).",
+                {"keltner_mode": "above", "keltner_min": 0.0},
+                f"Trades when the close was below the lower Keltner band lost money: {_line(low)}.",
+                f"Floors the Keltner position at 0 raises {BARS_TEXT}.",
+                _score(low, 4.0),
+            )
+        )
+    if _negative(high):
+        assert high is not None
+        out.append(
+            _candidate(
+                "keltner",
+                "Only trade when the close is below the upper Keltner band",
+                "Skip entries when the close sits above the upper Keltner band (20 bars, 2 ATR).",
+                {"keltner_mode": "below", "keltner_max": 1.0},
+                f"Trades when the close was above the upper Keltner band lost money: {_line(high)}.",
+                f"Capping the Keltner position at 1 raises {BARS_TEXT}.",
+                _score(high, 4.0),
+            )
+        )
+    if _negative(mid):
+        assert mid is not None
+        out.append(
+            _candidate(
+                "keltner",
+                "Keltner channel confirms the trade",
+                "Longs need the close at or above the Keltner midline; shorts need it at or below.",
+                {"keltner_mode": "confirm"},
+                f"Trades when the close was mid channel lost money: {_line(mid)}.",
+                f"Trading only with the Keltner position on the trade side raises {BARS_TEXT}.",
+                _score(mid, 4.0),
+            )
+        )
+    return out
+
+
+def rule_williams_r(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "willr_bucket", "low")
+    mid = _bucket(attribution, "willr_bucket", "mid")
+    high = _bucket(attribution, "willr_bucket", "high")
+    if _negative(low):
+        assert low is not None
+        out.append(
+            _candidate(
+                "williams_r",
+                "Only trade when Williams %R is above -80",
+                "Skip entries when Williams %R (14) is below -80.",
+                {"willr_mode": "above", "willr_min": -80.0},
+                f"Trades when Williams %R was low lost money: {_line(low)}.",
+                f"Trading only above a Williams %R of -80 raises {BARS_TEXT}.",
+                _score(low, 4.0),
+            )
+        )
+    if _negative(high):
+        assert high is not None
+        out.append(
+            _candidate(
+                "williams_r",
+                "Only trade when Williams %R is below -20",
+                "Skip entries when Williams %R (14) is above -20.",
+                {"willr_mode": "below", "willr_max": -20.0},
+                f"Trades when Williams %R was high lost money: {_line(high)}.",
+                f"Trading only below a Williams %R of -20 raises {BARS_TEXT}.",
+                _score(high, 4.0),
+            )
+        )
+    if _negative(mid):
+        assert mid is not None
+        out.append(
+            _candidate(
+                "williams_r",
+                "Williams %R confirms the trade",
+                "Longs need Williams %R (14) at or above -50; shorts need it at or below -50.",
+                {"willr_mode": "confirm"},
+                f"Trades when Williams %R was mid lost money: {_line(mid)}.",
+                f"Trading only with Williams %R on the trade side raises {BARS_TEXT}.",
+                _score(mid, 4.0),
+            )
+        )
+    return out
+
+
+def rule_roc(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "roc_bucket", "below")
+    above = _bucket(attribution, "roc_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "roc",
+                "Only trade when the 20-bar rate of change is above 0",
+                "Skip entries when the 20-bar rate of change is below 0%.",
+                {"roc_mode": "above", "roc_min": 0.0},
+                f"Trades when the rate of change was negative lost money: {_line(below)}.",
+                f"Trading only above a 0% rate of change raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+        out.append(
+            _candidate(
+                "roc",
+                "Rate of change confirms the trade",
+                "Longs need the 20-bar rate of change above 0%; shorts need it below 0%.",
+                {"roc_mode": "confirm"},
+                f"Trades when the rate of change was negative lost money: {_line(below)}.",
+                f"Trading only with the rate of change on the trade side raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "roc",
+                "Only trade when the 20-bar rate of change is below 0",
+                "Skip entries when the 20-bar rate of change is above 0%.",
+                {"roc_mode": "below", "roc_max": 0.0},
+                f"Trades when the rate of change was positive lost money: {_line(above)}.",
+                f"Trading only below a 0% rate of change raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_aroon(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    low = _bucket(attribution, "aroon_bucket", "low")
+    mid = _bucket(attribution, "aroon_bucket", "mid")
+    high = _bucket(attribution, "aroon_bucket", "high")
+    if _negative(low):
+        assert low is not None
+        out.append(
+            _candidate(
+                "aroon",
+                "Only trade when the Aroon oscillator is above -50",
+                "Skip entries when the Aroon oscillator (25) is below -50.",
+                {"aroon_mode": "above", "aroon_min": -50.0},
+                f"Trades when the Aroon oscillator was low lost money: {_line(low)}.",
+                f"Trading only above an Aroon oscillator of -50 raises {BARS_TEXT}.",
+                _score(low, 4.0),
+            )
+        )
+    if _negative(high):
+        assert high is not None
+        out.append(
+            _candidate(
+                "aroon",
+                "Only trade when the Aroon oscillator is below 50",
+                "Skip entries when the Aroon oscillator (25) is above 50.",
+                {"aroon_mode": "below", "aroon_min": 50.0},
+                f"Trades when the Aroon oscillator was high lost money: {_line(high)}.",
+                f"Trading only below an Aroon oscillator of 50 raises {BARS_TEXT}.",
+                _score(high, 4.0),
+            )
+        )
+    if _negative(mid):
+        assert mid is not None
+        out.append(
+            _candidate(
+                "aroon",
+                "Aroon confirms the trade",
+                "Longs need the Aroon oscillator (25) above 0; shorts need it below 0.",
+                {"aroon_mode": "confirm"},
+                f"Trades when the Aroon oscillator was mid lost money: {_line(mid)}.",
+                f"Trading only with the Aroon oscillator on the trade side raises {BARS_TEXT}.",
+                _score(mid, 4.0),
+            )
+        )
+    return out
+
+
+def rule_cmf(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "cmf_bucket", "below")
+    above = _bucket(attribution, "cmf_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "cmf",
+                "Only trade when Chaikin Money Flow is above 0",
+                "Skip entries when Chaikin Money Flow (20) is below 0.",
+                {"cmf_mode": "above", "cmf_min": 0.0},
+                f"Trades when Chaikin Money Flow was negative lost money: {_line(below)}.",
+                f"Trading only above a 0 Chaikin Money Flow raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+        out.append(
+            _candidate(
+                "cmf",
+                "Chaikin Money Flow confirms the trade",
+                "Longs need Chaikin Money Flow (20) above 0; shorts need it below 0.",
+                {"cmf_mode": "confirm"},
+                f"Trades when Chaikin Money Flow was negative lost money: {_line(below)}.",
+                f"Trading only with Chaikin Money Flow on the trade side raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "cmf",
+                "Only trade when Chaikin Money Flow is below 0",
+                "Skip entries when Chaikin Money Flow (20) is above 0.",
+                {"cmf_mode": "below", "cmf_max": 0.0},
+                f"Trades when Chaikin Money Flow was positive lost money: {_line(above)}.",
+                f"Trading only below a 0 Chaikin Money Flow raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_ao(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "ao_bucket", "below")
+    above = _bucket(attribution, "ao_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "awesome_oscillator",
+                "Only trade when the Awesome Oscillator is above 0",
+                "Skip entries when the Awesome Oscillator (5, 34) is below 0.",
+                {"ao_mode": "above"},
+                f"Trades when the Awesome Oscillator was below 0 lost money: {_line(below)}.",
+                f"Trading only above a 0 Awesome Oscillator raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+        out.append(
+            _candidate(
+                "awesome_oscillator",
+                "Awesome Oscillator confirms the trade",
+                "Longs need the Awesome Oscillator (5, 34) above 0; shorts need it below 0.",
+                {"ao_mode": "confirm"},
+                f"Trades when the Awesome Oscillator was below 0 lost money: {_line(below)}.",
+                f"Trading only with the Awesome Oscillator on the trade side raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "awesome_oscillator",
+                "Only trade when the Awesome Oscillator is below 0",
+                "Skip entries when the Awesome Oscillator (5, 34) is above 0.",
+                {"ao_mode": "below"},
+                f"Trades when the Awesome Oscillator was above 0 lost money: {_line(above)}.",
+                f"Trading only below a 0 Awesome Oscillator raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_parkinson(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    high = _bucket(attribution, "parkinson_bucket", "high")
+    low = _bucket(attribution, "parkinson_bucket", "low")
+    if _negative(high):
+        assert high is not None
+        out.append(
+            _candidate(
+                "parkinson",
+                "Only trade when Parkinson volatility is below 2%",
+                "Skip entries when the 14-bar Parkinson range volatility is above 2% per bar.",
+                {"parkinson_mode": "below", "parkinson_max": 2.0},
+                f"Trades when Parkinson volatility was high lost money: {_line(high)}.",
+                f"Capping Parkinson volatility at 2% raises {BARS_TEXT}.",
+                _score(high, 4.0),
+            )
+        )
+    if _negative(low):
+        assert low is not None
+        out.append(
+            _candidate(
+                "parkinson",
+                "Only trade when Parkinson volatility is above 1%",
+                "Skip entries when the 14-bar Parkinson range volatility is below 1% per bar.",
+                {"parkinson_mode": "above", "parkinson_min": 1.0},
+                f"Trades when Parkinson volatility was low lost money: {_line(low)}.",
+                f"Flooring Parkinson volatility at 1% raises {BARS_TEXT}.",
+                _score(low, 4.0),
+            )
+        )
+    return out
+
+
+def rule_move(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "move_bucket", "below")
+    above = _bucket(attribution, "move_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "move_index",
+                "Only trade when the MOVE index is above its SMA(50)",
+                "Skip entries when the MOVE bond volatility index is below its SMA(50).",
+                {"move_mode": "all_above", "move_days": 50},
+                f"Trades when the MOVE index was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while the MOVE index is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "move_index",
+                "Only trade when the MOVE index is below its SMA(50)",
+                "Skip entries when the MOVE bond volatility index is above its SMA(50).",
+                {"move_mode": "all_below", "move_days": 50},
+                f"Trades when the MOVE index was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while the MOVE index is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_skew(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "skew_bucket", "below")
+    above = _bucket(attribution, "skew_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "skew_index",
+                "Only trade when the SKEW index is above its SMA(50)",
+                "Skip entries when the CBOE SKEW index is below its SMA(50).",
+                {"skew_mode": "all_above", "skew_days": 50},
+                f"Trades when the SKEW index was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while the SKEW index is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "skew_index",
+                "Only trade when the SKEW index is below its SMA(50)",
+                "Skip entries when the CBOE SKEW index is above its SMA(50).",
+                {"skew_mode": "all_below", "skew_days": 50},
+                f"Trades when the SKEW index was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while the SKEW index is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_rut(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "rut_bucket", "below")
+    above = _bucket(attribution, "rut_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "russell_2000",
+                "Only trade when the Russell 2000 is above its SMA(200)",
+                "Skip entries when the Russell 2000 small caps index is below its SMA(200).",
+                {"rut_mode": "all_above", "rut_days": 200},
+                f"Trades when the Russell 2000 was below its SMA(200) lost money: {_line(below)}.",
+                f"Trading only while the Russell 2000 is above its SMA(200) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "russell_2000",
+                "Only trade when the Russell 2000 is below its SMA(200)",
+                "Skip entries when the Russell 2000 small caps index is above its SMA(200).",
+                {"rut_mode": "all_below", "rut_days": 200},
+                f"Trades when the Russell 2000 was above its SMA(200) lost money: {_line(above)}.",
+                f"Trading only while the Russell 2000 is below its SMA(200) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
+def rule_arkk(attribution: dict[str, Any], base: dict[str, Any]) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    below = _bucket(attribution, "arkk_bucket", "below")
+    above = _bucket(attribution, "arkk_bucket", "above")
+    if _negative(below):
+        assert below is not None
+        out.append(
+            _candidate(
+                "arkk",
+                "Only trade when ARKK is above its SMA(50)",
+                "Skip entries when the ARK Innovation ETF is below its SMA(50).",
+                {"arkk_mode": "all_above", "arkk_days": 50},
+                f"Trades when ARKK was below its SMA(50) lost money: {_line(below)}.",
+                f"Trading only while ARKK is above its SMA(50) raises {BARS_TEXT}.",
+                _score(below, 4.0),
+            )
+        )
+    if _negative(above):
+        assert above is not None
+        out.append(
+            _candidate(
+                "arkk",
+                "Only trade when ARKK is below its SMA(50)",
+                "Skip entries when the ARK Innovation ETF is above its SMA(50).",
+                {"arkk_mode": "all_below", "arkk_days": 50},
+                f"Trades when ARKK was above its SMA(50) lost money: {_line(above)}.",
+                f"Trading only while ARKK is below its SMA(50) raises {BARS_TEXT}.",
+                _score(above, 4.0),
+            )
+        )
+    return out
+
+
 RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], ...] = (
     rule_weekday,
     rule_month,
@@ -2714,6 +3231,18 @@ RULES: tuple[Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]], .
     rule_carry,
     rule_vix_term,
     rule_halving,
+    rule_psar,
+    rule_keltner,
+    rule_williams_r,
+    rule_roc,
+    rule_aroon,
+    rule_cmf,
+    rule_ao,
+    rule_parkinson,
+    rule_move,
+    rule_skew,
+    rule_rut,
+    rule_arkk,
 )
 
 

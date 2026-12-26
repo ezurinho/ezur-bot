@@ -15,8 +15,10 @@ import {
   paperGoalSummaryLine,
 } from "../paperGoal";
 import {
+  paperClosedExits,
   paperClosedStats,
   paperExitReasonLabel,
+  paperExitReasonTone,
   paperHoldBtc,
   paperHoldLabel,
   paperHoldLine,
@@ -49,6 +51,11 @@ import { formatDateTime, formatValue, sideLabel, toFinite } from "../utils";
 
 const EMPTY_SHADOW: PaperShadowInfo = { available: false, computing: false };
 const EMPTY_HOLD: PaperBuyHoldInfo = { available: false };
+const TRADE_FILTERS: { key: "all" | "open" | "closed"; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "open", label: "Open" },
+  { key: "closed", label: "Closed" },
+];
 
 function TradeRows({ rows, empty, now }: { rows: PaperTestTrade[]; empty: string; now: number }) {
   if (!rows.length) {
@@ -79,6 +86,7 @@ function TradeRows({ rows, empty, now }: { rows: PaperTestTrade[]; empty: string
             const pnl = toFinite(row.pnl_net) ?? 0;
             const r = toFinite(row.r_multiple);
             const open = row.status === "open";
+            const tone = open ? "" : paperExitReasonTone(row.exit_reason);
             return (
               <tr
                 key={`${row.status}:${row.symbol}:${row.opened_ts}:${index}`}
@@ -98,7 +106,10 @@ function TradeRows({ rows, empty, now }: { rows: PaperTestTrade[]; empty: string
                 <td className="paper-test-held" data-paper-trade-held>
                   {paperHoldLabel(row, now)}
                 </td>
-                <td className="paper-test-why" data-paper-trade-why>
+                <td
+                  className={`paper-test-why${tone ? ` paper-test-why-${tone}` : ""}`}
+                  data-paper-trade-why
+                >
                   {open ? "—" : paperExitReasonLabel(row.exit_reason)}
                 </td>
                 <td>{formatValue(row.entry_price, "price", 2)}</td>
@@ -128,6 +139,7 @@ export function PaperTestPage() {
   const [data, setData] = useState<PaperTestInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [shadowBusy, setShadowBusy] = useState(false);
+  const [tradeFilter, setTradeFilter] = useState<"all" | "open" | "closed">("all");
   const [copyNote, setCopyNote] = useState("");
   const now = useClock(15_000);
   const goalTrades = snapshot?.paper_goal?.trades ?? 0;
@@ -211,6 +223,18 @@ export function PaperTestPage() {
   const pace = paperGoalPaceExpectation(goal);
   const counts = paperTestCounts(data.trades ?? []);
   const closedStats = paperClosedStats(data.trades ?? []);
+  const closedExits = paperClosedExits(data.trades ?? []);
+  const allTrades = data.trades ?? [];
+  const filteredTrades =
+    tradeFilter === "all"
+      ? allTrades
+      : allTrades.filter((row) => (tradeFilter === "open" ? row.status === "open" : row.status !== "open"));
+  const tradeFilterEmpty =
+    tradeFilter === "open"
+      ? "No open paper trade right now. The bot opens one when a breakout fills."
+      : tradeFilter === "closed"
+        ? "No closed paper trade yet. Closed trades show here with why they closed."
+        : "No paper trades since the test started yet. Opens and closes show here as they happen.";
   const shadow = data.shadow ?? EMPTY_SHADOW;
   const shadowAvailable = Boolean(shadow.available);
   const shadowRows = shadow.rows ?? [];
@@ -610,9 +634,28 @@ export function PaperTestPage() {
             {closedStats}
           </p>
         ) : null}
+        {closedExits ? (
+          <p className="paper-test-closed-exits" data-paper-closed-exits>
+            {closedExits}
+          </p>
+        ) : null}
+        <div className="paper-test-trades-filter" role="group" aria-label="Filter paper trades">
+          {TRADE_FILTERS.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              className={`paper-test-filter-chip${tradeFilter === item.key ? " paper-test-filter-chip-on" : ""}`}
+              data-paper-trades-filter={item.key}
+              aria-pressed={tradeFilter === item.key}
+              onClick={() => setTradeFilter(item.key)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
         <TradeRows
-          rows={data.trades ?? []}
-          empty="No paper trades since the test started yet. Opens and closes show here as they happen."
+          rows={filteredTrades}
+          empty={tradeFilterEmpty}
           now={now.getTime()}
         />
       </section>

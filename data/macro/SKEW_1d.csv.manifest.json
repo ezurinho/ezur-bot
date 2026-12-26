@@ -1,0 +1,10 @@
+{
+  "bytes": 44291,
+  "fetched_utc": "2026-12-26T10:30:38+00:00",
+  "first_date": "2016-12-27",
+  "last_date": "2026-12-24",
+  "rows": 2460,
+  "schema": "ezur-bot.macro-skew.v1",
+  "sha256": "e04f3650612817db5e7cc3af04086abce0a611371f42747b9270eb0577f30ec1",
+  "source": "https://query1.finance.yahoo.com/v8/finance/chart/%5ESKEW"
+}

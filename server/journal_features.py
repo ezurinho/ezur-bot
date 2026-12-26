@@ -49,19 +49,26 @@ from .market.macro import (
 )
 from .strategy.indicators import (
     adx,
+    aroon_oscillator,
     atr,
+    awesome_oscillator,
     bollinger_percent_b,
     cci,
+    chaikin_money_flow,
     close_streak,
     dollar_volume_millions,
     high_distance_pct,
     highest,
     ichimoku_cloud_state,
+    keltner_percent,
     low_distance_pct,
     lowest,
     macd_histogram,
     mfi,
     obv_trend,
+    parabolic_sar,
+    parkinson_volatility,
+    rate_of_change,
     rsi,
     rsi_divergence,
     sma,
@@ -69,6 +76,7 @@ from .strategy.indicators import (
     supertrend_direction,
     volume_rank,
     vwap_distance_pct,
+    williams_r,
 )
 from .strategy.regime import ethbtc_regime, market_breadth_pct
 
@@ -266,6 +274,14 @@ def indicator_snapshot(
         "cci": None,
         "supertrend": None,
         "ichi_cloud": None,
+        "psar": None,
+        "keltner_pct": None,
+        "willr": None,
+        "roc": None,
+        "aroon": None,
+        "cmf": None,
+        "ao": None,
+        "parkinson_vol": None,
     }
     if not window:
         return empty
@@ -337,6 +353,14 @@ def indicator_snapshot(
     cci_value = cci(window, 20)
     supertrend = supertrend_direction(window, 10, 3.0)
     ichi_cloud = ichimoku_cloud_state(window, 9, 26, 52)
+    psar = parabolic_sar(window, 0.02, 0.2)
+    keltner_pct = keltner_percent(window, 20, 2.0)
+    willr = williams_r(window, 14)
+    roc = rate_of_change(window, 20)
+    aroon = aroon_oscillator(window, 25)
+    cmf = chaikin_money_flow(window, 20)
+    ao = awesome_oscillator(window, 5, 34)
+    parkinson_vol = parkinson_volatility(window, 14)
     return {
         "atr_pct": _round(atr_pct, 3),
         "adx": _round(adx_value, 2),
@@ -366,6 +390,14 @@ def indicator_snapshot(
         "cci": _round(cci_value, 1),
         "supertrend": supertrend,
         "ichi_cloud": ichi_cloud,
+        "psar": psar,
+        "keltner_pct": _round(keltner_pct, 3),
+        "willr": _round(willr, 1),
+        "roc": _round(roc, 2),
+        "aroon": _round(aroon, 1),
+        "cmf": _round(cmf, 3),
+        "ao": _round(ao, 2),
+        "parkinson_vol": _round(parkinson_vol, 3),
     }
 
 
@@ -594,6 +626,10 @@ def closed_features(
     vix3m = value_at(macro_map.get("VIX3M"), opened) if opened is not None else None
     vix_term = vix / vix3m if vix is not None and vix3m is not None and vix3m > 0 else None
     halving_days = days_since_halving(opened) if opened is not None else None
+    move_trend = dxy_regime(macro_map.get("MOVE"), opened, 50) if opened is not None else None
+    skew_trend = dxy_regime(macro_map.get("SKEW"), opened, 50) if opened is not None else None
+    rut_trend = dxy_regime(macro_map.get("RUT"), opened, 200) if opened is not None else None
+    arkk_trend = dxy_regime(macro_map.get("ARKK"), opened, 50) if opened is not None else None
     return {
         "schema": FEATURE_SCHEMA,
         "kind": "closed",
@@ -650,6 +686,10 @@ def closed_features(
         "carry_trend": carry_trend,
         "vix_term": _round(_finite(vix_term), 3),
         "halving_days": halving_days,
+        "move_trend": move_trend,
+        "skew_trend": skew_trend,
+        "rut_trend": rut_trend,
+        "arkk_trend": arkk_trend,
         **regime,
         **breadth,
         "tags": [str(tag) for tag in (tags or [])],
@@ -742,6 +782,30 @@ def filter_code(detail: str) -> str:
         return "strategy_filter_carry"
     if "halving" in text:
         return "strategy_filter_halving"
+    if "parabolic sar" in text:
+        return "strategy_filter_psar"
+    if "keltner" in text:
+        return "strategy_filter_keltner"
+    if "williams" in text:
+        return "strategy_filter_williams_r"
+    if "rate of change" in text:
+        return "strategy_filter_roc"
+    if "aroon" in text:
+        return "strategy_filter_aroon"
+    if "chaikin" in text:
+        return "strategy_filter_cmf"
+    if "awesome oscillator" in text:
+        return "strategy_filter_ao"
+    if "parkinson" in text:
+        return "strategy_filter_parkinson"
+    if "move index" in text:
+        return "strategy_filter_move"
+    if "skew index" in text:
+        return "strategy_filter_skew"
+    if "russell 2000" in text:
+        return "strategy_filter_rut"
+    if "arkk" in text:
+        return "strategy_filter_arkk"
     if "volume" in text:
         return "strategy_filter_volume"
     if "breakout" in text:
